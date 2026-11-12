@@ -24,6 +24,21 @@ import type {
  */
 
 const BASE = "https://verification.didit.me";
+
+/**
+ * Didit cannot start a session because of how THIS environment is set up (a missing key or
+ * workflow id, or Didit refusing the key / workflow), not because it is down. Callers answer the
+ * person with a set-up message instead of "try again later" (backlog S8). Carries no personal data.
+ */
+export class ProviderSetupError extends Error {
+  constructor(readonly reason: string) {
+    super(`didit is not set up: ${reason}`);
+    this.name = "ProviderSetupError";
+  }
+}
+
+/** Didit answers that mean the key or workflow is wrong; anything else (429, 5xx) is transient. */
+const SETUP_STATUSES: ReadonlySet<number> = new Set([400, 401, 403, 404]);
 const REPLAY_WINDOW_S = 300;
 
 export interface DiditCredentials {
@@ -134,7 +149,8 @@ async function createDiditSession(
   input: CreateIndividualSessionInput,
   fetchFn: typeof fetch,
 ): Promise<ProviderSession> {
-  if (!apiKey || !workflowId) throw new Error("didit is not configured");
+  if (!apiKey) throw new ProviderSetupError("api key missing");
+  if (!workflowId) throw new ProviderSetupError("workflow id missing");
   const res = await fetchFn(`${BASE}/v2/session/`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-api-key": apiKey },
@@ -145,6 +161,7 @@ async function createDiditSession(
       ...(input.returnUrl ? { callback: input.returnUrl } : {}),
     }),
   });
+  if (SETUP_STATUSES.has(res.status)) throw new ProviderSetupError(`session refused ${res.status}`);
   if (!res.ok) throw new Error(`didit session failed: ${res.status}`);
   const b = (await res.json()) as { session_id?: string; url?: string };
   if (!b.session_id || !b.url) throw new Error("didit session response incomplete");

@@ -15,6 +15,8 @@ function review(entry: QueueEntry) {
     router.push({ pathname: "/events/[id]", params: { id: payload.eventId } });
   } else if (payload.kind === "test.record") {
     router.push({ pathname: "/tests/[teamId]", params: { teamId: payload.teamId } });
+  } else if (payload.kind === "message.send") {
+    router.push(`/messages/${payload.threadId}`);
   } else {
     router.push("/front-desk");
   }

@@ -26,6 +26,7 @@ import { notify } from "@/components/platform/notify";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { landingUrl } from "@/lib/landing";
+import { heldUntilLabel, planPrice } from "@/lib/plan-price";
 
 import { ErrorNote, FormSkeleton } from "../ui";
 import { pricingQuote, useCheckoutReturn } from "./plan-shared";
@@ -39,9 +40,11 @@ import { ReadOnlyNote, SettingsCard, SettingsPage } from "./kit";
  * monthly or yearly through Stripe Billing (`POST /tenancy/billing/subscribe`: Stripe Checkout
  * the first time, then an in-place change with proration; both work while read-only). Where the
  * environment has no Stripe key, `POST /tenancy/plan/choose` records the choice and the billing
- * team invoices it. Prices come from
- * `ACADEMY_PLANS` (integer fils, formatted with formatMoney). Owner-only
- * (`settings.billing.manage`). A number the server doesn't count yet says so.
+ * team invoices it. Prices come from the academy's price book (`quotedPeriodMinor`, integer minor
+ * units, formatted with formatMoney); while the server says a founding offer applies (L13), its plan
+ * shows the server's offer figure for the interval and the date it is held until (`planPrice`, the
+ * same rule as the billing card and onboarding). Owner-only (`settings.billing.manage`). A number
+ * the server doesn't count yet says so.
  */
 
 export function PlanSettingsPage() {
@@ -154,15 +157,26 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
       },
     );
   };
-  // The academy's regional price book (row 20.17): its billing country's book and currency.
+  // The academy's regional price book (row 20.17): its billing country's book and currency. The
+  // founding offer's plan shows the server's offer figure while it applies (L13, `planPrice`).
   const quote = pricingQuote(view);
+  const figureOf = (id: AcademyPlanId) =>
+    planPrice(view.offer, id, interval, quotedPeriodMinor(quote, id, interval), quote.currency);
   const priceOf = (id: AcademyPlanId) => {
-    const minor = quotedPeriodMinor(quote, id, interval);
-    if (minor === null) return "—";
-    const price = formatMoney(money(minor, quote.currency), locale);
+    const figure = figureOf(id);
+    if (figure === null) return "—";
+    const price = formatMoney(money(figure.amountMinor, figure.currency), locale);
     return interval === "year"
       ? t("console.plan.page.perYear", { price })
       : t("console.plan.page.perMonth", { price });
+  };
+  const heldOf = (id: AcademyPlanId) => {
+    const figure = figureOf(id);
+    if (figure?.source !== "offer") return null;
+    const date = heldUntilLabel(figure.lockedUntil, locale);
+    return date
+      ? t("console.plan.page.offerHeldUntil", { date })
+      : t("console.plan.page.offerHeld");
   };
   const limitsOf = (id: AcademyPlanId) => {
     const l = ACADEMY_PLANS[id].limits;
@@ -206,6 +220,7 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
         {SELF_SERVE_PLANS.map((id) => {
           const def = ACADEMY_PLANS[id];
           const isCurrent = current === id;
+          const held = heldOf(id);
           return (
             <li
               key={id}
@@ -221,6 +236,7 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
                   ) : null}
                 </p>
                 <p className="type-small">{priceOf(id)}</p>
+                {held ? <p className="type-small text-muted">{held}</p> : null}
                 <p className="type-small text-muted">{limitsOf(id)}</p>
               </div>
               <Button

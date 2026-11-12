@@ -33,7 +33,7 @@ import { useApi } from "./api-context";
  * Tenant and scope are never in `params`: `validateRegistry()` rejects them before generation.
  */
 
-export interface EndpointQueryOptions {
+export interface EndpointQueryOptions<O = unknown> {
   enabled?: boolean;
   /** Keep the last result on screen while the next `params` load (paged and filtered lists). */
   keepPrevious?: boolean;
@@ -41,15 +41,20 @@ export interface EndpointQueryOptions {
   staleTime?: number;
   /** `false` for a read whose failure is an answer (a preview, a check), not a blip. */
   retry?: boolean;
+  /** `false` for an audited read: opening it again is a new access, never a background refetch. */
+  refetchOnWindowFocus?: boolean;
+  /** Poll: a fixed interval in milliseconds, or one decided from the last result (`false` stops). */
+  refetchInterval?: number | ((data: O | undefined) => number | false);
 }
 
 export function useEndpointQuery<P extends object, O>(
   spec: EndpointSpec,
   params: P,
   call: (api: AcademorixClient, params: P) => Promise<O>,
-  opts: EndpointQueryOptions = {},
+  opts: EndpointQueryOptions<O> = {},
 ) {
   const api = useApi();
+  const poll = opts.refetchInterval;
   return useQuery({
     queryKey: endpointKey(spec, params),
     queryFn: () => call(api, params),
@@ -57,6 +62,17 @@ export function useEndpointQuery<P extends object, O>(
     ...(opts.keepPrevious ? { placeholderData: keepPreviousData } : {}),
     ...(opts.staleTime !== undefined ? { staleTime: opts.staleTime } : {}),
     ...(opts.retry !== undefined ? { retry: opts.retry } : {}),
+    ...(opts.refetchOnWindowFocus === undefined
+      ? {}
+      : { refetchOnWindowFocus: opts.refetchOnWindowFocus }),
+    ...(poll === undefined
+      ? {}
+      : {
+          refetchInterval:
+            typeof poll === "function"
+              ? (q: { state: { data: O | undefined } }) => poll(q.state.data)
+              : poll,
+        }),
     ...cacheOptions(spec),
   });
 }
@@ -69,7 +85,7 @@ export function useEndpointInfiniteQuery<P extends object, O extends { nextCurso
   spec: EndpointSpec,
   params: P,
   call: (api: AcademorixClient, params: P) => Promise<O>,
-  opts: Pick<EndpointQueryOptions, "enabled" | "staleTime"> = {},
+  opts: Pick<EndpointQueryOptions<O>, "enabled" | "staleTime"> = {},
 ) {
   const api = useApi();
   return useInfiniteQuery({
@@ -83,7 +99,10 @@ export function useEndpointInfiniteQuery<P extends object, O extends { nextCurso
   });
 }
 
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
+/** The input without its idempotency key; distributes over a union, so a `kind` still narrows. */
+type WithoutKey<T> = T extends unknown
+  ? Omit<T, "idempotencyKey"> & { idempotencyKey?: string }
+  : never;
 
 export function useEndpointMutation<I extends { idempotencyKey: string }, O>(
   spec: EndpointSpec,

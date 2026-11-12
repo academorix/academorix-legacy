@@ -1,9 +1,13 @@
-import { Description, Label } from "heroui-native";
+import { Description, Label, Spinner } from "heroui-native";
 import { ComboBox, type ComboBoxOption } from "heroui-native-pro";
-import { Text } from "react-native";
+import { CircleAlert } from "lucide-react-native";
+import { Text, View } from "react-native";
 
 import { intlLocale } from "@/lib/format";
 import { useT } from "@/lib/i18n";
+
+import { Icon } from "./icon";
+import { chosenPairs, listState, type ListState } from "./searchable-state";
 
 /*
  * SearchableSelect — the one "pick a value from a list" control on mobile (docs/standards/ui.md
@@ -14,7 +18,12 @@ import { useT } from "@/lib/i18n";
  *
  * `multiple` picks several values (ComboBox `selectionMode="multiple"`): the list stays open while
  * items toggle, the input is only a search field, and the chosen labels show under it (joined for the
- * app language here, not by ComboBox.Value, whose "A, B and C" is English only).
+ * app language here, not by ComboBox.Value, whose "A, B and C" is English only). A chosen value
+ * missing from `options` is kept (never dropped by the next change).
+ *
+ * `isLoading` / `isError` (the options' query state): the open list shows a spinner row or an
+ * error row instead of the items, so a roster still loading or failed never reads "No matches"
+ * (on a safeguarding form that would read as "this child is not on the roster").
  */
 export interface SearchableOption {
   value: string;
@@ -37,6 +46,10 @@ interface CommonProps {
   clearable?: boolean;
   /** "top" when the field sits low on the screen, so the list stays above the keyboard. */
   placement?: "top" | "bottom";
+  /** The options are still loading: a spinner row, not "No matches". */
+  isLoading?: boolean;
+  /** The options failed to load: an error row, not "No matches". */
+  isError?: boolean;
 }
 
 interface SingleProps extends CommonProps {
@@ -65,7 +78,10 @@ export function SearchableSelect(props: SingleProps | MultipleProps) {
     isInvalid,
     clearable = !isRequired,
     placement,
+    isLoading,
+    isError,
   } = props;
+  const state = listState({ isLoading, isError });
   const toOption = (o: SearchableOption): ComboBoxOption => ({ value: o.value, label: o.label });
 
   const field = (
@@ -96,8 +112,9 @@ export function SearchableSelect(props: SingleProps | MultipleProps) {
       <ComboBox.Portal>
         <ComboBox.Overlay />
         <ComboBox.Content placement={placement}>
+          {state === "list" ? null : <ListStatus state={state} />}
           <ComboBox.List>
-            {options.map((o) => (
+            {(state === "list" ? options : []).map((o) => (
               <ComboBox.Item
                 key={o.value}
                 label={o.label}
@@ -112,7 +129,9 @@ export function SearchableSelect(props: SingleProps | MultipleProps) {
               </ComboBox.Item>
             ))}
           </ComboBox.List>
-          <ComboBox.Empty>{t("mobile.picker.noMatches")}</ComboBox.Empty>
+          {state === "list" ? (
+            <ComboBox.Empty>{t("mobile.picker.noMatches")}</ComboBox.Empty>
+          ) : null}
         </ComboBox.Content>
       </ComboBox.Portal>
       {description ? <Description>{description}</Description> : null}
@@ -121,11 +140,9 @@ export function SearchableSelect(props: SingleProps | MultipleProps) {
 
   if (props.multiple) {
     const { value, onChange } = props;
-    // Keep the caller's order (the order values were picked), not the list's.
-    const selected = value.flatMap((v) => {
-      const o = options.find((x) => x.value === v);
-      return o ? [toOption(o)] : [];
-    });
+    // Keep the caller's order (the order values were picked), not the list's, and every chosen
+    // value even when it isn't in `options` (ComboBox toggles within this array, so it stays).
+    const selected: ComboBoxOption[] = chosenPairs(options, value);
     return (
       <ComboBox
         selectionMode="multiple"
@@ -156,6 +173,35 @@ export function SearchableSelect(props: SingleProps | MultipleProps) {
     >
       {field}
     </ComboBox>
+  );
+}
+
+/**
+ * The open list's status row while the options load or after they failed (shared with
+ * SearchableMultiSelect). Announced politely; the icon is decoration, the words carry it.
+ */
+export function ListStatus({ state }: { state: Exclude<ListState, "list"> }) {
+  const t = useT();
+  const text = state === "loading" ? t("mobile.picker.loading") : t("mobile.picker.loadError");
+  return (
+    <View
+      accessible
+      accessibilityLabel={text}
+      accessibilityLiveRegion="polite"
+      accessibilityRole={state === "error" ? "alert" : "progressbar"}
+      className="flex-row items-center gap-2 px-3 py-4"
+    >
+      {state === "loading" ? (
+        <Spinner size="sm" />
+      ) : (
+        <Icon as={CircleAlert} size={16} color="danger" />
+      )}
+      <Text
+        className={`flex-1 font-body text-sm ${state === "error" ? "text-danger" : "text-muted"}`}
+      >
+        {text}
+      </Text>
+    </View>
   );
 }
 

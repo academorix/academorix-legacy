@@ -6,11 +6,9 @@
  * `pay.requireBusinessVerification` flag is on (17.6); it never grants a role either.
  */
 
-interface Idempotent {
-  idempotencyKey: string;
-}
-
 /** Purposes an admin may request for someone else (verification `REQUESTABLE_PURPOSES`). */
+import type { Idempotent } from "./idempotency";
+
 export type RequestablePurpose = "staff_onboarding" | "guardian_step_up";
 
 export type VerificationStatus =

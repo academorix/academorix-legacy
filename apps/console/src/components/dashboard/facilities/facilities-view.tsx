@@ -34,6 +34,7 @@ import { FacilityDrawer } from "./facility-drawer";
 import { minor, percentOf, useIamCan } from "./kit";
 import { useI18n, useT } from "@/lib/i18n";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * /facilities — Facilities & resources (M11). Three views over the same spaces:
@@ -50,6 +51,7 @@ const DAY = 86_400_000;
 
 export function FacilitiesView() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const view = useIamCan("facilities.view");
   const [mode, setMode] = useState<View>("spaces");
   const [branch, setBranch] = useState<Id<"scope"> | "all">("all");
@@ -109,7 +111,10 @@ export function FacilitiesView() {
         <div className="grid gap-1.5">
           <span className="type-label text-muted">{t("console.rest.facilities.branch")}</span>
           {[
-            { scopeId: "all" as const, name: t("console.rest.facilities.allBranches") },
+            {
+              scopeId: "all" as const,
+              name: allOf("branch", t("console.rest.facilities.allBranches")),
+            },
             ...(data?.branches ?? []),
           ].map((b) => (
             <Button

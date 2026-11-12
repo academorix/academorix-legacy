@@ -38,7 +38,7 @@ function today(): string {
 export function CoachExceptions({ staffId }: { staffId: Id<"staff"> }) {
   const { t, format } = useI18n();
   const { toast } = useToast();
-  const q = useAvailabilityExceptions(staffId);
+  const q = useAvailabilityExceptions({ staffId });
   const add = useAddAvailabilityException();
   const remove = useRemoveAvailabilityException();
   const [from, setFrom] = useState(today);

@@ -46,3 +46,20 @@ is then deleted (the table is dropped once every academy has moved).
 
 Tests: `facilities.test.ts` (console, public booking, isolation), `settings.test.ts` (the move),
 `migrations.test.ts`.
+
+## Recurring hires and deposits (row 2.34)
+
+`series.ts`: a hire series is a weekly rule (weekdays × a local time window, every N weeks, up to
+60 dates within a year — `@academorix/domain` `facilities/series`). Every occurrence is an ordinary
+`facility_bookings` row carrying `series_id`, checked by the same conflict engine inside the
+tenant's booking lock; clashing dates are left out and listed (`skipped_dates`).
+`facilityHireSeries`, `previewFacilityHireSeries`, `createFacilityHireSeries` (`facilities.book`),
+`skipFacilityHireOccurrence` (cancel one date), `cancelFacilityHireSeries` (every future date).
+
+A priced space may set a refundable deposit (`pricing.depositMinor`). It rides on the hire's
+order (first occurrence of a series) as its own line (`booking-created.depositMinor`); a member's
+is `pending` until paid, then `held`; an external hirer's is recorded as `held` at the desk.
+`settleFacilityDeposit` (`PUT /facilities/bookings/:bookingId/deposit`, `facilities.manage`, after
+the hire ended or was cancelled): `release` refunds that line to the hirer's wallet through
+commerce (`releaseBookingDeposit`, internal) or `keep` with a reason the hirer sees. Table
+`facility_hire_series` (migration 2, RLS ENABLE + FORCE).

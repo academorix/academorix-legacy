@@ -13,6 +13,8 @@ import type {
   BatchSummary,
   InjuryStatus,
   BoardContent,
+  CurriculumStatus,
+  CurriculumUnit,
   Drill,
   DrillCategory,
   Formation,
@@ -37,10 +39,7 @@ import type {
 } from "@academorix/domain";
 
 import type { TeamRef } from "./client";
-
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 /** Studio AI's answer: an AI-labelled proposal to preview, then apply or reject. */
 export interface StudioAiProposal {
@@ -271,7 +270,78 @@ export type LineupDraft = LineupContent & {
 
 export type StudioItemKind = "board" | "drill" | "plan" | "lineup";
 
+// --- curricula (row 2.34) ------------------------------------------------------------------------
+
+export interface CurriculumSummary {
+  id: Id<"curriculum">;
+  sportKey: SportKey;
+  title: string;
+  /** "" = every level. */
+  level: string;
+  /** "" = every age group. */
+  ageGroup: string;
+  status: CurriculumStatus;
+  units: number;
+  drillCount: number;
+  minutes: number;
+  updatedByName: string;
+  updatedAt: Iso;
+  version: number;
+}
+
+/** A drill a unit names, as the library has it now. */
+export interface CurriculumDrillInfoView {
+  id: Id<"drill">;
+  title: string;
+  category: DrillCategory;
+  durationMin: number;
+  intensity: number;
+}
+
+export interface CurriculumView extends CurriculumSummary {
+  content: { summary: string; units: readonly CurriculumUnit[] };
+  /** Every library drill the units name (one missing here has left the library). */
+  library: readonly CurriculumDrillInfoView[];
+  /** Per unit, in order. */
+  totals: readonly { unitId: string; drills: number; minutes: number }[];
+  archivedAt: Iso | null;
+  /** The caller is an academy editor and it isn't archived. */
+  canEdit: boolean;
+}
+
+export interface CurriculumDraftInput {
+  id?: Id<"curriculum">;
+  sportKey: SportKey;
+  title: string;
+  level: string;
+  ageGroup: string;
+  status: CurriculumStatus;
+  summary: string;
+  units: readonly CurriculumUnit[];
+  /** Required on update (optimistic lock). */
+  version?: number;
+}
+
 export interface StudioApi {
+  /** Curricula: published for every coach, drafts too for academy editors. `teamId` = fits it. */
+  studioCurricula(query?: {
+    sportKey?: SportKey;
+    teamId?: Id<"team">;
+  }): Promise<readonly CurriculumSummary[]>;
+  studioCurriculum(id: Id<"curriculum">): Promise<CurriculumView>;
+  /** Academy editors (`studio.academy.edit`). */
+  saveStudioCurriculum(input: Idempotent & CurriculumDraftInput): Promise<CurriculumView>;
+  archiveStudioCurriculum(input: Idempotent & { id: Id<"curriculum"> }): Promise<CurriculumView>;
+  /** One unit as a session plan (one block per drill) for a team, or a personal plan. */
+  planFromCurriculumUnit(
+    input: Idempotent & {
+      id: Id<"curriculum">;
+      unitId: string;
+      teamId: Id<"team"> | null;
+      title?: string;
+    },
+  ): Promise<StudioPlanView>;
+
   /** Teams the caller can plan for (coach: their teams; console: every team). */
   studioTeams(): Promise<readonly StudioTeam[]>;
   studioSquad(input: { teamId: Id<"team">; eventId?: Id<"event"> | null }): Promise<StudioSquad>;

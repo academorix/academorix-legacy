@@ -16,6 +16,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { TenantRow, type Tenant } from "./entities";
 import { ERASURE_SERVICES } from "./erasure-services";
+import { anonymiseErasedTenantGrant } from "./founding-grants";
 import {
   tenantErasureHandled,
   tenantErasureRequested,
@@ -250,7 +251,7 @@ export const erasureSweep = api(
     guard(async () => {
       const now = new Date();
       const orm = await getOrm();
-      const due = await withGlobal(orm, async (em) => {
+      const dueIds = await withGlobal(orm, async (em) => {
         const rows = (
           await em.find(
             TenantRow,
@@ -276,8 +277,13 @@ export const erasureSweep = api(
           t.status = "erasing";
         }
         await em.flush();
-        return rows.length;
+        return rows.map((t) => t.id as string);
       });
+      // L13 confirming read: their founding offer places stay taken ("the first ten" is ten ever);
+      // once `erasing` has committed, the grants keep ids only (granted_by → erased). Idempotent,
+      // so a lost run is redone next sweep.
+      for (const id of dueIds) await anonymiseErasedTenantGrant(id);
+      const due = dueIds.length;
       const erasing = await withGlobal(orm, (em) => em.find(TenantRow, { status: "erasing" }));
       let erased = 0;
       for (const t of erasing) if (await flipIfComplete(t.id as string)) erased++;
@@ -292,7 +298,7 @@ async function retentionSnapshot(tenantId: string) {
     const v = Number(entries.find((e) => e.key === key)?.value);
     return Number.isInteger(v) ? Math.max(floor, v) : floor;
   };
-  const vat = await settings.tenantValuesInternal({ tenantId, prefix: "tax.vat." });
+  const vat = await settings.tenantValuesInternal({ tenantId, prefix: "tax." });
   return {
     financial: years("retention.financial.years", RETENTION_FLOORS.financial),
     vatPeriod: parseVatPeriod(vat.entries.find((e) => e.key === "tax.vat.period")?.value),

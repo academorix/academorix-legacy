@@ -214,6 +214,7 @@ export function StudioNav() {
   const links = [
     { to: "/studio", label: t("console.studio.kit.boardsAndPlans"), end: true },
     { to: "/development/drills", label: t("console.studio.kit.drillLibrary"), end: false },
+    { to: "/development/curricula", label: t("console.studio.kit.curricula"), end: false },
     { to: "/studio/event-map", label: t("console.studio.kit.eventMaps"), end: false },
   ];
   return (

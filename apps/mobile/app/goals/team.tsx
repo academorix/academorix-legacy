@@ -13,6 +13,7 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Card, Section } from "@/components/ui/section";
 import { DataNum } from "@/components/ui/typography";
+import { useAllOfLevel } from "@academorix/tenancy";
 import { useT } from "@/lib/i18n";
 
 /** The picker value for "every team the coach covers". */
@@ -26,10 +27,11 @@ const ALL = "__all__";
  */
 export default function TeamGoalsScreen() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const params = useLocalSearchParams<{ teamId?: string }>();
   const [teamId, setTeamId] = useState<Id<"team"> | null>((params.teamId as Id<"team">) || null);
   const teams = useMyTeams();
-  const q = useTeamGoals(teamId);
+  const q = useTeamGoals({ teamId });
   const readable = useReadableContentStyle();
   return (
     <>
@@ -50,7 +52,7 @@ export default function TeamGoalsScreen() {
                   clearable={false}
                   label={t("mobile.picker.team")}
                   options={[
-                    { value: ALL, label: t("mobile.goals.team.all") },
+                    { value: ALL, label: allOf("team", t("mobile.goals.team.all")) },
                     ...teams.data.map((s) => ({ value: s.team.id, label: s.team.name })),
                   ]}
                   value={teamId ?? ALL}

@@ -55,6 +55,8 @@ export interface ReportCatalogWire {
     available: boolean;
     reason: string | null;
   }[];
+  /** Per-athlete reports (the term review): one athlete and a date range, never saved. */
+  athleteReports: { key: string; title: string; description: string }[];
   can: { export: boolean; finance: boolean; schedule: boolean };
   options: {
     branches: OptionWire[];
@@ -468,4 +470,55 @@ export interface EngagementStatsWire {
   appActiveFamilies: MetricWire;
   /** All channels together, then one entry per channel with attempts. */
   notificationDelivery: { overall: ChannelDeliveryWire; channels: ChannelDeliveryWire[] };
+}
+
+// --- term review (per athlete) ---------------------------------------------------------------------
+
+export interface TermReviewAthletesWire {
+  athletes: { id: string; name: string; teams: string[] }[];
+}
+
+export interface TermReviewWire {
+  athlete: { id: string; name: string };
+  teams: string[];
+  /** staff | family. */
+  audience: string;
+  range: RangeWire;
+  generatedAt: string;
+  attendance: {
+    sessions: number;
+    present: number;
+    late: number;
+    absent: number;
+    excused: number;
+    rate: number | null;
+  };
+  /** Card numbers are left out of this copy (family audience under the academy's age limit). */
+  numbersHidden: boolean;
+  card: {
+    count: number;
+    lastAssessedOn: string | null;
+    startOverall: number | null;
+    endOverall: number | null;
+    change: number | null;
+    changed: string[];
+  };
+  goals: {
+    set: number;
+    achieved: number;
+    items: { title: string; status: string; setOn: string; achievedOn: string | null }[];
+  };
+  awards: { name: string; level: string | null; period: string | null; issuedOn: string }[];
+  /** Coach notes shared with the family only. */
+  notes: { authorName: string; body: string; period: string | null; sharedOn: string }[];
+}
+
+export interface TermReviewExportWire {
+  filename: string;
+  /** csv | pdf. */
+  format: string;
+  /** RFC 4180; null for a PDF (the client prints `review`). */
+  csv: string | null;
+  rows: number;
+  review: TermReviewWire;
 }

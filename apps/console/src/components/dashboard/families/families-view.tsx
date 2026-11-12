@@ -69,6 +69,7 @@ import { ErrorNote, RowsSkeleton } from "../ui";
 import { CHANNEL_LABEL, contactLabel, useAllHouseholds, type Household } from "./households";
 import { Notice } from "@/components/platform";
 import { StatusChip } from "@/components/platform/status";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * /families — Families & guardians (M2). One households read (`adminHouseholds`, people
@@ -123,6 +124,7 @@ function toQuery(f: Filters): Omit<AdminHouseholdQuery, "cursor" | "limit"> {
 
 export function FamiliesView() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const canLink = useAllowed("guardians", "create");
   const navigate = useNavigate();
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
@@ -250,25 +252,28 @@ export function FamiliesView() {
         value: (h) => h.consents.status,
         cell: (h) => {
           const c = h.consents;
-          // Tone + icon + word, so a missing consent never reads by colour alone (S7).
+          // Tone + icon + word, so a missing consent never reads by colour alone (S7). Kept on
+          // one line ("2 missing" never breaks inside the chip).
           return (
-            <StatusChip
-              icon={
-                c.status === "complete"
-                  ? CircleCheck
-                  : c.status === "none"
-                    ? CircleXmark
-                    : CircleExclamation
-              }
-              label={
-                c.status === "complete"
-                  ? t("console.athletes.families.allGiven")
-                  : t("console.athletes.families.nMissing", { count: c.total - c.granted })
-              }
-              tone={
-                c.status === "complete" ? "success" : c.status === "none" ? "danger" : "warning"
-              }
-            />
+            <span className="inline-flex whitespace-nowrap">
+              <StatusChip
+                icon={
+                  c.status === "complete"
+                    ? CircleCheck
+                    : c.status === "none"
+                      ? CircleXmark
+                      : CircleExclamation
+                }
+                label={
+                  c.status === "complete"
+                    ? t("console.athletes.families.allGiven")
+                    : t("console.athletes.families.nMissing", { count: c.total - c.granted })
+                }
+                tone={
+                  c.status === "complete" ? "success" : c.status === "none" ? "danger" : "warning"
+                }
+              />
+            </span>
           );
         },
       },
@@ -390,7 +395,7 @@ export function FamiliesView() {
                 {
                   id: "branch",
                   label: t("console.athletes.register.branch"),
-                  allLabel: t("console.athletes.list.allBranches"),
+                  allLabel: allOf("branch", t("console.athletes.list.allBranches")),
                   options: branches,
                   value: filters.branch,
                   onChange: setFilter("branch"),

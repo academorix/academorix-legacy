@@ -26,6 +26,7 @@ import { ErrorNote, Panel, KpiSkeleton } from "../ui";
 import { Bound, NoAccess, Pill, useCommerceToasts } from "../commerce/kit";
 import { exportQueuedMessage } from "../notifications/running-jobs";
 import { recentMonths, useFinanceCan, useMonthLabel } from "./kit";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * /finance/overview — a P&L-style view per branch and period, read straight off the
@@ -59,6 +60,7 @@ const SERIES = [
 
 export function FinanceOverviewView() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const monthLabel = useMonthLabel();
   const allowed = useFinanceCan("finance.manage");
   const setup = useFinanceSetup();
@@ -120,7 +122,7 @@ export function FinanceOverviewView() {
               label: t("console.finance.overview.branch"),
               kind: "select",
               options: [
-                { id: "", label: t("console.finance.overview.allBranches") },
+                { id: "", label: allOf("branch", t("console.finance.overview.allBranches")) },
                 ...(setup.data?.branches ?? []).map((b) => ({ id: b.id, label: b.name })),
               ],
             }}

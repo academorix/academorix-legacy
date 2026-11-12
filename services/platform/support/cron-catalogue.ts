@@ -70,6 +70,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "money/commerce",
   },
   {
+    name: "commerce-settings-move",
+    title: "Copy any not-yet-moved commerce settings row into the Settings Service",
+    schedule: "17 * * * *",
+    service: "money/commerce",
+  },
+  {
     name: "commerce-unit-expiry",
     title: "Expire session units past their last day; 7- and 1-day expiry notices",
     schedule: "20 0 * * *",
@@ -199,6 +205,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/notifications",
   },
   {
+    name: "notifications-workflows",
+    title: "Run due workflow steps: WhatsApp receipt timeouts, SMS / email fallback, retries",
+    schedule: "every 1m",
+    service: "platform/notifications",
+  },
+  {
     name: "ocr-sweep",
     title: "Document scans: expire stale reviews and purge extracted values past retention",
     schedule: "45 3 * * *",
@@ -265,6 +277,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/scheduling",
   },
   {
+    name: "studio-event-map-retention",
+    title: "Shot & event maps: delete events past each academy's retention window",
+    schedule: "20 3 * * *",
+    service: "coaching/studio",
+  },
+  {
     name: "support-grant-expiry",
     title: "Expire support access grants, end their sessions and notify the grantor",
     schedule: "every 5m",
@@ -290,20 +308,14 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   },
   {
     name: "tenancy-org-owner-backfill",
-    title: "Organizations with no member: the user owning every academy becomes owner",
+    title: "Organisations with no member: the user owning every academy becomes owner",
     schedule: "every 6h",
     service: "platform/tenancy",
   },
   {
     name: "tenancy-org-rollups",
-    title: "Organization home: refresh dirty and hour-old academy roll-ups",
+    title: "Organisation home: refresh dirty and hour-old academy roll-ups",
     schedule: "every 10m",
-    service: "platform/tenancy",
-  },
-  {
-    name: "tenancy-reconcile-provisioning",
-    title: "Activate scope nodes stuck in provisioning",
-    schedule: "every 5m",
     service: "platform/tenancy",
   },
   {
@@ -316,6 +328,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "tenancy-trial-sweep",
     title: "Trial reminders on day 10 and 14; read-only after day 15",
     schedule: "every 1h",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-workflows",
+    title: "Run due workflow steps: scope-node provisioning, retries, crashed-worker leases",
+    schedule: "every 1m",
     service: "platform/tenancy",
   },
   {

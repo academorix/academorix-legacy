@@ -383,7 +383,11 @@ describe("live publish", () => {
       finance.runFinanceJob({ jobId: q.jobId }, { authData: W.finance }),
     );
     expect(mockPublish).toHaveBeenCalled();
-    const call = mockPublish.mock.calls.at(-1)![0];
+    // The finished job also tells the requester (a notification record change), so look for the
+    // pay run's own notice rather than the last one.
+    const call = mockPublish.mock.calls
+      .map((c) => c[0] as { resource?: string })
+      .find((c) => c.resource === "pay_run");
     expect(call).toMatchObject({
       version: 1,
       tenantId: W.tenantId,

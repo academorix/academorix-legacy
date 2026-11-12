@@ -598,6 +598,22 @@ export function buildModel({ registry, client, config }) {
         if (arg.kind === "scalar" && !ident(arg.name ?? ""))
           fail(`${name}: a scalar argument needs a name`);
         if (arg.kind === "none" && arg.nullable) fail(`${name}: nothing to make nullable`);
+        if (h.pollWhile && !(h.pollWhile.module && h.pollWhile.name && h.pollWhile.ms > 0))
+          fail(
+            `${name}: "pollWhile" is { "module", "name", "ms" } (a predicate on the last result)`,
+          );
+        if (h.staleTime !== undefined && h.staleTime !== "Infinity" && !(h.staleTime >= 0))
+          fail(`${name}: "staleTime" is milliseconds or "Infinity"`);
+      } else if (
+        h.gate ||
+        h.pollWhile ||
+        h.refetchInterval !== undefined ||
+        h.refetchOnFocus !== undefined
+      ) {
+        fail(`${name}: "gate", "pollWhile", "refetchInterval" and "refetchOnFocus" are for reads`);
+      }
+      if (h.refreshAll && kind !== "mutation") {
+        fail(`${name}: "refreshAll" is for writes`);
       }
       if (h.key && (!Array.isArray(h.key) || h.key.length !== 2 || kind !== "query"))
         fail(`${name}: "key" is [root, name] on a read`);
@@ -613,6 +629,11 @@ export function buildModel({ registry, client, config }) {
         arg,
         key: h.key ?? null,
         keepPrevious: Boolean(h.keepPrevious),
+        gate: Boolean(h.gate),
+        refreshAll: Boolean(h.refreshAll),
+        refetchInterval: h.refetchInterval,
+        refetchOnFocus: h.refetchOnFocus,
+        pollWhile: h.pollWhile ?? null,
         staleTime: h.staleTime,
         retry: h.retry,
         infinite: kind === "query" && paginated && h.infinite !== false && arg?.kind === "object",
@@ -634,6 +655,20 @@ export function buildModel({ registry, client, config }) {
       const roots = rootsOf.get(h.entry.resource) ?? new Set();
       if (h.key) roots.add(h.key[0]);
       rootsOf.set(h.entry.resource, roots);
+    }
+  }
+  // Two reads under one `[root, name]` would share a cache entry whenever their params match
+  // (a draft and a published version of the same key): each read needs its own prefix.
+  const prefixes = new Map();
+  for (const d of Object.values(domains)) {
+    for (const h of d.hooks) {
+      if (h.kind !== "query") continue;
+      const prefix = JSON.stringify(h.key ?? [h.entry.resource, h.op]);
+      if (prefixes.has(prefix))
+        fail(
+          `${h.hookName}: its key ${prefix} is also ${prefixes.get(prefix)}'s — give one a "key"`,
+        );
+      else prefixes.set(prefix, h.hookName);
     }
   }
   for (const d of Object.values(domains)) {
@@ -719,6 +754,7 @@ function specOf(h) {
   if (params.length) spec.params = params;
   if (h.kind === "mutation") {
     spec.invalidates = h.invalidates;
+    if (h.refreshAll) spec.refreshAll = true;
     spec.idempotent = true;
   }
   if (h.entry.sensitive) spec.sensitive = true;
@@ -789,6 +825,9 @@ function emitQueryKeys(model, paths) {
   return { file, text: out.join("\n") };
 }
 
+/** `staleTime` as code: milliseconds, or "Infinity" (a read that never goes stale on its own). */
+const staleTimeOf = (h) => (h.staleTime === "Infinity" ? "Infinity" : JSON.stringify(h.staleTime));
+
 function emitHooks(d, paths) {
   const file = join(paths.outDir, "hooks", `${d.name}.ts`);
   const C = paths.clientType;
@@ -804,7 +843,7 @@ function emitHooks(d, paths) {
     if (h.kind === "mutation") {
       used.add("useEndpointMutation");
       body.push(
-        `${doc}; the idempotency key is added here. Refreshes: ${h.invalidates.join(", ")}. */`,
+        `${doc}; the idempotency key is added here. Refreshes: ${h.refreshAll ? "every read" : h.invalidates.join(", ")}. */`,
         `export const ${h.hookName} = () =>`,
         `  useEndpointMutation(${spec}, (api, input: ${In}) => api.${h.call}(input));`,
         "",
@@ -823,40 +862,53 @@ function emitHooks(d, paths) {
     }
     used.add("useEndpointQuery");
     const opts = [];
-    if (h.arg.nullable)
-      opts.push(`enabled: ${h.arg.kind === "scalar" ? h.arg.name : "params"} !== null`);
+    const ready = [];
+    if (h.arg.nullable) ready.push(`${h.arg.kind === "scalar" ? h.arg.name : "params"} != null`);
+    if (h.gate) ready.push("enabled");
+    if (ready.length)
+      opts.push(ready.length === 1 && h.gate ? "enabled" : `enabled: ${ready.join(" && ")}`);
     if (h.keepPrevious) opts.push("keepPrevious: true");
-    if (h.staleTime !== undefined) opts.push(`staleTime: ${JSON.stringify(h.staleTime)}`);
+    if (h.staleTime !== undefined) opts.push(`staleTime: ${staleTimeOf(h)}`);
     if (h.retry !== undefined) opts.push(`retry: ${JSON.stringify(h.retry)}`);
+    if (h.refetchOnFocus === false) opts.push("refetchOnWindowFocus: false");
+    if (h.refetchInterval !== undefined)
+      opts.push(`refetchInterval: ${JSON.stringify(h.refetchInterval)}`);
+    if (h.pollWhile)
+      opts.push(
+        `refetchInterval: (data) => (${h.pollWhile.name}(data) ? ${JSON.stringify(h.pollWhile.ms)} : false)`,
+      );
+    const gate = h.gate ? ", enabled = true" : "";
     const optArg = opts.length ? `, { ${opts.join(", ")} }` : "";
     const sensitive = h.entry.sensitive ? " Never cached (gcTime 0)." : "";
-    body.push(`${doc}.${sensitive}${h.arg.nullable ? " Pass null until ready." : ""} */`);
+    body.push(
+      `${doc}.${sensitive}${h.arg.nullable ? " Pass null (or undefined) until ready." : ""}${h.gate ? " Idle while `enabled` is false." : ""}${h.pollWhile ? ` Polls every ${h.pollWhile.ms} ms while ${h.pollWhile.name}(data).` : ""} */`,
+    );
     if (h.arg.kind === "none") {
       body.push(
-        `export const ${h.hookName} = () =>`,
+        `export const ${h.hookName} = (${gate.slice(2)}) =>`,
         `  useEndpointQuery(${spec}, {}, (api) => api.${h.call}()${optArg});`,
       );
     } else if (h.arg.kind === "scalar") {
       const a = h.arg.name;
       body.push(
-        `export const ${h.hookName} = (${a}: ${In}${h.arg.nullable ? " | null" : ""}) =>`,
+        `export const ${h.hookName} = (${a}: ${In}${h.arg.nullable ? " | null | undefined" : ""}${gate}) =>`,
         h.arg.nullable
           ? `  useEndpointQuery(${spec}, { ${a} }, (api) => api.${h.call}(${a} as ${In})${optArg});`
           : `  useEndpointQuery(${spec}, { ${a} }, (api, p) => api.${h.call}(p.${a})${optArg});`,
       );
     } else if (h.arg.nullable) {
       body.push(
-        `export const ${h.hookName} = (params: NonNullable<${In}> | null) =>`,
+        `export const ${h.hookName} = (params: NonNullable<${In}> | null | undefined${gate}) =>`,
         `  useEndpointQuery<object, ${Out}>(${spec}, params ?? {}, (api) => api.${h.call}(params as ${In})${optArg});`,
       );
     } else if (h.arg.optional) {
       body.push(
-        `export const ${h.hookName} = (params?: ${In}) =>`,
+        `export const ${h.hookName} = (params?: ${In}${gate}) =>`,
         `  useEndpointQuery<NonNullable<${In}>, ${Out}>(${spec}, params ?? {}, (api, p) => api.${h.call}(p)${optArg});`,
       );
     } else {
       body.push(
-        `export const ${h.hookName} = (params: ${In}) =>`,
+        `export const ${h.hookName} = (params: ${In}${gate}) =>`,
         `  useEndpointQuery<${In}, ${Out}>(${spec}, params, (api, p) => api.${h.call}(p)${optArg});`,
       );
     }
@@ -865,19 +917,26 @@ function emitHooks(d, paths) {
       used.add("useEndpointInfiniteQuery");
       const q = h.arg.optional ? "?" : "";
       const value = h.arg.optional ? "params ?? {}" : "params";
+      const pageOpts = [
+        ...(h.gate ? ["enabled"] : []),
+        ...(h.staleTime !== undefined ? [`staleTime: ${staleTimeOf(h)}`] : []),
+      ];
+      const pageOptArg = pageOpts.length ? `, { ${pageOpts.join(", ")} }` : "";
       body.push(
         `${doc}, page by page: \`fetchNextPage()\` sends the last \`nextCursor\`; limit ≤ 100. */`,
-        `export const useInfinite${h.hookName.slice(3)} = (params${q}: Omit<NonNullable<${In}>, "cursor">) =>`,
-        `  useEndpointInfiniteQuery<NonNullable<${In}>, ${Out}>(${spec}, ${value}, (api, p) => api.${h.call}(p));`,
+        `export const useInfinite${h.hookName.slice(3)} = (params${q}: Omit<NonNullable<${In}>, "cursor">${gate}) =>`,
+        `  useEndpointInfiniteQuery<NonNullable<${In}>, ${Out}>(${spec}, ${value}, (api, p) => api.${h.call}(p)${pageOptArg});`,
         "",
       );
     }
   }
 
   const opens = new Map();
-  for (const h of d.hooks.filter((x) => x.kind === "stream")) {
-    const mod = importPath(file, resolve(paths.configDir, h.open.module));
-    opens.set(mod, [...(opens.get(mod) ?? []), h.open.name]);
+  for (const h of d.hooks) {
+    const ref = h.kind === "stream" ? h.open : h.pollWhile;
+    if (!ref) continue;
+    const mod = importPath(file, resolve(paths.configDir, ref.module));
+    opens.set(mod, [...(opens.get(mod) ?? []), ref.name]);
   }
   const out = [header([paths.registryLabel, paths.clientLabel, paths.configLabel])];
   out.push(`import type { ${C} } from "${importPath(file, paths.clientModule)}";`);

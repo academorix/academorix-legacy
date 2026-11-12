@@ -46,7 +46,81 @@ const footerField = (
  * this key only changes how they are shown, for everyone in the academy.
  */
 
+/**
+ * The coded settings pages of the console (`apps/console/.../settings/specs.tsx`, plus General),
+ * saved as one JSON document per page (spec 049, row 2.8d: the former `scope_settings` store).
+ * `GET|PATCH /settings/:key` (`<scopeId|tenant>:<page>`) read and write these keys at the
+ * academy or the node. Add a page here when a new coded settings page ships.
+ */
+export const SETTINGS_PAGES = [
+  "billing",
+  "calendar",
+  "documents",
+  "domains",
+  "general",
+  "invoicing",
+  "languages",
+  "locations",
+  "memberships",
+  "notifications",
+  "payments",
+  "policies",
+  "privacy",
+  "profile",
+  "seasons",
+  "wallets",
+  "website",
+] as const;
+export type SettingsPage = (typeof SETTINGS_PAGES)[number];
+
+/** The Setting Key a page's values are stored under. */
+export const pageSettingKey = (page: SettingsPage) => `pages.${page}` as const;
+
+const MAX_PAGE_VALUES = 200;
+
+/** A page document: a plain object of string | number | boolean | string[] | null values. */
+function pageValuesError(v: unknown): string | null {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return "must be an object";
+  const entries = Object.entries(v as Record<string, unknown>);
+  if (entries.length > MAX_PAGE_VALUES) return "has too many values";
+  for (const [, x] of entries) {
+    const ok =
+      x === null ||
+      typeof x === "string" ||
+      typeof x === "number" ||
+      typeof x === "boolean" ||
+      (Array.isArray(x) && x.every((i) => typeof i === "string"));
+    if (!ok) return "holds only text, numbers, yes/no and lists of text";
+  }
+  return null;
+}
+
+const pageKeys = Object.fromEntries(
+  SETTINGS_PAGES.map((page, i) => [
+    pageSettingKey(page),
+    {
+      type: "json" as const,
+      default: {},
+      scopes: ["tenant" as const, "node" as const],
+      permission: { tenant: "settings.tenant.edit", node: "settings.tenant.edit" },
+      validate: pageValuesError,
+      sensitivity: "public" as const,
+      i18n: {
+        label: `setting.pages.${page}`,
+        description: "setting.pages.description",
+      },
+      keywords: ["settings page", page],
+      page: "general",
+      group: "savedPages",
+      order: 100 + i,
+      ui: { customPage: "settings-pages" },
+      surfaces: ["console" as const],
+    },
+  ]),
+);
+
 export default defineSettings("tenancy", {
+  ...pageKeys,
   "units.system": {
     type: "enum",
     default: "metric",
@@ -267,6 +341,34 @@ export default defineSettings("tenancy", {
     page: "platform",
     group: "policies",
     order: 1,
+    surfaces: ["console"],
+  },
+  // Row 2.8 (spec 043 / 049): the academy's Tenant Theme Input (logo pair, tab icon, colours,
+  // radius, typeface, default mode), formerly the `tenants.theme` column. Edited only through
+  // `PATCH /tenancy/theme` (plan gate, @academorix/theming validation, logo attach, audit); this
+  // key is its storage, so the Settings page shows it as the Branding Custom Page.
+  "branding.theme": {
+    type: "json",
+    default: null,
+    scopes: ["tenant"],
+    permission: {},
+    // Every member write goes through `PATCH /tenancy/theme` (its checks); the generic settings
+    // route is closed to academies so it cannot skip them.
+    operatorOnly: true,
+    validate: (v) =>
+      v === null || (typeof v === "object" && !Array.isArray(v))
+        ? null
+        : "must be a theme object or null",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.branding.theme",
+      description: "setting.branding.theme.description",
+    },
+    keywords: ["branding", "theme", "logo", "colour", "color", "font", "radius"],
+    page: "branding",
+    group: "theme",
+    order: 0,
+    ui: { customPage: "branding" },
     surfaces: ["console"],
   },
   "branding.fallback": {

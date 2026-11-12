@@ -80,6 +80,11 @@ export const LEDGER_KIND_KEY: Record<LedgerTxnKind, AcademorixMessageKey> = {
   processing_fee: "mobile.labels.ledger.processingFee",
   payout: "mobile.labels.ledger.payout",
   payout_reversed: "mobile.labels.ledger.payoutReversed",
+  // Deferred revenue (spec 058 E.17): on the academy books, never a family wallet.
+  revenue_deferred: "mobile.labels.ledger.revenueDeferred",
+  revenue_recognised: "mobile.labels.ledger.revenueRecognised",
+  revenue_reversed: "mobile.labels.ledger.revenueReversed",
+  deferred_breakage: "mobile.labels.ledger.deferredBreakage",
 };
 
 export const REFUND_STATUS: Record<RefundStatus, Labelled> = {

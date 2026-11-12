@@ -75,8 +75,17 @@ export const TenantRow = defineEntity({
     businessType: p.text(),
     logoUrl: p.text().nullable(),
     brandColor: p.text(),
-    /** Spec 043 Tenant Theme Input (null = baseline), gated by `academyBranding` (theme.ts). */
-    theme: p.json<Record<string, unknown>>().nullable(),
+    /**
+     * RETIRED (row 2.8): the Tenant Theme Input is the settings key `branding.theme`. This column
+     * only holds a not-yet-moved value; theme-store.ts copies it into the key on first read or
+     * write, then clears it. A later migration drops it once every row is null.
+     */
+    theme: p
+      .json<Record<string, unknown>>()
+      .nullable()
+      .comment(
+        "RETIRED (row 2.8): moved to the settings key branding.theme; holds only a not-yet-moved value",
+      ),
     reportingCurrency: p.text(),
     sports: p
       .json<{ sportKey: string; enabled: boolean; terminology?: Record<string, string> }[]>()
@@ -131,6 +140,10 @@ export const TenantPlanRow = defineEntity({
     trialEndsAt: p.datetime().columnType("timestamptz").nullable(),
     /** The last trial-day reminder sent (10, 14); null = none yet. */
     trialReminderDay: p.integer().nullable(),
+    /** L13: the founding offer key (`@academorix/domain` FOUNDING_OFFERS) from the invite, or null. */
+    offer: p.text().nullable(),
+    /** When the offer was granted (at founding); null without one. */
+    offerGrantedAt: p.datetime().columnType("timestamptz").nullable(),
     startedAt: p.datetime().columnType("timestamptz"),
     updatedAt: p.datetime().columnType("timestamptz"),
   },

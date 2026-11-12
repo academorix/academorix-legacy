@@ -88,6 +88,7 @@ import { SportTag } from "./programme";
 import { SpotIllustration } from "./spot-illustration";
 import { RoleAvatar } from "./role-avatar";
 import { ErrorNote, RowsSkeleton } from "./ui";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * /athletes — the M2 athletes list. Server-paged (cursor) through `useAdminAthletePage`;
@@ -305,6 +306,7 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
 
 export function AthletesView() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const COLUMNS = useMemo(() => makeColumns(t), [t]);
   const loadRefs = useLoadRecordRefs();
   // CSV exports carry each athlete's display id (the import reads it back).
@@ -584,13 +586,13 @@ export function AthletesView() {
     {
       id: "branchScopeId",
       label: t("console.athletes.register.branch"),
-      allLabel: t("console.athletes.list.allBranches"),
+      allLabel: allOf("branch", t("console.athletes.list.allBranches")),
       options: options.branches,
     },
     {
       id: "teamId",
       label: t("console.athletes.register.team"),
-      allLabel: t("console.athletes.list.allTeams"),
+      allLabel: allOf("team", t("console.athletes.list.allTeams")),
       options: options.teams,
     },
     {
@@ -625,7 +627,7 @@ export function AthletesView() {
         onChange={(v) => setFilter("sportKey", v)}
       />
       <FilterSelect
-        allLabel={t("console.athletes.list.allBranches")}
+        allLabel={allOf("branch", t("console.athletes.list.allBranches"))}
         className="w-full min-w-0 sm:w-48"
         label={t("console.athletes.register.branch")}
         options={options.branches}
@@ -633,7 +635,7 @@ export function AthletesView() {
         onChange={(v) => setFilter("branchScopeId", v)}
       />
       <FilterSelect
-        allLabel={t("console.athletes.list.allTeams")}
+        allLabel={allOf("team", t("console.athletes.list.allTeams"))}
         className="w-full min-w-0 sm:w-48"
         label={t("console.athletes.register.team")}
         options={options.teams}

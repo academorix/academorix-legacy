@@ -5,7 +5,9 @@
  * - staff + a minor ⇒ a guardian is copied automatically; families never message each other;
  * - staff can't delete; families may hide a message from their own view;
  * - team broadcasts reach guardians of minors and adult athletes; replies go privately;
- * - read receipts per member, attachments are file slots, notifications honour quiet hours;
+ * - group and team conversations (2.70): staff-led, every member sees every reply;
+ * - sent / delivered / read per member, attachments are file slots (a voice note is one),
+ *   link previews fetched by the server, notifications honour quiet hours;
  * - "Report this message" raises a safeguarding concern routed to the DSL.
  *
  * Permissions (`@academorix/iam`): `messages.send` (staff), `messages.broadcast`,
@@ -14,9 +16,11 @@
  */
 import type {
   BroadcastAudience,
+  DeliveryState,
   FileDraft,
   Id,
   Iso,
+  LinkPreview,
   MuteChoice,
   ParticipantKind,
   ReactionSummary,
@@ -26,9 +30,7 @@ import type {
   ThreadKind,
 } from "@academorix/domain";
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 export interface ThreadMemberView {
   userId: Id<"user">;
@@ -90,9 +92,13 @@ export interface MessageView {
   canEdit: boolean;
   /** Oversight only: the original then each revision, oldest first. Empty otherwise. */
   revisions: readonly { body: string; at: Iso }[];
+  /** Previews of the https links in the body; an image is a file read through `downloadUrl`. */
+  links: readonly LinkPreview[];
   /** Only on the caller's own messages. */
   receipts: readonly Receipt[];
   receiptSummary: string | null;
+  /** The caller's own message: `sent`, `delivered` (every device has it) or `read`. */
+  delivery: DeliveryState | null;
   canHide: boolean;
   canReport: boolean;
   reportedByMe: boolean;
@@ -128,6 +134,8 @@ export interface MessageInbox {
   canCompose: boolean;
   canBroadcast: boolean;
   broadcastTargets: readonly BroadcastTarget[];
+  /** Staff may start a group conversation; a team conversation uses `broadcastTargets`. */
+  canGroup: boolean;
   /** DSL oversight is available (restricted); `scope: "oversight"` lists every thread. */
   canOversee: boolean;
 }
@@ -164,7 +172,11 @@ export interface MessagingApi {
   messageThread(threadId: Id<"thread">): Promise<ThreadDetail>;
   messageContacts(query?: { q?: string }): Promise<readonly MessageContact[]>;
   /** Composer: who will be in the thread (the guardian copy) before sending. */
-  previewThread(input: { userIds: readonly Id<"user">[] }): Promise<ThreadPreview>;
+  previewThread(input: {
+    userIds: readonly Id<"user">[];
+    /** Plan a group conversation instead of a direct thread. */
+    group?: boolean;
+  }): Promise<ThreadPreview>;
   startThread(
     input: Idempotent & {
       subject: string;
@@ -183,6 +195,21 @@ export interface MessagingApi {
       teamId: string;
       body: string;
       attachments?: readonly FileDraft[];
+    },
+  ): Promise<ThreadDetail>;
+  /**
+   * A conversation where every member sees every reply: a team (`teamId`: its guardians and
+   * adult athletes) or chosen people (`userIds`, two or more; staff only). Exactly one of them.
+   */
+  startGroup(
+    input: Idempotent & {
+      subject: string;
+      teamId?: string | null;
+      userIds?: readonly Id<"user">[];
+      athleteId?: Id<"athlete"> | null;
+      body: string;
+      attachments?: readonly FileDraft[];
+      mentions?: readonly Id<"user">[];
     },
   ): Promise<ThreadDetail>;
   sendMessage(
@@ -213,6 +240,11 @@ export interface MessagingApi {
     input: Idempotent & { threadId: Id<"thread">; body: string },
   ): Promise<ThreadDetail>;
   markThreadRead(input: { threadId: Id<"thread"> }): Promise<{ unread: number }>;
+  /**
+   * This device received new messages (a stream frame or a push) without opening them: one
+   * thread, or every thread with something new. Never a read; a repeat is a no-op.
+   */
+  markDelivered(input?: { threadId?: Id<"thread"> | null }): Promise<{ threads: number }>;
   /** Silence push / email / SMS for one thread (8 h / 1 week / forever); `off` unmutes. */
   muteThread(
     input: Idempotent & { threadId: Id<"thread">; until: MuteChoice },

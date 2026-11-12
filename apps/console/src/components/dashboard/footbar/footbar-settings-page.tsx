@@ -230,6 +230,15 @@ function BudgetCard({
             })}`}
             display={`${b.used} / ${t("console.development.footbar.settings.ofCap", { count: b.cap })}`}
             label={t("console.development.footbar.settings.meterLabel")}
+            meter={{
+              value: b.used,
+              max: b.cap,
+              valueText: t("console.development.footbar.settings.meterValue", {
+                used: b.used,
+                cap: b.cap,
+                pct,
+              }),
+            }}
             progress={b.ratio}
             tone={alert ? "warning" : undefined}
             value={b.used}

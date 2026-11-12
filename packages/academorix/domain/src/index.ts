@@ -58,6 +58,8 @@ export * from "./medical";
 export * from "./academy-plans";
 export * from "./error-codes";
 export * from "./price-books";
+export * from "./founding-offers";
+export * from "./cities";
 export * from "./ai-top-ups";
 export * from "./organization-billing";
 export * from "./resident-pricing";

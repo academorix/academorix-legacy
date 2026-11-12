@@ -22,7 +22,6 @@ import { isActiveHref, linkFocus } from "../nav-utils";
 import { Pictogram } from "../pictogram";
 import { SmartLink, isExternal } from "../smart-link";
 import { SportPattern } from "../sport-pattern";
-import { SpotIllustration } from "../../site/spot-illustration";
 import { MiniEngine, RailPreview, ScreenPreview } from "./previews";
 import { PRODUCT_SCREENS } from "./product-screens";
 
@@ -371,10 +370,12 @@ function GroupView({
 function Rail({
   featured,
   active,
+  trustArt,
   onNavigate,
 }: {
   featured: NavFeatured;
   active: Active | null;
+  trustArt?: ReactNode;
   onNavigate: () => void;
 }) {
   const reduce = useReducedMotion();
@@ -493,11 +494,9 @@ function Rail({
     case "trust":
       return (
         <div className={cn(railCls, "dark relative overflow-hidden bg-background text-foreground")}>
-          {/* The bold set's shield (brand illustrations), faded behind the copy. */}
-          <SpotIllustration
-            className="pointer-events-none absolute -end-10 -bottom-8 w-52 opacity-25"
-            name="security"
-          />
+          {/* The bold set's shield (brand illustrations), faded behind the copy. The server shell
+              draws it (RootShell), so the illustration set never ships in this client bundle. */}
+          {trustArt}
           <p className="type-label relative text-[10px] text-mark">{featured.eyebrow}</p>
           <p className="relative font-display text-[24px] leading-[0.95] font-black uppercase italic">
             {featured.title}
@@ -572,11 +571,14 @@ export function MenuContent({
   menu,
   footerLinks,
   pathname,
+  trustArt,
   onNavigate,
 }: {
   menu: NavMenu;
   footerLinks: LinkRef[];
   pathname: string;
+  /** The trust rail's faded shield, a server-rendered element (keeps the art out of client JS). */
+  trustArt?: ReactNode;
   onNavigate: () => void;
 }) {
   const groups = menu.groups ?? [];
@@ -606,7 +608,12 @@ export function MenuContent({
           />
         ))}
         {menu.featured ? (
-          <Rail active={active} featured={menu.featured} onNavigate={onNavigate} />
+          <Rail
+            active={active}
+            featured={menu.featured}
+            trustArt={trustArt}
+            onNavigate={onNavigate}
+          />
         ) : null}
       </div>
       <FooterBar links={footerLinks} onNavigate={onNavigate} />

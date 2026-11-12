@@ -55,6 +55,9 @@ export function useLiveBoard({
 }): LiveBoard {
   const { session, state } = useLiveDoc(boardId, enabled);
   const lastSynced = useRef<BoardContent | null>(null);
+  // The content the editor opened with (the board as loaded). Edits made before the first sync
+  // are the difference between it and `present`; they are written into the document then.
+  const base = useRef(present);
   const presentRef = useRef(present);
   presentRef.current = present;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -77,6 +80,12 @@ export function useLiveBoard({
     if (!session || !synced) return;
     const pull = () => {
       if (isEmptyDoc(session.doc)) return;
+      // First sync: the Coach may already have edited (the editor is usable while the socket
+      // connects). Write those edits as a diff from the loaded board so the merged document
+      // keeps them — otherwise the document's state replaces them and each one reads as
+      // "deleted while you were editing".
+      if (canEdit && !lastSynced.current && presentRef.current !== base.current)
+        lastSynced.current = base.current;
       if (canEdit) flush();
       const next = readJson<BoardContent>(session.doc, BOARD_SHAPE);
       lastSynced.current = next;

@@ -1,5 +1,6 @@
 import { InvalidInputError, parseId } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import type { InferEntity } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { config } from "~encore/clients";
@@ -76,7 +77,7 @@ export function titleLocale(title: string): "en" | "ar" | "ru" {
  */
 export async function refreshQuestionTitle(
   em: EntityManager,
-  t: { id: string; title: string; titleSource: string },
+  t: InferEntity<typeof AssistantThreadRow>,
 ): Promise<void> {
   if (t.titleSource !== "question" && t.titleSource !== "model") return;
   const q = await em.findOne(
@@ -87,7 +88,7 @@ export async function refreshQuestionTitle(
   const locale = titleLocale(t.title);
   const title = q ? threadTitle(q.text, locale) : NEW_CHAT[locale]!;
   if (title !== t.title || t.titleSource !== "question")
-    em.assign(t as never, { title, titleSource: "question" });
+    em.assign(t, { title, titleSource: "question" });
 }
 
 /**

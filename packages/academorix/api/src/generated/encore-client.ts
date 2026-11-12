@@ -3061,6 +3061,9 @@ export namespace frontdesk {
             this.reviewTill = this.reviewTill.bind(this)
             this.saveDayPassVenue = this.saveDayPassVenue.bind(this)
             this.sellDayPass = this.sellDayPass.bind(this)
+            this.stationBoard = this.stationBoard.bind(this)
+            this.stationCheckIn = this.stationCheckIn.bind(this)
+            this.stationLookup = this.stationLookup.bind(this)
             this.takeTillPayment = this.takeTillPayment.bind(this)
             this.tillDay = this.tillDay.bind(this)
             this.tillReceipt = this.tillReceipt.bind(this)
@@ -3518,6 +3521,62 @@ export namespace frontdesk {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/day-passes`, JSON.stringify(body), {headers})
             return await resp.json() as front_desk.DayPassSaleWire
+        }
+
+        /**
+         * Today's sessions for the station: counts and ids with a state, nothing that names a child.
+         */
+        public async stationBoard(): Promise<front_desk.StationBoardWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/station/board`)
+            return await resp.json() as front_desk.StationBoardWire
+        }
+
+        /**
+         * Check one child in at the station ("Checked in" only). The same rules and writes as the desk's
+         * check-in (`performDeskCheckIn`: scope, roster, require-code, safety's timeline), but the answer
+         * is a short label and the session's counts, not the session's roster.
+         */
+        public async stationCheckIn(params: {
+    idempotencyKey: string
+    eventId: string
+    athleteId: string
+}): Promise<front_desk.StationCheckInWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId: params.athleteId,
+                eventId:   params.eventId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/station/check-in`, JSON.stringify(body), {headers})
+            return await resp.json() as front_desk.StationCheckInWire
+        }
+
+        /**
+         * Find a child expected today by first name + last initial ("Sam K"). Exact first name, no
+         * prefix search; an unparseable query finds nobody; at most STATION_LOOKUP_LIMIT answers.
+         */
+        public async stationLookup(params: {
+    q: string
+}): Promise<{
+    matches: front_desk.StationMatchWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                q: params.q,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/station/lookup`, undefined, {query})
+            return await resp.json() as {
+    matches: front_desk.StationMatchWire[]
+}
         }
 
         /**
@@ -4428,6 +4487,23 @@ export namespace people {
         consentVersion: string
         photoConsent: boolean
         medicalConsent: boolean
+    }
+
+    export interface HeldInviteCountWire {
+        /**
+         * Held invites for children the caller manages guardians of.
+         */
+        held: number
+
+        /**
+         * The caller may send them (`guardians.manage`); the server's answer, never recomputed.
+         */
+        canSend: boolean
+
+        /**
+         * The academy is live: new invites are sent at once; false: they are held until Mark live.
+         */
+        live: boolean
     }
 
     export interface HouseholdGuardianWire {
@@ -5440,6 +5516,7 @@ export namespace people {
             this.getAthlete = this.getAthlete.bind(this)
             this.getLead = this.getLead.bind(this)
             this.getRegistration = this.getRegistration.bind(this)
+            this.heldInviteCount = this.heldInviteCount.bind(this)
             this.households = this.households.bind(this)
             this.importAthletes = this.importAthletes.bind(this)
             this.importGuardians = this.importGuardians.bind(this)
@@ -6135,6 +6212,15 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/people/registrations/${encodeURIComponent(id)}`)
             return await resp.json() as RegistrationDetailWire
+        }
+
+        /**
+         * `GET /people/invites/held-count` — how many invites wait, and whether the caller may send them.
+         */
+        public async heldInviteCount(): Promise<HeldInviteCountWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/invites/held-count`)
+            return await resp.json() as HeldInviteCountWire
         }
 
         public async households(params: HouseholdsRequest): Promise<AdminHouseholdPageWire> {
@@ -16622,6 +16708,11 @@ export namespace marketing {
 
     export type LeadKind = "demo" | "waitlist" | "dpa" | "beta"
 
+    /**
+     * The landing's languages (`apps/web/lib/i18n/locale.ts`).
+     */
+    export type LeadLocale = "en" | "ar" | "ru"
+
     export interface ListReferralsRequest {
         /**
          * pending · qualified · owed (a reward still to give)
@@ -16975,6 +17066,11 @@ export namespace marketing {
 
         email: string
         fields: WebsiteLeadField[]
+        /**
+         * The language of the landing page the form was sent from (the acknowledgement's); default en.
+         */
+        locale?: LeadLocale
+
         /**
          * Honeypot: humans never fill it. A filled one is accepted and dropped.
          */
@@ -26802,6 +26898,7 @@ export namespace files {
             this.baseClient = baseClient
             this.completeUpload = this.completeUpload.bind(this)
             this.downloadUrl = this.downloadUrl.bind(this)
+            this.fileStatus = this.fileStatus.bind(this)
             this.requestUpload = this.requestUpload.bind(this)
             this.uploadContent = this.uploadContent.bind(this)
         }
@@ -26846,6 +26943,17 @@ export namespace files {
 }
         }
 
+        /**
+         * `GET /files/:fileId/status` (backlog M10): where a file stands (pending, scanning, clean,
+         * infected, unscannable) for whoever may read it, without signing a download. The console polls
+         * this while a file is checked, so a file still scanning is an answer, not an error.
+         */
+        public async fileStatus(fileId: string): Promise<StoredFileWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/files/${encodeURIComponent(fileId)}/status`)
+            return await resp.json() as StoredFileWire
+        }
+
         public async requestUpload(params: {
     idempotencyKey: string
     purpose: string
@@ -26859,8 +26967,16 @@ export namespace files {
     durationSeconds?: number | null
 }): Promise<{
     file: StoredFileWire
-    uploadUrl: string
+    /**
+     * Null when `reused`: nothing to upload or confirm.
+     */
+    uploadUrl: string | null
+
     expiresAt: string
+    /**
+     * M11: the caller's identical earlier upload was reused; the file is already `clean`.
+     */
+    reused?: boolean
 }> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -26881,8 +26997,16 @@ export namespace files {
             const resp = await this.baseClient.callTypedAPI("POST", `/files/uploads`, JSON.stringify(body), {headers})
             return await resp.json() as {
     file: StoredFileWire
-    uploadUrl: string
+    /**
+     * Null when `reused`: nothing to upload or confirm.
+     */
+    uploadUrl: string | null
+
     expiresAt: string
+    /**
+     * M11: the caller's identical earlier upload was reused; the file is already `clean`.
+     */
+    reused?: boolean
 }
         }
 
@@ -31468,6 +31592,23 @@ export namespace support {
 
     export type GrantScope = "account" | "academy"
 
+    export interface HealthSampleWire {
+        sampledAt: string
+        /**
+         * The platform state word (`operational` | `maintenance`); null when config couldn't answer.
+         */
+        platform: string | null
+
+        /**
+         * Failed deliveries over the 24 h before the sample, all channels; null = unknown.
+         */
+        failedDeliveries: number | null
+
+        overdueQueued: number | null
+        failedJobs: number | null
+        openTickets: number | null
+    }
+
     export interface HelpArticleWire {
         id: string
         title: string
@@ -32504,6 +32645,7 @@ export namespace support {
             this.operatorGrants = this.operatorGrants.bind(this)
             this.operatorGrowth = this.operatorGrowth.bind(this)
             this.operatorHealth = this.operatorHealth.bind(this)
+            this.operatorHealthHistory = this.operatorHealthHistory.bind(this)
             this.operatorJobs = this.operatorJobs.bind(this)
             this.operatorLeads = this.operatorLeads.bind(this)
             this.operatorPayments = this.operatorPayments.bind(this)
@@ -32948,6 +33090,26 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/health`)
             return await resp.json() as OperatorHealthWire
+        }
+
+        /**
+         * `GET /support/operator/health/history` — the hourly samples of the last `days` (1–14, default 7).
+         */
+        public async operatorHealthHistory(params: {
+    days?: number
+}): Promise<{
+    samples: HealthSampleWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                days: params.days === undefined ? undefined : String(params.days),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/health/history`, undefined, {query})
+            return await resp.json() as {
+    samples: HealthSampleWire[]
+}
         }
 
         public async operatorJobs(): Promise<OperatorJobsWire> {
@@ -33605,6 +33767,99 @@ export namespace tenancy {
         aiTopUps: AiTopUpsWire
     }
 
+    /**
+     * `GET /tenancy/plan`: the plan view plus what this caller may do about it.
+     */
+    export interface AcademyPlanForCaller {
+        /**
+         * Whether the caller holds `settings.billing.manage` (backlog S18). The console shows the trial
+         * countdown and the "Choose plan" / "Update card" actions only to these people; the write
+         * endpoints check the permission again.
+         */
+        canManageBilling: boolean
+
+        plan: string | null
+        name: string
+        /**
+         * trialing | active | read_only; null with no plan record (sales-provisioned).
+         */
+        status: string | null
+
+        /**
+         * ISO time the trial ends (also kept after it ended); null when there was no trial.
+         */
+        trialEndsAt: string | null
+
+        /**
+         * Whole days left in a running trial; null when not trialing.
+         */
+        daysLeft: number | null
+
+        limits: {
+            athletes: number | null
+            athletesHardCap: boolean
+            branches: number | null
+            staffLogins: number | null
+        } | null
+        usage: {
+            branches: number
+            athletes: number | null
+            staffLogins: number | null
+        }
+        /**
+         * What the plan includes (row 20.40): feature keys (`PlanFeatureKey`), file storage in bytes and
+         * managed-sender messages per month per channel (`null` = unlimited). Null with no plan record
+         * (sales-provisioned): everything included.
+         */
+        entitlements: {
+            features: string[]
+            storageBytes: number | null
+            managedMessagesPerMonth: number | null
+        } | null
+
+        /**
+         * The Academorix subscription's Stripe status (`past_due` while a renewal is being retried,
+         * the console warns); null before the academy subscribed.
+         */
+        billingStatus: string | null
+
+        /**
+         * L13: the founding offer the academy holds, or null. Amounts are integer minor units for the
+         * academy's own market (book and currency): `monthly`, and `yearly` (12 × monthly, the server's
+         * figure; screens never compute it). `applies` is true only while the offer prices a checkout now;
+         * otherwise `notApplicable` says why: `no_price_for_market` (no founding price set for this
+         * currency yet, amounts null) or `lock_ended`. `lockedUntil` is when the promised price ends.
+         */
+        offer: {
+            key: string
+            plan: string
+            monthly: {
+                amountMinor: number
+                currency: string
+            } | null
+            yearly: {
+                amountMinor: number
+                currency: string
+            } | null
+            lockMonths: number
+            lockedUntil: string | null
+            applies: boolean
+            notApplicable: "no_price_for_market" | "lock_ended" | null
+        } | null
+
+        /**
+         * The regional price book the academy is priced on (row 20.17): book, version and currency
+         * (pinned once subscribed), and the billing country it follows. Prices per plan come from
+         * `quotedPeriodMinor` in @academorix/domain.
+         */
+        pricing: {
+            billingCountry: string | null
+            priceBook: src.PriceBookId
+            version: number
+            currency: string
+        }
+    }
+
     export interface AcademyPlanWire {
         plan: string | null
         name: string
@@ -33867,6 +34122,29 @@ export namespace tenancy {
             lat: number
             lng: number
         } | null
+    }
+
+    export interface BulkEditTeamsRequest {
+        teamIds: string[]
+        /**
+         * The one field to change; only its value below is read.
+         */
+        field: TeamBulkField
+
+        /**
+         * `headCoach`: the staff member who becomes head coach (the previous head stays as assistant).
+         */
+        headCoachStaffId?: string
+
+        ageGroup?: string
+        level?: string
+        capacity?: number
+        idempotencyKey: string
+    }
+
+    export interface BulkEditTeamsResponse {
+        results: TeamBulkEditResult[]
+        updated: number
     }
 
     export interface BuyTopUpRequest {
@@ -34934,6 +35212,19 @@ export namespace tenancy {
         paymentFailed: boolean
     }
 
+    export interface TeamBulkEditResult {
+        teamId: string
+        outcome: TeamBulkOutcome
+        /**
+         * Why a team was refused (coach-safe text); null otherwise.
+         */
+        reason: string | null
+    }
+
+    export type TeamBulkField = "headCoach" | "ageGroup" | "level" | "capacity"
+
+    export type TeamBulkOutcome = "updated" | "unchanged" | "not_found" | "refused"
+
     export interface TeamImportResultWire {
         dryRun: boolean
         total: number
@@ -35108,6 +35399,7 @@ export namespace tenancy {
             this.assignStaff = this.assignStaff.bind(this)
             this.billingPortal = this.billingPortal.bind(this)
             this.branchStaff = this.branchStaff.bind(this)
+            this.bulkEditTeams = this.bulkEditTeams.bind(this)
             this.businessEntities = this.businessEntities.bind(this)
             this.buyAiTopUp = this.buyAiTopUp.bind(this)
             this.cancelClosing = this.cancelClosing.bind(this)
@@ -35211,10 +35503,10 @@ export namespace tenancy {
         /**
          * `GET /tenancy/plan` — the active academy's plan, trial state, limits and branches used.
          */
-        public async academyPlan(): Promise<AcademyPlanWire> {
+        public async academyPlan(): Promise<AcademyPlanForCaller> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/plan`)
-            return await resp.json() as AcademyPlanWire
+            return await resp.json() as AcademyPlanForCaller
         }
 
         /**
@@ -35774,6 +36066,27 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/branches/${encodeURIComponent(branchId)}/staff`)
             return await resp.json() as BranchStaffWire
+        }
+
+        public async bulkEditTeams(params: BulkEditTeamsRequest): Promise<BulkEditTeamsResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                ageGroup:         params.ageGroup,
+                capacity:         params.capacity,
+                field:            params.field,
+                headCoachStaffId: params.headCoachStaffId,
+                level:            params.level,
+                teamIds:          params.teamIds,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/teams/bulk-edit`, JSON.stringify(body), {headers})
+            return await resp.json() as BulkEditTeamsResponse
         }
 
         /**
@@ -39518,6 +39831,62 @@ export namespace front_desk {
         cancelled: boolean
         counts: ArrivalCountsWire
         arrivals: ArrivalRowWire[]
+        canCheckIn: boolean
+    }
+
+    export interface StationBoardWire {
+        date: string
+        sessions: StationSessionWire[]
+        can: {
+            checkIn: boolean
+        }
+    }
+
+    /**
+     * The outcome of a check-in at the station: a short label and the session's new counts.
+     */
+    export interface StationCheckInWire {
+        label: string
+        eventId: string
+        counts: ArrivalCountsWire
+    }
+
+    /**
+     * One child found by first name + last initial, today's session only.
+     */
+    export interface StationMatchWire {
+        athleteId: string
+        /**
+         * "Sam K." — never the full name.
+         */
+        label: string
+
+        eventId: string
+        sessionTitle: string
+        state: string
+        /**
+         * The caller may check this child in right now.
+         */
+        canCheckIn: boolean
+    }
+
+    /**
+     * What the check-in station may know of a session: counts, and who is expected as ids with a
+     * state. No name, photo, medical flag or pickup person: the screen is family-facing.
+     */
+    export interface StationSessionWire {
+        eventId: string
+        title: string
+        teamName: string
+        startsAt: string
+        endsAt: string
+        phase: string
+        cancelled: boolean
+        counts: ArrivalCountsWire
+        athletes: {
+            athleteId: string
+            state: string
+        }[]
         canCheckIn: boolean
     }
 

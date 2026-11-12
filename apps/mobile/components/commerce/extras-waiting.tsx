@@ -67,7 +67,7 @@ export function ExtrasWaiting() {
                 tone={x.needsAuthorization ? "warning" : "neutral"}
               />
               {x.needsAuthorization || x.invoiceId ? (
-                <Icon as={ChevronRight} size={16} color="muted" />
+                <Icon as={ChevronRight} mirror size={16} color="muted" />
               ) : null}
             </Pressable>
           ))}
@@ -83,7 +83,7 @@ export function ExtrasWaiting() {
         <Text className="flex-1 font-body-semibold text-sm text-foreground">
           {t("mobile.extras.buyPacks")}
         </Text>
-        <Icon as={ChevronRight} size={16} color="muted" />
+        <Icon as={ChevronRight} mirror size={16} color="muted" />
       </Pressable>
     </Section>
   );

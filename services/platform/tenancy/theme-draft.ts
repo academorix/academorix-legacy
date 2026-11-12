@@ -32,7 +32,8 @@ import { tenantById } from "./tree";
  *
  *   GET    /tenancy/theme/draft     the staged theme, the published brand's version, canEdit
  *   PATCH  /tenancy/theme/draft     stage a theme: `settings.tenant.edit` + `academyBranding`, the
- *                                   same validation as PATCH /tenancy/theme; idempotent; audited
+ *                                   same validation as PATCH /tenancy/theme; idempotent; audited once
+ *                                   per editing session (first stage, or after 30 min idle / a clear)
  *   DELETE /tenancy/theme/draft     discard it; audited
  *   applyThemeDraft (internal)      called by marketing's Publish AS THE CALLER: re-checks the
  *                                   permission, the plan and the base version, then writes through
@@ -64,6 +65,26 @@ interface StoredDraft {
   theme: TenantThemeInputWire;
   baseVersion: number;
   base: TenantThemeInputWire | null;
+  /** ISO time of the last stage in this editing session (absent on drafts staged before it). */
+  stagedAt?: string;
+}
+
+/** A pause this long ends an editing session (the website draft's rule: marketing SESSION_GAP_MS). */
+const SESSION_GAP_MS = 30 * 60_000;
+
+/**
+ * Whether a stage opens a new editing session and so is audited (pure; exported for tests): the
+ * first stage, the first after the draft was cleared by a Publish, apply or discard (no draft
+ * left), and the first after 30 minutes without a stage. The console stages after 600 ms of quiet,
+ * so a session would otherwise write a row per pause.
+ */
+export function startsStagingSession(
+  prev: Pick<StoredDraft, "stagedAt"> | null,
+  now = Date.now(),
+): boolean {
+  if (!prev?.stagedAt) return true;
+  const last = Date.parse(prev.stagedAt);
+  return !Number.isFinite(last) || now - last > SESSION_GAP_MS;
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -78,6 +99,7 @@ export function readDraft(raw: unknown): StoredDraft | null {
     theme: raw.theme as unknown as TenantThemeInputWire,
     baseVersion: raw.baseVersion as number,
     base: isObject(raw.base) ? (raw.base as unknown as TenantThemeInputWire) : null,
+    ...(typeof raw.stagedAt === "string" ? { stagedAt: raw.stagedAt } : {}),
   };
 }
 
@@ -211,22 +233,26 @@ export const stageThemeDraft = api(
             theme: staged,
             baseVersion: s.version,
             base: s.published,
+            stagedAt: new Date().toISOString(),
           };
+          const opensSession = startsStagingSession(s.draft);
           await writeThemeDraft(a.tenantID, { ...draft }, a.userID);
-          await recordAudit(a, a.tenantID, {
-            action: "settings.updated",
-            scopePath: a.grantedPaths[0]?.split(".")[0] ?? "root",
-            target: { type: "settings", id: a.tenantID, label: DRAFT_LABEL },
-            changes: [
-              {
-                field: "themeDraft",
-                before: s.draft?.theme ?? null,
-                after: staged,
-                class: "public",
-              },
-            ],
-            idempotencyKey: req.idempotencyKey,
-          });
+          // No audit per staged edit: one per editing session (as the website draft's).
+          if (opensSession)
+            await recordAudit(a, a.tenantID, {
+              action: "settings.updated",
+              scopePath: a.grantedPaths[0]?.split(".")[0] ?? "root",
+              target: { type: "settings", id: a.tenantID, label: DRAFT_LABEL },
+              changes: [
+                {
+                  field: "themeDraft",
+                  before: s.draft?.theme ?? null,
+                  after: staged,
+                  class: "public",
+                },
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
           return wire(s, true, draft);
         },
       );

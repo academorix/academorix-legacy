@@ -1,4 +1,5 @@
 import { AI_MOTION } from "@academorix/brand/ai-mark";
+import { aiEdgeMotion } from "@academorix/brand/ai-states";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useState } from "react";
 import { I18nManager, Pressable, StyleSheet, Text, View } from "react-native";
@@ -65,11 +66,13 @@ export function AiAction({
   const scale = useSharedValue(1);
 
   // One sweep on first appearance (once the width is known); none after use or under reduced motion.
+  // Rest after use: `aiEdgeMotion` is "still" once used, and always under reduced motion.
+  const sweeps = aiEdgeMotion({ used, reducedMotion: reduced, sweepPending: true }) === "sweep";
   useEffect(() => {
-    if (width === 0 || used || reduced) return;
+    if (width === 0 || !sweeps) return;
     sweep.set(0);
     sweep.set(withTiming(1, { duration: SWEEP.durationMs, easing: EASE }));
-  }, [width, used, reduced, sweep]);
+  }, [width, sweeps, sweep]);
 
   // The highlight layer is as wide as the control, with the bright band in its middle (like the
   // web edge's wide gradient). It slides from one side fully out to the other, with the reading
@@ -113,7 +116,7 @@ export function AiAction({
             backgroundColor: reduced ? colours["edge-still"] : colours.edge,
           }}
         >
-          {reduced || used ? null : (
+          {!sweeps ? null : (
             <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, highlightStyle]}>
               <LinearGradient
                 colors={[colours.edge, colours.ink, colours.glint, colours.ink, colours.edge]}

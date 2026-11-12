@@ -58,3 +58,11 @@ export function AiMark({
     </svg>
   );
 }
+
+/**
+ * The mark as an icon component (`ComponentType<SVGProps>`) for registries that take one (the
+ * settings list, nav). Decorative: the row's words say "AI".
+ */
+export function AiMarkIcon({ className }: { className?: string }) {
+  return <AiMark className={className} size={16} />;
+}

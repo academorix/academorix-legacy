@@ -1,3 +1,4 @@
+import { aiEdgeMotion } from "@academorix/brand/ai-states";
 import { Button, buttonVariants } from "@heroui/react";
 import { clsx } from "clsx";
 import { useState, type AnimationEvent } from "react";
@@ -6,6 +7,7 @@ import { Link } from "react-router";
 import { useT } from "@/lib/i18n";
 
 import { AiMark } from "./ai-mark";
+import { useAiReducedMotion } from "./ai-motion";
 
 interface AiActionBase {
   /** What the action does, in words ("Draft session notes"). Spoken as "… with Academorix AI". */
@@ -24,8 +26,14 @@ interface AiActionBase {
 
 export type AiActionProps = AiActionBase &
   (
-    | { onPress: () => void; isDisabled?: boolean; to?: undefined }
-    | { to: string; onPress?: undefined; isDisabled?: undefined }
+    | {
+        onPress: () => void;
+        isDisabled?: boolean;
+        /** A toggle (it opens a panel): `aria-pressed` while that panel is open. */
+        isPressed?: boolean;
+        to?: undefined;
+      }
+    | { to: string; onPress?: undefined; isDisabled?: undefined; isPressed?: undefined }
   );
 
 /** The control inside the edge: surface-coloured, never a fill, on the edge's inner radius. */
@@ -50,6 +58,8 @@ export function AiAction(props: AiActionProps) {
   const { action, used = false, working = false, size = "sm", className } = props;
   const t = useT();
   const [sweep, setSweep] = useState(true);
+  const reducedMotion = useAiReducedMotion();
+  const sweeping = aiEdgeMotion({ used, reducedMotion, sweepPending: sweep }) === "sweep";
   const replay = () => {
     if (!used) setSweep(true);
   };
@@ -70,7 +80,7 @@ export function AiAction(props: AiActionProps) {
   return (
     <span
       className={clsx("ai-edge inline-flex w-fit max-w-full", className)}
-      data-sweep={sweep && !used ? "" : undefined}
+      data-sweep={sweeping ? "" : undefined}
       data-used={used || undefined}
       onAnimationEnd={onAnimationEnd}
       onFocus={replay}
@@ -89,6 +99,7 @@ export function AiAction(props: AiActionProps) {
         <Button
           aria-busy={working || undefined}
           aria-label={label}
+          aria-pressed={props.isPressed}
           className={FACE}
           data-testid={props["data-testid"]}
           isDisabled={props.isDisabled}

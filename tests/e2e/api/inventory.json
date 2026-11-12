@@ -92672,7 +92672,7 @@
     ],
     "name": "VerifyPickupResultWire"
    },
-   "source": "services/academy/front-desk/reception.ts:385"
+   "source": "services/academy/front-desk/reception.ts:388"
   },
   {
    "service": "frontdesk",
@@ -92805,7 +92805,7 @@
     ],
     "name": "StationBoardWire"
    },
-   "source": "services/academy/front-desk/station.ts:39"
+   "source": "services/academy/front-desk/station.ts:63"
   },
   {
    "service": "frontdesk",
@@ -92843,6 +92843,15 @@
     {
      "name": "athleteId",
      "wireName": "athleteId",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "method",
+     "wireName": "method",
      "in": "body",
      "required": true,
      "schema": {
@@ -92886,23 +92895,27 @@
        "total"
       ],
       "name": "ArrivalCountsWire"
+     },
+     "state": {
+      "type": "string"
      }
     },
     "required": [
      "label",
      "eventId",
-     "counts"
+     "counts",
+     "state"
     ],
     "name": "StationCheckInWire"
    },
-   "source": "services/academy/front-desk/station.ts:122"
+   "source": "services/academy/front-desk/station.ts:149"
   },
   {
    "service": "frontdesk",
    "endpoint": "stationLookup",
    "kind": "typed",
    "methods": [
-    "GET"
+    "POST"
    ],
    "path": "/front-desk/station/lookup",
    "auth": true,
@@ -92915,7 +92928,7 @@
     {
      "name": "q",
      "wireName": "q",
-     "in": "query",
+     "in": "body",
      "required": true,
      "schema": {
       "type": "string"
@@ -92965,7 +92978,7 @@
      "matches"
     ]
    },
-   "source": "services/academy/front-desk/station.ts:78"
+   "source": "services/academy/front-desk/station.ts:102"
   },
   {
    "service": "frontdesk",
@@ -96571,7 +96584,7 @@
      "matches"
     ]
    },
-   "source": "services/academy/front-desk/reception.ts:407"
+   "source": "services/academy/front-desk/reception.ts:410"
   },
   {
    "service": "frontdesk",

@@ -1,8 +1,12 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { frontdesk } from "~encore/clients";
 
+import { withTenant } from "@academorix/db";
+
 import { authAs, grant, idem } from "../../lib/testing";
 import { dayFromNow, laterToday, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
+import { ArrivalRow } from "./entities";
+import { getOrm } from "./orm";
 
 /*
  * The check-in station's own endpoints (review H3 + M2): a counts-only board, a lookup by first
@@ -162,13 +166,14 @@ describe("station lookup (H3)", () => {
 describe("station check-in", () => {
   it("checks a child in and answers a label and counts, not the roster", async () => {
     const r = await frontdesk.stationCheckIn(
-      { idempotencyKey: idem(), eventId: session, athleteId: w.u10.athletes[1]! },
+      { idempotencyKey: idem(), eventId: session, athleteId: w.u10.athletes[1]!, method: "code" },
       { authData: w.frontDesk },
     );
     expect(r.label).toBe("Kid1 F.");
     expect(r.eventId).toBe(session);
     expect(r.counts.here).toBe(1);
-    expect(Object.keys(r).sort()).toEqual(["counts", "eventId", "label"]);
+    expect(r.state).toBe("checked_in");
+    expect(Object.keys(r).sort()).toEqual(["counts", "eventId", "label", "state"]);
     const board = await frontdesk.stationBoard({ authData: w.frontDesk });
     const s = board.sessions.find((x) => x.eventId === session)!;
     expect(s.athletes.find((a) => a.athleteId === w.u10.athletes[1])?.state).toBe("checked_in");
@@ -178,7 +183,12 @@ describe("station check-in", () => {
     expect(
       await code(
         frontdesk.stationCheckIn(
-          { idempotencyKey: idem(), eventId: session, athleteId: w.u12.athletes[1]! },
+          {
+            idempotencyKey: idem(),
+            eventId: session,
+            athleteId: w.u12.athletes[1]!,
+            method: "code",
+          },
           { authData: w.frontDesk },
         ),
       ),
@@ -186,7 +196,12 @@ describe("station check-in", () => {
     expect(
       await code(
         frontdesk.stationCheckIn(
-          { idempotencyKey: idem(), eventId: session, athleteId: w.u10.athletes[2]! },
+          {
+            idempotencyKey: idem(),
+            eventId: session,
+            athleteId: w.u10.athletes[2]!,
+            method: "code",
+          },
           { authData: w.guardian },
         ),
       ),
@@ -195,10 +210,100 @@ describe("station check-in", () => {
     expect(
       await code(
         frontdesk.stationCheckIn(
-          { idempotencyKey: idem(), eventId: session, athleteId: w.u10.athletes[2]! },
+          {
+            idempotencyKey: idem(),
+            eventId: session,
+            athleteId: w.u10.athletes[2]!,
+            method: "code",
+          },
           { authData: B.frontDesk },
         ),
       ),
     ).toBe("not_found");
+  });
+});
+
+describe("station check-in: how the child was found (N4), which session (N5)", () => {
+  const arrivals = async (eventId: string) =>
+    withTenant(await getOrm(), w.frontDesk, (em) => em.find(ArrivalRow, { eventId }));
+
+  it("a name search records Arrived, a card or the staff PIN records Checked in", async () => {
+    const byName = await frontdesk.stationCheckIn(
+      {
+        idempotencyKey: idem(),
+        eventId: session,
+        athleteId: w.u10.athletes[3]!,
+        method: "name",
+      },
+      { authData: w.frontDesk },
+    );
+    expect(byName.state).toBe("arrived");
+    // A staff PIN upgrades the same child to Checked in.
+    const byStaff = await frontdesk.stationCheckIn(
+      {
+        idempotencyKey: idem(),
+        eventId: session,
+        athleteId: w.u10.athletes[3]!,
+        method: "staff",
+      },
+      { authData: w.frontDesk },
+    );
+    expect(byStaff.state).toBe("checked_in");
+    // An unknown method is treated as the cautious one: a name search.
+    const odd = await frontdesk.stationCheckIn(
+      {
+        idempotencyKey: idem(),
+        eventId: session,
+        athleteId: w.u10.athletes[4]!,
+        method: "whatever",
+      },
+      { authData: w.frontDesk },
+    );
+    expect(odd.state).toBe("arrived");
+  });
+
+  it("records source 'station'; the desk's own check-in stays 'desk'", async () => {
+    await frontdesk.deskCheckIn(
+      {
+        idempotencyKey: idem(),
+        eventId: session,
+        athleteIds: [w.u10.athletes[5]!],
+        stage: "arrived",
+      },
+      { authData: w.frontDesk },
+    );
+    const rows = await arrivals(session);
+    const sourceOf = (id: string) => rows.filter((r) => r.athleteId === id).map((r) => r.source);
+    expect(sourceOf(w.u10.athletes[1]!)).toEqual(["station"]);
+    expect(sourceOf(w.u10.athletes[5]!)).toEqual(["desk"]);
+  });
+
+  it("refuses a session that isn't one of today's the station shows", async () => {
+    const tomorrow = await oneOff(w, 1, "17:00");
+    expect(
+      await code(
+        frontdesk.stationCheckIn(
+          {
+            idempotencyKey: idem(),
+            eventId: tomorrow,
+            athleteId: w.u10.athletes[2]!,
+            method: "code",
+          },
+          { authData: w.frontDesk },
+        ),
+      ),
+    ).toBe("not_found");
+  });
+});
+
+describe("station lookup rate limit (N9)", () => {
+  it("a session may search 30 times a minute; the 31st is refused, and another session isn't affected", async () => {
+    const busy = authAs({ tenantID: w.tenantId, grants: w.frontDesk.grants });
+    for (let i = 0; i < 30; i++) await frontdesk.stationLookup({ q: "Adam H" }, { authData: busy });
+    expect(await code(frontdesk.stationLookup({ q: "Adam H" }, { authData: busy }))).toBe(
+      "resource_exhausted",
+    );
+    const other = authAs({ tenantID: w.tenantId, grants: w.frontDesk.grants });
+    expect(await code(frontdesk.stationLookup({ q: "Adam H" }, { authData: other }))).toBe("ok");
   });
 });

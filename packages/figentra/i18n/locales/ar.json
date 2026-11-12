@@ -20734,5 +20734,9 @@
   "error.code.job_scope_locked": "توجد مهمة أخرى من النوع نفسه قيد التشغيل للمكان نفسه. حاول مرة أخرى بعد انتهائها.",
   "error.code.notifications_job_not_retryable": "لا يمكن تشغيل هذه المهمة مرة أخرى. ابدأها من جديد من صفحتها.",
   "console.kiosk.signOutFailed.why": "تعذّر على المحطة تسجيل الخروج، لذلك تبقى مقفلة. تحقق من الاتصال ثم حاول مجددًا.",
-  "console.kiosk.signOutFailed.retry": "حاول مجددًا"
+  "console.kiosk.signOutFailed.retry": "حاول مجددًا",
+  "console.kiosk.result.arrived": "وصل {name}",
+  "console.kiosk.result.arrivedDetail": "سيقوم أحد الموظفين بتسجيل حضورهم.",
+  "console.kiosk.search.arrive": "لقد وصلت",
+  "console.kiosk.search.pinDescription": "أدخل رمز PIN لتسجيل حضور هذا الطفل."
 }

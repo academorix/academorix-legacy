@@ -3533,7 +3533,8 @@ export namespace frontdesk {
         }
 
         /**
-         * Check one child in at the station ("Checked in" only). The same rules and writes as the desk's
+         * Record one child at the station: "Checked in" for a scanned card or a staff PIN, "Arrived" for a
+         * name search (`STATION_CHECK_IN_STAGE`). The same rules and writes as the desk's
          * check-in (`performDeskCheckIn`: scope, roster, require-code, safety's timeline), but the answer
          * is a short label and the session's counts, not the session's roster.
          */
@@ -3541,6 +3542,10 @@ export namespace frontdesk {
     idempotencyKey: string
     eventId: string
     athleteId: string
+    /**
+     * How the child was found: "code" (scanned), "name" (searched) or "staff" (PIN entered).
+     */
+    method: string
 }): Promise<front_desk.StationCheckInWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -3551,6 +3556,7 @@ export namespace frontdesk {
             const body: Record<string, any> = {
                 athleteId: params.athleteId,
                 eventId:   params.eventId,
+                method:    params.method,
             }
 
             // Now make the actual call to the API
@@ -3567,13 +3573,8 @@ export namespace frontdesk {
 }): Promise<{
     matches: front_desk.StationMatchWire[]
 }> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                q: params.q,
-            })
-
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/station/lookup`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/station/lookup`, JSON.stringify(params))
             return await resp.json() as {
     matches: front_desk.StationMatchWire[]
 }
@@ -39863,6 +39864,10 @@ export namespace front_desk {
         label: string
         eventId: string
         counts: ArrivalCountsWire
+        /**
+         * The child's state after this: "arrived" (a name search) or "checked_in".
+         */
+        state: string
     }
 
     /**

@@ -20734,5 +20734,9 @@
   "error.code.job_scope_locked": "Another job of this kind is running for the same place. Try again once it finishes.",
   "error.code.notifications_job_not_retryable": "This job can't run again. Start it again from its page.",
   "console.kiosk.signOutFailed.why": "The station couldn't sign out, so it stays locked. Check the connection, then try again.",
-  "console.kiosk.signOutFailed.retry": "Try again"
+  "console.kiosk.signOutFailed.retry": "Try again",
+  "console.kiosk.result.arrived": "{name} has arrived",
+  "console.kiosk.result.arrivedDetail": "A member of staff will check them in.",
+  "console.kiosk.search.arrive": "I've arrived",
+  "console.kiosk.search.pinDescription": "Enter the PIN to check this child in."
 }

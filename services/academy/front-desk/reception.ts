@@ -302,6 +302,8 @@ export async function performDeskCheckIn(
     athleteIds: string[];
     stage: string;
     observedAt?: string;
+    /** Which surface recorded it; the desk's own endpoint is "desk". */
+    source?: "desk" | "station";
   },
 ): Promise<ReceptionSessionWire> {
   const observed = observedAtOrNow(req.observedAt);
@@ -363,6 +365,7 @@ export async function performDeskCheckIn(
             scopePath: s.scopePath,
             athleteId: athleteId as never,
             stage: req.stage,
+            source: req.source ?? "desk",
             recordedBy: a.userID as never,
             recordedByName: a.displayName,
             recordedAt: now,

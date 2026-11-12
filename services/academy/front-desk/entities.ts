@@ -21,6 +21,8 @@ export const ArrivalRow = defineEntity({
     scopePath: p.text(),
     athleteId: publicIdRef("athlete"),
     stage: p.text(),
+    /** "desk" (reception, a head coach's board) or "station" (the check-in station). */
+    source: p.text().default("desk"),
     recordedBy: publicIdRef("user"),
     recordedByName: p.text(),
     recordedAt: ts(),

@@ -332,4 +332,6 @@ export interface StationCheckInWire {
   label: string;
   eventId: string;
   counts: ArrivalCountsWire;
+  /** The child's state after this: "arrived" (a name search) or "checked_in". */
+  state: string;
 }

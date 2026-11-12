@@ -156,7 +156,10 @@ test("M1: at the station a pickup's release and 'not on list' wait for the staff
   );
   // The station hands the sheet that guard, and asks for the PIN with the lock's own dialog.
   const station = source(`${dir}kiosk-station.tsx`);
-  assert.match(station, /requirePin: \(run\) => setPinAsk\(\{ run \}\), clearAfterMs: RESULT_MS/);
+  assert.match(
+    station,
+    /requirePin: \(run\) =>\s*setPinAsk\(\{ run, description: t\("console\.kiosk\.pickup\.pinDescription"\) \}\),\s*clearAfterMs: RESULT_MS/,
+  );
   assert.match(station, /<PickupSheet guard=\{pickupGuard\}/);
   assert.match(station, /<PinConfirm[\s\S]*?ask\?\.run\(\)/);
   // A scan can't land in the PIN dialog as a PIN attempt, nor open a second pickup under it.
@@ -269,4 +272,37 @@ test("desktop: the app offers no check-in station entry (browser-only for launch
     /FRONT_DESK_PATHS\.station\) && !input\.inDesktopApp\) out\.push\("station"\)/,
   );
   assert.doesNotMatch(model, /"stationWindow" : "station"/);
+});
+
+// --- N4 + N5 + N9 (endpoints) ---------------------------------------------------------------------
+
+test("N4: a scan checks in, a name search only records arrived, the staff PIN checks in", () => {
+  const station = source(`${dir}kiosk-station.tsx`);
+  assert.match(station, /athleteId: plan\.row\.athleteId,\s*method: "code"/);
+  assert.match(station, /run\(m, "staff"\)/);
+  assert.match(station, /: void run\(m, "name"\)/);
+  // The staff path asks for the PIN first; the name path never does.
+  assert.match(station, /m\.state === "arrived"\s*\? requirePin\(\(\) => void run\(m, "staff"\)\)/);
+  // The single switch point is the server's (services/academy/front-desk/station.ts).
+  const server = source("../../services/academy/front-desk/station.ts");
+  assert.match(
+    server,
+    /STATION_CHECK_IN_STAGE[^=]*= \{\s*code: "checked_in",\s*staff: "checked_in",\s*name: "arrived",\s*\}/,
+  );
+});
+
+test("N5 + N9: the station check-in is limited to today's board sessions, marked 'station', and the lookup is rate-limited POST", () => {
+  const server = source("../../services/academy/front-desk/station.ts");
+  assert.match(
+    server,
+    /boardSessions\(a, undefined, undefined, true\)[\s\S]*mine\.some\(\(s\) => s\.event\.id === req\.eventId\)/,
+  );
+  assert.match(server, /source: "station"/);
+  assert.match(server, /method: "POST", path: "\/front-desk\/station\/lookup"/);
+  assert.match(server, /await hit\(stationLookups, STATION_LOOKUP_RULE/);
+  assert.match(server, /max: 30,\s*windowMs: 60_000/);
+  assert.match(
+    source("../../packages/academorix/api/src/http/routes-engage.ts"),
+    /endpoint: "POST \/front-desk\/station\/lookup"/,
+  );
 });

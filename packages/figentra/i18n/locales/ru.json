@@ -20734,5 +20734,9 @@
   "error.code.job_scope_locked": "Для этого же места уже выполняется задача такого типа. Повторите, когда она завершится.",
   "error.code.notifications_job_not_retryable": "Эту задачу нельзя повторить. Запустите её заново на её странице.",
   "console.kiosk.signOutFailed.why": "Станция не смогла выйти из системы, поэтому остаётся заблокированной. Проверьте соединение и повторите попытку.",
-  "console.kiosk.signOutFailed.retry": "Повторить"
+  "console.kiosk.signOutFailed.retry": "Повторить",
+  "console.kiosk.result.arrived": "{name} прибыл",
+  "console.kiosk.result.arrivedDetail": "Сотрудник отметит их.",
+  "console.kiosk.search.arrive": "Я пришёл",
+  "console.kiosk.search.pinDescription": "Введите PIN, чтобы отметить этого ребёнка."
 }

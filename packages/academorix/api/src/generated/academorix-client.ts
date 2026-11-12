@@ -937,7 +937,7 @@ export const CONTRACT_METHODS = {
   startVerificationCheck: { part: "VerificationApi", service: "verification", endpoint: "POST /verification/cases/:id/consent + POST /verification/cases/:id/sessions", encore: ["verification.recordConsent", "verification.createSession"], idempotent: true, resource: "verification", sensitive: false },
   stationBoard: { part: "FrontDeskApi", service: "frontdesk", endpoint: "GET /front-desk/station/board", encore: ["frontdesk.stationBoard"], idempotent: false, resource: null, sensitive: false },
   stationCheckIn: { part: "FrontDeskApi", service: "frontdesk", endpoint: "POST /front-desk/station/check-in", encore: ["frontdesk.stationCheckIn"], idempotent: true, resource: null, sensitive: false },
-  stationLookup: { part: "FrontDeskApi", service: "frontdesk", endpoint: "GET /front-desk/station/lookup", encore: ["frontdesk.stationLookup"], idempotent: false, resource: null, sensitive: false },
+  stationLookup: { part: "FrontDeskApi", service: "frontdesk", endpoint: "POST /front-desk/station/lookup", encore: ["frontdesk.stationLookup"], idempotent: false, resource: null, sensitive: false },
   studioBoard: { part: "StudioApi", service: "studio", endpoint: "GET /studio/boards/:id", encore: ["studio.studioBoard"], idempotent: false, resource: null, sensitive: false },
   studioBoards: { part: "StudioApi", service: "studio", endpoint: "GET /studio/boards", encore: ["studio.studioBoards"], idempotent: false, resource: null, sensitive: false },
   studioCurricula: { part: "StudioApi", service: "studio", endpoint: "GET /studio/curricula", encore: ["studio.studioCurricula"], idempotent: false, resource: null, sensitive: false },

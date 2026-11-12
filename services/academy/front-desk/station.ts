@@ -6,10 +6,12 @@ import {
   stationLabelOfFullName,
 } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
-import { api, type Header, type Query } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
+import { hit, type RateLimitRule } from "../../lib/rate-limit";
+import { stationLookups } from "./cache";
 import { getOrm } from "./orm";
 import {
   boardSessions,
@@ -34,6 +36,27 @@ import type { StationBoardWire, StationCheckInWire, StationMatchWire } from "./w
  */
 
 const STATION_PERMISSION = "reception.use" as const;
+
+/** A signed-in session may search this often: enough for a queue, too slow to walk the academy. */
+export const STATION_LOOKUP_RULE: RateLimitRule = {
+  bucket: "station-lookup",
+  max: 30,
+  windowMs: 60_000,
+};
+
+/**
+ * How a child was found at the station, and what that records. A scanned card (`code`) or a member
+ * of staff (`staff`, the PIN was entered) checks the child in; a name search (`name`) only records
+ * that they arrived, because anyone can type "Sam K". This is the ONE place the owner can change
+ * that choice.
+ */
+export type StationCheckInMethod = "code" | "name" | "staff";
+export const STATION_CHECK_IN_STAGE: Record<StationCheckInMethod, "arrived" | "checked_in"> = {
+  code: "checked_in",
+  staff: "checked_in",
+  name: "arrived",
+};
+const methodOf = (m: string): StationCheckInMethod => (m === "code" || m === "staff" ? m : "name");
 
 /** Today's sessions for the station: counts and ids with a state, nothing that names a child. */
 export const stationBoard = api(
@@ -76,11 +99,13 @@ export const stationBoard = api(
  * prefix search; an unparseable query finds nobody; at most STATION_LOOKUP_LIMIT answers.
  */
 export const stationLookup = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/station/lookup" },
-  async (q: { q: Query<"q"> }): Promise<{ matches: StationMatchWire[] }> =>
+  { expose: true, auth: true, method: "POST", path: "/front-desk/station/lookup" },
+  // POST, so the typed text travels in the body and never in a URL that request logs keep.
+  async (q: { q: string }): Promise<{ matches: StationMatchWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, STATION_PERMISSION, null);
+      await hit(stationLookups, STATION_LOOKUP_RULE, `${a.tenantID}:${a.sessionID ?? a.userID}`);
       const parsed = parseStationQuery(q.q ?? "");
       if (!parsed) return { matches: [] };
       const { mine } = await boardSessions(a, undefined, undefined, true);
@@ -115,7 +140,8 @@ export const stationLookup = api(
 );
 
 /**
- * Check one child in at the station ("Checked in" only). The same rules and writes as the desk's
+ * Record one child at the station: "Checked in" for a scanned card or a staff PIN, "Arrived" for a
+ * name search (`STATION_CHECK_IN_STAGE`). The same rules and writes as the desk's
  * check-in (`performDeskCheckIn`: scope, roster, require-code, safety's timeline), but the answer
  * is a short label and the session's counts, not the session's roster.
  */
@@ -125,23 +151,31 @@ export const stationCheckIn = api(
     idempotencyKey: Header<"Idempotency-Key">;
     eventId: string;
     athleteId: string;
+    /** How the child was found: "code" (scanned), "name" (searched) or "staff" (PIN entered). */
+    method: string;
   }): Promise<StationCheckInWire> =>
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, STATION_PERMISSION, null);
       if (!req.athleteId)
         throw coded.invalidArgument("front_desk_choose_who_s_here", "choose who's here");
+      // Only one of today's sessions the board shows this caller (not any session by id).
+      const { mine } = await boardSessions(a, undefined, undefined, true);
+      if (!mine.some((s) => s.event.id === req.eventId))
+        throw coded.notFound("front_desk_session_not_found", "session not found");
       const row = await performDeskCheckIn(a, {
         idempotencyKey: req.idempotencyKey,
         eventId: req.eventId,
         athleteIds: [req.athleteId],
-        stage: "checked_in",
+        stage: STATION_CHECK_IN_STAGE[methodOf(req.method)],
+        source: "station",
       });
       const who = row.arrivals.find((x) => x.athleteId === req.athleteId);
       return {
         label: who ? stationLabelOfFullName(who.name) : "",
         eventId: row.eventId,
         counts: row.counts,
+        state: who?.state ?? "",
       };
     }),
 );

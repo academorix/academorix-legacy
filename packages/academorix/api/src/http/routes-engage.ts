@@ -504,7 +504,7 @@ export const ENGAGE_ROUTES: HttpRoutes = {
   },
   stationLookup: {
     service: "frontdesk",
-    endpoint: "GET /front-desk/station/lookup",
+    endpoint: "POST /front-desk/station/lookup",
     impl: (c) => async (q) => wire((await c.enc.frontdesk.stationLookup({ q: q.q })).matches),
   },
   stationCheckIn: {
@@ -516,6 +516,7 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           idempotencyKey: i.idempotencyKey,
           eventId: i.eventId,
           athleteId: i.athleteId,
+          method: i.method,
         }),
       ),
   },

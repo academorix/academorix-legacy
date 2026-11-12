@@ -162,9 +162,16 @@ export interface StationMatch {
   canCheckIn: boolean;
 }
 
+/**
+ * How a child was found at the station: a scanned card (`code`) or the staff PIN (`staff`) checks
+ * them in; a name search (`name`) only records that they arrived (the server decides, one switch).
+ */
+export type StationCheckInMethod = "code" | "name" | "staff";
+
 export interface StationCheckInInput extends Idempotent {
   eventId: Id<"event">;
   athleteId: Id<"athlete">;
+  method: StationCheckInMethod;
 }
 
 export interface StationCheckIn {
@@ -172,6 +179,8 @@ export interface StationCheckIn {
   label: string;
   eventId: Id<"event">;
   counts: ArrivalCounts;
+  /** The child's state after this: "arrived" for a name search, else "checked_in". */
+  state: ArrivalState;
 }
 
 // --- visitors + day passes --------------------------------------------------------------------

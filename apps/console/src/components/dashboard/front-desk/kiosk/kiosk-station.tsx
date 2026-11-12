@@ -88,10 +88,14 @@ export function KioskStation({
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [pickup, setPickup] = useState<PickupTarget | null>(null);
   // A pickup's release / "not on list" waits here for the staff PIN (review M1).
-  const [pinAsk, setPinAsk] = useState<{ run: () => void } | null>(null);
+  const [pinAsk, setPinAsk] = useState<{ run: () => void; description: string } | null>(null);
   const pickupGuard = useMemo<PickupGuard>(
-    () => ({ requirePin: (run) => setPinAsk({ run }), clearAfterMs: RESULT_MS }),
-    [],
+    () => ({
+      requirePin: (run) =>
+        setPinAsk({ run, description: t("console.kiosk.pickup.pinDescription") }),
+      clearAfterMs: RESULT_MS,
+    }),
+    [t],
   );
   const [q, setQ] = useState("");
   const dedupe = useRef(createScanDeduper());
@@ -144,9 +148,11 @@ export function KioskStation({
           });
         case "check_in":
           try {
+            // A scanned card checks the child in (review N4: a name search only records "arrived").
             const done = await checkIn.mutateAsync({
               eventId: plan.session.eventId,
               athleteId: plan.row.athleteId,
+              method: "code",
             });
             say({
               tone: "success",
@@ -265,6 +271,9 @@ export function KioskStation({
           <Search
             canCheckIn={canCheckIn}
             q={q}
+            requirePin={(run) =>
+              setPinAsk({ run, description: t("console.kiosk.search.pinDescription") })
+            }
             onChange={setQ}
             onDone={(o) => {
               setQ("");
@@ -276,7 +285,7 @@ export function KioskStation({
       </main>
       <PickupSheet guard={pickupGuard} target={pickup} onClose={() => setPickup(null)} />
       <PinConfirm
-        description={t("console.kiosk.pickup.pinDescription")}
+        description={pinAsk?.description ?? ""}
         isOpen={pinAsk !== null}
         record={pin.record}
         storage={pin.storage}
@@ -432,11 +441,14 @@ function Search({
   q,
   onChange,
   canCheckIn,
+  requirePin,
   onDone,
 }: {
   q: string;
   onChange: (q: string) => void;
   canCheckIn: boolean;
+  /** Asks for the staff PIN, then runs `run` (a checked-in record needs a member of staff). */
+  requirePin: (run: () => void) => void;
   onDone: (outcome: Outcome) => void;
 }) {
   const t = useT();
@@ -446,14 +458,28 @@ function Search({
   const searching = parseStationQuery(q.trim()) !== null;
   const matches = found.data ?? [];
 
-  const run = async (m: StationMatch) => {
+  // Review N4: anyone can type "Sam K", so a name search only records that the child arrived. A
+  // member of staff (the PIN) turns that into a check-in; a scanned card does it on its own.
+  const run = async (m: StationMatch, method: "name" | "staff") => {
     try {
-      const done = await checkIn.mutateAsync({ eventId: m.eventId, athleteId: m.athleteId });
-      onDone({
-        tone: "success",
-        title: t("console.kiosk.result.checkedIn", { name: done.label }),
-        detail: m.sessionTitle,
+      const done = await checkIn.mutateAsync({
+        eventId: m.eventId,
+        athleteId: m.athleteId,
+        method,
       });
+      onDone(
+        done.state === "arrived"
+          ? {
+              tone: "success",
+              title: t("console.kiosk.result.arrived", { name: done.label }),
+              detail: t("console.kiosk.result.arrivedDetail"),
+            }
+          : {
+              tone: "success",
+              title: t("console.kiosk.result.checkedIn", { name: done.label }),
+              detail: m.sessionTitle,
+            },
+      );
     } catch (e) {
       onDone({ tone: "danger", title: t("console.kiosk.result.failed"), detail: errorText(e) });
     }
@@ -504,9 +530,15 @@ function Search({
                     aria-label={t("console.kiosk.search.checkInOf", { name: m.label })}
                     isPending={checkIn.isPending}
                     variant="primary"
-                    onPress={() => void run(m)}
+                    onPress={() =>
+                      m.state === "arrived"
+                        ? requirePin(() => void run(m, "staff"))
+                        : void run(m, "name")
+                    }
                   >
-                    {t("console.kiosk.search.checkIn")}
+                    {m.state === "arrived"
+                      ? t("console.kiosk.search.checkIn")
+                      : t("console.kiosk.search.arrive")}
                   </Button>
                 ) : null}
               </li>

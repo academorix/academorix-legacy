@@ -138,6 +138,8 @@ export interface EntitlementReservation {
   amount: Money | null;
   /** Cancel before this to get the units back; after it the late-cancel rule applies. */
   cancelDeadline: Iso;
+  /** Spec 058 E.24: what a cancel after the deadline does under the policy locked on the booking. */
+  lateCancel: "release" | "forfeit";
 }
 
 export interface EntitlementHistoryRow {
@@ -663,6 +665,25 @@ export interface BookingFundingQuote {
   promotionMinor: number;
   /** Why a typed promotion code doesn't apply; null when it does (or none was typed). */
   promotionMessage: string | null;
+  /** Spec 058 E.24: the academy lets the family pick the source (`funding.parentOverride`). */
+  parentOverride: boolean;
+  /** The eligible sources in the funding order; empty unless `parentOverride`. */
+  options: readonly BookingFundingOption[];
+}
+
+/** One source the family may pick in the booking sheet (spec 058 E.24). */
+export interface BookingFundingOption {
+  /** What `prefer` takes back: the lot id (egr_…) or "payg". */
+  prefer: string;
+  source: "allowance" | "credits" | "payg";
+  /** The lot's kind; null for pay as you go. */
+  grantSource: EntitlementLot["source"] | null;
+  /** Units this booking takes from it (0 for pay as you go). */
+  units: number;
+  available: number;
+  expiresOn: IsoDate | null;
+  amountMinor: number | null;
+  currency: string | null;
 }
 
 export interface SessionBookingQuote {

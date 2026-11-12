@@ -22,6 +22,9 @@ export interface FrameLabels {
   eventCancelled: string;
   eventsNone: string;
   poweredBy: string;
+  notFoundTitle: string;
+  notFoundBody: string;
+  notFoundHome: string;
 }
 
 export const LABELS: Record<SiteLocale, FrameLabels> = {
@@ -46,6 +49,9 @@ export const LABELS: Record<SiteLocale, FrameLabels> = {
     eventCancelled: "Cancelled",
     eventsNone: "No upcoming dates right now. Check back soon.",
     poweredBy: "Powered by Academorix",
+    notFoundTitle: "Page not found",
+    notFoundBody: "This page doesn't exist or has moved.",
+    notFoundHome: "Back to the home page",
   },
   ar: {
     skip: "انتقل إلى المحتوى",
@@ -59,7 +65,8 @@ export const LABELS: Record<SiteLocale, FrameLabels> = {
     social: "على الإنترنت",
     eventSession: "حصة مفتوحة",
     eventCamp: "مخيم",
-    eventTrial: "تجربة أداء",
+    // Draft for the owner's read: a free trial session (was "تجربة أداء", an audition).
+    eventTrial: "حصة تجريبية",
     eventWhen: "الموعد",
     eventWhere: "المكان",
     eventPrice: "السعر",
@@ -68,6 +75,10 @@ export const LABELS: Record<SiteLocale, FrameLabels> = {
     eventCancelled: "ملغى",
     eventsNone: "لا توجد مواعيد قادمة حالياً. عُد قريباً.",
     poweredBy: "بدعم من Academorix",
+    // Drafts for the owner's read (not-found page).
+    notFoundTitle: "الصفحة غير موجودة",
+    notFoundBody: "هذه الصفحة غير موجودة أو تم نقلها.",
+    notFoundHome: "العودة إلى الصفحة الرئيسية",
   },
   ru: {
     skip: "Перейти к содержанию",
@@ -90,6 +101,10 @@ export const LABELS: Record<SiteLocale, FrameLabels> = {
     eventCancelled: "Отменено",
     eventsNone: "Ближайших дат пока нет. Загляните позже.",
     poweredBy: "Работает на Academorix",
+    // Drafts for the owner's read (not-found page).
+    notFoundTitle: "Страница не найдена",
+    notFoundBody: "Такой страницы нет или она была перемещена.",
+    notFoundHome: "На главную",
   },
 };
 

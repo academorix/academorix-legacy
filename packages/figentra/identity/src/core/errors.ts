@@ -16,6 +16,8 @@ export type IdentityErrorCode =
   | "app_only"
   /** The method isn't enabled for this identifier / surface / device. */
   | "method_unavailable"
+  /** The session must prove a second factor first (a code from the authenticator app). */
+  | "second_factor_required"
   /** The user cancelled a passkey / social / biometric prompt. */
   | "cancelled"
   | "rate_limited"

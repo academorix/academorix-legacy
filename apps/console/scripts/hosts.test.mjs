@@ -101,6 +101,10 @@ test("only page requests on a workspace host ask whether the slug moved", () => 
     "https://auth.academorix.com/sign-in",
     "https://console.academorix.com/",
     "https://a.b.academorix.com/",
+    // Academy websites (ADR-0021 §4): the apex labels and the sites under them are not workspaces.
+    "https://sites.academorix.com/",
+    "https://sites-staging.academorix.com/",
+    "https://falcons.sites.academorix.com/",
     "https://portal.elitefc.ae/",
     "http://localhost:3200/",
   ])

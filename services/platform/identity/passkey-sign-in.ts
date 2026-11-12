@@ -6,6 +6,7 @@ import { hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { getAuth } from "./better-auth";
 import { signupAttempts } from "./cache";
 import { CHALLENGE, challengeCookie, nativeOriginOf } from "./security";
+import { markAppSession } from "./sign-in-alert";
 
 /*
  * Native passkey SIGN-IN for the mobile app (the enrolment half is in security.ts).
@@ -132,6 +133,9 @@ export const nativePasskeySignInVerify = api(
         .catch(refused);
       const token = sessionTokenFrom(r.headers);
       if (!token) throw APIError.internal("sign-in didn't create a session");
+      // This route is the phone app's only: its session is created here, without the app's
+      // user agent, so it is marked directly (the token may carry its signature after a dot).
+      await markAppSession({ token: token.split(".")[0]! }, "mobile");
       return { token };
     }),
 );

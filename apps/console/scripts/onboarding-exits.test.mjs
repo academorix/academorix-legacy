@@ -21,7 +21,6 @@ const ALLOWED = new Map([
   ["academy-journey.tsx:AcademyFinish", "finish page"],
   ["personal-journey.tsx:PersonalCelebration", "finish page"],
   ["finish-extras.tsx:NextStepCards", "finish page next steps"],
-  ["finish-extras.tsx:AppQrCodes", "finish page store links, new tab"],
   // Not steps: the gate that opens a journey and the resume card on the dashboard.
   ["journey-gate.tsx:*", "opens a journey from console routes"],
   ["resume-card.tsx:*", "dashboard resume entry"],

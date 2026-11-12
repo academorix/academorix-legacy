@@ -15,7 +15,7 @@ import {
   type GrantSource,
   type UnitEntry,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 
@@ -23,6 +23,7 @@ import { actorUserId, type Tx } from "../op";
 import { OrderRow, ProductRow, type Invoice } from "../entities";
 import { bookingPolicySettings } from "../settings-read";
 import { deferPackSale } from "./deferred";
+import { stageNotice } from "./notices";
 
 /*
  * The session-unit ledger on rows (spec 058 §4, §5.2; migration 16): grants, balanced unit txns
@@ -390,5 +391,19 @@ export async function grantAllowanceForCycle(
     cycle: { start, end },
     eligibility: version.eligibility,
   });
+  // E.29: the payer hears that the new cycle's sessions are there (once per membership × cycle).
+  if (r.created && r.grantUuid)
+    await stageNotice(
+      tx,
+      fromPublicId("user", m.payerUserId),
+      fromPublicId("athlete", m.athleteId),
+      {
+        kind: "allowance_renewed",
+        dedupeKey: `allowance_renewed:${membershipUuid}:${start}`,
+        grantId: toPublicId("entitlementGrant", r.grantUuid),
+        units,
+        cycleEnd: end,
+      },
+    );
   return r.created;
 }

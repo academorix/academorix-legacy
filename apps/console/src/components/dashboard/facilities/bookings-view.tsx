@@ -40,6 +40,7 @@ import {
 import { PageShell } from "../layout";
 import { notify } from "@/components/platform/notify";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { CheckingLine } from "../ui";
 import {
   BookingStatusPill,
   BOOKING_PILL,
@@ -519,7 +520,7 @@ function NewBookingDrawer() {
               {t("console.facilities.bookings.chooseASpaceAndTimes")}
             </p>
           ) : preview.isFetching && !check ? (
-            <p className="type-small text-muted">{t("console.signup.slug.checking")}</p>
+            <CheckingLine>{t("console.signup.slug.checking")}</CheckingLine>
           ) : check ? (
             <div className="grid gap-2">
               {check.issues.length === 0 ? (

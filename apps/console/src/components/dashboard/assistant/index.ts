@@ -10,6 +10,5 @@ export {
   useOptionalAssistant,
   type OpenAssistantOptions,
 } from "./assistant-context";
-export { AssistantPanel } from "./assistant-panel";
 export { quickActions, suggestedPrompts } from "./prompts";
 export { SummariseChip } from "./summarise-chip";

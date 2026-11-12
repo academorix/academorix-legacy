@@ -10,10 +10,11 @@ import {
 import { currencyExponent, expenseAccount, formatMoney } from "@academorix/domain";
 import { CircleCheck, CircleExclamation } from "@gravity-ui/icons";
 import { BarChart } from "@heroui-pro/react/bar-chart";
-import { Button, Chip } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useState } from "react";
 
 import { SummaryTable } from "@/components/platform";
+import { StatusChip } from "@/components/platform/status";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
@@ -148,14 +149,15 @@ export function FinanceOverviewView() {
             onChange={(v: string) => setPreset(v as Preset)}
           />
           {o ? (
-            <Chip color={o.ledgerBalanced ? "success" : "danger"} size="sm" variant="soft">
-              <Chip.Label>
-                {o.ledgerBalanced
+            <StatusChip
+              icon={o.ledgerBalanced ? CircleCheck : CircleExclamation}
+              label={`${
+                o.ledgerBalanced
                   ? t("console.finance.overview.ledgerBalanced")
-                  : t("console.finance.overview.ledgerUnbalanced")}{" "}
-                · {t("console.finance.overview.transactions", { count: o.transactions })}
-              </Chip.Label>
-            </Chip>
+                  : t("console.finance.overview.ledgerUnbalanced")
+              } · ${t("console.finance.overview.transactions", { count: o.transactions })}`}
+              tone={o.ledgerBalanced ? "success" : "danger"}
+            />
           ) : null}
         </div>
 

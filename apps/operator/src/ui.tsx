@@ -1,18 +1,26 @@
-import { ArrowRotateRight, CircleExclamation, Magnifier } from "@gravity-ui/icons";
+import { ArrowRotateRight, CircleCheck, CircleExclamation, Magnifier } from "@gravity-ui/icons";
+import { EmptyState } from "@heroui-pro/react/empty-state";
+import { Timeline } from "@heroui-pro/react/timeline";
 import {
+  Alert,
   AlertDialog,
   Button,
   Description,
   FieldError,
   Label,
   SearchField,
-  Spinner,
+  Separator,
+  Skeleton,
+  Table,
   TextArea,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
 } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
 import { PageActions } from "./components/page-actions";
+import { nextChoices } from "./lib/choice";
 import { useT } from "./lib/i18n";
 
 /* Page header + the three states every screen has (docs/standards/ui.md §5). */
@@ -108,33 +116,153 @@ export function Toolbar({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-end gap-x-6 gap-y-3">{children}</div>;
 }
 
-export function Loading() {
+/** A page or grid loading: skeleton rows in one status region (ui.md §5; backlog T2). */
+export function Loading({ rows = 6 }: { rows?: number }) {
   const t = useT();
   return (
-    <div className="flex justify-center py-16">
-      <Spinner aria-label={t("ops.state.loading")} />
+    <div
+      aria-busy="true"
+      aria-label={t("ops.state.loading")}
+      className="space-y-3 py-6"
+      role="status"
+    >
+      {Array.from({ length: rows }, (_, i) => (
+        <Skeleton key={i} className="h-9 w-full rounded-md" />
+      ))}
     </div>
   );
 }
 
-export function LoadError({ onRetry }: { onRetry: () => void }) {
+/**
+ * A read that failed, with a retry: HeroUI Pro EmptyState (ui.md §3 empty / error). `size="sm"`
+ * for a block inside a page (the dashboard), the default for a whole page or panel.
+ */
+export function LoadError({ onRetry, size = "lg" }: { onRetry: () => void; size?: "sm" | "lg" }) {
   const t = useT();
   return (
-    <div className="flex flex-col items-center gap-3 py-16 text-center" role="alert">
-      <CircleExclamation aria-hidden className="size-6 text-danger" />
-      <p className="text-sm">{t("ops.state.error")}</p>
-      <Button size="sm" variant="secondary" onPress={onRetry}>
-        {t("ops.state.retry")}
-      </Button>
-    </div>
+    <EmptyState role="alert" size={size}>
+      <EmptyState.Header>
+        <EmptyState.Media>
+          <CircleExclamation
+            aria-hidden
+            className={`${size === "sm" ? "size-5" : "size-6"} text-danger`}
+          />
+        </EmptyState.Media>
+        <EmptyState.Description className="text-foreground">
+          {t("ops.state.error")}
+        </EmptyState.Description>
+      </EmptyState.Header>
+      <EmptyState.Content>
+        <Button size="sm" variant="secondary" onPress={onRetry}>
+          {t("ops.state.retry")}
+        </Button>
+      </EmptyState.Content>
+    </EmptyState>
   );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
+/**
+ * Nothing to show: HeroUI Pro EmptyState with the reason as its line. `icon` is the search glass
+ * (a list or filter came back empty), a success tick (nothing needs attention) or none.
+ * `announce={false}` drops the status role for a block that should not be read out on load.
+ */
+export function Empty({
+  children,
+  icon = "search",
+  size = "lg",
+  announce = true,
+}: {
+  children: ReactNode;
+  icon?: "search" | "ok" | "none";
+  size?: "sm" | "lg";
+  announce?: boolean;
+}) {
+  const iconSize = size === "sm" ? "size-5" : "size-6";
   return (
-    <div className="flex flex-col items-center gap-2 py-16 text-center" role="status">
-      <Magnifier aria-hidden className="size-6 text-muted" />
-      <p className="text-sm text-muted">{children}</p>
+    <EmptyState role={announce ? "status" : undefined} size={size}>
+      <EmptyState.Header>
+        {icon === "none" ? null : (
+          <EmptyState.Media>
+            {icon === "ok" ? (
+              <CircleCheck aria-hidden className={`${iconSize} text-success`} />
+            ) : (
+              <Magnifier aria-hidden className={`${iconSize} text-muted`} />
+            )}
+          </EmptyState.Media>
+        )}
+        <EmptyState.Description>{children}</EmptyState.Description>
+      </EmptyState.Header>
+    </EmptyState>
+  );
+}
+
+/**
+ * A short notice in the page (a result just recorded, why a page is closed to this operator):
+ * HeroUI Alert in a status region. `icon` replaces the status's default indicator.
+ */
+export function StatusNote({
+  title,
+  body,
+  status = "default",
+  icon,
+  className,
+}: {
+  title: ReactNode;
+  body?: ReactNode;
+  status?: "default" | "accent" | "success" | "warning" | "danger";
+  icon?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <Alert className={className} role="status" status={status}>
+      <Alert.Indicator>{icon}</Alert.Indicator>
+      <Alert.Content>
+        <Alert.Title>{title}</Alert.Title>
+        {body ? <Alert.Description>{body}</Alert.Description> : null}
+      </Alert.Content>
+    </Alert>
+  );
+}
+
+/** A marker tone on a `Trail` entry; the entry's words still say what happened. */
+export type TrailTone = "default" | "success" | "warning" | "danger";
+
+/**
+ * A trail of events, newest or oldest first as given: HeroUI Pro Timeline (a marker and a rail
+ * per entry). `render` returns one element per entry, the same content the list showed before.
+ */
+export function Trail<T>({
+  label,
+  items,
+  getKey,
+  tone,
+  render,
+}: {
+  label?: string;
+  items: readonly T[];
+  getKey: (item: T, index: number) => string;
+  tone?: (item: T) => TrailTone;
+  render: (item: T) => ReactNode;
+}) {
+  return (
+    <Timeline aria-label={label} className="text-sm" density="compact" size="sm">
+      {items.map((item, i) => (
+        <Timeline.Item key={getKey(item, i)} status={tone?.(item) ?? "default"}>
+          <Timeline.Content className="justify-center gap-0.5">{render(item)}</Timeline.Content>
+        </Timeline.Item>
+      ))}
+    </Timeline>
+  );
+}
+
+/** A rule with a word in the middle ("or" between two ways in): HeroUI Separator either side. */
+export function TextDivider({ children }: { children: ReactNode }) {
+  return (
+    // The row is the one separator; the two rules inside are presentational (separator children are).
+    <div className="flex items-center gap-3 text-xs text-muted" role="separator">
+      <Separator className="flex-1" />
+      {children}
+      <Separator className="flex-1" />
     </div>
   );
 }
@@ -163,6 +291,77 @@ export function Section({
   );
 }
 
+/** One column of a `SummaryTable`. */
+export interface SummaryColumn<T> {
+  id: string;
+  header: ReactNode;
+  /** Numbers and money: end-aligned, tabular figures. */
+  align?: "start" | "end";
+  cell: (row: T) => ReactNode;
+}
+
+/**
+ * A small read-only table of fixed shape (a price book, the plan catalogue): HeroUI Table, no
+ * search, selection or paging. The first column is the row header. A list of records an operator
+ * works through is a `DataGrid`, never this (ui.md §3).
+ */
+export function SummaryTable<T>({
+  caption,
+  columns,
+  rows,
+  getRowId,
+  minWidth = 560,
+}: {
+  /** The table's accessible name. */
+  caption: string;
+  columns: readonly SummaryColumn<T>[];
+  rows: readonly T[];
+  getRowId: (row: T) => string;
+  /** Below this width the table scrolls sideways instead of squeezing (px). */
+  minWidth?: number;
+}) {
+  return (
+    <Table variant="secondary">
+      <Table.ScrollContainer>
+        <Table.Content aria-label={caption} className="text-sm" style={{ minWidth }}>
+          <Table.Header>
+            {columns.map((c, i) => (
+              <Table.Column
+                key={c.id}
+                className={c.align === "end" ? "text-end" : "text-start"}
+                id={c.id}
+                isRowHeader={i === 0}
+              >
+                {c.header}
+              </Table.Column>
+            ))}
+          </Table.Header>
+          <Table.Body>
+            {rows.map((r) => (
+              <Table.Row key={getRowId(r)} id={getRowId(r)}>
+                {columns.map((c, i) => (
+                  <Table.Cell
+                    key={c.id}
+                    className={
+                      c.align === "end"
+                        ? "text-end whitespace-nowrap tabular-nums"
+                        : i === 0
+                          ? "font-medium"
+                          : undefined
+                    }
+                  >
+                    {c.cell(r)}
+                  </Table.Cell>
+                ))}
+              </Table.Row>
+            ))}
+          </Table.Body>
+        </Table.Content>
+      </Table.ScrollContainer>
+    </Table>
+  );
+}
+
 /** Label / value pairs. */
 export function Facts({
   items,
@@ -184,7 +383,7 @@ export function Facts({
   );
 }
 
-/** One choice out of a few, as pressed buttons (accessible: `aria-pressed`, a group label). */
+/** One choice out of a few: HeroUI ToggleButtonGroup (single), with a visible group label. */
 export function Choice<T extends string>({
   label,
   value,
@@ -199,19 +398,25 @@ export function Choice<T extends string>({
   return (
     <div className="space-y-1">
       <p className="text-sm font-medium">{label}</p>
-      <div aria-label={label} className="flex flex-wrap gap-1" role="group">
-        {options.map((o) => (
-          <Button
-            key={o.id}
-            aria-pressed={value === o.id}
-            size="sm"
-            variant={value === o.id ? "primary" : "secondary"}
-            onPress={() => onChange(o.id)}
-          >
+      <ToggleButtonGroup
+        disallowEmptySelection
+        aria-label={label}
+        className="flex-wrap"
+        selectedKeys={value === null ? [] : [value]}
+        selectionMode="single"
+        size="sm"
+        onSelectionChange={(keys) => {
+          const [next] = [...keys] as T[];
+          if (next !== undefined && next !== value) onChange(next);
+        }}
+      >
+        {options.map((o, i) => (
+          <ToggleButton key={o.id} id={o.id}>
+            {i > 0 ? <ToggleButtonGroup.Separator /> : null}
             {o.label}
-          </Button>
+          </ToggleButton>
         ))}
-      </div>
+      </ToggleButtonGroup>
     </div>
   );
 }
@@ -233,7 +438,10 @@ export function ActionError({ error }: { error: unknown }) {
   );
 }
 
-/** Several choices, as toggle buttons (`aria-pressed`, a group label). */
+/**
+ * Several choices: HeroUI ToggleButtonGroup (multiple), with a visible group label. A value not in
+ * `options` is kept as is (see `nextChoices`).
+ */
 export function MultiChoice<T extends string>({
   label,
   value,
@@ -248,22 +456,24 @@ export function MultiChoice<T extends string>({
   return (
     <div className="space-y-1">
       <p className="text-sm font-medium">{label}</p>
-      <div aria-label={label} className="flex flex-wrap gap-1" role="group">
-        {options.map((o) => {
-          const on = value.includes(o.id);
-          return (
-            <Button
-              key={o.id}
-              aria-pressed={on}
-              size="sm"
-              variant={on ? "primary" : "secondary"}
-              onPress={() => onChange(on ? value.filter((v) => v !== o.id) : [...value, o.id])}
-            >
-              {o.label}
-            </Button>
-          );
-        })}
-      </div>
+      <ToggleButtonGroup
+        aria-label={label}
+        className="flex-wrap"
+        selectedKeys={value}
+        selectionMode="multiple"
+        size="sm"
+        onSelectionChange={(keys) => {
+          // Options' order, plus any value this build doesn't know (never dropped on save).
+          onChange(nextChoices(value, options, keys));
+        }}
+      >
+        {options.map((o, i) => (
+          <ToggleButton key={o.id} id={o.id}>
+            {i > 0 ? <ToggleButtonGroup.Separator /> : null}
+            {o.label}
+          </ToggleButton>
+        ))}
+      </ToggleButtonGroup>
     </div>
   );
 }

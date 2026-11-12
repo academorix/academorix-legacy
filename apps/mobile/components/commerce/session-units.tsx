@@ -14,7 +14,7 @@ import { dayLabel, shortDate, time } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
 
-const SOURCE_KEY: Record<
+export const SOURCE_KEY: Record<
   ChildEntitlements["lots"][number]["source"] | "payg",
   AcademorixMessageKey
 > = {

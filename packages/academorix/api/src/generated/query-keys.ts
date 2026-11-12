@@ -1188,7 +1188,15 @@ export const endpointSpecs = {
       resource: "privateSessions",
       op: "action",
       method: "POST",
-      params: ["athleteIds", "charge", "durationMinutes", "note", "staffId", "startsAt", "venue"],
+      params: [
+        "athleteIds",
+        "charge",
+        "durationMinutes",
+        "note",
+        "staffId",
+        "startsAt",
+        "venue",
+      ],
       invalidates: ["privateSessions", "admin", "audit", "commerce"],
       idempotent: true,
     },
@@ -1284,7 +1292,16 @@ export const endpointSpecs = {
       resource: "regions",
       op: "action",
       method: "POST",
-      params: ["branchIds", "countries", "currency", "id", "locale", "name", "taxBps", "timezone"],
+      params: [
+        "branchIds",
+        "countries",
+        "currency",
+        "id",
+        "locale",
+        "name",
+        "taxBps",
+        "timezone",
+      ],
       invalidates: ["regions", "tenancy", "admin", "audit", "data", "commerce"],
       idempotent: true,
     },
@@ -1827,34 +1844,26 @@ export const endpointKeys = {
     athlete: (id: unknown) => endpointKey(endpointSpecs.athletes.athlete, { id }),
     athleteTimeline: (id: unknown) => endpointKey(endpointSpecs.athletes.athleteTimeline, { id }),
     adminAthlete: (id: unknown) => endpointKey(endpointSpecs.athletes.adminAthlete, { id }),
-    adminAthletePage: (params: object = {}) =>
-      endpointKey(endpointSpecs.athletes.adminAthletePage, params),
-    infiniteAdminAthletePage: (params: object = {}) =>
-      infiniteKey(endpointSpecs.athletes.adminAthletePage, params),
-    adminAthletes: (params: object = {}) =>
-      endpointKey(endpointSpecs.athletes.adminAthletes, params),
+    adminAthletePage: (params: object = {}) => endpointKey(endpointSpecs.athletes.adminAthletePage, params),
+    infiniteAdminAthletePage: (params: object = {}) => infiniteKey(endpointSpecs.athletes.adminAthletePage, params),
+    adminAthletes: (params: object = {}) => endpointKey(endpointSpecs.athletes.adminAthletes, params),
   },
   coachNotes: {
-    athleteNotes: (athleteId: unknown) =>
-      endpointKey(endpointSpecs.coachNotes.athleteNotes, { athleteId }),
+    athleteNotes: (athleteId: unknown) => endpointKey(endpointSpecs.coachNotes.athleteNotes, { athleteId }),
     coachNotes: (params: object = {}) => endpointKey(endpointSpecs.coachNotes.coachNotes, params),
-    infiniteCoachNotes: (params: object = {}) =>
-      infiniteKey(endpointSpecs.coachNotes.coachNotes, params),
+    infiniteCoachNotes: (params: object = {}) => infiniteKey(endpointSpecs.coachNotes.coachNotes, params),
   },
   competition: {
     competition: (id: unknown) => endpointKey(endpointSpecs.competition.competition, { id }),
-    competitions: (params: object = {}) =>
-      endpointKey(endpointSpecs.competition.competitions, params),
+    competitions: (params: object = {}) => endpointKey(endpointSpecs.competition.competitions, params),
     fixture: (id: unknown) => endpointKey(endpointSpecs.competition.fixture, { id }),
     fixtures: (params: object = {}) => endpointKey(endpointSpecs.competition.fixtures, params),
   },
   customAttributes: {
-    customAttributes: (params: object = {}) =>
-      endpointKey(endpointSpecs.customAttributes.customAttributes, params),
+    customAttributes: (params: object = {}) => endpointKey(endpointSpecs.customAttributes.customAttributes, params),
   },
   familyInvites: {
-    familyInvitePreview: (token: unknown) =>
-      endpointKey(endpointSpecs.familyInvites.familyInvitePreview, { token }),
+    familyInvitePreview: (token: unknown) => endpointKey(endpointSpecs.familyInvites.familyInvitePreview, { token }),
   },
   forms: {
     formDraft: (key: unknown) => endpointKey(endpointSpecs.forms.formDraft, { key }),
@@ -1862,15 +1871,12 @@ export const endpointKeys = {
     forms: () => endpointKey(endpointSpecs.forms.forms),
   },
   gateCredentials: {
-    accessCredentials: (params: object = {}) =>
-      endpointKey(endpointSpecs.gateCredentials.accessCredentials, params),
+    accessCredentials: (params: object = {}) => endpointKey(endpointSpecs.gateCredentials.accessCredentials, params),
   },
   goals: {
-    athleteGoals: (athleteId: unknown) =>
-      endpointKey(endpointSpecs.goals.athleteGoals, { athleteId }),
+    athleteGoals: (athleteId: unknown) => endpointKey(endpointSpecs.goals.athleteGoals, { athleteId }),
     goal: (goalId: unknown) => endpointKey(endpointSpecs.goals.goal, { goalId }),
-    goalOptions: (athleteId: unknown) =>
-      endpointKey(endpointSpecs.goals.goalOptions, { athleteId }),
+    goalOptions: (athleteId: unknown) => endpointKey(endpointSpecs.goals.goalOptions, { athleteId }),
     goalSettings: () => endpointKey(endpointSpecs.goals.goalSettings),
     teamGoals: (params: object = {}) => endpointKey(endpointSpecs.goals.teamGoals, params),
   },
@@ -1881,14 +1887,11 @@ export const endpointKeys = {
     familiesToChase: () => endpointKey(endpointSpecs.invites.familiesToChase),
   },
   medical: {
-    medicalRoster: (params: object = {}) =>
-      endpointKey(endpointSpecs.medical.medicalRoster, params),
-    teamMedicalStatus: (teamId: unknown) =>
-      endpointKey(endpointSpecs.medical.teamMedicalStatus, { teamId }),
+    medicalRoster: (params: object = {}) => endpointKey(endpointSpecs.medical.medicalRoster, params),
+    teamMedicalStatus: (teamId: unknown) => endpointKey(endpointSpecs.medical.teamMedicalStatus, { teamId }),
   },
   memberships: {
-    adminMemberships: (params: object = {}) =>
-      endpointKey(endpointSpecs.memberships.adminMemberships, params),
+    adminMemberships: (params: object = {}) => endpointKey(endpointSpecs.memberships.adminMemberships, params),
   },
   ocr: {
     ocrJob: (id: unknown) => endpointKey(endpointSpecs.ocr.ocrJob, { id }),
@@ -1898,34 +1901,28 @@ export const endpointKeys = {
     operatorReleases: () => endpointKey(endpointSpecs.opsConsole.operatorReleases),
     operatorRoster: () => endpointKey(endpointSpecs.opsConsole.operatorRoster),
     operatorTicket: (id: unknown) => endpointKey(endpointSpecs.opsConsole.operatorTicket, { id }),
-    operatorTickets: (params: object = {}) =>
-      endpointKey(endpointSpecs.opsConsole.operatorTickets, params),
-    infiniteOperatorTickets: (params: object = {}) =>
-      infiniteKey(endpointSpecs.opsConsole.operatorTickets, params),
+    operatorTickets: (params: object = {}) => endpointKey(endpointSpecs.opsConsole.operatorTickets, params),
+    infiniteOperatorTickets: (params: object = {}) => infiniteKey(endpointSpecs.opsConsole.operatorTickets, params),
     operatorTrail: () => endpointKey(endpointSpecs.opsConsole.operatorTrail),
   },
   personLinks: {
     personLinks: () => endpointKey(endpointSpecs.personLinks.personLinks),
     myAcademorixIds: () => endpointKey(endpointSpecs.personLinks.myAcademorixIds),
-    sharedPersonRecord: (id: unknown) =>
-      endpointKey(endpointSpecs.personLinks.sharedPersonRecord, { id }),
+    sharedPersonRecord: (id: unknown) => endpointKey(endpointSpecs.personLinks.sharedPersonRecord, { id }),
   },
   playerCard: {
-    playerCardExtras: (athleteId: unknown) =>
-      endpointKey(endpointSpecs.playerCard.playerCardExtras, { athleteId }),
+    playerCardExtras: (athleteId: unknown) => endpointKey(endpointSpecs.playerCard.playerCardExtras, { athleteId }),
     playerCardSettings: () => endpointKey(endpointSpecs.playerCard.playerCardSettings),
   },
   privateSessions: {
-    availabilityExceptions: (params: object = {}) =>
-      endpointKey(endpointSpecs.privateSessions.availabilityExceptions, params),
+    availabilityExceptions: (params: object = {}) => endpointKey(endpointSpecs.privateSessions.availabilityExceptions, params),
     privateSessions: () => endpointKey(endpointSpecs.privateSessions.privateSessions),
   },
   regions: {
     adminRegions: () => endpointKey(endpointSpecs.regions.adminRegions),
   },
   registers: {
-    attendanceRegisters: (params: object = {}) =>
-      endpointKey(endpointSpecs.registers.attendanceRegisters, params),
+    attendanceRegisters: (params: object = {}) => endpointKey(endpointSpecs.registers.attendanceRegisters, params),
   },
   rosters: {
     adminRosters: (params: object = {}) => endpointKey(endpointSpecs.rosters.adminRosters, params),
@@ -1933,22 +1930,17 @@ export const endpointKeys = {
   scheduling: {
     calendarSync: () => endpointKey(endpointSpecs.scheduling.calendarSync),
     calendarFeeds: () => endpointKey(endpointSpecs.scheduling.calendarFeeds),
-    scheduleBoard: (params: object = {}) =>
-      endpointKey(endpointSpecs.scheduling.scheduleBoard, params),
+    scheduleBoard: (params: object = {}) => endpointKey(endpointSpecs.scheduling.scheduleBoard, params),
   },
   search: {
     searchEntities: (q: unknown) => endpointKey(endpointSpecs.search.searchEntities, { q }),
   },
   security: {
-    academySignInsPage: (params: object = {}) =>
-      endpointKey(endpointSpecs.security.academySignInsPage, params),
-    infiniteAcademySignInsPage: (params: object = {}) =>
-      infiniteKey(endpointSpecs.security.academySignInsPage, params),
+    academySignInsPage: (params: object = {}) => endpointKey(endpointSpecs.security.academySignInsPage, params),
+    infiniteAcademySignInsPage: (params: object = {}) => infiniteKey(endpointSpecs.security.academySignInsPage, params),
     mySecurity: () => endpointKey(endpointSpecs.security.mySecurity),
-    mySignInHistoryPage: (params: object = {}) =>
-      endpointKey(endpointSpecs.security.mySignInHistoryPage, params),
-    infiniteMySignInHistoryPage: (params: object = {}) =>
-      infiniteKey(endpointSpecs.security.mySignInHistoryPage, params),
+    mySignInHistoryPage: (params: object = {}) => endpointKey(endpointSpecs.security.mySignInHistoryPage, params),
+    infiniteMySignInHistoryPage: (params: object = {}) => infiniteKey(endpointSpecs.security.mySignInHistoryPage, params),
   },
   shares: {
     publicShare: (token: unknown) => endpointKey(endpointSpecs.shares.publicShare, { token }),
@@ -1963,12 +1955,9 @@ export const endpointKeys = {
   verification: {
     businessVerification: () => endpointKey(endpointSpecs.verification.businessVerification),
     myVerificationChecks: () => endpointKey(endpointSpecs.verification.myVerificationChecks),
-    verificationReviewCase: (id: unknown) =>
-      endpointKey(endpointSpecs.verification.verificationReviewCase, { id }),
-    verificationReviewQueue: (params: object = {}) =>
-      endpointKey(endpointSpecs.verification.verificationReviewQueue, params),
-    infiniteVerificationReviewQueue: (params: object = {}) =>
-      infiniteKey(endpointSpecs.verification.verificationReviewQueue, params),
+    verificationReviewCase: (id: unknown) => endpointKey(endpointSpecs.verification.verificationReviewCase, { id }),
+    verificationReviewQueue: (params: object = {}) => endpointKey(endpointSpecs.verification.verificationReviewQueue, params),
+    infiniteVerificationReviewQueue: (params: object = {}) => infiniteKey(endpointSpecs.verification.verificationReviewQueue, params),
     verificationUsage: () => endpointKey(endpointSpecs.verification.verificationUsage),
   },
   walletPasses: {
@@ -1976,10 +1965,8 @@ export const endpointKeys = {
   },
   webhooks: {
     webhookCatalog: () => endpointKey(endpointSpecs.webhooks.webhookCatalog),
-    webhookDeliveries: (params: object = {}) =>
-      endpointKey(endpointSpecs.webhooks.webhookDeliveries, params),
-    infiniteWebhookDeliveries: (params: object = {}) =>
-      infiniteKey(endpointSpecs.webhooks.webhookDeliveries, params),
+    webhookDeliveries: (params: object = {}) => endpointKey(endpointSpecs.webhooks.webhookDeliveries, params),
+    infiniteWebhookDeliveries: (params: object = {}) => infiniteKey(endpointSpecs.webhooks.webhookDeliveries, params),
     webhookEndpoints: () => endpointKey(endpointSpecs.webhooks.webhookEndpoints),
   },
 } as const;

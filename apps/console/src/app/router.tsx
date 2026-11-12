@@ -297,6 +297,7 @@ const SignedOut = named(authStatus, "SignedOutPage");
 const InviteAccept = named(authStatus, "InviteAcceptPage");
 const Handoff = named(authStatus, "HandoffPage");
 const CustomHost = named(authStatus, "CustomHostPage");
+const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // Commerce (orders, refunds, returns, disputes, cases, wallets, discounts, payment plans).
 const Orders = named(() => import("@/components/dashboard/commerce/orders-view"), "OrdersView");
@@ -336,6 +337,18 @@ const InvoicingSettings = named(
 const MembershipsSettings = named(
   () => import("@/components/dashboard/commerce/settings-memberships"),
   "MembershipsSettingsPage",
+);
+// Spec 058 Phase 1c: the price book, booking policies, per-player units and the exceptions queue.
+const pricingPage = () => import("@/components/dashboard/commerce/pricing-settings");
+const PricingSettings = named(pricingPage, "PricingSettingsPage");
+const BookingPolicies = named(pricingPage, "BookingPoliciesPage");
+const Entitlements = named(
+  () => import("@/components/dashboard/commerce/entitlements-view"),
+  "EntitlementsView",
+);
+const Exceptions = named(
+  () => import("@/components/dashboard/commerce/exceptions-view"),
+  "ExceptionsView",
 );
 const notifications = () => import("@/components/dashboard/notifications");
 const SendAnnouncement = named(notifications, "SendAnnouncementRoute");
@@ -564,6 +577,11 @@ export const routes: RouteObject[] = [
       { path: "handoff", element: fullPage("auth.handoff.docTitle", <Handoff />) },
       // An academy's custom domain signing in by PKCE redirect (public; needs the session).
       { path: "custom-host", element: fullPage("auth.customHost.docTitle", <CustomHost />) },
+      // The desktop app signing in through this browser (public; Continue needs the session).
+      {
+        path: "desktop/authorize",
+        element: fullPage("auth.desktop.docTitle", <DesktopAuthorize />),
+      },
       // Onboarding (spec 045): signed in, full screen (outside the shell), resumable.
       {
         element: <OnboardingGate />,
@@ -906,6 +924,19 @@ export const routes: RouteObject[] = [
             path: "finance/memberships/plans",
             element: page("nav.item.plans", <MembershipsSettings />),
           },
+          {
+            path: "finance/pricing",
+            element: page("nav.item.pricing", <PricingSettings />, "form"),
+          },
+          {
+            path: "finance/booking-policies",
+            element: page("nav.item.booking-policies", <BookingPolicies />, "form"),
+          },
+          {
+            path: "finance/entitlements",
+            element: page("nav.item.entitlements", <Entitlements />),
+          },
+          { path: "finance/exceptions", element: page("nav.item.exceptions", <Exceptions />) },
           {
             path: "health/pickup",
             element: page("nav.item.safety-settings", <SafeguardingSettings />),

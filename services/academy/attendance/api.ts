@@ -12,6 +12,7 @@ import { recordAudit } from "./audit-publish";
 import { IdempotencyRow, MarkRow, RegisterRow, type Mark, type Register } from "./entities";
 import { absenceStreaks, streaksToAlert } from "./absence-streak";
 import {
+  attendanceConflictDetected,
   attendanceCorrected,
   attendanceRecorded,
   attendanceRejected,
@@ -585,6 +586,28 @@ export const saveAttendance = api(
 interface MarkRequest extends MarkInput {
   idempotencyKey: Header<"Idempotency-Key">;
   eventId: string;
+  /**
+   * Spec 058 E.31: an offline mark's tap time on the device (ISO). When another device recorded a
+   * different mark after it, or the register was confirmed before it arrived, the register keeps
+   * what it has and the disagreement goes to commerce's exceptions queue (synced once, no error).
+   */
+  recordedAt?: string | null;
+}
+
+type MarkStatusName = "present" | "late" | "absent" | "excused";
+
+/** An offline mark that lost to the register (E.31); null = it applies normally. */
+export function offlineConflict(
+  prior: { status: string; updatedAt: Date } | undefined,
+  incoming: string,
+  recordedAt: string | null | undefined,
+  confirmed: boolean,
+): { kept: MarkStatusName; reason: "newer_mark" | "register_confirmed" } | null {
+  if (!recordedAt || !prior || prior.status === incoming) return null;
+  if (confirmed) return { kept: prior.status as MarkStatusName, reason: "register_confirmed" };
+  const tapped = Date.parse(recordedAt);
+  if (Number.isNaN(tapped) || prior.updatedAt.getTime() <= tapped) return null;
+  return { kept: prior.status as MarkStatusName, reason: "newer_mark" };
 }
 
 /**
@@ -608,12 +631,13 @@ export const markAthlete = api(
       checkOpen(s);
       await checkNotClosed(a, s);
       checkMark(req, new Set(s.roster.map((r) => r.athleteId)));
+      if (req.recordedAt != null && Number.isNaN(Date.parse(req.recordedAt)))
+        throw APIError.invalidArgument("recordedAt must be an ISO timestamp");
       let outcomes: Outcome[] = [];
+      let conflict: ReturnType<typeof offlineConflict> = null;
       const { result, fresh } = await durable(a, "markAthlete", req.idempotencyKey, async (em) => {
         const reg = await ensureRegister(em, a, s);
         await em.flush();
-        if (reg.state === "confirmed")
-          throw APIError.failedPrecondition("attendance is already confirmed");
         const existing = new Map(
           (
             await em.find(MarkRow, {
@@ -622,6 +646,17 @@ export const markAthlete = api(
             })
           ).map((m) => [m.athleteId as string, m]),
         );
+        // E.31: an offline mark that lost to the register is kept out of it (units move once) and
+        // reported for review instead of failing the device's sync.
+        conflict = offlineConflict(
+          existing.get(req.athleteId),
+          req.status,
+          req.recordedAt,
+          reg.state === "confirmed",
+        );
+        if (conflict) return sheet(em, s, acc, dflt);
+        if (reg.state === "confirmed")
+          throw APIError.failedPrecondition("attendance is already confirmed");
         applyMark(em, a, reg, existing, req);
         reg.version += 1;
         reg.updatedAt = new Date();
@@ -630,6 +665,22 @@ export const markAthlete = api(
         return sheet(em, s, acc, dflt);
       });
       if (fresh) await publishOutcomes(a, s, outcomes, "register_edit");
+      const lost = conflict as ReturnType<typeof offlineConflict>;
+      if (fresh && lost)
+        await attendanceConflictDetected.publish({
+          version: 1,
+          dedupeKey: `conflict:${s.event.id}:${req.athleteId}:${req.idempotencyKey}`,
+          tenantId: a.tenantID,
+          eventId: s.event.id,
+          athleteId: req.athleteId,
+          teamId: s.team.id,
+          scopePath: s.scopePath,
+          keptStatus: lost.kept,
+          incomingStatus: req.status as MarkStatusName,
+          reason: lost.reason,
+          recordedAt: new Date(req.recordedAt!).toISOString(),
+          occurredAt: new Date().toISOString(),
+        });
       await announce(
         recordChanged.publish(
           recordChange(a.tenantID, s.scopePath, "attendance", s.event.id, "update"),

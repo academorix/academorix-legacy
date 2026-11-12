@@ -11,6 +11,7 @@ import {
   ListUl,
   Magnifier,
   ShieldKeyhole,
+  Smartphone,
   Xmark,
 } from "@gravity-ui/icons";
 import { Sheet } from "@heroui-pro/react/sheet";
@@ -18,6 +19,7 @@ import { Button } from "@heroui/react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 
+import { AppLinks } from "@/components/dashboard/apps/get-apps";
 import { OverlaySheet, useOverlayLayer } from "@/components/dashboard/drawer";
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 import { OPEN_HELP_EVENT } from "@/components/platform/events";
@@ -30,11 +32,11 @@ import { MyRequests, RequestThread } from "./my-requests";
  * Help & support (spec 046, criteria 6.1, 6.2, 6.6, 7.3): a top-bar button on every console
  * route opens this panel — articles for the current page (or, when there are none, the Help
  * Centre search instead of an empty list), the Help Centre, Contact support, My requests (the
- * member's tickets and their threads, row 2.50), Grant support access and the Support access
- * page. Opening it records `help_opened`.
+ * member's tickets and their threads, row 2.50), Grant support access, the Support access page
+ * and Get the apps (also the account menu's entry). Opening it records `help_opened`.
  */
 
-type View = "home" | "contact" | "requests" | "ticket";
+type View = "home" | "contact" | "requests" | "ticket" | "apps";
 
 const EXTERNAL = "noopener noreferrer";
 
@@ -48,10 +50,13 @@ export function HelpButton({ wide, chat }: { wide: boolean; chat: IntercomIdenti
   const [opening, setOpening] = useState(0);
   // Settings → Billing's "Contact billing" opens straight on the form with its category.
   const [contact, setContact] = useState<SupportTicketCategory | null>(null);
+  // The account menu's "Get the apps" opens straight on that view.
+  const [first, setFirst] = useState<View>("home");
   const show = useCallback(
-    (category: "panel" | "story", to: SupportTicketCategory | null = null) => {
+    (category: "panel" | "story", to: SupportTicketCategory | null = null, view: View = "home") => {
       setOpening((n) => n + 1);
       setContact(to);
+      setFirst(view);
       setOpen(true);
       track("help_opened", { route: pathname, category });
     },
@@ -61,9 +66,13 @@ export function HelpButton({ wide, chat }: { wide: boolean; chat: IntercomIdenti
   useEffect(() => {
     const onOpen = (e: Event) => {
       const d = (
-        e as CustomEvent<{ category?: "panel" | "story"; contact?: SupportTicketCategory }>
+        e as CustomEvent<{
+          category?: "panel" | "story";
+          contact?: SupportTicketCategory;
+          view?: "apps";
+        }>
       ).detail;
-      show(d?.category ?? "panel", d?.contact ?? null);
+      show(d?.category ?? "panel", d?.contact ?? null, d?.view === "apps" ? "apps" : "home");
     };
     window.addEventListener(OPEN_HELP_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_HELP_EVENT, onOpen);
@@ -82,7 +91,14 @@ export function HelpButton({ wide, chat }: { wide: boolean; chat: IntercomIdenti
       >
         <CircleQuestion aria-hidden className="size-4" />
       </Button>
-      <HelpPanel key={opening} chat={chat} contact={contact} isOpen={open} onOpenChange={setOpen} />
+      <HelpPanel
+        key={opening}
+        chat={chat}
+        contact={contact}
+        first={first}
+        isOpen={open}
+        onOpenChange={setOpen}
+      />
     </>
   );
 }
@@ -92,21 +108,25 @@ function HelpPanel({
   onOpenChange,
   chat,
   contact,
+  first,
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   chat: IntercomIdentity | null;
   contact: SupportTicketCategory | null;
+  first: View;
 }) {
   const { t } = useI18n();
-  const [view, setView] = useState<View>(contact ? "contact" : "home");
+  const [view, setView] = useState<View>(contact ? "contact" : first);
   const [ticketId, setTicketId] = useState<string | null>(null);
   const title =
     view === "contact"
       ? t("support.ticket.title")
       : view === "requests" || view === "ticket"
         ? t("support.requests.title")
-        : t("support.help.title");
+        : view === "apps"
+          ? t("console.apps.title")
+          : t("support.help.title");
 
   return (
     <OverlaySheet ariaLabel={title} isOpen={isOpen} size="md" onOpenChange={onOpenChange}>
@@ -193,6 +213,11 @@ function HelpPanelContent({
           <MyRequests enabled={enabled} onOpen={onOpenTicket} />
         ) : view === "ticket" && ticketId ? (
           <RequestThread id={ticketId} />
+        ) : view === "apps" ? (
+          <div className="space-y-4">
+            <p className="type-small text-muted">{t("console.apps.body")}</p>
+            <AppLinks area="help" />
+          </div>
         ) : (
           <HelpHome chat={chat} enabled={enabled} onClose={done} onView={onView} />
         )}
@@ -356,6 +381,14 @@ function HelpHome({
           tint="success"
           title={t("support.requests.title")}
           onPress={() => onView("requests")}
+        />
+        <ActionCard
+          description={t("console.apps.banner.body")}
+          icon={<Smartphone aria-hidden className="size-5" />}
+          testId="help-get-apps"
+          tint="accent"
+          title={t("console.apps.menu")}
+          onPress={() => onView("apps")}
         />
         {/* One entry for "grant support access" and "support access": the page lists the grants
             and has Grant support access as its primary action. */}

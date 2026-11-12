@@ -39,6 +39,7 @@ import { formatDate, formatDateTime } from "../format";
 import { PageShell, ViewSwitcher } from "../layout";
 import { notify } from "@/components/platform/notify";
 import { LinkStatusPill, LINK_PILL, useIamCan } from "./kit";
+import { DetailSkeleton, ErrorNote } from "../ui";
 
 /*
  * /people/global-id — Global ID links (Academorix ID, cross-academy). Requests this academy sent
@@ -541,9 +542,9 @@ function SharedDrawer({ link }: { link: PersonLinkView }) {
       }
     >
       {rec.isPending ? (
-        <p className="type-small text-muted">{t("console.common.loading.ellipsis")}</p>
+        <DetailSkeleton label={t("console.common.loading.ellipsis")} />
       ) : rec.isError ? (
-        <p className="type-small text-danger">{errorMessage(rec.error)}</p>
+        <ErrorNote error={rec.error} onRetry={() => void rec.refetch()} />
       ) : r ? (
         <div className="grid gap-5">
           <p className="type-small text-muted">

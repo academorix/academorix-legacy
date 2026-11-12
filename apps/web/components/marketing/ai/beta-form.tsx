@@ -12,10 +12,11 @@ import {
   Select,
   TextField,
 } from "@heroui/react";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { localizeFieldErrors, submitForm } from "@/lib/forms/submit";
 import { fill, fillNodes } from "@/lib/marketing/copy";
+import { BETA_PLATFORM_EVENT } from "@/lib/marketing/store-link";
 
 import type { FormsCopy } from "@/lib/marketing/content";
 
@@ -77,8 +78,12 @@ function validate(v: Values, m: Required<Errors>): Errors {
 
 const fieldCls = "flex flex-col gap-1.5";
 
-/** "Join the beta" (`/download`): TestFlight / Google Play testing, `forms.beta` copy. */
-export function BetaForm({ copy }: { copy: FormsCopy }) {
+/**
+ * "Join the beta" (`/download`): TestFlight / Google Play testing and, for a desktop app with no
+ * public installer yet, "email me when it's ready". `forms.beta` copy; `hide` drops the options
+ * of platforms that can already be downloaded.
+ */
+export function BetaForm({ copy, hide = [] }: { copy: FormsCopy; hide?: readonly string[] }) {
   const { beta } = copy;
   return (
     <ChoiceForm
@@ -86,7 +91,7 @@ export function BetaForm({ copy }: { copy: FormsCopy }) {
       spec={{
         kind: "beta",
         roles: beta.roles,
-        choices: beta.platformOptions,
+        choices: beta.platformOptions.filter((o) => !hide.includes(o.id)),
         roleLabel: beta.role,
         choicesLabel: beta.platforms,
         consentLabel: beta.consent,
@@ -116,6 +121,20 @@ function ChoiceForm({ spec, copy }: { spec: ChoiceFormSpec; copy: FormsCopy }) {
   const [alert, setAlert] = useState<string | null>(null);
   const [trap, setTrap] = useState("");
   const successRef = useRef<HTMLDivElement>(null);
+
+  // A "notify me" / "join the beta" button elsewhere on the page ticks its device here.
+  useEffect(() => {
+    const onPick = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (!spec.choices.some((c) => c.id === id)) return;
+      setDone(null);
+      setValues((v) =>
+        v.assistants.includes(id) ? v : { ...v, assistants: [...v.assistants, id] },
+      );
+    };
+    window.addEventListener(BETA_PLATFORM_EVENT, onPick);
+    return () => window.removeEventListener(BETA_PLATFORM_EVENT, onPick);
+  }, [spec.choices]);
 
   const set = <K extends keyof Values>(k: K, val: Values[K]) => {
     const next = { ...values, [k]: val };

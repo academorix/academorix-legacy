@@ -186,3 +186,34 @@ export const attendanceHistoryImported = new Topic<AttendanceHistoryImportedV1>(
   "attendance-history-imported",
   { deliveryGuarantee: "at-least-once" },
 );
+
+/*
+ * `attendance.attendance-conflict-detected` v1 (spec 058 E.31) — an offline mark synced late
+ * disagreed with the register: another device had already recorded a different mark for the same
+ * athlete since the coach tapped, or the register was confirmed before the mark arrived. The
+ * register keeps the mark it has (so commerce moves units once); commerce puts ONE exception in
+ * its queue per athlete and session for staff to check. Ids and statuses only.
+ */
+export interface AttendanceConflictDetectedV1 {
+  version: 1;
+  /** `conflict:<eventId>:<athleteId>:<idempotency key of the late write>`. */
+  dedupeKey: string;
+  tenantId: string;
+  eventId: string;
+  athleteId: string;
+  teamId: string;
+  scopePath: string;
+  /** The mark the register kept. */
+  keptStatus: MarkStatus;
+  /** The mark that arrived late. */
+  incomingStatus: MarkStatus;
+  reason: "newer_mark" | "register_confirmed";
+  /** When the coach tapped on the device (as the device reported it). */
+  recordedAt: string;
+  occurredAt: string;
+}
+
+export const attendanceConflictDetected = new Topic<AttendanceConflictDetectedV1>(
+  "attendance-conflict-detected",
+  { deliveryGuarantee: "at-least-once" },
+);

@@ -3,6 +3,7 @@ import {
   DEFAULT_BOOKING_POLICY as POLICY,
   DEFAULT_DUNNING_POLICY,
   DEFAULT_FREEZE_POLICY,
+  DEFAULT_LOW_UNITS_AT,
   DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR,
   DEFAULT_RESIDENT_PRICING,
   DEFAULT_SIBLING_RULE,
@@ -422,6 +423,20 @@ export default defineSettings("commerce", {
     keywords: ["make-up", "excused", "absence", "credits"],
     group: "credits",
     order: 3,
+  },
+  // Spec 058 E.29: tell the payer when a child's usable session units fall to this many (0 = never).
+  "credits.lowBalanceAt": {
+    ...policyKey,
+    type: "integer",
+    default: DEFAULT_LOW_UNITS_AT,
+    i18n: {
+      label: "setting.credits.lowBalanceAt",
+      description: "setting.credits.lowBalanceAt.description",
+    },
+    keywords: ["credits", "low", "balance", "reminder", "sessions left"],
+    group: "credits",
+    order: 5,
+    ui: { min: 0, max: 20, unit: "setting.unit.sessions" },
   },
   "funding.parentOverride": {
     ...policyKey,

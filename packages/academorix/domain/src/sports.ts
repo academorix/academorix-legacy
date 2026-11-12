@@ -7,6 +7,7 @@
  */
 
 import { CARD_CONFIGS, CARD_TIER_THRESHOLDS, type SportCardConfig } from "./card-config";
+import { SPORT_ILLUSTRATIONS, type SportIllustration } from "./sport-illustrations";
 import { STUDIO_CONFIG } from "./studio/config";
 import type { StudioConfig } from "./studio/config";
 import { COMPETITION_CONFIG, type CompetitionConfig } from "./competition/config";
@@ -108,6 +109,8 @@ export interface SportConfig {
   performance: PerformanceConfig;
   /** Competition: formats, result shape, points rule, tie-breakers (see competition/config.ts). */
   competition: CompetitionConfig;
+  /** The brand illustrations for the sport and where it is played (see sport-illustrations.ts). */
+  illustration: SportIllustration;
 }
 
 const rating = (key: string, label: string, group: string): AttributeDef => ({
@@ -175,6 +178,7 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     studio: STUDIO_CONFIG.football,
     performance: PERFORMANCE_CONFIG.football,
     competition: COMPETITION_CONFIG.football,
+    illustration: SPORT_ILLUSTRATIONS.football,
   },
   swimming: {
     key: "swimming",
@@ -243,6 +247,7 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     studio: STUDIO_CONFIG.swimming,
     performance: PERFORMANCE_CONFIG.swimming,
     competition: COMPETITION_CONFIG.swimming,
+    illustration: SPORT_ILLUSTRATIONS.swimming,
   },
   tennis: {
     key: "tennis",
@@ -284,6 +289,7 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     studio: STUDIO_CONFIG.tennis,
     performance: PERFORMANCE_CONFIG.tennis,
     competition: COMPETITION_CONFIG.tennis,
+    illustration: SPORT_ILLUSTRATIONS.tennis,
   },
   basketball: {
     key: "basketball",
@@ -331,6 +337,7 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     studio: STUDIO_CONFIG.basketball,
     performance: PERFORMANCE_CONFIG.basketball,
     competition: COMPETITION_CONFIG.basketball,
+    illustration: SPORT_ILLUSTRATIONS.basketball,
   },
   karate: {
     key: "karate",
@@ -378,6 +385,7 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     studio: STUDIO_CONFIG.karate,
     performance: PERFORMANCE_CONFIG.karate,
     competition: COMPETITION_CONFIG.karate,
+    illustration: SPORT_ILLUSTRATIONS.karate,
   },
   volleyball: {
     key: "volleyball",
@@ -426,6 +434,7 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     studio: STUDIO_CONFIG.volleyball,
     performance: PERFORMANCE_CONFIG.volleyball,
     competition: COMPETITION_CONFIG.volleyball,
+    illustration: SPORT_ILLUSTRATIONS.volleyball,
   },
   handball: {
     key: "handball",
@@ -480,6 +489,7 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     studio: STUDIO_CONFIG.handball,
     performance: PERFORMANCE_CONFIG.handball,
     competition: COMPETITION_CONFIG.handball,
+    illustration: SPORT_ILLUSTRATIONS.handball,
   },
   padel: {
     key: "padel",
@@ -521,6 +531,7 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     studio: STUDIO_CONFIG.padel,
     performance: PERFORMANCE_CONFIG.padel,
     competition: COMPETITION_CONFIG.padel,
+    illustration: SPORT_ILLUSTRATIONS.padel,
   },
   athletics: {
     key: "athletics",
@@ -600,6 +611,7 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     studio: STUDIO_CONFIG.athletics,
     performance: PERFORMANCE_CONFIG.athletics,
     competition: COMPETITION_CONFIG.athletics,
+    illustration: SPORT_ILLUSTRATIONS.athletics,
   },
   gymnastics: {
     key: "gymnastics",
@@ -642,6 +654,7 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     studio: STUDIO_CONFIG.gymnastics,
     performance: PERFORMANCE_CONFIG.gymnastics,
     competition: COMPETITION_CONFIG.gymnastics,
+    illustration: SPORT_ILLUSTRATIONS.gymnastics,
   },
   generic: {
     key: "generic",
@@ -674,6 +687,7 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     studio: STUDIO_CONFIG.generic,
     performance: PERFORMANCE_CONFIG.generic,
     competition: COMPETITION_CONFIG.generic,
+    illustration: SPORT_ILLUSTRATIONS.generic,
   },
 };
 

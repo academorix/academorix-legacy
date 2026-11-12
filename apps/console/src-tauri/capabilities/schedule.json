@@ -1,0 +1,20 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "schedule",
+  "description": "The schedule window beside the front desk: the page loads from the app bundle only (no remote origin is named) and may listen to events, print silently, use the save and print dialogs, desktop_ready (which answers nothing to this window) and the two station commands it had before (they act only for the kiosk window). Of the sign-in commands it may only read the session token (its API calls need it); it may not clear or store a token, open the browser sign-in or open a live stream. No core window, fs, shell or plugin permission is granted.",
+  "windows": ["schedule"],
+  "platforms": ["macOS", "windows", "linux"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-auth-get-token",
+    "allow-desktop-printers",
+    "allow-desktop-print-silent",
+    "allow-desktop-ready",
+    "allow-set-kiosk-locked",
+    "allow-exit-kiosk",
+    "allow-desktop-save-file",
+    "allow-desktop-print",
+    "allow-desktop-set-theme"
+  ]
+}

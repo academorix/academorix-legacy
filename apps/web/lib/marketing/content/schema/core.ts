@@ -248,9 +248,51 @@ export interface AppBetaSection extends SectionBase {
   points: string[];
 }
 
+/** One of the four places Academorix installs from (ids fixed in code). */
+export interface AppPlatformCopy {
+  _key?: string;
+  platform: "mac" | "windows" | "ios" | "android";
+  /** "Mac", "iPhone and iPad". */
+  name: string;
+  /** Who it is for, one line. */
+  audience: string;
+  /** System requirements, one line. */
+  requirements: string;
+}
+
+/**
+ * `appDownloads` — the top of `/download`: a button for the visitor's own device first, then all
+ * four platforms with their requirements, what the app gives you and a first-launch note. Links
+ * come from the site config (`APP_LINKS`, `getDownloadLinks`), never from content; a desktop app
+ * with no public installer says `comingSoon` and offers `notify` (the beta form on this page).
+ * Store button names are `siteSettings.labels.store`.
+ */
+export interface AppDownloadsSection extends SectionBase {
+  _type: "appDownloads";
+  title: string;
+  /** Heading for a recognised device: `{platform}`. */
+  leadTitle: string;
+  /** Heading and line while the device is unknown (or has no app, e.g. Linux). */
+  leadFallback: string;
+  leadFallbackBody: string;
+  platforms: AppPlatformCopy[];
+  /** Desktop button: `{platform}`. */
+  download: string;
+  comingSoon: string;
+  /** Desktop button while there is no installer: opens the form on this page. */
+  notify: string;
+  requirementsLabel: string;
+  benefitsTitle: string;
+  /** Two or three lines. */
+  benefits: string[];
+  firstLaunchTitle: string;
+  firstLaunch: string[];
+}
+
 /**
  * `desktopDownloads` — the desktop console's installers on `/download`, with their SHA-256
- * checksums, read from the newest production GitHub release (`lib/marketing/desktop-release.ts`).
+ * checksums, read from the newest production release on our download host
+ * (`lib/marketing/desktop-release.ts`).
  */
 export interface DesktopDownloadsSection extends SectionBase {
   _type: "desktopDownloads";
@@ -265,6 +307,7 @@ export interface DesktopDownloadsSection extends SectionBase {
 export type CoreSection =
   | HeroSection
   | AppBetaSection
+  | AppDownloadsSection
   | DesktopDownloadsSection
   | AnchorNavSection
   | DemoBookingSection

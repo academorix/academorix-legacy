@@ -394,9 +394,13 @@ export interface CoreApi {
       reason: string;
     },
   ): Promise<AttendanceSheet>;
-  /** One athlete's mark; no version, last write wins. The offline queue's unit. */
+  /**
+   * One athlete's mark; no version, last write wins. The offline queue's unit: `recordedAt` is the
+   * tap time on the device — a mark that lost to a newer one (or to a confirmed register) is kept
+   * out of the register and goes to the exceptions queue instead (spec 058 E.31).
+   */
   markAttendance(
-    input: Idempotent & { eventId: Id<"event">; mark: AttendanceMark },
+    input: Idempotent & { eventId: Id<"event">; mark: AttendanceMark; recordedAt?: string },
   ): Promise<AttendanceSheet>;
   updateAttributes(
     input: Idempotent & { enrollmentId: Id<"enrollment">; values: AttributeValues },

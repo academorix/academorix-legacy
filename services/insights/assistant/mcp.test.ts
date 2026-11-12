@@ -249,7 +249,9 @@ describe("billing MCP server obeys per-child AI consent (C9)", () => {
       confirmationToken: ok.structuredContent!.confirmationToken!,
     });
     expect(fields(done)).toEqual(WRITE_FIELDS);
-    expect(await live()).toBe("cancelled");
+    expect((done.structuredContent as { status?: string }).status).toBe("cancelled");
+    // The live list shows booked places only, so the cancelled booking has left it.
+    expect(await live()).toBeUndefined();
   });
 
   it("someone else's booking answers not_found, with no card (review R1)", async () => {

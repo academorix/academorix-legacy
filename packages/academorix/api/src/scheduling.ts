@@ -63,6 +63,8 @@ export interface BoardSession {
   series: BoardSeriesRef | null;
   /** Current conflicts (blocking first). */
   conflicts: readonly Conflict[];
+  /** Optimistic lock: a move sends it back as `expectedVersion`. */
+  version: number;
   /** The caller may move / resize / cancel it (manage role, not started yet). */
   canEdit: boolean;
 }

@@ -20898,5 +20898,7 @@
   "console.apps.open.handoffBody": "إذا لم يحدث شيء فقد لا يكون التطبيق على هذا الحاسوب.",
   "console.apps.open.handoffContinue": "المتابعة في المتصفح",
   "console.apps.open.handoffRetry": "الفتح في التطبيق",
-  "console.apps.open.handoffStop": "إيقاف فتح الروابط في التطبيق"
+  "console.apps.open.handoffStop": "إيقاف فتح الروابط في التطبيق",
+  "mobile.safety.medicalEdit.staleTitle": "تم تحديث البطاقة من مكان آخر",
+  "mobile.safety.medicalEdit.staleBody": "حمّلنا أحدث نسخة. راجعها ثم أعد إدخال تعديلك."
 }

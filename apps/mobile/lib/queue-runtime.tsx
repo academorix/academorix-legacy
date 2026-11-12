@@ -33,6 +33,7 @@ import {
   type QueuePayload,
   type QueueSender,
   nextDelayMs,
+  observedAtOf,
 } from "./mutation-queue";
 import { openDeviceQueueStorage } from "./queue-device";
 import { useSession } from "./session";
@@ -76,8 +77,11 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
           method: payload.method,
           note: payload.note,
         },
-        // Spec 058 E.31: when the coach tapped, so a mark another device beat goes to review.
-        recordedAt: new Date(entry.createdAt).toISOString(),
+        // When the coach took the mark, not when the phone got signal back, plus the phone's clock
+        // now so the server can correct a fast or slow clock. A mark that lost to a newer one goes
+        // to the exceptions queue (spec 058 E.31); the sync succeeds.
+        observedAt: observedAtOf(entry),
+        sentAt: new Date().toISOString(),
       });
     } else if (payload.kind === "rsvp.respond") {
       await api.respondRsvp({
@@ -86,6 +90,9 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
         athleteId: payload.athleteId,
         status: payload.status,
         note: payload.note ?? undefined,
+        ...(payload.expectedVersion !== undefined
+          ? { expectedVersion: payload.expectedVersion }
+          : {}),
       });
     } else if (payload.kind === "desk.checkIn") {
       await api.deskCheckIn({

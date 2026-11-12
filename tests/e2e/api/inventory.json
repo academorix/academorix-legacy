@@ -4546,7 +4546,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:782"
+   "source": "services/academy/attendance/api.ts:847"
   },
   {
    "service": "attendance",
@@ -4725,7 +4725,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:846"
+   "source": "services/academy/attendance/api.ts:911"
   },
   {
    "service": "attendance",
@@ -4763,6 +4763,15 @@
      }
     },
     {
+     "name": "observedAt",
+     "wireName": "observedAt",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
      "name": "recordedAt",
      "wireName": "recordedAt",
      "in": "body",
@@ -4770,6 +4779,15 @@
      "schema": {
       "type": "string",
       "nullable": true
+     }
+    },
+    {
+     "name": "sentAt",
+     "wireName": "sentAt",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
      }
     },
     {
@@ -4923,7 +4941,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:618"
+   "source": "services/academy/attendance/api.ts:682"
   },
   {
    "service": "attendance",
@@ -5073,7 +5091,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:698"
+   "source": "services/academy/attendance/api.ts:763"
   },
   {
    "service": "attendance",
@@ -5205,7 +5223,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:477"
+   "source": "services/academy/attendance/api.ts:528"
   },
   {
    "service": "attendance",
@@ -5400,7 +5418,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:504"
+   "source": "services/academy/attendance/api.ts:555"
   },
   {
    "service": "attendance",
@@ -5478,7 +5496,7 @@
      "counts"
     ]
    },
-   "source": "services/academy/attendance/api.ts:927"
+   "source": "services/academy/attendance/api.ts:994"
   },
   {
    "service": "attendance",
@@ -6463,7 +6481,7 @@
      "registers"
     ]
    },
-   "source": "services/academy/attendance/api.ts:999"
+   "source": "services/academy/attendance/api.ts:1066"
   },
   {
    "service": "attendance",
@@ -134696,7 +134714,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/api.ts:973"
+   "source": "services/care/medical/api.ts:1033"
   },
   {
    "service": "medical",
@@ -134908,6 +134926,9 @@
        "updatedBy": {
         "type": "string"
        },
+       "version": {
+        "type": "number"
+       },
        "allergies": {
         "type": "array",
         "items": {
@@ -134988,6 +135009,7 @@
        "athleteId",
        "updatedAt",
        "updatedBy",
+       "version",
        "allergies",
        "conditions",
        "medications",
@@ -135010,7 +135032,7 @@
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/api.ts:337"
+   "source": "services/care/medical/api.ts:343"
   },
   {
    "service": "medical",
@@ -135148,6 +135170,15 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "expectedVersion",
+     "wireName": "expectedVersion",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "number"
+     }
     }
    ],
    "response": {
@@ -135213,6 +135244,9 @@
        },
        "updatedBy": {
         "type": "string"
+       },
+       "version": {
+        "type": "number"
        },
        "allergies": {
         "type": "array",
@@ -135294,6 +135328,7 @@
        "athleteId",
        "updatedAt",
        "updatedBy",
+       "version",
        "allergies",
        "conditions",
        "medications",
@@ -135316,7 +135351,7 @@
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/api.ts:428"
+   "source": "services/care/medical/api.ts:468"
   },
   {
    "service": "medical",
@@ -135622,13 +135657,21 @@
        },
        "clinicalNotes": {
         "type": "string"
+       },
+       "version": {
+        "type": "number"
+       },
+       "cardVersion": {
+        "type": "number"
        }
       },
       "required": [
        "card",
        "immunisations",
        "emergencyPlan",
-       "clinicalNotes"
+       "clinicalNotes",
+       "version",
+       "cardVersion"
       ],
       "name": "MedicalProfileWire",
       "nullable": true
@@ -135837,7 +135880,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:646"
+   "source": "services/care/medical/api.ts:706"
   },
   {
    "service": "medical",
@@ -136115,13 +136158,21 @@
        },
        "clinicalNotes": {
         "type": "string"
+       },
+       "version": {
+        "type": "number"
+       },
+       "cardVersion": {
+        "type": "number"
        }
       },
       "required": [
        "card",
        "immunisations",
        "emergencyPlan",
-       "clinicalNotes"
+       "clinicalNotes",
+       "version",
+       "cardVersion"
       ],
       "name": "MedicalProfileWire",
       "nullable": true
@@ -136330,7 +136381,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:774"
+   "source": "services/care/medical/api.ts:834"
   },
   {
    "service": "medical",
@@ -136597,13 +136648,21 @@
        },
        "clinicalNotes": {
         "type": "string"
+       },
+       "version": {
+        "type": "number"
+       },
+       "cardVersion": {
+        "type": "number"
        }
       },
       "required": [
        "card",
        "immunisations",
        "emergencyPlan",
-       "clinicalNotes"
+       "clinicalNotes",
+       "version",
+       "cardVersion"
       ],
       "name": "MedicalProfileWire",
       "nullable": true
@@ -136812,7 +136871,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:719"
+   "source": "services/care/medical/api.ts:779"
   },
   {
    "service": "medical",
@@ -137062,13 +137121,21 @@
        },
        "clinicalNotes": {
         "type": "string"
+       },
+       "version": {
+        "type": "number"
+       },
+       "cardVersion": {
+        "type": "number"
        }
       },
       "required": [
        "card",
        "immunisations",
        "emergencyPlan",
-       "clinicalNotes"
+       "clinicalNotes",
+       "version",
+       "cardVersion"
       ],
       "name": "MedicalProfileWire",
       "nullable": true
@@ -137277,7 +137344,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:538"
+   "source": "services/care/medical/api.ts:588"
   },
   {
    "service": "medical",
@@ -137474,6 +137541,24 @@
      "required": true,
      "schema": {
       "type": "string"
+     }
+    },
+    {
+     "name": "expectedVersion",
+     "wireName": "expectedVersion",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "number"
+     }
+    },
+    {
+     "name": "expectedCardVersion",
+     "wireName": "expectedCardVersion",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "number"
      }
     }
    ],
@@ -137680,13 +137765,21 @@
        },
        "clinicalNotes": {
         "type": "string"
+       },
+       "version": {
+        "type": "number"
+       },
+       "cardVersion": {
+        "type": "number"
        }
       },
       "required": [
        "card",
        "immunisations",
        "emergencyPlan",
-       "clinicalNotes"
+       "clinicalNotes",
+       "version",
+       "cardVersion"
       ],
       "name": "MedicalProfileWire",
       "nullable": true
@@ -137895,7 +137988,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:555"
+   "source": "services/care/medical/api.ts:605"
   },
   {
    "service": "medical",
@@ -138033,7 +138126,7 @@
     ],
     "name": "MedicalRosterWire"
    },
-   "source": "services/care/medical/api.ts:846"
+   "source": "services/care/medical/api.ts:906"
   },
   {
    "service": "medical",
@@ -138111,7 +138204,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/api.ts:933"
+   "source": "services/care/medical/api.ts:993"
   },
   {
    "service": "messaging",
@@ -153551,6 +153644,9 @@
           "medicalNotes": {
            "type": "string",
            "nullable": true
+          },
+          "version": {
+           "type": "number"
           }
          },
          "required": [
@@ -153562,7 +153658,8 @@
           "photoUrl",
           "status",
           "personId",
-          "medicalNotes"
+          "medicalNotes",
+          "version"
          ],
          "name": "AthleteWire"
         },
@@ -155945,7 +156042,7 @@
     ],
     "name": "ArchiveResultWire"
    },
-   "source": "services/academy/people/athletes.ts:1431"
+   "source": "services/academy/people/athletes.ts:1453"
   },
   {
    "service": "people",
@@ -157425,6 +157522,9 @@
        "medicalNotes": {
         "type": "string",
         "nullable": true
+       },
+       "version": {
+        "type": "number"
        }
       },
       "required": [
@@ -157436,7 +157536,8 @@
        "photoUrl",
        "status",
        "personId",
-       "medicalNotes"
+       "medicalNotes",
+       "version"
       ],
       "name": "AthleteWire"
      },
@@ -157993,6 +158094,9 @@
        "medicalNotes": {
         "type": "string",
         "nullable": true
+       },
+       "version": {
+        "type": "number"
        }
       },
       "required": [
@@ -158004,7 +158108,8 @@
        "photoUrl",
        "status",
        "personId",
-       "medicalNotes"
+       "medicalNotes",
+       "version"
       ],
       "name": "AthleteWire"
      },
@@ -158823,6 +158928,9 @@
      "medicalNotes": {
       "type": "string",
       "nullable": true
+     },
+     "version": {
+      "type": "number"
      }
     },
     "required": [
@@ -158834,11 +158942,12 @@
      "photoUrl",
      "status",
      "personId",
-     "medicalNotes"
+     "medicalNotes",
+     "version"
     ],
     "name": "AthleteWire"
    },
-   "source": "services/academy/people/athletes.ts:944"
+   "source": "services/academy/people/athletes.ts:966"
   },
   {
    "service": "people",
@@ -159020,6 +159129,9 @@
        "medicalNotes": {
         "type": "string",
         "nullable": true
+       },
+       "version": {
+        "type": "number"
        }
       },
       "required": [
@@ -159031,7 +159143,8 @@
        "photoUrl",
        "status",
        "personId",
-       "medicalNotes"
+       "medicalNotes",
+       "version"
       ],
       "name": "AthleteWire"
      },
@@ -160035,6 +160148,15 @@
        }
       }
      }
+    },
+    {
+     "name": "expectedVersion",
+     "wireName": "expectedVersion",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "number"
+     }
     }
    ],
    "response": {
@@ -160118,6 +160240,9 @@
      "medicalNotes": {
       "type": "string",
       "nullable": true
+     },
+     "version": {
+      "type": "number"
      }
     },
     "required": [
@@ -160129,11 +160254,12 @@
      "photoUrl",
      "status",
      "personId",
-     "medicalNotes"
+     "medicalNotes",
+     "version"
     ],
     "name": "AthleteWire"
    },
-   "source": "services/academy/people/athletes.ts:770"
+   "source": "services/academy/people/athletes.ts:781"
   },
   {
    "service": "people",
@@ -160232,7 +160358,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/academy/people/athletes.ts:986"
+   "source": "services/academy/people/athletes.ts:1008"
   },
   {
    "service": "people",
@@ -160465,6 +160591,9 @@
        "medicalNotes": {
         "type": "string",
         "nullable": true
+       },
+       "version": {
+        "type": "number"
        }
       },
       "required": [
@@ -160476,7 +160605,8 @@
        "photoUrl",
        "status",
        "personId",
-       "medicalNotes"
+       "medicalNotes",
+       "version"
       ],
       "name": "AthleteWire"
      },
@@ -161143,7 +161273,7 @@
     ],
     "name": "ImportResultWire"
    },
-   "source": "services/academy/people/athletes.ts:1096"
+   "source": "services/academy/people/athletes.ts:1118"
   },
   {
    "service": "people",
@@ -161309,6 +161439,9 @@
        "medicalNotes": {
         "type": "string",
         "nullable": true
+       },
+       "version": {
+        "type": "number"
        }
       },
       "required": [
@@ -161320,7 +161453,8 @@
        "photoUrl",
        "status",
        "personId",
-       "medicalNotes"
+       "medicalNotes",
+       "version"
       ],
       "name": "AthleteWire"
      },
@@ -161878,6 +162012,9 @@
           "medicalNotes": {
            "type": "string",
            "nullable": true
+          },
+          "version": {
+           "type": "number"
           }
          },
          "required": [
@@ -161889,7 +162026,8 @@
           "photoUrl",
           "status",
           "personId",
-          "medicalNotes"
+          "medicalNotes",
+          "version"
          ],
          "name": "AthleteWire"
         },
@@ -162404,6 +162542,9 @@
        "medicalNotes": {
         "type": "string",
         "nullable": true
+       },
+       "version": {
+        "type": "number"
        }
       },
       "required": [
@@ -162415,7 +162556,8 @@
        "photoUrl",
        "status",
        "personId",
-       "medicalNotes"
+       "medicalNotes",
+       "version"
       ],
       "name": "AthleteWire"
      },
@@ -165095,6 +165237,9 @@
           "medicalNotes": {
            "type": "string",
            "nullable": true
+          },
+          "version": {
+           "type": "number"
           }
          },
          "required": [
@@ -165106,7 +165251,8 @@
           "photoUrl",
           "status",
           "personId",
-          "medicalNotes"
+          "medicalNotes",
+          "version"
          ],
          "name": "AthleteWire"
         },
@@ -174087,6 +174233,9 @@
           "medicalNotes": {
            "type": "string",
            "nullable": true
+          },
+          "version": {
+           "type": "number"
           }
          },
          "required": [
@@ -174098,7 +174247,8 @@
           "photoUrl",
           "status",
           "personId",
-          "medicalNotes"
+          "medicalNotes",
+          "version"
          ],
          "name": "AthleteWire"
         },

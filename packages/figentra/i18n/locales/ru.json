@@ -20898,5 +20898,7 @@
   "console.apps.open.handoffBody": "Если ничего не происходит, возможно, приложения нет на этом компьютере.",
   "console.apps.open.handoffContinue": "Продолжить в браузере",
   "console.apps.open.handoffRetry": "Открыть в приложении",
-  "console.apps.open.handoffStop": "Больше не открывать ссылки в приложении"
+  "console.apps.open.handoffStop": "Больше не открывать ссылки в приложении",
+  "mobile.safety.medicalEdit.staleTitle": "Карту обновили в другом месте",
+  "mobile.safety.medicalEdit.staleBody": "Мы загрузили последнюю версию. Проверьте её и внесите изменение ещё раз."
 }

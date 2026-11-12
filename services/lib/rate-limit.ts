@@ -56,11 +56,42 @@ const WORKER_SUBREQUEST_IP = "2a06:98c0:3600::103";
  */
 export const WORKER_EGRESS_FACTOR = 50;
 
-const isWorkerEgress = (value: string) => value.endsWith(WORKER_SUBREQUEST_IP);
+/** An IPv6 address in one canonical form (lower case, `::` expanded, no leading zeros), else null. */
+function normaliseIpv6(raw: string): string | null {
+  const a = raw.trim().toLowerCase();
+  if (!a.includes(":") || !/^[0-9a-f:]+$/.test(a) || a.split("::").length > 2) return null;
+  const [head = "", tail] = a.split("::");
+  const h = head ? head.split(":") : [];
+  const t = tail === undefined ? [] : tail ? tail.split(":") : [];
+  const fill = tail === undefined ? 0 : 8 - h.length - t.length;
+  if (fill < (tail === undefined ? 0 : 1)) return null;
+  const groups = [...h, ...Array<string>(fill).fill("0"), ...t];
+  if (groups.length !== 8 || groups.some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return null;
+  return groups.map((g) => g.replace(/^0+(?=.)/, "")).join(":");
+}
 
-/** `rule` with its allowance scaled up when `value` is the shared Worker egress address. */
+const EGRESS_NORMALISED = normaliseIpv6(WORKER_SUBREQUEST_IP);
+
+/**
+ * Whether a counter value IS the Worker egress address: the address alone, `<tenant>:<address>`,
+ * or Better Auth's `<address>|<path>` — compared whole after normalising IPv6, never by suffix,
+ * so a caller-chosen value cannot borrow the higher allowance.
+ */
+const isWorkerEgress = (value: string) => {
+  const part = value.split("|")[0] ?? "";
+  const prefixed = part.slice(part.indexOf(":") + 1);
+  return [part, prefixed].some((c) => normaliseIpv6(c) === EGRESS_NORMALISED);
+};
+
+/**
+ * `rule` with its allowance scaled up when `value` is the shared Worker egress address AND no
+ * valid edge-proof secret is configured. With a valid secret our Workers carry the visitor's own
+ * address, the egress address is only strangers, and it gets the normal allowance.
+ */
 const effectiveRule = (rule: RateLimitRule, value: string): RateLimitRule =>
-  isWorkerEgress(value) ? { ...rule, max: rule.max * WORKER_EGRESS_FACTOR } : rule;
+  isWorkerEgress(value) && !usableProof(edgeProofSecret())
+    ? { ...rule, max: rule.max * WORKER_EGRESS_FACTOR }
+    : rule;
 
 /**
  * The proof our own Workers (landing, academy sites, console custom-host) add to a request that

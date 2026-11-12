@@ -4,7 +4,7 @@ import type { IntKeyspace } from "encore.dev/storage/cache";
 import { describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
-import { hit, RATE_LIMITED, type RateLimitKey } from "../../lib/rate-limit";
+import { hit, RATE_LIMITED, WORKER_EGRESS_FACTOR, type RateLimitKey } from "../../lib/rate-limit";
 import {
   AUTH_EMAIL_LIMITS,
   authRateLimitStorage,
@@ -59,6 +59,20 @@ describe("authRateLimitStorage (Better Auth customStorage)", () => {
     expect((await storage.consume(key, rule)).allowed).toBe(true);
     expect((await storage.consume(key, rule)).allowed).toBe(true);
     expect((await storage.consume(key, rule)).allowed).toBe(false);
+  });
+});
+
+describe("authRateLimitStorage and the Worker egress address (E2)", () => {
+  it("a key `<egress address>|<path>` gets the interim allowance, another address does not", async () => {
+    const storage = authRateLimitStorage(memoryCounter());
+    const rule = { window: 10, max: 2 };
+    const egress = "2a06:98c0:3600::103|/get-session";
+    for (let i = 0; i < rule.max * WORKER_EGRESS_FACTOR; i++)
+      expect((await storage.consume(egress, rule)).allowed).toBe(true);
+    expect((await storage.consume(egress, rule)).allowed).toBe(false);
+    for (let i = 0; i < rule.max; i++)
+      expect((await storage.consume("203.0.113.5|/get-session", rule)).allowed).toBe(true);
+    expect((await storage.consume("203.0.113.5|/get-session", rule)).allowed).toBe(false);
   });
 });
 

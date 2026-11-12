@@ -14,6 +14,7 @@ import {
   rateLimitedResponse,
   rateLimitKey,
   refusedRaw,
+  registerEdgeProof,
   retryAfterOf,
   secondsLeft,
   spent,
@@ -295,6 +296,48 @@ describe("Worker egress bucket (interim while EdgeWorkerSharedSecret is unset)",
     // the visitor behind a proven Worker is limited at the normal allowance
     expect(await run(counter, "203.0.113.9", RULE.max)).toBe(true);
     expect((await consume(counter, RULE, "203.0.113.9", T0)).allowed).toBe(false);
+  });
+
+  it("Better Auth's `<address>|<path>` counter key gets the interim allowance too (E2)", async () => {
+    const { counter } = memoryCounter();
+    const key = `${WORKER_IP}|/sign-in/email`;
+    expect(await run(counter, key, RULE.max * WORKER_EGRESS_FACTOR)).toBe(true);
+    expect((await consume(counter, RULE, key, T0)).allowed).toBe(false);
+  });
+
+  it("the address is matched whole, in any IPv6 spelling, never by suffix (E4)", async () => {
+    const { counter } = memoryCounter();
+    const spelled = "2A06:98C0:3600:0:0:0:0:0103";
+    expect(await run(counter, spelled, RULE.max * WORKER_EGRESS_FACTOR)).toBe(true);
+    expect((await consume(counter, RULE, spelled, T0)).allowed).toBe(false);
+    for (const borrowed of [
+      `x${WORKER_IP}`,
+      `1${WORKER_IP}`,
+      `evil:${WORKER_IP}0`,
+      `a|${WORKER_IP}`,
+    ]) {
+      expect(await run(counter, borrowed, RULE.max)).toBe(true);
+      expect((await consume(counter, RULE, borrowed, T0)).allowed).toBe(false);
+    }
+  });
+
+  it("a valid proof secret ends the interim: the egress address gets the normal allowance (E3)", async () => {
+    const { counter } = memoryCounter();
+    registerEdgeProof(() => "sentinel-edge-proof-e3-0a1b2c3d4e5f6a7b-never-printed");
+    try {
+      expect(await run(counter, WORKER_IP, RULE.max)).toBe(true);
+      expect((await consume(counter, RULE, WORKER_IP, T0)).allowed).toBe(false);
+    } finally {
+      registerEdgeProof(() => undefined);
+    }
+    // a placeholder secret is "unset", so the interim allowance stays
+    registerEdgeProof(() => "changeme");
+    try {
+      const fresh = memoryCounter().counter;
+      expect(await run(fresh, WORKER_IP, RULE.max * WORKER_EGRESS_FACTOR)).toBe(true);
+    } finally {
+      registerEdgeProof(() => undefined);
+    }
   });
 
   it("spent() reads the same scaled allowance", async () => {

@@ -1,9 +1,7 @@
-import { Check } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
-import { DisclosureSection } from "@/components/platform";
+import { DisclosureSection, MultiChoiceCards } from "@/components/platform";
 import { useI18n } from "@/lib/i18n";
 
 import { chosenAges } from "./sport-open";
@@ -89,32 +87,17 @@ export function SportTeamsRow({
       }
       onExpandedChange={onOpenChange}
     >
-      <div
-        aria-label={t("console.onb.structure.ageGroups", { sport: name })}
-        className="flex flex-wrap gap-2"
-        role="group"
-      >
-        {ageGroups.map((g) => {
-          const on = chosen.includes(g);
-          return (
-            <button
-              key={g}
-              aria-pressed={on}
-              className={clsx(
-                "inline-flex min-h-8 items-center gap-1 rounded-full border px-3 type-small outline-none focus-visible:ring-2 focus-visible:ring-focus",
-                on
-                  ? "border-accent bg-accent-soft font-semibold"
-                  : "border-separator text-muted hover:text-foreground",
-              )}
-              type="button"
-              onClick={() => onToggle(g)}
-            >
-              {on ? <Check aria-hidden className="size-3" /> : null}
-              <span dir="ltr">{g}</span>
-            </button>
-          );
-        })}
-      </div>
+      <MultiChoiceCards
+        ariaLabel={t("console.onb.structure.ageGroups", { sport: name })}
+        options={ageGroups.map((g) => ({ id: g, label: <span dir="ltr">{g}</span> }))}
+        size="chip"
+        value={ageGroups.filter((g) => chosen.includes(g))}
+        onChange={(next) => {
+          // One click toggles one age group.
+          const age = ageGroups.find((g) => next.includes(g) !== chosen.includes(g));
+          if (age) onToggle(age);
+        }}
+      />
     </DisclosureSection>
   );
 }

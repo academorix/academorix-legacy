@@ -1,4 +1,4 @@
-import { ERROR_CODE_SHAPE, ERROR_CODES } from "@academorix/domain";
+import { ERROR_CODE_SHAPE, ERROR_CODES, errorCodeOf, stableCodeIn } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import { ApiError, MaintenanceError, NotAvailableError, stableErrorCode } from "../errors";
@@ -84,8 +84,22 @@ describe("toApiError with a stable code", () => {
     ) as HttpApiError;
     expect(e.details).toEqual([]);
     expect(e.message).toBe("Choose a date after the term starts");
-    // Unknown to this build: no code to translate, so a screen shows the server's message.
-    expect(e.errorCode).toBeUndefined();
+    // Kept by its shape (the client bundles no catalogue): unknown to this build, it has no
+    // `error.code.<code>` copy, so a screen shows the server's message.
+    expect(e.errorCode).toBe("people_term_not_started_yet_v9");
+  });
+
+  it("reads the code without the catalogue, and only a code-shaped message", () => {
+    expect(stableCodeIn({ fields: [{ field: "code", message: "invalid_input" }] })).toBe(
+      "invalid_input",
+    );
+    expect(stableCodeIn([{ field: "code", message: "wait" }])).toBeUndefined();
+    expect(stableCodeIn({ fields: [{ field: "name", message: "invalid_input" }] })).toBeUndefined();
+    expect(stableCodeIn(null)).toBeUndefined();
+    // The catalogue reader still refuses a code it does not list.
+    expect(errorCodeOf({ fields: [{ field: "code", message: "people_term_v9_x" }] })).toBe(
+      undefined,
+    );
   });
 
   it("keeps the real `code` fields the services send (reply-to, discount code)", () => {

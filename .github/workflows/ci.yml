@@ -1,15 +1,26 @@
-# ci — the gate of this repository: format, lint, typecheck, test and build of every workspace
-# (`pnpm verify` minus the Encore suite, which backend.yml runs once), including apps/mobile's spec-050 checks
-# (route inventory, no hard-coded strings) through its `lint` script.
+# ci — the gate of this repository: format, lint, typecheck, test and build of the workspaces
+# (`pnpm verify` minus the Encore suite, which backend.yml runs), including apps/mobile's spec-050
+# checks (route inventory, no hard-coded strings) through its `lint` script.
 #
-#   pull_request / push to main or integrate/** → verify, on a GitHub-hosted runner (ubuntu-latest,
-#   or the larger runner named in the repository variable CI_RUNNER). "verify" is a required check;
-#   backend.yml's staging deploy waits for it on the commit it rolls out.
+#   pull_request              → verify the AFFECTED workspaces: turbo --affected against the base the
+#                               merge commit sits on (HEAD^1), so a change to one app doesn't rebuild
+#                               and retest the others. A change turbo counts as global (root config,
+#                               the lockfile's shared entries, turbo.json's globalDependencies) still
+#                               affects every workspace, and without the base commit turbo runs all.
+#   push to main or integrate/** → verify EVERYTHING, on a GitHub-hosted runner (ubuntu-latest, or the
+#                               larger runner named in the repository variable CI_RUNNER).
+# "verify" is a required check; backend.yml's staging deploy waits for it on the commit it rolls out.
+#
+# Turbo remote cache (docs/runbooks/ci.md "Turbo remote cache"): our own S3-backed cache server in
+# our AWS account, used only when TURBO_API, TURBO_TEAM and TURBO_TOKEN are set (repository secrets,
+# synced from Infisical /ci); until then the local cache below is the only one. Pull requests read the
+# shared cache and never write it; pushes to main and integrate/** read and write.
 #
 # The platform's reusable gate (figentra/platform gate.yml@v1) is pinned to GitHub-hosted
 # ubuntu-24.04 and stopped at `figentra validate`; `pnpm ci:gate` still runs it by hand.
 # Secrets (names only; a human sets each value in the repository's Actions secrets):
-# HEROUI_AUTH_TOKEN, UNIWIND_AUTH_TOKEN for the licensed installs (ADR-0005 §9).
+# HEROUI_AUTH_TOKEN, UNIWIND_AUTH_TOKEN for the licensed installs (ADR-0005 §9); TURBO_API,
+# TURBO_TEAM, TURBO_TOKEN for the remote cache.
 name: ci
 
 on:
@@ -37,6 +48,37 @@ jobs:
       TURBO_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@v4
+        with:
+          # A pull request's merge commit and its first parent (the base it merges into): turbo
+          # --affected compares the two.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
+      - name: Scope (affected workspaces on a pull request, everything on a push)
+        id: scope
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && base=$(git rev-parse -q --verify HEAD^1) \
+            && git rev-parse -q --verify HEAD^2 >/dev/null; then
+            { echo "TURBO_SCM_BASE=$base"; echo "TURBO_SCM_HEAD=$(git rev-parse HEAD)"; } >> "$GITHUB_ENV"
+            echo "affected=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::verify: the workspaces this pull request affects (turbo --affected, base $base)"
+          else
+            echo "affected=false" >> "$GITHUB_OUTPUT"
+            echo "verify: every workspace"
+          fi
+      - name: Turbo remote cache (when configured)
+        env:
+          API: ${{ secrets.TURBO_API }}
+          TEAM: ${{ secrets.TURBO_TEAM }}
+          TOKEN: ${{ secrets.TURBO_TOKEN }}
+        run: |
+          if [ -z "$API" ] || [ -z "$TEAM" ] || [ -z "$TOKEN" ]; then
+            echo "Turbo remote cache not configured (TURBO_API / TURBO_TEAM / TURBO_TOKEN): local cache only"
+            exit 0
+          fi
+          # Pull requests (any branch's code) read the shared cache; only pushes to main and
+          # integrate/** write it.
+          cache="local:rw,remote:r"; [ "$GITHUB_EVENT_NAME" = push ] && cache="local:rw,remote:rw"
+          { echo "TURBO_API=$API"; echo "TURBO_TEAM=$TEAM"; echo "TURBO_TOKEN=$TOKEN"; echo "TURBO_CACHE=$cache"; } >> "$GITHUB_ENV"
+          echo "Turbo remote cache: $cache"
       - uses: ./.github/actions/setup
         with:
           heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
@@ -50,15 +92,21 @@ jobs:
       - name: Lint, typecheck, build
         # Two tasks at a time keeps memory within a standard runner (more OOM-kills the builds); a
         # larger runner (vars.CI_RUNNER) has the cores and memory for more.
+        env:
+          AFFECTED: ${{ steps.scope.outputs.affected }}
         run: |
           c=2; [ "$(nproc)" -ge 8 ] && c=6
-          pnpm turbo run lint typecheck build --concurrency="$c"
+          scope=(); [ "$AFFECTED" = true ] && scope=(--affected)
+          pnpm turbo run lint typecheck build --concurrency="$c" "${scope[@]}"
       - name: Repository checks (ci/scripts tests; no hand-drawn illustration in a shared package)
         # ci/scripts is not a workspace, so turbo never runs its tests; the apps run the
         # illustration check in their own lint, the shared packages here.
         run: pnpm ci:scripts:test && pnpm illustrations:check
       - name: Test (the Encore suite runs in backend.yml)
+        env:
+          AFFECTED: ${{ steps.scope.outputs.affected }}
         run: |
           c=2; [ "$(nproc)" -ge 8 ] && c=6
-          pnpm turbo run test --concurrency="$c" --filter='!@academorix/backend'
+          scope=(); [ "$AFFECTED" = true ] && scope=(--affected)
+          pnpm turbo run test --concurrency="$c" --filter='!@academorix/backend' "${scope[@]}"
 

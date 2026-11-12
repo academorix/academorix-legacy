@@ -28,7 +28,7 @@ import { useActiveScope } from "@academorix/tenancy";
 
 import { ChoiceCards, ModePreview } from "@/components/platform/choice-cards";
 import { ClockField } from "@/components/platform/clock-field";
-import { InlineHelp } from "@/components/platform/inline-help";
+import { LockedReason } from "@/components/platform/inline-help";
 import { useConsoleSession } from "@/lib/console-session";
 import { useDigitsPreference, useI18n, useT } from "@/lib/i18n";
 import { useTheme, type Theme } from "@/lib/theme";
@@ -426,15 +426,16 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
                 <th className="px-3 py-2 text-start font-normal" scope="row">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="font-medium">{t.dynamic(`common.onb.category.${c}`, c)}</span>
-                    {/* Locked rows say why (S13): the lock stays a state mark. */}
+                    {/* Locked rows say why (S13, LockedReason); the cell lock stays a state mark. */}
                     {ONBOARDING_NOTIFICATION_CHANNELS.some((ch) => isLockedCell(c, ch)) ? (
-                      <InlineHelp
+                      <LockedReason
                         label={t.dynamic(`common.onb.category.${c}`, c)}
-                        testId={`locked-reason-${c}`}
-                        whatItIs={t.dynamic(
+                        reason={t.dynamic(
                           `console.onb.notifications.reason.${c}`,
                           CATEGORY_INFO[c].mandatoryReason ?? "",
                         )}
+                        testId={`locked-reason-${c}`}
+                        title={t("console.ops.notifications.settings.alwaysOn")}
                       />
                     ) : null}
                   </span>

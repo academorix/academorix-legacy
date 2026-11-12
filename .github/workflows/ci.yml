@@ -39,7 +39,10 @@ jobs:
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
       - name: Encore CLI (the backend typecheck runs `encore gen wrappers`)
         run: |
-          command -v encore >/dev/null || curl -fsSL https://encore.dev/install.sh | bash
+          # The CLI must match the encore.dev package in the lockfile: the release API can lag a new
+          # package by hours, and the CLI refuses a newer package ("run encore version update").
+          v=$(grep -m1 -oE "^  encore\.dev@[0-9]+\.[0-9]+\.[0-9]+" "$GITHUB_WORKSPACE/pnpm-lock.yaml" | cut -d@ -f2)
+          curl -fsSL https://encore.dev/install.sh | bash -s -- "$v"
           echo "$HOME/.encore/bin" >> "$GITHUB_PATH"
       - name: Chromium (the pitch build renders social previews)
         run: pnpm --filter @academorix/e2e exec playwright install --with-deps chromium

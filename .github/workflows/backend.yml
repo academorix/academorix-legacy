@@ -88,7 +88,10 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Encore CLI
         run: |
-          command -v encore >/dev/null || curl -fsSL https://encore.dev/install.sh | bash
+          # The CLI must match the encore.dev package in the lockfile: the release API can lag a new
+          # package by hours, and the CLI refuses a newer package ("run encore version update").
+          v=$(grep -m1 -oE "^  encore\.dev@[0-9]+\.[0-9]+\.[0-9]+" "$GITHUB_WORKSPACE/pnpm-lock.yaml" | cut -d@ -f2)
+          curl -fsSL https://encore.dev/install.sh | bash -s -- "$v"
           echo "$HOME/.encore/bin" >> "$GITHUB_PATH"
       - name: Log the pnpm install that Encore runs
         # Encore runs its own `pnpm install` and prints only the exit code. A pnpm shim first on
@@ -144,7 +147,10 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Encore CLI
         run: |
-          command -v encore >/dev/null || curl -fsSL https://encore.dev/install.sh | bash
+          # The CLI must match the encore.dev package in the lockfile: the release API can lag a new
+          # package by hours, and the CLI refuses a newer package ("run encore version update").
+          v=$(grep -m1 -oE "^  encore\.dev@[0-9]+\.[0-9]+\.[0-9]+" "$GITHUB_WORKSPACE/pnpm-lock.yaml" | cut -d@ -f2)
+          curl -fsSL https://encore.dev/install.sh | bash -s -- "$v"
           echo "$HOME/.encore/bin" >> "$GITHUB_PATH"
       - name: encore test (demo seed coverage)
         working-directory: services

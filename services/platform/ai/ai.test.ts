@@ -226,6 +226,31 @@ describe("platform kill switch (ai.engine)", () => {
       { authData: operator },
     );
 
+  it("global inference is refused until the revised assessment is acknowledged (review F12)", async () => {
+    const setFlag = (key: string, value: string | boolean | null) =>
+      config.setFlagOverride(
+        { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
+        { authData: operator },
+      );
+    await expect(setFlag("ai.anthropic.inferenceGeo", "global")).rejects.toMatchObject({
+      code: "failed_precondition",
+    });
+    await setFlag("ai.anthropic.globalAssessed", true);
+    try {
+      await expect(setFlag("ai.anthropic.inferenceGeo", "global")).resolves.toMatchObject({
+        after: "global",
+      });
+    } finally {
+      await setFlag("ai.anthropic.inferenceGeo", null);
+      await setFlag("ai.anthropic.globalAssessed", null);
+    }
+    // "us" never needs it.
+    await expect(setFlag("ai.anthropic.inferenceGeo", "us")).resolves.toMatchObject({
+      after: "us",
+    });
+    await setFlag("ai.anthropic.inferenceGeo", null);
+  });
+
   it("the operator model check calls no provider while the switch is off (review F10)", async () => {
     await flag(false);
     try {

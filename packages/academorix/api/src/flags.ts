@@ -454,6 +454,20 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: false,
     userOverridable: false,
   },
+  /**
+   * The operator's acknowledgement that the AI assessment (DPIA) was revised for inference in any
+   * geography. `ai.anthropic.inferenceGeo` may be set to "global" only while this is on, and ai
+   * runs "global" only while both say so (DPIA condition 2: a change of location needs the
+   * assessment revised first). Global only; off everywhere.
+   */
+  "ai.anthropic.globalAssessed": {
+    label: "Academorix AI: assessment revised for global inference",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
   /** The model id on the Claude API (Anthropic): the launch provider (owner decision 2026-11-11). */
   "ai.anthropic.model": {
     label: "Academorix AI: Anthropic API model id",

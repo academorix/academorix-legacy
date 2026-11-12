@@ -90,11 +90,17 @@ async function modelIdFor(p: AiProvider): Promise<string> {
   return (await config.capabilityText({ key })).value.trim() || MODEL_ID[p];
 }
 
-/** Where Claude API inference runs: the operator's `ai.anthropic.inferenceGeo` (default "us"). */
+/**
+ * Where Claude API inference runs: the operator's `ai.anthropic.inferenceGeo` (default "us");
+ * "global" only while `ai.anthropic.globalAssessed` (read from the store) says the assessment
+ * was revised for it.
+ */
 async function inferenceGeo(): Promise<InferenceGeo> {
-  return inferenceGeoFrom(
-    (await config.capabilityText({ key: "ai.anthropic.inferenceGeo" })).value,
-  );
+  const [geo, assessed] = await Promise.all([
+    config.capabilityText({ key: "ai.anthropic.inferenceGeo" }),
+    config.capabilityFlag({ key: "ai.anthropic.globalAssessed" }),
+  ]);
+  return inferenceGeoFrom(geo.value, flagOnFromStore(assessed));
 }
 
 /** Remember a provider + model's last lasting outcome (best effort; never fails a call). */

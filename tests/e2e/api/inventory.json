@@ -147592,7 +147592,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "operator-system"
+   ],
    "pathParams": [
     "id"
    ],
@@ -147722,7 +147724,7 @@
     ],
     "name": "WorkflowRunDetailWire"
    },
-   "source": "services/platform/notifications/jobs.ts:284"
+   "source": "services/platform/notifications/jobs.ts:296"
   },
   {
    "service": "notifications",
@@ -147735,7 +147737,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "operator-system"
+   ],
    "pathParams": [
     "id"
    ],
@@ -147856,7 +147860,7 @@
     ],
     "name": "WorkflowRunDetailWire"
    },
-   "source": "services/platform/notifications/jobs.ts:269"
+   "source": "services/platform/notifications/jobs.ts:275"
   },
   {
    "service": "notifications",
@@ -147869,7 +147873,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "operator-system"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -234431,7 +234437,7 @@
     ],
     "name": "ScopeSettingsWire"
    },
-   "source": "services/platform/tenancy/account.ts:599"
+   "source": "services/platform/tenancy/account.ts:617"
   },
   {
    "service": "tenancy",
@@ -234552,7 +234558,7 @@
     ],
     "name": "ScopeSettingsWire"
    },
-   "source": "services/platform/tenancy/account.ts:616"
+   "source": "services/platform/tenancy/account.ts:634"
   },
   {
    "service": "tenancy",
@@ -245854,7 +245860,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "operator-system"
+   ],
    "pathParams": [
     "id"
    ],
@@ -245984,7 +245992,7 @@
     ],
     "name": "WorkflowRunDetailWire"
    },
-   "source": "services/platform/tenancy/jobs.ts:135"
+   "source": "services/platform/tenancy/jobs.ts:147"
   },
   {
    "service": "tenancy",
@@ -245997,7 +246005,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "operator-system"
+   ],
    "pathParams": [
     "id"
    ],
@@ -246118,7 +246128,7 @@
     ],
     "name": "WorkflowRunDetailWire"
    },
-   "source": "services/platform/tenancy/jobs.ts:120"
+   "source": "services/platform/tenancy/jobs.ts:126"
   },
   {
    "service": "tenancy",
@@ -246131,7 +246141,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "operator-system"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [

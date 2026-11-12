@@ -18,7 +18,9 @@ import { operatorFactorSatisfied } from "./support-access";
  * — and calls these helpers. The scope comes from AuthData only: the caller's active academy
  * with `workflows.view` (`workflows.manage` to cancel), or `system` runs for a platform operator
  * (Operator Flag + a second factor on this sign-in, never inside an impersonation session).
- * Anyone else asking for system runs gets `not_found`, as if the routes did not exist.
+ * Anyone else asking for system runs gets `not_found`, as if the routes did not exist. The three
+ * endpoints carry `tags: ["operator-system"]` (OPERATOR_SYSTEM_TAG) so the Impersonation
+ * Middleware lets an operator through; `workflowScope` then refuses an operator any academy.
  *
  * The wire carries ids, names, states, step names, attempts and error codes — never a run's
  * input, result or compensate input (they may hold whatever a service's steps pass).
@@ -109,6 +111,9 @@ export function workflowScope(
     if (!operatorFactorSatisfied(a)) throw APIError.notFound("not found");
     return { scope: "system", a };
   }
+  // The routes carry OPERATOR_SYSTEM_TAG so an operator reaches the system view; operator power
+  // still never confers academy access (spec 046, criterion 3.5).
+  if (a.operator === true && !a.actingFor) throw APIError.notFound("not found");
   if (!a.tenantID) throw APIError.failedPrecondition("no active tenant; switch tenant first");
   requirePermission(a, permission, null);
   return { scope: { tenantID: a.tenantID }, a };

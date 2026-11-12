@@ -359,6 +359,15 @@ describe("tenancy isolation — workflow runs", () => {
     await expect(
       tenancy.workflowRun({ id: runId, system: true }, { authData: operator }),
     ).rejects.toMatchObject({ code: "not_found" });
+    // The operator-system tag opens the system view only: an operator who is also A's owner
+    // still gets not_found for A's runs outside an impersonation session (spec 046, 3.5).
+    const operatorInA = { ...A.owner, operator: true, secondFactor: "totp" as const };
+    await expect(
+      tenancy.workflowRun({ id: runId }, { authData: operatorInA }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(tenancy.workflowRuns({}, { authData: operatorInA })).rejects.toMatchObject({
+      code: "not_found",
+    });
   });
 
   it("authorisation: a coach can't see or cancel the academy's runs", async () => {

@@ -8,8 +8,8 @@ import { JsonLd } from "@/components/marketing/json-ld";
 import { DraftModeToolbar } from "@/components/sanity/draft-mode-toolbar";
 import { LOCALE_META, type Locale } from "@/lib/i18n/locale";
 import { getNavigation, getSiteSettings } from "@/lib/marketing/content";
-import { websiteLd } from "@/lib/marketing/ld";
-import { organizationLd } from "@/lib/marketing/seo";
+import { organizationId, websiteLd } from "@/lib/marketing/ld";
+import { organizationLd, pricingCountries } from "@/lib/marketing/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/marketing/site";
 import { visualEditingEnabled } from "@/lib/sanity/fetch";
 
@@ -22,10 +22,11 @@ import { SiteCopyProvider } from "./site-copy";
  * rendering this.
  */
 export async function RootShell({ locale, children }: { locale: Locale; children: ReactNode }) {
-  const [nav, settings, editing] = await Promise.all([
+  const [nav, settings, editing, areaServed] = await Promise.all([
     getNavigation(locale),
     getSiteSettings(locale),
     visualEditingEnabled(),
+    pricingCountries(),
   ]);
   const meta = LOCALE_META[locale];
   return (
@@ -50,12 +51,13 @@ export async function RootShell({ locale, children }: { locale: Locale; children
                 {children}
               </main>
               <MarketingFooter locale={locale} nav={nav} settings={settings} />
-              <JsonLd data={organizationLd(settings)} />
+              <JsonLd data={organizationLd(settings, areaServed)} />
               <JsonLd
                 data={websiteLd({
                   name: SITE_NAME,
                   url: SITE_URL,
                   inLanguage: LOCALE_META[locale].htmlLang,
+                  publisherId: organizationId(SITE_URL),
                 })}
               />
               {editing && (

@@ -2,9 +2,26 @@
 
 const CONTEXT = "https://schema.org";
 
-/** WebSite node. No `SearchAction`: the site has no search endpoint yet (add it with one). */
-export function websiteLd(o: { name: string; url: string; inLanguage: string }) {
-  return { "@context": CONTEXT, "@type": "WebSite", ...o };
+/** The one Organization node's id: stable, the same on every page and in every locale. */
+export const organizationId = (siteUrl: string): string => `${siteUrl}/#organization`;
+
+/**
+ * WebSite node. No `SearchAction`: the site has no search endpoint yet (add it with one).
+ * `publisherId` links it to the Organization node by `@id`.
+ */
+export function websiteLd(o: {
+  name: string;
+  url: string;
+  inLanguage: string;
+  publisherId?: string;
+}) {
+  const { publisherId, ...rest } = o;
+  return {
+    "@context": CONTEXT,
+    "@type": "WebSite",
+    ...rest,
+    ...(publisherId ? { publisher: { "@id": publisherId } } : {}),
+  };
 }
 
 /** BreadcrumbList; `items` run from the home page to the current page, positions are 1-based. */
@@ -52,7 +69,11 @@ export function faqLd(items: { q: string; a: string }[]) {
   };
 }
 
-/** Organization node; `sameAs` is left out when there are no social profiles. */
+/**
+ * Organization node. Optional facts are left out when unknown, never guessed: `sameAs` without
+ * a configured social profile, `areaServed` without a country, the address without a locality.
+ * Only https profile URLs are kept.
+ */
 export function organizationLd(o: {
   name: string;
   url: string;
@@ -60,14 +81,62 @@ export function organizationLd(o: {
   description: string;
   email: string;
   sameAs: string[];
+  /** Stable node id (`organizationId`). */
+  id?: string;
+  /** The registered company behind the brand. */
+  legalName?: string;
+  address?: { addressLocality: string; addressCountry: string };
+  /** ISO 3166-1 alpha-2 countries the product is sold in. */
+  areaServed?: readonly string[];
+  /**
+   * The company the brand belongs to, as `parentOrganization`. Its own pages (a company
+   * LinkedIn page) are its `sameAs`, never the brand's: `sameAs` says "this page is about the
+   * same thing as this node".
+   */
+  parent?: { name: string; sameAs?: readonly string[] };
 }) {
-  const { sameAs, ...rest } = o;
+  const { sameAs, id, legalName, address, areaServed, parent, ...rest } = o;
+  const https = (u: string) => /^https:\/\/[^\s<>"']+$/.test(u);
+  const profiles = sameAs.filter(https);
+  const parentProfiles = (parent?.sameAs ?? []).filter(https);
+  const countries = (areaServed ?? []).filter((c) => /^[A-Z]{2}$/.test(c));
   return {
     "@context": CONTEXT,
     "@type": "Organization",
+    ...(id ? { "@id": id } : {}),
     ...rest,
-    ...(sameAs.length ? { sameAs } : {}),
+    ...(legalName ? { legalName } : {}),
+    ...(address ? { address: { "@type": "PostalAddress", ...address } } : {}),
+    ...(countries.length ? { areaServed: countries } : {}),
+    ...(profiles.length ? { sameAs: profiles } : {}),
+    ...(parent
+      ? {
+          parentOrganization: {
+            "@type": "Organization",
+            ...(id ? { "@id": id.replace(/#organization$/, "#company") } : {}),
+            name: parent.name,
+            ...(parentProfiles.length ? { sameAs: parentProfiles } : {}),
+          },
+        }
+      : {}),
   };
+}
+
+/**
+ * The countries a list of priced currencies stands for: a currency that is the billing currency
+ * of exactly one market country names that country; one shared by several (USD) names none.
+ * `marketCurrency` is country → currency. Order follows `currencies`; no duplicates.
+ */
+export function countriesOfCurrencies(
+  currencies: readonly string[],
+  marketCurrency: Readonly<Record<string, string>>,
+): string[] {
+  const out: string[] = [];
+  for (const currency of currencies) {
+    const countries = Object.keys(marketCurrency).filter((c) => marketCurrency[c] === currency);
+    if (countries.length === 1 && !out.includes(countries[0]!)) out.push(countries[0]!);
+  }
+  return out;
 }
 
 /** Minor units → a schema.org decimal price: 2900 → "29", 50 → "0.50". */
@@ -130,6 +199,8 @@ export function softwareAppLd(o: {
   url: string;
   description: string;
   offers: ReturnType<typeof offersLd>;
+  /** The Organization node's `@id` (`organizationId`). */
+  publisherId?: string;
 }) {
   return {
     "@context": CONTEXT,
@@ -140,5 +211,6 @@ export function softwareAppLd(o: {
     url: o.url,
     description: o.description,
     offers: o.offers,
+    ...(o.publisherId ? { publisher: { "@id": o.publisherId } } : {}),
   };
 }

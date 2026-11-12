@@ -1,0 +1,332 @@
+/**
+ * ADR-0021 §4 (interim apex under academorix.com): the console session cookie is sent to
+ * `<slug>.sites.academorix.com`, so the sites Worker drops Cookie and Authorization at its edge
+ * and nothing in the app reads, forwards, logs or caches by them.
+ */
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import * as edge from "../lib/edge-request.ts";
+import {
+  CREDENTIAL_HEADERS,
+  headersToDrop,
+  keepsAuthorization,
+  withoutCredentials,
+  withoutSetCookie,
+} from "../lib/edge-request.ts";
+import {
+  CONTENT_SECURITY_POLICY,
+  SECURITY_HEADERS,
+  responseHeaders,
+  withResponseHeaders,
+} from "../security-headers.mjs";
+import { edgeBehaviourProblems, workerEntryProblems } from "./check-worker-entry.mjs";
+
+const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
+const walk = (dir) =>
+  readdirSync(join(SITES, dir)).flatMap((f) => {
+    const rel = join(dir, f);
+    return statSync(join(SITES, rel)).isDirectory() ? walk(rel) : [rel];
+  });
+const code = (src) => src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+
+const SESSION = "__Secure-better-auth.session_token=abc; amx_ad=1";
+
+test("a page request loses Cookie and Authorization before the app sees it", () => {
+  const req = new Request("https://falcons.sites.academorix.com/programs", {
+    headers: { cookie: SESSION, authorization: "Bearer user-token", "accept-language": "ar" },
+  });
+  const out = withoutCredentials(req);
+  assert.equal(out.headers.get("cookie"), null);
+  assert.equal(out.headers.get("authorization"), null);
+  // Everything else is untouched: same URL, method and other headers.
+  assert.equal(out.url, req.url);
+  assert.equal(out.method, "GET");
+  assert.equal(out.headers.get("accept-language"), "ar");
+  assert.deepEqual([...CREDENTIAL_HEADERS], ["cookie", "authorization"]);
+});
+
+test("robots.txt, the sitemap and assets lose them too", () => {
+  for (const path of ["/robots.txt", "/sitemap.xml", "/_next/static/x.css", "/ar", "/"])
+    assert.deepEqual(headersToDrop("GET", path), ["cookie", "authorization"], path);
+});
+
+test("only the publish purge keeps Authorization, and never Cookie", () => {
+  assert.equal(keepsAuthorization("POST", "/api/revalidate"), true);
+  assert.equal(keepsAuthorization("post", "/api/revalidate/"), true);
+  assert.equal(keepsAuthorization("GET", "/api/revalidate"), false);
+  assert.equal(keepsAuthorization("POST", "/api/revalidate/extra"), false);
+  assert.equal(keepsAuthorization("POST", "/programs"), false);
+  const purge = withoutCredentials(
+    new Request("https://sites.example/api/revalidate", {
+      method: "POST",
+      headers: {
+        cookie: SESSION,
+        authorization: "Bearer purge",
+        "content-type": "application/json",
+      },
+      body: "{}",
+    }),
+  );
+  assert.equal(purge.headers.get("authorization"), "Bearer purge");
+  assert.equal(purge.headers.get("cookie"), null);
+});
+
+test("a request without credentials is passed on as it is", () => {
+  const req = new Request("https://falcons.sites.academorix.com/");
+  assert.equal(withoutCredentials(req), req);
+});
+
+test("no response sets a cookie", () => {
+  const res = withoutSetCookie(
+    new Response("ok", { headers: { "set-cookie": "a=1; Domain=academorix.com", "x-keep": "1" } }),
+  );
+  assert.equal(res.headers.get("set-cookie"), null);
+  assert.equal(res.headers.get("x-keep"), "1");
+  const plain = new Response("ok");
+  assert.equal(withoutSetCookie(plain), plain);
+});
+
+test("the Worker entry is the credential-stripping wrapper in every environment (review S3)", () => {
+  const wrangler = read("wrangler.jsonc");
+  const entry = read("custom-worker.mjs");
+  assert.deepEqual(workerEntryProblems(wrangler, entry), []);
+  // The gate catches the ways a deploy could lose the wrapper.
+  assert.notDeepEqual(
+    workerEntryProblems(wrangler.replace('"custom-worker.mjs"', '".open-next/worker.js"'), entry),
+    [],
+  );
+  // An environment that names its own entry must name the wrapper too.
+  const stagingOwn = wrangler.replace(
+    '"name": "academorix-sites-staging",',
+    '"name": "academorix-sites-staging", "main": ".open-next/worker.js",',
+  );
+  assert.notEqual(stagingOwn, wrangler);
+  assert.notDeepEqual(workerEntryProblems(stagingOwn, entry), []);
+  assert.notDeepEqual(
+    workerEntryProblems(wrangler, entry.replace("withoutCredentials(request)", "request")),
+    [],
+  );
+  assert.notDeepEqual(workerEntryProblems(wrangler.replace(/"main"[^\n]*/, ""), entry), []);
+  assert.match(code(entry), /export \* from "\.\/\.open-next\/worker\.js"/);
+  // The Worker build runs the gate first, so a deploy without the wrapper fails.
+  const pkg = JSON.parse(read("package.json"));
+  assert.match(
+    pkg.scripts["build:cf"],
+    /^node --experimental-transform-types [^&]*scripts\/check-worker-entry\.mjs && /,
+  );
+});
+
+test("the build gate checks what the edge helpers do, not what they are called (review R3)", () => {
+  assert.deepEqual(edgeBehaviourProblems(edge), []);
+  // A pass-through under the right name is caught.
+  const passThrough = edgeBehaviourProblems({ ...edge, withoutCredentials: (req) => req });
+  assert.ok(passThrough.some((p) => /keeps Cookie/.test(p)));
+  assert.ok(passThrough.some((p) => /keeps Authorization/.test(p)));
+  // Dropping only one of the two is caught.
+  const cookieOnly = edgeBehaviourProblems({
+    ...edge,
+    withoutCredentials: (req) => {
+      const headers = new Headers(req.headers);
+      headers.delete("cookie");
+      return new Request(req, { headers });
+    },
+  });
+  assert.ok(cookieOnly.some((p) => /GET \/ keeps Authorization/.test(p)));
+  assert.equal(
+    cookieOnly.some((p) => /keeps Cookie/.test(p)),
+    false,
+  );
+  // A purge rule that is too wide (any path starting with it, any method) is caught.
+  const wide = edgeBehaviourProblems({
+    ...edge,
+    withoutCredentials: (req) => {
+      const headers = new Headers(req.headers);
+      headers.delete("cookie");
+      if (!new URL(req.url).pathname.startsWith("/api/revalidate")) headers.delete("authorization");
+      return new Request(req, { headers });
+    },
+  });
+  assert.ok(wide.some((p) => /GET \/api\/revalidate keeps Authorization/.test(p)));
+  assert.ok(wide.some((p) => /POST \/api\/revalidate\/extra keeps Authorization/.test(p)));
+  // Stripping the purge's own token, or leaving Set-Cookie, is caught too.
+  const noPurge = edgeBehaviourProblems({
+    ...edge,
+    withoutCredentials: (req) => {
+      const headers = new Headers(req.headers);
+      headers.delete("cookie");
+      headers.delete("authorization");
+      return new Request(req, { headers });
+    },
+  });
+  assert.ok(noPurge.some((p) => /loses Authorization/.test(p)));
+  assert.ok(
+    edgeBehaviourProblems({ ...edge, withoutSetCookie: (res) => res }).some((p) =>
+      /keeps Set-Cookie/.test(p),
+    ),
+  );
+  assert.notDeepEqual(edgeBehaviourProblems({}), []);
+});
+
+test("every answer carries a CSP that keeps a page from calling the API (review S1)", () => {
+  for (const part of [
+    "default-src 'self'",
+    "connect-src 'self'",
+    "form-action 'self'",
+    "base-uri 'none'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+  ])
+    assert.ok(CONTENT_SECURITY_POLICY.split("; ").includes(part), part);
+  // No source list opens another origin to scripts, connections or forms.
+  for (const d of ["script-src", "connect-src", "form-action", "default-src", "font-src"]) {
+    const list = CONTENT_SECURITY_POLICY.split("; ").find((p) => p.startsWith(`${d} `));
+    assert.ok(list, d);
+    assert.equal(/https?:|\*/.test(list), false, list);
+  }
+  // What the pages really load: academy images over https, the inline brand colour, Next's inline data.
+  assert.match(CONTENT_SECURITY_POLICY, /img-src 'self' https: data:/);
+  assert.match(CONTENT_SECURITY_POLICY, /style-src 'self' 'unsafe-inline'/);
+  assert.match(CONTENT_SECURITY_POLICY, /script-src 'self' 'unsafe-inline'/);
+  assert.match(SECURITY_HEADERS["Strict-Transport-Security"], /^max-age=\d{8,}/);
+  assert.equal(SECURITY_HEADERS["X-Content-Type-Options"], "nosniff");
+});
+
+test("the Worker sets the headers on every answer; noindex outside production (review C4)", () => {
+  const page = new Response("ok", { status: 404, headers: { "x-keep": "1" } });
+  const staging = withResponseHeaders(page, "staging");
+  assert.equal(staging.status, 404);
+  assert.equal(staging.headers.get("x-keep"), "1");
+  assert.equal(staging.headers.get("content-security-policy"), CONTENT_SECURITY_POLICY);
+  assert.equal(staging.headers.get("x-robots-tag"), "noindex, nofollow");
+  for (const env of ["staging", "development", "", undefined])
+    assert.equal(responseHeaders(env)["X-Robots-Tag"], "noindex, nofollow", String(env));
+  const prod = withResponseHeaders(new Response("ok"), "production");
+  assert.equal(prod.headers.get("x-robots-tag"), null);
+  assert.equal(prod.headers.get("strict-transport-security"), "max-age=31536000");
+  assert.match(
+    code(read("custom-worker.mjs")),
+    /withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV\)/,
+  );
+});
+
+test("pages and static assets get the same headers", () => {
+  const config = read("next.config.mjs");
+  assert.match(config, /Object\.entries\(SECURITY_HEADERS\)/);
+  // Assets are answered before the Worker: public/_headers repeats the values for every path.
+  const file = read("public", "_headers");
+  assert.match(file, /^\/\*$/m);
+  for (const name of [
+    "X-Content-Type-Options",
+    "Strict-Transport-Security",
+    "Referrer-Policy",
+    "X-Frame-Options",
+  ])
+    assert.ok(file.includes(`  ${name}: ${SECURITY_HEADERS[name]}`), name);
+  // Assets are the frame's own files (never academy content): not listed in search in any
+  // environment, so staging assets are covered without a per-environment file (review R6).
+  assert.ok(file.includes("  X-Robots-Tag: noindex"));
+});
+
+test("the app itself never reads a cookie, and reads Authorization only for the purge", () => {
+  const sources = ["app", "components", "lib"].flatMap(walk).filter((f) => /\.tsx?$/.test(f));
+  for (const f of sources) {
+    if (f === join("lib", "edge-request.ts")) continue;
+    const src = code(read(f));
+    assert.equal(
+      /cookies\(\)|["'`]cookie["'`]|set-cookie/i.test(src),
+      false,
+      `${f} reads a cookie`,
+    );
+    if (f !== join("app", "api", "revalidate", "route.ts"))
+      assert.equal(/authorization/i.test(src), false, `${f} reads Authorization`);
+    assert.equal(/console\.(log|info|warn|error|debug)/.test(src), false, `${f} logs`);
+  }
+});
+
+test("the API lookup forwards the host and the visitor IP only", () => {
+  const lib = code(read("lib", "site.ts"));
+  const call = lib.slice(lib.indexOf("await fetch("), lib.indexOf("if (res.status === 404)"));
+  assert.match(call, /headers: ip \? \{ "X-Forwarded-For": ip \} : undefined/);
+  assert.equal(/credentials|cookie|authorization/i.test(call), false);
+  // The cached answer is keyed by the host tag, never by anything the visitor sent.
+  assert.match(call, /tags: \[siteTag\(host\)\]/);
+});
+
+test("slug hosts under academorix.com reach this Worker, not the console's wildcard", () => {
+  const wrangler = code(read("wrangler.jsonc"));
+  assert.match(
+    wrangler,
+    /\{\s*"pattern":\s*"\*\.sites\.academorix\.com\/\*",\s*"zone_name":\s*"academorix\.com"\s*\}/,
+  );
+  assert.match(
+    wrangler,
+    /\{\s*"pattern":\s*"\*\.sites-staging\.academorix\.com\/\*",\s*"zone_name":\s*"academorix\.com"\s*\}/,
+  );
+  const staging = wrangler.slice(wrangler.indexOf('"staging"'));
+  assert.equal(
+    /"\*\.sites\.academorix\.com\/\*"/.test(staging),
+    false,
+    "staging has no production route",
+  );
+});
+
+test("a 404 page is filled with the server-rendered not-found view, in the visited language", async () => {
+  const host = "https://falcons.sites.academorix.com";
+  const view = (path, init) => edge.notFoundViewRequest(new Request(`${host}${path}`, init));
+  assert.equal(view("/nope").url, `${host}/~not-found`);
+  assert.equal(view("/ar/nope/deeper").url, `${host}/ar/~not-found`);
+  assert.equal(view("/ru").url, `${host}/ru/~not-found`);
+  assert.equal(view("/arena").url, `${host}/~not-found`, "a path that only starts like a language");
+  // The view request carries nothing of the visit: no cookie, no authorization, no query.
+  const withCreds = view("/nope?x=1", { headers: { cookie: SESSION, authorization: "Bearer t" } });
+  assert.equal(withCreds.headers.get("cookie"), null);
+  assert.equal(withCreds.headers.get("authorization"), null);
+  assert.equal(new URL(withCreds.url).search, "");
+  // Not a page a person asked for: no view.
+  for (const [path, init] of [
+    ["/favicon.ico"],
+    ["/_next/static/x.js"],
+    ["/api/revalidate"],
+    ["/nope", { method: "POST" }],
+    ["/~not-found"],
+    ["/ar/~not-found"],
+  ])
+    assert.equal(view(path, init), null, path);
+
+  assert.equal(edge.isNotFoundViewPath("/~not-found"), true);
+  assert.equal(edge.isNotFoundViewPath("/ru/~not-found/"), true);
+  assert.equal(edge.isNotFoundViewPath("/programs"), false);
+
+  // The view's HTML with the 404 status; anything else keeps the original answer.
+  const original = new Response("", { status: 404, headers: { "content-type": "text/html" } });
+  const html = new Response("<h1>Page not found</h1>", {
+    headers: { "content-type": "text/html; charset=utf-8" },
+  });
+  const filled = edge.asNotFound(original, html);
+  assert.equal(filled.status, 404);
+  assert.equal(await filled.text(), "<h1>Page not found</h1>");
+  assert.equal(filled.headers.get("cache-control"), "no-store");
+  assert.equal(edge.asNotFound(original, null), original);
+  assert.equal(edge.asNotFound(original, new Response("", { status: 404 })), original);
+  assert.equal(
+    edge.asNotFound(
+      original,
+      new Response("{}", { headers: { "content-type": "application/json" } }),
+    ),
+    original,
+  );
+  const entry = code(read("custom-worker.mjs"));
+  assert.match(
+    entry,
+    /if \(res\.status === 404\) \{\s*const view = notFoundViewRequest\(request\);/,
+  );
+  assert.match(entry, /res\.status === 200 && isNotFoundViewPath\(/);
+  // The same constant on both sides of the Worker boundary.
+  assert.match(read("lib", "site-url.ts"), /NOT_FOUND_VIEW_PATH = "\/~not-found"/);
+  assert.match(read("lib", "edge-request.ts"), /NOT_FOUND_VIEW = "\/~not-found"/);
+});

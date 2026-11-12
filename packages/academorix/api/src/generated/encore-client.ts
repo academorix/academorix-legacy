@@ -16744,9 +16744,31 @@ export namespace marketing {
             logoUrl: string | null
             brandColor: string
             defaultLocale: src.SiteLocale
+            /**
+             * ISO country of the academy (public: it picks `og:locale`, e.g. `en_AE`), or null.
+             */
+            country: string | null
+
             theme: contracts.TenantThemeInputWire | null
         }
         site: src.SiteDocument
+        /**
+         * The one canonical host of this site (SEO audit C1): the academy's verified website custom
+         * domain when it has one, else its slug host. `apps/sites` builds canonical, og:url, sitemap,
+         * hreflang and JSON-LD ids from it, whichever host the visitor asked for.
+         */
+        primaryHost: string
+
+        /**
+         * When the live copy was published (ISO), for the sitemap's lastmod; null if unknown.
+         */
+        publishedAt: string | null
+
+        /**
+         * True when the asked host is under an apex the sites have left (ADR-0021 §4): `apps/sites`
+         * answers a permanent redirect to `primaryHost` instead of the page.
+         */
+        moved: boolean
     }
 
     /**
@@ -27904,6 +27926,10 @@ export namespace identity {
         cookie?: string
         scopePath?: string
         tenantHint?: string
+        /**
+         * Read only to refuse an academy-website origin (ADR-0021 §4); never trusted for anything.
+         */
+        origin?: string
     }
 
     export interface AuthorizeRequest {
@@ -41271,6 +41297,7 @@ class BaseClient {
             data.headers = makeRecord<string, string>({
                 authorization:   authData.authorization,
                 cookie:          authData.cookie,
+                origin:          authData.origin,
                 "x-scope-path":  authData.scopePath,
                 "x-tenant-hint": authData.tenantHint,
             });

@@ -33,6 +33,38 @@ export const INDEXABLE = /^https:\/\/(www\.)?academorix\.com$/.test(SITE_URL);
 
 export const SITE_NAME = "Academorix";
 
+/**
+ * The registered company behind the brand, as the footer's legal notice and the legal pages
+ * state it ("Academorix is a brand of Figentra Technologies FZ-LLC"). In the Organization
+ * JSON-LD (SEO audit L13) Academorix is the node, this is its `legalName` and seat, and the
+ * company is also named as its `parentOrganization`; change it only with those pages.
+ */
+export const LEGAL_ENTITY = {
+  legalName: "Figentra Technologies FZ-LLC",
+  addressLocality: "Ras Al Khaimah",
+  addressCountry: "AE",
+} as const;
+
+/**
+ * Academorix's own social profiles, confirmed by the owner (2026-11-12): the Organization
+ * JSON-LD publishes exactly these as `sameAs`. Add a line only for a page the owner has
+ * confirmed is ours; profiles set in Sanity (`siteSettings.social`) join the list.
+ */
+export const SOCIAL_PROFILES: readonly string[] = [
+  "https://www.instagram.com/academorix",
+  "https://www.tiktok.com/@academorix",
+];
+
+/**
+ * The parent company's pages (Figentra Technologies FZ-LLC), sent by the owner on 2026-11-12.
+ * Published as the `sameAs` of the `parentOrganization` node only — they describe Figentra, not
+ * the Academorix brand, so they never join `SOCIAL_PROFILES`.
+ */
+export const PARENT_COMPANY_PROFILES: readonly string[] = [
+  "https://www.linkedin.com/company/figentra",
+  "https://www.facebook.com/figentra",
+];
+
 /** An https store listing URL from the build environment, else `undefined`. */
 function storeUrl(value: string | undefined): string | undefined {
   return value && /^https:\/\/\S+$/.test(value) ? value : undefined;

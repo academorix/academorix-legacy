@@ -8,7 +8,8 @@ import { bearer, genericOAuth, jwt, magicLink, phoneNumber, twoFactor } from "be
 import { info } from "encore.dev/log";
 import pg from "pg";
 
-import { envConfig } from "../../lib/env-config";
+import { ALL_SITE_APEXES, envConfig } from "../../lib/env-config";
+import { isSiteHost } from "../../lib/site-hosts";
 import { fakeProviders } from "../../lib/provider-mode";
 import { authRateLimitStorage, CLIENT_IP_HEADER, emailRateLimitPlugin } from "./auth-rate-limit";
 import { signupAttempts } from "./cache";
@@ -34,6 +35,7 @@ import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
 import { noteSignIn } from "./sign-in-alert";
 import { signInLockoutPlugin } from "./sign-in-lockout";
+import { siteOriginGuardPlugin } from "./site-origin-guard";
 import { consoleHandoffPlugin } from "./console-handoff-redeem";
 import { refuseDeletedAccount } from "./account-deleted-check";
 
@@ -103,6 +105,9 @@ export function isTrustedCallbackURL(url: string): boolean {
     return false;
   }
   if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+  // An academy website is public, academy-written content under our domain: never a place a
+  // sign-in may land, even though `https://*.academorix.com` is trusted (ADR-0021 §4).
+  if (isSiteHost(u.hostname, ALL_SITE_APEXES)) return false;
   return authTrustedOrigins().some((o) => {
     const star = o.indexOf("://*.");
     if (star < 0) return u.origin === o;
@@ -347,6 +352,8 @@ function create() {
         : {}),
     },
     plugins: [
+      // ADR-0021 §4: an academy website is never an Origin or a callback of sign-in.
+      siteOriginGuardPlugin(),
       // Spec 044: the layered password rule on every route that sets a password.
       passwordPolicyPlugin(),
       // L.6: per-address limits on the email routes (`rateLimit` above is the per-network one).

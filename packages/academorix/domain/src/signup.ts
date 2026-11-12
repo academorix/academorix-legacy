@@ -49,6 +49,9 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   "oauth",
   "ops",
   "sandbox",
+  // Academy website apexes (ADR-0021 §4): `<slug>.sites.academorix.com`, `<slug>.sites-staging.…`.
+  "sites",
+  "sites-staging",
   "sso",
   "tenants",
   "webhooks",

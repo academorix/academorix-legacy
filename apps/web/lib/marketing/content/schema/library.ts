@@ -41,6 +41,8 @@ interface LibraryBase<T extends string> {
   body: RichText;
   /** Set by the loader when a locale has no document of its own and the English one stands in. */
   translationPending?: boolean;
+  /** Set by the loader with `translationPending` when the English document stands in (noindex). */
+  englishFallback?: boolean;
 }
 
 /** `/resources/blog/[slug]` and `/resources/guides/[slug]`. */

@@ -17118,11 +17118,11 @@ export namespace assistant {
      */
     export interface AssistantAvailabilityWire {
         available: boolean
-        reason: "minor_athlete" | "platform_off" | "academy_off" | null
+        reason: "minor_athlete" | "role_excluded" | "platform_off" | "academy_off" | null
         /**
-         * Optional assistant features the academy turned on (plan items 11 and 13), so the apps show
-         * their entry points (the "Search the web" choice). Present only when at least one is on; with
-         * every such flag off the answer is exactly as before. The server still checks on every use.
+         * The optional assistant features on for the caller, read from the capability flags on the
+         * server (every one off by default). Present whenever `available` is true; absent otherwise.
+         * The server still checks each flag on every use.
          */
         features?: AssistantFeaturesWire
     }
@@ -17196,14 +17196,89 @@ export namespace assistant {
 
     export interface AssistantFeaturesWire {
         /**
+         * The tool-calling agent, chat protocol v2 (`ai.agent`).
+         */
+        agent: boolean
+
+        /**
+         * Saved conversations (`ai.threads`).
+         */
+        threads: boolean
+
+        /**
          * Web questions in the no-record mode (`ai.webSearch` + the operator's domains).
          */
-        webSearch?: boolean
+        webSearch: boolean
 
         /**
          * Coach Studio proposals from the assistant (`ai.studio.agent`, staff only; item 13).
          */
-        studio?: boolean
+        studio: boolean
+
+        /**
+         * Credits priced from tokens (`ai.credits.tokenPriced`, ADR 0038).
+         */
+        credits: boolean
+
+        /**
+         * Answer preferences: tone, length, language (`ai.preferences`).
+         */
+        preferences: boolean
+
+        /**
+         * "Let AI draft this" hints (`ai.hints`).
+         */
+        hints: boolean
+
+        /**
+         * Dictation in the mobile composer, on device (`ai.dictation`).
+         */
+        dictation: boolean
+
+        /**
+         * What Academorix AI may do for me (`ai.permissions`).
+         */
+        permissions: boolean
+
+        /**
+         * Outside assistant consent and Connected apps (`ai.connectors.consent`).
+         */
+        connectors: boolean
+
+        /**
+         * AI drives the interface through the UI registry (`ai.uiTools`, ADR 0037).
+         */
+        uiTools: boolean
+
+        /**
+         * AI guides from guide anchors (`ai.guides`).
+         */
+        guides: boolean
+
+        /**
+         * Academorix AI as a Live Board participant (`ai.studio.liveParticipant`, staff only).
+         */
+        liveBoard: boolean
+
+        /**
+         * The Coach Studio redesign (`studio.layout.v2`, staff only).
+         */
+        studioV2: boolean
+
+        /**
+         * Match Day: the match event log (`match.eventLog`).
+         */
+        matchDay: boolean
+
+        /**
+         * Auto story drafts (`stories.auto`).
+         */
+        stories: boolean
+
+        /**
+         * Video match analysis (`video.analysis`).
+         */
+        video: boolean
     }
 
     export interface AssistantInterestWire {

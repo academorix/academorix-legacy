@@ -86,3 +86,27 @@ describe("VideoResultV1 over the shared fixture", () => {
     expect(videoConfident(0.69)).toBe(false);
   });
 });
+
+describe("VideoResultV1 paths (video.studioMoment)", () => {
+  const withPaths = (edit: (p: { trackId: string; stepMs: number; xy: unknown[] }[]) => void) => {
+    const copy = structuredClone(fixture) as {
+      paths: { trackId: string; stepMs: number; xy: unknown[] }[];
+    } & Record<string, unknown>;
+    edit(copy.paths);
+    return parseVideoResult(copy);
+  };
+
+  it("the fixture's paths parse: one per track and the ball", () => {
+    const r = VideoResultV1.parse(fixture);
+    expect(r.paths!.map((p) => p.trackId)).toEqual([...r.tracks.map((t) => t.trackId), "ball"]);
+  });
+
+  it("refuses an unknown track, a duplicate, half a point, an odd length and a path past the end", () => {
+    expect(withPaths((p) => (p[0]!.trackId = "t999")).ok).toBe(false);
+    expect(withPaths((p) => p.push(structuredClone(p.at(-1)!))).ok).toBe(false);
+    expect(withPaths((p) => (p[0]!.xy[0] = null)).ok).toBe(false);
+    expect(withPaths((p) => p[0]!.xy.push(1)).ok).toBe(false);
+    expect(withPaths((p) => p[0]!.xy.push(1, 1, 1, 1)).ok).toBe(false);
+    expect(withPaths((p) => Object.assign(p[0]!, { crop: "x" })).ok).toBe(false);
+  });
+});

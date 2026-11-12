@@ -379,6 +379,8 @@ export const ID_PREFIX = {
   videoHeatmap: "vhm",
   /** Video: one venue's pitch calibration (marked landmarks, w2). */
   videoCalibration: "vcl",
+  /** Video: one track's (or the ball's) sampled positions, for Coach Studio moments (w2). */
+  videoTrackPath: "vtk",
   /** AI: one externally metered unit of work (GPU seconds for a video job), priced in credits. */
   aiExternalUsage: "aex",
 } as const;

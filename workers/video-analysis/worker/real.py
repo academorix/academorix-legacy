@@ -26,6 +26,7 @@ from . import __version__
 from .detectors.base import Detection, Frame
 from .stages.events import BallPath, PlayerPath, ball_events, sprint_events
 from .stages.frames import ffmpeg_frames, probe_video
+from .stages.paths import result_paths
 from .stages.identity import IdentifiedTrack, identify, kmeans2_farthest
 from .stages.metrics import player_metrics
 from .stages.pitch import apply_homography, fake_camera_homography, homography_from_calibration
@@ -327,4 +328,13 @@ def run_real(spec, *, weights_path: Optional[str] = None, report: Optional[RunRe
         ],
         "heatmaps": [{"trackId": hm.track_id, "cols": hm.cols, "rows": hm.rows, "cells": hm.cells} for hm in heatmaps],
     }
+    if getattr(spec, "paths", None) is not None:
+        result["paths"] = result_paths(
+            [(tid, f, xy) for tid, _t, f, xy in numbered],
+            ball_frames,
+            ball_xy,
+            fps,
+            spec.paths.step_ms,
+            min(info.duration_s, float(result["durationS"])),
+        )
     return VideoResultV1.model_validate(result).to_wire()

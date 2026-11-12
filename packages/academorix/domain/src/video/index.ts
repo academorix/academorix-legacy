@@ -3,4 +3,5 @@ export * from "./result-schema";
 export * from "./plan-vs-actual";
 export * from "./wire";
 export * from "./sport-video";
+export * from "./moment";
 export { VIDEO_FAKE_RESULT_V1 } from "./fixtures/result-v1";

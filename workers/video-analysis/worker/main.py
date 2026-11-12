@@ -30,6 +30,7 @@ from .stages.events import BallPath, PlayerPath, ball_events, sprint_events
 from .stages.frames import FrameSpec, NotConfigured, video_frames
 from .stages.identity import identify
 from .stages.metrics import player_metrics
+from .stages.paths import result_paths
 from .stages.pitch import apply_homography, fake_camera_homography
 from .stages.track import track_all
 
@@ -76,6 +77,12 @@ class CalibrationPoint(_Spec):
     y_m: float = Field(alias="yM", ge=-10, le=200)
 
 
+class PathsSpec(_Spec):
+    """Sampled positions per track and the ball (``video.studioMoment`` on), one every step."""
+
+    step_ms: int = Field(default=1000, alias="stepMs", ge=500, le=60_000)
+
+
 class Calibration(_Spec):
     points: list[CalibrationPoint] = Field(min_length=4, max_length=12)
 
@@ -98,6 +105,8 @@ class JobSpec(_Spec):
     squad_numbers: Optional[list[int]] = Field(default=None, alias="squadNumbers", max_length=60)
     our_side: Optional[Literal["home", "away"]] = Field(default=None, alias="ourSide")
     class_thresholds: Optional[dict[str, float]] = Field(default=None, alias="classThresholds")
+    # Only while the academy's `video.studioMoment` flag is on (positions for Coach Studio).
+    paths: Optional[PathsSpec] = None
 
 
 def _paths(tracks, h, total_frames: int):
@@ -202,6 +211,15 @@ def run_job(raw_spec: dict, report=None, weights_path: Optional[str] = None) -> 
             for m in metrics
         ],
     }
+    if spec.paths is not None:
+        result["paths"] = result_paths(
+            [(tid, f, xy) for tid, _t, f, xy in numbered],
+            ball_frames,
+            ball_xy,
+            spec.analysis_fps,
+            spec.paths.step_ms,
+            spec.duration_s,
+        )
     # The result is checked against the shared schema before it leaves the worker.
     return VideoResultV1.model_validate(result).to_wire()
 

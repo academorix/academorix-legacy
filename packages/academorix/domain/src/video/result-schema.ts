@@ -116,6 +116,39 @@ export const VideoHeatmapV1 = z
   .strict();
 export type VideoHeatmapV1 = z.infer<typeof VideoHeatmapV1>;
 
+/**
+ * "Open this moment in Coach Studio" (`video.studioMoment`): where a track (or the ball, id
+ * `"ball"`) was every `stepMs` from the start of the video, as flat x, y pairs in metres, a null
+ * pair while unseen. Positions only, never an image. The job spec asks for paths only while the
+ * academy's flag is on, and the service drops them at ingest while it is off.
+ */
+export const VIDEO_PATH_BALL = "ball" as const;
+export const VIDEO_PATH_MIN_STEP_MS = 500;
+export const VIDEO_PATH_MAX_STEP_MS = 60_000;
+export const VIDEO_PATH_MAX_POINTS = 28_800;
+
+export const VideoPathV1 = z
+  .object({
+    trackId: z.union([trackId, z.literal(VIDEO_PATH_BALL)]),
+    stepMs: z.number().int().min(VIDEO_PATH_MIN_STEP_MS).max(VIDEO_PATH_MAX_STEP_MS),
+    xy: z.array(metres.nullable()).max(2 * VIDEO_PATH_MAX_POINTS),
+  })
+  .strict()
+  .superRefine((p, ctx) => {
+    if (p.xy.length % 2)
+      ctx.addIssue({ code: "custom", message: "a path's xy comes in x, y pairs", path: ["xy"] });
+    for (let i = 0; i + 1 < p.xy.length; i += 2)
+      if ((p.xy[i] === null) !== (p.xy[i + 1] === null)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "a path point is both null or both set",
+          path: ["xy", i],
+        });
+        break;
+      }
+  });
+export type VideoPathV1 = z.infer<typeof VideoPathV1>;
+
 export const VideoResultV1 = z
   .object({
     schemaVersion: z.literal(VIDEO_RESULT_SCHEMA_VERSION),
@@ -151,6 +184,8 @@ export const VideoResultV1 = z
     metrics: z.array(VideoPlayerMetricV1).max(2_000),
     /** Per-track heat maps (player stats); absent from results made before them. */
     heatmaps: z.array(VideoHeatmapV1).max(80).optional(),
+    /** Sampled positions per track and the ball (`video.studioMoment`); absent unless asked for. */
+    paths: z.array(VideoPathV1).max(81).optional(),
   })
   .strict()
   .superRefine((r, ctx) => {
@@ -186,6 +221,24 @@ export const VideoResultV1 = z
           code: "custom",
           message: "a heat map has cols x rows cells",
           path: ["heatmaps"],
+        });
+    }
+    const pathIds = new Set<string>();
+    for (const p of r.paths ?? []) {
+      if (p.trackId !== VIDEO_PATH_BALL && !ids.has(p.trackId))
+        ctx.addIssue({
+          code: "custom",
+          message: `path names unknown track ${p.trackId}`,
+          path: ["paths"],
+        });
+      if (pathIds.has(p.trackId))
+        ctx.addIssue({ code: "custom", message: `duplicate path ${p.trackId}`, path: ["paths"] });
+      pathIds.add(p.trackId);
+      if (p.xy.length && (p.xy.length / 2 - 1) * p.stepMs > r.durationS * 1000)
+        ctx.addIssue({
+          code: "custom",
+          message: "a path runs past the end of the video",
+          path: ["paths"],
         });
     }
     for (const e of r.events)

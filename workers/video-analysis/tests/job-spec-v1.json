@@ -6,5 +6,6 @@
   "frame": { "width": 1920, "height": 1080 },
   "pitch": { "lengthM": 60, "widthM": 40 },
   "detector": "fake",
-  "homeKitRgb": [200, 30, 40]
+  "homeKitRgb": [200, 30, 40],
+  "paths": { "stepMs": 10000 }
 }

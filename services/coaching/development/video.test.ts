@@ -45,10 +45,12 @@ const input = (athleteId: string, measuredAt: string, topSpeed: number, confiden
 describe("video measurements into development", () => {
   it("only confident, known metrics become readings, once per kick-off", async () => {
     const ath = w.u12.athletes[1]!;
-    const as = { authData: w.coach };
-    const r = await development.recordVideoMeasurements(input(ath, daysAgo(9), 7.1), as);
+    // The U12 coach (the team's own coach approves its matches).
+    const as = { authData: w.otherCoach };
+    const kickOff = daysAgo(9);
+    const r = await development.recordVideoMeasurements(input(ath, kickOff, 7.1), as);
     expect(r.readings).toBe(2);
-    const again = await development.recordVideoMeasurements(input(ath, daysAgo(9), 7.1), as);
+    const again = await development.recordVideoMeasurements(input(ath, kickOff, 7.1), as);
     expect(again.readings).toBe(0);
     const keys = (await readings(ath)).map((x) => x.metricKey).sort();
     expect(keys).toEqual(["video.distance_m", "video.top_speed_mps"]);
@@ -63,7 +65,7 @@ describe("video measurements into development", () => {
       { idempotencyKey: idem(), enrollmentId: w.u12.enrollments[0]!, values: { pac: 50, sho: 45 } },
       { authData: w.owner },
     );
-    const as = { authData: w.coach };
+    const as = { authData: w.otherCoach };
     let suggestions = 0;
     for (const d of [21, 14, 7])
       suggestions += (await development.recordVideoMeasurements(input(ath, daysAgo(d), 8.6), as))
@@ -77,7 +79,7 @@ describe("video measurements into development", () => {
     // The card itself is unchanged until a coach approves (pre-fill only).
     const card = await development.playerCard(
       { enrollmentId: w.u12.enrollments[0]! },
-      { authData: w.coach },
+      { authData: w.otherCoach },
     );
     expect(card.values.pac).toBe(50);
 

@@ -45,19 +45,21 @@ export async function videoWorld(label: string): Promise<VideoWorld> {
   const w = await world(label);
   const o = { authData: w.owner };
   const p = w.u10.athletes;
-  const g3 = authAs({ tenantID: w.tenantId, grants: [grant("guardian", w.u10.path)], name: "G3" });
-  const g4 = authAs({ tenantID: w.tenantId, grants: [grant("guardian", w.u10.path)], name: "G4" });
+  // The competition world builds its teams with their scope path; its `World` type leaves it out.
+  const u10 = w.u10 as World["u10"] & { path: string };
+  const g3 = authAs({ tenantID: w.tenantId, grants: [grant("guardian", u10.path)], name: "G3" });
+  const g4 = authAs({ tenantID: w.tenantId, grants: [grant("guardian", u10.path)], name: "G4" });
   const adult = authAs({
     tenantID: w.tenantId,
-    grants: [grant("athlete", w.u10.path)],
+    grants: [grant("athlete", u10.path)],
     name: "P2",
   });
-  const team = [{ teamId: w.u10.id, teamName: "U10 Boys", teamPath: w.u10.path }];
+  const team = [{ teamId: w.u10.id, teamName: "U10 Boys", teamPath: u10.path }];
   for (const [i, id] of p.entries())
     await safety.syncAthlete(
       {
         athleteId: id,
-        scopePath: w.u10.path,
+        scopePath: u10.path,
         firstName: `P${i}`,
         lastName: "U10Boys",
         dateOfBirth: i === 2 ? dob(20) : dob(9),

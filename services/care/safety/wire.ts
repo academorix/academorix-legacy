@@ -425,6 +425,7 @@ export interface ConsentReportWire {
     data_sharing: { granted: number; total: number };
     marketing: { granted: number; total: number };
     ai: { granted: number; total: number };
+    video_analysis: { granted: number; total: number };
   };
 }
 

@@ -77,27 +77,31 @@ afterAll(async () => {
 describe("video.analysis off (the default)", () => {
   it("every endpoint is not_found and nothing is stored", async () => {
     const fake = newPublicId("videoMatch");
-    const calls: Promise<unknown>[] = [
-      video_analysis.createVideoMatch({ idempotencyKey: idem(), fixtureId: w.fixtureId }, as()),
-      video_analysis.videoMatches({ fixtureId: w.fixtureId }, as()),
-      video_analysis.videoMatch({ id: fake }, as()),
-      video_analysis.requestMatchUpload(
-        { idempotencyKey: idem(), id: fake, name: "x.mp4", mime: "video/mp4", sizeBytes: 10 },
-        as(),
-      ),
-      video_analysis.matchUploaded({ idempotencyKey: idem(), id: fake }, as()),
-      video_analysis.matchIdentities({ id: fake }, as()),
-      video_analysis.setTrackIdentity(
-        { idempotencyKey: idem(), id: fake, trackId: "t2", athleteId: null },
-        as(),
-      ),
-      video_analysis.approveMatch({ idempotencyKey: idem(), id: fake }, as()),
-      video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: fake }, as()),
-      video_analysis.videoSummary({ fixtureId: w.fixtureId }, { authData: w.g3 }),
-      video_analysis.videoMatchStats({ fixtureId: w.fixtureId }, { authData: w.g3 }),
-      video_analysis.submitJobResult({ id: newPublicId("videoJob"), result: {} }, as()),
+    // Thunks, called one at a time: an eager promise would reject unhandled while an earlier one is awaited.
+    const calls: (() => Promise<unknown>)[] = [
+      () =>
+        video_analysis.createVideoMatch({ idempotencyKey: idem(), fixtureId: w.fixtureId }, as()),
+      () => video_analysis.videoMatches({ fixtureId: w.fixtureId }, as()),
+      () => video_analysis.videoMatch({ id: fake }, as()),
+      () =>
+        video_analysis.requestMatchUpload(
+          { idempotencyKey: idem(), id: fake, name: "x.mp4", mime: "video/mp4", sizeBytes: 10 },
+          as(),
+        ),
+      () => video_analysis.matchUploaded({ idempotencyKey: idem(), id: fake }, as()),
+      () => video_analysis.matchIdentities({ id: fake }, as()),
+      () =>
+        video_analysis.setTrackIdentity(
+          { idempotencyKey: idem(), id: fake, trackId: "t2", athleteId: null },
+          as(),
+        ),
+      () => video_analysis.approveMatch({ idempotencyKey: idem(), id: fake }, as()),
+      () => video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: fake }, as()),
+      () => video_analysis.videoSummary({ fixtureId: w.fixtureId }, { authData: w.g3 }),
+      () => video_analysis.videoMatchStats({ fixtureId: w.fixtureId }, { authData: w.g3 }),
+      () => video_analysis.submitJobResult({ id: newPublicId("videoJob"), result: {} }, as()),
     ];
-    for (const c of calls) expect(await code(c)).toBe("not_found");
+    for (const c of calls) expect(await code(c())).toBe("not_found");
     expect((await rows()).matches).toBe(0);
   });
 

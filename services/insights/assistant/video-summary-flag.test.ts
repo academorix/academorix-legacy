@@ -1,5 +1,5 @@
 import { AI_NOTICE_VERSION } from "@academorix/domain";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ai, assistant, safety, video_analysis } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -31,7 +31,8 @@ const code = async (p: Promise<unknown>) => {
 };
 
 let w: VideoWorld;
-const llm = fakeAi();
+// A fresh fake per test: `restore` after each one removes the engine override.
+let llm: ReturnType<typeof fakeAi>;
 const run = (who: AuthData) =>
   assistant.assistantRun(
     {
@@ -68,6 +69,9 @@ beforeAll(async () => {
     { authData: coach },
   );
   await video_analysis.approveMatch({ idempotencyKey: idem(), id: m.id }, { authData: coach });
+});
+beforeEach(() => {
+  llm = fakeAi();
 });
 afterEach(() => llm.restore());
 afterAll(async () => {

@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
+import fixtureJson from "./fixtures/result-v1.json";
 import { VIDEO_FAKE_RESULT_V1 } from "./fixtures/result-v1";
 import {
   parseVideoResult,
@@ -19,9 +17,8 @@ import {
  * (a face crop, an embedding, an athlete id) gets through.
  */
 
-const fixture = JSON.parse(
-  readFileSync(join(import.meta.dirname, "fixtures", "result-v1.json"), "utf8"),
-) as Record<string, unknown>;
+// The JSON file itself (not its TS mirror), cloned so no test mutates the module's copy.
+const fixture = structuredClone(fixtureJson) as unknown as Record<string, unknown>;
 
 const withExtra = (path: "root" | "track" | "metric", extra: Record<string, unknown>) => {
   const copy = structuredClone(fixture) as {

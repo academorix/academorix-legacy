@@ -12,6 +12,8 @@
 /* Illustration tokens (--illustration-*): docs/standards/ui.md, "Illustrations". */
 @import "@academorix/brand/illustrations.css";
 @import "@academorix/brand/avatars.css";
+/* Academorix AI tokens, the thinking streak and the AiAction edge: docs/standards/ui.md, "Academorix AI". */
+@import "@academorix/brand/ai.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/tenancy/web — the tenant and scope switchers style with these tokens. */

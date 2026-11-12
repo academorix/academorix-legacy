@@ -1,9 +1,10 @@
 import { turnIsOpen, type Turn } from "@academorix/api";
 import { Button, Spinner } from "heroui-native";
-import { RotateCcw, Share2, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react-native";
+import { RotateCcw, Share2, ThumbsDown, ThumbsUp } from "lucide-react-native";
 import { Share, Text, View } from "react-native";
 
 import { FAILURE_KEY } from "@/components/ai/ai-result";
+import { AiMark } from "@/components/ui/ai-mark";
 import { Icon } from "@/components/ui/icon";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -94,7 +95,7 @@ export function ChatTurn({
       {turn.text && turn.status !== "failed" ? (
         <View className="gap-2">
           <View className="flex-row items-center gap-1.5">
-            <Icon as={Sparkles} size={14} color="muted" />
+            <AiMark size={14} />
             <Text className="font-body-semibold text-xs text-muted">
               {t("mobile.ai.answer.label")}
             </Text>

@@ -1,10 +1,11 @@
 import type { AttributeSuggestion } from "@academorix/api";
 import * as Haptics from "@/lib/haptics";
 import { Button, TextArea, TextField } from "heroui-native";
-import { Check, Sparkles } from "lucide-react-native";
+import { Check } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
 
+import { AiMark } from "@/components/ui/ai-mark";
 import { Icon } from "@/components/ui/icon";
 import { useI18n } from "@/lib/i18n";
 
@@ -42,7 +43,7 @@ export function AiAssessSuggest({
   return (
     <View className="gap-3 rounded-md border border-border bg-surface px-4 py-3">
       <View className="flex-row items-center gap-2">
-        <Icon as={Sparkles} size={16} color="muted" />
+        <AiMark size={16} />
         <Text className="flex-1 font-body-semibold text-base text-foreground">
           {t("mobile.coach.assess.suggestTitle")}
         </Text>

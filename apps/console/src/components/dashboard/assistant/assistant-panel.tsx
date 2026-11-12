@@ -39,7 +39,6 @@ import {
   Pencil,
   Person,
   Persons,
-  Sparkles,
   Xmark,
 } from "@gravity-ui/icons";
 import { ChatConversation } from "@heroui-pro/react/chat-conversation";
@@ -59,6 +58,7 @@ import { clsx } from "clsx";
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
 import { useNavigate } from "react-router";
 
+import { AiMark } from "@/components/platform/ai-mark";
 import { notify } from "@/components/platform/notify";
 import { useI18n, useT } from "@/lib/i18n";
 
@@ -500,7 +500,7 @@ export function AssistantPanel() {
           aria-hidden
           className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-secondary text-(--mark)"
         >
-          <Sparkles className="size-4" />
+          <AiMark size={16} />
         </span>
         <div ref={panelRef} className="min-w-0 flex-1">
           <Sheet.Heading className="type-h3 truncate">{t("console.assistant.title")}</Sheet.Heading>
@@ -595,7 +595,7 @@ export function AssistantPanel() {
                   >
                     <ChatTool.Trigger>
                       <ChatTool.StatusIcon>
-                        <Sparkles aria-hidden className="size-4 text-(--mark)" />
+                        <AiMark size={16} />
                       </ChatTool.StatusIcon>
                       <span className="min-w-0 flex-1 truncate text-start font-medium">
                         {a.title}
@@ -940,7 +940,7 @@ function Reply({
       ) : null}
       {turn.blocks?.length ? <AnswerBlocks blocks={turn.blocks} onOpen={onOpen} /> : null}
       <p className="type-small inline-flex items-center gap-1.5 text-muted">
-        <Sparkles aria-hidden className="size-3.5 text-(--mark)" />
+        <AiMark size={14} />
         {t("console.assistant.draftNote")}
       </p>
       {contextLabel(turn.about, t) ? (
@@ -1028,7 +1028,7 @@ function Suggestions({
             onPress={() => onPick(p)}
           >
             <span className="inline-flex min-w-0 items-center gap-2">
-              <Sparkles aria-hidden className="size-3.5 shrink-0 text-(--mark)" />
+              <AiMark size={14} />
               <span className={clsx(compact ? "whitespace-nowrap" : "whitespace-normal")}>{p}</span>
             </span>
           </PromptSuggestion.Item>

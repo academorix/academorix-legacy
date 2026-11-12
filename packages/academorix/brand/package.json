@@ -15,7 +15,9 @@
     "./avatars.css": "./avatars.css",
     "./sport-patterns": "./sport-patterns.ts",
     "./card-frames": "./card-frames.ts",
-    "./theme-definitions": "./theme-definitions.ts"
+    "./theme-definitions": "./theme-definitions.ts",
+    "./ai-mark": "./ai-mark.ts",
+    "./ai.css": "./ai.css"
   },
   "main": "./pictograms.ts",
   "types": "./pictograms.ts",

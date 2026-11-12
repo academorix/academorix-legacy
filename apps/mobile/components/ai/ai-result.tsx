@@ -1,10 +1,11 @@
 import type { AiFailure } from "@academorix/api";
 import * as Haptics from "@/lib/haptics";
 import { Button, Spinner, TextArea, TextField } from "heroui-native";
-import { RotateCcw, Share2, Sparkles } from "lucide-react-native";
+import { RotateCcw, Share2 } from "lucide-react-native";
 import { useState } from "react";
 import { Share, Text, View } from "react-native";
 
+import { AiMark } from "@/components/ui/ai-mark";
 import { Icon } from "@/components/ui/icon";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { useI18n } from "@/lib/i18n";
@@ -73,7 +74,7 @@ function Draft({ text }: { text: string }) {
   return (
     <View className="gap-2">
       <View className="flex-row items-center gap-1.5">
-        <Icon as={Sparkles} size={14} color="muted" />
+        <AiMark size={14} />
         <Text className="font-body-semibold text-xs text-muted">{t("mobile.ai.label")}</Text>
       </View>
       <TextField>

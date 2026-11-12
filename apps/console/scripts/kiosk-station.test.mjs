@@ -139,3 +139,29 @@ test("M3: the station doesn't count as console activity; the console shell still
   for (const f of ["kiosk-view", "kiosk-station", "lock-screen", "pin-pad", "pin-entry"])
     assert.doesNotMatch(source(`${dir}${f}.tsx`), /noteConsoleActivity|desk-idle/);
 });
+
+// --- M1 ------------------------------------------------------------------------------------------
+
+test("M1: at the station a pickup's release and 'not on list' wait for the staff PIN, then clear", () => {
+  const sheet = source("src/components/dashboard/front-desk/reception-view.tsx");
+  // Verify (code or "not on list") runs only through the guard's PIN callback.
+  assert.match(
+    sheet,
+    /onPress: \(\) =>\s*\(guard \? guard\.requirePin\(\(\) => void submit\(\)\) : void submit\(\)\)/,
+  );
+  // The outcome (it names the collector) is dropped from state after the guard's delay.
+  assert.match(
+    sheet,
+    /setTimeout\(\(\) => \{\s*setResult\(null\);\s*resetVerify\(\);\s*closeRef\.current\(\);\s*\}, clearAfterMs\)/,
+  );
+  // The station hands the sheet that guard, and asks for the PIN with the lock's own dialog.
+  const station = source(`${dir}kiosk-station.tsx`);
+  assert.match(station, /requirePin: \(run\) => setPinAsk\(\{ run \}\), clearAfterMs: RESULT_MS/);
+  assert.match(station, /<PickupSheet guard=\{pickupGuard\}/);
+  assert.match(station, /<PinConfirm[\s\S]*?ask\?\.run\(\)/);
+  // A scan can't land in the PIN dialog as a PIN attempt, nor open a second pickup under it.
+  assert.match(
+    station,
+    /useScanner\(\(code\) => void onScan\(code\), pickup === null && pinAsk === null\)/,
+  );
+});

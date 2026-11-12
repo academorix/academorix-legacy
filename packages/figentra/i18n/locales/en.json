@@ -20622,5 +20622,16 @@
   "setting.option.singleKeyShortcuts.on": "On",
   "setting.option.singleKeyShortcuts.off": "Off",
   "console.routeError.backToStation": "Back to the station lock screen",
-  "console.kiosk.lock.cleared": "This station's lock was cleared from the device, so you've been signed out. Sign in again and open the check-in station to set it up."
+  "console.kiosk.lock.cleared": "This station's lock was cleared from the device, so you've been signed out. Sign in again and open the check-in station to set it up.",
+  "setting.notifications.urgentAccountIgnoresQuietHours": "Urgent account notices ignore quiet hours",
+  "setting.notifications.urgentAccountIgnoresQuietHours.description": "Covers failed payments, memberships put on hold for an unpaid invoice, and account notices about your plan, trial, subscription, closure, staff invites, support replies, background jobs and the SMS provider. Off: these wait until the member's quiet hours end; they are never dropped. Safeguarding, emergency, pickup, medical and security alerts always go straight through, whatever this says.",
+  "setting.notifications.familyInvites.sms": "Send family invites by SMS",
+  "setting.notifications.familyInvites.sms.description": "Besides the email, a short text with the invite link goes to the number your staff entered for the guardian. Works once your SMS provider is verified; follows quiet hours, STOP replies and your monthly message allowance. Never names a child.",
+  "setting.notifications.familyInvites.whatsapp": "Send family invites by WhatsApp",
+  "setting.notifications.familyInvites.whatsapp.description": "Besides the email, a WhatsApp message with the invite link goes to the number your staff entered for the guardian. Works once WhatsApp is set up for Academorix; if WhatsApp can't deliver and SMS invites are on, an SMS goes instead. Follows quiet hours, STOP replies and your monthly message allowance. Never names a child.",
+  "settingGroup.urgentNotices": "Urgent account notices",
+  "settingGroup.familyInvites": "Family invites by text",
+  "console.ops.notifications.settings.notOffered": "{category} is never sent by {channel}",
+  "console.me.notifications.notOffered": "{label}: not sent on this channel",
+  "console.kiosk.pickup.pinDescription": "Enter the PIN to release this child, or to report a collector who isn't on the list."
 }

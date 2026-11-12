@@ -28,7 +28,7 @@ import {
   Ticket,
 } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
@@ -510,12 +510,24 @@ export interface PickupTarget {
   initialCode?: string;
 }
 
+/**
+ * How the unattended check-in station uses the sheet (review M1): the release and the "not on
+ * list" report happen only after `requirePin` ran its callback (the staff PIN was entered), and
+ * the outcome, which names the collector, leaves the sheet after `clearAfterMs`.
+ */
+export interface PickupGuard {
+  requirePin: (run: () => void) => void;
+  clearAfterMs: number;
+}
+
 export function PickupSheet({
   target,
   onClose,
+  guard,
 }: {
   target: PickupTarget | null;
   onClose: () => void;
+  guard?: PickupGuard;
 }) {
   const t = useT();
   return (
@@ -528,14 +540,24 @@ export function PickupSheet({
       {target ? (
         <PickupBody
           key={`${target.session.eventId}:${target.row?.athleteId ?? ""}`}
+          guard={guard}
           target={target}
+          onClose={onClose}
         />
       ) : null}
     </OverlaySheet>
   );
 }
 
-function PickupBody({ target }: { target: PickupTarget }) {
+function PickupBody({
+  target,
+  guard,
+  onClose,
+}: {
+  target: PickupTarget;
+  guard?: PickupGuard;
+  onClose: () => void;
+}) {
   const t = useT();
   const verify = useDeskVerifyPickup();
   const { session, row } = target;
@@ -555,6 +577,23 @@ function PickupBody({ target }: { target: PickupTarget }) {
   const { setDirty } = useOverlayLayer();
   useEffect(() => setDirty(dirty), [dirty, setDirty]);
   useEffect(() => () => setDirty(false), [setDirty]);
+
+  // At the station the outcome (it names the collector) is dropped from state after a while.
+  const clearAfterMs = guard?.clearAfterMs;
+  const { reset: resetVerify } = verify;
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
+  useEffect(() => {
+    if (!result || clearAfterMs === undefined) return;
+    const timer = window.setTimeout(() => {
+      setResult(null);
+      resetVerify();
+      closeRef.current();
+    }, clearAfterMs);
+    return () => window.clearTimeout(timer);
+  }, [result, clearAfterMs, resetVerify]);
 
   const submit = async () => {
     try {
@@ -595,7 +634,7 @@ function PickupBody({ target }: { target: PickupTarget }) {
           ? undefined
           : {
               label: t("console.rest.reception.verify"),
-              onPress: () => void submit(),
+              onPress: () => (guard ? guard.requirePin(() => void submit()) : void submit()),
               isPending: verify.isPending,
               isDisabled:
                 (method === "code" && code.replace(/\s/g, "").length < 4) ||

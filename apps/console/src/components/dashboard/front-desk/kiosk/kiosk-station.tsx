@@ -15,20 +15,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EmptyState, ErrorState, LifecycleChip, Notice, notify } from "@/components/platform";
 import { canToggleFullscreen, toggleFullscreen } from "@/lib/desktop";
 import { useT } from "@/lib/i18n";
+import type { LockStorage, PinRecord } from "@/lib/kiosk-lock";
 import { classifyScan, pickupSessions, planCheckIn } from "@/lib/kiosk-scan";
 import { createScanDeduper } from "@/lib/scanner";
 import { useScanner } from "@/lib/use-scanner";
 
 import { errorText } from "../../commerce/kit";
 import { ArrivalPill, timeOf } from "../kit";
-import { PickupSheet, type PickupTarget } from "../reception-view";
+import { PickupSheet, type PickupGuard, type PickupTarget } from "../reception-view";
+import { PinConfirm } from "./pin-confirm";
 
 /*
  * The check-in station (backlog 3D.7): what the front desk leaves running on a spare screen.
  * A scanner checks athletes in; a pickup code opens the desk's pickup check (a scan never
  * releases a child by itself); a name search covers the athlete without a card. The screen shows
  * session counts and the last scan's outcome, never a roster, because families stand in front
- * of it, and the outcome clears itself after RESULT_MS. There is no way from here into the rest
+ * of it, and the outcome clears itself after RESULT_MS. A pickup is the one thing a scan can
+ * start but not finish: releasing a child, or reporting someone "not on the list", takes the staff
+ * PIN, and the collector's name leaves the screen after RESULT_MS. There is no way from here into the rest
  * of the console: no schedule window, and Exit / Change PIN ask for the staff PIN (kiosk-view).
  */
 const RESULT_MS = 10_000;
@@ -57,13 +61,23 @@ function beep(ok: boolean) {
   }
 }
 
+/** What the station needs to ask for the staff PIN (from the view, which owns the lock). */
+export interface StationPin {
+  storage: LockStorage;
+  storageKey: string;
+  record: PinRecord;
+  onSignOut: () => void;
+}
+
 export function KioskStation({
   academyName,
+  pin,
   onLock,
   onSettings,
   onExit,
 }: {
   academyName: string | null;
+  pin: StationPin;
   onLock: () => void;
   onSettings: () => void;
   onExit: () => void;
@@ -77,6 +91,12 @@ export function KioskStation({
   const resolve = useResolveRecord();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [pickup, setPickup] = useState<PickupTarget | null>(null);
+  // A pickup's release / "not on list" waits here for the staff PIN (review M1).
+  const [pinAsk, setPinAsk] = useState<{ run: () => void } | null>(null);
+  const pickupGuard = useMemo<PickupGuard>(
+    () => ({ requirePin: (run) => setPinAsk({ run }), clearAfterMs: RESULT_MS }),
+    [],
+  );
   const [q, setQ] = useState("");
   const dedupe = useRef(createScanDeduper());
 
@@ -209,7 +229,7 @@ export function KioskStation({
   );
 
   // Scans go to the pickup sheet's own field while it is open.
-  useScanner((code) => void onScan(code), pickup === null);
+  useScanner((code) => void onScan(code), pickup === null && pinAsk === null);
 
   const canCheckIn = board.data?.can.checkIn ?? false;
 
@@ -252,7 +272,22 @@ export function KioskStation({
           <Today loading={board.isPending} sessions={sessions} />
         </aside>
       </main>
-      <PickupSheet target={pickup} onClose={() => setPickup(null)} />
+      <PickupSheet guard={pickupGuard} target={pickup} onClose={() => setPickup(null)} />
+      <PinConfirm
+        description={t("console.kiosk.pickup.pinDescription")}
+        isOpen={pinAsk !== null}
+        record={pin.record}
+        storage={pin.storage}
+        storageKey={pin.storageKey}
+        title={t("console.kiosk.exit.title")}
+        onCancel={() => setPinAsk(null)}
+        onSignOut={pin.onSignOut}
+        onVerified={() => {
+          const ask = pinAsk;
+          setPinAsk(null);
+          ask?.run();
+        }}
+      />
     </div>
   );
 }

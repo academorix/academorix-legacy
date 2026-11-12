@@ -170,6 +170,7 @@ export function KioskView() {
     <>
       <KioskStation
         academyName={tenant?.name ?? null}
+        pin={{ storage, storageKey: key, record, onSignOut: () => void endSession() }}
         onExit={() => setExitAsked(true)}
         onLock={lock}
         onSettings={() => setSettingsOpen(true)}

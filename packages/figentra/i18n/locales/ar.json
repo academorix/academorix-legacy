@@ -20622,5 +20622,16 @@
   "setting.option.singleKeyShortcuts.on": "تشغيل",
   "setting.option.singleKeyShortcuts.off": "إيقاف",
   "console.routeError.backToStation": "العودة إلى شاشة قفل المحطة",
-  "console.kiosk.lock.cleared": "تمت إزالة قفل هذه المحطة من الجهاز، لذلك تم تسجيل خروجك. سجّل الدخول مجددًا وافتح محطة تسجيل الحضور لإعدادها."
+  "console.kiosk.lock.cleared": "تمت إزالة قفل هذه المحطة من الجهاز، لذلك تم تسجيل خروجك. سجّل الدخول مجددًا وافتح محطة تسجيل الحضور لإعدادها.",
+  "setting.notifications.urgentAccountIgnoresQuietHours": "إشعارات الحساب العاجلة تتجاوز ساعات الهدوء",
+  "setting.notifications.urgentAccountIgnoresQuietHours.description": "يشمل المدفوعات المتعثرة، والعضويات المعلّقة بسبب فاتورة غير مدفوعة، وإشعارات الحساب الخاصة بالخطة والفترة التجريبية والاشتراك والإغلاق ودعوات الموظفين وردود الدعم والمهام في الخلفية ومزوّد الرسائل النصية. عند الإيقاف: تنتظر هذه الإشعارات حتى تنتهي ساعات الهدوء لدى العضو، ولا تُحذف أبدًا. تنبيهات الحماية والطوارئ والاستلام والتنبيهات الطبية والأمنية تصل فورًا دائمًا، أيًّا كان هذا الإعداد.",
+  "setting.notifications.familyInvites.sms": "إرسال دعوات العائلات عبر الرسائل النصية",
+  "setting.notifications.familyInvites.sms.description": "إلى جانب البريد الإلكتروني، تُرسل رسالة قصيرة برابط الدعوة إلى الرقم الذي أدخله فريقك لوليّ الأمر. يعمل بعد التحقق من مزوّد الرسائل النصية؛ ويراعي ساعات الهدوء وردود STOP وحصة الرسائل الشهرية. لا يذكر اسم أي طفل.",
+  "setting.notifications.familyInvites.whatsapp": "إرسال دعوات العائلات عبر واتساب",
+  "setting.notifications.familyInvites.whatsapp.description": "إلى جانب البريد الإلكتروني، تُرسل رسالة واتساب برابط الدعوة إلى الرقم الذي أدخله فريقك لوليّ الأمر. يعمل بعد إعداد واتساب لدى Academorix؛ وإذا تعذّر التسليم عبر واتساب وكانت دعوات الرسائل النصية مفعّلة تُرسل رسالة نصية بدلًا منها. يراعي ساعات الهدوء وردود STOP وحصة الرسائل الشهرية. لا يذكر اسم أي طفل.",
+  "settingGroup.urgentNotices": "إشعارات الحساب العاجلة",
+  "settingGroup.familyInvites": "دعوات العائلات عبر الرسائل",
+  "console.ops.notifications.settings.notOffered": "لا تُرسل {category} أبدًا عبر {channel}",
+  "console.me.notifications.notOffered": "{label}: لا يُرسل عبر هذه القناة",
+  "console.kiosk.pickup.pinDescription": "أدخل رمز PIN للسماح بتسليم هذا الطفل، أو للإبلاغ عن شخص غير مدرج في القائمة."
 }

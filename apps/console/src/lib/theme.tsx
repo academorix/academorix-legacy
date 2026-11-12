@@ -27,7 +27,8 @@ import {
 } from "react";
 
 import { THEME_DEFS, THEME_STORAGE_PREFIX } from "./theme-defs";
-import { BRAND_RESET_EVENT, resetAcademyBrand } from "./theme-reset";
+import { BRAND_RESET_EVENT, mayStoreBrand, onAuthHost, resetAcademyBrand } from "./theme-reset";
+import { CONSOLE_APEX, currentCustomDomainHint, currentWorkspaceHint } from "./workspace-host";
 
 /*
  * The console's theme runtime (spec 043). Inputs: the active academy's Tenant Theme Input and
@@ -59,14 +60,18 @@ export function appearanceChangedAt(): string | null {
 const storage = createThemeStorage(THEME_STORAGE_PREFIX);
 
 /**
- * The academy's session ended (sign-out, expiry): drop its stored themes and live brand, back to
- * the Academorix baseline. Keeps the light / dark preference. The provider hears the event and
- * forgets the academy it holds, so nothing re-applies or re-stores it.
+ * The academy's session ended (sign-out, expiry, a signed-out cold start) or a new one began:
+ * drop its stored themes and, unless the page is legitimately branded (a workspace host, a
+ * `?workspace=` hint, a custom domain: or `keepLive`), its live brand too: back to the Academorix
+ * baseline. Keeps the light / dark preference. The provider hears the event and forgets the
+ * academy id (so a mode toggle can't re-store it); a kept-live page keeps its public brand.
  */
-export function clearAcademyBrand(): void {
+export function clearAcademyBrand(opts: { keepLive?: boolean } = {}): void {
   if (typeof document === "undefined") return;
-  resetAcademyBrand(storage, document.documentElement, document);
-  window.dispatchEvent(new Event(BRAND_RESET_EVENT));
+  const keepLive = opts.keepLive ?? !!(currentWorkspaceHint() || currentCustomDomainHint());
+  if (keepLive) storage.clearAll();
+  else resetAcademyBrand(storage, document.documentElement, document);
+  window.dispatchEvent(new CustomEvent(BRAND_RESET_EVENT, { detail: { keepLive } }));
 }
 
 interface ThemeState {
@@ -140,6 +145,7 @@ export function ThemeProvider({
   const [osDark, setOsDark] = useState(prefersDark);
   const persistRef = useRef<((a: AppearancePreference) => void) | null>(null);
   const applied = useRef(false);
+  const ownsPointer = useRef(false);
   // Until the academy's theme is known, the pre-paint script's work stands: applying the
   // baseline first would flash Academorix colours before the academy's (5.3).
   const [fed, setFed] = useState(false);
@@ -154,8 +160,10 @@ export function ThemeProvider({
   }, []);
 
   useEffect(() => {
-    const on = () => {
+    const on = (e: Event) => {
       setTenantId(null);
+      ownsPointer.current = false; // this tab's own reset: the next academy may write again
+      if ((e as CustomEvent<{ keepLive?: boolean }>).detail?.keepLive) return;
       setTenantInput(null);
       setPreviewInput(null);
       setFed(true);
@@ -192,9 +200,23 @@ export function ThemeProvider({
     // The browser chrome / installed-PWA title bar takes the academy's ground (11.17).
     applyThemeColor(document, themeColor(output, mode));
     applied.current = true;
-    if (tenantId && !previewInput) {
+    // Never on the sign-in host (its storage outlives the app host's sign-out), and not after
+    // another tab cleared the pointer (this tab's sign-out, or a sign-out elsewhere).
+    const host = typeof window === "undefined" ? "" : window.location.hostname;
+    if (
+      mayStoreBrand({
+        tenantId,
+        preview: !!previewInput,
+        host,
+        apex: CONSOLE_APEX,
+        ownsPointer: ownsPointer.current,
+        active: storage.active(),
+      }) &&
+      tenantId
+    ) {
       storage.write(tenantId, prePaintRecord(output));
       storage.setActive(tenantId);
+      ownsPointer.current = true;
     }
     if (explicit)
       try {

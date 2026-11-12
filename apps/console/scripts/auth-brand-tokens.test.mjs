@@ -24,7 +24,7 @@ test("no auth component sets a glow or a hex brand colour", () => {
   for (const f of readdirSync(dir).filter((n) => n.endsWith(".tsx"))) {
     if (f === "social-icons.tsx") continue; // third-party logos keep their own colours
     const code = readFileSync(dir + f, "utf8");
-    assert.doesNotMatch(code, /#[0-9a-fA-F]{6}\b/, f);
+    assert.doesNotMatch(code, /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/, f);
     assert.doesNotMatch(code, /--stage-glow/, f);
   }
 });

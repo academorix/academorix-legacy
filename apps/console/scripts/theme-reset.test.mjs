@@ -11,7 +11,8 @@ import { test } from "node:test";
 
 const { createThemeStorage, MANAGED_VARS } =
   await import("../../../packages/figentra/theming/src/web/index.ts");
-const { resetAcademyBrand } = await import("../src/lib/theme-reset.ts");
+const { resetAcademyBrand, mayStoreBrand, onAuthHost } = await import("../src/lib/theme-reset.ts");
+const { readFileSync } = await import("node:fs");
 
 function memoryStore(seed) {
   const m = new Map(Object.entries(seed));
@@ -75,4 +76,68 @@ test("removes the inline academy variables and the hash, and re-applies the base
   assert.equal(root._style.size, 0);
   assert.equal(root._attrs.has("data-theme-hash"), false);
   assert.equal(root._classes.has("light"), true);
+});
+
+test("clearAll without key enumeration still drops the active academy's record", () => {
+  const m = new Map([
+    ["academorix.theme.active", "ten_a"],
+    ["academorix.theme.ten_a", "{}"],
+    ["academorix.console.theme", "light"],
+  ]);
+  const kv = {
+    getItem: (k) => m.get(k) ?? null,
+    setItem: (k, v) => void m.set(k, v),
+    removeItem: (k) => void m.delete(k),
+  };
+  createThemeStorage("academorix", kv).clearAll();
+  assert.deepEqual([...m.keys()], ["academorix.console.theme"]);
+});
+
+test("the sign-in host never stores an academy's brand; app and workspace hosts do", () => {
+  const base = {
+    tenantId: "ten_a",
+    preview: false,
+    apex: "academorix.com",
+    ownsPointer: false,
+    active: null,
+  };
+  assert.equal(mayStoreBrand({ ...base, host: "auth.academorix.com" }), false);
+  assert.equal(mayStoreBrand({ ...base, host: "app.academorix.com" }), true);
+  assert.equal(mayStoreBrand({ ...base, host: "elite.academorix.com" }), true);
+  assert.equal(onAuthHost("AUTH.academorix.com", "academorix.com"), true);
+  assert.equal(onAuthHost("auth.academorix.com", ""), false);
+});
+
+test("no store for a preview, after reset (no tenant), or after another tab cleared the pointer", () => {
+  const base = {
+    tenantId: "ten_a",
+    preview: false,
+    host: "app.academorix.com",
+    apex: "academorix.com",
+    ownsPointer: true,
+    active: "ten_a",
+  };
+  assert.equal(mayStoreBrand(base), true);
+  assert.equal(mayStoreBrand({ ...base, preview: true }), false);
+  assert.equal(mayStoreBrand({ ...base, tenantId: null }), false);
+  assert.equal(mayStoreBrand({ ...base, active: null }), false);
+});
+
+const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+
+test("the provider drops the tenant id on a brand reset, so a mode toggle cannot re-store it", () => {
+  const code = read("../src/lib/theme.tsx");
+  const on = code.slice(
+    code.indexOf("const on = (e: Event)"),
+    code.indexOf("BRAND_RESET_EVENT, on)"),
+  );
+  assert.match(on, /setTenantId\(null\)/);
+});
+
+test("session call sites reset the brand: sign-out, expiry, signed-out cold start, sign-in", () => {
+  const code = read("../src/lib/console-session.tsx");
+  assert.match(code, /setEnded\("signed_out"\);\s*clearAcademyBrand\(\)/);
+  assert.match(code, /setEnded\("expired"\);[\s\S]*?clearAcademyBrand\(\)/);
+  assert.match(code, /if \(!v\) clearAcademyBrand\(\)/);
+  assert.match(code, /clearAcademyBrand\(\{ keepLive: true \}\)/);
 });

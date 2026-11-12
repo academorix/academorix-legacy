@@ -108,6 +108,25 @@ describe("Property 7: pre-paint equals computed (5.1–5.3, 5.7)", () => {
     expect(runPrePaint(script, kv, false).classes.has("light")).toBe(true);
   });
 
+  it("clearAll forgets every academy and the pointer, so the pre-paint paints the baseline", () => {
+    const out = computeTheme(
+      randomInput(rng(3)),
+      { mode: "light", preset: PRESET_IDS[0]!, textSize: "md" },
+      defs,
+    );
+    const kv = memoryKv();
+    const store = createThemeStorage("test", kv);
+    for (const id of ["ten_a", "ten_b"]) store.write(id, prePaintRecord(out));
+    store.setActive("ten_a");
+    kv.setItem("test.legacy", "light");
+    store.clearAll();
+    expect(store.active()).toBeNull();
+    expect(store.read("ten_a")).toBeNull();
+    expect(store.read("ten_b")).toBeNull();
+    expect(kv.getItem("test.legacy")).toBe("light");
+    expect(runPrePaint(script, kv, false).props.size).toBe(0);
+  });
+
   it("the console's index.html inlines exactly this script", () => {
     const html = readFileSync(
       fileURLToPath(new URL("../../../../apps/console/index.html", import.meta.url)),

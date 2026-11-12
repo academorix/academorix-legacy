@@ -9,6 +9,7 @@ import { Wordmark } from "@/components/dashboard/wordmark";
 import { useAuthAcademy, type AuthAcademy } from "@/lib/auth-branding";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
+import { BRAND_RESET_EVENT } from "@/lib/theme-reset";
 
 import { Carousel } from "./carousel";
 import { SLIDES, type AuthContextKind } from "./slides";
@@ -53,6 +54,13 @@ export function AuthFrame({
 }) {
   const academy = useAuthAcademy();
   const { feed } = useTheme();
+  // A brand reset (sign-out, expiry) must not strip a legitimate workspace brand: feed it again.
+  const [resets, setResets] = useState(0);
+  useEffect(() => {
+    const on = () => setResets((n) => n + 1);
+    window.addEventListener(BRAND_RESET_EVENT, on);
+    return () => window.removeEventListener(BRAND_RESET_EVENT, on);
+  }, []);
   useEffect(() => {
     if (!academy) return;
     feed({
@@ -61,7 +69,7 @@ export function AuthFrame({
         primary: academy.brandColor,
       }),
     });
-  }, [academy, feed]);
+  }, [academy, feed, resets]);
   const slides = SLIDES[context === "signup" ? "signup" : "signin"];
   const [interacted, setInteracted] = useState(false);
   // Focus inside the form holds the carousel (it resumes when focus leaves the form).

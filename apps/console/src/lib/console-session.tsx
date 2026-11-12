@@ -190,7 +190,12 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       peers: browserPeers(),
       sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
       random: Math.random,
-    }).then((v) => live && setSignedIn(v));
+    }).then((v) => {
+      if (!live) return;
+      // A session that ended while the browser was closed leaves the last academy's stored theme.
+      if (!v) clearAcademyBrand();
+      setSignedIn(v);
+    });
     return () => {
       live = false;
     };
@@ -277,7 +282,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       }
       setEnded(null);
       // A new session never inherits the last academy's stored brand (A then B: no flash of A).
-      clearAcademyBrand();
+      // Storage only: the page's own (workspace) brand stays as the person sees it now.
+      clearAcademyBrand({ keepLive: true });
       await qc.cancelQueries().catch(() => undefined);
       qc.clear();
       qc.setQueryData(queryKeys.me, who);

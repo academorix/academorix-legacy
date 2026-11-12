@@ -19,6 +19,7 @@ import { errorSentence, notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
 import { ErrorNote, FormSkeleton } from "../ui";
+import { AiCreditsCards } from "./ai-credits-card";
 import { ReadOnlyNote, SettingsPage } from "./kit";
 
 /*
@@ -48,6 +49,7 @@ export function AiSettingsPage() {
             : `${t("console.assistant.settings.off")}. ${t("console.assistant.error.askAdmin")}`}
         </ReadOnlyNote>
       )}
+      {q.data?.enabled ? <AiCreditsCards canManage={q.data.canManage} /> : null}
     </SettingsPage>
   );
 }

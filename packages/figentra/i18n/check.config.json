@@ -77,7 +77,8 @@
     "console.ops.notifications.channel.whatsapp",
     "console.settings.domains.hostnamePlaceholder",
     "console.settings.billing.pdf",
-    "console.area.global-id"
+    "console.area.global-id",
+    "ops.section.ai"
   ],
   "allow": [
     "Academorix",

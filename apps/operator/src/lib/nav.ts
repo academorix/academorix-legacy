@@ -24,7 +24,8 @@ export type NavIcon =
   | "support"
   | "verification"
   | "operators"
-  | "trail";
+  | "trail"
+  | "ai";
 
 export interface NavItem {
   id: string;
@@ -90,6 +91,14 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       },
       { id: "health", to: "/health", labelKey: "ops.nav.health", icon: "health" },
       { id: "jobs", to: "/jobs", labelKey: "ops.nav.jobs", icon: "jobs" },
+    ],
+  },
+  {
+    id: "ai",
+    labelKey: "ops.section.ai",
+    items: [
+      { id: "aiSpend", to: "/ai/spend", labelKey: "ops.nav.aiSpend", icon: "ai" },
+      { id: "aiFeedback", to: "/ai/feedback", labelKey: "ops.nav.aiFeedback", icon: "ai" },
     ],
   },
   {

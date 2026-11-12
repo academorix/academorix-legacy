@@ -8,6 +8,7 @@ import { Text, View } from "react-native";
 
 import { BAND_LABEL, BAND_TONE, TREND_LABEL, TREND_TONE } from "@/components/development/labels";
 import { SharePicture } from "@/components/share/share-picture";
+import { SkillsLink } from "@/components/skills/skills-link";
 import { AthleteEventMaps } from "@/components/studio/athlete-event-maps";
 import { ShareSheet } from "@/components/share/share-sheet";
 import { Empty } from "@/components/ui/empty";
@@ -40,6 +41,9 @@ export default function DevelopmentScreen() {
               title: t("mobile.development.title", { name: p.athleteName.split(" ")[0] ?? "" }),
             }}
           />
+
+          {/* Skills challenges (behind video.skillsChallenges). */}
+          <SkillsLink />
 
           <Section title={t("mobile.development.testResults")} pictogram="report">
             {p.tests.length === 0 ? (

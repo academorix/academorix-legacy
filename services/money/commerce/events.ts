@@ -242,3 +242,80 @@ export const invoiceIssuedForRegistration = new Topic<InvoiceIssuedForRegistrati
 export const commerceJobRequested = new Topic<JobRequestedV1>("commerce-job-requested", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * Spec 058 E.29 — one session-units notice for the payer: booking confirmed / cancelled /
+ * changed, low units, allowance renewed, extra-session approval and charge receipt. Flat (only the
+ * fields of `kind` are set; see `EntitlementNotice` in the domain). Ids, counts and amounts only;
+ * notifications renders the copy in the recipient's language. Staged through the outbox. A funded
+ * booking's confirmed / cancelled notice replaces scheduling's seat notice (one per booking); it
+ * is not staged when `session-booking-changed` says the seat notice covers it (`fundedNotice`).
+ */
+export interface EntitlementNoticeV1 {
+  version: 1;
+  /** `<kind>:<fact key>` — one notice per fact. */
+  dedupeKey: string;
+  tenantId: string;
+  kind:
+    | "booking_confirmed"
+    | "booking_cancelled"
+    | "booking_changed"
+    | "units_low"
+    | "allowance_renewed"
+    | "extra_approval"
+    | "extra_receipt";
+  recipientUserId: string;
+  athleteId: string;
+  bookingId: string | null;
+  sessionId: string | null;
+  grantId: string | null;
+  extraId: string | null;
+  invoiceId: string | null;
+  source: "allowance" | "credits" | "payg" | null;
+  outcome: "released" | "forfeited" | null;
+  units: number | null;
+  available: number | null;
+  amountMinor: number | null;
+  currency: string | null;
+  cancelDeadline: string | null;
+  cycleEnd: string | null;
+  makeUp: boolean | null;
+  /** booking_confirmed / booking_cancelled: the session's start, as the funding recorded it. */
+  sessionStartsAt?: string | null;
+  occurredAt: string;
+}
+
+export const entitlementNotice = new Topic<EntitlementNoticeV1>("entitlement-notice", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * Spec 058 E.28 — an extra session changed status. Front desk keeps its approvals inbox from it
+ * (a `pending_review` extra is a row there; any other status closes it). Ids, status and the
+ * amount only; no names.
+ */
+export interface ExtraSessionChangedV1 {
+  version: 1;
+  /** `extra-session:<extraId>:<status>`. */
+  dedupeKey: string;
+  tenantId: string;
+  extraId: string;
+  athleteId: string;
+  sessionId: string;
+  attendedOn: string;
+  status:
+    | "pending_authorization"
+    | "pending_review"
+    | "invoiced"
+    | "charged"
+    | "waived"
+    | "blocked"
+    | "voided";
+  flag: "policy_breach" | "no_payer" | "no_price" | "corrected" | null;
+  amount: MoneyV1 | null;
+  occurredAt: string;
+}
+
+export const extraSessionChanged = new Topic<ExtraSessionChangedV1>("extra-session-changed", {
+  deliveryGuarantee: "at-least-once",
+});

@@ -20,6 +20,8 @@ export * from "./price-book";
 export * from "./entitlements";
 export * from "./booking-policy";
 export * from "./session-extras";
+export * from "./entitlement-notices";
+export * from "./entitlement-exceptions";
 export * from "./entitlement-lifecycle";
 export * from "./family-pricing";
 export * from "./fx";

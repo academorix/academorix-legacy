@@ -27,6 +27,7 @@ export const KIND_LABEL: Record<ApprovalKind, AcademorixMessageKey> = {
   document: "mobile.staff.kind.document",
   leave: "mobile.staff.kind.leave",
   schedule_conflict: "mobile.staff.kind.scheduleConflict",
+  extra_session: "mobile.staff.kind.extraSession",
 };
 
 type Result = { failed: readonly { id: string; message: string }[] };

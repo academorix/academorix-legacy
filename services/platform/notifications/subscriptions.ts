@@ -1,9 +1,11 @@
 import {
   coachSessionIntents,
+  entitlementNoticeIntent,
   formatMoney,
   invoiceVoidedIntent,
   membershipSuspendedIntent,
   notificationIntent,
+  type NoticeSession,
   type NotificationChannel,
   type NotificationIntent,
 } from "@academorix/domain";
@@ -21,11 +23,13 @@ import {
   type ConsecutiveAbsenceDetectedV1,
 } from "../../academy/attendance/events";
 import {
+  entitlementNotice,
   invoiceChanged,
   membershipSuspended,
   refundChanged,
   sessionUnitsExpiring,
   walletCredited,
+  type EntitlementNoticeV1,
   type InvoiceChangedV1,
   type MembershipSuspendedV1,
   type RefundChangedV1,
@@ -54,6 +58,10 @@ import { getOrm } from "./orm";
  *   commerce.refund-changed    payments: refund_requested / refund_decided / refund_failed
  *   commerce.wallet-credited   payments: wallet_credit_added
  *   commerce.session-units-expiring  payments: session_units_expiring → the lot's payer
+ *   commerce.entitlement-notice  schedule: booking_confirmed / booking_cancelled / booking_changed;
+ *                              payments: session_units_low / session_allowance_renewed /
+ *                              extra_session_approval / extra_session_charged → the payer
+ *                              (spec 058 E.29; copy in the payer's language, see copy.ts)
  *   scheduling.session-changed schedule: session_created / session_changed / session_cancelled; rsvp: rsvp_reminder
  *                              → the athletes' guardians (guardian_links read model); a moved or
  *                              cancelled one also → the session's coaches (in-app + push)
@@ -328,6 +336,41 @@ export async function onUnitsExpiring(m: SessionUnitsExpiringV1): Promise<void> 
     }),
   );
 }
+
+/**
+ * Handler of `notifications-entitlement-notices` (exported for tests). A funded booking's
+ * confirmed / cancelled notice is THE booking notice (scheduling's seat notice is skipped for it,
+ * see scheduling-notices.ts), so it carries the seat fields too: the session's title and start,
+ * read here from scheduling. A failed read keeps the funding's own start and the word "Session".
+ */
+export async function onEntitlementNotice(m: EntitlementNoticeV1): Promise<void> {
+  const { tenantId, ...notice } = m;
+  let session: NoticeSession | null = null;
+  if (
+    (notice.kind === "booking_confirmed" || notice.kind === "booking_cancelled") &&
+    notice.sessionId
+  )
+    try {
+      const info = await scheduling.sessionInfo(
+        { eventId: notice.sessionId },
+        { authData: authAs({ tenantID: tenantId, name: "Notifications" }) },
+      );
+      session = { title: info.event.title, startsAt: info.event.startsAt };
+    } catch (e) {
+      warn("funded booking's session not resolved", {
+        error: e instanceof Error ? e.constructor.name : "error",
+      });
+    }
+  const intent = entitlementNoticeIntent(notice, session);
+  if (!intent) return; // a notice missing its kind's fields is dropped, never sent half-empty
+  await deliverIntent(tenantId, intent);
+}
+
+export const _entitlementNotices = new Subscription(
+  entitlementNotice,
+  "notifications-entitlement-notices",
+  { handler: onEntitlementNotice },
+);
 
 export const _unitsExpiring = new Subscription(
   sessionUnitsExpiring,

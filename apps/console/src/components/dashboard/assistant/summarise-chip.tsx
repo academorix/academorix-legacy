@@ -1,7 +1,7 @@
-import { Sparkles } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 
+import { AiMark } from "@/components/platform/ai-mark";
 import { useT } from "@/lib/i18n";
 
 import { useOptionalAssistant } from "./assistant-context";
@@ -32,7 +32,7 @@ export function SummariseChip({
       variant="secondary"
       onPress={() => assistant.open({ prompt, send: true })}
     >
-      <Sparkles aria-hidden className="size-3.5 text-(--mark)" />
+      <AiMark size={14} />
       {text}
     </Button>
   );

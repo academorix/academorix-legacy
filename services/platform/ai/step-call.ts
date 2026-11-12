@@ -495,16 +495,33 @@ export function webTools(allowedDomains: readonly string[]): ProviderTool[] {
   ];
 }
 
+/** The one capability a web step runs as (the assistant's web questions, item 11). */
+export const WEB_STEP_CAPABILITY = "assistant.web";
+
 /**
- * What a web step may carry: system text and exactly one user message (the question), no
- * function tools and no reference block. Anything else is refused before a provider is called.
+ * What a web step may carry: exactly one system message (the product's instructions) and exactly
+ * one user message (the question), no function tools, no reference block, no records counted
+ * (`contextRecords` 0) and the fixed capability `assistant.web`. So a product bug that puts page
+ * facts in a second system message, or reads records first, never reaches web search. Anything
+ * else is refused before a provider is called.
  */
-export function checkWebCall(call: ParsedStepCall, cachedContext: string | null): void {
+export function checkWebCall(
+  call: ParsedStepCall,
+  cachedContext: string | null,
+  req: { capability: string; contextRecords?: number | null },
+): void {
+  if (req.capability !== WEB_STEP_CAPABILITY)
+    throw new StepCallError(`a web step runs as ${WEB_STEP_CAPABILITY} only`);
+  if (req.contextRecords !== undefined && req.contextRecords !== null && req.contextRecords !== 0)
+    throw new StepCallError("a web step reads no records");
   if (call.tools.length) throw new StepCallError("a web step takes no function tools");
   if (cachedContext) throw new StepCallError("a web step takes no reference block");
-  const users = call.prompt.filter((m) => m.role === "user");
-  if (users.length !== 1 || call.prompt.some((m) => m.role !== "system" && m.role !== "user"))
+  if (call.prompt.some((m) => m.role !== "system" && m.role !== "user"))
     throw new StepCallError("a web step carries one question and nothing else");
+  if (call.prompt.filter((m) => m.role === "user").length !== 1)
+    throw new StepCallError("a web step carries one question and nothing else");
+  if (call.prompt.filter((m) => m.role === "system").length !== 1)
+    throw new StepCallError("a web step carries exactly one system message");
 }
 
 /** A web source the product may show: http(s) only, the title trimmed. Null = drop it. */

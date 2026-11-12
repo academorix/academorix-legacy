@@ -160,7 +160,10 @@ export const step = api.streamInOut<StepRequestFrame, StepFrame>(
           // Checked before the budget, the limits and the credit: refused = nothing spent.
           domains = await webDomains();
           if (!domains) throw APIError.failedPrecondition(WEB_OFF);
-          checkWebCall(call, reference.text);
+          checkWebCall(call, reference.text, {
+            capability: req.capability,
+            contextRecords: req.contextRecords ?? 0,
+          });
         }
         const budgetKey = { tenant: a.tenantID, user: a.userID, turn: turnId };
         const budget = await turnBudgets.get(budgetKey).catch(() => undefined);
@@ -181,7 +184,8 @@ export const step = api.streamInOut<StepRequestFrame, StepFrame>(
         const tools = domains ? webTools(domains) : sent.tools;
         const what = {
           capability: req.capability,
-          contextRecords: Math.max(0, Math.trunc(req.contextRecords ?? 0)),
+          // A web step reads no records (checkWebCall): metered as 0 whatever was sent.
+          contextRecords: mode === "web" ? 0 : Math.max(0, Math.trunc(req.contextRecords ?? 0)),
         };
         const engine: { provider: string; model: string } = {
           provider: x.provider,

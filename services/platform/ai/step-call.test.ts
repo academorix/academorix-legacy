@@ -8,6 +8,7 @@ import {
   CACHED_CONTEXT_MAX,
   checkTurnFrame,
   checkWebCall,
+  WEB_STEP_CAPABILITY,
   isServerToolUse,
   MAX_CACHE_BREAKPOINTS,
   parseCachedContext,
@@ -419,6 +420,8 @@ describe("web mode (item 11)", () => {
       }),
     );
 
+  const web = { capability: WEB_STEP_CAPABILITY, contextRecords: 0 };
+
   it("mode is records unless the product says web; anything else is refused", () => {
     expect(stepModeOf(undefined)).toBe("records");
     expect(stepModeOf("records")).toBe("records");
@@ -440,13 +443,13 @@ describe("web mode (item 11)", () => {
   });
 
   it("a web step carries instructions and one question only", () => {
-    expect(() => checkWebCall(question(), null)).not.toThrow();
+    expect(() => checkWebCall(question(), null, web)).not.toThrow();
     // A function tool (a record reader or a write) never shares a step with web pages.
-    expect(() => checkWebCall({ ...question(), tools: [tool("my_teams") as never] }, null)).toThrow(
-      /no function tools/,
-    );
+    expect(() =>
+      checkWebCall({ ...question(), tools: [tool("my_teams") as never] }, null, web),
+    ).toThrow(/no function tools/);
     // Nor the help block, earlier turns or tool results.
-    expect(() => checkWebCall(question(), "help text")).toThrow(/no reference block/);
+    expect(() => checkWebCall(question(), "help text", web)).toThrow(/no reference block/);
     const withHistory = parseStepCall(
       JSON.stringify({
         prompt: [
@@ -457,7 +460,7 @@ describe("web mode (item 11)", () => {
         ],
       }),
     );
-    expect(() => checkWebCall(withHistory, null)).toThrow(/one question/);
+    expect(() => checkWebCall(withHistory, null, web)).toThrow(/one question/);
     const withResult = parseStepCall(
       JSON.stringify({
         prompt: [
@@ -480,7 +483,31 @@ describe("web mode (item 11)", () => {
         ],
       }),
     );
-    expect(() => checkWebCall(withResult, null)).toThrow(/one question/);
+    expect(() => checkWebCall(withResult, null, web)).toThrow(/one question/);
+  });
+
+  it("a web step has exactly one system message, reads no records and runs as assistant.web", () => {
+    const twoSystems = parseStepCall(
+      JSON.stringify({
+        prompt: [
+          { role: "system", content: "Answer from the web." },
+          { role: "system", content: "Facts about the record on screen: Sami, U10." },
+          { role: "user", content: [{ type: "text", text: "Rules?" }] },
+        ],
+      }),
+    );
+    expect(() => checkWebCall(twoSystems, null, web)).toThrow(/exactly one system message/);
+    const noSystem = parseStepCall(
+      JSON.stringify({ prompt: [{ role: "user", content: [{ type: "text", text: "Rules?" }] }] }),
+    );
+    expect(() => checkWebCall(noSystem, null, web)).toThrow(/exactly one system message/);
+    expect(() => checkWebCall(question(), null, { ...web, contextRecords: 2 })).toThrow(
+      /no records/,
+    );
+    expect(() => checkWebCall(question(), null, { capability: "assistant.chat" })).toThrow(
+      /assistant.web only/,
+    );
+    expect(WEB_STEP_CAPABILITY).toBe("assistant.web");
   });
 
   it("sources pass as checked links; server tool calls and results never reach the product", () => {

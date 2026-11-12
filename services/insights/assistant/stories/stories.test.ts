@@ -340,13 +340,21 @@ describe("AI captions (ai.stories.captions)", () => {
     expect(opponent).not.toBe("");
     reply = () => `What a win over ${opponent}!`;
     const d = await assistant.createStoryDraft(
-      { idempotencyKey: idem(), trigger: "tournament_win", teamId: w.u10.id, label: "Spring Cup" },
+      {
+        idempotencyKey: idem(),
+        trigger: "player_of_match",
+        teamId: w.u10.id,
+        athleteIds: [w.u10.athletes[0]!],
+        fixtureId,
+      },
       { authData: w.coach },
     );
     expect(prompts.length).toBeGreaterThan(0);
     expect(prompts.join(" ")).not.toContain(opponent);
     expect(d.captionSource).toBe("template");
-    expect(d.captions.en).toBe("Champions! U10 Boys won Spring Cup");
+    expect(d.captions.en).toContain("P0");
+    expect(d.captions.en).not.toContain(opponent);
+    expect(d.card.score).toEqual({ ours: 3, theirs: 1 });
     const held = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
       em.find(AiDraftRow, { capability: "stories.caption", status: "held" }),
     );

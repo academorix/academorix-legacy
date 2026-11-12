@@ -460,7 +460,13 @@ export interface ConfirmedOcrJob {
  * failed_precondition; never a draft under review.
  */
 export const confirmedFields = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/ocr/jobs/confirmed" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/ocr/jobs/confirmed",
+    tags: ["writes-as-caller"],
+  },
   async (req: { jobId: string }): Promise<ConfirmedOcrJob> =>
     guard(async () => {
       const a = tenantCaller();

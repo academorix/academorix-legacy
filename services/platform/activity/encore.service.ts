@@ -1,7 +1,7 @@
 import { Service } from "encore.dev/service";
 
 import { impersonationGuard } from "../../lib/impersonation";
-import { readOnlyGuard } from "../../lib/read-only";
+import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
 
 /**
@@ -12,5 +12,10 @@ import { supportRecorder } from "./support-recorder";
  * records: a record is its type + public id; the owning screen decides who opens it.
  */
 export default new Service("activity", {
-  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+  middlewares: [
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    readOnlyGuard,
+    impersonationGuard(supportRecorder),
+  ],
 });

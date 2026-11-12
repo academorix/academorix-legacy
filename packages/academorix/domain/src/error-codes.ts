@@ -22,6 +22,7 @@ export const ERROR_CODES = [
   "step_up_required",
   "api_key_not_allowed",
   "api_key_read_only",
+  "read_only_auth",
   // audit
   "audit_action_unknown",
   "audit_retention_unknown",

@@ -28,7 +28,8 @@
   client into the system text.
 - Scheduled workflows (`workflows/`): every workflow has its own `ai.workflows.*` flag (off) and
   runs only for an opted-in member, as that member (`identity.memberAuthData`, which a request
-  carrying AuthData can never call). Never send a push that names a child or carries a detail
+  carrying AuthData can never call; what it issues is read-only everywhere: never write with it).
+  A new internal endpoint that writes as its caller is tagged `writes-as-caller`. Never send a push that names a child or carries a detail
   (`workflows/rules.ts` `workflowIntents`); never run a workflow without claiming its period's
   row first.
 - Coach Studio (`agent/tools/studio.ts`, `ai.studio.agent`): the assistant only READS boards and

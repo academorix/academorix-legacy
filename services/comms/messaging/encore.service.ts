@@ -1,7 +1,12 @@
 import { Service } from "encore.dev/service";
 
 import { impersonationGuard } from "../../lib/impersonation";
-import { humanOnly, readOnlyGuard } from "../../lib/read-only";
+import {
+  humanOnly,
+  readOnlyAuthExposed,
+  readOnlyAuthInternal,
+  readOnlyGuard,
+} from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
 
 /**
@@ -11,5 +16,11 @@ import { supportRecorder } from "./support-recorder";
  * the files service, and "report message" → a safety concern for the DSL rota.
  */
 export default new Service("messaging", {
-  middlewares: [humanOnly, readOnlyGuard, impersonationGuard(supportRecorder)],
+  middlewares: [
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    humanOnly,
+    readOnlyGuard,
+    impersonationGuard(supportRecorder),
+  ],
 });

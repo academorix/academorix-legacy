@@ -18757,6 +18757,7 @@
   "error.code.step_up_required": "Подтвердите вторым фактором, чтобы продолжить.",
   "error.code.api_key_not_allowed": "Ключи API не могут использовать эту функцию.",
   "error.code.api_key_read_only": "Этот ключ API работает только на чтение.",
+  "error.code.read_only_auth": "Этот вход работает только на чтение.",
   "error.code.audit_action_unknown": "Такое действие аудита неизвестно.",
   "error.code.audit_retention_unknown": "Такой класс хранения неизвестен.",
   "error.code.audit_scope_outside_access": "Эта область вне вашего доступа.",

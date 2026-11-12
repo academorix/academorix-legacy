@@ -201,7 +201,13 @@ export interface SaveDocumentResult {
 }
 
 export const saveStudioBoardDocument = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/studio/board-document/save" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/studio/board-document/save",
+    tags: ["writes-as-caller"],
+  },
   async (req: SaveDocumentRequest): Promise<SaveDocumentResult> =>
     guard(async () => {
       const a = tenantCaller();

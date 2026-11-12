@@ -18757,6 +18757,7 @@
   "error.code.step_up_required": "أكّد هويتك بالعامل الثاني لتنفيذ هذا الإجراء.",
   "error.code.api_key_not_allowed": "لا يمكن لمفاتيح API استخدام هذه الميزة.",
   "error.code.api_key_read_only": "مفتاح API هذا للقراءة فقط.",
+  "error.code.read_only_auth": "تسجيل الدخول هذا للقراءة فقط.",
   "error.code.audit_action_unknown": "إجراء التدقيق هذا غير معروف.",
   "error.code.audit_retention_unknown": "فئة الاحتفاظ هذه غير معروفة.",
   "error.code.audit_scope_outside_access": "هذا النطاق خارج صلاحياتك.",

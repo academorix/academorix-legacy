@@ -44,7 +44,13 @@ export interface SyncOrganizationGrantWire {
 }
 
 export const syncOrganizationGrant = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/iam/organization-grant" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/iam/organization-grant",
+    tags: ["writes-as-caller"],
+  },
   async (req: SyncRequest): Promise<SyncOrganizationGrantWire> =>
     guard(async () => {
       const a = tenantCaller();

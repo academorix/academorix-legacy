@@ -87,7 +87,13 @@ export async function assertStaffLoginRoom(
 }
 
 export const grantFounder = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/iam/founder" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/iam/founder",
+    tags: ["writes-as-caller"],
+  },
   async (): Promise<GrantWire> =>
     guard(async () => {
       const a = tenantCaller();

@@ -18757,6 +18757,7 @@
   "error.code.step_up_required": "Confirm with your second factor to do this.",
   "error.code.api_key_not_allowed": "API keys can't use this feature.",
   "error.code.api_key_read_only": "This API key can only read data.",
+  "error.code.read_only_auth": "This sign-in can only read data.",
   "error.code.audit_action_unknown": "That audit action is not known.",
   "error.code.audit_retention_unknown": "That retention class is not known.",
   "error.code.audit_scope_outside_access": "That scope is outside your access.",

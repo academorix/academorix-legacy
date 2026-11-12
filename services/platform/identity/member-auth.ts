@@ -22,8 +22,11 @@ export { MEMBER_AUTH_PURPOSES } from "./member-auth-rule";
  * - internal only (`expose: false`), and refused inside any request that carries AuthData: a
  *   person's request can never borrow another member's grants; only a system job (no caller) may
  *   ask, and only for an allow-listed purpose;
- * - no session, no second factor, never an operator or an impersonation: the AuthData can read
- *   as the member and nothing else (writes that need a step-up or a second factor are refused);
+ * - no session, no second factor, never an operator or an impersonation, and marked read-only:
+ *   the AuthData carries `purpose` (the allow-listed purpose) and `readOnly: true`, and every
+ *   service refuses it any write — each exposed endpoint but a GET / HEAD / OPTIONS, and each
+ *   internal endpoint tagged WRITES_AS_CALLER (lib/read-only.ts `readOnlyAuthExposed` /
+ *   `readOnlyAuthInternal`, mounted in every service);
  * - not a member (or a member who must enrol a second factor first) → null, never a guess;
  * - every issue is audited in the academy as a system action (purpose + member id).
  *
@@ -70,7 +73,14 @@ export const memberAuthData = api(
       );
       if (a.tenantID !== req.tenantId || a.factorEnrolmentDue || a.tenantStatus === "suspended")
         return { authData: null };
-      const issued: AuthData = { ...a, operator: false, actingFor: null, sessionID: null };
+      const issued: AuthData = {
+        ...a,
+        operator: false,
+        actingFor: null,
+        sessionID: null,
+        purpose: req.purpose,
+        readOnly: true,
+      };
       await auditRecorded.publish(
         systemAuditMessage(req.tenantId, "Academorix AI workflows", {
           action: "identity.member_auth_issued",

@@ -100,7 +100,13 @@ function subjectOf(req: { layer: FlagLayer; tenantId?: string; userId?: string }
 }
 
 export const setFlagOverride = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/config/overrides" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/config/overrides",
+    tags: ["writes-as-caller"],
+  },
   async (req: WriteOverrideRequest): Promise<WriteOverrideResult> =>
     guard(async () => {
       const a = operator();

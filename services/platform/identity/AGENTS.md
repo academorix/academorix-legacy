@@ -21,7 +21,10 @@
   scheduled AI workflows. Refused for any call that carries AuthData (a person's request can never
   borrow another member's grants) and for a purpose outside `MEMBER_AUTH_PURPOSES`
   (`member-auth-rule.ts`); no session, second factor, operator or impersonation; a non-member (or
-  one who must enrol a second factor) answers null; every issue is a system audit record
+  one who must enrol a second factor) answers null; what it issues carries `purpose` and
+  `readOnly: true`, and every service refuses it any write (`lib/read-only.ts`
+  `readOnlyAuthExposed` / `readOnlyAuthInternal`: every exposed method but GET / HEAD / OPTIONS,
+  every internal endpoint tagged `writes-as-caller`); every issue is a system audit record
   (`identity.member_auth_issued`, purpose + member id). Needs the security review before any
   `ai.workflows.*` flag turns on. Never widen the purposes without that review.
 

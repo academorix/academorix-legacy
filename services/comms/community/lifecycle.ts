@@ -1227,7 +1227,9 @@ export const _purge = new CronJob("community-purge", {
  * under an open report, or with a comment under it that is evidence or a minor's, is kept,
  * anonymised, until its retention ends: review 2026-11-12, B2), their comments stay with
  * the author shown as "Deleted user", and their reactions, follows, blocks, story views and
- * rules acceptance are deleted. Idempotent: a redelivery changes zero rows.
+ * rules acceptance are deleted. Their name also leaves the moderation trail, the live sessions
+ * they started and the posts they shared outside (the rows stay). Idempotent: a redelivery
+ * changes zero rows.
  */
 export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: number }> {
   if (msg.version !== 1) return { tenants: 0 };
@@ -1369,6 +1371,11 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: 
         // Who shared a post to social channels: the record stays, the name goes (CD-22).
         `UPDATE external_publications SET published_by_name = 'Deleted user'
           WHERE tenant_id = ?::uuid AND published_by = ?::uuid AND published_by_name <> 'Deleted user'`,
+        // The moderation trail and the live sessions they started: kept, the name goes (L2).
+        `UPDATE moderation_actions SET actor_name = 'Deleted user'
+          WHERE tenant_id = ?::uuid AND actor_user_id = ?::uuid AND actor_name <> 'Deleted user'`,
+        `UPDATE live_sessions SET started_by_name = 'Deleted user'
+          WHERE tenant_id = ?::uuid AND started_by = ?::uuid AND started_by_name <> 'Deleted user'`,
         "DELETE FROM blocks WHERE tenant_id = ?::uuid AND (user_id = ?::uuid OR blocked_user_id = ?::uuid)",
       ]) {
         const r = await em.execute<{ n: number }[]>(

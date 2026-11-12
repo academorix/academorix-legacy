@@ -203,6 +203,60 @@ describe("account erasure keeps evidence and minors' comments (B2)", () => {
   });
 });
 
+/*
+ * Review 2026-11-12, L2: the moderation trail and the live sessions keep their rows, but the
+ * erased member's name leaves them.
+ */
+describe("account erasure anonymises the moderation trail and live sessions (L2)", () => {
+  it("a moderator's and a broadcaster's name goes; the rows stay", async () => {
+    const p = await post(B.coach, B.u10.path, { body: "Removed by the owner" });
+    await community.decideModeration(
+      {
+        idempotencyKey: idem(),
+        targetType: "post",
+        targetId: p.id,
+        action: "remove",
+        reason: "Off topic",
+      },
+      { authData: B.owner },
+    );
+    const live = await community.startLiveSession(
+      {
+        idempotencyKey: idem(),
+        scopePath: B.u10.path,
+        title: "Started by the owner",
+        cameraExcludesConfirmed: true,
+      },
+      { authData: B.owner },
+    );
+    await community.endLiveSession(
+      { idempotencyKey: idem(), liveId: live.id },
+      { authData: B.owner },
+    );
+    const names = async () =>
+      withTenant(await getOrm(), { tenantID: B.tenantId }, async (em) => ({
+        actions: await em.execute<{ actor_name: string }[]>(
+          "SELECT actor_name FROM moderation_actions WHERE target_id = ?::uuid",
+          [fromPublicId("communityPost", p.id)],
+        ),
+        lives: await em.execute<{ started_by_name: string }[]>(
+          "SELECT started_by_name FROM live_sessions WHERE id = ?::uuid",
+          [fromPublicId("communityLive", live.id)],
+        ),
+      }));
+    const before = await names();
+    expect(before.actions.length).toBeGreaterThan(0);
+    expect(before.actions.every((x) => x.actor_name !== "Deleted user")).toBe(true);
+    expect(before.lives[0]?.started_by_name).not.toBe("Deleted user");
+
+    await onAccountErased({ version: 1, userId: B.owner.userID });
+    const after = await names();
+    expect(after.actions).toHaveLength(before.actions.length);
+    expect(after.actions.every((x) => x.actor_name === "Deleted user")).toBe(true);
+    expect(after.lives).toEqual([{ started_by_name: "Deleted user" }]);
+  });
+});
+
 describe("community tenant erasure", () => {
   it("requested and cancelled delete nothing", async () => {
     const before = await rows(A.tenantId);

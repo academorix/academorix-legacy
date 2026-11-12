@@ -1,7 +1,13 @@
 import { newIdempotencyKey, type AdminOrderRow } from "@academorix/api";
 import { notify, Notice } from "@/components/platform";
 import { useIssueRefund, useOrder } from "@academorix/api/react";
-import { formatMoney, REFUND_REASONS, type OrderId, type OrderStatus } from "@academorix/domain";
+import {
+  formatMoney,
+  REFUND_REASONS,
+  type OrderId,
+  type OrderStatus,
+  type RefundDestination,
+} from "@academorix/domain";
 import { useEffect, useMemo } from "react";
 
 import { useT } from "@/lib/i18n";
@@ -28,6 +34,9 @@ export interface RefundFlowValues {
   note: string;
   /** Filled from the order detail (what's still refundable). */
   refundableMinor: number | null;
+  /** Filled from the order detail: what was taken by card and at the desk (cash / transfer / terminal). */
+  paidCardMinor: number | null;
+  paidDeskMinor: number | null;
   currency: string | null;
   idempotencyKey: string;
 }
@@ -57,17 +66,29 @@ function RefundableNote({
 }: {
   orderId: string | null;
   current: number | null;
-  set: (name: "refundableMinor" | "currency", v: number | string | null) => void;
+  set: (
+    name: "refundableMinor" | "currency" | "paidCardMinor" | "paidDeskMinor",
+    v: number | string | null,
+  ) => void;
 }) {
   const t = useT();
   const order = useOrder((orderId as OrderId | null) ?? null);
   const refundable = order.data?.refundable ?? null;
+  const card = order.data?.paidByCard.amountMinor ?? null;
+  const desk = order.data ? (order.data.paidAtDesk?.amountMinor ?? 0) : null;
   useEffect(() => {
     if (!refundable || refundable.amountMinor === current) return;
     set("refundableMinor", refundable.amountMinor);
     set("currency", refundable.currency);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refundable?.amountMinor, refundable?.currency]);
+  // How it was paid decides where a refund can go (the server refuses a card refund on a
+  // desk-paid invoice, review finding 5).
+  useEffect(() => {
+    set("paidCardMinor", card);
+    set("paidDeskMinor", desk);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [card, desk]);
   if (!orderId) return null;
   if (!order.data)
     return <p className="type-small text-muted">{t("console.commerce.refunds.flow.checking")}</p>;
@@ -76,7 +97,10 @@ function RefundableNote({
       {t("console.commerce.refunds.flow.paidOnOrder")}{" "}
       <span className="type-data">
         {money({
-          amountMinor: order.data.paidByCard.amountMinor + order.data.paidFromWallet.amountMinor,
+          amountMinor:
+            order.data.paidByCard.amountMinor +
+            order.data.paidFromWallet.amountMinor +
+            (order.data.paidAtDesk?.amountMinor ?? 0),
           currency: order.data.currency,
         })}
       </span>
@@ -88,6 +112,33 @@ function RefundableNote({
         : ""}
     </Notice>
   );
+}
+
+const DESTINATION_KEY = {
+  original: "console.money.refund.dest.original",
+  card: "console.commerce.refunds.flow.card",
+  wallet: "console.commerce.refunds.flow.wallet",
+  cash: "console.money.refund.dest.cash",
+  bank_transfer: "console.money.refund.dest.bankTransfer",
+  card_terminal: "console.money.refund.dest.cardTerminal",
+} as const;
+
+/**
+ * The destinations to offer for an order, from how it was paid: card only when a card payment
+ * exists, the desk channels (cash, bank transfer, terminal: paid out by hand) only when something
+ * was taken at the desk, wallet credit always. Unknown (still loading) offers the safe two. The
+ * server still checks the amount against each channel.
+ */
+export function refundDestinationOptions(
+  paidCardMinor: number | null,
+  paidDeskMinor: number | null,
+): (keyof typeof DESTINATION_KEY)[] {
+  const out: (keyof typeof DESTINATION_KEY)[] = ["original"];
+  if (paidCardMinor !== null && paidCardMinor > 0) out.push("card");
+  if (paidDeskMinor !== null && paidDeskMinor > 0)
+    out.push("cash", "bank_transfer", "card_terminal");
+  out.push("wallet");
+  return out;
 }
 
 function useRefundFlow() {
@@ -109,10 +160,13 @@ function useRefundFlow() {
         initialValues: (d) => ({
           orderId: d.presetOrderId,
           amountMinor: null,
-          destination: "card",
+          // The way it was paid (the server picks the channel that covers it, else wallet credit).
+          destination: "original",
           reason: null,
           note: "",
           refundableMinor: d.presetRefundable?.amountMinor ?? null,
+          paidCardMinor: null,
+          paidDeskMinor: null,
           currency:
             d.presetRefundable?.currency ??
             d.orders.find((o) => o.id === d.presetOrderId)?.total.currency ??
@@ -158,10 +212,17 @@ function useRefundFlow() {
                   label: t("console.commerce.refunds.flow.destination"),
                   kind: "select" as const,
                   required: true,
-                  options: [
-                    { id: "card", label: t("console.commerce.refunds.flow.card") },
-                    { id: "wallet", label: t("console.commerce.refunds.flow.wallet") },
-                  ],
+                  options: refundDestinationOptions(v.paidCardMinor, v.paidDeskMinor).map((id) => ({
+                    id,
+                    label: t(DESTINATION_KEY[id]),
+                  })),
+                  description:
+                    v.destination &&
+                    v.destination !== "card" &&
+                    v.destination !== "wallet" &&
+                    v.destination !== "original"
+                      ? t("console.money.refund.manualHint")
+                      : undefined,
                 },
                 {
                   name: "reason",
@@ -252,12 +313,16 @@ export function IssueRefundFlow({
         const r = await issue.mutateAsync({
           orderId: v.orderId as OrderId,
           amountMinor: v.amountMinor!,
-          destination: v.destination as "card" | "wallet",
+          destination: v.destination as RefundDestination | "original",
           reason: v.reason as (typeof REFUND_REASONS)[number]["code"],
           note: v.note.trim(),
           idempotencyKey: v.idempotencyKey,
         });
-        if (r.status === "pending_approval")
+        if (r.payout?.status === "pending")
+          notify.success(t("console.money.refund.toast.payoutDue"), {
+            description: t("console.money.refund.toast.payoutDueBody", { amount: money(r.amount) }),
+          });
+        else if (r.status === "pending_approval")
           notify.success(t("console.commerce.refunds.flow.toast.requested"), {
             description: t("console.commerce.refunds.flow.toast.requestedDescription", {
               amount: money(r.amount),

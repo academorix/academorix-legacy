@@ -14,6 +14,7 @@ import { RoleAvatar } from "@/components/ui/role-avatar";
 import { ClipPlayer } from "@/components/community/clip-player";
 import { CommentComposer, usePendingComments } from "@/components/community/comments";
 import { myReaction } from "@/components/community/hooks";
+import { LiveStatePill } from "@/components/community/live-pill";
 import { useCommunityOn } from "@/components/community/on";
 import { ReactButton, ReactionSummary, useFloaters } from "@/components/community/reaction-ui";
 import { errorText } from "@/components/safety/labels";
@@ -212,12 +213,8 @@ export default function LiveSession() {
                       >
                         {s.startedByName}
                       </Text>
-                      <View className="flex-row items-center gap-1 rounded-full bg-danger px-2 py-0.5">
-                        <Icon as={Radio} size={11} rawColor="white" />
-                        <Text className="font-body-bold text-[11px] uppercase text-white">
-                          {t(`mobile.community.live.state.${s.state}`)}
-                        </Text>
-                      </View>
+                      {/* Paused for review never reads as live (walkthrough defect 8). */}
+                      <LiveStatePill state={s.state} paused={s.paused} />
                     </View>
                     <Text className="font-body text-xs text-white/80" numberOfLines={1}>
                       {s.audience.label}
@@ -238,6 +235,28 @@ export default function LiveSession() {
                   <Icon as={X} size={22} rawColor="white" />
                 </Pressable>
               </View>
+
+              {/*
+                The safeguarding lead still gets the video of a paused stream: this says it is
+                paused, and that nobody else is watching (walkthrough defect 9).
+              */}
+              {s.paused && s.playback ? (
+                <View
+                  testID="community.live.pausedNotice"
+                  accessible
+                  accessibilityRole="alert"
+                  accessibilityLabel={`${t("mobile.community.live.paused")}. ${t("mobile.community.live.pausedLead")}`}
+                  className="absolute inset-x-4 gap-0.5 rounded-md bg-black/75 p-3"
+                  style={{ top: insets.top + 96 }}
+                >
+                  <Text className="font-body-bold text-sm text-white">
+                    {t("mobile.community.live.paused")}
+                  </Text>
+                  <Text className="font-body text-sm text-white/90">
+                    {t("mobile.community.live.pausedLead")}
+                  </Text>
+                </View>
+              ) : null}
 
               {/* Live comments float up the lower third, newest at the bottom, the oldest fading out. */}
               {/* Long-press a comment to report it (every comment has Report, also here). */}
@@ -305,16 +324,19 @@ export default function LiveSession() {
                 style={{ bottom: composerH + 16 }}
                 accessibilityRole="toolbar"
               >
-                <View className="items-center gap-1">
-                  <ReactButton
-                    testID="community.live.react"
-                    targetType="live"
-                    targetId={s.id}
-                    reactions={s.reactions}
-                    onMedia
-                  />
-                  <ReactionSummary testID="community.live" reactions={s.reactions} onMedia />
-                </View>
+                {/* No reactions while paused: the server refuses them (walkthrough defect 8). */}
+                {s.paused ? null : (
+                  <View className="items-center gap-1">
+                    <ReactButton
+                      testID="community.live.react"
+                      targetType="live"
+                      targetId={s.id}
+                      reactions={s.reactions}
+                      onMedia
+                    />
+                    <ReactionSummary testID="community.live" reactions={s.reactions} onMedia />
+                  </View>
+                )}
                 {s.canReport ? (
                   <Rail
                     testID="community.live.report"

@@ -63,8 +63,8 @@ export function LiveTab() {
   const [openId, setOpenId] = useState<Id<"communityLive"> | null>(null);
   const [going, setGoing] = useState(false);
   const resource = useResource<CommunityLive>({
-    noun: "session",
-    plural: "sessions",
+    noun: t("console.community.live.noun"),
+    plural: t("console.community.live.plural"),
     list: {
       data: q.data?.sessions,
       isPending: q.isPending,

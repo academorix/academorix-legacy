@@ -141,6 +141,20 @@ settings page is not emptied by the browser's own re-validation (tested in
 | 17 | note | staff in the app | Staff mode always locks the app on a cold start; on the simulator (no passcode set) the system passcode sheet appears. Nothing was typed into it; the walk continued with "Sign in another way". Not a defect, but it made the staff walk on the phone slow and is why some staff screens were opened from links. |
 | 18 | not confirmed | app comment field, Arabic layout | One comment typed by the automation came out with doubled words ("Thanks Thanks coachcoach, …", `app-parent-comment-posted-ar-dark.png`). The keystrokes had been sent once before the field had focus, so this is most likely the automation; not reproduced by hand. |
 
+### After the walk (2026-11-12, review-fix pass; code and unit checks only, not re-seen on a device)
+
+| # | Now | What changed |
+| --- | --- | --- |
+| 8 | fixed | The list, the "Live now" row and the room header show a neutral "Paused for review" pill instead of the red LIVE pill (`apps/mobile/components/community/live-pill.tsx`), the screen reader hears the same, and the react button is not offered on a paused room. |
+| 9 | fixed | A member who still gets the video of a paused stream (the safeguarding lead) sees a notice over it: "Paused for review" and that viewers see nothing until the lead resumes or ends it (`mobile.community.live.pausedLead`, en / ar / ru). |
+| 11 | fixed | The empty state of the comments sheet no longer repeats why a member can't comment; the composer's place says it once. |
+| 12 | fixed | The full-screen feed's top scrim is black/70 (was black/40), so the white labels keep about 8:1 over a light text post. |
+| 13 | part fixed | "كل sessions": the three community tables take their noun from the catalog (`console.community.{live,oversight,moderation}.{noun,plural}`, en / ar / ru). The level word after an audience ("Team", "Academy") is the academy's own level name from `useScopeLabel` (`@academorix/tenancy`), shown as stored, as in the scope picker everywhere in the console: not community code, left as is. |
+| 14 | did not hold | The send button already uses the shared mirrored icon (`<Icon as={Send} mirror>`, the same as the messaging composer), and the Arabic screenshot shows the paper plane pointing to the leading side (`app-parent-comments-sheet-ar-dark.png`). |
+| 6, 7, 15, 16, 17 | untouched | Not community code (people's self-read, the arrival journey gate, the manager Home cards, the parent checklist, staff lock). |
+| 10 | open | Not checked further: whether "resume" should keep the stream in the lead's queue until "Close review". |
+| 18 | open | Not reproduced. |
+
 ## State left behind
 
 The demo live stream "U12 Girls v City Stars — live" is **paused for review** again (the second

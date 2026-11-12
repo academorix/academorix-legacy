@@ -413,11 +413,9 @@ export function CommentsPanel({
                 compact
                 illustration="team-pennant"
                 title={t("mobile.community.comments.emptyTitle")}
-                description={
-                  canComment
-                    ? t("mobile.community.comments.emptyBody")
-                    : (blockedText ?? t("mobile.community.comments.blocked"))
-                }
+                // Why a member can't comment is said once, by the composer's place below
+                // (walkthrough defect 11: the sentence showed twice).
+                description={canComment ? t("mobile.community.comments.emptyBody") : undefined}
               />
             ) : (
               <View className="gap-5">

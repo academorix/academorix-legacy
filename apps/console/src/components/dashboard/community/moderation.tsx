@@ -40,8 +40,8 @@ export function ModerationTab() {
   const q = useModerationQueue(home.canModerate);
   const [open, setOpen] = useState<ModerateTarget | null>(null);
   const resource = useResource<CommunityModerationItem>({
-    noun: "item",
-    plural: "items",
+    noun: t("console.community.moderation.noun"),
+    plural: t("console.community.moderation.plural"),
     list: {
       data: q.data?.items,
       isPending: q.isPending,

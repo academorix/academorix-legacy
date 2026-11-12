@@ -29,8 +29,8 @@ export function OversightTab() {
   const [openId, setOpenId] = useState<CommunityPostView["id"] | null>(null);
   const rows = useMemo(() => q.data?.pages.flatMap((p) => p.items), [q.data]);
   const resource = useResource<CommunityPostView>({
-    noun: "post",
-    plural: "posts",
+    noun: t("console.community.oversight.noun"),
+    plural: t("console.community.oversight.plural"),
     list: {
       data: rows,
       isPending: q.isPending,

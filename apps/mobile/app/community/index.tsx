@@ -46,16 +46,16 @@ const TABS = ["forYou", "following", "teams"] as const;
  */
 export default function CommunityFeed() {
   const { t } = useI18n();
-  const on = useCommunityOn();
+  const communityOn = useCommunityOn();
   const home = useCommunityHome();
   // "My teams" is the same query as "Following" for now: the server has no separate team feed.
   const [tab, setTab] = useState<(typeof TABS)[number]>("forYou");
   const filter = tab === "forYou" ? "all" : "following";
-  const sessions = useLiveSessions(on);
+  const sessions = useLiveSessions(communityOn);
   const anyLive = sessions.data?.sessions.some((x) => x.state === "live") ?? false;
   const [mode, setMode] = useState<"immersive" | "list">("immersive");
-  const feed = useCommunityFeed({ filter, enabled: on });
-  const stories = useCommunityStories(on);
+  const feed = useCommunityFeed({ filter, enabled: communityOn });
+  const stories = useCommunityStories(communityOn);
   const postMenu = usePostMenu();
   const moreMenu = useActionMenu();
   const guard = useRulesGate();
@@ -313,10 +313,14 @@ export default function CommunityFeed() {
               </View>
             </GestureDetector>
           )}
-          {/* Floating bar: filters, Live and the view toggle over a scrim, below the native header. */}
+          {/*
+            Floating bar: filters, Live and the view toggle over a scrim, below the native header.
+            The scrim is dark enough for the white labels over a light text post too (light
+            theme, walkthrough defect 12): white on black/70 over white is about 8:1.
+          */}
           <View
             pointerEvents="box-none"
-            className="absolute inset-x-0 top-0 bg-black/40 pb-2"
+            className="absolute inset-x-0 top-0 bg-black/70 pb-2"
             style={{ paddingTop: insets.top + 44 }}
           >
             {bar}

@@ -1,3 +1,4 @@
+import { LiveStatePill, useLiveStateLabel } from "@/components/community/live-pill";
 import { useCommunityOn } from "@/components/community/on";
 import type { CommunityLive } from "@academorix/api";
 import { useCommunityHome, useLiveSessions } from "@academorix/api/react";
@@ -17,16 +18,6 @@ import { longDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { sportPictogram } from "@/lib/programme";
 
-/** A small red "LIVE" pill: the word and the radio glyph, never colour alone. */
-function LivePill({ label }: { label: string }) {
-  return (
-    <View className="flex-row items-center gap-1 self-start rounded-full bg-danger px-2 py-0.5">
-      <Icon as={Radio} size={11} rawColor="white" />
-      <Text className="font-body-bold text-[11px] uppercase text-white">{label}</Text>
-    </View>
-  );
-}
-
 /**
  * Live now, scheduled and replays. A "Live now" row of avatars, audience chips, and a two-column
  * grid of cards (the sport pictogram on a team surface: there are no thumbnails); replays below.
@@ -37,6 +28,7 @@ export default function LiveList() {
   const home = useCommunityHome();
   const live = useLiveSessions(useCommunityOn());
   const [audience, setAudience] = useState<string | null>(null);
+  const stateLabel = useLiveStateLabel();
   const canGoLive = (home.data?.livePaths.length ?? 0) > 0;
 
   const all = live.data?.sessions ?? [];
@@ -116,11 +108,13 @@ export default function LiveList() {
                         key={s.id}
                         testID={`community.live.avatar.${s.id}`}
                         accessibilityRole="button"
-                        accessibilityLabel={`${s.title}. ${t("mobile.community.live.state.live")}. ${s.audience.label}`}
+                        accessibilityLabel={`${s.title}. ${stateLabel(s)}. ${s.audience.label}`}
                         onPress={() => open(s)}
                         className="w-20 items-center gap-1"
                       >
-                        <View className="rounded-full border-[3px] border-danger p-0.5">
+                        <View
+                          className={`rounded-full border-[3px] p-0.5 ${s.paused ? "border-border" : "border-danger"}`}
+                        >
                           <RoleAvatar
                             name={s.startedByName}
                             role="coach"
@@ -130,7 +124,7 @@ export default function LiveList() {
                           />
                         </View>
                         <View className="-mt-3">
-                          <LivePill label={t("mobile.community.live.state.live")} />
+                          <LiveStatePill state={s.state} paused={s.paused} />
                         </View>
                         <Text className="font-body text-xs text-foreground" numberOfLines={1}>
                           {s.audience.label}
@@ -176,6 +170,7 @@ function Grid({ sessions }: { sessions: readonly CommunityLive[] }) {
 
 function LiveCard({ s }: { s: CommunityLive }) {
   const { t } = useI18n();
+  const stateLabel = useLiveStateLabel();
   const detail =
     s.state === "ended"
       ? s.replayUntil
@@ -186,7 +181,7 @@ function LiveCard({ s }: { s: CommunityLive }) {
     <Pressable
       testID={`community.live.${s.id}`}
       accessibilityRole="button"
-      accessibilityLabel={`${s.title}. ${t(`mobile.community.live.state.${s.state}`)}. ${s.audience.label}`}
+      accessibilityLabel={`${s.title}. ${stateLabel(s)}. ${s.audience.label}`}
       onPress={() => open(s)}
       className="overflow-hidden rounded-md border border-border bg-surface"
     >
@@ -197,15 +192,7 @@ function LiveCard({ s }: { s: CommunityLive }) {
           rawColor="white"
         />
         <View className="absolute start-2 top-2">
-          {s.state === "live" ? (
-            <LivePill label={t("mobile.community.live.state.live")} />
-          ) : (
-            <View className="rounded-full bg-black/55 px-2 py-0.5">
-              <Text className="font-body-bold text-[11px] uppercase text-white">
-                {t(`mobile.community.live.state.${s.state}`)}
-              </Text>
-            </View>
-          )}
+          <LiveStatePill state={s.state} paused={s.paused} />
         </View>
       </View>
       <View className="gap-0.5 p-3">

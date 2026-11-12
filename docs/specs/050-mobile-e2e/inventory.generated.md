@@ -75,7 +75,7 @@
 | `/help/grant` | — | — | CreateSupportGrant, RevokeSupportGrant |
 | `/help` | HelpForRoute, SupportGrants | — | — |
 | `/invite-friend` | MyReferral | — | — |
-| `/invoices/[id]` | Athlete, Family, Invoice, InvoicePdf, Wallet | invoices | — |
+| `/invoices/[id]` | Athlete, Family, Invoice, InvoicePdf, Wallet | invoices | CreateMyInvoicePayLink |
 | `/join/[token]` | DeclineFamilyInvite, FamilyInvitePreview | — | AcceptFamilyInvite |
 | `/magic-link` | — | — | — |
 | `/medical/[athleteId]` | FileDownloadUrl, MedicalProfile | medicalRecords | — |
@@ -91,7 +91,7 @@
 | `/onboarding` | Athlete, CoachToday, Family, FootbarStatus, Journey, MySecurity, MyTeams, NotificationPreferences, OnboardingSummary, PrivateSessions | — | DisconnectFootbar, RegisterPushDevice, SaveMyProfile, SavePrivateAvailability, UpdateNotificationPreferences |
 | `/orders/[id]` | Order, Wallet | payments | — |
 | `/orders` | MyOrders | payments | — |
-| `/pay-split` | Flag | — | PayWithSplit, PaymentQuote |
+| `/pay-split` | Flag | — | CreateMyInvoicePayLink, PayWithSplit, PaymentQuote |
 | `/pay/[invoiceId]` | — | invoices | — |
 | `/payment-methods/new` | — | invoices | CreateCardSetup |
 | `/payment-methods` | — | invoices | RemovePaymentMethod, SavedPaymentMethods, SetAutopay, SetDefaultPaymentMethod |

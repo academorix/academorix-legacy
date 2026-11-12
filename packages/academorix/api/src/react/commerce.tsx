@@ -428,6 +428,12 @@ export const useCreateInvoicePaymentLink = () => useCommerceWrite("createInvoice
  */
 export const useCreateMyInvoicePayLink = () => useCommerceWrite("createMyInvoicePayLink");
 export const useIssueRefund = () => useCommerceWrite("issueRefund");
+/**
+ * The owner's VAT answer for a business entity (`PUT /account/entities/:id/vat-status`): "Not
+ * registered yet" or registered with a tax number and the day VAT applies from. Refreshes the
+ * entities (under "admin") and the console's VAT reminders (under "commerce").
+ */
+export const useSetEntityVatStatus = () => useCommerceWrite("setEntityVatStatus");
 /** A cash / bank transfer / terminal refund was handed back (`invoices.refund`). */
 export const useMarkRefundPaidOut = () => useCommerceWrite("markRefundPaidOut");
 /** Resolve a finance alert with a note (finance.manage). */

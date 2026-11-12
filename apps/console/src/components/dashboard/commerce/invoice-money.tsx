@@ -1,4 +1,4 @@
-import { newIdempotencyKey, type AdminInvoiceRow, type InvoicePayment } from "@academorix/api";
+import type { AdminInvoiceRow, InvoicePayment } from "@academorix/api";
 import {
   useCreditInvoiceBalance,
   useInvoicePayments,
@@ -47,7 +47,6 @@ export function InvoicePaymentsSection({
   const q = useInvoicePayments(invoice.id);
   const reverse = useReverseInvoicePayment();
   const [target, setTarget] = useState<InvoicePayment | null>(null);
-  const [key, setKey] = useState(newIdempotencyKey);
   if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
   if (!q.data) return <RowsSkeleton label={t("console.money.payments.loading")} rows={2} />;
   if (q.data.length === 0)
@@ -89,10 +88,7 @@ export function InvoicePaymentsSection({
                   })}
                   size="sm"
                   variant="danger-soft"
-                  onPress={() => {
-                    setKey(newIdempotencyKey());
-                    setTarget(p);
-                  }}
+                  onPress={() => setTarget(p)}
                 >
                   {t("console.money.payments.reverse")}
                 </Button>
@@ -118,8 +114,8 @@ export function InvoicePaymentsSection({
         title={t("console.money.payments.reverseTitle")}
         onConfirm={async (reason) => {
           if (!target) return;
+          // The server reverses a payment once (a repeated press is refused, never doubled).
           const r = await reverse.mutateAsync({
-            idempotencyKey: key,
             invoiceId: invoice.id,
             paymentId: target.id,
             reason,
@@ -148,7 +144,6 @@ export function CreditBalanceDialog({
 }) {
   const t = useT();
   const credit = useCreditInvoiceBalance();
-  const [key] = useState(newIdempotencyKey);
   return (
     <ReasonDialog
       body={t("console.money.creditBalance.body", {
@@ -161,7 +156,7 @@ export function CreditBalanceDialog({
       title={t("console.money.creditBalance.title", { number: invoice.number })}
       tone="default"
       onConfirm={async (reason) => {
-        const r = await credit.mutateAsync({ idempotencyKey: key, invoiceId: invoice.id, reason });
+        const r = await credit.mutateAsync({ invoiceId: invoice.id, reason });
         notify.success(t("console.money.creditBalance.toast", { amount: formatMoney(r.balance) }));
       }}
       onOpenChange={onOpenChange}

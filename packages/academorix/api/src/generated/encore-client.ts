@@ -20673,7 +20673,7 @@ export namespace commerce {
         paymentMethods: SavedPaymentMethodWire[]
     }
 
-    export type FinanceAlertKind = "unmatched_payment" | "overpayment_credited" | "reconciliation_drift" | "dispute_funds" | "refund_payout_due"
+    export type FinanceAlertKind = "unmatched_payment" | "overpayment_credited" | "reconciliation_drift" | "dispute_funds" | "refund_payout_due" | "issuing_blocked"
 
     export interface FinanceAlertWire {
         id: string
@@ -35381,6 +35381,11 @@ export namespace tenancy {
             country?: string
             type?: "company" | "individual"
             vatNumber?: string | null
+            /**
+             * With a new tax number: VAT applies to invoices issued on or after this day (default today).
+             */
+            vatEffectiveFrom?: string | null
+
             crNumber?: string | null
             address?: string
             bankName?: string | null

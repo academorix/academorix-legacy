@@ -1,15 +1,29 @@
-import { createHash, randomBytes } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 
-import { formatMoney, money } from "@academorix/domain";
 import { api, APIError } from "encore.dev/api";
-import { ai, commerce, people, scheduling } from "~encore/clients";
+import { ai, commerce, people } from "~encore/clients";
 import { getAuthData } from "~encore/auth";
 
 import type { AuthData } from "../../lib/auth-data";
-import { mcpConfirmations } from "./cache";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "./minors";
 import { aiAllowedAthletes, AI_CONSENT_MISSING } from "./ai-consent";
+import {
+  assertCancelAllowed,
+  bookingQuote,
+  bookingSubject,
+  CANCEL_PREVIEW,
+  cancelSubject,
+  quoteAmount,
+  quoteText,
+  runBooking,
+  runCancel,
+} from "./agent/tools/billing";
+import {
+  canonicalArgs,
+  consumeConfirmation,
+  issueConfirmation,
+  type ConfirmedWrite,
+} from "./confirmations";
 import { billingFacts, familyNames } from "./context";
 
 /*
@@ -31,14 +45,14 @@ import { billingFacts, familyNames } from "./context";
  * same endpoint and idempotency the app uses. Reads copy the assistant's allow-list
  * (`billingFacts`): children by first name, no payer / lot / card ids. Writes answer only the
  * booking's id, status and cancel time, and need the child's AI consent like the reads (C9).
- * Nothing is stored except the pending confirmation.
+ * Nothing is stored except the pending confirmation (confirmations.ts, shared with the chat
+ * agent's approval card; the writes and their previews are agent/tools/billing.ts, shared too).
  */
 
 export const MCP_PROTOCOL_VERSION = "2025-06-18";
 /** JSON-RPC error code when Academorix AI is off (platform or academy switch). */
 export const MCP_AI_OFF = -32003;
 const MAX_BODY = 64 * 1024;
-const CONFIRM_MS = 15 * 60_000;
 
 interface RpcRequest {
   jsonrpc: "2.0";
@@ -147,27 +161,20 @@ const arg = (args: Record<string, unknown>, k: string): string | undefined => {
   return typeof v === "string" && v.trim() ? v.trim() : undefined;
 };
 
-/** The arguments a confirmation is bound to: everything but the token, keys sorted. */
-const canonicalArgs = (args: Record<string, unknown>) =>
-  JSON.stringify(
-    Object.keys(args)
-      .filter((k) => k !== "confirmationToken" && args[k] !== undefined)
-      .sort()
-      .map((k) => [k, args[k]]),
-  );
-
 async function askToConfirm(
   a: AuthData & { tenantID: string; userID: string },
   tool: ToolName,
   args: Record<string, unknown>,
+  subject: Record<string, unknown>,
   preview: string,
   structured: unknown,
 ): Promise<ToolResult> {
-  const token = randomBytes(18).toString("base64url");
-  await mcpConfirmations.set(
-    { tenant: a.tenantID, user: a.userID, token },
-    { tool, args: canonicalArgs(args), expiresAt: Date.now() + CONFIRM_MS },
-  );
+  const { token } = await issueConfirmation(a, {
+    channel: "mcp",
+    tool,
+    args: canonicalArgs(args),
+    subject: canonicalArgs(subject),
+  });
   return text(
     `${preview}\n\nNothing has changed yet. Ask the person to confirm, then call ${tool} again with the same arguments and confirmationToken "${token}". The token works once, for 15 minutes.`,
     { preview: structured, confirmationToken: token, needsConfirmation: true },
@@ -175,59 +182,19 @@ async function askToConfirm(
 }
 
 /** A valid, unused token for exactly these arguments — consumed on success. */
-async function consumeConfirmation(
+async function consumeMcpConfirmation(
   a: AuthData & { tenantID: string; userID: string },
   tool: ToolName,
   args: Record<string, unknown>,
-): Promise<string | null> {
-  const token = arg(args, "confirmationToken");
-  if (!token) return null;
-  const key = { tenant: a.tenantID, user: a.userID, token };
-  const found = await mcpConfirmations.get(key).catch(() => undefined);
-  if (!found || found.tool !== tool || found.expiresAt < Date.now()) return null;
-  if (found.args !== canonicalArgs(args)) return null;
-  await mcpConfirmations.delete(key).catch(() => undefined);
-  return token;
+  subject: Record<string, unknown>,
+): Promise<ConfirmedWrite | null> {
+  return consumeConfirmation(a, arg(args, "confirmationToken"), {
+    channel: "mcp",
+    tool,
+    args: canonicalArgs(args),
+    subject: canonicalArgs(subject),
+  });
 }
-
-/** The write's Idempotency-Key, derived from the single-use token: a retried call replays. */
-const writeKey = (token: string) =>
-  `mcp-${createHash("sha256").update(token).digest("hex").slice(0, 40)}`;
-
-/** The parts of scheduling's booking quote the preview reads. */
-interface QuoteForText {
-  funded: boolean;
-  quote: {
-    source: string;
-    reason: string | null;
-    units: number;
-    amountMinor: number | null;
-    currency: string | null;
-    remainingAfter: number;
-    cancelDeadline: string;
-    listMinor: number | null;
-    promotionMessage: string | null;
-  } | null;
-}
-
-const quoteText = (q: QuoteForText) => {
-  if (!q.funded || !q.quote)
-    return "This academy takes bookings without session credits: booking only takes a place.";
-  const c = q.quote;
-  const deadline = `Cancel before ${c.cancelDeadline} to get it back.`;
-  if (c.source === "none")
-    return c.reason === "payg_not_allowed"
-      ? "No plan sessions or credits cover it; it can be booked pay-as-you-go only if the payer agrees."
-      : "No plan sessions or credits cover this session, and it can't be paid as you go.";
-  if (c.source === "payg" && c.amountMinor !== null && c.currency) {
-    const parts = [`Pay as you go: ${formatMoney(money(c.amountMinor, c.currency))}`];
-    if (c.listMinor !== null && c.listMinor !== c.amountMinor)
-      parts.push(`(list ${formatMoney(money(c.listMinor, c.currency))})`);
-    if (c.promotionMessage) parts.push(`— code not applied: ${c.promotionMessage}`);
-    return `${parts.join(" ")}. ${deadline}`;
-  }
-  return `Paid from ${c.source === "allowance" ? "the plan's sessions" : "credits"}: ${c.units} session${c.units === 1 ? "" : "s"}, ${c.remainingAfter} left after. ${deadline}`;
-};
 
 /**
  * What a write tool hands back to the outside AI client (C9): the booking id, its status and
@@ -302,26 +269,29 @@ async function callTool(
       // C9: no booking through an outside AI assistant for a child without AI consent.
       if (!(await aiAllowedAthletes([athleteId], a)).has(athleteId))
         return toolError(AI_CONSENT_MISSING);
-      const paygAuthorized = args.paygAuthorized === true;
-      const promoCode = arg(args, "promoCode");
-      const q = await scheduling.sessionBookingQuote(
-        { id: sessionId, athleteId, paygAuthorized, ...(promoCode ? { promoCode } : {}) },
-        as,
-      );
+      const booking = {
+        sessionId,
+        athleteId,
+        paygAuthorized: args.paygAuthorized === true,
+        promoCode: arg(args, "promoCode") ?? null,
+      };
+      const q = await bookingQuote(a, booking);
       if (name === "booking_quote") return text(quoteText(q), q);
-      const token = await consumeConfirmation(a, "book_session", args);
-      if (!token)
-        return askToConfirm(a, "book_session", args, `Book this session? ${quoteText(q)}`, q);
-      const b = await scheduling.bookSession(
-        {
-          idempotencyKey: writeKey(token),
-          id: sessionId,
-          athleteId,
-          paygAuthorized,
-          promoCode: promoCode ?? null,
-        },
-        as,
-      );
+      // The amount this quote shows is part of what a token approves: a changed price makes the
+      // old token not match, and the person is asked again with the new one.
+      const quoted = quoteAmount(q);
+      const subject = bookingSubject(booking, quoted);
+      const yes = await consumeMcpConfirmation(a, "book_session", args, subject);
+      if (!yes)
+        return askToConfirm(
+          a,
+          "book_session",
+          args,
+          subject,
+          `Book this session? ${quoteText(q)}`,
+          q,
+        );
+      const b = await runBooking(a, booking, quoted, yes);
       return text(`Booked (${b.id}).`, writeResult(b));
     }
     case "cancel_booking": {
@@ -329,23 +299,13 @@ async function callTool(
       if (!bookingId) return toolError("bookingId is required.");
       // C9: no cancel through an outside AI assistant for a child without AI consent. Checked on
       // every call, so the preview is never shown and an earlier token cancels nothing once the
-      // consent is gone. Someone else's booking answers not_found before any consent is read.
-      const { athleteId } = await scheduling.sessionBookingAthlete({ id: bookingId }, as);
-      if (!(await aiAllowedAthletes([athleteId], a)).has(athleteId))
-        return toolError(AI_CONSENT_MISSING);
-      const token = await consumeConfirmation(a, "cancel_booking", args);
-      if (!token)
-        return askToConfirm(
-          a,
-          "cancel_booking",
-          args,
-          "Cancel this booking? Before its cancellation deadline the session comes back; after it the academy's late-cancel rule applies.",
-          { bookingId },
-        );
-      const b = await scheduling.cancelSessionBooking(
-        { idempotencyKey: writeKey(token), id: bookingId },
-        as,
-      );
+      // consent is gone. Someone else's booking answers not found before any consent is read.
+      await assertCancelAllowed(a, bookingId);
+      const subject = cancelSubject(bookingId);
+      const yes = await consumeMcpConfirmation(a, "cancel_booking", args, subject);
+      if (!yes)
+        return askToConfirm(a, "cancel_booking", args, subject, CANCEL_PREVIEW, { bookingId });
+      const b = await runCancel(a, bookingId, yes);
       return text(`Cancelled (${b.id}).`, writeResult(b));
     }
     default:

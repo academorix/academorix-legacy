@@ -40,3 +40,14 @@ describe("AI usage retention (DPIA C7)", () => {
     expect(JSON.stringify(totals)).not.toContain("usr_");
   });
 });
+
+describe("credits per question (C2)", () => {
+  it("a one-shot call and the first step of a question are one credit each; later steps are free", async () => {
+    const { countsAsCredit, CREDIT_ROWS } = await import("./usage-fold");
+    expect(countsAsCredit(null)).toBe(true);
+    expect(countsAsCredit(undefined)).toBe(true);
+    expect(countsAsCredit(1)).toBe(true);
+    for (const step of [2, 3, 4, 5, 6]) expect(countsAsCredit(step)).toBe(false);
+    expect(CREDIT_ROWS).toEqual({ $or: [{ step: null }, { step: 1 }] });
+  });
+});

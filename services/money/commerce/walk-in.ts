@@ -35,7 +35,13 @@ export async function isWalkInPayer(em: EntityManager, payerUserId: string): Pro
  * payer; it is ignored once the academy has one.
  */
 export const walkInPayer = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/commerce/walk-in-payer" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/commerce/walk-in-payer",
+    tags: ["writes-as-caller"],
+  },
   async (req: { proposedUserId?: string | null }): Promise<{ userId: string; label: string }> =>
     guard(async () => {
       const a = tenantCaller();

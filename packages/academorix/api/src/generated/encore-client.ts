@@ -18813,6 +18813,91 @@ export namespace assistant {
     export interface AssistantAvailabilityWire {
         available: boolean
         reason: "minor_athlete" | "platform_off" | "academy_off" | null
+        /**
+         * Optional assistant features the academy turned on (plan items 11 and 13), so the apps show
+         * their entry points (the "Search the web" choice). Present only when at least one is on; with
+         * every such flag off the answer is exactly as before. The server still checks on every use.
+         */
+        features?: AssistantFeaturesWire
+    }
+
+    /**
+     * A next step the app runs through its own hook and screen (never a write here).
+     */
+    export interface AssistantBlockActionWire {
+        /**
+         * pay_invoice | open_record | studio_proposal
+         */
+        kind: string
+
+        /**
+         * pay_invoice (today's AssistantAction shape)
+         */
+        invoiceId?: string
+
+        number?: string
+        amountDue?: src.Money
+        /**
+         * open_record; studio_proposal (the board, kind "board")
+         */
+        record?: AssistantBlockItemWire
+
+        /**
+         * studio_proposal (item 13): what to ask Studio AI, ≤ 500 characters. The app opens the board in
+         * Coach Studio with this in the Studio AI box; the coach sends it, previews and applies there.
+         */
+        instruction?: string
+    }
+
+    /**
+     * One record in a block: the apps build the link from `{ kind, id }` through their own routes.
+     */
+    export interface AssistantBlockItemWire {
+        kind: string
+        id: string
+        label: string
+        sub?: string | null
+        at?: string | null
+    }
+
+    /**
+     * A resolved answer block (flat, for Encore's static types).
+     */
+    export interface AssistantBlockWire {
+        /**
+         * kpi | trend | record_list | timeline | action | source
+         */
+        kind: string
+
+        label?: string
+        title?: string
+        value?: number
+        /**
+         * Integer minor units; clients show it with formatMoney.
+         */
+        money?: src.Money
+
+        unit?: string
+        delta?: number
+        chart?: string
+        series?: {
+            x: string
+            y: number
+        }[]
+        items?: AssistantBlockItemWire[]
+        action?: AssistantBlockActionWire
+    }
+
+    export interface AssistantFeaturesWire {
+        /**
+         * Web questions in the no-record mode (`ai.webSearch` + the operator's domains).
+         */
+        webSearch?: boolean
+
+        /**
+         * Coach Studio proposals from the assistant (`ai.studio.agent`, staff only; item 13).
+         */
+        studio?: boolean
     }
 
     export interface AssistantInterestWire {
@@ -18864,6 +18949,63 @@ export namespace assistant {
         kind: string | null
     }
 
+    export interface AssistantThreadMessageWire {
+        id: string
+        /**
+         * user | assistant
+         */
+        role: string
+
+        /**
+         * message | ask | answer
+         */
+        kind: string
+
+        /**
+         * Empty unless done (a refused question, a held / failed / cancelled answer).
+         */
+        text: string
+
+        blocks: AssistantBlockWire[] | null
+        /**
+         * done | held | refused | failed | cancelled
+         */
+        status: string
+
+        toolNames: string[]
+        /**
+         * The answer's AI draft (thumbs up / down use the drafts feedback endpoint).
+         */
+        draftId: string | null
+
+        /**
+         * The caller's verdict on that draft, if any.
+         */
+        feedback: string | null
+
+        createdAt: string
+    }
+
+    export interface AssistantThreadSummaryWire {
+        id: string
+        title: string
+        updatedAt: string
+        lastMessageAt: string
+        messageCount: number
+    }
+
+    export interface AssistantThreadWire {
+        id: string
+        title: string
+        /**
+         * question | model | user
+         */
+        titleSource: string
+
+        createdAt: string
+        updatedAt: string
+    }
+
     export interface AttributeSuggestion {
         key: string
         label: string
@@ -18871,7 +19013,16 @@ export namespace assistant {
     }
 
     export interface ChatInFrame {
+        /**
+         * ask | regenerate | answer | approve | deny | cancel
+         */
         t: string
+
+        /**
+         * 2 = the agent protocol; absent = v1.
+         */
+        v?: number
+
         question?: string
         history?: {
             role: string
@@ -18883,20 +19034,38 @@ export namespace assistant {
             recordId?: string | null
         }
         locale?: string
-    }
-
-    export interface ChatOutFrame {
         /**
-         * delta | done | error
+         * ask (v2): "web" asks the question in the no-record web mode (item 11), honoured only while
+         * `ai.webSearch` is on for the academy; otherwise ignored. Absent or "records": as before.
          */
-        t: string
+        mode?: string
 
+        /**
+         * ask / regenerate (v2, `ai.threads` on): the saved conversation to continue; absent or null
+         * starts a new one. A regenerate with it re-runs that conversation's last question.
+         */
+        threadId?: string | null
+
+        /**
+         * answer / approve / deny / cancel: the turn they belong to.
+         */
+        turnId?: string
+
+        /**
+         * answer
+         */
+        askId?: string
+
+        values?: string[]
         text?: string
-        id?: string
-        model?: string
-        code?: string
-        message?: string
+        skip?: boolean
+        /**
+         * approve / deny: the token on the approval card.
+         */
+        token?: string
     }
+
+    export type ChatOutFrame = agent.AgentOutFrame
 
     /**
      * What is stored on the draft row (`ai_drafts.checks`) so a reviewer can see why it was held.
@@ -18963,6 +19132,14 @@ export namespace assistant {
         notify: boolean
     }
 
+    export interface RenameRequest {
+        idempotencyKey: string
+        /**
+         * 1–80 characters.
+         */
+        title: string
+    }
+
     export interface RunRequest {
         idempotencyKey: string
         capability: string
@@ -19018,8 +19195,14 @@ export namespace assistant {
             this.assistantInterest = this.assistantInterest.bind(this)
             this.assistantRequests = this.assistantRequests.bind(this)
             this.assistantRun = this.assistantRun.bind(this)
+            this.assistantThread = this.assistantThread.bind(this)
+            this.assistantThreads = this.assistantThreads.bind(this)
             this.assistantWaitlist = this.assistantWaitlist.bind(this)
+            this.assistantWorkflows = this.assistantWorkflows.bind(this)
+            this.deleteAssistantThread = this.deleteAssistantThread.bind(this)
             this.mcp = this.mcp.bind(this)
+            this.renameAssistantThread = this.renameAssistantThread.bind(this)
+            this.setAssistantWorkflow = this.setAssistantWorkflow.bind(this)
         }
 
         public async assistantAvailability(): Promise<AssistantAvailabilityWire> {
@@ -19125,6 +19308,45 @@ export namespace assistant {
             return await resp.json() as AssistantRunWire
         }
 
+        /**
+         * GET /assistant/threads/:id — one of the caller's threads with its messages, oldest first.
+         */
+        public async assistantThread(id: string): Promise<{
+    thread: AssistantThreadWire
+    messages: AssistantThreadMessageWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/threads/${encodeURIComponent(id)}`)
+            return await resp.json() as {
+    thread: AssistantThreadWire
+    messages: AssistantThreadMessageWire[]
+}
+        }
+
+        /**
+         * GET /assistant/threads — the caller's own threads, most recent first.
+         */
+        public async assistantThreads(params: {
+    limit?: number
+    before?: string
+}): Promise<{
+    threads: AssistantThreadSummaryWire[]
+    nextCursor: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                before: params.before,
+                limit:  params.limit === undefined ? undefined : String(params.limit),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/threads`, undefined, {query})
+            return await resp.json() as {
+    threads: AssistantThreadSummaryWire[]
+    nextCursor: string | null
+}
+        }
+
         public async assistantWaitlist(): Promise<{
     notifying: boolean
 }> {
@@ -19135,11 +19357,77 @@ export namespace assistant {
 }
         }
 
+        public async assistantWorkflows(): Promise<{
+    workflows: workflows.AssistantWorkflowWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/workflows`)
+            return await resp.json() as {
+    workflows: workflows.AssistantWorkflowWire[]
+}
+        }
+
+        /**
+         * DELETE /assistant/threads/:id — the owner deletes their thread and its messages.
+         */
+        public async deleteAssistantThread(id: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    deleted: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/assistant/threads/${encodeURIComponent(id)}`, undefined, {headers})
+            return await resp.json() as {
+    deleted: boolean
+}
+        }
+
         /**
          * `POST /assistant/mcp` — the MCP endpoint (signed-in families; tenant from the session).
          */
         public async mcp(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/assistant/mcp`, body, options)
+        }
+
+        /**
+         * PATCH /assistant/threads/:id — the owner renames their thread.
+         */
+        public async renameAssistantThread(id: string, params: RenameRequest): Promise<AssistantThreadWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                title: params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/assistant/threads/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
+            return await resp.json() as AssistantThreadWire
+        }
+
+        public async setAssistantWorkflow(kind: string, params: workflows.SetWorkflowRequest): Promise<workflows.AssistantWorkflowWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                locale:  params.locale,
+                optedIn: params.optedIn,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/workflows/${encodeURIComponent(kind)}`, JSON.stringify(body), {headers})
+            return await resp.json() as workflows.AssistantWorkflowWire
         }
     }
 }
@@ -34679,6 +34967,39 @@ export namespace tenancy {
         } | null
     }
 
+    export type BrandImportPreviewWire = BrandImportProposal
+
+    export interface BrandImportProposal {
+        /**
+         * The domain the proposal came from (what the provider was asked about).
+         */
+        domain: string
+
+        /**
+         * The site's brand name, or null.
+         */
+        name: string | null
+
+        /**
+         * A logo for light backgrounds (or with its own background), https, or null.
+         */
+        logoUrl: string | null
+
+        /**
+         * A logo for dark backgrounds, https, or null.
+         */
+        logoDarkUrl: string | null
+
+        colors: {
+            hex: string
+            role: "primary" | "secondary" | "accent" | "other"
+        }[]
+        fonts: {
+            family: string
+            role: "heading" | "body"
+        }[]
+    }
+
     export interface BuyTopUpRequest {
         idempotencyKey: string
         pack: string
@@ -35937,6 +36258,7 @@ export namespace tenancy {
             this.assignStaff = this.assignStaff.bind(this)
             this.billingPortal = this.billingPortal.bind(this)
             this.branchStaff = this.branchStaff.bind(this)
+            this.brandImportPreview = this.brandImportPreview.bind(this)
             this.businessEntities = this.businessEntities.bind(this)
             this.buyAiTopUp = this.buyAiTopUp.bind(this)
             this.cancelClosing = this.cancelClosing.bind(this)
@@ -36604,6 +36926,28 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/branches/${encodeURIComponent(branchId)}/staff`)
             return await resp.json() as BranchStaffWire
+        }
+
+        public async brandImportPreview(params: {
+    idempotencyKey: string
+    /**
+     * The academy's public website ("youracademy.com" or a full address).
+     */
+    website: string
+}): Promise<BrandImportPreviewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                website: params.website,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/branding/import-preview`, JSON.stringify(body), {headers})
+            return await resp.json() as BrandImportPreviewWire
         }
 
         /**
@@ -39228,6 +39572,96 @@ export namespace webhooks {
     }
 }
 
+export namespace agent {
+    /**
+     * Server → client frames of a v2 chat turn (flat, for Encore's static types).
+     */
+    export interface AgentOutFrame {
+        /**
+         * thread | step | ask | approval | delta | blocks | done | error
+         */
+        t: string
+
+        turnId?: string
+        /**
+         * step
+         */
+        step?: number
+
+        phase?: string
+        tools?: string[]
+        ms?: number
+        /**
+         * ask
+         */
+        askId?: string
+
+        question?: string
+        mode?: string
+        options?: AskOptionWire[]
+        defaultValues?: string[]
+        maxLength?: number
+        /**
+         * approval
+         */
+        token?: string
+
+        tool?: string
+        preview?: ApprovalPreview
+        expiresAt?: string
+        /**
+         * delta
+         */
+        text?: string
+
+        /**
+         * blocks (resolved, blocks.ts)
+         */
+        blocks?: assistant.AssistantBlockWire[]
+
+        /**
+         * done
+         */
+        id?: string
+
+        model?: string
+        draftId?: string
+        /**
+         * thread / done, only while `ai.threads` is on: the saved conversation and the answer's message.
+         */
+        threadId?: string
+
+        title?: string
+        messageId?: string
+        /**
+         * error
+         */
+        code?: string
+
+        message?: string
+    }
+
+    /**
+     * The server-built approval card (never written by the model).
+     */
+    export interface ApprovalPreview {
+        title: string
+        lines: string[]
+        /**
+         * What the write charges, in integer minor units (clients show it with formatMoney).
+         */
+        amount?: src.Money | null
+    }
+
+    /**
+     * An option the person can pick in an `ask` (records: the id is the record's handle).
+     */
+    export interface AskOptionWire {
+        id: string
+        label: string
+    }
+}
+
 export namespace contracts {
     /**
      * One academy's figures in the organization home. Money: integer minor units of `currency`.
@@ -41643,6 +42077,35 @@ export namespace trials {
     export interface RecordTrialAttendanceRequest {
         idempotencyKey: string
         attended: boolean
+    }
+}
+
+export namespace workflows {
+    export interface AssistantWorkflowWire {
+        /**
+         * coach_brief | family_weekly
+         */
+        kind: string
+
+        /**
+         * The academy's flag is on and the caller may receive it (server-decided).
+         */
+        available: boolean
+
+        optedIn: boolean
+        /**
+         * en | ar | ru — the language it is written in (null when not opted in).
+         */
+        locale: string | null
+    }
+
+    export interface SetWorkflowRequest {
+        idempotencyKey: string
+        optedIn: boolean
+        /**
+         * en | ar | ru (default en): the language the text is written in.
+         */
+        locale?: string | null
     }
 }
 

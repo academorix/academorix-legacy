@@ -12,6 +12,12 @@ what each AI entry point may know, and the console chat. Model calls go to `serv
 | `GET /assistant/requests`  | `assistantRequests`  | the caller (own rows)                        |
 | `GET /assistant/drafts/:id` | `assistantDraft` | the asker (own draft + check results)        |
 | `POST /assistant/drafts/:id/feedback` | `assistantDraftFeedback` | the asker (useful / wrong / not_needed / tone) |
+| `GET /assistant/threads` | `assistantThreads` | the caller (own saved conversations; empty with `ai.threads` off) |
+| `GET /assistant/threads/:id` | `assistantThread` | the owner (anyone else: `not_found`) |
+| `PATCH /assistant/threads/:id` | `renameAssistantThread` | the owner (1–80 characters, no health / safeguarding words) |
+| `DELETE /assistant/threads/:id` | `deleteAssistantThread` | the owner (works whatever the flag says) |
+| `GET /assistant/workflows` | `assistantWorkflows` | the caller (each workflow: available here for them, opted in) |
+| `PUT /assistant/workflows/:kind` | `setAssistantWorkflow` | the caller (opt in only while available; opt out always) |
 
 Capabilities (`capabilities.ts`): `coach.brief`, `coach.player-summary`, `coach.session-notes`,
 `coach.assessment-wording`, `athlete.progress`, `athlete.drill`, `family.week`,
@@ -26,8 +32,68 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
 - Every `run` answer is stored in `ai_drafts` with its output-check results (`checks.ts`); a
   draft that fails twice is held (kept without text) and the call answers `failed_precondition`.
   Drafts are purged after 90 days (`jobs.ts`).
-- Tables: `assistant_requests`, `assistant_waitlist`, `ai_drafts`, `ai_feedback` — tenant-owned,
-  RLS ENABLE + FORCE; `known_tenants` is global (ids only).
+- Chat protocol v2 (`ask` with `v: 2`; `ai.agent` on; off everywhere by default): the tool-calling agent
+  (`chat-agent.ts`, loop core `agent/turn.ts`). Read tools wrap the `context.ts` builders and the
+  owning services as the caller (`agent/tools/`); `ask_user` pauses on a server-built question
+  (≤ 2 per question; record options listed and re-checked as the caller); write tools
+  (`book_session`, `cancel_booking`, `ai.agent.writeTools`) pause on a server-built approval card
+  with a single-use token (`confirmations.ts`, shared with MCP); `show_blocks` returns catalogue
+  blocks resolved from the tools' raw results (`blocks.ts`). Frames: `step`, `ask`, `approval`,
+  `delta`, `blocks`, `done`, `error` out; `answer`, `approve`, `deny`, `cancel`, `regenerate` in.
+  Every model step goes through `ai.step` (engine-side switches, budget, redaction, metering;
+  one credit per question). Each answer is an `ai_drafts` row (`assistant.chat`) for feedback.
+  With `ai.agent` off a v2 `ask` gets the v1 answer and the other frames are ignored.
+- Saved conversations (`ai.threads`, off everywhere by default; `threads.ts`, rules in `thread-turns.ts`):
+  a v2 `ask` without `threadId` opens a thread titled with the question's first 60 characters
+  (`title.ts`) and sends `thread` first; with `threadId` it continues the caller's own thread and
+  the model's history is the thread's last 12 answered messages (not the client's). `regenerate`
+  with `threadId` re-runs the last question and replaces the answer. Stored: the question, the
+  checked answer with its resolved blocks, asks + answers, tool names, draft / call ids; a
+  health / safeguarding question is an empty `refused` placeholder (no model call, never a
+  title). `done` carries `threadId` + `messageId`. Purged 90 days after the last message
+  (`thread-retention.ts`, cron `assistant-thread-retention`); deleted with the member and the
+  academy. With the flag off nothing is stored and the frames are as before.
+- Model-written titles (`ai.routing.smallModel`, off): after a new conversation's first answer,
+  one more step of the same question on the small tier (`assistant.title`, no tools, no extra
+  credit) names it; refused when empty, markup-like or holding health / safeguarding words; a
+  rename by the owner always wins. Off: no title step.
+- Help answers (`ai.helpDocs`, off, tenant-overridable): a question that looks like a how-to
+  (`help-corpus-build.ts` `looksLikeHowTo`, EN / AR / RU) carries the public in-product help of the
+  person's language (`generated/help-corpus.ts`, from the `help.page.*` / `help.field.*` catalog
+  keys, special-category lines left out) as the engine's cached reference block. Regenerate with
+  `pnpm --filter @academorix/backend help-corpus:gen`; `help-corpus.test.ts` fails when stale.
+- Web questions (`ai.webSearch`, off, tenant-overridable; `ai.webSearch.allowedDomains`, global,
+  empty): a v2 `ask` with `mode: "web"` runs `agent/web-turn.ts` — the question alone (no page
+  record, no history, no tool) in the engine's web mode (`capability = assistant.web`), the output
+  checks (held after one more try), an `ai_drafts` row, the answer and one `source` block of web
+  links (`kind: "web"`, the id is the URL). Never kept in a saved conversation; its fingerprint
+  (`assistant/web-answers/…`, 24 h) drops it from a later question's client-kept history. Off (or
+  no domains): `mode` is ignored and the question is answered exactly as before.
+  `GET /assistant/availability` adds `features: { webSearch: true }` only while it is on.
+- Coach Studio proposals (`ai.studio.agent`, off, tenant-overridable; staff only): the agent gets
+  the read tool `my_boards` (`agent/tools/studio.ts`, `GET /studio/boards` as the coach; the model
+  reads title, team, mode and last update by handle, `agent/studio-boards.ts`; a title with
+  health / safeguarding words is left out) and one instruction line. A `studio_proposal` action
+  block resolves only while the flag is on, for a board handle from this question's `my_boards`,
+  with an instruction of at most 500 characters that passes `specialTerms` (`blocks.ts`
+  `studioInstruction`). The app opens the board in Coach Studio with the instruction filled in;
+  the editor calls `POST /studio/ai/proposals` itself when the coach presses Send, and the coach
+  applies or rejects. Nothing here calls the proposal endpoint (`agent/studio.test.ts` checks the
+  source). `GET /assistant/availability` adds `features.studio` only while it is on.
+- Scheduled workflows (`workflows/`, flags `ai.workflows.coachBrief` / `ai.workflows.familyWeekly`,
+  off everywhere): the coach morning brief (cron `assistant-coach-brief`, 04:00 UTC) and the family
+  weekly summary (cron `assistant-family-weekly`, Sundays 15:00 UTC) for members who opted in
+  (`assistant_workflow_optins`). Per academy with the flag on, per opted-in member: claim the
+  period's row in `assistant_workflow_runs` (a re-run sends nothing), the member's own AuthData
+  from `identity.memberAuthData` (C10), eligibility from their grants, no athlete under 18, AI on,
+  the allow-listed facts as them (consented children only), one engine call metered as
+  `workflow.coach-brief` / `workflow.family-weekly`, the output checks, an `ai_drafts` row, then
+  an in-app inbox row with the text and a push that only says it is ready (no child named).
+  Run rows kept 90 days (cron `assistant-workflow-run-retention`). Term-report drafts are not built.
+- Tables: `assistant_requests`, `assistant_waitlist`, `ai_drafts`, `ai_feedback`,
+  `assistant_threads`, `assistant_messages`, `assistant_workflow_optins`,
+  `assistant_workflow_runs` — tenant-owned, RLS ENABLE + FORCE; `known_tenants` is global (ids
+  only).
 
 ```bash
 encore test ./assistant/...

@@ -90,6 +90,19 @@ export interface AuthData {
    */
   secondFactorAt?: string | null;
   /**
+   * Present only on an AuthData issued to a system job by `identity.memberAuthData` (plan
+   * 2026-11-11 C10: the scheduled AI workflows): the allow-listed purpose it was issued for
+   * (`ai.workflow.coach_brief` …). Never set by the authHandler. An AuthData carrying a purpose
+   * is read-only wherever it lands (lib/read-only.ts `readOnlyAuthExposed` / `readOnlyAuthInternal`).
+   */
+  purpose?: string | null;
+  /**
+   * True only on an AuthData issued to a system job (`identity.memberAuthData`): it may read as
+   * the member and nothing else. Every exposed write (any method but GET / HEAD / OPTIONS) and
+   * every internal endpoint tagged WRITES_AS_CALLER refuses it (lib/read-only.ts).
+   */
+  readOnly?: boolean;
+  /**
    * Present only inside an Impersonation Session (spec 046): an Academorix operator acting as
    * this user under the user's Support Grant. Absent = null. Set only by the authHandler from
    * the session's impersonation record, never from client input.

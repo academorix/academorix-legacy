@@ -203,7 +203,13 @@ export const purgeOldDraftsDaily = api(
  * seed coverage check sees rows in both tables without a model call. No child is named.
  */
 export const seedDemoDraft = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/assistant/drafts/seed-demo" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/assistant/drafts/seed-demo",
+    tags: ["writes-as-caller"],
+  },
   async (): Promise<{ draftId: string; created: boolean }> =>
     guard(async () => {
       assertDemoSeedAllowed();

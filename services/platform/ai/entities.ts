@@ -39,6 +39,13 @@ export const AiUsageRow = defineEntity({
     contextRecords: p.integer(),
     outcome: p.text(),
     createdAt: ts(),
+    /** A product tool loop's question (migration 3); null for a one-shot call. */
+    turnId: p.uuid().nullable(),
+    /** The step within that question (1..6); credits count step 1 only. */
+    step: p.integer().nullable(),
+    cacheReadTokens: p.integer().default(0),
+    cacheWriteTokens: p.integer().default(0),
+    serverToolUses: p.integer().default(0),
   },
 });
 

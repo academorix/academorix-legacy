@@ -99,7 +99,13 @@ interface StartJobRequest {
 }
 
 export const startBackgroundJob = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/notifications/jobs" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/notifications/jobs",
+    tags: ["writes-as-caller"],
+  },
   async (req: StartJobRequest): Promise<{ jobId: string }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -144,7 +150,13 @@ interface UpdateJobRequest {
 }
 
 export const updateBackgroundJob = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/notifications/jobs/update" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/notifications/jobs/update",
+    tags: ["writes-as-caller"],
+  },
   async (req: UpdateJobRequest): Promise<BackgroundJob> =>
     guard(async () => {
       const a = tenantCaller();

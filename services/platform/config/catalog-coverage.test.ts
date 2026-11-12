@@ -15,7 +15,10 @@ import { describe, expect, it } from "vitest";
  * Reads (client-side): `useFlag("<key>")` in apps/console/src, apps/mobile,
  *   packages/academorix/api/src/react.
  * Reads (server-side): `flags.values["<key>"]` in services/, consumed by
- *   `enabledModules(allowed, flags.values)` in compose.ts.
+ *   `enabledModules(allowed, flags.values)` in compose.ts; an owning service's
+ *   `config.capabilityFlag({ key: "<key>" })`, the assistant's `flagOn(caller, "<key>")`, and a
+ *   named key constant (`const …_FLAG = "<key>"`) passed to one of those. A computed key is
+ *   listed in RESERVED with where it is read.
  * Module flags (`MODULE_KEYS`) are consumed generically by the module gate
  *   (`enabledModules`) and are exempt from the unused check.
  */
@@ -32,6 +35,10 @@ const VALUES_LITERAL = /\.values\["([a-zA-Z0-9_.]+)"\]/g;
  * `config.capabilityText({ key })` for a text capability (e.g. an AI model id).
  */
 const CAPABILITY_CALL = /capability(?:Flag|Text)\(\{ key: "([a-zA-Z0-9_.]+)"/g;
+/** The assistant's server-side helper over `capabilityFlag`: `flagOn(caller, "<key>")`. */
+const FLAG_ON_CALL = /flagOn\(\w+, "([a-zA-Z0-9_.]+)"\)/g;
+/** A named key an owning service reads through a call: `const BRAND_IMPORT_FLAG = "<key>"`. */
+const FLAG_CONSTANT = /const [A-Z0-9_]+_FLAG = "([a-zA-Z0-9_.]+)"/g;
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -49,6 +56,8 @@ function flagReads(src: string): string[] {
   for (const m of src.matchAll(USE_FLAG_LITERAL)) keys.add(m[1]!);
   for (const m of src.matchAll(VALUES_LITERAL)) keys.add(m[1]!);
   for (const m of src.matchAll(CAPABILITY_CALL)) keys.add(m[1]!);
+  for (const m of src.matchAll(FLAG_ON_CALL)) keys.add(m[1]!);
+  for (const m of src.matchAll(FLAG_CONSTANT)) keys.add(m[1]!);
   return [...keys];
 }
 
@@ -69,6 +78,14 @@ const RESERVED: Record<string, string> = {
   // services/platform/ai/api.ts modelIdFor picks the key per provider (a computed key the scan can't see).
   "ai.anthropic.model": "Read per call by services/platform/ai/api.ts modelIdFor (computed key).",
   "ai.bedrock.model": "Read per call by services/platform/ai/api.ts modelIdFor (computed key).",
+  "ai.anthropic.smallModel":
+    "Read per call through services/platform/ai/routing.ts smallModelFlag (computed key).",
+  "ai.bedrock.smallModel":
+    "Read per call through services/platform/ai/routing.ts smallModelFlag (computed key).",
+  "ai.workflows.coachBrief":
+    "Read by services/insights/assistant/workflows/api.ts flagOn via WORKFLOW_FLAG (computed key).",
+  "ai.workflows.familyWeekly":
+    "Read by services/insights/assistant/workflows/api.ts flagOn via WORKFLOW_FLAG (computed key).",
   earlyAccess:
     "Platform switch (spec 042): support turns it on without a code change for pilot academies; no screen reads it directly at 2026-10-13.",
 };

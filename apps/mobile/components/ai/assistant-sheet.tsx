@@ -1,18 +1,22 @@
 import type { AssistantAction } from "@academorix/api";
+import { useAssistantAvailability, useAssistantChat, useFlag } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
+import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { router } from "expo-router";
 import * as Haptics from "@/lib/haptics";
-import { BottomSheet, Button, Input, PressableFeedback, TextField } from "heroui-native";
+import { BottomSheet, Button, Input, PressableFeedback, Spinner, TextField } from "heroui-native";
 import {
   Check,
   CreditCard,
   Eye,
+  History,
   Lock,
   MessageCircleQuestion,
   Send,
   Sparkles,
+  Square,
 } from "lucide-react-native";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
@@ -23,13 +27,31 @@ import { useI18n } from "@/lib/i18n";
 
 import { AiResult } from "./ai-result";
 import { topicCapability } from "./capabilities";
+import type { BlockRoute } from "./chat/blocks-model";
+import { ChatTurn } from "./chat/chat-turn";
+import { ThreadList, ThreadTitle } from "./chat/thread-list";
+import { chatMode } from "./chat/mode";
+import { useChatTurns } from "./chat/use-chat-turns";
+import { WebToggle } from "./chat/web-toggle";
 import { useAiRun } from "./use-ai-run";
+
+/** The agent's sheet scrolls: a conversation outgrows a dynamically sized sheet. */
+const AGENT_SHEET: { snapPoints: string[]; enableDynamicSizing: boolean } = {
+  snapPoints: ["92%"],
+  enableDynamicSizing: false,
+};
 
 /**
  * The assistant sheet. Opened from a card, it drafts that card's topic on the record at once;
  * otherwise a suggested prompt or the person's own question is answered about the screen they
  * are on. Answers are editable, AI-labelled drafts (AiResult). The context chip shows what the
  * assistant is looking at; private screens say so and offer nothing.
+ *
+ * With `ai.agent` on (and a realtime connection), the person's own questions and the suggested
+ * prompts go to the chat agent instead (protocol v2, `chat/`): steps, the question picker, the
+ * server-built approval card, answer blocks, Stop, Regenerate and thumbs, and — with
+ * `ai.threads` — saved conversations. The cards keep their one-shot draft. Off, the sheet is
+ * exactly as before.
  */
 export function AssistantSheet({
   isOpen,
@@ -52,6 +74,17 @@ export function AssistantSheet({
   const ai = useAiRun((r) => setActions(r.actions ?? []));
   const [question, setQuestion] = useState("");
   const [asked, setAsked] = useState<string | null>(null);
+  // The chat agent (flag + a realtime connection); nothing below runs while it is off.
+  const chat = useAssistantChat();
+  const agentFlag = useFlag("ai.agent");
+  const threadsFlag = useFlag("ai.threads");
+  const { agent, saved } = chatMode({ agent: agentFlag, threads: threadsFlag }, chat !== null);
+  const turns = useChatTurns(context, isOpen && agent);
+  const [view, setView] = useState<"chat" | "threads">("chat");
+  // Item 11: "Search the web" only with the agent on and the server saying the academy allows it.
+  const availability = useAssistantAvailability(isOpen && agent);
+  const webOn = agent && availability.data?.features?.webSearch === true;
+  const [web, setWeb] = useState(false);
 
   // A card opened us: draft its topic on the record, once per opening.
   useEffect(() => {
@@ -70,6 +103,15 @@ export function AssistantSheet({
 
   const ask = (text: string) => {
     const q = text.trim();
+    if (agent) {
+      if (!q || turns.busy) return;
+      void Haptics.selectionAsync();
+      ai.reset();
+      setActions([]);
+      setQuestion("");
+      turns.ask(q, webOn && web);
+      return;
+    }
     if (!q || ai.state.status === "running") return;
     void Haptics.selectionAsync();
     setActions([]);
@@ -86,135 +128,262 @@ export function AssistantSheet({
     });
   };
 
+  /** An answer block opens an app screen: the sheet closes first so the screen shows. */
+  const openRoute = (route: BlockRoute) => {
+    onOpenChange(false);
+    router.push(route);
+  };
+
   return (
     <BottomSheet isOpen={isOpen} onOpenChange={onOpenChange}>
       <BottomSheet.Portal>
         <BottomSheet.Overlay />
-        <BottomSheet.Content>
-          <View className="gap-5 pb-6">
-            <View className="flex-row items-center justify-between gap-3">
-              <View className="flex-1 flex-row items-center gap-2">
-                <Icon as={Sparkles} size={20} color="foreground" />
-                <BottomSheet.Title className="font-heading-semibold text-xl">
-                  {t("mobile.ai.name")}
-                </BottomSheet.Title>
-                <Pill label={t("mobile.ai.pill")} icon={null} />
-              </View>
-              <BottomSheet.Close />
-            </View>
-
-            {/* Context chip: what the assistant is looking at. */}
-            <View
-              accessible
-              accessibilityLabel={t("mobile.ai.sheet.lookingAt", { screen: context.screen.label })}
-              className="flex-row items-center gap-2 self-start rounded-full border border-border px-3 py-1.5"
-            >
-              <Icon as={context.private ? Lock : Eye} size={14} color="muted" />
-              <Text className="font-body text-sm text-muted">
-                {t("mobile.ai.sheet.lookingAtPrefix")}{" "}
-                <Text className="font-body-semibold text-foreground">{context.screen.label}</Text>
-              </Text>
-            </View>
-
-            {context.private ? (
-              <Text className="font-body text-sm text-muted">
-                {t("mobile.ai.sheet.privateScreen")}
-              </Text>
-            ) : (
-              <>
-                {asked ? (
-                  <Text className="font-body-semibold text-base text-foreground">{asked}</Text>
-                ) : null}
-                <AiResult state={ai.state} onRetry={ai.retry} />
-                {ai.state.status === "done" && actions.length ? (
-                  <View className="gap-2">
-                    {actions.map((a) => (
-                      <PressableFeedback
-                        key={a.invoiceId}
-                        accessibilityRole="button"
-                        accessibilityLabel={t("mobile.ai.sheet.payInvoice", {
-                          number: a.number,
-                          amount: formatMoney(a.amountDue),
-                        })}
-                        accessibilityHint={t("mobile.ai.sheet.payInvoiceHint")}
-                        onPress={() => {
-                          onOpenChange(false);
-                          router.push({ pathname: "/invoices/[id]", params: { id: a.invoiceId } });
-                        }}
-                        className="flex-row items-center gap-3 rounded-md border border-border bg-surface px-4 py-3"
-                      >
-                        <Icon as={CreditCard} size={18} color="muted" />
-                        <Text className="flex-1 font-body-medium text-base text-foreground">
-                          {t("mobile.ai.sheet.payInvoice", {
-                            number: a.number,
-                            amount: formatMoney(a.amountDue),
-                          })}
-                        </Text>
-                      </PressableFeedback>
-                    ))}
-                  </View>
-                ) : null}
-
-                <View className="gap-2">
-                  <Eyebrow>{t("mobile.ai.sheet.tryAsking")}</Eyebrow>
-                  {prompts.map((p) => (
-                    <PressableFeedback
-                      key={p}
-                      accessibilityRole="button"
-                      accessibilityLabel={t("mobile.ai.sheet.promptLabel", { prompt: p })}
-                      accessibilityState={{ selected: asked === p }}
-                      onPress={() => ask(p)}
-                      className="flex-row items-center gap-3 rounded-md border border-border bg-surface px-4 py-3"
-                    >
-                      <Icon as={MessageCircleQuestion} size={18} color="muted" />
-                      <Text className="flex-1 font-body text-base text-foreground">{p}</Text>
-                    </PressableFeedback>
-                  ))}
+        <BottomSheet.Content {...(agent ? AGENT_SHEET : {})}>
+          <Scrollable on={agent}>
+            <View className="gap-5 pb-6">
+              <View className="flex-row items-center justify-between gap-3">
+                <View className="flex-1 flex-row items-center gap-2">
+                  <Icon as={Sparkles} size={20} color="foreground" />
+                  <BottomSheet.Title className="font-heading-semibold text-xl">
+                    {t("mobile.ai.name")}
+                  </BottomSheet.Title>
+                  <Pill label={t("mobile.ai.pill")} icon={null} />
                 </View>
-
-                <View className="flex-row items-end gap-2">
-                  <TextField className="flex-1">
-                    <Input
-                      value={question}
-                      onChangeText={setQuestion}
-                      placeholder={t("mobile.ai.sheet.askPlaceholder")}
-                      accessibilityLabel={t("mobile.ai.sheet.askLabel")}
-                      returnKeyType="send"
-                      onSubmitEditing={() => ask(question)}
-                      className="font-body"
-                    />
-                  </TextField>
+                {saved && !context.private ? (
                   <Button
                     isIconOnly
-                    accessibilityLabel={t("mobile.ai.sheet.send")}
-                    isDisabled={!question.trim() || ai.state.status === "running"}
-                    onPress={() => ask(question)}
+                    size="sm"
+                    variant={view === "threads" ? "secondary" : "ghost"}
+                    accessibilityLabel={t("mobile.ai.threads.menu")}
+                    accessibilityState={{ selected: view === "threads" }}
+                    onPress={() => {
+                      void Haptics.selectionAsync();
+                      setView((v) => (v === "threads" ? "chat" : "threads"));
+                    }}
                   >
-                    <Icon as={Send} mirror size={18} />
+                    <Icon as={History} size={18} />
                   </Button>
-                </View>
-                {/* Free text goes to the model as typed: say what must stay out (DPIA). */}
-                <Text className="font-body text-xs text-muted">{t("mobile.ai.freeTextGuard")}</Text>
-              </>
-            )}
+                ) : null}
+                <BottomSheet.Close />
+              </View>
 
-            <View className="gap-2">
-              <Eyebrow>{t("mobile.ai.sheet.ableTo")}</Eyebrow>
-              {can.map((c) => (
-                <View key={c} className="flex-row items-start gap-2">
-                  <View className="pt-0.5">
-                    <Icon as={Check} size={14} color="muted" />
+              {saved && view === "threads" && !context.private ? (
+                <ThreadList
+                  currentId={turns.threadId}
+                  onBack={() => setView("chat")}
+                  onNew={() => {
+                    turns.newChat();
+                    setView("chat");
+                  }}
+                  onOpen={(id) => {
+                    turns.pickThread(id);
+                    setView("chat");
+                  }}
+                />
+              ) : (
+                <>
+                  {/* Context chip: what the assistant is looking at. */}
+                  <View
+                    accessible
+                    accessibilityLabel={t("mobile.ai.sheet.lookingAt", {
+                      screen: context.screen.label,
+                    })}
+                    className="flex-row items-center gap-2 self-start rounded-full border border-border px-3 py-1.5"
+                  >
+                    <Icon as={context.private ? Lock : Eye} size={14} color="muted" />
+                    <Text className="font-body text-sm text-muted">
+                      {t("mobile.ai.sheet.lookingAtPrefix")}{" "}
+                      <Text className="font-body-semibold text-foreground">
+                        {context.screen.label}
+                      </Text>
+                    </Text>
                   </View>
-                  <Text className="flex-1 font-body text-sm text-foreground">{c}</Text>
-                </View>
-              ))}
-              <Text className="pt-1 font-body text-xs text-muted">
-                {t("mobile.ai.sheet.draftsNote")}
-              </Text>
+
+                  {context.private ? (
+                    <Text className="font-body text-sm text-muted">
+                      {t("mobile.ai.sheet.privateScreen")}
+                    </Text>
+                  ) : (
+                    <>
+                      {asked ? (
+                        <Text className="font-body-semibold text-base text-foreground">
+                          {asked}
+                        </Text>
+                      ) : null}
+                      <AiResult state={ai.state} onRetry={ai.retry} />
+                      {ai.state.status === "done" && actions.length ? (
+                        <View className="gap-2">
+                          {actions.map((a) => (
+                            <PressableFeedback
+                              key={a.invoiceId}
+                              accessibilityRole="button"
+                              accessibilityLabel={t("mobile.ai.sheet.payInvoice", {
+                                number: a.number,
+                                amount: formatMoney(a.amountDue),
+                              })}
+                              accessibilityHint={t("mobile.ai.sheet.payInvoiceHint")}
+                              onPress={() => {
+                                onOpenChange(false);
+                                router.push({
+                                  pathname: "/invoices/[id]",
+                                  params: { id: a.invoiceId },
+                                });
+                              }}
+                              className="flex-row items-center gap-3 rounded-md border border-border bg-surface px-4 py-3"
+                            >
+                              <Icon as={CreditCard} size={18} color="muted" />
+                              <Text className="flex-1 font-body-medium text-base text-foreground">
+                                {t("mobile.ai.sheet.payInvoice", {
+                                  number: a.number,
+                                  amount: formatMoney(a.amountDue),
+                                })}
+                              </Text>
+                            </PressableFeedback>
+                          ))}
+                        </View>
+                      ) : null}
+
+                      {agent && turns.threadTitle ? (
+                        <ThreadTitle
+                          key={turns.threadId}
+                          title={turns.threadTitle}
+                          onRename={turns.rename}
+                          onDelete={() => void turns.remove()}
+                        />
+                      ) : null}
+                      {agent
+                        ? turns.turns.map((turn, i) => (
+                            <ChatTurn
+                              key={turn.id}
+                              turn={turn}
+                              last={i === turns.turns.length - 1}
+                              busy={turns.busy}
+                              onAnswer={(a, label) => turns.answer(turn, a, label)}
+                              onPress={(which) => turns.press(turn, which)}
+                              onRerun={() => turns.rerun(turn)}
+                              onRate={(verdict) => turns.rate(turn, verdict)}
+                              onOpen={openRoute}
+                            />
+                          ))
+                        : null}
+                      {agent && turns.opening ? (
+                        <View
+                          accessibilityLiveRegion="polite"
+                          className="flex-row items-center gap-2 py-1"
+                        >
+                          <Spinner size="sm" />
+                          <Text className="font-body text-sm text-muted">
+                            {t("mobile.ai.threads.loading")}
+                          </Text>
+                        </View>
+                      ) : null}
+
+                      {agent && (turns.turns.length || turns.opening) ? null : (
+                        <View className="gap-2">
+                          <Eyebrow>{t("mobile.ai.sheet.tryAsking")}</Eyebrow>
+                          {prompts.map((p) => (
+                            <PressableFeedback
+                              key={p}
+                              accessibilityRole="button"
+                              accessibilityLabel={t("mobile.ai.sheet.promptLabel", { prompt: p })}
+                              accessibilityState={{ selected: asked === p }}
+                              onPress={() => ask(p)}
+                              className="flex-row items-center gap-3 rounded-md border border-border bg-surface px-4 py-3"
+                            >
+                              <Icon as={MessageCircleQuestion} size={18} color="muted" />
+                              <Text className="flex-1 font-body text-base text-foreground">
+                                {p}
+                              </Text>
+                            </PressableFeedback>
+                          ))}
+                        </View>
+                      )}
+
+                      {webOn ? (
+                        <WebToggle selected={web} isDisabled={turns.busy} onChange={setWeb} />
+                      ) : null}
+                      <View className="flex-row items-end gap-2">
+                        <TextField className="flex-1">
+                          <Input
+                            value={question}
+                            onChangeText={setQuestion}
+                            placeholder={t("mobile.ai.sheet.askPlaceholder")}
+                            accessibilityLabel={t("mobile.ai.sheet.askLabel")}
+                            returnKeyType="send"
+                            onSubmitEditing={() => ask(question)}
+                            className="font-body"
+                          />
+                        </TextField>
+                        {agent && turns.busy && !turns.opening ? (
+                          <Button
+                            isIconOnly
+                            variant="secondary"
+                            accessibilityLabel={t("mobile.ai.stop")}
+                            onPress={() => {
+                              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                              turns.stop();
+                            }}
+                          >
+                            <Icon as={Square} size={16} fill="currentColor" />
+                          </Button>
+                        ) : (
+                          <Button
+                            isIconOnly
+                            accessibilityLabel={t("mobile.ai.sheet.send")}
+                            isDisabled={
+                              !question.trim() ||
+                              (agent ? turns.busy : ai.state.status === "running")
+                            }
+                            onPress={() => ask(question)}
+                          >
+                            <Icon as={Send} mirror size={18} />
+                          </Button>
+                        )}
+                      </View>
+                      {webOn && web ? (
+                        <Text className="font-body text-xs text-muted">
+                          {t("mobile.ai.web.hint")}
+                        </Text>
+                      ) : null}
+                      {/* Free text goes to the model as typed: say what must stay out (DPIA). */}
+                      <Text className="font-body text-xs text-muted">
+                        {t("mobile.ai.freeTextGuard")}
+                      </Text>
+                    </>
+                  )}
+
+                  {agent && turns.turns.length ? null : (
+                    <View className="gap-2">
+                      <Eyebrow>{t("mobile.ai.sheet.ableTo")}</Eyebrow>
+                      {can.map((c) => (
+                        <View key={c} className="flex-row items-start gap-2">
+                          <View className="pt-0.5">
+                            <Icon as={Check} size={14} color="muted" />
+                          </View>
+                          <Text className="flex-1 font-body text-sm text-foreground">{c}</Text>
+                        </View>
+                      ))}
+                      <Text className="pt-1 font-body text-xs text-muted">
+                        {t("mobile.ai.sheet.draftsNote")}
+                      </Text>
+                    </View>
+                  )}
+                </>
+              )}
             </View>
-          </View>
+          </Scrollable>
         </BottomSheet.Content>
       </BottomSheet.Portal>
     </BottomSheet>
+  );
+}
+
+/** The agent's conversation scrolls inside the sheet; off, the content is laid out as before. */
+function Scrollable({ on, children }: { on: boolean; children: ReactNode }): ReactNode {
+  if (!on) return children;
+  return (
+    <BottomSheetScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      {children}
+    </BottomSheetScrollView>
   );
 }

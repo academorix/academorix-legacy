@@ -104,7 +104,13 @@ export const GLOBAL_GEO_NEEDS_ASSESSMENT =
   "Inference in any geography needs the AI assessment revised first: turn on ai.anthropic.globalAssessed";
 
 export const setFlagOverride = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/config/overrides" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/config/overrides",
+    tags: ["writes-as-caller"],
+  },
   async (req: WriteOverrideRequest): Promise<WriteOverrideResult> =>
     guard(async () => {
       const a = operator();

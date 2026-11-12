@@ -644,7 +644,13 @@ const MAX_OFFER_HOLD_MS = 48 * 3_600_000;
  * serialise on the athlete lock; the loser gets `failed_precondition` with the reason (AC-06).
  */
 export const reserveFunding = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/commerce/funding/reserve" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/commerce/funding/reserve",
+    tags: ["writes-as-caller"],
+  },
   async (req: ReserveFundingRequest): Promise<FundingWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -796,7 +802,13 @@ interface BookingRef {
 
 /** Internal: scheduling committed the seat — the hold becomes a reservation. */
 export const confirmFunding = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/commerce/funding/confirm" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/commerce/funding/confirm",
+    tags: ["writes-as-caller"],
+  },
   async (req: BookingRef): Promise<FundingWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -834,7 +846,13 @@ interface ReleaseRequest extends BookingRef {
  * outcome applies (AC-07). An already-settled funding answers as it is.
  */
 export const releaseFunding = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/commerce/funding/release" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/commerce/funding/release",
+    tags: ["writes-as-caller"],
+  },
   async (req: ReleaseRequest): Promise<FundingWire> =>
     guard(async () => {
       const a = tenantCaller();

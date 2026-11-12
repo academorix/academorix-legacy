@@ -2,7 +2,7 @@ import { Service } from "encore.dev/service";
 
 import { impersonationGuard } from "../../lib/impersonation";
 import { retryAfterHeader } from "../../lib/rate-limit";
-import { readOnlyGuard } from "../../lib/read-only";
+import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
 
 /**
@@ -11,5 +11,11 @@ import { supportRecorder } from "./support-recorder";
  * `provision-scope-node` workflow run (workflows.ts, BL 14.15).
  */
 export default new Service("tenancy", {
-  middlewares: [retryAfterHeader, readOnlyGuard, impersonationGuard(supportRecorder)],
+  middlewares: [
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    retryAfterHeader,
+    readOnlyGuard,
+    impersonationGuard(supportRecorder),
+  ],
 });

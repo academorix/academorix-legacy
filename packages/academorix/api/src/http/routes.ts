@@ -18,6 +18,8 @@ import { DEVELOPMENT_ROUTES } from "./routes-development";
 import { ENGAGE_ROUTES } from "./routes-engage";
 import { FINANCE_ROUTES } from "./routes-finance";
 import { COMPETITION_ROUTES } from "./routes-competition";
+import { MATCH_ROUTES } from "./routes-match";
+import { STORIES_ROUTES } from "./routes-stories";
 import { MONEY_ROUTES } from "./routes-money";
 import { FAMILY_INVITE_ROUTES } from "./routes-family-invites";
 import { HISTORY_IMPORT_ROUTES } from "./routes-history-import";
@@ -1573,6 +1575,10 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Competition: fixtures, matches, results, league tables.
   ...COMPETITION_ROUTES,
+  // Match Day (plan §16): the match event log, live view and per-role reports.
+  ...MATCH_ROUTES,
+  // Auto stories (plan §17): the story draft approval queue.
+  ...STORIES_ROUTES,
 
   // Care: medical card / profile / clearances / injuries, safeguarding cases, staff credentials,
   // one resolution case, an athlete's attendance report (routes-care.ts).

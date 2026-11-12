@@ -909,6 +909,10 @@ Then: one test pass over everything, one independent safety review (the workflow
     `console.studio.ai.{kept,keepFailed,readOnly,participant,participants,participantWorking,
     participantIdle}`, `console.studio.ai.step.*`, `console.studio.ai.v2.*`,
     `mobile.studio.ai.{participant,participantWorking,participantIdle}`, `mobile.studio.ai.v2.*`.
+  - Phase 4 s9-auto-stories (2026-11-12), ar + ru DRAFT for native read: every
+    `console.stories.*` and `mobile.stories.*` key, `setting.stories.autoPublishScoreCards{,.description}`,
+    `settingGroup.stories`; and the template captions in `@academorix/domain` stories/templates.ts
+    (`templateCaptions`, ar / ru branches), which reach families when a story is posted.
 - Item 12 brand import UI: built on Settings → Branding in phase 4 s5 (`brand-import-card.tsx`); onboarding entry still left for the onboarding owner. Was: a "Import from website" entry point
   shown only while the operator flag is on, calling `useBrandImportPreview`, showing the proposal
   and saving kept fields through `useSaveTenantTheme` (copy a kept logo into the academy's own

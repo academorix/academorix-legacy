@@ -285,6 +285,16 @@ export const AI_CAPABILITY_PERMISSION: Readonly<Record<string, AiPermissionId>> 
   "workflow.family-weekly": "briefs.scheduled",
   // Operator-triggered term report drafts for a coach (workflows/term-reports.ts).
   "workflow.term-report": "athletes.drafts",
+  // Match Day (plan §16): the coach's half-time talk points and the per-role reports a coach
+  // approves (match-reports.ts, behind `ai.match.halfTime` / `ai.match.reports`).
+  "match.halftime-points": "schedule.drafts",
+  "match.report.coach": "reports.drafts",
+  "match.report.guardian": "reports.drafts",
+  "match.report.athlete": "reports.drafts",
+  "match.report.owner": "reports.drafts",
+  // Auto stories (plan §17): a story draft's caption, approved by the team's coach or a media
+  // admin before anything posts (stories/generator.ts, behind `ai.stories.captions`).
+  "stories.caption": "reports.drafts",
 };
 
 /** Actions under an answer (services/insights/assistant/blocks.ts) → their permission. */

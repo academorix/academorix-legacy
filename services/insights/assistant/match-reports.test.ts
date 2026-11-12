@@ -1,0 +1,232 @@
+import { AI_NOTICE_VERSION } from "@academorix/domain";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ai, assistant, competition, config, safety } from "~encore/clients";
+
+import { draftFor, world, type World } from "../../academy/competition/test-world";
+import type { AuthData } from "../../lib/auth-data";
+import { authAs, grant, idem } from "../../lib/testing";
+
+/*
+ * Match Day M2 (plan ai-full-scope §16): half-time talk points and per-role match reports. The test
+ * engine echoes the prompt, so the assertions see exactly what a provider would have been sent.
+ * Drafts stay invisible to families until a coach approves; a guardian's report is about their own
+ * consented child; medical staff get the non-AI injury list and no AI; every flag-off path refuses.
+ */
+
+let w: World;
+let fixtureId = "";
+let version = 0;
+let n = 0;
+
+const operator: AuthData = {
+  ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
+  secondFactor: "totp",
+};
+const flag = (key: string, value: boolean | null) =>
+  config.setFlagOverride(
+    { idempotencyKey: idem(), layer: "tenant", tenantId: w.tenantId, key, value, reason: "test" },
+    { authData: operator },
+  );
+const tap = (over: Record<string, unknown>) => ({
+  clientEventId: `mr-${++n}`,
+  kind: "note",
+  minute: 0,
+  period: 1,
+  ...over,
+});
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e as { code?: string }).code ?? String(e);
+  }
+};
+const generate = (who: AuthData) =>
+  assistant.generateMatchReports(
+    { idempotencyKey: idem(), fixtureId, locale: "en" },
+    { authData: who },
+  );
+const halftime = (who: AuthData) =>
+  assistant.assistantRun(
+    {
+      idempotencyKey: idem(),
+      capability: "match.halftime-points",
+      subjectId: fixtureId,
+      locale: "en",
+    },
+    { authData: who },
+  );
+const medic = () =>
+  authAs({ tenantID: w.tenantId, grants: [grant("medical", w.owner.grants[0]!.scopePath)] });
+
+beforeAll(async () => {
+  w = await world("mreports");
+  const d = await competition.createCompetition(draftFor(w, { name: "Report League" }), {
+    authData: w.owner,
+  });
+  const f = d.rounds.flatMap((r) => r.fixtures).find((x) => x.team)!;
+  fixtureId = f.id;
+  version = f.version;
+  await flag("match.eventLog", true);
+  await ai.updateAiSettings(
+    {
+      idempotencyKey: idem(),
+      acceptedNotice: AI_NOTICE_VERSION,
+      enabled: true,
+      provider: "anthropic",
+      monthlyCap: null,
+    },
+    { authData: w.owner },
+  );
+  // P0's guardian says yes to Academorix AI; nobody else in the squad has.
+  const [p0, p1, p2] = w.u10.athletes;
+  await safety.syncAthlete(
+    {
+      athleteId: p0!,
+      scopePath: w.owner.grants[0]!.scopePath,
+      firstName: "P0",
+      lastName: "U10Boys",
+      dateOfBirth: "2015-01-01",
+      guardians: [{ userId: w.guardian.userID, name: "Guardian", isPrimary: true }],
+      teams: [],
+    },
+    { authData: w.owner },
+  );
+  await safety.setConsent(
+    { idempotencyKey: idem(), athleteId: p0!, kind: "ai", granted: true },
+    { authData: w.guardian },
+  );
+  await competition.syncMatchEvents(
+    {
+      idempotencyKey: idem(),
+      fixtureId,
+      events: [
+        tap({ kind: "kickoff", onPitch: [p0, p1, p2] }),
+        tap({ kind: "goal", minute: 6, side: "ours", athleteId: p0, assistAthleteId: p1 }),
+        tap({ kind: "injury_flag", minute: 9, athleteId: p2 }),
+        tap({ kind: "note", minute: 10, noteText: "P2 limping, ice after" }),
+      ] as never,
+    },
+    { authData: w.coach },
+  );
+});
+afterAll(async () => {
+  for (const k of ["match.eventLog", "ai.match.halfTime", "ai.match.reports"]) await flag(k, null);
+});
+
+describe("flags off", () => {
+  it("ai.match.halfTime off: the capability is refused", async () => {
+    expect(await code(halftime(w.coach))).toBe("invalid_argument");
+  });
+  it("ai.match.reports off: every report endpoint is not_found", async () => {
+    expect(await code(generate(w.coach))).toBe("not_found");
+    expect(await code(assistant.matchReports({ fixtureId }, { authData: w.coach }))).toBe(
+      "not_found",
+    );
+    expect(
+      await code(
+        assistant.approveMatchReport(
+          { idempotencyKey: idem(), id: "mrp_01JX0000000000000000000000" },
+          { authData: w.coach },
+        ),
+      ),
+    ).toBe("not_found");
+  });
+});
+
+describe("half-time talk points", () => {
+  beforeAll(() => flag("ai.match.halfTime", true));
+
+  it("the coach gets points from the log: consented names only, no injury or note", async () => {
+    const r = await halftime(w.coach);
+    expect(r.aiGenerated).toBe(true);
+    expect(r.text).toContain("P0");
+    expect(r.text).not.toMatch(/"P1"|"P2"|limping|injur/i);
+  });
+
+  it("a guardian and medical staff can't ask", async () => {
+    expect(await code(halftime(w.guardian))).toBe("permission_denied");
+    expect(await code(halftime(medic()))).toBe("permission_denied");
+  });
+});
+
+describe("match reports", () => {
+  beforeAll(async () => {
+    await flag("ai.match.reports", true);
+  });
+
+  it("only after the confirmed full time, and only for the team's coaches", async () => {
+    expect(await code(generate(w.coach))).toBe("failed_precondition");
+    await competition.syncMatchEvents(
+      {
+        idempotencyKey: idem(),
+        fixtureId,
+        events: [tap({ kind: "full_time", minute: 60 })] as never,
+      },
+      { authData: w.coach },
+    );
+    await competition.confirmFullTime(
+      { idempotencyKey: idem(), fixtureId, version },
+      { authData: w.coach },
+    );
+    // No existence leak: a guardian of a child in the squad gets not_found, like another coach.
+    expect(await code(generate(w.guardian))).toBe("not_found");
+    expect(await code(generate(w.otherCoach))).toBe("not_found");
+  });
+
+  it("drafts per role: the guardian report is the own consented child only", async () => {
+    const r = await generate(w.coach);
+    const roles = r.reports.map((x) => `${x.role}:${x.subjectAthleteId ?? ""}`).sort();
+    expect(roles).toEqual(["coach:", `guardian:${w.u10.athletes[0]}`, "owner:"]);
+    expect(r.reports.every((x) => x.status === "draft" && x.aiGenerated)).toBe(true);
+    const g = r.reports.find((x) => x.role === "guardian")!;
+    expect(g.body).toContain("P0");
+    expect(g.body).not.toMatch(/"P1"|"P2"|limping|injur/i);
+    const owner = r.reports.find((x) => x.role === "owner")!;
+    expect(owner.body).not.toMatch(/"P0"|ath_/);
+  });
+
+  it("an athlete under 18 gets no report of their own (the squad is under 18: no athlete draft)", async () => {
+    const staff = await assistant.matchReports({ fixtureId }, { authData: w.coach });
+    expect(staff.reports.length).toBeGreaterThan(0);
+    expect(staff.reports.some((x) => x.role === "athlete")).toBe(false);
+  });
+
+  it("a draft is invisible to families until a coach approves it; the push names no child", async () => {
+    const before = await assistant.matchReports({ fixtureId }, { authData: w.guardian });
+    expect(before.reports).toEqual([]);
+    const staff = await assistant.matchReports({ fixtureId }, { authData: w.coach });
+    const g = staff.reports.find((x) => x.role === "guardian")!;
+    expect(
+      await code(
+        assistant.approveMatchReport(
+          { idempotencyKey: idem(), id: g.id },
+          { authData: w.guardian },
+        ),
+      ),
+    ).toBe("not_found");
+    const ok = await assistant.approveMatchReport(
+      { idempotencyKey: idem(), id: g.id, body: "P0 played the whole match and scored." },
+      { authData: w.coach },
+    );
+    expect(ok.status).toBe("approved");
+    const after = await assistant.matchReports({ fixtureId }, { authData: w.guardian });
+    expect(after.reports.map((x) => x.subjectAthleteId)).toEqual([w.u10.athletes[0]]);
+    expect(after.reports[0]!.body).toBe("P0 played the whole match and scored.");
+    // Approved once: approving again is refused.
+    expect(
+      await code(
+        assistant.approveMatchReport({ idempotencyKey: idem(), id: g.id }, { authData: w.coach }),
+      ),
+    ).toBe("failed_precondition");
+  });
+
+  it("medical staff get the injury follow-up list and no AI", async () => {
+    const m = medic();
+    expect(await code(generate(m))).toBe("permission_denied");
+    const r = await assistant.matchReports({ fixtureId }, { authData: m });
+    expect(r.reports).toEqual([]);
+    expect(r.injuryFollowUp.map((x) => x.athleteId)).toEqual([w.u10.athletes[2]]);
+  });
+});

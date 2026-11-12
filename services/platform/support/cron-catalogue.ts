@@ -45,6 +45,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "insights/assistant",
   },
   {
+    name: "assistant-story-draft-retention",
+    title: "Purge auto story drafts older than 90 days",
+    schedule: "59 3 * * *",
+    service: "insights/assistant",
+  },
+  {
     name: "assistant-thread-retention",
     title: "Purge saved AI conversations idle for more than 90 days",
     schedule: "55 3 * * *",

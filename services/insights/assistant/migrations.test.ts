@@ -7,6 +7,8 @@ const TENANT_TABLES = [
   "assistant_requests",
   "assistant_waitlist",
   "ai_drafts",
+  "match_report_drafts",
+  "assistant_story_drafts",
   "ai_feedback",
   "assistant_threads",
   "assistant_messages",

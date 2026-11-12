@@ -51,6 +51,19 @@ export interface PlayerCardExtras {
    * `downloadUrl`; null without an avatar or without photo consent.
    */
   avatarFileId: Id<"file"> | null;
+  /**
+   * Match Day (`match.realtimeProfiles`): the current season's match totals from the match log and
+   * the milestones awarded (first goal, 10 appearances, hat-trick); null when none recorded.
+   */
+  season: {
+    seasonKey: string;
+    appearances: number;
+    minutes: number;
+    goals: number;
+    assists: number;
+    cleanSheets: number;
+    milestones: readonly { kind: string; awardId: string | null; fixtureId: string }[];
+  } | null;
   can: {
     /** The athlete's coaches, or staff with `awards.issue`. */
     awardSpecial: boolean;

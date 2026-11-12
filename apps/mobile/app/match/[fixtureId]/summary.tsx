@@ -1,0 +1,204 @@
+import type { MatchReport } from "@academorix/api";
+import { isApiError } from "@academorix/api";
+import {
+  useApproveMatchReport,
+  useDiscardMatchReport,
+  useFlag,
+  useGenerateMatchReports,
+  useMatchReports,
+} from "@academorix/api/react";
+import { Stack, useLocalSearchParams } from "expo-router";
+import { Button } from "heroui-native";
+import { useState } from "react";
+import { Text, TextInput, View } from "react-native";
+
+import { AiAction } from "@/components/ui/ai-action";
+import { AiDraftLabel } from "@/components/ui/ai-draft-label";
+import { AiThinking } from "@/components/ui/ai-thinking";
+import { Empty } from "@/components/ui/empty";
+import { Pill } from "@/components/ui/pill";
+import { QueryState, Screen } from "@/components/ui/screen";
+import { Card, Section } from "@/components/ui/section";
+import { DataNum } from "@/components/ui/typography";
+import * as Haptics from "@/lib/haptics";
+import { useI18n } from "@/lib/i18n";
+import { useToast } from "@/lib/toast";
+
+/**
+ * After the match (plan ai-full-scope §16, "CoachReport" artboard). Families see the approved report
+ * about their own child (a guardian) or themselves (an athlete 18+), in their language when the
+ * coach drafted it in it. The team's coaches draft the per-role reports with Academorix AI, edit
+ * and approve each one; nothing reaches a family before that. Medical staff get the injury
+ * follow-up list, no AI. Whether a report is visible is the server's answer, never decided here.
+ */
+export default function MatchSummaryScreen() {
+  const { t, locale } = useI18n();
+  const { fixtureId } = useLocalSearchParams<{ fixtureId: string }>();
+  const on = useFlag("ai.match.reports") === true;
+  const q = useMatchReports(fixtureId, on);
+  const generate = useGenerateMatchReports();
+  const { toast } = useToast();
+  if (!on)
+    return (
+      <Screen>
+        <Stack.Screen options={{ title: t("mobile.match.summary.title") }} />
+        <Text className="font-body text-sm text-muted">{t("mobile.match.unavailable")}</Text>
+      </Screen>
+    );
+  const lang = locale.slice(0, 2);
+  return (
+    <QueryState query={q}>
+      {(r) => {
+        const mine = r.canApprove
+          ? r.reports
+          : // A family may have the same report in several languages: theirs first, else any.
+            [
+              ...new Map(
+                [...r.reports]
+                  .sort((a, b) => Number(b.locale === lang) - Number(a.locale === lang))
+                  .map((x) => [`${x.role}:${x.subjectAthleteId}`, x] as const)
+                  .reverse(),
+              ).values(),
+            ];
+        return (
+          <Screen onRefresh={q.refetch}>
+            <Stack.Screen options={{ title: t("mobile.match.summary.title") }} />
+            {r.canApprove ? (
+              <Card className="gap-3">
+                <Text className="font-body text-sm text-muted">
+                  {t("mobile.match.summary.coachHint")}
+                </Text>
+                <AiAction
+                  action={t("mobile.match.summary.draft")}
+                  working={generate.isPending}
+                  used={r.reports.length > 0 && r.remaining === 0}
+                  onPress={() =>
+                    generate.mutate(
+                      { fixtureId, locale: lang, familyLocales: ["en", "ar", "ru"] },
+                      {
+                        onSuccess: () =>
+                          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+                        onError: (e) =>
+                          toast.show({
+                            variant: "danger",
+                            label: isApiError(e) ? e.message : t("mobile.match.error"),
+                          }),
+                      },
+                    )
+                  }
+                />
+                {generate.isPending ? <AiThinking label={t("mobile.ai.writing")} /> : null}
+                {r.remaining ? (
+                  <Text className="font-body text-xs text-muted">
+                    {t("mobile.match.summary.remaining", { count: r.remaining })}
+                  </Text>
+                ) : null}
+              </Card>
+            ) : null}
+
+            {r.injuryFollowUp.length ? (
+              <Section title={t("mobile.match.summary.followUp")}>
+                <Card className="gap-2">
+                  {r.injuryFollowUp.map((x) => (
+                    <View key={`${x.athleteId}-${x.minute}`} className="flex-row gap-3">
+                      <DataNum className="w-10 text-sm">{x.minute}′</DataNum>
+                      <Text className="flex-1 font-body text-sm text-foreground">
+                        {x.name ?? "—"}
+                      </Text>
+                    </View>
+                  ))}
+                </Card>
+              </Section>
+            ) : null}
+
+            {mine.length === 0 && !r.injuryFollowUp.length ? (
+              <Empty
+                pictogram="athlete"
+                title={t("mobile.match.summary.emptyTitle")}
+                description={t("mobile.match.summary.emptyBody")}
+              />
+            ) : null}
+
+            {mine.map((x) => (
+              <ReportCard key={x.id} report={x} canApprove={r.canApprove} />
+            ))}
+          </Screen>
+        );
+      }}
+    </QueryState>
+  );
+}
+
+function ReportCard({ report, canApprove }: { report: MatchReport; canApprove: boolean }) {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const approve = useApproveMatchReport();
+  const discard = useDiscardMatchReport();
+  const [body, setBody] = useState(report.body);
+  const editable = canApprove && report.status === "draft";
+  const done = (label: string) => ({
+    onSuccess: () => {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      toast.show({ variant: "success", label });
+    },
+    onError: (e: unknown) => {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      toast.show({ variant: "danger", label: isApiError(e) ? e.message : t("mobile.match.error") });
+    },
+  });
+  return (
+    <Card className="gap-3">
+      <View className="flex-row items-center justify-between gap-2">
+        <Text className="font-body-semibold text-base text-foreground">
+          {t(`mobile.match.report.role.${report.role}` as never)}
+        </Text>
+        {canApprove ? (
+          <Pill
+            label={t(`mobile.match.report.status.${report.status}` as never)}
+            tone={report.status === "approved" ? "success" : "neutral"}
+          />
+        ) : null}
+      </View>
+      {editable ? (
+        <TextInput
+          value={body}
+          onChangeText={setBody}
+          multiline
+          maxLength={4000}
+          accessibilityLabel={t("mobile.match.report.edit")}
+          className="min-h-32 rounded-md border border-border bg-surface p-3 font-body text-base text-foreground"
+        />
+      ) : (
+        <Text className="font-body text-base text-foreground">{report.body}</Text>
+      )}
+      <AiDraftLabel />
+      {editable ? (
+        <View className="flex-row gap-2">
+          <Button
+            className="flex-1"
+            isDisabled={approve.isPending || !body.trim()}
+            accessibilityLabel={t("mobile.match.report.approve")}
+            onPress={() =>
+              approve.mutate(
+                { id: report.id, body: body.trim() === report.body ? null : body.trim() },
+                done(t("mobile.match.report.approved")),
+              )
+            }
+          >
+            <Button.Label>{t("mobile.match.report.approve")}</Button.Label>
+          </Button>
+          <Button
+            variant="secondary"
+            isDisabled={discard.isPending}
+            accessibilityLabel={t("mobile.match.report.discard")}
+            onPress={() =>
+              discard.mutate({ id: report.id }, done(t("mobile.match.report.discarded")))
+            }
+          >
+            <Button.Label>{t("mobile.match.report.discard")}</Button.Label>
+          </Button>
+        </View>
+      ) : null}
+    </Card>
+  );
+}

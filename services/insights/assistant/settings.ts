@@ -29,6 +29,11 @@ import { defineSettings } from "@academorix/settings";
  *
  *   ai.academy.features      the academy's AI ceiling: chat & page drafts, family billing help,
  *                            Studio drafts, scheduled briefs, web search, UI tools, guides (§14)
+ *   stories.autoPublishScoreCards   auto stories (plan ai-full-scope §17, read by
+ *                            stories/generator.ts): a score card with no child in it (no tag, no
+ *                            photo, no name) posts to the team's community stories without waiting
+ *                            for a coach. Off by default; everything with a child always waits for
+ *                            the team's coach or a media admin.
  */
 
 // Explicit unions (not `(typeof X)[number]`): the Encore parser reads these wire types.
@@ -203,5 +208,21 @@ export default defineSettings("assistant", {
     keywords: ["ai", "academy", "features", "web search", "studio", "briefs"],
     order: 8,
     ui: { customPage: "sidekick" },
+  },
+  "stories.autoPublishScoreCards": {
+    type: "boolean",
+    default: false,
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.stories.autoPublishScoreCards",
+      description: "setting.stories.autoPublishScoreCards.description",
+    },
+    keywords: ["stories", "score card", "community", "auto", "publish", "full time"],
+    page: "general",
+    group: "stories",
+    order: 1,
+    surfaces: ["console"],
   },
 });

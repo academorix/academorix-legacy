@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "lowmpw";
+export const SETTINGS_REGISTRY_FINGERPRINT = "vrjqjz";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -169,6 +169,7 @@ export type SettingKey =
   | "modules.wearables"
   | "notifications.delivery"
   | "notifications.digestAt"
+  | "notifications.match.liveAlerts"
   | "notifications.preferences"
   | "notifications.providers.sms.twilio.credentials"
   | "notifications.providers.sms.unifonic.credentials"
@@ -211,6 +212,7 @@ export type SettingKey =
   | "security.password.minLength"
   | "security.session.maxAgeHours"
   | "security.staff.requireVerifiedIdentity"
+  | "stories.autoPublishScoreCards"
   | "support.chat.consent"
   | "support.chat.enabled"
   | "support.chat.mobile"
@@ -392,6 +394,7 @@ export interface SettingValues {
   "modules.wearables": boolean;
   "notifications.delivery": "instant" | "digest";
   "notifications.digestAt": string;
+  "notifications.match.liveAlerts": boolean;
   "notifications.preferences": unknown;
   "notifications.providers.sms.twilio.credentials": string | null;
   "notifications.providers.sms.unifonic.credentials": string | null;
@@ -434,6 +437,7 @@ export interface SettingValues {
   "security.password.minLength": number;
   "security.session.maxAgeHours": number;
   "security.staff.requireVerifiedIdentity": boolean;
+  "stories.autoPublishScoreCards": boolean;
   "support.chat.consent": boolean;
   "support.chat.enabled": boolean;
   "support.chat.mobile": boolean;
@@ -6554,6 +6558,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": true,
     "operatorOnly": true
   },
+  "notifications.match.liveAlerts": {
+    "key": "notifications.match.liveAlerts",
+    "module": "notifications",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.match.liveAlerts",
+    "description": "setting.notifications.match.liveAlerts.description",
+    "keywords": [
+      "match",
+      "goal",
+      "live",
+      "score",
+      "alerts"
+    ],
+    "page": "notifications",
+    "group": "match",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": false
+  },
   "notifications.preferences": {
     "key": "notifications.preferences",
     "module": "notifications",
@@ -8290,6 +8330,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "stories.autoPublishScoreCards": {
+    "key": "stories.autoPublishScoreCards",
+    "module": "assistant",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.stories.autoPublishScoreCards",
+    "description": "setting.stories.autoPublishScoreCards.description",
+    "keywords": [
+      "stories",
+      "score card",
+      "community",
+      "auto",
+      "publish",
+      "full time"
+    ],
+    "page": "general",
+    "group": "stories",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "support.chat.consent": {
     "key": "support.chat.consent",
     "module": "support",
@@ -9269,6 +9346,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "stories",
+        "keys": [
+          "stories.autoPublishScoreCards"
+        ]
+      },
+      {
         "id": "units",
         "keys": [
           "units.system"
@@ -9426,6 +9509,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "notifications.quietHours",
           "notifications.delivery",
           "notifications.digestAt"
+        ]
+      },
+      {
+        "id": "match",
+        "keys": [
+          "notifications.match.liveAlerts"
         ]
       },
       {
@@ -9963,6 +10052,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.notifications.delivery.description",
   "setting.notifications.digestAt",
   "setting.notifications.digestAt.description",
+  "setting.notifications.match.liveAlerts",
+  "setting.notifications.match.liveAlerts.description",
   "setting.notifications.preferences",
   "setting.notifications.preferences.description",
   "setting.notifications.quietHours",
@@ -10170,6 +10261,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.session.maxAgeHours.description",
   "setting.security.staff.requireVerifiedIdentity",
   "setting.security.staff.requireVerifiedIdentity.description",
+  "setting.stories.autoPublishScoreCards",
+  "setting.stories.autoPublishScoreCards.description",
   "setting.support.chat.consent",
   "setting.support.chat.consent.description",
   "setting.support.chat.enabled",

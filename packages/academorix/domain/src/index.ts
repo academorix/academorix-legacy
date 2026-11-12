@@ -48,6 +48,8 @@ export * from "./facilities";
 export * from "./global-id";
 export * from "./development";
 export * from "./competition";
+export * from "./match";
+export * from "./stories";
 export * from "./reports";
 export * from "./documents";
 export * from "./identity-verification";

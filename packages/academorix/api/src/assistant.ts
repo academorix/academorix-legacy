@@ -99,7 +99,9 @@ export type AssistantCapability =
    */
   | "onboarding.guide"
   /** A free question about the record on screen (`text`, with `subjectKind` + `subjectId`). */
-  | "assistant.ask";
+  | "assistant.ask"
+  /** Match Day: the coach's half-time talk points; `subjectId` is the fixture (`ai.match.halfTime`). */
+  | "match.halftime-points";
 
 export type AssistantLocale = "en" | "ar" | "ru";
 

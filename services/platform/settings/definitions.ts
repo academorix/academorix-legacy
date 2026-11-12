@@ -39,5 +39,6 @@ export const DEFINITION_FILES: readonly DefinitionsFile[] = [
   notifications,
   facilities,
   ai,
+  // Sidekick preferences, AI permissions and auto stories' stories.autoPublishScoreCards.
   assistant,
 ];

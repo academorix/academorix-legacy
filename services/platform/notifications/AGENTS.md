@@ -11,6 +11,11 @@
 - Public webhooks verify a signature before reading anything (Svix for Resend, X-Hub-Signature-256
   for Meta, per-provider for SMS); a missing secret answers 503 and logs an error.
 
+- Match Day alerts (`match-notices.ts`) follow competition's `match-events` (ids only); who gets
+  what is the pure `matchIntents` in `@academorix/domain`. Goal / full-time alerts need
+  `match.goalPush` and the member's "Live match alerts"; injury notices `match.live`. Only the
+  scorer's own guardians get a child's name.
+
 ## PII
 
 | Data                               | Table                          | Class                | Notes                                                                |
@@ -29,6 +34,8 @@
 | SMS numbers                        | `deliveries.to_hash`           | internal             | SHA-256 only; numbers read from people per send, never stored        |
 | BYO provider credentials           | settings `secret_values` (`notifications.providers.sms.<provider>.credentials`); former `provider_credentials` rows moved on first use | secret | sealed by settings under the academy data key; read only by this module (`settings.moduleSecret`); write-only, never returned or logged |
 | Suppressed email addresses         | `email_suppressions.to_hash`   | internal             | SHA-256 only (Resend hard bounce / complaint), per academy           |
+| Match alerts (Match Day, `match-notices.ts`) | `notifications`        | internal             | goal / full time to opted-in families with no child's name; the one named push (first name) to the scorer's own guardians; injury flags to medical staff + the child's guardians, no name or detail, never broadcast |
+| "Live match alerts" choice         | settings `notifications.match.liveAlerts` (user scope) | internal | the member's own opt-in; off by default                       |
 | WhatsApp numbers                   | `whatsapp_contacts.to_hash`, `deliveries.to_hash` | internal | SHA-256 only; window + STOP state; numbers read from people per send |
 | Marketing consent read model       | `marketing_consents`           | internal             | user id × channel × value; kept in step by marketing                  |
 | Short links (row 20.21)            | `short_links`, `short_link_scans` | internal          | target URL on an Academorix host only; scans are (code, UTC day) counts — no IP, UA, device or user |

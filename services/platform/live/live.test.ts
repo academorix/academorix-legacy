@@ -6,6 +6,7 @@ import {
   FAMILY_RESOURCES,
   hasFamilyGrant,
   isRecordChange,
+  medicalOnly,
   staffPaths,
   visibleTo,
   type LiveFrame,
@@ -289,5 +290,49 @@ describe("member-targeted notices (the notification inbox)", () => {
       op: "update",
       at: mine.at,
     });
+  });
+});
+
+describe("Match Day channels (plan §16)", () => {
+  const team = "root.north.u12";
+  const family: Viewer = { tenantID: T1, grantedPaths: [], familyPaths: [team] };
+  const coach: Viewer = { tenantID: T1, grantedPaths: [team] };
+  const medic: Viewer = { tenantID: T1, grantedPaths: ["root"], medicalOnly: true };
+  const match = (audience: RecordChangedV1["audience"]) =>
+    change({ resource: "match", id: "fxt_01JFIXTURE000000000000000", scopePath: team, audience });
+
+  it("the scoreboard reaches staff and the team's families", () => {
+    expect(visibleTo(family, match("family"))).toBe(true);
+    expect(visibleTo(coach, match("family"))).toBe(true);
+  });
+
+  it("an injury flag never reaches a family; staff and medical staff hear it", () => {
+    expect(visibleTo(family, match("medical"))).toBe(false);
+    expect(visibleTo(coach, match("medical"))).toBe(true);
+    expect(visibleTo(medic, match("medical"))).toBe(true);
+  });
+
+  it("staff-only events (cards, notes) never reach a family; medical-only hears injuries only", () => {
+    expect(visibleTo(family, match("staff"))).toBe(false);
+    expect(visibleTo(coach, match("staff"))).toBe(true);
+    expect(visibleTo(medic, match("staff"))).toBe(false);
+    expect(visibleTo(medic, match("family"))).toBe(false);
+  });
+
+  it("the audience is checked and never leaves in a frame", () => {
+    expect(isRecordChange(match("family"))).toBe(true);
+    expect(isRecordChange({ ...match("family"), audience: "everyone" })).toBe(false);
+    expect(JSON.stringify(changeFrame(match("medical")))).not.toContain("medical");
+  });
+
+  it("medicalOnly: every staff grant is medical staff", () => {
+    expect(medicalOnly([{ role: "medical", scopePath: "root" }])).toBe(true);
+    expect(
+      medicalOnly([
+        { role: "medical", scopePath: "root" },
+        { role: "coach", scopePath: team },
+      ]),
+    ).toBe(false);
+    expect(medicalOnly([{ role: "guardian", scopePath: "root" }])).toBe(false);
   });
 });

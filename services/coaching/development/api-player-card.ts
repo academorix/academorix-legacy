@@ -39,6 +39,7 @@ import {
   type Em,
   type Viewer,
 } from "./model";
+import { seasonStatsOf } from "./match-stats";
 import { getOrm } from "./orm";
 import { recordChanged } from "../../platform/live/events";
 import type {
@@ -165,6 +166,7 @@ async function extras(em: Em, a: Caller, athleteId: string): Promise<PlayerCardE
     }),
     photoConsent: consent,
     avatarFileId: (avatar?.renderFileId as string | undefined) ?? null,
+    season: await seasonStatsOf(em, x.athlete.id as string),
     can: { awardSpecial: x.award, setPhoto: consent && x.photo, makeAvatar: consent && x.photo },
   };
 }

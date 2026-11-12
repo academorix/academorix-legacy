@@ -107,9 +107,29 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   `workflow.coach-brief` / `workflow.family-weekly`, the output checks, an `ai_drafts` row, then
   an in-app inbox row with the text and a push that only says it is ready (no child named).
   Run rows kept 90 days (cron `assistant-workflow-run-retention`). Term-report drafts are not built.
+- Auto stories (`stories/`, plan ai-full-scope §17; `stories.auto` off everywhere): subscribers on
+  `competition.match-events` (kickoff → line-up, our goal, the first period's end → half time, the
+  confirmed full time with the Victory frame on a win; a voided entry discards its open draft) and
+  `development.award-issued` (celebrated match milestones) draft one branded story per moment; a
+  coach starts the rest (`POST /assistant/stories/drafts`: player of the match, swimming PB,
+  athletics time, belt grading, gymnastics medal, tournament win, a training highlight from their own
+  media, the Studio drill of the week). The card is the academy's colour inside the Academorix frame
+  with a set illustration (`@academorix/domain` stories/templates.ts). Photo consent for every child
+  (`safety.photoConsents`): left out, or the photo dropped; named only with it. Captions are the
+  template's words in en / ar / ru; with `ai.stories.captions` on, `stories.caption` (metered by
+  platform/ai, `checkDraft`) writes them in the families' languages, and an answer naming the
+  opponent (from `competition.matchFacts`, never sent) or a left-out child is held. A child-free
+  score card auto-posts when the academy turns on `stories.autoPublishScoreCards` (tenant setting,
+  off); everything else waits in the queue (`GET /assistant/stories/drafts`, `PATCH …/:id`,
+  `POST …/:id/approve` / `…/discard`) for the team's coach or a media admin. Approved stories go to
+  community through the typed contract (`services/lib/contracts/community.ts`, 24-hour expiry,
+  audience team or academy, never public); until the community service exists nothing is wired
+  (approve answers `failed_precondition`; tests use `community-fake.ts`). Posted full-time stories
+  tell the team's families (no child named), milestones the child's own guardians, one notice per
+  person per match. Drafts are purged after 90 days (cron `assistant-story-draft-retention`).
 - Tables: `assistant_requests`, `assistant_waitlist`, `ai_drafts`, `ai_feedback`,
   `assistant_threads`, `assistant_messages`, `assistant_workflow_optins`,
-  `assistant_workflow_runs` — tenant-owned, RLS ENABLE + FORCE; `known_tenants` is global (ids
+  `assistant_workflow_runs`, `match_report_drafts`, `assistant_story_drafts` — tenant-owned, RLS ENABLE + FORCE; `known_tenants` is global (ids
   only).
 
 ```bash

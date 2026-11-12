@@ -108,7 +108,8 @@ describe("the assistant never runs a Studio proposal itself", () => {
     for (const f of sources(serviceDir)) {
       const src = readFileSync(f, "utf8");
       expect(src, f).not.toMatch(/proposeStudioBoardChanges|\/studio\/ai\/proposals"|applyAiOps/);
-      expect(src, f).not.toMatch(/studio\.(?!studioBoards\b)[a-zA-Z]+\(/);
+      // Reads only: the board list (chat) and the drill list (auto stories' drill of the week).
+      expect(src, f).not.toMatch(/studio\.(?!studioBoards\b|studioDrills\b)[a-zA-Z]+\(/);
     }
   });
 });

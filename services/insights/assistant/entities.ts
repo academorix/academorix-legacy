@@ -1,6 +1,8 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
+import type { StoryCard, StoryConsentCheck, StoryMediaRef } from "@academorix/domain";
+
 import type { AssistantBlockWire, GuideWire } from "./blocks";
 import type { DraftChecks } from "./checks";
 
@@ -8,7 +10,8 @@ import type { DraftChecks } from "./checks";
  * assistant's tables: interest capture (migrations/1_assistant.up.sql), AI drafts + feedback
  * (2_ai_drafts.up.sql), saved conversations (3_assistant_threads.up.sql), scheduled workflow
  * opt-ins and runs (4_workflow_runs.up.sql), outside assistant consents (6_connector_grants.up.sql),
- * saved AI guides (8_saved_guides.up.sql).
+ * saved AI guides (8_saved_guides.up.sql), Match Day reports (9_match_reports.up.sql) and auto
+ * story drafts (10_story_drafts.up.sql).
  */
 
 const ts = () => p.datetime().columnType("timestamptz");
@@ -206,6 +209,79 @@ export const AssistantSavedGuideRow = defineEntity({
   },
 });
 
+/** Match Day M2 (9_match_reports.up.sql): one per-role match report; families read it only once a coach approved it. */
+export const MatchReportRow = defineEntity({
+  name: "MatchReportRow",
+  tableName: "match_report_drafts",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("matchReportDraft"),
+    ...tenantColumns(),
+    fixtureId: publicIdRef("fixture"),
+    teamId: publicIdRef("team"),
+    teamName: p.text(),
+    role: p.text(),
+    subjectAthleteId: publicIdRef("athlete").nullable(),
+    locale: p.text(),
+    draftId: publicIdRef("aiDraft").nullable(),
+    body: p.text(),
+    status: p.text(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    approvedBy: publicIdRef("user").nullable(),
+    approvedAt: ts().nullable(),
+    updatedAt: ts(),
+  },
+});
+
+/** Auto stories (plan ai-full-scope §17): one branded story draft (10_story_drafts.up.sql). */
+export const StoryDraftRow = defineEntity({
+  name: "StoryDraftRow",
+  tableName: "assistant_story_drafts",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("storyDraft"),
+    ...tenantColumns(),
+    triggerKind: p.text(),
+    dedupeKey: p.text().nullable(),
+    sourceRefs: p.json<StorySourceRefs>(),
+    fixtureId: publicIdRef("fixture").nullable(),
+    teamId: publicIdRef("team"),
+    teamName: p.text(),
+    scopePath: p.text(),
+    sportKey: p.text(),
+    template: p.text(),
+    frame: p.text(),
+    card: p.json<StoryCard>(),
+    mediaRefs: p.json<StoryMediaRef[]>(),
+    audience: p.text(),
+    captions: p.json<Record<string, string>>(),
+    captionSource: p.text(),
+    draftId: publicIdRef("aiDraft").nullable(),
+    taggedAthleteIds: p.array().columnType("text[]").defaultRaw("'{}'"),
+    consentCheck: p.json<StoryConsentCheck>(),
+    saveToHighlights: p.boolean(),
+    status: p.text(),
+    communityStoryId: p.text().nullable(),
+    createdBy: publicIdRef("user").nullable(),
+    decidedBy: publicIdRef("user").nullable(),
+    decidedAt: ts().nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/** Ids only: where a story draft came from. */
+export interface StorySourceRefs {
+  fixtureId?: string | null;
+  eventId?: string | null;
+  awardId?: string | null;
+  drillId?: string | null;
+  milestone?: string | null;
+  /** The athlete an athlete story is about (milestone, result, player of the match). */
+  athleteId?: string | null;
+}
+
 export const ENTITIES = [
   AssistantRequestRow,
   AssistantWaitlistRow,
@@ -217,6 +293,9 @@ export const ENTITIES = [
   AssistantWorkflowRunRow,
   AssistantConnectorGrantRow,
   AssistantSavedGuideRow,
+  MatchReportRow,
+  StoryDraftRow,
 ];
 
 export type AssistantRequest = InferEntity<typeof AssistantRequestRow>;
+export type StoryDraft = InferEntity<typeof StoryDraftRow>;

@@ -16,11 +16,17 @@
 - `fanout.ts` holds module singletons (hub, relay) and the subscription; `hub.ts` and
   `filter.ts` are Encore-free and are what the tests drive.
 
+- Match Day channels (plan ai-full-scope §16): a `match` notice may carry `audience`
+  (`family` scoreboard / `staff` events / `medical` injury flags). `visibleTo` keeps the family
+  channel only for families, and a medical-only connection (`medicalOnly`) hears injury flags
+  only. The audience never leaves in a frame.
+
 ## PII
 
 | Data                                   | Where                                        | Class    | Notes                                                                  |
 | -------------------------------------- | -------------------------------------------- | -------- | ---------------------------------------------------------------------- |
 | Record public ids, resource, op, time  | cache (`live/log/…`, 60 s TTL); frames       | internal | ids only; sent only to the tenant's members granted on the record's scope |
 | Scope path                             | cache (`live/log/…`, 60 s TTL)               | internal | used for the filter; never sent to a client                            |
+| Match channel (`audience`)             | cache (`live/log/…`, 60 s TTL)               | internal | family / staff / medical; used for the filter; never sent to a client  |
 
 No personal data: no names, contact details or record content are published, stored or sent.

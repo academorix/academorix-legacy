@@ -36,6 +36,15 @@
   hands the coach an "open in Studio" action. Never call `studio.proposeStudioBoardChanges` or
   apply ops from here (`agent/studio.test.ts` fails on it): the editor runs the proposal on the
   board on screen and the coach applies it.
+- Auto stories (`stories/`, flags `stories.auto` and `ai.stories.captions`, off): one draft per
+  moment (dedupe key); every tagged or pictured child goes through `safety.photoConsents` (left out,
+  or the photo dropped) before anything is stored, and is named only with that consent. A first name
+  reaches the model only with an AI yes too (`aiAllowedAthletes`); never send the opponent, a note, a
+  card or an injury. Every caption (AI or a coach's edit) passes `captionProblem` (opponent, left-out
+  child). Only a child-free score card auto-posts, and only with `stories.autoPublishScoreCards` on;
+  approve / edit / discard are for the team's coach or a media admin (`canApproveOn`). Hand a story
+  to community only through `services/lib/contracts/community.ts` (`postStory`); never write to the
+  community service another way.
 - Writes on a person's behalf (MCP `book_session` / `cancel_booking`, the chat agent's write tools)
   live in `agent/tools/billing.ts` and take a `ConfirmedWrite` only: `consumeConfirmation`
   (`confirmations.ts`) makes one from the person's single-use token, and the write re-checks the
@@ -70,6 +79,9 @@
 | Chat agent paused question (protocol v2): the conversation the model saw (question, allow-listed tool results by handle, the model's text), handle → record id map, the pending ask's options or approval card's token + resolved write | cache `assistant/turn/:tenant/:user/:turn` (`chat-agent.ts`) | personal | the caller's own key; 15 minutes; deleted when the question ends, is stopped or the AI switch is off; never special-category (questions with health / safeguarding words are answered locally and never kept; free-text answers pass `specialTerms`) |
 | Chat agent answers (protocol v2) | `ai_drafts` (`capability = 'assistant.chat'`) | personal | as drafts above: the asker only, empty when held, 90 days; the page's record kind + id as subject |
 | Pending write confirmations (MCP billing tools, spec 058 E.42; the chat agent's approval card): channel, tool, canonical arguments, the resolved write (record ids), chat question + tool call ids, token | cache `assistant/confirm` (`confirmations.ts`) | internal | the caller's own, single-use (taken atomically), 15 minutes; reads reuse the `billingFacts` allow-list; writes run through scheduling's endpoints as the person only with a `ConfirmedWrite`, re-checked inside the write (`assertConfirmed`); audited `assistant.tool_executed` with tool, channel and record ids only |
+| Match facts (Match Day: score, goal minutes, consented children's first names and minutes, fair-minutes counts) | memory only (`match-context.ts`) | personal | allow-list `matchReportFacts` / `halftimeFacts`: never an injury, card, coach's note or the opponent; children without AI consent are counts; under-18 athletes and medical / safeguarding staff get no AI; never stored |
+| Match reports (coach, guardian, athlete 18+, owner; may name the subject child by first name) | `match_report_drafts` (RLS ENABLE + FORCE) + `ai_drafts` | personal | the team's coaches see and approve drafts; a family sees a report only once approved (guardian: own child; athlete: self, 18+ only); "report ready" push carries no child name; audit records role + edited yes/no, never the text |
+| Story drafts (auto stories, `stories.auto`): tagged athlete ids, captions per locale (may name a consented child by first name), the card (team name, score, consented first names, a result), media file refs with who is in each, the consent check (ids + counts) | `assistant_story_drafts` (RLS ENABLE + FORCE) + `ai_drafts` (`stories.caption`) | personal | the team's coach or a media admin (`announcements.send` over the team) only; families never see drafts; a child without photo consent is never tagged, named or shown; never the opponent; audit records ids, the trigger and counts, never a caption; purged 90 days after creation; posted stories live in community |
 | Onboarding guide message (`onboarding.guide`, row 20.20) | memory only | internal | founder's description of the academy; context is the step's field allow-list only (no tenant records); proposals validated by `parseGuideAnswer`; owner / `settings.tenant.edit` only; never stored |
 | AI draft text (may name a child) + check results | `ai_drafts`       | personal | the asker only; empty when held; purged after 90 days; never in logs, audit or events |
 | Draft feedback (verdict, note)                | `ai_feedback`        | personal | the asker only; deleted with its draft                      |

@@ -108,6 +108,17 @@ rating — it pre-fills the coach's assessment (`suggested`), and saving that as
 it (`appliedAt`). The fixture adapter wrote the rating on approval for PBs; the backend
 follows the domain's `approvedSuggestionValues` rule for every source.
 
+## Real-time profiles (Match Day, plan ai-full-scope §16)
+
+`match-stats.ts` subscribes to competition's `match-events` (ids + kind) while
+`match.realtimeProfiles` is on for the academy. Each message reads the fixture's log through
+`competition.matchFacts` and recomputes `athlete_match_stats` for it (so a redelivery or a void
+never double counts), then the season totals in `athlete_season_stats`. At the confirmed full time
+the milestones (first goal, tenth appearance, hat-trick) become awards (`grantMilestoneAward`,
+the academy's template per milestone) once each (`milestone_awards`), published as `award-issued`
+with `celebration: true`. The PlayerCard extras (`season`) carry the totals; a `player_card` live
+notice refreshes open cards. Flag off: the handler returns without reading anything.
+
 ## Wearable suggestions (OPS, 2026-10-03)
 
 `GET /development/wearable-suggestions` (`attributeSuggestions`): Footbar suggestions with their

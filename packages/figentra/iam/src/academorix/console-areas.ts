@@ -292,6 +292,14 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/communication/announcements"],
     anyOf: ["announcements.send"],
   },
+  // Auto stories (plan ai-full-scope §17): media admins decide story drafts here; the team's
+  // coaches use the app's queue (the server decides each draft either way).
+  {
+    id: "story-drafts",
+    what: "story drafts",
+    paths: ["/community/story-drafts"],
+    anyOf: ["announcements.send"],
+  },
   {
     id: "notification-log",
     what: "the notification log",

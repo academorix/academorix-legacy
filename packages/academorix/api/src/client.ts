@@ -103,6 +103,8 @@ import type { CoachNotesApi } from "./coach-notes";
 import type { GoalsApi } from "./goals";
 import type { MarketingApi } from "./marketing";
 import type { CompetitionApi } from "./competition";
+import type { MatchApi } from "./match";
+import type { StoriesApi } from "./stories";
 import type { FrontDeskApi } from "./front-desk";
 import type { GateCredentialsApi } from "./gate-credentials";
 import type { NotificationsApi } from "./notifications";
@@ -369,6 +371,8 @@ export interface AcademorixClient
     CoachNotesApi,
     MarketingApi,
     CompetitionApi,
+    MatchApi,
+    StoriesApi,
     FinanceApi,
     FacilitiesApi,
     PersonLinksApi,

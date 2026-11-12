@@ -153,6 +153,37 @@ export const FixtureRow = defineEntity({
   },
 });
 
+/**
+ * Match Day: one entry of a fixture's event log (plan ai-full-scope §16). The score, minutes and
+ * result follow from it; `noteText` is staff-only. Idempotent on (fixture, clientEventId).
+ */
+export const MatchEventRow = defineEntity({
+  name: "MatchEventRow",
+  tableName: "match_events",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("matchEvent"),
+    ...tenantColumns(),
+    fixtureId: publicIdRef("fixture"),
+    kind: p.text(),
+    minute: p.integer(),
+    period: p.integer(),
+    side: p.text().nullable(),
+    athleteId: publicIdRef("athlete").nullable(),
+    assistAthleteId: publicIdRef("athlete").nullable(),
+    inAthleteId: publicIdRef("athlete").nullable(),
+    outAthleteId: publicIdRef("athlete").nullable(),
+    card: p.text().nullable(),
+    onPitch: textArray(),
+    noteText: p.text().nullable(),
+    clientEventId: p.text(),
+    recordedBy: publicIdRef("user"),
+    recordedAt: ts(),
+    voidedAt: ts().nullable(),
+    voidedBy: publicIdRef("user").nullable(),
+  },
+});
+
 export const ENTITIES = [
   CompTeamRow,
   CompAthleteRow,
@@ -161,9 +192,11 @@ export const ENTITIES = [
   CompetitionRow,
   EntryRow,
   FixtureRow,
+  MatchEventRow,
 ];
 
 export type CompTeam = InferEntity<typeof CompTeamRow>;
 export type Competition = InferEntity<typeof CompetitionRow>;
 export type Entry = InferEntity<typeof EntryRow>;
 export type FixtureRec = InferEntity<typeof FixtureRow>;
+export type MatchEventRec = InferEntity<typeof MatchEventRow>;

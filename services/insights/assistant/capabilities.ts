@@ -10,6 +10,7 @@ import {
 import { APIError } from "encore.dev/api";
 
 import { aiAllowedAthletes } from "./ai-consent";
+import { halftimeContext } from "./match-context";
 
 import {
   athleteContext,
@@ -48,6 +49,8 @@ export const CAPABILITIES = [
   "onboarding.structure",
   "onboarding.guide",
   "assistant.ask",
+  // Match Day M2 (plan §16): the coach's half-time talk points (flag `ai.match.halfTime`).
+  "match.halftime-points",
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
@@ -55,7 +58,7 @@ export const isCapability = (c: string): c is Capability => CAPABILITIES.some((x
 
 interface CapabilityDef {
   /** The record kind its subject id must be ("athlete" | "event" | "thread"), or none. */
-  subject: "athlete" | "event" | "thread" | "step" | null;
+  subject: "athlete" | "event" | "thread" | "step" | "fixture" | null;
   build(subjectId: string | null): Promise<BuiltContext>;
   task: string;
   maxOutputTokens: number;
@@ -76,6 +79,10 @@ const need = (id: string | null) => {
   if (!id) throw APIError.invalidArgument("subjectId is required for this capability");
   return id;
 };
+
+/** match.halftime-points: the first half so far (match-reports.ts builds the facts). */
+export const HALFTIME_TASK =
+  "Give the coach three to five half-time talk points from the first half so far: what went well, one thing to fix, and who needs minutes in the second half for fair play. Use the coach's plan below when given. Short bullet points.";
 
 /** assistant.ask: a free question, answered from the record on screen (if any). */
 export const ASK_TASK =
@@ -175,6 +182,20 @@ const DEFS: Record<Exclude<Capability, "assistant.ask">, CapabilityDef> = {
     task: 'You help an academy owner fill in one step of their academy setup. From what they say below, propose values for the step\'s fields. Answer ONLY with JSON: {"reply": string (one or two sentences; ask a question if something is unclear), "proposals": [{"field": <field name exactly as given>, "value": <string, or an array of strings for a list field>}]}. Use only the given fields and, where a field lists values, only those values. Propose nothing you were not told.',
     maxOutputTokens: 500,
   },
+  "match.halftime-points": {
+    subject: "fixture",
+    build: (id) => halftimeContext(need(id)),
+    task: HALFTIME_TASK,
+    maxOutputTokens: 500,
+  },
+};
+
+/**
+ * Capabilities behind their own feature flag (default off): refused before any record is read
+ * while the flag is off for the academy (run.ts).
+ */
+export const CAPABILITY_FLAG: Partial<Record<Capability, string>> = {
+  "match.halftime-points": "ai.match.halfTime",
 };
 
 export function capabilityDef(c: Exclude<Capability, "assistant.ask">): CapabilityDef {

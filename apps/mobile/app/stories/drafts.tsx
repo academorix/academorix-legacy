@@ -1,0 +1,336 @@
+import type { StoryCaptions, StoryDraft } from "@academorix/api";
+import { isApiError } from "@academorix/api";
+import {
+  useApproveStoryDraft,
+  useDiscardStoryDraft,
+  useEditStoryDraft,
+  useFlag,
+  useStoryDrafts,
+} from "@academorix/api/react";
+import { Stack } from "expo-router";
+import { Button, Switch } from "heroui-native";
+import { Segment } from "heroui-native-pro";
+import { useState } from "react";
+import { Text, TextInput, View } from "react-native";
+
+import { AiDraftLabel } from "@/components/ui/ai-draft-label";
+import { Empty } from "@/components/ui/empty";
+import { Pill } from "@/components/ui/pill";
+import { QueryState, Screen } from "@/components/ui/screen";
+import { Card } from "@/components/ui/section";
+import { DataNum } from "@/components/ui/typography";
+import * as Haptics from "@/lib/haptics";
+import { useI18n } from "@/lib/i18n";
+import { useToast } from "@/lib/toast";
+
+/**
+ * Story drafts for coaches (plan ai-full-scope §17, "Stories" artboard). Branded drafts from match
+ * moments, milestones, results, training highlights and the drill of the week wait here for the team's
+ * coach (or a media admin) to approve and post, edit or discard. The consent check is shown as counts
+ * (children left out for want of photo consent, photos removed); the server refuses a caption naming
+ * the other team or a left-out child. Who may decide is the server's answer (`canApprove`).
+ */
+const LANGS = ["en", "ar", "ru"] as const;
+type Lang = (typeof LANGS)[number];
+
+export default function StoryDraftsScreen() {
+  const { t } = useI18n();
+  const on = useFlag("stories.auto") === true;
+  const q = useStoryDrafts({ status: "open" }, on);
+  if (!on)
+    return (
+      <Screen>
+        <Stack.Screen options={{ title: t("mobile.stories.title") }} />
+        <Text className="font-body text-sm text-muted">{t("mobile.stories.unavailable")}</Text>
+      </Screen>
+    );
+  return (
+    <QueryState query={q}>
+      {(r) => (
+        <Screen onRefresh={q.refetch}>
+          <Stack.Screen options={{ title: t("mobile.stories.title") }} />
+          <Text className="font-body text-sm text-muted">
+            {t(r.autoPublishScoreCards ? "mobile.stories.autoOn" : "mobile.stories.autoOff")}
+          </Text>
+          {r.communityReady ? null : (
+            <Text className="font-body text-sm text-muted">
+              {t("mobile.stories.communityPending")}
+            </Text>
+          )}
+          {r.drafts.length === 0 ? (
+            <Empty
+              pictogram="coach"
+              title={t("mobile.stories.emptyTitle")}
+              description={t("mobile.stories.emptyBody")}
+            />
+          ) : (
+            r.drafts.map((d) => <DraftCard key={d.id} draft={d} canApprove={r.canApprove} />)
+          )}
+        </Screen>
+      )}
+    </QueryState>
+  );
+}
+
+function Preview({ draft }: { draft: StoryDraft }) {
+  const { t } = useI18n();
+  const c = draft.card;
+  return (
+    <View
+      accessible
+      accessibilityLabel={t("mobile.stories.preview")}
+      className="gap-2 rounded-xl border-4 p-4"
+      style={{ backgroundColor: c.colors.background, borderColor: c.colors.accent }}
+    >
+      <Text className="font-body-semibold text-sm" style={{ color: c.colors.ink }}>
+        {c.teamName}
+      </Text>
+      {c.frame === "victory" ? (
+        <Text className="font-heading text-sm uppercase" style={{ color: c.colors.ink }}>
+          {t("mobile.stories.victory")}
+        </Text>
+      ) : null}
+      {c.score ? (
+        <DataNum className="text-4xl" style={{ color: c.colors.ink }}>
+          {c.score.ours}–{c.score.theirs}
+        </DataNum>
+      ) : null}
+      {c.label ? (
+        <Text className="font-body-semibold text-base" style={{ color: c.colors.ink }}>
+          {c.label}
+        </Text>
+      ) : null}
+      {c.result ? (
+        <Text className="font-body text-base" style={{ color: c.colors.ink }}>
+          {c.result}
+        </Text>
+      ) : null}
+      {c.names.length ? (
+        <Text className="font-body text-sm" style={{ color: c.colors.ink }}>
+          {c.names.join(" · ")}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+function DraftCard({ draft, canApprove }: { draft: StoryDraft; canApprove: boolean }) {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const approve = useApproveStoryDraft();
+  const discard = useDiscardStoryDraft();
+  const edit = useEditStoryDraft();
+  const [lang, setLang] = useState<Lang>("en");
+  const [editing, setEditing] = useState(false);
+  const [captions, setCaptions] = useState<StoryCaptions>(draft.captions);
+  const open = canApprove && (draft.status === "needs_approval" || draft.status === "draft");
+  const c = draft.consentCheck;
+  const done = (label: string, after?: () => void) => ({
+    onSuccess: () => {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      toast.show({ variant: "success", label });
+      after?.();
+    },
+    onError: (e: unknown) => {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      toast.show({
+        variant: "danger",
+        label: isApiError(e) ? e.message : t("mobile.stories.error"),
+      });
+    },
+  });
+  return (
+    <Card className="gap-3">
+      <View className="flex-row items-center justify-between gap-2">
+        <Text className="flex-1 font-body-semibold text-base text-foreground">
+          {t(`mobile.stories.trigger.${draft.trigger}` as never)} · {draft.teamName}
+        </Text>
+        <Pill
+          label={t(`mobile.stories.status.${draft.status}` as never)}
+          tone={draft.status === "needs_approval" ? "warning" : "neutral"}
+        />
+      </View>
+      <Preview draft={draft} />
+
+      <View className="gap-1">
+        <Text className="font-body-semibold text-sm text-foreground">
+          {t("mobile.stories.consent.title")}
+        </Text>
+        {c.tagged ? (
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.stories.consent.tagged", { count: c.tagged })}
+          </Text>
+        ) : null}
+        <Text className="font-body text-sm text-foreground">
+          {c.leftOut
+            ? t("mobile.stories.consent.leftOut", { count: c.leftOut })
+            : t("mobile.stories.consent.clear")}
+        </Text>
+        {c.droppedMedia ? (
+          <Text className="font-body text-sm text-foreground">
+            {t("mobile.stories.consent.dropped", { count: c.droppedMedia })}
+          </Text>
+        ) : null}
+        <Text className="font-body text-sm text-muted">{t("mobile.stories.consent.opponent")}</Text>
+      </View>
+
+      <View className="gap-2">
+        <Text className="font-body-semibold text-sm text-foreground">
+          {t("mobile.stories.captions.title")}
+        </Text>
+        <Segment
+          value={lang}
+          onValueChange={(v: string) => {
+            void Haptics.selectionAsync();
+            setLang((LANGS as readonly string[]).includes(v) ? (v as Lang) : "en");
+          }}
+        >
+          <Segment.Group>
+            <Segment.ScrollView>
+              <Segment.Indicator />
+              {LANGS.map((l) => (
+                <Segment.Item key={l} value={l}>
+                  <Segment.Label className="font-body-semibold">
+                    {t(`mobile.stories.captions.${l}`)}
+                  </Segment.Label>
+                </Segment.Item>
+              ))}
+            </Segment.ScrollView>
+          </Segment.Group>
+        </Segment>
+        {editing ? (
+          <TextInput
+            value={captions[lang]}
+            onChangeText={(v) => setCaptions((x) => ({ ...x, [lang]: v }))}
+            multiline
+            maxLength={500}
+            accessibilityLabel={t("mobile.stories.captionA11y", {
+              language: t(`mobile.stories.captions.${lang}`),
+            })}
+            className="min-h-20 rounded-md border border-border bg-surface p-3 font-body text-base text-foreground"
+            style={{ writingDirection: lang === "ar" ? "rtl" : "ltr" }}
+          />
+        ) : (
+          <Text
+            className="font-body text-base text-foreground"
+            style={{ writingDirection: lang === "ar" ? "rtl" : "ltr" }}
+          >
+            {draft.captions[lang] || t("mobile.stories.captions.empty")}
+          </Text>
+        )}
+        {draft.aiGenerated ? <AiDraftLabel /> : null}
+      </View>
+
+      <View className="gap-2">
+        <Text className="font-body-semibold text-sm text-foreground">
+          {t("mobile.stories.audience.label")}
+        </Text>
+        <Segment
+          value={draft.audience}
+          onValueChange={(v: string) => {
+            if (!open || (v !== "team" && v !== "academy") || v === draft.audience) return;
+            void Haptics.selectionAsync();
+            edit.mutate({ id: draft.id, audience: v }, done(t("mobile.stories.saved")));
+          }}
+        >
+          <Segment.Group>
+            <Segment.ScrollView>
+              <Segment.Indicator />
+              {(["team", "academy"] as const).map((a) => (
+                <Segment.Item
+                  key={a}
+                  value={a}
+                  accessibilityLabel={t("mobile.stories.audienceA11y", {
+                    audience: t(`mobile.stories.audience.${a}`),
+                  })}
+                >
+                  <Segment.Label className="font-body-semibold">
+                    {t(`mobile.stories.audience.${a}`)}
+                  </Segment.Label>
+                </Segment.Item>
+              ))}
+            </Segment.ScrollView>
+          </Segment.Group>
+        </Segment>
+      </View>
+
+      <View className="flex-row items-center justify-between gap-3">
+        <Text className="flex-1 font-body text-sm text-foreground">
+          {t("mobile.stories.highlights")}
+        </Text>
+        <Switch
+          isDisabled={!open || edit.isPending}
+          isSelected={draft.saveToHighlights}
+          onSelectedChange={(on) =>
+            edit.mutate({ id: draft.id, saveToHighlights: on }, done(t("mobile.stories.saved")))
+          }
+          accessibilityLabel={t("mobile.stories.highlightsA11y")}
+        />
+      </View>
+      <Text className="font-body text-xs text-muted">
+        {t("mobile.stories.expiry", { hours: draft.expiresInHours })}
+      </Text>
+
+      {open ? (
+        editing ? (
+          <View className="flex-row gap-2">
+            <Button
+              className="flex-1"
+              isDisabled={edit.isPending || !captions.en.trim()}
+              accessibilityLabel={t("mobile.stories.save")}
+              onPress={() =>
+                edit.mutate(
+                  { id: draft.id, captions },
+                  done(t("mobile.stories.saved"), () => setEditing(false)),
+                )
+              }
+            >
+              <Button.Label>{t("mobile.stories.save")}</Button.Label>
+            </Button>
+            <Button
+              variant="secondary"
+              accessibilityLabel={t("mobile.stories.cancel")}
+              onPress={() => {
+                setCaptions(draft.captions);
+                setEditing(false);
+              }}
+            >
+              <Button.Label>{t("mobile.stories.cancel")}</Button.Label>
+            </Button>
+          </View>
+        ) : (
+          <View className="gap-2">
+            <Button
+              isDisabled={approve.isPending}
+              accessibilityLabel={t("mobile.stories.approve")}
+              onPress={() => approve.mutate({ id: draft.id }, done(t("mobile.stories.approved")))}
+            >
+              <Button.Label>{t("mobile.stories.approve")}</Button.Label>
+            </Button>
+            <View className="flex-row gap-2">
+              <Button
+                className="flex-1"
+                variant="secondary"
+                accessibilityLabel={t("mobile.stories.edit")}
+                onPress={() => setEditing(true)}
+              >
+                <Button.Label>{t("mobile.stories.edit")}</Button.Label>
+              </Button>
+              <Button
+                className="flex-1"
+                variant="secondary"
+                isDisabled={discard.isPending}
+                accessibilityLabel={t("mobile.stories.discard")}
+                onPress={() =>
+                  discard.mutate({ id: draft.id }, done(t("mobile.stories.discarded")))
+                }
+              >
+                <Button.Label>{t("mobile.stories.discard")}</Button.Label>
+              </Button>
+            </View>
+          </View>
+        )
+      ) : null}
+    </Card>
+  );
+}

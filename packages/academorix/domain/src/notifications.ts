@@ -215,6 +215,27 @@ export interface NotificationPayloads {
      * drafts are ready to review. For the coach only; the push names no child.
      */
     ai_term_drafts_ready: { termKey: string; count: number };
+    // --- Match Day (plan ai-full-scope §16): live alerts, in-app + push only ---
+    /** A goal in a live match, to the team's families who turned on live match alerts. No child name, no opponent. */
+    match_goal: {
+      fixtureId: string;
+      teamName: string;
+      side: "ours" | "theirs";
+      ours: number;
+      theirs: number;
+      minute: number;
+    };
+    /** Our goal, to the scorer's own guardians only: the one match alert that names a child. */
+    match_goal_own_child: {
+      fixtureId: string;
+      athleteId: string;
+      teamName: string;
+      ours: number;
+      theirs: number;
+      minute: number;
+    };
+    /** The final whistle, to the team's families who turned on live match alerts. */
+    match_full_time: { fixtureId: string; teamName: string; ours: number; theirs: number };
   };
   rsvp: {
     rsvp_reminder: { eventId: string; startsAt: Iso; title: string; respondBy?: Iso };
@@ -240,6 +261,18 @@ export interface NotificationPayloads {
     session_update: { eventId: string; athleteId: string; stage: string; at: Iso };
   };
   progress: {
+    /**
+     * Match Day: a player was flagged as possibly hurt in a match. To medical staff covering the
+     * team and the child's guardians only, never broadcast; no child name and no detail.
+     */
+    match_injury_flag: { fixtureId: string; athleteId: string; audience: "medical" | "guardian" };
+    /** Match Day: the coach approved a match report; the push names no child. */
+    match_report_ready: { fixtureId: string; reportId: string };
+    /**
+     * Auto stories: a full-time story (the team's families, no child named) or a milestone story
+     * (the child's own guardians) went up in the community feed.
+     */
+    story_posted: { draftId: string; fixtureId: string | null; athleteId: string | null };
     assessment_published: { assessmentId: string; athleteId: string };
     goal_updated: { goalId: string; athleteId: string };
     /** Development: a coach shared a note with the family. */
@@ -1032,6 +1065,35 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: `/competition/${s(d.fixtureId)}`,
     console: `/competition/fixtures/${s(d.fixtureId)}`,
   }),
+  "schedule.match_goal": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/live`,
+    console: `/competition/match-live?fixture=${s(d.fixtureId)}`,
+  }),
+  "schedule.match_goal_own_child": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/live`,
+    console: `/competition/match-live?fixture=${s(d.fixtureId)}`,
+  }),
+  "schedule.match_full_time": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/live`,
+    console: `/competition/match-live?fixture=${s(d.fixtureId)}`,
+  }),
+  "progress.match_injury_flag": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/live`,
+    console: `/competition/match-live?fixture=${s(d.fixtureId)}`,
+  }),
+  "progress.match_report_ready": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/summary`,
+    console: `/competition/match-reports`,
+  }),
+  "progress.story_posted": (d) =>
+    d.athleteId
+      ? { mobile: `/players/${s(d.athleteId)}`, console: `/people/athletes/${s(d.athleteId)}` }
+      : d.fixtureId
+        ? {
+            mobile: `/match/${s(d.fixtureId)}/live`,
+            console: `/competition/match-live?fixture=${s(d.fixtureId)}`,
+          }
+        : null,
   "schedule.fixture_moved": (d) => ({
     mobile: `/competition/${s(d.fixtureId)}`,
     console: `/competition/fixtures/${s(d.fixtureId)}`,

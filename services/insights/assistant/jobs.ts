@@ -3,6 +3,7 @@ import { CronJob } from "encore.dev/cron";
 import { purgeConnectorGrantsDaily } from "./connectors";
 import { purgeOldDraftsDaily } from "./drafts";
 import { purgeOldPromptsDaily } from "./retention";
+import { purgeOldStoryDraftsDaily } from "./stories/retention";
 import { purgeOldThreadsDaily } from "./thread-retention";
 import { purgeOldWorkflowRunsDaily } from "./workflows/api";
 import { runCoachBriefDaily, runFamilyWeekly } from "./workflows/runner";
@@ -59,4 +60,11 @@ export const _connectorGrantExpiry = new CronJob("assistant-connector-expiry", {
   title: "Purge outside assistant consents 30 days after they expired or were revoked",
   schedule: "40 3 * * *",
   endpoint: purgeConnectorGrantsDaily,
+});
+
+/** Auto story drafts are kept 90 days after they were made (stories/retention.ts). */
+export const _storyDraftRetention = new CronJob("assistant-story-draft-retention", {
+  title: "Purge auto story drafts older than 90 days",
+  schedule: "59 3 * * *",
+  endpoint: purgeOldStoryDraftsDaily,
 });

@@ -598,6 +598,26 @@ export const recordAiAccess = api(
     }),
 );
 
+/**
+ * Auto stories (plan ai-full-scope §17, spec 055 "Media Consent"): of these athletes in the caller's
+ * academy, the ones whose current photo consent is a yes. The assistant asks before a child is
+ * tagged, named or shown in a story draft; ids in, ids out, nothing else.
+ */
+export const photoConsents = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/photo-consents" },
+  async (req: { athleteIds: string[] }): Promise<{ allowed: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
+      if (ids.length > 500) throw APIError.invalidArgument("500 athletes per call at most");
+      if (!ids.length) return { allowed: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const entries = await consentEntries(em, ids);
+        return { allowed: ids.filter((id) => consentSet(entries, id).photo.granted) };
+      });
+    }),
+);
+
 /** The caller's relationships (guardian of, self athlete, staff record, coached teams). */
 export const relations = api(
   { expose: false, auth: true, method: "GET", path: "/internal/safety/relations" },

@@ -1,3 +1,5 @@
+import type { UiResult } from "@academorix/domain";
+
 import {
   aiFailure,
   type AiFailure,
@@ -58,7 +60,21 @@ export interface ApprovalView {
 /** What happened during the turn, shown above the answer. */
 export type TrailEntry =
   | { kind: "ask"; question: string; answer: string | null }
-  | { kind: "approval"; title: string; approved: boolean };
+  | { kind: "approval"; title: string; approved: boolean }
+  /**
+   * A UI action the app ran for the person (ADR 0037): listed in the reply as a step ("Opened
+   * Invoices"); an `undo`-tier one that is `done` offers Undo.
+   */
+  | {
+      kind: "ui";
+      uiId: string;
+      action: UiFrame["action"];
+      tier: UiFrame["tier"];
+      args: UiFrame["args"];
+      status: "running" | UiResult;
+    };
+
+type UiFrame = Extract<AssistantChatFrame, { t: "ui" }>;
 
 export interface Turn {
   id: number;
@@ -185,6 +201,18 @@ export function applyFrame(turn: Turn, f: AssistantChatFrame, now: number): Turn
           pending: null,
         },
       };
+    case "ui": {
+      const t = commitPending(turn);
+      const entry: TrailEntry = {
+        kind: "ui",
+        uiId: f.uiId,
+        action: f.action,
+        tier: f.tier,
+        args: f.args,
+        status: "running",
+      };
+      return { ...t, agent: true, status: "streaming", trail: [...(t.trail ?? []), entry] };
+    }
     case "delta":
       return { ...commitPending(turn), text: turn.text + f.text };
     case "blocks":
@@ -214,6 +242,16 @@ export function applyFrame(turn: Turn, f: AssistantChatFrame, now: number): Turn
     case "error":
       return turn;
   }
+}
+
+/** What the app did with a `ui` frame (or Undo later): the trail entry's status. */
+export function uiSettled(turn: Turn, uiId: string, status: UiResult): Turn {
+  return {
+    ...turn,
+    trail: (turn.trail ?? []).map((e) =>
+      e.kind === "ui" && e.uiId === uiId ? { ...e, status } : e,
+    ),
+  };
 }
 
 /** The turn ended without an answer (`cancelled` after Stop), or a refused answer / press. */

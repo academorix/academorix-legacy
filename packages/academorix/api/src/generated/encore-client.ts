@@ -17290,7 +17290,7 @@ export namespace assistant {
      */
     export interface AssistantBlockWire {
         /**
-         * kpi | trend | record_list | timeline | action | source
+         * kpi | trend | record_list | timeline | action | source | guide
          */
         kind: string
 
@@ -17311,6 +17311,10 @@ export namespace assistant {
         }[]
         items?: AssistantBlockItemWire[]
         action?: AssistantBlockActionWire
+        /**
+         * guide: the steps (manifest anchors and routes only, already filtered for this person).
+         */
+        guide?: GuideWire
     }
 
     export interface AssistantFeaturesWire {
@@ -17530,7 +17534,7 @@ export namespace assistant {
 
     export interface ChatInFrame {
         /**
-         * ask | regenerate | answer | approve | deny | cancel
+         * ask | regenerate | answer | approve | deny | uiResult | cancel
          */
         t: string
 
@@ -17548,6 +17552,16 @@ export namespace assistant {
             route?: string
             kind?: string | null
             recordId?: string | null
+            /**
+             * The UI actions this screen can run now (ADR 0037; catalogue names). Read only while
+             * `ai.uiTools` is on; old clients send none and get no UI tools.
+             */
+            uiActions?: string[]
+
+            /**
+             * "console" | "mobile": which app's routes and guide anchors apply.
+             */
+            app?: string
         }
         locale?: string
         /**
@@ -17579,6 +17593,17 @@ export namespace assistant {
          * approve / deny: the token on the approval card.
          */
         token?: string
+
+        /**
+         * uiResult (ADR 0037): the `ui` frame it answers and what happened (a status word only).
+         */
+        uiId?: string
+
+        status?: string
+        /**
+         * uiResult: the UI actions the screen registers now (after a navigate).
+         */
+        uiActions?: string[]
     }
 
     export type ChatOutFrame = agent.AgentOutFrame
@@ -17736,6 +17761,31 @@ export namespace assistant {
         createdAt: string
     }
 
+    /**
+     * One step of an AI guide (guide-plan.ts `GuideStep`; flat for Encore's static types).
+     */
+    export interface GuideStepWire {
+        /**
+         * navigate | spotlight | wait_for_action
+         */
+        kind: string
+
+        route: string | null
+        anchor?: string
+        labelKey?: string
+        drawer?: string
+        tab?: string
+        text?: string
+    }
+
+    /**
+     * An AI guide the app's guide player runs (plan ai-full-scope §15).
+     */
+    export interface GuideWire {
+        title: string
+        steps: GuideStepWire[]
+    }
+
     export interface HintPress {
         idempotencyKey: string
     }
@@ -17839,6 +17889,25 @@ export namespace assistant {
         subjectKind?: string | null
     }
 
+    export interface SaveGuideRequest {
+        idempotencyKey: string
+        app: string
+        guide: GuideWire
+    }
+
+    export interface SavedGuideWire {
+        id: string
+        app: src.UiApp
+        title: string
+        guide: GuideWire
+        /**
+         * Steps were dropped because their anchors are gone (the guide needs a curator's look).
+         */
+        stale: boolean
+
+        createdAt: string
+    }
+
     export interface SetAcademyFeaturesRequest {
         idempotencyKey: string
         features: AcademyFeaturesPatch
@@ -17924,6 +17993,8 @@ export namespace assistant {
             this.renameAssistantThread = this.renameAssistantThread.bind(this)
             this.resetAiHints = this.resetAiHints.bind(this)
             this.revokeConnectorGrant = this.revokeConnectorGrant.bind(this)
+            this.saveGuide = this.saveGuide.bind(this)
+            this.savedGuides = this.savedGuides.bind(this)
             this.setAcademyAiFeatures = this.setAcademyAiFeatures.bind(this)
             this.setAiPermissions = this.setAiPermissions.bind(this)
             this.setAiPreferences = this.setAiPreferences.bind(this)
@@ -18319,6 +18390,44 @@ export namespace assistant {
             const resp = await this.baseClient.callTypedAPI("DELETE", `/assistant/connectors/grants/${encodeURIComponent(id)}`)
             return await resp.json() as {
     grant: ConnectorGrantWire
+}
+        }
+
+        public async saveGuide(params: SaveGuideRequest): Promise<{
+    guide: SavedGuideWire
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                app:   params.app,
+                guide: params.guide,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/guides`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    guide: SavedGuideWire
+}
+        }
+
+        public async savedGuides(params: {
+    app: string
+}): Promise<{
+    guides: SavedGuideWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                app: params.app,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/guides`, undefined, {query})
+            return await resp.json() as {
+    guides: SavedGuideWire[]
 }
         }
 
@@ -36938,7 +37047,7 @@ export namespace agent {
      */
     export interface AgentOutFrame {
         /**
-         * thread | step | ask | approval | delta | blocks | done | error
+         * thread | step | ask | approval | ui | delta | blocks | done | error
          */
         t: string
 
@@ -36974,6 +37083,14 @@ export namespace agent {
          */
         edit?: ApprovalEditRoute | null
 
+        /**
+         * ui (ADR 0037): one catalogued action for the person's app to run.
+         */
+        uiId?: string
+
+        action?: string
+        tier?: string
+        args?: UiArgsWire
         /**
          * delta
          */
@@ -37045,6 +37162,43 @@ export namespace agent {
      * An option the person can pick in an `ask` (records: the id is the record's handle).
      */
     export interface AskOptionWire {
+        id: string
+        label: string
+    }
+
+    /**
+     * The checked arguments of a `ui` frame (flat, for Encore's static types).
+     */
+    export interface UiArgsWire {
+        route?: string
+        drawer?: string
+        record?: UiRecordWire
+        list?: string
+        filter?: string
+        value?: string
+        text?: string
+        anchor?: string
+        /**
+         * spotlight: the anchor's name for people (i18n key, from the manifest).
+         */
+        labelKey?: string
+
+        flow?: string
+        mode?: string
+        density?: string
+        state?: string
+        locale?: string
+    }
+
+    /**
+     * A resolved record in a `ui` frame (the handle replaced by the record's id).
+     */
+    export interface UiRecordWire {
+        /**
+         * The record type (RECORD_TYPES key).
+         */
+        kind: string
+
         id: string
         label: string
     }
@@ -38911,6 +39065,8 @@ export namespace src {
     }
 
     export type TransferStatus = "requested" | "approved" | "rejected" | "completed" | "cancelled"
+
+    export type UiApp = "console" | "mobile"
 
     /**
      * What a short link may carry in its UTM query, in the one house convention.

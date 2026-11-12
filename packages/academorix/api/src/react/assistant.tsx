@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import type { SetMemberAiCapInput } from "../ai-credits";
-import type { AiHintKind } from "@academorix/domain";
+import type { AiHintKind, UiApp } from "@academorix/domain";
 
 import type {
   AiHints,
@@ -14,6 +14,7 @@ import type {
   SetAiPreferencesInput,
   DeleteAssistantThreadInput,
   RenameAssistantThreadInput,
+  SaveGuideInput,
   SetAssistantWorkflowInput,
   UpdateAiSettingsInput,
 } from "../assistant";
@@ -50,6 +51,7 @@ export const assistantKeys = {
   /** Outside assistants: the consent preview and the caller's Connected apps. */
   connectorConsent: (client: string) => ["assistant", "connectors", "consent", client] as const,
   connectorGrants: ["assistant", "connectors", "grants"] as const,
+  savedGuides: (app: string) => ["assistant", "guides", app] as const,
 };
 
 /**
@@ -456,5 +458,30 @@ export function useRevokeConnectorGrant() {
   return useMutation({
     mutationFn: (id: string) => api.revokeConnectorGrant({ id }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: assistantKeys.connectorGrants }),
+  });
+}
+
+/**
+ * The academy's saved AI guides for this app (plan §15, `ai.guides`; not_found while off — pass
+ * `enabled: features.guides` from the availability answer). Each is already narrowed to the caller.
+ */
+export function useSavedGuides(app: UiApp, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.savedGuides(app),
+    queryFn: () => api.savedGuides({ app }),
+    enabled,
+  });
+}
+
+/** Save a reviewed AI guide as a curated walkthrough (owners / admins; the server checks anchors). */
+export function useSaveGuide() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<SaveGuideInput, "idempotencyKey">) =>
+      api.saveGuide({ ...input, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: (_r, input) =>
+      void qc.invalidateQueries({ queryKey: assistantKeys.savedGuides(input.app) }),
   });
 }

@@ -278,6 +278,26 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     endpoint: "DELETE /assistant/connectors/grants/:id",
     impl: (c) => (i) => wire(c.enc.assistant.revokeConnectorGrant(i.id)),
   },
+  savedGuides: {
+    service: "assistant",
+    endpoint: "GET /assistant/guides",
+    impl: (c) => (i) => wire(c.enc.assistant.savedGuides({ app: i.app })),
+  },
+  saveGuide: {
+    service: "assistant",
+    endpoint: "POST /assistant/guides",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.saveGuide({
+          idempotencyKey: i.idempotencyKey,
+          app: i.app,
+          guide: {
+            title: i.guide.title,
+            steps: i.guide.steps.map((s) => ({ ...s })),
+          },
+        }),
+      ),
+  },
   assistantDraftFeedback: {
     service: "assistant",
     endpoint: "POST /assistant/drafts/:id/feedback",

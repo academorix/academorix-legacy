@@ -47,7 +47,6 @@ export interface AssistantBlockActionWire {
   instruction?: string;
 }
 
-/** A resolved answer block (flat, for Encore's static types). */
 /** One step of an AI guide (guide-plan.ts `GuideStep`; flat for Encore's static types). */
 export interface GuideStepWire {
   /** navigate | spotlight | wait_for_action */
@@ -66,6 +65,7 @@ export interface GuideWire {
   steps: GuideStepWire[];
 }
 
+/** A resolved answer block (flat, for Encore's static types). */
 export interface AssistantBlockWire {
   /** kpi | trend | record_list | timeline | action | source | guide */
   kind: string;

@@ -24,10 +24,15 @@ import {
   type AiPermissionId,
   type AiPermissionKind,
   type AiPermissionPreset,
+  type GuidePlan,
   type Id,
   type Iso,
   type Money,
   type StructureDraft,
+  type UiActionName,
+  type UiApp,
+  type UiResult,
+  type UiTier,
 } from "@academorix/domain";
 
 import type { AiCreditsApi, AiTurnCredits } from "./ai-credits";
@@ -377,6 +382,31 @@ export interface AssistantApi extends AiCreditsApi {
   connectorGrants(): Promise<{ grants: readonly ConnectorGrant[] }>;
   /** Revoke one of the caller's grants (another's is not_found). */
   revokeConnectorGrant(input: { id: string }): Promise<{ grant: ConnectorGrant }>;
+  /**
+   * The academy's saved AI guides for one app (`ai.guides`; not_found while off), each narrowed to
+   * the caller by the server (steps they may not take are dropped; `stale` = anchors gone).
+   */
+  savedGuides(input: { app: UiApp }): Promise<{ guides: readonly SavedGuide[] }>;
+  /** Save a reviewed AI guide as a curated walkthrough (owners / admins; anchors checked). */
+  saveGuide(input: SaveGuideInput): Promise<{ guide: SavedGuide }>;
+}
+
+/** An AI guide the guide player runs (manifest anchors and route ids only; `@academorix/domain`). */
+export type AssistantGuide = GuidePlan;
+
+export interface SavedGuide {
+  id: string;
+  app: UiApp;
+  title: string;
+  guide: AssistantGuide;
+  stale: boolean;
+  createdAt: Iso;
+}
+
+export interface SaveGuideInput {
+  idempotencyKey: string;
+  app: UiApp;
+  guide: AssistantGuide;
 }
 
 /** One row of the Permissions tab (the server's answer). */
@@ -658,7 +688,7 @@ export type AssistantBlockAction =
  * carries an arrow and a sign, never colour alone.
  */
 export interface AssistantBlock {
-  kind: "kpi" | "trend" | "record_list" | "timeline" | "action" | "source";
+  kind: "kpi" | "trend" | "record_list" | "timeline" | "action" | "source" | "guide";
   label?: string;
   title?: string;
   value?: number;
@@ -669,6 +699,27 @@ export interface AssistantBlock {
   series?: readonly { x: string; y: number }[];
   items?: readonly AssistantBlockItem[];
   action?: AssistantBlockAction;
+  /** guide: an AI guide for the app's guide player (`ai.guides`; already filtered for the person). */
+  guide?: AssistantGuide;
+}
+
+/** The checked arguments of a `ui` frame; `record` is the resolved record (never a handle). */
+export interface AssistantUiArgs {
+  route?: string;
+  drawer?: string;
+  record?: { kind: string; id: string; label: string };
+  list?: string;
+  filter?: string;
+  value?: string;
+  text?: string;
+  anchor?: string;
+  /** spotlight: the control's name (i18n key from the guide manifest). */
+  labelKey?: string;
+  flow?: string;
+  mode?: string;
+  density?: string;
+  state?: string;
+  locale?: string;
 }
 
 /** The server-built approval card for a write (book, cancel); never written by the model. */
@@ -712,6 +763,19 @@ export type AssistantChatFrame =
       /** The card's Edit (denies the token, then opens this flow); absent = no Edit. */
       edit?: AssistantApprovalEdit | null;
     }
+  /**
+   * ADR 0037 (`ai.uiTools`): run one catalogued UI action with the person's own session. Check the
+   * tier against the domain catalogue (`checkUiFrame`) and refuse a mismatch; answer `uiResult`
+   * with a status word. Ask-first actions arrive only after the person's yes.
+   */
+  | {
+      t: "ui";
+      turnId: string;
+      uiId: string;
+      action: UiActionName;
+      tier: UiTier;
+      args: AssistantUiArgs;
+    }
   | { t: "delta"; turnId?: string; text: string }
   | { t: "blocks"; turnId: string; blocks: readonly AssistantBlock[] }
   | ({
@@ -738,7 +802,7 @@ export type AssistantChatRequest =
       v: 2;
       question: string;
       history: readonly { role: "user" | "assistant"; text: string }[];
-      context: { route: string; kind: string | null; recordId: string | null };
+      context: AssistantChatContext;
       locale: AssistantLocale;
       /**
        * `ai.threads` on: the conversation to continue (null or absent starts a new one). A
@@ -763,7 +827,27 @@ export type AssistantChatRequest =
       skip?: boolean;
     }
   | { t: "approve" | "deny"; turnId: string; token: string }
+  /** What the app did with a `ui` frame: a status word only (never a permission). */
+  | {
+      t: "uiResult";
+      turnId: string;
+      uiId: string;
+      status: UiResult;
+      /** The UI actions the screen registers now (after a navigate). */
+      uiActions?: readonly string[];
+    }
   | { t: "cancel"; turnId: string };
+
+/** What the chat is told about the screen (sanitized record + what it can run, ADR 0037). */
+export interface AssistantChatContext {
+  route: string;
+  kind: string | null;
+  recordId: string | null;
+  /** The UI actions this screen can run now (catalogue names); absent = none (no UI tools). */
+  uiActions?: readonly string[];
+  /** Which app's routes and guide anchors apply. */
+  app?: UiApp;
+}
 
 // --- the context registry (shared by every client) ---------------------------------------
 

@@ -146,6 +146,22 @@ export const OPS2_ROUTE_SERVES = {
   connectorGrants: fits<Serves<Wire<"assistant", "connectorGrants">, Out<"connectorGrants">>>(true),
   revokeConnectorGrant:
     fits<Serves<Wire<"assistant", "revokeConnectorGrant">, Out<"revokeConnectorGrant">>>(true),
+  // A guide's steps are the wire's flat strings; the contract narrows them to the domain's
+  // GuidePlan (route ids, step kinds), so the rest of each saved guide is checked here.
+  savedGuides:
+    fits<
+      Serves<
+        readonly Omit<Wire<"assistant", "savedGuides">["guides"][number], "guide">[],
+        readonly Omit<Out<"savedGuides">["guides"][number], "guide">[]
+      >
+    >(true),
+  saveGuide:
+    fits<
+      Serves<
+        Omit<Wire<"assistant", "saveGuide">["guide"], "guide">,
+        Omit<Out<"saveGuide">["guide"], "guide">
+      >
+    >(true),
   assistantWaitlist:
     fits<Serves<Wire<"assistant", "assistantWaitlist">, Out<"assistantWaitlist">>>(true),
   assistantRequests:

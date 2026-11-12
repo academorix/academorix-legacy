@@ -1,7 +1,10 @@
 import type { OpenSocket, SocketOpener } from "@academorix/collaboration";
 
+import type { UiResult } from "@academorix/domain";
+
 import type {
   AssistantBlock,
+  AssistantChatContext,
   AssistantChatFrame,
   AssistantChatRequest,
   AssistantLocale,
@@ -21,12 +24,17 @@ import type {
  * the card) and `cancel` (Stop). With `ai.agent` off the server answers the v2 `ask` exactly as v1
  * (`delta` + `done`, no turn id), so a client can always start with `turn()`. A `regenerate` is
  * only sent for a turn the agent answered (the server ignores it otherwise).
+ *
+ * UI tools (ADR 0037, `ai.uiTools`): with `context.uiActions` set, the turn may pause on a `ui`
+ * frame. The app checks it (`checkUiFrame` in `@academorix/domain`: catalogued, the catalogue's
+ * tier, valid arguments), runs it with the person's own session and answers `uiResult` with a
+ * status word. A client that sends no `uiActions` never gets one.
  */
 
 export interface AssistantChatAsk {
   question: string;
   history: readonly { role: "user" | "assistant"; text: string }[];
-  context: { route: string; kind: string | null; recordId: string | null };
+  context: AssistantChatContext;
   locale: AssistantLocale;
 }
 
@@ -54,6 +62,8 @@ export interface AssistantTurnHandlers {
   step?(f: Frame<"step">): void;
   ask?(f: Frame<"ask">): void;
   approval?(f: Frame<"approval">): void;
+  /** Run one catalogued UI action, then call `turn.uiResult` (ADR 0037). */
+  ui?(f: Frame<"ui">): void;
   delta(text: string): void;
   blocks?(blocks: readonly AssistantBlock[]): void;
   /** The turn ended with an answer (`turnId` is absent when the v1 path answered). */
@@ -74,6 +84,8 @@ export interface AssistantTurn {
   /** The person pressed Approve on the server-built card (never called by anything else). */
   approve(token: string): void;
   deny(token: string): void;
+  /** What the app did with a `ui` frame (a status word; the screen's actions after a navigate). */
+  uiResult(uiId: string, status: UiResult, uiActions?: readonly string[]): void;
   /** Stop: the server aborts the step and drops a paused question; reported as `cancelled`. */
   cancel(): void;
 }
@@ -101,6 +113,12 @@ function parseFrame(data: unknown): AssistantChatFrame | null {
     case "approval":
     case "blocks":
       return typeof f.turnId === "string" ? (f as unknown as AssistantChatFrame) : null;
+    case "ui":
+      return typeof f.turnId === "string" &&
+        typeof f.uiId === "string" &&
+        typeof f.action === "string"
+        ? (f as unknown as AssistantChatFrame)
+        : null;
     case "delta":
       return typeof f.text === "string" ? (f as unknown as AssistantChatFrame) : null;
     case "done":
@@ -199,6 +217,12 @@ export function createAssistantChat(open: SocketOpener, path = "/assistant/chat"
             paused = true;
             h.approval?.(f);
             return;
+          case "ui":
+            paused = true;
+            if (h.ui) h.ui(f);
+            // A client that can't run UI actions says so (the server never waits forever).
+            else if (turnId) send({ t: "uiResult", turnId, uiId: f.uiId, status: "unavailable" });
+            return;
           case "delta":
             h.delta(f.text);
             return;
@@ -288,6 +312,16 @@ export function createAssistantChat(open: SocketOpener, path = "/assistant/chat"
         },
         deny(token) {
           if (turnId && paused) send({ t: "deny", turnId, token });
+        },
+        uiResult(uiId, status, uiActions) {
+          if (!turnId || !paused) return;
+          send({
+            t: "uiResult",
+            turnId,
+            uiId,
+            status,
+            ...(uiActions ? { uiActions: [...uiActions] } : {}),
+          });
         },
         cancel() {
           if (settled) return;

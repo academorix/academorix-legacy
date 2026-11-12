@@ -13,7 +13,8 @@ Related: `docs/AI.md` (the AI engine and its consent rules), `docs/policies/ai-c
 ## 1. What it does, in one paragraph
 
 Cameras at the field record a training session or a match. The video goes to private storage in the
-UAE. A batch job on a GPU looks at sampled frames, finds the players and the ball, follows each player
+UAE. A batch job on a GPU (in the UAE if AWS offers suitable GPUs there, otherwise in Ireland, keeping
+nothing; section 7) looks at sampled frames, finds the players and the ball, follows each player
 across frames and reads shirt numbers. A coach confirms who is who. From the confirmed tracks the
 system measures movement (distance, speed, sprints, heatmaps) and finds events (passes, shots,
 possession). Where the athlete also shares Footbar data, the two are matched on time. The results are
@@ -44,8 +45,8 @@ processing in the product.
 | --- | --- | --- | --- |
 | 1. Capture | A fixed wide camera per pitch, or a phone on a tripod for small academies. Records only during a scheduled session or match the coach starts | nothing on the camera after upload | the field |
 | 2. Ingest | 5a: the coach uploads a recorded match. 5b: the camera streams (SRT or RTMP) to a managed video service | the raw video file | private object storage, UAE (proposed AWS me-central-1) |
-| 3. Frames | ffmpeg samples frames (5–10 per second for analysis; full rate only to cut clips) on a GPU batch worker | frames exist only during the job | GPU worker in the same region |
-| 4. Detection | An object detector finds players, ball, referees, goals | boxes per frame | job output |
+| 3. Frames | ffmpeg samples frames (5–10 per second for analysis; full rate only to cut clips) on a GPU batch worker | frames exist only during the job, on the worker's temporary disk | GPU worker: me-central-1 if AWS offers suitable GPUs there, otherwise eu-west-1 (section 7) |
+| 4. Detection | An object detector finds players, ball, referees, goals | boxes per frame | job output, written back to UAE storage |
 | 5. Tracking | Multi-object tracking (ByteTrack or BoT-SORT class) gives each player a track id across frames | tracks | structured store |
 | 6. Team and number | Team from kit colour clustering. Shirt number by OCR (PaddleOCR class) | team, number read, confidence | structured store |
 | 7. Identity | The system proposes "track 12 is number 7" and matches it to the line-up. **A coach confirms or corrects each identity.** Until then the track is "unconfirmed" and nothing reaches a family | the coach's confirmation (who, when) | structured store |
@@ -53,7 +54,7 @@ processing in the product.
 | 9. Body | Pose estimation (RTMPose class) for kicking foot and body orientation. Experimental, always shown with its confidence | derived labels only, never the pose stream | structured store |
 | 10. Events | Passes, shots, sprints, possession, pressing, from tracks and ball. Rules first; learned models later | events with confidence | structured store |
 | 11. Fusion | Match Footbar distance, sprints and speed on time, only for athletes with both the wearable consent and the video analysis consent | fused per-player time series | structured store |
-| 12. Language | The existing AI engine writes summaries from the structured numbers, through tools, as today. Only for athletes who also have the AI consent | the draft, per the AI retention rules | Claude API, United States (owner decision); US-region academies only (section 7) |
+| 12. Language | The existing AI engine writes summaries from the structured numbers, through tools, as today. Only for athletes who also have the AI consent | the draft, per the AI retention rules | Claude API, United States, per `dpia-ai-agent-addendum.md` section 1a (section 7) |
 | 13. Plan versus actual | Compare the Studio plan with tracked positions and events | blocks and board overlays | coaching services |
 
 **No raw frames in the database.** Video lives only in private object storage, read through signed
@@ -80,7 +81,7 @@ rule 4).
   DPIA. The evaluation set (section 8) is for measuring accuracy, not for training.
 - **No video, frame or keyframe sent to Claude** in 5a. The AI engine gets only structured numbers.
   Sending keyframes would move images of children to the United States; it needs its own decision
-  (section 11).
+  (section 11) and would follow the AI addendum.
 
 ## 5. Outputs per persona
 
@@ -141,25 +142,39 @@ must not be used to judge staff performance or for discipline (section 9).
 | --- | --- | --- |
 | Video storage | Private object storage in the UAE, AWS me-central-1 (owner decision proposed). Signed URLs only | Bucket policy: no public access, encryption at rest |
 | Ingest service | A managed AWS video service (Kinesis Video Streams or IVS); spec 055 already chose AWS IVS for community live streams | Whether the chosen service runs in me-central-1 |
-| GPU processing | AWS Batch or SageMaker async endpoints, same region | Whether suitable GPU instances are offered in me-central-1 |
+| GPU processing | AWS Batch on GPU instances. Region: me-central-1 if AWS offers suitable GPUs there, otherwise eu-west-1 (owner decision 2026-11-12). Transient only (below). Budget US$150 a month | Whether the chosen GPU instances run in me-central-1 for our account (the research found `g5`, `g6`, `g6e` endpoints there; confirm on AWS "Capabilities by Region" and the account's quota) |
 | Structured data | Postgres per service (TimescaleDB only if volume needs), RLS ENABLE + FORCE, tenant from the session | — |
-| Language model | Claude API, inference in the United States (owner decision), for US-region academies only. Receives structured numbers only, never video | — |
+| Language model | Claude API, inference in the United States, for every academy, per the AI addendum (`dpia-ai-agent-addendum.md` section 1a). Receives structured numbers only, never video | — |
 | Camera vendor | Cameras stream straight to our ingest; no vendor cloud holds the footage (proposed) | The camera partner (open) |
 | Ingest keys | `secret("…")` values set by a human, never in a file | — |
 
-**If any step is not available in me-central-1, video does not move out of the UAE silently.** A
-different region needs an update to this DPIA and the owner's sign-off first (plan, section 1 rule 6).
+**Processing region rule (owner decision 2026-11-12).** Storage stays in the UAE: raw video and clips
+are in me-central-1, and the structured store is in the UAE region with the backend. GPU processing runs in
+me-central-1 if AWS offers suitable GPUs there, and otherwise in eu-west-1 (Ireland). This is part of
+the owner's recorded exception to the all-data-in-UAE rule (`dpia-ai-agent-addendum.md` section 1a).
+Any other step that is not available in me-central-1 does not move out of the UAE silently: it needs
+an update to this DPIA and the owner's sign-off first (plan, section 1 rule 6).
 
-**The "US-region academies only" rule for AI (owner decision 2026-11-12).** Academorix AI runs only
-for academies whose data region is the United States (Claude API, `inference_geo` "us"). At launch
-every academy is in the UAE region, so AI is off for all of them.
+**Transient processing outside the UAE (required design).** If a GPU job runs in eu-west-1:
 
-- **Video is not affected by this rule.** Capture, storage, frames, detection, tracking and the
-  measured numbers (steps 1 to 11 and 13) stay in me-central-1 and never reach an AI provider.
-- **The language step follows the rule.** Step 12 (summaries written by the AI engine) runs only for
-  a US-region academy. A UAE academy gets the measured numbers and clips without an AI summary.
-- **A Claude vision step would follow it too.** If keyframes to Claude are ever approved (section 11,
-  decision 8), they would go only from a US-region academy, after this DPIA is updated.
+- the worker reads the video through short-lived signed URLs to the UAE bucket (valid only for the
+  job, scoped to that one file); it has no standing access to the bucket;
+- it keeps nothing: frames and any working copy live only on the worker's temporary disk and are
+  deleted when the job ends, whether it succeeds or fails; the instance holds no persistent volume
+  and is terminated after the queue drains;
+- results (boxes, tracks, numbers, cut clips) are written back to UAE storage through signed upload
+  URLs; nothing is written to a bucket, database or cache in eu-west-1;
+- worker logs carry job ids, timings and counts only, never a frame, a name or a shirt number.
+
+**Nothing is stored outside the UAE.** Only the processing moves, and only for the length of a job.
+
+**AI steps follow the AI addendum.** Step 12 (summaries written by the AI engine from the structured
+numbers) runs for every academy, through the Claude API in the United States, for athletes who also
+have the AI consent. If keyframes to Claude vision are ever approved (section 11, decision 8), they
+would follow the same addendum and need this DPIA updated first.
+
+**GPU budget:** US$150 a month (owner decision 2026-11-12), metered into AI credits per match minute.
+Proposed: when the month's budget is used, new jobs wait for the next month or an owner top-up.
 
 New sub-processors to list before launch (plan section 10, item 7): the video provider and the GPU
 provider (both AWS if the proposal holds), and the camera partner if it touches footage.
@@ -169,7 +184,7 @@ provider (both AWS if the proposal holds), and the camera partner if it touches 
 | Data | Proposed retention |
 | --- | --- |
 | Raw video | **30 days** after recording, then deleted from storage (owner decision proposed) |
-| Frames during a job | Deleted when the job ends |
+| Frames during a job | Deleted when the job ends, from the worker's temporary disk, in whichever region the job ran |
 | Clips | Kept per the academy's retention setting; deleted at once when the athlete's `video_analysis` (or `video`) consent is withdrawn |
 | Tracks, events, per-player numbers | Kept per the academy's retention setting, like other performance data; deleted on athlete erasure |
 | Identity confirmations | Kept as long as the numbers they back |
@@ -216,7 +231,7 @@ an academy removes all of its video and video data in the order of `docs/policie
 | 8 | Children from other clubs are filmed | High | Medium | Anonymous tracks, numbers not stored, team-level use only, field sign, opponent club told in the match invitation (proposed) |
 | 9 | Live stream shows where children are now | Medium | High | Live view coaches only, inside the app, never sent as a link |
 | 10 | Cameras film private places | Low | High | Placement checklist: field only, never changing rooms, toilets or car parks; the recording runs only for a scheduled session |
-| 11 | Images of children leave the UAE | Low | High | Video stays in me-central-1; only numbers go to the AI provider; no keyframes to Claude without a new decision |
+| 11 | Images of children leave the UAE | Low in me-central-1; Medium if GPU processing runs in eu-west-1 | High | Video is stored only in me-central-1; GPU processing outside the UAE is transient (short-lived signed URLs, temporary disk deleted after the job, results back to UAE storage, nothing stored there); only numbers go to the AI provider; no keyframes to Claude without a new decision |
 | 12 | The detector works worse for some children (age, size, kit colour, light, skin tone) | Medium | Medium | Evaluation set covers ages, girls and boys, kits, light; accuracy targets per metric and per group before release |
 | 13 | Function creep: video used to watch staff or families | Medium | Medium | Purpose fixed to coaching athletes; staff notice; no staff discipline use |
 | 14 | Retention creep | Medium | Medium | Automatic deletion jobs with tests; raw video 30 days; withdrawal deletes clips at once |
@@ -227,13 +242,15 @@ an academy removes all of its video and video data in the order of `docs/policie
 **Human review:** identities and key events are confirmed by the coach before they reach families.
 **Evaluation:** a labelled, consented test set of academy footage per sport, and accuracy targets per
 metric, before each release.
-**Cost:** GPU minutes are metered into AI credits ("per match minute") and shown to owners.
+**Cost:** GPU minutes are metered into AI credits ("per match minute") and shown to owners. GPU
+budget US$150 a month (section 7).
 
 ## 11. Open decisions for the owner
 
 Work starts on the recommended default in brackets.
 
-1. Video storage region [UAE, AWS me-central-1].
+1. Video storage region [UAE, AWS me-central-1]. Processing region decided 2026-11-12: GPU in
+   me-central-1 if offered, otherwise eu-west-1, transient only (section 7).
 2. Raw video retention [30 days].
 3. Detector licence [an Apache-licensed detector (RT-DETR, RF-DETR or YOLOX) unless an Ultralytics
    enterprise licence is bought; Ultralytics YOLO is AGPL-3.0].
@@ -249,6 +266,6 @@ Work starts on the recommended default in brackets.
 13. Safeguarding hold on raw video [yes, DSL rota only, logged].
 14. Telling opponent clubs [a line in the match invitation that the field is recorded for coaching].
 15. Camera partner and whether any vendor cloud may hold footage [no vendor cloud].
-16. Which AWS services run in me-central-1 (ingest, GPU) [verify first; no move out of the UAE without
-    sign-off].
+16. Which AWS services run in me-central-1 (ingest, GPU) [verify first; GPU may fall back to
+    eu-west-1 under section 7; any other step leaves the UAE only with sign-off].
 17. Under-18 athletes seeing their own numbers directly [no; through the guardian, as for AI].

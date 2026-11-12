@@ -7,7 +7,9 @@ Arabic and Russian. Plan: `docs/plans/ai-full-scope-2026-11-11.md` section 10, i
   each text is named. If this file and the code differ, the code is what people see.
 - **Part B, video analysis: new.** Phase 5 is not built. The texts follow
   `docs/policies/dpia-video-analysis.md` and its proposed defaults (raw video 30 days, UAE storage,
-  no face recognition). If the owner changes a default, the texts change with it.
+  GPU processing in the UAE or, if AWS offers no suitable GPUs there, transiently in Ireland; no face
+  recognition). Updated 2026-11-12 for the processing region: "video stays in the UAE" became "stored
+  only in the UAE; processing may run in Ireland, where nothing is kept". If the owner changes a default, the texts change with it.
 - **Part C, on-device dictation: new.** Not built. Plan section 4: "dictation on mobile (on-device
   speech to text, text only is sent)".
 
@@ -40,12 +42,17 @@ applied below. They are still drafts for Qossai's native read.
 
 ## Part A. Academorix AI (live)
 
-**Who sees these texts: US-region academies only** (owner decision 2026-11-12). The texts below say
-that Anthropic processes the data in the United States. That is true wherever they are shown, because
-AI is only for academies whose data region is the US (Claude API, `inference_geo` "us"). At launch
-every academy is in the UAE region, so AI is off for all of them and no provider is called. The words
-do not change for this rule. See section 1a of `docs/policies/dpia-ai-agent-addendum.md`. If Amazon
-Bedrock in eu-west-1 is ever turned on (`ai.provider.bedrock`), A1 needs new words and a version bump.
+**Where processing happens (owner decision 2026-11-12).** Academorix AI is on from day 1 for every
+academy, UAE included, once the owner signs the AI addendum. Data is stored in the UAE. AI processing
+runs outside the UAE as a recorded exception to the owner's data rule: Anthropic's Claude API in the
+United States (`inference_geo` "us"), and Amazon Bedrock in eu-west-1 (Ireland, EU) only while
+`ai.provider.bedrock` is on. See section 1a of `docs/policies/dpia-ai-agent-addendum.md`.
+
+**The live texts below say "the United States" only (A1, A2, A2a).** That is accurate while Bedrock
+is off, but it stops being accurate the day Bedrock is turned on, and no live text tells a UAE academy
+or family that the data is stored in the UAE and processed outside it. Corrected wording is in A9
+(English final; Arabic and Russian DRAFT for native read). Shipping it needs `AI_NOTICE_VERSION`
+bumped for A1. A2 and A2a have no text version in code; see A9 for what that means.
 
 ### A1. Academy notice (owner or admin turns AI on)
 
@@ -229,6 +236,79 @@ open decision 1 (default applied); the live catalog still says "Academorix AI".
    consent description (A2) and the notice (A1) must name it, and `AI_NOTICE_VERSION` must change.
 3. **Adult athletes** have their own first-person text on fix/ai-launch (A2a).
 
+### A9. Corrected wording for where processing happens (DRAFT, not in code)
+
+Owner decision 2026-11-12 (Part A note above). Each text names both places processing can run, so it
+stays true if `ai.provider.bedrock` is turned on later, and says the data is stored in the UAE. Only
+the lines that change are shown; the rest of A1, A2 and A2a stay as they are.
+
+**Version bump needed.** A1 is versioned: shipping the new line needs `AI_NOTICE_VERSION` bumped from
+`2026-11-11.3` (and section 5 decision D3 of the addendum applies: ask academies that accepted the old
+version to accept again). A2 and A2a have no text version: the consent ledger records who decided and
+when, not which words they read. Recommended: record a text version with each consent decision before
+the new words ship, so a guardian's yes can be matched to the words they saw. This branch is docs
+only; no code version is changed here. The public AI page (`apps/web/lib/marketing/content/docs/ai.ts`)
+says "processed in the United States" in three places and changes in the same release.
+
+**A1, the "To whom" line**
+
+- English (final): To whom: your data is stored in the UAE. To answer a request, the facts it needs
+  are processed outside the UAE by Academorix's sub-processors: Anthropic (the Claude API) in the
+  United States, or Amazon Bedrock (AWS) in Ireland, in the EU, if Academorix switches to it. It is
+  not used to train AI models.
+- Arabic (DRAFT for native read): إلى من: تُخزَّن بياناتك في الإمارات. وللإجابة عن الطلب، تُعالَج
+  الحقائق التي يحتاجها خارج الإمارات لدى معالجين فرعيين لـ Academorix: Anthropic (واجهة Claude
+  البرمجية) في الولايات المتحدة، أو Amazon Bedrock (AWS) في أيرلندا داخل الاتحاد الأوروبي إذا انتقلت
+  Academorix إليه. ولا تُستخدم لتدريب نماذج الذكاء الاصطناعي.
+- Russian (DRAFT for native read): Кому: ваши данные хранятся в ОАЭ. Чтобы ответить на запрос,
+  нужные факты обрабатываются за пределами ОАЭ субобработчиками Academorix: Anthropic (Claude API) в
+  США или Amazon Bedrock (AWS) в Ирландии (ЕС), если Academorix перейдёт на него. Данные не
+  используются для обучения моделей ИИ.
+
+**A2, the guardian's description**
+
+- English (final): Your child's first name, age, teams, squad role and shirt number, attendance and
+  register status, assessment results, and your session balances and invoice lines may be sent to
+  Academorix AI, outside the UAE: Anthropic's Claude API in the United States, or Amazon Bedrock in
+  Ireland (EU) if Academorix switches to it. The data itself stays stored in the UAE. It drafts briefs
+  and suggestions for coaches, and answers you read directly in the app. Never medical, safeguarding
+  or message records, and never used to train AI.
+- Arabic (DRAFT for native read): قد يُرسَل الاسم الأول لطفلك وعمره وفرقه ودوره في الفريق ورقم قميصه
+  وحضوره وحالته في سجل الحضور ونتائج تقييماته، وأرصدة حصصك وبنود فواتيرك، إلى ذكاء Academorix
+  الاصطناعي خارج الإمارات: واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو Amazon Bedrock في
+  أيرلندا (الاتحاد الأوروبي) إذا انتقلت Academorix إليه. وتبقى البيانات نفسها مخزّنة في الإمارات. يصوغ
+  موجزات واقتراحات للمدرّبين، وإجابات تقرؤها مباشرة في التطبيق. لا تُرسَل أبداً السجلات الطبية أو سجلات
+  الحماية أو الرسائل، ولا تُستخدم أبداً لتدريب الذكاء الاصطناعي.
+- Russian (DRAFT for native read): Имя ребёнка, возраст, команды, роль в составе и номер на футболке,
+  посещаемость и отметки в журнале, результаты оценок, а также ваш остаток занятий и позиции счетов
+  могут передаваться ИИ Academorix за пределы ОАЭ: в Claude API компании Anthropic в США или, если
+  Academorix перейдёт на него, в Amazon Bedrock в Ирландии (ЕС). Сами данные хранятся в ОАЭ. ИИ готовит
+  сводки и рекомендации для тренеров и ответы, которые вы читаете прямо в приложении. Никогда —
+  медицинские записи, записи о защите детей или сообщения, и никогда для обучения ИИ.
+
+**A2a, the adult athlete's description**
+
+- English (final): Your first name, age, teams, squad role and shirt number, attendance and register
+  status, assessment results, and your session balances and invoice lines may be sent to Academorix
+  AI, outside the UAE: Anthropic's Claude API in the United States, or Amazon Bedrock in Ireland (EU)
+  if Academorix switches to it. Your data itself stays stored in the UAE. It drafts briefs and
+  suggestions for your coaches, and answers you read directly in the app. Never medical, safeguarding
+  or message records, and never used to train AI.
+- Arabic (DRAFT for native read): قد يُرسَل اسمك الأول وعمرك وفرقك ودورك في الفريق ورقم قميصك وحضورك
+  وحالتك في سجل الحضور ونتائج تقييماتك، وأرصدة حصصك وبنود فواتيرك، إلى ذكاء Academorix الاصطناعي خارج
+  الإمارات: واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو Amazon Bedrock في أيرلندا
+  (الاتحاد الأوروبي) إذا انتقلت Academorix إليه. وتبقى بياناتك نفسها مخزّنة في الإمارات. يصوغ موجزات
+  واقتراحات لمدرّبيك، وإجابات تقرؤها مباشرة في التطبيق. لا تُرسَل أبداً السجلات الطبية أو سجلات الحماية
+  أو الرسائل، ولا تُستخدم أبداً لتدريب الذكاء الاصطناعي.
+- Russian (DRAFT for native read): Ваше имя, возраст, команды, роль в составе и номер на футболке,
+  посещаемость и отметки в журнале, результаты оценок, а также ваш остаток занятий и позиции счетов
+  могут передаваться ИИ Academorix за пределы ОАЭ: в Claude API компании Anthropic в США или, если
+  Academorix перейдёт на него, в Amazon Bedrock в Ирландии (ЕС). Сами ваши данные хранятся в ОАЭ. ИИ
+  готовит сводки и рекомендации для ваших тренеров и ответы, которые вы читаете прямо в приложении.
+  Никогда — медицинские записи, записи о защите детей или сообщения, и никогда для обучения ИИ.
+
+These texts carry no digits, so the Arabic-Indic digit rule has nothing to apply to here.
+
 ---
 
 ## Part B. Video analysis (new, not built)
@@ -246,16 +326,17 @@ fit every sport with shirt numbers.
 - Label: Video analysis
 - Description: Cameras at the field may record your child's training and matches so the academy can
   measure movement, such as distance, speed and sprints, and make short clips for your child's coaches
-  and you. Players are found by shirt number and confirmed by a coach, never by face. Video stays in
-  the UAE and raw video is deleted after 30 days.
+  and you. Players are found by shirt number and confirmed by a coach, never by face. Video is stored
+  only in the UAE; if it is processed in Ireland (EU), nothing is kept there. Raw video is deleted
+  after 30 days.
 
 **Arabic (DRAFT for native read)**
 
 - التسمية: تحليل الفيديو
 - الوصف: قد تسجّل الكاميرات في الملعب تدريبات طفلك ومبارياته، لتقيس الأكاديمية حركته، مثل المسافة
   والسرعة والانطلاقات السريعة، وتُعِدّ مقاطع قصيرة لمدرّبي طفلك ولك. يُتعرَّف على اللاعبين من رقم القميص
-  ويؤكّد المدرّب هويتهم، ولا يُتعرَّف عليهم من الوجه أبداً. يبقى الفيديو في الإمارات، ويُحذف الفيديو
-  الخام بعد ٣٠ يوماً.
+  ويؤكّد المدرّب هويتهم، ولا يُتعرَّف عليهم من الوجه أبداً. يُخزَّن الفيديو في الإمارات فقط، وإذا عُولِج
+  في أيرلندا (الاتحاد الأوروبي) فلا يُحتفَظ بشيء منه هناك. ويُحذف الفيديو الخام بعد ٣٠ يوماً.
 
 **Russian (DRAFT for native read)**
 
@@ -263,22 +344,26 @@ fit every sport with shirt numbers.
 - Описание: Камеры на поле могут записывать тренировки и матчи вашего ребёнка, чтобы академия могла
   измерять показатели его движения — дистанцию, скорость, рывки — и готовить короткие клипы для
   тренеров ребёнка и для вас. Игроков определяют по номеру на футболке, а тренер подтверждает, кто есть кто; по лицу — никогда.
-  Видео хранится в ОАЭ, исходное видео удаляется через 30 дней.
+  Видео хранится только в ОАЭ; если его обрабатывают в Ирландии (ЕС), там ничего не сохраняется.
+  Исходное видео удаляется через 30 дней.
 
 ### B2. Consent Centre (athlete from 18)
 
 - English: Cameras at the field may record your training and matches so the academy can measure your
   movement, such as distance, speed and sprints, and make short clips for your coaches and you.
-  Players are found by shirt number and confirmed by a coach, never by face. Video stays in the UAE
-  and raw video is deleted after 30 days.
+  Players are found by shirt number and confirmed by a coach, never by face. Video is stored only in
+  the UAE; if it is processed in Ireland (EU), nothing is kept there. Raw video is deleted after 30
+  days.
 - Arabic (DRAFT for native read): قد تسجّل الكاميرات في الملعب تدريباتك ومبارياتك، لتقيس الأكاديمية
   حركتك، مثل المسافة والسرعة والانطلاقات السريعة، وتُعِدّ مقاطع قصيرة لمدرّبيك ولك. يُتعرَّف على
-  اللاعبين من رقم القميص ويؤكّد المدرّب هويتهم، ولا يُتعرَّف عليهم من الوجه أبداً. يبقى الفيديو في
-  الإمارات، ويُحذف الفيديو الخام بعد ٣٠ يوماً.
+  اللاعبين من رقم القميص ويؤكّد المدرّب هويتهم، ولا يُتعرَّف عليهم من الوجه أبداً. يُخزَّن الفيديو في
+  الإمارات فقط، وإذا عُولِج في أيرلندا (الاتحاد الأوروبي) فلا يُحتفَظ بشيء منه هناك. ويُحذف الفيديو الخام
+  بعد ٣٠ يوماً.
 - Russian (DRAFT for native read): Камеры на поле могут записывать ваши тренировки и матчи, чтобы
   академия могла измерять показатели вашего движения — дистанцию, скорость, рывки — и готовить короткие
   клипы для ваших тренеров и для вас. Игроков определяют по номеру на футболке, а тренер подтверждает, кто есть кто;
-  по лицу — никогда. Видео хранится в ОАЭ, исходное видео удаляется через 30 дней.
+  по лицу — никогда. Видео хранится только в ОАЭ; если его обрабатывают в Ирландии (ЕС), там ничего не
+  сохраняется. Исходное видео удаляется через 30 дней.
 
 ### B3. "How video analysis works" (the guardian's "Learn more")
 
@@ -292,8 +377,9 @@ fit every sport with shirt numbers.
   rank.
 - **Who sees it.** Your child's coaches and you. Other families never see your child's numbers or
   clips. Nothing is public.
-- **Where and how long.** Video is stored in the UAE. Raw video is deleted after 30 days. Clips and
-  numbers are kept as long as the academy keeps performance records.
+- **Where and how long.** Video is stored only in the UAE. The analysis may run in Ireland (EU), and
+  nothing is kept there. Raw video is deleted after 30 days. Clips and numbers are kept as long as the
+  academy keeps performance records.
 - **AI summaries.** If you also allow Academorix AI, it can write a short summary from the numbers. It
   never receives the video.
 - **Footbar.** If you also share Footbar data with the academy, it can be combined with the video
@@ -312,7 +398,8 @@ fit every sport with shirt numbers.
   التمريرات والتسديدات. يظهر مع كل رقم مدى ثقة النظام به. ولا يمنح طفلك أبداً درجة أو ترتيباً.
 - **من يرى ذلك.** مدرّبو طفلك وأنت. لا ترى العائلات الأخرى أبداً أرقام طفلك أو مقاطعه. ولا يُنشر شيء
   للعموم.
-- **أين ولأي مدة.** يُخزَّن الفيديو في الإمارات. ويُحذف الفيديو الخام بعد ٣٠ يوماً. وتُحفظ المقاطع
+- **أين ولأي مدة.** يُخزَّن الفيديو في الإمارات فقط. وقد يجري التحليل في أيرلندا (الاتحاد الأوروبي) دون
+  الاحتفاظ بشيء هناك. ويُحذف الفيديو الخام بعد ٣٠ يوماً. وتُحفظ المقاطع
   والأرقام ما دامت الأكاديمية تحتفظ بسجلات الأداء.
 - **ملخصات الذكاء الاصطناعي.** إذا سمحت أيضاً باستخدام ذكاء Academorix الاصطناعي، يمكنه كتابة ملخص
   قصير من الأرقام. ولا يتلقى الفيديو أبداً.
@@ -331,7 +418,8 @@ fit every sport with shirt numbers.
   баллы и не составляет рейтинги.
 - **Кто это видит.** Тренеры ребёнка и вы. Другие семьи никогда не видят числа и клипы вашего ребёнка.
   Ничего не публикуется.
-- **Где и как долго.** Видео хранится в ОАЭ. Исходное видео удаляется через 30 дней. Клипы и числа
+- **Где и как долго.** Видео хранится только в ОАЭ. Анализ может выполняться в Ирландии (ЕС), там
+  ничего не сохраняется. Исходное видео удаляется через 30 дней. Клипы и числа
   хранятся столько же, сколько академия хранит данные о результатах.
 - **Сводки ИИ.** Если вы также разрешите ИИ Academorix, он сможет написать короткую сводку по числам.
   Само видео он никогда не получает.
@@ -370,7 +458,8 @@ event when an owner or admin accepts it.
 - What is recorded: video of the field during sessions and matches a coach starts. No sound. Cameras
   never point at changing rooms, toilets or car parks.
 - How players are identified: by shirt number, confirmed by a coach. No face recognition.
-- Where it is kept: video is stored in the UAE. Raw video is deleted after 30 days.
+- Where it is kept: video is stored only in the UAE. The analysis may run in Ireland (EU), and nothing
+  is kept there. Raw video is deleted after 30 days.
 - Children: a child is measured only after their guardian says yes to video analysis for that child.
   Other children get no numbers and are blurred in shared clips.
 - Purpose: coaching athletes only. Not for judging or disciplining staff, and never public.
@@ -384,7 +473,8 @@ event when an owner or admin accepts it.
 - ما يُسجَّل: فيديو للملعب خلال الحصص والمباريات التي يبدؤها المدرّب. بلا صوت. لا تُوجَّه الكاميرات
   أبداً نحو غرف تبديل الملابس أو دورات المياه أو مواقف السيارات.
 - كيف يُتعرَّف على اللاعبين: من رقم القميص، ويؤكّد المدرّب هويتهم. دون استخدام التعرّف على الوجه.
-- أين يُحفظ: يُخزَّن الفيديو في الإمارات، ويُحذف الفيديو الخام بعد ٣٠ يوماً.
+- أين يُحفظ: يُخزَّن الفيديو في الإمارات فقط. وقد يجري التحليل في أيرلندا (الاتحاد الأوروبي) دون الاحتفاظ
+  بشيء هناك. ويُحذف الفيديو الخام بعد ٣٠ يوماً.
 - الأطفال: لا تُقاس حركة الطفل إلا بعد موافقة وليّ أمره على تحليل الفيديو لهذا الطفل. ولا تُحتسب أي
   أرقام للأطفال الآخرين، ويُموَّهون في المقاطع المشتركة.
 - الغرض: تدريب الرياضيين فقط. لا لتقييم أداء الموظفين أو تأديبهم، ولا يُنشر للعموم أبداً.
@@ -398,7 +488,8 @@ event when an owner or admin accepts it.
 - Что записывается: видео поля во время занятий и матчей, которые запускает тренер. Без звука. Камеры
   никогда не направляются на раздевалки, туалеты и парковки.
 - Как определяют игроков: по номеру на футболке, с подтверждением тренера. Без распознавания лиц.
-- Где хранится: видео хранится в ОАЭ. Исходное видео удаляется через 30 дней.
+- Где хранится: видео хранится только в ОАЭ. Анализ может выполняться в Ирландии (ЕС), там ничего не
+  сохраняется. Исходное видео удаляется через 30 дней.
 - Дети: показатели ребёнка измеряются только после того, как его опекун разрешит видеоанализ для этого
   ребёнка. Для остальных детей числа не рассчитываются, а в общих клипах их изображение размыто.
 - Цель: только тренировочная работа со спортсменами. Не для оценки или наказания сотрудников; видео
@@ -537,7 +628,8 @@ Work starts on the recommended default in brackets.
    «Academorix AI»]. Default applied 2026-11-12.
 2. Adult athlete wording for the `ai` consent [use A2a, now on fix/ai-launch].
 3. Arabic and Russian for the under-18 message (A5) [add them to the server strings as drafts].
-4. All defaults behind part B (raw video 30 days, UAE, no audio, both `video` and `video_analysis`)
+4. All defaults behind part B (raw video 30 days, UAE storage with GPU processing in the UAE or
+   transiently in Ireland, no audio, both `video` and `video_analysis`)
    [as in `docs/policies/dpia-video-analysis.md` section 11].
 5. A separate evaluation-set opt-in (B9) [yes, separate from `video_analysis`].
 6. Dictation with no cloud fallback [yes; hide dictation where the device can't do it].

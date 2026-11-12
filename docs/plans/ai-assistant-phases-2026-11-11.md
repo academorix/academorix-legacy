@@ -878,6 +878,9 @@ Then: one test pass over everything, one independent safety review (the workflow
     `console.video.stats.*`, `console.video.calibration.*` (incl. the 13 `landmark.*` names),
     `mobile.video.metric.{minutes_on_pitch,involvements}`, `mobile.video.unit.min`,
     `mobile.video.stats.*`.
+  - AI scope wave 2, video core (w2-studio-moment-ask, 2026-11-13), ar + ru DRAFT for native read:
+    `console.video.moment.*` (22 keys), `console.video.ask.{action,prompt}`,
+    `mobile.video.moment.*` (17 keys), `mobile.video.ask.action`.
 - Item 12 left for the branding / onboarding page owner: a "Import from website" entry point
   shown only while the operator flag is on, calling `useBrandImportPreview`, showing the proposal
   and saving kept fields through `useSaveTenantTheme` (copy a kept logo into the academy's own

@@ -36,6 +36,10 @@
   hands the coach an "open in Studio" action. Never call `studio.proposeStudioBoardChanges` or
   apply ops from here (`agent/studio.test.ts` fails on it): the editor runs the proposal on the
   board on screen and the coach applies it.
+- "Ask about this match" (`agent/tools/video-ask.ts`, `ai.video.ask`): offered and run only for a
+  US-region academy (`tenancy.academyDataRegion` = "us"; `primary` and unknown are refused), with
+  `ai.availability` open and never for an athlete under 18 — every gate re-checked inside `run`
+  before the read. The match on screen is a `fixture` handle; never pass a fixture id to the model.
 - Writes on a person's behalf (MCP `book_session` / `cancel_booking`, the chat agent's write tools)
   live in `agent/tools/billing.ts` and take a `ConfirmedWrite` only: `consumeConfirmation`
   (`confirmations.ts`) makes one from the person's single-use token, and the write re-checks the
@@ -66,5 +70,6 @@
 | Help corpus | `generated/help-corpus.ts` (code) | public | public in-product help text only; no academy data |
 | Web questions (`ai.webSearch`, off): the question text, sent alone to the model and the Claude API's web search / fetch (operator's domains only) | memory only; the answer in `ai_drafts` (`assistant.web`, no subject) | personal | no page record, no history, no tool (no record reader, write, ask or blocks): `agent/web-turn.ts` + the engine's `checkWebCall`; health / safeguarding questions answered locally, never searched; never kept in a saved conversation |
 | Coach Studio board facts (`ai.studio.agent`, off; staff only): board title, team name, mode, last update | memory only (the `my_boards` tool result); a `studio_proposal` block (board id + title, the instruction) is kept with a saved conversation's answer while `ai.threads` is on | internal | read from studio as the coach (Studio's own read rules); never tokens, notes or players; a title with health / safeguarding words is left out; the instruction is ≤ 500 characters and passes `specialTerms`; the assistant never calls the proposal endpoint |
+| "Ask about this match" facts (`ai.video.ask`, off; staff only; US-region academies only): event kinds, times, clip ranges, sides, players by first name (AI-consented, confirmed, video-consented athletes) or shirt number, per-player stats with confidence | memory only (the `video_match_events` tool result); the answer in `ai_drafts` as any chat answer | personal | read from video-analysis as the coach (the fixture's team only); a child without AI consent is "a player of ours" and counted, never named or numbered; never a frame, image, position history or record id (the match is a handle); refused before the read unless the flag, the `us` data region, the platform/ai gate and the minors rule all hold |
 | Web answer fingerprints (sha-256 of the text, never the text) | cache `assistant/web-answers/:tenant/:user` | internal | the person's own key, 24 hours, at most 20; used only to drop a web answer from a later question's client-kept history |
 | Tenant ids the retention job visits           | `known_tenants`      | internal | global by design (ids only)                                 |

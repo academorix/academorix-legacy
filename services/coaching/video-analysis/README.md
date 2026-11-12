@@ -9,8 +9,9 @@ approved PlayerCard suggestions in development, and families see their own child
 Everything is behind `video.analysis` (off everywhere). `video.analysis.runner` is `"fake"`
 everywhere; `"rfdetr"` runs the real worker (RF-DETR + ByteTrack + PaddleOCR) as a subprocess on a
 developer machine only (refused on any cloud), until the owner signs the video DPIA and ADR 0042.
-Venue calibration (`video.analysis.calibration`) and player stats (`video.analysis.playerStats`)
-have their own flags, off everywhere.
+Venue calibration (`video.analysis.calibration`), player stats (`video.analysis.playerStats`) and
+Coach Studio moments (`video.studioMoment`) have their own flags, off everywhere. The assistant's
+"Ask about this match" reads the event list here behind `ai.video.ask`.
 
 ## Endpoints
 
@@ -28,6 +29,9 @@ have their own flags, off everywhere.
 | `GET /video/matches/:id/calibration` | coach | the venue's calibration and the sport's landmarks (`video.analysis.calibration`) |
 | `PUT /video/matches/:id/calibration` | coach | save four or more landmarks for the venue (shares of the frame; checked) |
 | `GET /video/fixtures/:fixtureId/summary` | guardian (own child), adult athlete (self), coach | approved, confident numbers |
+| `GET /video/matches/:id/moment?tMs=` | coach | who is where at a moment: ours, theirs, the ball; names only for confirmed, consented players (`video.studioMoment`) |
+| `POST /video/matches/:id/moment/board` | coach | a new Coach Studio board for the team at that moment, through `studio.saveStudioBoard` as the coach (`video.studioMoment`) |
+| `POST /internal/video/match-events` | coach (via the assistant) | the event list and stats for `video_match_events` (`ai.video.ask`) |
 | `POST /internal/video/jobs/:id/result` | internal | a job's `VideoResultV1` (validated against the shared schema) |
 | `POST /internal/video/match-stats` | internal | the assistant's `video.match_summary` read (same persona rules) |
 

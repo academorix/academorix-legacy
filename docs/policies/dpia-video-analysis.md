@@ -267,3 +267,24 @@ before use, kept under `~/.cache/academorix/video-samples/` and never committed 
 football (smaller players, phone cameras, training bibs) is a different domain; before any academy
 use the evaluation set of section 10 (consented, per age group) must show the accuracy targets.
 Until then the runner stays off on every cloud.
+
+## 13. Draft addition (AI scope wave 2, 2026-11-13): "Open this moment in Coach Studio"
+
+Status: **draft for the owner.** Built behind `video.studioMoment` (tenant flag), off in
+development, staging and production. No model is involved: positions go from the analysis to a
+Coach Studio board.
+
+| Processing | Data | Purpose | Who sees it | Retention | Consent rule | Flag |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sampled positions (worker) | One position a second per track and for the ball (pitch metres; a null while unseen), computed in the GPU job from the same tracks as the stats. No frame, crop or image; no athlete id | Place everyone on a board at a chosen moment | Nobody directly; the coach sees the board | `video_track_paths` (migration 31, RLS ENABLE + FORCE), deleted with the match (and its derived rows); replaced on re-analysis | Tracks are anonymous until a coach confirms them (section 6) | `video.studioMoment` off: the job spec asks for no paths and a result's paths are dropped at ingest |
+| Who was where at a moment (`GET /video/matches/:id/moment`) | Our players, opponents and the ball at that moment; shirt numbers; a short name only for a coach-confirmed, consented athlete of our roster (re-checked on every call); the shots' times as quick picks | The coach picks the moment to open | The coach of the fixture's team only (competition's answer); everyone else `not_found` | Not stored (an answer) | Section 6, re-checked now: a withdrawn consent takes the name off at once | as above |
+| A new Coach Studio board (`POST /video/matches/:id/moment/board`) | Board tokens: our players (athlete id + short name only as above, else the number), opponents (number), the ball, at their positions on the sport's Studio surface | Coaching: discuss the moment on a board | The team's staff, as any Studio board (Studio's own read rules); not shared with athletes (`sharedWithAthletes` false) | Studio's: archived, never deleted (`services/coaching/studio/AGENTS.md`) | as above; a board keeps the name it was made with until a coach edits it (Studio's own rule for tokens) | as above; created through Studio's `saveStudioBoard` as the coach (Studio's `studio.team.edit` check), audited `video_match.moment_opened` (board id, time, count) |
+
+The coach's own copy of the match plays only in their browser to pick the moment; nothing is
+uploaded from that panel. On the phone the coach steps to a time or a shot (the raw video never goes
+to the phone).
+
+**"Ask about this match"** (`ai.video.ask`) is a Claude step over the event list and stats, never
+frames: it follows the AI agent addendum (`docs/policies/dpia-ai-agent-addendum.md`, row 12) and is
+for US-region academies only. Video storage and processing stay in me-central-1 on our own models.
+

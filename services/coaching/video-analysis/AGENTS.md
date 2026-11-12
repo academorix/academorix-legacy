@@ -16,6 +16,18 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   `video.analysis.playerStats`, tenant, off everywhere). Calibration off: its endpoints are
   not_found and the job spec has none (numbers stay below the family threshold). Stats off:
   `ingestResult` drops minutes, involvements and heat maps; reads and approval hide stored ones.
+- **Coach Studio moments have their own flag** (`video.studioMoment`, tenant, off everywhere; AI
+  scope wave 2). Off: the job spec asks for no `paths`, a result's paths are dropped at ingest, and
+  `GET /video/matches/:id/moment` / `POST /video/matches/:id/moment/board` are not_found. On: the
+  board is created through `studio.saveStudioBoard` AS THE CALLER (never write Studio's tables);
+  a token names an athlete only for a coach-confirmed track of our roster with a current video
+  consent, re-read on every call; opponents are never named. No model is involved (`moment.ts`,
+  the mapping is the domain's `videoMomentBoard`).
+- **"Ask about this match" reads here** (`ask.ts`, `POST /internal/video/match-events`, behind
+  `ai.video.ask` + `video.analysis`): the event list and stats of the fixture's match for the
+  team's coach only; a track carries an athlete only when confirmed and video-consented. Never
+  add frames, positions history or anything special-category to that read; the assistant applies
+  AI consent, the region rule and the platform/ai gate.
 - **The worker gets numbers only**: pitch, thresholds (`sportVideo`), the calibration resolved to
   metres, the squad's shirt numbers and our side. Never an athlete id, a name or a URL. Storage is the
   files service's local fake (`platform/files/video-storage.ts`). A real runner or bucket reads its
@@ -52,4 +64,5 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 | Job record (stage, runner, attempts, GPU seconds, credits, error code) | `video_jobs` | internal | the team's coaches | no frames, no logs with content |
 | Known tenants | `known_tenants` | internal | the retention cron | global by design: tenant uuid only |
 | Heat maps (track id, grid of per-mille shares of time; migration 30) | `video_track_heatmaps` | pii (while the track is linked) | the team's coaches (`video.analysis.playerStats` on) | positions only, never an image; deleted with the match; dropped at ingest while the flag is off |
+| Sampled positions (track id or "ball", step, flat x / y metres with nulls; migration 31) | `video_track_paths` | internal | the team's coach through the moment endpoints (`video.studioMoment` on) | no athlete id, never an image; deleted with the match; replaced on re-analysis; dropped at ingest while the flag is off |
 | Venue calibrations (venue name, sport, landmark keys with u / v shares of the frame, pitch size, who set it; migration 30) | `video_venue_calibrations` | internal | the academy's coaches of that venue's fixtures | never a frame; set by a coach in their own browser; replaced on re-marking |

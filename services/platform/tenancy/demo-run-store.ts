@@ -40,8 +40,38 @@ export const DEMO_RUN_TABLE = "demo_seed_runs";
  */
 export const HEARTBEAT_STALE_MINUTES = 10;
 
+/**
+ * Retries of one step: after a transient error (instance gone, demo-ops.ts) and after the step's
+ * message was lost with its instance (recoverStaleStep). Each retry resumes the half-done step in
+ * place, so every attempt gets further; the review world's tenancy step is ~25 writes.
+ */
+export const STEP_RETRIES = 4;
+
+/**
+ * A running run with no heartbeat for this long lost its step's message (the instance died with
+ * it, nothing threw, nothing was republished): the recovery cron republishes the step. Longer
+ * than any healthy gap between beats (the settle wait caps at 2 minutes, a block at 2), and
+ * shorter than HEARTBEAT_STALE_MINUTES, so a lost step is retried before the run reads dead.
+ */
+export const STEP_STALE_MINUTES = 6;
+
+/** The ceiling for a run with retries left: if the recovery cron is down, it is still freed. */
+export const HARD_STALE_MINUTES = 60;
+
+/*
+ * The recovery count of the step in flight lives in the run's `state` jsonb as
+ * `recovery: { step, attempts }` (no column, no migration): it counts only while `step` is the
+ * step in flight (= steps done), so a finished step resets it by moving on. Store-private: every
+ * read hands the steps the state without it (beginStep, latestRun).
+ */
+const ATTEMPTS = `CASE WHEN (state #>> '{recovery,step}')::int = jsonb_array_length(steps_done)
+  THEN coalesce((state #>> '{recovery,attempts}')::int, 0) ELSE 0 END`;
+/** The state as the steps see it: without the recovery count, null when nothing else is in it. */
+const STEP_STATE = `nullif(state - 'recovery', '{}'::jsonb)`;
+
 export const INTERRUPTED =
-  "interrupted: no step started or finished for 10 minutes (the step chain broke — check the " +
+  "interrupted: no step started or finished for 10 minutes, and the lost step was republished " +
+  `${STEP_RETRIES} times without finishing (the step chain broke — check the ` +
   "demo-seed-worker traces in Encore Cloud); steps are idempotent, so run the same mode again to finish (`review` resumes at the step)";
 
 interface Row {
@@ -85,12 +115,21 @@ const toRecord = (r: Row): DemoSeedRunRecord => ({
   steps: r.steps ?? [],
 });
 
+/**
+ * Mark runs interrupted — only once nothing can recover them: a queued run (never claimed), a
+ * running run whose step retries are used up or whose steps are all done, or any run past the
+ * hard ceiling. A running run with retries left is the recovery cron's (recoverStaleStep).
+ */
 async function expireStale(em: EntityManager): Promise<void> {
   await em.execute(
     `UPDATE ${DEMO_RUN_TABLE} SET status = 'failed', error = ?, finished_at = now()
      WHERE status IN ('queued', 'running')
-       AND coalesce(heartbeat_at, started_at, requested_at) < now() - make_interval(mins => ?)`,
-    [INTERRUPTED, HEARTBEAT_STALE_MINUTES],
+       AND coalesce(heartbeat_at, started_at, requested_at) < now() - make_interval(mins => ?)
+       AND (status = 'queued' OR ${ATTEMPTS} >= ?
+            OR (steps_total IS NOT NULL AND jsonb_array_length(steps_done) >= steps_total)
+            OR coalesce(heartbeat_at, started_at, requested_at)
+               < now() - make_interval(mins => ?))`,
+    [INTERRUPTED, HEARTBEAT_STALE_MINUTES, STEP_RETRIES, HARD_STALE_MINUTES],
   );
 }
 
@@ -125,7 +164,7 @@ export function latestRun(
 ): Promise<{ run: DemoSeedRunRecord; checkpoint: RunCheckpoint } | undefined> {
   return run(async (em) => {
     const [r] = await em.execute<(Row & { step_names: string[]; state: DemoRunState | null })[]>(
-      `SELECT ${COLS}, steps_done AS step_names, state FROM ${DEMO_RUN_TABLE}
+      `SELECT ${COLS}, steps_done AS step_names, ${STEP_STATE} AS state FROM ${DEMO_RUN_TABLE}
        WHERE mode = ? ORDER BY requested_at DESC LIMIT 1`,
       [mode],
     );
@@ -202,7 +241,7 @@ export function beginStep(
       `UPDATE ${DEMO_RUN_TABLE} SET current_step = ?, heartbeat_at = now()
        WHERE run_id = ?::uuid AND status = 'running'
          AND jsonb_array_length(steps_done) = ? AND current_step IS DISTINCT FROM ?
-       RETURNING state`,
+       RETURNING ${STEP_STATE} AS state`,
       [name, runId, index, name],
     );
     return rows[0] ? { state: rows[0].state } : undefined;
@@ -226,9 +265,56 @@ export function releaseStep(runId: string, index: number, name: string): Promise
   });
 }
 
+/** Beat the heartbeat of a running run (a long step does it per block); false when not running. */
+export function touchRun(runId: string): Promise<boolean> {
+  return run(async (em) => {
+    const rows = await em.execute<{ run_id: string }[]>(
+      `UPDATE ${DEMO_RUN_TABLE} SET heartbeat_at = now()
+       WHERE run_id = ?::uuid AND status = 'running' RETURNING run_id::text`,
+      [runId],
+    );
+    return rows.length > 0;
+  });
+}
+
+/**
+ * Recover a lost step: the running run whose heartbeat is older than `staleMinutes` and whose
+ * retries are not used up is released (its in-flight step is begun again by the next delivery)
+ * and returned as the message to republish — `{runId, mode, step: stepsDone, attempt}` with the
+ * attempt counted. One conditional UPDATE, so two triggers (cron on two instances, a retry)
+ * cannot both take the same step: the loser finds the heartbeat fresh and gets undefined.
+ */
+export function recoverStaleStep(
+  staleMinutes: number = STEP_STALE_MINUTES,
+): Promise<{ runId: string; mode: DemoRunMode; step: number; attempt: number } | undefined> {
+  return run(async (em) => {
+    // SET reads the row as it was, RETURNING as it is now (the counted attempt).
+    const rows = await em.execute<
+      { run_id: string; mode: DemoRunMode; step: number; attempt: number }[]
+    >(
+      `UPDATE ${DEMO_RUN_TABLE}
+         SET current_step = NULL, heartbeat_at = now(),
+           state = jsonb_set(coalesce(state, '{}'::jsonb), '{recovery}', jsonb_build_object(
+             'step', jsonb_array_length(steps_done), 'attempts', ${ATTEMPTS} + 1))
+       WHERE status = 'running' AND ${ATTEMPTS} < ?
+         AND (steps_total IS NULL OR jsonb_array_length(steps_done) < steps_total)
+         AND coalesce(heartbeat_at, started_at, requested_at) < now() - make_interval(mins => ?)
+       RETURNING run_id::text, mode, jsonb_array_length(steps_done) AS step,
+                 (state #>> '{recovery,attempts}')::int AS attempt`,
+      [STEP_RETRIES, staleMinutes],
+    );
+    const r = rows[0];
+    return r
+      ? { runId: r.run_id, mode: r.mode, step: Number(r.step), attempt: Number(r.attempt) }
+      : undefined;
+  });
+}
+
 /**
  * Record step `name` done with the state it leaves; false when the run is no longer running
- * (stale-marked meanwhile) — the chain then stops.
+ * (stale-marked meanwhile) or the step is already recorded — the chain then stops. The second
+ * guard matters after a recovery: a step republished while its first instance was only slow runs
+ * twice, and only the first to finish moves the chain on.
  */
 export function completeStep(runId: string, name: string, state: DemoRunState): Promise<boolean> {
   return run(async (em) => {
@@ -236,8 +322,9 @@ export function completeStep(runId: string, name: string, state: DemoRunState): 
       `UPDATE ${DEMO_RUN_TABLE}
          SET steps_done = steps_done || to_jsonb(?::text), state = ?::jsonb, heartbeat_at = now()
        WHERE run_id = ?::uuid AND status = 'running' AND current_step = ?
+         AND NOT steps_done @> jsonb_build_array(?::text)
        RETURNING run_id::text`,
-      [name, JSON.stringify(state), runId, name],
+      [name, JSON.stringify(state), runId, name, name],
     );
     return rows.length > 0;
   });

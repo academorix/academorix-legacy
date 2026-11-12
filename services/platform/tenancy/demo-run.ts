@@ -62,7 +62,7 @@ import { seedCare } from "./demo-world-care";
 import { seedDevelopment } from "./demo-world-development";
 import { seedMoney } from "./demo-world-money";
 import { seedOperations, seedPrivateCoaching } from "./demo-world-operations";
-import { seedPlatform } from "./demo-world-platform";
+import { seedPlatform, seedPlatformExtras } from "./demo-world-platform";
 import { seedRecords } from "./demo-world-records";
 import { TenantRow } from "./entities";
 import { getOrm } from "./orm";
@@ -267,9 +267,17 @@ async function step(
   }
 }
 
+let demoSlugs: string[] | undefined;
+/**
+ * The demo academies' slugs, in world order. Building the world is the heavy part of a step, and
+ * the slugs never change within a process, so the list is built once.
+ */
+const demoTenantSlugs = (): string[] =>
+  (demoSlugs ??= buildDemoWorld().tenancy.tenants.map((t) => t.slug));
+
 /** The demo tenants of this database (slug of the demo world + the demo flag). */
 async function demoTenants(): Promise<{ id: string; slug: string; accountId: string }[]> {
-  const slugs = buildDemoWorld().tenancy.tenants.map((t) => t.slug);
+  const slugs = demoTenantSlugs();
   const orm = await getOrm();
   const rows = await withGlobal(orm, (em) => em.find(TenantRow, { slug: { $in: slugs } }));
   return rows
@@ -329,6 +337,7 @@ async function settle(tenantIds: readonly string[], maxMs = 120_000): Promise<nu
  */
 const AREAS: readonly { name: string; seed: DemoAreaSeed }[] = [
   { name: "area.platform", seed: seedPlatform },
+  { name: "area.platform-extras", seed: seedPlatformExtras },
   { name: "area.operations", seed: seedOperations },
   { name: "area.money", seed: seedMoney },
   { name: "area.development", seed: seedDevelopment },
@@ -372,6 +381,8 @@ const newState = (): DemoRunState => ({
   coverage: null,
 });
 
+const stepNamesByMode = new Map<DemoRunMode, readonly string[]>();
+
 /**
  * The run's steps, in order — each one bounded unit of work, so the staging worker runs one per
  * Pub/Sub message (tenancy/demo-ops.ts) and no request outlives Cloud Run's patience: the full
@@ -379,18 +390,24 @@ const newState = (): DemoRunState => ({
  * per step, and the coverage count last.
  */
 export function demoStepNames(mode: Exclude<DemoRunMode, "review">): string[] {
-  return [
-    ...(mode === "reset" ? ["purge"] : []),
-    "tenancy.people",
-    ...buildDemoWorld().tenancy.tenants.map((t) => `tenancy.${t.slug}`),
-    "settle",
-    "development.goals",
-    "commerce",
-    "notifications.ops",
-    "notifications.competition",
-    ...AREAS.map((a) => a.name),
-    "coverage",
-  ];
+  // Every delivery asks for the list (tenancy/demo-ops.ts): built once per mode and process.
+  let names = stepNamesByMode.get(mode);
+  if (!names) {
+    names = [
+      ...(mode === "reset" ? ["purge"] : []),
+      "tenancy.people",
+      ...demoTenantSlugs().map((slug) => `tenancy.${slug}`),
+      "settle",
+      "development.goals",
+      "commerce",
+      "notifications.ops",
+      "notifications.competition",
+      ...AREAS.map((a) => a.name),
+      "coverage",
+    ];
+    stepNamesByMode.set(mode, names);
+  }
+  return [...names];
 }
 
 /**
@@ -403,6 +420,7 @@ export async function runDemoStep(
   name: string,
   prior: DemoRunState | null,
   source: DemoPasswordSource,
+  opts: { beat?: () => Promise<void> } = {},
 ): Promise<DemoRunState> {
   assertDemoSeedAllowed();
   const state = prior ?? newState();
@@ -481,7 +499,9 @@ export async function runDemoStep(
     const area = AREAS.find((a) => a.name === name);
     if (!area) throw new Error(`unknown demo-world step "${name}"`);
     // Elite holds the full world; nothing to do when its slug was taken (tenancy step skipped).
-    const world = buildDemoWorld();
+    // Built once for the step and shared by the context and the area (ctx.world).
+    const now = new Date();
+    const world = buildDemoWorld(now);
     const elite = state.tenants.find((t) => t.slug === world.tenant.slug);
     if (elite) {
       const rootPath =
@@ -492,6 +512,9 @@ export async function runDemoStep(
         slug: elite.slug,
         rootPath,
         users: state.users,
+        now,
+        world,
+        beat: opts.beat,
       });
       await step(steps, "settle", async () => `${await settle(tenantIds)} rows`);
       await step(steps, area.name, () => area.seed(ctx));

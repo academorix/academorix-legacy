@@ -3,6 +3,13 @@
 Spec 055 (PR 874), ADR 0034. Community clips, live streams and replays run on Cloudflare Stream.
 Everything else in the community (feed, stories with photos, comments, reactions) works without it.
 
+**Data residency.** The owner wants all data kept in the UAE (Encore environments `staging-aws`
+and `prod-aws`, AWS me-central-1). Cloudflare Stream stores and serves video from Cloudflare's own
+global network, not in the UAE. So for an academy whose data must stay in the UAE, video stays off
+(`CloudflareStream` = `off`) unless Cloudflare confirms in writing that Stream video can be kept
+in-region. Posts, photos and comments stay in the UAE backend either way
+(`docs/policies/dpia-academy-community.md`, risk 11).
+
 Values are never written here, in a file, a test, a log or a chat. Only names. The API token, the
 signing key and the stream key of a live session are secrets. The account id, the customer code
 and a video id are not.
@@ -14,7 +21,9 @@ a declared secret is undefined, so **every environment needs a value before the 
 deploys**. Where video should stay off, the value is the single word `off`.
 
 1. Open Infisical → project Academorix → each environment (`dev`, `staging`, `prod`) → path
-   `/services/backend`.
+   `/services/backend`. The Encore environments `staging-aws` and `prod-aws` are assumed to read
+   Infisical `staging` and `prod` (no separate Infisical environment for them); if they get their
+   own, add `CloudflareStream` there too.
 2. If `CloudflareStream` is missing, add it with the value `off`. Save.
    Use `off`, not an empty value: the sync below skips a secret that is empty when you name it.
 3. Sync it (section 5).
@@ -91,15 +100,34 @@ Run it once per environment. Each run creates a new signing key at Cloudflare.
    bash tools/scripts/secrets/sync-to-encore.sh staging env=staging CloudflareStream
    # production
    bash tools/scripts/secrets/sync-to-encore.sh prod prod CloudflareStream
+   # UAE staging (AWS me-central-1; assumes it reads Infisical staging)
+   bash tools/scripts/secrets/sync-to-encore.sh staging env=staging-aws CloudflareStream
+   # UAE production (AWS me-central-1; assumes it reads Infisical prod)
+   bash tools/scripts/secrets/sync-to-encore.sh prod env=prod-aws CloudflareStream
    ```
 
+   For `staging-aws` and `prod-aws`, keep the value `off` unless Cloudflare has confirmed in
+   writing that Stream video can be kept in the UAE (data residency, above). Two things to watch:
+   - `staging-aws` is a development-type environment and `prod-aws` a production-type one
+     (`services/lib/env-config.ts`). `dev dev` sets the value for every development-type
+     environment and `prod prod` for every production-type one, so without its own value
+     `staging-aws` takes the development value and `prod-aws` the production value. A
+     per-environment value (`env=`) outranks the per-type one, so always run the `env=staging-aws`
+     and `env=prod-aws` lines too.
+   - Those lines copy what Infisical `staging` and `prod` hold. Run them while that value is `off`.
+     If Infisical already holds a full value there, the UAE environment would get it: stop and set
+     `off` for that one environment instead (a separate Infisical value, or by hand in Encore).
+
 5. Check the name is set (names only, never values):
-   `node tools/scripts/secrets/doctor.mjs --type development --env staging`.
+   `node tools/scripts/secrets/doctor.mjs --type development --env staging`, and the same with
+   `--env staging-aws`, and `--type production --env prod-aws`.
 6. A new value reaches running code after the next deploy (CI `backend.yml`).
 
 **Order:** development first, then the smoke test, then staging and production only after the
 DPIA condition for video is met (`docs/policies/dpia-academy-community.md`, risk 6: Cloudflare's
-terms cover Stream and the privacy notice names Cloudflare for video).
+terms cover Stream and the privacy notice names Cloudflare for video). `staging-aws` and
+`prod-aws` also need risk 11's condition: Cloudflare's written confirmation that Stream video can
+be kept in the UAE.
 
 ## 6. Real-account smoke test
 
@@ -108,8 +136,12 @@ tests the adapter with an injected `fetch`, never a real account, and ADR 0034 r
 call has yet reached a real Cloudflare account. So the first run is by hand, in a **development
 cloud environment**:
 
-- the `community` module is on there by default (`moduleDefault` in
-  `packages/academorix/api/src/flags.ts`); staging and production keep it off (CD-9);
+- the `community` module is **off by default in every cloud environment, development included**:
+  any cloud environment that is not production reads as staging for flags (`selectEnvName` in
+  `services/lib/env-config.ts`, `flagEnv` in `services/platform/config/store.ts`), and the
+  community is `staging: false` (`packages/academorix/api/src/flags.ts`, CD-9). A Platform
+  Operator switches it on for the test academy only, once the academy has the moderation contact
+  and safeguarding lead below;
 - with a valid `CloudflareStream` value the real provider is used in any environment
   (`registry.ts`);
 - cron jobs (the purge) run in cloud environments, not under `encore run`.
@@ -171,7 +203,7 @@ Cloudflare account") and the DPIA can be updated.
 
 ## Turning video off again
 
-Set `CloudflareStream` to `off` in Infisical for that environment, sync it (section 5) and
-deploy. The clients hide clip upload and Go live. Existing clips stay at Cloudflare until the
+Set `CloudflareStream` to `off` in Infisical for that environment, sync it (section 5, with
+`env=staging-aws` or `env=prod-aws` for the UAE environments) and deploy. The clients hide clip upload and Go live. Existing clips stay at Cloudflare until the
 purges delete them. To stop everything at once, also revoke the API token (My Profile → API
 Tokens → the token → Delete).

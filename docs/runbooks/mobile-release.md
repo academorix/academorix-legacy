@@ -267,16 +267,25 @@ What the QA / release session does for the next store build:
 
 1. Build from the launch branch after `feat/community` is merged into it: version **1.1.0**, on the
    usual production profile. The build picks up `expo-video` and `expo-audio` from
-   `apps/mobile/package.json` automatically; `app.json` adds no config plugin for them (playback
-   only, so no camera or microphone prompt).
-2. Before it ships, check on the TestFlight / internal build that a community clip plays and a
-   community sound plays with the ringer on (the community module must be switched on for the test
-   academy).
-3. **Never publish an over-the-air update to runtime `1.0.0`** from code that contains the
+   `apps/mobile/package.json`. Both are also config plugins in `apps/mobile/app.json` `plugins`:
+   `expo-video` with no options (playback only, no permission prompt), and `expo-audio` with a
+   microphone permission text and `recordAudioAndroid: true`. That microphone entry is for voice
+   messages in a conversation (row 2.70), not the community: the community only plays sounds and
+   never records.
+2. Before it ships, check on the TestFlight / internal build that a community sound plays with the
+   ringer on (the community module must be switched on for the test academy). **A community clip
+   can't be checked on this build**: a production build talks to the production backend, where
+   video is `off` (`CloudflareStream` = `off`, owner decision 2026-11-12), so the app hides clip
+   upload and Go live. Check that a clip plays on a development build instead, after the
+   real-account smoke test in `docs/runbooks/cloudflare-stream-setup.md` (section 6) has passed.
+3. **`react-native-webrtc` is not part of 1.1.0.** There is no in-app phone broadcasting for
+   launch (decisions.md CD-21): a broadcaster uses a separate streaming app over RTMPS. 1.1.0 asks
+   for no camera or microphone permission for the community.
+4. **Never publish an over-the-air update to runtime `1.0.0`** from code that contains the
    community. If a 1.0.0 fix is needed, publish it from a branch without the community (the
    commit before the merge), or ship it in 1.1.0.
-4. After 1.1.0 is live in both stores, publish updates to runtime `1.1.0` as usual.
-5. `apps/mobile/scripts/check-store-version.mjs` (mobile `lint`) fails if `app.json` and
+5. After 1.1.0 is live in both stores, publish updates to runtime `1.1.0` as usual.
+6. `apps/mobile/scripts/check-store-version.mjs` (mobile `lint`) fails if `app.json` and
    `store.config.json` disagree, so bump both together for any later native change.
 
 ## 5. Problems we hit and fixes

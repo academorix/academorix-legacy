@@ -384,6 +384,17 @@ export const ID_PREFIX = {
   highlightClip: "vhc",
   /** Video: one athlete featured in or left visible in a highlight reel (consent re-checked). */
   highlightPerson: "vhp",
+  // --- trial-day assessment from video (AI scope wave 2, video.trialDay) ---
+  /** Video: one trial session's footage (a trial slot's video, its status and raw retention). */
+  videoTrialSession: "vts",
+  /** Video: one tracked person in trial footage (bib number, the trialist staff linked). */
+  videoTrialTrack: "vtk",
+  /** Video: one per-track metric from a trial session's analysis, with its confidence. */
+  videoTrialMetric: "vtm",
+  /** Video: one trialist's assessment from a trial session (their clips; purged per retention). */
+  videoTrialAssessment: "vta",
+  /** Video: one clip of a trialist's assessment (a window around one moment, everyone else blurred). */
+  videoTrialClip: "vtc",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

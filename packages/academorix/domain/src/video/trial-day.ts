@@ -1,0 +1,159 @@
+/**
+ * Trial-day assessment from video (AI scope wave 2, `video.trialDay`; DPIA video §13). An academy
+ * films a trial session; the trialists (children invited to a trial, not yet members) get clips
+ * and video stats next to the coach's outcome on the trial board. Only staff who review
+ * registrations (`registrations.review` at the trial's team) see them.
+ *
+ * Pure rules shared by the people service (consent on the trial candidate, the outcome), the
+ * video-analysis service (`trial-day*.ts`) and the apps:
+ *
+ * - whose footage may be used: a trialist whose guardian recorded a video consent on the trial
+ *   (an adult trialist their own), for the current consent text (`trialVideoConsentValid`);
+ *   everyone else is blurred and gets no clips or stats (fail closed);
+ * - who stays visible in a trialist's clip: that trialist only (`trialKeepTracks`);
+ * - when a trial is over and how long its clips and stats are kept: closed without joining →
+ *   the academy's retention setting (default 30 days) after it closed; still undecided →
+ *   treated as closed 90 days after the session; joined → a year after the session
+ *   (`trialOutcome`, `trialVideoPurgeAt`).
+ */
+import { VIDEO_FAMILY_CONFIDENCE, VIDEO_METRICS } from "./result-schema";
+
+/**
+ * The academy's retention for a closed trial's clips and stats (video-analysis
+ * `video_trial_settings`, edited behind the flag): default and bounds.
+ */
+export const TRIAL_VIDEO_RETENTION_DEFAULT_DAYS = 30;
+export const TRIAL_VIDEO_RETENTION_MIN_DAYS = 1;
+export const TRIAL_VIDEO_RETENTION_MAX_DAYS = 90;
+/** A trial nobody decided counts as closed this long after its session. */
+export const TRIAL_VIDEO_UNDECIDED_CLOSE_DAYS = 90;
+/** A trialist who joined: their trial clips and stats are kept this long after the session. */
+export const TRIAL_VIDEO_JOINED_KEEP_DAYS = 365;
+/** The consent wording version; a consent recorded against another text is not valid. */
+export const TRIAL_VIDEO_CONSENT_TEXT_VERSION = "trial-video-v1";
+
+const DAY = 86_400_000;
+
+export const TRIAL_VIDEO_CONSENT_GIVERS = ["guardian", "trialist"] as const;
+export type TrialVideoConsentGiver = (typeof TRIAL_VIDEO_CONSENT_GIVERS)[number];
+
+/** What the trial record keeps about the video consent (who gave it, who recorded it, when). */
+export interface TrialVideoConsent {
+  granted: boolean;
+  givenBy: TrialVideoConsentGiver;
+  recordedByUserId: string;
+  recordedAt: string;
+  textVersion: string;
+}
+
+/**
+ * Who may give the consent for a trialist of this age: the guardian for a child, the trialist
+ * themself from 18. Returns the error to show, or null when the giver fits.
+ */
+export function trialVideoConsentGiverError(givenBy: string, age: number): string | null {
+  if (!(TRIAL_VIDEO_CONSENT_GIVERS as readonly string[]).includes(givenBy))
+    return "Say who gave the consent: the guardian or the trialist";
+  if (age < 18 && givenBy !== "guardian")
+    return "A trialist under 18 needs their guardian's consent";
+  if (age >= 18 && givenBy !== "trialist") return "An adult trialist gives their own consent";
+  return null;
+}
+
+/**
+ * The footage of this trialist may be used: a granted consent, from the right person for their
+ * age today, recorded against the current consent text. Anything else is no (fail closed).
+ */
+export function trialVideoConsentValid(
+  c: TrialVideoConsent | null | undefined,
+  age: number,
+): boolean {
+  if (!c || c.granted !== true) return false;
+  if (c.textVersion !== TRIAL_VIDEO_CONSENT_TEXT_VERSION) return false;
+  return trialVideoConsentGiverError(c.givenBy, age) === null;
+}
+
+/** The academy's retention in days, clamped to its bounds (the default for anything else). */
+export function trialVideoRetentionDays(raw: unknown): number {
+  const n = typeof raw === "number" ? raw : Number.NaN;
+  if (!Number.isInteger(n)) return TRIAL_VIDEO_RETENTION_DEFAULT_DAYS;
+  return Math.min(TRIAL_VIDEO_RETENTION_MAX_DAYS, Math.max(TRIAL_VIDEO_RETENTION_MIN_DAYS, n));
+}
+
+export type TrialOutcome = "open" | "joined" | "closed";
+
+/**
+ * Where a trialist's trial stands. Joined: their registration request was accepted. Closed
+ * without joining: a no-show, cancelled, declined, or the registration request declined or
+ * withdrawn. Anything else (invited, attended, offered, waitlisted, a request still open) is open.
+ */
+export function trialOutcome(c: {
+  status: string;
+  decision: string | null;
+  registrationStatus: string | null;
+}): TrialOutcome {
+  if (c.registrationStatus === "accepted") return "joined";
+  if (c.registrationStatus === "declined" || c.registrationStatus === "withdrawn") return "closed";
+  if (c.status === "no_show" || c.status === "cancelled") return "closed";
+  if (c.decision === "decline") return "closed";
+  return "open";
+}
+
+/**
+ * When a trialist's clips and stats are deleted. Closed: the retention after it closed. Open: as
+ * if it closed 90 days after the session. Joined: a year after the session. Never before the
+ * session itself.
+ */
+export function trialVideoPurgeAt(o: {
+  outcome: TrialOutcome;
+  closedAt: Date | null;
+  sessionAt: Date;
+  retentionDays: number;
+}): Date {
+  const keep = trialVideoRetentionDays(o.retentionDays) * DAY;
+  const session = o.sessionAt.getTime();
+  if (o.outcome === "joined") return new Date(session + TRIAL_VIDEO_JOINED_KEEP_DAYS * DAY);
+  if (o.outcome === "closed") {
+    const closed = Math.max(session, o.closedAt?.getTime() ?? session);
+    return new Date(closed + keep);
+  }
+  return new Date(session + TRIAL_VIDEO_UNDECIDED_CLOSE_DAYS * DAY + keep);
+}
+
+/**
+ * Who stays visible in a trialist's clip: that trialist's track only. Every other trialist (even
+ * one with consent), coach and passer-by is blurred: the clip is about one person's assessment.
+ */
+export function trialKeepTracks(featuredTrackId: string): string[] {
+  return [featuredTrackId];
+}
+
+export interface TrialStatInput {
+  metric: string;
+  value: number;
+  confidence: number;
+}
+
+/**
+ * The stats shown next to the coach's outcome: the known metrics at or above the family
+ * confidence, in the catalogue's order. Unknown metrics and unsure numbers are left out.
+ */
+export function trialVideoStats(metrics: readonly TrialStatInput[]): TrialStatInput[] {
+  const order = new Map<string, number>(VIDEO_METRICS.map((m, i) => [m, i]));
+  return metrics
+    .filter((m) => order.has(m.metric) && m.confidence >= VIDEO_FAMILY_CONFIDENCE)
+    .sort((a, b) => order.get(a.metric)! - order.get(b.metric)!)
+    .map((m) => ({ metric: m.metric, value: m.value, confidence: m.confidence }));
+}
+
+/** A trial session's video: waiting for the upload → analysing → ready for review (or failed). */
+export const TRIAL_VIDEO_SESSION_STATUSES = [
+  "awaiting_upload",
+  "analysing",
+  "review",
+  "failed",
+] as const;
+export type TrialVideoSessionStatus = (typeof TRIAL_VIDEO_SESSION_STATUSES)[number];
+
+/** One trialist's assessment: clips being cut → ready (or failed). */
+export const TRIAL_ASSESSMENT_STATUSES = ["cutting", "ready", "failed"] as const;
+export type TrialAssessmentStatus = (typeof TRIAL_ASSESSMENT_STATUSES)[number];

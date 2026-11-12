@@ -255,6 +255,7 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
     "video.analysis": "tenant",
     "ai.video.summaries": "tenant",
     "video.highlights": "tenant",
+    "video.trialDay": "tenant",
   };
   const ENVS = ["development", "staging", "production"] as const;
   const catalogue = FLAG_CATALOGUE as Record<

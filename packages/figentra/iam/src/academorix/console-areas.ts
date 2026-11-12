@@ -136,6 +136,13 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/communication/messages"],
     anyOf: [W, "messages.send"],
   },
+  // Academy community (spec 055): the server decides who sees what inside it.
+  {
+    id: "community",
+    what: "the academy community",
+    paths: ["/communication/community"],
+    anyOf: [W, "community.view"],
+  },
   // Marketing is never implied by the workspace: only `marketing.view` opens it (048 1.4).
   { id: "marketing", what: "marketing", paths: ["/marketing"], anyOf: ["marketing.view"] },
   {

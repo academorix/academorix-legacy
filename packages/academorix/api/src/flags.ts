@@ -3,7 +3,8 @@
  * (ADR "not built": no runtime schema/resource engine) — adding a module is one line here.
  *
  *   development  everything on (a local backend, so every screen can be worked on)
- *   staging      everything on (the full demo world, for testing; owner decision 2026-10-04)
+ *   staging      everything on (the full demo world, for testing; owner decision 2026-10-04),
+ *                except a module marked `staging: false` (community: spec 055 review, 2026-11-11)
  *   production   the pilot set only
  *
  * `pilot: true` = on by default for an academy in production (the pilot set; open work in
@@ -50,6 +51,11 @@ export interface ModuleFlag {
   label: string;
   /** On in staging / production. */
   pilot: boolean;
+  /**
+   * Default in staging (absent = on). `false` only for a module that must not run on staging's
+   * shared data until its release gate is met (community, spec 055 review 2026-11-11).
+   */
+  staging?: boolean;
   /** Why it is off, or what flips it on (shown to nobody — for the next reader of this file). */
   note?: string;
 }
@@ -141,6 +147,12 @@ export const MODULE_FLAGS = {
   // --- communication ----------------------------------------------------------------
   announcements: { label: "Announcements & delivery log", pilot: true },
   messages: { label: "Messaging threads", pilot: true },
+  community: {
+    label: "Academy community",
+    pilot: false,
+    staging: false,
+    note: "spec 055: feed, stories, comments, reactions, live. User-generated content about children: off in production until the store answers, a named moderation process, the signed DPIA and the video-provider choice are done (decisions.md CD-9). The server refuses every call while it is off.",
+  },
   marketing: {
     label: "Marketing",
     pilot: false,
@@ -191,7 +203,14 @@ export function moduleEnabled(
 ): boolean {
   if (keysOf(overrides.off).has(key)) return false;
   if (keysOf(overrides.on).has(key)) return true;
-  return env !== "production" || MODULE_FLAGS[key].pilot;
+  return moduleDefault(key, env);
+}
+
+/** A module's default in an environment, before any override (one rule for every reader). */
+export function moduleDefault(key: ModuleKey, env: AppEnv): boolean {
+  if (env === "development") return true;
+  const m: ModuleFlag = MODULE_FLAGS[key];
+  return env === "staging" ? (m.staging ?? true) : m.pilot;
 }
 
 /**
@@ -213,7 +232,7 @@ export function moduleFlags(
     if (on.has(key)) return true;
     const live = remote?.() ?? null;
     if (live) return live.has(key);
-    return env !== "production" || MODULE_FLAGS[key].pilot;
+    return moduleDefault(key, env);
   };
 }
 
@@ -226,7 +245,8 @@ export function moduleFlags(
  *
  *   catalogue default (env) → global override → tenant override → user override
  *
- * Module flags are generated from MODULE_FLAGS (development: on, staging / production: `pilot`);
+ * Module flags are generated from MODULE_FLAGS (development: on, staging: `staging ?? true`,
+ * production: `pilot`);
  * capability flags are declared below. A screen that names a key outside the catalogue does not
  * compile (`FlagKey`). This is configuration, not experiments: experiments stay in PostHog.
  *
@@ -274,7 +294,7 @@ const MODULE_FLAG_DEFINITIONS = Object.fromEntries(
       label: m.label,
       kind: "module",
       type: "boolean",
-      default: { development: true, staging: true, production: m.pilot },
+      default: { development: true, staging: m.staging ?? true, production: m.pilot },
       tenantOverridable: true,
       userOverridable: false,
       ...(m.note ? { note: m.note } : {}),

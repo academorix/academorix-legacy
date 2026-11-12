@@ -29,7 +29,7 @@ Rules worth knowing:
   the internal check. A session below ratio can't start.
 - Notifications go through `notifications.emitIntents` (best effort).
 
-Events: publishes `safety-alert` v1; subscribes `people.athlete-registered`,
+Events: publishes `safety-alert` v1 and `consent-changed` v1 (a Consent Centre answer changed: athlete id, kind, granted; community follows it); subscribes `people.athlete-registered`,
 `people.guardian-linked`, `people.enrollment-changed`, `medical.medical-status-changed` (the alert
 flag only), `medical.medical-accessed` (the family's access log).
 Ordering: delivery is at-least-once and unordered, so `athlete-registered` only ever *adds* guardians

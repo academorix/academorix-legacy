@@ -26,6 +26,9 @@ import {
   type NotificationChannel,
   type NotificationIntent,
   type Preference,
+  NOTIFICATION_CATEGORIES,
+  NOTIFICATION_CATEGORY_MODULES,
+  notificationCategoryOffered,
 } from "./notifications";
 
 const prefs = (over: Partial<Preference> = {}): Preference => ({
@@ -462,5 +465,26 @@ describe("push tap payload", () => {
       const mobile = deepLinkFor({ category, kind, data })?.mobile ?? "";
       expect(mobile, key).not.toMatch(/Zara|Haddad/);
     }
+  });
+});
+
+describe("categories of a module that is off (review 2026-11-12, F5)", () => {
+  it("the community category is not offered while the community module is off", () => {
+    const off = () => false;
+    expect(notificationCategoryOffered("community", off)).toBe(false);
+    expect(NOTIFICATION_CATEGORIES.filter((c) => notificationCategoryOffered(c, off))).toEqual(
+      NOTIFICATION_CATEGORIES.filter((c) => c !== "community"),
+    );
+  });
+
+  it("every category is offered once it is on, and it asks about the community module only", () => {
+    const asked: string[] = [];
+    const on = (m: string) => {
+      asked.push(m);
+      return true;
+    };
+    expect(NOTIFICATION_CATEGORIES.every((c) => notificationCategoryOffered(c, on))).toBe(true);
+    expect(asked).toEqual(["community"]);
+    expect(NOTIFICATION_CATEGORY_MODULES).toEqual({ community: "community" });
   });
 });

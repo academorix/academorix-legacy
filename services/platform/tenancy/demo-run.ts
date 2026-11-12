@@ -19,6 +19,7 @@ import {
   iam,
   identity,
   medical,
+  community,
   messaging,
   notifications,
   people,
@@ -191,6 +192,12 @@ export const SERVICES: readonly ServiceDemoData[] = [
     coverage: (r) => medical.demoCoverage(r),
     purgeAll: (r) => medical.purgeAll(r),
     purgeSample: (r) => medical.purgeSample(r),
+  },
+  {
+    name: "community",
+    coverage: (r) => community.demoCoverage(r),
+    purgeAll: (r) => community.purgeAll(r),
+    purgeSample: (r) => community.purgeSample(r),
   },
   {
     name: "messaging",

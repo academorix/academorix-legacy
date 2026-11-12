@@ -57,7 +57,7 @@ import {
   type Athlete,
 } from "./entities";
 import { getOrm } from "./orm";
-import { consentEntries, consentSet, credentialsOf } from "./views";
+import { consentEntries, consentSet, credentialsOf, latestMediaConsents } from "./views";
 import { notifications } from "~encore/clients";
 import { authAs } from "../../lib/synthetic-auth";
 
@@ -354,6 +354,21 @@ export const syncPerson = api(
     }),
 );
 
+/**
+ * Who is on the academy's safeguarding lead rota (user ids only) — community's release gate and
+ * the people its child-safety notices go to. The same rota Settings → Safeguarding shows.
+ */
+export const dslRotaMembers = api(
+  { expose: false, auth: true, method: "GET", path: "/internal/safety/dsl-rota" },
+  async (): Promise<{ userIds: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => ({
+        userIds: (await em.find(DslRow, {})).map((r) => r.userId as string),
+      }));
+    }),
+);
+
 /** The DSL rota (iam grants the `dsl` role; its holders are listed here with their names). */
 export const syncDslRota = api(
   { expose: false, auth: true, method: "POST", path: "/internal/safety/dsl-rota" },
@@ -556,6 +571,25 @@ export const aiConsents = api(
 );
 
 /** The caller's relationships (guardian of, self athlete, staff record, coached teams). */
+/**
+ * The Consent Centre's latest explicit photo, video and marketing decisions for every athlete in
+ * the caller's academy (community's backfill; `consent-changed` keeps it current). Marketing is
+ * what lets a child appear on the academy's public social channels (spec 055 CD-22). Ids, kinds,
+ * answers and times only.
+ */
+export const mediaConsents = api(
+  { expose: false, auth: true, method: "GET", path: "/internal/safety/media-consents" },
+  async (): Promise<{
+    decisions: { athleteId: string; kind: string; granted: boolean; at: string }[];
+  }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => ({
+        decisions: await latestMediaConsents(em),
+      }));
+    }),
+);
+
 export const relations = api(
   { expose: false, auth: true, method: "GET", path: "/internal/safety/relations" },
   async (): Promise<{

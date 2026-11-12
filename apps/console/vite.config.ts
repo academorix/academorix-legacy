@@ -6,8 +6,10 @@ import react from "@vitejs/plugin-react";
 import { defaultClientConditions, defineConfig, loadEnv, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
+import { isAriaModule, keepLocales } from "./build/aria-locales.ts";
 import { catalogParts } from "./build/catalog-parts.ts";
 import {
+  dropSameAsSource,
   onlyDeferred,
   pruneCatalog,
   reachableForeign,
@@ -15,6 +17,7 @@ import {
   withoutDeferred,
   type DeferredNamespace,
 } from "./build/catalog-prune.ts";
+import { isEncoreClient, stripServiceBinds } from "./build/encore-binds.ts";
 
 /*
  * The academy console: a static SPA. Deployed later as Cloudflare Workers static assets
@@ -26,6 +29,7 @@ import {
  */
 function consoleCatalogs(): Plugin {
   let reach: ReturnType<typeof reachableForeign> | null = null;
+  let en: Record<string, string> | null = null;
   return {
     name: "academorix:console-catalogs",
     enforce: "pre",
@@ -44,7 +48,8 @@ function consoleCatalogs(): Plugin {
       return `export default ${JSON.stringify(onlyDeferred(all, m[1] as DeferredNamespace))};`;
     },
     transform(code, id) {
-      if (!/[\\/]i18n[\\/]locales[\\/](en|ar|ru)\.json$/.test(id)) return null;
+      const lang = /[\\/]i18n[\\/]locales[\\/](en|ar|ru)\.json$/.exec(id)?.[1];
+      if (!lang) return null;
       reach ??= reachableForeign(
         readSources([
           fileURLToPath(new URL("./src", import.meta.url)),
@@ -52,10 +57,41 @@ function consoleCatalogs(): Plugin {
         ]),
       );
       // The help and story strings ride in their own chunks (`virtual:console-i18n/*`).
-      return {
-        code: JSON.stringify(withoutDeferred(pruneCatalog(JSON.parse(code), reach))),
-        map: null,
-      };
+      const catalog = withoutDeferred(pruneCatalog(JSON.parse(code), reach));
+      if (lang === "en") return { code: JSON.stringify(catalog), map: null };
+      // A translation drops what is word for word the English text: English is every key's fallback.
+      en ??= JSON.parse(readFileSync(id.replace(/(ar|ru)\.json$/, "en.json"), "utf8"));
+      return { code: JSON.stringify(dropSameAsSource(catalog, en!)), map: null };
+    },
+  };
+}
+
+/**
+ * The generated Encore client without its per-method `.bind(this)` lines (~8 KiB gzip of the first
+ * load; `build/encore-binds.ts`). The console only ever calls the methods on their service client.
+ */
+function encoreClientBinds(): Plugin {
+  return {
+    name: "academorix:encore-client-binds",
+    enforce: "pre",
+    transform(code, id) {
+      return isEncoreClient(id) ? { code: stripServiceBinds(code), map: null } : null;
+    },
+  };
+}
+
+/**
+ * React Aria's built-in strings in the console's languages only (en / ar / ru;
+ * `build/aria-locales.ts`): the other 31 locales were never read.
+ */
+function ariaLocales(): Plugin {
+  return {
+    name: "academorix:aria-locales",
+    enforce: "pre",
+    transform(code, id) {
+      if (!isAriaModule(id)) return null;
+      const out = keepLocales(code);
+      return out === null ? null : { code: out, map: null };
     },
   };
 }
@@ -158,6 +194,8 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       consoleCatalogs(),
+      encoreClientBinds(),
+      ariaLocales(),
       maplibreWorker(),
       react(),
       // After consoleCatalogs: the Website editor's strings leave the catalogues for a lazy part.

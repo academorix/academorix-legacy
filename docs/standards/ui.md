@@ -62,6 +62,10 @@ A section that opens and closes under a header, with actions beside it → `Disc
 (HeroUI `Disclosure`, `components/platform/disclosure-section`), never a hand-made `aria-expanded`
 button.
 
+Emoji picker (community reactions): built from HeroUI components (search field + grid) over the domain list
+(`COMMUNITY_EMOJI_GROUPS`, `searchCommunityEmoji`); no third-party picker. Console: a popover; mobile: a bottom sheet
+(`app/community/emoji.tsx`).
+
 ## 4. Visual rules
 
 - **Tokens only.** `bg-surface`, `text-muted`, `bg-accent`, `border-default` … No hex, rgb or arbitrary

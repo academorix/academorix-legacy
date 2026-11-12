@@ -26,6 +26,7 @@ import {
   type Weekday,
 } from "@academorix/domain";
 
+import { toPublicId } from "@academorix/db";
 import type { AuthData } from "../../lib/auth-data";
 import {
   ageOf,
@@ -405,7 +406,7 @@ export function caseRow(c: Case, athleteName: string): SafeguardingCaseRowWire {
   return {
     id: c.id,
     reference: c.reference,
-    athleteId: c.athleteId,
+    athleteId: c.athleteId ?? null,
     athleteName,
     category: c.category,
     severity: c.severity,
@@ -535,4 +536,28 @@ export async function ratioFor(
     st.ratioRules,
   );
   return { ratio: { ...r, rule: r.rule ? { ...r.rule } : null }, staff, creds };
+}
+
+/**
+ * The latest explicit photo, video and marketing decision per athlete, read with one query (not
+ * the whole history). For community's backfill and periodic reconciliation.
+ */
+export async function latestMediaConsents(
+  em: Em,
+): Promise<{ athleteId: string; kind: string; granted: boolean; at: string }[]> {
+  const rows = await em.execute<
+    { athlete_id: string; kind: string; granted: boolean; at: Date | string }[]
+  >(
+    `SELECT DISTINCT ON (athlete_id, kind) athlete_id::text AS athlete_id, kind, granted, at
+       FROM consents
+      WHERE kind IN ('photo', 'video', 'marketing')
+        AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+      ORDER BY athlete_id, kind, at DESC`,
+  );
+  return rows.map((r) => ({
+    athleteId: toPublicId("athlete", r.athlete_id),
+    kind: r.kind,
+    granted: r.granted,
+    at: new Date(r.at).toISOString(),
+  }));
 }

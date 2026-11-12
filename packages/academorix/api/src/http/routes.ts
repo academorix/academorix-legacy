@@ -15,6 +15,7 @@ import { CALENDAR_ROUTES } from "./routes-calendar";
 import { CARE_ROUTES } from "./routes-care";
 import { CONFIG_ROUTES } from "./routes-config";
 import { DEVELOPMENT_ROUTES } from "./routes-development";
+import { COMMUNITY_ROUTES } from "./routes-community";
 import { ENGAGE_ROUTES } from "./routes-engage";
 import { FINANCE_ROUTES } from "./routes-finance";
 import { COMPETITION_ROUTES } from "./routes-competition";
@@ -149,6 +150,9 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "messaging",
   "reports",
   "frontdesk",
+  // Academy community (spec 055): feed, stories, comments, reactions, moderation, live. The
+  // module flag hides it and the service refuses every call while the flag is off.
+  "community",
   // Calendar sync: state, prefs, connect (OAuth redirect) / disconnect (calendar-sync).
   "calendar-sync",
   // Assistant capabilities + saved prompts (services/insights/assistant) over the AI engine's settings
@@ -1666,6 +1670,8 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Engagement (ENGAGE): messaging, reports + dashboard analytics, front desk.
   ...ENGAGE_ROUTES,
+  // Academy community (spec 055): every CommunityApi method is mapped (routes-community.ts).
+  ...COMMUNITY_ROUTES,
 
   // Teams › Trials (DEVELOP): the trials board over people.
   ...TRIALS_ROUTES,

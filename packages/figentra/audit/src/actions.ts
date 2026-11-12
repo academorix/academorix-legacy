@@ -164,7 +164,13 @@ export type AuditTargetType =
   | "short_link"
   | "site"
   | "webhook_endpoint"
-  | "form_definition";
+  | "form_definition"
+  // academy community (spec 055, services/comms/community)
+  | "community_post"
+  | "community_comment"
+  | "community_live"
+  | "community_rules"
+  | "community_member";
 
 export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   support_grant: "Support access",
@@ -306,6 +312,11 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   site: "Website",
   webhook_endpoint: "Webhook endpoint",
   form_definition: "Form",
+  community_post: "Community post",
+  community_comment: "Community comment",
+  community_live: "Community live stream",
+  community_rules: "Community rules",
+  community_member: "Community member",
 };
 
 /** Which area of the product an action belongs to (the viewer's module filter). */
@@ -1422,6 +1433,163 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "message",
     "delete",
     "safeguarding",
+  ),
+  // academy community (spec 055): ids and counts only, never a caption, comment or name.
+  // Content, reports and moderation are safeguarding evidence (kept like messages).
+  "community_post.created": a(
+    "Community post created",
+    "communication",
+    "community_post",
+    "create",
+    "safeguarding",
+  ),
+  "community_post.edited": a(
+    "Community post edited (previous version kept)",
+    "communication",
+    "community_post",
+    "update",
+    "safeguarding",
+  ),
+  "community_post.deleted": a(
+    "Community post deleted",
+    "communication",
+    "community_post",
+    "delete",
+    "safeguarding",
+  ),
+  "community_post.held": a(
+    "Community posts held (consent changed)",
+    "communication",
+    "community_post",
+    "transition",
+    "safeguarding",
+  ),
+  "community_post.shared_external": a(
+    "Community post shared to a social channel",
+    "communication",
+    "community_post",
+    "transition",
+  ),
+  "community_post.external_consent_withdrawn": a(
+    "Shared community posts marked for taking down (consent withdrawn)",
+    "communication",
+    "community_post",
+    "transition",
+  ),
+  "community_post.external_unconfirmed": a(
+    "Social channel take-down not yet confirmed",
+    "communication",
+    "community_post",
+    "transition",
+  ),
+  "community_comment.created": a(
+    "Community comment added",
+    "communication",
+    "community_comment",
+    "create",
+    "safeguarding",
+  ),
+  "community_comment.deleted": a(
+    "Community comment deleted",
+    "communication",
+    "community_comment",
+    "delete",
+    "safeguarding",
+  ),
+  "community_content.reported": a(
+    "Community content reported",
+    "communication",
+    "community_post",
+    "transition",
+    "safeguarding",
+  ),
+  "community_content.purged": a(
+    "Community content purged (retention)",
+    "communication",
+    "community_post",
+    "delete",
+    "safeguarding",
+  ),
+  "community_moderation.approved": a(
+    "Community item approved",
+    "communication",
+    "community_post",
+    "transition",
+    "safeguarding",
+  ),
+  "community_moderation.removed": a(
+    "Community item removed",
+    "communication",
+    "community_post",
+    "transition",
+    "safeguarding",
+  ),
+  "community_moderation.restored": a(
+    "Community item restored",
+    "communication",
+    "community_post",
+    "transition",
+    "safeguarding",
+  ),
+  "community_moderation.escalated": a(
+    "Community item escalated to the safeguarding lead",
+    "communication",
+    "community_post",
+    "transition",
+    "safeguarding",
+  ),
+  "community_moderation.closed": a(
+    "Community review closed",
+    "communication",
+    "community_post",
+    "transition",
+    "safeguarding",
+  ),
+  "community_live.started": a(
+    "Community live stream started",
+    "communication",
+    "community_live",
+    "create",
+    "safeguarding",
+  ),
+  "community_live.ended": a(
+    "Community live stream ended",
+    "communication",
+    "community_live",
+    "transition",
+    "safeguarding",
+  ),
+  "community_member.blocked": a(
+    "Community member blocked",
+    "communication",
+    "community_member",
+    "update",
+    "safeguarding",
+  ),
+  "community_member.unblocked": a(
+    "Community member unblocked",
+    "communication",
+    "community_member",
+    "update",
+    "safeguarding",
+  ),
+  "community_member.erased": a(
+    "Community member's content erased",
+    "communication",
+    "community_member",
+    "delete",
+  ),
+  "community_rules.accepted": a(
+    "Community rules accepted",
+    "communication",
+    "community_rules",
+    "create",
+  ),
+  "community_facts.purged": a(
+    "Community switched off: athlete facts purged",
+    "communication",
+    "settings",
+    "delete",
   ),
   // integrations (agent-be-integrations)
   "wearable_connection.consented": a(

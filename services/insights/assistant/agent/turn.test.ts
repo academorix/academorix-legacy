@@ -24,6 +24,7 @@ import {
   MAX_STEPS,
   newTurn,
   NOT_OPEN,
+  sentText,
   TURN_BUDGET,
   TurnInputError,
   WRITES_OFF_OR_UNKNOWN,
@@ -504,5 +505,37 @@ describe("answer blocks and output checks", () => {
       text: "He came to 9 of 10.",
       attempts: 2,
     });
+  });
+});
+
+describe("sentText (what the output checks count as sent)", () => {
+  it("is the conversation and tool results, never the system text or the model's own answer", () => {
+    const s = newTurn({
+      turnId: "4b0f6a2e-8c1d-4e5f-9a7b-2c3d4e5f6a7b",
+      locale: "en",
+      system: "Never discuss medical matters or injuries.",
+      history: [{ role: "assistant", text: "Earlier answer" }],
+      question: "How was the week?",
+    });
+    s.messages.push(
+      { role: "assistant", content: [{ type: "text", text: "Maya had an injury." }] },
+      {
+        role: "tool",
+        content: [
+          {
+            type: "tool-result",
+            toolCallId: "c1",
+            toolName: "my_schedule",
+            output: { type: "json", value: { today: 1 } },
+          },
+        ],
+      },
+    );
+    const sent = sentText(s);
+    expect(sent).toContain("How was the week?");
+    expect(sent).toContain("Earlier answer");
+    expect(sent).toContain("my_schedule");
+    expect(sent).not.toContain("medical");
+    expect(sent).not.toContain("injury");
   });
 });

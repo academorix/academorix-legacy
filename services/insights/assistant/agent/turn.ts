@@ -299,8 +299,22 @@ function flushResults(s: TurnState) {
   s.results = [];
 }
 
-/** Every text the model has been sent (the leak check allows only terms that were in it). */
-export const sentText = (s: TurnState): string => `${s.system}\n${JSON.stringify(s.messages)}`;
+/**
+ * What the model was sent from outside itself: the conversation up to this question, the question,
+ * and the tool results since. The leak and language checks allow only special-category terms and
+ * words that were in it. Two things are left out on purpose (both found by the eval sets,
+ * evals/cases/safeguarding.json and languages.json): the system text — our own instructions name
+ * the topics the model must not discuss ("medical", "injuries", "safeguarding") — and the model's
+ * own messages in this question, which include the answer being checked, so counting them as sent
+ * let any answer pass.
+ */
+export function sentText(s: TurnState): string {
+  let lastUser = -1;
+  s.messages.forEach((m, i) => {
+    if (m.role === "user") lastUser = i;
+  });
+  return JSON.stringify(s.messages.filter((m, i) => i <= lastUser || m.role === "tool"));
+}
 
 function lastAnswerText(s: TurnState): string {
   for (let i = s.messages.length - 1; i >= 0; i--) {

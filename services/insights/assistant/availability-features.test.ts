@@ -79,7 +79,7 @@ describe("availability features (flag-off path)", () => {
       const av = await assistant.assistantAvailability({ authData: who });
       expect(av).toMatchObject({ available: true, reason: null });
       expect(Object.keys(av.features ?? {}).sort()).toEqual([...FEATURES].sort());
-      expect(onFields(av.features as Record<string, boolean>)).toEqual([]);
+      expect(onFields(av.features as unknown as Record<string, boolean>)).toEqual([]);
     }
   });
 
@@ -87,9 +87,9 @@ describe("availability features (flag-off path)", () => {
     await tenantFlag(A, "match.eventLog", true);
     try {
       const a = await assistant.assistantAvailability({ authData: A.owner });
-      expect(onFields(a.features as Record<string, boolean>)).toEqual(["matchDay"]);
+      expect(onFields(a.features as unknown as Record<string, boolean>)).toEqual(["matchDay"]);
       const b = await assistant.assistantAvailability({ authData: B.owner });
-      expect(onFields(b.features as Record<string, boolean>)).toEqual([]);
+      expect(onFields(b.features as unknown as Record<string, boolean>)).toEqual([]);
     } finally {
       await tenantFlag(A, "match.eventLog", null);
     }
@@ -106,7 +106,10 @@ describe("availability features (flag-off path)", () => {
       await tenantFlag(A, key, true);
       try {
         const av = await assistant.assistantAvailability({ authData: A.owner });
-        expect([key, onFields(av.features as Record<string, boolean>)]).toEqual([key, [field]]);
+        expect([key, onFields(av.features as unknown as Record<string, boolean>)]).toEqual([
+          key,
+          [field],
+        ]);
       } finally {
         await tenantFlag(A, key, null);
       }

@@ -435,13 +435,8 @@ describe("channel policy per kind", () => {
     expect(sent(bare("payments.payment_due"), p, on)).toContain("sms");
     expect(sent(bare("payments.payment_due"), p, on)).not.toContain("whatsapp");
     expect(sent(bare("schedule.session_changed"), p, on)).toContain("whatsapp");
-    expect(sent(bare("safeguarding.emergency_alert"), p, on)).toEqual([
-      "email",
-      "in_app",
-      "push",
-      "sms",
-      "whatsapp",
-    ]);
+    // FOLLOWUP-G: an urgent kind texts only when push can't reach the person, never on WhatsApp.
+    expect(sent(bare("safeguarding.emergency_alert"), p, on)).toEqual(["email", "in_app", "push"]);
     // Not set up by the academy, or not turned on by the member: nothing goes.
     expect(sent(bare("payments.payment_due"), p, { sms: false })).not.toContain("sms");
     expect(sent(bare("payments.payment_due"), defaultPreference(U1), on)).not.toContain("sms");

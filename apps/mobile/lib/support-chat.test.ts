@@ -3,10 +3,16 @@ import { describe, expect, it } from "vitest";
 import { clientFlags, FLAG_CATALOGUE } from "@academorix/api";
 
 import {
+  chatwootEvent,
+  chatwootIdentityScript,
+  chatwootWidgetUrl,
   isSensitiveMobileRoute,
   mobileChatAllowed,
   mobileChatAttributes,
+  mobileChatwootAttributes,
+  mobileChatwootConfig,
   shouldLoadMobileChat,
+  shouldLoadMobileChatwoot,
 } from "./support-chat";
 
 describe("mobileChatAllowed (criterion 6.10)", () => {
@@ -98,5 +104,104 @@ describe("mobileChatAttributes (criterion 6.9)", () => {
       }),
     ).toEqual({ user_id: "usr_1", role: "guardian" });
     expect(mobileChatAttributes(null)).toEqual({});
+  });
+});
+
+describe("Chatwoot on mobile (same gate, server-signed identity)", () => {
+  const identity = {
+    baseUrl: "https://support.academorix.com",
+    websiteToken: "AbCdEf123456",
+    identifier: "usr_1",
+    identifierHash: "b".repeat(64),
+    attributes: {
+      role: "guardian",
+      academy_id: "ten_1",
+      academy_name: "Falcons",
+      plan: "pro",
+      locale: "ar",
+    },
+  };
+  const config = { baseUrl: "https://support.academorix.com", websiteToken: "AbCdEf123456" };
+  const gate = {
+    flagOn: true,
+    guardianConsent: true,
+    persona: "family" as const,
+    provider: "chatwoot",
+    enabled: true,
+    identity,
+    config,
+    pathname: "/help",
+    impersonating: false,
+  };
+
+  it("opens only for a consenting guardian, the Chatwoot provider and a signed identity", () => {
+    expect(shouldLoadMobileChatwoot(gate)).toBe(true);
+    expect(shouldLoadMobileChatwoot({ ...gate, flagOn: false })).toBe(false);
+    expect(shouldLoadMobileChatwoot({ ...gate, guardianConsent: false })).toBe(false);
+    expect(shouldLoadMobileChatwoot({ ...gate, persona: "coach" })).toBe(false);
+    expect(shouldLoadMobileChatwoot({ ...gate, provider: "intercom" })).toBe(false);
+    expect(shouldLoadMobileChatwoot({ ...gate, provider: "none" })).toBe(false);
+    expect(shouldLoadMobileChatwoot({ ...gate, enabled: false })).toBe(false);
+    expect(shouldLoadMobileChatwoot({ ...gate, impersonating: true })).toBe(false);
+    expect(shouldLoadMobileChatwoot({ ...gate, config: null })).toBe(false);
+    expect(shouldLoadMobileChatwoot({ ...gate, pathname: "/medical/x" })).toBe(false);
+    expect(
+      shouldLoadMobileChatwoot({ ...gate, identity: { ...identity, identifierHash: "x" } }),
+    ).toBe(false);
+  });
+
+  it("the inbox comes from EXPO_PUBLIC_CHATWOOT_* first, else the server; only https", () => {
+    const env = { baseUrl: "https://chat.example.test/", websiteToken: "EnvToken1234" };
+    expect(mobileChatwootConfig(env, identity)).toEqual({
+      baseUrl: "https://chat.example.test",
+      websiteToken: "EnvToken1234",
+    });
+    expect(mobileChatwootConfig({}, identity)).toEqual(config);
+    expect(
+      mobileChatwootConfig({ baseUrl: "http://x.test", websiteToken: "EnvToken1234" }, null),
+    ).toBeNull();
+    expect(mobileChatwootConfig({}, null)).toBeNull();
+  });
+
+  it("the widget URL carries the public token and language only", () => {
+    expect(chatwootWidgetUrl(config, "ar")).toBe(
+      "https://support.academorix.com/widget?website_token=AbCdEf123456&locale=ar",
+    );
+  });
+
+  it("the identity script carries the HMAC, allow-listed attributes and no person's name", () => {
+    const script = chatwootIdentityScript(
+      {
+        ...identity,
+        attributes: { ...identity.attributes, name: "Laila", child: "Omar" } as never,
+      },
+      "ar",
+      true,
+    );
+    expect(script).toContain(identity.identifierHash);
+    expect(script).toContain("guardian · Falcons");
+    expect(script).not.toContain("Laila");
+    expect(script).not.toContain("Omar");
+    expect(script).toContain('\\"darkMode\\":\\"dark\\"');
+    expect(Object.keys(mobileChatwootAttributes(identity.attributes)).sort()).toEqual([
+      "academy_id",
+      "academy_name",
+      "locale",
+      "plan",
+      "role",
+    ]);
+    // A hostile value stays inside its JSON string.
+    const hostile = chatwootIdentityScript(
+      { ...identity, attributes: { ...identity.attributes, academy_name: '");alert(1);("' } },
+      "en",
+      false,
+    );
+    expect(() => new Function(hostile)).not.toThrow();
+  });
+
+  it("reads the widget's events with or without the prefix", () => {
+    expect(chatwootEvent('chatwoot-widget:{"event":"loaded"}')).toBe("loaded");
+    expect(chatwootEvent('{"event":"toggle"}')).toBe("toggle");
+    expect(chatwootEvent("nonsense")).toBeNull();
   });
 });

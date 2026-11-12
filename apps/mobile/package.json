@@ -41,6 +41,7 @@
     "@expo-google-fonts/roboto": "^0.4.3",
     "@expo-google-fonts/roboto-condensed": "^0.4.2",
     "@expo-google-fonts/tajawal": "^0.4.1",
+    "@expo/dom-webview": "~57.0.1",
     "@expo/metro-runtime": "~57.0.16",
     "@gorhom/bottom-sheet": "^5.2.14",
     "@internationalized/date": "^3.12.4",

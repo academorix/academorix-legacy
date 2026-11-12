@@ -747,6 +747,16 @@ function RootStack() {
             }}
           />
           <Stack.Screen
+            name="help/chat"
+            options={{
+              title: t("support.mobile.chat.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.9, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
             name="help/grant"
             options={{
               title: t("support.grant.title"),

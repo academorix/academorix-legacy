@@ -119,7 +119,10 @@ export function syncIntercom(
 
 /** Mounted once in the root layout: keeps the Messenger in step with the gate. */
 export function SupportChatRuntime(): null {
-  const { load, identity } = useMobileSupportChat();
+  const chat = useMobileSupportChat();
+  // Only the Intercom provider boots a native SDK; Chatwoot opens its own screen (app/help/chat).
+  const load = chat.load && chat.provider === "intercom";
+  const identity = chat.identity;
   const state = useRef<IntercomRuntimeState>(newRuntimeState());
   const jwt = identity?.intercomUserJwt ?? null;
 

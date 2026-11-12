@@ -1,4 +1,9 @@
-import { INTERCOM_ATTRIBUTE_KEYS, type IntercomAttributeKey } from "@academorix/api";
+import {
+  CHATWOOT_ATTRIBUTE_KEYS,
+  INTERCOM_ATTRIBUTE_KEYS,
+  type ChatwootIdentity,
+  type IntercomAttributeKey,
+} from "@academorix/api";
 import { useFlag } from "@academorix/api/react";
 import type { Persona } from "@academorix/domain";
 
@@ -74,4 +79,137 @@ export function mobileChatAttributes(
     if (typeof v === "string" && v.length > 0) out[key] = v;
   }
   return out;
+}
+
+/*
+ * Chatwoot on mobile (support.academorix.com, self-hosted in the UAE): the same gate as the
+ * Intercom Messenger (flag + guardian + recorded consent + the server's answer, no impersonation,
+ * no sensitive route), shown in a WebView (`app/help/chat.tsx`, `@expo/dom-webview`) that opens
+ * the Chatwoot widget page and hands it the server-signed identity. Nothing loads before the
+ * guardian opens "Chat with support".
+ */
+
+export interface MobileChatwootConfig {
+  /** https origin, no trailing slash. */
+  baseUrl: string;
+  websiteToken: string;
+}
+
+const ORIGIN = /^https:\/\/[a-z0-9.-]+(:\d{2,5})?$/i;
+const TOKEN = /^[A-Za-z0-9_-]{8,64}$/;
+
+/**
+ * The widget's inbox: EXPO_PUBLIC_CHATWOOT_BASE_URL / EXPO_PUBLIC_CHATWOOT_WEBSITE_TOKEN when both
+ * are set (public build config, like Intercom's app id), else the server's settings. It must be
+ * the inbox whose identity token the server signs with. Null when neither is usable.
+ */
+export function mobileChatwootConfig(
+  env: { baseUrl?: string; websiteToken?: string },
+  server: Pick<ChatwootIdentity, "baseUrl" | "websiteToken"> | null | undefined,
+): MobileChatwootConfig | null {
+  const pick = (baseUrl?: string, websiteToken?: string) => {
+    const origin = baseUrl?.trim().replace(/\/+$/, "") ?? "";
+    const token = websiteToken?.trim() ?? "";
+    return ORIGIN.test(origin) && TOKEN.test(token)
+      ? { baseUrl: origin, websiteToken: token }
+      : null;
+  };
+  return pick(env.baseUrl, env.websiteToken) ?? pick(server?.baseUrl, server?.websiteToken);
+}
+
+export interface MobileChatwootGateInput {
+  flagOn: boolean;
+  guardianConsent: boolean;
+  persona: Persona | "guardian" | null;
+  /** The server's answer (`supportChatIdentity()`): provider, enabled, identity. */
+  provider: string | null | undefined;
+  enabled: boolean;
+  identity: ChatwootIdentity | null | undefined;
+  config: MobileChatwootConfig | null;
+  pathname: string;
+  impersonating: boolean;
+}
+
+/** Whether the Chatwoot chat may open (or stay open) right now. */
+export function shouldLoadMobileChatwoot(i: MobileChatwootGateInput): boolean {
+  return (
+    mobileChatAllowed(i) &&
+    i.provider === "chatwoot" &&
+    i.enabled === true &&
+    !i.impersonating &&
+    !!i.identity &&
+    i.identity.identifier.length > 0 &&
+    /^[0-9a-f]{64}$/.test(i.identity.identifierHash) &&
+    i.config !== null &&
+    !isSensitiveMobileRoute(i.pathname)
+  );
+}
+
+/** The widget page on the Chatwoot server (opened in the WebView). */
+export function chatwootWidgetUrl(config: MobileChatwootConfig, locale: string): string {
+  const q = new URLSearchParams({ website_token: config.websiteToken, locale });
+  return `${config.baseUrl}/widget?${q.toString()}`;
+}
+
+/** Only the allow-listed custom attributes with non-empty string values. */
+export function mobileChatwootAttributes(
+  attributes: Readonly<Record<string, unknown>> | null | undefined,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const key of CHATWOOT_ATTRIBUTE_KEYS) {
+    const v = attributes?.[key];
+    if (typeof v === "string" && v.length > 0) out[key] = v;
+  }
+  return out;
+}
+
+/** Display name from allow-listed attributes only (role · academy), never the person's name. */
+export function mobileChatwootName(
+  attributes: Readonly<Record<string, unknown>> | null | undefined,
+) {
+  const role = typeof attributes?.role === "string" ? attributes.role : "";
+  const academy = typeof attributes?.academy_name === "string" ? attributes.academy_name : "";
+  return [role, academy].filter(Boolean).join(" · ") || "Academorix member";
+}
+
+/**
+ * The messages the widget page takes from its host (`chatwoot-widget:` + JSON), as one script
+ * for `injectJavaScript`: the server-signed identity, the allow-listed attributes, the language
+ * and the colour scheme. Every value is JSON-encoded, so nothing typed can break out of it.
+ */
+export function chatwootIdentityScript(
+  identity: Pick<ChatwootIdentity, "identifier" | "identifierHash" | "attributes">,
+  locale: string,
+  dark: boolean,
+): string {
+  const messages = [
+    {
+      event: "set-user",
+      identifier: identity.identifier,
+      user: {
+        identifier_hash: identity.identifierHash,
+        name: mobileChatwootName(identity.attributes),
+      },
+    },
+    {
+      event: "set-custom-attributes",
+      customAttributes: mobileChatwootAttributes(identity.attributes),
+    },
+    { event: "set-locale", locale },
+    { event: "set-color-scheme", darkMode: dark ? "dark" : "light" },
+  ];
+  const lines = messages.map(
+    (m) => `window.postMessage(${JSON.stringify(`chatwoot-widget:${JSON.stringify(m)}`)}, "*");`,
+  );
+  return `(function(){${lines.join("")}})();true;`;
+}
+
+/** A message from the widget page: `{ event }` (with or without the `chatwoot-widget:` prefix). */
+export function chatwootEvent(data: string): string | null {
+  try {
+    const parsed = JSON.parse(data.replace(/^chatwoot-widget:/, "")) as { event?: unknown };
+    return typeof parsed.event === "string" ? parsed.event : null;
+  } catch {
+    return null;
+  }
 }

@@ -25,8 +25,13 @@ afterEach(() => vi.restoreAllMocks());
 /** Conflicts reported for the exceptions queue while `run` ran. */
 async function conflicts(run: () => Promise<unknown>) {
   const spy = vi.spyOn(attendanceConflictDetected, "publish").mockResolvedValue("msg");
-  await run();
-  return spy.mock.calls.map((c) => c[0]);
+  try {
+    await run();
+    return spy.mock.calls.map((c) => c[0]);
+  } finally {
+    // A second spyOn on a live spy would return it with this run's calls still recorded.
+    spy.mockRestore();
+  }
 }
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();

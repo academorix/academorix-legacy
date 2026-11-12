@@ -107,6 +107,11 @@ describe("an incomplete invoicing entity cannot issue", () => {
     await expect(orderAt(b.id)).rejects.toMatchObject({
       code: "failed_precondition",
       message: expect.stringMatching(/needs address/),
+      // Stable ids for clients (the console and the app word them), never the English words.
+      details: expect.objectContaining({
+        code: "invoicing_entity_incomplete",
+        missing: ["address"],
+      }),
     });
     // Not just a refusal: staff see an alert saying what is missing (review item 4).
     // (written just after the refusal, not inside the caller's transaction: wait for it)

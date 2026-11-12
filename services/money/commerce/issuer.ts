@@ -150,11 +150,25 @@ export function issuerView(i: Issuer): IssuerViewWire | null {
  * must complete it. The names are plain words for the error a person reads.
  */
 export function issueBlockers(i: Issuer): string[] {
+  return issueBlockerIds(i).map((b) => BLOCKER_WORDS[b]);
+}
+
+/** What an entity still needs to issue, as stable ids (clients word them in the reader's language). */
+export type IssueBlocker = "legalName" | "address" | "taxNumber";
+
+const BLOCKER_WORDS: Record<IssueBlocker, string> = {
+  legalName: "legal name",
+  address: "address",
+  taxNumber: "a valid tax number for its country",
+};
+
+/** `issueBlockers` as stable ids: what `invoicing_entity_incomplete` carries in `details.missing`. */
+export function issueBlockerIds(i: Issuer): IssueBlocker[] {
   if (!i.entity) return [];
-  const out: string[] = [];
-  if (!i.entity.legalName.trim()) out.push("legal name");
+  const out: IssueBlocker[] = [];
+  if (!i.entity.legalName.trim()) out.push("legalName");
   if (!i.entity.address.trim()) out.push("address");
-  if (i.vatStatus === "invalid") out.push("a valid tax number for its country");
+  if (i.vatStatus === "invalid") out.push("taxNumber");
   return out;
 }
 
@@ -212,5 +226,5 @@ export function assertCanIssue(i: Issuer): void {
   if (missing.length)
     throw APIError.failedPrecondition(
       `Complete the invoicing entity before issuing invoices: it still needs ${missing.join(", ")} (Settings → Business entities).`,
-    ).withDetails({ code: "invoicing_entity_incomplete", missing });
+    ).withDetails({ code: "invoicing_entity_incomplete", missing: issueBlockerIds(i) });
 }

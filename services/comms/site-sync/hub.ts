@@ -10,6 +10,7 @@ import {
   fromBase64,
   hasSection,
   toBase64,
+  type CursorWire,
   type DocClientMessage,
   type DocErrorCode,
   type PeerWire,
@@ -67,7 +68,7 @@ export interface SiteOutFrame {
   update?: string;
   sv?: string;
   peer?: PeerWire;
-  cursor?: null;
+  cursor?: CursorWire | null;
   selection?: string[];
   key?: string;
   mode?: string;
@@ -187,8 +188,13 @@ export class SiteHub {
       d = await p;
       this.loading.delete(key);
     } else {
-      // Another instance may have persisted edits this copy has not tailed yet: merge them.
+      // Another instance may have persisted edits this copy has not tailed yet, or marketing
+      // folded in a draft saved elsewhere: merge them, and hand what was new to every member.
+      const before = Y.encodeStateVector(d.doc);
       Y.applyUpdate(d.doc, fromBase64(loaded.state), REMOTE);
+      const fresh = Y.encodeStateAsUpdate(d.doc, before);
+      if (fresh.length > 2)
+        await this.publish(d, { t: "update", update: toBase64(fresh), from: STORE });
       if (loaded.version > d.saved.version) d.saved = { version: loaded.version, sv: loaded.sv };
     }
     const now = this.now();

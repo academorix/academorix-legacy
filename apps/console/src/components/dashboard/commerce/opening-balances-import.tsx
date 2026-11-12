@@ -78,11 +78,11 @@ export function ImportOpeningBalancesRoute() {
         willCreate: (count) => t("console.finance.openingBalances.willCreate", { count }),
         willSkip: (count) => t("console.finance.openingBalances.willSkip", { count }),
         imported: (count) => t("console.finance.openingBalances.imported", { count }),
-        skipped: (count) => t("console.finance.openingBalances.skipped", { count }),
         confirmNote: t("console.finance.openingBalances.confirmNote"),
       }}
       description={t("console.finance.openingBalances.description")}
       fields={fields}
+      next={t("console.finance.openingBalances.next")}
       maxRows={MAX_OPENING_BALANCE_ROWS}
       template={{ filename: "opening-balances-template", csv: TEMPLATE }}
       title={t("console.finance.openingBalances.title")}

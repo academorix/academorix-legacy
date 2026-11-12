@@ -281,4 +281,59 @@ describe("account + business entities", () => {
     });
     expect((await tenancy.scopeSettings({ key }, { authData: A2.owner })).values).toEqual({});
   });
+
+  it("write then read: saves merge, a read returns every value, a replay does not write", async () => {
+    const as = { authData: A.owner };
+    const key = "tenant:wallets";
+    expect((await tenancy.scopeSettings({ key }, as)).values).toEqual({});
+    const one = await tenancy.saveScopeSettings(
+      { idempotencyKey: idem(), key, values: { name: "Elite", open: true } },
+      as,
+    );
+    expect(one.values).toEqual({ name: "Elite", open: true });
+    expect((await tenancy.scopeSettings({ key }, as)).values).toEqual({
+      name: "Elite",
+      open: true,
+    });
+    const k = idem();
+    const two = await tenancy.saveScopeSettings(
+      { idempotencyKey: k, key, values: { tags: ["a", "b"], limit: 5 } },
+      as,
+    );
+    const merged = { name: "Elite", open: true, tags: ["a", "b"], limit: 5 };
+    expect(two).toEqual({ key, values: merged });
+    expect(await tenancy.scopeSettings({ key }, as)).toEqual({ key, values: merged });
+    expect(
+      await tenancy.saveScopeSettings({ idempotencyKey: k, key, values: { limit: 99 } }, as),
+    ).toEqual(two);
+    expect((await tenancy.scopeSettings({ key }, as)).values.limit).toBe(5);
+    // Another academy reads its own (empty) page, never A's.
+    expect((await tenancy.scopeSettings({ key }, { authData: A2.owner })).values).toEqual({});
+  });
+
+  it("write then read at a node: the page lives at that node only", async () => {
+    const as = { authData: A.owner };
+    const key = `${A.rootScopeId}:website`;
+    await tenancy.saveScopeSettings(
+      { idempotencyKey: idem(), key, values: { headline: "Join us" } },
+      as,
+    );
+    expect((await tenancy.scopeSettings({ key }, as)).values).toEqual({ headline: "Join us" });
+    expect((await tenancy.scopeSettings({ key: "tenant:website" }, as)).values).toEqual({});
+  });
+
+  it("a page that is not a coded settings page is invalid_argument, never an empty read", async () => {
+    const as = { authData: A.owner };
+    expect(await code(tenancy.scopeSettings({ key: "tenant:e2e-nopage" }, as))).toBe(
+      "invalid_argument",
+    );
+    expect(
+      await code(
+        tenancy.saveScopeSettings(
+          { idempotencyKey: idem(), key: "tenant:e2e-nopage", values: { a: 1 } },
+          as,
+        ),
+      ),
+    ).toBe("invalid_argument");
+  });
 });

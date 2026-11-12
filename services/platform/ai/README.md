@@ -8,6 +8,8 @@ Product capabilities live in `services/insights/assistant`, which calls this ser
 | --------------------- | ------------------------------------------------------- | -------------------------------------------------------- |
 | `ai.generate`         | internal (`~encore/clients`), runs as the caller        | one model call → `{ id, text, aiGenerated, model, … }`   |
 | `ai.stream`           | internal `streamInOut`                                  | the same, as `delta` frames then `done` / `error`        |
+| `ai.step`             | internal `streamInOut`                                  | one model step of a product tool loop (`step` frame in; `part` frames, then `done` / `error`) |
+| `ai.stepOnce`         | internal, **tests only** (refused elsewhere)            | the same step (`runStep`), its frames returned together: `encore test` can't open the authenticated `ai.step` stream |
 | `GET /ai/settings`    | any member (`enabled`); `settings.tenant.view` for more | switch, provider, which secrets are set, cap, month usage |
 | `PUT /ai/settings`    | `settings.tenant.edit` (owner / admin)                  | turn on/off, provider, monthly cap; idempotent; audited  |
 
@@ -17,6 +19,29 @@ then purchased top-up packs from `tenancy.aiTopUpBalance` — an answered call p
 spends one via `tenancy.consumeAiTopUp`; the admin's monthly cap stops earlier and top-ups never
 lift it; Enterprise / no plan record = the cap only) → redact (`redact.ts`) → provider via the Vercel AI SDK (`engine.ts`) →
 one `ai_usage` row + one `ai.generated` audit record with counts only.
+
+`ai.step` runs the same checks per step, plus the question's budget (steps 1..6 in order, tokens
+under `ai.agent.turnTokenCap`, default 60 000: `resource_exhausted` "This question used its AI
+budget"). A question costs one credit and one per-user rate-limit hit (its first step); every step
+counts toward the academy's hourly limit and gets its own `ai_usage` row (`turn_id`, `step`, cache
+tokens). Closing the stream early (Stop) meters the step `aborted`, never a credit.
+
+Model routing and caching (plan item 8, every flag off by default): `tier: "small"` on
+`ai.generate` or a step runs on `ai.anthropic.smallModel` / `ai.bedrock.smallModel` only while
+`ai.routing.smallModel` is on (`routing.ts`), else on the main model; a Haiku-class model gets no
+`fallbacks`. With `ai.promptCaching` on, a step's last tool, system blocks and last message carry
+`cache_control` (≤ 4 breakpoints, `step-call.ts` `assembleStep`); cache reads count at a tenth of
+the question's budget. `cachedContext` on a step (≤ 120 000 characters, redacted) is reference
+text the engine adds as a labelled system block after the product's instructions (the
+assistant's public help corpus, item 7).
+
+Web mode (plan item 11, off by default): a step with `mode: "web"` gets the Claude API's web
+search (`web_search_20260209`, ≤ 3 uses) and web fetch (`web_fetch_20260318`, ≤ 2 uses) limited to
+`ai.webSearch.allowedDomains` (comma list, `services/lib/ai/web-domains.ts`), only while
+`ai.webSearch` is on for the academy and the list is not empty; otherwise `failed_precondition`
+"Web search is not available" before anything is spent. The call may hold system text and one
+question only; Bedrock answers "Web search runs on the Claude API only". `source` parts come back
+(http(s) only); provider-run tool calls are counted into `server_tool_uses`, never forwarded.
 
 Stable refusals: `failed_precondition` "Academorix AI is turned off for this academy",
 `failed_precondition` "AI provider <p> is not configured: set the <Secret> secret",

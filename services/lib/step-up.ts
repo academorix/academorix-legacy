@@ -1,5 +1,3 @@
-import { APIError } from "encore.dev/api";
-
 import type { AuthData } from "./auth-data";
 import { coded } from "./errors";
 
@@ -77,5 +75,8 @@ export async function requireEnrolledSecondFactor(
   if (!secondFactorRuleApplies(a)) return;
   if (a.secondFactor || a.secondFactorAt) return;
   if ((await ask()).enrolled) return;
-  throw APIError.permissionDenied(SECOND_FACTOR_ENROLMENT_REQUIRED);
+  throw coded.permissionDenied(
+    "second_factor_enrolment_required",
+    SECOND_FACTOR_ENROLMENT_REQUIRED,
+  );
 }

@@ -51,6 +51,10 @@ export const CARE_ROUTES: HttpRoutes = {
           immunisations: w(i.immunisations),
           emergencyPlan: i.emergencyPlan ? w(i.emergencyPlan) : null,
           clinicalNotes: i.clinicalNotes,
+          expectedVersion: i.expectedVersion,
+          ...(i.expectedCardVersion !== undefined
+            ? { expectedCardVersion: i.expectedCardVersion }
+            : {}),
         }),
       ),
   },
@@ -77,6 +81,7 @@ export const CARE_ROUTES: HttpRoutes = {
           medications: w(i.medications),
           emergencyContacts: w(i.emergencyContacts),
           bloodType: i.bloodType,
+          expectedVersion: i.expectedVersion,
         }),
       ),
   },

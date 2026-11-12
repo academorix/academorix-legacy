@@ -26,7 +26,7 @@ export const SCHEDULE_ROUTES: Readonly<Record<string, Route>> = {
   "post schedule/move": (api, p, key) =>
     api.moveSession({
       idempotencyKey: key,
-      ...body<SessionMoveInput & { acknowledgeWarnings: boolean }>(p),
+      ...body<SessionMoveInput & { acknowledgeWarnings: boolean; expectedVersion: number }>(p),
     }),
   "post schedule/cancel": (api, p, key) =>
     api.cancelSession({ idempotencyKey: key, ...body<SessionCancelInput>(p) }),

@@ -88,7 +88,12 @@ export interface MedicalApi {
     athleteId: Id<"athlete">,
     query?: { eventId?: Id<"event">; reason?: string },
   ): Promise<MedicalProfileView>;
-  /** Medical staff: the whole profile (the card part writes through to safety's card). */
+  /**
+   * Medical staff: the whole profile (the card part writes through to safety's card).
+   * `expectedVersion` is the `MedicalProfile.version` the form loaded, and a `card` needs
+   * `expectedCardVersion` (`MedicalProfile.cardVersion`): a stale save is `aborted`, nothing is
+   * replaced.
+   */
   updateMedicalProfile(
     input: Idempotent & {
       athleteId: Id<"athlete">;
@@ -99,6 +104,8 @@ export interface MedicalApi {
       immunisations: readonly Immunisation[];
       emergencyPlan: EmergencyPlan | null;
       clinicalNotes: string;
+      expectedVersion: number;
+      expectedCardVersion?: number;
     },
   ): Promise<MedicalProfileView>;
   recordClearance(

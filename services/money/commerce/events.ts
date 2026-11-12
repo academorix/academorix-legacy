@@ -30,7 +30,17 @@ export interface InvoiceChangedV1 {
   version: 1;
   dedupeKey: string;
   tenantId: string;
-  kind: "issued" | "paid" | "payment_failed" | "reminder" | "overdue" | "voided";
+  kind:
+    | "issued"
+    | "paid"
+    /** A payment that left something due (a part payment): `paid` is what came in, `amountDue` what is left. */
+    | "payment_received"
+    | "payment_failed"
+    | "reminder"
+    | "overdue"
+    | "voided";
+  /** `payment_received`: the amount this payment brought in (integer minor units). */
+  paid?: MoneyV1;
   invoiceId: string;
   number: string;
   payerUserId: string;
@@ -63,7 +73,10 @@ export interface RefundChangedV1 {
   invoiceId: string | null;
   payerUserId: string;
   amount: MoneyV1;
-  destination: "card" | "wallet";
+  /** The credit note's number (CN-…) once issued: the family-facing reference, never the internal id. */
+  creditNoteNumber?: string | null;
+  /** card | wallet | cash | bank_transfer | card_terminal (see RefundDestination in the domain). */
+  destination: "card" | "wallet" | "cash" | "bank_transfer" | "card_terminal";
   /** `amount` in the reporting currency at the refund's frozen rate. */
   reporting?: (ReportingFxV1 & { amountMinor: number }) | null;
   occurredAt: string;
@@ -145,13 +158,21 @@ export interface MembershipSuspendedV1 {
  * opened (`dispute_opened`, finance staff, with its reply deadline), staff cancelled a payment plan
  * (`plan_cancelled`) or paused a membership (`membership_paused`) for the payer. Ids, dates and an
  * amount only; the payer is the record's own payer, resolved here, never from a request.
+ * Additive (NL6): staff moved a shop order (`order_updated`: fulfilled / completed / cancelled) or a
+ * return (`return_updated`: approved / rejected / received / exchanged); `status` says which, and a
+ * return carries its order id. A subscriber that doesn't know a kind ignores it.
  */
 export interface CommerceNoticeV1 {
   version: 1;
   /** One notice per occurrence (`dispute.opened:<provider ref>`, `plan.cancelled:<id>`, …). */
   dedupeKey: string;
   tenantId: string;
-  kind: "dispute_opened" | "plan_cancelled" | "membership_paused";
+  kind:
+    | "dispute_opened"
+    | "plan_cancelled"
+    | "membership_paused"
+    | "order_updated"
+    | "return_updated";
   /** The payer to tell; null for a dispute (finance staff are resolved by notifications). */
   payerUserId: string | null;
   athleteId: string | null;
@@ -166,6 +187,12 @@ export interface CommerceNoticeV1 {
   /** Membership pause window (ISO dates). */
   from?: string;
   until?: string;
+  /** Order / return: the status it moved to. */
+  status?: string;
+  /** Return: the order it belongs to. */
+  orderId?: string;
+  /** Order / return: the order's number (`ORD-…`), for the payer's notice. Never an item name. */
+  orderNumber?: string;
   occurredAt: string;
 }
 

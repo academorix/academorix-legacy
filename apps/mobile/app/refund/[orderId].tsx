@@ -27,8 +27,11 @@ import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { verticalScrollProps } from "@/lib/scroll";
 
+/** A family asks for card or wallet credit only; cash / transfer refunds are staff decisions. */
+type FamilyRefundDestination = Extract<RefundDestination, "card" | "wallet">;
+
 const DESTINATIONS: readonly {
-  code: RefundDestination;
+  code: FamilyRefundDestination;
   labelKey: AcademorixMessageKey;
   hintKey: AcademorixMessageKey;
 }[] = [
@@ -64,7 +67,7 @@ export default function RequestRefund() {
   const request = useRequestRefund();
   const { toast } = useToast();
   const [amountText, setAmountText] = useState<string | null>(null);
-  const [destination, setDestination] = useState<RefundDestination>("wallet");
+  const [destination, setDestination] = useState<FamilyRefundDestination>("wallet");
   const [reason, setReason] = useState<RefundReason | null>(null);
   const [note, setNote] = useState("");
   const [submitted, setSubmitted] = useState(false);

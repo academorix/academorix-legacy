@@ -1,11 +1,11 @@
 import { fromPublicId, toPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { people, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { allowedOn, hasRoleOn } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
@@ -33,7 +33,11 @@ import { recordChanged } from "../../platform/live/events";
  *   - submit by the head coach (or a manager) confirms and locks; an assistant's submit waits
  *     for `lock` — or is sent back (`reject`, back to draft with a note); a confirmed register
  *     is never edited;
- *   - every write is idempotent on its key, durably (the offline queue replays for days).
+ *   - every write is idempotent on its key, durably (the offline queue replays for days);
+ *   - a per-athlete mark carries when it was observed on the device. The newest observation of
+ *     an athlete on a session stays: an older one that says something else is `aborted` (the
+ *     phone lists it as a conflict), so a queued mark replayed late never overwrites a later
+ *     correction, and publishes nothing to commerce.
  */
 
 const STATUSES = ["present", "late", "absent", "excused"] as const;
@@ -180,9 +184,13 @@ export async function durable<T>(
   key: string | undefined,
   write: (em: EntityManager) => Promise<T>,
 ): Promise<{ result: T; fresh: boolean }> {
-  if (!key) throw APIError.invalidArgument("Idempotency-Key header is required");
+  if (!key)
+    throw coded.invalidArgument("idempotency_key_required", "Idempotency-Key header is required");
   if (!KEY.test(key))
-    throw APIError.invalidArgument("Idempotency-Key must be 8–128 characters [A-Za-z0-9_.:-]");
+    throw coded.invalidArgument(
+      "idempotency_key_invalid",
+      "Idempotency-Key must be 8–128 characters [A-Za-z0-9_.:-]",
+    );
   const orm = await getOrm();
   return withTenant(orm, a, async (em) => {
     await em.execute("select pg_advisory_xact_lock(hashtext(?))", [
@@ -246,9 +254,15 @@ export async function ensureRegister(
 
 function checkOpen(s: Session) {
   if (s.event.status === "cancelled")
-    throw APIError.failedPrecondition("this session was cancelled");
+    throw coded.failedPrecondition(
+      "attendance_this_session_was_cancelled",
+      "this session was cancelled",
+    );
   if (Date.parse(s.event.startsAt) - OPENS_BEFORE_MS > Date.now())
-    throw APIError.failedPrecondition("attendance opens 30 minutes before the start");
+    throw coded.failedPrecondition(
+      "attendance_opens_30_minutes_before",
+      "attendance opens 30 minutes before the start",
+    );
 }
 
 /** `attendance.closeAfterHours` after the start the register closes for coaches; managers may still correct it. */
@@ -256,7 +270,8 @@ async function checkNotClosed(a: AuthData & { tenantID: string }, s: Session) {
   if (can(a, "events.manage", s.scopePath)) return;
   const hours = await closeAfterHours(a.tenantID);
   if (Date.now() > Date.parse(s.event.startsAt) + hours * 3_600_000)
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "attendance_closed_hours_after_start",
       `attendance closed ${hours} hours after the start; ask a manager to correct it`,
     );
 }
@@ -271,27 +286,86 @@ export interface MarkInput {
 
 function checkMark(m: MarkInput, roster: Set<string>) {
   if (!roster.has(m.athleteId))
-    throw APIError.invalidArgument("mark for an athlete not on this roster");
+    throw coded.invalidArgument(
+      "attendance_mark_for_athlete_not",
+      "mark for an athlete not on this roster",
+    );
   if (!(STATUSES as readonly string[]).includes(m.status))
-    throw APIError.invalidArgument("unknown attendance status");
+    throw coded.invalidArgument(
+      "attendance_unknown_attendance_status",
+      "unknown attendance status",
+    );
   if (m.method && !(METHODS as readonly string[]).includes(m.method))
-    throw APIError.invalidArgument("unknown method");
+    throw coded.invalidArgument("attendance_unknown_method", "unknown method");
   if (m.minutesLate !== undefined && m.minutesLate !== null) {
     if (m.status !== "late")
-      throw APIError.invalidArgument("minutes late only goes with a late mark");
+      throw coded.invalidArgument(
+        "attendance_minutes_late_only_goes",
+        "minutes late only goes with a late mark",
+      );
     if (!Number.isInteger(m.minutesLate) || m.minutesLate < 1 || m.minutesLate > 600)
-      throw APIError.invalidArgument("minutes late is 1–600");
+      throw coded.invalidArgument("attendance_minutes_late_is_1_600", "minutes late is 1–600");
   }
   if (m.note && m.note.length > 280)
-    throw APIError.invalidArgument("keep notes under 280 characters");
+    throw coded.invalidArgument(
+      "attendance_keep_notes_under_280_characters",
+      "keep notes under 280 characters",
+    );
 }
 
+/**
+ * When a queued mark was observed. No time = now (a mark made online). With the device's send
+ * time (`sentAt`) the observation is first moved onto the server's clock. A time still ahead of
+ * the server's clock counts as now, so a phone with a fast clock can't lock out later marks; there
+ * is no lower bound (the queue replays for days) because an old mark only ever loses.
+ */
+export function observedAtOrNow(
+  iso: string | null | undefined,
+  now = Date.now(),
+  sentAt?: string | null,
+): Date {
+  if (iso == null) return new Date(now);
+  const t = Date.parse(iso);
+  if (Number.isNaN(t))
+    throw coded.invalidArgument(
+      "attendance_observedat_must_be_iso_date_time",
+      "observedAt must be an ISO date-time",
+    );
+  // A device clock that runs fast or slow (review F1): the device's own send time says by how
+  // much, so shift its observation onto the server's clock before the cap.
+  let skew = 0;
+  if (sentAt != null) {
+    const sent = Date.parse(sentAt);
+    if (Number.isNaN(sent))
+      throw coded.invalidArgument(
+        "attendance_sentat_must_be_iso_date_time",
+        "sentAt must be an ISO date-time",
+      );
+    skew = now - sent;
+  }
+  return new Date(Math.min(t + skew, now));
+}
+
+/** A queued mark loses when the athlete's mark was observed after it. */
+export function isStaleObservation(
+  row: Pick<Mark, "observedAt"> | undefined,
+  observed: Date,
+): boolean {
+  return !!row?.observedAt && row.observedAt.getTime() > observed.getTime();
+}
+
+/**
+ * Write one mark. `observedAt` is set when the write is an observation of this athlete: always
+ * for a per-athlete mark (`observed`), and for a register save only on the marks it changes (a
+ * full register carries every row, most of them untouched).
+ */
 export function applyMark(
   em: EntityManager,
   a: AuthData & { tenantID: string },
   reg: Register,
   existing: Map<string, Mark>,
   m: MarkInput,
+  observed?: Date,
 ) {
   const row = existing.get(m.athleteId);
   const now = new Date();
@@ -303,8 +377,15 @@ export function applyMark(
     updatedBy: a.userID as never,
     updatedAt: now,
   };
-  if (row) Object.assign(row, values);
-  else
+  if (row) {
+    const changed =
+      row.status !== values.status ||
+      row.method !== values.method ||
+      (row.note ?? null) !== values.note ||
+      (row.minutesLate ?? null) !== values.minutesLate;
+    Object.assign(row, values);
+    if (observed || changed) row.observedAt = observed ?? now;
+  } else
     em.create(MarkRow, {
       eventId: reg.eventId,
       athleteId: m.athleteId as never,
@@ -312,6 +393,7 @@ export function applyMark(
       scopeId: reg.scopeId,
       scopePath: reg.scopePath,
       ...values,
+      observedAt: observed ?? now,
     });
 }
 
@@ -480,12 +562,12 @@ export const attendance = api(
     guard(async () => {
       const a = tenantCaller();
       const s = await session(eventId).catch(() => {
-        throw APIError.notFound("session not found");
+        throw coded.notFound("attendance_session_not_found", "session not found");
       });
       // Read before the transaction: no settings call while a connection is held.
       const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
-      if (!acc.view) throw APIError.notFound("session not found");
+      if (!acc.view) throw coded.notFound("attendance_session_not_found", "session not found");
       const orm = await getOrm();
       return withTenant(orm, a, (em) => sheet(em, s, acc, dflt));
     }),
@@ -507,13 +589,17 @@ export const saveAttendance = api(
     guard(async () => {
       const a = tenantCaller();
       const s = await session(req.eventId).catch(() => {
-        throw APIError.notFound("session not found");
+        throw coded.notFound("attendance_session_not_found", "session not found");
       });
       // Read before the transaction: no settings call while a connection is held.
       const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
-      if (!acc.view) throw APIError.notFound("session not found");
-      if (!acc.take) throw APIError.permissionDenied("only this team's coaches take attendance");
+      if (!acc.view) throw coded.notFound("attendance_session_not_found", "session not found");
+      if (!acc.take)
+        throw coded.permissionDenied(
+          "attendance_only_this_team_s_coaches_take",
+          "only this team's coaches take attendance",
+        );
       checkOpen(s);
       await checkNotClosed(a, s);
       const roster = new Set(s.roster.map((r) => r.athleteId));
@@ -527,9 +613,15 @@ export const saveAttendance = api(
           const reg = await ensureRegister(em, a, s);
           await em.flush();
           if (reg.state === "confirmed")
-            throw APIError.failedPrecondition("attendance is already confirmed");
+            throw coded.failedPrecondition(
+              "attendance_is_already_confirmed",
+              "attendance is already confirmed",
+            );
           if (reg.version !== req.version)
-            throw APIError.aborted("someone else updated this register — reload and try again");
+            throw coded.aborted(
+              "attendance_someone_else_updated_this_register_reload",
+              "someone else updated this register — reload and try again",
+            );
           const existing = new Map(
             (await em.find(MarkRow, { eventId: reg.eventId as never })).map((m) => [
               m.athleteId as string,
@@ -587,33 +679,46 @@ interface MarkRequest extends MarkInput {
   idempotencyKey: Header<"Idempotency-Key">;
   eventId: string;
   /**
-   * Spec 058 E.31: an offline mark's tap time on the device (ISO). When another device recorded a
-   * different mark after it, or the register was confirmed before it arrived, the register keeps
-   * what it has and the disagreement goes to commerce's exceptions queue (synced once, no error).
+   * When the device took the mark (ISO date-time): the offline queue sends when the coach made
+   * the mark, not when it got through. Omitted = now (an online mark).
    */
+  observedAt?: string;
+  /** Spec 058 E.31's name for `observedAt`, sent by builds before row 13. */
   recordedAt?: string | null;
+  /**
+   * The device's clock when it sent this request (ISO). With it, the server corrects a device
+   * clock that runs fast or slow: `observedAt + (server now − sentAt)`, never in the future.
+   */
+  sentAt?: string;
 }
 
 type MarkStatusName = "present" | "late" | "absent" | "excused";
 
-/** An offline mark that lost to the register (E.31); null = it applies normally. */
+/**
+ * Spec 058 E.31: an offline mark that lost to the register; null = it applies normally. It loses
+ * when the register is confirmed, or when the athlete's mark on the register was observed after
+ * it (per-mark `observed_at`, row 13) and says something else. An online mark never loses.
+ */
 export function offlineConflict(
-  prior: { status: string; updatedAt: Date } | undefined,
+  prior: (Pick<Mark, "observedAt"> & { status: string }) | undefined,
   incoming: string,
-  recordedAt: string | null | undefined,
+  observed: Date | null,
   confirmed: boolean,
 ): { kept: MarkStatusName; reason: "newer_mark" | "register_confirmed" } | null {
-  if (!recordedAt || !prior || prior.status === incoming) return null;
+  if (!observed || !prior || prior.status === incoming) return null;
   if (confirmed) return { kept: prior.status as MarkStatusName, reason: "register_confirmed" };
-  const tapped = Date.parse(recordedAt);
-  if (Number.isNaN(tapped) || prior.updatedAt.getTime() <= tapped) return null;
-  return { kept: prior.status as MarkStatusName, reason: "newer_mark" };
+  if (isStaleObservation(prior, observed))
+    return { kept: prior.status as MarkStatusName, reason: "newer_mark" };
+  return null;
 }
 
 /**
  * One athlete's mark (the quick "late" / "absent" actions and the offline queue's unit). No
- * version: marks for different athletes never conflict; the same athlete's last write wins.
- * Refused once the register is confirmed.
+ * register version: marks for different athletes never conflict. For the same athlete the
+ * newest observation stays: an offline mark observed before the one on the register that says
+ * something else is kept out and goes to commerce's exceptions queue (E.31, no error), as is one
+ * that arrives after the register is confirmed; one that agrees is a no-op. An online mark on a
+ * confirmed register is refused.
  */
 export const markAthlete = api(
   { expose: true, auth: true, method: "POST", path: "/attendance/:eventId/marks" },
@@ -621,18 +726,25 @@ export const markAthlete = api(
     guard(async () => {
       const a = tenantCaller();
       const s = await session(req.eventId).catch(() => {
-        throw APIError.notFound("session not found");
+        throw coded.notFound("attendance_session_not_found", "session not found");
       });
       // Read before the transaction: no settings call while a connection is held.
       const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
-      if (!acc.view) throw APIError.notFound("session not found");
-      if (!acc.take) throw APIError.permissionDenied("only this team's coaches take attendance");
+      if (!acc.view) throw coded.notFound("attendance_session_not_found", "session not found");
+      if (!acc.take)
+        throw coded.permissionDenied(
+          "attendance_only_this_team_s_coaches_take",
+          "only this team's coaches take attendance",
+        );
       checkOpen(s);
       await checkNotClosed(a, s);
       checkMark(req, new Set(s.roster.map((r) => r.athleteId)));
-      if (req.recordedAt != null && Number.isNaN(Date.parse(req.recordedAt)))
-        throw APIError.invalidArgument("recordedAt must be an ISO timestamp");
+      // The device's time (observedAt, or E.31's recordedAt), clock-corrected by sentAt; null for
+      // an online mark, which is observed now and never an offline conflict.
+      const deviceTime = req.observedAt ?? req.recordedAt ?? undefined;
+      const observed = observedAtOrNow(deviceTime, Date.now(), req.sentAt);
+      const offline = deviceTime === undefined ? null : observed;
       let outcomes: Outcome[] = [];
       let conflict: ReturnType<typeof offlineConflict> = null;
       const { result, fresh } = await durable(a, "markAthlete", req.idempotencyKey, async (em) => {
@@ -646,18 +758,19 @@ export const markAthlete = api(
             })
           ).map((m) => [m.athleteId as string, m]),
         );
+        const current = existing.get(req.athleteId);
         // E.31: an offline mark that lost to the register is kept out of it (units move once) and
         // reported for review instead of failing the device's sync.
-        conflict = offlineConflict(
-          existing.get(req.athleteId),
-          req.status,
-          req.recordedAt,
-          reg.state === "confirmed",
-        );
+        conflict = offlineConflict(current, req.status, offline, reg.state === "confirmed");
         if (conflict) return sheet(em, s, acc, dflt);
         if (reg.state === "confirmed")
-          throw APIError.failedPrecondition("attendance is already confirmed");
-        applyMark(em, a, reg, existing, req);
+          throw coded.failedPrecondition(
+            "attendance_is_already_confirmed",
+            "attendance is already confirmed",
+          );
+        // Older and in agreement with the register: nothing to write.
+        if (isStaleObservation(current, observed)) return sheet(em, s, acc, dflt);
+        applyMark(em, a, reg, existing, req, observed);
         reg.version += 1;
         reg.updatedAt = new Date();
         await em.flush();
@@ -678,7 +791,7 @@ export const markAthlete = api(
           keptStatus: lost.kept,
           incomingStatus: req.status as MarkStatusName,
           reason: lost.reason,
-          recordedAt: new Date(req.recordedAt!).toISOString(),
+          recordedAt: observed.toISOString(),
           occurredAt: new Date().toISOString(),
         });
       await announce(
@@ -705,17 +818,28 @@ export const rejectAttendance = api(
     guard(async () => {
       const a = tenantCaller();
       const s = await session(req.eventId).catch(() => {
-        throw APIError.notFound("session not found");
+        throw coded.notFound("attendance_session_not_found", "session not found");
       });
       // Read before the transaction: no settings call while a connection is held.
       const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
-      if (!acc.view) throw APIError.notFound("session not found");
+      if (!acc.view) throw coded.notFound("attendance_session_not_found", "session not found");
       if (!acc.confirm)
-        throw APIError.permissionDenied("only the head coach or a manager sends a register back");
+        throw coded.permissionDenied(
+          "attendance_only_head_coach",
+          "only the head coach or a manager sends a register back",
+        );
       const reason = (req.reason ?? "").trim();
-      if (!reason) throw APIError.invalidArgument("say what needs correcting");
-      if (reason.length > 280) throw APIError.invalidArgument("keep the note under 280 characters");
+      if (!reason)
+        throw coded.invalidArgument(
+          "attendance_say_what_needs_correcting",
+          "say what needs correcting",
+        );
+      if (reason.length > 280)
+        throw coded.invalidArgument(
+          "attendance_keep_note_under_280_characters",
+          "keep the note under 280 characters",
+        );
       const { result, fresh } = await durable(
         a,
         "rejectAttendance",
@@ -723,9 +847,15 @@ export const rejectAttendance = api(
         async (em) => {
           const reg = await em.findOne(RegisterRow, { eventId: req.eventId as never });
           if (reg?.state === "confirmed")
-            throw APIError.failedPrecondition("a confirmed register cannot be sent back");
+            throw coded.failedPrecondition(
+              "attendance_confirmed_register_cannot_be_sent",
+              "a confirmed register cannot be sent back",
+            );
           if (!reg || reg.state !== "submitted")
-            throw APIError.failedPrecondition("only a submitted register can be sent back");
+            throw coded.failedPrecondition(
+              "attendance_only_submitted_register_can_be",
+              "only a submitted register can be sent back",
+            );
           const submittedBy = (reg.submittedBy as string | null) ?? null;
           const now = new Date();
           reg.state = "draft";
@@ -788,14 +918,17 @@ export const lockAttendance = api(
     guard(async () => {
       const a = tenantCaller();
       const s = await session(req.eventId).catch(() => {
-        throw APIError.notFound("session not found");
+        throw coded.notFound("attendance_session_not_found", "session not found");
       });
       // Read before the transaction: no settings call while a connection is held.
       const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
-      if (!acc.view) throw APIError.notFound("session not found");
+      if (!acc.view) throw coded.notFound("attendance_session_not_found", "session not found");
       if (!acc.confirm)
-        throw APIError.permissionDenied("only the head coach or a manager confirms attendance");
+        throw coded.permissionDenied(
+          "attendance_only_head_coach_or_2",
+          "only the head coach or a manager confirms attendance",
+        );
       const { result, fresh } = await durable(
         a,
         "lockAttendance",
@@ -803,7 +936,10 @@ export const lockAttendance = api(
         async (em) => {
           const reg = await em.findOne(RegisterRow, { eventId: req.eventId as never });
           if (!reg || reg.state === "draft")
-            throw APIError.failedPrecondition("submit the register first");
+            throw coded.failedPrecondition(
+              "attendance_submit_register_first",
+              "submit the register first",
+            );
           if (reg.state !== "confirmed") {
             const now = new Date();
             reg.state = "confirmed";
@@ -854,38 +990,56 @@ export const correctMark = api(
     guard(async () => {
       const a = tenantCaller();
       const s = await session(req.eventId).catch(() => {
-        throw APIError.notFound("session not found");
+        throw coded.notFound("attendance_session_not_found", "session not found");
       });
       // Read before the transaction: no settings call while a connection is held.
       const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
-      if (!acc.view) throw APIError.notFound("session not found");
+      if (!acc.view) throw coded.notFound("attendance_session_not_found", "session not found");
       const obj = { type: "event", id: s.event.id, scopePath: s.scopePath, ownerIds: [s.team.id] };
       if (!allowedOn(a, "attendance.correct", obj))
-        throw APIError.permissionDenied("only the head coach or a manager corrects attendance");
+        throw coded.permissionDenied(
+          "attendance_only_head_coach_or_3",
+          "only the head coach or a manager corrects attendance",
+        );
       const reason = req.reason?.trim() ?? "";
       if (reason.length < 3 || reason.length > 280)
-        throw APIError.invalidArgument("give a reason for the correction (3–280 characters)");
+        throw coded.invalidArgument(
+          "attendance_give_reason_for_correction",
+          "give a reason for the correction (3–280 characters)",
+        );
       checkMark(req, new Set([req.athleteId]));
       let outcomes: Outcome[] = [];
       let previous = "";
       const { result, fresh } = await durable(a, "correctMark", req.idempotencyKey, async (em) => {
         const reg = await em.findOne(RegisterRow, { eventId: req.eventId as never });
         if (!reg || reg.state === "draft")
-          throw APIError.failedPrecondition("only a submitted register is corrected");
+          throw coded.failedPrecondition(
+            "attendance_only_submitted_register_is_corrected",
+            "only a submitted register is corrected",
+          );
         const mark = await em.findOne(MarkRow, {
           eventId: req.eventId as never,
           athleteId: req.athleteId as never,
         });
-        if (!mark) throw APIError.notFound("no mark for this athlete on this register");
+        if (!mark)
+          throw coded.notFound(
+            "attendance_no_mark_for_this_athlete",
+            "no mark for this athlete on this register",
+          );
         if (mark.status === req.status)
-          throw APIError.failedPrecondition("the mark already has this status");
+          throw coded.failedPrecondition(
+            "attendance_mark_already_has_this_status",
+            "the mark already has this status",
+          );
         previous = mark.status;
         const now = new Date();
         mark.status = req.status;
         mark.minutesLate = req.status === "late" ? (req.minutesLate ?? null) : null;
         mark.updatedBy = a.userID as never;
         mark.updatedAt = now;
+        // A correction is the newest observation: a queued mark replayed later loses to it.
+        mark.observedAt = now;
         reg.version += 1;
         reg.updatedAt = now;
         await em.flush();
@@ -942,7 +1096,7 @@ export const athleteAttendance = api(
         .athleteSummaries({ ids: [req.athleteId] })
         .then((r) => r.athletes.length > 0)
         .catch(() => false);
-      if (!found) throw APIError.notFound("athlete not found");
+      if (!found) throw coded.notFound("attendance_athlete_not_found", "athlete not found");
       const orm = await getOrm();
       return withScope(orm, a, async (em) => {
         const regs = await em.find(RegisterRow, {

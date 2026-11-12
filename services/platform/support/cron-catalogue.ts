@@ -15,15 +15,39 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/ai",
   },
   {
+    name: "assistant-coach-brief",
+    title: "Academorix AI: coach morning brief (opted-in coaches, flag off by default)",
+    schedule: "0 4 * * *",
+    service: "insights/assistant",
+  },
+  {
     name: "assistant-draft-retention",
     title: "Purge AI drafts older than 90 days",
     schedule: "45 3 * * *",
     service: "insights/assistant",
   },
   {
+    name: "assistant-family-weekly",
+    title: "Academorix AI: family weekly summary (opted-in guardians, flag off by default)",
+    schedule: "0 15 * * 0",
+    service: "insights/assistant",
+  },
+  {
     name: "assistant-prompt-retention",
     title: "Purge saved AI chat prompts older than 90 days",
     schedule: "50 3 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-thread-retention",
+    title: "Purge saved AI conversations idle for more than 90 days",
+    schedule: "55 3 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-workflow-run-retention",
+    title: "Purge AI workflow run records older than 90 days",
+    schedule: "58 3 * * *",
     service: "insights/assistant",
   },
   {
@@ -155,6 +179,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/front-desk",
   },
   {
+    name: "iam-invite-reminder-sweep",
+    title: "Remind inviters and invitees once before a staff invite expires",
+    schedule: "every 1h",
+    service: "platform/iam",
+  },
+  {
     name: "identity-breach-recheck",
     title: "Re-check passwords accepted while the breach lookup was unavailable",
     schedule: "17 * * * *",
@@ -202,6 +232,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title: "Purge messages past retention (7 years with a minor, 2 years otherwise)",
     schedule: "30 3 * * *",
     service: "comms/messaging",
+  },
+  {
+    name: "notifications-background-jobs",
+    title: "Background jobs: resume a queued import / export whose worker stopped, or fail it",
+    schedule: "every 1m",
+    service: "platform/notifications",
   },
   {
     name: "notifications-deliveries",
@@ -304,6 +340,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "support-grant-expiry",
     title: "Expire support access grants, end their sessions and notify the grantor",
     schedule: "every 5m",
+    service: "platform/support",
+  },
+  {
+    name: "support-health-sample",
+    title: "Keep an hourly sample of the platform health counts for the ops dashboard",
+    schedule: "every 1h",
     service: "platform/support",
   },
   {

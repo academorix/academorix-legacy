@@ -6,13 +6,13 @@ import {
   type CredentialKind,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import {
   medicalAccessed,
   medicalStatusChanged,
@@ -346,7 +346,7 @@ export const syncPerson = api(
       const a = tenantCaller();
       fromPublicId("user", req.userId);
       if (!["staff", "guardian", "athlete"].includes(req.kind))
-        throw APIError.invalidArgument("unknown kind");
+        throw coded.invalidArgument("safety_unknown_kind", "unknown kind");
       return withTenant(await getOrm(), a, async (em) => {
         await upsertDirectory(em, a.tenantID, req.userId, req.name, req.kind, req.office ?? false);
         return { ok: true };
@@ -527,7 +527,7 @@ export const careContext = api(
 
 /**
  * C9: of these athletes in the caller's academy, the ones whose current Consent Centre decision
- * allows Academorix AI (opt-in: no decision = not allowed). The assistant asks before sending
+ * allows Academorix AI (opt-in: no decision = not allowed; from 18, only the athlete's own). The assistant asks before sending
  * any child's data; ids in, ids out, nothing else.
  */
 export const aiConsents = api(
@@ -536,11 +536,21 @@ export const aiConsents = api(
     guard(async () => {
       const a = tenantCaller();
       const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
-      if (ids.length > 500) throw APIError.invalidArgument("500 athletes per call at most");
+      if (ids.length > 500)
+        throw coded.invalidArgument(
+          "safety_500_athletes_per_call_at_most",
+          "500 athletes per call at most",
+        );
       if (!ids.length) return { allowed: [] };
       return withTenant(await getOrm(), a, async (em) => {
-        const entries = await consentEntries(em, ids);
-        return { allowed: ids.filter((id) => consentSet(entries, id).ai.granted) };
+        const [entries, kids] = await Promise.all([consentEntries(em, ids), athletesById(em, ids)]);
+        // From 18 only the athlete's own decision counts (review R2): a guardian's "yes" lapses.
+        return {
+          allowed: ids.filter((id) => {
+            const x = kids.get(id);
+            return !!x && consentSet(entries, id, x).ai.granted;
+          }),
+        };
       });
     }),
 );

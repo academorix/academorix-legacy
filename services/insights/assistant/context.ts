@@ -1,8 +1,14 @@
 import { formatMoney, sport, type Money } from "@academorix/domain";
-import { APIError } from "encore.dev/api";
 import { attendance, commerce, people, scheduling } from "~encore/clients";
 
-import { aiAllowedAthletes, assertAiConsent, splitByConsent, withoutNames } from "./ai-consent";
+import type { AuthData } from "../../lib/auth-data";
+import {
+  aiAllowedAthletes,
+  assertAiConsent,
+  namesAny,
+  splitByConsent,
+  withoutNames,
+} from "./ai-consent";
 
 /*
  * Context builders — what each AI capability may know. Every read goes to the owning service
@@ -16,7 +22,24 @@ import { aiAllowedAthletes, assertAiConsent, splitByConsent, withoutNames } from
  * RSVP / register notes (free text that can carry a reason), message text and attachments are
  * never copied (no builder reads a message thread at all) —
  * the model cannot leak what it was never sent. Children appear by first name only.
+ *
+ * Each builder takes an optional `authData` (the chat agent passes the caller's explicitly; the
+ * cards rely on the request context). `rows` names the record behind each listed item (ids,
+ * never sent to the model: the agent turns them into handles) and `raw` keeps typed values
+ * (Money in integer minor units) where `facts` pre-formats them; `facts` is unchanged.
  */
+
+/** The record behind one listed item of `facts` (never sent to the model). */
+export interface RowRef {
+  kind: "team" | "athlete" | "session" | "invoice" | "booking";
+  id: string;
+  label: string;
+  sub?: string | null;
+  at?: string | null;
+  data?: Record<string, unknown>;
+}
+
+const opts = (authData?: AuthData) => (authData ? { authData } : undefined);
 
 const DAY = 86_400_000;
 
@@ -29,6 +52,10 @@ export interface BuiltContext {
   enrollments?: { id: string; sportKey: string }[];
   /** family.billing: what the person can do next, each through the app's own screen. */
   actions?: AssistantActionWire[];
+  /** Records behind list items: a dotted path into `facts` (e.g. "children.0.comingSessions") → one per item. */
+  rows?: Record<string, RowRef[]>;
+  /** Typed values for answer blocks where `facts` pre-formats them (Money in minor units). */
+  raw?: unknown;
 }
 
 /**
@@ -63,12 +90,15 @@ export function billingActions(invoices: readonly BillingInvoice[]): AssistantAc
 const firstName = (full: string) => full.trim().split(/\s+/)[0] ?? "";
 
 /** One athlete, as the caller sees them (coach, guardian, or the athlete themself). */
-export async function athleteContext(athleteId: string): Promise<BuiltContext> {
+export async function athleteContext(
+  athleteId: string,
+  authData?: AuthData,
+): Promise<BuiltContext> {
   // C9: nothing about this athlete is read for AI without their AI consent.
-  await assertAiConsent(athleteId);
+  await assertAiConsent(athleteId, authData);
   const [p, att] = await Promise.all([
-    people.athleteProfile({ id: athleteId }),
-    attendance.athleteAttendance({ athleteId }).catch(() => null),
+    people.athleteProfile({ id: athleteId }, opts(authData)),
+    attendance.athleteAttendance({ athleteId }, opts(authData)).catch(() => null),
   ]);
   const teams = p.enrollments.map((e) => {
     const defs = sport(e.sportKey).attributeSet.attributes;
@@ -125,14 +155,22 @@ export function registerFacts(
 }
 
 /** One session and (for the staff who manage it) its register: names + status, no notes. */
-export async function eventContext(eventId: string): Promise<BuiltContext> {
-  const d = await scheduling.event({ id: eventId });
-  const sheet = d.canManage ? await attendance.attendance({ eventId }).catch(() => null) : null;
+export async function eventContext(eventId: string, authData?: AuthData): Promise<BuiltContext> {
+  const d = await scheduling.event({ id: eventId }, opts(authData));
+  const sheet = d.canManage
+    ? await attendance.attendance({ eventId }, opts(authData)).catch(() => null)
+    : null;
   const e = d.event;
   // C9: only athletes with AI consent appear in the register sent; the rest are only counted.
-  const reg = sheet
-    ? registerFacts(sheet.marks, await aiAllowedAthletes(sheet.marks.map((m) => m.athleteId)))
+  const allowed = sheet
+    ? await aiAllowedAthletes(
+        sheet.marks.map((m) => m.athleteId),
+        authData,
+      )
     : null;
+  const reg = sheet && allowed ? registerFacts(sheet.marks, allowed) : null;
+  const kept =
+    sheet && allowed ? splitByConsent(sheet.marks, (m) => m.athleteId, allowed).kept : [];
   return {
     facts: {
       session: {
@@ -151,18 +189,35 @@ export async function eventContext(eventId: string): Promise<BuiltContext> {
       ...(reg?.withheld ? { athletesWithoutAiConsent: reg.withheld } : {}),
     },
     records: 1 + (reg ? reg.register.length : 0),
+    ...(reg
+      ? {
+          rows: {
+            register: kept.map((m): RowRef => ({
+              kind: "athlete",
+              id: m.athleteId,
+              label: m.firstName,
+            })),
+          },
+        }
+      : {}),
   };
 }
 
 /** The coach's day: today's sessions and the coming week's, with RSVP counts. */
-export async function coachDayContext(now = new Date()): Promise<BuiltContext> {
+export async function coachDayContext(
+  now = new Date(),
+  authData?: AuthData,
+): Promise<BuiltContext> {
   const start = new Date(now);
   start.setUTCHours(0, 0, 0, 0);
-  const { items } = await scheduling.events({
-    from: start.toISOString(),
-    to: new Date(start.getTime() + 8 * DAY).toISOString(),
-    view: "coach",
-  });
+  const { items } = await scheduling.events(
+    {
+      from: start.toISOString(),
+      to: new Date(start.getTime() + 8 * DAY).toISOString(),
+      view: "coach",
+    },
+    opts(authData),
+  );
   const end = start.getTime() + DAY;
   const row = (s: (typeof items)[number]) => ({
     title: s.event.title,
@@ -175,36 +230,58 @@ export async function coachDayContext(now = new Date()): Promise<BuiltContext> {
     rsvp: s.rsvp,
   });
   const at = (s: (typeof items)[number]) => Date.parse(s.event.startsAt);
+  const ref = (s: (typeof items)[number]): RowRef => ({
+    kind: "session",
+    id: s.event.id,
+    label: s.event.title,
+    sub: s.team.name,
+    at: s.event.startsAt,
+  });
+  const today = items.filter((s) => at(s) < end);
+  const next = items.filter((s) => at(s) >= end);
   return {
     facts: {
-      today: items.filter((s) => at(s) < end).map(row),
-      nextSevenDays: items.filter((s) => at(s) >= end).map(row),
+      today: today.map(row),
+      nextSevenDays: next.map(row),
     },
     records: items.length,
+    rows: { today: today.map(ref), nextSevenDays: next.map(ref) },
   };
 }
 
 /** A guardian's week: each of their children's attendance and coming sessions. */
-export async function familyWeekContext(now = new Date()): Promise<BuiltContext> {
-  const fam = await people.family();
+export async function familyWeekContext(
+  now = new Date(),
+  authData?: AuthData,
+): Promise<BuiltContext> {
+  const fam = await people.family(opts(authData));
   // C9: only children with AI consent are read and sent; the rest are only counted.
   const consent = splitByConsent(
     fam.children,
     (c) => c.athlete.id,
-    await aiAllowedAthletes(fam.children.map((c) => c.athlete.id)),
+    await aiAllowedAthletes(
+      fam.children.map((c) => c.athlete.id),
+      authData,
+    ),
   );
   const from = now.toISOString();
   const to = new Date(now.getTime() + 7 * DAY).toISOString();
-  const children = await Promise.all(
+  const read = await Promise.all(
     consent.kept.map(async (c) => {
       const [att, ev] = await Promise.all([
-        attendance.athleteAttendance({ athleteId: c.athlete.id }).catch(() => null),
+        attendance.athleteAttendance({ athleteId: c.athlete.id }, opts(authData)).catch(() => null),
         scheduling
-          .events({ from, to, view: "family", athleteId: c.athlete.id })
+          .events({ from, to, view: "family", athleteId: c.athlete.id }, opts(authData))
           .then((r) => r.items)
           .catch(() => []),
       ]);
-      return {
+      const sessions = ev.map((s): RowRef => ({
+        kind: "session",
+        id: s.event.id,
+        label: s.event.title,
+        at: s.event.startsAt,
+      }));
+      const child = {
         firstName: c.athlete.firstName,
         age: c.age,
         teams: c.enrollments.map((e) => e.team.name),
@@ -217,14 +294,27 @@ export async function familyWeekContext(now = new Date()): Promise<BuiltContext>
           venue: s.event.venue,
         })),
       };
+      return { child, sessions };
     }),
   );
+  const children = read.map((r) => r.child);
   return {
     facts: {
       children,
       ...(consent.withheld ? { childrenWithoutAiConsent: consent.withheld } : {}),
     },
     records: children.length,
+    rows: Object.fromEntries([
+      [
+        "children",
+        consent.kept.map((c): RowRef => ({
+          kind: "athlete",
+          id: c.athlete.id,
+          label: c.athlete.firstName,
+        })),
+      ],
+      ...read.map((r, i) => [`children.${i}.comingSessions`, r.sessions]),
+    ]),
   };
 }
 
@@ -251,20 +341,29 @@ export function billingFacts(
    * their invoices (lines, amounts, dates): dropped whole and counted, never sent masked.
    */
   allowed?: ReadonlySet<string>,
+  /**
+   * The family's children (people.family), so a child without AI consent who has no session
+   * balance is held back too: their name is removed from line text, in any letter case.
+   */
+  family: readonly { athleteId: string; name: string }[] = [],
 ): BuiltContext {
   const consent = allowed
     ? splitByConsent(allChildren, (c) => c.athleteId, allowed)
     : { kept: [...allChildren], withheld: 0 };
   const children = consent.kept;
   const heldBack = allChildren.filter((c) => !children.includes(c));
+  const heldBackNames = [
+    ...heldBack.map((c) => c.athleteName),
+    ...(allowed ? family.filter((c) => !allowed.has(c.athleteId)).map((c) => c.name) : []),
+  ].flatMap((n) => [n, firstName(n)]);
   const names = new Map(children.map((c) => [c.athleteId, firstName(c.athleteName)]));
   const shorten = (text: string) =>
     withoutNames(
       children.reduce((t, c) => {
         const full = c.athleteName.trim();
-        return full ? t.split(full).join(firstName(full)) : t;
+        return full ? withoutNames(t, [full], firstName(full)) : t;
       }, text),
-      heldBack.flatMap((c) => [c.athleteName, firstName(c.athleteName)]),
+      heldBackNames,
     );
   // An invoice about a child without AI consent is left out whole (a family-level invoice with
   // no child stays); only the count is sent.
@@ -273,6 +372,10 @@ export function billingFacts(
     : [...invoices];
   const invoicesWithheld = invoices.length - sendable.length;
   const recent = sendable.slice(0, BILLING_INVOICES);
+  // On a family-level invoice, a line that names a child without AI consent is left out
+  // (review R3); the invoice keeps its totals and says how many lines were left out.
+  const linesOf = (i: BillingInvoice) =>
+    i.athleteId ? i.lines : i.lines.filter((l) => !namesAny(l.description, heldBackNames));
   return {
     facts: {
       children: children.map((c) => ({
@@ -310,12 +413,15 @@ export function billingFacts(
         issuedOn: i.issuedOn,
         dueOn: i.dueOn,
         paidOn: i.paidOn,
-        lines: i.lines.map((l) => ({
+        lines: linesOf(i).map((l) => ({
           description: shorten(l.description),
           quantity: l.quantity,
           unitPrice: amount(l.unit),
           total: amount(l.total),
         })),
+        ...(linesOf(i).length < i.lines.length
+          ? { linesWithoutAiConsent: i.lines.length - linesOf(i).length }
+          : {}),
         subtotal: amount(i.subtotal),
         discount: amount(i.discount),
         tax: amount(i.tax),
@@ -327,18 +433,80 @@ export function billingFacts(
       ...(invoicesWithheld ? { invoicesWithoutAiConsent: invoicesWithheld } : {}),
     },
     records: children.length + recent.length,
+    rows: Object.fromEntries([
+      [
+        "children",
+        children.map((c): RowRef => ({
+          kind: "athlete",
+          id: c.athleteId,
+          label: firstName(c.athleteName),
+        })),
+      ],
+      ...children.map((c, i) => [
+        `children.${i}.reservations`,
+        c.reservations.map((r): RowRef => ({
+          kind: "booking",
+          id: r.bookingId,
+          label: firstName(c.athleteName),
+          sub: r.status,
+          at: r.cancelDeadline,
+          data: { sessionId: r.sessionId, athleteId: c.athleteId },
+        })),
+      ]),
+      [
+        "invoices",
+        recent.map((i): RowRef => ({
+          kind: "invoice",
+          id: i.id,
+          label: i.number,
+          sub: i.status,
+          at: i.dueOn,
+          data: { number: i.number, status: i.status, amountDue: i.amountDue },
+        })),
+      ],
+    ]),
+    // Typed amounts for answer blocks (integer minor units); facts carry them pre-formatted.
+    raw: {
+      children: children.map((c) => ({
+        firstName: firstName(c.athleteName),
+        sessionsAvailable: c.available,
+        sessionsReserved: c.reserved,
+      })),
+      invoices: recent.map((i) => ({
+        number: i.number,
+        status: i.status,
+        dueOn: i.dueOn,
+        total: i.total,
+        amountDue: i.amountDue,
+      })),
+    },
   };
 }
 
 /** A payer's billing, as they see it in the wallet (commerce's family endpoints, as the caller). */
-export async function familyBillingContext(): Promise<BuiltContext> {
-  const [ent, inv] = await Promise.all([commerce.myEntitlements(), commerce.myInvoices()]);
+export async function familyBillingContext(authData?: AuthData): Promise<BuiltContext> {
+  const [ent, inv, fam] = await Promise.all([
+    commerce.myEntitlements(opts(authData)),
+    commerce.myInvoices(opts(authData)),
+    people.family(opts(authData)),
+  ]);
+  const family = familyNames(fam);
   const ids = [
     ...ent.children.map((c) => c.athleteId),
     ...inv.invoices.map((i) => i.athleteId).filter((x): x is string => !!x),
+    ...family.map((c) => c.athleteId),
   ];
   return {
-    ...billingFacts(ent.children, inv.invoices, await aiAllowedAthletes(ids)),
+    ...billingFacts(ent.children, inv.invoices, await aiAllowedAthletes(ids, authData), family),
     actions: billingActions(inv.invoices),
   };
 }
+
+/** The family's children as `billingFacts` reads them (id + full name; never sent as such). */
+export const familyNames = (fam: {
+  children: readonly { athlete: { id: string; firstName: string; lastName: string } }[];
+}) =>
+  fam.children.map((c) => ({
+    athleteId: c.athlete.id,
+    name: `${c.athlete.firstName} ${c.athlete.lastName}`,
+  }));

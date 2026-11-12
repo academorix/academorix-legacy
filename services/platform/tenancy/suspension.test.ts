@@ -81,7 +81,10 @@ describe("academy suspension", () => {
     });
     const read = await tenancy.context({ authData: s }).catch((x: unknown) => x);
     expect(read).toMatchObject({ code: "failed_precondition", message: SUSPENDED_REASON });
-    expect(fields(read)).toEqual([{ field: TENANT_STATUS_FIELD, message: "academy_suspended" }]);
+    expect(fields(read)).toEqual([
+      { field: TENANT_STATUS_FIELD, message: "academy_suspended" },
+      { field: "code", message: "academy_suspended" },
+    ]);
     const write = await tenancy
       .saveScopeNode(
         { idempotencyKey: idem(), type: "branch", parentId: A.rootScopeId, name: "North" },
@@ -109,7 +112,10 @@ describe("academy suspension", () => {
     });
     const read = await wallet.listPasses({ authData: s }).catch((x: unknown) => x);
     expect(read).toMatchObject({ code: "failed_precondition", message: SUSPENDED_REASON });
-    expect(fields(read)).toEqual([{ field: TENANT_STATUS_FIELD, message: "academy_suspended" }]);
+    expect(fields(read)).toEqual([
+      { field: TENANT_STATUS_FIELD, message: "academy_suspended" },
+      { field: "code", message: "academy_suspended" },
+    ]);
     await expect(wallet.listPasses({ authData: B.owner })).resolves.toMatchObject({ items: [] });
   });
 

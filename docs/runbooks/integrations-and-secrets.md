@@ -34,6 +34,7 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 | --- | --- | --- |
 | `BetterAuthSecret` | session/cookie signing | rotating signs everyone out |
 | `CloudflareApiToken` | tenancy registers verified academy custom domains with Cloudflare for SaaS (Custom Hostnames on the academorix.com zone only; ADR 0014 §7) | unset: domains stop at "DNS verified", no certificate |
+| `ContextDevApiKey` | tenancy reads an academy's public website brand (logo, colours, fonts) from context.dev for brand import (plan 2026-11-11 item 12; flag `branding.import.contextDev`, off everywhere). **Do not set until the owner signs `docs/policies/dpia-brand-import-context-dev.md`** and the endpoint paths are re-checked against docs.context.dev | unset: brand import answers "isn't set up yet" |
 | `CalendarTokenEncryptionKey` | encrypts Google/Microsoft calendar tokens at rest | rotating breaks stored connections (users reconnect) |
 | `FootbarTokenEncryptionKey` | encrypts Footbar OAuth tokens at rest | same |
 | `ProviderCredentialKey` | encrypts BYO SMS provider credentials (AES-256-GCM) | academies re-enter credentials |
@@ -44,6 +45,7 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 | `LeadUnsubscribeSigningKey` | signs the one-click unsubscribe link in CRM marketing mail to leads (people service); unset outside local: the mail says "ask the academy" instead | links in mail already sent stop working |
 | `ShortLinkSigningKey` | signs marketing short-link codes (marketing service) | every issued short link and printed QR stops resolving |
 | `SitesRevalidateToken` | bearer token marketing sends to the academy-websites Worker (`apps/sites` `/api/revalidate`) when a site is published; the same value is the Worker secret `SITES_REVALIDATE_TOKEN` | unset: no purge, a publish shows within 60 s; rotate both places together |
+| `EdgeWorkerSharedSecret` | proof our own Workers (landing `apps/web`, academy sites `apps/sites`, console custom-host) send in `X-Academorix-Edge-Proof` so the API trusts the visitor IP they forward in `X-Forwarded-For`; the same value is the Worker secret `EDGE_WORKER_SHARED_SECRET` on each of those Workers (`bash tools/scripts/secrets/sync-edge-secret.sh <staging\|prod>` after `sync-to-encore.sh`) | empty or 32+ random characters only (shorter counts as unset); unset (interim, safe): no forwarded IP is trusted; requests from any Worker share one per-IP counter at 50 times the normal allowance (`WORKER_EGRESS_FACTOR`), so real traffic is not refused while per-tenant, per-email and global limits stay; rotate API and all three Workers together |
 | `FootbarWebhookPathToken` | secret path segment of the Footbar webhook URL | update the URL in Footbar too |
 | `SeedKey` | guards the demo/seed endpoints | — |
 | `DemoAccountPassword` | password of the seeded demo accounts (also App Review demo login) | update the store review notes |
@@ -176,7 +178,7 @@ Google verification before going beyond 100 test users).
 | `FootbarClientSecret` | Footbar partner portal (OAuth app) | redirect `{API}/integrations/footbar/callback`; webhook `{API}/integrations/footbar/webhook/<FootbarWebhookPathToken>` | guardian consent required before connecting |
 | `UaePassClientId` / `UaePassClientSecret` | UAE PASS onboarding team — staging pair after the SPA (16.1), production pair after the Go-Live form (16.8) | redirect `{API}/auth/oauth2/callback/uaepass` | staging pair in `--env staging` only, production pair in `--type production` only; either unset = provider off. Checklist: `docs/integrations/uae-pass-onboarding.md` §5 |
 | `IntercomIdentitySecret` | Intercom → Settings → Security → Messenger → Identity verification secret | — | signs `intercom_user_jwt`. **`IntercomToken` is a duplicate set on 2026-10-13 — delete it** after confirming nothing reads it (`git grep IntercomToken` → none) |
-| `AnthropicApiKey` | console.anthropic.com → API keys (the org was out of credits on 2026-10-13 — top up) | — | AI assistant |
+| `AnthropicApiKey` | console.anthropic.com → API keys (the org was out of credits on 2026-10-13 — top up) | — | AI assistant. Setting the key turns nothing on: the platform switch `ai.engine` is off by default in staging and production (AI is for US-region academies only); an operator turns it on in the operator app → Flags → `ai.engine` (global override, reason required, audited) |
 | `BedrockApiKey` | AWS → Bedrock → API keys (scoped to the region and models used) | — | alternative AI provider |
 | `ExpoAccessToken` | expo.dev → Account → Access tokens (robot user preferred) | — | server-side push via Expo |
 | `WebPushVapidPrivateKey` | generate locally: `npx web-push generate-vapid-keys` — the **private** key goes here; the **public** key goes in the console build as `VITE_WEB_PUSH_PUBLIC_KEY` (not secret) | — | browser push to the console PWA (row 11.17); unset = web devices skipped, Expo unaffected. Rotating it invalidates every browser subscription |

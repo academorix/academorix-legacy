@@ -11,10 +11,10 @@ import {
   type SportKey,
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { rootOf } from "./api-pathways";
@@ -40,6 +40,7 @@ import {
   mayHave,
   nameOf,
   teamsById,
+  visibleAthleteOr404,
   type Caller,
   type Em,
   type Viewer,
@@ -166,7 +167,7 @@ async function awardViews(em: Em, v: Viewer, rows: AwardRec[]): Promise<AwardVie
 async function visibleAward(em: Em, v: Viewer, id: string): Promise<AwardRec> {
   const x = await em.findOne(AwardRow, { id: id as never });
   if (!x || !canSeeAthlete(v, x.athleteId, await activeEnrollments(em, [x.athleteId])))
-    throw APIError.notFound("award not found");
+    throw coded.notFound("development_award_not_found", "award not found");
   return x;
 }
 
@@ -177,7 +178,11 @@ export const awardTemplates = api(
   async (): Promise<{ templates: AwardTemplateViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!isStaffView(a)) throw APIError.permissionDenied("Award templates are for academy staff");
+      if (!isStaffView(a))
+        throw coded.permissionDenied(
+          "development_award_templates_are_for_academy_staff",
+          "Award templates are for academy staff",
+        );
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const rows = await em.find(AwardTemplateRow, {}, { orderBy: { name: "asc" } });
@@ -217,7 +222,8 @@ export const saveAwardTemplate = api(
         { tenant: a.tenantID, op: "saveAwardTemplate", key: req.idempotencyKey },
         async () => {
           if (!canManageAwards(a))
-            throw APIError.permissionDenied(
+            throw coded.permissionDenied(
+              "development_only_owners_admins_and_branch_managers_can",
               "Only owners, admins and branch managers can edit award templates",
             );
           const levels = req.levels.map((l) => l.trim()).filter(Boolean);
@@ -231,13 +237,15 @@ export const saveAwardTemplate = api(
             },
           });
           const first = Object.values(errors)[0];
-          if (first) throw APIError.invalidArgument(first);
+          if (first) throw coded.invalidArgument("development_api_awards_invalid_input", first);
           const autoRule = parseAwardAutoRule(req.autoRule);
-          if (typeof autoRule === "string") throw APIError.invalidArgument(autoRule);
+          if (typeof autoRule === "string")
+            throw coded.invalidArgument("development_api_awards_invalid_input", autoRule);
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             let t = req.id ? await em.findOne(AwardTemplateRow, { id: req.id as never }) : null;
-            if (req.id && !t) throw APIError.notFound("template not found");
+            if (req.id && !t)
+              throw coded.notFound("development_template_not_found", "template not found");
             const fields = {
               kind: req.kind,
               name: req.name.trim(),
@@ -286,6 +294,8 @@ export const awards = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
+        // An unknown or other-tenant athlete is not_found for every role, never an empty list.
+        if (req.athleteId) await visibleAthleteOr404(em, v, req.athleteId);
         const where: Record<string, unknown> = {};
         if (req.athleteId) where.athleteId = req.athleteId;
         if (req.templateId) where.templateId = req.templateId;
@@ -295,8 +305,6 @@ export const awards = api(
           em,
           rows.map((x) => x.athleteId),
         );
-        if (req.athleteId && !canSeeAthlete(v, req.athleteId, ens))
-          throw APIError.notFound("athlete not found");
         return {
           awards: await awardViews(
             em,
@@ -334,17 +342,22 @@ export const issueAward = api(
             const athlete = await athleteOr404(em, req.athleteId);
             const ens = await activeEnrollments(em, [athlete.id]);
             if (!v.staff || !canSeeAthlete(v, athlete.id, ens))
-              throw APIError.notFound("athlete not found");
+              throw coded.notFound("development_athlete_not_found", "athlete not found");
             const teams = await teamsById(
               em,
               ens.map((e) => e.teamId),
             );
             if (![...teams.values()].some((t) => canOnTeam(a, "awards.issue", t)))
-              throw APIError.permissionDenied(
+              throw coded.permissionDenied(
+                "development_only_athlete_s_coaches_or_academy",
                 "Only the athlete's coaches or academy admins can issue awards",
               );
             const t = await em.findOne(AwardTemplateRow, { id: req.templateId as never });
-            if (!t) throw APIError.notFound("award template not found");
+            if (!t)
+              throw coded.notFound(
+                "development_award_template_not_found",
+                "award template not found",
+              );
             const existing = await em.find(AwardRow, { athleteId: athlete.id as never });
             const why = checkAwardIssue(
               {
@@ -368,9 +381,12 @@ export const issueAward = api(
                 revokedAt: x.revokedAt?.toISOString() ?? null,
               })),
             );
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("development_api_awards_not_allowed_now", why);
             if (req.teamId && !ens.some((e) => e.teamId === req.teamId))
-              throw APIError.invalidArgument("The athlete isn't in that team");
+              throw coded.invalidArgument(
+                "development_athlete_is_not_in_that_team",
+                "The athlete isn't in that team",
+              );
             const teamId =
               req.teamId ??
               (t.sportKey
@@ -452,11 +468,14 @@ export const revokeAward = api(
             const v = await loadViewer(em, a);
             const x = await visibleAward(em, v, req.awardId);
             if (!v.staff || !canManageAwards(a))
-              throw APIError.permissionDenied(
+              throw coded.permissionDenied(
+                "development_only_owners_admins_and_branch_managers_can_2",
                 "Only owners, admins and branch managers can revoke awards",
               );
-            if (x.revokedAt) throw APIError.failedPrecondition("Already revoked");
-            if (!req.reason.trim()) throw APIError.invalidArgument("Give a reason");
+            if (x.revokedAt)
+              throw coded.failedPrecondition("development_already_revoked", "Already revoked");
+            if (!req.reason.trim())
+              throw coded.invalidArgument("development_give_reason", "Give a reason");
             x.revokedAt = new Date();
             x.revokedReason = req.reason.trim();
             await em.flush();
@@ -504,11 +523,16 @@ export const shareAward = api(
       return withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
         const x = await visibleAward(em, v, awardId);
-        if (x.revokedAt) throw APIError.failedPrecondition("This award was revoked");
+        if (x.revokedAt)
+          throw coded.failedPrecondition(
+            "development_this_award_was_revoked",
+            "This award was revoked",
+          );
         const athlete = await athleteOr404(em, x.athleteId);
         const t = (await em.findOne(AwardTemplateRow, { id: x.templateId as never }))!;
         const d = shareDecision(athlete);
-        if (!d.allowed) throw APIError.failedPrecondition(d.reason);
+        if (!d.allowed)
+          throw coded.failedPrecondition("development_api_awards_not_allowed_now", d.reason);
         const cert = shareableCertificate(
           certificateOf(t, x, athlete, await academyName(em)),
           athlete,
@@ -547,12 +571,20 @@ export const exportCertificatesPdf = api(
   async (req: CertificatesPdfRequest): Promise<CertificatesPdfWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!isStaffView(a)) throw APIError.permissionDenied("Certificates are printed by staff");
+      if (!isStaffView(a))
+        throw coded.permissionDenied(
+          "development_certificates_are_printed_by_staff",
+          "Certificates are printed by staff",
+        );
       if (req.awardIds && req.awardIds.length > MAX_EXPORT)
-        throw APIError.invalidArgument(`Print at most ${MAX_EXPORT} certificates at a time`);
+        throw coded.invalidArgument(
+          "development_print_at_most_certificates_at_time",
+          `Print at most ${MAX_EXPORT} certificates at a time`,
+        );
       const orm = await getOrm();
       const out = await withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
+        if (req.athleteId) await visibleAthleteOr404(em, v, req.athleteId);
         const where: Record<string, unknown> = { revokedAt: null };
         if (req.awardIds?.length) where.id = { $in: req.awardIds };
         if (req.templateId) where.templateId = req.templateId;
@@ -582,7 +614,8 @@ export const exportCertificatesPdf = api(
             return !!t && canOnTeam(a, "awards.issue", t);
           });
         });
-        if (!allowed.length) throw APIError.notFound("No certificates to print");
+        if (!allowed.length)
+          throw coded.notFound("development_no_certificates_to_print", "No certificates to print");
         const views = await awardViews(em, v, allowed);
         return { certs: views.map((x) => x.certificate) };
       });

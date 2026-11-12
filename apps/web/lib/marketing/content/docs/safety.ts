@@ -451,7 +451,7 @@ const SAFETY: PageDoc = {
       eyebrow: "Data protection",
       title: "Less data, kept closer, never sold",
       titleMark: "never sold",
-      lede: "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. It's hosted in the EU, it never feeds analytics, and families can take it or erase it.",
+      lede: "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. It's hosted in the EU, it never feeds analytics, and families can take it or erase it. If an academy turns AI on, AI requests are processed by Anthropic in the United States.",
       record: [
         { field: "First name", kept: true },
         { field: "Age group", kept: true },
@@ -471,7 +471,7 @@ const SAFETY: PageDoc = {
         {
           icon: "pin",
           title: "Hosted in the EU",
-          body: "Academy data is hosted in the European Union, and we tell academies before it moves.",
+          body: "Academy data is hosted in the European Union, and we tell academies before it moves. If an academy turns AI on, AI requests are processed by Anthropic in the United States.",
         },
         {
           icon: "eyeOff",
@@ -520,7 +520,7 @@ const SAFETY: PageDoc = {
         },
         {
           q: "Where is my child's data stored?",
-          a: "In the European Union, in Encore Cloud's Ireland region. Child data is never sent to analytics tools.",
+          a: "In the European Union, in Encore Cloud's Ireland region. If your academy turns AI on, AI requests are processed by Anthropic in the United States. Child data is never sent to analytics tools.",
         },
         {
           q: "Can I get a copy of my data, or have it deleted?",
@@ -615,7 +615,7 @@ const TRUST: PageDoc = {
       eyebrow: "Data residency",
       title: "Your data is hosted in the EU",
       titleMark: "in the EU",
-      lede: "Academy records, files and backups are hosted in the European Union, in Encore Cloud's Ireland region. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.",
+      lede: "Academy records, files and backups are hosted in the European Union, in Encore Cloud's Ireland region. If an academy turns AI on, AI requests are processed by Anthropic in the United States. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.",
       stores: ["Athlete and family records", "Files and media", "Backups", "Audit log"],
       points: [
         {

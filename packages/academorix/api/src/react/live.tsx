@@ -146,6 +146,8 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
   // Member-targeted (`memberChange`): only the recipient's own connection hears these.
   // The notification inbox, its unread badge and the member's alerts.
   notification: [["notifications"]],
+  // One of the member's own background jobs moved (V2): the jobs centre and the bell's group.
+  background_job: [["notifications", "jobs"]],
   // A payer's own invoice or payment changed (family pay screens, wallet, receipts).
   payer_invoice: [["commerce"], ["family"]],
 };

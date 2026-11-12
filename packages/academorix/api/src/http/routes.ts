@@ -25,6 +25,7 @@ import { HISTORY_IMPORT_ROUTES } from "./routes-history-import";
 import { FILES_ROUTES } from "./routes-files";
 import { SEARCH_ROUTES } from "./routes-search";
 import { OPS_ROUTES } from "./routes-ops";
+import { HELD_INVITES_ROUTES } from "./routes-held-invites";
 import { OPS2_ROUTES } from "./routes-ops2";
 import { PERSON_REGISTRY_ROUTES } from "./routes-person-registry";
 import { SETTINGS_ROUTES } from "./routes-settings";
@@ -481,6 +482,17 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  brandImportPreview: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/branding/import-preview",
+    impl: (c) => (input) =>
+      wire(
+        c.enc.tenancy.brandImportPreview({
+          idempotencyKey: input.idempotencyKey,
+          website: input.website,
+        }),
+      ),
+  },
   myAppearance: {
     service: "identity",
     endpoint: "GET /identity/me/appearance",
@@ -602,6 +614,19 @@ export const HTTP_ROUTES: HttpRoutes = {
         c.enc.tenancy.updateBusinessEntity(input.id, {
           idempotencyKey: input.idempotencyKey,
           patch: input.patch as Parameters<Client["tenancy"]["updateBusinessEntity"]>[1]["patch"],
+        }),
+      ),
+  },
+  setEntityVatStatus: {
+    service: "tenancy",
+    endpoint: "PUT /account/entities/:id/vat-status",
+    impl: (c) => (input) =>
+      wire(
+        c.enc.tenancy.setEntityVatStatus(input.id, {
+          idempotencyKey: input.idempotencyKey,
+          status: input.status,
+          ...(input.vatNumber !== undefined ? { vatNumber: input.vatNumber } : {}),
+          ...(input.effectiveFrom !== undefined ? { effectiveFrom: input.effectiveFrom } : {}),
         }),
       ),
   },
@@ -1404,6 +1429,7 @@ export const HTTP_ROUTES: HttpRoutes = {
           athleteId: i.athleteId,
           status: i.status,
           ...(i.note !== undefined ? { note: i.note } : {}),
+          ...(i.expectedVersion !== undefined ? { expectedVersion: i.expectedVersion } : {}),
         }),
       ),
   },
@@ -1485,7 +1511,8 @@ export const HTTP_ROUTES: HttpRoutes = {
           status: i.mark.status,
           method: i.mark.method,
           note: i.mark.note,
-          ...(i.recordedAt ? { recordedAt: i.recordedAt } : {}),
+          ...(i.observedAt ? { observedAt: i.observedAt } : {}),
+          ...(i.sentAt ? { sentAt: i.sentAt } : {}),
         }),
       ),
   },
@@ -1605,6 +1632,8 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Operations (BE-2): notifications, safety, medical status, documents + files.
   ...OPS_ROUTES,
+  // Held family invites (V6): the count and "Send invites now".
+  ...HELD_INVITES_ROUTES,
   ...FAMILY_INVITE_ROUTES,
   ...FILES_ROUTES,
   ...SEARCH_ROUTES,

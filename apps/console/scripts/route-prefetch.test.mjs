@@ -30,6 +30,7 @@ test("every page component placed in a route element is preloadable", () => {
     "AppRoot",
     "ConsoleGate",
     "OnboardingGate",
+    "KioskGate",
     "RouteError",
     "AiRedirect",
   ]);

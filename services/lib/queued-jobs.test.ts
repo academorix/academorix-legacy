@@ -1,0 +1,352 @@
+import { ERROR_CODE_FIELD, errorCodeOf, JOB_CONFLICT_FIELD } from "@academorix/domain";
+import { describe, expect, it } from "vitest";
+
+import { authAs } from "./testing";
+import {
+  contentKey,
+  failOnRunProblems,
+  jobConflictError,
+  JobFailure,
+  queueJob,
+  resumeQueuedJob,
+  rowRun,
+  runQueuedJob,
+  storeExportFile,
+  type ExportFilesPort,
+  type JobInputRecord,
+  type JobInputStore,
+  type JobProgress,
+  type JobsPort,
+} from "./queued-jobs";
+
+/*
+ * V2 / V3 on the shared queued-job runner, with a fake notifications port and an in-memory stash
+ * (no Pub/Sub under `encore test`): a worker that dies mid-import is resumed from its checkpoint
+ * and writes every row exactly once; an older attempt that wakes up is fenced off; a conflict at
+ * the start refuses the request with the running job's id; an export resumes with its stored file.
+ */
+
+const TENANT = "ten_00000000000000000000000001";
+
+/** notifications' job rows, as the fake port keeps them. */
+function fakeJobs() {
+  const rows = new Map<
+    string,
+    { status: string; done: number; attempts: number; fileId: string | null; error: string | null }
+  >();
+  let n = 0;
+  const keys = new Map<string, string>();
+  const port: JobsPort = {
+    async startBackgroundJob(req) {
+      const held = req.dedupeKey ? keys.get(req.dedupeKey) : undefined;
+      if (held && rows.get(held)?.status === "running")
+        return { jobId: held, conflict: { reason: "duplicate", jobId: held, own: true } };
+      const jobId = `bgj_${++n}`;
+      rows.set(jobId, { status: "running", done: 0, attempts: 1, fileId: null, error: null });
+      if (req.dedupeKey) keys.set(req.dedupeKey, jobId);
+      return { jobId };
+    },
+    async updateBackgroundJob(req) {
+      const r = rows.get(req.jobId)!;
+      if (req.attempt !== undefined && req.attempt !== r.attempts) return { attempts: r.attempts };
+      if (r.status === "running") {
+        if (req.done !== undefined) r.done = Math.max(r.done, req.done);
+        if (req.status) r.status = req.status;
+        if (req.error !== undefined) r.error = req.error;
+        if (req.fileId !== undefined) r.fileId = req.fileId;
+      }
+      return { attempts: r.attempts };
+    },
+  };
+  return { port, rows };
+}
+
+function fakeStore() {
+  const m = new Map<string, JobInputRecord>();
+  const k = (key: { tenant: string; job: string }) => `${key.tenant}/${key.job}`;
+  const store = {
+    async get(key: { tenant: string; job: string }) {
+      return m.get(k(key));
+    },
+    async set(key: { tenant: string; job: string }, v: JobInputRecord) {
+      m.set(k(key), structuredClone(v));
+    },
+    async delete(...keys: { tenant: string; job: string }[]) {
+      let d = 0;
+      for (const key of keys) if (m.delete(k(key))) d++;
+      return d;
+    },
+  } as unknown as JobInputStore;
+  return { store, m };
+}
+
+const actor = { ...authAs({ tenantID: TENANT }), tenantID: TENANT };
+
+/** A per-row import over `lines`, the way the importers loop (rows already written are invalid). */
+function importer(written: number[], lines: number[], gate?: { at: number; wait: Promise<void> }) {
+  return async (_body: string, progress: JobProgress) => {
+    const valid = lines.filter((l) => !written.includes(l));
+    const rows = rowRun(progress, valid.length);
+    for (const line of lines) {
+      const stillValid = !written.includes(line);
+      if (rows.run.finishedEarlier(line, stillValid)) continue;
+      if (!stillValid) continue;
+      await rows.step(rows.run.begin(line), false);
+      if (gate && line === gate.at) await gate.wait; // the worker "dies" here, mid-row
+      written.push(line);
+      await rows.step(line === 7 ? rows.run.problem(line, "Pick a team") : rows.run.imported(line));
+    }
+    failOnRunProblems(rows.run);
+    return { link: "/athletes" };
+  };
+}
+
+describe("V2: a lost worker resumes from its checkpoint", () => {
+  it("writes every row once, fences the old attempt and keeps the failure for a retry", async () => {
+    const { port, rows } = fakeJobs();
+    const { store, m } = fakeStore();
+    const lines = Array.from({ length: 30 }, (_, i) => i + 2);
+    const written: number[] = [];
+    let wake!: () => void;
+    const gate = { at: 15, wait: new Promise<void>((r) => (wake = r)) };
+
+    const jobId = await queueJob({
+      jobs: port,
+      store,
+      actor,
+      kind: "import",
+      label: "Athlete import",
+      total: lines.length,
+      link: "/athletes",
+      service: "people",
+      op: "importAthletes",
+      input: { csv: "…" },
+      publish: async () => undefined,
+    });
+    expect(m.get(`${TENANT}/${jobId}`)).toMatchObject({ op: "importAthletes", attempt: 0 });
+
+    // Attempt 1 stops responding while writing line 15 (it is never awaited here).
+    const first = runQueuedJob({
+      jobs: port,
+      store,
+      actor,
+      jobId,
+      attempt: 1,
+      handlers: { importAthletes: importer(written, lines, gate) },
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(written).toEqual(lines.slice(0, 13)); // lines 2–14
+
+    // The sweeper moves the job on; a redelivery of attempt 1 does nothing.
+    rows.get(jobId)!.attempts = 2;
+    await runQueuedJob({
+      jobs: port,
+      store,
+      actor,
+      jobId,
+      attempt: 1,
+      handlers: { importAthletes: importer(written, lines) },
+    });
+    // The resume reaches people through `background-job-resume`, as the stashed member.
+    let ranAs: string | null = null;
+    await resumeQueuedJob({
+      service: "people",
+      store,
+      msg: { tenantId: TENANT, jobId, service: "people", attempt: 2 },
+      run: async (as, req) => {
+        ranAs = as.userID;
+        await runQueuedJob({
+          jobs: port,
+          store,
+          actor: { ...as, tenantID: TENANT },
+          jobId: req.jobId,
+          attempt: req.attempt,
+          handlers: { importAthletes: importer(written, lines) },
+        });
+      },
+    });
+    expect(ranAs).toBe(actor.userID);
+    // Another service's resume is ignored.
+    await resumeQueuedJob({
+      service: "tenancy",
+      store,
+      msg: { tenantId: TENANT, jobId, service: "people", attempt: 3 },
+      run: async () => {
+        throw new Error("must not run");
+      },
+    });
+
+    // Every line written exactly once; line 7 reported, so the job failed with the summary.
+    expect([...written].sort((a, b) => a - b)).toEqual(lines);
+    expect(new Set(written).size).toBe(written.length);
+    expect(rows.get(jobId)).toMatchObject({ status: "failed", attempts: 2 });
+    expect(rows.get(jobId)!.error).toBe("29 of 30 rows were imported. Line 7: Pick a team.");
+    // A failed job keeps its input (one day) so "Try again" can carry on.
+    expect(m.has(`${TENANT}/${jobId}`)).toBe(true);
+
+    // The first attempt wakes up mid-row (the row's own idempotency key makes that write a
+    // no-op in a real import), then learns it was superseded and stops: it neither finishes the
+    // job nor overwrites the newer attempt's checkpoint.
+    const kept = m.get(`${TENANT}/${jobId}.checkpoint`);
+    wake();
+    await first;
+    expect(rows.get(jobId)).toMatchObject({ status: "failed", attempts: 2 });
+    expect(m.get(`${TENANT}/${jobId}.checkpoint`)).toEqual(kept);
+    expect(JSON.parse(kept!.body)).toMatchObject({ attempt: 2, at: { line: 31, done: 29 } });
+  });
+
+  it("a finished job's input and checkpoint leave the stash", async () => {
+    const { port, rows } = fakeJobs();
+    const { store, m } = fakeStore();
+    const jobId = await queueJob({
+      jobs: port,
+      store,
+      actor,
+      kind: "import",
+      label: "Team import",
+      total: 3,
+      link: "/teams",
+      service: "tenancy",
+      op: "importTeams",
+      input: {},
+      publish: async () => undefined,
+    });
+    await runQueuedJob({
+      jobs: port,
+      store,
+      actor,
+      jobId,
+      handlers: { importTeams: importer([], [2, 3, 4]) },
+    });
+    expect(rows.get(jobId)!.status).toBe("done");
+    expect([...m.keys()].filter((k) => k.includes(jobId))).toEqual([]);
+  });
+
+  it("an export resumed after its file was stored finishes with that file", async () => {
+    const { port, rows } = fakeJobs();
+    const { store } = fakeStore();
+    let stored = 0;
+    const files: ExportFilesPort = {
+      async storeGenerated() {
+        stored++;
+        return { file: { id: `fil_${stored}`, status: "clean" } };
+      },
+      async fileInfo(req) {
+        return { files: req.fileIds.map((id) => ({ id, status: "clean" })) };
+      },
+    };
+    const jobId = await queueJob({
+      jobs: port,
+      store,
+      actor,
+      kind: "export",
+      label: "Report export",
+      total: null,
+      link: null,
+      service: "reports",
+      op: "exportReport",
+      input: {},
+      publish: async () => undefined,
+    });
+    let wake!: () => void;
+    const asleep = new Promise<void>((r) => (wake = r));
+    let dies = true;
+    const handler = async (_b: string, progress: JobProgress) => {
+      const fileId = await storeExportFile(
+        files,
+        jobId,
+        { filename: "r.csv", contentType: "text/csv", content: "a,b\n" },
+        progress,
+      );
+      if (dies) await asleep; // stops responding before the finish
+      return { fileId };
+    };
+    const first = runQueuedJob({
+      jobs: port,
+      store,
+      actor,
+      jobId,
+      handlers: { exportReport: handler },
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    rows.get(jobId)!.attempts = 2;
+    dies = false;
+    await runQueuedJob({
+      jobs: port,
+      store,
+      actor,
+      jobId,
+      attempt: 2,
+      handlers: { exportReport: handler },
+    });
+    expect(stored).toBe(1);
+    expect(rows.get(jobId)).toMatchObject({ status: "done", fileId: "fil_1" });
+    wake();
+    await first; // the old attempt's finish is fenced off
+    expect(rows.get(jobId)).toMatchObject({ status: "done", fileId: "fil_1" });
+  });
+
+  it("an input that is gone fails the resume without a retry", async () => {
+    const { port, rows } = fakeJobs();
+    const { store } = fakeStore();
+    const { jobId } = await port.startBackgroundJob({
+      kind: "import",
+      label: "x",
+      total: 1,
+      link: null,
+    });
+    rows.get(jobId)!.attempts = 2;
+    await runQueuedJob({ jobs: port, store, actor, jobId, attempt: 2, handlers: {} });
+    expect(rows.get(jobId)).toMatchObject({ status: "failed" });
+  });
+});
+
+describe("V3: a refused start", () => {
+  it("answers the stable code and, for the member's own job, its id", async () => {
+    const { port } = fakeJobs();
+    const { store } = fakeStore();
+    const input = {
+      jobs: port,
+      store,
+      actor,
+      kind: "import" as const,
+      label: "Athlete import",
+      total: 40,
+      link: "/athletes",
+      service: "people",
+      op: "importAthletes",
+      input: {},
+      dedupeKey: `importAthletes:${contentKey("same file")}`,
+      publish: async () => undefined,
+    };
+    const first = await queueJob(input);
+    const refused = await queueJob(input).then(
+      () => null,
+      (e: unknown) => e as { code: string; details: unknown },
+    );
+    if (!refused) throw new Error("the second start was not refused");
+    expect(refused.code).toBe("already_exists");
+    expect(errorCodeOf(refused.details)).toBe("job_already_running");
+    expect((refused.details as { fields: unknown[] }).fields).toContainEqual({
+      field: JOB_CONFLICT_FIELD,
+      message: first,
+    });
+  });
+
+  it("a lock held by someone else names no job", () => {
+    const e = jobConflictError({ reason: "locked", jobId: "bgj_9", own: false });
+    expect(e.code).toBe("failed_precondition");
+    expect((e.details as { fields: { field: string }[] }).fields.map((f) => f.field)).toEqual([
+      ERROR_CODE_FIELD,
+    ]);
+  });
+
+  it("content keys are stable and never carry the content", () => {
+    expect(contentKey("a,b\n1,2")).toBe(contentKey("a,b\n1,2"));
+    expect(contentKey("a,b\n1,2")).not.toBe(contentKey("a,b\n1,3"));
+    expect(contentKey("Layla Hassan")).not.toContain("Layla");
+    expect(contentKey("x")).toMatch(/^[0-9a-f]{40}$/);
+    expect(() => failOnRunProblems(rowRun({ resumed: null } as JobProgress, 1).run)).not.toThrow();
+    expect(new JobFailure("x")).toBeInstanceOf(Error);
+  });
+});

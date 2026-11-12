@@ -32,6 +32,7 @@ import {
   resolveSidebarShown,
   SHORTCUTS,
   ShortcutKbd,
+  singleKeyShortcutsOn,
   LogoHandover,
   StoryProvider,
   type ShortcutBinding,
@@ -57,6 +58,7 @@ import { ImpersonationBanner } from "@/components/impersonation-banner";
 import { SuspendedGate } from "./plan/academy-suspended";
 import { PlanBanner } from "./plan/plan-banner";
 import { SetupBanner } from "./setup/setup-banner";
+import { NotifyNavigateBridge } from "@/components/platform/notify-navigate-bridge";
 import { FactorBanner, FactorGate } from "./security/factor-gate";
 import { SampleBanner } from "@/components/onboarding/sample-banner";
 import { WelcomeTour } from "@/components/onboarding/welcome-tour";
@@ -74,6 +76,11 @@ import { useAssistant } from "./assistant";
 // console's first page (row 30, bundle budget); once opened it stays mounted.
 const AssistantPanel = lazy(() =>
   import("./assistant/assistant-panel").then((m) => ({ default: m.AssistantPanel })),
+);
+// The VAT reminders carry the settings form parts (Field, the VAT card): loaded after the first
+// page, not with it (row 30, bundle budget). They show a notice only when VAT needs attention.
+const VatBanner = lazy(() =>
+  import("./settings/vat-status").then((m) => ({ default: m.VatBanner })),
 );
 import { useMediaQuery } from "./crud/use-media-query";
 import { NAV, currentNavItem, groupOf } from "./nav";
@@ -444,6 +451,8 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     let armedAt = 0;
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
+      // "G then a letter" is a single-key shortcut: off with the others (WCAG 2.1.4).
+      if (!singleKeyShortcutsOn()) return;
       if (e.code === "KeyG") {
         armedAt = Date.now();
         return;
@@ -599,6 +608,10 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               >
                 <SandboxBanner />
                 <PlanBanner />
+                <NotifyNavigateBridge />
+                <Suspense fallback={null}>
+                  <VatBanner />
+                </Suspense>
                 <SetupBanner />
                 <FactorBanner />
                 <SampleBanner />

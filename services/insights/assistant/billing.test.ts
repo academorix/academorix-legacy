@@ -191,6 +191,67 @@ describe("billingFacts with per-child AI consent (C9, review F7)", () => {
   });
 });
 
+describe("billingFacts name filter (review R3)", () => {
+  const line = (description: string, minor = 10_000) => ({
+    description,
+    quantity: 1,
+    unit: aed(minor),
+    total: aed(minor),
+  });
+  const familyLevel = {
+    ...invoices[0]!,
+    id: "inv_family_r3",
+    number: "INV-0050",
+    athleteId: null,
+    lines: [
+      line("Kit order — LINA NASSER"),
+      line("Family registration"),
+      line("Sibling discount for lina"),
+      line("Bus pass — Tariq"),
+    ],
+  } as Invoices[number];
+  const tariqInvoice = {
+    ...invoices[0]!,
+    lines: [line("10-session pack — tariq nasser, shared with LINA")],
+  } as Invoices[number];
+  // Lina has no AI consent and no session balance: she is known only from the family.
+  const family = [
+    { athleteId: "ath_one", name: "Tariq Nasser" },
+    { athleteId: "ath_lina", name: "Lina Nasser" },
+  ];
+  const ctx = billingFacts(children, [tariqInvoice, familyLevel], new Set(["ath_one"]), family);
+  const f = ctx.facts as {
+    invoices: {
+      number: string;
+      lines: { description: string }[];
+      linesWithoutAiConsent?: number;
+    }[];
+  };
+
+  it("drops a family-level line that names a child without consent, in any letter case", () => {
+    const fam = f.invoices.find((i) => i.number === "INV-0050")!;
+    expect(fam.lines.map((l) => l.description)).toEqual([
+      "Family registration",
+      "Bus pass — Tariq",
+    ]);
+    expect(fam.linesWithoutAiConsent).toBe(2);
+    expect(JSON.stringify(ctx.facts)).not.toMatch(/lina/i);
+  });
+
+  it("matches names case-insensitively in a consented child's lines too", () => {
+    const own = f.invoices.find((i) => i.number === "INV-0042")!;
+    expect(own.lines[0]!.description).toBe("10-session pack — Tariq, shared with a child");
+    expect(own.linesWithoutAiConsent).toBeUndefined();
+  });
+
+  it("keeps every line when every child of the family has consent", () => {
+    const all = billingFacts(children, [familyLevel], new Set(["ath_one", "ath_lina"]), family)
+      .facts as typeof f;
+    expect(all.invoices[0]!.lines).toHaveLength(4);
+    expect(all.invoices[0]!.linesWithoutAiConsent).toBeUndefined();
+  });
+});
+
 describe("billingActions", () => {
   const inv = (id: string, status: string, due: number, dueOn: string) =>
     ({

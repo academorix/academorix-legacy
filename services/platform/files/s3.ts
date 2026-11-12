@@ -27,13 +27,17 @@ const encodeKey = (key: string) =>
     )
     .join("/");
 
+/** The regional virtual-hosted endpoint (opt-in regions such as me-central-1 need it). */
+export const s3Host = (t: Pick<S3Target, "bucket" | "region">) =>
+  `${t.bucket}.s3.${t.region}.amazonaws.com`;
+
 async function s3(
   t: S3Target,
   method: "PUT" | "GET" | "DELETE",
   key: string,
   opts: { query?: string; body?: Buffer; contentType?: string } = {},
 ): Promise<Response> {
-  const host = `${t.bucket}.s3.${t.region}.amazonaws.com`;
+  const host = s3Host(t);
   const path = `/${encodeKey(key)}`;
   const payloadHash = sha256(opts.body ?? "");
   const headers: Record<string, string> = {

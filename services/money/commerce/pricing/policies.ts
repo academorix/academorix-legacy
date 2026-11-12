@@ -7,9 +7,9 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
-import { guard } from "../../../lib/errors";
+import { guard, coded } from "../../../lib/errors";
 import { actorUserId, tenantRoot, userActor, writeOp } from "../op";
 import { bookingPolicySettings } from "../settings-read";
 import { me, read, staff, today } from "../shared";
@@ -112,7 +112,13 @@ interface PublishPolicyRequest {
 
 /** `POST /commerce/admin/pricing/policies` — publish (or schedule) a new academy-wide version. */
 export const publishPolicyVersion = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/pricing/policies" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/pricing/policies",
+    tags: ["financial"],
+  },
   async (req: PublishPolicyRequest): Promise<PolicyVersionWire> =>
     guard(async () => {
       const a = me();
@@ -121,13 +127,23 @@ export const publishPolicyVersion = api(
         !/^\d{4}-\d{2}-\d{2}$/.test(req.effectiveFrom) ||
         Number.isNaN(Date.parse(req.effectiveFrom))
       )
-        throw APIError.invalidArgument("effectiveFrom must be a date (YYYY-MM-DD)");
+        throw coded.invalidArgument(
+          "commerce_effectivefrom_must_be_date_yyyy_mm",
+          "effectiveFrom must be a date (YYYY-MM-DD)",
+        );
       if (req.effectiveFrom < today())
-        throw APIError.invalidArgument("effectiveFrom cannot be in the past");
+        throw coded.invalidArgument(
+          "commerce_effectivefrom_cannot_be_in_past",
+          "effectiveFrom cannot be in the past",
+        );
       const base = await bookingPolicySettings(a.tenantID);
       const terms = req.terms ?? {};
       const bad = rejectedTerms(terms, base);
-      if (bad.length) throw APIError.invalidArgument(`invalid policy terms: ${bad.join(", ")}`);
+      if (bad.length)
+        throw coded.invalidArgument(
+          "commerce_invalid_policy_terms",
+          `invalid policy terms: ${bad.join(", ")}`,
+        );
       const policy = bookingPolicy(terms, base);
 
       return writeOp(
@@ -194,7 +210,13 @@ interface ArchivePolicyRequest {
 
 /** `PUT /commerce/admin/pricing/policies/:id/archive` — stop a version applying to new bookings (no-op when archived). */
 export const archivePolicyVersion = api(
-  { expose: true, auth: true, method: "PUT", path: "/commerce/admin/pricing/policies/:id/archive" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/commerce/admin/pricing/policies/:id/archive",
+    tags: ["financial"],
+  },
   async (req: ArchivePolicyRequest): Promise<PolicyVersionWire> =>
     guard(async () => {
       const a = me();
@@ -205,7 +227,8 @@ export const archivePolicyVersion = api(
         { op: "archivePolicyVersion", key: req.idempotencyKey, request: req },
         async (tx) => {
           const row = await one(tx.em, uuid);
-          if (!row) throw APIError.notFound("policy version not found");
+          if (!row)
+            throw coded.notFound("commerce_policy_version_not_found", "policy version not found");
           if (row.archived_at) return view(row);
           await tx.em.execute(
             `UPDATE policy_versions SET archived_at = ?

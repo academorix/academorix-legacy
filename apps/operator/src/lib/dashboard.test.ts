@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   academyAttention,
   daysUntil,
+  healthDays,
   healthSignals,
   inviteCounts,
   leadCounts,
@@ -238,5 +239,30 @@ test("usageRanking lists academies by athletes, skips unreported ones, and gives
       ["a", 0.5],
       ["e", 1],
     ],
+  );
+});
+
+test("health history: one entry per UTC day, oldest first; trouble, ok or no sample (I3)", () => {
+  const now = Date.parse("2026-11-11T15:00:00Z");
+  const ok = { platform: "operational", failedDeliveries: 0, overdueQueued: 0, failedJobs: 0 };
+  const days = healthDays(
+    [
+      { ...ok, sampledAt: "2026-11-11T13:00:00.000Z" },
+      { ...ok, sampledAt: "2026-11-11T14:00:00.000Z", failedDeliveries: 2 },
+      { ...ok, sampledAt: "2026-11-10T09:00:00.000Z" },
+      { ...ok, sampledAt: "2026-11-09T09:00:00.000Z", platform: "maintenance" },
+      { ...ok, sampledAt: "2026-11-01T09:00:00.000Z", failedJobs: 1 },
+    ],
+    now,
+    3,
+  );
+  assert.deepEqual(days, [
+    { day: "2026-11-09", state: "trouble", hours: 1, troubleHours: 1 },
+    { day: "2026-11-10", state: "ok", hours: 1, troubleHours: 0 },
+    { day: "2026-11-11", state: "trouble", hours: 2, troubleHours: 1 },
+  ]);
+  assert.equal(
+    healthDays([], now, 2).every((d) => d.state === "none"),
+    true,
   );
 });

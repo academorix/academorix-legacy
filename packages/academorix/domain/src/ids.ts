@@ -177,6 +177,8 @@ export const ID_PREFIX = {
   paymentIntent: "pit",
   /** Commerce: one provider outcome (succeeded / failed) for a payment intent, kept for reports. */
   paymentAttempt: "pat",
+  /** Commerce: a finance alert (an unmatched payment, a drift) staff must look at. */
+  financeAlert: "fal",
   /** Finance: an expense or reimbursement claim. */
   expense: "exp",
   /** Finance: an expense category. */
@@ -266,6 +268,14 @@ export const ID_PREFIX = {
   aiDraft: "aid",
   /** Assistant: one verdict on an AI draft (useful / wrong / not needed / tone). */
   aiFeedback: "aif",
+  /** Assistant (saved conversations): one chat thread, the owner's own. */
+  aiThread: "ait",
+  /** Assistant (saved conversations): one message in a chat thread. */
+  aiMessage: "aim",
+  /** Assistant (scheduled workflows): one member's opt-in to a workflow (morning brief, weekly summary). */
+  aiWorkflowOptIn: "awo",
+  /** Assistant (scheduled workflows): one run for one recipient and period (idempotency record). */
+  aiWorkflowRun: "awr",
   /** Onboarding (045): one member's (or one academy's) progress through a journey. */
   onboardingRun: "onr",
   /** Onboarding (045): one "start with sample data" load and its removal. */

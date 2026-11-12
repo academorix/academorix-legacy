@@ -6,6 +6,7 @@ import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
 import { assertFakesAllowed, fakeProviders, PREVIEW_SIGNING } from "../../lib/provider-mode";
 import { readAppSecret } from "../../lib/secrets";
+import { coded } from "../../lib/errors";
 
 /*
  * Academorix's own subscription billing on the PLATFORM Stripe account (Stripe Billing over the
@@ -319,6 +320,10 @@ export function topUpSessionForm(
     "line_items[0][quantity]": 1,
     "line_items[0][price_data][currency]": p.currency.toLowerCase(),
     "line_items[0][price_data][unit_amount]": p.amountMinor,
+    // The pack price is before VAT, like the plans (owner decision 2026-11-11): Stripe Tax adds
+    // VAT on top. Without it an inline price's tax behaviour is unspecified and Checkout refuses
+    // automatic tax for it, or counts the VAT inside the price.
+    "line_items[0][price_data][tax_behavior]": "exclusive",
     "line_items[0][price_data][product_data][name]": `Academorix AI credits · ${p.credits}`,
     "line_items[0][price_data][product_data][metadata][pack]": p.pack,
     success_url: p.successUrl,
@@ -530,7 +535,8 @@ export function billingProvider(): BillingProvider | null {
   if (!key) return env.cloud === "local" || env.type === "test" ? fakeBillingProvider : null;
   const live = key.startsWith("sk_live_") || key.startsWith("rk_live_");
   if (live && env.type !== "production")
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "tenancy_live_stripe_key_is_refused_outside",
       "a live Stripe key is refused outside production (test mode only)",
     );
   return stripeBilling(key);

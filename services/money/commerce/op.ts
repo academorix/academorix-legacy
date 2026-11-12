@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
+import { coded } from "../../lib/errors";
 
 import { newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
 
 import type { AuditRecordedV1 } from "../../platform/audit/events";
 import { auditMessage, type AuditInput } from "../../lib/audit";
@@ -110,9 +110,13 @@ export async function writeOp<T>(
   spec: { op: string; key: string | undefined; request: unknown },
   fn: (tx: Tx) => Promise<T>,
 ): Promise<T> {
-  if (!spec.key) throw APIError.invalidArgument("Idempotency-Key header is required");
+  if (!spec.key)
+    throw coded.invalidArgument("idempotency_key_required", "Idempotency-Key header is required");
   if (!KEY.test(spec.key))
-    throw APIError.invalidArgument("Idempotency-Key must be 8–160 characters [A-Za-z0-9_.:-]");
+    throw coded.invalidArgument(
+      "commerce_idempotency_key_must_be_8_160_characters",
+      "Idempotency-Key must be 8–160 characters [A-Za-z0-9_.:-]",
+    );
   const key = spec.key;
   const hash = createHash("sha256").update(canonical(spec.request)).digest("hex");
   const orm = await getOrm();
@@ -128,7 +132,10 @@ export async function writeOp<T>(
     );
     if (hit[0]) {
       if (hit[0].request_hash !== hash)
-        throw APIError.failedPrecondition("This Idempotency-Key was used for a different request");
+        throw coded.failedPrecondition(
+          "commerce_this_idempotency_key_was_used",
+          "This Idempotency-Key was used for a different request",
+        );
       return { replay: true, value: hit[0].response as T };
     }
     const now = new Date();

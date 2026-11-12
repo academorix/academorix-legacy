@@ -12,13 +12,14 @@ import {
   type ReactNode,
 } from "react";
 import type { Key } from "react-aria-components";
-import { Link, useLocation } from "react-router";
+import { Link, useMatches } from "react-router";
 
 import { useDeferredCatalog, useI18n } from "@/lib/i18n";
 
 import { InlineHelp } from "../../platform/inline-help";
 import { useOptionalAssistant } from "../assistant";
 import { useOverlayPlacement } from "../drawer/sizes";
+import { pageUnderOverlays } from "./route-page-model";
 import {
   faqKey,
   helpIdForPath,
@@ -100,10 +101,18 @@ export function PageHelpButton({ page, className }: { page: PageHelpId; classNam
   );
 }
 
-/** The page help for this route: the explicit id, else the one registered for the URL. */
+/**
+ * The page help for this route: the explicit id, else the one registered for the page. Under a
+ * route-overlay drawer (`/teams/import`) that is still the page's (`/teams`), so its ⓘ and tips
+ * stay put behind the drawer (T16).
+ */
 export function useRouteHelp(explicit?: PageHelpId): PageHelpId | undefined {
-  const { pathname } = useLocation();
-  return explicit ?? helpIdForPath(pathname);
+  const matches = useMatches();
+  const page = pageUnderOverlays(
+    matches.map((m) => m.pathname),
+    helpIdForPath,
+  );
+  return explicit ?? page;
 }
 
 /** The ⓘ for the current page — `help` overrides the route's own. Renders nothing without one. */

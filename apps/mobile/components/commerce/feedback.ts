@@ -7,6 +7,25 @@ type Toast = {
   show: (o: { variant: "success" | "danger"; label: string; description?: string }) => void;
 };
 
+/** The service's own stable code on an API error (`details.code`), or null. */
+export function serviceCode(e: unknown): string | null {
+  const extra = (e as { extra?: unknown } | null)?.extra;
+  const code = extra && typeof extra === "object" ? (extra as { code?: unknown }).code : null;
+  return typeof code === "string" ? code : null;
+}
+
+/**
+ * The family's words for a refusal with a stable code: an academy that cannot issue invoices yet is
+ * never described in terms of its settings (review finding 4); a card payment the provider could
+ * not confirm is not a decline. Null: use the server's own message.
+ */
+export function familySafeMessage(e: unknown): string | null {
+  const code = serviceCode(e);
+  if (code === "invoicing_entity_incomplete") return tr("mobile.money.academyNotReady");
+  if (code === "payment_unconfirmed") return tr("mobile.money.paymentUnconfirmed");
+  return null;
+}
+
 /** Error haptic + a toast carrying the server's message (ApiError) — the one failure path. */
 export function toastFailure(toast: Toast, label: string, e: unknown): void {
   void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -16,9 +35,8 @@ export function toastFailure(toast: Toast, label: string, e: unknown): void {
     label,
     description: aborted
       ? tr("mobile.feedback.changedMeanwhile")
-      : isApiError(e) || e instanceof Error
-        ? e.message
-        : tr("mobile.feedback.wentWrong"),
+      : (familySafeMessage(e) ??
+        (isApiError(e) || e instanceof Error ? e.message : tr("mobile.feedback.wentWrong"))),
   });
 }
 

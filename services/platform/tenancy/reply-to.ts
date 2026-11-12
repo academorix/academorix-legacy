@@ -11,7 +11,7 @@ import { notifications, settings } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { settingsChanged } from "../settings/events";
 import { recordAudit } from "./audit-publish";
@@ -192,14 +192,20 @@ export const sendReplyToCode = api(
         async () => {
           const address = await savedReplyTo(a.tenantID);
           if (!address)
-            throw APIError.failedPrecondition("Save a Reply-To address first").withDetails({
-              fields: [{ field: "address", message: "none" }],
-            });
+            throw withCode(
+              APIError.failedPrecondition("Save a Reply-To address first").withDetails({
+                fields: [{ field: "address", message: "none" }],
+              }),
+              "tenancy_save_reply_to_address_first",
+            );
           const r = await issueReplyToCode(a.tenantID, address, "manual", a.userID);
           if (r.kind === "wait")
-            throw APIError.resourceExhausted(
-              "A code was sent a moment ago. Wait before asking for another.",
-            ).withDetails({ fields: [{ field: "code", message: "wait" }] });
+            throw withCode(
+              APIError.resourceExhausted(
+                "A code was sent a moment ago. Wait before asking for another.",
+              ).withDetails({ fields: [{ field: "code", message: "wait" }] }),
+              "tenancy_code_was_sent_moment_ago_wait",
+            );
           if (r.kind === "issued") {
             await mailCode(a.tenantID, address, r.code, r.salt);
             await forgetBranding(a.tenantID);
@@ -234,9 +240,12 @@ export const confirmReplyTo = api(
       const a = manager();
       const code = normaliseCode(req.code);
       if (!code)
-        throw APIError.invalidArgument("Enter the 6-digit code from the email").withDetails({
-          fields: [{ field: "code", message: "format" }],
-        });
+        throw withCode(
+          APIError.invalidArgument("Enter the 6-digit code from the email").withDetails({
+            fields: [{ field: "code", message: "format" }],
+          }),
+          "tenancy_enter_6_digit_code_from_email",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "confirmReplyTo", key: req.idempotencyKey },
@@ -246,15 +255,24 @@ export const confirmReplyTo = api(
             ? await confirmReplyToCode(a.tenantID, address, code, a.userID)
             : ({ kind: "nothing" } as const);
           if (r.kind === "nothing")
-            throw APIError.failedPrecondition("No Reply-To address is waiting for a code");
+            throw coded.failedPrecondition(
+              "tenancy_no_reply_to_address_is_waiting",
+              "No Reply-To address is waiting for a code",
+            );
           if (r.kind === "expired")
-            throw APIError.failedPrecondition(
-              "That code no longer works. Send a new one.",
-            ).withDetails({ fields: [{ field: "code", message: "expired" }] });
+            throw withCode(
+              APIError.failedPrecondition("That code no longer works. Send a new one.").withDetails(
+                { fields: [{ field: "code", message: "expired" }] },
+              ),
+              "tenancy_that_code_no_longer_works_send",
+            );
           if (r.kind === "mismatch")
-            throw APIError.invalidArgument("That code isn't right").withDetails({
-              fields: [{ field: "code", message: r.attemptsLeft > 0 ? "mismatch" : "expired" }],
-            });
+            throw withCode(
+              APIError.invalidArgument("That code isn't right").withDetails({
+                fields: [{ field: "code", message: r.attemptsLeft > 0 ? "mismatch" : "expired" }],
+              }),
+              "tenancy_that_code_is_not_right",
+            );
           if (r.first) {
             await forgetBranding(a.tenantID);
             await recordAudit(a, a.tenantID, {
@@ -278,7 +296,8 @@ export const devReplyToCode = api(
   { expose: true, auth: true, method: "GET", path: "/dev/tenancy/reply-to-code", sensitive: true },
   async (): Promise<{ code: string | null }> =>
     guard(async () => {
-      if (!localDevOnly(appMeta().environment)) throw APIError.notFound("not found");
+      if (!localDevOnly(appMeta().environment))
+        throw coded.notFound("tenancy_not_found", "not found");
       const a = manager();
       return { code: devCodes.get(a.tenantID) ?? null };
     }),

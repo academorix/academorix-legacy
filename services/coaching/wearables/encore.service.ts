@@ -1,8 +1,18 @@
+import { secret } from "encore.dev/config";
 import { Service } from "encore.dev/service";
 
 import { impersonationGuard } from "../../lib/impersonation";
-import { readOnlyGuard } from "../../lib/read-only";
+import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
+import { registerEdgeProof } from "../../lib/rate-limit";
+import { readAppSecret } from "../../lib/secrets";
+
+/*
+ * Proof for the client IP our own Workers forward (`lib/rate-limit.ts`): value set by a human,
+ * read only through `readAppSecret`; unset = no forwarded IP is trusted.
+ */
+const edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret");
+registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret));
 
 /**
  * wearables — the Footbar integration: OAuth (PKCE, server-side code exchange), encrypted
@@ -11,5 +21,10 @@ import { supportRecorder } from "./support-recorder";
  * and the weekly request-budget meter.
  */
 export default new Service("wearables", {
-  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+  middlewares: [
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    readOnlyGuard,
+    impersonationGuard(supportRecorder),
+  ],
 });

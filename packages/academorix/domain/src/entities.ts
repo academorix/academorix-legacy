@@ -45,6 +45,10 @@ export interface BusinessEntity {
   type: BusinessEntityType;
   /** VAT registration number (TRN in the UAE, VAT number in KSA). */
   vatNumber: string | null;
+  /** unconfirmed (default) | not_registered | registered: only `registered` charges VAT. */
+  vatStatus?: "unconfirmed" | "not_registered" | "registered";
+  /** `registered`: VAT applies to invoices issued on or after this day (YYYY-MM-DD); null = always. */
+  vatEffectiveFrom?: string | null;
   /** Commercial registration / trade licence number (companies). */
   crNumber: string | null;
   address: string;

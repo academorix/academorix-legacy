@@ -4,6 +4,10 @@
 - RSVP state machine: pending → confirmed/declined.
 - Check-in methods: manual (coach), qr, nfc, self (adult athlete).
 - Optimistic locking via version field; stale updates are `aborted`.
+- Per-athlete marks (`markAthlete`, the offline queue's unit) carry `observedAt`, the device's time
+  for the mark. `marks.observed_at` keeps the newest observation; an older mark that says something
+  else is `aborted` (no write, no outcome published), one that agrees is a no-op. A register save
+  moves `observed_at` only on the marks it changes; `correctMark` and a gate tap always do.
 - Publish `attendance-submitted`, `attendance-rejected` (send-back, 2.61), `consecutive-absence-detected` (unexcused streak at `attendance.absenceAlertAfter`, count + team only), `rsvp-changed`, `checked-in` events.
 - Publish `attendance-submitted`, `rsvp-changed`, `checked-in` events.
 - Spec 058 E.13: once a register is submitted, each athlete's mark is published once as

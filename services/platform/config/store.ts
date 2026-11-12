@@ -14,7 +14,7 @@ import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 
-import { envConfig } from "../../lib/env-config";
+import { envConfig, type EnvName } from "../../lib/env-config";
 import { assertFakesAllowed } from "../../lib/provider-mode";
 import { getOrm } from "./orm";
 
@@ -25,10 +25,30 @@ import { getOrm } from "./orm";
  * read through `withGlobal`. An absent row is the built-in default; nothing is ever seeded.
  */
 
+/**
+ * The catalogue's environment for an environment configuration name (pure). `envConfig()` picks
+ * the name by Encore environment type as well as name (`selectEnvName`): `production` and
+ * `prod-aws` (type production) → production; `staging`, `staging-aws` and previews → staging;
+ * local and `encore test` → development.
+ */
+export function flagEnvFor(name: EnvName): AppEnv {
+  return name === "production" ? "production" : name === "staging" ? "staging" : "development";
+}
+
+let flagEnvOverride: AppEnv | null = null;
+
+/**
+ * Test seam (`encore test` and previews only): read the catalogue as this environment would, so
+ * a test can prove a production default (e.g. `ai.engine` off) end to end. `null` restores it.
+ */
+export function flagEnvForTest(env: AppEnv | null): void {
+  if (env) assertFakesAllowed("flagEnvForTest");
+  flagEnvOverride = env;
+}
+
 /** The catalogue's environment for this Encore environment (local / test → development). */
 export function flagEnv(): AppEnv {
-  const name = envConfig().name;
-  return name === "production" ? "production" : name === "staging" ? "staging" : "development";
+  return flagEnvOverride ?? flagEnvFor(envConfig().name);
 }
 
 type Overrides = Record<string, unknown>;

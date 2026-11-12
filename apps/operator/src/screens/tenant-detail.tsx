@@ -33,6 +33,7 @@ import { BillingLabel, LifecycleChip } from "@/components/academy-state";
 import { Picker } from "@/components/picker";
 import { ToneChip } from "@/components/tone-chip";
 import { FoundingOfferSection } from "@/components/founding-offer";
+import { ModuleFlags } from "@/components/module-flags";
 import { liveNoticeKey, reasonOk as reasonValid, type LiveResult } from "@/lib/go-live";
 import { useI18n } from "@/lib/i18n";
 import { accountActions, billingOf, lifecycleOf, liveLine } from "@/lib/lifecycle";
@@ -344,6 +345,10 @@ export function TenantDetailScreen() {
               ))}
             </ul>
           )}
+        </Section>
+        <Section title={t("ops.detail.modules")}>
+          <ModuleFlags flags={d.flags} tenantId={d.tenant.id} />
+          <p className="text-xs text-muted">{t("ops.detail.modulesHint")}</p>
         </Section>
         <Section title={t("ops.detail.flags")}>
           {d.flags.length === 0 ? (

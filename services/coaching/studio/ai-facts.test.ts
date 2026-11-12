@@ -33,21 +33,35 @@ const prompt = (b: BoardContent, consented: string[]) =>
   JSON.stringify(boardFacts(b, new Set(consented)));
 
 describe("Studio AI board facts and per-child AI consent", () => {
-  it("never sends a linked athlete's name without consent: role and shirt number only", () => {
+  it("never sends a linked athlete's name or shirt number without consent: the slot role only (review R4)", () => {
     const b = board();
     const p = prompt(b, []);
     expect(p).not.toContain("Omar");
     expect(p).not.toContain("Lina");
     const t = boardFacts(b).tokens.find((x) => x.id === b.tokens[0]!.id)!;
     expect(t.label).toBeNull();
-    expect(t.number).toBe(9);
-    expect(t).toHaveProperty("role");
+    expect(t.number).toBeNull();
+    // The formation slot's role belongs to the board, not the child.
+    expect(t.role).toBe(b.tokens[0]!.role);
+    expect(t.role).toBeTruthy();
   });
 
-  it("sends the name only for the child with a current AI yes", () => {
-    const p = prompt(board(), [OMAR]);
+  it("sends the name and shirt number only for the child with a current AI yes", () => {
+    const b = board();
+    const p = prompt(b, [OMAR]);
     expect(p).toContain("Omar Saleh");
     expect(p).not.toContain("Lina");
+    const [omar, lina] = boardFacts(b, new Set([OMAR])).tokens;
+    expect(omar!.number).toBe(9);
+    expect(lina!.number).toBeNull();
+  });
+
+  it("keeps an unlinked token's shirt number, and drops a role holding a health term", () => {
+    const b = board();
+    const t3 = { ...b.tokens[3]!, athleteId: null, number: 4, role: "Injured CB" };
+    const facts = boardFacts({ ...b, tokens: [t3] });
+    expect(facts.tokens[0]!.number).toBe(4);
+    expect(facts.tokens[0]!.role).toBeNull();
   });
 
   it("drops the name on the next call after consent is withdrawn", () => {

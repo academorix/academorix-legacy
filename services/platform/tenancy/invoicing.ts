@@ -4,10 +4,10 @@ import {
   type Id,
 } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { BusinessEntityRow, ScopeRow } from "./entities";
 import { getOrm } from "./orm";
 
@@ -24,6 +24,10 @@ export interface InvoicingEntityWire {
   country: string;
   type: string;
   vatNumber: string | null;
+  /** unconfirmed | not_registered | registered. */
+  vatStatus: string;
+  /** VAT applies to invoices issued on or after this day; null = always (when registered). */
+  vatEffectiveFrom: string | null;
   crNumber: string | null;
   address: string;
   status: string;
@@ -50,17 +54,30 @@ export const invoicingEntity = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         if (!req.scopeId && !req.scopePath)
-          throw APIError.invalidArgument("give scopeId or scopePath");
+          throw coded.invalidArgument(
+            "tenancy_give_scopeid_or_scopepath",
+            "give scopeId or scopePath",
+          );
         const node = req.scopeId
           ? await em.findOne(ScopeRow, { id: req.scopeId as never })
           : await em.findOne(ScopeRow, { path: req.scopePath! });
-        if (!node || node.status === "archived") throw APIError.notFound("scope not found");
+        if (!node || node.status === "archived")
+          throw coded.notFound("tenancy_scope_not_found", "scope not found");
         const ancestors = await em.execute<{ id: string }[]>(
           `SELECT id::text AS id FROM scopes WHERE tenant_id = ?::uuid AND path @> ?::ltree AND path <> ?::ltree ORDER BY nlevel(path) DESC`,
           [fromPublicId("tenant", a.tenantID), node.path, node.path],
         );
         const ancestorIds = ancestors.map((r) => toPublicId("scope", r.id) as Id<"scope">);
         const rows = await em.find(BusinessEntityRow, {});
+        const vatOf = new Map(
+          rows.map((r) => [
+            r.id as string,
+            {
+              status: r.vatStatus ?? "unconfirmed",
+              from: r.vatEffectiveFrom ? String(r.vatEffectiveFrom).slice(0, 10) : null,
+            },
+          ]),
+        );
         const entities: DomainEntity[] = rows.map((e) => ({
           id: e.id as DomainEntity["id"],
           accountId: e.accountId as DomainEntity["accountId"],
@@ -94,6 +111,8 @@ export const invoicingEntity = api(
                 country: hit.entity.country,
                 type: hit.entity.type,
                 vatNumber: hit.entity.vatNumber,
+                vatStatus: vatOf.get(hit.entity.id)?.status ?? "unconfirmed",
+                vatEffectiveFrom: vatOf.get(hit.entity.id)?.from ?? null,
                 crNumber: hit.entity.crNumber,
                 address: hit.entity.address,
                 status: hit.entity.status,

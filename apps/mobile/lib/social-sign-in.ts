@@ -26,7 +26,7 @@ export interface SocialToken {
 
 /** Public OAuth client ids (not secrets). The web ids match services/lib/env-config.ts. */
 const GOOGLE_WEB_CLIENT_ID: Record<string, string> = {
-  production: "526761810384-4mj3c8hu95t0hav056dv2imd3f2d1jn9.apps.googleusercontent.com",
+  production: "526761810384-n0pho34v4bt5habgumkv4ddak6elek49.apps.googleusercontent.com",
   staging: "689451457252-jhves0lc8uu512jfdtf73n1lck1iq1ul.apps.googleusercontent.com",
 };
 

@@ -19,7 +19,7 @@ import { iam, identity, notifications } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hit, hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { firstNameOf } from "../../lib/academy-mail";
@@ -154,7 +154,10 @@ export const createAcademy = api(
       const a = caller();
       const errors = validateAcademySignup(req);
       if (errors.length)
-        throw APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors });
+        throw withCode(
+          APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors }),
+          "tenancy_invalid_argument",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: null, op: `createAcademy:${a.userID}`, key: req.idempotencyKey },
@@ -201,7 +204,11 @@ export async function foundAcademy(
   opts: { organizationId: string | null; userRule: RateLimitRule },
 ): Promise<CreatedAcademyWire> {
   const account = await identity.accountStatus();
-  if (!account.emailVerified) throw APIError.failedPrecondition("verify your email address first");
+  if (!account.emailVerified)
+    throw coded.failedPrecondition(
+      "tenancy_verify_your_email_address_first",
+      "verify your email address first",
+    );
   await hit(signupCounters, opts.userRule, a.userID);
   await hitIp(signupCounters, RULES.academyIp);
 
@@ -209,10 +216,13 @@ export async function foundAcademy(
   const free = await slugAvailability(slug);
   if (!free.available)
     throw free.reason === "taken"
-      ? APIError.alreadyExists("that address is taken").withDetails({
-          fields: [{ field: "slug", message: "taken" }],
-        })
-      : APIError.invalidArgument("that address can't be used");
+      ? withCode(
+          APIError.alreadyExists("that address is taken").withDetails({
+            fields: [{ field: "slug", message: "taken" }],
+          }),
+          "tenancy_that_address_is_taken",
+        )
+      : coded.invalidArgument("tenancy_that_address_cannot_be_used", "that address can't be used");
 
   const country = req.country as SignupCountry;
   const name = req.name.trim();
@@ -243,7 +253,7 @@ export async function foundAcademy(
     if (invite) await releaseAcademyInvite(invite.id);
     // Two founders racing for one slug: the unique index answers for the loser.
     if ((e as { code?: string })?.code === "23505" || /duplicate key/i.test(String(e)))
-      throw APIError.alreadyExists("that address is taken");
+      throw coded.alreadyExists("tenancy_that_address_is_taken", "that address is taken");
     throw e;
   }
   // L13: the grant made at redemption names its academy at once (L13 re-review), before any other

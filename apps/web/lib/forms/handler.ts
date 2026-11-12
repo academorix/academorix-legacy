@@ -8,10 +8,17 @@
  * 502 / 503 the submission is handed to the backend (`./persist.ts`), which keeps it and retries
  * the email; when it accepts, the visitor gets `200 { ok: true, delivered: false }`.
  * A filled honeypot gets the same `200` as a real submission, so a bot learns nothing.
+ *
+ * NL2: once a lead is accepted the visitor gets one acknowledgement, in the page's language —
+ * from here when the team email was sent, else from the backend that took the lead (never both).
+ * It runs after the response (`after`), so it never delays or fails the submission.
  */
 import { createHash, randomUUID } from "node:crypto";
 
-import { deliver } from "./deliver";
+import { after } from "next/server";
+
+import { PAGE_LOCALE_HEADER, pageLocale } from "./acknowledge";
+import { acknowledge, deliver } from "./deliver";
 import { persistLead } from "./persist";
 import { EMAIL_RULE, edgeBinding, IP_RULE, limitBoth } from "./rate-limit";
 import { zodIssuesToFieldErrors } from "@academorix/forms";
@@ -47,6 +54,18 @@ export function clientKey(req: Request, kind: FormKind): string {
 /** A hashed per-email key (case and spacing ignored). */
 export const emailKey = (kind: FormKind, email: string) =>
   `email:${hash(`${kind}:${email.trim().toLowerCase()}`)}`;
+
+/**
+ * Run `task` once the response is sent (Next `after`, `waitUntil` on Workers). Outside a request
+ * scope it runs now, unawaited. `task` never throws (`acknowledge` catches everything).
+ */
+function afterResponse(task: () => Promise<unknown>) {
+  try {
+    after(task);
+  } catch {
+    void task();
+  }
+}
 
 const rateLimited = (retryAfter: number) =>
   json({ ok: false, error: "rate_limited" }, 429, { "Retry-After": String(retryAfter) });
@@ -98,14 +117,17 @@ export function formHandler(kind: FormKind) {
     }
 
     const values = parsed.data as FormValues<typeof kind>;
+    const locale = pageLocale(req.headers.get(PAGE_LOCALE_HEADER), req.headers.get("referer"));
     const result = await deliver(kind, values, ref);
     if (result === "failed" || result === "unconfigured") {
       // Not emailed: the backend keeps it and retries, so the visitor's request is not lost.
-      if (await persistLead(kind, values, id, clientIp(req)))
+      // It also acknowledges the visitor (once, on first receipt of this id).
+      if (await persistLead(kind, values, id, clientIp(req), locale))
         return json({ ok: true, delivered: false });
       if (result === "failed") return json({ ok: false, error: "delivery_failed" }, 502);
       return json({ ok: false, error: "unavailable" }, 503);
     }
+    if (result === "sent") afterResponse(() => acknowledge(kind, values, ref, locale));
     return json({ ok: true, delivered: result === "sent" });
   };
 }

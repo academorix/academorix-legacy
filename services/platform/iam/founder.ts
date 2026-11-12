@@ -1,10 +1,10 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { assertPlanRoom } from "../../lib/plan-limits";
 import { recordAudit } from "./audit-publish";
 import { GrantRow } from "./entities";
@@ -87,7 +87,13 @@ export async function assertStaffLoginRoom(
 }
 
 export const grantFounder = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/iam/founder" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/iam/founder",
+    tags: ["writes-as-caller"],
+  },
   async (): Promise<GrantWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -100,7 +106,10 @@ export const grantFounder = api(
         );
         if (mine) return { row: mine, created: false };
         if (existing.length > 0)
-          throw APIError.failedPrecondition("this academy already has members");
+          throw coded.failedPrecondition(
+            "iam_this_academy_already_has_members",
+            "this academy already has members",
+          );
         const now = new Date();
         const row = em.create(GrantRow, {
           id: newPublicId("grant"),

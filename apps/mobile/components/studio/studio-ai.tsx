@@ -19,16 +19,27 @@ import { useToast } from "@/lib/toast";
  * Reject. The coach describes a change; the server answers with typed ops validated against this
  * board plus a preview, which the screen draws in place of the board (read-only) until the coach
  * decides. Apply hands the ops back (one undoable edit, saved like any other); Reject discards.
- * Nothing is saved from here.
+ * Nothing is saved from here. An instruction the assistant suggested (item 13) only fills the
+ * field; the coach sends it.
  */
 export function StudioAiPanel({
   content,
+  initialInstruction,
+  fromAssistant = false,
   onPreview,
   onApply,
   onClose,
 }: {
   /** The board on screen (unsaved edits included). */
   content: BoardContent;
+  /**
+   * What the field starts with (item 13): the assistant's hand-off, or a link's `ai` param while
+   * ai.studio.agent is on (studio-handoff.ts). It is never sent on its own: the coach reads it
+   * and presses Send.
+   */
+  initialInstruction?: string;
+  /** Only an instruction the assistant handed over in the app says it came from the assistant. */
+  fromAssistant?: boolean;
   /** Show this board instead of the real one (null = stop previewing). */
   onPreview: (preview: BoardContent | null) => void;
   onApply: (ops: readonly StudioAiOp[]) => void;
@@ -37,7 +48,8 @@ export function StudioAiPanel({
   const { t, locale } = useI18n();
   const { toast } = useToast();
   const propose = useProposeStudioBoardChanges();
-  const [draft, setDraft] = useState("");
+  const suggested = initialInstruction?.trim().slice(0, 500) ?? "";
+  const [draft, setDraft] = useState(suggested);
   const [state, setState] = useState<AiRunState>({ status: "idle" });
   const [proposal, setProposal] = useState<StudioAiProposal | null>(null);
   const last = useRef("");
@@ -134,6 +146,10 @@ export function StudioAiPanel({
             <Text className="font-body text-sm text-muted">{t("mobile.studio.ai.empty")}</Text>
           )}
         </View>
+      ) : null}
+
+      {fromAssistant && suggested && !proposal && draft === suggested ? (
+        <Text className="font-body text-xs text-muted">{t("mobile.studio.ai.fromAssistant")}</Text>
       ) : null}
 
       <View className="flex-row items-end gap-2">

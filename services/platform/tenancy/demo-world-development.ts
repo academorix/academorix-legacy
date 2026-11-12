@@ -264,6 +264,31 @@ export const seedDevelopment: DemoAreaSeed = async (ctx) => {
     return "saved";
   });
 
+  // --- development: the academy's own norms for the 20 m sprint (boys of 10) -------------------------
+  await block("norm table", async () => {
+    if ((await dev())("dev_settings") > 0) return null;
+    await development.saveNormTable(
+      {
+        idempotencyKey: ctx.key("dev", "norms", "sprint_20m"),
+        testKey: "sprint_20m",
+        rows: [
+          {
+            testKey: "sprint_20m",
+            gender: "male",
+            age: 10,
+            p10: 4.8,
+            p25: 4.5,
+            p50: 4.2,
+            p75: 3.9,
+            p90: 3.6,
+          },
+        ],
+      },
+      reem,
+    );
+    return "norm table";
+  });
+
   // --- development: assessments → cards ------------------------------------------------------------
   const ratingValues = (sportKey: string, a: RosterAthlete, base: number) => {
     const out: Record<string, number | string> = {};

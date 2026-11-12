@@ -516,10 +516,13 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
     const view = await medical.medicalProfile({ athleteId: adam.athleteId }, noor);
     if (view.profile?.immunisations.length) return null;
 
+    // Saves name the version they replace (0 on a fresh record): read it, never assume it.
+    const adamCard = await medical.medicalCard({ athleteId: adam.athleteId }, sara);
     await medical.updateMedicalCard(
       {
         idempotencyKey: ctx.key("care-card", "adam"),
         athleteId: adam.athleteId,
+        expectedVersion: adamCard.card?.version ?? 0,
         allergies: [
           {
             name: "Peanuts",
@@ -538,13 +541,16 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
       sara,
     );
 
-    const profile = async (athleteId: string, key: string, notes: string, withCard: boolean) =>
-      medical.updateMedicalProfile(
+    const profile = async (athleteId: string, key: string, notes: string, withCard: boolean) => {
+      const loaded = (await medical.medicalProfile({ athleteId }, noor)).profile;
+      return medical.updateMedicalProfile(
         {
           idempotencyKey: ctx.key("care-profile", key),
           athleteId,
+          expectedVersion: loaded?.version ?? 0,
           ...(withCard
             ? {
+                expectedCardVersion: loaded?.cardVersion ?? 0,
                 card: {
                   allergies: [],
                   conditions: [],
@@ -586,6 +592,7 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
         },
         noor,
       );
+    };
     await profile(
       adam.athleteId,
       "adam",
@@ -894,6 +901,23 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
       ctx.as("zain@student.elite.academy", [["athlete", team("Advanced Swim Squad").scopePath]]),
     );
     return "1 edited message, 1 reaction";
+  });
+
+  // Khalid opens the coach's thread (read marks: the first time he read each message).
+  await block("messaging (read marks)", async () => {
+    const rows = new Map(
+      (await messaging.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
+        t.table,
+        t.rows,
+      ]),
+    );
+    if (rows.get("message_reads")) return null;
+    const thread = (await messaging.messageInbox({}, khalid)).threads.find(
+      (t) => t.subject === "Adam — passport photo for the tournament",
+    );
+    if (!thread) throw new Error("the coach ↔ guardians thread is missing");
+    await messaging.messageThread({ threadId: thread.id }, khalid);
+    return "read marks";
   });
 
   if (failures.length) throw new Error(failures.join("; "));

@@ -42,6 +42,9 @@ export {
   type AssistantChat,
   type AssistantChatAsk,
   type AssistantChatHandlers,
+  type AssistantTurn,
+  type AssistantTurnHandlers,
+  type AssistantTurnStart,
 } from "./assistant-chat";
 export {
   createRealtime,

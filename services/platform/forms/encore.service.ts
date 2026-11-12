@@ -1,10 +1,17 @@
 import { Service } from "encore.dev/service";
 
-import { humanOnly, readOnlyGuard } from "../../lib/read-only";
+import {
+  humanOnly,
+  readOnlyAuthExposed,
+  readOnlyAuthInternal,
+  readOnlyGuard,
+} from "../../lib/read-only";
 
 /**
  * forms — academy-authored, versioned forms (row 12.37, ADR 0027, decision D-5). Stores the
  * `@academorix/forms` StoredForm document as drafts and published versions; renderers read only a
  * published version. Submissions are stored by the target's owner (people, enrolment), never here.
  */
-export default new Service("forms", { middlewares: [readOnlyGuard, humanOnly] });
+export default new Service("forms", {
+  middlewares: [readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard, humanOnly],
+});

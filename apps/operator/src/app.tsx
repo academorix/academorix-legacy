@@ -7,6 +7,7 @@ import { createBrowserRouter, Navigate, Outlet, RouterProvider } from "react-rou
 
 import { AppShell } from "./components/app-shell";
 import { AuthFrame } from "./components/auth-frame";
+import { BootSplash } from "./components/boot-splash";
 import { accessOf, sessionEnd, type SessionEnd } from "./lib/access";
 import { api, identity } from "./lib/backend";
 import { OpsI18n, useI18n } from "./lib/i18n";
@@ -33,7 +34,7 @@ import { TenantDetailScreen } from "./screens/tenant-detail";
 import { TenantsScreen } from "./screens/tenants";
 import { TicketDetailScreen, TicketsScreen } from "./screens/tickets";
 import { VerificationScreen } from "./screens/verification";
-import { LoadError, Loading } from "./ui";
+import { LoadError } from "./ui";
 
 /*
  * The ops console (ADR-0015): signed in → operator gate (the server's Operator Flag + second
@@ -140,7 +141,7 @@ function Shell() {
     void qc.invalidateQueries({ queryKey: SESSION_KEY });
   }
 
-  if (session.isPending) return <Loading />;
+  if (session.isPending) return <BootSplash label={t("ops.state.loading")} />;
   if (session.isError)
     return (
       <AuthFrame>
@@ -153,6 +154,7 @@ function Shell() {
 
 function OperatorGate({ onSignOut }: { onSignOut: () => void }) {
   const qc = useQueryClient();
+  const { t } = useI18n();
   const support = useSupportSession();
 
   // The session ended under us (it expired or was revoked): back to sign-in with a notice.
@@ -161,7 +163,7 @@ function OperatorGate({ onSignOut }: { onSignOut: () => void }) {
     if (unauthenticated) void qc.invalidateQueries({ queryKey: SESSION_KEY });
   }, [unauthenticated, qc]);
 
-  if (support.isPending || unauthenticated) return <Loading />;
+  if (support.isPending || unauthenticated) return <BootSplash label={t("ops.state.loading")} />;
   if (support.isError)
     return (
       <AuthFrame>

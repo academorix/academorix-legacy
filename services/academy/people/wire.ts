@@ -35,6 +35,8 @@ export interface AthleteWire {
   status: string;
   personId: string | null;
   medicalNotes: string | null;
+  /** Optimistic lock of the profile fields: pass it back to `updateAthlete` as `expectedVersion`. */
+  version: number;
 }
 
 export interface TeamRefWire {

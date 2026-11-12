@@ -1,13 +1,13 @@
 import { workspaceSlugProblem, WORKSPACE_SLUG_MAX } from "@academorix/domain";
 import { withGlobal, withTenant } from "@academorix/db";
 import type { TenantThemeInput } from "@academorix/theming";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { commerce, iam, identity, settings } from "~encore/clients";
 
 import type { AuditFieldChangeV1 } from "../audit/events";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { authAs, grant } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
@@ -120,7 +120,11 @@ async function sandboxOf(liveId: string): Promise<Tenant | null> {
 /** The caller's academy, refused when it is itself a sandbox. */
 async function liveAcademy(a: AuthData & { tenantID: string }): Promise<Tenant> {
   const t = await withGlobal(await getOrm(), (em) => tenantById(em, a.tenantID));
-  if (t.sandboxOf) throw APIError.failedPrecondition("switch to the live academy first");
+  if (t.sandboxOf)
+    throw coded.failedPrecondition(
+      "tenancy_switch_to_live_academy_first",
+      "switch to the live academy first",
+    );
   return t;
 }
 
@@ -219,7 +223,11 @@ async function provisionSandbox(
       throw e;
     }
   }
-  if (!t) throw APIError.failedPrecondition("couldn't find a free address for the sandbox");
+  if (!t)
+    throw coded.failedPrecondition(
+      "tenancy_could_not_find_free_address",
+      "couldn't find a free address for the sandbox",
+    );
 
   // Branding as live has it (uploaded logos stay with live's files).
   const liveTheme = storedTheme(await readStoredTheme(live.id, live.theme));
@@ -274,7 +282,8 @@ async function copyToLive(
 ): Promise<CopyToLiveWire> {
   await liveAcademy(a);
   const sandbox = await sandboxOf(a.tenantID);
-  if (!sandbox) throw APIError.notFound("this academy has no sandbox");
+  if (!sandbox)
+    throw coded.notFound("tenancy_this_academy_has_no_sandbox", "this academy has no sandbox");
   const orm = await getOrm();
   const labels = await withTenant(
     orm,

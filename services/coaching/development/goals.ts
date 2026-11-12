@@ -1,3 +1,4 @@
+import { coded } from "../../lib/errors";
 import {
   ageOn,
   autoAchieves,
@@ -17,7 +18,6 @@ import {
   type GoalType,
 } from "@academorix/domain";
 import { newPublicId, toPublicId } from "@academorix/db";
-import { APIError } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { developmentConfig, resolveDevelopmentConfig } from "./settings-read";
@@ -483,7 +483,7 @@ export async function goalDetail(em: Em, v: Viewer, g: GoalRec): Promise<GoalDet
 export async function visibleGoal(em: Em, v: Viewer, id: string): Promise<GoalRec> {
   const g = await em.findOne(GoalRow, { id: id as never });
   if (!g || !canViewGoals(v, g.athleteId, await activeEnrollments(em, [g.athleteId])))
-    throw APIError.notFound("goal not found");
+    throw coded.notFound("development_goal_not_found", "goal not found");
   return g;
 }
 

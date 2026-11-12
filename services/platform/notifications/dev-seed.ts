@@ -1,6 +1,6 @@
 import { toPublicId, withTenant } from "@academorix/db";
 import { appMeta } from "encore.dev";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { documents, notifications, people, safety, tenancy } from "~encore/clients";
 
@@ -10,6 +10,7 @@ import { authAs, grant } from "../../lib/synthetic-auth";
 import { knownTenants } from "./core";
 import { AnnouncementRow } from "./entities";
 import { getOrm } from "./orm";
+import { coded } from "../../lib/errors";
 
 /*
  * `POST /dev/seed-ops` — open, local / development only (not_found elsewhere, staging included);
@@ -154,7 +155,8 @@ export const seedOps = api(
   { expose: true, auth: false, method: "POST", path: "/dev/seed-ops" },
   async (): Promise<{ seeded: number }> => {
     // Open seed: local / development only (services/lib/seed/policy.ts); a 404 elsewhere.
-    if (!openDevSeedAllowed(appMeta().environment)) throw APIError.notFound("not found");
+    if (!openDevSeedAllowed(appMeta().environment))
+      throw coded.notFound("notifications_not_found", "not found");
     return seedOpsFor(await knownTenants());
   },
 );

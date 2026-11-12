@@ -5,8 +5,11 @@ import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router";
 
-import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
-import { ariaKeyShortcuts, SHORTCUTS } from "@/components/platform/command-center/shortcuts";
+import {
+  ShortcutKbd,
+  useAriaKeyShortcuts,
+} from "@/components/platform/command-center/shortcut-kbd";
+import { SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 
 import { PageActionsSlot, useShellChrome } from "../layout/shell-layout";
@@ -91,6 +94,7 @@ export function ResourcePageHeader({
     },
     Boolean(primary),
   );
+  const primaryKeys = useAriaKeyShortcuts(SHORTCUTS.pageCreate, SHORTCUTS.primary);
   const sticky = !pathname.startsWith("/settings");
   return (
     <header className="space-y-4">
@@ -125,7 +129,7 @@ export function ResourcePageHeader({
               ? (() => {
                   const button = (done?: () => void) => (
                     <Button
-                      aria-keyshortcuts={`${ariaKeyShortcuts(SHORTCUTS.pageCreate)} ${ariaKeyShortcuts(SHORTCUTS.primary)}`}
+                      aria-keyshortcuts={primaryKeys}
                       className="max-sm:flex-1"
                       variant="primary"
                       onPress={() => {

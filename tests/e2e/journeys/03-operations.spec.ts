@@ -98,12 +98,20 @@ test.describe("front desk (Hessa)", () => {
   test("check an expected athlete in at reception", async ({ page }) => {
     await openConsole(page, "/front-desk");
     await expect(page.getByRole("heading", { name: "Reception", level: 1 })).toBeVisible();
-    const arrival = page
-      .getByRole("list", { name: /^Arrivals for / })
+    const list = page.getByRole("list", { name: /^Arrivals for / });
+    const waiting = list
       .getByRole("listitem")
       .filter({ has: page.getByRole("button", { name: "Check in" }) })
       .first();
-    await expect(arrival, "an expected arrival on today's board").toBeVisible();
+    await expect(waiting, "an expected arrival on today's board").toBeVisible();
+    // Hold on to THIS child. A locator that filters on "has a Check in button" stops matching the
+    // row the moment it is checked in and silently moves to the next waiting child, whose row
+    // still reads "Arrived · Check in" (the staff "Check in" works: the row's own text changes).
+    const name = ((await waiting.locator("span.font-medium").first().innerText()) ?? "")
+      .split("\n")[0]!
+      .trim();
+    expect(name).not.toBe("");
+    const arrival = list.getByRole("listitem").filter({ hasText: name });
     await arrival.getByRole("button", { name: "Check in" }).click();
     await expect(arrival).toContainText("Checked in");
   });

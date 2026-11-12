@@ -1,9 +1,9 @@
 import { withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -95,14 +95,20 @@ const versionWire = (r: VersionRow): PolicyVersionWire => ({
 });
 
 function kindOf(raw: string): PolicyKind {
-  if (!isPolicyKind(raw)) throw APIError.invalidArgument("kind is terms, refund or privacy");
+  if (!isPolicyKind(raw))
+    throw coded.invalidArgument(
+      "tenancy_kind_is_terms_refund_or_privacy",
+      "kind is terms, refund or privacy",
+    );
   return raw;
 }
 
 function checkBody(body: string) {
-  if (typeof body !== "string") throw APIError.invalidArgument("write the policy text");
+  if (typeof body !== "string")
+    throw coded.invalidArgument("tenancy_write_policy_text", "write the policy text");
   if (body.length > MAX_POLICY_LENGTH)
-    throw APIError.invalidArgument(
+    throw coded.invalidArgument(
+      "tenancy_policy_can_hold_up_to_characters",
       `A policy can hold up to ${MAX_POLICY_LENGTH} characters; this one has ${body.length}.`,
     );
 }
@@ -122,7 +128,7 @@ async function academyFacts(tenantId: string): Promise<AcademyFacts> {
   const t = await withTenant(orm, { tenantID: tenantId }, (em) =>
     em.findOne(TenantRow, { id: tenantId as never }),
   );
-  if (!t) throw APIError.notFound("academy not found");
+  if (!t) throw coded.notFound("tenancy_academy_not_found", "academy not found");
   let contactEmail: string | null = null;
   try {
     const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "branding." });
@@ -257,7 +263,8 @@ export const startPolicyFromStarter = api(
       requirePermission(a, "settings.tenant.edit", null);
       const kind = kindOf(req.kind);
       if (!(await starterOn(a.tenantID)))
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "tenancy_starter_texts_are_not_available_yet",
           "Starter texts are not available yet. Write your own text and publish it.",
         );
       return idempotent(
@@ -308,7 +315,10 @@ export const publishPolicy = api(
               [kind],
             );
             if (!draft || !draft.body.trim())
-              throw APIError.failedPrecondition("Write the policy text before publishing it.");
+              throw coded.failedPrecondition(
+                "tenancy_write_policy_text_before_publishing",
+                "Write the policy text before publishing it.",
+              );
             const [nextRow] = await em.execute<{ next: number }[]>(
               `SELECT COALESCE(MAX(version), 0) + 1 AS next FROM policy_versions WHERE kind = ?`,
               [kind],

@@ -66,6 +66,8 @@ export * from "./resident-pricing";
 export * from "./signup";
 export * from "./organizations";
 export * from "./assistant";
+export * from "./assistant-ask";
+export * from "./assistant-blocks";
 export * from "./records";
 export * from "./onboarding";
 export * from "./journey-engine";

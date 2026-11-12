@@ -44,6 +44,7 @@ import { getOrm } from "./orm";
  *   GET  /events/:id/bookings             seats + the live bookings the caller may see
  *   POST /events/:id/bookings             book one athlete (a guardian for their child, or staff)
  *   PUT  /session-bookings/:id/cancel     release the seat before the session starts
+ *   GET  /internal/scheduling/session-bookings/:id/athlete   the booking's athlete (internal, read-only)
  *
  * The last seat goes to exactly one caller: `bookSession` locks the session row (FOR UPDATE),
  * counts the live bookings and inserts in one transaction; a unique index keeps one live
@@ -618,6 +619,39 @@ export const cancelSessionBooking = api(
           return bookingWire(out.b, out.names);
         },
       );
+    }),
+);
+
+/**
+ * Internal (the assistant's MCP `cancel_booking`, C9): which athlete a booking is for, so the
+ * child's AI consent is checked before a cancel is offered or run. Read-only, as the caller: the
+ * people who may cancel the booking get an answer, anyone else not_found (another family's
+ * booking is indistinguishable from none).
+ */
+export const sessionBookingAthlete = api(
+  {
+    expose: false,
+    auth: true,
+    method: "GET",
+    path: "/internal/scheduling/session-bookings/:id/athlete",
+  },
+  async (req: { id: string }): Promise<{ athleteId: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("sessionBooking", req.id);
+      return withTenant(await getOrm(), a, async (em) => {
+        const b = await em.findOne(
+          SessionBookingRow,
+          { id: req.id as never },
+          { filters: { scope: false } },
+        );
+        const e = b
+          ? await em.findOne(EventRow, { id: b.eventId as never }, { filters: { scope: false } })
+          : null;
+        if (!b || !e || !(await mayActFor(em, a, e, b.athleteId)))
+          throw APIError.notFound("booking not found");
+        return { athleteId: b.athleteId };
+      });
     }),
 );
 

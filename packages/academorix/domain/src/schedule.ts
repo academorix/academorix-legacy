@@ -40,6 +40,8 @@ export interface Rsvp {
   note: string | null;
   respondedBy: Id<"user"> | null;
   respondedAt: Iso | null;
+  /** Optimistic-lock version: send it back as `expectedVersion` when answering. */
+  version?: number;
 }
 
 /**

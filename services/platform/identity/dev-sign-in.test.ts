@@ -2,9 +2,15 @@ import { describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
 import { DEMO_ACCOUNTS } from "../../lib/seed/demo-accounts";
+import {
+  hasFreshSecondFactor,
+  requireEnrolledSecondFactor,
+  SECOND_FACTOR_ENROLMENT_REQUIRED,
+} from "../../lib/step-up";
 import { testSlug } from "../../lib/testing";
+import { resolveAuth } from "./auth";
 import { getAuth } from "./better-auth";
-import { devSignInAllowed } from "./dev-sign-in";
+import { devSessionFactor, devSignInAllowed } from "./dev-sign-in";
 
 describe("POST /dev/sign-in (local smoke-test sessions)", () => {
   it("is allowed only on Encore's local cloud in a development or test environment", () => {
@@ -42,6 +48,59 @@ describe("POST /dev/sign-in (local smoke-test sessions)", () => {
     await expect(identity.devSignIn({ email: "nobody@example.test" })).rejects.toMatchObject({
       code: "not_found",
     });
+  });
+
+  it("stamps a second factor only when asked, and only on Encore's local cloud", () => {
+    for (const env of [
+      { cloud: "local", type: "development" },
+      { cloud: "local", type: "test" },
+    ]) {
+      expect(devSessionFactor(env, true), JSON.stringify(env)).toBe("totp");
+      expect(devSessionFactor(env, false)).toBeNull();
+      expect(devSessionFactor(env, undefined)).toBeNull();
+    }
+    // Production and every hosted environment: never, whatever the request says.
+    for (const env of [
+      { cloud: "aws", type: "production" },
+      { cloud: "gcp", type: "production" },
+      { cloud: "encore", type: "production" },
+      { cloud: "encore", type: "development" },
+      { cloud: "encore", type: "ephemeral" },
+      { cloud: "aws", type: "test" },
+      { cloud: "local", type: "production" },
+    ])
+      expect(devSessionFactor(env, true), JSON.stringify(env)).toBeNull();
+  });
+
+  it("row 20.7 test world: a factor-less session is still refused; secondFactor: true passes the enrolment rule only", async () => {
+    const email = `${testSlug("dev-factor")}@example.test`;
+    await identity.createUser({
+      email,
+      name: "Factor Person",
+      password: null,
+      givenName: "Factor",
+      familyName: "Person",
+    });
+    const notEnrolled = async () => ({ enrolled: false });
+
+    // The production rule, unchanged: a session signed in without a factor, on an account with
+    // none enrolled, is refused before a money moment.
+    const plain = await identity.devSignIn({ email });
+    const a = await resolveAuth({ authorization: `Bearer ${plain.token}` });
+    expect(a.secondFactor ?? null).toBeNull();
+    await expect(requireEnrolledSecondFactor(a, notEnrolled)).rejects.toMatchObject({
+      code: "permission_denied",
+      message: SECOND_FACTOR_ENROLMENT_REQUIRED,
+    });
+
+    // Asked for locally: the session counts as signed in with a factor, so the enrolment rule
+    // passes; it carries no fresh factor, so a destructive action still asks for a step-up.
+    const stamped = await identity.devSignIn({ email, secondFactor: true });
+    const b = await resolveAuth({ authorization: `Bearer ${stamped.token}` });
+    expect(b.secondFactor).toBe("totp");
+    expect(b.secondFactorAt ?? null).toBeNull();
+    await expect(requireEnrolledSecondFactor(b, notEnrolled)).resolves.toBeUndefined();
+    expect(hasFreshSecondFactor(b)).toBe(false);
   });
 
   it("lists only the demo accounts the dev seed created in this database", async () => {

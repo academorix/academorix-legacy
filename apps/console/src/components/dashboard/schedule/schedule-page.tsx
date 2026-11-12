@@ -561,6 +561,7 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
         pending={pending}
         timeZone={data?.timeZone ?? tz}
         onClose={() => setPending(null)}
+        onStale={() => void board.refetch()}
       />
       <SubscribeDrawer isOpen={subscribeOpen} onOpenChange={setSubscribeOpen} />
     </PageShell>

@@ -27,6 +27,9 @@ import { ErrorNote } from "../ui";
  * candidate (the Agenda's red drop was a local preview), a series occurrence asks for
  * the scope (this / this and following / all), warnings need "Move anyway", blocking
  * conflicts disable the primary. One idempotency key per dialog open, so a retry replays.
+ * A move carries the session's version as the board showed it: if someone else moved or edited
+ * the session since, the server answers `aborted`, nothing is written (families hear one time,
+ * not two), the usual conflict notice shows and the board reloads.
  */
 
 export type PendingChange =
@@ -95,10 +98,13 @@ export function ChangeDialog({
   pending,
   timeZone,
   onClose,
+  onStale,
 }: {
   pending: PendingChange | null;
   timeZone: string;
   onClose: () => void;
+  /** The session changed under the editor: reload what the board shows. */
+  onStale?: () => void;
 }) {
   return (
     <AlertDialog.Backdrop isOpen={pending !== null} onOpenChange={(o) => !o && onClose()}>
@@ -110,6 +116,7 @@ export function ChangeDialog({
               pending={pending}
               timeZone={timeZone}
               onClose={onClose}
+              onStale={onStale}
             />
           ) : null}
         </AlertDialog.Dialog>
@@ -122,10 +129,12 @@ function ChangeBody({
   pending,
   timeZone,
   onClose,
+  onStale,
 }: {
   pending: PendingChange;
   timeZone: string;
   onClose: () => void;
+  onStale?: () => void;
 }) {
   const t = useT();
   const s = pending.session;
@@ -165,6 +174,7 @@ function ChangeBody({
                 ...(pending.coachStaffIds ? { coachStaffIds: pending.coachStaffIds } : {}),
                 scope,
                 acknowledgeWarnings: warn,
+                expectedVersion: s.version,
               }
             : { eventId: s.eventId, scope, reason: reason.trim() },
         meta: { idempotencyKey: key },
@@ -185,6 +195,11 @@ function ChangeBody({
       onClose();
     } catch (e) {
       notify.apiError(e);
+      // Someone changed this session first: this dialog's from / to is out of date.
+      if ((e as { code?: string } | null)?.code === "aborted") {
+        onStale?.();
+        onClose();
+      }
     }
   };
 

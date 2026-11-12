@@ -12,7 +12,7 @@ import { useI18n } from "@/lib/i18n";
 
 import { useRsvpAction } from "./use-rsvp-action";
 
-type RsvpRow = Pick<Rsvp, "athleteId" | "status"> & {
+type RsvpRow = Pick<Rsvp, "athleteId" | "status" | "version"> & {
   athlete: { firstName: string; lastName: string };
 };
 
@@ -57,6 +57,7 @@ export function RsvpActions({
       status,
       self,
       ...(note ? { note } : {}),
+      ...(rsvp.version !== undefined ? { expectedVersion: rsvp.version } : {}),
     });
 
   const askReason = () => {

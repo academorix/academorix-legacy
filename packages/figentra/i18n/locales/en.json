@@ -21211,5 +21211,7 @@
   "console.apps.open.handoffBody": "If nothing happens, the app may not be on this computer.",
   "console.apps.open.handoffContinue": "Continue in the browser",
   "console.apps.open.handoffRetry": "Open in the app",
-  "console.apps.open.handoffStop": "Stop opening links in the app"
+  "console.apps.open.handoffStop": "Stop opening links in the app",
+  "mobile.safety.medicalEdit.staleTitle": "This card was updated elsewhere",
+  "mobile.safety.medicalEdit.staleBody": "We've loaded the latest version. Check it and make your change again."
 }

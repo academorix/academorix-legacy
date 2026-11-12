@@ -41,7 +41,7 @@ import {
 import { AiSettingsRow, AiUsageRow } from "./entities";
 import { getOrm } from "./orm";
 import { redactPii } from "./redact";
-import { aiConfig, saveAiConfig, type AiConfig } from "./settings-read";
+import { aiConfig, aiRuns, saveAiConfig, type AiConfig } from "./settings-read";
 
 /*
  * The engine's surface:
@@ -288,7 +288,8 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     used: await em.count(AiUsageRow, { createdAt: { $gte: monthStart() }, outcome: "ok" }),
   }));
   const cfg = await aiConfig(a.tenantID, legacy);
-  if (!cfg.enabled) throw APIError.failedPrecondition(AI_OFF);
+  // The switch on and the current notice accepted (a switch saved any other way reads as off).
+  if (!aiRuns(cfg)) throw APIError.failedPrecondition(AI_OFF);
   // An academy stored as "bedrock" runs on the Claude API while Bedrock is not allowed.
   const provider = effectiveProvider(cfg.provider, await bedrockAllowed());
   const model = await modelIdFor(provider);
@@ -457,7 +458,7 @@ export const availability = api(
       const legacy = await withTenant(await getOrm(), a, async (em) =>
         legacyOf(await em.findOne(AiSettingsRow, {})),
       );
-      return (await aiConfig(a.tenantID, legacy)).enabled
+      return aiRuns(await aiConfig(a.tenantID, legacy))
         ? { on: true, reason: null, message: null }
         : { on: false, reason: "academy_off", message: AI_OFF };
     }),
@@ -585,7 +586,7 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
   );
   const cfg = await aiConfig(a.tenantID, legacy);
   return withTenant(await getOrm(), a, async (em) => {
-    const base = { enabled: cfg.enabled, canManage: can(a, "settings.tenant.edit", root) };
+    const base = { enabled: aiRuns(cfg), canManage: can(a, "settings.tenant.edit", root) };
     if (!canView) return { ...base, provider: null, monthlyCap: null, providers: [], usage: null };
     const rows = await em.find(AiUsageRow, { createdAt: { $gte: since }, outcome: "ok" });
     return {
@@ -648,9 +649,11 @@ export const updateAiSettings = api(
           );
           const prev = await aiConfig(a.tenantID, legacy);
           const before = legacy || prev.enabled || prev.monthlyCap !== null ? prev : null;
-          // Turning AI on needs the current notice accepted (owner decision, DPIA); the
-          // acceptance is recorded below in the audit event (who, when, which version).
-          if (req.enabled && !prev.enabled) {
+          // Turning AI on needs the current notice accepted (owner decision, DPIA): stored as
+          // `ai.noticeAccepted` (AI runs only while it is the current version, so a new notice
+          // version needs a new acceptance) and recorded in the audit event (who, when, which).
+          const wasOn = aiRuns(prev);
+          if (req.enabled && !wasOn) {
             if (req.acceptedNotice !== AI_NOTICE_VERSION)
               throw APIError.failedPrecondition(AI_NOTICE_REQUIRED);
             accepted = AI_NOTICE_VERSION;
@@ -659,6 +662,7 @@ export const updateAiSettings = api(
             enabled: req.enabled,
             provider: req.provider,
             monthlyCap: cap,
+            noticeAccepted: accepted,
           });
           await recordAudit(a, a.tenantID, {
             action: "ai_settings.changed",
@@ -667,7 +671,7 @@ export const updateAiSettings = api(
             changes: [
               {
                 field: "enabled",
-                before: before?.enabled ?? false,
+                before: wasOn,
                 after: req.enabled,
                 class: "public",
               },

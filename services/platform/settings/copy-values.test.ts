@@ -17,7 +17,13 @@ describe("copyableKeys", () => {
       expect(d.sensitivity).toBe("public");
       expect(d.scopes).toContain("tenant");
       expect(d.operatorOnly).toBeFalsy();
+      expect(d.writtenBy).toBeFalsy();
     }
+  });
+
+  it("never copies a key its module writes through its own endpoint (the AI switch, notice)", () => {
+    expect(keys).not.toContain("ai.enabled");
+    expect(keys).not.toContain("ai.noticeAccepted");
   });
 
   it("never includes a secret or provider credential key", () => {

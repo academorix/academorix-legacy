@@ -20388,6 +20388,8 @@
   "setting.development.hideNumbersUnderAge.description": "Спортсмены и семьи младше этого возраста видят карточку и цели без чисел. Укажите -1, чтобы не скрывать, или возраст от 5 до 18.",
   "setting.ai.enabled": "ИИ Academorix",
   "setting.ai.enabled.description": "Включает или выключает ИИ-помощника для всей академии.",
+  "setting.ai.noticeAccepted": "Принятое уведомление об ИИ",
+  "setting.ai.noticeAccepted.description": "Версия уведомления Academorix AI, которую администратор принял при включении ИИ. ИИ работает, только пока это текущая версия.",
   "setting.ai.provider": "Поставщик ИИ",
   "setting.ai.provider.description": "Сервис, который отвечает на запросы к ИИ. Его секрет задаёт команда платформы.",
   "setting.ai.monthlyCap": "Месячный лимит запросов к ИИ",

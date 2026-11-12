@@ -6,11 +6,12 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1s3uhth";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1ymh639";
 
 export type SettingKey =
   | "ai.enabled"
   | "ai.monthlyCap"
+  | "ai.noticeAccepted"
   | "ai.provider"
   | "appearance.appIcon"
   | "appearance.density"
@@ -277,6 +278,7 @@ export type SettingKey =
 export interface SettingValues {
   "ai.enabled": boolean;
   "ai.monthlyCap": number;
+  "ai.noticeAccepted": string;
   "ai.provider": "bedrock" | "anthropic";
   "appearance.appIcon": "default" | "paper" | "night" | "mono";
   "appearance.density": "comfortable" | "compact" | "dense";
@@ -630,6 +632,39 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "options": [],
     "min": -1,
     "max": 1000000,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.noticeAccepted": {
+    "key": "ai.noticeAccepted",
+    "module": "ai",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.noticeAccepted",
+    "description": "setting.ai.noticeAccepted.description",
+    "keywords": [
+      "ai",
+      "notice"
+    ],
+    "page": "ai",
+    "group": "engine",
+    "order": 4,
+    "control": "custom",
+    "customPage": "ai",
+    "options": [],
+    "min": null,
+    "max": null,
     "unit": null,
     "surfaces": [
       "console"
@@ -10614,7 +10649,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "ai.enabled",
           "ai.provider",
-          "ai.monthlyCap"
+          "ai.monthlyCap",
+          "ai.noticeAccepted"
         ]
       }
     ]
@@ -11474,6 +11510,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.ai.enabled.description",
   "setting.ai.monthlyCap",
   "setting.ai.monthlyCap.description",
+  "setting.ai.noticeAccepted",
+  "setting.ai.noticeAccepted.description",
   "setting.ai.provider",
   "setting.ai.provider.description",
   "setting.appearance.appIcon",

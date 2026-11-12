@@ -20387,6 +20387,8 @@
   "setting.development.hideNumbersUnderAge.description": "Athletes and families under this age see a card and goals without numbers. Use -1 to never hide them, or an age from 5 to 18.",
   "setting.ai.enabled": "Academorix AI",
   "setting.ai.enabled.description": "Turns the AI assistant on or off for the whole academy.",
+  "setting.ai.noticeAccepted": "Accepted AI notice",
+  "setting.ai.noticeAccepted.description": "The version of the Academorix AI notice an admin accepted when turning AI on. AI runs only while it is the current version.",
   "setting.ai.provider": "AI provider",
   "setting.ai.provider.description": "The service that answers AI requests. Its secret must be set by the platform team.",
   "setting.ai.monthlyCap": "Monthly AI call cap",

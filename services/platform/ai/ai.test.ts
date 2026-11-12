@@ -1,7 +1,7 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
-import { ai, config, tenancy } from "~encore/clients";
+import { ai, config, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
@@ -383,5 +383,96 @@ describe("the model declines (stop_reason refusal)", () => {
     } finally {
       llm.restore();
     }
+  });
+});
+
+describe("the academy switch lives in the Settings Service, behind the notice (review F1, F6)", () => {
+  const putSetting = (who: AuthData, key: string, value: unknown) =>
+    settings.putValue({ idempotencyKey: idem(), scope: "tenant", key, value }, { authData: who });
+  /** Values saved past PUT /ai/settings (the 042 import, the registry move, any other path). */
+  const saveDirect = (tenantId: string, values: Record<string, unknown>) =>
+    settings.importLegacyOverrides({
+      actor: "system:test",
+      rows: Object.entries(values).map(([key, value]) => ({
+        layer: "tenant" as const,
+        tenantId,
+        key,
+        value,
+      })),
+    });
+  const off = { on: false, reason: "academy_off", message: AI_OFF };
+
+  it("the generic settings write refuses the switch and the accepted notice", async () => {
+    const G = await academy("aigen");
+    for (const [key, value] of [
+      ["ai.enabled", true],
+      ["ai.noticeAccepted", AI_NOTICE_VERSION],
+    ] as const) {
+      await expect(putSetting(G.owner, key, value)).rejects.toMatchObject({
+        code: "failed_precondition",
+      });
+      await expect(
+        settings.resetValue(
+          { idempotencyKey: idem(), scope: "tenant", key },
+          { authData: G.owner },
+        ),
+      ).rejects.toMatchObject({ code: "failed_precondition" });
+    }
+    expect(await ai.availability({ authData: G.coach })).toEqual(off);
+    await expect(gen(G.coach)).rejects.toMatchObject({ message: AI_OFF });
+  });
+
+  it("a switch saved on without the notice reads as off everywhere", async () => {
+    const S = await academy("aiskip");
+    await saveDirect(S.tenantId, { "ai.enabled": true });
+    expect(await ai.availability({ authData: S.coach })).toEqual(off);
+    await expect(gen(S.coach)).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: AI_OFF,
+    });
+    expect((await ai.aiSettings({ authData: S.owner })).enabled).toBe(false);
+    // Turning it on in Settings → AI still needs the notice.
+    await expect(
+      ai.updateAiSettings(
+        { idempotencyKey: idem(), enabled: true, provider: "anthropic", monthlyCap: null },
+        { authData: S.owner },
+      ),
+    ).rejects.toMatchObject({ message: AI_NOTICE_REQUIRED });
+  });
+
+  it("a new notice version needs a new acceptance", async () => {
+    const V = await academy("aibump");
+    expect((await set(V.owner)).enabled).toBe(true);
+    expect((await ai.availability({ authData: V.coach })).on).toBe(true);
+    // The notice changed since the admin accepted it (an older version is stored).
+    await saveDirect(V.tenantId, { "ai.noticeAccepted": "2020-01-01.1" });
+    expect(await ai.availability({ authData: V.coach })).toEqual(off);
+    await expect(gen(V.coach)).rejects.toMatchObject({ message: AI_OFF });
+    // Saving without accepting the current notice is refused; accepting it turns AI back on.
+    await expect(
+      ai.updateAiSettings(
+        { idempotencyKey: idem(), enabled: true, provider: "anthropic", monthlyCap: null },
+        { authData: V.owner },
+      ),
+    ).rejects.toMatchObject({ message: AI_NOTICE_REQUIRED });
+    expect((await set(V.owner)).enabled).toBe(true);
+    expect((await gen(V.coach)).aiGenerated).toBe(true);
+  });
+
+  it("an academy that had AI on in the former table and turns it off after the move is off", async () => {
+    const L = await academy("aimove");
+    await set(L.owner); // on, through the Settings Service, notice accepted
+    // The former ai_settings row still says on (written before the move to the Settings Service).
+    await withTenant(await getOrm(), { tenantID: L.tenantId }, (em) =>
+      em.execute(
+        `INSERT INTO ai_settings (id, tenant_id, enabled, provider, updated_by, updated_at)
+         VALUES (gen_random_uuid(), NULLIF(current_setting('app.tenant_id', true), '')::uuid,
+                 true, 'anthropic', gen_random_uuid(), now())`,
+      ),
+    );
+    await set(L.owner, { enabled: false });
+    // availability is what the MCP billing tools and the apps read (C11): off.
+    expect(await ai.availability({ authData: L.coach })).toEqual(off);
+    await expect(gen(L.coach)).rejects.toMatchObject({ message: AI_OFF });
   });
 });

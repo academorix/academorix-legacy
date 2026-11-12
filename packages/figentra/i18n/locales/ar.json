@@ -20388,6 +20388,8 @@
   "setting.development.hideNumbersUnderAge.description": "الرياضيون والعائلات دون هذا العمر يرون البطاقة والأهداف بلا أرقام. استخدم -1 لعدم الإخفاء أبداً، أو عمراً من 5 إلى 18.",
   "setting.ai.enabled": "ذكاء أكاديمورِكس",
   "setting.ai.enabled.description": "يُشغّل مساعد الذكاء الاصطناعي أو يوقفه للأكاديمية كلها.",
+  "setting.ai.noticeAccepted": "إشعار الذكاء الاصطناعي المقبول",
+  "setting.ai.noticeAccepted.description": "إصدار إشعار Academorix AI الذي وافق عليه المسؤول عند تشغيل الذكاء الاصطناعي. يعمل الذكاء الاصطناعي فقط ما دام هو الإصدار الحالي.",
   "setting.ai.provider": "مزوّد الذكاء الاصطناعي",
   "setting.ai.provider.description": "الخدمة التي تجيب عن طلبات الذكاء الاصطناعي. يجب أن يضبط فريق المنصة سرّها.",
   "setting.ai.monthlyCap": "الحد الشهري لاستدعاءات الذكاء الاصطناعي",

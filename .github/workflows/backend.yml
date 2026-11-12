@@ -8,7 +8,7 @@
 #                          shared foundations — services/lib, a backend package, the lockfile, the
 #                          app's config, the test runner, this file — run the full suite)
 #   pull_request into main → the FULL suite, 24 shards → "encore tests"  (gate for merging; required;
-#                          skipped, green, when nothing the backend depends on changed)
+#                          skipped, green, only when every changed file is a note, *.md)
 #   push to integrate/**   → the FULL suite → "encore tests"   (every commit that lands; never cancelled)
 #   push to main           → the FULL suite + ci.yml "verify" → deploy staging (by SHA); the suite is
 #                          skipped only when this exact tree already passed the full suite in the
@@ -38,10 +38,20 @@ on:
     branches: [main, "integrate/**"]
   push:
     branches: [main, "integrate/**"]
+    # Everything an Encore test reads: the backend, the packages, and the data tests scan at run time
+    # (apps/ and packages/ catalogs, locales, docs/domain-connect, tests/e2e fixtures).
     paths:
       - services/**
       - packages/**
+      - apps/**
+      - docs/**
+      - tools/**
+      - tests/**
+      - ci/scripts/**
+      - package.json
       - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .npmrc
       - .github/workflows/backend.yml
       - .github/actions/**
   workflow_dispatch:
@@ -105,35 +115,40 @@ jobs:
         with:
           node-version: 24
       # Push to main: was this exact tree already tested in full? Only when (1) the push merged a pull
-      # request into main, (2) main's previous commit is an ancestor of that pull request's head (it
-      # was up to date, so the merge commit GitHub tested is this tree), (3) this commit's tree is the
-      # head's tree, and (4) a backend.yml run on that head finished all 24 full-suite shards and
-      # "encore tests" green in its latest attempt. Anything else runs the full suite again.
+      # request into main, (2) main before this push (github.event.before) is an ancestor of that pull
+      # request's head (it was up to date, so the merge commit GitHub tested is this tree), (3) this
+      # commit's tree is the head's tree, and (4) a backend.yml run of THAT pull request into main, on
+      # that head, has every one of the 24 full-suite shards and "encore tests" green in its latest
+      # attempt. Anything else runs the full suite again.
       - name: Already tested? (push to main)
         id: reuse
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
           prove() {
+            [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [[ ! "$BEFORE" =~ ^0+$ ]] || { echo "no previous main commit"; return 1; }
             pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
               --jq '[.[] | select(.base.ref == "main" and .merged_at != null)][0] // empty')
             [ -n "$pr" ] || { echo "no merged pull request into main for $GITHUB_SHA"; return 1; }
             number=$(jq -r .number <<<"$pr"); head=$(jq -r .head.sha <<<"$pr")
+            [[ "$number" =~ ^[0-9]+$ && "$head" =~ ^[0-9a-f]{40}$ ]] || { echo "unexpected pull request data"; return 1; }
             git fetch --no-tags --quiet --filter=blob:none origin "refs/pull/$number/head" || return 1
             [ "$(git rev-parse FETCH_HEAD)" = "$head" ] || { echo "#$number moved since it merged"; return 1; }
-            git merge-base --is-ancestor "$GITHUB_SHA^1" "$head" \
+            git merge-base --is-ancestor "$BEFORE" "$head" \
               || { echo "#$number was not up to date with main: its tested merge is not this tree"; return 1; }
             [ "$(git rev-parse "$GITHUB_SHA^{tree}")" = "$(git rev-parse "$head^{tree}")" ] \
               || { echo "this tree is not #$number's head tree"; return 1; }
             for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/backend.yml/runs?event=pull_request&head_sha=$head&per_page=30" \
-              --jq '.workflow_runs[] | select(.path == ".github/workflows/backend.yml") | .id'); do
+              --jq ".workflow_runs[] | select(.path == \".github/workflows/backend.yml\" and any(.pull_requests[]?; .number == $number and .base.ref == \"main\")) | .id"); do
               jobs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest&per_page=100" \
                 --jq '.jobs[] | "\(.name)\t\(.conclusion)"')
-              shards=$(grep -cE $'^encore test \\([0-9]+/24\\)\tsuccess$' <<<"$jobs" || true)
+              # Every shard number 1..24 green (distinct numbers, not just 24 green lines).
+              shards=$(sed -nE $'s/^encore test \\(([0-9]+)\\/24\\)\tsuccess$/\\1/p' <<<"$jobs" | sort -un | paste -sd' ' -)
               gate=$(grep -cE $'^encore tests\tsuccess$' <<<"$jobs" || true)
-              if [ "$shards" = 24 ] && [ "$gate" = 1 ]; then
+              if [ "$shards" = "$(seq 1 24 | paste -sd' ' -)" ] && [ "$gate" = 1 ]; then
                 echo "tree $(git rev-parse "$GITHUB_SHA^{tree}") passed the full suite in run $run (#$number)"
                 echo "proof=run $run of #$number" >> "$GITHUB_OUTPUT"
                 return 0
@@ -153,15 +168,19 @@ jobs:
           set -euo pipefail
           plan() { node ci/scripts/encore-affected.mjs --github-output "$@"; }
           skip() {
-            { echo "mode=$1"; echo "reason=$2"; echo "files="; echo "shards=0"; echo "matrix=[]"; } >> "$GITHUB_OUTPUT"
+            d="EOF_$(openssl rand -hex 12)"
+            for kv in "mode=$1" "reason=$2" "files=" "shards=0" "matrix=[]"; do
+              printf '%s<<%s\n%s\n%s\n' "${kv%%=*}" "$d" "${kv#*=}" "$d" >> "$GITHUB_OUTPUT"
+            done
             echo "### Encore tests: $1"$'\n\n'"$2" >> "$GITHUB_STEP_SUMMARY"
           }
           case "$EVENT" in
             pull_request)
               # The checkout must be GitHub's merge commit (two parents); otherwise test everything.
               if ! git rev-parse -q --verify HEAD^2 >/dev/null; then plan --full "no merge commit to compare with its base"
-              # Into main: the whole suite whenever the backend is touched (nothing when it isn't).
-              elif [ "$BASE_REF" = main ]; then plan --full-if-backend "pull request into main"
+              # Into main: the whole suite for anything but notes (tests read catalogs, locales and
+              # docs far beyond what a selection sees).
+              elif [ "$BASE_REF" = main ]; then plan --full-unless-notes "pull request into main"
               else plan
               fi ;;
             push)
@@ -289,7 +308,8 @@ jobs:
   # up to four hours, and the next push's tests and staging deploy waited behind it.
   seed-coverage:
     needs: changes
-    if: github.event_name == 'pull_request' && (needs.changes.outputs.mode == 'full' || needs.changes.outputs.mode == 'affected')
+    # The release pull request into main only: hours of runner time per run, and it gates nothing.
+    if: github.event_name == 'pull_request' && github.base_ref == 'main' && needs.changes.outputs.mode == 'full'
     name: encore test (seed)
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 240

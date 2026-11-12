@@ -58,7 +58,7 @@ lock itself (`tools/scripts/heavy.sh`, re-entrant; push bare, no wrapper). backe
 "encore tests") runs the Encore tests a pull request into integrate/** reaches
 (`ci/scripts/encore-affected.mjs`, shared with the hook) and the whole suite in 24 shards on pull
 requests into main and every push to main and integrate/**; ci.yml's "verify" checks the affected
-workspaces on pull requests and everything on pushes (docs/runbooks/ci.md). Agents push, then wait with
+workspaces on pull requests into integrate/** and everything otherwise (docs/runbooks/ci.md). Agents push, then wait with
 `gh pr checks <n> --watch`; never start or re-run a CI run themselves.
 
 ## PII

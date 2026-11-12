@@ -29,6 +29,10 @@ export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
     "the sample-data registry of a new academy; a demo row would make purgeSample delete demo records",
   "tenancy.ai_credit_top_ups":
     "an AI top-up pack paid through platform Stripe Checkout; Elite's plan is sales-arranged with no checkout",
+  "tenancy.video_top_ups":
+    "a Video Analytics pack paid through platform Stripe Checkout (off until billing.packs.video); Elite's plan has no checkout",
+  "tenancy.video_top_up_spends":
+    "which video pack paid which video job; written only when a paid pack is spent (see tenancy.video_top_ups)",
   "tenancy.tenant_subscriptions":
     "a Stripe Billing subscription from self-serve checkout; Elite's plan is arranged by sales (choosePlan)",
 };

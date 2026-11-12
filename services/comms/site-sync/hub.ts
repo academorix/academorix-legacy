@@ -1,4 +1,5 @@
 import {
+  HEARTBEAT_MS,
   MAX_AWARENESS_PER_SECOND,
   MAX_DOC_BYTES,
   MAX_UPDATE_BYTES,
@@ -36,6 +37,11 @@ import type { RoomRelay } from "../../lib/realtime/relay";
  *   snapshot    every 2 s while dirty and on a leave, as the member whose edit made it due:
  *               marketing merges, checks and writes the draft; the answer is fanned out as
  *               `saved` / `refused`, and a draft folded in on marketing's side as an update
+ *
+ * Re-admission runs on every frame (cheap: it asks only once a minute), and a connection that has
+ * not been admitted for a minute and two heartbeats is refused when an event is delivered to it,
+ * so a client that never sends a heartbeat (or only reads) cannot outlive its access. A refused
+ * update ends the connection: the client rejoins with a fresh copy instead of staying out of step.
  *
  * Every admitted member edits (admission is the edit permission). Only the instance that received
  * an edit persists it; marketing merges what it is sent, so concurrent persists are safe.
@@ -133,6 +139,10 @@ interface LiveDoc {
   lastMark: number;
   approxBytes: number;
   saved: { version: number; sv: string };
+  /** The last snapshot was refused (cleared by the next `saved`): every joiner gets it too. */
+  refused: { code: string; problem: string | null } | null;
+  /** The highest relay sequence seen here (a lower one published later means it restarted). */
+  high: number;
 }
 
 interface ConnLimits {
@@ -191,10 +201,13 @@ export class SiteHub {
       // Another instance may have persisted edits this copy has not tailed yet, or marketing
       // folded in a draft saved elsewhere: merge them, and hand what was new to every member.
       const before = Y.encodeStateVector(d.doc);
+      const was = Y.snapshot(d.doc);
       Y.applyUpdate(d.doc, fromBase64(loaded.state), REMOTE);
-      const fresh = Y.encodeStateAsUpdate(d.doc, before);
-      if (fresh.length > 2)
+      // Only when something is new: a bare delete set makes every update look non-empty.
+      if (!Y.equalSnapshots(was, Y.snapshot(d.doc))) {
+        const fresh = Y.encodeStateAsUpdate(d.doc, before);
         await this.publish(d, { t: "update", update: toBase64(fresh), from: STORE });
+      }
       if (loaded.version > d.saved.version) d.saved = { version: loaded.version, sv: loaded.sv };
     }
     const now = this.now();
@@ -206,6 +219,8 @@ export class SiteHub {
     await this.mark(d, true);
     conn.send({ t: "hello", self: conn.key, canEdit: true, colour: colourFor(conn.userId) });
     conn.send({ t: "saved", version: d.saved.version, sv: d.saved.sv });
+    // A joiner never sees "saved" over a draft whose last snapshot was refused.
+    if (d.refused) conn.send({ t: "refused", code: d.refused.code, problem: d.refused.problem });
     return true;
   }
 
@@ -214,8 +229,12 @@ export class SiteHub {
     const c = d?.conns.get(conn.key);
     const lim = this.limits.get(conn.key);
     if (!d || !c || !lim) return;
+    // Every frame, not only heartbeats: a client that never sends one is asked all the same.
+    if (!(await this.readmit(d, c))) return;
     switch (m.t) {
       case "sync1": {
+        // One join is one sync1: more than the update rate allows is refused like an update.
+        if (!lim.updates.take(this.now())) return this.refuse(conn, "rate_limited");
         try {
           const sv = fromBase64(m.sv);
           conn.send({
@@ -224,7 +243,7 @@ export class SiteHub {
             sv: toBase64(Y.encodeStateVector(d.doc)),
           });
         } catch {
-          return this.fail(conn, "invalid");
+          return this.refuse(conn, "invalid");
         }
         for (const p of d.peers.values())
           if (p.peer.key !== conn.key)
@@ -248,7 +267,6 @@ export class SiteHub {
         return;
       }
       case "heartbeat": {
-        if (!(await this.readmit(d, c))) return;
         await this.mark(d, false);
         return this.maybePersist(d, c);
       }
@@ -262,9 +280,12 @@ export class SiteHub {
     const c = d?.conns.get(conn.key);
     if (!d || !c) return;
     // The member whose edit is waiting persists it as they leave; the last leave always does.
+    // The last leave also persists when the copy holds edits another instance relayed (its own
+    // dirty mark is unset, but the stored state may lack them if that instance is gone).
+    const last = d.conns.size === 1;
     if (
-      d.dirty &&
-      (d.dirtyBy === conn.key || d.conns.size === 1 || !d.dirtyBy || !d.conns.has(d.dirtyBy))
+      (d.dirty && (d.dirtyBy === conn.key || last || !d.dirtyBy || !d.conns.has(d.dirtyBy))) ||
+      (last && !d.dirty && !sameVector(Y.encodeStateVector(d.doc), d.saved.sv))
     )
       await this.persist(d);
     d.conns.delete(conn.key);
@@ -279,7 +300,12 @@ export class SiteHub {
 
   /** The relay's delivery callback (own and other instances' events, in seq order). */
   deliver = (key: string, _seq: number, ev: SiteEvent): void => {
-    const d = this.docs.get(key);
+    let d = this.docs.get(key);
+    if (!d) return;
+    if (_seq > d.high) d.high = _seq;
+    // Connections not admitted for a minute and two heartbeats are refused, whatever they send.
+    this.sweep(d);
+    d = this.docs.get(key);
     if (!d) return;
     switch (ev.t) {
       case "update": {
@@ -306,11 +332,15 @@ export class SiteHub {
         return;
       }
       case "saved": {
-        if (ev.version >= d.saved.version) d.saved = { version: ev.version, sv: ev.sv };
+        if (ev.version >= d.saved.version) {
+          d.saved = { version: ev.version, sv: ev.sv };
+          d.refused = null;
+        }
         for (const { conn } of d.conns.values()) conn.send(ev);
         return;
       }
       case "refused": {
+        d.refused = { code: ev.code, problem: ev.problem };
         for (const { conn } of d.conns.values()) conn.send(ev);
         return;
       }
@@ -342,19 +372,51 @@ export class SiteHub {
       lastMark: -Infinity,
       approxBytes: bytes.length,
       saved: { version: loaded.version, sv: loaded.sv },
+      refused: null,
+      high: 0,
     };
     this.docs.set(key, d);
     return d;
   }
 
-  private fail(conn: SiteConn, code: DocErrorCode): void {
+  /**
+   * An update (or a join) refused: say why and end the connection, so the client rejoins with a
+   * fresh copy. Its own copy kept the refused change and would stay out of step ("Saving…").
+   */
+  private refuse(conn: SiteConn, code: DocErrorCode): void {
     conn.send({ t: "error", code });
+    conn.close();
+  }
+
+  /** Refuse a member: `not_found`, close the stream, and forget the connection here at once. */
+  private evict(d: LiveDoc, c: Member): void {
+    c.conn.send({ t: "error", code: "not_found" });
+    c.conn.close();
+    this.limits.delete(c.conn.key);
+    d.conns.delete(c.conn.key);
+    d.peers.delete(c.conn.key);
+    if (!d.conns.size) {
+      this.relay.unwatch(d.key);
+      this.docs.delete(d.key);
+      d.doc.destroy();
+      return;
+    }
+    void this.publish(d, { t: "peer_left", key: c.conn.key }).catch(() => undefined);
+  }
+
+  private sweep(d: LiveDoc): void {
+    const now = this.now();
+    const stale: Member[] = [];
+    for (const c of d.conns.values())
+      if (now - c.admittedAt > READMIT_MS + 2 * HEARTBEAT_MS) stale.push(c);
+    for (const c of stale) this.evict(d, c);
   }
 
   /** Once a minute, as the member: still admitted? Refused (or unreachable): out. */
   private async readmit(d: LiveDoc, c: Member): Promise<boolean> {
     const now = this.now();
     if (now - c.admittedAt < READMIT_MS) return true;
+    if (!d.conns.has(c.conn.key)) return false;
     let ok = false;
     try {
       ok = await this.store.access();
@@ -365,8 +427,7 @@ export class SiteHub {
       c.admittedAt = now;
       return true;
     }
-    c.conn.send({ t: "error", code: "not_found" });
-    c.conn.close();
+    this.evict(d, c);
     return false;
   }
 
@@ -375,21 +436,25 @@ export class SiteHub {
     if (!force && now - d.lastMark < LIVE_MARK_MS) return;
     d.lastMark = now;
     await this.marks.mark(d.key).catch(() => undefined);
+    // The room's sequence expires when idle: a head below what this copy has seen means it
+    // restarted, and the cursor would wait for numbers the counter already passed.
+    const head = await this.relay.current(d.key).catch(() => null);
+    if (head !== null && head < d.high) this.restarted(d);
   }
 
   private async update(d: LiveDoc, c: Member, lim: ConnLimits, update: string): Promise<void> {
     const size = base64Bytes(update);
-    if (size > MAX_UPDATE_BYTES) return this.fail(c.conn, "too_large");
-    if (!lim.updates.take(this.now())) return this.fail(c.conn, "rate_limited");
+    if (size > MAX_UPDATE_BYTES) return this.refuse(c.conn, "too_large");
+    if (!lim.updates.take(this.now())) return this.refuse(c.conn, "rate_limited");
     if (d.approxBytes + size > MAX_DOC_BYTES) {
       // The estimate only grows; re-measure before refusing.
       d.approxBytes = Y.encodeStateAsUpdate(d.doc).length;
-      if (d.approxBytes + size > MAX_DOC_BYTES) return this.fail(c.conn, "too_large");
+      if (d.approxBytes + size > MAX_DOC_BYTES) return this.refuse(c.conn, "too_large");
     }
     try {
       Y.applyUpdate(d.doc, fromBase64(update), c.conn.key);
     } catch {
-      return this.fail(c.conn, "invalid");
+      return this.refuse(c.conn, "invalid");
     }
     d.approxBytes += size;
     d.dirty = true;
@@ -401,6 +466,12 @@ export class SiteHub {
   private async publish(d: LiveDoc, ev: SiteEvent): Promise<void> {
     try {
       const r = await this.relay.publish(d.key, ev);
+      // A sequence below what was delivered: it restarted (its key expired) and the relay did not
+      // buffer this event for our sockets. Confirm against the head, rewind, and deliver it here.
+      if (r.seq < d.high && (await this.relay.current(d.key)) < d.high) {
+        this.restarted(d);
+        this.deliver(d.key, r.seq, ev);
+      }
       if (!r.fannedOut)
         for (const { conn } of d.conns.values()) conn.send({ t: "degraded", mode: "partial" });
     } catch (e) {
@@ -408,6 +479,12 @@ export class SiteHub {
       warn("site-sync relay unavailable", { error: String(e) });
       this.deliver(d.key, 0, ev);
     }
+  }
+
+  /** The room's sequence restarted: replay from its start (own entries are skipped by the relay). */
+  private restarted(d: LiveDoc): void {
+    d.high = 0;
+    this.relay.rewind(d.key, 0);
   }
 
   /** Due, and this member's request may run it (the one whose edit is waiting, if still here). */
@@ -441,5 +518,18 @@ export class SiteHub {
     else if (r.current) await this.publish(d, { t: "saved", version: r.version, sv: r.sv });
     // Someone saved the draft first: the next snapshot folds theirs in and tries again.
     else d.dirty = true;
+  }
+}
+
+/** Two state vectors (base64 of the stored one) describe the same set of edits. */
+function sameVector(a: Uint8Array, savedSv: string): boolean {
+  try {
+    const x = Y.decodeStateVector(a);
+    const y = Y.decodeStateVector(fromBase64(savedSv));
+    if (x.size !== y.size) return false;
+    for (const [client, clock] of x) if (y.get(client) !== clock) return false;
+    return true;
+  } catch {
+    return false;
   }
 }

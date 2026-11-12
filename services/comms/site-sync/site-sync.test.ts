@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import {
+  HEARTBEAT_MS,
   Y,
   fromBase64,
   readSite,
@@ -13,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import { RoomRelay, type RelayMessage } from "../../lib/realtime/relay";
 import { relayLog, relaySeq } from "./cache";
 import {
+  LIVE_MARK_MS,
   PERSIST_EVERY_MS,
   READMIT_MS,
   SiteHub,
@@ -90,6 +92,7 @@ function marketing() {
     as: (tenant: string, user: string) => (who = { tenant, user }),
     allow: (tenant: string, user: string) => editors.add(`${tenant}/${user}`),
     flag: (on: boolean) => (flagOn = on),
+    revoke: (tenant: string, user: string) => editors.delete(`${tenant}/${user}`),
     refuseNext: (problem: string) => (refuse = problem),
     saves,
     json(tenant: string): Site {
@@ -115,7 +118,16 @@ function marketing() {
         states.set(t, merged);
         saves.push(t);
         const sv = toBase64(Y.encodeStateVectorFromUpdate(merged));
-        const lack = toBase64(Y.diffUpdate(merged, Y.encodeStateVectorFromUpdate(incoming)));
+        // As marketing answers: nothing back when the stored state holds nothing the sender lacks.
+        const mine = new Y.Doc();
+        const all = new Y.Doc();
+        Y.applyUpdate(mine, incoming);
+        Y.applyUpdate(all, merged);
+        const lack = toBase64(
+          Y.equalSnapshots(Y.snapshot(mine), Y.snapshot(all))
+            ? Y.encodeStateAsUpdate(new Y.Doc())
+            : Y.diffUpdate(merged, Y.encodeStateVectorFromUpdate(incoming)),
+        );
         if (refuse) {
           const problem = { code: "invalid_argument", message: refuse };
           refuse = null;
@@ -419,6 +431,8 @@ describe("site-sync hub", () => {
     e.as();
     await A.hub.handle(e.conn, { t: "update", update: toBase64(new Uint8Array(70 * 1024)) });
     expect(e.frames.at(-1)).toEqual({ t: "error", code: "too_large" });
+    // A refused update ends the connection: the client rejoins with a fresh copy.
+    expect(e.closed).toBe(true);
     await A.hub.handle(e.conn, { t: "update", update: "/////w==" });
     expect(e.frames.at(-1)).toEqual({ t: "error", code: "invalid" });
     const codes: string[] = [];
@@ -429,5 +443,241 @@ describe("site-sync hub", () => {
     }
     expect(codes).toContain("rate_limited");
     await leave(A, e);
+  });
+
+  it("a refused update closes the connection, and a rate-limited one is not applied", async () => {
+    const T = tenant();
+    const mk = marketing();
+    mk.allow(T, "usr_e");
+    mk.allow(T, "usr_f");
+    const A = instance(mk, { now: 8_500_000 });
+    const e = member(mk, T, "usr_e");
+    const f = member(mk, T, "usr_f");
+    await join(A, e);
+    await join(A, f);
+    for (const code of ["too_large", "invalid"] as const) {
+      const x = member(mk, T, "usr_e");
+      await join(A, x);
+      x.as();
+      await A.hub.handle(x.conn, {
+        t: "update",
+        update: code === "too_large" ? toBase64(new Uint8Array(70 * 1024)) : "/////w==",
+      });
+      expect(x.frames.at(-1)).toEqual({ t: "error", code });
+      expect(x.closed).toBe(true);
+      await leave(A, x);
+    }
+    // sync1 is rate-limited like an update (a join is one sync1).
+    const g = member(mk, T, "usr_e");
+    await join(A, g);
+    g.as();
+    for (let i = 0; i < 70; i++)
+      await A.hub.handle(g.conn, { t: "sync1", sv: toBase64(Y.encodeStateVector(g.doc)) });
+    expect(g.frames.some((x) => x.t === "error" && x.code === "rate_limited")).toBe(true);
+    expect(g.closed).toBe(true);
+    expect(f.frames.filter((x) => x.t === "update")).toEqual([]);
+    await leave(A, e);
+    await leave(A, f);
+    await leave(A, g);
+  });
+});
+
+describe("site-sync hub, access that goes away (finding: re-admission on every frame)", () => {
+  it("a client that never sends a heartbeat is dropped on its next frame, and its update is not applied", async () => {
+    const T = tenant();
+    const mk = marketing();
+    const clock = { now: 9_000_000 };
+    mk.allow(T, "usr_sara");
+    mk.allow(T, "usr_nour");
+    const A = instance(mk, clock);
+    const sara = member(mk, T, "usr_sara");
+    const nour = member(mk, T, "usr_nour");
+    await join(A, sara);
+    await join(A, nour);
+    mk.revoke(T, "usr_sara");
+    // Inside the minute the admission holds; after it, any frame asks again.
+    clock.now += READMIT_MS;
+    await send(A, sara, addSection("sneaky", "Typed after losing access"));
+    expect(sara.frames.at(-1)).toEqual({ t: "error", code: "not_found" });
+    expect(sara.closed).toBe(true);
+    expect(nour.frames.filter((f) => f.t === "update")).toEqual([]);
+    // Not applied, and the connection is gone from the hub: more frames do nothing.
+    await send(A, sara, addSection("again", "Still typing"));
+    expect(nour.frames.filter((f) => f.t === "update")).toEqual([]);
+    expect(JSON.stringify(readSite(nour.doc))).not.toContain("sneaky");
+    clock.now += PERSIST_EVERY_MS;
+    await heartbeat(A, nour);
+    expect(mk.saves).toEqual([]);
+    await leave(A, sara);
+    await leave(A, nour);
+  });
+
+  it("a receive-only client is refused when an event is delivered after its admission lapsed", async () => {
+    const T = tenant();
+    const mk = marketing();
+    const clock = { now: 9_500_000 };
+    mk.allow(T, "usr_sara");
+    mk.allow(T, "usr_nour");
+    const A = instance(mk, clock);
+    const sara = member(mk, T, "usr_sara");
+    const nour = member(mk, T, "usr_nour");
+    await join(A, sara);
+    await join(A, nour);
+    mk.revoke(T, "usr_sara");
+    clock.now += READMIT_MS + 2 * HEARTBEAT_MS + 1;
+    await send(A, nour, addSection("later", "After sara lost access"));
+    await fanout(A);
+    expect(sara.frames.filter((f) => f.t === "update")).toEqual([]);
+    expect(sara.frames.at(-1)).toEqual({ t: "error", code: "not_found" });
+    expect(sara.closed).toBe(true);
+    expect(nour.closed).toBe(false);
+    // The others hear that she left; the room stays open for them.
+    expect(A.hub.openDocs()).toEqual([T]);
+    await leave(A, sara);
+    await leave(A, nour);
+  });
+
+  it("the last member refused closes the room", async () => {
+    const T = tenant();
+    const mk = marketing();
+    const clock = { now: 9_700_000 };
+    mk.allow(T, "usr_sara");
+    const A = instance(mk, clock);
+    const sara = member(mk, T, "usr_sara");
+    await join(A, sara);
+    mk.revoke(T, "usr_sara");
+    clock.now += READMIT_MS;
+    await heartbeat(A, sara);
+    expect(sara.closed).toBe(true);
+    expect(A.hub.openDocs()).toEqual([]);
+  });
+});
+
+describe("site-sync hub, relay, leaves and joins", () => {
+  it("delivery resumes after the room's sequence restarted (its key expired)", async () => {
+    const T = tenant();
+    const mk = marketing();
+    const clock = { now: 10_000_000 };
+    mk.allow(T, "usr_sara");
+    mk.allow(T, "usr_nour");
+    const A = instance(mk, clock);
+    const B = instance(mk, clock);
+    const sara = member(mk, T, "usr_sara");
+    const nour = member(mk, T, "usr_nour");
+    await join(A, sara);
+    await join(B, nour);
+    for (const w of ["one", "two", "three"]) {
+      await send(B, nour, addSection(`s-${w}`, w));
+      await fanout(A, B);
+    }
+    expect(JSON.stringify(readSite(sara.doc))).toContain("s-three");
+    // The sequence key lapses; the next event is number 1 again.
+    await relaySeq.delete({ room: T });
+    await send(B, nour, addSection("after-restart", "Restarted"));
+    await fanout(A, B);
+    // A learns of it at its next live mark (or its own next publish).
+    clock.now += LIVE_MARK_MS;
+    await heartbeat(A, sara);
+    await fanout(A, B);
+    expect(JSON.stringify(readSite(sara.doc))).toContain("after-restart");
+    // And an edit from the instance whose cursor was ahead is delivered to its own members.
+    const omar = member(mk, T, "usr_nour");
+    await join(B, omar);
+    await send(A, sara, addSection("from-sara-2", "Sara again"));
+    await fanout(A, B);
+    expect(JSON.stringify(readSite(nour.doc))).toContain("from-sara-2");
+    await leave(A, sara);
+    await leave(B, nour);
+    await leave(B, omar);
+  });
+
+  it("the last leave persists edits another instance relayed when that instance never did", async () => {
+    const T = tenant();
+    const mk = marketing();
+    const clock = { now: 11_000_000 };
+    mk.allow(T, "usr_sara");
+    mk.allow(T, "usr_nour");
+    const A = instance(mk, clock);
+    const B = instance(mk, clock);
+    const sara = member(mk, T, "usr_sara");
+    const nour = member(mk, T, "usr_nour");
+    await join(A, sara);
+    await join(B, nour);
+    await send(B, nour, addSection("relayed", "Typed on the other instance"));
+    await fanout(A, B);
+    expect(mk.saves).toEqual([]);
+    // Instance B is gone (never persists). Sara's copy is not dirty, but is ahead of the store.
+    await leave(A, sara);
+    expect(mk.saves).toEqual([T]);
+    expect(
+      mk
+        .json(T)
+        .pages[0]!.sections.map((s) => s.id)
+        .sort(),
+    ).toEqual(["hero", "relayed"]);
+  });
+
+  it("a member who joins after a refused snapshot is told it was refused, not just `saved`", async () => {
+    const T = tenant();
+    const mk = marketing();
+    const clock = { now: 12_000_000 };
+    mk.allow(T, "usr_sara");
+    mk.allow(T, "usr_omar");
+    const A = instance(mk, clock);
+    const sara = member(mk, T, "usr_sara");
+    await join(A, sara);
+    await send(A, sara, addSection("bad", "x"));
+    mk.refuseNext("document: larger than 256 KB");
+    clock.now += PERSIST_EVERY_MS;
+    await heartbeat(A, sara);
+    await fanout(A);
+    const omar = member(mk, T, "usr_omar");
+    await join(A, omar);
+    expect(omar.frames.map((f) => f.t)).toEqual(
+      expect.arrayContaining(["hello", "saved", "refused"]),
+    );
+    expect(omar.frames.filter((f) => f.t === "refused")).toEqual([
+      { t: "refused", code: "invalid_argument", problem: "document: larger than 256 KB" },
+    ]);
+    expect(omar.frames.findIndex((f) => f.t === "saved")).toBeLessThan(
+      omar.frames.findIndex((f) => f.t === "refused"),
+    );
+    // A good snapshot clears it for later joiners too.
+    await send(A, sara, addSection("good", "y"));
+    clock.now += PERSIST_EVERY_MS;
+    await heartbeat(A, sara);
+    await fanout(A);
+    const late = member(mk, T, "usr_omar");
+    await join(A, late);
+    expect(late.frames.some((f) => f.t === "refused")).toBe(false);
+    await leave(A, sara);
+    await leave(A, omar);
+    await leave(A, late);
+  });
+
+  it("a join whose stored state brings nothing new tells no one (a bare delete set is not news)", async () => {
+    const T = tenant();
+    const mk = marketing();
+    const clock = { now: 13_000_000 };
+    mk.allow(T, "usr_sara");
+    mk.allow(T, "usr_nour");
+    const A = instance(mk, clock);
+    const sara = member(mk, T, "usr_sara");
+    await join(A, sara);
+    // Add then remove a section: the stored state now carries a delete set.
+    await send(A, sara, addSection("gone", "Soon removed"));
+    await send(A, sara, (s) => ({
+      ...s,
+      pages: s.pages.map((p) => ({ ...p, sections: p.sections.filter((x) => x.id !== "gone") })),
+    }));
+    clock.now += PERSIST_EVERY_MS;
+    await heartbeat(A, sara);
+    await fanout(A);
+    const nour = member(mk, T, "usr_nour");
+    await join(A, nour);
+    await fanout(A);
+    expect(sara.frames.filter((f) => f.t === "update")).toEqual([]);
+    await leave(A, sara);
+    await leave(A, nour);
   });
 });

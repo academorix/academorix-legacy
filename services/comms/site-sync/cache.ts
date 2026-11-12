@@ -8,10 +8,13 @@ import {
 import { cluster } from "../../lib/cache-cluster";
 import type { RelayEntry, RelayKey, RelayLogKey } from "../../lib/realtime/relay";
 
-/** Room Sequence (fan-out relay). `room` = the academy's tenant id (one shared draft each). */
+/**
+ * Room Sequence (fan-out relay). `room` = the academy's tenant id (one shared draft each). A day:
+ * an idle draft's counter outlives a quiet weekend afternoon; the hub rewinds if it still lapses.
+ */
 export const relaySeq = new IntKeyspace<RelayKey>(cluster, {
   keyPattern: "site-sync/seq/:room",
-  defaultExpiry: expireInHours(1),
+  defaultExpiry: expireInHours(24),
 });
 
 /** Fan-out log: Yjs updates (base64, ≤ 64 KiB), awareness and snapshot results, 60 s. */

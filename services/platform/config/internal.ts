@@ -120,9 +120,12 @@ async function communityGate(
 ): Promise<void> {
   if (req.key !== "community" || req.value !== true) return;
   if (req.layer !== "tenant" || !tenantID)
-    throw APIError.failedPrecondition("Switch the community on for one academy at a time");
+    throw coded.failedPrecondition(
+      "config_community_one_academy_at_a_time",
+      "Switch the community on for one academy at a time",
+    );
   const r = await community.readinessForSwitch({ authData: { ...a, tenantID } });
-  if (!r.ready) throw APIError.failedPrecondition(r.reason);
+  if (!r.ready) throw coded.failedPrecondition("config_community_needs_readiness", r.reason);
 }
 
 /** DPIA condition 2: AI inference outside the assessed location needs the assessment revised. */
@@ -405,9 +408,9 @@ export const moduleFlag = api(
   async (req: { key: string }): Promise<{ on: boolean }> =>
     guard(async () => {
       if (FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE]?.kind !== "module")
-        throw APIError.invalidArgument(`${req.key} is not a module flag`);
+        throw coded.invalidArgument("config_is_not_module_flag", `${req.key} is not a module flag`);
       const a = getAuthData() as AuthData | null;
-      if (!a) throw APIError.unauthenticated("sign in");
+      if (!a) throw coded.unauthenticated("sign_in_required", "sign in");
       const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
       return { on: values[req.key as keyof typeof values] === true };
     }),

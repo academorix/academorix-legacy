@@ -365,7 +365,7 @@ async function requireModuleOn(a: AuthData, key: string, scope: string): Promise
   if (!module || scope === "platform") return;
   // The caller's own answer, as the console shows it (a config failure is not read as "on").
   const { on } = await config.moduleFlag({ key: module }, { authData: a });
-  if (!on) throw APIError.failedPrecondition(MODULE_OFF_SETTING(module));
+  if (!on) throw coded.failedPrecondition("settings_module_is_off", MODULE_OFF_SETTING(module));
 }
 
 export async function writeValue(a: AuthData, input: WriteInput): Promise<EffectiveEntryWire> {

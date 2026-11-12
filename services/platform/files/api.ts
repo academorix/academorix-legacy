@@ -903,7 +903,8 @@ export const ownedFileUrls = api(
   }): Promise<{ urls: { fileId: string; url: string; expiresAt: string }[] }> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!isVariant(req.variant)) throw APIError.invalidArgument("unknown variant");
+      if (!isVariant(req.variant))
+        throw coded.invalidArgument("files_unknown_variant", "unknown variant");
       const items = req.items.slice(0, 300);
       if (items.length === 0) return { urls: [] };
       for (const i of items) fromPublicId("file", i.fileId);

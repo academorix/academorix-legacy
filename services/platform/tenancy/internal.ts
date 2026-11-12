@@ -5,7 +5,7 @@ import {
   type BusinessType,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
@@ -84,11 +84,12 @@ export const resolveScopePath = api(
     guard(async () => {
       const a = tenantCaller();
       if (!/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/.test(req.path) || req.path.length > 500)
-        throw APIError.invalidArgument("invalid scope path");
+        throw coded.invalidArgument("invalid_scope_path", "invalid scope path");
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const n = await em.findOne(ScopeRow, { path: req.path });
-        if (!n || n.status === "archived") throw APIError.notFound("scope not found");
+        if (!n || n.status === "archived")
+          throw coded.notFound("tenancy_scope_not_found", "scope not found");
         let sportKey: string | null = null;
         if (n.type === "team") {
           // The team's scope node and its structure record share one uuid.

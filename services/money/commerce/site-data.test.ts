@@ -1,7 +1,9 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { commerce, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { planChanged } from "./events";
+import { flushOutbox } from "./outbox";
 
 /*
  * The website's internal reads of commerce (plan sites-builder §6, review F1 / F6): a price and a
@@ -78,5 +80,38 @@ describe("commerce site reads", () => {
         fees: false,
       },
     );
+  });
+});
+
+describe("plan-changed (the website drops a cached price at once)", () => {
+  it("a plan write publishes ids, kind and active only, after commit", async () => {
+    const publish = vi.spyOn(planChanged, "publish");
+    try {
+      const p = await commerce.upsertPlan(
+        {
+          idempotencyKey: idem(),
+          id: A.live.id,
+          name: `Staff rate ${SENTINEL}`,
+          cadence: "monthly",
+          priceMinor: 90_000,
+          currency: "AED",
+          description: `For the Haddad family ${SENTINEL}`,
+          active: false,
+        },
+        { authData: A.owner },
+      );
+      await flushOutbox(A.tenantId);
+      const sent = publish.mock.calls
+        .map(([m]) => m)
+        .filter((m) => m.tenantId === A.tenantId && m.planId === p.id);
+      expect(sent.length).toBeGreaterThanOrEqual(1);
+      expect(sent[0]).toMatchObject({ version: 1, kind: "updated", active: false });
+      expect(Object.keys(sent[0]!).sort()).toEqual(
+        ["active", "dedupeKey", "kind", "occurredAt", "planId", "tenantId", "version"].sort(),
+      );
+      expect(JSON.stringify(sent)).not.toContain(SENTINEL);
+    } finally {
+      publish.mockRestore();
+    }
   });
 });

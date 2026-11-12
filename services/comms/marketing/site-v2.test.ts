@@ -11,6 +11,7 @@ import {
   type OpsWorld,
 } from "../../academy/scheduling/test-world";
 import { liveDocument } from "./site";
+import { onPlanChanged } from "./site-sources";
 import { publicKey, wallTime } from "./site-v2";
 
 /*
@@ -491,15 +492,8 @@ describe("website v2: one Publish with the staged brand (plan §7.2, F7)", () =>
 });
 
 describe("website v2: a plan change drops the cached live data (§13 follow-up)", () => {
-  /** Poll well inside the 120 s cache life: passing proves the purge, not the expiry. */
-  const until = async (ok: () => Promise<boolean>, ms = 45_000) => {
-    const end = Date.now() + ms;
-    while (Date.now() < end) {
-      if (await ok()) return;
-      await new Promise((r) => setTimeout(r, 250));
-    }
-    throw new Error("the cached site data was not dropped in time");
-  };
+  // The handler of marketing's plan-changed subscription, called directly: commerce's own test
+  // proves upsertPlan publishes the event; this one proves the event drops the cached answer.
   const fees = async (w: World) =>
     (await marketing.siteData({ host: w.host })).sections.find((s) => s.sectionId === "fees")!
       .items;
@@ -528,10 +522,12 @@ describe("website v2: a plan change drops the cached live data (§13 follow-up)"
     // Read once: the answer is now cached for this published version.
     expect((await fees(K))[0]?.fee?.amountMinor).toBe(65_000);
     await plan(K, 70_000, true);
-    await until(async () => (await fees(K))[0]?.fee?.amountMinor === 70_000);
+    await onPlanChanged({ tenantId: K.tenantId, planId: K.plan });
+    expect((await fees(K))[0]?.fee?.amountMinor).toBe(70_000);
     await plan(K, 70_000, false);
-    await until(async () => (await fees(K)).length === 0);
-  }, 120_000);
+    await onPlanChanged({ tenantId: K.tenantId, planId: K.plan });
+    expect(await fees(K)).toHaveLength(0);
+  });
 });
 
 describe("flags off: exactly as before (plan §11)", () => {

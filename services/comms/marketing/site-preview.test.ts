@@ -442,8 +442,9 @@ describe("GET /sites/preview: the staged brand (plan §7.2)", () => {
       { authData: E.owner },
     );
 
-    // The owner (may publish a brand) previews the staged one.
-    const { token } = await mint(E.owner);
+    // An admin (may publish a brand) previews the staged one.
+    // The preview re-checks the member's real grants in iam: a real admin, not the synthetic owner.
+    const { token } = await mint(E.admin);
     const p = await preview(E.host, token);
     expect(p.academy.theme?.primary).toBe(staged.draft?.primary);
     expect(p.academy.theme?.primary).not.toBe(live.academy.theme?.primary);
@@ -483,7 +484,7 @@ describe("GET /sites/preview: the staged brand (plan §7.2)", () => {
       },
       { authData: F.owner },
     );
-    const { token } = await mint(F.owner);
+    const { token } = await mint(F.admin);
     const p = await preview(F.host, token);
     expect(p.academy.logoUrl).toBe("https://assets.example.test/logo.png");
     expect(JSON.stringify(p)).not.toMatch(/fil_/);

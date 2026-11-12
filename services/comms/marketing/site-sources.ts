@@ -36,8 +36,11 @@ export const _siteTrials = new Subscription(trialSessionChanged, "marketing-site
   },
 });
 
+/** A plan changed: drop the cache when the published site shows its price (exported for tests). */
+export async function onPlanChanged(m: { tenantId: string; planId: string }): Promise<void> {
+  if (await siteShowsPlan(m.tenantId, m.planId)) await dropSiteData(m.tenantId);
+}
+
 export const _sitePlans = new Subscription(planChanged, "marketing-site-plan-changed", {
-  handler: async (m) => {
-    if (await siteShowsPlan(m.tenantId, m.planId)) await dropSiteData(m.tenantId);
-  },
+  handler: onPlanChanged,
 });

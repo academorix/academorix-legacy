@@ -1,7 +1,8 @@
-import { beforeAll, describe, expect, it } from "vitest";
-import { audit, config, files, tenancy } from "~encore/clients";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { config, files, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { auditRecorded } from "../audit/events";
 import { operatorAuth } from "../config/test-world";
 import { canonicalJson, readDraft, startsStagingSession } from "./theme-draft";
 
@@ -326,27 +327,28 @@ describe("pure: the stored draft", () => {
 });
 
 describe("staged theme: one audit per editing session", () => {
-  const stagedRows = async (x: Academy) =>
-    (
-      await audit.auditLog({ action: "settings.updated", targetId: x.tenantId }, x.owner)
-    ).items.filter((e) => e.target.label === "Branding (staged)");
-  const settle = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
   it("many staged edits write one row; discard and the next session each write another", async () => {
     const S = await academy("tdraud");
-    await stage(S, { primary: "#0F766E" });
-    await stage(S, { primary: "#0E7490" });
-    await stage(S, { primary: "#1D4ED8" });
-    await settle(1500); // the audit is published, then recorded by its own service
-    expect(await stagedRows(S)).toHaveLength(1);
+    // Asserted on what tenancy publishes (the audit service records it asynchronously).
+    const publish = vi.spyOn(auditRecorded, "publish");
+    const stagedRows = () =>
+      publish.mock.calls
+        .map(([m]) => m)
+        .filter((m) => m.tenantId === S.tenantId && m.target.label === "Branding (staged)");
+    try {
+      await stage(S, { primary: "#0F766E" });
+      await stage(S, { primary: "#0E7490" });
+      await stage(S, { primary: "#1D4ED8" });
+      expect(stagedRows()).toHaveLength(1);
 
-    await tenancy.discardThemeDraft({ idempotencyKey: idem() }, S.owner);
-    await settle(1500);
-    expect(await stagedRows(S)).toHaveLength(2); // the discard, audited every time
+      await tenancy.discardThemeDraft({ idempotencyKey: idem() }, S.owner);
+      expect(stagedRows()).toHaveLength(2); // the discard, audited every time
 
-    await stage(S, { primary: "#0F766E" }); // a new session after the clear
-    await settle(1500);
-    expect(await stagedRows(S)).toHaveLength(3);
+      await stage(S, { primary: "#0F766E" }); // a new session after the clear
+      expect(stagedRows()).toHaveLength(3);
+    } finally {
+      publish.mockRestore();
+    }
   });
 
   it("startsStagingSession: first stage, after 30 minutes idle, never inside a session", () => {

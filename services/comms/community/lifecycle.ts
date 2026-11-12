@@ -1,6 +1,5 @@
 import {
   communityAthleteInAudience,
-  communityExternalWithdrawalApplies,
   communityReplayUntil,
   communityRetention,
   communitySettings,
@@ -25,6 +24,12 @@ import { flagOverrideChanged, type FlagOverrideChangedV1 } from "../../platform/
 import { accountErased, type AccountErasedV1 } from "../../platform/identity/events";
 import { recordSystemAudit } from "./audit-publish";
 import { AthleteFactRow, ExternalPublicationRow, LiveRow, PostRow, type Post } from "./entities";
+import {
+  EXTERNAL_OPEN,
+  markConsentWithdrawn,
+  reconcileExternal,
+  sendTakeDownNotices,
+} from "./external-records";
 import { communityOnForAcademy, forgetTenant } from "./gate";
 import { sendNotices } from "./notify";
 import { getOrm } from "./orm";
@@ -92,6 +97,10 @@ type AthleteFactsUpdate = Pick<
 async function applyAthleteFacts(msg: AthleteFactsUpdate, on: boolean): Promise<{ held: number }> {
   const posters: { postId: string; userId: string }[] = [];
   let withdrawnFor: { scopePath: string; teamPaths: readonly string[] } | null = null;
+  // Set once the message is known not to be older than what is on file: nothing after the
+  // transaction (replays, posts shared outside) acts on a stale or out-of-order message.
+  let applied = false;
+  let noFacts = false;
   await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
     const tenant = fromPublicId("tenant", msg.tenantId);
     if (on)
@@ -103,6 +112,8 @@ async function applyAthleteFacts(msg: AthleteFactsUpdate, on: boolean): Promise<
     const cur = await em.findOne(AthleteFactRow, { athleteId: msg.athleteId as never });
     // An older message redelivered after a newer one changes nothing.
     if (cur && cur.updatedAt > at) return;
+    applied = true;
+    noFacts = cur === null;
     // Off and not on file (new, or deleted at switch-off): not copied; the first request after
     // it is back on copies the academy's athletes again.
     const copy = on || cur !== null;
@@ -144,18 +155,70 @@ async function applyAthleteFacts(msg: AthleteFactsUpdate, on: boolean): Promise<
   });
   if (posters.length)
     await consentHeld(msg.tenantId, msg.scopePath, msg.athleteId, posters, msg.dedupeKey);
-  if (withdrawnFor) await dropReplaysSafely(msg.tenantId, withdrawnFor);
-  if (!msg.photoConsent)
-    await withdrawExternal(msg.tenantId, msg.athleteId, "photo", msg.dedupeKey);
+  await inTurn([
+    async () => {
+      if (!withdrawnFor) return;
+      // Switched off and no facts on file (deleted at switch-off): the athlete's teams are
+      // people's to say, or a team's replay would outlive the withdrawal (CD-19).
+      const audience =
+        noFacts && !on
+          ? await audienceFromPeople(msg.tenantId, msg.athleteId, msg.scopePath)
+          : withdrawnFor;
+      if (audience) await dropReplaysSafely(msg.tenantId, audience);
+    },
+    async () => {
+      // An archived athlete has no consent either (`communityMediaConsent`): a post already out
+      // on a social channel must come down. Never for a message that was dropped as stale.
+      if (applied && (!msg.photoConsent || msg.status === "archived"))
+        await withdrawExternal(msg.tenantId, msg.athleteId, "photo", msg.dedupeKey);
+    },
+  ]);
   return { held: posters.length };
+}
+
+/** Run every step even when one fails, then fail with the first error (the message is redelivered). */
+async function inTurn(steps: readonly (() => Promise<void>)[]): Promise<void> {
+  let first: unknown;
+  for (const step of steps) {
+    try {
+      await step();
+    } catch (e) {
+      first ??= e;
+    }
+  }
+  if (first) throw first;
+}
+
+/**
+ * Where an athlete with no facts here belongs (their node and teams), from people — asked only
+ * when the academy has a replay that could go. Without it a withdrawal made while the community is
+ * switched off (its facts copy deleted) would leave the child's team replays in place.
+ */
+async function audienceFromPeople(
+  tenantId: string,
+  athleteId: string,
+  scopePath: string | null,
+): Promise<{ scopePath: string; teamPaths: readonly string[] } | null> {
+  const replays = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.count(LiveRow, { state: "ended", replayPurgedAt: null }),
+  );
+  if (replays === 0) return null;
+  const { athletes } = await people.athleteFacts(system(tenantId));
+  const x = athletes.find((a) => a.athleteId === athleteId);
+  if (x) return { scopePath: x.scopePath, teamPaths: x.teamPaths };
+  return scopePath ? { scopePath, teamPaths: [] } : null;
 }
 
 /**
  * Consent withdrawn for an athlete in a post that was shared to the academy's public social
- * channels (CD-22). We can't take it down there, so every such record is marked "consent
- * withdrawn" and the academy's owners and admins are told to remove it on the channel. Photo and
- * Marketing reach every shared post that tagged the athlete; Video only one that carried a clip.
- * Audit: ids and a count.
+ * channels (CD-22). We can't take it down there, so every such record still out (sent, sending or
+ * unconfirmed) is marked "consent withdrawn" and the academy's owners and admins are told to
+ * remove it on the channel. Photo and Marketing reach every shared post that tagged the athlete;
+ * Video only one that carried a clip. Audit: ids and a count.
+ *
+ * The notice can't be lost: the records are marked first, and `notified_at` is set only once
+ * notifications took the notice. A failed hand-off throws (the message is redelivered and finds
+ * the records still unsent), and the 15-minute job sends whatever is left.
  */
 export async function withdrawExternal(
   tenantId: string,
@@ -163,61 +226,24 @@ export async function withdrawExternal(
   kind: string,
   dedupeKey: string,
 ): Promise<number> {
-  const orm = await getOrm();
-  const open = {
-    state: { $in: ["sent", "sending"] },
-    taggedAthleteIds: { $overlap: [athleteId] },
-  };
-  const some = await withTenant(orm, { tenantID: tenantId }, async (em) =>
-    (await em.find(ExternalPublicationRow, open)).some((r) =>
-      communityExternalWithdrawalApplies(kind, r),
-    ),
+  const hit = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    markConsentWithdrawn(em, athleteId, kind),
   );
-  if (!some) return 0;
-  // Owners and admins: the only holders of `community.publish_external`. Asked before anything
-  // is marked, so a failed lookup fails the message and its redelivery tells them.
-  const holders = await iam.permissionHolders(
-    { permission: "community.publish_external" },
-    system(tenantId),
-  );
-  const recipientUserIds = holders.holders.map((h) => h.userId);
-  if (recipientUserIds.length === 0)
-    error("community: nobody to tell that a shared post must come down", { tenant: tenantId });
-  const hit = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-    const rows = (await em.find(ExternalPublicationRow, open)).filter((r) =>
-      communityExternalWithdrawalApplies(kind, r),
-    );
-    const at = new Date();
-    for (const r of rows) {
-      r.state = "consent_withdrawn";
-      r.withdrawnAt = at;
-      r.withdrawnKind = kind;
-    }
-    await em.flush();
-    return rows.map((r) => r.postId as string);
-  });
-  if (hit.length === 0) return 0;
-  await recordSystemAudit(tenantId, "Community consent", {
-    action: "community_post.external_consent_withdrawn",
-    scopePath: "",
-    target: { type: "athlete", id: athleteId, label: null, athleteId },
-    changes: [
-      { field: "publications", after: hit.length, class: "internal" },
-      { field: "consent", after: kind, class: "internal" },
-    ],
-    reason: "Consent is no longer on file for a post shared to social channels",
-    dedupeKey: `community.external-consent:${dedupeKey}`,
-  });
-  await sendNotices(
-    [...new Set(hit)].map((postId) => ({
-      kind: "external_consent_withdrawn" as const,
-      recipientUserIds,
-      dedupe: `${postId}:${dedupeKey}`,
-      data: { postId },
-    })),
-    system(tenantId),
-  );
-  return hit.length;
+  if (hit)
+    await recordSystemAudit(tenantId, "Community consent", {
+      action: "community_post.external_consent_withdrawn",
+      scopePath: "",
+      target: { type: "athlete", id: athleteId, label: null, athleteId },
+      changes: [
+        { field: "publications", after: hit, class: "internal" },
+        { field: "consent", after: kind, class: "internal" },
+      ],
+      reason: "Consent is no longer on file for a post shared to social channels",
+      dedupeKey: `community.external-consent:${dedupeKey}`,
+    });
+  // Also on a redelivery that marked nothing: what an earlier, failed attempt left unsent goes now.
+  await sendTakeDownNotices(tenantId, { must: true });
+  return hit;
 }
 
 /**
@@ -423,10 +449,22 @@ async function applyConsentDecision(msg: {
   });
   if (posters.length)
     await consentHeld(msg.tenantId, scopePath, msg.athleteId, posters, msg.dedupeKey);
-  if (withdrawnFor) await dropReplaysSafely(msg.tenantId, withdrawnFor);
-  // A post already shared to social channels must come down even when no facts are on file.
-  if ((applied || noFacts) && !msg.granted)
-    await withdrawExternal(msg.tenantId, msg.athleteId, msg.kind, msg.dedupeKey);
+  await inTurn([
+    async () => {
+      // No facts on file (deleted at switch-off): a Photo or Video "no" still deletes the replays
+      // of the child's team or branch (CD-19); people says where the child belongs.
+      const audience =
+        noFacts && !msg.granted && msg.kind !== "marketing"
+          ? await audienceFromPeople(msg.tenantId, msg.athleteId, null)
+          : withdrawnFor;
+      if (audience) await dropReplaysSafely(msg.tenantId, audience);
+    },
+    async () => {
+      // A post already shared to social channels must come down even when no facts are on file.
+      if ((applied || noFacts) && !msg.granted)
+        await withdrawExternal(msg.tenantId, msg.athleteId, msg.kind, msg.dedupeKey);
+    },
+  ]);
   return { held: posters.length };
 }
 
@@ -457,7 +495,7 @@ export async function reconcileConsents(
   let shared: Set<string> | null = null;
   const isShared = async (athleteId: string) => {
     shared ??= await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
-      const rows = await em.find(ExternalPublicationRow, { state: { $in: ["sent", "sending"] } });
+      const rows = await em.find(ExternalPublicationRow, { state: EXTERNAL_OPEN });
       return new Set(rows.flatMap((r) => r.taggedAthleteIds as string[]));
     });
     return shared.has(athleteId);
@@ -549,6 +587,16 @@ export const reconcileConsentsAll = api(
   async (): Promise<{ tenants: number; applied: number }> => {
     const out = { tenants: 0, applied: 0 };
     for (const tenantId of await knownTenants()) {
+      // Sharing outside (CD-22): a send nobody answered, a take-down notice that never went.
+      // On its own, so a failed consent re-read never delays a take-down notice.
+      try {
+        await reconcileExternal(tenantId);
+      } catch (e) {
+        error("community external reconcile failed for a tenant", {
+          tenant: tenantId,
+          error: e instanceof Error ? e.message : "unknown",
+        });
+      }
       try {
         out.applied += (await reconcileConsents(tenantId)).applied;
         out.tenants++;

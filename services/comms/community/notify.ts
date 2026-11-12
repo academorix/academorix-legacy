@@ -20,11 +20,23 @@ export interface Notice {
   data: Record<string, string>;
 }
 
+/** Kinds that must not be lost quietly: retried once, and a failure is logged as an error. */
+const URGENT: ReadonlySet<CommunityNoticeKind> = new Set([
+  "safety_review",
+  // A child's post is still on a public channel until someone hears this (CD-22).
+  "external_consent_withdrawn",
+  "external_take_down",
+]);
+
+/**
+ * Hand the notices to notifications. Answers whether they went: a failed hand-off never fails
+ * the write it follows, so a caller whose notice must not be lost checks the answer.
+ */
 export async function sendNotices(
   notices: readonly Notice[],
   /** A background job has no request AuthData: it names the tenant with a system caller. */
   as?: { authData: AuthData },
-): Promise<void> {
+): Promise<boolean> {
   const intents = notices.flatMap((n) => {
     const { title, body } = communityNotice(n.kind);
     return [...new Set(n.recipientUserIds)].map((userId) => ({
@@ -39,14 +51,15 @@ export async function sendNotices(
       data: n.data as Record<string, string | number | boolean | null>,
     }));
   });
-  if (intents.length === 0) return;
-  // A child-safety notice is retried once and its failure logged as an error (finding E).
-  const urgent = notices.some((n) => n.kind === "safety_review");
+  if (intents.length === 0) return true;
+  // A child-safety or take-down notice is retried once and its failure logged as an error
+  // (finding E).
+  const urgent = notices.some((n) => URGENT.has(n.kind));
   for (let attempt = 0; attempt < (urgent ? 2 : 1); attempt++) {
     try {
       for (let i = 0; i < intents.length; i += 500)
         await notifications.emitIntents({ intents: intents.slice(i, i + 500) }, as);
-      return;
+      return true;
     } catch (e) {
       (urgent && attempt === 1 ? error : warn)("community: notification hand-off failed", {
         attempt,
@@ -54,6 +67,7 @@ export async function sendNotices(
       });
     }
   }
+  return false;
 }
 
 /** Members who follow this node (opt-in), minus `except`. */

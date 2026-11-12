@@ -1,19 +1,35 @@
+import { randomUUID } from "node:crypto";
+
 import { withTenant } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { community, iam, settings } from "~encore/clients";
+import { community, iam, notifications, people, safety, settings } from "~encore/clients";
 
 import { code } from "../../care/safety/test-world";
 import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
 import { ExternalPublicationRow, PostRow } from "./entities";
+import { reconcileExternal } from "./external-records";
 import { fakeExternal, resetExternalChannels } from "./external/registry";
-import { onAccountErased, onConsentChanged } from "./lifecycle";
+import {
+  onAccountErased,
+  onAthleteUpdated,
+  onConsentChanged,
+  reconcileConsents,
+} from "./lifecycle";
 import * as notify from "./notify";
 import { getOrm } from "./orm";
 import { enforceRateLimitsInTests } from "./rate";
+import { resetReadinessCache } from "./readiness";
 import { EXTERNAL_TOKEN_KEY } from "./settings-definitions";
-import { communityWorld, post, setFacts, setSetting, type CommunityWorld } from "./test-world";
+import {
+  communityWorld,
+  makeReady,
+  post,
+  setFacts,
+  setSetting,
+  type CommunityWorld,
+} from "./test-world";
 
 /*
  * Sharing a post to the academy's own public social channels (decisions.md CD-22), end to end
@@ -29,9 +45,23 @@ const TOKEN = "buffer-token-for-tests";
 const INSTAGRAM = "chn_fake_instagram";
 const FACEBOOK = "chn_fake_facebook";
 
-const share = (who: AuthData, postId: string, channelIds: string[], mode?: string) =>
+/** A send as the console makes it: the sender has confirmed the text names nobody untagged. */
+const share = (
+  who: AuthData,
+  postId: string,
+  channelIds: string[],
+  mode?: string,
+  over: { textConfirmed?: boolean; resend?: boolean } = {},
+) =>
   community.publishPostExternal(
-    { idempotencyKey: idem(), postId, channelIds, ...(mode ? { mode } : {}) },
+    {
+      idempotencyKey: idem(),
+      postId,
+      channelIds,
+      ...(mode ? { mode } : {}),
+      textConfirmed: true,
+      ...over,
+    },
     as(who),
   );
 const check = (who: AuthData, postId: string) =>
@@ -186,7 +216,12 @@ describe("sending a post", () => {
 
   it("a retry with the same key sends once", async () => {
     const p = await post(W.headCoach, W.u10.path, { body: "Once only" });
-    const req = { idempotencyKey: idem(), postId: p.id, channelIds: [INSTAGRAM] };
+    const req = {
+      idempotencyKey: idem(),
+      postId: p.id,
+      channelIds: [INSTAGRAM],
+      textConfirmed: true,
+    };
     await community.publishPostExternal(req, as(W.owner));
     await community.publishPostExternal(req, as(W.owner));
     expect(fakeExternal.sent).toHaveLength(1);
@@ -379,5 +414,534 @@ describe("erasure and limits", () => {
     } finally {
       enforceRateLimitsInTests(false);
     }
+  });
+});
+
+/*
+ * The review of the sharing path (2026-11-12): what a send records, what happens to the record
+ * afterwards, and that the people who can take a post down are always told.
+ */
+
+/** Owners and admins, as iam answers for `community.publish_external`. */
+const holders = () =>
+  vi.spyOn(iam, "permissionHolders").mockImplementation(async (req: { permission: string }) => ({
+    holders:
+      req.permission === "community.publish_external"
+        ? [{ userId: W.owner.userID } as never, { userId: W.admin.userID } as never]
+        : [],
+  }));
+/** The take-down notices handed over for these posts (another test's leftovers don't count). */
+const takeDowns = (sent: { mock: { calls: unknown[][] } }, ...postIds: string[]) =>
+  sent.mock.calls
+    .flatMap(([n]) => n as notify.Notice[])
+    .filter(
+      (n) =>
+        (n.kind === "external_consent_withdrawn" || n.kind === "external_take_down") &&
+        postIds.includes(n.data.postId ?? ""),
+    );
+/** Adam says yes to everything (the tests below take answers away again). */
+async function allYes() {
+  await setFacts(W, W.adam, { photoConsent: true });
+  for (const kind of ["photo", "video", "marketing"]) await consent(W.adam, kind, true);
+}
+const sharedPost = async (body: string, channel = INSTAGRAM) => {
+  const p = await post(W.headCoach, W.u10.path, { body, taggedAthleteIds: [W.adam] });
+  await share(W.owner, p.id, [channel]);
+  return p;
+};
+const states = async (postId: string) =>
+  (await rowsOf(postId)).map((r) => [r.state, r.withdrawnKind]);
+
+describe("the text is part of the consent gate", () => {
+  it("a child named in the text must be tagged; the refusal counts, never names", async () => {
+    await allYes();
+    const p = await post(W.headCoach, W.u10.path, {
+      body: "Player of the week: adam HADDAD, U10, 4 goals",
+    });
+    const c = await check(W.owner, p.id);
+    expect(c.reasons.map((r) => r.code)).toEqual(["named_untagged"]);
+    expect(c.reasons[0]!.message).toMatch(/^The text names 1 athlete/);
+    expect(c.reasons[0]!.message).not.toMatch(/adam|haddad|ath_/i);
+    await expect(share(W.owner, p.id, [INSTAGRAM])).rejects.toThrow(/names 1 athlete/);
+    expect(fakeExternal.sent).toEqual([]);
+    // Tagged, the same text passes the consent check, and the record carries the athlete so a
+    // later withdrawal finds it.
+    const tagged = await post(W.headCoach, W.u10.path, {
+      body: "Player of the week: adam HADDAD, U10, 4 goals",
+      taggedAthleteIds: [W.adam],
+    });
+    expect(await codes(W.owner, tagged.id)).toEqual([]);
+    await share(W.owner, tagged.id, [INSTAGRAM]);
+    expect((await rowsOf(tagged.id))[0]!.taggedAthleteIds).toEqual([W.adam]);
+    // Tagged but without the Marketing yes: refused on consent.
+    await consent(W.adam, "marketing", false);
+    const again = await post(W.headCoach, W.u10.path, {
+      body: "Adam Haddad again",
+      taggedAthleteIds: [W.adam],
+    });
+    expect(await codes(W.owner, again.id)).toEqual(["consent_missing"]);
+    await consent(W.adam, "marketing", true);
+  });
+
+  it("every send needs the sender's confirmation that the text names nobody else; it is recorded", async () => {
+    const p = await post(W.headCoach, W.u10.path, { body: "Well done to our keeper" });
+    // The check before the dialog doesn't ask: the confirmation belongs to the send.
+    expect(await codes(W.owner, p.id)).toEqual([]);
+    await expect(
+      share(W.owner, p.id, [INSTAGRAM], undefined, { textConfirmed: false }),
+    ).rejects.toThrow(/Confirm that the text names no athlete/);
+    await expect(
+      community.publishPostExternal(
+        { idempotencyKey: idem(), postId: p.id, channelIds: [INSTAGRAM] },
+        as(W.owner),
+      ),
+    ).rejects.toThrow(/Confirm that the text names no athlete/);
+    expect(fakeExternal.sent).toEqual([]);
+    expect(await rowsOf(p.id)).toHaveLength(0);
+    await share(W.owner, p.id, [INSTAGRAM]);
+    expect((await rowsOf(p.id)).map((r) => r.textConfirmed)).toEqual([true]);
+  });
+});
+
+describe("the academy's key is opened only for a send that may happen", () => {
+  it("not for a caller without the permission, and not for a refused post", async () => {
+    await allYes();
+    const read = vi.spyOn(settings, "readSecret");
+    const p = await post(W.headCoach, W.u10.path, { body: "Key" });
+    for (const who of [W.guardian, W.teen, W.headCoach])
+      expect(await code(share(who, p.id, [INSTAGRAM]))).toBe("permission_denied");
+    await consent(W.adam, "marketing", false);
+    const refused = await post(W.headCoach, W.u10.path, {
+      body: "No consent",
+      taggedAthleteIds: [W.adam],
+    });
+    expect(await code(share(W.owner, refused.id, [INSTAGRAM]))).toBe("failed_precondition");
+    expect(read).not.toHaveBeenCalled();
+    await share(W.owner, p.id, [INSTAGRAM]);
+    expect(read).toHaveBeenCalledTimes(1);
+    await consent(W.adam, "marketing", true);
+  });
+
+  it("while the community is read-only nothing is sent, and the check says why", async () => {
+    const p = await post(W.headCoach, W.u10.path, { body: "Read-only" });
+    await safety.syncDslRota({ members: [] }, as(W.owner));
+    resetReadinessCache();
+    try {
+      expect((await codes(W.owner, p.id))[0]).toBe("read_only");
+      expect(await code(share(W.owner, p.id, [INSTAGRAM]))).toBe("failed_precondition");
+      expect(fakeExternal.sent).toEqual([]);
+      expect(await rowsOf(p.id)).toHaveLength(0);
+    } finally {
+      await makeReady(W);
+    }
+  });
+});
+
+describe("withdrawal through people's photo consent", () => {
+  it("photo consent withdrawn at people marks a shared post and tells owners and admins", async () => {
+    await allYes();
+    const p = await sharedPost("People says no");
+    holders();
+    const sent = vi.spyOn(notify, "sendNotices");
+    await setFacts(W, W.adam, { photoConsent: false });
+    expect(await states(p.id)).toEqual([["consent_withdrawn", "photo"]]);
+    expect(takeDowns(sent, p.id)).toHaveLength(1);
+    expect(takeDowns(sent, p.id)[0]).toMatchObject({
+      kind: "external_consent_withdrawn",
+      recipientUserIds: [W.owner.userID, W.admin.userID],
+      data: { postId: p.id },
+    });
+    expect((await rowsOf(p.id))[0]!.notifiedAt).toBeTruthy();
+  });
+
+  it("an older message delivered late changes nothing: the post stays sent and nobody is told", async () => {
+    await allYes();
+    const p = await sharedPost("Out of order");
+    holders();
+    const sent = vi.spyOn(notify, "sendNotices");
+    const audit = vi.spyOn(auditRecorded, "publish");
+    // Photo consent "no" from an hour ago, redelivered after the newer "yes" was applied.
+    const r = await onAthleteUpdated({
+      version: 1,
+      dedupeKey: `athlete.updated:${W.adam}:stale`,
+      tenantId: W.tenantId,
+      athleteId: W.adam,
+      scopePath: W.branch.path,
+      firstName: "Adam",
+      lastName: "Haddad",
+      dateOfBirth: `${new Date().getUTCFullYear() - 9}-01-15`,
+      gender: "male",
+      photoConsent: false,
+      selfUserId: null,
+      status: "active",
+      occurredAt: new Date(Date.now() - 3_600_000).toISOString(),
+    });
+    expect(r.held).toBe(0);
+    expect(await states(p.id)).toEqual([["sent", null]]);
+    expect(takeDowns(sent, p.id)).toHaveLength(0);
+    expect(
+      audit.mock.calls.filter(([m]) => m.action === "community_post.external_consent_withdrawn"),
+    ).toHaveLength(0);
+  });
+
+  it("an archived athlete has no consent: a post already out is marked for taking down", async () => {
+    await allYes();
+    const p = await sharedPost("Left the academy");
+    holders();
+    const sent = vi.spyOn(notify, "sendNotices");
+    // The family leaves: people archives the athlete, photo consent still "yes" on the record.
+    await setFacts(W, W.adam, { photoConsent: true, status: "archived" });
+    expect(await states(p.id)).toEqual([["consent_withdrawn", "photo"]]);
+    expect(takeDowns(sent, p.id)).toHaveLength(1);
+    await setFacts(W, W.adam, { photoConsent: true, status: "active" });
+  });
+
+  it("a Video no reaches a shared post that had a clip", async () => {
+    await allYes();
+    const clip = (await community.requestClipUpload({ idempotencyKey: idem() }, as(W.headCoach)))
+      .assetRef;
+    const p = await post(W.headCoach, W.u10.path, {
+      body: "Goal of the month",
+      clipAssetRef: clip,
+      taggedAthleteIds: [W.adam],
+    });
+    const r = await share(W.owner, p.id, [FACEBOOK]);
+    expect(r.publications[0]).toMatchObject({ state: "sent", mediaOmitted: true });
+    // Only the text left.
+    expect(fakeExternal.sent).toEqual([
+      { channelId: FACEBOOK, text: "Goal of the month", mode: "draft" },
+    ]);
+    holders();
+    await consent(W.adam, "video", false);
+    expect(await states(p.id)).toEqual([["consent_withdrawn", "video"]]);
+    await consent(W.adam, "video", true);
+  });
+
+  it("the 15-minute re-read reaches a shared post of an athlete with no facts on file", async () => {
+    // An athlete this service holds no facts for (deleted at switch-off, or never copied).
+    const unknown = W.u10.athletes[3]!;
+    const p = await post(W.headCoach, W.u10.path, { body: "No facts" });
+    await share(W.owner, p.id, [INSTAGRAM]);
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, async (em) => {
+      const row = await em.findOneOrFail(ExternalPublicationRow, { postId: p.id as never });
+      row.taggedAthleteIds = [unknown];
+      await em.flush();
+    });
+    holders();
+    vi.spyOn(people, "athleteFacts").mockResolvedValue({ athletes: [] });
+    vi.spyOn(safety, "mediaConsents").mockResolvedValue({
+      decisions: [
+        { athleteId: unknown, kind: "marketing", granted: false, at: new Date().toISOString() },
+      ],
+    } as never);
+    await reconcileConsents(W.tenantId);
+    expect(await states(p.id)).toEqual([["consent_withdrawn", "marketing"]]);
+  });
+});
+
+describe("the take-down notice is never lost", () => {
+  it("a failed hand-off fails the message; its redelivery, or the 15-minute job, sends it", async () => {
+    await allYes();
+    const p = await sharedPost("Notifications are down");
+    holders();
+    const emit = vi.spyOn(notifications, "emitIntents").mockRejectedValue(new Error("down"));
+    const msg = {
+      version: 1 as const,
+      dedupeKey: `consent:${W.adam}:marketing:lost`,
+      tenantId: W.tenantId,
+      athleteId: W.adam,
+      kind: "marketing",
+      granted: false,
+      occurredAt: new Date().toISOString(),
+    };
+    // The record is marked, the notice did not go: the handler fails so the topic redelivers.
+    await expect(onConsentChanged(msg)).rejects.toThrow();
+    expect(emit).toHaveBeenCalledTimes(2); // retried once
+    let row = (await rowsOf(p.id))[0]!;
+    expect([row.state, row.notifiedAt]).toEqual(["consent_withdrawn", null]);
+    // The same message again (a true redelivery) while notifications is still down: still unsent.
+    await expect(onConsentChanged(msg)).rejects.toThrow();
+    expect((await rowsOf(p.id))[0]!.notifiedAt).toBeNull();
+
+    // Notifications is back. The redelivery marks nothing new and sends what was left.
+    emit.mockReset();
+    emit.mockResolvedValue(undefined as never);
+    await onConsentChanged(msg);
+    const intents = emit.mock.calls
+      .flatMap(([r]) => (r as { intents: { kind: string; data: { postId?: string } }[] }).intents)
+      .filter((i) => i.data.postId === p.id);
+    expect(intents.map((i) => i.kind)).toEqual([
+      "external_consent_withdrawn",
+      "external_consent_withdrawn",
+    ]);
+    row = (await rowsOf(p.id))[0]!;
+    expect(row.notifiedAt).toBeTruthy();
+    // Told once: a later run has nothing to send.
+    emit.mockClear();
+    expect((await reconcileExternal(W.tenantId)).notified).toBe(0);
+    expect(emit).not.toHaveBeenCalled();
+    await consent(W.adam, "marketing", true);
+  });
+
+  it("with the event never redelivered, the 15-minute job sends it", async () => {
+    await allYes();
+    const p = await sharedPost("Job sends it");
+    holders();
+    const emit = vi.spyOn(notifications, "emitIntents").mockRejectedValue(new Error("down"));
+    await expect(consent(W.adam, "marketing", false)).rejects.toThrow();
+    emit.mockReset();
+    emit.mockResolvedValue(undefined as never);
+    expect((await reconcileExternal(W.tenantId)).notified).toBeGreaterThanOrEqual(1);
+    expect(emit).toHaveBeenCalledTimes(1);
+    expect((await rowsOf(p.id))[0]!.notifiedAt).toBeTruthy();
+    await consent(W.adam, "marketing", true);
+  });
+
+  it("with nobody to tell, the record stays unsent until there is someone", async () => {
+    await allYes();
+    const p = await sharedPost("Nobody to tell");
+    const none = vi.spyOn(iam, "permissionHolders").mockResolvedValue({ holders: [] } as never);
+    await consent(W.adam, "marketing", false);
+    expect((await rowsOf(p.id))[0]).toMatchObject({ state: "consent_withdrawn", notifiedAt: null });
+    none.mockRestore();
+    holders();
+    const sent = vi.spyOn(notify, "sendNotices");
+    expect((await reconcileExternal(W.tenantId)).notified).toBeGreaterThanOrEqual(1);
+    expect(takeDowns(sent, p.id)).toHaveLength(1);
+    await consent(W.adam, "marketing", true);
+  });
+});
+
+describe("a send that was never answered", () => {
+  it("a timeout is recorded as unconfirmed, not failed: a withdrawal reaches it and a blind resend is refused", async () => {
+    await allYes();
+    const p = await post(W.headCoach, W.u10.path, {
+      body: "Buffer took it, then silence",
+      taggedAthleteIds: [W.adam],
+    });
+    await check(W.owner, p.id);
+    await community.communityExternalStatus(as(W.owner)); // channels cached: the timeout hits the send
+    fakeExternal.timeoutNext = true;
+    await expect(share(W.owner, p.id, [INSTAGRAM], "queue")).rejects.toThrow(/did not confirm/);
+    // The text reached the provider, and the record says it may have.
+    expect(fakeExternal.sent).toHaveLength(1);
+    expect(await states(p.id)).toEqual([["unconfirmed", null]]);
+    expect((await check(W.owner, p.id)).publications[0]!.state).toBe("unconfirmed");
+    // Sending again without having looked in Buffer would post it twice.
+    expect(await code(share(W.owner, p.id, [INSTAGRAM], "queue"))).toBe("already_exists");
+    expect(fakeExternal.sent).toHaveLength(1);
+    // A withdrawal finds it.
+    holders();
+    const sent = vi.spyOn(notify, "sendNotices");
+    await consent(W.adam, "marketing", false);
+    expect(await states(p.id)).toEqual([["consent_withdrawn", "marketing"]]);
+    expect(takeDowns(sent, p.id)).toHaveLength(1);
+    await consent(W.adam, "marketing", true);
+  });
+
+  it("after checking Buffer the sender may send again; the unconfirmed record stays", async () => {
+    const p = await post(W.headCoach, W.u10.path, { body: "Checked, not there" });
+    await community.communityExternalStatus(as(W.owner));
+    fakeExternal.timeoutNext = true;
+    expect(await code(share(W.owner, p.id, [INSTAGRAM]))).toBe("unavailable");
+    const again = await share(W.owner, p.id, [INSTAGRAM], undefined, { resend: true });
+    expect(again.publications.map((x) => x.state)).toEqual(["sent"]);
+    expect((await rowsOf(p.id)).map((r) => r.state).sort()).toEqual(["sent", "unconfirmed"]);
+  });
+
+  it("a definite refusal is failed: nothing left, and it can be sent again", async () => {
+    const p = await post(W.headCoach, W.u10.path, { body: "Refused" });
+    await community.communityExternalStatus(as(W.owner));
+    fakeExternal.failNext = "unauthorized";
+    expect(await code(share(W.owner, p.id, [INSTAGRAM]))).toBe("failed_precondition");
+    expect(await states(p.id)).toEqual([["failed", null]]);
+    expect(fakeExternal.sent).toEqual([]);
+  });
+
+  it("a record left in sending (a restart mid-send) becomes unconfirmed and stops blocking the channel", async () => {
+    const audit = vi.spyOn(auditRecorded, "publish");
+    const p = await post(W.headCoach, W.u10.path, { body: "Restarted mid-send" });
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, async (em) => {
+      em.create(ExternalPublicationRow, {
+        id: randomUUID(),
+        tenantId: W.tenantId as never,
+        postId: p.id as never,
+        provider: "fake",
+        channelId: INSTAGRAM,
+        channelName: "Academy on Instagram",
+        channelService: "instagram",
+        mode: "queue",
+        externalRef: null,
+        state: "sending",
+        hadMedia: false,
+        hadClip: false,
+        taggedAthleteIds: [],
+        publishedBy: W.owner.userID as never,
+        publishedByName: "Owner",
+        createdAt: new Date(Date.now() - 20 * 60_000),
+        withdrawnAt: null,
+        withdrawnKind: null,
+        notifiedAt: null,
+        textConfirmed: true,
+      });
+      await em.flush();
+    });
+    expect(await code(share(W.owner, p.id, [INSTAGRAM]))).toBe("already_exists");
+    expect((await reconcileExternal(W.tenantId)).unconfirmed).toBe(1);
+    expect(await states(p.id)).toEqual([["unconfirmed", null]]);
+    const logged = audit.mock.calls
+      .map(([m]) => m)
+      .filter((m) => m.action === "community_post.external_unconfirmed");
+    expect(logged).toHaveLength(1);
+    expect(JSON.stringify(logged)).not.toContain("Restarted");
+    // A younger one is left alone, and a second run changes nothing.
+    expect((await reconcileExternal(W.tenantId)).unconfirmed).toBe(0);
+    // A deliberate resend is possible again.
+    expect(await code(share(W.owner, p.id, [INSTAGRAM]))).toBe("already_exists");
+    const again = await share(W.owner, p.id, [INSTAGRAM], undefined, { resend: true });
+    expect(again.publications[0]!.state).toBe("sent");
+  });
+});
+
+describe("one send per post and channel", () => {
+  it("two sends at the same moment: one goes out, the other is refused", async () => {
+    const p = await post(W.headCoach, W.u10.path, { body: "Two tabs" });
+    await community.communityExternalStatus(as(W.owner));
+    const both = await Promise.allSettled([
+      share(W.owner, p.id, [INSTAGRAM]),
+      share(W.admin, p.id, [INSTAGRAM]),
+    ]);
+    expect(both.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+    const lost = both.find((r) => r.status === "rejected") as PromiseRejectedResult;
+    expect((lost.reason as { code?: string }).code).toBe("already_exists");
+    expect(fakeExternal.sent).toHaveLength(1);
+    expect((await rowsOf(p.id)).filter((r) => r.state === "sent")).toHaveLength(1);
+  });
+});
+
+describe("a mark that lands during a send", () => {
+  it("a withdrawal between two channels: the second gets nothing, and the first is marked", async () => {
+    await allYes();
+    const p = await post(W.headCoach, W.u10.path, {
+      body: "Withdrawn mid-send",
+      taggedAthleteIds: [W.adam],
+    });
+    await community.communityExternalStatus(as(W.owner));
+    holders();
+    // While the first channel's hand-over is in flight, the guardian says no.
+    fakeExternal.beforePublish = async () => {
+      await consent(W.adam, "marketing", false);
+    };
+    const r = await share(W.owner, p.id, [INSTAGRAM, FACEBOOK], "queue");
+    // Only the first channel was handed the text.
+    expect(fakeExternal.sent.map((x) => x.channelId)).toEqual([INSTAGRAM]);
+    // Both records carry the withdrawal: it is the stronger fact, whatever the provider answered.
+    expect(r.publications.map((x) => x.state)).toEqual(["consent_withdrawn", "consent_withdrawn"]);
+    expect(await states(p.id)).toEqual([
+      ["consent_withdrawn", "marketing"],
+      ["consent_withdrawn", "marketing"],
+    ]);
+    await consent(W.adam, "marketing", true);
+  });
+});
+
+describe("a shared post removed or under child-safety review inside the academy", () => {
+  const decide = (who: AuthData, targetId: string, action: string, reason = "") =>
+    community.decideModeration(
+      { idempotencyKey: idem(), targetType: "post", targetId, action, reason },
+      as(who),
+    );
+
+  it("a child-safety report marks it for taking down and tells owners and admins", async () => {
+    await allYes();
+    const p = await sharedPost("Reported after it went out");
+    holders();
+    const sent = vi.spyOn(notify, "sendNotices");
+    const audit = vi.spyOn(auditRecorded, "publish");
+    await community.reportContent(
+      { idempotencyKey: idem(), targetType: "post", targetId: p.id, reason: "child_safety" },
+      as(W.otherGuardian),
+    );
+    expect(await states(p.id)).toEqual([["take_down", "review"]]);
+    const told = takeDowns(sent, p.id);
+    expect(told).toHaveLength(1);
+    expect(told[0]).toMatchObject({
+      kind: "external_take_down",
+      recipientUserIds: [W.owner.userID, W.admin.userID],
+      data: { postId: p.id },
+    });
+    expect((await rowsOf(p.id))[0]!.notifiedAt).toBeTruthy();
+    const logged = audit.mock.calls
+      .map(([m]) => m)
+      .find((m) => m.action === "community_content.reported")!;
+    expect(logged.changes).toContainEqual(
+      expect.objectContaining({ field: "externalTakeDown", after: 1 }),
+    );
+    expect(JSON.stringify(logged)).not.toMatch(/Reported after/);
+    // The lead sees it in the list of what was shared.
+    const list = await community.communityExternalPublications(as(W.owner));
+    expect(list.items.find((i) => i.postId === p.id)!.state).toBe("take_down");
+  });
+
+  it("an ordinary report leaves it; an escalation marks it", async () => {
+    const p = await post(W.headCoach, W.u10.path, { body: "Escalated later" });
+    await share(W.owner, p.id, [INSTAGRAM]);
+    holders();
+    await community.reportContent(
+      { idempotencyKey: idem(), targetType: "post", targetId: p.id, reason: "inappropriate" },
+      as(W.otherGuardian),
+    );
+    expect(await states(p.id)).toEqual([["sent", null]]);
+    await decide(W.admin, p.id, "escalate", "Needs the lead");
+    expect(await states(p.id)).toEqual([["take_down", "review"]]);
+  });
+
+  it("a moderator's removal and the author's own delete mark it too", async () => {
+    const removed = await post(W.headCoach, W.u10.path, { body: "Removed by a moderator" });
+    await share(W.owner, removed.id, [INSTAGRAM]);
+    const deleted = await post(W.headCoach, W.u10.path, { body: "Deleted by its author" });
+    await share(W.owner, deleted.id, [FACEBOOK]);
+    holders();
+    const sent = vi.spyOn(notify, "sendNotices");
+    await decide(W.admin, removed.id, "remove", "Against the rules");
+    expect(await states(removed.id)).toEqual([["take_down", "removed"]]);
+    await community.deletePost({ idempotencyKey: idem(), postId: deleted.id }, as(W.headCoach));
+    expect(await states(deleted.id)).toEqual([["take_down", "removed"]]);
+    expect(takeDowns(sent, removed.id, deleted.id).map((n) => [n.kind, n.data.postId])).toEqual([
+      ["external_take_down", removed.id],
+      ["external_take_down", deleted.id],
+    ]);
+    // A post that never left the academy tells nobody.
+    sent.mockClear();
+    const inside = await post(W.headCoach, W.u10.path, { body: "Never shared" });
+    await community.deletePost({ idempotencyKey: idem(), postId: inside.id }, as(W.headCoach));
+    expect(takeDowns(sent, inside.id, removed.id, deleted.id)).toHaveLength(0);
+  });
+});
+
+describe("the record outlives the post", () => {
+  it("the author's account is erased and the post deleted: a later withdrawal still finds the record", async () => {
+    await allYes();
+    const p = await post(W.coach, W.u10.path, {
+      body: "By a coach who leaves",
+      taggedAthleteIds: [W.adam],
+    });
+    await share(W.owner, p.id, [INSTAGRAM]);
+    await onAccountErased({ version: 1, userId: W.coach.userID });
+    const gone = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.findOne(PostRow, { id: p.id as never }),
+    );
+    expect(gone).toBeNull();
+    // The text is still on the channel, so the record is still here, and still listed.
+    expect(await states(p.id)).toEqual([["sent", null]]);
+    const list = await community.communityExternalPublications(as(W.owner));
+    expect(list.items.some((i) => i.postId === p.id)).toBe(true);
+    holders();
+    const sent = vi.spyOn(notify, "sendNotices");
+    await consent(W.adam, "marketing", false);
+    expect(await states(p.id)).toEqual([["consent_withdrawn", "marketing"]]);
+    expect(takeDowns(sent, p.id)).toHaveLength(1);
+    expect(takeDowns(sent, p.id)[0]).toMatchObject({ data: { postId: p.id } });
+    await consent(W.adam, "marketing", true);
   });
 });

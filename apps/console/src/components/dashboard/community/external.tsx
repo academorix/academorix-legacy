@@ -40,8 +40,10 @@ import { RowsSkeleton } from "../ui";
 function StateChip({ state }: { state: CommunityExternalState }) {
   const t = useT();
   const label = t.dynamic(`console.community.external.state.${state}`, state);
-  if (state === "consent_withdrawn")
+  if (state === "consent_withdrawn" || state === "take_down")
     return <AttentionChip label={label} status="action_required" />;
+  // Buffer never answered: someone has to look in Buffer.
+  if (state === "unconfirmed") return <AttentionChip label={label} status="review" />;
   if (state === "failed") return <LifecycleChip label={label} status="failed" />;
   if (state === "sending") return <LifecycleChip label={label} status="processing" />;
   return <LifecycleChip label={label} status="published" />;
@@ -67,6 +69,14 @@ function PublicationList({ items }: { items: readonly CommunityExternalPublicati
           {p.state === "consent_withdrawn" ? (
             <p className="type-small" role="alert">
               {t("console.community.external.withdrawn")}
+            </p>
+          ) : p.state === "take_down" ? (
+            <p className="type-small" role="alert">
+              {t("console.community.external.takeDown")}
+            </p>
+          ) : p.state === "unconfirmed" ? (
+            <p className="type-small" role="alert">
+              {t("console.community.external.unconfirmed")}
             </p>
           ) : null}
         </li>
@@ -103,6 +113,8 @@ function ExternalShareBody({ post, onClose }: { post: CommunityPostView; onClose
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const [mode, setMode] = useState<CommunityExternalMode>("draft");
   const [shown, setShown] = useState(false);
+  // The sender's own confirmation, asked for every send: the text names nobody who isn't tagged.
+  const [textConfirmed, setTextConfirmed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const id = "community-external";
 
@@ -112,6 +124,13 @@ function ExternalShareBody({ post, onClose }: { post: CommunityPostView; onClose
   const taken = new Set(
     (check.data?.publications ?? [])
       .filter((p) => p.state === "sent" || p.state === "sending")
+      .map((p) => p.channelId),
+  );
+  // Buffer never answered for these: it may be there already. Sending again is the sender's
+  // choice, after looking in Buffer, and the server is told so (`resend`).
+  const unconfirmed = new Set(
+    (check.data?.publications ?? [])
+      .filter((p) => p.state === "unconfirmed")
       .map((p) => p.channelId),
   );
   const toggle = (channelId: string) =>
@@ -146,10 +165,16 @@ function ExternalShareBody({ post, onClose }: { post: CommunityPostView; onClose
           isDirty={chosen.size > 0 && !publish.isPending}
           onSubmit={async () => {
             setShown(true);
-            if (!allowed || chosen.size === 0) return;
+            if (!allowed || chosen.size === 0 || !textConfirmed) return;
             setError(null);
             try {
-              await publish.mutateAsync({ postId: post.id, channelIds: [...chosen], mode });
+              await publish.mutateAsync({
+                postId: post.id,
+                channelIds: [...chosen],
+                mode,
+                textConfirmed,
+                ...([...chosen].some((id) => unconfirmed.has(id)) ? { resend: true } : {}),
+              });
               notify.success(t("console.community.external.done"));
               setChosen(new Set());
               onClose();
@@ -178,6 +203,20 @@ function ExternalShareBody({ post, onClose }: { post: CommunityPostView; onClose
                   <p className="type-small text-muted">
                     {t("console.community.external.textOnly")}
                   </p>
+                  <Checkbox isSelected={textConfirmed} onChange={setTextConfirmed}>
+                    <Checkbox.Content>
+                      <Checkbox.Control>
+                        <Checkbox.Indicator />
+                      </Checkbox.Control>
+                      <Label>{t("console.community.external.textConfirm")}</Label>
+                      <Description>{t("console.community.external.textConfirm.help")}</Description>
+                    </Checkbox.Content>
+                  </Checkbox>
+                  {shown && !textConfirmed ? (
+                    <p className="type-small text-danger" role="alert">
+                      {t("console.community.external.textConfirm.required")}
+                    </p>
+                  ) : null}
                 </DrawerSection>
                 <DrawerSection title={t("console.community.external.channels")}>
                   {status.data?.problem ? (
@@ -209,9 +248,11 @@ function ExternalShareBody({ post, onClose }: { post: CommunityPostView; onClose
                                 <Description>
                                   {sent
                                     ? t("console.community.external.channels.sent")
-                                    : !c.usable
-                                      ? t("console.community.external.channels.unusable")
-                                      : c.service}
+                                    : unconfirmed.has(c.id)
+                                      ? t("console.community.external.channels.unconfirmed")
+                                      : !c.usable
+                                        ? t("console.community.external.channels.unusable")
+                                        : c.service}
                                 </Description>
                               </Checkbox.Content>
                             </Checkbox>

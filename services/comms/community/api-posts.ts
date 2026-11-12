@@ -57,6 +57,7 @@ import {
 } from "./entities";
 import { announce } from "./fanout";
 import type { CommunityEvent } from "./hub";
+import { markTakeDown, sendTakeDownNotices } from "./external-records";
 import { followersOf, moderatorIds, sendNotices, type Notice } from "./notify";
 import { postEvent } from "./signals";
 import { countWrite } from "./rate";
@@ -807,13 +808,17 @@ export const updatePost = api(
     }),
 );
 
-/** Mark a post removed and set when its record and media go (`communityRetention`). */
+/**
+ * Mark a post removed and set when its record and media go (`communityRetention`). A post that
+ * was shared to social channels is marked for taking down there too (CD-22); answers how many
+ * such records, so the caller tells the academy's owners and admins once it has committed.
+ */
 export async function removePost(
   em: Em,
   p: Post,
   by: string,
   reason: string | null,
-): Promise<void> {
+): Promise<number> {
   const at = new Date();
   // An open report, an open escalation or a child-safety hold keeps the media (finding C).
   const review = await reviewOf(em, "post", fromPublicId("communityPost", p.id));
@@ -828,6 +833,7 @@ export async function removePost(
   p.removedReason = reason;
   p.retainUntil = keep.retainUntil;
   p.mediaPurgeAt = keep.mediaPurgeAt;
+  return markTakeDown(em, p.id, "removed");
 }
 
 /** The author deletes their post: it disappears for everyone; the record is kept for retention. */
@@ -840,6 +846,7 @@ export const deletePost = api(
     guard(async () => {
       const a = await gatedCaller();
       const events: CommunityEvent[] = [];
+      let takeDown = 0;
       const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "deletePost", key: req.idempotencyKey },
@@ -852,12 +859,15 @@ export const deletePost = api(
               throw APIError.failedPrecondition(
                 "This is being reviewed, so it can't be deleted now. A moderator or the safeguarding lead will decide.",
               );
-            await removePost(em, p, a.userID, null);
+            takeDown = await removePost(em, p, a.userID, null);
             await recordAudit(a, a.tenantID, {
               action: "community_post.deleted",
               scopePath: p.scopePath,
               target: { type: "community_post", id: p.id, label: null },
-              changes: [{ field: "by", after: "author", class: "internal" }],
+              changes: [
+                { field: "by", after: "author", class: "internal" },
+                { field: "externalTakeDown", after: takeDown, class: "internal" },
+              ],
               idempotencyKey: req.idempotencyKey,
             });
             await em.flush();
@@ -865,6 +875,8 @@ export const deletePost = api(
             return { removed: true as const };
           }),
       );
+      // It was shared to social channels: owners and admins are told to take it down there.
+      if (takeDown) await sendTakeDownNotices(a.tenantID, { must: false });
       await announce(a.tenantID, events);
       return out;
     }),

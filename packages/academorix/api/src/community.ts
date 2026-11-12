@@ -25,6 +25,7 @@ import type {
   CommunityAuthorKind,
   CommunityExternalMode,
   CommunityExternalRefusalCode,
+  CommunityExternalState,
   CommunityHoldReason,
   CommunityModerationAction,
   CommunityPostKind,
@@ -275,7 +276,7 @@ export interface CommunityExternalChannel {
   usable: boolean;
 }
 
-export type CommunityExternalState = "sending" | "sent" | "failed" | "consent_withdrawn";
+export type { CommunityExternalState };
 
 /** One post handed to Buffer for one channel. No text and no media: only the text was sent. */
 export interface CommunityExternalPublication {
@@ -286,7 +287,11 @@ export interface CommunityExternalPublication {
   channelName: string;
   channelService: string;
   mode: CommunityExternalMode;
-  /** `consent_withdrawn`: take it down on the social channel (it can't be removed from here). */
+  /**
+   * `consent_withdrawn` and `take_down` (the post was removed or is under review inside): take it
+   * down on the social channel, it can't be removed from here. `unconfirmed`: Buffer never
+   * answered, so it may be there.
+   */
   state: CommunityExternalState;
   /** The post had photos or a clip: they were not sent. */
   mediaOmitted: boolean;
@@ -451,6 +456,10 @@ export interface CommunityApi {
       postId: Id<"communityPost">;
       channelIds: readonly string[];
       mode?: CommunityExternalMode;
+      /** The sender read the text and confirms it names no athlete who isn't tagged (required). */
+      textConfirmed: boolean;
+      /** Send again to a channel whose earlier send Buffer never confirmed (after checking Buffer). */
+      resend?: boolean;
     },
   ): Promise<{ publications: readonly CommunityExternalPublication[] }>;
   /** What was shared to social channels, newest first. */

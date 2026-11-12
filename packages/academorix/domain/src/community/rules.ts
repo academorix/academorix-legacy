@@ -847,6 +847,10 @@ export const COMMUNITY_EXTERNAL_REFUSALS = [
   "no_text",
   "athletes_unconfirmed",
   "consent_missing",
+  // The text names an athlete (first and last name) who isn't tagged, so no consent was checked.
+  "named_untagged",
+  // The sender has not confirmed that the text names no athlete who isn't tagged.
+  "text_unconfirmed",
 ] as const;
 export type CommunityExternalRefusalCode = (typeof COMMUNITY_EXTERNAL_REFUSALS)[number];
 
@@ -886,6 +890,17 @@ export function communityExternalRefusals(input: {
   underReview: boolean;
   /** athlete id → their consents (an athlete missing here has none). */
   consent: Readonly<Record<string, CommunityExternalConsent>>;
+  /**
+   * How many of the academy's athletes the text names in full (`communityNamesInText`) without
+   * one of that name being tagged. The tags are what the consent check and a later withdrawal
+   * follow, so a named child must be tagged.
+   */
+  namedUntagged?: number;
+  /**
+   * The sender confirmed, for this send, that the text names no athlete who isn't tagged. `false`
+   * refuses; leave it out where nobody is sending yet (the check before the dialog).
+   */
+  textConfirmed?: boolean | null;
 }): CommunityExternalRefusal[] {
   const out: CommunityExternalRefusal[] = [];
   const no = (code: CommunityExternalRefusalCode, message: string) => out.push({ code, message });
@@ -920,7 +935,82 @@ export function communityExternalRefusals(input: {
         ? "1 tagged athlete has no consent to appear on the academy's website and social channels"
         : `${missing} tagged athletes have no consent to appear on the academy's website and social channels`,
     );
+  const named = input.namedUntagged ?? 0;
+  if (named > 0)
+    no(
+      "named_untagged",
+      named === 1
+        ? "The text names 1 athlete who isn't tagged. Tag them in the post, or take the name out"
+        : `The text names ${named} athletes who aren't tagged. Tag them in the post, or take the names out`,
+    );
+  if (input.textConfirmed === false)
+    no("text_unconfirmed", "Confirm that the text names no athlete who isn't tagged");
   return out;
+}
+
+/**
+ * The states of a record of a post handed to the publishing provider (CD-22).
+ * `sending`: recorded, not answered yet. `sent`: the provider accepted it. `unconfirmed`: the
+ * provider never answered (a timeout, a dropped connection, a 5xx), so the text may be there.
+ * `failed`: the provider refused it; nothing left. `consent_withdrawn`: consent went for an
+ * athlete in it. `take_down`: the post was removed, or is under child-safety review, inside the
+ * academy. The last two ask a person to remove it on the channel.
+ */
+export const COMMUNITY_EXTERNAL_STATES = [
+  "sending",
+  "sent",
+  "unconfirmed",
+  "failed",
+  "consent_withdrawn",
+  "take_down",
+] as const;
+export type CommunityExternalState = (typeof COMMUNITY_EXTERNAL_STATES)[number];
+
+/** The text is, or may be, on the channel: a consent withdrawal or a removal must reach these. */
+export const COMMUNITY_EXTERNAL_OPEN_STATES: readonly CommunityExternalState[] = [
+  "sending",
+  "sent",
+  "unconfirmed",
+];
+
+/** A `sending` record this old was never answered (a restart mid-send): it becomes `unconfirmed`. */
+export const COMMUNITY_EXTERNAL_SENDING_MINUTES = 10;
+
+/** A name as it is compared: lower case, accents and Arabic vowel marks off, letters and digits only. */
+function nameKey(s: string): string {
+  return s
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640]/g, "")
+    .replace(/[\u0622\u0623\u0625\u0671]/g, "\u0627")
+    .replace(/\u0649/g, "\u064a")
+    .replace(/\u0629/g, "\u0647")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+/**
+ * The athletes a text names in full: first name then last name (or last then first) as whole
+ * words, whatever the case, accents or punctuation between them. One entry per distinct name,
+ * holding every athlete who bears it (two children can share a name). A first name alone is not
+ * matched: it is too often an ordinary word, and the sender confirms the rest by reading.
+ */
+export function communityNamesInText(
+  text: string,
+  athletes: readonly { athleteId: string; firstName: string; lastName: string }[],
+): string[][] {
+  const body = ` ${nameKey(text)} `;
+  if (body.trim() === "") return [];
+  const byName = new Map<string, string[]>();
+  for (const a of athletes) {
+    const first = nameKey(a.firstName);
+    const last = nameKey(a.lastName);
+    if (!first || !last) continue;
+    if (!body.includes(` ${first} ${last} `) && !body.includes(` ${last} ${first} `)) continue;
+    const key = `${first} ${last}`;
+    byName.set(key, [...(byName.get(key) ?? []), a.athleteId]);
+  }
+  return [...byName.values()];
 }
 
 /**

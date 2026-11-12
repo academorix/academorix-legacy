@@ -24,6 +24,13 @@ export class FakeExternalPublisher implements ExternalPublisher {
   readonly sent: { channelId: string; text: string; mode: CommunityExternalMode }[] = [];
   /** The next call fails with this, once. */
   failNext: ExternalPublishFailure | null = null;
+  /**
+   * The next publish is taken (it lands in `sent`) but never answered, once: a timeout after the
+   * provider accepted the post.
+   */
+  timeoutNext = false;
+  /** Runs once, after the next publish was called and before it answers (a test's race window). */
+  beforePublish: (() => Promise<void>) | null = null;
   private n = 0;
 
   private trip(): void {
@@ -42,12 +49,21 @@ export class FakeExternalPublisher implements ExternalPublisher {
     input: { channelId: string; text: string; mode: CommunityExternalMode },
   ): Promise<{ externalRef: string }> {
     this.trip();
+    const hook = this.beforePublish;
+    this.beforePublish = null;
+    if (hook) await hook();
     this.sent.push({ ...input });
+    if (this.timeoutNext) {
+      this.timeoutNext = false;
+      throw new ExternalPublishError("unavailable", true);
+    }
     return { externalRef: `fake_post_${++this.n}` };
   }
 
   reset(): void {
     this.sent.length = 0;
     this.failNext = null;
+    this.timeoutNext = false;
+    this.beforePublish = null;
   }
 }

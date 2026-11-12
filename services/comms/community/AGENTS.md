@@ -38,9 +38,36 @@
   read per request through `settings.readSecret` (`external/registry.ts`), never returned, cached,
   logged or audited; the provider's error text never travels (codes and fixed sentences only).
   Each send is an `external_publications` row written before anything leaves; a Photo / Marketing
-  / (clip) Video "no" marks it `consent_withdrawn` and tells owners / admins
-  (`withdrawExternal` in `lifecycle.ts`). The fake publisher runs in test and local development;
-  tests never reach Buffer.
+  / (clip) Video "no", or the athlete being archived, marks it `consent_withdrawn` and tells
+  owners / admins (`withdrawExternal` in `lifecycle.ts`). The fake publisher runs in test and
+  local development; tests never reach Buffer.
+- The records after a send live in `external-records.ts`. Rules that must hold:
+  - **The text is part of the gate.** An athlete the text names in full (`communityNamesInText`
+    against `athlete_facts`) must be tagged, and every send needs the sender's `textConfirmed`
+    (recorded on the row). The consent check and every withdrawal follow the tags only.
+  - **The record outlives the post**: no foreign key to `posts`, never deleted by a purge or an
+    account erasure (the text is still on the channel). It goes with the academy's erasure.
+  - **States**: `sending` → `sent` | `unconfirmed` (no answer: a timeout, a dropped connection, a
+    5xx, `ExternalPublishError.outcomeUnknown`) | `failed` (a definite refusal: nothing left).
+    `sending`, `sent` and `unconfirmed` are "still out" (`COMMUNITY_EXTERNAL_OPEN_STATES`): every
+    withdrawal filter uses that set, never a literal list. A `sending` row older than 10 minutes
+    becomes `unconfirmed` (`resolveStaleSending`, the 15-minute job). One standing (`sending` /
+    `sent`) row per post and channel (`external_publications_standing_uq`); an `unconfirmed` one is
+    sent again only with `resend`.
+  - **Take-downs**: `consent_withdrawn` (consent) and `take_down` (`markTakeDown`: the post was
+    removed, or reported / held / escalated for child safety). A new path that removes a post or
+    puts it under child-safety review calls `markTakeDown` in its transaction and
+    `sendTakeDownNotices` after it.
+  - **The notice is durable**: `notified_at` is set only after notifications took it. A
+    subscription sends with `must: true` (a failure throws, the message is redelivered); the
+    15-minute job (`reconcileExternal`) sends what is left. Never mark a row notified first.
+  - **The key**: `externalToken()` is called only after `community.publish_external`, `postFor`
+    and every refusal have passed.
+- `Ctx.factsMissing`: the facts copy is not there for this request (the academy is off and a
+  member was still let in, or the flag could not be read). "No fact" is then not "no consent":
+  tagged items are hidden for the request and **nothing is held or written for it** (`views.ts`);
+  sharing outside is refused. A real withdrawal while off still holds posts (the subscriptions)
+  and deletes the child's team replays (`audienceFromPeople` in `lifecycle.ts`).
 - `athlete_facts` is a copy of people's children (names, dates of birth, consents, team paths):
   copied only while the community is on for the academy and **deleted when it is switched off**
   (`onFlagOverrideChanged` in `lifecycle.ts`, on `config.flag-override-changed`: tenant layer,
@@ -74,6 +101,6 @@
 | Athlete facts (name, date of birth, node, team enrolments, photo consent, own login, Consent Centre photo / video / marketing answers) | `athlete_facts` | pii | from `people.athlete-updated` and `safety.consent-changed` (backfill `people.athleteFacts` + `safety.mediaConsents`; both re-read every 15 minutes); the strictest answer wins (`communityMediaConsent`); names shown to staff tagging and to the child's own family only; copied only while the community is on and deleted when the academy's flag is switched off |
 | Live session (title, starter, camera confirmation: who + when + count) | `live_sessions` | pii | no stream key is ever stored |
 | Previous versions of an edited post (text, tagged athlete ids, state, who replaced it, when) | `post_versions` | pii / **safeguarding evidence** | the safeguarding lead only (oversight); deleted with the post, never before |
-| Posts shared to social channels (post id, provider, channel id + name, mode, state, tagged athlete ids at send time, sender id + name, when; no text, media or token) | `external_publications` | pii (sender name) | owners / admins (`community.publish_external`) and settings viewers; sender name anonymised on account erasure; deleted with the post and on academy erasure |
+| Posts shared to social channels (post id, provider, channel id + name, mode, state, tagged athlete ids at send time, sender id + name and their "names no untagged athlete" confirmation, when, when the take-down notice went; no text, media or token) | `external_publications` | pii (sender name) | owners / admins (`community.publish_external`) and settings viewers; sender name anonymised on account erasure; **kept after the post is deleted** (the text is still on the channel, and a later consent withdrawal must find it), deleted on academy erasure |
 | The academy's Buffer API key | `services/platform/settings` `secret_values` (sealed under the academy data key) | **secret** | write-only: never returned, logged or audited; read by this service only, per request |
 | Issued clip uploads (provider video id, uploader, issued / used, post) | `clip_uploads` | internal | binds a clip to its uploader and academy, once; unposted uploads deleted at the provider after a day and on erasure |

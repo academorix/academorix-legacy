@@ -298,10 +298,19 @@ should change them where they disagree.
   the post down there. The Buffer key is a write-only settings secret sealed under the academy
   data key, read per request by the community service only, never returned, logged or audited;
   Buffer's own error text is never shown or logged (it can echo the post). Tests use a fake.
-- **What is left:** the text itself may name a child; the rule is consent for every tagged athlete,
-  so an untagged child named in the text is the poster's responsibility. A post that already went
+  After the independent review (2026-11-12): the text is screened against the academy's athletes'
+  full names and a named athlete must be tagged (so consent is checked), and the sender confirms
+  for every send that it names nobody else; the record is kept after the post is deleted (author
+  erased, retention) until the academy is erased; a send Buffer never answered is kept as
+  "unconfirmed" and a withdrawal reaches it; an archived athlete, and a post removed or put under
+  child-safety review inside the academy, mark the record for taking down too; the notice to
+  owners and admins is sent again until notifications took it; the key is opened only after the
+  caller's permission and every rule have passed.
+- **What is left:** the text may still name a child by first name or nickname only, which the
+  screen does not match: that rests on the sender's recorded confirmation. A post that already went
   out can only be taken down by a person on the channel; the record and the notice make sure they
-  are asked. Buffer's terms are the academy's own.
+  are asked. The record (ids, channel name, sender) outlives the post it names. Buffer's terms are
+  the academy's own.
 - **Condition the signer accepts:** academies are told, when they switch it on, to tag every child
   a post names; the privacy notice names the academy's own social media tools as a recipient.
 

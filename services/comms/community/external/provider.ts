@@ -26,13 +26,25 @@ export interface ExternalChannel {
 
 export type ExternalPublishFailure = "unauthorized" | "rate_limited" | "rejected" | "unavailable";
 
-/** A provider failure as a code only: the provider's own message never travels with it. */
+/**
+ * A provider failure as a code only: the provider's own message never travels with it.
+ * `outcomeUnknown` says the request left but no answer came back (a timeout, a dropped
+ * connection, a 5xx): the provider may have taken the post. A send that ends this way is recorded
+ * as `unconfirmed`, never `failed`, so a consent withdrawal still reaches it.
+ */
 export class ExternalPublishError extends Error {
-  constructor(readonly code: ExternalPublishFailure) {
+  constructor(
+    readonly code: ExternalPublishFailure,
+    readonly outcomeUnknown = false,
+  ) {
     super(`external publisher: ${code}`);
     this.name = "ExternalPublishError";
   }
 }
+
+/** Shown when a send was not answered: the text may be in Buffer already. */
+export const EXTERNAL_UNCONFIRMED_TEXT =
+  "Buffer did not confirm this post. It may be there already: check Buffer before sending it again.";
 
 /** The fixed sentence shown for each failure (no provider text, no post text, no token). */
 export const EXTERNAL_FAILURE_TEXT: Record<ExternalPublishFailure, string> = {

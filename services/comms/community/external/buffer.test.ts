@@ -170,4 +170,37 @@ describe("Buffer: createPost", () => {
     expect(await failure(pub("NotFoundError"))).toBe("rejected");
     expect(await failure(pub("UnexpectedError"))).toBe("unavailable");
   });
+
+  it("an answer that never came is an unknown outcome; a refusal is not", async () => {
+    const pub = (reply: () => Reply) =>
+      harness(reply)
+        .buffer.publish(TOKEN, { channelId: "c", text: "x", mode: "queue" })
+        .then(
+          () => null,
+          (e: ExternalPublishError) => [e.code, e.outcomeUnknown] as const,
+        );
+    // The 10-second timeout (an AbortSignal's TimeoutError) and a dropped connection.
+    expect(await pub(() => new DOMException("timed out", "TimeoutError"))).toEqual([
+      "unavailable",
+      true,
+    ]);
+    expect(await pub(() => new Error("socket hang up"))).toEqual(["unavailable", true]);
+    // A gateway's 5xx after the origin took the request, an unreadable 2xx, an unexpected error
+    // and a success with no post id.
+    expect(await pub(() => ({ status: 502 }))).toEqual(["unavailable", true]);
+    expect(await pub(() => ({ body: {} }))).toEqual(["unavailable", true]);
+    expect(
+      await pub(() => ({ body: { data: { createPost: { __typename: "UnexpectedError" } } } })),
+    ).toEqual(["unavailable", true]);
+    expect(
+      await pub(() => ({ body: { data: { createPost: { __typename: "PostActionSuccess" } } } })),
+    ).toEqual(["unavailable", true]);
+    // Refused before anything was taken: it never left.
+    expect(await pub(() => ({ status: 401 }))).toEqual(["unauthorized", false]);
+    expect(await pub(() => ({ status: 429 }))).toEqual(["rate_limited", false]);
+    expect(await pub(() => ({ status: 400 }))).toEqual(["rejected", false]);
+    expect(
+      await pub(() => ({ body: { data: { createPost: { __typename: "InvalidInputError" } } } })),
+    ).toEqual(["rejected", false]);
+  });
 });

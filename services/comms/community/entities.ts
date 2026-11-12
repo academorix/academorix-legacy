@@ -313,7 +313,7 @@ export const ExternalPublicationRow = defineEntity({
     channelService: p.text().fieldName("channel_service"),
     mode: p.text(),
     externalRef: p.text().nullable().fieldName("external_ref"),
-    /** sending | sent | failed | consent_withdrawn */
+    /** sending | sent | unconfirmed | failed | consent_withdrawn | take_down */
     state: p.text(),
     hadMedia: p.boolean().fieldName("had_media"),
     hadClip: p.boolean().fieldName("had_clip"),
@@ -327,7 +327,12 @@ export const ExternalPublicationRow = defineEntity({
     publishedByName: p.text().fieldName("published_by_name"),
     createdAt: ts().fieldName("created_at"),
     withdrawnAt: ts().nullable().fieldName("withdrawn_at"),
+    /** photo | video | marketing (consent), removed | review (the post inside the academy). */
     withdrawnKind: p.text().nullable().fieldName("withdrawn_kind"),
+    /** The take-down notice reached notifications (null = still to send). */
+    notifiedAt: ts().nullable().fieldName("notified_at"),
+    /** The sender confirmed the text names no athlete who isn't tagged. */
+    textConfirmed: p.boolean().default(false).fieldName("text_confirmed"),
   },
 });
 

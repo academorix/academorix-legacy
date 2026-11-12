@@ -14598,7 +14598,9 @@ export namespace community {
         mode: string
 
         /**
-         * sending | sent | failed | consent_withdrawn
+         * sending | sent | unconfirmed (never answered: it may be there) | failed (refused: nothing
+         * left) | consent_withdrawn | take_down (removed or under review inside): the last two must be
+         * removed on the channel.
          */
         state: string
 
@@ -15486,11 +15488,17 @@ export namespace community {
         /**
          * Send one published post's text to the chosen channels: as a draft in Buffer (the default) or
          * into each channel's queue. Refused with every reason while any rule says no.
+         * 
+         * `textConfirmed`: the sender read the text and confirms it names no athlete who isn't tagged
+         * (required, recorded on each row). `resend`: the sender checked Buffer and sends again to a
+         * channel whose earlier send was never answered (`unconfirmed`); without it that is refused.
          */
         public async publishPostExternal(postId: string, params: {
     idempotencyKey: string
     channelIds: string[]
     mode?: string
+    textConfirmed?: boolean
+    resend?: boolean
 }): Promise<{
     publications: ExternalPublicationWire[]
 }> {
@@ -15501,8 +15509,10 @@ export namespace community {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                channelIds: params.channelIds,
-                mode:       params.mode,
+                channelIds:    params.channelIds,
+                mode:          params.mode,
+                resend:        params.resend,
+                textConfirmed: params.textConfirmed,
             }
 
             // Now make the actual call to the API

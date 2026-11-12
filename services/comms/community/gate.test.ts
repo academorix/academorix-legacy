@@ -8,11 +8,12 @@ import { community, config, people } from "~encore/clients";
 import { careWorld, code, type CareWorld } from "../../care/safety/test-world";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
-import { AthleteFactRow, PostRow } from "./entities";
+import { AthleteFactRow, LiveRow, PostRow } from "./entities";
 import { gateKey, resetGateCache } from "./gate";
-import { onFlagOverrideChanged, onGrantChanged } from "./lifecycle";
+import { onConsentChanged, onFlagOverrideChanged, onGrantChanged } from "./lifecycle";
 import { getOrm } from "./orm";
-import { communityWorld, post, setFacts, type CommunityWorld } from "./test-world";
+import { communityWorld, feedIds, post, setFacts, type CommunityWorld } from "./test-world";
+import { fakeVideo } from "./video/registry";
 
 /*
  * The release gate, at the service level (PR 874 review: finding 9, finding 10, release-gate
@@ -391,6 +392,151 @@ describe("community gate: switched off, the athlete facts copy goes", () => {
       expect(t.athletes.map((x) => x.athleteId)).toContain(W.adam);
       expect(await factCount()).toBe(1);
       expect(await synced()).toBe(true);
+    } finally {
+      read.mockRestore();
+    }
+  });
+});
+
+/*
+ * Review of b4a748550 (2026-11-12): with the facts copy deleted at switch-off, "no facts" must
+ * never be read as "consent withdrawn", and a real withdrawal made while off must still delete
+ * the child's team replays.
+ */
+describe("community gate: while the facts copy is gone", () => {
+  let W: CommunityWorld;
+  const factCount = async () =>
+    withTenant(await getOrm(), { tenantID: W.tenantId }, (em) => em.count(AthleteFactRow, {}));
+  const postRow = async (id: string) =>
+    withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.findOneOrFail(PostRow, { id: id as never }),
+    );
+  const peopleSays = () =>
+    vi.spyOn(people, "athleteFacts").mockResolvedValue({
+      athletes: [
+        {
+          athleteId: W.adam,
+          scopePath: W.branch.path,
+          firstName: "Adam",
+          lastName: "Haddad",
+          dateOfBirth: `${new Date().getUTCFullYear() - 9}-01-15`,
+          photoConsent: true,
+          selfUserId: null,
+          status: "active",
+          updatedAt: new Date().toISOString(),
+          teamPaths: [W.u10.path],
+          enrolments: [{ id: "enr_recopy", path: W.u10.path }],
+        },
+      ],
+    });
+
+  beforeAll(async () => {
+    W = await communityWorld("cmnofacts");
+  });
+
+  afterAll(async () => {
+    vi.restoreAllMocks();
+    await setCommunity(W.tenantId, null);
+  });
+
+  it("a member still let in after the purge sees no tagged post, and none is held for it", async () => {
+    const tagged = await post(W.headCoach, W.u10.path, {
+      taggedAthleteIds: [W.adam],
+      body: "Tagged and published",
+    });
+    const plain = await post(W.headCoach, W.u10.path, { body: "Nobody tagged" });
+    expect(await feedIds(W.guardian)).toContain(tagged.id);
+    await setCommunity(W.tenantId, false, true);
+    await vi.waitFor(async () => expect(await factCount()).toBe(0), { timeout: 8000 });
+    // The academy is off, but this member is still answered "on": another instance's 30-second
+    // cache, or a member's own override. The academy's own answer (no member) stays off.
+    resetGateCache();
+    const flag = vi.spyOn(config, "moduleFlag").mockImplementation((async (
+      _req: unknown,
+      // A member's answer is asked with the request's own caller (no options); the academy's
+      // own answer with a synthetic one.
+      opts?: { authData?: AuthData },
+    ) => ({ on: opts === undefined })) as never);
+    try {
+      const seen = await feedIds(W.guardian);
+      // Hidden for this request (no facts = no consent to show it) ...
+      expect(seen).not.toContain(tagged.id);
+      expect(seen).toContain(plain.id);
+      // ... but nobody withdrew anything: it is not held and its media window has not started.
+      expect(await postRow(tagged.id)).toMatchObject({
+        state: "published",
+        holdReason: null,
+        mediaPurgeAt: null,
+      });
+      // Nothing was copied back for an academy that is off.
+      expect(await factCount()).toBe(0);
+    } finally {
+      flag.mockRestore();
+      resetGateCache();
+    }
+    // Back on: the facts are copied again and the post is there as before.
+    const read = peopleSays();
+    try {
+      await setCommunity(W.tenantId, true);
+      expect(await feedIds(W.guardian)).toContain(tagged.id);
+      expect((await postRow(tagged.id)).state).toBe("published");
+    } finally {
+      read.mockRestore();
+    }
+  });
+
+  it("consent withdrawn in the Consent Centre while switched off still deletes the team's replay", async () => {
+    await setFacts(W, W.adam, { photoConsent: true });
+    const live = await community.startLiveSession(
+      {
+        idempotencyKey: idem(),
+        scopePath: W.u10.path,
+        title: "Match",
+        cameraExcludesConfirmed: true,
+      },
+      as(W.headCoach),
+    );
+    await community.endLiveSession({ idempotencyKey: idem(), liveId: live.id }, as(W.headCoach));
+    expect(
+      (await community.liveSession({ liveId: live.id }, as(W.guardian))).playback,
+    ).not.toBeNull();
+    const liveRow = async () =>
+      withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+        em.findOneOrFail(LiveRow, { id: live.id as never }),
+      );
+    const streamRef = (await liveRow()).streamRef;
+
+    await setCommunity(W.tenantId, false);
+    await vi.waitFor(async () => expect(await factCount()).toBe(0), { timeout: 8000 });
+    expect((await liveRow()).replayPurgedAt).toBeNull();
+
+    // The guardian says Photo "no". No facts are on file; people says which team the child is on.
+    const read = peopleSays();
+    try {
+      await onConsentChanged({
+        version: 1,
+        dedupeKey: `consent:${W.adam}:photo:off`,
+        tenantId: W.tenantId,
+        athleteId: W.adam,
+        kind: "photo",
+        granted: false,
+        occurredAt: new Date().toISOString(),
+      });
+      expect(read).toHaveBeenCalled();
+      const gone = await liveRow();
+      expect(gone.replayPurgedAt).not.toBeNull();
+      expect(gone.replayAssetRef).toBeNull();
+      expect(gone.replayUntil).toBeNull();
+      expect(fakeVideo.calls.some((c) => c.op === "deleteStream" && c.ref === streamRef)).toBe(
+        true,
+      );
+      // No facts copy was made for an academy that is off.
+      expect(await factCount()).toBe(0);
+
+      // Switched back on inside the replay window: the replay is not playable.
+      await setCommunity(W.tenantId, true);
+      const after = await community.liveSession({ liveId: live.id }, as(W.guardian));
+      expect(after.playback).toBeNull();
     } finally {
       read.mockRestore();
     }

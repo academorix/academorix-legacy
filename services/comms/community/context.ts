@@ -53,6 +53,12 @@ export interface Ctx {
   canOversee: boolean;
   /** Moderation contact and safeguarding lead in place; without them nothing new is posted. */
   readiness: Readiness;
+  /**
+   * The academy's copy of athlete facts is not there (deleted at switch-off, or the copy could
+   * not be made on this request). Every tagged athlete then reads as "no consent", which says
+   * nothing about consent: tagged items are hidden for this request, and nothing is held for it.
+   */
+  factsMissing: boolean;
 }
 
 /** Family roles, as iam stores them (`parent_guardian` is the guardian role's stored name). */
@@ -161,7 +167,7 @@ async function before(a: Caller): Promise<Pre> {
   };
 }
 
-async function inside(em: Em, pre: Pre): Promise<Ctx> {
+async function inside(em: Em, pre: Pre, factsMissing: boolean): Promise<Ctx> {
   const { a } = pre;
   const me = a.userID as never;
   const [mine, against, rules, reports, selfFact] = await Promise.all([
@@ -217,6 +223,7 @@ async function inside(em: Em, pre: Pre): Promise<Ctx> {
     blockedBy: new Set(against.map((b) => b.userId as string)),
     reported: new Set(reports.map((r) => `${r.targetType}:${r.targetId}`)),
     canOversee: can(a, "community.oversee", null),
+    factsMissing,
   };
 }
 
@@ -228,8 +235,8 @@ export async function run<T>(a: Caller, fn: (em: Em, c: Ctx) => Promise<T>): Pro
       "INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING",
       [fromPublicId("tenant", a.tenantID)],
     );
-    await syncFactsOnce(em, a);
-    return fn(em, await inside(em, pre));
+    const facts = await syncFactsOnce(em, a);
+    return fn(em, await inside(em, pre, !facts));
   });
 }
 
@@ -237,20 +244,22 @@ export async function run<T>(a: Caller, fn: (em: Em, c: Ctx) => Promise<T>): Pro
  * The first community request in an academy copies its existing athletes' facts from people:
  * `people.athlete-updated` only tells us about athletes changed after this service existed, and
  * without their facts nobody could be tagged (no fact = no photo consent). An event that
- * arrived meanwhile is newer and is kept.
+ * arrived meanwhile is newer and is kept. Answers whether the academy's facts are on file: false
+ * when the academy itself is off (a member's cached or own "on" let the request in after the
+ * facts were deleted) or its answer could not be read.
  */
-async function syncFactsOnce(em: Em, a: Caller): Promise<void> {
+async function syncFactsOnce(em: Em, a: Caller): Promise<boolean> {
   const tenant = fromPublicId("tenant", a.tenantID);
   const [row] = await em.execute<{ synced: boolean }[]>(
     "SELECT facts_synced_at IS NOT NULL AS synced FROM known_tenants WHERE tenant_id = ?",
     [tenant],
   );
-  if (row?.synced) return;
+  if (row?.synced) return true;
   // The academy's own answer, read afresh: a member's cached (or own override's) "on" must not
   // copy the children of an academy that is off; their facts were deleted at switch-off. A
   // failed read copies nothing and the next request asks again.
   const academyOn = await communityOnForAcademy(a.tenantID, { fresh: true }).catch(() => false);
-  if (!academyOn) return;
+  if (!academyOn) return false;
   const [{ athletes }, { decisions }] = await Promise.all([
     people.athleteFacts(),
     safety.mediaConsents(),
@@ -317,6 +326,7 @@ async function syncFactsOnce(em: Em, a: Caller): Promise<void> {
   await em.execute("UPDATE known_tenants SET facts_synced_at = now() WHERE tenant_id = ?", [
     tenant,
   ]);
+  return true;
 }
 
 /** Take the Consent Centre's answer per kind when it is newer than the one kept. */

@@ -50,7 +50,8 @@ interface GraphQlBody<T> {
   errors?: { extensions?: { code?: string } }[];
 }
 
-const fail = (code: ExternalPublishFailure) => new ExternalPublishError(code);
+const fail = (code: ExternalPublishFailure, outcomeUnknown = false) =>
+  new ExternalPublishError(code, outcomeUnknown);
 
 /** A top-level GraphQL error code, as a failure. */
 function failureOfCode(code: string | undefined): ExternalPublishFailure {
@@ -82,11 +83,13 @@ export class BufferPublisher implements ExternalPublisher {
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch {
-      throw fail("unavailable");
+      // A timeout or a dropped connection: the request may have been processed (outcome unknown).
+      throw fail("unavailable", true);
     }
     if (res.status === 401 || res.status === 403) throw fail("unauthorized");
     if (res.status === 429) throw fail("rate_limited");
-    if (res.status >= 500) throw fail("unavailable");
+    // A gateway can answer 5xx after the origin took the request.
+    if (res.status >= 500) throw fail("unavailable", true);
     let body: GraphQlBody<T> | null = null;
     try {
       body = (await res.json()) as GraphQlBody<T>;
@@ -95,7 +98,8 @@ export class BufferPublisher implements ExternalPublisher {
     }
     if (body?.errors?.length) throw fail(failureOfCode(body.errors[0]?.extensions?.code));
     if (!res.ok) throw fail("rejected");
-    if (!body?.data) throw fail("unavailable");
+    // A 2xx we can't read: whatever was asked may have been done.
+    if (!body?.data) throw fail("unavailable", true);
     return body.data;
   }
 
@@ -154,6 +158,10 @@ export class BufferPublisher implements ExternalPublisher {
     if (made?.__typename === "PostActionSuccess" && typeof id === "string" && id) {
       return { externalRef: id };
     }
-    throw fail(made ? failureOfType(made.__typename) : "unavailable");
+    // A typed refusal never left; anything else (no answer object, an unexpected error, a success
+    // with no post id) is an unknown outcome.
+    if (!made || made.__typename === "PostActionSuccess") throw fail("unavailable", true);
+    const code = failureOfType(made.__typename);
+    throw fail(code, code === "unavailable");
   }
 }

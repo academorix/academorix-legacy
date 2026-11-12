@@ -335,6 +335,8 @@ export const COMMUNITY_ROUTES: HttpRoutes = {
           idempotencyKey: i.idempotencyKey,
           channelIds: [...i.channelIds],
           ...(i.mode ? { mode: i.mode } : {}),
+          textConfirmed: i.textConfirmed,
+          ...(i.resend ? { resend: true } : {}),
         }),
       ),
   },

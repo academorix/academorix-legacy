@@ -18,6 +18,7 @@ export const COMMUNITY_NOTICE_KINDS = [
   "safety_review",
   "readiness_missing",
   "external_consent_withdrawn",
+  "external_take_down",
 ] as const;
 export type CommunityNoticeKind = (typeof COMMUNITY_NOTICE_KINDS)[number];
 
@@ -81,6 +82,12 @@ const NOTICES: Record<CommunityNoticeKind, CommunityNotice> = {
   external_consent_withdrawn: {
     title: "Take a post down from your social channels",
     body: "Consent changed for an athlete in a post shared outside. Remove it there.",
+  },
+  // To owners / admins when a post sent to social channels is removed, or held or reported for
+  // child safety, inside the academy (CD-22).
+  external_take_down: {
+    title: "Take a post down from your social channels",
+    body: "A post shared outside was removed or is under review in the community. Remove it there.",
   },
 };
 

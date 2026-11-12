@@ -290,6 +290,10 @@ export async function postViews(
         kept.push(p);
         continue;
       }
+      // With the facts copy missing (the academy is switched off, or the copy failed on this
+      // request) "no consent" is no decision by anyone: the post is hidden for this request and
+      // stays as it is. Holding it would start its 30-day media deletion with no withdrawal.
+      if (c.factsMissing) continue;
       holdForConsent(p);
       if (p.authorUserId === c.a.userID) kept.push(p);
     }

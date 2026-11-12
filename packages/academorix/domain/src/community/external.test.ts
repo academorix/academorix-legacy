@@ -4,7 +4,9 @@ import {
   communityExternalRefusals,
   communityExternalWithdrawalApplies,
   communityMarketingConsent,
+  communityNamesInText,
   communityNotice,
+  COMMUNITY_EXTERNAL_OPEN_STATES,
   communitySettings,
   COMMUNITY_RATE_LIMITS,
   DEFAULT_COMMUNITY_SETTINGS,
@@ -136,6 +138,25 @@ describe("communityExternalRefusals", () => {
     expect(r[0]!.message).toMatch(/^2 tagged athletes/);
     expect(r[0]!.message).not.toMatch(/ath_/);
   });
+  it("a child named in the text must be tagged: the consent check follows the tags", () => {
+    expect(check({ namedUntagged: 1 })).toEqual(["named_untagged"]);
+    const r = communityExternalRefusals({
+      enabled: true,
+      connected: true,
+      underReview: false,
+      consent: {},
+      post,
+      namedUntagged: 2,
+    });
+    expect(r[0]!.message).toMatch(/^The text names 2 athletes/);
+    expect(check({ namedUntagged: 0 })).toEqual([]);
+  });
+  it("the sender confirms the text names nobody else; the check before the dialog doesn't ask", () => {
+    expect(check({ textConfirmed: false })).toEqual(["text_unconfirmed"]);
+    expect(check({ textConfirmed: true })).toEqual([]);
+    expect(check({ textConfirmed: null })).toEqual([]);
+    expect(check()).toEqual([]);
+  });
   it("lists every reason at once", () => {
     expect(
       check(
@@ -154,9 +175,50 @@ describe("withdrawal after a post went out", () => {
     expect(communityExternalWithdrawalApplies("video", { hadClip: true })).toBe(true);
     expect(communityExternalWithdrawalApplies("medical_sharing", { hadClip: true })).toBe(false);
   });
+  it("a record still out is sending, sent or unconfirmed; a refused one never left", () => {
+    expect([...COMMUNITY_EXTERNAL_OPEN_STATES].sort()).toEqual(["sending", "sent", "unconfirmed"]);
+  });
+  it("a removal or a child-safety review has its own fixed sentence", () => {
+    const n = communityNotice("external_take_down");
+    expect(n.title).toBe("Take a post down from your social channels");
+    expect(n.body).toMatch(/removed or is under review/);
+  });
   it("the notice is a fixed sentence with no name", () => {
     const n = communityNotice("external_consent_withdrawn");
     expect(n.title).toBe("Take a post down from your social channels");
     expect(n.body).toMatch(/Remove it there/);
+  });
+});
+
+describe("communityNamesInText", () => {
+  const athletes = [
+    { athleteId: "ath_adam", firstName: "Adam", lastName: "Haddad" },
+    { athleteId: "ath_adam2", firstName: "ADAM", lastName: "haddad" },
+    { athleteId: "ath_zoe", firstName: "Zoé", lastName: "Müller" },
+    { athleteId: "ath_omar", firstName: "عُمَر", lastName: "الحدّاد" },
+    { athleteId: "ath_ivan", firstName: "Иван", lastName: "Петров" },
+    { athleteId: "ath_blank", firstName: "Will", lastName: "" },
+  ];
+  const named = (t: string) => communityNamesInText(t, athletes);
+
+  it("finds a first and last name as whole words, in either order, whatever the case", () => {
+    expect(named("Player of the week: adam HADDAD, U10, 4 goals")).toEqual([
+      ["ath_adam", "ath_adam2"],
+    ]);
+    expect(named("Haddad, Adam scored twice")).toEqual([["ath_adam", "ath_adam2"]]);
+    expect(named("Well done Zoe Muller!")).toEqual([["ath_zoe"]]);
+    expect(named("مبروك عمر الحداد")).toEqual([["ath_omar"]]);
+    expect(named("Молодец, ИВАН ПЕТРОВ")).toEqual([["ath_ivan"]]);
+  });
+
+  it("a first name alone, part of a word or an athlete with half a name is not a match", () => {
+    expect(named("Well done Adam")).toEqual([]);
+    expect(named("Adamant Haddadson")).toEqual([]);
+    expect(named("Will power")).toEqual([]);
+    expect(named("")).toEqual([]);
+  });
+
+  it("each distinct name is one entry", () => {
+    expect(named("Adam Haddad and Zoé Müller")).toHaveLength(2);
   });
 });

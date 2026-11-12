@@ -37,6 +37,7 @@ import {
 } from "./entities";
 import { announce } from "./fanout";
 import type { CommunityEvent } from "./hub";
+import { markTakeDown, sendTakeDownNotices } from "./external-records";
 import { moderatorIds, safetyRecipients, sendNotices, type Notice } from "./notify";
 import { liveEvidenceHeld, openEscalations, reviewOf, underReview } from "./review";
 import { liveEvent, onItemEvent, postEvent } from "./signals";
@@ -143,6 +144,7 @@ export const reportContent = api(
       const reason = req.reason as CommunityReportReason;
       const notices: Notice[] = [];
       const events: CommunityEvent[] = [];
+      let takeDown = 0;
       const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "reportContent", key: req.idempotencyKey },
@@ -229,6 +231,10 @@ export const reportContent = api(
                 concernAthlete(c, t.taggedAthleteIds),
                 `Reported in the academy community as a child-safety concern (${t.type} ${t.id}). Open the community moderation queue to see it.`,
               );
+            // A post under child-safety review that was shared to social channels must come down
+            // there too (CD-22): its records are marked with the report.
+            if (reason === "child_safety" && t.type === "post" && t.post)
+              takeDown = await markTakeDown(em, t.post.id, "review");
             await recordAudit(a, a.tenantID, {
               action: "community_content.reported",
               scopePath: t.scopePath,
@@ -237,6 +243,7 @@ export const reportContent = api(
                 { field: "reason", after: reason, class: "internal" },
                 { field: "held", after: held, class: "internal" },
                 { field: "concernRef", after: row.concernRef, class: "special" },
+                { field: "externalTakeDown", after: takeDown, class: "internal" },
               ],
               idempotencyKey: req.idempotencyKey,
             });
@@ -276,6 +283,7 @@ export const reportContent = api(
         },
       );
       await sendNotices(notices);
+      if (takeDown) await sendTakeDownNotices(a.tenantID, { must: false });
       await announce(a.tenantID, events);
       return out;
     }),
@@ -606,6 +614,8 @@ export const decideModeration = api(
       const reason = (req.reason ?? "").trim();
       const notices: Notice[] = [];
       const events: CommunityEvent[] = [];
+      // Records of this post on social channels marked for taking down (CD-22).
+      let takeDown = 0;
       const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "decideModeration", key: req.idempotencyKey },
@@ -780,7 +790,7 @@ export const decideModeration = api(
                 });
             }
             if (action === "remove") {
-              if (post) await removePost(em, post, a.userID, reason);
+              if (post) takeDown = await removePost(em, post, a.userID, reason);
               if (comment) await removeComment(em, comment, a.userID, reason);
               if (live && (childSafety || liveEvidenceHeld(live))) {
                 // Evidence (N1): the stream is cut but its recording is kept, never shown, until
@@ -843,6 +853,7 @@ export const decideModeration = api(
                 item.state = "held";
                 item.holdReason = "child_safety";
               }
+              if (post) takeDown = await markTakeDown(em, post.id, "review");
               notices.push(
                 safetyReview(
                   await safetyRecipients(a.userID),
@@ -880,6 +891,7 @@ export const decideModeration = api(
                 { field: "concernRef", after: concernRef, class: "special" },
                 // The moderator's words stay in the moderation trail: they can name a child.
                 { field: "reasonGiven", after: reason.length > 0, class: "internal" },
+                { field: "externalTakeDown", after: takeDown, class: "internal" },
               ],
               idempotencyKey: req.idempotencyKey,
             });
@@ -916,6 +928,7 @@ export const decideModeration = api(
           }),
       );
       await sendNotices(notices);
+      if (takeDown) await sendTakeDownNotices(a.tenantID, { must: false });
       await announce(a.tenantID, events);
       return out;
     }),

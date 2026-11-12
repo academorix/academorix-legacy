@@ -656,8 +656,18 @@ describe("the text filter in Russian (DRAFT list, CD-23)", () => {
       "Подписывайтесь на наш канал в телеграм",
       "Тачдаун!",
       "Hello team, great match",
+      // Review finding: a wildcard on "педик" and "сучк" held a pedicure and twigs.
+      "запись на педикюр",
+      "Педикюрный салон рядом с клубом",
+      "дерево без сучков",
+      "сучковатая палка",
     ])
       expect({ t, flagged: flagged(t) }).toEqual({ t, flagged: false });
+  });
+
+  it("still holds the insults those wildcards were for, in their own forms", () => {
+    for (const t of ["ты педик", "эти педики", "сучка", "вот сучки", "назвал её сучкой"])
+      expect({ t, flagged: flagged(t) }).toEqual({ t, flagged: true });
   });
 });
 

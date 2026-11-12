@@ -41,6 +41,7 @@ import { formatDate, formatNumber } from "../format";
 import { SelectField } from "../pickers/select-field";
 import { DetailSkeleton, ErrorNote, PageHeader, Panel } from "../ui";
 import { CalibrationPanel } from "./calibration";
+import { AskAboutMatch, StudioMomentPanel } from "./moment";
 import { PlayerStatsPanel } from "./player-stats";
 
 /*
@@ -118,7 +119,9 @@ export function MatchReview({ fixtureId }: { fixtureId: Id<"fixture"> }) {
             <Button isPending={create.isPending} variant="primary" onPress={() => void start()}>
               {t("console.video.start")}
             </Button>
-          ) : null
+          ) : (
+            <AskAboutMatch fixtureId={fixtureId} label={description ?? title} />
+          )
         }
       />
       {!m ? (
@@ -131,6 +134,7 @@ export function MatchReview({ fixtureId }: { fixtureId: Id<"fixture"> }) {
           {m.status === "awaiting_upload" ? <UploadPanel match={m} /> : null}
           <StagesPanel match={m} />
           {m.status === "review" || m.status === "approved" ? <ReviewPanels match={m} /> : null}
+          <StudioMomentPanel match={m} />
         </>
       )}
     </div>

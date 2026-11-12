@@ -1,0 +1,185 @@
+import { aiNotForRole } from "@academorix/api";
+import {
+  useAssistantAvailability,
+  useFlag,
+  useMatchMoment,
+  useOpenMomentInStudio,
+} from "@academorix/api/react";
+import { videoClock, type Id } from "@academorix/domain";
+import { router } from "expo-router";
+import { Button } from "heroui-native";
+import { ChevronLeft, ChevronRight } from "lucide-react-native";
+import { useState } from "react";
+import { Text, View } from "react-native";
+
+import { useAssistant } from "@/components/ai/assistant";
+import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
+import { AiAction } from "@/components/ui/ai-action";
+import { Icon } from "@/components/ui/icon";
+import { Pill } from "@/components/ui/pill";
+import { Card, Section } from "@/components/ui/section";
+import { DataNum } from "@/components/ui/typography";
+import { useI18n } from "@/lib/i18n";
+import { useToast } from "@/lib/toast";
+
+/*
+ * AI scope wave 2, video core (slice w2-studio-moment-ask), the coach's match screen on the phone:
+ *
+ * - "Open a moment in Coach Studio" (`video.studioMoment`): the raw video never comes to the
+ *   phone, so the coach steps to a time (5 s at a time) or a shot, sees how many of ours and theirs
+ *   were seen, and opens it as a new Coach Studio board for the team (with a success haptic). No
+ *   model. The server decides who may and which names a token carries.
+ * - "Ask about this match" (`ai.video.ask`): an AI action that opens the assistant on this match.
+ *   Shown only when the server's availability answer says so (the flag and the US-region rule).
+ */
+
+const STEP_MS = 5000;
+
+export function MatchMomentSection({
+  matchId,
+  durationS,
+}: {
+  matchId: Id<"videoMatch">;
+  durationS: number | null;
+}) {
+  const on = useFlag("video.studioMoment") === true;
+  if (!on || !durationS) return null;
+  return <Moment durationS={durationS} matchId={matchId} />;
+}
+
+function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: number }) {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const [tMs, setTMs] = useState(0);
+  const q = useMatchMoment(matchId, tMs);
+  const open = useOpenMomentInStudio();
+  const end = durationS * 1000;
+  const go = (ms: number) => setTMs(Math.min(end, Math.max(0, Math.round(ms))));
+  const time = videoClock(tMs);
+  const d = q.data;
+  const ours = d?.placements.filter((p) => p.kind === "player").length ?? 0;
+  const theirs = d?.placements.filter((p) => p.kind === "opponent").length ?? 0;
+  const ball = d?.placements.some((p) => p.kind === "ball") ?? false;
+
+  const submit = async () => {
+    try {
+      const b = await open.mutateAsync({
+        id: matchId,
+        tMs,
+        title: t("mobile.video.moment.boardTitle", { time }),
+      });
+      toastSuccess(toast, t("mobile.video.moment.opened"));
+      router.push({ pathname: "/studio/board/[id]", params: { id: b.boardId } });
+    } catch (e) {
+      toastFailure(toast, t("mobile.video.moment.openFailed"), e);
+    }
+  };
+
+  return (
+    <Section title={t("mobile.video.moment.title")} pictogram="athlete">
+      <Card className="gap-3">
+        <Text className="font-body text-sm text-muted">{t("mobile.video.moment.help")}</Text>
+        <View className="flex-row items-center justify-between gap-2">
+          <Button
+            accessibilityLabel={t("mobile.video.moment.back")}
+            isIconOnly
+            size="sm"
+            variant="tertiary"
+            onPress={() => go(tMs - STEP_MS)}
+          >
+            <Icon as={ChevronLeft} mirror size={18} color="muted" />
+          </Button>
+          <DataNum accessibilityLiveRegion="polite" className="text-lg">
+            {t("mobile.video.moment.at", { time })}
+          </DataNum>
+          <Button
+            accessibilityLabel={t("mobile.video.moment.forward")}
+            isIconOnly
+            size="sm"
+            variant="tertiary"
+            onPress={() => go(tMs + STEP_MS)}
+          >
+            <Icon as={ChevronRight} mirror size={18} color="muted" />
+          </Button>
+        </View>
+        {d?.keyMoments.length ? (
+          <View className="gap-1">
+            <Text className="font-body-medium text-xs text-muted">
+              {t("mobile.video.moment.keyMoments")}
+            </Text>
+            <View className="flex-row flex-wrap gap-2">
+              {d.keyMoments.map((k) => (
+                <Button
+                  key={k.tMs}
+                  accessibilityLabel={t("mobile.video.moment.keyMoment", {
+                    time: videoClock(k.tMs),
+                  })}
+                  size="sm"
+                  variant="tertiary"
+                  onPress={() => go(k.tMs)}
+                >
+                  <Button.Label>{videoClock(k.tMs)}</Button.Label>
+                </Button>
+              ))}
+            </View>
+          </View>
+        ) : null}
+        {d ? (
+          <View className="flex-row flex-wrap gap-2">
+            <Pill
+              label={t("mobile.video.moment.ours", { count: ours })}
+              tone="neutral"
+              icon={null}
+            />
+            <Pill
+              label={t("mobile.video.moment.theirs", { count: theirs })}
+              tone="neutral"
+              icon={null}
+            />
+            <Pill
+              label={ball ? t("mobile.video.moment.ball") : t("mobile.video.moment.noBall")}
+              tone="neutral"
+              icon={null}
+            />
+            {d.leftOut ? (
+              <Pill
+                label={t("mobile.video.moment.leftOut", { count: d.leftOut })}
+                tone="warning"
+                icon={null}
+              />
+            ) : null}
+          </View>
+        ) : null}
+        {q.isError ? (
+          <Text className="font-body text-sm text-danger">
+            {q.error instanceof Error ? q.error.message : t("mobile.video.moment.openFailed")}
+          </Text>
+        ) : null}
+        <Button
+          accessibilityLabel={t("mobile.video.moment.openA11y", { time })}
+          isDisabled={!d || !d.surfaceId || open.isPending}
+          variant="secondary"
+          onPress={() => void submit()}
+        >
+          <Button.Label>{t("mobile.video.moment.open")}</Button.Label>
+        </Button>
+      </Card>
+    </Section>
+  );
+}
+
+/** "Ask about this match": opens the assistant on this match, when the server says it may. */
+export function AskAboutMatch({ fixtureId, label }: { fixtureId: Id<"fixture">; label: string }) {
+  const { t } = useI18n();
+  const assistant = useAssistant();
+  const availability = useAssistantAvailability(assistant.available);
+  if (availability.data?.features?.videoAsk !== true || aiNotForRole(availability.data))
+    return null;
+  return (
+    <AiAction
+      action={t("mobile.video.ask.action")}
+      testID="ask-about-match"
+      onPress={() => assistant.open({ record: { kind: "fixture", id: fixtureId, label } })}
+    />
+  );
+}

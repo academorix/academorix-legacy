@@ -10,6 +10,7 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { Text, View } from "react-native";
 
 import { AiMark } from "@/components/ui/ai-mark";
+import { AskAboutMatch, MatchMomentSection } from "@/components/video/match-moment";
 import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -40,7 +41,9 @@ export default function VideoResultsScreen() {
   const { fixtureId } = useLocalSearchParams<{ fixtureId: Id<"fixture"> }>();
   const videoOn = useFlag("video.analysis") === true;
   const statsOn = useFlag("video.analysis.playerStats") === true;
-  const on = videoOn && statsOn;
+  // "Open a moment in Coach Studio" lives here too (its own flag, video.studioMoment).
+  const momentOn = useFlag("video.studioMoment") === true;
+  const on = videoOn && (statsOn || momentOn);
   const matches = useVideoMatches(fixtureId, on);
   if (!on)
     return (
@@ -68,17 +71,37 @@ export default function VideoResultsScreen() {
               />
             </Screen>
           );
-        return <Results matchId={m.id} onRefresh={matches.refetch} />;
+        return (
+          <Results
+            durationS={m.durationS}
+            fixtureId={fixtureId}
+            matchId={m.id}
+            onRefresh={matches.refetch}
+          />
+        );
       }}
     </QueryState>
   );
 }
 
-function Results({ matchId, onRefresh }: { matchId: Id<"videoMatch">; onRefresh: () => unknown }) {
+function Results({
+  matchId,
+  fixtureId,
+  durationS,
+  onRefresh,
+}: {
+  matchId: Id<"videoMatch">;
+  fixtureId: Id<"fixture">;
+  durationS: number | null;
+  onRefresh: () => unknown;
+}) {
   const { t } = useI18n();
   const q = useMatchIdentities(matchId);
   const calibrationOn = useFlag("video.analysis.calibration") === true;
   const cal = useMatchCalibration(matchId, calibrationOn);
+  const momentFlag = useFlag("video.studioMoment") === true;
+  const statsFlag = useFlag("video.analysis.playerStats") === true;
+  const momentOnly = momentFlag && !statsFlag;
   return (
     <QueryState query={q}>
       {(d) => {
@@ -90,6 +113,7 @@ function Results({ matchId, onRefresh }: { matchId: Id<"videoMatch">; onRefresh:
             }}
           >
             <Stack.Screen options={{ title: t("mobile.video.stats.title") }} />
+            <AskAboutMatch fixtureId={fixtureId} label={t("mobile.video.stats.title")} />
             {calibrationOn && cal.data ? (
               <Text className="px-1 font-body text-sm text-muted">
                 {cal.data.calibration
@@ -100,7 +124,7 @@ function Results({ matchId, onRefresh }: { matchId: Id<"videoMatch">; onRefresh:
                   : t("mobile.video.stats.notCalibrated", { venue: cal.data.venue })}
               </Text>
             ) : null}
-            {!d.playerStats || ours.length === 0 ? (
+            {!d.playerStats && momentOnly ? null : !d.playerStats || ours.length === 0 ? (
               <Empty
                 pictogram="athlete"
                 title={t("mobile.video.stats.empty.title")}
@@ -109,6 +133,7 @@ function Results({ matchId, onRefresh }: { matchId: Id<"videoMatch">; onRefresh:
             ) : (
               ours.map((x) => <PlayerCard key={x.trackId} identity={x} />)
             )}
+            <MatchMomentSection durationS={durationS} matchId={matchId} />
             <View className="flex-row items-start gap-2 px-1">
               <AiMark size={12} />
               <Text className="flex-1 font-body text-xs text-muted">

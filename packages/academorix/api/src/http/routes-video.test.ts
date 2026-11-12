@@ -12,7 +12,7 @@ import { VIDEO_ROUTES } from "./routes-video";
 const match = { id: "vma_1", fixtureId: "fix_1", status: "draft" };
 
 function ctx() {
-  const video_analysis = {
+  const fake = {
     createVideoMatch: vi.fn(async () => match),
     videoMatches: vi.fn(async () => ({ matches: [match] })),
     videoMatch: vi.fn(async () => match),
@@ -28,7 +28,7 @@ function ctx() {
     matchMoment: vi.fn(async () => ({ placements: [] })),
     openMomentInStudio: vi.fn(async () => ({ boardId: "brd_1" })),
   };
-  return { v: video_analysis, c: { enc: { video_analysis } } as unknown as RouteContext };
+  return { v: fake, c: { enc: { video_analysis: fake } } as unknown as RouteContext };
 }
 
 describe("video routes", () => {

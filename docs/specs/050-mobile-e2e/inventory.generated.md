@@ -74,7 +74,7 @@
 | `/invoices/[id]` | Athlete, Family, Invoice, InvoicePdf, Wallet | invoices | — |
 | `/join/[token]` | DeclineFamilyInvite, FamilyInvitePreview | — | AcceptFamilyInvite |
 | `/magic-link` | — | — | — |
-| `/match/[fixtureId]/video-results` | Flag, MatchCalibration, MatchIdentities, VideoMatches | competition | — |
+| `/match/[fixtureId]/video-results` | AssistantAvailability, Flag, MatchCalibration, MatchIdentities, MatchMoment, OpenMomentInStudio, VideoMatches | competition | — |
 | `/match/[fixtureId]/video-summary` | Flag, VideoSummary | competition | — |
 | `/medical/[athleteId]` | FileDownloadUrl, MedicalProfile | medicalRecords | — |
 | `/medical/team` | MyTeams, TeamMedicalStatus | medical | — |

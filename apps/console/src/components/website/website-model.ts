@@ -497,8 +497,28 @@ export function readPreviewMessage(
 type Say = (key: string, values?: Record<string, string | number>) => string;
 
 /**
+ * What a brand problem reported by the server means, from its (English) text: the brand was
+ * staged against an older brand, the plan has no branding, or something else. The wire carries
+ * no code for a half result, so this reads the two known sentences and leaves the rest alone.
+ */
+export type BrandProblem = "stale" | "plan" | "other";
+export function brandProblem(text: string): BrandProblem {
+  if (/brand changed on the Branding page/i.test(text)) return "stale";
+  if (/not included in this academy's plan/i.test(text)) return "plan";
+  return "other";
+}
+
+/** The localised reason for a brand problem; the server's text only when it isn't a known one. */
+function brandReason(text: string, say: Say): string {
+  const kind = brandProblem(text);
+  return kind === "other" ? text : say(`console.website.publish.problem.${kind}`);
+}
+
+/**
  * The toast for a publish answer, in one sentence: which half went through (site, brand). The
- * only half state the server produces is brand applied, site not published.
+ * only half state the server produces is brand applied, site not published. The server's text is
+ * English: a known brand problem is said in the member's language; anything else shows the
+ * server's text as the detail.
  */
 export function publishOutcome(
   r: SitePublishResult,
@@ -512,14 +532,43 @@ export function publishOutcome(
     if (brandError)
       return {
         tone: "warning",
-        message: say("console.website.publish.brandFailed", { error: brandError }),
+        message: say("console.website.publish.brandFailed", {
+          error: brandReason(brandError, say),
+        }),
       };
     return { tone: "success", message: say("console.website.publish.done") };
   }
+  // Not published because the brand couldn't be applied: the brand is the reason.
+  const why = brandError ? brandReason(brandError, say) : siteError;
   return r.brand === "ok"
     ? {
         tone: "warning",
         message: say("console.website.publish.siteFailedBrandDone", { error: siteError }),
       }
-    : { tone: "danger", message: say("console.website.publish.siteFailed", { error: siteError }) };
+    : { tone: "danger", message: say("console.website.publish.siteFailed", { error: why }) };
+}
+
+/**
+ * The toast for a publish the server refused before anything changed, by its error code; null
+ * for a code the generic error toast already words well. The server's text is English: shown only as the detail of the two codes that name
+ * what to fix.
+ */
+export function publishRefusal(
+  e: { code?: string; message?: string } | null | undefined,
+  say: Say,
+): string | null {
+  switch (e?.code) {
+    case "failed_precondition":
+    case "invalid_argument": {
+      const base = say(`console.website.publish.error.${e.code}`);
+      return e.message
+        ? `${base} ${say("console.website.publish.error.detail", { error: e.message })}`
+        : base;
+    }
+    case "aborted":
+    case "permission_denied":
+      return say(`console.website.publish.error.${e.code}`);
+    default:
+      return null;
+  }
 }

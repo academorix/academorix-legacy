@@ -107,4 +107,62 @@ test("no 'ready' in time (or a failed mint): the console's own state with Reload
   ]);
 });
 
+// --- 6. publish toasts in the member's language ---------------------------------------------------
+
+test("publish toasts: known codes and brand problems are localised, the server text is the detail", async () => {
+  const { brandProblem, publishOutcome, publishRefusal } =
+    await import("../src/components/website/website-model.ts");
+  const say = (key, values) => (values ? `${key} ${JSON.stringify(values)}` : key);
+  // Thrown refusals, by code.
+  assert.equal(
+    publishRefusal({ code: "permission_denied", message: "nope" }, say),
+    "console.website.publish.error.permission_denied",
+  );
+  assert.equal(
+    publishRefusal({ code: "aborted", message: "x" }, say),
+    "console.website.publish.error.aborted",
+  );
+  const pre = publishRefusal({ code: "failed_precondition", message: "pages[0]: add a home" }, say);
+  assert.match(pre, /error\.failed_precondition/);
+  assert.match(pre, /error\.detail .*pages\[0\]: add a home/);
+  assert.match(
+    publishRefusal({ code: "invalid_argument", message: "bad" }, say),
+    /invalid_argument/,
+  );
+  // Any other code is left to the generic error toast.
+  assert.equal(publishRefusal({ code: "unavailable", message: "down" }, say), null);
+  assert.equal(publishRefusal(new Error("boom"), say), null);
+
+  // The brand half: the known English sentences become a localised reason.
+  const stale = "The brand changed on the Branding page after it was staged — review it";
+  assert.equal(brandProblem(stale), "stale");
+  assert.equal(brandProblem("Academy branding is not included in this academy's plan"), "plan");
+  assert.equal(brandProblem("The brand couldn't be applied"), "other");
+  const o = publishOutcome({ site: "ok", brand: { error: stale } }, say);
+  assert.equal(o.tone, "warning");
+  assert.match(o.message, /publish\.problem\.stale/);
+  assert.equal(o.message.includes("Branding page"), false);
+  // Site not published because of the brand: the brand's reason, not the server's English.
+  const none = publishOutcome(
+    { site: { error: "Not published, the brand couldn't be applied: x" }, brand: { error: stale } },
+    say,
+  );
+  assert.equal(none.tone, "danger");
+  assert.match(none.message, /publish\.problem\.stale/);
+  // An unknown brand error is shown as it came (the fallback).
+  assert.match(
+    publishOutcome({ site: "ok", brand: { error: "Weird thing" } }, say).message,
+    /Weird thing/,
+  );
+  hasKeys([
+    "console.website.publish.error.aborted",
+    "console.website.publish.error.detail",
+    "console.website.publish.error.failed_precondition",
+    "console.website.publish.error.invalid_argument",
+    "console.website.publish.error.permission_denied",
+    "console.website.publish.problem.plan",
+    "console.website.publish.problem.stale",
+  ]);
+});
+
 // (follow-up tests are added above this line)

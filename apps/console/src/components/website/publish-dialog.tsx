@@ -15,7 +15,7 @@ import { useT } from "@/lib/i18n";
 import { useBrandDraft } from "./brand-draft";
 import { brandSettled } from "./brand-model";
 
-import { findSection, publishOutcome, sectionHeading } from "./website-model";
+import { findSection, publishOutcome, publishRefusal, sectionHeading } from "./website-model";
 
 /*
  * Publish (plan §3, §7.2; ui.md §5d): one confirmation listing what changes, in words. Brand
@@ -68,7 +68,15 @@ export function PublishDialog({
       } else brand?.reportPublishError(null);
       if (r.result.site === "ok" || r.result.brand === "ok") onPublished();
     } catch (e) {
-      if (isApiError(e, "aborted")) onConflict();
+      // Said in the member's language by error code; the server's text is English, so it is only
+      // the detail of the codes that name what to fix (and the fallback for any other code).
+      const said = publishRefusal(e as { code?: string; message?: string }, (key, values) =>
+        t.dynamic(key, key, values),
+      );
+      if (isApiError(e, "aborted")) {
+        onConflict();
+        if (said) notify.warning(said);
+      } else if (said) notify.danger(said);
       else notify.apiError(e);
     }
   };

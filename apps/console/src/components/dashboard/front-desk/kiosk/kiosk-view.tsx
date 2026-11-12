@@ -8,11 +8,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { EmptyState, notify } from "@/components/platform";
 import { useConsoleSession } from "@/lib/console-session";
 import { identity } from "@/lib/identity";
+import { endStationSession } from "@/lib/kiosk-signout";
 import { exitKiosk, setKioskLocked, type NavigateTo } from "@/lib/desktop";
 import { useT } from "@/lib/i18n";
 import { kioskNavigationAllowed } from "@/lib/kiosk-guard";
 import {
-  clearPin,
   clearStationEntry,
   clearStationOpen,
   lockRecordMissing,
@@ -121,8 +121,8 @@ export function KioskView() {
 
   // The device remembers the station is open, so the rest of the console stays out of reach (N3).
   useEffect(() => {
-    if (storage && record !== null) markStationOpen(storage);
-  }, [storage, record]);
+    if (storage && key && record !== null) markStationOpen(storage, key);
+  }, [storage, key, record]);
 
   // Signing out clears this device's PIN: the next sign-in sets a new one. The server ends the
   // session FIRST; only once it has answered is the PIN cleared and the station left. If it can't be
@@ -131,20 +131,14 @@ export function KioskView() {
   const endSession = useCallback(async () => {
     notify.clearAll();
     setSignOutFailed(false);
-    try {
-      await identity.signOut();
-    } catch {
-      setSignOutFailed(true);
-      return;
-    }
-    if (storage && key) clearPin(storage, key);
-    if (storage) {
-      clearStationEntry(storage);
-      clearStationOpen(storage);
-    }
-    await setKioskLocked(false).catch(() => undefined);
-    // The session is gone on the server; this ends the console's own copy of it.
-    await signOut().catch(() => undefined);
+    const ended = await endStationSession({
+      serverSignOut: () => identity.signOut(),
+      localSignOut: signOut,
+      releaseWindow: () => setKioskLocked(false),
+      storage,
+      pinKey: key,
+    });
+    if (ended === "failed") return setSignOutFailed(true);
     await exitKiosk(goTo, "/signed-out").catch(() => goTo("/signed-out"));
   }, [storage, key, signOut, goTo]);
 
@@ -183,9 +177,15 @@ export function KioskView() {
       <main className="grid min-h-dvh place-items-center bg-background px-4">
         <EmptyState
           action={
-            <Button variant="secondary" onPress={() => goTo("/front-desk")}>
-              {t("console.kiosk.backToFrontDesk")}
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button variant="secondary" onPress={() => goTo("/front-desk")}>
+                {t("console.kiosk.backToFrontDesk")}
+              </Button>
+              {/* Never trapped: a member who can't use the station can end the session (review P2). */}
+              <Button variant="ghost" onPress={() => void endSession()}>
+                {t("console.kiosk.refusal.signOut")}
+              </Button>
+            </div>
           }
           icon={<Lock aria-hidden className="size-6" />}
           title={t("console.kiosk.title")}

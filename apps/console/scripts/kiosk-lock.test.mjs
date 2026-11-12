@@ -10,8 +10,13 @@ import {
   changePin,
   clearStationEntry,
   clearStationOpen,
-  isStationOpen,
+  clearStationSignOutNote,
+  FORGOT_PIN_AFTER_FAILURES,
+  forgotPinOffered,
+  hasStationSignOutNote,
+  isStationOpenFor,
   markStationOpen,
+  markStationSignOut,
   cooldownMs,
   clearPin,
   ENTRY_TTL_MS,
@@ -232,14 +237,41 @@ test("L2: a note from the future, or an unreadable one, is no note", () => {
 
 // --- review N3: the "station open" flag ----------------------------------------------------------
 
-test("N3: the open flag is set by the station and cleared only on purpose", () => {
+test("N3 + P2: the open flag names the member and academy, and is cleared only on purpose", () => {
   const s = memory();
-  assert.equal(isStationOpen(s), false);
-  markStationOpen(s);
-  assert.equal(isStationOpen(s), true);
+  const mine = pinStorageKey("usr_1", "ten_1");
+  assert.equal(isStationOpenFor(s, mine), false);
+  markStationOpen(s, mine);
+  assert.equal(isStationOpenFor(s, mine), true);
+  // P2: another member, or the same member in another academy, is not held at this station.
+  assert.equal(isStationOpenFor(s, pinStorageKey("usr_2", "ten_1")), false);
+  assert.equal(isStationOpenFor(s, pinStorageKey("usr_1", "ten_2")), false);
   // Clearing the PIN (a lock reset) does not clear it: only the exit paths call clearStationOpen.
   clearPin(s, KEY);
-  assert.equal(isStationOpen(s), true);
+  assert.equal(isStationOpenFor(s, mine), true);
   clearStationOpen(s);
-  assert.equal(isStationOpen(s), false);
+  assert.equal(isStationOpenFor(s, mine), false);
+});
+
+// --- review P1 ------------------------------------------------------------------------------------
+
+test("P1: 'Forgot the PIN' is offered only once five wrong tries started the cooldown", async () => {
+  assert.equal(FORGOT_PIN_AFTER_FAILURES, 5);
+  for (const n of [0, 1, 4]) assert.equal(forgotPinOffered(n), false, String(n));
+  for (const n of [5, 6, 9]) assert.equal(forgotPinOffered(n), true, String(n));
+  // The count is the record's own, so it survives a reload: five misses leave failures = 5.
+  const s = memory();
+  await savePin(s, KEY, "4829", 2, ITER);
+  assert.equal(forgotPinOffered(readPin(s, KEY).failures), false);
+  for (let i = 0; i < 5; i++) await verifyPin(s, KEY, "0000", 1_000_000);
+  assert.equal(forgotPinOffered(readPin(s, KEY).failures), true);
+});
+
+test("P1: a station sign-out note stays until it is cleared", () => {
+  const s = memory();
+  assert.equal(hasStationSignOutNote(s), false);
+  markStationSignOut(s);
+  assert.equal(hasStationSignOutNote(s), true);
+  clearStationSignOutNote(s);
+  assert.equal(hasStationSignOutNote(s), false);
 });

@@ -252,14 +252,45 @@ export function lockRecordMissing(storage: LockStorage, key: string, now: number
  */
 const OPEN_KEY = "academorix.kiosk.open.v1";
 
-export function markStationOpen(storage: LockStorage): void {
-  storage.setItem(OPEN_KEY, "1");
+/**
+ * The flag names whose station it is: the `pinStorageKey` of the member and academy that opened it
+ * (review P2). Someone else signing in on this browser is not held at a station they didn't open.
+ */
+export function markStationOpen(storage: LockStorage, owner: string): void {
+  storage.setItem(OPEN_KEY, owner);
 }
 
-export function isStationOpen(storage: LockStorage): boolean {
-  return storage.getItem(OPEN_KEY) === "1";
+/** A station is open on this device for `owner` (the signed-in member and academy). */
+export function isStationOpenFor(storage: LockStorage, owner: string): boolean {
+  return storage.getItem(OPEN_KEY) === owner;
 }
 
 export function clearStationOpen(storage: LockStorage): void {
   storage.removeItem(OPEN_KEY);
+}
+
+/*
+ * "Forgot the PIN" signs the member out, so it is not offered on a fresh lock screen (review P1):
+ * only once five wrong tries have started the cooldown. Before that, a passer-by has nothing to
+ * press that ends the lock.
+ */
+export const FORGOT_PIN_AFTER_FAILURES = FREE_FAILURES + 1;
+export const forgotPinOffered = (failures: number): boolean =>
+  failures >= FORGOT_PIN_AFTER_FAILURES;
+
+/*
+ * A station sign-out leaves a device note until someone signs in by hand (review P1). While it is
+ * set, the sign-in page offers no automatic sign-in (Google One Tap, the passkey autofill): the
+ * station's browser may hold a Google session or a passkey that would otherwise turn "Forgot the
+ * PIN" into "continue as the staff member".
+ */
+const SIGNED_OUT_KEY = "academorix.kiosk.signedOut.v1";
+
+export function markStationSignOut(storage: LockStorage): void {
+  storage.setItem(SIGNED_OUT_KEY, "1");
+}
+export const hasStationSignOutNote = (storage: LockStorage): boolean =>
+  storage.getItem(SIGNED_OUT_KEY) === "1";
+export function clearStationSignOutNote(storage: LockStorage): void {
+  storage.removeItem(SIGNED_OUT_KEY);
 }

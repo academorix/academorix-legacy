@@ -135,6 +135,17 @@ Owner, admin and front desk only, and only while the front-desk module is on.
   route, and while a station is open on the device (a flag in `localStorage`) the console's route gate
   sends every route to the station, including a typed address or a new tab. Only a PIN-checked Exit or
   a completed sign-out clears the flag.
+- **The station's browser profile is part of its security.** "Forgot the PIN" signs the member out, so
+  whatever the browser can sign in with becomes the way back in. The profile must not save the staff
+  password, must not be signed in to Google (One Tap) and must not hold a UAE PASS session; the sign-in
+  page also turns off its automatic sign-ins (One Tap, passkey autofill) after a station sign-out until
+  someone signs in by hand, but it cannot stop a saved password or a live UAE PASS session being used
+  with one click. Run the station under a **front-desk account, never an owner or admin**, so that a
+  way in is at most the front desk's. "Forgot the PIN" appears only after five wrong tries.
+- **The "station open" flag is per member, academy and host.** It holds only the member who opened it;
+  anyone else signing in on that browser is not sent to the station. A member who may not open the
+  station (role, or the front-desk module switched off) sees a page with a Sign out button, so nobody
+  is trapped. The flag is in this origin's storage: another console host has none.
 - **There is no Schedule window** and no link from the station into the rest of the console.
 - **Locked by a PIN.** The first PIN on a device is set by pressing "Check-in station" in the console
   while signed in: that press leaves a 10-minute note, spent when the PIN is saved (4–8 digits, never a

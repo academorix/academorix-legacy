@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import {
   DEFAULT_IDLE_MINUTES,
+  forgotPinOffered,
   savePin,
   type IdleMinutes,
   type LockStorage,
@@ -41,6 +42,9 @@ export function LockScreen({
   onCancel: () => void;
 }) {
   const t = useT();
+  // "Forgot the PIN" signs out, so it appears only once five wrong tries started the cooldown
+  // (review P1): never on a fresh lock screen. The count survives a reload (it is in the record).
+  const [failures, setFailures] = useState(record?.failures ?? 0);
   return (
     <main className="grid min-h-dvh place-items-center bg-background px-4 py-8">
       <div className="w-full max-w-sm space-y-6">
@@ -60,6 +64,7 @@ export function LockScreen({
             record={record}
             storage={storage}
             storageKey={storageKey}
+            onMiss={(n) => setFailures((f) => Math.max(f, n))}
             onSignOut={onSignOut}
             onVerified={onUnlocked}
           />
@@ -71,7 +76,7 @@ export function LockScreen({
             onPinSaved={onPinSaved}
           />
         )}
-        {record ? (
+        {record && forgotPinOffered(failures) ? (
           <div className="text-center">
             <Button size="sm" variant="ghost" onPress={onSignOut}>
               {t("console.kiosk.lock.forgot")}

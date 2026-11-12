@@ -32,7 +32,8 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CONFIG_ERROR } from "@/lib/config";
 import { useConsoleActivityBeacon } from "@/lib/desk-idle";
 import { reportError } from "@/lib/error-reporting";
-import { deviceStationOpen, routeErrorEscape, stationRedirect } from "@/lib/kiosk-guard";
+import { deviceStationOpenFor, routeErrorEscape, stationRedirect } from "@/lib/kiosk-guard";
+import { pinStorageKey } from "@/lib/kiosk-lock";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
 import { ConsoleTenancy } from "@/lib/tenancy";
@@ -144,7 +145,11 @@ export function ConsoleGate() {
   useConsoleActivityBeacon();
   // While a check-in station is open on this device every other route is the station (review N3):
   // Back from the error page, a reload then Back, a typed address and a new tab all land there.
-  const heldAtStation = stationRedirect(useLocation().pathname, deviceStationOpen());
+  // Only for the member and academy that opened it (review P2): anyone else is not held there.
+  const heldAtStation = stationRedirect(
+    useLocation().pathname,
+    deviceStationOpenFor(me?.activeTenantId ? pinStorageKey(me.user.id, me.activeTenantId) : null),
+  );
   if (heldAtStation) return <Navigate replace to={heldAtStation} />;
 
   // Before any table mounts: saved views are keyed by user and academy (idempotent).

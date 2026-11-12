@@ -34,6 +34,7 @@ import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from "r
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { authErrors } from "@/components/auth/field-errors";
 import { GOOGLE_CLIENT_ID, useGoogleOneTap } from "@/components/auth/google-one-tap";
+import { clearDeviceStationSignOutNote, deviceStationSignOutNote } from "@/lib/kiosk-guard";
 import { OtpField } from "@/components/auth/otp-field";
 import { AppleMark, GoogleMark } from "@/components/auth/social-icons";
 import { UaePassButton } from "@/components/auth/uae-pass-button";
@@ -142,6 +143,12 @@ export default function SignInPage() {
   /** The email handed over by /session-expired (router state — never the URL). */
   const carried = (location.state as { email?: unknown } | null)?.email;
 
+  // A station sign-out leaves a device note (lib/kiosk-lock.ts): no automatic sign-in on this page
+  // (Google One Tap, passkey autofill) until someone signs in by hand (review P1).
+  const [afterStation] = useState(() => deviceStationSignOutNote());
+  useEffect(() => {
+    if (status === "ready") clearDeviceStationSignOutNote();
+  }, [status]);
   const [step, setStep] = useState<Step>({ kind: "identify" });
   const [email, setEmail] = useState(typeof carried === "string" ? carried : "");
   const [password, setPassword] = useState("");
@@ -246,6 +253,8 @@ export default function SignInPage() {
 
   /** The session exists: check membership of the chosen academy, then go to `next`. */
   async function enter(target: Chosen, viaPassword = false) {
+    // A sign-in that got this far was made by hand (the automatic ones are off while the note is set).
+    clearDeviceStationSignOutNote();
     let me: Awaited<ReturnType<typeof api.me>>;
     try {
       me = await api.me();
@@ -401,7 +410,7 @@ export default function SignInPage() {
   /** Google One Tap and the passkey autofill complete a sign-in without the email step. */
   const anonymous: Chosen = { email: "", workspace: null, workspaces: [] };
   const identifying = step.kind === "identify" && status !== "ready";
-  useGoogleOneTap(identifying && Boolean(GOOGLE_CLIENT_ID), (idToken) => {
+  useGoogleOneTap(identifying && !afterStation && Boolean(GOOGLE_CLIENT_ID), (idToken) => {
     void (async () => {
       setBusy("google");
       const r = await signIn({ email: "", method: "google_token", idToken });
@@ -416,7 +425,7 @@ export default function SignInPage() {
 
   // WebAuthn conditional UI: the email field offers the browser's passkeys; picking one signs in.
   useEffect(() => {
-    if (!identifying) return;
+    if (!identifying || afterStation) return;
     let live = true;
     void (async () => {
       try {

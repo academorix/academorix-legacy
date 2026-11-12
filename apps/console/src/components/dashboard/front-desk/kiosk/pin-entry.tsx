@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 
 import { useT } from "@/lib/i18n";
-import { MAX_FAILURES, verifyPin, type LockStorage, type PinRecord } from "@/lib/kiosk-lock";
+import {
+  FORGOT_PIN_AFTER_FAILURES,
+  MAX_FAILURES,
+  verifyPin,
+  type LockStorage,
+  type PinRecord,
+} from "@/lib/kiosk-lock";
 
 import { PinPad } from "./pin-pad";
 
@@ -17,6 +23,7 @@ export function PinEntry({
   record,
   onVerified,
   onSignOut,
+  onMiss,
 }: {
   storage: LockStorage;
   storageKey: string;
@@ -25,6 +32,8 @@ export function PinEntry({
   onVerified: (pin: string) => void;
   /** The last wrong try, or the PIN gone from this device: end the session. */
   onSignOut: () => void;
+  /** The miss count after a wrong PIN (or the cooldown's, which is five or more). */
+  onMiss?: (failures: number) => void;
 }) {
   const t = useT();
   const [pin, setPin] = useState("");
@@ -55,6 +64,7 @@ export function PinEntry({
       setPin("");
       if (r.ok) return onVerified(entry);
       if (r.reason === "cooldown") {
+        onMiss?.(FORGOT_PIN_AFTER_FAILURES);
         setRetryAt(r.retryAt);
         setNow(Date.now());
       } else if (r.reason === "wrong") {
@@ -62,6 +72,7 @@ export function PinEntry({
           setMessage(t("console.kiosk.lock.signedOut"));
           return onSignOut();
         }
+        onMiss?.(r.failures);
         setMessage(t("console.kiosk.lock.wrong", { left: MAX_FAILURES - r.failures }));
         if (r.retryAt) {
           setRetryAt(r.retryAt);

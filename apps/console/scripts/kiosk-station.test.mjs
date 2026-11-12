@@ -15,6 +15,8 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const source = (path) => readFileSync(`${root}${path}`, "utf8");
 let server;
 let guard;
+let signout;
+let lock;
 
 before(async () => {
   server = await createServer({
@@ -28,6 +30,8 @@ before(async () => {
     ssr: { noExternal: ["@gravity-ui/icons"] },
   });
   guard = await server.ssrLoadModule("/src/lib/kiosk-guard.ts");
+  signout = await server.ssrLoadModule("/src/lib/kiosk-signout.ts");
+  lock = await server.ssrLoadModule("/src/lib/kiosk-lock.ts");
 });
 after(() => server?.close());
 
@@ -216,26 +220,44 @@ test("N1: the desktop window holds the lock whenever a PIN exists, locked or not
 
 // --- N2 ------------------------------------------------------------------------------------------
 
-test("N2: the station signs out on the server first, and stays locked with a retry if that fails", () => {
+test("N2: the server answers first; a failed sign-out clears nothing and the station offers a retry", async () => {
+  const mem = new Map();
+  const storage = {
+    getItem: (k) => mem.get(k) ?? null,
+    setItem: (k, v) => void mem.set(k, v),
+    removeItem: (k) => void mem.delete(k),
+  };
+  const key = lock.pinStorageKey("usr_1", "ten_1");
+  await lock.savePin(storage, key, "4829", 2, 1000);
+  lock.markStationOpen(storage, key);
+  const calls = [];
+  const deps = (fail) => ({
+    serverSignOut: async () => {
+      calls.push("server");
+      if (fail) throw new Error("offline");
+    },
+    localSignOut: async () => void calls.push("local"),
+    releaseWindow: async () => void calls.push("release"),
+    storage,
+    pinKey: key,
+  });
+  assert.equal(await signout.endStationSession(deps(true)), "failed");
+  // Nothing was cleared and nothing else ran: the session is still live, so the PIN must stay.
+  assert.deepEqual(calls, ["server"]);
+  assert.notEqual(lock.readPin(storage, key), null);
+  assert.equal(lock.isStationOpenFor(storage, key), true);
+  assert.equal(lock.hasStationSignOutNote(storage), false);
+  calls.length = 0;
+  assert.equal(await signout.endStationSession(deps(false)), "ended");
+  assert.deepEqual(calls, ["server", "release", "local"]);
+  assert.equal(lock.readPin(storage, key), null);
+  assert.equal(lock.isStationOpenFor(storage, key), false);
+  assert.equal(lock.hasStationSignOutNote(storage), true);
+  // The view uses it and shows the retry on failure.
   const view = source(`${dir}kiosk-view.tsx`);
-  const end =
-    /const endSession = useCallback\(async \(\) => \{([\s\S]*?)\n  \}, \[/.exec(view)?.[1] ?? "";
-  assert.ok(end.length > 100, "found endSession");
-  const at = (needle) => end.indexOf(needle);
-  // Order: server sign-out, then (only on success) clear the PIN and the entry note, then leave.
-  assert.ok(at("identity.signOut()") > -1);
-  assert.ok(at("identity.signOut()") < at("clearPin("));
-  assert.ok(at("clearPin(") < at("clearStationEntry("));
-  assert.ok(at("clearStationEntry(") < at("exitKiosk("));
-  // A failure returns before any of that, and the page says so with a retry.
-  assert.match(end, /catch \{\s*setSignOutFailed\(true\);\s*return;\s*\}/);
+  assert.match(view, /await endStationSession\(\{/);
+  assert.match(view, /if \(ended === "failed"\) return setSignOutFailed\(true\)/);
   assert.match(view, /if \(orphaned \|\| signOutFailed\)/);
-  assert.match(view, /onPress=\{\(\) => void endSession\(\)\}/);
-  // The old shape (clear first, swallow the failure) is gone.
-  assert.doesNotMatch(
-    end,
-    /signOut\(\)\.catch\(\(\) => undefined\);\s*await exitKiosk[\s\S]*clearPin/,
-  );
 });
 
 // --- N3 ------------------------------------------------------------------------------------------
@@ -250,12 +272,13 @@ test("N3: while a station is open on the device, every console route is the stat
   assert.equal(guard.stationRedirect("/front-desk", false), null);
   // Wiring: the console gate redirects; the station sets the flag and only its exits clear it.
   const rootPage = source("src/app/root.tsx");
-  assert.match(rootPage, /stationRedirect\(useLocation\(\)\.pathname, deviceStationOpen\(\)\)/);
+  assert.match(rootPage, /stationRedirect\(\s*useLocation\(\)\.pathname,\s*deviceStationOpenFor\(/);
   assert.match(rootPage, /<Navigate replace to=\{heldAtStation\} \/>/);
   const view = source(`${dir}kiosk-view.tsx`);
-  assert.match(view, /if \(storage && record !== null\) markStationOpen\(storage\)/);
-  const clears = view.match(/clearStationOpen\(storage\)/g) ?? [];
-  assert.equal(clears.length, 2, "the PIN-checked exit and the completed sign-out");
+  assert.match(view, /if \(storage && key && record !== null\) markStationOpen\(storage, key\)/);
+  // Cleared by the PIN-checked exit here, and by the completed sign-out (lib/kiosk-signout.ts).
+  assert.equal((view.match(/clearStationOpen\(storage\)/g) ?? []).length, 1);
+  assert.match(source("src/lib/kiosk-signout.ts"), /clearStationOpen\(storage\)/);
 });
 
 // --- desktop: no station entry until the shell confines it ----------------------------------------
@@ -359,4 +382,42 @@ test("N10: the station imports the pickup sheet from its own file, not from the 
     source("src/components/dashboard/front-desk/reception-view.tsx"),
     /from "\.\/pickup-sheet"/,
   );
+});
+
+// --- P1 ------------------------------------------------------------------------------------------
+
+test("P1: 'Forgot the PIN' needs the cooldown; the sign-in page offers no automatic sign-in after a station sign-out", () => {
+  const screen = source(`${dir}lock-screen.tsx`);
+  assert.match(screen, /\{record && forgotPinOffered\(failures\) \? \(/);
+  assert.match(screen, /onMiss=\{\(n\) => setFailures\(\(f\) => Math\.max\(f, n\)\)\}/);
+  // The note: set by every station sign-out, read once by the sign-in page, cleared by a manual sign-in.
+  assert.match(source("src/lib/kiosk-signout.ts"), /markStationSignOut\(storage\)/);
+  const signIn = source("src/routes/sign-in.tsx");
+  assert.match(signIn, /useState\(\(\) => deviceStationSignOutNote\(\)\)/);
+  assert.match(
+    signIn,
+    /useGoogleOneTap\(identifying && !afterStation && Boolean\(GOOGLE_CLIENT_ID\)/,
+  );
+  assert.match(signIn, /if \(!identifying \|\| afterStation\) return;/);
+  assert.match(
+    signIn,
+    /async function enter\([^)]*\) \{\s*\/\/[^\n]*\n\s*clearDeviceStationSignOutNote\(\);/,
+  );
+  assert.match(signIn, /if \(status === "ready"\) clearDeviceStationSignOutNote\(\)/);
+});
+
+// --- P2 ------------------------------------------------------------------------------------------
+
+test("P2: the station refusal screens have a way out, for a role that can't and a module that is off", () => {
+  const gate = source("src/components/dashboard/route-gate.tsx");
+  assert.match(gate, /onStation \? <StationRefusal moduleOff \/> : <ModuleOffPage/);
+  assert.match(gate, /onStation \? <StationRefusal moduleOff=\{false\} \/> : <NoAccessPage/);
+  // The refusal page signs out (server first) and links nowhere else.
+  const refusal = source(`${dir}station-refusal.tsx`);
+  assert.match(refusal, /endStationSession\(\{/);
+  assert.match(refusal, /console\.kiosk\.refusal\.signOut/);
+  assert.doesNotMatch(refusal, /<Link|to="\/"/);
+  // So does the view's own refusal (no permission, no storage).
+  const view = source(`${dir}kiosk-view.tsx`);
+  assert.match(view, /console\.kiosk\.refusal\.signOut/);
 });

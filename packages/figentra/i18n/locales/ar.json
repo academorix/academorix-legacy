@@ -20739,5 +20739,7 @@
   "console.kiosk.result.arrivedDetail": "سيقوم أحد الموظفين بتسجيل حضورهم.",
   "console.kiosk.search.arrive": "لقد وصلت",
   "console.kiosk.search.pinDescription": "أدخل رمز PIN لتسجيل حضور هذا الطفل.",
-  "console.kiosk.settings.changeIdle": "تغيير مهلة عدم النشاط"
+  "console.kiosk.settings.changeIdle": "تغيير مهلة عدم النشاط",
+  "console.kiosk.refusal.signOut": "تسجيل الخروج",
+  "console.kiosk.refusal.moduleOff": "محطة تسجيل الحضور معطّلة لهذه الأكاديمية."
 }

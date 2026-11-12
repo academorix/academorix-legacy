@@ -5,7 +5,7 @@
  * own terms (a PIN-checked exit, a sign-out) by saying so first.
  */
 import { isKioskPath, KIOSK_PATH } from "./desktop";
-import { isStationOpen } from "./kiosk-lock";
+import { clearStationSignOutNote, hasStationSignOutNote, isStationOpenFor } from "./kiosk-lock";
 
 const AUTH_PATHS = /^\/(sign-in|signed-out)(\/|$)/;
 
@@ -30,11 +30,29 @@ export function stationRedirect(pathname: string, stationOpen: boolean): string 
   return stationOpen && !kioskNavigationAllowed(pathname, false) ? KIOSK_PATH : null;
 }
 
-/** The device's "station open" flag; false when storage is blocked. */
-export function deviceStationOpen(): boolean {
+/** A station is open on this device for `owner` (the signed-in member + academy); false when storage is blocked. */
+export function deviceStationOpenFor(owner: string | null): boolean {
+  if (!owner) return false;
   try {
-    return isStationOpen(window.localStorage);
+    return isStationOpenFor(window.localStorage, owner);
   } catch {
     return false;
+  }
+}
+
+/** The sign-in page follows a station sign-out: no automatic sign-in until someone signs in by hand. */
+export function deviceStationSignOutNote(): boolean {
+  try {
+    return hasStationSignOutNote(window.localStorage);
+  } catch {
+    return false;
+  }
+}
+
+export function clearDeviceStationSignOutNote(): void {
+  try {
+    clearStationSignOutNote(window.localStorage);
+  } catch {
+    // Storage blocked: nothing was set either.
   }
 }

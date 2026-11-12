@@ -17285,12 +17285,9 @@ export namespace assistant {
         at?: string | null
     }
 
-    /**
-     * A resolved answer block (flat, for Encore's static types).
-     */
     export interface AssistantBlockWire {
         /**
-         * kpi | trend | record_list | timeline | action | source
+         * kpi | trend | record_list | timeline | action | source | guide
          */
         kind: string
 
@@ -17311,6 +17308,10 @@ export namespace assistant {
         }[]
         items?: AssistantBlockItemWire[]
         action?: AssistantBlockActionWire
+        /**
+         * guide: the steps (manifest anchors and routes only, already filtered for this person).
+         */
+        guide?: GuideWire
     }
 
     export interface AssistantFeaturesWire {
@@ -17530,7 +17531,7 @@ export namespace assistant {
 
     export interface ChatInFrame {
         /**
-         * ask | regenerate | answer | approve | deny | cancel
+         * ask | regenerate | answer | approve | deny | uiResult | cancel
          */
         t: string
 
@@ -17548,6 +17549,16 @@ export namespace assistant {
             route?: string
             kind?: string | null
             recordId?: string | null
+            /**
+             * The UI actions this screen can run now (ADR 0037; catalogue names). Read only while
+             * `ai.uiTools` is on; old clients send none and get no UI tools.
+             */
+            uiActions?: string[]
+
+            /**
+             * "console" | "mobile": which app's routes and guide anchors apply.
+             */
+            app?: string
         }
         locale?: string
         /**
@@ -17579,6 +17590,17 @@ export namespace assistant {
          * approve / deny: the token on the approval card.
          */
         token?: string
+
+        /**
+         * uiResult (ADR 0037): the `ui` frame it answers and what happened (a status word only).
+         */
+        uiId?: string
+
+        status?: string
+        /**
+         * uiResult: the UI actions the screen registers now (after a navigate).
+         */
+        uiActions?: string[]
     }
 
     export type ChatOutFrame = agent.AgentOutFrame
@@ -17736,6 +17758,31 @@ export namespace assistant {
         createdAt: string
     }
 
+    /**
+     * One step of an AI guide (guide-plan.ts `GuideStep`; flat for Encore's static types).
+     */
+    export interface GuideStepWire {
+        /**
+         * navigate | spotlight | wait_for_action
+         */
+        kind: string
+
+        route: string | null
+        anchor?: string
+        labelKey?: string
+        drawer?: string
+        tab?: string
+        text?: string
+    }
+
+    /**
+     * An AI guide the app's guide player runs (plan ai-full-scope §15).
+     */
+    export interface GuideWire {
+        title: string
+        steps: GuideStepWire[]
+    }
+
     export interface HintPress {
         idempotencyKey: string
     }
@@ -17839,6 +17886,25 @@ export namespace assistant {
         subjectKind?: string | null
     }
 
+    export interface SaveGuideRequest {
+        idempotencyKey: string
+        app: string
+        guide: GuideWire
+    }
+
+    export interface SavedGuideWire {
+        id: string
+        app: src.UiApp
+        title: string
+        guide: GuideWire
+        /**
+         * Steps were dropped because their anchors are gone (the guide needs a curator's look).
+         */
+        stale: boolean
+
+        createdAt: string
+    }
+
     export interface SetAcademyFeaturesRequest {
         idempotencyKey: string
         features: AcademyFeaturesPatch
@@ -17924,6 +17990,8 @@ export namespace assistant {
             this.renameAssistantThread = this.renameAssistantThread.bind(this)
             this.resetAiHints = this.resetAiHints.bind(this)
             this.revokeConnectorGrant = this.revokeConnectorGrant.bind(this)
+            this.saveGuide = this.saveGuide.bind(this)
+            this.savedGuides = this.savedGuides.bind(this)
             this.setAcademyAiFeatures = this.setAcademyAiFeatures.bind(this)
             this.setAiPermissions = this.setAiPermissions.bind(this)
             this.setAiPreferences = this.setAiPreferences.bind(this)
@@ -18319,6 +18387,44 @@ export namespace assistant {
             const resp = await this.baseClient.callTypedAPI("DELETE", `/assistant/connectors/grants/${encodeURIComponent(id)}`)
             return await resp.json() as {
     grant: ConnectorGrantWire
+}
+        }
+
+        public async saveGuide(params: SaveGuideRequest): Promise<{
+    guide: SavedGuideWire
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                app:   params.app,
+                guide: params.guide,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/guides`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    guide: SavedGuideWire
+}
+        }
+
+        public async savedGuides(params: {
+    app: string
+}): Promise<{
+    guides: SavedGuideWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                app: params.app,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/guides`, undefined, {query})
+            return await resp.json() as {
+    guides: SavedGuideWire[]
 }
         }
 
@@ -25345,6 +25451,28 @@ export namespace ai {
         }[]
     }
 
+    export interface AiAllowancesWire {
+        /**
+         * YYYY-MM (UTC).
+         */
+        month: string
+
+        /**
+         * When both allowances reset (00:00 UTC on the 1st); nothing rolls over.
+         */
+        resetsAt: string
+
+        /**
+         * Null while `ai.credits.tokenPriced` is off.
+         */
+        sidekick: SidekickMeterWire | null
+
+        /**
+         * Null while `ai.video.allowance` is off.
+         */
+        video: VideoMeterWire | null
+    }
+
     export interface AiSettingsWire {
         enabled: boolean
         /**
@@ -25498,6 +25626,33 @@ export namespace ai {
         cap: number | null
     }
 
+    export interface SidekickMeterWire {
+        /**
+         * Credits used this month.
+         */
+        used: number
+
+        /**
+         * The plan's credits a month (after any contract figure); null = no plan limit.
+         */
+        allowance: number | null
+
+        /**
+         * The academy's own monthly cap (null = none).
+         */
+        academyCap: number | null
+
+        /**
+         * Purchased credits left.
+         */
+        packsLeft: number
+
+        /**
+         * Plan left + packs, never above the academy cap's room (null = no limit).
+         */
+        remaining: number | null
+    }
+
     export interface UpdateAiSettingsRequest {
         idempotencyKey: string
         enabled: boolean
@@ -25513,12 +25668,50 @@ export namespace ai {
         acceptedNotice?: string | null
     }
 
+    export interface VideoMeterWire {
+        /**
+         * Videos counted this month (reserved or finished).
+         */
+        used: number
+
+        /**
+         * Of `used`, videos of jobs still running.
+         */
+        reserved: number
+
+        /**
+         * The plan's videos a month (after any contract figure).
+         */
+        allowance: number
+
+        /**
+         * The academy's own cap (`billing.credits.video.academyCap`; null = none).
+         */
+        academyCap: number | null
+
+        /**
+         * Purchased videos left.
+         */
+        packsLeft: number
+
+        /**
+         * Plan left + packs, never above the academy cap's room.
+         */
+        remaining: number
+
+        /**
+         * Footage minutes one video covers (longer footage counts as more).
+         */
+        minutesPerVideo: number
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.academyAiCredits = this.academyAiCredits.bind(this)
+            this.aiAllowances = this.aiAllowances.bind(this)
             this.aiSettings = this.aiSettings.bind(this)
             this.checkModels = this.checkModels.bind(this)
             this.myAiCredits = this.myAiCredits.bind(this)
@@ -25530,6 +25723,12 @@ export namespace ai {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/ai/credits/academy`)
             return await resp.json() as AcademyAiCreditsWire
+        }
+
+        public async aiAllowances(): Promise<AiAllowancesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/allowances`)
+            return await resp.json() as AiAllowancesWire
         }
 
         public async aiSettings(): Promise<AiSettingsWire> {
@@ -32391,6 +32590,12 @@ export namespace tenancy {
          * AI top-up packs (row 20.32): purchased credits left and the packs on sale here.
          */
         aiTopUps: AiTopUpsWire
+
+        /**
+         * Video Analytics packs (owner decision 2026-11-12): purchased videos left and the packs on
+         * sale (none with `billing.packs.video` off).
+         */
+        videoTopUps: VideoTopUpsWire
     }
 
     export interface AcademyPlanWire {
@@ -32685,6 +32890,27 @@ export namespace tenancy {
         granted: boolean
 
         aiTopUps: AiTopUpsWire
+    }
+
+    export interface BuyVideoTopUpRequest {
+        idempotencyKey: string
+        pack: string
+        successUrl: string
+        cancelUrl: string
+    }
+
+    export interface BuyVideoTopUpResponse {
+        /**
+         * Open this (Stripe Checkout) to pay; the videos arrive once Stripe confirms.
+         */
+        checkoutUrl: string
+
+        /**
+         * True when the videos were granted already (local / test fake provider).
+         */
+        granted: boolean
+
+        videoTopUps: VideoTopUpsWire
     }
 
     export interface ChoosePlanRequest {
@@ -33755,6 +33981,32 @@ export namespace tenancy {
         idempotencyKey: string
     }
 
+    export interface VideoTopUpPackOffer {
+        id: string
+        videos: number
+        price: {
+            amountMinor: number
+            currency: string
+        }
+    }
+
+    export interface VideoTopUpsWire {
+        /**
+         * Purchased videos not yet spent and not expired.
+         */
+        remaining: number
+
+        /**
+         * When the next unspent videos expire; null with none left.
+         */
+        nextExpiresAt: string | null
+
+        /**
+         * Packs on sale in the academy's billing currency ([] with `billing.packs.video` off).
+         */
+        packs: VideoTopUpPackOffer[]
+    }
+
     export type WindowScopeWire = {
         kind: "season"
     } | {
@@ -33806,6 +34058,7 @@ export namespace tenancy {
             this.brandImportPreview = this.brandImportPreview.bind(this)
             this.businessEntities = this.businessEntities.bind(this)
             this.buyAiTopUp = this.buyAiTopUp.bind(this)
+            this.buyVideoTopUp = this.buyVideoTopUp.bind(this)
             this.cancelClosing = this.cancelClosing.bind(this)
             this.changeWorkspaceSlug = this.changeWorkspaceSlug.bind(this)
             this.choosePlan = this.choosePlan.bind(this)
@@ -34519,6 +34772,27 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/billing/ai-top-up`, JSON.stringify(body), {headers})
             return await resp.json() as BuyTopUpResponse
+        }
+
+        /**
+         * `POST /tenancy/billing/video-top-up` — buy a Video Analytics pack (one-time Stripe Checkout).
+         */
+        public async buyVideoTopUp(params: BuyVideoTopUpRequest): Promise<BuyVideoTopUpResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                cancelUrl:  params.cancelUrl,
+                pack:       params.pack,
+                successUrl: params.successUrl,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/billing/video-top-up`, JSON.stringify(body), {headers})
+            return await resp.json() as BuyVideoTopUpResponse
         }
 
         public async cancelClosing(params: {
@@ -36938,7 +37212,7 @@ export namespace agent {
      */
     export interface AgentOutFrame {
         /**
-         * thread | step | ask | approval | delta | blocks | done | error
+         * thread | step | ask | approval | ui | delta | blocks | done | error
          */
         t: string
 
@@ -36974,6 +37248,14 @@ export namespace agent {
          */
         edit?: ApprovalEditRoute | null
 
+        /**
+         * ui (ADR 0037): one catalogued action for the person's app to run.
+         */
+        uiId?: string
+
+        action?: string
+        tier?: string
+        args?: UiArgsWire
         /**
          * delta
          */
@@ -37045,6 +37327,43 @@ export namespace agent {
      * An option the person can pick in an `ask` (records: the id is the record's handle).
      */
     export interface AskOptionWire {
+        id: string
+        label: string
+    }
+
+    /**
+     * The checked arguments of a `ui` frame (flat, for Encore's static types).
+     */
+    export interface UiArgsWire {
+        route?: string
+        drawer?: string
+        record?: UiRecordWire
+        list?: string
+        filter?: string
+        value?: string
+        text?: string
+        anchor?: string
+        /**
+         * spotlight: the anchor's name for people (i18n key, from the manifest).
+         */
+        labelKey?: string
+
+        flow?: string
+        mode?: string
+        density?: string
+        state?: string
+        locale?: string
+    }
+
+    /**
+     * A resolved record in a `ui` frame (the handle replaced by the record's id).
+     */
+    export interface UiRecordWire {
+        /**
+         * The record type (RECORD_TYPES key).
+         */
+        kind: string
+
         id: string
         label: string
     }
@@ -38911,6 +39230,8 @@ export namespace src {
     }
 
     export type TransferStatus = "requested" | "approved" | "rejected" | "completed" | "cancelled"
+
+    export type UiApp = "console" | "mobile"
 
     /**
      * What a short link may carry in its UTM query, in the one house convention.

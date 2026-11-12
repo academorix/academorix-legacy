@@ -869,6 +869,11 @@ Then: one test pass over everything, one independent safety review (the workflow
   - Phase 4 s1-foundations (2026-11-12), ar + ru DRAFT for native read: `ai.status.{working,done,
     needsApproval,paused,notAllowed,thinking}`, `ai.draftLabel.{text,credits}`, `ai.notForRole`
     (shared by console and mobile; top-level `ai.*`).
+  - Phase 4 s7-studio (2026-11-12), ar + ru DRAFT for native read: `console.studio.v2.*` (38 keys:
+    modes, panel tabs, rail groups, equipment names, context bar, strip, legend, zoom, More),
+    `console.studio.ai.{kept,keepFailed,readOnly,participant,participants,participantWorking,
+    participantIdle}`, `console.studio.ai.step.*`, `console.studio.ai.v2.*`,
+    `mobile.studio.ai.{participant,participantWorking,participantIdle}`, `mobile.studio.ai.v2.*`.
 - Item 12 left for the branding / onboarding page owner: a "Import from website" entry point
   shown only while the operator flag is on, calling `useBrandImportPreview`, showing the proposal
   and saving kept fields through `useSaveTenantTheme` (copy a kept logo into the academy's own

@@ -22,6 +22,8 @@ scheduling event (`scheduling.setSessionStudio`, internal). Rules come from
 | `studioLineups` / `studioLineup` / `saveStudioLineup` | GET / GET / POST | `/studio/lineups…`                     | squad members only, no duplicates; links its match                      |
 | `studioFormations` / `createStudioFormation` / `updateStudioFormation` | GET / POST / PATCH | `/studio/formations[/:id]` | academy formations (row 2.67): slot count fills the format; an edit is a new version, lineups pin theirs |
 | `studioProps` / `createStudioProp` / `archiveStudioProp` | GET / POST / PUT | `/studio/props[/:id/archive]` | Studio props (row 12.25): a picture of an object → prop provider (local fake) → GLB in platform/files; archive by its creator or `studio.academy.edit` |
+| `proposeStudioBoardChanges`                           | POST             | `/studio/ai/proposals`                 | Studio AI: one change on the board on screen as typed ops + preview; nothing saved |
+| `draftStudioSession`                                  | POST             | `/studio/ai/session-draft`             | `ai.studio.sessionDraft` (`not_found` off): the team's coach only; warm-up, drills, game, cool-down from consented athletes' goals + the last 3 plans, a proposal (source `ai`) per drill; metered `studio.session-draft`; nothing saved |
 | `archiveStudioItem`                                   | PUT              | `/studio/items/:kind/:id/archive`      | never a hard delete; detaches from the session                          |
 | `attachToSession`                                     | POST             | `/studio/attach`                       | one plan / lineup per session; `eventId: null` detaches                 |
 | `sessionStudio`                                       | GET              | `/studio/sessions/:eventId`            | what's attached + what could be                                         |
@@ -71,3 +73,13 @@ other reader uses, and a single-editor save is folded into the document on the n
 `athleteEventMap` (events + zone %, per-session trend, heat grid from `@academorix/domain`'s
 `sport(key).studio.eventMap`). Table `map_events` (`4_map_events.up.sql`, RLS ENABLE + FORCE).
 Tests: `event-map.test.ts`.
+
+**Coach Studio v2 and Academorix AI on Live Boards** (plan §13, ADR 0039; flags
+`studio.layout.v2`, `ai.studio.liveParticipant`, `ai.studio.sessionDraft`, all off). The console
+editor gets a new frame (header modes, grouped tool rail with drag and drop, context bar,
+session strip, Inspector · Roster · AI · Comments) and a to-scale realistic pitch drawn from
+`pitchGeometry` (domain) — the phone paints the same geometry. AI drafts live in the member's
+editor (`studio/draft-layer.ts`): a remote change to a drafted element marks the draft "Changed
+by <name>, check again" (from studio-sync's `update.from`) and disables Keep; Keep is
+`keepAiDraft` (acceptProposal, one batch, source `ai`). The AI shows as a participant through
+presence's `agent` frame and its cursor through studio-sync's `aware.ai`.

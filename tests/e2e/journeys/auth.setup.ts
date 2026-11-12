@@ -1,4 +1,4 @@
-import { expect, test as setup } from "@playwright/test";
+import { expect, test as setup, type Page } from "@playwright/test";
 
 import { listedDemoEmails } from "../support/live/api";
 import { API_URL, demoPassword, isLocalApi } from "../support/live/env";
@@ -6,7 +6,8 @@ import { ELITE, livePersonaState, staff, type LiveStaffKey } from "../support/li
 import { LiveSignIn } from "../support/live/sign-in";
 import { devConsoleSignIn } from "../support/dev-session";
 import { devSessionAllowed } from "../support/dev-session-guard";
-import { shell } from "../support/live/ui";
+import { declineConsent, shell } from "../support/live/ui";
+import { markWhatsNewSeen, resetLocale, setToursAutoplay } from "../support/tours";
 
 /*
  * Runs once before the journeys:
@@ -15,6 +16,40 @@ import { shell } from "../support/live/ui";
  * No password in the shell: against a LOCAL backend step 2 signs in through the password-less dev
  * session (support/dev-session.ts); anywhere else it is skipped (persona journeys skip themselves).
  */
+
+/**
+ * Keep every journey on the page it asked for, as console/auth.setup.ts does for its personas: put
+ * off the member's onboarding journey (spec 045 1.1, recorded server-side), turn the walkthrough
+ * autoplay off and record "What's new" as seen (spec 053, row 15.49: both open modals over the
+ * page), drop a saved language, and decline optional analytics so the consent choice is saved
+ * with the session.
+ */
+async function quietConsole(page: Page) {
+  await resetLocale(page.request);
+  await setToursAutoplay(page.request, false);
+  await markWhatsNewSeen(page.request);
+  const later = page.getByRole("button", { name: "Finish later" });
+  for (let i = 0; i < 3; i++) {
+    const summary = page.waitForResponse((r) => r.url().includes("/onboarding/summary"));
+    await page.goto("/");
+    await summary;
+    const opened = await page
+      .waitForURL(/\/onboarding\//, { timeout: 3_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!opened) break;
+    await later.click();
+    await page.waitForURL((u) => !u.pathname.startsWith("/onboarding"));
+  }
+  await expect(shell(page)).toBeVisible();
+  await declineConsent(page);
+  // A load uploads the browser's default language as the account's choice: drop it again.
+  await resetLocale(page.request);
+  await page.evaluate(() => {
+    localStorage.removeItem("academorix.console.locale");
+    localStorage.removeItem("academorix.console.digits");
+  });
+}
 
 setup("the backend is up and seeded", async () => {
   setup.skip(
@@ -38,6 +73,7 @@ for (const key of Object.keys(staff) as LiveStaffKey[]) {
       await devConsoleSignIn(page, { apiUrl: API_URL, email: staff[key].email, academy: ELITE });
       await expect(shell(page)).toBeVisible();
     } else await new LiveSignIn(page).signIn(staff[key].email, password);
+    await quietConsole(page);
     await page.context().storageState({ path: livePersonaState(key) });
   });
 }

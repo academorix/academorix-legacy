@@ -377,6 +377,13 @@ export const ID_PREFIX = {
   videoMetric: "vpm",
   /** AI: one externally metered unit of work (GPU seconds for a video job), priced in credits. */
   aiExternalUsage: "aex",
+  // --- player highlight reels (AI scope wave 2, video.highlights) ---
+  /** Video: one player's highlight reel from an analysed match (coach-approved before families see it). */
+  highlightReel: "vhr",
+  /** Video: one clip of a highlight reel (a window around one moment, others blurred). */
+  highlightClip: "vhc",
+  /** Video: one athlete featured in or left visible in a highlight reel (consent re-checked). */
+  highlightPerson: "vhp",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

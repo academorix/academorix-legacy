@@ -238,6 +238,11 @@ export interface NotificationPayloads {
     goal_updated: { goalId: string; athleteId: string };
     /** Development: a coach shared a note with the family. */
     note_shared: { noteId: string; athleteId: string };
+    /**
+     * Video (video.highlights): a coach approved the athlete's highlight reel. No child's name and
+     * nothing from the reel: the family opens the match to watch it.
+     */
+    highlight_reel_ready: { reelId: string; fixtureId: string };
     report_ready: { reportId: string; athleteId: string };
     /** Development: an award / certificate was issued to the athlete. */
     award_issued: { awardId: string; athleteId: string; level: string };
@@ -1069,6 +1074,10 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "progress.note_shared": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,
     console: `/people/athletes/${s(d.athleteId)}`,
+  }),
+  "progress.highlight_reel_ready": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/highlights`,
+    console: `/competition/video/highlights`,
   }),
   "progress.report_ready": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,

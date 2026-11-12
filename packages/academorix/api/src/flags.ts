@@ -737,6 +737,13 @@ export const CAPABILITY_FLAGS = {
   /** AI summaries from the structured video stats (per persona; consent gated). */
   "ai.video.summaries": offEverywhere("Academorix AI: video summaries", true),
   /**
+   * Player highlight reels (AI scope wave 2): after a coach approves a match analysis, clips of
+   * each confirmed, video-consented player (everyone else blurred), joined into a reel a coach
+   * approves before that player's family sees it. Off: every highlight endpoint is not_found and
+   * nothing is cut.
+   */
+  "video.highlights": offEverywhere("Video: player highlight reels", true),
+  /**
    * Brand import from the academy's public website (docs/plans/ai-assistant-phases-2026-11-11.md
    * item 12): `POST /tenancy/branding/import-preview` asks context.dev (formerly Brand.dev) for the
    * site's public brand and answers a proposal that nothing saves. Off everywhere: the endpoint

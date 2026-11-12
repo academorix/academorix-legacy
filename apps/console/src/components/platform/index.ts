@@ -107,3 +107,5 @@ export {
   type ImportRowReport,
 } from "./import-drawer";
 export { TableLayoutSync } from "./table-layout-sync";
+export { AiAction, type AiActionProps } from "./ai-action";
+export { AiMark } from "./ai-mark";

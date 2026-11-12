@@ -29,6 +29,21 @@ const USE_FLAG_LITERAL = /useFlag\("([a-zA-Z0-9_.]+)"/g;
 const VALUES_LITERAL = /\.values\["([a-zA-Z0-9_.]+)"\]/g;
 /** An owning service's server-side check: `config.capabilityFlag({ key: "<key>" })`. */
 const CAPABILITY_CALL = /capabilityFlag\(\{ key: "([a-zA-Z0-9_.]+)"/g;
+/** A string capability read: `config.capabilityText({ key: "<key>" })`. */
+const CAPABILITY_TEXT_CALL = /capabilityText\(\{ key: "([a-zA-Z0-9_.]+)"/g;
+/** A batch read: `config.capabilityFlags({ keys: ["<key>", …] })` (literal keys only). */
+const CAPABILITY_BATCH_CALL = /capabilityFlags\(\s*\{\s*keys:\s*\[([^\]]*)\]/g;
+const QUOTED = /"([a-zA-Z0-9_.]+)"/g;
+
+/** Every key a source reads through one of the server-side calls above. */
+function serverReads(src: string): string[] {
+  const keys: string[] = [];
+  for (const m of src.matchAll(CAPABILITY_CALL)) keys.push(m[1]!);
+  for (const m of src.matchAll(CAPABILITY_TEXT_CALL)) keys.push(m[1]!);
+  for (const m of src.matchAll(CAPABILITY_BATCH_CALL))
+    for (const q of m[1]!.matchAll(QUOTED)) keys.push(q[1]!);
+  return keys;
+}
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -45,7 +60,7 @@ function flagReads(src: string): string[] {
   const keys = new Set<string>();
   for (const m of src.matchAll(USE_FLAG_LITERAL)) keys.add(m[1]!);
   for (const m of src.matchAll(VALUES_LITERAL)) keys.add(m[1]!);
-  for (const m of src.matchAll(CAPABILITY_CALL)) keys.add(m[1]!);
+  for (const k of serverReads(src)) keys.add(k);
   return [...keys];
 }
 
@@ -53,7 +68,7 @@ function undeclared(src: string, known: Set<string>): string[] {
   const missing: string[] = [];
   for (const m of src.matchAll(USE_FLAG_LITERAL)) if (!known.has(m[1]!)) missing.push(m[1]!);
   for (const m of src.matchAll(VALUES_LITERAL)) if (!known.has(m[1]!)) missing.push(m[1]!);
-  for (const m of src.matchAll(CAPABILITY_CALL)) if (!known.has(m[1]!)) missing.push(m[1]!);
+  for (const k of serverReads(src)) if (!known.has(k)) missing.push(k);
   return [...new Set(missing)];
 }
 
@@ -65,6 +80,46 @@ function undeclared(src: string, known: Set<string>): string[] {
 const RESERVED: Record<string, string> = {
   earlyAccess:
     "Platform switch (spec 042): support turns it on without a code change for pilot academies; no screen reads it directly at 2026-10-13.",
+  "ai.capabilities.off":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the assistant's per-capability switch when it lands.",
+  "ai.sidekick.settings":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the Sidekick settings drawer when it lands.",
+  "ai.personas.coach":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the coach persona additions when it lands.",
+  "ai.personas.family":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the family persona additions when it lands.",
+  "ai.personas.athlete":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the adult athlete persona additions when it lands.",
+  "ai.personas.owner":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the owner persona additions when it lands.",
+  "ai.personas.finance":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the finance persona additions when it lands.",
+  "ai.workflows.termReports":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the term reports workflow when it lands.",
+  "ai.operator.assist":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by operator assist when it lands.",
+  "ai.publicHelp":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the public help chat when it lands.",
+  "ai.studio.sessionDraft":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the Studio session draft slice when it lands.",
+  "match.live":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by Match Day M1 (live scoreboard) when it lands.",
+  "match.goalPush":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by Match Day M1 (goal push) when it lands.",
+  "match.realtimeProfiles":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by Match Day M1 (profiles) when it lands.",
+  "match.fairMinutes":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by Match Day M2 (fair minutes) when it lands.",
+  "ai.match.halfTime":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by Match Day M2 (half-time points) when it lands.",
+  "ai.match.reports":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by Match Day M2 (reports) when it lands.",
+  "ai.stories.captions":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the auto stories captions slice when it lands.",
+  "video.analysis.runner":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the video analysis slice (fake runner) when it lands.",
+  "ai.video.summaries":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the video summaries slice when it lands.",
 };
 
 describe("flag catalogue coverage", () => {

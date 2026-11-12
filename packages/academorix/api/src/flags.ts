@@ -283,6 +283,19 @@ const MODULE_FLAG_DEFINITIONS = Object.fromEntries(
   }),
 ) as ModuleFlagDefinitions;
 
+/**
+ * A boolean capability that is off in every environment until a Platform Operator turns it on
+ * (the AI phase 4, Match Day, auto stories and video flags: each new capability ships dark).
+ */
+const offEverywhere = (label: string, tenantOverridable: boolean): FlagDefinition<"boolean"> => ({
+  label,
+  kind: "capability",
+  type: "boolean",
+  default: { development: false, staging: false, production: false },
+  tenantOverridable,
+  userOverridable: false,
+});
+
 /** Capabilities that are not a whole module. */
 export const CAPABILITY_FLAGS = {
   /**
@@ -632,6 +645,97 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: true,
     userOverridable: false,
   },
+  /*
+   * --- AI phase 4, Match Day, auto stories and video (docs/plans/ai-full-scope-2026-11-11.md
+   * §§4–17). Registered together (slice s1-foundations) so the operator flags screen lists them
+   * before the slices that read them land. Every one is off (or empty) in development, staging
+   * and production; "global" means an academy can't turn it on for itself. The assistant's
+   * availability answer (`GET /assistant/availability` `features`) reads the ones a client needs
+   * to show an entry point; the rest are read by the owning service when its slice lands
+   * (services/platform/config/catalog-coverage.test.ts reserves them until then).
+   */
+  /** Credits priced from tokens × model price (ADR 0038, docs/plans/ai-credits-proposal.md) instead of one per answer. Global. */
+  "ai.credits.tokenPriced": offEverywhere("Academorix AI: credits priced from tokens", false),
+  /**
+   * Capabilities switched off, a comma list of AI capability keys ("studio,webSearch"). The
+   * operator's per-capability kill switch (§11); an academy can narrow it further. Empty = none.
+   */
+  "ai.capabilities.off": {
+    label: "Academorix AI: capabilities switched off (comma list)",
+    kind: "capability",
+    type: "string",
+    default: { development: "", staging: "", production: "" },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /** The Sidekick settings drawer (gear → tone, length, language, permissions; §4, §14). */
+  "ai.sidekick.settings": offEverywhere("Academorix AI: Sidekick settings", true),
+  /** Answer preferences the person sets (tone, length, language; never inferred; §4). */
+  "ai.preferences": offEverywhere("Academorix AI: answer preferences", true),
+  /** "Let AI draft this" hints on tasks and notifications (§5): in-app only, capped per person. */
+  "ai.hints": offEverywhere("Academorix AI: hints on tasks", true),
+  /** Dictation in the mobile composer (on-device speech to text; only text is sent; §4). */
+  "ai.dictation": offEverywhere("Academorix AI: dictation (on device)", true),
+  /** "What Academorix AI may do for me" (§14): presets and areas that only narrow the agent. */
+  "ai.permissions": offEverywhere("Academorix AI: AI permissions", true),
+  /** The consent screen and Connected apps list before a guardian connects an outside assistant (§14). */
+  "ai.connectors.consent": offEverywhere("Academorix AI: outside assistant consent", true),
+  /** Persona additions (§2, phase 4 column): one switch per persona. */
+  "ai.personas.coach": offEverywhere("Academorix AI: coach additions (phase 4)", true),
+  "ai.personas.family": offEverywhere("Academorix AI: family additions (phase 4)", true),
+  "ai.personas.athlete": offEverywhere("Academorix AI: adult athlete additions (phase 4)", true),
+  "ai.personas.owner": offEverywhere("Academorix AI: owner / admin additions (phase 4)", true),
+  "ai.personas.finance": offEverywhere("Academorix AI: finance / front desk additions", true),
+  /** Term report drafts as a scheduled batch with "Ready to review" (§11; plan item 9). */
+  "ai.workflows.termReports": offEverywhere("Academorix AI: term report drafts", true),
+  /** Operator assist: ticket triage and academy health from roll-ups (counts only). Global. */
+  "ai.operator.assist": offEverywhere("Academorix AI: operator assist", false),
+  /** The public website's help chat over public docs only. Global. */
+  "ai.publicHelp": offEverywhere("Academorix AI: public help chat", false),
+  /** Client UI tools: AI drives the interface through a typed registry (ADR 0037, §6). */
+  "ai.uiTools": offEverywhere("Academorix AI: drives the interface (UI tools)", true),
+  /** AI guides composed from guide anchors (§15; ADR 0037 addendum). */
+  "ai.guides": offEverywhere("Academorix AI: guides from anchors", true),
+  /** The Coach Studio redesign (§13): the new header, tool rail, context bar and pitch. */
+  "studio.layout.v2": offEverywhere("Coach Studio: new layout", true),
+  /** Academorix AI as a Live Board participant with its own draft layer (ADR 0039, §7). */
+  "ai.studio.liveParticipant": offEverywhere("Academorix AI: Live Board participant", true),
+  /** A session plan drafted from goals on the Studio draft layer (§2 coach, §11). */
+  "ai.studio.sessionDraft": offEverywhere("Academorix AI: Studio session drafts", true),
+  /** Match Day M1 (§16): the match event log, the source of truth for score and stats. */
+  "match.eventLog": offEverywhere("Match Day: event log", true),
+  /** Match Day M1: live scoreboard for staff and the team's families. */
+  "match.live": offEverywhere("Match Day: live scoreboard", true),
+  /** Match Day M1: opt-in goal push (no child's name to other families). */
+  "match.goalPush": offEverywhere("Match Day: goal push", true),
+  /** Match Day M1: profiles and season stats update as events arrive. */
+  "match.realtimeProfiles": offEverywhere("Match Day: real-time profiles", true),
+  /** Match Day M2: fair minutes per player with reminders (rules first). */
+  "match.fairMinutes": offEverywhere("Match Day: fair minutes", true),
+  /** Match Day M2: AI half-time talk points from the events and the Studio plan. */
+  "ai.match.halfTime": offEverywhere("Academorix AI: half-time talk points", true),
+  /** Match Day M2: AI match reports per role after full time (a coach approves). */
+  "ai.match.reports": offEverywhere("Academorix AI: match reports", true),
+  /** Auto stories (§17): drafts from match moments, checked for photo consent, reviewed. */
+  "stories.auto": offEverywhere("Stories: automatic drafts", true),
+  /** AI captions on auto story drafts, in each family's language. */
+  "ai.stories.captions": offEverywhere("Academorix AI: story captions", true),
+  /** Video analysis (phase 5a, ADR 0041): recorded match upload → analysis → coach review. */
+  "video.analysis": offEverywhere("Video: match analysis", true),
+  /**
+   * Which video worker runs an analysis: "fake" (the local fake, the only value before the video
+   * DPIA and the detector licence decision, ADR 0042). Global.
+   */
+  "video.analysis.runner": {
+    label: "Video: analysis runner (fake)",
+    kind: "capability",
+    type: "string",
+    default: { development: "fake", staging: "fake", production: "fake" },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /** AI summaries from the structured video stats (per persona; consent gated). */
+  "ai.video.summaries": offEverywhere("Academorix AI: video summaries", true),
   /**
    * Brand import from the academy's public website (docs/plans/ai-assistant-phases-2026-11-11.md
    * item 12): `POST /tenancy/branding/import-preview` asks context.dev (formerly Brand.dev) for the

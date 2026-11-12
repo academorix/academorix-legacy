@@ -220,6 +220,93 @@ describe("AI capability flags (plan 2026-11-11)", () => {
   });
 });
 
+describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope §§4–18, slice s1)", () => {
+  /** Every key the later slices read, with whether an academy may turn it on for itself. */
+  const BOOLEAN_FLAGS: Readonly<Record<string, "global" | "tenant">> = {
+    "ai.credits.tokenPriced": "global",
+    "ai.sidekick.settings": "tenant",
+    "ai.preferences": "tenant",
+    "ai.hints": "tenant",
+    "ai.dictation": "tenant",
+    "ai.permissions": "tenant",
+    "ai.connectors.consent": "tenant",
+    "ai.personas.coach": "tenant",
+    "ai.personas.family": "tenant",
+    "ai.personas.athlete": "tenant",
+    "ai.personas.owner": "tenant",
+    "ai.personas.finance": "tenant",
+    "ai.workflows.termReports": "tenant",
+    "ai.operator.assist": "global",
+    "ai.publicHelp": "global",
+    "ai.uiTools": "tenant",
+    "ai.guides": "tenant",
+    "studio.layout.v2": "tenant",
+    "ai.studio.liveParticipant": "tenant",
+    "ai.studio.sessionDraft": "tenant",
+    "match.eventLog": "tenant",
+    "match.live": "tenant",
+    "match.goalPush": "tenant",
+    "match.realtimeProfiles": "tenant",
+    "match.fairMinutes": "tenant",
+    "ai.match.halfTime": "tenant",
+    "ai.match.reports": "tenant",
+    "stories.auto": "tenant",
+    "ai.stories.captions": "tenant",
+    "video.analysis": "tenant",
+    "ai.video.summaries": "tenant",
+  };
+  const ENVS = ["development", "staging", "production"] as const;
+  const catalogue = FLAG_CATALOGUE as Record<
+    string,
+    (typeof FLAG_CATALOGUE)[keyof typeof FLAG_CATALOGUE]
+  >;
+
+  it("registers every key as a capability, off in development, staging and production", () => {
+    for (const [key] of Object.entries(BOOLEAN_FLAGS)) {
+      const def = catalogue[key];
+      expect(def, key).toBeDefined();
+      expect([key, def!.kind, def!.type]).toEqual([key, "capability", "boolean"]);
+      for (const env of ENVS)
+        expect([env, key, (defaultFlags(env) as Record<string, unknown>)[key]]).toEqual([
+          env,
+          key,
+          false,
+        ]);
+    }
+  });
+
+  it("an academy may override exactly the keys marked tenant; none is user-overridable", () => {
+    for (const [key, layer] of Object.entries(BOOLEAN_FLAGS)) {
+      expect([key, overrideRefusal(FLAG_CATALOGUE, key, "global", true)]).toEqual([key, null]);
+      expect([key, overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)]).toEqual([
+        key,
+        layer === "tenant" ? null : "not_overridable",
+      ]);
+      expect([key, overrideRefusal(FLAG_CATALOGUE, key, "user", true)]).toEqual([
+        key,
+        "not_overridable",
+      ]);
+    }
+  });
+
+  it("the capability kill list is an empty string, set globally or per academy", () => {
+    for (const env of ENVS) expect(defaultFlags(env)["ai.capabilities.off"]).toBe("");
+    expect(catalogue["ai.capabilities.off"]!.type).toBe("string");
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.capabilities.off", "global", "studio")).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.capabilities.off", "tenant", "studio")).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.capabilities.off", "tenant", true)).toBe(
+      "wrong_type",
+    );
+  });
+
+  it("the video runner is the local fake everywhere and global only", () => {
+    for (const env of ENVS) expect(defaultFlags(env)["video.analysis.runner"]).toBe("fake");
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.analysis.runner", "tenant", "batch")).toBe(
+      "not_overridable",
+    );
+  });
+});
+
 describe("business-type modules (decision D-1, row 2.49)", () => {
   it("a gym loses competition, progress, medical and safeguarding; keeps core and front desk", () => {
     const m = businessTypeModules("gym", MODULE_KEYS);

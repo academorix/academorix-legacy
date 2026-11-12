@@ -306,19 +306,24 @@ describe("the snapshot (§18.4)", () => {
   });
 
   it("nothing is handed back when the stored state lacks nothing the sender has", async () => {
+    // As the hub sends it: the hub's whole merged copy (site-sync fanout.ts), not one edit.
     const one = await open(A.admin);
+    edit(one.doc, addText("quiet", "Quiet edit"));
     const r = await marketing.saveSiteLiveDocument(
-      { update: edit(one.doc, addText("quiet", "Quiet edit")) },
+      { update: toBase64(Y.encodeStateAsUpdate(one.doc)) },
       { authData: A.admin },
     );
     expect(r.problem).toBeNull();
-    // Only the sender's own edit, with deletions on its side: nothing new for anyone.
+    // The sender already holds everything stored: nothing new goes back.
     expect(fromBase64(r.lack).length).toBeLessThanOrEqual(2);
-    const drop = edit(one.doc, (d) => ({
+    edit(one.doc, (d) => ({
       ...d,
       pages: d.pages.map((p) => ({ ...p, sections: p.sections.filter((s) => s.id !== "quiet") })),
     }));
-    const r2 = await marketing.saveSiteLiveDocument({ update: drop }, { authData: A.admin });
+    const r2 = await marketing.saveSiteLiveDocument(
+      { update: toBase64(Y.encodeStateAsUpdate(one.doc)) },
+      { authData: A.admin },
+    );
     expect(fromBase64(r2.lack).length).toBeLessThanOrEqual(2);
   });
 

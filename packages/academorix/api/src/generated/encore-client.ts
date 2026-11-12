@@ -49,6 +49,7 @@ export default class Client {
     public readonly wearables: wearables.ServiceClient
     public readonly marketing: marketing.ServiceClient
     public readonly messaging: messaging.ServiceClient
+    public readonly site_sync: site_sync.ServiceClient
     public readonly assistant: assistant.ServiceClient
     public readonly reports: reports.ServiceClient
     public readonly commerce: commerce.ServiceClient
@@ -104,6 +105,7 @@ export default class Client {
         this.wearables = new wearables.ServiceClient(base)
         this.marketing = new marketing.ServiceClient(base)
         this.messaging = new messaging.ServiceClient(base)
+        this.site_sync = new site_sync.ServiceClient(base)
         this.assistant = new assistant.ServiceClient(base)
         this.reports = new reports.ServiceClient(base)
         this.commerce = new commerce.ServiceClient(base)
@@ -17097,7 +17099,7 @@ export namespace marketing {
      */
     export interface SitePreviewWire {
         /**
-         * The same academy fields `/sites/resolve` sends with a v2 site (the live brand).
+         * The academy fields `/sites/resolve` sends with a v2 site: the live brand, with the member's staged brand laid over it.
          */
         academy: {
             slug: string
@@ -19100,6 +19102,67 @@ export namespace messaging {
          */
         public async stream(): Promise<StreamIn<MessagingFrame>> {
             return await this.baseClient.createStreamIn(`/messaging/stream`)
+        }
+    }
+}
+
+/**
+ * site-sync — the academy website's shared live draft (plan sites-builder-2026-11-12 §18, Stage
+ * 3b, behind `sites.coedit`): members with `site.content.edit` edit one Yjs document of the draft
+ * together over `/website/sync` (`streamInOut`). Marketing owns the site and stores the merged
+ * state (`site_live_documents`, RLS) and the snapshot into the draft; this service holds the live
+ * copy per instance, fans updates out through `site-sync-fanout`, re-admits every member once a
+ * minute, and persists through marketing's internal endpoints as the member. Online only.
+ */
+export namespace site_sync {
+    /**
+     * Inbound frame (flat; narrowed by `parseDocClientMessage`).
+     */
+    export interface SiteInFrame {
+        t: string
+        sv?: string
+        update?: string
+        cursor?: src.CursorWire | null
+        selection?: string[]
+    }
+
+    /**
+     * One outbound frame (flat, as the Encore endpoint declares it).
+     */
+    export interface SiteOutFrame {
+        t: string
+        self?: string
+        canEdit?: boolean
+        colour?: number
+        update?: string
+        sv?: string
+        peer?: src.PeerWire
+        cursor?: src.CursorWire | null
+        selection?: string[]
+        key?: string
+        mode?: string
+        code?: string
+        version?: number
+        problem?: string | null
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.websiteSync = this.websiteSync.bind(this)
+        }
+
+        /**
+         * The website's shared live draft (plan sites-builder-2026-11-12 §18): Yjs sync and the selected
+         * section for the caller's own academy. No parameter: the tenant is AuthData's, never a frame's.
+         * Admission and the minute-by-minute re-admission are marketing's, called as the member; a member
+         * who is not admitted (no `site.content.edit`, `sites.builder` or `sites.coedit` off) gets
+         * `not_found` and the stream closes.
+         */
+        public async websiteSync(): Promise<StreamInOut<SiteInFrame, SiteOutFrame>> {
+            return await this.baseClient.createStreamInOut(`/website/sync`)
         }
     }
 }

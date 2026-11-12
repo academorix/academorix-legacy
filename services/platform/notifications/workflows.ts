@@ -23,8 +23,12 @@ import { getOrm } from "./orm";
  *      `{ delivered: true }` on delivered / read, `{ delivered: false, reason }` on failed.
  *      No receipt within 10 minutes times out, and the run moves on (continueOnPermanentFailure).
  *   2. `fallback` (only when not delivered): re-reads the delivery and, if it is still a
- *      WhatsApp send that was not delivered, runs the academy's fallback order (SMS, then email)
- *      in the run's own transaction. The first hop that sends ends the chain.
+ *      WhatsApp send that Meta reported `failed`, runs the academy's fallback order (SMS, then
+ *      email) in the run's own transaction. The first hop that sends ends the chain. Launch
+ *      batch G: a send with no receipt (still `sent` after the 10 minutes) does not fall back,
+ *      so no paid SMS / email goes out on a timeout alone — only on an explicit failure, as
+ *      before the workflow. A failure that arrives after the run ended gets a late run of its
+ *      own (`receiptArrived`).
  *
  * The run starts in the same transaction that recorded the WhatsApp send (`startFallbackIn`),
  * so a crash can't lose it; the run id is `msg-fallback:<deliveryId>`, so a replay never starts
@@ -91,18 +95,17 @@ const smsThenEmail = createStep<
     const tenantId = ctx.run.tenantID;
     if (!tenantId) return StepResponse.permanentFailure("message-fallback runs in an academy");
     const dl = await em.findOne(DeliveryRow, { id: input.deliveryId as never });
-    // Only a WhatsApp send that was not delivered falls back (delivered / read / bounced /
-    // already moved on are left as they are).
-    if (!dl || dl.channel !== "whatsapp" || (dl.status !== "sent" && dl.status !== "failed"))
-      return StepResponse.skip();
+    // Only a WhatsApp send Meta reported `failed` falls back (delivered / read / bounced /
+    // already moved on are left as they are). Launch batch G: one still `sent` had no receipt
+    // within 10 minutes; a timeout alone never starts a paid SMS / email send.
+    if (!dl || dl.channel !== "whatsapp" || dl.status !== "failed") return StepResponse.skip();
     const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
     if (!note || note.category === "marketing") return StepResponse.skip();
-    const failure = dl.status === "failed" ? dl.lastError : null;
-    const reason = input.reason ?? failure ?? NO_RECEIPT;
+    const reason = input.reason ?? dl.lastError ?? NO_RECEIPT;
     // The webhook already logged the provider failure: the chain logs it again tagged with its
     // channel ("whatsapp: …"), so drop the untagged line rather than show it twice.
     const last = dl.attempts.at(-1);
-    if (dl.status === "failed" && last?.status === "failed" && last.error === dl.lastError)
+    if (last?.status === "failed" && last.error === dl.lastError)
       dl.attempts = dl.attempts.slice(0, -1);
     if (!hops) throw new Error("the fallback hop runner is not loaded yet"); // retried
     const out = await hops(em, tenantId, dl, note, new Date(), reason);
@@ -194,16 +197,29 @@ export async function receiptArrived(
     const runId = fallbackRunId(deliveryId);
     const completed = await engine.completeStep(stepKey(runId, DELIVERY_WAIT), receipt);
     if (receipt.delivered) return; // the run ends on its own (the fallback step is skipped)
-    if (!completed)
-      await engine.start(
+    if (!completed) {
+      const started = await engine.start(
         messageFallback,
         { deliveryId },
         { tenantID: tenantId, actor: "system", runId },
       );
+      // The run already ended (its 10-minute wait timed out, which no longer falls back): this
+      // explicit failure gets a late run of its own, which reads the `failed` row and falls back.
+      if (!started.created && started.state === "done") {
+        const late = `${runId}:late`;
+        await engine.start(
+          messageFallback,
+          { deliveryId },
+          { tenantID: tenantId, actor: "system", runId: late },
+        );
+        await engine.drive(late);
+        return;
+      }
+    }
     // Not delivered: fall back now, in this webhook, rather than at the next tick.
     await engine.drive(runId);
   } catch (e) {
-    // The run's 10-minute timeout still falls back; log the code only.
+    // A run still in flight reads the `failed` row at its fallback step; log the code only.
     warn("whatsapp receipt not handed to its fallback run", {
       error: e instanceof Error ? e.message.slice(0, 120) : "error",
     });

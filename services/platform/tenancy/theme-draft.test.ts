@@ -302,7 +302,7 @@ describe("staged theme: flag off (plan §11)", () => {
 describe("pure: the stored draft", () => {
   it("compares themes whatever their key order (jsonb reorders keys)", () => {
     const wire = theme({ logo: { light: "https://x.test/l.png", dark: null } });
-    const reordered = Object.fromEntries(Object.entries(wire).reverse());
+    const reordered: Record<string, unknown> = Object.fromEntries(Object.entries(wire).reverse());
     reordered.logo = { dark: null, light: "https://x.test/l.png" };
     expect(JSON.stringify(reordered)).not.toBe(JSON.stringify(wire));
     expect(canonicalJson(reordered)).toBe(canonicalJson(wire));

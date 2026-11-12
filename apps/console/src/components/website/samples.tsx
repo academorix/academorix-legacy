@@ -167,7 +167,7 @@ const SAMPLE_LINES = [
 /**
  * The invoice, mirroring the PDF's frame: a band in the academy's colour with its crest and name,
  * the invoice heading, who it is for (a sample family, never a person), the lines with a keyline,
- * the total and the pay button. Colours come from the same palette emails get. No `<table>`:
+ * the total and the pay button. Colours come from the same palette emails get. No HTML table:
  * the lines are a list, read in order.
  */
 export function InvoiceSample({

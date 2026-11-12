@@ -36,10 +36,8 @@ describe("parseSiteHost", () => {
     expect(parseSiteHost("falcons.academorix.example", now, former)).toEqual({ slug: "falcons" });
     expect(parseSiteHost("www.sites.academorix.com", now, former)).toBeNull(); // reserved
     expect(parseSiteHost("a.b.sites.academorix.com", now, former)).toBeNull();
-    // Not listed as former: only a custom-domain candidate again.
-    expect(parseSiteHost("falcons.sites.academorix.com", now)).toEqual({
-      hostname: "falcons.sites.academorix.com",
-    });
+    // Not listed as former: no site at all (a host under our own domains is never a custom domain).
+    expect(parseSiteHost("falcons.sites.academorix.com", now)).toBeNull();
   });
 
   it("the interim apexes under academorix.com parse as slug hosts (owner decision 2026-11-11)", () => {
@@ -49,10 +47,13 @@ describe("parseSiteHost", () => {
     expect(
       parseSiteHost("falcons.sites-staging.academorix.com", "sites-staging.academorix.com"),
     ).toEqual({ slug: "falcons" });
-    // A production host is never a staging slug host, and the reverse.
+    // A production host is never a staging slug host, and the reverse: no site at all.
     expect(
       parseSiteHost("falcons.sites.academorix.com", "sites-staging.academorix.com"),
-    ).not.toHaveProperty("slug");
+    ).toBeNull();
+    expect(
+      parseSiteHost("falcons.sites-staging.academorix.com", "sites.academorix.com"),
+    ).toBeNull();
   });
 
   it("with no apex configured, slug hosts are custom-domain candidates only", () => {

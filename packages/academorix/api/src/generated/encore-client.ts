@@ -3061,9 +3061,6 @@ export namespace frontdesk {
             this.reviewTill = this.reviewTill.bind(this)
             this.saveDayPassVenue = this.saveDayPassVenue.bind(this)
             this.sellDayPass = this.sellDayPass.bind(this)
-            this.stationBoard = this.stationBoard.bind(this)
-            this.stationCheckIn = this.stationCheckIn.bind(this)
-            this.stationLookup = this.stationLookup.bind(this)
             this.takeTillPayment = this.takeTillPayment.bind(this)
             this.tillDay = this.tillDay.bind(this)
             this.tillReceipt = this.tillReceipt.bind(this)
@@ -3521,62 +3518,6 @@ export namespace frontdesk {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/day-passes`, JSON.stringify(body), {headers})
             return await resp.json() as front_desk.DayPassSaleWire
-        }
-
-        /**
-         * Today's sessions for the station: counts and ids with a state, nothing that names a child.
-         */
-        public async stationBoard(): Promise<front_desk.StationBoardWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/station/board`)
-            return await resp.json() as front_desk.StationBoardWire
-        }
-
-        /**
-         * Check one child in at the station ("Checked in" only). The same rules and writes as the desk's
-         * check-in (`performDeskCheckIn`: scope, roster, require-code, safety's timeline), but the answer
-         * is a short label and the session's counts, not the session's roster.
-         */
-        public async stationCheckIn(params: {
-    idempotencyKey: string
-    eventId: string
-    athleteId: string
-}): Promise<front_desk.StationCheckInWire> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
-            const body: Record<string, any> = {
-                athleteId: params.athleteId,
-                eventId:   params.eventId,
-            }
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/station/check-in`, JSON.stringify(body), {headers})
-            return await resp.json() as front_desk.StationCheckInWire
-        }
-
-        /**
-         * Find a child expected today by first name + last initial ("Sam K"). Exact first name, no
-         * prefix search; an unparseable query finds nobody; at most STATION_LOOKUP_LIMIT answers.
-         */
-        public async stationLookup(params: {
-    q: string
-}): Promise<{
-    matches: front_desk.StationMatchWire[]
-}> {
-            // Convert our params into the objects we need for the request
-            const query = makeRecord<string, string | string[]>({
-                q: params.q,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/station/lookup`, undefined, {query})
-            return await resp.json() as {
-    matches: front_desk.StationMatchWire[]
-}
         }
 
         /**
@@ -39831,62 +39772,6 @@ export namespace front_desk {
         cancelled: boolean
         counts: ArrivalCountsWire
         arrivals: ArrivalRowWire[]
-        canCheckIn: boolean
-    }
-
-    export interface StationBoardWire {
-        date: string
-        sessions: StationSessionWire[]
-        can: {
-            checkIn: boolean
-        }
-    }
-
-    /**
-     * The outcome of a check-in at the station: a short label and the session's new counts.
-     */
-    export interface StationCheckInWire {
-        label: string
-        eventId: string
-        counts: ArrivalCountsWire
-    }
-
-    /**
-     * One child found by first name + last initial, today's session only.
-     */
-    export interface StationMatchWire {
-        athleteId: string
-        /**
-         * "Sam K." — never the full name.
-         */
-        label: string
-
-        eventId: string
-        sessionTitle: string
-        state: string
-        /**
-         * The caller may check this child in right now.
-         */
-        canCheckIn: boolean
-    }
-
-    /**
-     * What the check-in station may know of a session: counts, and who is expected as ids with a
-     * state. No name, photo, medical flag or pickup person: the screen is family-facing.
-     */
-    export interface StationSessionWire {
-        eventId: string
-        title: string
-        teamName: string
-        startsAt: string
-        endsAt: string
-        phase: string
-        cancelled: boolean
-        counts: ArrivalCountsWire
-        athletes: {
-            athleteId: string
-            state: string
-        }[]
         canCheckIn: boolean
     }
 

@@ -19,6 +19,7 @@ import { errorSentence, notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
 import { ErrorNote, FormSkeleton } from "../ui";
+import { AiAllowancesCard } from "./ai-allowances-card";
 import { AiCreditsCards } from "./ai-credits-card";
 import { ReadOnlyNote, SettingsPage } from "./kit";
 
@@ -50,6 +51,9 @@ export function AiSettingsPage() {
         </ReadOnlyNote>
       )}
       {q.data?.enabled ? <AiCreditsCards canManage={q.data.canManage} /> : null}
+      {/* The two allowances (Sidekick, Video Analytics): owners / admins, whatever the AI switch
+          says (Video Analytics runs on our own models, not the AI provider). */}
+      {q.data?.canManage ? <AiAllowancesCard /> : null}
     </SettingsPage>
   );
 }

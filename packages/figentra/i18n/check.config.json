@@ -78,7 +78,9 @@
     "console.settings.domains.hostnamePlaceholder",
     "console.settings.billing.pdf",
     "console.area.global-id",
-    "ops.section.ai"
+    "ops.section.ai",
+    "console.ai.allowances.sidekick",
+    "mobile.ai.allowances.sidekick"
   ],
   "allow": [
     "Academorix",

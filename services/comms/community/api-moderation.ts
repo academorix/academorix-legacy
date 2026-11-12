@@ -232,7 +232,7 @@ export const reportContent = api(
             if (outcome.hold)
               notices.push({
                 kind: "moderation_needed",
-                recipientUserIds: await moderatorIds(a.userID),
+                recipientUserIds: await moderatorIds(a.userID, t.scopePath),
                 dedupe: `${t.id}:${reason}`,
                 data: { targetType: t.type, targetId: t.id },
               });

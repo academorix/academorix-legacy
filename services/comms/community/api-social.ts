@@ -187,7 +187,7 @@ export const addComment = api(
             } else
               notices.push({
                 kind: "moderation_needed",
-                recipientUserIds: await moderatorIds(a.userID),
+                recipientUserIds: await moderatorIds(a.userID, t.scopePath),
                 dedupe: m.id,
                 data: { targetType: "comment", targetId: m.id },
               });

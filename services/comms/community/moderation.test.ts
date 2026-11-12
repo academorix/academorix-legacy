@@ -475,6 +475,47 @@ describe("H1: a photo on a post can't be put on another post", () => {
 });
 
 /*
+ * Review 2026-11-12, S11: "moderation needed" goes only to moderators whose grant covers the
+ * item's node; one of another branch can't open it and is not told.
+ */
+describe("S11: moderation notices follow the item's node", () => {
+  it("iam is asked for moderators covering the item, and only they are told", async () => {
+    const otherBranchModerator = "usr_otherbranchmod01";
+    const holders = vi
+      .spyOn(iam, "permissionHolders")
+      .mockImplementation(async (req: { permission: string; coversPath?: string }) => ({
+        holders:
+          req.permission !== "community.moderate"
+            ? []
+            : req.coversPath
+              ? // As iam answers it: grants at or above the node.
+                [{ userId: W.owner.userID } as never]
+              : [{ userId: W.owner.userID } as never, { userId: otherBranchModerator } as never],
+      }));
+    const sent = vi.spyOn(notify, "sendNotices");
+    try {
+      const p = await post(W.coach, W.u10.path, { body: "Report me" });
+      await report(W.guardian, "post", p.id, "child_safety");
+      const asked = holders.mock.calls
+        .map(([req]) => req as { permission: string; coversPath?: string })
+        .filter((r) => r.permission === "community.moderate");
+      expect(asked).toContainEqual({
+        permission: "community.moderate",
+        coversPath: p.audience.scopePath,
+      });
+      const needed = sent.mock.calls
+        .flatMap(([n]) => n)
+        .filter((n) => n.kind === "moderation_needed" && n.data.targetId === p.id);
+      expect(needed).toHaveLength(1);
+      expect(needed[0]!.recipientUserIds).toEqual([W.owner.userID]);
+    } finally {
+      holders.mockRestore();
+      sent.mockRestore();
+    }
+  });
+});
+
+/*
  * Review 2026-11-12, S8: a post held because a tagged child's consent was withdrawn shows its
  * photos to nobody — not the author, a moderator or the safeguarding lead — until consent is back.
  */

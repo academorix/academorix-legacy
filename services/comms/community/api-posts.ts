@@ -633,7 +633,7 @@ export const createPost = api(
               });
               notices.push({
                 kind: "moderation_needed",
-                recipientUserIds: await moderatorIds(a.userID),
+                recipientUserIds: await moderatorIds(a.userID, p.scopePath),
                 dedupe: p.id,
                 data: { targetType: "post", targetId: p.id },
               });

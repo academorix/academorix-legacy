@@ -138,10 +138,17 @@ export async function followersOf(
   return followers.filter((u) => allowed.has(u));
 }
 
-/** Who to tell that the moderation queue has something new (console roles with the permission). */
-export async function moderatorIds(except: string): Promise<string[]> {
+/**
+ * Who to tell that the moderation queue has something new (console roles with the permission).
+ * With `scopePath`, only those whose grant covers the item's node (review S11): a moderator of
+ * another branch can't open it and is not told about it.
+ */
+export async function moderatorIds(except: string, scopePath?: string): Promise<string[]> {
   try {
-    const r = await iam.permissionHolders({ permission: "community.moderate" });
+    const r = await iam.permissionHolders({
+      permission: "community.moderate",
+      ...(scopePath ? { coversPath: scopePath } : {}),
+    });
     return r.holders.map((h) => h.userId).filter((u) => u !== except);
   } catch (e) {
     warn("community: moderator lookup failed", {

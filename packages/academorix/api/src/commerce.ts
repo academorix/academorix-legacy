@@ -426,7 +426,8 @@ export type FinanceAlertKind =
   | "overpayment_credited"
   | "reconciliation_drift"
   | "dispute_funds"
-  | "refund_payout_due";
+  | "refund_payout_due"
+  | "issuing_blocked";
 
 /** A money fact staff must see (finance.manage): ids, integer minor units and one sentence. */
 export interface FinanceAlert {

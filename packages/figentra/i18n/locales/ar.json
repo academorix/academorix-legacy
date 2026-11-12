@@ -20545,5 +20545,11 @@
   "mobile.labels.ledger.disputeFunds": "نزاع على البطاقة",
   "mobile.labels.refundDestination.cash": "نقدًا من الأكاديمية",
   "mobile.labels.refundDestination.bankTransfer": "تحويل بنكي من الأكاديمية",
-  "mobile.labels.refundDestination.cardTerminal": "إلى البطاقة المستخدمة في الاستقبال"
+  "mobile.labels.refundDestination.cardTerminal": "إلى البطاقة المستخدمة في الاستقبال",
+  "console.money.alerts.kind.issuingBlocked": "لا يمكن إصدار الفواتير (بيانات النشاط ناقصة)",
+  "console.money.error.paymentAlreadyRefunded": "تم استرداد جزء من هذه الدفعة، لذا لا يمكن عكسها. استرد الباقي أو قيده دائنًا بدلًا من ذلك.",
+  "console.money.error.paymentUnconfirmed": "تعذر تأكيد الدفعة مع مزود البطاقات بعد. تحقق من الفاتورة بعد دقيقة قبل المحاولة مجددًا.",
+  "mobile.money.academyNotReady": "لا تستطيع الأكاديمية استلام المدفوعات عبر الإنترنت بعد. سيتواصلون معك.",
+  "mobile.money.paymentUnconfirmed": "تعذر تأكيد دفعتك مع مزود البطاقات بعد. تحقق من الفاتورة بعد دقيقة قبل الدفع مجددًا؛ إذا تمت الدفعة فستظهر هناك.",
+  "mobile.pay.split.unconfirmedTitle": "لم يتم تأكيد الدفعة بعد"
 }

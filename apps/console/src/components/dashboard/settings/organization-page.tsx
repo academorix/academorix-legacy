@@ -42,7 +42,7 @@ import { Outlet, useNavigate, useParams } from "react-router";
 
 import type { AccountAcademy as AcademyRow, FileRef } from "@academorix/api";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
-import { useCreateAcademy } from "@academorix/api/react";
+import { useCreateAcademy, useSetEntityVatStatus } from "@academorix/api/react";
 
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";
@@ -624,6 +624,15 @@ const entityFields = (t: Translate, countryName: (c: string) => string) =>
       description: t("console.settings.organization.vatNumberHint"),
     },
     {
+      name: "vatEffectiveFrom",
+      label: t("console.vat.effectiveFrom"),
+      kind: "date" as const,
+      description: t("console.vat.effectiveFromHint"),
+      // A tax number registers the entity for VAT from this day (review finding 6).
+      hidden: (v: Record<string, unknown>) =>
+        typeof v.vatNumber !== "string" || !v.vatNumber.trim(),
+    },
+    {
       name: "crNumber",
       label: t("console.settings.organization.commercialRegistration"),
       kind: "text" as const,
@@ -674,6 +683,7 @@ export function EntityCreateRoute() {
   const t = useT();
   const countryName = useCountryName();
   const create = useCreate<BusinessEntity, HttpError>();
+  const saveVat = useSetEntityVatStatus();
   const flow = useMemo(
     () =>
       defineCreateFlow<EntityValues, object>({
@@ -692,6 +702,7 @@ export function EntityCreateRoute() {
           vatNumber: "",
           crNumber: "",
           address: "",
+          vatEffectiveFrom: "",
         }),
         steps: [
           {
@@ -708,7 +719,7 @@ export function EntityCreateRoute() {
       data={{}}
       flow={flow}
       onSubmit={async (v) => {
-        await create.mutateAsync({
+        const made = await create.mutateAsync({
           resource: "business-entities",
           values: toVars(v),
           successNotification: () => ({
@@ -717,6 +728,15 @@ export function EntityCreateRoute() {
           }),
           errorNotification: false,
         });
+        // A number given at creation registers the entity; the day VAT applies from is explicit.
+        const number = v.vatNumber.trim();
+        if (number && v.vatEffectiveFrom && made.data?.id)
+          await saveVat.mutateAsync({
+            id: made.data.id,
+            status: "registered",
+            vatNumber: number,
+            effectiveFrom: v.vatEffectiveFrom,
+          });
       }}
     />
   );
@@ -767,7 +787,9 @@ export function EntityEditRoute() {
             // The VAT number is part of the VAT answer below (registered from a day), not a
             // free field: typing it here would leave the entity unregistered (review finding 6).
             fields: () => [
-              ...entityFields(t, countryName).filter((f) => f.name !== "vatNumber"),
+              ...entityFields(t, countryName).filter(
+                (f) => f.name !== "vatNumber" && f.name !== "vatEffectiveFrom",
+              ),
               ...bankFields(t, e?.ibanMasked ?? null),
             ],
             render: ({ values, set }) => (

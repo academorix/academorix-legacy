@@ -20545,5 +20545,11 @@
   "mobile.labels.ledger.disputeFunds": "Спор по карте",
   "mobile.labels.refundDestination.cash": "Наличными в академии",
   "mobile.labels.refundDestination.bankTransfer": "Банковским переводом от академии",
-  "mobile.labels.refundDestination.cardTerminal": "На карту, которой платили на ресепшене"
+  "mobile.labels.refundDestination.cardTerminal": "На карту, которой платили на ресепшене",
+  "console.money.alerts.kind.issuingBlocked": "Счета не выставляются (не хватает данных компании)",
+  "console.money.error.paymentAlreadyRefunded": "Часть этого платежа уже возвращена, поэтому его нельзя сторнировать. Верните или спишите остаток.",
+  "console.money.error.paymentUnconfirmed": "Платёж пока не подтверждён платёжной системой. Проверьте счёт через минуту, прежде чем пробовать снова.",
+  "mobile.money.academyNotReady": "Академия пока не принимает оплату онлайн. С вами свяжутся.",
+  "mobile.money.paymentUnconfirmed": "Мы пока не смогли подтвердить ваш платёж у платёжной системы. Проверьте счёт через минуту, прежде чем платить снова; если платёж прошёл, он там появится.",
+  "mobile.pay.split.unconfirmedTitle": "Платёж ещё не подтверждён"
 }

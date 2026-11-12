@@ -13,6 +13,8 @@ export interface EntityValues {
   vatNumber: string;
   crNumber: string;
   address: string;
+  /** Create only: with a VAT number, the day VAT applies from (YYYY-MM-DD; default today). */
+  vatEffectiveFrom?: string;
 }
 
 /**

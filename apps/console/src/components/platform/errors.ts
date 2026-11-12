@@ -178,6 +178,8 @@ export const MONEY_ERROR_CODES = [
   "invoicing_entity_incomplete",
   "instalments_unavailable",
   "payment_settled_order",
+  "payment_already_refunded",
+  "payment_unconfirmed",
 ] as const;
 export type MoneyErrorCode = (typeof MONEY_ERROR_CODES)[number];
 

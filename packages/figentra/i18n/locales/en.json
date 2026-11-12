@@ -20545,5 +20545,11 @@
   "mobile.labels.ledger.disputeFunds": "Card dispute",
   "mobile.labels.refundDestination.cash": "Cash from the academy",
   "mobile.labels.refundDestination.bankTransfer": "Bank transfer from the academy",
-  "mobile.labels.refundDestination.cardTerminal": "Back to the card used at reception"
+  "mobile.labels.refundDestination.cardTerminal": "Back to the card used at reception",
+  "console.money.alerts.kind.issuingBlocked": "Invoices can't be issued (business details incomplete)",
+  "console.money.error.paymentAlreadyRefunded": "Part of this payment was already refunded, so it can't be reversed. Refund or credit the rest instead.",
+  "console.money.error.paymentUnconfirmed": "We couldn't confirm the payment with the card provider yet. Check the invoice in a minute before trying again.",
+  "mobile.money.academyNotReady": "The academy can't take payments online yet. They'll be in touch.",
+  "mobile.money.paymentUnconfirmed": "We couldn't confirm your payment with the card provider yet. Check the invoice in a minute before paying again; if the payment went through it will show there.",
+  "mobile.pay.split.unconfirmedTitle": "Payment not confirmed yet"
 }

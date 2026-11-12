@@ -79,6 +79,10 @@ const MONEY_FALLBACK: Record<string, string> = {
     "Instalment plans aren't available yet. Record part payments on the invoice instead.",
   payment_settled_order:
     "This payment settled an order that has already moved on, so it can't be reversed. Refund the order instead.",
+  payment_already_refunded:
+    "Part of this payment was already refunded, so it can't be reversed. Refund or credit the rest instead.",
+  payment_unconfirmed:
+    "We couldn't confirm the payment with the card provider yet. Check the invoice in a minute before trying again.",
 };
 const MISSING_FALLBACK = {
   legalName: "a legal name",

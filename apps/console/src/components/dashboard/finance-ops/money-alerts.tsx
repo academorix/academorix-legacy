@@ -33,6 +33,7 @@ const KIND_KEY = {
   reconciliation_drift: "console.money.alerts.kind.reconciliationDrift",
   dispute_funds: "console.money.alerts.kind.disputeFunds",
   refund_payout_due: "console.money.alerts.kind.refundPayoutDue",
+  issuing_blocked: "console.money.alerts.kind.issuingBlocked",
 } as const;
 
 export function FinanceAlertsPanel() {

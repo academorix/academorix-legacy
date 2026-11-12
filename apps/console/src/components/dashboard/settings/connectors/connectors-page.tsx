@@ -11,6 +11,9 @@ import {
 import {
   ArrowLeft,
   Calendar,
+  CircleCheck,
+  CircleXmark,
+  Clock,
   ClockArrowRotateLeft,
   Code,
   Comments,
@@ -19,12 +22,14 @@ import {
   Pulse,
   Receipt,
   Smartphone,
+  TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Button, Card, Chip, SearchField, Tabs } from "@heroui/react";
+import { Button, Card, SearchField, Tabs } from "@heroui/react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { ActivityTimeline } from "@/components/platform/activity-timeline";
+import { StatusChip as ToneStatusChip, type StatusTone } from "@/components/platform/status";
 import { useT } from "@/lib/i18n";
 import { pathEnabled } from "@/lib/modules";
 
@@ -156,14 +161,27 @@ function ReasonText({ reason, className }: { reason: ConnectorReason | null; cla
   );
 }
 
+/** A connector's (or account's) state: tone + icon + word, never colour alone. */
+const STATUS_LOOK: Record<
+  Exclude<ConnectorStatus, "unknown">,
+  { tone: StatusTone; icon: typeof CircleCheck }
+> = {
+  connected: { tone: "success", icon: CircleCheck },
+  attention: { tone: "warning", icon: TriangleExclamation },
+  off: { tone: "default", icon: CircleXmark },
+  soon: { tone: "default", icon: Clock },
+};
+
 function StatusChip({ status }: { status: ConnectorStatus | ConnectorAccount["status"] }) {
   const t = useT();
   if (status === "unknown") return null;
-  const color = status === "connected" ? "success" : status === "attention" ? "warning" : "default";
+  const { tone, icon } = STATUS_LOOK[status];
   return (
-    <Chip color={color} size="sm" variant="soft">
-      <Chip.Label>{t(`console.settings.connectors.status.${status}`)}</Chip.Label>
-    </Chip>
+    <ToneStatusChip
+      icon={icon}
+      label={t(`console.settings.connectors.status.${status}`)}
+      tone={tone}
+    />
   );
 }
 

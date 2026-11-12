@@ -2,9 +2,8 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION, aiCreditAllowance } from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { randomUUID } from "node:crypto";
 import { config, tenancy } from "~encore/clients";
-import { effectiveProvider, selectableProviders } from "./provider-policy";
+import { effectiveProvider, flagOnFromStore, selectableProviders } from "./provider-policy";
 import { inferenceGeoFrom, type InferenceGeo } from "./inference-geo";
 import {
   AI_MODEL_UNAVAILABLE,
@@ -44,6 +43,7 @@ import { getOrm } from "./orm";
 import { redactPii } from "./redact";
 import { pickModel, smallModelFlag, tierOf, type ModelTier } from "./routing";
 import { CREDIT_ROWS, countsAsCredit } from "./usage-fold";
+import { aiConfig, aiRuns, saveAiConfig, type AiConfig } from "./settings-read";
 
 /*
  * The engine's surface:
@@ -68,10 +68,11 @@ export const AI_PLATFORM_OFF = "Academorix AI is not available right now";
  * The platform kill switch (docs/AI.md §2.12): the `ai.engine` capability flag in the config
  * service, which a Platform Operator turns off globally without a deploy. Checked first, before
  * the academy's own switch and before any provider is contacted. Fails closed: if the flag
- * cannot be read, no call is made.
+ * cannot be read (the config call fails, or the flag store is unreachable and only the catalogue
+ * default is known), no call is made.
  */
 async function platformAiOn(): Promise<boolean> {
-  return (await config.capabilityFlag({ key: "ai.engine" })).on;
+  return flagOnFromStore(await config.capabilityFlag({ key: "ai.engine" }));
 }
 
 /**
@@ -79,7 +80,7 @@ async function platformAiOn(): Promise<boolean> {
  * may be used or chosen only while the operator-only `ai.provider.bedrock` flag is on (off).
  */
 async function bedrockAllowed(): Promise<boolean> {
-  return (await config.capabilityFlag({ key: "ai.provider.bedrock" })).on;
+  return flagOnFromStore(await config.capabilityFlag({ key: "ai.provider.bedrock" }));
 }
 
 /**
@@ -104,11 +105,17 @@ async function routedModel(p: AiProvider, tier: ModelTier): Promise<string> {
   return pickModel({ tier, routingOn: true, mainId, smallId }).modelId;
 }
 
-/** Where Claude API inference runs: the operator's `ai.anthropic.inferenceGeo` (default "us"). */
+/**
+ * Where Claude API inference runs: the operator's `ai.anthropic.inferenceGeo` (default "us");
+ * "global" only while `ai.anthropic.globalAssessed` (read from the store) says the assessment
+ * was revised for it.
+ */
 async function inferenceGeo(): Promise<InferenceGeo> {
-  return inferenceGeoFrom(
-    (await config.capabilityText({ key: "ai.anthropic.inferenceGeo" })).value,
-  );
+  const [geo, assessed] = await Promise.all([
+    config.capabilityText({ key: "ai.anthropic.inferenceGeo" }),
+    config.capabilityFlag({ key: "ai.anthropic.globalAssessed" }),
+  ]);
+  return inferenceGeoFrom(geo.value, flagOnFromStore(assessed));
 }
 
 /** Remember a provider + model's last lasting outcome (best effort; never fails a call). */
@@ -278,6 +285,12 @@ export function parseTools(
   });
 }
 
+/** The former `ai_settings` row (read only; the Settings Service holds the values now). */
+const legacyOf = (
+  row: { enabled: boolean; provider: string; monthlyCap?: number | null } | null,
+): AiConfig | null =>
+  row ? { enabled: row.enabled, provider: row.provider, monthlyCap: row.monthlyCap ?? null } : null;
+
 /** What every model call needs before it may go ahead (generate, stream and each step). */
 export interface Admitted {
   a: AuthData & { tenantID: string };
@@ -308,8 +321,8 @@ export async function admit(
     userLimit: true,
   },
 ): Promise<Admitted> {
-  const { settings, used } = await withTenant(await getOrm(), a, async (em) => ({
-    settings: await em.findOne(AiSettingsRow, {}),
+  const { legacy, used } = await withTenant(await getOrm(), a, async (em) => ({
+    legacy: legacyOf(await em.findOne(AiSettingsRow, {})),
     // One credit per question: one-shot calls and the first step of a tool loop (C2).
     used: await em.count(AiUsageRow, {
       createdAt: { $gte: monthStart() },
@@ -317,9 +330,11 @@ export async function admit(
       ...CREDIT_ROWS,
     }),
   }));
-  if (!settings?.enabled) throw APIError.failedPrecondition(AI_OFF);
+  const cfg = await aiConfig(a.tenantID, legacy);
+  // The switch on and the current notice accepted (a switch saved any other way reads as off).
+  if (!aiRuns(cfg)) throw APIError.failedPrecondition(AI_OFF);
   // An academy stored as "bedrock" runs on the Claude API while Bedrock is not allowed.
-  const provider = effectiveProvider(settings.provider, await bedrockAllowed());
+  const provider = effectiveProvider(cfg.provider, await bedrockAllowed());
   const model = await routedModel(provider, opts.tier ?? "main");
   const geo = await inferenceGeo();
   if (!providerConfigured(provider))
@@ -328,7 +343,7 @@ export async function admit(
     );
   let fromTopUp = false;
   if (opts.chargesCredit) {
-    const source = creditSource(await currentPlan(), settings.monthlyCap ?? null, used);
+    const source = creditSource(await currentPlan(), cfg.monthlyCap, used);
     if (source === "stop" || (source === "top_up" && (await topUpRemaining()) <= 0))
       throw APIError.resourceExhausted(AI_CAP_REACHED);
     fromTopUp = source === "top_up";
@@ -428,13 +443,13 @@ export async function meter(
   return id;
 }
 
-const PROVIDER_FAILED = "The AI provider didn't answer; try again in a moment";
+export const PROVIDER_FAILED = "The AI provider didn't answer; try again in a moment";
 
 /**
- * Logs why the provider failed (status + its message) and returns what the caller sees:
- * PROVIDER_FAILED plus that reason (launch feedback #46: "couldn't answer" alone hid a 404
- * bad-model error). The reason is the provider's own error text, PII-redacted and capped —
- * never the prompt or output.
+ * Logs why the provider failed and returns what the caller sees. Neither carries the provider's
+ * own error text (review F11): the log gets the HTTP status, the provider's error type (e.g.
+ * "rate_limit_error") and our classification; the caller gets one stable sentence or code.
+ * Never the prompt or the output.
  */
 export const logFailure = (
   e: unknown,
@@ -448,7 +463,8 @@ export const logFailure = (
     model: engine.model,
     capability,
     kind,
-    ...f,
+    status: f.status,
+    type: f.type,
   });
   // The model declined (stop_reason "refusal"): one stable code the apps show as "can't help".
   if (e instanceof ModelRefusedError) return APIError.failedPrecondition(AI_REFUSED);
@@ -460,13 +476,12 @@ export const logFailure = (
     void rememberModel(engine.provider, engine.model, lasting, f.status);
     return APIError.failedPrecondition(AI_MODEL_UNAVAILABLE);
   }
-  return APIError.unavailable(
-    `${PROVIDER_FAILED} (${f.status ? `${f.status}: ` : ""}${f.message})`,
-  );
+  // Rate limit, overload, a rejected request, a network error: the same sentence every time.
+  return APIError.unavailable(PROVIDER_FAILED);
 };
 
 export const generate = api(
-  { expose: false, auth: true },
+  { expose: false, auth: true, sensitive: true },
   async (req: GenerateRequest): Promise<GenerateResult> =>
     guard(async () => {
       const x = await prepare(req);
@@ -509,8 +524,10 @@ export const availability = api(
       const a = tenantCaller();
       if (!(await platformAiOn()))
         return { on: false, reason: "platform_off", message: AI_PLATFORM_OFF };
-      const settings = await withTenant(await getOrm(), a, (em) => em.findOne(AiSettingsRow, {}));
-      return settings?.enabled
+      const legacy = await withTenant(await getOrm(), a, async (em) =>
+        legacyOf(await em.findOne(AiSettingsRow, {})),
+      );
+      return aiRuns(await aiConfig(a.tenantID, legacy))
         ? { on: true, reason: null, message: null }
         : { on: false, reason: "academy_off", message: AI_OFF };
     }),
@@ -534,7 +551,7 @@ export interface StreamFrame {
 }
 
 export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
-  { expose: false, auth: true, path: "/ai/stream" },
+  { expose: false, auth: true, path: "/ai/stream", sensitive: true },
   async (s) => {
     for await (const req of s) {
       if (req.t !== "generate") continue;
@@ -633,9 +650,12 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
         }),
       )
     : [];
+  const legacy = await withTenant(await getOrm(), a, async (em) =>
+    legacyOf(await em.findOne(AiSettingsRow, {})),
+  );
+  const cfg = await aiConfig(a.tenantID, legacy);
   return withTenant(await getOrm(), a, async (em) => {
-    const row = await em.findOne(AiSettingsRow, {});
-    const base = { enabled: !!row?.enabled, canManage: can(a, "settings.tenant.edit", root) };
+    const base = { enabled: aiRuns(cfg), canManage: can(a, "settings.tenant.edit", root) };
     if (!canView) return { ...base, provider: null, monthlyCap: null, providers: [], usage: null };
     const rows = await em.find(AiUsageRow, { createdAt: { $gte: since }, outcome: "ok" });
     // Calls are credits (one per question); tokens are every step's (C2).
@@ -643,8 +663,8 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
     return {
       ...base,
       // What calls actually use: the Claude API while Bedrock is not allowed.
-      provider: effectiveProvider(row?.provider ?? DEFAULT_PROVIDER, allowBedrock),
-      monthlyCap: row?.monthlyCap ?? null,
+      provider: effectiveProvider(cfg.provider || DEFAULT_PROVIDER, allowBedrock),
+      monthlyCap: cfg.monthlyCap,
       providers,
       usage: {
         since: since.toISOString(),
@@ -695,29 +715,25 @@ export const updateAiSettings = api(
         { tenant: a.tenantID, op: "updateAiSettings", key: req.idempotencyKey },
         async () => {
           let accepted: string | null = null;
-          const before = await withTenant(await getOrm(), a, async (em) => {
-            const row = await em.findOne(AiSettingsRow, {});
-            // Turning AI on needs the current notice accepted (owner decision, DPIA); the
-            // acceptance is recorded below in the audit event (who, when, which version).
-            if (req.enabled && !row?.enabled) {
-              if (req.acceptedNotice !== AI_NOTICE_VERSION)
-                throw APIError.failedPrecondition(AI_NOTICE_REQUIRED);
-              accepted = AI_NOTICE_VERSION;
-            }
-            const prev = row
-              ? { enabled: row.enabled, provider: row.provider, monthlyCap: row.monthlyCap ?? null }
-              : null;
-            const next = {
-              enabled: req.enabled,
-              provider: req.provider,
-              monthlyCap: cap,
-              updatedBy: a.userID,
-              updatedAt: new Date(),
-            };
-            if (row) Object.assign(row, next);
-            else em.create(AiSettingsRow, { id: randomUUID(), tenantId: a.tenantID, ...next });
-            await em.flush();
-            return prev;
+          const legacy = await withTenant(await getOrm(), a, async (em) =>
+            legacyOf(await em.findOne(AiSettingsRow, {})),
+          );
+          const prev = await aiConfig(a.tenantID, legacy);
+          const before = legacy || prev.enabled || prev.monthlyCap !== null ? prev : null;
+          // Turning AI on needs the current notice accepted (owner decision, DPIA): stored as
+          // `ai.noticeAccepted` (AI runs only while it is the current version, so a new notice
+          // version needs a new acceptance) and recorded in the audit event (who, when, which).
+          const wasOn = aiRuns(prev);
+          if (req.enabled && !wasOn) {
+            if (req.acceptedNotice !== AI_NOTICE_VERSION)
+              throw APIError.failedPrecondition(AI_NOTICE_REQUIRED);
+            accepted = AI_NOTICE_VERSION;
+          }
+          await saveAiConfig(a.tenantID, a.userID, {
+            enabled: req.enabled,
+            provider: req.provider,
+            monthlyCap: cap,
+            noticeAccepted: accepted,
           });
           await recordAudit(a, a.tenantID, {
             action: "ai_settings.changed",
@@ -726,7 +742,7 @@ export const updateAiSettings = api(
             changes: [
               {
                 field: "enabled",
-                before: before?.enabled ?? false,
+                before: wasOn,
                 after: req.enabled,
                 class: "public",
               },
@@ -786,22 +802,34 @@ export interface ModelCheckWire {
 }
 
 /**
- * Platform Operators only: make one tiny real call per provider whose secret is set, with the
+ * Platform Operators only: make one tiny real call per provider whose secret is set (Bedrock only
+ * while `ai.provider.bedrock` is on; nothing at all while `ai.engine` is off), with the
  * model id calls use now, and record whether it is callable (Settings → AI reads the result).
  * The log carries provider / model / status only — never a key or the provider's text. No
  * academy data is sent (the prompt is a fixed word). Never run in tests: the test environment
  * refuses it.
  */
 export const checkModels = api(
-  { expose: true, auth: true, method: "POST", path: "/ai/operator/check-models" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/ai/operator/check-models",
+    // Operator-only (checked below): without this tag the support-access middleware answers an
+    // operator outside an impersonation session `not_found`, so the check was unreachable.
+    tags: ["operator-system"],
+  },
   async (): Promise<ModelCheckWire> =>
     guard(async () => {
       const a = getAuthData() as AuthData | null;
       if (!a?.operator || a.actingFor) throw APIError.permissionDenied("platform operators only");
       if (!operatorFactorSatisfied(a)) throw APIError.permissionDenied(OPERATOR_FACTOR_REQUIRED);
+      // The kill switch holds here too: with ai.engine off no provider is called at all.
+      if (!(await platformAiOn())) throw APIError.failedPrecondition(AI_PLATFORM_OFF);
       if (isTestEnv()) throw APIError.failedPrecondition("the model check never runs in tests");
       const results: ModelCheckWire["results"] = [];
-      for (const provider of AI_PROVIDERS) {
+      // Bedrock is checked (called) only while its operator flag allows it.
+      for (const provider of selectableProviders(AI_PROVIDERS, await bedrockAllowed())) {
         const model = await modelIdFor(provider);
         if (!providerConfigured(provider)) {
           results.push({

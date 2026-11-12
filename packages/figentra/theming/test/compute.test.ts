@@ -124,7 +124,10 @@ describe("input (requirement 1)", () => {
 });
 
 describe("compute (requirements 2, 3, 8)", () => {
-  it("Property 2: total and deterministic", () => {
+  // 150 seeded inputs x 2 computes x every token x 3 modes. It takes ~0.13 s alone but the pre-push hook
+  // runs many suites in parallel on a loaded machine, where it overran vitest's default 5 s timeout
+  // (the inputs are seeded, so this is a timeout, not a counterexample). The work is unchanged.
+  it("Property 2: total and deterministic", { timeout: 60_000 }, () => {
     const r = rng(2);
     for (let i = 0; i < 150; i++) {
       const input = randomInput(r);

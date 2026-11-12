@@ -1,35 +1,34 @@
 import {
+  useBusinessVerification,
   useConnectBalance,
   useConnectPayouts,
   useConnectStatus,
   useSandbox,
   useStartConnectOnboarding,
 } from "@academorix/api/react";
-import {
-  ACADEMY_PLANS,
-  formatMinorPlain,
-  formatMoney,
-  isCapabilityUnlocked,
-  money,
-  stripeIntegrationState,
-} from "@academorix/domain";
-import {
-  ArrowUpRightFromSquare,
-  CircleCheck,
-  CircleExclamation,
-  CircleInfo,
-} from "@gravity-ui/icons";
+import { ACADEMY_PLANS, formatMinorPlain, formatMoney, money } from "@academorix/domain";
+import { ArrowUpRightFromSquare, Wallet } from "@gravity-ui/icons";
 import { Button, buttonVariants } from "@heroui/react";
-import { useLocation } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 
+import { Kpi, KpiGroup, Notice } from "@/components/platform";
+import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
-import { StatusChip } from "@/components/platform/status";
 import { useI18n, useT } from "@/lib/i18n";
 
 import { downloadCsv, toCsv } from "../crud/csv";
 import { RowsSkeleton } from "../ui";
 import { useConnectOAuthReturn, useLinkExistingStripe } from "./connect-oauth";
 import { SettingsErrorNote, SettingsRow, SettingsRows } from "./kit";
+import {
+  connectStateView,
+  isBusinessVerified,
+  isProviderUnavailable,
+  needsBusinessCheck,
+  payoutView,
+} from "./pay-model";
+import { cardPaymentsOn, OnOffChip, ViewChip } from "./pay-parts";
+import { flowReturnUrl } from "@/lib/return-origin";
 
 /*
  * Settings → Payments → Stripe (S.14, X.55): the academy's live Stripe Connect state
@@ -55,6 +54,41 @@ export const useFeeLabel = (bps: number) => {
   );
 };
 
+/**
+ * A read from Stripe failed with `unavailable` while the browser did reach the server: Stripe did
+ * not answer. A true sentence with Retry, not the offline state (S8, E8). A real loss of connection
+ * is not this case (`isProviderUnavailable`) and keeps `SettingsErrorNote`.
+ */
+function ProviderUnavailable({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const t = useT();
+  return (
+    <div className="p-4">
+      <Notice
+        actions={
+          <Button size="sm" variant="secondary" onPress={onRetry}>
+            {t("console.state.retry")}
+          </Button>
+        }
+        kind="warning"
+        role="alert"
+      >
+        {message}
+      </Notice>
+    </div>
+  );
+}
+
+/** Where the business check lives: Settings → Payments (the page scrolls to it when already there). */
+export function useGoToBusinessCheck() {
+  const navigate = useNavigate();
+  const here = useLocation().pathname;
+  return () => {
+    if (here === "/settings/payments")
+      document.getElementById("business-verification")?.scrollIntoView({ block: "start" });
+    else void navigate("/settings/payments");
+  };
+}
+
 export function StripeConnectRows() {
   const t = useT();
   const status = useConnectStatus();
@@ -62,9 +96,16 @@ export function StripeConnectRows() {
   const here = useLocation().pathname;
   const existing = useLinkExistingStripe(here);
   useConnectOAuthReturn();
-  // A sandbox academy never takes real money (row 20.28); the server refuses onboarding there.
+  // A sandbox academy takes no payments while Stripe test-mode routing is off
+  // (`stripeSandboxRouting`, services/lib/env-config.ts, row 20.28); the server refuses
+  // onboarding there. When it is turned on, show "start" in a sandbox and hide "link existing".
   const inSandbox = useSandbox().data?.isSandbox === true;
   const fee = useFeeLabel(useConnectBalance().data?.feeBps ?? ACADEMY_PLANS.starter.payFeeBps);
+  // The business check, read only to word a refusal (S8): null while unknown (not read, or not
+  // the owner / admin). Nothing here turns a button on or off.
+  const business = useBusinessVerification();
+  const verified = business.data ? isBusinessVerified(business.data.businessCase?.status) : null;
+  const goToCheck = useGoToBusinessCheck();
 
   if (status.isPending)
     return (
@@ -76,34 +117,25 @@ export function StripeConnectRows() {
     return <SettingsErrorNote error={status.error} onRetry={() => void status.refetch()} />;
 
   const s = status.data;
-  const cardsOn = isCapabilityUnlocked({ stripe: stripeIntegrationState(s) }, "card_payments");
-  const chip = cardsOn ? (
-    <StatusChip
-      icon={CircleCheck}
-      label={t("console.settings.connect.state.active")}
-      tone="success"
-    />
-  ) : s.state === "not_started" ? (
-    <StatusChip
-      icon={CircleInfo}
-      label={t("console.settings.connect.state.not_started")}
-      tone="default"
-    />
-  ) : (
-    <StatusChip
-      icon={CircleExclamation}
+  const chip = (
+    <ViewChip
       label={t.dynamic(`console.settings.connect.state.${s.state}`, s.state)}
-      tone="warning"
+      view={connectStateView(s.state, cardPaymentsOn(s.state))}
     />
   );
 
   const open = async () => {
     try {
-      const back = `${window.location.origin}${here}`;
+      const back = flowReturnUrl(here);
       const r = await start.mutateAsync({ returnUrl: back, refreshUrl: back });
       window.location.assign(r.url);
     } catch (e) {
-      notify.apiError(e);
+      // "Verify the academy's business first": the server's own sentence, with the way there.
+      if (needsBusinessCheck(e, verified))
+        notify.apiError(e, {
+          action: { label: t("console.pay.businessFirst.go"), onPress: goToCheck },
+        });
+      else notify.apiError(e);
     }
   };
 
@@ -118,7 +150,7 @@ export function StripeConnectRows() {
             description={
               inSandbox
                 ? t("console.settings.connect.sandboxBody")
-                : cardsOn
+                : cardPaymentsOn(s.state)
                   ? t("console.settings.connect.activeBody", { account: s.accountRef ?? "—" })
                   : s.state === "not_started"
                     ? t("console.settings.connect.startBody")
@@ -128,7 +160,7 @@ export function StripeConnectRows() {
             trailing={
               <span className="flex flex-wrap items-center justify-end gap-2">
                 {chip}
-                {cardsOn || inSandbox ? null : (
+                {cardPaymentsOn(s.state) || inSandbox ? null : (
                   <Button
                     isPending={start.isPending}
                     size="sm"
@@ -184,19 +216,11 @@ export function StripeConnectRows() {
           />
           <SettingsRow
             label={t("console.settings.connect.charges")}
-            value={
-              s.chargesEnabled
-                ? t("console.settings.connect.on")
-                : t("console.settings.connect.off")
-            }
+            trailing={<OnOffChip on={s.chargesEnabled} />}
           />
           <SettingsRow
             label={t("console.settings.connect.payouts")}
-            value={
-              s.payoutsEnabled
-                ? t("console.settings.connect.on")
-                : t("console.settings.connect.off")
-            }
+            trailing={<OnOffChip on={s.payoutsEnabled} />}
           />
         </SettingsRows>
       </section>
@@ -204,7 +228,15 @@ export function StripeConnectRows() {
   );
 }
 
-export function MerchantWalletRows() {
+/**
+ * The merchant wallet. `figures` (the Academorix Pay page) shows each currency as KPI figures: the
+ * balance, then collected, fees, refunded and paid out. Otherwise (Settings → Payments) it is rows.
+ * Every amount is integer minor units shown through `formatMoney`; the figures are the server's.
+ */
+/** Kept outside the element so the EmptyState reads as one tag (`scripts/domain-states.test.mjs`). */
+const WALLET_ICON = <Wallet aria-hidden className="size-6" />;
+
+export function MerchantWalletRows({ figures = false }: { figures?: boolean }) {
   const { t, locale } = useI18n();
   const balance = useConnectBalance();
   const fee = useFeeLabel(balance.data?.feeBps ?? ACADEMY_PLANS.starter.payFeeBps);
@@ -215,10 +247,24 @@ export function MerchantWalletRows() {
       </div>
     );
   if (balance.isError)
-    return <SettingsErrorNote error={balance.error} onRetry={() => void balance.refetch()} />;
+    return isProviderUnavailable(balance.error) ? (
+      <ProviderUnavailable
+        message={t("console.settings.connect.walletUnavailable")}
+        onRetry={() => void balance.refetch()}
+      />
+    ) : (
+      <SettingsErrorNote error={balance.error} onRetry={() => void balance.refetch()} />
+    );
   const { balances } = balance.data;
   if (!balances.length)
-    return (
+    return figures ? (
+      <EmptyState
+        className="py-8"
+        icon={WALLET_ICON}
+        title={t("console.pay.balance.empty")}
+        why={t("console.settings.connect.walletEmpty", { fee })}
+      />
+    ) : (
       <p className="type-small px-4 py-4 text-muted sm:px-5">
         {t("console.settings.connect.walletEmpty", { fee })}
       </p>
@@ -226,21 +272,55 @@ export function MerchantWalletRows() {
   const m = (minor: number, currency: string) => formatMoney(money(minor, currency), locale);
   return (
     <SettingsRows>
-      {balances.map((b) => (
-        <SettingsRow
-          key={b.currency}
-          description={t("console.settings.connect.walletBreakdown", {
-            collected: m(b.collectedMinor, b.currency),
-            fees: m(b.feesMinor, b.currency),
-            stripeFees: m(b.stripeFeesMinor, b.currency),
-            refunded: m(b.refundedMinor, b.currency),
-            paidOut: m(b.paidOutMinor, b.currency),
-            fee,
-          })}
-          label={t("console.settings.connect.walletBalance", { currency: b.currency })}
-          value={<span className="tabular-nums">{m(b.balanceMinor, b.currency)}</span>}
-        />
-      ))}
+      {figures
+        ? balances.map((b) => (
+            <li key={b.currency} className="space-y-3 px-4 py-4 sm:px-5">
+              <KpiGroup label={t("console.pay.balance.figures", { currency: b.currency })}>
+                <Kpi
+                  currency={b.currency}
+                  display={m(b.balanceMinor, b.currency)}
+                  kind="money"
+                  label={t("console.settings.connect.walletBalance", { currency: b.currency })}
+                  value={b.balanceMinor}
+                />
+              </KpiGroup>
+              <KpiGroup label={t("console.pay.balance.figures", { currency: b.currency })}>
+                {(
+                  [
+                    ["console.pay.balance.collected", b.collectedMinor],
+                    ["console.pay.balance.stripeFees", b.stripeFeesMinor],
+                    ["console.pay.balance.fee", b.feesMinor],
+                    ["console.pay.balance.refunded", b.refundedMinor],
+                    ["console.pay.balance.paidOut", b.paidOutMinor],
+                  ] as const
+                ).map(([key, minor]) => (
+                  <Kpi
+                    key={key}
+                    currency={b.currency}
+                    display={m(minor, b.currency)}
+                    kind="money"
+                    label={t(key)}
+                    value={minor}
+                  />
+                ))}
+              </KpiGroup>
+            </li>
+          ))
+        : balances.map((b) => (
+            <SettingsRow
+              key={b.currency}
+              description={t("console.settings.connect.walletBreakdown", {
+                collected: m(b.collectedMinor, b.currency),
+                fees: m(b.feesMinor, b.currency),
+                stripeFees: m(b.stripeFeesMinor, b.currency),
+                refunded: m(b.refundedMinor, b.currency),
+                paidOut: m(b.paidOutMinor, b.currency),
+                fee,
+              })}
+              label={t("console.settings.connect.walletBalance", { currency: b.currency })}
+              value={<span className="tabular-nums">{m(b.balanceMinor, b.currency)}</span>}
+            />
+          ))}
       <ExportRow
         label={t("console.settings.connect.exportReconciliation")}
         onPress={() => {
@@ -322,13 +402,7 @@ function ExportRow({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-const PAYOUT_TONE: Record<string, "success" | "warning" | "danger" | "default"> = {
-  paid: "success",
-  pending: "warning",
-  in_transit: "warning",
-  failed: "danger",
-  canceled: "default",
-};
+const PAYOUT_STATUSES = new Set(["paid", "pending", "in_transit", "failed", "canceled"]);
 
 export function PayoutRows() {
   const { t, locale } = useI18n();
@@ -340,7 +414,14 @@ export function PayoutRows() {
       </div>
     );
   if (payouts.isError)
-    return <SettingsErrorNote error={payouts.error} onRetry={() => void payouts.refetch()} />;
+    return isProviderUnavailable(payouts.error) ? (
+      <ProviderUnavailable
+        message={t("console.settings.connect.payoutsUnavailable")}
+        onRetry={() => void payouts.refetch()}
+      />
+    ) : (
+      <SettingsErrorNote error={payouts.error} onRetry={() => void payouts.refetch()} />
+    );
   const list = payouts.data.payouts;
   if (!list.length)
     return (
@@ -362,20 +443,13 @@ export function PayoutRows() {
           })}
           label={formatMoney(p.amount, locale)}
           trailing={
-            <StatusChip
-              icon={
-                p.status === "paid"
-                  ? CircleCheck
-                  : p.status === "failed"
-                    ? CircleExclamation
-                    : CircleInfo
-              }
+            <ViewChip
               label={
-                p.status in PAYOUT_TONE
+                PAYOUT_STATUSES.has(p.status)
                   ? t.dynamic(`console.settings.connect.payoutStatus.${p.status}`, p.status)
                   : p.status
               }
-              tone={PAYOUT_TONE[p.status] ?? "default"}
+              view={payoutView(p.status)}
             />
           }
         />

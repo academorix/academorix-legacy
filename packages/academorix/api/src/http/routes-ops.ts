@@ -206,6 +206,11 @@ export const OPS_ROUTES: HttpRoutes = {
     endpoint: "GET /notifications/announcements",
     impl: (c) => async () => wire((await c.enc.notifications.announcements()).items),
   },
+  markAnnouncementRead: {
+    service: "notifications",
+    endpoint: "POST /notifications/announcements/:announcementId/read",
+    impl: (c) => (id) => wire(c.enc.notifications.markAnnouncementRead(id)),
+  },
 
   // --- safety core (services/care/safety): pickup, incidents, ratios, policies, consents, emergency ---
   familySafety: {
@@ -617,6 +622,8 @@ export async function uploadFile(
     mime: file.mime,
     sizeBytes: file.sizeBytes,
     sha256: file.sha256 ?? null,
+    // A voice note carries its length (message attachments only).
+    ...(file.durationSeconds != null ? { durationSeconds: file.durationSeconds } : {}),
   });
   const bytes = await (await fetch(file.url)).blob();
   const put = await fetch(slot.uploadUrl, {

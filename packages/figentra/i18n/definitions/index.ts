@@ -37,7 +37,13 @@ export const ACADEMORIX_LOCALES = defineLocales(
 
 export type AcademorixLocale = (typeof ACADEMORIX_LOCALES.codes)[number];
 
-export const ACADEMORIX_CATALOGS = { en, ar, ru } as const;
+// Annotated: the inferred literal type of three full catalogs is too large for a declaration file
+// (TS7056 in the tsdown dts build); `typeof en` keeps the same type without spelling it out.
+export const ACADEMORIX_CATALOGS: {
+  readonly en: typeof en;
+  readonly ar: typeof ar;
+  readonly ru: typeof ru;
+} = { en, ar, ru };
 
 /** Every message key — `t()` in the apps is checked against it. */
 export type AcademorixMessageKey = MessageKey<typeof en>;

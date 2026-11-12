@@ -43,7 +43,7 @@ describe("pages", () => {
 
 describe("newSection", () => {
   it("creates every kind; empty required texts are reported, not crashed on", () => {
-    for (const kind of ["hero", "text", "features", "cta", "contact"] as const) {
+    for (const kind of ["hero", "text", "features", "cta", "contact", "events"] as const) {
       const doc = emptySite("Falcons");
       doc.pages[0]!.sections.push(newSection(kind));
       assert.ok(

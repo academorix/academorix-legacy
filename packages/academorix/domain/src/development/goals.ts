@@ -14,6 +14,7 @@
  *    badges, never raw numbers: `hideGoalNumbers` strips them from the view model itself.
  */
 import type { Iso, IsoDate } from "../ids";
+import { cardShareDecision, type ShareDecision } from "../player-card";
 import type { SportKey } from "../sports";
 import { sport } from "../sports";
 import { PERFORMANCE_TESTS, type PerformanceTestKey } from "./performance-tests";
@@ -502,12 +503,18 @@ export function defaultGoalDueDate(seasonEndsOn: IsoDate | null, today: IsoDate)
   return addDays(today, 84);
 }
 
+/** Photos one check-in can carry (the drill done, the certificate earned, the board at the pool). */
+export const GOAL_CHECK_IN_MAX_PHOTOS = 3;
+
 export function validateCheckIn(
-  input: { value: number | null; note: string | null; date: IsoDate },
+  input: { value: number | null; note: string | null; date: IsoDate; photoCount?: number },
   window: { startedOn: IsoDate; today: IsoDate },
 ): string | null {
   const note = input.note?.trim() ?? "";
-  if (input.value === null && !note) return "Add a value or a note";
+  const photos = input.photoCount ?? 0;
+  if (!Number.isInteger(photos) || photos < 0 || photos > GOAL_CHECK_IN_MAX_PHOTOS)
+    return `Add up to ${GOAL_CHECK_IN_MAX_PHOTOS} photos`;
+  if (input.value === null && !note && photos === 0) return "Add a value or a note";
   if (input.value !== null && (!Number.isFinite(input.value) || input.value < 0))
     return "The value must be a positive number";
   if (note.length > 500) return "Keep the note under 500 characters";
@@ -515,6 +522,22 @@ export function validateCheckIn(
   if (input.date > window.today) return "A check-in can't be in the future";
   if (input.date < window.startedOn) return "That date is before the goal started";
   return null;
+}
+
+/**
+ * The minors consent rule, shared with the player card and certificates: a check-in photo of a
+ * minor is kept and shown only while a guardian's photo consent stands. An adult's always is.
+ */
+export function checkInPhotoDecision(input: {
+  age: number;
+  guardianConsent: boolean;
+}): ShareDecision {
+  const d = cardShareDecision(input);
+  if (d.allowed) return d;
+  return {
+    ...d,
+    reason: "A guardian needs to give photo consent before a photo can be added to a check-in.",
+  };
 }
 
 export function validateCheer(message: string): string | null {

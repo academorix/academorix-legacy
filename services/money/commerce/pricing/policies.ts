@@ -2,6 +2,7 @@ import {
   bookingPolicy,
   type BookingPolicy,
   type ExtrasMode,
+  type PaygMode,
   type UnitOutcome,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
@@ -16,7 +17,7 @@ import { me, read, staff, today } from "../shared";
 /*
  * Booking-policy versions (spec 058 E.8; table `policy_versions`, migration 16). Publishing
  * snapshots the academy's settings (`booking.*`, `credits.expiryDays`, `funding.parentOverride`,
- * `extras.mode`, `payg.unpaid`) plus any explicit terms into a new append-only version; a
+ * `extras.mode`, `payg.unpaid`, `payg.mode`) plus any explicit terms into a new append-only version; a
  * booking locks the version in effect when it was quoted, so a later settings change never
  * rewrites an existing booking. `pricing.manage` only.
  *
@@ -36,6 +37,7 @@ export interface PolicyTermsInput {
   parentOverride?: boolean;
   extrasMode?: ExtrasMode;
   paygUnpaid?: "block" | "permit";
+  paygMode?: PaygMode;
 }
 
 export interface PolicyVersionWire {

@@ -53,6 +53,8 @@ export interface UseFileUpload {
       onProgress?: (fraction: number) => void;
       signal?: AbortSignal;
       idempotencyKey?: string;
+      /** Academy logo slots with `branding.svgLogo` on: let an SVG through to the service. */
+      allowSvg?: boolean;
     },
   ): Promise<FileRef>;
   /** One status read (clean / scanning / infected). */

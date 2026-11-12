@@ -5,7 +5,9 @@
     "tsconfig.base.json",
     ".oxlintrc.json",
     ".oxfmtrc.json",
-    "ci/scripts/check-rtl.mjs"
+    "ci/scripts/check-rtl.mjs",
+    "ci/scripts/check-illustrations.mjs",
+    "ci/scripts/illustration-allowlist.json"
   ],
   "boundaries": {
     "tags": {

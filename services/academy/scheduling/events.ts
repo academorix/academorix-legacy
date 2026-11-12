@@ -133,6 +133,10 @@ export const privateBookingChanged = new Topic<PrivateBookingChangedV1>("private
  * (spec 058 E.11, ADR 0020 §5). Commerce applies the booking's locked cancellation policy to its
  * units (E.15); `at` is when the change happened, so a late cancel is judged on that time, not on
  * delivery. Ids and times only.
+ *
+ * One family notice per booking: notifications sends the seat notice unless `fundedNotice` says
+ * commerce's funded-booking notice (spec 058 E.29) covers this change; commerce stages that notice
+ * only when it does.
  */
 export interface SessionBookingChangedV1 {
   version: 1;
@@ -145,6 +149,14 @@ export interface SessionBookingChangedV1 {
   kind: "booked" | "cancelled";
   startsAt: string;
   at: string;
+  /**
+   * true: the academy funds this booking from session entitlements (`booking.funding` =
+   * entitlements when it was booked / cancelled), so commerce tells the family and the seat
+   * notice is skipped. false: a seat only, or a booking whose funding commerce already settled
+   * itself (a suspension or freeze release) — the seat notice tells the family and commerce
+   * stages none. Absent (published before this field): the seat notice, and commerce as before.
+   */
+  fundedNotice?: boolean;
   occurredAt: string;
 }
 

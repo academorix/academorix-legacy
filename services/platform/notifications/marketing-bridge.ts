@@ -224,6 +224,7 @@ export async function testOne(
       title: `[Test] ${m.title}`,
       body: m.body,
       data: { deepLink: "/notifications/preferences" },
+      inbox: { tenantId, userId },
     });
     return out.status === "sent"
       ? { channel, status: "sent", note: null }

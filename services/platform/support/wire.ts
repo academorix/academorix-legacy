@@ -221,6 +221,47 @@ export interface OperatorPaymentsSummaryWire {
   fees30d: OperatorFeeTotalWire[];
 }
 
+/** One currency of an academy's Stripe balance, as Stripe reports it now. */
+export interface OperatorBalanceLineWire {
+  currency: string;
+  /** Ready to pay out. */
+  availableMinor: number;
+  /** Charged, not yet settled. */
+  pendingMinor: number;
+}
+
+/** One payout of an academy's connected account to its bank: amount, status and dates only. */
+export interface OperatorPayoutWire {
+  /** `po_…` masked to its last 4. */
+  ref: string;
+  amountMinor: number;
+  currency: string;
+  /** Stripe's payout status: paid · pending · in_transit · canceled · failed. */
+  status: string;
+  /** The day the bank should have it (YYYY-MM-DD). */
+  arrivalDate: string;
+  createdAt: string;
+}
+
+/**
+ * One academy's live Stripe balance and recent payouts for the ops console (row 20.19). Amounts
+ * and statuses only: no bank account, no destination, no person.
+ */
+export interface OperatorTenantPaymentsWire {
+  tenantId: string;
+  connectState: "not_started" | "onboarding" | "restricted" | "active";
+  /** `acct_…` masked to its last 4. */
+  accountRef: string | null;
+  payoutsEnabled: boolean;
+  /** False when the academy has no connected account or Stripe could not be read just now. */
+  live: boolean;
+  balances: OperatorBalanceLineWire[];
+  /** Newest first, at most 25. */
+  payouts: OperatorPayoutWire[];
+  /** When Stripe was read. */
+  fetchedAt: string;
+}
+
 export interface EnteredSessionWire {
   sessionId: string;
   /**
@@ -367,6 +408,24 @@ export interface OperatorTenantDetailWire {
    * provisioned live.
    */
   liveMarkedBy: { operatorName: string; at: string } | null;
+  /** The founding offer the academy holds (L13), or null without one. */
+  offer: OperatorFoundingOfferWire | null;
+}
+
+/**
+ * An academy's founding offer as the operator sees it (L13 review, finding 5). Amounts are integer
+ * minor units for the academy's own market. `notApplicable` `no_price_for_market` is worded on the
+ * screen as "no founding price set for this currency yet" (the academy is charged list price).
+ */
+export interface OperatorFoundingOfferWire {
+  key: string;
+  applies: boolean;
+  notApplicable: "no_price_for_market" | "lock_ended" | null;
+  /** ISO time the promised price ends; null without a grant time. */
+  lockedUntil: string | null;
+  monthly: { amountMinor: number; currency: string } | null;
+  /** Checkout finished once: the offer can no longer be set or cleared from the ops console. */
+  firstCheckoutDone: boolean;
 }
 
 /** An academy that signed up and has not become a paying customer (the ops console's Leads). */

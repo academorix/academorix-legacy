@@ -4,14 +4,20 @@ import type { IncomingMessage } from "node:http";
 import { isAuditAction } from "@academorix/audit";
 import { api } from "encore.dev/api";
 import { error } from "encore.dev/log";
+import { identity } from "~encore/clients";
 
+import { envConfig } from "../../lib/env-config";
 import { recordSystemAudit } from "./audit-publish";
 import {
   aggregateKyb,
   canTransition,
   isTerminal,
+  KYB_REQUIRED_ROLES,
+  MAX_ATTEMPTS,
   type CaseStatus,
   type IndividualVerificationProvider,
+  type KybPerson,
+  type PartyRole,
   type PartyState,
   type Reason,
 } from "./domain";
@@ -88,6 +94,101 @@ interface CaseChange {
   rootPath: string;
   subjectUserId: string | null;
   purpose: string;
+}
+
+interface AddedParty {
+  partyId: string;
+  role: PartyRole;
+  source: "registry" | "document";
+  matched: boolean;
+  rootPath: string;
+}
+
+/**
+ * Store the people the provider named for the entity (registry / document sources, 17.4) as party
+ * rows of the business case: only the role and the opaque `ref`. A person whose email matches an
+ * academy member is linked to that member (a required one gets their own KYC case, the member
+ * consents and starts it themselves); anyone else stays unmatched until an owner / admin links
+ * them. Idempotent per (case, ref, role) and per (case, member, role), so a replayed or later
+ * webhook adds nothing twice.
+ */
+async function syncKybPeople(
+  em: Em,
+  c: VerificationCaseEntity,
+  people: readonly KybPerson[],
+  members: ReadonlyMap<string, string>,
+  now: Date,
+): Promise<AddedParty[]> {
+  const added: AddedParty[] = [];
+  for (const person of people) {
+    const caseId = c.id as never;
+    if (await em.count(VerificationPartyRow, { caseId, personRef: person.ref, role: person.role }))
+      continue;
+    const userId = person.email ? (members.get(person.email) ?? null) : null;
+    if (
+      userId &&
+      (await em.count(VerificationPartyRow, {
+        caseId,
+        subjectUserId: userId as never,
+        role: person.role,
+      }))
+    )
+      continue;
+    const required = KYB_REQUIRED_ROLES.includes(person.role);
+    let linkedCaseId: string | null = null;
+    if (required && userId) {
+      const open = await em.findOne(VerificationCaseRow, {
+        subjectUserId: userId as never,
+        purpose: "business_payouts",
+        status: { $nin: ["verified", "rejected", "expired", "cancelled"] },
+      });
+      if (open) linkedCaseId = open.id as string;
+      else {
+        const own = em.create(VerificationCaseRow, {
+          id: newPublicId("verificationCase") as never,
+          tenantId: c.tenantId as never,
+          subjectKind: "individual",
+          subjectUserId: userId as never,
+          purpose: "business_payouts",
+          country: null,
+          rootPath: c.rootPath,
+          policyVersion: c.policyVersion,
+          status: "not_started",
+          reason: null,
+          requestedBy: c.requestedBy as never,
+          createdAt: now,
+          updatedAt: now,
+          verifiedAt: null,
+          expiresAt: null,
+          attemptAllowance: MAX_ATTEMPTS,
+          escalatedAt: null,
+        });
+        linkedCaseId = own.id as string;
+      }
+    }
+    const row = em.create(VerificationPartyRow, {
+      id: newPublicId("verificationParty") as never,
+      tenantId: c.tenantId as never,
+      caseId,
+      role: person.role,
+      subjectUserId: userId as never,
+      personRef: person.ref,
+      required,
+      linkedCaseId: linkedCaseId as never,
+      source: person.source,
+      createdBy: c.requestedBy as never,
+      createdAt: now,
+    });
+    added.push({
+      partyId: row.id as string,
+      role: person.role,
+      source: person.source,
+      matched: !!userId,
+      rootPath: c.rootPath,
+    });
+  }
+  await em.flush();
+  return added;
 }
 
 /** Each party of a business case with its linked person's case status. */
@@ -225,6 +326,16 @@ export async function handleVerificationWebhook(
     return json(200, { ok: true, ignored: true });
   }
 
+  // The people a KYB result names; matched to academy members by email (never stored).
+  // Off in staging and production until the owner turns it on (`envConfig().kybPartySources`).
+  const people = envConfig().kybPartySources ? (provider.businessPeople?.(rawBody) ?? []) : [];
+  const emails = people.map((p) => p.email).filter((e): e is string => !!e);
+  const members = new Map<string, string>();
+  if (emails.length)
+    for (const m of (await identity.matchMembersByEmail({ tenantId: tenantId!, emails })).matches)
+      members.set(m.email, m.userId);
+  let added: AddedParty[] = [];
+
   const changes = await withTenant(orm, { tenantID: tenantId! }, async (em) => {
     const attempt = await em.findOne(VerificationAttemptRow, {
       providerSessionId: ev.sessionId,
@@ -253,6 +364,7 @@ export async function handleVerificationWebhook(
       attempt.reason = ev.reason;
       attempt.completedAt = ev.occurredAt;
     }
+    if (org && people.length) added = await syncKybPeople(em, c, people, members, now);
     // A business case also waits for its required people (aggregateKyb).
     const target = org
       ? aggregateKyb(ev.status, ev.reason, await partyStates(em, caseId!))
@@ -268,6 +380,18 @@ export async function handleVerificationWebhook(
   });
 
   const base = `verification:${provider.key}:${ev.eventKey}`;
+  for (const p of added)
+    await recordSystemAudit(tenantId!, "Verification provider", {
+      action: "verification_case.party_added",
+      scopePath: p.rootPath,
+      target: { type: "verification_case", id: caseId! },
+      changes: [
+        { field: "role", after: p.role, class: "public" },
+        { field: "source", after: p.source, class: "public" },
+        { field: "matched_member", after: String(p.matched), class: "public" },
+      ],
+      dedupeKey: `${base}:party:${p.partyId}`,
+    });
   await publishChanges(tenantId!, changes, ev.occurredAt, (id) =>
     id === caseId ? base : `${base}:${id}`,
   );

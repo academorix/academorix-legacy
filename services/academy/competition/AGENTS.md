@@ -14,3 +14,4 @@
 | Guardian ↔ athlete links   | `comp_guardians`      | internal | which fixtures a family sees                      |
 | Other clubs' swimmer names | `fixtures.swims`      | pii      | as entered from the gala results sheet; name only |
 | Other clubs' names         | `competition_entries` | public   |                                                   |
+| Ladder places and results  | `ladder_players`, `ladder_challenges` | internal | athlete ids only (names from `comp_athletes`); staff, and families / athletes on that ladder |

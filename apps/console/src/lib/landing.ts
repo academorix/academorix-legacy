@@ -19,3 +19,14 @@ export function landingUrl(path: string): string {
 export function appLinkUrl(): string {
   return (import.meta.env.VITE_APP_LINK_URL as string | undefined) || landingUrl("/app");
 }
+
+/** The app smart link, marked with the platform the person picked (a QR code, a store button). */
+export const phoneAppUrl = (platform: "ios" | "android"): string =>
+  `${appLinkUrl()}?platform=${platform}`;
+
+/**
+ * Where the Mac and Windows installers are offered: the landing's download page. No installer
+ * URL lives in the console: that page reads the one link source (apps/web `APP_LINKS` + the
+ * desktop release) and says "Coming soon" while no installer is public.
+ */
+export const desktopDownloadUrl = (): string => landingUrl("/download");

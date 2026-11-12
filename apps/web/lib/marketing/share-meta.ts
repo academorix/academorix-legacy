@@ -15,20 +15,26 @@ export type ShareMetaInput = {
   noIndex?: boolean;
   /** Emit hreflang alternates (public pages); off for personal, noindex pages. */
   alternates?: boolean;
+  /** The locales the page is indexable in (hreflang lists only these); default: every locale. */
+  alternateLocales?: readonly Locale[];
+  /** The locale whose URL is the canonical (a page standing in English points at English). */
+  canonicalLocale?: Locale;
 };
 
 /** The one place Open Graph, Twitter, canonical and robots metadata is assembled (backlog 11.3). */
 export function defineShareMeta(i: ShareMetaInput): Metadata {
   const url = absoluteUrl(localePath(i.path, i.locale));
+  const canonical = absoluteUrl(localePath(i.path, i.canonicalLocale ?? i.locale));
+  const locales = i.alternateLocales ?? LOCALES;
   const languages: Record<string, string> = {};
   if (i.alternates) {
-    for (const l of LOCALES)
+    for (const l of locales)
       languages[LOCALE_META[l].htmlLang] = absoluteUrl(localePath(i.path, l));
     languages["x-default"] = absoluteUrl(i.path);
   }
   return {
     description: i.description,
-    alternates: { canonical: url, ...(i.alternates ? { languages } : {}) },
+    alternates: { canonical, ...(i.alternates ? { languages } : {}) },
     openGraph: {
       title: i.title,
       description: i.description,
@@ -38,9 +44,9 @@ export function defineShareMeta(i: ShareMetaInput): Metadata {
       locale: LOCALE_META[i.locale].ogLocale,
       ...(i.alternates
         ? {
-            alternateLocale: LOCALES.filter((l) => l !== i.locale).map(
-              (l) => LOCALE_META[l].ogLocale,
-            ),
+            alternateLocale: locales
+              .filter((l) => l !== i.locale)
+              .map((l) => LOCALE_META[l].ogLocale),
           }
         : {}),
       ...(i.image ? { images: [i.image] } : {}),

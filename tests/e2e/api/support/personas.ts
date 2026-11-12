@@ -8,6 +8,10 @@ import { ACE, API_URL, ELITE } from "./env";
  * personas. A session is a bearer token from the local-only POST /dev/sign-in, then
  * `identity/switch-tenant` to the wanted academy (a hint the server checks against memberships).
  * Tenant and scope are never sent as request parameters.
+ *
+ * The seeded staff have no passkey or authenticator, so sessions are minted with
+ * `secondFactor: true` (local only): they count as signed in with a second factor, which the
+ * money moments ask for (row 20.7, lib/step-up.ts). A fresh step-up is still never implied.
  */
 export const PERSONAS = {
   owner: "reem@elite.academy",
@@ -36,7 +40,10 @@ export interface Session {
 /** Mint a session for `email` acting in `academy` (default Elite). Throws a readable error. */
 export async function signInAs(email: string, academy: string = ELITE): Promise<Session> {
   const anon = await request.newContext({ baseURL: API_URL });
-  const res = await new ApiClient(anon, "anon", null).post("/dev/sign-in", { email });
+  const res = await new ApiClient(anon, "anon", null).post("/dev/sign-in", {
+    email,
+    secondFactor: true,
+  });
   await anon.dispose();
   const token = asRecord(res.json).token;
   if (typeof token !== "string")

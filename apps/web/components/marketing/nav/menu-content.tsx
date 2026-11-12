@@ -370,10 +370,12 @@ function GroupView({
 function Rail({
   featured,
   active,
+  trustArt,
   onNavigate,
 }: {
   featured: NavFeatured;
   active: Active | null;
+  trustArt?: ReactNode;
   onNavigate: () => void;
 }) {
   const reduce = useReducedMotion();
@@ -492,19 +494,9 @@ function Rail({
     case "trust":
       return (
         <div className={cn(railCls, "dark relative overflow-hidden bg-background text-foreground")}>
-          <svg
-            aria-hidden
-            className="absolute -end-8 -bottom-6 h-44 w-44 text-mark/20"
-            fill="none"
-            stroke="currentColor"
-            strokeLinecap="square"
-            strokeLinejoin="miter"
-            strokeWidth={1.5}
-            viewBox="0 0 24 24"
-          >
-            <path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" />
-            <path d="M8.5 12l2.5 2.5 4.5-5" />
-          </svg>
+          {/* The bold set's shield (brand illustrations), faded behind the copy. The server shell
+              draws it (RootShell), so the illustration set never ships in this client bundle. */}
+          {trustArt}
           <p className="type-label relative text-[10px] text-mark">{featured.eyebrow}</p>
           <p className="relative font-display text-[24px] leading-[0.95] font-black uppercase italic">
             {featured.title}
@@ -579,11 +571,14 @@ export function MenuContent({
   menu,
   footerLinks,
   pathname,
+  trustArt,
   onNavigate,
 }: {
   menu: NavMenu;
   footerLinks: LinkRef[];
   pathname: string;
+  /** The trust rail's faded shield, a server-rendered element (keeps the art out of client JS). */
+  trustArt?: ReactNode;
   onNavigate: () => void;
 }) {
   const groups = menu.groups ?? [];
@@ -613,7 +608,12 @@ export function MenuContent({
           />
         ))}
         {menu.featured ? (
-          <Rail active={active} featured={menu.featured} onNavigate={onNavigate} />
+          <Rail
+            active={active}
+            featured={menu.featured}
+            trustArt={trustArt}
+            onNavigate={onNavigate}
+          />
         ) : null}
       </div>
       <FooterBar links={footerLinks} onNavigate={onNavigate} />

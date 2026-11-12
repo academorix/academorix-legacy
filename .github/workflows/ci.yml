@@ -51,6 +51,10 @@ jobs:
         run: |
           c=2; [ "$(nproc)" -ge 8 ] && c=6
           pnpm turbo run lint typecheck build --concurrency="$c"
+      - name: Repository checks (ci/scripts tests; no hand-drawn illustration in a shared package)
+        # ci/scripts is not a workspace, so turbo never runs its tests; the apps run the
+        # illustration check in their own lint, the shared packages here.
+        run: pnpm ci:scripts:test && pnpm illustrations:check
       - name: Test (the Encore suite runs in backend.yml)
         run: |
           c=2; [ "$(nproc)" -ge 8 ] && c=6

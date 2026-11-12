@@ -24,6 +24,8 @@ table: [`AGENTS.md`](./AGENTS.md).
 | `scheduleCalendar`     | GET    | `/schedule/calendar`                      | yes      | season, breaks, time zone                                                                 |
 | `setScheduleCalendar`  | PUT    | `/schedule/calendar`                      | yes      | idempotent replace                                                                        |
 | `freeBusy`             | GET    | `/schedule/free-busy`                     | yes      | busy windows for coaches / resources                                                      |
+| `sessionBookingQuote` (spec 058 E.24) | GET | `/events/:id/bookings/quote` | yes | the funding source, units / price, units left after, the cancel deadline, and — when the academy allows the parent override — `options` to pick from (`prefer` on `bookSession`) |
+| `bookSession` (guests, spec 058 E.21) | POST | `/events/:id/bookings` | yes | a child registered by people as a guest (`guest_visits`) books without a roster place until their visit ends, only when `booking.funding = entitlements`; commerce funds them by PAYG or a pack they bought, never an allowance |
 | `privateSessions`      | GET    | `/private-sessions`                       | yes      | coaches' availability and bookings                                                        |
 | `createPrivateBooking` | POST   | `/private-sessions/bookings`              | yes      | priced bookings place orders via `commerce.placeExternalOrder`; never charges here        |
 | `cancelPrivateBooking` | PUT    | `/private-sessions/bookings/:id/cancel`   | yes      | calls `commerce.cancelExternalOrder`                                                      |

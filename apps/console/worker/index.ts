@@ -27,35 +27,31 @@ interface Env {
 export interface PublicMeta {
   title: string;
   description: string;
-  index: boolean;
 }
 
-// Sign-in and sign-up are the only indexable console pages; token links stay noindex.
+// Titles for the public routes' share cards. No console page is indexable on any host (SEO audit
+// C2): sign-in and sign-up have no search value, and a staging or academy custom host must never
+// be listed. The shell's `noindex, nofollow` is left as it is; `public/robots.txt` disallows all.
 export const PUBLIC_META: Record<string, PublicMeta> = {
   "/sign-in": {
     title: "Sign in | Academorix",
     description: "Sign in to your academy console.",
-    index: true,
   },
   "/sign-up": {
     title: "Create your academy | Academorix",
     description: "Set up your academy on Academorix.",
-    index: true,
   },
   "/forgot-password": {
     title: "Reset your password | Academorix",
     description: "Request a password reset link.",
-    index: false,
   },
   "/reset-password": {
     title: "Set a new password | Academorix",
     description: "Choose a new password.",
-    index: false,
   },
   "/invite/accept": {
     title: "Accept your invitation | Academorix",
     description: "Join your academy on Academorix.",
-    index: false,
   },
 };
 
@@ -138,6 +134,6 @@ async function page(req: Request, env: Env, url: URL): Promise<Response> {
     .on('meta[name="twitter:title"]', content(meta.title))
     .on('meta[property="og:description"]', content(meta.description))
     .on('meta[name="twitter:description"]', content(meta.description))
-    .on('meta[name="robots"]', content(meta.index ? "index, follow" : "noindex, nofollow"))
+    .on('meta[name="robots"]', content("noindex, nofollow"))
     .transform(res);
 }

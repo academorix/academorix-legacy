@@ -87,6 +87,8 @@ export interface StoreTx {
   /** false when the id exists (idempotent start). */
   insertRun(run: RunRow): Promise<boolean>;
   getRun(id: string): Promise<RunRow | null>;
+  /** `getRun` that also row-locks the run: one worker at a time settles a run's steps. */
+  lockRun(id: string): Promise<RunRow | null>;
   updateRun(
     id: string,
     patch: Partial<Pick<RunRow, "state" | "result" | "error" | "updatedAt">>,
@@ -114,8 +116,16 @@ export interface StoreTx {
 export interface WorkflowStore {
   /** A transaction for `tenantId` (withTenant) or, when null, for system rows (withSystem). */
   inTenant<T>(tenantId: string | null, fn: (tx: StoreTx) => Promise<T>): Promise<T>;
-  /** Claims due, unleased queue rows across tenants: `claims + 1`, lease until now + leaseMs. */
-  claim(now: Date, leaseMs: number, limit: number): Promise<QueueRow[]>;
+  /**
+   * The store over a transaction the caller already holds (`em` from its own withTenant for
+   * `tenantId`), so a run starts in the same commit as the caller's writes (`engine.startIn`).
+   */
+  inEm(em: EntityManager, tenantId: string | null): StoreTx;
+  /**
+   * Claims due, unleased queue rows across tenants: `claims + 1`, lease until now + leaseMs.
+   * With `runId`, only that run's rows (`engine.drive`).
+   */
+  claim(now: Date, leaseMs: number, limit: number, runId?: string): Promise<QueueRow[]>;
   /** The wait row of an async step (to find its tenant from a webhook). */
   findWait(runId: string, step: string): Promise<QueueRow | null>;
 }

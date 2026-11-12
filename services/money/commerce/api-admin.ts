@@ -72,16 +72,17 @@ import {
   settleCancelledOrderInvoice,
   targetOf,
 } from "./refunds";
-import { registryRows, withRegistryNumbering } from "./numbering";
+import { registryRows } from "./numbering";
 import { methodBlocker } from "./refund-cancel-rules";
 import { refundCancelPolicyAt, salesPolicyAt } from "./tax-policy";
-import { loadSettings, nextNumber, saveSettings } from "./settings";
+import { dropCachedSettings, loadSettings, nextNumber } from "./settings";
+import { moveTenantSettings } from "./settings-move";
 import {
   DISPUTE_FILE_MIMES,
   DISPUTE_FILES_MAX_BYTES,
   disputeEvidenceFields,
   disputeEvidenceFileSlots,
-  paymentProvider,
+  paymentProviderFor,
 } from "./stripe";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
 import { eligibilityIn, type EligibilityWire } from "./pricing/price-book";
@@ -951,7 +952,9 @@ export const submitDisputeEvidence = api(
           for (const [field, fileId] of Object.entries(slots)) {
             const e = d.evidence.find((x) => x.fileId === fileId)!;
             const content = await files.fileContent({ fileId, uploadedBy: e.addedByUserId });
-            const up = await paymentProvider().uploadDisputeFile({
+            const up = await (
+              await paymentProviderFor(tx.tenantID)
+            ).uploadDisputeFile({
               accountRef,
               name: e.name,
               mime: content.mime,
@@ -960,7 +963,9 @@ export const submitDisputeEvidence = api(
             });
             fileFields[field] = up.id;
           }
-          await paymentProvider().submitDisputeEvidence({
+          await (
+            await paymentProviderFor(tx.tenantID)
+          ).submitDisputeEvidence({
             disputeRef: d.providerRef,
             accountRef,
             evidence: { ...disputeEvidenceFields(d.evidence), ...fileFields },
@@ -1894,11 +1899,9 @@ export const commerceSettings = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
+      await moveTenantSettings(a.tenantID);
       const s = await read(a, (em) => loadSettings(em));
-      return {
-        ...(await withRegistryNumbering(userActor(a), s)),
-        can: { edit: holds(a, "tax.manage") },
-      };
+      return { ...s, can: { edit: holds(a, "tax.manage") } };
     }),
 );
 
@@ -1911,11 +1914,14 @@ export const updateCommerceSettings = api(
     guard(async () => {
       const a = me();
       staff(a, "tax.manage");
+      // An academy whose former row is not copied yet: copy it first, so a partial patch never
+      // reverts the other fields to their defaults.
+      await moveTenantSettings(a.tenantID);
       return writeOp(
         userActor(a),
         { op: "updateCommerceSettings", key: req.idempotencyKey, request: req },
         async (tx) => {
-          const before = await withRegistryNumbering(tx.actor, await loadSettings(tx.em));
+          const before = await loadSettings(tx.em);
           const next = { ...before, ...req.patch };
           if (
             !Number.isSafeInteger(next.refundApprovalThreshold.amountMinor) ||
@@ -1938,11 +1944,12 @@ export const updateCommerceSettings = api(
             );
           if (next.reportingCurrency !== null && !/^[A-Z]{3}$/.test(next.reportingCurrency ?? ""))
             throw APIError.invalidArgument("The reporting currency is a 3-letter ISO 4217 code");
-          await saveSettings(tx.em, next);
-          // Numbering and due days live in the Settings Registry (slice 2): written there as the
-          // member, after this form's own permission check and validation.
+          // Every field lives in the Settings Service (spec 049 task 9): written there as the
+          // member, after this form's own permission check and validation (the Registry checks
+          // each value again against its definition).
           const rows = registryRows(a.tenantID, req.patch);
           if (rows.length) await settings.importLegacyOverrides({ rows, actor: a.userID });
+          dropCachedSettings(a.tenantID);
           await tx.audit({
             action: "settings.updated",
             scopePath: await tenantRoot(tx),

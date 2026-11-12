@@ -82,6 +82,12 @@ export interface SettingSpec {
   permission: Partial<Record<WritableScope, string>>;
   /** Every write needs the Operator Flag (spec 046), whatever the scope. */
   operatorOnly?: boolean;
+  /**
+   * The owning module writes this key only through its own endpoint, named here (e.g.
+   * `PUT /ai/settings`, which checks what the key needs, such as an accepted notice). The
+   * Settings Service's generic write, reset and copy refuse the key.
+   */
+  writtenBy?: string;
   /** Permission that may read a `pii` value (besides the edit permission). */
   viewPermission?: string;
   /** A domain rule beyond the type check; returns an error message or null. */

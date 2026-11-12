@@ -28,6 +28,7 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { heartbeats, idempotencyStore } from "./cache";
+import { recordAnnouncementReads } from "./engagement";
 import {
   academyOf,
   channelAvailability,
@@ -256,6 +257,17 @@ export const markNotifications = api(
               if (req.action === "unarchive") n.archivedAt = null;
             }
             await em.flush();
+            // Row 2.20: reading an announcement's inbox item is a read receipt for the announcement.
+            if (req.action === "read")
+              await recordAnnouncementReads(
+                em,
+                a.tenantID,
+                a.userID,
+                rows.flatMap((n) =>
+                  typeof n.data?.["announcementId"] === "string" ? [n.data["announcementId"]] : [],
+                ),
+                now,
+              );
             return { updated: rows.length };
           }).then(async (out) => {
             // Their other devices and tabs refresh the badge and the list: an id, nothing more.

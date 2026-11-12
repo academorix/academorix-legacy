@@ -10,6 +10,7 @@ import type { useT } from "@/lib/i18n";
 import type { SettingsScope } from "./scope";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
 import { MerchantWalletRows, PayoutRows, StripeConnectRows } from "./connect-card";
+import { PayEntryRows } from "./pay-parts";
 import { BusinessVerificationRows } from "../people/verification-checks";
 import { CustomDomainsBody } from "./domains-card";
 import { WorkspaceAddressBody } from "./workspace-address-card";
@@ -275,6 +276,12 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               description: t("console.settings.privacy.auditRowBody"),
               to: "/settings/audit",
             },
+            {
+              id: "workflows",
+              label: t("console.settings.privacy.workflowsRow"),
+              description: t("console.settings.privacy.workflowsRowBody"),
+              to: "/settings/workflows",
+            },
           ],
         },
         {
@@ -322,26 +329,26 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
         {
           id: "pay",
           title: t("console.pay.title"),
-          rows: () => [
-            {
-              id: "open",
-              label: t("console.pay.open"),
-              description: t("console.pay.openDescription"),
-              to: "/settings/pay",
-            },
-          ],
+          helper: t("console.pay.description"),
+          flush: true,
+          render: () => <PayEntryRows />,
         },
         {
           id: "kyb",
           title: t("console.verification.business.cardTitle"),
           helper: t("console.verification.business.cardHelper"),
           flush: true,
-          render: () => <BusinessVerificationRows />,
+          // The anchor "Create one for me" scrolls to when the business check comes first.
+          render: () => (
+            <div className="scroll-mt-24" id="business-verification">
+              <BusinessVerificationRows />
+            </div>
+          ),
         },
         {
           id: "stripe",
-          title: "Stripe", // i18n-ignore: product name
-          helper: t("console.settings.specs.payments.stripeHelper"),
+          title: t("console.pay.own.title"),
+          helper: t("console.pay.own.helper"),
           flush: true,
           render: () => <StripeConnectRows />,
         },

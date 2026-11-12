@@ -16,6 +16,7 @@ import { Link, useNavigate, useParams } from "react-router";
 
 import { notify } from "@/components/platform/notify";
 import { Pencil } from "@gravity-ui/icons";
+import { LifecycleChip } from "@/components/platform/status";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
 
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
@@ -179,9 +180,9 @@ export function RegionsView() {
         value: (r) => r.node.status ?? "active",
         cell: (r) =>
           r.node.status === "archived" ? (
-            <ToneChip label={t("console.athletes.status.archived")} tone="default" />
+            <LifecycleChip label={t("console.athletes.status.archived")} status="archived" />
           ) : (
-            <ToneChip label={t("console.goals.status.active")} tone="success" />
+            <LifecycleChip label={t("console.goals.status.active")} status="active" />
           ),
       },
     ],
@@ -550,7 +551,7 @@ export function RegionRoute() {
           cancelLabel={t("console.goals.close")}
           meta={
             row.node.status === "archived" ? (
-              <ToneChip label={t("console.athletes.status.archived")} tone="default" />
+              <LifecycleChip label={t("console.athletes.status.archived")} status="archived" />
             ) : (
               <ToneChip
                 label={t("console.regions.regions.branchCount", { count: row.branchCount })}

@@ -91,7 +91,8 @@ const INVOICE = {
     label: "Draft", // i18n-ignore: English fallback
   },
   issued: {
-    tone: "default",
+    // Owed and not yet paid: a status colour, not grey (S7). Part paid stays warning.
+    tone: "accent",
     icon: Clock,
     key: "console.settings.status.invoice.issued",
     label: "Due", // i18n-ignore: English fallback

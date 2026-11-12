@@ -1,9 +1,17 @@
-import { isValidIban, maskIban, missingTaxDetails, normalizeIban } from "@academorix/domain";
+import {
+  isValidIban,
+  maskIban,
+  missingTaxDetails,
+  normalizeIban,
+  normaliseVatNumber,
+  vatNumberValid,
+  vatRegistrable,
+} from "@academorix/domain";
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, APIError, ErrCode, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { files } from "~encore/clients";
+import { files, settings } from "~encore/clients";
 
 import { recordAudit } from "./audit-publish";
 import { requirePermission, tenantCaller } from "../../lib/authz";
@@ -17,7 +25,9 @@ import {
   TenantRow,
   type BusinessEntity,
 } from "./entities";
+import { legacySettingsDeleteOn } from "../../lib/legacy-settings";
 import { getOrm } from "./orm";
+import { pageSettingKey, SETTINGS_PAGES, type SettingsPage } from "./settings";
 import { academyWire, tenantById } from "./tree";
 import type {
   AccountAcademyWire,
@@ -167,6 +177,33 @@ export const businessEntities = api(
     }),
 );
 
+/** R8: what a VAT number looks like per country, said to the person who typed it. */
+const VAT_FORMAT_HINT: Readonly<Record<string, string>> = {
+  AE: "A UAE tax registration number (TRN) has 15 digits and starts with 100",
+  SA: "A Saudi VAT number has 15 digits, starting and ending with 3",
+  BH: "A Bahrain VAT number has 15 digits",
+  EG: "An Egyptian tax registration number has 9 digits",
+  OM: "An Omani VAT number is OM followed by 10 digits",
+};
+
+/**
+ * Backlog R8: a VAT number is checked against its country's format on the server too (the same
+ * rule the console shows, `vatNumberValid` in @academorix/domain) and stored normalised (no spaces
+ * or dashes, upper case). Empty means none. A country without a VAT format keeps the value as typed.
+ */
+export function checkedVatNumber(country: string, raw: string | null | undefined): string | null {
+  const v = raw?.trim();
+  if (!v) return null;
+  if (!vatRegistrable(country)) return v;
+  if (!vatNumberValid(country, v))
+    throw APIError.invalidArgument(
+      VAT_FORMAT_HINT[country] ?? "The VAT number is not valid",
+    ).withDetails({
+      fields: [{ field: "vatNumber", message: VAT_FORMAT_HINT[country] ?? "not valid" }],
+    });
+  return normaliseVatNumber(v);
+}
+
 interface CreateEntityRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   legalName: string;
@@ -202,7 +239,7 @@ export const createBusinessEntity = api(
               legalName: req.legalName.trim(),
               country: req.country,
               type: req.type,
-              vatNumber: req.vatNumber?.trim() || null,
+              vatNumber: checkedVatNumber(req.country, req.vatNumber),
               crNumber: req.crNumber?.trim() || null,
               address: req.address.trim(),
               status: "active",
@@ -305,6 +342,10 @@ export const updateBusinessEntity = api(
               docsChanged ||
               (next !== undefined && next !== (e.iban ?? null)) ||
               legal.some((k) => req.patch[k] !== undefined && req.patch[k] !== (e[k] ?? null));
+            // R8: a VAT number that is set or changed must fit the entity's country; a stored one
+            // that is not touched is never re-judged.
+            if (rest.vatNumber !== undefined && (rest.vatNumber ?? null) !== (e.vatNumber ?? null))
+              rest.vatNumber = checkedVatNumber(rest.country ?? e.country, rest.vatNumber);
             em.assign(e, {
               ...rest,
               ...(next === undefined ? {} : { iban: next }),
@@ -445,8 +486,131 @@ export interface ScopeSettingsWire {
 
 const SETTINGS_KEY = /^[A-Za-z0-9_.-]{1,64}:[A-Za-z0-9_.-]{1,64}$/;
 
-function checkKey(key: string) {
+interface PageTarget {
+  /** The Setting Key (`pages.<page>`). */
+  settingKey: string;
+  /** `tenant` | `node:<scp_…>` — where in the Settings Service the page document lives. */
+  selector: string;
+}
+
+/** `<scopeId|tenant>:<page>` → the Setting Key and the scope it is stored at. */
+function pageTarget(key: string): PageTarget {
   if (!SETTINGS_KEY.test(key)) throw APIError.invalidArgument("key is <scopeId|tenant>:<page>");
+  const [scopeId = "", page = ""] = key.split(":");
+  if (!(SETTINGS_PAGES as readonly string[]).includes(page))
+    throw APIError.invalidArgument(`"${page}" is not a settings page`);
+  const settingKey = pageSettingKey(page as SettingsPage);
+  if (scopeId === "tenant") return { settingKey, selector: "tenant" };
+  try {
+    fromPublicId("scope", scopeId);
+  } catch {
+    throw APIError.invalidArgument("key is <scopeId|tenant>:<page>");
+  }
+  return { settingKey, selector: `node:${scopeId}` };
+}
+
+/** Tenants whose legacy rows are known to be moved (this process; the move is idempotent). */
+const movedTenants = new Set<string>();
+
+/**
+ * The data move (row 2.8d): an academy's former `scope_settings` rows are copied into Setting
+ * Values (`pages.<page>` at the academy or the node) on its first read or write, then deleted.
+ * The copy leaves an equal value alone, so two requests racing move it once. A row of a page
+ * that is not a coded settings page, of an unreadable scope id, or (while the delete is off) of a
+ * node whose chain can't be read (archived, or gone) is dropped with a log line.
+ */
+async function moveLegacyPages(a: ReturnType<typeof tenantCaller>): Promise<void> {
+  if (movedTenants.has(a.tenantID)) return;
+  const tenantUuid = fromPublicId("tenant", a.tenantID);
+  const orm = await getOrm();
+  const rows = await withTenant(orm, a, (em) =>
+    em.execute<{ key: string; values: Record<string, SettingsValue> }[]>(
+      `SELECT key, values FROM scope_settings WHERE tenant_id = ?::uuid`,
+      [tenantUuid],
+    ),
+  );
+  if (rows.length) {
+    const imports: {
+      layer: "tenant" | "node";
+      tenantId: string;
+      nodeId?: string;
+      key: string;
+      value: Record<string, SettingsValue>;
+    }[] = [];
+    let dropped = 0;
+    for (const r of rows) {
+      try {
+        const t = pageTarget(r.key);
+        imports.push(
+          t.selector === "tenant"
+            ? { layer: "tenant", tenantId: a.tenantID, key: t.settingKey, value: r.values }
+            : {
+                layer: "node",
+                tenantId: a.tenantID,
+                nodeId: t.selector.slice("node:".length),
+                key: t.settingKey,
+                value: r.values,
+              },
+        );
+      } catch {
+        dropped++;
+      }
+    }
+    // Launch batch G: the delete is off until the owner turns it on
+    // (`platform.legacySettings.delete.enabled`). While it is off the rows stay, so only a page
+    // nothing has been saved for yet (row version 0 at its own scope) is copied.
+    const drop = await legacySettingsDeleteOn(
+      (req) => settings.tenantValuesInternal(req),
+      a.tenantID,
+    );
+    let copy = imports;
+    if (!drop) {
+      copy = [];
+      for (const row of imports) {
+        const selector = row.layer === "node" ? `node:${row.nodeId}` : "tenant";
+        let saved: Awaited<ReturnType<typeof readPage>>;
+        try {
+          saved = await readPage({ settingKey: row.key, selector });
+        } catch (e) {
+          // A node that is archived (or under an archived ancestor) or gone has no chain to read:
+          // its row is not copied, and the academy's other rows still move.
+          if (
+            e instanceof APIError &&
+            (e.code === ErrCode.NotFound || e.code === ErrCode.InvalidArgument)
+          ) {
+            dropped++;
+            continue;
+          }
+          throw e;
+        }
+        if (saved.version === 0) copy.push(row);
+      }
+    }
+    if (copy.length) await settings.importLegacyOverrides({ rows: copy, actor: a.userID });
+    if (dropped)
+      warn("tenancy: legacy settings rows without a page or a readable scope were not moved", {
+        dropped,
+      });
+    // Its own committed step: the import is already committed in settings, so a later rollback
+    // must not bring the rows back (a re-read would import them over a value saved since).
+    if (drop)
+      await withTenant(orm, a, (em) =>
+        em.execute(`DELETE FROM scope_settings WHERE tenant_id = ?::uuid`, [tenantUuid]),
+      );
+  }
+  movedTenants.add(a.tenantID);
+}
+
+/** The page document stored at exactly this scope (`{}` until saved) and its row version. */
+async function readPage(target: PageTarget) {
+  const set = await settings.effectiveInternal({ scope: target.selector });
+  const entry = set.entries.find((e) => e.key === target.settingKey);
+  const stored =
+    entry?.overridden === true && entry.value !== null && typeof entry.value === "object";
+  return {
+    values: (stored ? entry.value : {}) as Record<string, SettingsValue>,
+    version: entry?.rowVersion ?? 0,
+  };
 }
 
 /** `GET /settings/:key` — a settings page's stored values (`{}` until saved). `settings.tenant.view`. */
@@ -456,19 +620,17 @@ export const scopeSettings = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.view", null);
-      checkKey(key);
-      const tenantUuid = fromPublicId("tenant", a.tenantID);
-      const rows = await withTenant(await getOrm(), a, (em) =>
-        em.execute<{ values: Record<string, SettingsValue> }[]>(
-          `SELECT values FROM scope_settings WHERE tenant_id = ?::uuid AND key = ?`,
-          [tenantUuid, key],
-        ),
-      );
-      return { key, values: rows[0]?.values ?? {} };
+      const target = pageTarget(key);
+      await moveLegacyPages(a);
+      return { key, values: (await readPage(target)).values };
     }),
 );
 
-/** `PATCH /settings/:key` — merge `values` into the stored ones. `settings.tenant.edit`. */
+/**
+ * `PATCH /settings/:key` — merge `values` into the stored ones. `settings.tenant.edit`. The page
+ * document is one Setting Value (`pages.<page>`): the Settings Service validates, audits and
+ * publishes `settings-changed`; a concurrent save answers `aborted` (reload and retry).
+ */
 export const saveScopeSettings = api(
   { expose: true, auth: true, method: "PATCH", path: "/settings/:key" },
   async (req: {
@@ -479,42 +641,24 @@ export const saveScopeSettings = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.edit", null);
-      checkKey(req.key);
+      const target = pageTarget(req.key);
       if (Object.keys(req.values).length > 200)
         throw APIError.invalidArgument("too many settings in one save");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "saveScopeSettings", key: req.idempotencyKey },
         async () => {
-          const tenantUuid = fromPublicId("tenant", a.tenantID);
-          const out = await withTenant(await getOrm(), a, async (em) => {
-            const [prev] = await em.execute<{ values: Record<string, SettingsValue> }[]>(
-              `SELECT values FROM scope_settings WHERE tenant_id = ?::uuid AND key = ? FOR UPDATE`,
-              [tenantUuid, req.key],
-            );
-            const before = prev?.values ?? {};
-            const next = { ...before, ...req.values };
-            await em.execute(
-              `INSERT INTO scope_settings (tenant_id, key, values, updated_at)
-             VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?::jsonb, now())
-             ON CONFLICT (tenant_id, key) DO UPDATE SET values = EXCLUDED.values, updated_at = now()`,
-              [req.key, JSON.stringify(next)],
-            );
-            return { before, next };
-          });
-          await recordAudit(a, a.tenantID, {
-            action: "settings.updated",
-            scopePath: a.grantedPaths[0]?.split(".")[0] ?? "root",
-            target: { type: "settings", id: req.key, label: req.key },
-            changes: Object.keys(req.values).map((k) => ({
-              field: k,
-              before: (out.before[k] ?? null) as never,
-              after: (out.next[k] ?? null) as never,
-              class: "public" as const,
-            })),
+          await moveLegacyPages(a);
+          const before = await readPage(target);
+          const next = { ...before.values, ...req.values };
+          await settings.putValue({
             idempotencyKey: req.idempotencyKey,
+            scope: target.selector,
+            key: target.settingKey,
+            value: next,
+            expectedVersion: before.version,
           });
-          return { key: req.key, values: out.next };
+          return { key: req.key, values: next };
         },
       );
     }),

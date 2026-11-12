@@ -19,7 +19,12 @@ import {
   trialDaysLeft,
   trialEndsAt,
 } from "./academy-plans";
-import { suggestWorkspaceSlug, validateAcademySignup, workspaceSlugProblem } from "./signup";
+import {
+  RESERVED_WORKSPACE_SLUGS,
+  suggestWorkspaceSlug,
+  validateAcademySignup,
+  workspaceSlugProblem,
+} from "./signup";
 
 describe("workspace slugs", () => {
   it("accepts lowercase letters, digits and single hyphens", () => {
@@ -48,6 +53,21 @@ describe("workspace slugs", () => {
     for (const s of ["admin", "api", "app", "www", "academorix", "sign-in", "ops", "tenants"])
       expect(workspaceSlugProblem(s)).toBe("reserved");
     expect(workspaceSlugProblem("kouta-sandbox")).toBe("reserved");
+  });
+
+  it("no academy can take the academy-website apex labels (ADR-0021 §4)", () => {
+    // `<slug>.sites.academorix.com` is an academy's public site: `sites` itself is ours.
+    for (const s of ["sites", "sites-staging"]) {
+      expect(RESERVED_WORKSPACE_SLUGS.has(s)).toBe(true);
+      expect(workspaceSlugProblem(s)).toBe("reserved");
+    }
+  });
+
+  it("keeps our own hosts: nobody can take the download or media host as a workspace", () => {
+    // downloads.academorix.com serves the desktop installers and the updater's feed.
+    for (const s of ["downloads", "download", "media"])
+      expect(workspaceSlugProblem(s)).toBe("reserved");
+    expect(workspaceSlugProblem("downloads-fc")).toBe(null);
   });
 
   it("suggests a slug from a name", () => {

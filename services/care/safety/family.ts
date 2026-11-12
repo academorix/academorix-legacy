@@ -19,6 +19,7 @@ import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
+import { consentChanged } from "./events";
 import { idempotencyStore } from "./cache";
 import {
   ageOf,
@@ -484,7 +485,7 @@ export const consentCenter = api(
       return read(a, async (em) => {
         // A guardian, or an adult athlete reading their own (C9: they decide AI for themselves).
         const { athlete: x } = await requireConsentDecider(em, a, athleteId, null);
-        return consentView(em, athleteId, fullName(x));
+        return consentView(em, x);
       });
     }),
 );
@@ -505,7 +506,9 @@ export const setConsent = api(
           throw APIError.invalidArgument("Unknown consent");
         // A guardian decides every kind; an adult athlete only their own "ai" decision (C9).
         const { athlete: x, asSelf } = await requireConsentDecider(em, a, req.athleteId, req.kind);
-        const cur = consentSet(await consentEntries(em, [x.id]), x.id)[
+        // From 18 only the athlete's own "ai" decision counts, so their first "yes" is recorded
+        // even when a guardian's lapsed "yes" is the latest row.
+        const cur = consentSet(await consentEntries(em, [x.id]), x.id, x)[
           req.kind as keyof ReturnType<typeof consentSet>
         ];
         if (!(cur.at !== null && cur.granted === req.granted)) {
@@ -531,8 +534,17 @@ export const setConsent = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          // Assistant forgets its stored drafts about the child on an AI withdrawal (C9).
+          await consentChanged.publish({
+            version: 1,
+            tenantId: a.tenantID,
+            athleteId: x.id,
+            kind: req.kind,
+            granted: req.granted,
+            occurredAt: new Date().toISOString(),
+          });
         }
-        return consentView(em, x.id, fullName(x));
+        return consentView(em, x);
       });
     }),
 );

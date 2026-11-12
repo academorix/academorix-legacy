@@ -96,14 +96,17 @@ export function Carousel({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      <div className="relative grid min-h-0 flex-1">
+      {/* The slide may be taller than the room it has (a short window, a tall visual). It then
+          starts at the top and is cut off at the bottom with a fade: centring it would push the
+          heading up over the panel's label and the visual down over the controls. */}
+      <div className="relative grid min-h-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent)]">
         <AnimatePresence initial={false} mode="wait">
           <motion.div
             key={slide.id}
             animate={{ opacity: 1, x: 0 }}
             aria-label={t("auth.carousel.slideOf", { n: index + 1, total: count })}
             aria-roledescription={t("auth.carousel.slide")}
-            className="flex min-h-0 flex-col justify-center gap-10 xl:gap-12"
+            className="flex min-h-0 flex-col gap-8 [justify-content:safe_center] xl:gap-10 [@media(min-height:60rem)]:xl:gap-12"
             exit={reducedMotion ? { opacity: 1 } : { opacity: 0, x: -dx }}
             initial={reducedMotion ? false : { opacity: 0, x: dx }}
             role="group"

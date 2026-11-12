@@ -1,5 +1,7 @@
 import { Topic } from "encore.dev/pubsub";
 
+import type { JobRequestedV1 } from "../../lib/queued-jobs";
+
 /*
  * commerce's domain events (v1). Staged in the write's transaction (outbox.ts) and published
  * after commit — at-least-once, so every subscriber dedupes on `dedupeKey`. Subscribers import
@@ -64,6 +66,24 @@ export interface RefundChangedV1 {
   destination: "card" | "wallet";
   /** `amount` in the reporting currency at the refund's frozen rate. */
   reporting?: (ReportingFxV1 & { amountMinor: number }) | null;
+  occurredAt: string;
+}
+
+/**
+ * A card provider outcome for a payment intent (row 2.20): `payment_intent.succeeded` or
+ * `.payment_failed`, one per webhook delivery. Ids, an outcome and money only — no card data, no
+ * payer. Reports keeps it to compute the card success rate.
+ */
+export interface PaymentAttemptRecordedV1 {
+  version: 1;
+  /** `payment-attempt:<provider event id>`. */
+  dedupeKey: string;
+  tenantId: string;
+  attemptId: string;
+  invoiceId: string;
+  outcome: "succeeded" | "failed";
+  declineCode: string | null;
+  amount: MoneyV1;
   occurredAt: string;
 }
 
@@ -165,6 +185,11 @@ export const refundChanged = new Topic<RefundChangedV1>("refund-changed", {
   deliveryGuarantee: "at-least-once",
 });
 
+export const paymentAttemptRecorded = new Topic<PaymentAttemptRecordedV1>(
+  "payment-attempt-recorded",
+  { deliveryGuarantee: "at-least-once" },
+);
+
 export const walletCredited = new Topic<WalletCreditedV1>("wallet-credited", {
   deliveryGuarantee: "at-least-once",
 });
@@ -203,3 +228,94 @@ export const invoiceIssuedForRegistration = new Topic<InvoiceIssuedForRegistrati
   "invoice-issued-for-registration",
   { deliveryGuarantee: "at-least-once" },
 );
+
+/**
+ * `commerce-job-requested` v1 (row 20.14) — a member queued a large opening-balances import; the
+ * request returned at once and commerce's own worker (`api-opening-balances.ts`) runs it in the
+ * background as that member (their AuthData, captured server-side at request time — never
+ * request input), reporting on the notifications job. Not staged through the outbox: nothing is
+ * posted until the worker runs. The CSV is not in the message: it waits in commerce's cache
+ * until the worker claims it. Internal to commerce: no other subscriber.
+ *
+ * @internal-job — only this service publishes and subscribes; exempt from event versioning.
+ */
+export const commerceJobRequested = new Topic<JobRequestedV1>("commerce-job-requested", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * Spec 058 E.29 — one session-units notice for the payer: booking confirmed / cancelled /
+ * changed, low units, allowance renewed, extra-session approval and charge receipt. Flat (only the
+ * fields of `kind` are set; see `EntitlementNotice` in the domain). Ids, counts and amounts only;
+ * notifications renders the copy in the recipient's language. Staged through the outbox. A funded
+ * booking's confirmed / cancelled notice replaces scheduling's seat notice (one per booking); it
+ * is not staged when `session-booking-changed` says the seat notice covers it (`fundedNotice`).
+ */
+export interface EntitlementNoticeV1 {
+  version: 1;
+  /** `<kind>:<fact key>` — one notice per fact. */
+  dedupeKey: string;
+  tenantId: string;
+  kind:
+    | "booking_confirmed"
+    | "booking_cancelled"
+    | "booking_changed"
+    | "units_low"
+    | "allowance_renewed"
+    | "extra_approval"
+    | "extra_receipt";
+  recipientUserId: string;
+  athleteId: string;
+  bookingId: string | null;
+  sessionId: string | null;
+  grantId: string | null;
+  extraId: string | null;
+  invoiceId: string | null;
+  source: "allowance" | "credits" | "payg" | null;
+  outcome: "released" | "forfeited" | null;
+  units: number | null;
+  available: number | null;
+  amountMinor: number | null;
+  currency: string | null;
+  cancelDeadline: string | null;
+  cycleEnd: string | null;
+  makeUp: boolean | null;
+  /** booking_confirmed / booking_cancelled: the session's start, as the funding recorded it. */
+  sessionStartsAt?: string | null;
+  occurredAt: string;
+}
+
+export const entitlementNotice = new Topic<EntitlementNoticeV1>("entitlement-notice", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * Spec 058 E.28 — an extra session changed status. Front desk keeps its approvals inbox from it
+ * (a `pending_review` extra is a row there; any other status closes it). Ids, status and the
+ * amount only; no names.
+ */
+export interface ExtraSessionChangedV1 {
+  version: 1;
+  /** `extra-session:<extraId>:<status>`. */
+  dedupeKey: string;
+  tenantId: string;
+  extraId: string;
+  athleteId: string;
+  sessionId: string;
+  attendedOn: string;
+  status:
+    | "pending_authorization"
+    | "pending_review"
+    | "invoiced"
+    | "charged"
+    | "waived"
+    | "blocked"
+    | "voided";
+  flag: "policy_breach" | "no_payer" | "no_price" | "corrected" | null;
+  amount: MoneyV1 | null;
+  occurredAt: string;
+}
+
+export const extraSessionChanged = new Topic<ExtraSessionChangedV1>("extra-session-changed", {
+  deliveryGuarantee: "at-least-once",
+});

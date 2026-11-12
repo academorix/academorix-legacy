@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  canReleaseOfferPlace,
   canRevoke,
   consoleOrigin,
   inviteProblem,
@@ -95,4 +96,17 @@ test("an unknown ops host gets no link, and a link never carries a code", () => 
   assert.equal(signUpLink("constructor"), null);
   for (const host of ["ops.academorix.com", "staging.ops.academorix.com", "localhost"])
     assert.equal(new URL(signUpLink(host)!).search, "?step=academy");
+});
+
+test("issueInput carries a founding offer only when one is chosen (L13)", () => {
+  assert.equal("offer" in issueInput(form), false);
+  assert.equal("offer" in issueInput({ ...form, offer: "" }), false);
+  assert.equal(issueInput({ ...form, offer: "founding_2026" }).offer, "founding_2026");
+});
+
+test("only a redeemed invite that carried an offer can free a founding place", () => {
+  assert.equal(canReleaseOfferPlace({ status: "redeemed", offer: "founding-100" }), true);
+  assert.equal(canReleaseOfferPlace({ status: "redeemed", offer: null }), false);
+  assert.equal(canReleaseOfferPlace({ status: "open", offer: "founding-100" }), false);
+  assert.equal(canReleaseOfferPlace({ status: "revoked", offer: "founding-100" }), false);
 });

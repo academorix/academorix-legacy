@@ -36,7 +36,11 @@ before(async () => {
     server: { middlewareMode: true, hmr: false, ws: false },
     resolve: { alias: { "@": `${root}src` } },
     optimizeDeps: { noDiscovery: true, include: [] },
-    ssr: { noExternal: ["@gravity-ui/icons"] },
+    // Structure Wave D: workspace packages resolve to src/ through the `academorix-source` condition.
+    ssr: {
+      noExternal: ["@gravity-ui/icons"],
+      resolve: { conditions: ["academorix-source", "node", "development|production"] },
+    },
   });
   const { consoleRoleCanOpen } = await server.ssrLoadModule("@academorix/iam");
   const { NAV_ITEMS } = await server.ssrLoadModule("/src/components/dashboard/nav.ts");
@@ -144,6 +148,7 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | nav      | matches                 | /schedule/matches                      | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | nav      | private-sessions        | /schedule/private-sessions             | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | nav      | bookings                | /schedule/facility-bookings            | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
+| nav      | facility-hires          | /schedule/facility-hires               | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
 | nav      | registers               | /attendance/registers                  | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | nav      | check-in                | /attendance/check-in                   | ✓     | ✓     | ✓          | ·     | ·       | ·       |
 | nav      | attendance-analytics    | /attendance/analytics                  | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
@@ -157,6 +162,8 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | nav      | pathways                | /development/pathways                  | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | nav      | goals                   | /development/goals                     | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | nav      | drills                  | /development/drills                    | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | curricula               | /development/curricula                 | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | gradings                | /development/gradings                  | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | nav      | awards                  | /development/awards                    | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | nav      | medical                 | /health/medical                        | ✓     | ✓     | ·          | ·     | ✓       | ·       |
 | nav      | injuries                | /health/incidents                      | ✓     | ✓     | ·          | ·     | ✓       | ·       |
@@ -169,12 +176,17 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | nav      | competitions            | /competition/competitions              | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | nav      | fixtures                | /competition/fixtures                  | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | nav      | standings               | /competition/standings                 | ✓     | ✓     | ·          | ·     | ·       | ·       |
+| nav      | ladders                 | /competition/ladders                   | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | nav      | competition-history     | /competition/history                   | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | nav      | finance-overview        | /finance/overview                      | ✓     | ✓     | ·          | ·     | ·       | ✓       |
 | nav      | invoices                | /finance/invoices                      | ✓     | ✓     | ·          | ·     | ·       | ✓       |
 | nav      | payments                | /finance/payments                      | ✓     | ✓     | ·          | ·     | ·       | ✓       |
 | nav      | memberships             | /finance/memberships                   | ✓     | ✓     | ·          | ·     | ·       | ✓       |
 | nav      | plans                   | /finance/memberships/plans             | ✓     | ✓     | ·          | ·     | ·       | ✓       |
+| nav      | pricing                 | /finance/pricing                       | ✓     | ✓     | ·          | ·     | ·       | ✓       |
+| nav      | booking-policies        | /finance/booking-policies              | ✓     | ✓     | ·          | ·     | ·       | ✓       |
+| nav      | entitlements            | /finance/entitlements                  | ✓     | ✓     | ·          | ·     | ·       | ✓       |
+| nav      | exceptions              | /finance/exceptions                    | ✓     | ✓     | ·          | ·     | ·       | ✓       |
 | nav      | expenses                | /finance/expenses                      | ✓     | ✓     | ✓          | ·     | ·       | ✓       |
 | nav      | payroll                 | /finance/payroll                       | ✓     | ✓     | ·          | ·     | ·       | ✓       |
 | nav      | orders                  | /commerce/orders                       | ✓     | ✓     | ✓          | ·     | ·       | ✓       |
@@ -228,6 +240,8 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | settings | referrals               | /settings/referrals                    | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
 | settings | invoicing               | /settings/invoicing                    | ✓     | ✓     | ·          | ·     | ·       | ✓       |
 | settings | memberships             | /finance/memberships/plans             | ✓     | ✓     | ·          | ·     | ·       | ✓       |
+| settings | pricing                 | /finance/pricing                       | ✓     | ✓     | ·          | ·     | ·       | ✓       |
+| settings | booking-policies        | /finance/booking-policies              | ✓     | ✓     | ·          | ·     | ·       | ✓       |
 | settings | notifications           | /settings/notifications                | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | settings | safeguarding            | /health/pickup                         | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | settings | documents               | /settings/documents                    | ✓     | ✓     | ·          | ·     | ·       | ·       |
@@ -239,6 +253,7 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | route    | onboarding/personal     | /onboarding/personal                   | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
 | route    | onboarding/academy      | /onboarding/academy                    | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
 | route    | setup/go-live           | /setup/go-live                         | ✓     | ✓     | ✓          | ·     | ✓       | ✓       |
+| route    | reports/term-review     | /reports/term-review                   | ✓     | ✓     | ·          | ·     | ·       | ✓       |
 | route    | marketing               | /marketing                             | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | route    | marketing/campaigns/new | /marketing/campaigns/new               | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | route    | me                      | /me                                    | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |

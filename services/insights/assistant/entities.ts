@@ -6,8 +6,8 @@ import type { DraftChecks } from "./checks";
 
 /*
  * assistant's tables: interest capture (migrations/1_assistant.up.sql), AI drafts + feedback
- * (2_ai_drafts.up.sql), saved conversations (3_assistant_threads.up.sql), scheduled workflow
- * opt-ins and runs (4_workflow_runs.up.sql).
+ * (2_ai_drafts.up.sql), saved conversations (4_assistant_threads.up.sql), scheduled workflow
+ * opt-ins and runs (5_workflow_runs.up.sql).
  */
 
 const ts = () => p.datetime().columnType("timestamptz");
@@ -123,12 +123,12 @@ export const AssistantMessageRow = defineEntity({
     draftId: publicIdRef("aiDraft").nullable(),
     callId: publicIdRef("aiCall").nullable(),
     createdAt: ts(),
-    /** The athletes (ath_…) whose records this message's turn read (C9: 5_message_athletes). */
+    /** The athletes (ath_…) whose records this message's turn read (C9: 6_message_athletes). */
     athleteIds: p.array().columnType("text[]").defaultRaw("'{}'"),
   },
 });
 
-/** A member asked for one scheduled AI workflow here (4_workflow_runs.up.sql). */
+/** A member asked for one scheduled AI workflow here (5_workflow_runs.up.sql). */
 export const AssistantWorkflowOptInRow = defineEntity({
   name: "AssistantWorkflowOptInRow",
   tableName: "assistant_workflow_optins",

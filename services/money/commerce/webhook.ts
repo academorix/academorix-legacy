@@ -7,6 +7,7 @@ import { payoutEntries, platformFeeEntries, processingFeeEntries } from "@academ
 
 import { applyPayment, invoiceEvent } from "./billing";
 import { post } from "./ledger";
+import { recordPaymentAttempt } from "./payment-attempts";
 import { DisputeRow, InvoiceRow, PaymentIntentRow, PaymentMethodRow } from "./entities";
 import { systemActor, tenantRoot, writeOp } from "./op";
 import { getOrm } from "./orm";
@@ -15,7 +16,10 @@ import { applyProviderRefund, type ProviderRefund } from "./refunds";
 import {
   accountState,
   connectWebhookSecret,
-  paymentProvider,
+  isSandboxTenant,
+  paymentProviderFor,
+  testConnectWebhookSecret,
+  testWebhookSecret,
   verifyStripeSignature,
   webhookSecret,
 } from "./stripe";
@@ -88,9 +92,18 @@ export async function handleStripeWebhook(
   signature: string | null | undefined,
   secretValue: string | undefined,
   now: Date = new Date(),
+  /** The test-mode endpoint's secret (sandbox academies, row 20.28); events it signs apply to sandboxes only. */
+  testSecret?: string,
 ): Promise<WebhookOutcome> {
-  if (!secretValue) return { status: 503, error: "webhook not configured" };
-  const bad = verifyStripeSignature(rawBody, signature, secretValue, now);
+  if (!secretValue && !testSecret) return { status: 503, error: "webhook not configured" };
+  let bad = secretValue
+    ? verifyStripeSignature(rawBody, signature, secretValue, now)
+    : "bad signature";
+  let signedByTest = false;
+  if (bad && testSecret) {
+    bad = verifyStripeSignature(rawBody, signature, testSecret, now);
+    signedByTest = !bad;
+  }
   if (bad) return { status: 400, error: bad };
   let event: StripeEvent;
   try {
@@ -123,6 +136,11 @@ export async function handleStripeWebhook(
   if (!tenant) {
     await mark(event.id, "unknown_tenant");
     return { status: 200, outcome: "unknown_tenant" };
+  }
+  // A test-mode signature can only act for a sandbox academy, never a live one.
+  if (signedByTest && !(await isSandboxTenant(tenant))) {
+    await mark(event.id, "ignored");
+    return { status: 200, outcome: "ignored" };
   }
   const outcome = await apply(tenant, event);
   await mark(event.id, outcome);
@@ -166,7 +184,9 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
           // Stripe's processing fee and settlement rate (the academy pays the fee), from the
           // charge's balance transaction; read before the payment so its FX freezes Stripe's rate.
           const fee = pi?.accountRef
-            ? await paymentProvider().processingFee({
+            ? await (
+                await paymentProviderFor(tenant)
+              ).processingFee({
                 accountRef: pi.accountRef,
                 paymentIntentRef: obj.id,
                 amountMinor: amount,
@@ -176,6 +196,7 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
           if (pi) {
             pi.status = "succeeded";
             pi.updatedAt = tx.now;
+            await recordPaymentAttempt(tx, pi, event.id, "succeeded", amount, null);
           }
           await applyPayment(
             tx,
@@ -262,6 +283,7 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
           if (!inv) return "ignored";
           const code =
             obj.last_payment_error?.decline_code ?? obj.last_payment_error?.code ?? "declined";
+          await recordPaymentAttempt(tx, pi, event.id, "failed", pi.amountMinor, code);
           await tx.emit({
             topic: "invoice-changed",
             message: await invoiceEvent(
@@ -358,7 +380,9 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
             removedAt: null,
           });
           if (existing.some((m) => m.providerRef === pmRef)) return "ignored";
-          const card = await paymentProvider().retrievePaymentMethod(pmRef, event.account ?? null);
+          const card = await (
+            await paymentProviderFor(tenant)
+          ).retrievePaymentMethod(pmRef, event.account ?? null);
           const m = em.create(PaymentMethodRow, {
             id: newPublicId("paymentMethod"),
             tenantId: tenant as never,
@@ -486,7 +510,13 @@ export const stripeWebhook = api.raw(
     try {
       const raw = await readBody(req);
       const sig = req.headers["stripe-signature"];
-      result = await handleStripeWebhook(raw, Array.isArray(sig) ? sig[0] : sig, webhookSecret());
+      result = await handleStripeWebhook(
+        raw,
+        Array.isArray(sig) ? sig[0] : sig,
+        webhookSecret(),
+        new Date(),
+        testWebhookSecret(),
+      );
     } catch (e) {
       error("stripe webhook failed", { error: e instanceof Error ? e.message : "unknown" });
       result = { status: 503, error: "temporarily unavailable" };
@@ -518,6 +548,8 @@ export const stripeConnectWebhook = api.raw(
         raw,
         Array.isArray(sig) ? sig[0] : sig,
         connectWebhookSecret(),
+        new Date(),
+        testConnectWebhookSecret(),
       );
     } catch (e) {
       error("stripe connect webhook failed", {

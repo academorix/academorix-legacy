@@ -90,6 +90,7 @@
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
         "android.permission.READ_CALENDAR",
         "android.permission.WRITE_CALENDAR",
         "android.permission.USE_BIOMETRIC",
@@ -141,6 +142,13 @@
           "photosPermission": "Academorix opens your photos so you can add a picture of a pickup person or attach a document.",
           "cameraPermission": "Academorix uses the camera to scan pickup and check-in codes at the academy desk, and to take photos of the people collecting your child.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Academorix uses the microphone to record a voice message, only while you hold a recording open in a conversation.",
+          "recordAudioAndroid": true
         }
       ],
       [

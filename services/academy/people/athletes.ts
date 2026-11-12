@@ -8,6 +8,7 @@ import {
   formatDisplayId,
   importDisplayIds,
   parseDisplayId,
+  runsInBackground,
   validateAthleteImport,
   type AthleteDraft,
   type AthleteStatus,
@@ -29,6 +30,15 @@ import { activity } from "~encore/clients";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard, logInternal, rowFailureReason } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import {
+  failOnRowProblems,
+  JobFailure,
+  queueJob,
+  runInline,
+  type JobOutcome,
+  type JobProgress,
+} from "../../lib/queued-jobs";
+import { jobs } from "./job-ports";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import {
@@ -40,8 +50,8 @@ import {
   type Caller,
 } from "./access";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
-import type { AthleteRegisteredV1 } from "./events";
+import { idempotencyStore, jobInputs } from "./cache";
+import { peopleJobRequested, type AthleteRegisteredV1 } from "./events";
 import {
   actorOf,
   activeGuardiansOf,
@@ -754,9 +764,20 @@ interface UpdateAthleteRequest {
     gender?: string;
     medicalNotes?: string | null;
   };
+  /**
+   * The athlete's `version` as the form loaded it. A different one is `aborted`: someone else
+   * saved first. Every client of ours sends it (the typed client requires it).
+   */
+  expectedVersion?: number;
 }
 
-/** Edit the profile. `athletes.edit` on the athlete. */
+const PROFILE_FIELDS = ["firstName", "lastName", "dateOfBirth", "gender", "medicalNotes"] as const;
+
+/**
+ * Edit the profile. `athletes.edit` on the athlete. Only the fields the patch names are
+ * written (an edit that does not touch the medical note never rewrites it), and a save from a
+ * form that loaded an older version is refused instead of reverting a colleague's change.
+ */
 export const updateAthlete = api(
   { expose: true, auth: true, method: "PATCH", path: "/people/athletes/:id" },
   async (req: UpdateAthleteRequest): Promise<AthleteWire> =>
@@ -768,11 +789,18 @@ export const updateAthlete = api(
         async () => {
           const orm = await getOrm();
           const { athlete, before } = await withTenant(orm, a, async (em) => {
+            // One editor of this athlete at a time, so two saves can't both pass the check.
+            await em.execute("select pg_advisory_xact_lock(hashtext(?))", [
+              `people:athlete:${a.tenantID}:${req.id}`,
+            ]);
             const v = await loadViewer(em, a);
             const { athlete } = await visibleAthlete(em, v, req.id);
             if (!can(a, "athletes.edit", athlete.scopePath))
               throw APIError.permissionDenied("your role can't edit athletes");
             const before = athleteWire(athlete);
+            if (req.expectedVersion !== undefined && req.expectedVersion !== before.version)
+              throw APIError.aborted("someone else changed this athlete — reload and try again");
+            const named = PROFILE_FIELDS.filter((f) => req.patch[f] !== undefined);
             const next = { ...before, ...req.patch };
             const errors = validateAthleteDraft(
               "athlete",
@@ -792,12 +820,18 @@ export const updateAthlete = api(
               throw APIError.failedPrecondition(
                 `${next.firstName} ${next.lastName} (${next.dateOfBirth}) is already registered`,
               );
-            athlete.firstName = next.firstName.trim();
-            athlete.lastName = next.lastName.trim();
-            athlete.dateOfBirth = next.dateOfBirth;
-            athlete.gender = next.gender;
-            athlete.medicalNotes = next.medicalNotes?.trim() || null;
-            athlete.updatedAt = new Date();
+            // Only what the patch names: a field left out keeps exactly what is stored.
+            if (named.includes("firstName")) athlete.firstName = next.firstName.trim();
+            if (named.includes("lastName")) athlete.lastName = next.lastName.trim();
+            if (named.includes("dateOfBirth")) athlete.dateOfBirth = next.dateOfBirth;
+            if (named.includes("gender")) athlete.gender = next.gender;
+            if (named.includes("medicalNotes"))
+              athlete.medicalNotes = next.medicalNotes?.trim() || null;
+            const after = athleteWire(athlete);
+            if (PROFILE_FIELDS.some((f) => before[f] !== after[f])) {
+              athlete.version = before.version + 1;
+              athlete.updatedAt = new Date();
+            }
             await em.flush();
             return { athlete, before };
           });
@@ -811,14 +845,12 @@ export const updateAthlete = api(
               label: `${athlete.firstName} ${athlete.lastName}`,
               athleteId: athlete.id,
             },
-            changes: (["firstName", "lastName", "dateOfBirth", "gender", "medicalNotes"] as const)
-              .filter((f) => before[f] !== after[f])
-              .map((f) => ({
-                field: f,
-                before: before[f],
-                after: after[f],
-                class: f === "medicalNotes" ? "special" : "pii",
-              })),
+            changes: PROFILE_FIELDS.filter((f) => before[f] !== after[f]).map((f) => ({
+              field: f,
+              before: before[f],
+              after: after[f],
+              class: f === "medicalNotes" ? "special" : "pii",
+            })),
             idempotencyKey: req.idempotencyKey,
           });
           await publishAthleteUpdated(a.tenantID, athlete.id);
@@ -1074,7 +1106,15 @@ interface ImportRequest {
 
 const MAX_CSV_BYTES = 2_000_000;
 
-/** `importAthletes` — dry run = the validation report only; otherwise creates every valid row. */
+/** The athletes page: where an import's rows end up. */
+const IMPORT_LINK = "/athletes";
+const IMPORT_LABEL = "Athlete import";
+
+/**
+ * `importAthletes` — dry run = the validation report only; a commit creates every valid row as a
+ * background job (row 20.14): a small file finishes inside the request, a larger one is queued
+ * and the response carries `queued: true` and the job to follow in the notification centre.
+ */
 export const importAthletes = api(
   { expose: true, auth: true, method: "POST", path: "/people/athletes/import" },
   async (req: ImportRequest): Promise<ImportResultWire> =>
@@ -1087,90 +1127,168 @@ export const importAthletes = api(
         idempotencyStore,
         { tenant: a.tenantID, op: "importAthletes", key: req.idempotencyKey },
         async () => {
-          const orm = await getOrm();
-          // Rows exported with their display id (ATH-000123) are athletes already here.
-          const ids = importDisplayIds(req.csv);
-          const known = new Set(
-            ids.length
-              ? (await activity.lookupRecordRefs({ displayIds: ids })).refs.map((r) => r.displayId)
-              : [],
-          );
-          const report = await withTenant(orm, a, (em) => importReport(em, req.csv, known));
+          const report = await athleteImportReport(a, req.csv);
+          const wire = reportWire(report);
           if (req.dryRun)
             return {
-              report: reportWire(report),
+              report: wire,
               dryRun: true,
               created: [],
               failed: [],
               incomplete: [],
+              jobId: null,
+              queued: false,
             };
           if (report.fileErrors.length) throw APIError.failedPrecondition(report.fileErrors[0]!);
           // All or nothing against the plan: refuse the file before its first row is created.
-          await withTenant(orm, a, (em) =>
-            assertAthleteRoom(em, a.tenantID, report.rows.filter((r) => r.row).length),
+          await withTenant(await getOrm(), a, (em) =>
+            assertAthleteRoom(em, a.tenantID, report.valid),
           );
-          const created: string[] = [];
-          const failed: { line: number; reason: string }[] = [];
-          const incomplete: { line: number; reason: string }[] = [];
-          const scope = await homeScope(a, "athletes.import");
-          const by = actorOf(a);
-          // Each row stands alone: one bad row never aborts the rest, and a retry of the file
-          // is safe (rows already created now read as duplicates and are skipped).
-          for (const r of report.rows) {
-            if (!r.row) continue;
-            const row = r.row;
-            let placed: Awaited<ReturnType<typeof importRow>> | null = null;
-            try {
-              placed = await importRow(orm, a, row, scope, by);
-            } catch (e) {
-              failed.push({ line: r.line, reason: rowFailureReason(e, "importAthletes row") });
-              continue;
-            }
-            created.push(placed.placed.athlete.id);
-            try {
-              await afterCreate(
-                a,
-                placed.placed.athlete,
-                placed.placed.enrollment,
-                placed.guardian ? [placed.guardian] : [],
-                {
-                  membership: null,
-                  source: "import",
-                  sourceId: null,
-                  audit: false,
-                  holdInvites: req.holdInvites === true,
-                },
-              );
-            } catch (e) {
-              logInternal(e, "importAthletes afterCreate");
-              incomplete.push({
-                line: r.line,
-                reason:
-                  "The athlete was added, but the family invite or a notice did not go out. Resend the invite from the athlete's page.",
-              });
-            }
-          }
-          await recordAudit(a, a.tenantID, {
-            action: "athlete.imported",
-            scopePath: scope.path,
-            target: {
-              type: "athlete",
-              id: created[0] ?? "none",
-              label: `${created.length} athletes`,
-            },
-            changes: [
-              { field: "created", after: created.length, class: "internal" },
-              ...(req.holdInvites
-                ? [{ field: "invitesHeld", after: true, class: "public" as const }]
-                : []),
-            ],
+          const opts = {
             idempotencyKey: req.idempotencyKey,
-          });
-          return { report: reportWire(report), dryRun: false, created, failed, incomplete };
+            holdInvites: req.holdInvites === true,
+          };
+          if (runsInBackground(report.valid)) {
+            const jobId = await queueJob({
+              jobs,
+              store: jobInputs,
+              actor: a,
+              kind: "import",
+              label: IMPORT_LABEL,
+              total: report.valid,
+              link: IMPORT_LINK,
+              op: "importAthletes",
+              input: { csv: req.csv, ...opts },
+              publish: (m) => peopleJobRequested.publish(m),
+            });
+            return {
+              report: wire,
+              dryRun: false,
+              created: [],
+              failed: [],
+              incomplete: [],
+              jobId,
+              queued: true,
+            };
+          }
+          const { jobId, value } = await runInline(
+            jobs,
+            { kind: "import", label: IMPORT_LABEL, total: report.valid, link: IMPORT_LINK },
+            (progress) => commitAthleteImport(a, report, opts, progress),
+          );
+          return { report: wire, dryRun: false, ...value, jobId, queued: false };
         },
       );
     }),
 );
+
+/** The background run of a queued athlete import (`jobs.ts`), as the member who started it. */
+export async function runAthleteImportJob(
+  a: Caller,
+  input: { csv: string; idempotencyKey: string; holdInvites?: boolean },
+  progress: JobProgress,
+): Promise<JobOutcome> {
+  requirePermission(a, "athletes.import", null);
+  // Validated again: the academy may have changed between the request and the run.
+  const report = await athleteImportReport(a, input.csv);
+  if (report.fileErrors.length) throw new JobFailure(report.fileErrors[0]!);
+  await withTenant(await getOrm(), a, (em) => assertAthleteRoom(em, a.tenantID, report.valid));
+  const { created, failed, incomplete } = await commitAthleteImport(
+    a,
+    report,
+    { idempotencyKey: input.idempotencyKey, holdInvites: input.holdInvites === true },
+    progress,
+  );
+  failOnRowProblems(created.length, report.valid, [...failed, ...incomplete]);
+  return { link: IMPORT_LINK };
+}
+
+async function athleteImportReport(a: Caller, csv: string) {
+  // Rows exported with their display id (ATH-000123) are athletes already here.
+  const ids = importDisplayIds(csv);
+  const known = new Set(
+    ids.length
+      ? (await activity.lookupRecordRefs({ displayIds: ids })).refs.map((r) => r.displayId)
+      : [],
+  );
+  return withTenant(await getOrm(), a, (em) => importReport(em, csv, known));
+}
+
+/**
+ * Create every valid row, reporting progress. Each row stands alone: one bad row never aborts
+ * the rest, and a retry of the file is safe (rows already created now read as duplicates and
+ * are skipped). What was created is audited.
+ */
+async function commitAthleteImport(
+  a: Caller,
+  report: Awaited<ReturnType<typeof importReport>>,
+  opts: { idempotencyKey: string; holdInvites: boolean },
+  progress: JobProgress,
+): Promise<{
+  created: string[];
+  failed: { line: number; reason: string }[];
+  incomplete: { line: number; reason: string }[];
+}> {
+  const orm = await getOrm();
+  const created: string[] = [];
+  const failed: { line: number; reason: string }[] = [];
+  const incomplete: { line: number; reason: string }[] = [];
+  const scope = await homeScope(a, "athletes.import");
+  const by = actorOf(a);
+  for (const r of report.rows) {
+    if (!r.row) continue;
+    const row = r.row;
+    let placed: Awaited<ReturnType<typeof importRow>> | null = null;
+    try {
+      placed = await importRow(orm, a, row, scope, by);
+    } catch (e) {
+      failed.push({ line: r.line, reason: rowFailureReason(e, "importAthletes row") });
+      await progress.report(created.length + failed.length);
+      continue;
+    }
+    created.push(placed.placed.athlete.id);
+    try {
+      await afterCreate(
+        a,
+        placed.placed.athlete,
+        placed.placed.enrollment,
+        placed.guardian ? [placed.guardian] : [],
+        {
+          membership: null,
+          source: "import",
+          sourceId: null,
+          audit: false,
+          holdInvites: opts.holdInvites,
+        },
+      );
+    } catch (e) {
+      logInternal(e, "importAthletes afterCreate");
+      incomplete.push({
+        line: r.line,
+        reason:
+          "The athlete was added, but the family invite or a notice did not go out. Resend the invite from the athlete's page.",
+      });
+    }
+    await progress.report(created.length + failed.length);
+  }
+  await recordAudit(a, a.tenantID, {
+    action: "athlete.imported",
+    scopePath: scope.path,
+    target: {
+      type: "athlete",
+      id: created[0] ?? "none",
+      label: `${created.length} athletes`,
+    },
+    changes: [
+      { field: "created", after: created.length, class: "internal" },
+      ...(opts.holdInvites
+        ? [{ field: "invitesHeld", after: true, class: "public" as const }]
+        : []),
+    ],
+    idempotencyKey: opts.idempotencyKey,
+  });
+  return { created, failed, incomplete };
+}
 
 type ImportedRow = NonNullable<Awaited<ReturnType<typeof importReport>>["rows"][number]["row"]>;
 

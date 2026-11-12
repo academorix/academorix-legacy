@@ -16,6 +16,8 @@ export const FileRow = defineEntity({
     mime: p.text(),
     sizeBytes: p.integer(),
     sha256: p.text().nullable(),
+    /** Voice notes only (`purpose: "message"`, audio): the recording's length in seconds. */
+    durationSeconds: p.integer().nullable(),
     objectKey: p.text(),
     status: p.text(),
     uploadedBy: publicIdRef("user"),

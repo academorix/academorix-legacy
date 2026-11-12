@@ -166,6 +166,10 @@ const attendanceAnalytics = () =>
 const ReportsHome = named(reportsHome, "ReportsHomeView");
 const ReportSchedule = named(reportsHome, "ScheduleRoute");
 const ReportView = named(() => import("@/components/dashboard/reports/report-view"), "ReportView");
+const TermReview = named(
+  () => import("@/components/dashboard/reports/term-review-view"),
+  "TermReviewView",
+);
 const OnboardingAnalytics = named(
   () => import("@/components/dashboard/reports/onboarding-analytics-view"),
   "OnboardingAnalyticsView",
@@ -194,6 +198,10 @@ const FacilityBookings = named(
   () => import("@/components/dashboard/facilities/bookings-view"),
   "BookingsView",
 );
+const hiresPage = () => import("@/components/dashboard/facilities/hires-view");
+const HireSeries = named(hiresPage, "HireSeriesView");
+const HireSeriesCreate = named(hiresPage, "HireSeriesCreateRoute");
+const HireSeriesDetail = named(hiresPage, "HireSeriesDetailRoute");
 const GlobalIdLinks = named(
   () => import("@/components/dashboard/facilities/global-id-links-view"),
   "GlobalIdLinksView",
@@ -250,6 +258,11 @@ const SalesBilling = named(settings, "SalesBillingPage");
 const PoliciesSettings = named(settings, "PoliciesPage");
 const SpecRow = named(settings, "SpecRowDrawer");
 const AuditSettings = named(() => import("@/components/dashboard/audit"), "AuditLogSettingsPage");
+// Background processes (BL 14.15): stuck workflow runs, their steps, cancel.
+const WorkflowRunsSettings = named(
+  () => import("@/components/dashboard/workflows"),
+  "WorkflowRunsSettingsPage",
+);
 const footbar = () => import("@/components/dashboard/footbar");
 const FootbarSettings = named(footbar, "FootbarSettingsPage");
 const Connectors = named(settings, "ConnectorsPage");
@@ -284,6 +297,7 @@ const SignedOut = named(authStatus, "SignedOutPage");
 const InviteAccept = named(authStatus, "InviteAcceptPage");
 const Handoff = named(authStatus, "HandoffPage");
 const CustomHost = named(authStatus, "CustomHostPage");
+const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
 // Commerce (orders, refunds, returns, disputes, cases, wallets, discounts, payment plans).
 const Orders = named(() => import("@/components/dashboard/commerce/orders-view"), "OrdersView");
@@ -324,6 +338,18 @@ const MembershipsSettings = named(
   () => import("@/components/dashboard/commerce/settings-memberships"),
   "MembershipsSettingsPage",
 );
+// Spec 058 Phase 1c: the price book, booking policies, per-player units and the exceptions queue.
+const pricingPage = () => import("@/components/dashboard/commerce/pricing-settings");
+const PricingSettings = named(pricingPage, "PricingSettingsPage");
+const BookingPolicies = named(pricingPage, "BookingPoliciesPage");
+const Entitlements = named(
+  () => import("@/components/dashboard/commerce/entitlements-view"),
+  "EntitlementsView",
+);
+const Exceptions = named(
+  () => import("@/components/dashboard/commerce/exceptions-view"),
+  "ExceptionsView",
+);
 const notifications = () => import("@/components/dashboard/notifications");
 const SendAnnouncement = named(notifications, "SendAnnouncementRoute");
 const DeliveryLog = named(notifications, "DeliveryLogView");
@@ -350,6 +376,7 @@ const StudioHome = named(() => import("@/components/studio/studio-home"), "Studi
 const StudioBoard = named(() => import("@/components/studio/board-editor"), "BoardEditorRoute");
 const StudioPlan = named(() => import("@/components/studio/plan-builder"), "PlanBuilderRoute");
 const StudioDrills = named(() => import("@/components/studio/drill-library"), "DrillLibraryRoute");
+const Curricula = named(() => import("@/components/studio/curricula"), "CurriculaRoute");
 
 // Development (tests, pathways & scouting, awards) + Competition (competitions, fixtures, standings).
 const development = () => import("@/components/dashboard/development");
@@ -373,6 +400,9 @@ const AthleteProgress = named(development, "AthleteProgressRoute");
 const Assessments = named(development, "AssessmentsView");
 const DevelopmentOverview = named(development, "DevelopmentOverviewView");
 const AthleteAssessments = named(development, "AthleteAssessmentsRoute");
+const Gradings = named(development, "GradingsView");
+const GradingCreate = named(development, "GradingCreateRoute");
+const GradingDetail = named(development, "GradingDetailRoute");
 const competition = () => import("@/components/dashboard/competition");
 const Competitions = named(competition, "CompetitionsView");
 const CompetitionCreate = named(competition, "CompetitionCreateRoute");
@@ -381,6 +411,9 @@ const Fixtures = named(competition, "FixturesView");
 const FixtureDetail = named(competition, "FixtureDetailRoute");
 const Standings = named(competition, "StandingsView");
 const CompetitionHistory = named(competition, "CompetitionHistoryView");
+const Ladders = named(competition, "LaddersView");
+const LadderCreate = named(competition, "LadderCreateRoute");
+const LadderDetail = named(competition, "LadderDetailRoute");
 const StudioLineup = named(
   () => import("@/components/studio/lineup-builder"),
   "LineupBuilderRoute",
@@ -544,6 +577,11 @@ export const routes: RouteObject[] = [
       { path: "handoff", element: fullPage("auth.handoff.docTitle", <Handoff />) },
       // An academy's custom domain signing in by PKCE redirect (public; needs the session).
       { path: "custom-host", element: fullPage("auth.customHost.docTitle", <CustomHost />) },
+      // The desktop app signing in through this browser (public; Continue needs the session).
+      {
+        path: "desktop/authorize",
+        element: fullPage("auth.desktop.docTitle", <DesktopAuthorize />),
+      },
       // Onboarding (spec 045): signed in, full screen (outside the shell), resumable.
       {
         element: <OnboardingGate />,
@@ -644,6 +682,7 @@ export const routes: RouteObject[] = [
                 ],
               },
               { path: "audit", element: <AuditSettings /> },
+              { path: "workflows", element: <WorkflowRunsSettings /> },
               // Settings framework pages (spec 049): rendered from the generated Form Metadata.
               { path: "sales-billing", element: <SalesBilling /> },
               { path: "policies", element: <PoliciesSettings /> },
@@ -757,6 +796,22 @@ export const routes: RouteObject[] = [
           },
           { path: "development/goals", element: page("mobile.tab.goals", <Goals />) },
           {
+            path: "development/gradings",
+            element: page("nav.item.gradings", <Gradings />),
+            children: [
+              { path: "new", element: <GradingCreate /> },
+              { path: ":gradingId", element: <GradingDetail /> },
+            ],
+          },
+          {
+            path: "development/curricula",
+            element: (
+              <RoutePage>
+                <Curricula />
+              </RoutePage>
+            ),
+          },
+          {
             path: "development/progress",
             element: page("nav.item.progress", <Progress />),
             children: [{ path: ":athleteId", element: <AthleteProgress /> }],
@@ -793,6 +848,14 @@ export const routes: RouteObject[] = [
             element: page("nav.item.competition-history", <CompetitionHistory />),
           },
           {
+            path: "competition/ladders",
+            element: page("nav.item.ladders", <Ladders />),
+            children: [
+              { path: "new", element: <LadderCreate /> },
+              { path: ":ladderId", element: <LadderDetail /> },
+            ],
+          },
+          {
             path: "people/coaches",
             element: page("nav.item.coaches", <Staff coaches />),
             children: [
@@ -813,6 +876,14 @@ export const routes: RouteObject[] = [
           {
             path: "schedule/facility-bookings",
             element: page("nav.item.bookings", <FacilityBookings />),
+          },
+          {
+            path: "schedule/facility-hires",
+            element: page("nav.item.facility-hires", <HireSeries />),
+            children: [
+              { path: "new", element: <HireSeriesCreate /> },
+              { path: ":seriesId", element: <HireSeriesDetail /> },
+            ],
           },
           { path: "people/global-id", element: page("nav.item.global-ids", <GlobalIdLinks />) },
           {
@@ -853,6 +924,19 @@ export const routes: RouteObject[] = [
             path: "finance/memberships/plans",
             element: page("nav.item.plans", <MembershipsSettings />),
           },
+          {
+            path: "finance/pricing",
+            element: page("nav.item.pricing", <PricingSettings />, "form"),
+          },
+          {
+            path: "finance/booking-policies",
+            element: page("nav.item.booking-policies", <BookingPolicies />, "form"),
+          },
+          {
+            path: "finance/entitlements",
+            element: page("nav.item.entitlements", <Entitlements />),
+          },
+          { path: "finance/exceptions", element: page("nav.item.exceptions", <Exceptions />) },
           {
             path: "health/pickup",
             element: page("nav.item.safety-settings", <SafeguardingSettings />),
@@ -933,6 +1017,10 @@ export const routes: RouteObject[] = [
           {
             path: "reports/onboarding",
             element: page("console.onb.analytics.title", <OnboardingAnalytics />),
+          },
+          {
+            path: "reports/term-review",
+            element: page("console.ops.reports.def.term_review.title", <TermReview />),
           },
           { path: "reports/:key", element: page("mobile.messages.report", <ReportView />) },
           {

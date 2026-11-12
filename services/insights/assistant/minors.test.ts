@@ -10,4 +10,9 @@ describe("athletes under 18 get no AI (DPIA C10)", () => {
     expect(isMinorAthlete(34)).toBe(false);
     expect(isMinorAthlete(null)).toBe(false); // staff and guardians have no athlete record
   });
+
+  it("an age that can't be read is not adult (fails closed, review F12)", () => {
+    expect(isMinorAthlete(Number.NaN)).toBe(true);
+    expect(isMinorAthlete(Number.parseInt("not a date", 10))).toBe(true);
+  });
 });

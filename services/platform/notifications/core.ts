@@ -52,6 +52,7 @@ import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
 import { managedLimit, managedUsed, overQuota } from "./quota";
 import { MESSAGE_LINK_DAYS, shorten } from "./short-links";
 import { renderCopy } from "./copy";
+import { DEFAULT_TIME_ZONE, familyCopy, hasFamilyCopy, type FamilyContext } from "./family-copy";
 import { staffCopy } from "./templates";
 import { financeEmailPolicyFrom } from "./finance-email";
 import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
@@ -65,6 +66,7 @@ import {
 import { announce, memberChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../live/events";
 import { getOrm } from "./orm";
+import { driveFallbacks, startFallbackIn, registerFallbackHops } from "./workflows";
 
 /*
  * The pipeline: intent → shouldDeliver(recipient's preferences) → one inbox row (deduped on
@@ -247,6 +249,9 @@ export async function deliverIntent(
 ): Promise<DeliverResult> {
   fromPublicId("user", intent.recipientUserId);
   const sandboxNonStaff = await sandboxNonStaffRecipient(tenantId, intent.recipientUserId);
+  // U3: a family notice is stored (the inbox row) in the recipient's language, with its times in
+  // the academy's zone; the producer's text stays when no built-in copy fits.
+  const words = await familyWords(tenantId, intent);
   const orm = await getOrm();
   const r = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     await rememberTenant(em, tenantId);
@@ -269,7 +274,7 @@ export async function deliverIntent(
       sandboxNonStaff,
     });
     const inApp = plan.decisions.find((d) => d.channel === "in_app");
-    const n = toNotification(intent, newPublicId("notification"));
+    const n = toNotification(words ? { ...intent, ...words } : intent, newPublicId("notification"));
     const inserted = await em.execute<{ id: string }[]>(
       `INSERT INTO notifications (id, tenant_id, recipient_user_id, category, kind, title, body, athlete_id, data, deep_link,
                                   actions, mandatory, in_inbox, dedupe_key, created_at)
@@ -519,6 +524,59 @@ export async function recipientLocale(
         .then((r) => r.contacts[0]?.locale ?? null)
         .catch(() => null);
   return emailLocale(guardian ?? account ?? academy.defaultLocale);
+}
+
+const ZONE_TTL_MS = 5 * 60_000;
+const zoneCache = new Map<string, { zone: string; until: number }>();
+
+/**
+ * The academy's IANA time zone (tenancy `academyProfile`: its first region's, else its country's).
+ * Unreadable ⇒ the pilot country's zone (`DEFAULT_TIME_ZONE`, Asia/Dubai). Cached for minutes:
+ * it changes rarely and a burst of notices for one academy asks once.
+ */
+export async function academyZone(tenantId: string): Promise<string> {
+  const hit = zoneCache.get(tenantId);
+  if (hit && hit.until > Date.now()) return hit.zone;
+  const zone = await tenancy
+    .academyProfile({ tenantId })
+    .then((r) => r.academy?.timezone ?? null)
+    .catch(() => null);
+  if (!zone) return DEFAULT_TIME_ZONE; // not cached: try again next time
+  zoneCache.set(tenantId, { zone, until: Date.now() + ZONE_TTL_MS });
+  return zone;
+}
+
+/** The language, digits and zone a family notice is rendered with for one recipient (never throws). */
+export async function familyContext(
+  tenantId: string,
+  userId: string,
+  academy?: AcademyInfo,
+): Promise<FamilyContext> {
+  const info = academy ?? (await academyOf(tenantId));
+  const [locale, digits, timeZone] = await Promise.all([
+    recipientLocale(tenantId, userId, info).catch(() => emailLocale(info.defaultLocale)),
+    recipientDigits(tenantId, userId),
+    academyZone(tenantId),
+  ]);
+  return { locale, digits, timeZone };
+}
+
+/** The built-in family wording for an intent, in its recipient's language; null = keep the producer's. */
+async function familyWords(
+  tenantId: string,
+  intent: NotificationIntent,
+): Promise<{ title: string; body: string } | null> {
+  if (!hasFamilyCopy(intent.category, intent.kind)) return null;
+  try {
+    return familyCopy(
+      intent.category,
+      intent.kind,
+      intent.data,
+      await familyContext(tenantId, intent.recipientUserId),
+    );
+  } catch {
+    return null;
+  }
 }
 
 /** A campaign's email blocks from intent data (JSON); anything invalid falls back to the body. */
@@ -1125,9 +1183,10 @@ async function continueFallback(
 }
 
 /**
- * Meta reported "not on WhatsApp" (or another undeliverable error) after the send returned
- * `sent`: run the SMS → email chain for that delivery now. Only for a transactional delivery
- * still `sent`; the caller keeps the final-failure path otherwise.
+ * A WhatsApp send that returned `sent` was not delivered — Meta reported "not on WhatsApp" (or
+ * another undeliverable error; a send with no receipt never falls back): run the SMS → email chain
+ * for that delivery now. Called only by the `message-fallback` workflow's `fallback` step
+ * (workflows.ts, BL 14.15), inside the run's transaction, for a transactional delivery.
  */
 export async function fallbackAfterAsyncFailure(
   em: EntityManager,
@@ -1169,7 +1228,18 @@ export async function channelText(
   context: Parameters<typeof renderCopy>[3],
 ): Promise<{ title: string; body: string; overridden: boolean }> {
   const copy = await renderCopy(em, n, channel, context);
-  if (copy.overridden || n.category !== "staff") return copy;
+  if (copy.overridden) return copy;
+  if (n.category !== "staff") {
+    // U3: the built-in family wording in the recipient's language, times in the academy's zone.
+    if (!hasFamilyCopy(n.category, n.kind)) return copy;
+    const c = await context();
+    const family = familyCopy(n.category, n.kind, n.data, {
+      locale: c.locale,
+      timeZone: c.timeZone ?? DEFAULT_TIME_ZONE,
+      digits: c.digits ?? "latn",
+    });
+    return family ? { ...family, overridden: false } : copy;
+  }
   const staff = staffCopy(n.category, n.kind, (await context()).locale);
   return staff ? { ...staff, overridden: false } : copy;
 }
@@ -1192,6 +1262,7 @@ export function pushData(
     persona: notificationPersona(n.category as Parameters<typeof notificationPersona>[0]),
   };
 }
+registerFallbackHops(fallbackAfterAsyncFailure);
 
 const attempt = async (
   em: EntityManager,
@@ -1224,6 +1295,8 @@ async function attemptOn(
     return {
       locale: c?.locale ?? emailLocale(academy.defaultLocale),
       academyName: academy.name,
+      timeZone: await academyZone(tenantId),
+      digits: c?.digits ?? ("latn" as const),
     };
   };
   if (channel === "push") {
@@ -1239,6 +1312,7 @@ async function attemptOn(
       platforms: Object.fromEntries(devices.map((x) => [x.token, x.platform])),
       body: copy.body,
       data: pushData(tenantId, n),
+      inbox: { tenantId, userId: dl.recipientUserId as string },
     });
     for (const x of devices) if (out.deadTokens.includes(x.token)) x.revokedAt = now;
     return out;
@@ -1257,6 +1331,8 @@ async function attemptOn(
       : await renderCopy(em, n, "email", async () => ({
           locale: c.locale,
           academyName: academy.name,
+          timeZone: await academyZone(tenantId),
+          digits: c.digits ?? ("latn" as const),
         }));
     // An academy's own email copy goes out in the announcement frame (headline + intro) instead
     // of the kind's built-in layout; attachments (calendar invite, invoice PDF) are unchanged.
@@ -1557,7 +1633,8 @@ export async function dispatchDue(
 ): Promise<number> {
   const now = opts.now ?? new Date();
   const orm = await getOrm();
-  return withTenant(orm, { tenantID: tenantId }, async (em) => {
+  const fallbacks: string[] = [];
+  const sent = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     const where: Record<string, unknown> = opts.deliveryId
       ? { id: opts.deliveryId }
       : {
@@ -1584,6 +1661,13 @@ export async function dispatchDue(
         out = { status: "failed", error: e instanceof Error ? e.message.slice(0, 120) : "error" };
       }
       applyOutcome(dl, out, now);
+      // BL 14.15: a transactional WhatsApp send waits for its receipt in a durable run (10 min;
+      // SMS / email only on a `failed` receipt) — started in this transaction, so it exists iff
+      // the send is recorded.
+      if (out.status === "sent" && dl.channel === "whatsapp" && note.category !== "marketing") {
+        await startFallbackIn(em, tenantId, dl.id);
+        fallbacks.push(dl.id);
+      }
       await publishDelivery(
         tenantId,
         dl,
@@ -1597,6 +1681,9 @@ export async function dispatchDue(
     await em.flush();
     return n;
   });
+  // Park each new run on its receipt now, so the 10 minutes count from the send.
+  if (fallbacks.length) await driveFallbacks(fallbacks);
+  return sent;
 }
 
 /** A digest as one short text (SMS / WhatsApp): counts per section, titles, the inbox link. */
@@ -1696,6 +1783,7 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
           title: `${batch.count} update${batch.count === 1 ? "" : "s"} from ${academy.name}`,
           body: batch.sections.map((s) => `${s.label}: ${s.items.length}`).join(" · "),
           data: { deepLink: "/notifications" },
+          inbox: { tenantId, userId: batch.recipientUserId as string },
         });
       } else {
         // SMS / WhatsApp: one text per recipient × send time through the real provider path.

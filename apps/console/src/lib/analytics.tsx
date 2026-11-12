@@ -16,7 +16,8 @@ import {
 import { useMemo, type ReactNode } from "react";
 import { useLocation } from "react-router";
 
-import { isDesktop } from "@/lib/desktop";
+import { isDesktop } from "@/lib/desktop-env";
+import { useWelcomePending } from "@/lib/desktop-welcome";
 import { useI18n } from "@/lib/i18n";
 import { SUPPORT_SESSION_AT_LOAD } from "@/lib/support-session";
 
@@ -84,11 +85,15 @@ function useConsentCopy(): ConsentBannerCopy {
 /** Inside the router: page views (+ the replay gate per route) and the consent card. */
 export function ConsoleAnalytics({ children }: { children: ReactNode }) {
   const copy = useConsentCopy();
+  // The desktop app's first-run welcome asks the same question on its privacy page (same
+  // consent store), so the floating card stays away until the welcome is done. Skipping the
+  // welcome leaves the choice unset, and the card then asks as it does on the web.
+  const welcome = useWelcomePending();
   return (
     <AnalyticsProvider analytics={analytics}>
       <PageViews />
       {children}
-      <ConsentBanner copy={copy} />
+      {welcome ? null : <ConsentBanner copy={copy} />}
     </AnalyticsProvider>
   );
 }

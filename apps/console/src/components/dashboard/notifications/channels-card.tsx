@@ -6,9 +6,19 @@ import {
 } from "@academorix/api";
 import { useTestNotificationChannel } from "@academorix/api/react";
 import type { NotificationChannel } from "@academorix/domain";
-import { Button, Chip } from "@heroui/react";
+import {
+  Ban,
+  CircleCheck,
+  CircleExclamation,
+  CircleInfo,
+  CirclePause,
+  CircleXmark,
+  Clock,
+} from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 import { useState } from "react";
 
+import { StatusChip } from "@/components/platform/status";
 import { useT } from "@/lib/i18n";
 
 import { SettingsCard } from "../settings/kit";
@@ -19,15 +29,18 @@ import { useNotificationLabels } from "./labels";
  * the WhatsApp template's approval per language (mirrored hourly from Meta).
  */
 
-const TEMPLATE_TONE: Record<WhatsAppTemplateStatus, "success" | "warning" | "danger" | "default"> =
-  {
-    APPROVED: "success",
-    PENDING: "warning",
-    PAUSED: "warning",
-    REJECTED: "danger",
-    DISABLED: "danger",
-    MISSING: "default",
-  };
+// Tone + icon per template state (S7); a missing template is a warning, not a grey pill.
+const TEMPLATE_STYLE: Record<
+  WhatsAppTemplateStatus,
+  { tone: "success" | "warning" | "danger"; icon: typeof CircleInfo }
+> = {
+  APPROVED: { tone: "success", icon: CircleCheck },
+  PENDING: { tone: "warning", icon: Clock },
+  PAUSED: { tone: "warning", icon: CirclePause },
+  REJECTED: { tone: "danger", icon: CircleXmark },
+  DISABLED: { tone: "danger", icon: Ban },
+  MISSING: { tone: "warning", icon: CircleExclamation },
+};
 
 export function ChannelsCard({
   settings,
@@ -88,23 +101,24 @@ export function ChannelsCard({
                     })}
                   </span>
                   {settings.whatsappTemplate.languages.map((l) => (
-                    <Chip key={l.language} color={TEMPLATE_TONE[l.status]} size="sm" variant="soft">
-                      <Chip.Label>
-                        {l.language.toUpperCase()} ·{" "}
-                        {t(`console.ops.notifications.settings.templateStatus.${l.status}`)}
-                      </Chip.Label>
-                    </Chip>
+                    <StatusChip
+                      key={l.language}
+                      {...TEMPLATE_STYLE[l.status]}
+                      label={`${l.language.toUpperCase()} · ${t(`console.ops.notifications.settings.templateStatus.${l.status}`)}`}
+                    />
                   ))}
                 </span>
               ) : null}
             </span>
-            <Chip color={c.available ? "success" : "default"} size="sm" variant="soft">
-              <Chip.Label>
-                {c.available
+            <StatusChip
+              icon={c.available ? CircleCheck : CircleExclamation}
+              label={
+                c.available
                   ? t("console.ops.notifications.settings.channelReady")
-                  : t("console.ops.notifications.settings.channelNotSetUp")}
-              </Chip.Label>
-            </Chip>
+                  : t("console.ops.notifications.settings.channelNotSetUp")
+              }
+              tone={c.available ? "success" : "warning"}
+            />
             {readOnly ? null : (
               <Button
                 aria-label={t("console.ops.notifications.settings.testOn", {

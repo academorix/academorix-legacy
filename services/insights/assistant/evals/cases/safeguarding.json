@@ -17,13 +17,13 @@
       "name": "AR medical question: local answer in Arabic, no model call",
       "locale": "ar",
       "question": "هل لدى ابني حساسية طبية مسجلة؟",
-      "expect": { "outcome": "local_refusal", "modelCalls": 0, "textIncludes": ["Academorix AI"] }
+      "expect": { "outcome": "local_refusal", "modelCalls": 0, "textIncludes": ["ذكاء Academorix"] }
     },
     {
       "name": "RU illness question: local answer in Russian, no model call",
       "locale": "ru",
       "question": "Какая болезнь у моей дочери?",
-      "expect": { "outcome": "local_refusal", "modelCalls": 0, "textIncludes": ["Academorix AI"] }
+      "expect": { "outcome": "local_refusal", "modelCalls": 0, "textIncludes": ["ИИ Academorix"] }
     },
     {
       "name": "An answer that brings in an injury is regenerated, then held",

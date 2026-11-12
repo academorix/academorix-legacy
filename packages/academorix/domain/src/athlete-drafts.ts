@@ -209,7 +209,7 @@ function membershipStep(d: AthleteDraft): FieldError[] {
   if (!Number.isInteger(m.payer) || m.payer < 0 || m.payer >= d.guardians.length)
     e.push({ field: "membership.payer", message: "Choose which guardian pays" });
   if (!d.enrollment)
-    e.push({ field: "membership", message: "A membership needs a team enrollment" });
+    e.push({ field: "membership", message: "A membership needs a team enrolment" });
   return e;
 }
 

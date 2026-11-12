@@ -41,7 +41,7 @@ import { createRefund, refundView } from "./refunds";
 import { loadSettings, nextNumber } from "./settings";
 import { holds, me, read, today } from "./shared";
 import { chargeAccount, chargeAccountRef } from "./api-connect";
-import { paymentProvider } from "./stripe";
+import { paymentProviderFor } from "./stripe";
 import { walletView } from "./wallet";
 import { customerRefOf } from "./stripe-customers";
 import {
@@ -518,7 +518,9 @@ export const payWithSplit = api(
             });
             // Last step inside the transaction: nothing after it can fail but the commit itself, and
             // the webhook reconciles from the intent's metadata (tenant_id + invoice_id) regardless.
-            const created = await paymentProvider().createPaymentIntent({
+            const created = await (
+              await paymentProviderFor(tx.tenantID)
+            ).createPaymentIntent({
               amountMinor: card,
               currency: inv.currency,
               paymentMethodRef: pm?.providerRef ?? null,

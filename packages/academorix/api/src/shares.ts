@@ -22,9 +22,7 @@
  */
 import type { Id, Iso, SportKey } from "@academorix/domain";
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 /** What a link shares. */
 export type ShareKind = "card" | "award" | "goal" | "match";

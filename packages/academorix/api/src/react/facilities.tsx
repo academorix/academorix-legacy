@@ -2,7 +2,7 @@ import type { Id, IsoDate } from "@academorix/domain";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
-import type { FacilityBookingDraft, FacilityBookingQuery } from "../facilities";
+import type { FacilityBookingDraft, FacilityBookingQuery, HireSeriesDraft } from "../facilities";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
 
@@ -24,6 +24,8 @@ export const facilityKeys = {
   availability: (resourceId: string, date: string, minutes: number) =>
     ["facilities", "availability", resourceId, date, minutes] as const,
   mine: ["facilities", "mine"] as const,
+  series: (status?: string) => ["facilities", "series", status ?? "all"] as const,
+  seriesPreview: (d: HireSeriesDraft | null) => ["facilities", "seriesPreview", d] as const,
 };
 
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
@@ -137,3 +139,26 @@ export const useMyFacilityBookings = () => {
 };
 export const useBookFacility = () => useFacilityWrite("bookFacility");
 export const useCancelMyFacilityBooking = () => useFacilityWrite("cancelMyFacilityBooking");
+
+// --- recurring hires and deposits (row 2.34) ------------------------------------------------------
+export const useFacilityHireSeries = (status?: "active" | "cancelled") => {
+  const api = useApi();
+  return useQuery({
+    queryKey: facilityKeys.series(status),
+    queryFn: () => api.facilityHireSeries(status ? { status } : {}),
+  });
+};
+/** Live check of every date while the recurring-hire drawer is open (no write). */
+export const useFacilityHireSeriesPreview = (draft: HireSeriesDraft | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: facilityKeys.seriesPreview(draft),
+    queryFn: () => api.previewFacilityHireSeries(draft!),
+    enabled: !!draft,
+    placeholderData: keepPreviousData,
+  });
+};
+export const useCreateFacilityHireSeries = () => useFacilityWrite("createFacilityHireSeries");
+export const useSkipFacilityHireOccurrence = () => useFacilityWrite("skipFacilityHireOccurrence");
+export const useCancelFacilityHireSeries = () => useFacilityWrite("cancelFacilityHireSeries");
+export const useSettleFacilityDeposit = () => useFacilityWrite("settleFacilityDeposit");

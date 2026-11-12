@@ -17,8 +17,15 @@ import { authSecret } from "./secrets";
  * gets no alert. Failure never blocks the sign-in.
  */
 
+/** The label of a sign-in from the desktop app (Mac / Windows); the console reads it to know the
+ * person uses that app (`apps/console/src/lib/app-promo.ts`). */
+export const DESKTOP_APP_LABEL = "Academorix desktop app";
+
 const BROWSERS: [RegExp, string][] = [
-  [/Expo|okhttp|CFNetwork|Academorix\//i, "Academorix app"],
+  // The desktop shell's token (`apps/console/src-tauri/src/shell.rs`): before every browser,
+  // because its webview is not one. Value-free: the app's name and its own version only.
+  [/AcademorixDesktop\//, DESKTOP_APP_LABEL],
+  [/Expo|okhttp|CFNetwork|Academorix\//i, "Academorix app"], // MOBILE_APP_LABEL
   [/Edg(e|A|iOS)?\//, "Edge"],
   [/OPR\/|Opera/, "Opera"],
   [/SamsungBrowser\//, "Samsung Internet"],
@@ -51,6 +58,67 @@ export function deviceHash(userId: string, label: DeviceLabel): string {
   return createHmac("sha256", key)
     .update(`${userId}\n${label.browser ?? "?"}\n${label.os ?? "?"}`)
     .digest("hex");
+}
+
+/** The label of a sign-in from the phone app. */
+export const MOBILE_APP_LABEL = "Academorix app";
+
+/**
+ * Which of our apps a new session belongs to, from its user agent: `mobile` for the phone app,
+ * null for anything else (a browser). The desktop app's session is created and marked by
+ * desktop-sign-in.ts itself.
+ */
+export function sessionClientOf(userAgent: string | null | undefined): "mobile" | null {
+  return deviceLabel(userAgent).browser === MOBILE_APP_LABEL ? "mobile" : null;
+}
+
+/**
+ * Records on the session row that it is the phone app's (`session.client`), when it is.
+ * Called for every new session (better-auth.ts) and by the native passkey sign-in, whose
+ * session is created server-side without the app's user agent. Failure never blocks a sign-in.
+ */
+export async function markAppSession(
+  where: { id: string } | { token: string },
+  client: "mobile" | null,
+): Promise<void> {
+  if (!client) return;
+  try {
+    if ("id" in where)
+      await db.exec`UPDATE "session" SET "client" = ${client} WHERE id = ${where.id}`;
+    else await db.exec`UPDATE "session" SET "client" = ${client} WHERE token = ${where.token}`;
+  } catch (e) {
+    warn("session client not recorded", { error: e instanceof Error ? e.message : String(e) });
+  }
+}
+
+/**
+ * The `new-sign-in` email for a session, whether or not its device label is new. The mail's
+ * idempotency key is the same as `noteSignIn`'s, so a session is never announced twice.
+ */
+export async function sendSignInAlert(session: {
+  id: string;
+  userId: string;
+  userAgent?: string | null;
+  createdAt?: Date | null;
+}): Promise<"alerted" | "skipped"> {
+  try {
+    const label = deviceLabel(session.userAgent);
+    const user = await db.queryRow<{ email: string; name: string; emailVerified: boolean }>`
+      SELECT email, name, "emailVerified" FROM "user" WHERE id = ${session.userId}`;
+    if (!user?.emailVerified) return "skipped";
+    await sendAuthEmail({
+      kind: "new_sign_in",
+      to: user.email,
+      device: label,
+      at: session.createdAt ?? new Date(),
+      firstName: user.name.trim().split(/\s+/)[0] || null,
+      dedupe: `${deviceHash(session.userId, label)}:${session.id}`,
+    });
+    return "alerted";
+  } catch (e) {
+    warn("new-sign-in alert failed", { error: e instanceof Error ? e.message : String(e) });
+    return "skipped";
+  }
 }
 
 /** Remember this session's device; alert the owner when it's new (exported for tests). */

@@ -36,6 +36,15 @@ export function isStrippedPermission(permission: string): boolean {
 /** Tag on endpoints that move money or change payment / bank details (criterion 3.7). */
 export const FINANCIAL_TAG = "financial";
 
+/**
+ * Tag on an endpoint of a tenant-data service that also serves a platform operator's system view
+ * — data that belongs to no academy (system workflow runs, BL 14.19). The Impersonation
+ * Middleware lets an operator outside a session reach it; the endpoint itself must answer
+ * `not_found` to an operator for any academy scope (criterion 3.5) and check the second factor
+ * (5.3) for the system one, as lib/workflow-runs.ts `workflowScope` does.
+ */
+export const OPERATOR_SYSTEM_TAG = "operator-system";
+
 /** The refusal message a financial endpoint answers in an Impersonation Session. */
 export const FINANCIAL_REFUSAL =
   "Payments, payouts and bank or card details can't be changed under support access";
@@ -95,7 +104,8 @@ export function guardDecision(call: {
 }): GuardDecision {
   if (call.actingFor)
     return call.tags.includes(FINANCIAL_TAG) ? { kind: "financial" } : { kind: "record" };
-  if (call.operator) return { kind: "not_found" };
+  if (call.operator)
+    return call.tags.includes(OPERATOR_SYSTEM_TAG) ? { kind: "pass" } : { kind: "not_found" };
   return { kind: "pass" };
 }
 

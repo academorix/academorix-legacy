@@ -72,6 +72,9 @@ export interface MultiSelectFieldProps extends Common {
 
 export type SelectFieldProps = SingleSelectFieldProps | MultiSelectFieldProps;
 
+/** See `root.className` below: the hidden <select> container without its -1px margin. */
+const HIDDEN_SELECT_INSIDE_VIEWPORT = "[&_[data-testid=hidden-select-container]]:m-0!";
+
 /** React Aria keys can't be "" — options with an empty id ("None", "All") use this key. */
 const EMPTY_KEY = "__empty__";
 const toKey = (id: string) => (id === "" ? EMPTY_KEY : id);
@@ -206,7 +209,14 @@ export function SelectField(props: SelectFieldProps) {
     placeholder ?? (props.multiple ? t("console.picker.add") : t("console.picker.choose"));
 
   const root = {
-    className: props.multiple ? undefined : (className ?? "w-full"),
+    // React Aria's hidden native <select> (form value, autofill) sits in a 1px visually hidden
+    // container fixed at the viewport's top-left with a -1px margin: in RTL that pixel is
+    // scrollable, so every page with a picker scrolled sideways by 1px. No margin keeps it
+    // inside the viewport, still clipped and invisible.
+    className: clsx(
+      props.multiple ? undefined : (className ?? "w-full"),
+      HIDDEN_SELECT_INSIDE_VIEWPORT,
+    ),
     "data-testid": props["data-testid"],
     fullWidth: true,
     isDisabled,

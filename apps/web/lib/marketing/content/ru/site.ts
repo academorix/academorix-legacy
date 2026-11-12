@@ -213,7 +213,7 @@ export const STRINGS: Record<string, string> = {
   "App Store": "App Store",
   "Get it on": "Доступно в",
   "Google Play": "Google Play",
-  "/ month": "/ мес.",
+  "/ month, excl. VAT": "/ мес., без НДС",
   "From {price} / month": "От {price} / мес.",
   "Priced with you": "Цена по договорённости",
   "Let’s talk": "Давайте обсудим",
@@ -426,6 +426,16 @@ export const STRINGS: Record<string, string> = {
   "(opens in a new tab)": "(откроется в новой вкладке)",
   "Academorix is a brand of Figentra Technologies FZ-LLC, a free zone company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ), Services Licence No. 47034892. Registered address: VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.":
     "Academorix — бренд компании Figentra Technologies FZ-LLC, компании свободной зоны, лицензированной Управлением экономической зоны Рас-эль-Хаймы (RAKEZ), лицензия на услуги № 47034892. Зарегистрированный адрес: VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Рас-эль-Хайма, Объединённые Арабские Эмираты.",
+  "Your devices": "Ваши устройства",
+  "iPhone or iPad (TestFlight)": "iPhone или iPad (TestFlight)",
+  "Mac (email me when it's ready)": "Mac (сообщите мне о выходе)",
+  "Windows (email me when it's ready)": "Windows (сообщите мне о выходе)",
+  "Academorix may email me the invitation or the download link, and ask for feedback on the app.":
+    "Academorix может прислать мне приглашение или ссылку для скачивания и попросить отзыв о приложении.",
+  "We'll email {email} about {picked}. Open the email on that device to install the app.":
+    "Мы напишем на {email} о: {picked}. Откройте письмо на этом устройстве, чтобы установить приложение.",
+  "Choose at least one device.": "Выберите хотя бы одно устройство.",
+  "We need your permission to email you.": "Нам нужно ваше разрешение, чтобы писать вам на почту.",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

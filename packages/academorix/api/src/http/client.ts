@@ -2,6 +2,7 @@ import type { Persona, Role } from "@academorix/domain";
 
 import type { AcademorixClient, DemoAccount } from "../client";
 import { ApiError, MaintenanceError, NotAvailableError } from "../errors";
+import { SESSION_METHODS } from "../generated/academorix-client";
 import Client from "../generated/encore-client";
 import type { TenancySnapshot } from "../tenancy";
 import { toApiError } from "./errors";
@@ -94,8 +95,7 @@ export type HttpAcademorixClient = AcademorixClient & {
 /** The remote-config service: always on, and the one service maintenance never blocks. */
 const CONFIG_SERVICE = "config";
 
-/** Contract methods every instance handles itself, whatever the map says. */
-const SESSION_METHODS = ["signIn", "signOut", "setToken", "demoAccounts"] as const;
+/** Contract methods every instance handles itself, whatever the map says (generated list). */
 const isSessionMethod = (name: string) => SESSION_METHODS.some((m) => m === name);
 
 /** Property reads a Proxy must pass through (promise / serializer probes), never as methods. */

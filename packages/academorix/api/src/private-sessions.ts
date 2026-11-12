@@ -1,5 +1,7 @@
 import type { Id, Iso, InvoiceStatus, Money, SportKey } from "@academorix/domain";
 
+import type { Idempotent } from "./idempotency";
+
 /*
  * Private sessions (Schedule › Private sessions) — 1:1 and small-group (≤ 4) bookings with a
  * coach inside his weekly availability.
@@ -14,10 +16,6 @@ import type { Id, Iso, InvoiceStatus, Money, SportKey } from "@academorix/domain
  * and front desk book and cancel (`facilities.book`). A coach opens the page for his own
  * bookings and availability only — payment status is hidden from him.
  */
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 export type PrivateBookingId = `pvb_${string}`;
 /**

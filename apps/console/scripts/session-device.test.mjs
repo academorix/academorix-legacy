@@ -51,3 +51,14 @@ test("relative time uses the largest whole unit", () => {
   assert.equal(relativeTime("2026-11-09T12:00:00Z", "en", now), "yesterday");
   assert.equal(relativeTime("2026-11-10T11:59:40Z", "en", now), "this minute");
 });
+
+test("the desktop app's own session is named as the app, not as a browser", () => {
+  const mac =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) AcademorixDesktop/1.4.0";
+  assert.deepEqual(parseUserAgent(mac), {
+    browser: "Academorix desktop app",
+    os: "macOS",
+    kind: "desktop",
+  });
+  assert.equal(parseUserAgent("AcademorixDesktop/0").browser, "Academorix desktop app");
+});

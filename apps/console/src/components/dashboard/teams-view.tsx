@@ -9,7 +9,7 @@ import {
 import { sport } from "@academorix/domain";
 import { Archive, ArrowUpFromLine, Bell, Eye, Pencil, PersonPlus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { clsx } from "clsx";
+import { FillMeter } from "@/components/platform/fill-meter";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
@@ -40,6 +40,7 @@ import { eventKindLabel, formatShortDate, formatTimeRange, percent } from "./for
 import { LEVEL_KEY } from "./labels";
 import { SportTag } from "./programme";
 import { ResourceKpis } from "@/components/platform";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /** Roster fill as a meter: count / capacity, "Full" in words when it is. */
 export function RosterMeter({
@@ -52,7 +53,6 @@ export function RosterMeter({
   label: string;
 }) {
   const t = useT();
-  const fill = capacity ? Math.min(100, Math.round((count / capacity) * 100)) : 0;
   const full = capacity > 0 && count >= capacity;
   return (
     <span className="flex min-w-28 flex-col gap-1">
@@ -65,20 +65,13 @@ export function RosterMeter({
           </span>
         ) : null}
       </span>
-      <span
-        aria-label={t("console.teams.rosterOf", { label })}
-        aria-valuemax={capacity}
-        aria-valuemin={0}
-        aria-valuenow={count}
-        aria-valuetext={t("console.teams.roster.value", { count, capacity })}
-        className="h-1.5 overflow-hidden rounded-full bg-surface-secondary"
-        role="meter"
-      >
-        <span
-          className={clsx("block h-full rounded-full", full ? "bg-warning" : "bg-(--mark)")}
-          style={{ width: `${fill}%` }}
-        />
-      </span>
+      <FillMeter
+        label={t("console.teams.rosterOf", { label })}
+        max={capacity}
+        tone={full ? "warning" : "mark"}
+        value={count}
+        valueText={t("console.teams.roster.value", { count, capacity })}
+      />
     </span>
   );
 }
@@ -100,6 +93,7 @@ function TeamSummarise({ id, name }: { id: string; name: string }) {
  */
 export function TeamsView() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const list = useConsoleList<TeamRecord>("teams");
   const overlay = useTenantContext().data?.tenant.sports;
   const staff = useAdminStaff();
@@ -406,7 +400,7 @@ export function TeamsView() {
           {
             id: "branch",
             label: t("console.analytics.branches.branch"),
-            allLabel: t("console.teams.allBranches"),
+            allLabel: allOf("branch", t("console.teams.allBranches")),
             options: branches.map((b) => ({ id: b, label: b })),
             match: (r, v) => r.branchName === v,
           },

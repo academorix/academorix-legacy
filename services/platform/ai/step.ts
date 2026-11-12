@@ -246,7 +246,7 @@ async function runStep(
 }
 
 export const step = api.streamInOut<StepRequestFrame, StepFrame>(
-  { expose: false, auth: true, path: "/ai/step" },
+  { expose: false, auth: true, path: "/ai/step", sensitive: true },
   async (s) => {
     const it = s[Symbol.asyncIterator]();
     const abort = new AbortController();
@@ -299,7 +299,7 @@ export const STEP_ONCE_TESTS_ONLY = "ai.stepOnce is for tests only";
  * refused before anything is read, so production keeps the one streaming path.
  */
 export const stepOnce = api<StepRequestFrame, StepOnceResponse>(
-  { expose: false, auth: true, method: "POST", path: "/ai/step-once" },
+  { expose: false, auth: true, method: "POST", path: "/ai/step-once", sensitive: true },
   async (req) => {
     if (!isTestEnv()) throw APIError.failedPrecondition(STEP_ONCE_TESTS_ONLY);
     const frames: StepFrame[] = [];

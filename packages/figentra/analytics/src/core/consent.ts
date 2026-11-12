@@ -3,7 +3,8 @@
  *   necessary  always on — the app working, and local-only diagnostics (the debug adapter)
  *   analytics  product events to a provider (PostHog, GA4) — off until the person says yes
  *   replay     masked session replay — needs analytics, off until the person says yes
- *   advertising  ad conversion pixels (Meta Pixel, Google Ads) — landing only, off until yes
+ *   advertising  ad conversion pixels (Meta Pixel, Google Ads) — the landing and the console
+ *                sign-up only, off until yes
  *
  * A pure reducer + a tiny store. Nothing is sent before a choice ("unset" = everything but
  * necessary is off). Bumping `policyVersion` re-asks everyone.

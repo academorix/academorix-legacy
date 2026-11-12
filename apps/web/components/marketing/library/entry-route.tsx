@@ -24,7 +24,7 @@ import {
   type PostDoc,
 } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
-import { pathMetadata } from "@/lib/marketing/seo";
+import { libraryLocales, pathMetadata } from "@/lib/marketing/seo";
 import { SITE_NAME, absoluteUrl } from "@/lib/marketing/site";
 
 import { Badge } from "../badge";
@@ -126,6 +126,8 @@ export function libraryEntryRoute(locale: Locale = DEFAULT_LOCALE) {
       return pathMetadata(libraryPath(found.doc), found.doc.seo, {
         locale,
         type: found.doc._type === "post" ? "article" : "website",
+        doc: found.doc,
+        alternateLocales: await libraryLocales(found.doc),
       });
     },
 

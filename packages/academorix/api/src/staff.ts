@@ -1,12 +1,15 @@
 import type {
   CoachRole,
   Id,
+  ImportJobFields,
   SportKey,
   Staff,
   StaffTitle,
   Team,
   TeamLevel,
 } from "@academorix/domain";
+
+import type { Idempotent } from "./idempotency";
 
 /*
  * Staff + team setup for the pilot console (BE-2, 2026-09-30):
@@ -19,10 +22,6 @@ import type {
  *   staff logins (Free: the owner only → `failed_precondition` with the plan-limit field).
  *   The accept link is `/invite/accept?token=…` on the console.
  */
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 export type StaffInviteRole =
   | "coach"
@@ -95,7 +94,7 @@ export interface BranchStaffView extends BranchNotes {
   }[];
 }
 
-export interface TeamImportResult {
+export interface TeamImportResult extends ImportJobFields {
   dryRun: boolean;
   total: number;
   valid: number;
@@ -107,7 +106,7 @@ export interface TeamImportResult {
     raw: Readonly<Record<string, string>>;
     errors: readonly { field: string; message: string }[];
   }[];
-  /** Teams created (empty on a dry run). */
+  /** Teams created inside the request (empty on a dry run or when the commit was queued). */
   created: readonly string[];
   /** Rows not created, each with a reason safe to show. */
   failed: readonly { line: number; reason: string }[];

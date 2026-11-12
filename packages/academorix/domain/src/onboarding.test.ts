@@ -2,6 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import { isLockedCell } from "./notifications";
 import {
+  autoOpenTarget,
+  branchAllowance,
+  defaultStructure,
+  runProgress,
+  pickAppearance,
+  resumeStep,
+  seasonFromRange,
+  stepState,
   ACADEMY_STEPS,
   arrivalStepsFor,
   newArrivalRun,
@@ -361,5 +369,216 @@ describe("parseStructureDraft (row 20.10)", () => {
     expect(d?.branches).toHaveLength(10);
     expect(d?.branches[0]).toHaveLength(80);
     expect(d?.seasonName).toBeNull();
+  });
+});
+
+describe("journey state (S20)", () => {
+  const run = (over: Partial<RunState> = {}): RunState => ({ ...newRun("academy"), ...over });
+
+  it("stepState: done, to finish, current, upcoming", () => {
+    const r = run({
+      completed: ["plan", "staff"],
+      skipped: ["profile", "security"],
+      answers: { staff: { invited: 0 }, security: { later: true } },
+    });
+    expect(stepState(r, "plan")).toBe("done");
+    expect(stepState(r, "profile")).toBe("to_finish");
+    expect(stepState(r, "sports")).toBe("upcoming");
+    expect(stepState(r, "sports", {}, "sports")).toBe("current");
+    expect(stepState(r, "profile", {}, "profile")).toBe("current");
+  });
+
+  it("security put off is to finish until something is enrolled, then done", () => {
+    const later = run({ completed: ["security"], answers: { security: { later: true } } });
+    expect(stepState(later, "security")).toBe("to_finish");
+    expect(stepState(later, "security", { securityEnrolled: true })).toBe("done");
+    const skipped = run({ skipped: ["security"] });
+    expect(stepState(skipped, "security")).toBe("to_finish");
+    expect(stepState(skipped, "security", { securityEnrolled: true })).toBe("done");
+    const enrolled = run({ completed: ["security"], answers: { security: { later: false } } });
+    expect(stepState(enrolled, "security")).toBe("done");
+    // Enrolled but not reached: not done yet.
+    expect(stepState(run(), "security", { securityEnrolled: true })).toBe("upcoming");
+  });
+
+  it("staff with no invite sent is to finish; the live fact beats the saved answer", () => {
+    const r = run({ completed: ["staff"], answers: { staff: { invited: 0 } } });
+    expect(stepState(r, "staff")).toBe("to_finish");
+    expect(stepState(r, "staff", { invitesSent: 2 })).toBe("done");
+    const sent = run({ completed: ["staff"], answers: { staff: { invited: 3 } } });
+    expect(stepState(sent, "staff")).toBe("done");
+    expect(stepState(sent, "staff", { invitesSent: 0 })).toBe("to_finish");
+  });
+
+  it("a skipped step is to finish, a step completed after a skip is done", () => {
+    let r = reduceRun(run(), { kind: "skip", stepId: "branding" });
+    expect(stepState(r, "branding")).toBe("to_finish");
+    r = reduceRun(r, { kind: "complete", stepId: "branding", answers: {} });
+    expect(stepState(r, "branding")).toBe("done");
+  });
+
+  it("resumeStep: finish when complete, else the step last seen, else the current step", () => {
+    const r = run({ status: "in_progress", currentStep: "staff" });
+    expect(resumeStep(r, "profile")).toBe("profile");
+    expect(resumeStep(r, null)).toBe("staff");
+    expect(resumeStep(r, undefined)).toBe("staff");
+    expect(resumeStep(r, "language")).toBe("staff"); // not a step of this journey
+    expect(resumeStep(r, "nonsense")).toBe("staff");
+    expect(resumeStep({ ...r, status: "complete", currentStep: null }, "profile")).toBe("finish");
+    expect(resumeStep({ ...r, currentStep: null }, null)).toBeNull();
+  });
+
+  it("runProgress counts done and to finish apart", () => {
+    const r = run({
+      completed: ["plan", "profile", "staff"],
+      skipped: ["security", "sports"],
+      answers: { staff: { invited: 0 } },
+    });
+    expect(runProgress(r)).toEqual({ done: 2, toFinish: 3, upcoming: 4, total: 9 });
+    expect(runProgress(r, { securityEnrolled: true, invitesSent: 1 })).toEqual({
+      done: 4,
+      toFinish: 1,
+      upcoming: 4,
+      total: 9,
+    });
+    expect(runProgress(newRun("personal"))).toEqual({
+      done: 0,
+      toFinish: 0,
+      upcoming: 6,
+      total: 6,
+    });
+  });
+});
+
+describe("defaultStructure (M15, M6, T6)", () => {
+  const today = new Date("2026-11-11T10:00:00Z");
+  it("names the main branch after the academy, in the country's capital, with no teams", () => {
+    const d = defaultStructure({ academyName: "  Al  Noor   Academy ", country: "AE", today });
+    expect(d.branchName).toBe("Al Noor Academy");
+    expect(d.city).toBe("Abu Dhabi");
+    expect(d.season.name).toBe("2026/27");
+    expect(d.teams).toEqual([]);
+  });
+  it("has no city for an unlisted country and caps the name at 80", () => {
+    expect(defaultStructure({ academyName: "x", country: "FR", today }).city).toBeNull();
+    expect(
+      defaultStructure({ academyName: "a".repeat(120), country: "SA", today }).branchName,
+    ).toHaveLength(80);
+    expect(defaultStructure({ academyName: "x", country: "SA", today }).city).toBe("Riyadh");
+  });
+});
+
+describe("seasonFromRange (mirrors validateSeason)", () => {
+  it("accepts a January to December season and fixes the age cut-off", () => {
+    expect(seasonFromRange(" 2027 ", "2027-01-01", "2027-12-31")).toEqual({
+      ok: true,
+      season: {
+        name: "2027",
+        startsOn: "2027-01-01",
+        endsOn: "2027-12-31",
+        ageCutoff: "2027-12-31",
+      },
+    });
+  });
+  it("refuses what the server refuses", () => {
+    const bad = (n: string, a: string, b: string) => {
+      const r = seasonFromRange(n, a, b);
+      return r.ok ? null : r.problem;
+    };
+    expect(bad(" ", "2027-01-01", "2027-12-31")).toBe("name_required");
+    expect(bad("x".repeat(41), "2027-01-01", "2027-12-31")).toBe("name_too_long");
+    expect(bad("S", "2027-13-40", "2027-12-31")).toBe("bad_date");
+    expect(bad("S", "2027-01-01", "27-12-31")).toBe("bad_date");
+    expect(bad("S", "2027-06-01", "2027-06-01")).toBe("end_not_after_start");
+    expect(bad("S", "2027-06-02", "2027-06-01")).toBe("end_not_after_start");
+  });
+  it("with existing seasons: no overlap, no repeated name, archived ones ignored", () => {
+    const have = [{ name: "2026/27", startsOn: "2026-09-01", endsOn: "2027-06-30" }];
+    expect(seasonFromRange("Next", "2027-06-30", "2027-12-31", have)).toMatchObject({
+      ok: false,
+      problem: "overlaps",
+    });
+    expect(seasonFromRange("2026/27 ", "2027-07-01", "2027-12-31", have)).toMatchObject({
+      ok: false,
+      problem: "name_taken",
+    });
+    expect(
+      seasonFromRange("Next", "2027-01-01", "2027-12-31", [{ ...have[0]!, archived: true }]),
+    ).toMatchObject({ ok: true });
+  });
+});
+
+describe("branchAllowance", () => {
+  const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `B${i}` }));
+  it("counts named rows against the limit and never drops one", () => {
+    expect(branchAllowance(rows(1), 2)).toEqual({
+      used: 1,
+      limit: 2,
+      atLimit: false,
+      over: 0,
+      canAdd: true,
+    });
+    expect(branchAllowance(rows(2), 2)).toMatchObject({ atLimit: true, canAdd: false, over: 0 });
+    expect(branchAllowance(rows(4), 2)).toMatchObject({ used: 4, over: 2, canAdd: false });
+  });
+  it("blank rows are not used; no limit never fills", () => {
+    expect(branchAllowance([{ name: "A" }, { name: "  " }], 2).used).toBe(1);
+    expect(branchAllowance(rows(50), null)).toMatchObject({
+      atLimit: false,
+      over: 0,
+      canAdd: true,
+    });
+  });
+});
+
+describe("pickAppearance (newest wins)", () => {
+  const a = (mode: string, updatedAt: string | null) => ({ mode, updatedAt });
+  it("a newer local choice beats an older server copy, and the reverse", () => {
+    expect(
+      pickAppearance(a("dark", "2026-11-11T10:00:00Z"), a("light", "2026-11-11T09:00:00Z")),
+    ).toEqual(a("dark", "2026-11-11T10:00:00Z"));
+    expect(
+      pickAppearance(a("dark", "2026-11-11T08:00:00Z"), a("light", "2026-11-11T09:00:00Z")),
+    ).toEqual(a("light", "2026-11-11T09:00:00Z"));
+  });
+  it("ties and untimed copies keep the server's; either side may be null", () => {
+    expect(
+      pickAppearance(a("dark", "2026-11-11T09:00:00Z"), a("light", "2026-11-11T09:00:00Z"))?.mode,
+    ).toBe("light");
+    expect(pickAppearance(a("dark", null), a("light", ""))?.mode).toBe("light");
+    expect(pickAppearance(a("dark", "2026-11-11T09:00:00Z"), a("light", ""))?.mode).toBe("dark");
+    expect(pickAppearance(null, a("light", null))?.mode).toBe("light");
+    expect(pickAppearance(a("dark", null), null)?.mode).toBe("dark");
+    expect(pickAppearance(null, null)).toBeNull();
+  });
+});
+
+describe("autoOpenTarget", () => {
+  const sum = (academy: [boolean, string | null] | null, personal: [boolean, string | null]) => ({
+    academy: academy ? { autoOpen: academy[0], runId: academy[1] } : null,
+    personal: { autoOpen: personal[0], runId: personal[1] },
+  });
+  const never = () => false;
+  it("the academy journey goes first", () => {
+    expect(autoOpenTarget(sum([true, "a1"], [true, "p1"]), "/", never)).toEqual({
+      path: "/onboarding/academy",
+      runId: "a1",
+    });
+  });
+  it("the personal one only when there is no academy run", () => {
+    expect(autoOpenTarget(sum(null, [true, "p1"]), "/", never)?.path).toBe("/onboarding/personal");
+    expect(autoOpenTarget(sum([false, "a1"], [true, "p1"]), "/", never)).toBeNull();
+    expect(autoOpenTarget(sum([true, null], [true, "p1"]), "/", never)?.path).toBe(
+      "/onboarding/personal",
+    );
+  });
+  it("never on a journey route, without a summary, or twice for a run", () => {
+    expect(
+      autoOpenTarget(sum([true, "a1"], [false, null]), "/onboarding/academy", never),
+    ).toBeNull();
+    expect(autoOpenTarget(undefined, "/", never)).toBeNull();
+    expect(autoOpenTarget(null, "/", never)).toBeNull();
+    expect(autoOpenTarget(sum([true, "a1"], [false, null]), "/", (id) => id === "a1")).toBeNull();
+    expect(autoOpenTarget(sum([false, "a1"], [false, "p1"]), "/people", never)).toBeNull();
   });
 });

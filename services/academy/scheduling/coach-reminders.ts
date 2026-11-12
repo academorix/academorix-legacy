@@ -91,7 +91,7 @@ export async function remindCoaches(tenantId: string, now: Date): Promise<number
     for (const t of teams)
       for (const c of t.coaches ?? []) if (c.userId) users.set(c.staffId, c.userId);
     const rsvps = await em.find(RsvpRow, { eventId: { $in: events.map((e) => e.id) } }, all);
-    const { timeZone } = await loadCalendar(em, tenantId);
+    const { timeZone } = await loadCalendar(tenantId);
     return { events, users, rsvps, timeZone };
   });
   if (!found) return 0;

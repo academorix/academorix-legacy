@@ -1,6 +1,6 @@
-import { ArrowLeft, Check, CloudSlash } from "@gravity-ui/icons";
+import type { StepState } from "@academorix/domain";
+import { ArrowLeft, Circle, CloudSlash } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
-import { clsx } from "clsx";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   createContext,
@@ -15,7 +15,7 @@ import {
 import { SpotIllustration, type SpotName } from "@/components/dashboard/spot-illustration";
 import { Wordmark } from "@/components/dashboard/wordmark";
 import { useI18n } from "@/lib/i18n";
-import { Notice } from "@/components/platform";
+import { Notice, StepProgress } from "@/components/platform";
 
 /*
  * The onboarding frame (spec 045 Req 8): the sign-up look (brand programme field, wordmark, one
@@ -25,8 +25,14 @@ import { Notice } from "@/components/platform";
  *
  * Owner asks 2026-10-17 §5 (row 20.8): a wide two-column step — the form on the left, a context
  * panel on the right ("why we ask", what changes later, a live preview) tinted with the academy
- * accent. The frame always wears Academorix's colours; the academy's brand shows only in the
- * branding step's preview and the "Setting up <academy>" chip beside the wordmark (feedback #20).
+ * accent. The frame wears the theme runtime's colours: Academorix's until the academy has saved
+ * its branding, then the academy's own (map S15: the journeys are fed the same theme as the
+ * console, so what a person picks here is what they see on the dashboard). The "Setting up
+ * <academy>" chip sits beside the wordmark (feedback #20).
+ *
+ * The progress bar shows four step states (`stepState` in the domain): done (tick), to finish (a
+ * hollow ring and the words "to finish": put off or done with nothing done), the current step, and
+ * upcoming. Colour is never the only signal.
  */
 
 export interface WizardNav {
@@ -34,6 +40,8 @@ export interface WizardNav {
   total: number;
   /** Translated step names, in order. */
   names: readonly string[];
+  /** The state of each step, in order (`stepState`). */
+  states: readonly StepState[];
   /** 1 = forward, -1 = back (slide direction). */
   direction: 1 | -1;
   offline: boolean;
@@ -49,6 +57,7 @@ const IDLE_NAV: WizardNav = {
   index: 0,
   total: 0,
   names: [],
+  states: [],
   direction: 1,
   offline: false,
   back: null,
@@ -81,6 +90,8 @@ export function WizardFrame({
     <>
       <title>{docTitle}</title>
       <main className="relative isolate min-h-dvh bg-background px-4 py-8 sm:py-10" id="main">
+        {/* Desktop app, macOS: the empty top edge drags the window (hidden everywhere else). */}
+        <div aria-hidden className="titlebar-strip" data-tauri-drag-region />
         <div
           aria-hidden
           className="brand-pattern-programme-field brand-pattern-sides pointer-events-none absolute inset-0 -z-10 opacity-60"
@@ -120,48 +131,31 @@ export function WizardFrame({
   );
 }
 
-/** "Step 2 of 5" + the named steps; the current one is `aria-current="step"`. */
+/** "Step 2 of 5" + the named steps (`StepProgress`); the current one is `aria-current="step"`. */
 function WizardProgress({ nav }: { nav: WizardNav }) {
   const { t } = useI18n();
+  const toFinish = nav.states.filter((s) => s === "to_finish").length;
   return (
     <nav aria-label={t("console.onb.progress")} className="space-y-2">
-      <p className="type-caption text-muted tabular-nums">
-        {t("console.onb.stepOf", { step: Math.min(nav.index + 1, nav.total), total: nav.total })}
+      <p className="type-caption flex flex-wrap items-center gap-x-3 text-muted tabular-nums">
+        <span>
+          {t("console.onb.stepOf", { step: Math.min(nav.index + 1, nav.total), total: nav.total })}
+        </span>
+        {toFinish > 0 ? (
+          <span className="inline-flex items-center gap-1 font-medium text-warning">
+            <Circle aria-hidden className="size-3 shrink-0" />
+            {t("console.onb.stepsToFinish", { count: toFinish })}
+          </span>
+        ) : null}
       </p>
-      <ol
-        className="grid gap-1.5"
-        style={{ gridTemplateColumns: `repeat(${nav.total}, minmax(0, 1fr))` }}
-      >
-        {nav.names.map((name, i) => {
-          const done = i < nav.index;
-          const now = i === nav.index;
-          return (
-            <li key={name} aria-current={now ? "step" : undefined} className="min-w-0">
-              <span
-                aria-hidden
-                className={clsx(
-                  "block h-1 rounded-full transition-colors",
-                  done || now ? "bg-accent" : "bg-surface-secondary",
-                )}
-              />
-              <span
-                aria-hidden
-                className={clsx(
-                  "type-caption mt-1.5 hidden items-center gap-1 truncate sm:flex",
-                  now ? "font-semibold text-foreground" : "text-muted",
-                )}
-              >
-                {done ? <Check aria-hidden className="size-3 shrink-0" /> : null}
-                <span className="truncate">{name}</span>
-              </span>
-              <span className="sr-only">
-                {name}
-                {done ? ` — ${t("console.onb.stepDone")}` : ""}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+      <StepProgress
+        labels={{ done: t("console.onb.stepDone"), toFinish: t("console.onb.stepToFinish") }}
+        steps={nav.names.map((name, i) => ({
+          id: name,
+          label: name,
+          status: nav.states[i] ?? (i === nav.index ? "current" : "upcoming"),
+        }))}
+      />
     </nav>
   );
 }

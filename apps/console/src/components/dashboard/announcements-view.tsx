@@ -1,6 +1,6 @@
 import { EmptyState } from "@/components/platform/empty-state";
 import { useT } from "@/lib/i18n";
-import { useAnnouncements } from "@academorix/api/react";
+import { useAnnouncements, useReportAnnouncementsSeen } from "@academorix/api/react";
 import { Pin } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useCan } from "@refinedev/core";
@@ -12,6 +12,8 @@ import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "./ui";
 export function AnnouncementsView() {
   const t = useT();
   const q = useAnnouncements();
+  // Opening the feed is a read receipt for what it shows (the announcement read rate).
+  useReportAnnouncementsSeen(q.data);
   const navigate = useNavigate();
   const canSend = useCan({ resource: "announcements", action: "create" });
   return (

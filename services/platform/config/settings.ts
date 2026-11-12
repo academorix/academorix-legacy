@@ -59,6 +59,27 @@ export default defineSettings("config", {
     ui: { control: "textarea" },
     surfaces: ["console"],
   },
+  // Integration decision (launch batch G, row 2.8): a module that moved its settings into the
+  // Settings Service deletes the academy's former row once it is copied. That delete is OFF
+  // everywhere until the owner turns this on (`services/lib/legacy-settings.ts`): the values are
+  // still copied and read from the Settings Service, the former row just stays where it was.
+  "platform.legacySettings.delete.enabled": {
+    type: "boolean",
+    default: false,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.platform.legacySettings.delete.enabled",
+      description: "setting.platform.legacySettings.delete.enabled.description",
+    },
+    keywords: ["legacy", "settings", "move", "delete", "kill switch"],
+    page: "platform",
+    group: "retention",
+    order: 1,
+    surfaces: ["console"],
+  },
   "platform.release.policy": {
     type: "json",
     default: {

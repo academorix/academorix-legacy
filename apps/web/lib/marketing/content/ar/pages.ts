@@ -347,6 +347,52 @@ export const STRINGS: Record<string, string> = {
     "شروط معالجة البيانات بين شركة Figentra Technologies FZ-LLC (المعالِج) المشغّلة لـ Academorix وأكاديميتك (المتحكّم).",
   "Which cookies and similar storage the Academorix website and console use, why, and how to change your choices.":
     "ما ملفات تعريف الارتباط ووسائل التخزين المماثلة التي يستخدمها موقع Academorix ولوحة التحكم، ولماذا، وكيف تغيّر خياراتك.",
+  Download: "التنزيل",
+  "Download Academorix for Mac, Windows, iPhone and Android":
+    "نزّل Academorix لأجهزة Mac وWindows وiPhone وAndroid",
+  "Get the Academorix apps: the console for academy staff on Mac and Windows, and the app for coaches, families and athletes on iPhone, iPad and Android.":
+    "احصل على تطبيقات Academorix: لوحة التحكم لفريق الأكاديمية على Mac وWindows، والتطبيق للمدرّبين والعائلات والرياضيين على iPhone وiPad وAndroid.",
+  "Academorix on every device": "Academorix على كل جهاز",
+  "The console for academy staff on Mac and Windows. The app for coaches, families and athletes on iPhone, iPad and Android. Free to download; you sign in with the account your academy invited.":
+    "لوحة التحكم لفريق الأكاديمية على Mac وWindows. والتطبيق للمدرّبين والعائلات والرياضيين على iPhone وiPad وAndroid. التنزيل مجاني، وتسجّل الدخول بالحساب الذي دعته أكاديميتك.",
+  "All downloads": "كل التنزيلات",
+  "Choose your device": "اختر جهازك",
+  "Get Academorix for {platform}": "احصل على Academorix لـ {platform}",
+  "Get the Academorix apps": "احصل على تطبيقات Academorix",
+  "Choose your device below. Each app signs in with the same account.":
+    "اختر جهازك أدناه. تسجّل الدخول في كل تطبيق بالحساب نفسه.",
+  Mac: "Mac",
+  Windows: "Windows",
+  Android: "Android",
+  "iPhone and iPad": "iPhone وiPad",
+  "The console for academy staff": "لوحة التحكم لفريق الأكاديمية",
+  "For coaches, families and athletes": "للمدرّبين والعائلات والرياضيين",
+  "macOS 10.13 or later, on Apple silicon or Intel.":
+    "macOS 10.13 أو أحدث، بمعالجات Apple أو Intel.",
+  "Windows 10 or 11, 64-bit (x64 or Arm).": "Windows 10 أو 11، 64 بت (x64 أو Arm).",
+  "iOS or iPadOS 16.4 or later.": "iOS أو iPadOS 16.4 أو أحدث.",
+  "Android 7.0 or later.": "Android 7.0 أو أحدث.",
+  "Download for {platform}": "نزّل لـ {platform}",
+  "Email me when it's ready": "راسلوني بالبريد عند جاهزيته",
+  Requires: "المتطلبات",
+  "What you get in the app": "ما تحصل عليه في التطبيق",
+  "Notifications the moment a session moves, a payment lands or a message arrives.":
+    "إشعارات لحظة تغيّر موعد حصة أو وصول دفعة أو رسالة.",
+  "One tap from your dock, taskbar or home screen, and you stay signed in.":
+    "ضغطة واحدة من شريط التطبيقات أو شريط المهام أو الشاشة الرئيسية، وتبقى مسجّلاً الدخول.",
+  "Updates install themselves, so every device runs the latest version.":
+    "التحديثات تُثبَّت تلقائياً، فيعمل كل جهاز بأحدث إصدار.",
+  "Your first launch": "التشغيل الأول",
+  "On a Mac, open the download and drag Academorix to Applications. The Mac app is signed with our Apple Developer ID and notarised by Apple, so it opens like any other app. On Windows, run the installer; it is not code signed yet, so Windows may warn about an unknown publisher: choose More info, then Run anyway.":
+    "على Mac، افتح الملف الذي نزّلته واسحب Academorix إلى مجلد التطبيقات. تطبيق Mac موقّع بمعرّف المطوّر الخاص بنا لدى Apple وموثّق من Apple، فيفتح مثل أي تطبيق آخر. على Windows، شغّل برنامج التثبيت؛ وهو غير موقّع رقمياً بعد، فقد يحذّرك Windows من ناشر غير معروف: اختر «مزيد من المعلومات» ثم «تشغيل على أي حال».",
+  "Then sign in with the email or phone your academy invited. On a computer, the app opens your browser to confirm it is you, once.":
+    "ثم سجّل الدخول بالبريد الإلكتروني أو رقم الهاتف الذي دعته أكاديميتك. على الكمبيوتر، يفتح التطبيق متصفحك مرة واحدة للتأكد من أنه أنت.",
+  "We're testing the apps with our first academies. Join the beta and we'll email you an invitation: TestFlight on iPhone and iPad, Google Play testing on Android. Choose Mac or Windows and we'll email you the day the desktop app is ready.":
+    "نختبر التطبيقات مع أولى أكاديمياتنا. انضم إلى النسخة التجريبية وسنرسل لك دعوة بالبريد الإلكتروني: TestFlight على iPhone وiPad، واختبار Google Play على Android. اختر Mac أو Windows وسنراسلك يوم يصبح تطبيق سطح المكتب جاهزاً.",
+  "For academy staff: the same console as the web, in its own window, with automatic updates. One Mac download runs on Apple silicon and Intel, signed with our Apple Developer ID and notarised by Apple. Check a download against its SHA-256 checksum before you install it.":
+    "لفريق الأكاديمية: لوحة التحكم نفسها التي على الويب، في نافذتها الخاصة، مع تحديثات تلقائية. ملف Mac واحد يعمل بمعالجات Apple وIntel، موقّع بمعرّف المطوّر الخاص بنا لدى Apple وموثّق من Apple. تحقّق من الملف الذي نزّلته بمقارنته ببصمة SHA-256 الخاصة به قبل تثبيته.",
+  "The desktop app for Mac and Windows is coming soon as a direct download from this page. Until then, the console works in any modern browser.":
+    "تطبيق سطح المكتب لأجهزة Mac وWindows قادم قريباً بتنزيل مباشر من هذه الصفحة. وإلى ذلك الحين، تعمل لوحة التحكم في أي متصفح حديث.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */
@@ -363,4 +409,6 @@ export const MARKS: Record<string, string> = {
   "Build for the touchline": "خط الملعب",
   "Talk to us": "إلينا",
   "Built for everyone on the team": "لكل من",
+  "Academorix on every device": "كل جهاز",
+  "Choose your device": "جهازك",
 };

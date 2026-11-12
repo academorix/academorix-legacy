@@ -3,6 +3,7 @@ import { Subscription } from "encore.dev/pubsub";
 
 import { handleTenantErasure, type TenantErasureResult } from "../../lib/tenant-erasure";
 import {
+  tenantErasureHandled,
   tenantErasureRequested,
   type TenantErasureRequestedV1,
 } from "../../platform/tenancy/events";
@@ -19,7 +20,12 @@ import { getOrm } from "./orm";
 export async function onTenantErasure(
   msg: TenantErasureRequestedV1,
 ): Promise<TenantErasureResult | null> {
-  const result = await handleTenantErasure("support", await getOrm(), msg);
+  const result = await handleTenantErasure(
+    (m) => tenantErasureHandled.publish(m),
+    "support",
+    await getOrm(),
+    msg,
+  );
   if (result === null) return null;
   const uuid = fromPublicId("tenant", msg.tenantId);
   await withGlobal(await getOrm(), async (em) => {

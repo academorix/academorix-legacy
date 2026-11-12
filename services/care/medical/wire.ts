@@ -32,6 +32,8 @@ export interface MedicalCardWire extends CardFieldsWire {
   athleteId: string;
   updatedAt: string;
   updatedBy: string;
+  /** Optimistic lock (0 = never saved): pass it back as `expectedVersion`. */
+  version: number;
 }
 
 export interface AccessWindowWire {
@@ -78,6 +80,10 @@ export interface MedicalProfileWire {
   immunisations: ImmunisationWire[];
   emergencyPlan: EmergencyPlanWire | null;
   clinicalNotes: string;
+  /** Optimistic lock of immunisations, plan and clinical notes: pass it back as `expectedVersion`. */
+  version: number;
+  /** The card's own version: pass it back as `expectedCardVersion` when the save sends a card. */
+  cardVersion: number;
 }
 
 export interface StatusWire {

@@ -17,12 +17,12 @@ import {
   Plus,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { KPI } from "@heroui-pro/react/kpi";
 import { Button, Chip, Label, SearchField, Skeleton } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import { BillingLabel, LifecycleChip } from "@/components/academy-state";
+import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
 import { PageActions } from "@/components/page-actions";
 import { GrowthChart } from "@/components/growth-chart";
 import { SegmentChart } from "@/components/segment-chart";
@@ -49,7 +49,7 @@ import {
   stateCounts,
   subscriptionsByTenant,
 } from "@/lib/lifecycle";
-import { PageHeader, Section } from "@/ui";
+import { Empty, LoadError, PageHeader, Section, Trail } from "@/ui";
 
 /*
  * The landing page: what an operator needs at the start of a shift, from data the operator API
@@ -154,74 +154,18 @@ function BlockSkeleton({ rows = 4 }: { rows?: number }) {
 }
 
 function BlockError({ onRetry }: { onRetry: () => void }) {
-  const { t } = useI18n();
-  return (
-    <div className="flex flex-col items-start gap-2 text-sm" role="alert">
-      <p className="flex items-center gap-2">
-        <CircleExclamation aria-hidden className="size-4 shrink-0 text-danger" />
-        {t("ops.state.error")}
-      </p>
-      <Button size="sm" variant="secondary" onPress={onRetry}>
-        {t("ops.state.retry")}
-      </Button>
-    </div>
-  );
+  return <LoadError size="sm" onRetry={onRetry} />;
 }
 
 function BlockEmpty({ children, ok = false }: { children: ReactNode; ok?: boolean }) {
   return (
-    <p className="flex items-center gap-2 py-4 text-sm text-muted">
-      {ok ? <CircleCheck aria-hidden className="size-5 shrink-0 text-success" /> : null}
+    <Empty announce={false} icon={ok ? "ok" : "none"} size="sm">
       {children}
-    </p>
+    </Empty>
   );
 }
 
 /* ---------------------------------------------------------------- headline figures */
-
-function Tile({
-  label,
-  to,
-  value,
-  hint,
-  state,
-}: {
-  label: string;
-  to: string;
-  value: string;
-  hint?: string;
-  state: "loading" | "error" | "ready";
-}) {
-  const { t } = useI18n();
-  return (
-    <Link
-      className="block min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-      to={to}
-    >
-      <KPI className="h-full min-w-0 bg-surface">
-        <KPI.Header>
-          <KPI.Title className="truncate">{label}</KPI.Title>
-        </KPI.Header>
-        <KPI.Content className="grid-cols-1">
-          <div className="flex min-w-0 flex-col gap-1">
-            {state === "loading" ? (
-              <Skeleton aria-label={t("ops.state.loading")} className="h-8 w-16 rounded-md" />
-            ) : (
-              <span className="truncate text-2xl leading-tight tabular-nums">
-                {state === "error" ? "—" : value}
-              </span>
-            )}
-            {state === "error" ? (
-              <span className="text-xs text-danger">{t("ops.state.error")}</span>
-            ) : hint ? (
-              <span className="text-xs text-muted">{hint}</span>
-            ) : null}
-          </div>
-        </KPI.Content>
-      </KPI>
-    </Link>
-  );
-}
 
 function Headline({ canInvite }: { canInvite: boolean }) {
   const { t, format } = useI18n();
@@ -242,33 +186,33 @@ function Headline({ canInvite }: { canInvite: boolean }) {
   const summary = subs.data?.summary;
 
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
-      <Tile
+    <KpiTiles>
+      <KpiTile
         label={t("ops.dash.academies")}
         state={stateOf(tenants)}
         to="/tenants"
         value={format.number(tenants.data?.length ?? 0)}
       />
-      <Tile
+      <KpiTile
         label={t("ops.lifecycle.live")}
         state={stateOf(tenants)}
         to="/tenants"
         value={format.number(counts.lifecycle.live)}
       />
-      <Tile
+      <KpiTile
         label={t("ops.lifecycle.setup")}
         state={stateOf(tenants)}
         to="/tenants"
         value={format.number(counts.lifecycle.setup)}
       />
-      <Tile
+      <KpiTile
         hint={tenants.data ? t("ops.subs.trialsEndingSoon", { count: ending }) : undefined}
         label={t("ops.billing.trial")}
         state={stateOf(tenants)}
         to="/subscriptions"
         value={format.number(counts.billing.trial)}
       />
-      <Tile
+      <KpiTile
         hint={t("ops.dash.leadsActivated", { count: stages.activated })}
         label={t("ops.nav.leads")}
         state={stateOf(leads)}
@@ -276,7 +220,7 @@ function Headline({ canInvite }: { canInvite: boolean }) {
         value={format.number(leads.data?.length ?? 0)}
       />
       {canInvite ? <InviteTile /> : null}
-      <Tile
+      <KpiTile
         hint={summary ? t("ops.dash.paying", { count: summary.paying }) : undefined}
         label={t("ops.subs.mrr")}
         state={stateOf(subs)}
@@ -287,7 +231,7 @@ function Headline({ canInvite }: { canInvite: boolean }) {
             : "—"
         }
       />
-    </div>
+    </KpiTiles>
   );
 }
 
@@ -297,7 +241,7 @@ function InviteTile() {
   const now = useNow(invites.dataUpdatedAt);
   const counts = inviteCounts(invites.data ?? [], now);
   return (
-    <Tile
+    <KpiTile
       hint={
         invites.data ? t("ops.dash.invitesExpiring", { count: counts.expiringSoon }) : undefined
       }
@@ -745,9 +689,11 @@ function Activity() {
   else if (trail.data.length === 0) body = <BlockEmpty>{t("ops.trail.empty")}</BlockEmpty>;
   else
     body = (
-      <ul className="divide-y divide-separator">
-        {recentTrail(trail.data).map((e) => (
-          <li key={e.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2 text-sm">
+      <Trail
+        getKey={(e) => e.id}
+        items={recentTrail(trail.data)}
+        render={(e) => (
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <code className="text-xs" dir="ltr">
               {e.action}
             </code>
@@ -769,9 +715,9 @@ function Activity() {
             >
               {format.relative(e.at)}
             </time>
-          </li>
-        ))}
-      </ul>
+          </div>
+        )}
+      />
     );
   return (
     <Section

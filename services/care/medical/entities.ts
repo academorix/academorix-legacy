@@ -24,6 +24,8 @@ export const CardRow = defineEntity({
     medications: p.json<string[]>().defaultRaw("'[]'"),
     emergencyContacts: p.json<EmergencyContact[]>().defaultRaw("'[]'"),
     bloodType: p.text().nullable(),
+    /** Optimistic lock: bumped on every save; a save names the version its form loaded. */
+    version: p.integer().default(0),
     updatedAt: ts(),
     updatedBy: publicIdRef("user"),
   },
@@ -38,6 +40,8 @@ export const ProfileRow = defineEntity({
     ...tenantColumns(),
     immunisations: p.json<Immunisation[]>().defaultRaw("'[]'"),
     emergencyPlan: p.json<EmergencyPlan | null>().nullable(),
+    /** Optimistic lock over immunisations, plan and clinical notes (one save writes all three). */
+    version: p.integer().default(0),
     updatedAt: ts(),
     updatedBy: publicIdRef("user"),
   },

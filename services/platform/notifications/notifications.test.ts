@@ -261,7 +261,7 @@ describe("events → intents", () => {
     ).items.filter((x) => x.data.invoiceId === invoiceId);
     expect(found).toHaveLength(1);
     expect(found[0]!.kind).toBe("payment_due");
-    expect(found[0]!.title).toContain("2099-01-11");
+    expect(found[0]!.title).toContain("11 Jan 2099");
   });
 
   it("a payer who turned receipt emails off gets the receipt in the app only (spec 057 V.25)", async () => {

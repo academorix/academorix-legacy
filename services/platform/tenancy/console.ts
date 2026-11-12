@@ -50,6 +50,7 @@ import {
 } from "./seasons-store";
 import { publishStaff } from "./structure";
 import { activateNode, publishScope, saveNode } from "./tree";
+import { driveProvision, startProvisionIn } from "./workflows";
 
 /*
  * The console's structure screens (BE-2, 2026-09-30): Structure, Seasons, Sports, Regions,
@@ -1166,9 +1167,12 @@ async function saveBranchAs(
           : draft.organizationScopeId,
       name: draft.name,
     });
+    // Active at once (the profile below belongs to it); its provisioning run (BL 14.15),
+    // started in this commit, announces `created` and `activated` durably.
     const node = saved.created
       ? ((await activateNode(em, saved.node.id)) ?? saved.node)
       : saved.node;
+    if (saved.created) await startProvisionIn(em, a.tenantID, a.userID, node.id);
     const profile = {
       regionId: draft.regionId,
       address: draft.address,
@@ -1182,8 +1186,8 @@ async function saveBranchAs(
     return { node, created: saved.created, moved: saved.moved, x, profile };
   });
   if (out.moved) await publishScope(a.tenantID, out.node, "moved", out.moved.from);
-  await publishScope(a.tenantID, out.node, out.created ? "created" : "renamed");
-  if (out.created) await publishScope(a.tenantID, out.node, "activated");
+  if (out.created) await driveProvision(out.node.id);
+  else await publishScope(a.tenantID, out.node, "renamed");
   await recordAudit(a, a.tenantID, {
     action: "branch.saved",
     scopePath: out.node.path,
@@ -1823,6 +1827,8 @@ export async function saveTeamAs(
         name: req.name,
       });
       const node = (await activateNode(em, saved.node.id)) ?? saved.node;
+      // BL 14.15: `created` / `activated` go out through the node's provisioning run.
+      await startProvisionIn(em, a.tenantID, a.userID, node.id);
       teamId = toPublicId("team", fromPublicId("scope", node.id));
       return { node, teamId, existing: null };
     }
@@ -1838,8 +1844,8 @@ export async function saveTeamAs(
     return { node: null, teamId: teamId!, existing };
   });
   if (prep.node) {
-    await publishScope(a.tenantID, prep.node, prep.existing ? "renamed" : "created");
-    if (!prep.existing) await publishScope(a.tenantID, prep.node, "activated");
+    if (prep.existing) await publishScope(a.tenantID, prep.node, "renamed");
+    else await driveProvision(prep.node.id);
   }
   const snap = await tenancy.saveTeam({
     teamId: prep.teamId,

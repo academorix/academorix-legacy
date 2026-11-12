@@ -148,7 +148,13 @@ describe("athlete reads (mobile)", () => {
     const mine = await create();
     const p = await people.athleteProfile({ id: mine.athlete.id }, { authData: W.coach });
     expect(p.viewer).toBe("coach");
-    expect(p.can).toEqual({ editConsents: false, editPreferences: false, addDocument: false });
+    // The avatar is the athlete's and their guardians' to choose (AGENTS.md PII table), never a coach's.
+    expect(p.can).toEqual({
+      editConsents: false,
+      editPreferences: false,
+      addDocument: false,
+      editAvatar: false,
+    });
     expect(p.documents.every((d) => !d.canEdit)).toBe(true);
     expect(
       p.documents.every((d) => d.numberMasked === null || d.numberMasked.startsWith("••••")),
@@ -185,7 +191,12 @@ describe("athlete reads (mobile)", () => {
     const asMona = W.guardianAuth(mona, "Mona Nasser");
     const p = await people.athleteProfile({ id: r.athlete.id }, { authData: asMona });
     expect(p.viewer).toBe("guardian");
-    expect(p.can).toEqual({ editConsents: true, editPreferences: true, addDocument: true });
+    expect(p.can).toEqual({
+      editConsents: true,
+      editPreferences: true,
+      addDocument: true,
+      editAvatar: true,
+    });
     // Khalid's decision (recorded by staff) is the latest on transport.
     expect(p.consents.transport).toMatchObject({
       granted: false,

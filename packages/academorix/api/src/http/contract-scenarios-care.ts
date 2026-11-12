@@ -80,6 +80,7 @@ export const CARE_SCENARIOS: readonly Scenario[] = [
                       },
                     ],
                 bloodType: c.bloodType,
+                expectedVersion: c.version ?? 0,
               }),
             }
           : {}),
@@ -146,6 +147,7 @@ export const CARE_SCENARIOS: readonly Scenario[] = [
             immunisations: p.immunisations,
             emergencyPlan: p.emergencyPlan,
             clinicalNotes: p.clinicalNotes,
+            expectedVersion: p.version ?? 0,
           })
         : null;
       const label = "Ankle";

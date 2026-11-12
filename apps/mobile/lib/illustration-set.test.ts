@@ -18,6 +18,7 @@ import {
   ILLUSTRATION_NAMES,
   ILLUSTRATION_TOKENS,
   illustrationColours,
+  illustrationShapes,
   illustrationSvg,
   type IllustrationShape,
   type IllustrationTheme,
@@ -195,6 +196,25 @@ describe("illustration set in @academorix/brand", () => {
         expect(b[1], `${name} top`).toBeGreaterThanOrEqual(43);
         expect(b[3], `${name} bottom`).toBeLessThanOrEqual(206);
       }
+  });
+
+  it("draws the two boots as separate parts a screen can repaint in a tone of the set", () => {
+    const shapes: readonly IllustrationShape[] = ILLUSTRATION_ART["perf-boots"].shapes;
+    expect(new Set(shapes.map((s) => s.part))).toEqual(new Set(["left", "right"]));
+    const others = ILLUSTRATION_NAMES.filter((n) => n !== "perf-boots").flatMap(
+      (n): readonly IllustrationShape[] => ILLUSTRATION_ART[n].shapes,
+    );
+    expect(others.filter((s) => s.part !== undefined)).toEqual([]);
+
+    const repainted = illustrationShapes("perf-boots", { right: "shade-2" });
+    const fills = (part: string) =>
+      repainted.filter((s) => s.part === part && s.tone !== "cutout").map((s) => s.tone);
+    expect(new Set(fills("right"))).toEqual(new Set(["shade-2"]));
+    expect(new Set(fills("left"))).toEqual(new Set(["primary"]));
+    expect(repainted.filter((s) => s.cut).every((s) => s.tone === "cutout")).toBe(true);
+    const colours = illustrationColours("dark");
+    const svg = illustrationSvg("perf-boots", { colours, parts: { right: "shade-2" } });
+    expect(svg).toContain(`fill="${colours["shade-2"]}"`);
   });
 
   it("shares one motif: four backdrop bars and three speed bars of unequal length", () => {

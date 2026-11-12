@@ -163,15 +163,22 @@ export const exchangeCustomHostCode = api(
     }),
 );
 
-/** Removing a custom domain revokes every session signed in on it (ADR-0014 §7). */
+/**
+ * Removing a custom domain revokes every session signed in on it (ADR-0014 §7), and every
+ * desktop-app session that was signed in from one of them (desktop-sign-in.ts carries the host):
+ * the app may have switched academy since, so those go by the host alone.
+ */
+export async function onCustomDomainRemoved(e: { hostname: string; tenantId: string }) {
+  await db.exec`
+    DELETE FROM "session" WHERE "customHost" = ${e.hostname} AND "activeTenantId" = ${e.tenantId}`;
+  await db.exec`
+    DELETE FROM "session" WHERE "customHost" = ${e.hostname} AND "client" = 'desktop'`;
+  await db.exec`DELETE FROM custom_host_codes WHERE host = ${e.hostname}`;
+  await db.exec`DELETE FROM desktop_sign_in_codes WHERE custom_host = ${e.hostname}`;
+}
+
 export const _customDomainRemoved = new Subscription(
   customDomainRemoved,
   "identity-custom-domain-removed",
-  {
-    handler: async (e) => {
-      await db.exec`
-        DELETE FROM "session" WHERE "customHost" = ${e.hostname} AND "activeTenantId" = ${e.tenantId}`;
-      await db.exec`DELETE FROM custom_host_codes WHERE host = ${e.hostname}`;
-    },
-  },
+  { handler: onCustomDomainRemoved },
 );

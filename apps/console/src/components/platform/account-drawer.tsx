@@ -15,6 +15,7 @@ import {
   Shield,
   ShieldKeyhole,
   Sliders,
+  Smartphone,
 } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useEffect, useState, type ComponentType, type SVGProps } from "react";
@@ -137,6 +138,10 @@ export function AccountDrawer({
     else if (id === "operator") leave(() => void navigate("/operator"));
     else if (id === "switch") leave(onSwitchAcademy);
     else if (id === "help") leave(() => window.dispatchEvent(new Event(OPEN_HELP_EVENT)));
+    else if (id === "apps")
+      leave(() =>
+        window.dispatchEvent(new CustomEvent(OPEN_HELP_EVENT, { detail: { view: "apps" } })),
+      );
     else if (id === "shortcuts") leave(() => window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT)));
     else if (id === "install") leave(() => void promptInstall());
     else if (id === "push") void turnOnPush();
@@ -167,6 +172,7 @@ export function AccountDrawer({
         ] as Entry[])
       : []),
     { id: "help", label: t("console.shell.helpItem"), icon: CircleQuestion, kind: "action" },
+    { id: "apps", label: t("console.apps.menu"), icon: Smartphone, kind: "action" },
     // Phones rarely have a keyboard.
     ...(phone
       ? []

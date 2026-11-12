@@ -81,7 +81,9 @@ name + masked email, plan & subscription, usage, Academorix Pay, open support ac
 notes + audit trail) with actions — extend trial, change plan, apply credit, suspend / reinstate, resend
 owner invite (verification email), **request support access** (the owners decide; never silent
 impersonation), flag override; **Subscriptions & revenue** (MRR / ARR, trials ending, past due,
-cancelling, churned); **Payments** (Connect state, 30-day application fees, open disputes); **Leads**
+cancelling, churned); **Payments** (Connect state, 30-day application fees, open disputes; the academy
+page reads the live Stripe balance and recent payouts on demand through
+`GET /support/operator/tenants/:id/payments` — roster `support`, each read in the operator trail); **Leads**
 (signed up, not paying, by stage); **Flags and limits** (catalogue + platform overrides, plan limits);
 **Announcements** (the platform status: a console banner, or maintenance); **Health** (deploy,
 delivery / job failures, backlog, open requests). Every write carries a reason and is audited.

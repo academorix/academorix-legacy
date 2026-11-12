@@ -1,5 +1,6 @@
 export * from "./ids";
 export * from "./sports";
+export * from "./sport-illustrations";
 export * from "./custom-attributes";
 export * from "./tenancy";
 export * from "./people";
@@ -57,6 +58,8 @@ export * from "./medical";
 export * from "./academy-plans";
 export * from "./error-codes";
 export * from "./price-books";
+export * from "./founding-offers";
+export * from "./cities";
 export * from "./ai-top-ups";
 export * from "./organization-billing";
 export * from "./resident-pricing";

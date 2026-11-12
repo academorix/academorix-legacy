@@ -1,5 +1,7 @@
 import type { Id } from "@academorix/domain";
 
+import type { Idempotent } from "./idempotency";
+
 /*
  * History import for a migrating academy (backlog J2, J6, J7): past sessions and their attendance,
  * held family invites, bulk "set season" for teams. The row shapes and columns live in
@@ -12,10 +14,6 @@ import type { Id } from "@academorix/domain";
  *
  * Starting a membership without a first invoice is `startAthleteMembership` (memberships.ts).
  */
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 /** A JSON row of a history file: the same keys as the CSV header. */
 export type HistoryImportJsonRow = Readonly<Record<string, string | number | null>>;
@@ -55,7 +53,7 @@ export interface AttendanceHistoryImportResult extends HistoryImportReport {
 }
 
 /** Send CSV text or JSON rows, not both. */
-interface HistoryImportSource {
+export interface HistoryImportSource {
   csv?: string;
   rows?: readonly HistoryImportJsonRow[];
   /** `true` → the per-row report only; `false` → writes every valid row (all or nothing). */

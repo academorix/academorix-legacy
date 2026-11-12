@@ -513,7 +513,7 @@ export const saveRatioRules = api(
       if (why) throw APIError.invalidArgument(why);
       const out = await write(a, "saveRatioRules", req.idempotencyKey, async (em) => {
         const cur = await loadSettings(em, a.tenantID);
-        await saveSettings(em, a.tenantID, { ...cur, ratioRules: rules });
+        await saveSettings(a.tenantID, cur, { ...cur, ratioRules: rules }, a.userID);
         await recordAudit(a, a.tenantID, {
           action: "policy.updated",
           scopePath: a.grantedPaths[0] ?? "",
@@ -553,7 +553,7 @@ export const savePickupPolicy = api(
             throw APIError.invalidArgument("Choose a pickup lead");
         }
         const cur = await loadSettings(em, a.tenantID);
-        await saveSettings(em, a.tenantID, { ...cur, pickupPolicy: { ...p } as never });
+        await saveSettings(a.tenantID, cur, { ...cur, pickupPolicy: { ...p } as never }, a.userID);
         await recordAudit(a, a.tenantID, {
           action: "policy.updated",
           scopePath: a.grantedPaths[0] ?? "",
@@ -583,10 +583,15 @@ export const saveAutonomyPolicy = api(
       if (why) throw APIError.invalidArgument(why);
       return write(a, "saveAutonomyPolicy", req.idempotencyKey, async (em) => {
         const cur = await loadSettings(em, a.tenantID);
-        await saveSettings(em, a.tenantID, {
-          ...cur,
-          autonomy: [...cur.autonomy.filter((x) => x.region !== policy.region), policy],
-        });
+        await saveSettings(
+          a.tenantID,
+          cur,
+          {
+            ...cur,
+            autonomy: [...cur.autonomy.filter((x) => x.region !== policy.region), policy],
+          },
+          a.userID,
+        );
         await recordAudit(a, a.tenantID, {
           action: "policy.updated",
           scopePath: a.grantedPaths[0] ?? "",
@@ -757,7 +762,7 @@ export const consentReport = api(
             athleteId: x.id as string,
             athleteName: fullName(x),
             teamName: teams.find((t) => t.athleteId === x.id)?.teamName ?? null,
-            current: consentSet(entries, x.id),
+            current: consentSet(entries, x.id, x),
           }))
           .sort((p, q) => p.athleteName.localeCompare(q.athleteName));
         const totals = {} as ConsentReportWire["totals"];

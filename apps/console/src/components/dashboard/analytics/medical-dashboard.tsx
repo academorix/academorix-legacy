@@ -5,6 +5,7 @@ import { Link } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
 
+import { GetAppsCard } from "@/components/dashboard/apps/get-apps";
 import { formatWeekday } from "../format";
 import { DashboardStudio, type DashboardWidget } from "../studio/dashboard-studio";
 import { ErrorNote, PageHeader, Panel } from "../ui";
@@ -98,7 +99,9 @@ export function MedicalDashboard() {
         />
       )}
       widgets={widgets}
-    />
+    >
+      <GetAppsCard />
+    </DashboardStudio>
   );
 }
 

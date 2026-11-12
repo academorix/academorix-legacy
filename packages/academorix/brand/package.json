@@ -8,18 +8,43 @@
     "./native.css": "./native.css",
     "./patterns.css": "./patterns.css",
     "./assets/*": "./assets/*",
-    "./pictograms": "./pictograms.ts",
-    "./illustrations": "./illustrations.ts",
     "./illustrations.css": "./illustrations.css",
-    "./avatars": "./avatars.ts",
     "./avatars.css": "./avatars.css",
-    "./sport-patterns": "./sport-patterns.ts",
-    "./card-frames": "./card-frames.ts",
-    "./theme-definitions": "./theme-definitions.ts"
+    "./pictograms": {
+      "academorix-source": "./pictograms.ts",
+      "types": "./dist/pictograms.d.mts",
+      "default": "./dist/pictograms.mjs"
+    },
+    "./sport-patterns": {
+      "academorix-source": "./sport-patterns.ts",
+      "types": "./dist/sport-patterns.d.mts",
+      "default": "./dist/sport-patterns.mjs"
+    },
+    "./card-frames": {
+      "academorix-source": "./card-frames.ts",
+      "types": "./dist/card-frames.d.mts",
+      "default": "./dist/card-frames.mjs"
+    },
+    "./theme-definitions": {
+      "academorix-source": "./theme-definitions.ts",
+      "types": "./dist/theme-definitions.d.mts",
+      "default": "./dist/theme-definitions.mjs"
+    },
+    "./illustrations": {
+      "academorix-source": "./illustrations.ts",
+      "types": "./dist/illustrations.d.mts",
+      "default": "./dist/illustrations.mjs"
+    },
+    "./avatars": {
+      "academorix-source": "./avatars.ts",
+      "types": "./dist/avatars.d.mts",
+      "default": "./dist/avatars.mjs"
+    }
   },
-  "main": "./pictograms.ts",
-  "types": "./pictograms.ts",
+  "main": "./dist/pictograms.mjs",
+  "types": "./dist/pictograms.d.mts",
   "scripts": {
+    "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs .",
     "check:rtl": "node ../../../ci/scripts/check-rtl.mjs .",
@@ -27,6 +52,7 @@
     "format:check": "oxfmt -c ../../../.oxfmtrc.json --check ."
   },
   "devDependencies": {
+    "tsdown": "0.15.12",
     "typescript": "~6.0.3"
   }
 }

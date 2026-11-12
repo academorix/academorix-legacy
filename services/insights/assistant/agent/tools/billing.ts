@@ -53,6 +53,7 @@ interface BookingWire {
   eventId: string;
   athleteId: string;
   status: string;
+  cancelledAt: string | null;
 }
 
 /** The booking quote as the person; refuses a child without AI consent (C9). */
@@ -100,15 +101,27 @@ async function audited(
 /** What a cancel confirmation is bound to. */
 export const cancelSubject = (bookingId: string): Record<string, unknown> => ({ bookingId });
 
-export const BOOKING_NOT_FOUND = "That booking wasn't found.";
+export const BOOKING_NOT_FOUND = "That booking was not found.";
+
+/** scheduling's answer for a booking the person may not act for (or a malformed id). */
+const notTheirs = (e: unknown) => {
+  const code = (e as { code?: unknown } | null)?.code;
+  return code === "not_found" || code === "invalid_argument";
+};
 
 /**
  * C9 for a cancel: the booking's child, read from scheduling as the person (only a booking they
- * may act for), must have AI consent. Chat and MCP alike, before the card and again inside the
- * write.
+ * may act for; anyone else's answers not_found), must have AI consent. Chat and MCP alike, before
+ * the card and again inside the write.
  */
 export async function assertCancelAllowed(a: Caller, bookingId: string): Promise<string> {
-  const { athleteId } = await scheduling.sessionBookingAthlete({ id: bookingId }, { authData: a });
+  const athleteId = await scheduling.sessionBookingAthlete({ id: bookingId }, { authData: a }).then(
+    (r) => r.athleteId,
+    (e: unknown) => {
+      if (notTheirs(e)) return null;
+      throw e;
+    },
+  );
   if (!athleteId) throw new Error(BOOKING_NOT_FOUND);
   if (!(await aiAllowedAthletes([athleteId], a)).has(athleteId))
     throw new Error(AI_CONSENT_MISSING);

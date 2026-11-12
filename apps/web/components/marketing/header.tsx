@@ -3,7 +3,7 @@
 import { cn } from "@heroui/styles";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { localePath, type Locale } from "@/lib/i18n/locale";
 import type { NavigationDoc } from "@/lib/marketing/content";
@@ -64,7 +64,16 @@ function useHeaderVolt(pathname: string, menuOpen: boolean) {
   return !menuOpen && !others;
 }
 
-export function MarketingHeader({ nav, locale }: { nav: NavigationDoc; locale: Locale }) {
+export function MarketingHeader({
+  nav,
+  locale,
+  trustArt,
+}: {
+  nav: NavigationDoc;
+  locale: Locale;
+  /** The trust menu's faded shield, rendered by the server shell (see MenuContent). */
+  trustArt?: ReactNode;
+}) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const volt = useHeaderVolt(pathname, menuOpen);
@@ -89,6 +98,7 @@ export function MarketingHeader({ nav, locale }: { nav: NavigationDoc; locale: L
           footerLinks={nav.footerLinks}
           menus={nav.menus}
           pathname={pathname}
+          trustArt={trustArt}
           onOpenChange={setMenuOpen}
         />
 

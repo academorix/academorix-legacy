@@ -81,6 +81,48 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     channels: ["in_app", "push"],
     emailTemplate: null,
   },
+  // Spec 058 E.29 — session bookings and units (built-in copy in en / ar / ru, copy.ts). Booking
+  // confirmed / cancelled are listed once, below, with the seat notice (one notice per booking).
+  {
+    key: "schedule.booking_changed",
+    category: "schedule",
+    name: "Booked session cancelled by the academy",
+    description: "Family: the units are back (and a make-up credit when the policy gives one)",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "payments.session_units_low",
+    category: "payments",
+    name: "Sessions running low",
+    description: "Family: a child's usable sessions fell to the academy's low mark",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "payments.session_allowance_renewed",
+    category: "payments",
+    name: "Sessions renewed",
+    description: "Family: the membership renewed and this cycle's sessions are there",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "payments.extra_session_approval",
+    category: "payments",
+    name: "Extra session to approve",
+    description: "Family: a session was attended with nothing left to pay for it",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "payments.extra_session_charged",
+    category: "payments",
+    name: "Extra session invoiced",
+    description: "Family: the receipt for an authorized extra session",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
   {
     key: "attendance.marked_absent",
     category: "attendance",
@@ -370,7 +412,8 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     key: "schedule.booking_confirmed",
     category: "schedule",
     name: "Booking confirmed",
-    description: "A seat was booked for your child",
+    description:
+      "A seat was booked for your child; a funded booking adds what pays for it and the cancellation deadline",
     channels: ["in_app", "push"],
     emailTemplate: null,
   },
@@ -378,7 +421,8 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     key: "schedule.booking_cancelled",
     category: "schedule",
     name: "Booking cancelled",
-    description: "A booked seat was given back",
+    description:
+      "A booked seat was given back; a funded booking adds whether its session units came back",
     channels: ["in_app", "push"],
     emailTemplate: null,
   },

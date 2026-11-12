@@ -190,6 +190,21 @@ describe("new-sign-in alert", () => {
       ),
     ).toEqual({ browser: "Safari", os: "iOS" });
     expect(deviceLabel(null)).toEqual({ browser: null, os: null });
+    // The desktop app's own token: the app, not a browser; the phone app keeps its label.
+    expect(
+      deviceLabel(
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) AcademorixDesktop/1.4.0",
+      ),
+    ).toEqual({ browser: "Academorix desktop app", os: "macOS" });
+    expect(
+      deviceLabel(
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/605.1.15 (KHTML, like Gecko) AcademorixDesktop/1.4.0",
+      ),
+    ).toEqual({ browser: "Academorix desktop app", os: "Windows" });
+    expect(deviceLabel("Academorix/1.0 CFNetwork/1568 Darwin/24.0")).toEqual({
+      browser: "Academorix app",
+      os: "iOS",
+    });
     // Same browser family, different version → same device.
     const a = deviceHash("u1", deviceLabel("Firefox/130.0 (Windows NT 10.0)"));
     const b = deviceHash("u1", deviceLabel("Firefox/131.0 (Windows NT 10.0)"));

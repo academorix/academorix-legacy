@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { LOCALES, localePath } from "@/lib/i18n/locale";
+import { LOCALES, localePath, type Locale } from "@/lib/i18n/locale";
 import {
   COLLECTIONS,
   getAll,
@@ -10,67 +10,93 @@ import {
   isHiddenPath,
   libraryPath,
   pathOf,
+  type AnyDoc,
+  type DocType,
   type LibraryDoc,
   type PostDoc,
 } from "@/lib/marketing/content";
+import { FACTS_DRAFT_LOCALES, FACTS_PATH } from "@/lib/marketing/facts-labels";
+import { indexableLocales, lastModifiedOf } from "@/lib/marketing/indexing";
 import { languageAlternates } from "@/lib/marketing/seo";
 import { absoluteUrl } from "@/lib/marketing/site";
 
+const DOC_TYPES: readonly DocType[] = ["page", "sport", "solution", "resource", "legal"];
+
+/** One page of the site: its English path and its document in each locale that has one. */
+interface Entry {
+  path: string;
+  docs: Partial<Record<Locale, AnyDoc | LibraryDoc>>;
+  changeFrequency: "weekly" | "monthly";
+  priority: number;
+}
+
 /**
- * Every indexable content document, once per locale, each entry listing its language
- * alternates (hreflang in the sitemap). Legal documents are listed in English only: their
- * translations are drafts (English prevails) and carry `noindex`.
+ * Every indexable page, once per locale it is indexable in (`lib/marketing/indexing.ts`), each
+ * entry listing those locales as alternates (hreflang in the sitemap):
+ *
+ *   - a page that stands in English in /ar or /ru is listed in English only (audit L2);
+ *   - legal documents are listed in English only: their translations are drafts (L3);
+ *   - `lastmod` is the document's own date in that locale; an undated document has none (L4).
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [pages, sports, solutions, resources, legal, settings] = await Promise.all([
-    getAll("page"),
-    getAll("sport"),
-    getAll("solution"),
-    getAll("resource"),
-    getAll("legal"),
-    getSiteSettings(),
-  ]);
+  const settings = await getSiteSettings();
   // Pages switched off in siteSettings (Careers while `careersVisible` is false) are left out.
   const hidden = hiddenPaths(settings);
-  const docs = [...pages, ...sports, ...solutions, ...resources, ...legal].filter(
-    (d) => !d.seo.noIndex && !isHiddenPath(pathOf(d), hidden),
-  );
-  // Resource-library documents with their own page (the changelog is one timeline page).
-  const library: LibraryDoc[] = [];
-  for (const def of Object.values(COLLECTIONS)) {
-    if (!def.detail) continue;
-    const all = (await getLibrary(def.type)) as LibraryDoc[];
-    library.push(
-      ...all.filter(
-        (d) =>
-          !d.seo.noIndex &&
-          (!def.kind || (d as PostDoc).kind === def.kind) &&
-          !d.translationPending,
-      ),
-    );
+  const entries = new Map<string, Entry>();
+  const add = (
+    locale: Locale,
+    path: string,
+    doc: AnyDoc | LibraryDoc,
+    rest: Omit<Entry, "path" | "docs">,
+  ) => {
+    const entry = entries.get(path) ?? { path, docs: {}, ...rest };
+    entry.docs[locale] = doc;
+    entries.set(path, entry);
+  };
+
+  for (const locale of LOCALES) {
+    const docs = (await Promise.all(DOC_TYPES.map((t) => getAll(t, locale)))).flat() as AnyDoc[];
+    for (const d of docs) {
+      const path = pathOf(d);
+      if (isHiddenPath(path, hidden)) continue;
+      add(locale, path, d, {
+        changeFrequency: "weekly",
+        priority: path === "/" ? 1 : d._type === "page" ? 0.8 : 0.6,
+      });
+    }
+    // Resource-library documents with their own page (the changelog is one timeline page).
+    for (const def of Object.values(COLLECTIONS)) {
+      if (!def.detail) continue;
+      for (const d of (await getLibrary(def.type, locale)) as LibraryDoc[]) {
+        if (def.kind && (d as PostDoc).kind !== def.kind) continue;
+        add(locale, libraryPath(d), d, { changeFrequency: "monthly", priority: 0.5 });
+      }
+    }
   }
-  const libraryEntries = [...new Map(library.map((d) => [libraryPath(d), d])).keys()].map(
-    (path) => ({
-      path,
-      changeFrequency: "monthly" as const,
-      priority: 0.5,
-      locales: LOCALES,
-    }),
-  );
-  const entries = docs.map((d) => ({
-    path: pathOf(d),
-    changeFrequency: "weekly" as const,
-    priority: pathOf(d) === "/" ? 1 : d._type === "page" ? 0.8 : 0.6,
-    locales: d._type === "legal" ? LOCALES.filter((l) => l === "en") : LOCALES,
+
+  // The facts page (`/about/facts`) is built from the documents above, not a document itself:
+  // listed in the locales whose headings are final, without a date of its own.
+  const factsLocales = LOCALES.filter((l) => !FACTS_DRAFT_LOCALES.includes(l));
+  const factsEntries = factsLocales.map((locale) => ({
+    url: absoluteUrl(localePath(FACTS_PATH, locale)),
+    changeFrequency: "monthly" as const,
+    priority: locale === "en" ? 0.6 : 0.5,
+    alternates: { languages: languageAlternates(FACTS_PATH, factsLocales) },
   }));
-  const now = new Date();
-  return [...entries, ...libraryEntries].flatMap((e) =>
-    e.locales.map((locale) => ({
-      url: absoluteUrl(localePath(e.path, locale)),
-      lastModified: now,
-      changeFrequency: e.changeFrequency,
-      priority: locale === "en" ? e.priority : Math.round(e.priority * 0.9 * 10) / 10,
-      alternates: { languages: languageAlternates(e.path) },
-    })),
-  );
+
+  const docEntries = [...entries.values()].flatMap((e) => {
+    const locales = indexableLocales(e.docs, LOCALES);
+    const languages = languageAlternates(e.path, locales);
+    return locales.map((locale) => {
+      const lastModified = lastModifiedOf(e.docs[locale]!);
+      return {
+        url: absoluteUrl(localePath(e.path, locale)),
+        ...(lastModified ? { lastModified } : {}),
+        changeFrequency: e.changeFrequency,
+        priority: locale === "en" ? e.priority : Math.round(e.priority * 0.9 * 10) / 10,
+        alternates: { languages },
+      };
+    });
+  });
+  return [...docEntries, ...factsEntries];
 }

@@ -4,14 +4,27 @@
   "private": true,
   "type": "module",
   "description": "Authorization for Academorix: a typed permission catalog (definePermissions), role bundles (defineRole), grants on scope paths with conditions and expiry, resolvePermissions, a Zanzibar-shaped check(subject, relation, object) with an explain mode, and adapters for Refine access control and React (web + native).",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
   "exports": {
-    ".": "./src/index.ts",
-    "./react": "./src/react/index.tsx",
-    "./refine": "./src/refine/index.ts"
+    ".": {
+      "academorix-source": "./src/index.ts",
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./react": {
+      "academorix-source": "./src/react/index.tsx",
+      "types": "./dist/react/index.d.mts",
+      "default": "./dist/react/index.mjs"
+    },
+    "./refine": {
+      "academorix-source": "./src/refine/index.ts",
+      "types": "./dist/refine/index.d.mts",
+      "default": "./dist/refine/index.mjs"
+    }
   },
   "scripts": {
+    "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src",
@@ -35,6 +48,7 @@
     "@types/react-dom": "19.3.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+    "tsdown": "0.15.12",
     "typescript": "~6.0.3",
     "vitest": "^4.1.11"
   }

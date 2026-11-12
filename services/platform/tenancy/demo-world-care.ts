@@ -516,10 +516,13 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
     const view = await medical.medicalProfile({ athleteId: adam.athleteId }, noor);
     if (view.profile?.immunisations.length) return null;
 
+    // Saves name the version they replace (0 on a fresh record): read it, never assume it.
+    const adamCard = await medical.medicalCard({ athleteId: adam.athleteId }, sara);
     await medical.updateMedicalCard(
       {
         idempotencyKey: ctx.key("care-card", "adam"),
         athleteId: adam.athleteId,
+        expectedVersion: adamCard.card?.version ?? 0,
         allergies: [
           {
             name: "Peanuts",
@@ -538,13 +541,16 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
       sara,
     );
 
-    const profile = async (athleteId: string, key: string, notes: string, withCard: boolean) =>
-      medical.updateMedicalProfile(
+    const profile = async (athleteId: string, key: string, notes: string, withCard: boolean) => {
+      const loaded = (await medical.medicalProfile({ athleteId }, noor)).profile;
+      return medical.updateMedicalProfile(
         {
           idempotencyKey: ctx.key("care-profile", key),
           athleteId,
+          expectedVersion: loaded?.version ?? 0,
           ...(withCard
             ? {
+                expectedCardVersion: loaded?.cardVersion ?? 0,
                 card: {
                   allergies: [],
                   conditions: [],
@@ -586,6 +592,7 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
         },
         noor,
       );
+    };
     await profile(
       adam.athleteId,
       "adam",

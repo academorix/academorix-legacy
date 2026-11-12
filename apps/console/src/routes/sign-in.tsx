@@ -9,17 +9,26 @@ import {
 } from "@academorix/api/react";
 import {
   isIdentityError,
+  isUaePassSop1Error,
   passkeyErrorName,
   routeLookup,
+  uaePassAuthorizationParams,
   validateTenantSwitch,
   type SignInMethod,
   type SocialProvider,
 } from "@academorix/identity";
 import { readTenantTheme } from "@academorix/theming";
-import { ArrowLeft, ArrowRight, Envelope, Fingerprint, Smartphone } from "@gravity-ui/icons";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Envelope,
+  Fingerprint,
+  ShieldExclamation,
+  Smartphone,
+} from "@gravity-ui/icons";
 import { Button, Card, Checkbox, FieldError, Input, Label, Link, TextField } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { AuthFrame } from "@/components/auth/auth-frame";
@@ -27,6 +36,7 @@ import { authErrors } from "@/components/auth/field-errors";
 import { GOOGLE_CLIENT_ID, useGoogleOneTap } from "@/components/auth/google-one-tap";
 import { OtpField } from "@/components/auth/otp-field";
 import { AppleMark, GoogleMark } from "@/components/auth/social-icons";
+import { isDesktop } from "@/lib/desktop-env";
 import { UaePassButton } from "@/components/auth/uae-pass-button";
 import { WorkspaceLogo, WorkspacePicker } from "@/components/dashboard/workspace/workspace-picker";
 import { PasswordField } from "@/components/password-field";
@@ -44,6 +54,9 @@ import {
   currentWorkspaceHint,
 } from "@/lib/workspace-host";
 import { Notice } from "@/components/platform";
+
+// Desktop app only: its screen and its words load with it.
+const DesktopBrowserSignIn = lazy(() => import("@/components/auth/desktop-browser-sign-in"));
 
 /*
  * Workspace-style sign-in (identifier first), in the Auth Frame (spec 044):
@@ -110,7 +123,24 @@ async function passkeyOfferDue(): Promise<boolean> {
   }
 }
 
+/**
+ * The desktop app's window is not a web origin: a passkey fails in it (NotAllowedError), a
+ * provider's page and an emailed link finish in the browser, and the API's session cookie
+ * cannot belong to it, so no method can finish in the window. The app therefore never shows
+ * this page's methods at any step: its one action is "Sign in with your browser"
+ * (`components/auth/desktop-browser-sign-in.tsx`).
+ */
 export default function SignInPage() {
+  if (isDesktop())
+    return (
+      <Suspense fallback={null}>
+        <DesktopBrowserSignIn />
+      </Suspense>
+    );
+  return <WebSignInPage />;
+}
+
+function WebSignInPage() {
   const api = useApi();
   const queryClient = useQueryClient();
   const { feed: feedTheme } = useTheme();
@@ -119,7 +149,7 @@ export default function SignInPage() {
   const [params] = useSearchParams();
   const next = safeNext(params.get("next"));
   const { status, signIn, completeTwoFactor } = useConsoleSession();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const track = useTrack();
   const demo = useDemoAccounts();
   const academy = useAuthAcademy();
@@ -141,8 +171,12 @@ export default function SignInPage() {
   const [busy, setBusy] = useState<string | null>(null);
   // Better Auth returns to errorCallbackURL with ?error= when the provider denied or no account exists.
   const returned = params.get("error");
+  /** UAE PASS answered an unverified (SOP1) account: not signed in; ask them to upgrade it. */
+  const [uaePassUpgrade, setUaePassUpgrade] = useState(isUaePassSop1Error(returned));
   const [error, setError] = useState<string | null>(
-    returned && returned !== "signup_disabled" ? t("auth.signIn.error.socialDenied") : null,
+    returned && returned !== "signup_disabled" && !isUaePassSop1Error(returned)
+      ? t("auth.signIn.error.socialDenied")
+      : null,
   );
   // The provider knew the person but no account matches: with sign-up closed that means an invitation.
   const [noAccount, setNoAccount] = useState(returned === "signup_disabled");
@@ -205,9 +239,10 @@ export default function SignInPage() {
     try {
       const result = await lookupWorkspaces(address);
       const workspaces = result.workspaces;
-      setProviders(
-        result.socialProviders.filter((p) => p === "google" || p === "apple" || p === "uaepass"),
+      const offered = result.socialProviders.filter(
+        (p) => p === "google" || p === "apple" || p === "uaepass",
       );
+      setProviders(offered);
       setMethods(result.methods);
       const route = routeLookup(result, { surface: "console", hint });
       step$("email", "none", "success");
@@ -361,12 +396,17 @@ export default function SignInPage() {
     setBusy(provider);
     setError(null);
     setNoAccount(false);
+    setUaePassUpgrade(false);
     try {
       const r = await identity.signInSocial({
         provider,
         errorCallbackURL: `${window.location.origin}/sign-in`,
         // Back to this page with the same destination, like the magic link.
         callbackURL: `${window.location.origin}/sign-in${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`,
+        // UAE PASS pages in this page's language (EN / AR), the web login level.
+        ...(provider === "uaepass"
+          ? { authorizationParams: uaePassAuthorizationParams(locale) }
+          : {}),
       });
       if (r.status !== "redirect") throw new Error("no redirect");
       step$("method", "social", "shown");
@@ -818,6 +858,17 @@ export default function SignInPage() {
             title={t("auth.signIn.appOnlyTitle", { name: appOnly })}
           >
             {t("auth.signIn.appOnlyBody")}
+          </Notice>
+        ) : null}
+
+        {uaePassUpgrade ? (
+          <Notice
+            className="mt-4"
+            icon={ShieldExclamation}
+            kind="warning"
+            title={t("identity.uaePass.sop1.title")}
+          >
+            {t("identity.uaePass.sop1.body")}
           </Notice>
         ) : null}
       </Card>

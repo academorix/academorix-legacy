@@ -23,6 +23,8 @@ export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
     "legacy: an academy's row moves to the Settings service on first read and is deleted (row 2.8)",
   "notifications.email_suppressions":
     "written only by a signed Resend bounce / complaint webhook; demo-world mail is never sent",
+  "notifications.test_outbox":
+    "the recorded inbox of a preview's fake providers (row 14.25); written only where the fakes run, never by the seed",
   "notifications.whatsapp_contacts":
     "written only after a real WhatsApp Cloud API send (WhatsAppAccessToken); demo sends never leave",
   "tenancy.sample_records":

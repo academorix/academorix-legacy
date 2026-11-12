@@ -1,7 +1,7 @@
 {
   "version": "0.0.1",
   "initialGzip": 1373184,
-  "totalGzip": 3686400,
+  "totalGzip": 3788800,
   "largestChunkGzip": 524288,
   "history": [
     {
@@ -58,6 +58,18 @@
       "initialGzip": 1373184,
       "totalGzip": 3686400,
       "note": "Both launch raises reversed (initial 1346 -> 1341 KiB, total 3700 -> 3600 KiB; ACA-383): the console build now drops the mobile.* / ops.* strings no console source references (apps/console/build/catalog-prune.ts). Measured 2026-10-24: board branch initial 1291.0 / total 3385.5 KiB; with PR #744 and the board-clear merges, initial 1283.8 / total 3418.1 KiB (supersedes the 3900 KiB raise above)."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-11-12",
+      "totalGzip": 3892224,
+      "note": "STAGING ONLY (launch session decision under the owner's standing approval): total 3600 -> 3801 KiB = measured 3762.6 KiB + 1% after the launch merges. Initial is NOT raised: 1329.4 of 1341 KiB after the lazy splits e040cc2ec, c12fa0532 (the page skeleton's KPI tiles had pulled recharts into the first load) and a49ea2785. The total MUST be back under 3700 KiB (the approved launch figure) before the production deploy (tracker production gate). Follow-ups (row 57): the per-service client split; lazy desktop sign-in / socket and the get-the-apps banner."
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-11-12",
+      "totalGzip": 3788800,
+      "note": "Total back to 3700 KiB (closes the row 30 production gate; the staging-only 3801 is withdrawn). MapLibre's core had shipped twice (the map chunk and a separately bundled worker): the worker is now a chunk of the main build sharing the maplibre-shared chunk (cherry-pick of de9fe1846). Measured on after-launch/console-bundle-split with the same change: total 3642.6 KiB; integrate/launch measures in this push. Initial stays 1341."
     }
   ]
 }

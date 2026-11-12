@@ -347,7 +347,7 @@ const threadWire = (t: {
 
 /** GET /assistant/threads — the caller's own threads, most recent first. */
 export const assistantThreads = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/threads" },
+  { expose: true, auth: true, method: "GET", path: "/assistant/threads", sensitive: true },
   async (q: {
     limit?: Query<number, "limit">;
     before?: Query<string, "before">;
@@ -402,7 +402,7 @@ export const assistantThreads = api(
 
 /** GET /assistant/threads/:id — one of the caller's threads with its messages, oldest first. */
 export const assistantThread = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/threads/:id" },
+  { expose: true, auth: true, method: "GET", path: "/assistant/threads/:id", sensitive: true },
   async ({
     id,
   }: {
@@ -460,7 +460,7 @@ interface RenameRequest {
 
 /** PATCH /assistant/threads/:id — the owner renames their thread. */
 export const renameAssistantThread = api(
-  { expose: true, auth: true, method: "PATCH", path: "/assistant/threads/:id" },
+  { expose: true, auth: true, method: "PATCH", path: "/assistant/threads/:id", sensitive: true },
   async (req: RenameRequest): Promise<AssistantThreadWire> =>
     guard(async () => {
       const a = tenantCaller() as Caller;

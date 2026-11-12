@@ -1,5 +1,5 @@
 // Endpoint registry check (REMAINING-TASKS 14.8, docs/plans/api-hooks-generator.md "Risks").
-// Every write endpoint in services/endpoints.json (emitted by encore-compose, row 14.17) belongs to exactly one
+// Every write endpoint in services/endpoints.json (the moved domains until encore-compose emits it, row 14.22) belongs to exactly one
 // resource and declares at least one invalidation of a known resource. Run: node tools/scripts/endpoint-registry.mjs
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

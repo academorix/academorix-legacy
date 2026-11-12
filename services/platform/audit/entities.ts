@@ -45,6 +45,10 @@ export const AuditHead = defineEntity({
     brokenSeq: p.bigint("number").nullable(),
     brokenEventId: p.text().nullable(),
     brokenReason: p.text().nullable(),
+    /** Last seq removed by the retention purge (0 = none); the chain verifies from here. */
+    anchorSeq: p.bigint("number").default(0),
+    /** Hash of the event at `anchorSeq`; null = the chain starts at genesis. */
+    anchorHash: p.text().nullable(),
   },
 });
 

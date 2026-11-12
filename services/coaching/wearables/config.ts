@@ -3,6 +3,8 @@ import { secret } from "encore.dev/config";
 import { readAppSecret } from "../../lib/secrets";
 
 import { envConfig, type EnvConfig } from "../../lib/env-config";
+import { assertFakesAllowed, fakeProviders, PREVIEW_SIGNING } from "../../lib/provider-mode";
+import { previewFootbarFetch } from "./recorded-footbar";
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
 
 /*
@@ -37,20 +39,35 @@ export function isTest(): boolean {
 
 export type FootbarConfig = EnvConfig["footbar"];
 
+/** The sandbox client a preview runs (row 14.25): recorded answers, no real Footbar app. */
+const PREVIEW_CLIENT_ID = "academorix-preview";
+
 export function footbarConfig(): FootbarConfig {
-  return envConfig().footbar;
+  const cfg = envConfig().footbar;
+  // A preview (services/lib/provider-mode.ts) runs the sandbox against the recorded Footbar.
+  return fakeProviders()
+    ? { ...cfg, clientId: cfg.clientId || PREVIEW_CLIENT_ID, tier: "starter", sandbox: true }
+    : cfg;
 }
 
-/** The client secret for the code exchange / refresh; required outside local / test. */
+/** Where a sandbox client secret is enough: local, test and previews. */
+const sandboxSecretsAllowed = () => isLocal() || fakeProviders();
+
+/** The client secret for the code exchange / refresh; required outside local / test / preview. */
 export function footbarClientSecret(): string {
-  const v = readAppSecret(clientSecret);
+  const v = fakeProviders() ? undefined : readAppSecret(clientSecret);
   if (v) return v;
-  if (isLocal()) return "local-sandbox-client-secret";
+  if (sandboxSecretsAllowed()) return "local-sandbox-client-secret";
   throw new Error("FootbarClientSecret is not set for this environment");
 }
 
-/** The webhook path token, or null when not configured (the endpoint then answers 404). */
+/**
+ * The webhook path token, or null when not configured (the endpoint then answers 404). A
+ * preview uses the fixed `PREVIEW_SIGNING.footbarPathToken`, so a recorded session upload can be
+ * replayed (tests/e2e/preview).
+ */
 export function footbarWebhookToken(): string | null {
+  if (fakeProviders()) return PREVIEW_SIGNING.footbarPathToken;
   return readAppSecret(webhookPathToken) ?? null;
 }
 
@@ -58,7 +75,7 @@ let ring: Keyring | null = null;
 export function tokenKeyring(): Keyring {
   ring ??= keyringFrom({
     value: readAppSecret(tokenKey),
-    allowDevKey: isLocal(),
+    allowDevKey: sandboxSecretsAllowed(),
     name: "FootbarTokenEncryptionKey",
   });
   return ring;
@@ -70,9 +87,14 @@ let fetchOverride: FetchLike | null = null;
 
 /** Tests only: route every Footbar call to a recorded-fixture fetch (zero network). */
 export function setFootbarFetchForTests(f: FetchLike | null): void {
-  if (!isTest()) throw new Error("setFootbarFetchForTests is for tests only");
+  if (f) assertFakesAllowed("setFootbarFetchForTests");
   fetchOverride = f;
 }
 
+/** Every Footbar call; a preview answers from the recorded Footbar (recorded-footbar.ts). */
 export const footbarFetch: FetchLike = (input, init) =>
-  fetchOverride ? fetchOverride(input, init) : fetch(input, init);
+  fetchOverride
+    ? fetchOverride(input, init)
+    : fakeProviders()
+      ? previewFootbarFetch(input, init)
+      : fetch(input, init);

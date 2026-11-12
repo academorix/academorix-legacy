@@ -443,7 +443,7 @@ Tests: Encore `chat-cancel.test.ts` (unrun: `aborted` row, no credit), `drafts` 
 
 ### Item 6 — Saved conversations (Phase 1, builder D) — done (server, API, console, mobile)
 
-Built (2026-11-12): migration `3_assistant_threads.up.sql` (adds `kind` message | ask | answer,
+Built (2026-11-12): migration `4_assistant_threads.up.sql` (adds `kind` message | ask | answer,
 so the question picker's asks and answers are kept), ids `ait` / `aim`, `threads.ts` (store +
 the four endpoints), `thread-turns.ts` (pure rules, `thread-turns.test.ts`), `title.ts`,
 `thread-retention.ts` + cron, member + tenant erasure, frames `thread` and `done.threadId /
@@ -456,7 +456,7 @@ a header button opens the list with "+ New chat"; the open conversation's title 
 and Delete behind a native destructive confirm; turns stay in memory (nothing on the device). Left:
 contract scenarios (need a recording run).
 
-Migration `services/insights/assistant/migrations/3_assistant_threads.up.sql`:
+Migration `services/insights/assistant/migrations/4_assistant_threads.up.sql`:
 
 ```sql
 CREATE TABLE assistant_threads (
@@ -581,7 +581,7 @@ last tool + stable system block, `ai_usage` cache columns filled from provider m
 Built (2026-11-12): `identity.memberAuthData` (`services/platform/identity/member-auth.ts`; system
 jobs only, purpose allow-list, audited — Encore cannot name the calling service, so "service-name
 allow-list" became "no AuthData on the call + purpose allow-list"), migration
-`4_workflow_runs.up.sql` (`assistant_workflow_optins` + `assistant_workflow_runs`, RLS), ids
+`5_workflow_runs.up.sql` (`assistant_workflow_optins` + `assistant_workflow_runs`, RLS), ids
 `awo` / `awr`, `workflows/rules.ts` (periods, eligibility, copy, intents), `workflows/runner.ts`,
 `workflows/api.ts` (`GET` / `PUT /assistant/workflows`, retention), crons
 `assistant-coach-brief`, `assistant-family-weekly`, `assistant-workflow-run-retention`,
@@ -605,7 +605,7 @@ default off); push / email text never names a child ("Your weekly summary is rea
 holds the text (the inbox may name a child, as today). Term reports are `ai_drafts` rows for the
 coach (never sent to families).
 
-Migration `services/insights/assistant/migrations/4_workflow_runs.up.sql`:
+Migration `services/insights/assistant/migrations/5_workflow_runs.up.sql`:
 
 ```sql
 CREATE TABLE assistant_workflow_runs (
@@ -798,7 +798,7 @@ Phase 1 — builder C (blocks + controls, console)
 18. `feat(console): stop, regenerate, feedback and sources` (feedback hook + contract)
 
 Phase 1 — builder D (threads + mobile)
-19. `feat(assistant): saved conversations` (migration 3, ids, `threads.ts`, isolation, erasure, retention cron, flag `ai.threads`, PII)
+19. `feat(assistant): saved conversations` (migration 4, ids, `threads.ts`, isolation, erasure, retention cron, flag `ai.threads`, PII)
 20. `feat(api): thread endpoints and hooks`
 21. `feat(console): new chat and thread menu` (+ i18n)
 22. `feat(mobile): assistant chat v2 — asks, approvals, blocks, steps, threads` (+ i18n)
@@ -808,7 +808,7 @@ Phase 2 — one builder
 24. `feat(assistant): thread titles and question routing on the small model` (item 8)
 25. `feat(assistant): help corpus as a cached system block` (item 7)
 26. `feat(identity): member AuthData for scheduled AI workflows` (C10, internal, audited)
-27. `feat(assistant): scheduled AI workflows, flags off` (item 9, migration 4)
+27. `feat(assistant): scheduled AI workflows, flags off` (item 9, migration 5)
 28. `test(assistant): eval sets against the fake model` (item 10)
 
 Phase 3 — one builder

@@ -54,6 +54,21 @@ import {
  * (a date in it moved on) means the record exists.
  */
 
+/**
+ * One slice of the world build — the review academy runs them as separate steps so a single
+ * delivery never holds the whole build in memory (tenancy/review-run.ts):
+ *   foundation  staff, seasons, plans, teams;
+ *   people      athletes with guardians, family invites;
+ *   sessions    spaces and the upcoming sessions;
+ *   today       today's sessions, registers, desk, award template, the rest.
+ * Each slice re-derives what it needs from the database (state checks), never from memory of
+ * an earlier slice. Omitted = the whole world in one call.
+ */
+export type DemoWorldPart = "foundation" | "people" | "sessions" | "today";
+
+/** The slice that ends the build: the academy is marked seeded after it. */
+export const LAST_WORLD_PART: DemoWorldPart = "today";
+
 export interface DemoWorldResult {
   staff: number;
   seasons: number;
@@ -134,8 +149,11 @@ export async function seedDemoWorld(opts: {
    * collection after each athlete, team and session (lib/seed/breathe.ts).
    */
   lean?: boolean;
+  /** Only this slice of the build (see DemoWorldPart); all of it when omitted. */
+  part?: DemoWorldPart;
 }): Promise<DemoWorldResult> {
   const { world, tenantId, seeder, scopeIds, userIds } = opts;
+  const runs = (...parts: DemoWorldPart[]) => !opts.part || parts.includes(opts.part);
   const pause = opts.lean ? breathe : async () => {};
   const as = { authData: seeder };
   const out: DemoWorldResult = {
@@ -182,6 +200,12 @@ export async function seedDemoWorld(opts: {
   // 1. Staff → staff-changed.
   const staffIds = new Map<string, string>();
   for (const s of world.staff) {
+    if (!runs("foundation")) {
+      // A later slice reads the ids the foundation saved; nothing is written again.
+      const have = staffByName.get(s.displayName);
+      if (have) staffIds.set(s.id, have);
+      continue;
+    }
     const userId = userIds.get(s.userId) ?? null;
     const r = await tenancy.saveStaff(
       {
@@ -201,6 +225,7 @@ export async function seedDemoWorld(opts: {
   // 2. Seasons → season-changed.
   const seasonIds = new Map<string, { id: string; name: string; status: string }>();
   for (const s of world.seasons) {
+    if (!runs("foundation")) break;
     const r = await tenancy.saveSeason(
       {
         id: seasonByName.get(s.name) ?? null,
@@ -221,6 +246,8 @@ export async function seedDemoWorld(opts: {
     { id: string; name: string; price: { amountMinor: number; currency: string } }
   >();
   for (const p of world.plans) {
+    // The people slice needs the plan ids; the key is durable (commerce), so this is a replay.
+    if (!runs("foundation", "people")) break;
     const r = await commerce.upsertPlan(
       {
         idempotencyKey: key("plan", p.id),
@@ -241,6 +268,11 @@ export async function seedDemoWorld(opts: {
   const teamIds = new Map<string, string>();
   for (const t of world.teams) {
     const nodeId = scopeIds.get(t.scopeId);
+    if (!runs("foundation")) {
+      // A team's id is its scope's: a later slice needs the id, not another save.
+      if (nodeId) teamIds.set(t.id, toPublicId("team", fromPublicId("scope", nodeId)));
+      continue;
+    }
     const season = seasonIds.get(t.seasonId);
     if (!nodeId || !season) {
       out.skipped.push(`team ${t.name}: no node / season`);
@@ -347,6 +379,7 @@ export async function seedDemoWorld(opts: {
   };
 
   // 5. Athletes with guardians, consents, placement and first membership → athlete-registered.
+  if (opts.part === "foundation") return out;
   const athleteIds = new Map<string, string>();
   for (let cursor: string | undefined; ;) {
     const page = await people.listAthletes({ status: "all", limit: 100, cursor }, as);
@@ -447,6 +480,8 @@ export async function seedDemoWorld(opts: {
     }
   }
 
+  if (opts.part === "people") return out;
+
   // 5b. The bookable spaces (pitches, courts, the pool) before any session is booked, so every
   //     session names its space instead of "To be confirmed". Found by name on a rerun.
   const resourceIds = new Map<string, string>();
@@ -501,11 +536,33 @@ export async function seedDemoWorld(opts: {
     )
   ).items.map((x) => x.event);
   const planned = new Set(existing.map((e) => `${e.teamId}|${Date.parse(e.startsAt)}`));
-  for (const ev of world.events) {
+  // The hours kept free for today's sessions. A rerun must not move them: a window that slid
+  // forward with the clock would free hours the first run skipped, and the rerun would book
+  // sessions into them. A today session that already exists fixes its window.
+  const todayTitleOf = (seedTeamId: string) =>
+    demoEventTitle(
+      world.teams.find((t) => t.id === seedTeamId) ?? { name: "Squad", sportKey: "generic" },
+      "training",
+      null,
+    );
+  const holds: { from: number; to: number }[] = [{ from: soon.getTime(), to: soonEnd }];
+  for (const seedTeamId of ["tea_u10", "tea_swim"]) {
+    const teamId = teamIds.get(seedTeamId);
+    const title = todayTitleOf(seedTeamId);
+    const kept = existing.find((e) => {
+      const at = Date.parse(e.startsAt);
+      return (
+        e.teamId === teamId && e.title === title && at > now - 3_600_000 && at <= now + 1_800_000
+      );
+    });
+    if (kept) holds.push({ from: Date.parse(kept.startsAt), to: Date.parse(kept.endsAt) });
+  }
+  const held = (start: number, end: number) => holds.some((h) => start < h.to && end > h.from);
+  for (const ev of runs("sessions") ? world.events : []) {
     const at = Date.parse(ev.startsAt);
     const teamId = teamIds.get(ev.teamId);
     if (!teamId || ev.status === "cancelled" || at <= now || at > horizon) continue;
-    if (at < soonEnd && Date.parse(ev.endsAt) > soon.getTime()) continue;
+    if (held(at, Date.parse(ev.endsAt))) continue;
     if (planned.has(`${teamId}|${at}`)) {
       out.sessions++;
       continue;
@@ -543,6 +600,7 @@ export async function seedDemoWorld(opts: {
     }
     await pause();
   }
+  if (opts.part === "sessions") return out;
   // 6b. Today: a session starting in about 20 minutes for the U10s (Omar) and Lina's swim
   //     squad, so the desk has arrivals, coaches have registers open (attendance opens 30
   //     minutes before the start) and Lina has a session today. Sessions can't be placed in

@@ -208,7 +208,7 @@ export interface BetaFormCopy {
   role: string;
   roles: { id: string; label: string }[];
   platforms: string;
-  /** Ids are the values the endpoint accepts: `ios`, `android`. */
+  /** Ids are the values the endpoint accepts: `ios`, `android`, `mac`, `windows` (desktop ones are hidden once their installer is public). */
   platformOptions: { id: string; label: string }[];
   consent: string;
   submit: string;

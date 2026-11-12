@@ -39,9 +39,11 @@ import { AppIconOfferWatcher } from "@/components/appearance/app-icon-offer";
 import { FirstRunPrompts } from "@/components/onboarding/first-run-prompts";
 import { useAssistantToolbar } from "@/components/header-toolbar";
 import { FONT } from "@/components/tab-stack";
+import { AppActivityPing } from "@/lib/activity-ping";
 import { AppAnalytics } from "@/lib/analytics";
 import { BiometricLock } from "@/lib/biometrics";
 import { NotificationTaps, PrivacyCover, useSettlePendingLink } from "@/lib/deep-link-runtime";
+import { MessageDeliveryAcks } from "@/lib/message-delivery";
 import { api } from "@/lib/api";
 import { withErrorReporting } from "@/lib/error-reporting";
 import { applyStoredAppearance } from "@/lib/appearance";
@@ -55,7 +57,7 @@ import { useLiveModulesVersion } from "@/lib/remote-config";
 import { CardPaymentsProvider } from "@/lib/stripe-provider";
 import { SessionProvider, useSession } from "@/lib/session";
 import { SupportChatRuntime } from "@/lib/support-chat-runtime";
-import { SharedDeskShiftEnd, useSharedDesk } from "@/lib/shared-desk";
+import { SharedDeskIdleSignOut, SharedDeskShiftEnd, useSharedDesk } from "@/lib/shared-desk";
 import { staffLockRequired } from "@/lib/staff";
 import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT } from "@/lib/i18n";
 import { AppTenancy } from "@/lib/tenancy";
@@ -665,6 +667,21 @@ function RootStack() {
             options={{ title: t("mobile.header.orders"), headerLargeTitle: true }}
           />
           <Stack.Screen name="orders/[id]" options={{ title: t("mobile.header.order") }} />
+          {/* Spec 058 E.25: Plans & packs, and the extra-session authorization sheet. */}
+          <Stack.Screen
+            name="packs"
+            options={{ title: t("mobile.packs.title"), headerLargeTitle: true }}
+          />
+          <Stack.Screen
+            name="extras/[id]"
+            options={{
+              title: t("mobile.extras.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.75, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
           <Stack.Screen
             name="pay-split"
             options={{
@@ -881,10 +898,14 @@ function RootStack() {
       <PortalHost />
       {/* Push taps open their screen (or Coming soon); signed out, they wait for sign-in. */}
       <NotificationTaps status={status} />
+      {/* A message push that reaches this phone marks the thread delivered (row 2.70). */}
+      {signedIn ? <MessageDeliveryAcks /> : null}
       {/* Hides medical / pickup / safeguarding screens (all, with the lock on) in the app switcher. */}
       <PrivacyCover signedIn={signedIn} coverAll={desk.active && desk.privacyCover} />
       {/* Shared desk: the academy's end-of-shift sign-out. */}
       {signedIn ? <SharedDeskShiftEnd /> : null}
+      {/* Shared desk: signs out after the academy's idle time (also forgets it on sign-out). */}
+      <SharedDeskIdleSignOut />
     </BiometricLock>
   );
 }
@@ -897,6 +918,7 @@ function SessionThemeRuntime({ children }: { children: ReactNode }) {
       {/* Language, digits and analytics consent follow the member across devices. */}
       {signedIn ? <PreferencesSync /> : null}
       {signedIn ? <SupportChatRuntime /> : null}
+      {signedIn ? <AppActivityPing /> : null}
       <MotionConfig />
       {children}
     </ThemeRuntime>

@@ -4,15 +4,32 @@
   "private": true,
   "type": "module",
   "description": "Academorix product analytics: a typed event catalog (defineEvents) with a property allowlist and child-PII redaction, track(), a consent state machine (necessary / analytics / replay), <Trackable> for web and native, and provider adapters (PostHog web + RN, GA4 for the landing, a console debug adapter). Keys are read by env NAME in each app; none live here.",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
   "exports": {
-    ".": "./src/index.ts",
-    "./react": "./src/react/index.ts",
-    "./web": "./src/web/index.ts",
-    "./native": "./src/native/index.ts"
+    ".": {
+      "academorix-source": "./src/index.ts",
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./react": {
+      "academorix-source": "./src/react/index.ts",
+      "types": "./dist/react/index.d.mts",
+      "default": "./dist/react/index.mjs"
+    },
+    "./web": {
+      "academorix-source": "./src/web/index.ts",
+      "types": "./dist/web/index.d.mts",
+      "default": "./dist/web/index.mjs"
+    },
+    "./native": {
+      "academorix-source": "./src/native/index.ts",
+      "types": "./dist/native/index.d.mts",
+      "default": "./dist/native/index.mjs"
+    }
   },
   "scripts": {
+    "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src",
@@ -43,6 +60,7 @@
     "@types/react-dom": "19.3.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+    "tsdown": "0.15.12",
     "typescript": "~6.0.3",
     "vitest": "^4.1.11"
   }

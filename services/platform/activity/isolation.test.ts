@@ -1,4 +1,5 @@
 import { newPublicId, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 import { activity } from "~encore/clients";
 
@@ -129,5 +130,40 @@ describe("isolation", () => {
     expect(mine.reactions).toBeGreaterThan(0);
     expect(mine.refs).toBeGreaterThan(0);
     expect(mine.qr).toBeGreaterThan(0);
+  });
+
+  it("app_sessions: B's report sees none of A's sessions; RLS fails closed", async () => {
+    await activity.appPing({ surface: "mobile" }, { authData: A.owner });
+    const since = new Date(Date.now() - 86_400_000).toISOString();
+    const mid = new Date(Date.now() - 3_600_000).toISOString();
+    const a = await activity.appActiveForReports({ tenantId: A.tenantId, since, mid });
+    expect(a.current).toContain(A.owner.userID);
+    const b = await activity.appActiveForReports({ tenantId: B.tenantId, since, mid });
+    expect(b.current).toEqual([]);
+    expect(b.previous).toEqual([]);
+
+    const orm = await getOrm();
+    const count = (em: EntityManager) =>
+      em.execute<{ n: string }[]>(`SELECT count(*)::text AS n FROM app_sessions`);
+    expect((await withTenant(orm, { tenantID: B.tenantId }, count))[0]!.n).toBe("0");
+    expect((await count(orm.em.fork()))[0]!.n).toBe("0");
+    const inA = Number((await withTenant(orm, { tenantID: A.tenantId }, count))[0]!.n);
+    expect(inA).toBe(1);
+
+    // The same user id pinging inside B writes to B only; A's rows are unchanged.
+    const other = authAs({
+      tenantID: B.tenantId,
+      userID: A.owner.userID,
+      grants: [grant("owner", B.rootPath)],
+    });
+    await activity.appPing({ surface: "web" }, { authData: other });
+    expect(Number((await withTenant(orm, { tenantID: A.tenantId }, count))[0]!.n)).toBe(inA);
+    expect((await withTenant(orm, { tenantID: B.tenantId }, count))[0]!.n).toBe("1");
+  });
+
+  it("app_sessions: an unknown surface is refused", async () => {
+    await expect(
+      activity.appPing({ surface: "toaster" as never }, { authData: A.owner }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
   });
 });

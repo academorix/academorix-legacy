@@ -1,7 +1,16 @@
 import type { StudioPlayer, StudioSessionRef } from "@academorix/api";
 import { useAdminEvents, useAttachToSession } from "@academorix/api/react";
 import { eligibilityDimensions, type Id } from "@academorix/domain";
-import { CircleCheckFill, CircleExclamationFill, Clock, HeartCrack } from "@gravity-ui/icons";
+import {
+  ArrowsRotateRight,
+  CircleCheck,
+  CircleCheckFill,
+  CircleExclamationFill,
+  Clock,
+  HeartCrack,
+  Lock,
+  Pencil,
+} from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useId, useMemo, useState, type ReactNode } from "react";
@@ -13,6 +22,7 @@ import { errorMessage } from "@/components/dashboard/crud/use-resource";
 import { notify } from "@/components/platform/notify";
 import { formatShortDate, formatTimeRange } from "@/components/dashboard/format";
 import { EnumCombobox } from "@/components/dashboard/pickers";
+import { ToneChip, type ChipTone } from "@/components/dashboard/tone-chip";
 
 /** Toast an API failure the console way. */
 export function toastError(title: string, e: unknown) {
@@ -165,6 +175,9 @@ export function SelectInput<T extends string>({
   disabled,
   className,
   hideLabel,
+  isLoading,
+  emptyLabel,
+  placeholder,
 }: {
   label: string;
   value: T;
@@ -173,13 +186,21 @@ export function SelectInput<T extends string>({
   disabled?: boolean;
   className?: string;
   hideLabel?: boolean;
+  /** The picker's own loading state (spinner in the trigger and the list). */
+  isLoading?: boolean;
+  /** Shown in the open list when there is nothing to pick. */
+  emptyLabel?: string;
+  placeholder?: string;
 }) {
   return (
     <EnumCombobox
       className={clsx("min-w-0", className)}
+      emptyLabel={emptyLabel}
       hideLabel={hideLabel}
       isDisabled={disabled}
+      isLoading={isLoading}
       label={label}
+      placeholder={placeholder}
       options={options}
       value={value}
       onChange={(k) => k !== null && onChange(k as T)}
@@ -193,6 +214,7 @@ export function StudioNav() {
   const links = [
     { to: "/studio", label: t("console.studio.kit.boardsAndPlans"), end: true },
     { to: "/development/drills", label: t("console.studio.kit.drillLibrary"), end: false },
+    { to: "/development/curricula", label: t("console.studio.kit.curricula"), end: false },
     { to: "/studio/event-map", label: t("console.studio.kit.eventMaps"), end: false },
   ];
   return (
@@ -364,24 +386,18 @@ export function SessionAttach({
         <div className="flex flex-wrap items-end gap-2">
           <SelectInput
             className="min-w-52 flex-1"
-            disabled={isLoading || !sessions.length}
+            disabled={!isLoading && !sessions.length}
+            emptyLabel={t("console.studio.kit.noUpcoming")}
+            isLoading={isLoading}
             label={
               kind === "lineup" ? t("console.studio.kit.match") : t("console.studio.kit.session")
             }
-            options={
-              sessions.length
-                ? sessions.map((s) => ({
-                    id: s.id,
-                    label: `${formatShortDate(s.startsAt)} · ${s.title}${s.id === session?.id ? ` ${t("console.studio.kit.attachedSuffix")}` : ""}`,
-                  }))
-                : [
-                    {
-                      id: "",
-                      label: isLoading
-                        ? t("console.studio.kit.loadingSessions")
-                        : t("console.studio.kit.noUpcoming"),
-                    },
-                  ]
+            options={sessions.map((s) => ({
+              id: s.id,
+              label: `${formatShortDate(s.startsAt)} · ${s.title}${s.id === session?.id ? ` ${t("console.studio.kit.attachedSuffix")}` : ""}`,
+            }))}
+            placeholder={
+              !isLoading && !sessions.length ? t("console.studio.kit.noUpcoming") : undefined
             }
             value={choose}
             onChange={setPick}
@@ -406,6 +422,25 @@ export function SessionAttach({
         </div>
       ) : null}
     </div>
+  );
+}
+
+export type SaveState = "readOnly" | "saving" | "reconnecting" | "unsaved" | "saved";
+
+const SAVE_STYLE: Record<SaveState, { tone: ChipTone; icon: typeof CircleCheckFill }> = {
+  readOnly: { tone: "default", icon: Lock },
+  saving: { tone: "default", icon: ArrowsRotateRight },
+  reconnecting: { tone: "warning", icon: ArrowsRotateRight },
+  unsaved: { tone: "warning", icon: Pencil },
+  saved: { tone: "success", icon: CircleCheck },
+};
+
+/** The editor header's save state (board, plan): tone + icon + word, announced politely. */
+export function SaveStateChip({ state, label }: { state: SaveState; label: string }) {
+  return (
+    <span aria-live="polite">
+      <ToneChip {...SAVE_STYLE[state]} label={label} />
+    </span>
   );
 }
 

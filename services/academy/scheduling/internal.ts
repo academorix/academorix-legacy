@@ -481,7 +481,7 @@ async function sessionInfos(
         status: { $in: ["declined", "cancelled", "confirmed"] },
       })
     : [];
-  const cal = await loadCalendar(em, tenantId);
+  const cal = await loadCalendar(tenantId);
   return events.map((e) => {
     const t = teams.get(e.teamId);
     return {
@@ -714,7 +714,7 @@ export const occupancy = api(
           teamId: { $in: [...new Set(events.map((e) => e.teamId))] as never[] },
         }))
           counts.set(r.teamId, (counts.get(r.teamId) ?? 0) + 1);
-        const cal = await loadCalendar(em, a.tenantID);
+        const cal = await loadCalendar(a.tenantID);
         return {
           resources: res.map((r) => ({ ...resourceWire(resourceOf(r)), scopePath: r.scopePath })),
           sessions: events.map((e) => ({

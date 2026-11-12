@@ -9,6 +9,8 @@ import type {
   TeamLevel,
 } from "@academorix/domain";
 
+import type { Idempotent } from "./idempotency";
+
 /*
  * Rosters (Teams › Rosters) — one read across every team the caller may see: the players
  * (number, position, squad role, eligibility) and the staff, per team and season.
@@ -18,10 +20,6 @@ import type {
  * adding and removing players is `athletes.enroll` (owner, admin, front desk). Removing ends
  * the enrollment (history is append-only), it never deletes it.
  */
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 export type RosterEligibility = "cleared" | "clearance_expired" | "clearance_unknown";
 

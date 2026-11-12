@@ -1,8 +1,9 @@
-import type { OperatorOwner, OperatorTenantDetail } from "@academorix/api";
+import type { OperatorOwner, OperatorPayout, OperatorTenantDetail } from "@academorix/api";
 import {
   useMarkAcademyLive,
   useOperatorTenant,
   useOperatorTenantAction,
+  useOperatorTenantPayments,
   useSetAcademySuspended,
   type OperatorTenantAction,
 } from "@academorix/api/react";
@@ -12,6 +13,7 @@ import {
   currencyExponent,
   isAcademyPlanId,
 } from "@academorix/domain";
+import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import {
   AlertDialog,
   Button,
@@ -28,12 +30,14 @@ import { useState } from "react";
 import { useParams } from "react-router";
 
 import { BillingLabel, LifecycleChip } from "@/components/academy-state";
+import { Picker } from "@/components/picker";
+import { ToneChip } from "@/components/tone-chip";
+import { FoundingOfferSection } from "@/components/founding-offer";
 import { liveNoticeKey, reasonOk as reasonValid, type LiveResult } from "@/lib/go-live";
 import { useI18n } from "@/lib/i18n";
 import { accountActions, billingOf, lifecycleOf, liveLine } from "@/lib/lifecycle";
 import {
   ActionError,
-  Choice,
   Empty,
   Facts,
   LoadError,
@@ -41,11 +45,16 @@ import {
   PageHeader,
   RefreshAction,
   Section,
+  StatusNote,
+  Trail,
 } from "@/ui";
+
+import { CountryReview, hasCountryMismatch } from "./country-review";
 
 /*
  * One academy (feedback #62): overview, owners (name + masked address), plan & subscription,
- * usage against the plan, Academorix Pay, open support access, flag overrides and the operator
+ * usage against the plan, Academorix Pay (with the live Stripe balance and recent payouts, read
+ * on demand and recorded in the trail), open support access, flag overrides and the operator
  * trail — and the account actions, each with a reason the server audits. No member or athlete
  * data: that needs a Support Grant, which this page can only REQUEST from the owners.
  */
@@ -131,9 +140,10 @@ export function TenantDetailScreen() {
         title={a.name}
       />
       {live ? (
-        <p className="rounded border border-separator bg-surface px-3 py-2 text-sm" role="status">
-          {t(liveNoticeKey(live), { name: a.name, at: format.dateTime(live.liveAt) })}
-        </p>
+        <StatusNote
+          status={live.changed ? "success" : "default"}
+          title={t(liveNoticeKey(live), { name: a.name, at: format.dateTime(live.liveAt) })}
+        />
       ) : null}
       {line ? (
         // Live: a statement, not an action. There is no way back to setup from ops (the backend
@@ -205,6 +215,9 @@ export function TenantDetailScreen() {
               { label: t("ops.subs.col.renews"), value: date(d.subscription?.currentPeriodEnd) },
             ]}
           />
+          {hasCountryMismatch(d.subscription) ? (
+            <CountryReview name={a.name} note={d.subscription.reviewNote} tenantId={a.id} />
+          ) : null}
         </Section>
 
         <Section title={t("ops.detail.usage")}>
@@ -248,6 +261,10 @@ export function TenantDetailScreen() {
         </Section>
       </div>
 
+      <FoundingOfferSection detail={d} />
+
+      <LiveMoney detail={d} />
+
       <Section title={t("ops.detail.owners")}>
         {d.owners.length === 0 ? (
           <Empty>{t("ops.detail.noOwners")}</Empty>
@@ -262,11 +279,7 @@ export function TenantDetailScreen() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Chip color={o.emailVerified ? "success" : "warning"} size="sm" variant="soft">
-                    <Chip.Label>
-                      {o.emailVerified ? t("ops.detail.verified") : t("ops.detail.unverified")}
-                    </Chip.Label>
-                  </Chip>
+                  <EmailVerifiedChip verified={o.emailVerified} />
                   {o.emailVerified ? null : (
                     <Button
                       aria-label={t("ops.detail.action.ownerEmailOf", { name: o.name })}
@@ -304,11 +317,7 @@ export function TenantDetailScreen() {
                   <Chip size="sm" variant="soft">
                     <Chip.Label>{t(`ops.detail.role.${m.role}`)}</Chip.Label>
                   </Chip>
-                  <Chip color={m.emailVerified ? "success" : "warning"} size="sm" variant="soft">
-                    <Chip.Label>
-                      {m.emailVerified ? t("ops.detail.verified") : t("ops.detail.unverified")}
-                    </Chip.Label>
-                  </Chip>
+                  <EmailVerifiedChip verified={m.emailVerified} />
                 </div>
               </li>
             ))}
@@ -351,15 +360,185 @@ export function TenantDetailScreen() {
         </Section>
       </div>
 
-      <Trail detail={d} />
+      <TrailSection detail={d} />
 
       <ActionDialog detail={d} open={open} onClose={() => setOpen(null)} onLive={setLive} />
     </div>
   );
 }
 
+const PAYOUT_COLOR = {
+  paid: "success",
+  pending: "warning",
+  in_transit: "warning",
+  canceled: "default",
+  failed: "danger",
+} as const;
+
+type PayoutRow = OperatorPayout & { rowId: string };
+
+/*
+ * The academy's live Stripe balance and recent payouts (row 20.19). Read-only: amounts, statuses
+ * and dates, never a bank detail. Nothing is fetched until the operator asks, because the server
+ * records every read in the operator trail; "Refresh" is another recorded read.
+ */
+function LiveMoney({ detail }: { detail: OperatorTenantDetail }) {
+  const { t, format } = useI18n();
+  const [asked, setAsked] = useState(false);
+  const notConnected =
+    !!detail.payments?.available && detail.payments.connectState === "not_started";
+  const q = useOperatorTenantPayments(detail.tenant.id, { enabled: asked && !notConnected });
+  const m = q.data;
+
+  const payoutStatus = (s: string) =>
+    s === "paid"
+      ? t("ops.pay.live.status.paid")
+      : s === "pending"
+        ? t("ops.pay.live.status.pending")
+        : s === "in_transit"
+          ? t("ops.pay.live.status.in_transit")
+          : s === "canceled"
+            ? t("ops.pay.live.status.canceled")
+            : s === "failed"
+              ? t("ops.pay.live.status.failed")
+              : s;
+  const money = (amountMinor: number, currency: string) => (
+    <span className="tabular-nums">{format.money({ amountMinor, currency })}</span>
+  );
+  const columns: DataGridColumn<PayoutRow>[] = [
+    {
+      id: "created",
+      header: t("ops.pay.live.col.created"),
+      isRowHeader: true,
+      cell: (p) => format.date(p.createdAt),
+    },
+    {
+      id: "amount",
+      header: t("ops.pay.live.col.amount"),
+      cell: (p) => money(p.amountMinor, p.currency),
+    },
+    {
+      id: "status",
+      header: t("ops.pay.live.col.status"),
+      cell: (p) => (
+        <Chip
+          color={PAYOUT_COLOR[p.status as keyof typeof PAYOUT_COLOR] ?? "default"}
+          size="sm"
+          variant="soft"
+        >
+          <Chip.Label>{payoutStatus(p.status)}</Chip.Label>
+        </Chip>
+      ),
+    },
+    {
+      id: "arrival",
+      header: t("ops.pay.live.col.arrival"),
+      cell: (p) => format.date(p.arrivalDate),
+    },
+    {
+      id: "ref",
+      header: t("ops.pay.live.col.ref"),
+      cell: (p) => <code dir="ltr">{p.ref}</code>,
+    },
+  ];
+  const refresh = (label: string) => (
+    <Button isPending={q.isFetching} size="sm" variant="secondary" onPress={() => void q.refetch()}>
+      {label}
+    </Button>
+  );
+
+  return (
+    <Section
+      actions={
+        m ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted">
+              {t("ops.pay.live.asOf", { at: format.dateTime(m.fetchedAt) })}
+            </span>
+            {refresh(t("ops.health.refresh"))}
+          </div>
+        ) : null
+      }
+      title={t("ops.pay.live.title")}
+    >
+      {notConnected ? (
+        <p className="text-sm text-muted">{t("ops.pay.live.notConnected")}</p>
+      ) : !asked ? (
+        <div className="flex flex-col items-start gap-3">
+          <p className="text-sm text-muted">{t("ops.pay.live.intro")}</p>
+          <Button size="sm" variant="secondary" onPress={() => setAsked(true)}>
+            {t("ops.pay.live.show")}
+          </Button>
+        </div>
+      ) : !m && q.isError ? (
+        <div className="flex flex-col items-start gap-3">
+          <ActionError error={q.error} />
+          {refresh(t("ops.state.retry"))}
+        </div>
+      ) : !m ? (
+        <p aria-live="polite" className="text-sm text-muted" role="status">
+          {t("ops.state.loading")}
+        </p>
+      ) : !m.live ? (
+        <p className="text-sm text-warning" role="alert">
+          {m.connectState === "not_started"
+            ? t("ops.pay.live.notConnected")
+            : t("ops.pay.live.unreachable")}
+        </p>
+      ) : (
+        <div className="space-y-4">
+          {q.isError ? <ActionError error={q.error} /> : null}
+          {m.payoutsEnabled ? null : (
+            <p className="text-sm text-warning">{t("ops.pay.live.payoutsOff")}</p>
+          )}
+          {m.balances.length === 0 ? (
+            <p className="text-sm text-muted">{t("ops.pay.live.noBalance")}</p>
+          ) : (
+            <Facts
+              items={m.balances.flatMap((b) => [
+                {
+                  label: t("ops.pay.live.available", { currency: b.currency }),
+                  value: money(b.availableMinor, b.currency),
+                },
+                {
+                  label: t("ops.pay.live.pending", { currency: b.currency }),
+                  value: money(b.pendingMinor, b.currency),
+                },
+              ])}
+            />
+          )}
+          <h3 className="text-sm font-medium">{t("ops.pay.live.payouts")}</h3>
+          {m.payouts.length === 0 ? (
+            <p className="text-sm text-muted">{t("ops.pay.live.noPayouts")}</p>
+          ) : (
+            <DataGrid<PayoutRow>
+              aria-label={t("ops.pay.live.payouts")}
+              columns={columns}
+              contentClassName="min-w-[640px]"
+              data={m.payouts.map((p, i) => ({ ...p, rowId: `${i}:${p.ref}` }))}
+              getRowId={(p) => p.rowId}
+              scrollContainerClassName="overflow-auto"
+              variant="secondary"
+            />
+          )}
+        </div>
+      )}
+    </Section>
+  );
+}
+
+/** Whether a person's sign-in address is confirmed: tone, icon and word. */
+function EmailVerifiedChip({ verified }: { verified: boolean }) {
+  const { t } = useI18n();
+  return verified ? (
+    <ToneChip label={t("ops.detail.verified")} tone="success" />
+  ) : (
+    <ToneChip label={t("ops.detail.unverified")} tone="warning" />
+  );
+}
+
 /** Notes and every operator action on this academy, newest first, with a note box. */
-function Trail({ detail }: { detail: OperatorTenantDetail }) {
+function TrailSection({ detail }: { detail: OperatorTenantDetail }) {
   const { t, format } = useI18n();
   const act = useOperatorTenantAction();
   const [note, setNote] = useState("");
@@ -388,9 +567,11 @@ function Trail({ detail }: { detail: OperatorTenantDetail }) {
       {detail.log.length === 0 ? (
         <p className="text-sm text-muted">{t("ops.detail.noTrail")}</p>
       ) : (
-        <ol className="divide-y divide-separator">
-          {detail.log.map((e) => (
-            <li key={e.id} className="space-y-0.5 py-2 text-sm">
+        <Trail
+          getKey={(e) => e.id}
+          items={detail.log}
+          render={(e) => (
+            <>
               <p className="flex flex-wrap items-center gap-2">
                 <Chip size="sm" variant="soft" color={e.kind === "note" ? "default" : "accent"}>
                   <Chip.Label>
@@ -402,9 +583,9 @@ function Trail({ detail }: { detail: OperatorTenantDetail }) {
                 </span>
               </p>
               <p dir="auto">{e.body}</p>
-            </li>
-          ))}
-        </ol>
+            </>
+          )}
+        />
       )}
     </Section>
   );
@@ -525,11 +706,15 @@ function ActionDialog({
               </TextField>
             ) : null}
             {kind === "plan" ? (
-              <Choice
+              <Picker
+                isRequired
                 label={t("ops.tenants.col.plan")}
                 options={ACADEMY_PLAN_IDS.map((p) => ({ id: p, label: ACADEMY_PLANS[p].name }))}
                 value={plan}
-                onChange={setPlan}
+                onChange={(id) => {
+                  // A plan is a money change: only a listed plan id, and clearing keeps the pick.
+                  if (isAcademyPlanId(id)) setPlan(id);
+                }}
               />
             ) : null}
             {kind === "credit" ? (

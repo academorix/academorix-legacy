@@ -1,3 +1,4 @@
+import { ConflictDialog } from "@/components/dashboard/presence/conflict-dialog";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
 import type { FileRef, MedicalProfileView, MedicalRosterRow } from "@academorix/api";
@@ -927,17 +928,33 @@ const lines = (s: string) =>
     .map((x) => x.trim())
     .filter(Boolean);
 
+const immunisationLines = (prof: NonNullable<MedicalProfileView["profile"]>) =>
+  prof.immunisations.map((i) => [i.name, i.givenOn ?? "", i.dueOn ?? ""].join(" | ")).join("\n");
+
 function ProfileForm({ p, onDone }: { p: MedicalProfileView; onDone: () => void }) {
   const t = useT();
   const save = useUpdateMedicalProfile();
   const prof = p.profile!;
-  const [imm, setImm] = useState(
-    prof.immunisations.map((i) => [i.name, i.givenOn ?? "", i.dueOn ?? ""].join(" | ")).join("\n"),
-  );
+  const [imm, setImm] = useState(immunisationLines(prof));
   const [summary, setSummary] = useState(prof.emergencyPlan?.summary ?? "");
   const [steps, setSteps] = useState((prof.emergencyPlan?.steps ?? []).join("\n"));
   const [hospital, setHospital] = useState(prof.emergencyPlan?.hospital ?? "");
   const [notes, setNotes] = useState(prof.clinicalNotes);
+  // The version this form's fields were loaded from. The profile refetches underneath an open
+  // form, so the save must name what the form shows, not what the page has since fetched.
+  const [loadedVersion, setLoadedVersion] = useState(prof.version ?? 0);
+  const [conflict, setConflict] = useState(false);
+  // "Reload their changes": the fields take the newer record (already refetched after the
+  // refused save); what was typed here is dropped, as the dialog says.
+  const reload = () => {
+    setImm(immunisationLines(prof));
+    setSummary(prof.emergencyPlan?.summary ?? "");
+    setSteps((prof.emergencyPlan?.steps ?? []).join("\n"));
+    setHospital(prof.emergencyPlan?.hospital ?? "");
+    setNotes(prof.clinicalNotes);
+    setLoadedVersion(prof.version ?? 0);
+    setConflict(false);
+  };
   const id = "medical-profile-form";
   return (
     <ResourceDrawer
@@ -961,11 +978,14 @@ function ProfileForm({ p, onDone }: { p: MedicalProfileView; onDone: () => void 
                 ? { summary, steps: lines(steps), hospital: hospital || null }
                 : null,
               clinicalNotes: notes,
+              expectedVersion: loadedVersion,
             });
             notify.success(t("console.care.care.medical.profileSaved"));
             onDone();
           } catch (e) {
-            notify.apiError(e);
+            // Another medic saved first: the Conflict Warning. Nothing was replaced.
+            if ((e as { code?: string } | null)?.code === "aborted") setConflict(true);
+            else notify.apiError(e);
           }
         }}
       >
@@ -1018,6 +1038,7 @@ function ProfileForm({ p, onDone }: { p: MedicalProfileView; onDone: () => void 
           />
         </div>
       </OverlayForm>
+      <ConflictDialog isOpen={conflict} onCancel={() => setConflict(false)} onReload={reload} />
     </ResourceDrawer>
   );
 }

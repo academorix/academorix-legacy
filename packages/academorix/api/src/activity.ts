@@ -13,9 +13,7 @@
  */
 import type { ActivityReaction, Iso, RecordType } from "@academorix/domain";
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 export interface RecordRef {
   type: RecordType;
@@ -91,7 +89,15 @@ export interface ActivityPage {
 
 export type ActivityCommentAction = "resolve" | "reopen" | "pin" | "unpin" | "delete";
 
+/** Where the app runs, for the activity ping (ANALYTICS.md `comm.app_active_families`). */
+export type AppSurface = "mobile" | "console" | "web";
+
 export interface ActivityApi {
+  /**
+   * Best-effort "the signed-in app is open" ping: one row per member, surface and day. Who and
+   * which academy come from the session, never the request. Callers ignore a failure.
+   */
+  appPing(surface: AppSurface): Promise<{ ok: true }>;
   /** Display ids for up to 100 records (assigned on first show). */
   recordRefs(publicIds: readonly string[]): Promise<readonly RecordRef[]>;
   /** `ATH-000123` → the record, or `not_found`. */

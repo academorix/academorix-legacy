@@ -11,7 +11,12 @@
  * - team / group broadcasts go to guardians of minors and to adult athletes — never to a
  *   minor directly; replies to a broadcast open a private thread with the sender (with the
  *   same guardian copy), so a broadcast never turns into a reply-all;
- * - read receipts per participant; attachments are file slots (`StoredFile`);
+ * - a group or team conversation (2.70) is started by staff, always holds staff, and every
+ *   member sees every reply; a team conversation takes the broadcast audience (guardians of
+ *   minors and adult athletes, never a minor), a group takes chosen contacts under the same
+ *   guardian copy as a direct thread; families still can't open a channel among themselves;
+ * - delivery and read receipts per participant; attachments are file slots (`StoredFile`),
+ *   a voice note is one of them;
  * - notifications are ordinary `messages` intents, so quiet hours and digest apply;
  * - any participant can report a message — it becomes a safeguarding concern.
  */
@@ -24,9 +29,27 @@ import {
   type ParticipantKind,
   type ThreadParticipant,
 } from "../safety/messaging";
-import { validateAttachments, type FileDraft, type StoredFile } from "../documents/files";
+import {
+  isVoiceNote,
+  validateAttachments,
+  type FileDraft,
+  type StoredFile,
+} from "../documents/files";
 
-export type ThreadKind = "direct" | "broadcast";
+/**
+ * `direct`: chosen people, private. `broadcast`: one-way announcement, replies go privately.
+ * `group`: chosen people, everyone sees every reply. `team`: a team's families and adult
+ * athletes with the staff who started it, everyone sees every reply.
+ */
+export type ThreadKind = "direct" | "broadcast" | "group" | "team";
+
+/** A conversation where every member sees every reply. */
+export const isGroupKind = (kind: string): boolean => kind === "group" || kind === "team";
+
+/** Most people a group conversation holds, the guardian copies included. */
+export const MAX_GROUP_MEMBERS = 50;
+/** Most people a team conversation holds (a large squad's families). */
+export const MAX_TEAM_MEMBERS = 250;
 
 export type BroadcastAudience =
   | { kind: "team"; teamId: string; label: string }
@@ -95,7 +118,7 @@ export function validateMessage(
   if (!text && attachments.length === 0) return "Write a message or attach a file";
   if (text.length > MAX_MESSAGE_LENGTH)
     return `Keep messages under ${MAX_MESSAGE_LENGTH.toLocaleString("en")} characters`;
-  return validateAttachments(attachments);
+  return validateAttachments(attachments, { voice: true });
 }
 
 export function validateSubject(subject: string): string | null {
@@ -171,6 +194,35 @@ export function planDirectThread(
 }
 
 /**
+ * Plans a group conversation: the same rules as a direct thread (staff present, the guardian
+ * copy for every minor), plus: only staff start one, it names at least two other people, and
+ * it stays under `MAX_GROUP_MEMBERS`. Every member sees every reply.
+ */
+export function planGroupThread(
+  creator: ThreadCandidate,
+  others: readonly ThreadCandidate[],
+  guardianNames: Readonly<Record<string, string>> = {},
+): ThreadPlan {
+  const deny = (reason: string): ThreadPlan => ({
+    ok: false,
+    reason,
+    members: [],
+    notice: null,
+    involvesMinor: false,
+  });
+  if (creator.kind !== "staff") return deny("Only staff can start a group conversation");
+  const chosen = others.filter((o) => o.userId !== creator.userId);
+  if (new Set(chosen.map((o) => o.userId)).size < 2)
+    return deny("Choose at least two people for a group conversation");
+  const p = planDirectThread(creator, chosen, guardianNames);
+  if (!p.ok) return p;
+  if (p.members.length > MAX_GROUP_MEMBERS)
+    return deny(`A group conversation holds up to ${MAX_GROUP_MEMBERS} people`);
+  const everyone = "Everyone in this conversation sees every reply";
+  return { ...p, notice: p.notice ? `${p.notice}. ${everyone}.` : `${everyone}.` };
+}
+
+/**
  * Broadcast recipients for a roster: each minor's guardians (deduplicated), and adult
  * athletes themselves. A minor is never a direct recipient of a broadcast.
  */
@@ -202,6 +254,10 @@ export function checkCanPost(
   if (!m) return "You're not in this conversation";
   if (t.kind === "broadcast" && !t.repliesAllowed && t.createdBy !== userId)
     return "Replies to an announcement go privately to the sender";
+  // A group or team conversation is never left without staff (families don't message each
+  // other): if every staff member is gone, nobody posts.
+  if (isGroupKind(t.kind) && !t.members.some((x) => x.kind === "staff"))
+    return "This conversation has no staff member any more";
   return null;
 }
 
@@ -242,30 +298,81 @@ export function unreadIn(
 export interface Receipt {
   userId: string;
   name: string;
+  /** When a device of theirs received it (a stream frame, a push, or an inbox fetch). */
+  deliveredAt: Iso | null;
   readAt: Iso | null;
 }
 
-/** For one message: who among the other members has read it (read mark ≥ sentAt). */
+/** Per member: the last time one of their devices received the thread's messages. */
+export type DeliveryMarks = Readonly<Record<string, Iso>>;
+
+/**
+ * For one message: who among the other members received it (delivery mark ≥ sentAt) and read
+ * it (read mark ≥ sentAt). Reading implies delivery.
+ */
 export function readReceipts(
   t: Pick<MessageThread, "members">,
   m: Pick<Message, "senderUserId" | "sentAt">,
   marks: ReadMarks,
+  delivered: DeliveryMarks = {},
 ): Receipt[] {
   return t.members
     .filter((x) => x.userId !== m.senderUserId)
     .map((x) => {
       const at = marks[x.userId];
-      return { userId: x.userId, name: x.name, readAt: at && at >= m.sentAt ? at : null };
+      const readAt = at && at >= m.sentAt ? at : null;
+      const got = delivered[x.userId];
+      return {
+        userId: x.userId,
+        name: x.name,
+        deliveredAt: got && got >= m.sentAt ? got : readAt,
+        readAt,
+      };
     });
 }
 
-/** "Read by 2 of 3", "Read", "Delivered". */
+/** Where one of the caller's own messages stands. */
+export type DeliveryState = "sent" | "delivered" | "read";
+
+/**
+ * `read` once every other member read it, `delivered` once every other member's device has it,
+ * `sent` until then (and for a thread with nobody else in it).
+ */
+export function deliveryState(receipts: readonly Receipt[]): DeliveryState {
+  if (receipts.length === 0) return "sent";
+  if (receipts.every((r) => r.readAt)) return "read";
+  if (receipts.every((r) => r.deliveredAt)) return "delivered";
+  return "sent";
+}
+
+/** "Read by 2 of 3", "Read", "Delivered", "Delivered to 1 of 3", "Sent". */
 export function receiptSummary(receipts: readonly Receipt[]): string {
   const read = receipts.filter((r) => r.readAt).length;
+  const delivered = receipts.filter((r) => r.deliveredAt).length;
   if (receipts.length === 0) return "Sent";
-  if (read === 0) return "Delivered";
   if (read === receipts.length) return receipts.length === 1 ? "Read" : "Read by everyone";
-  return `Read by ${read} of ${receipts.length}`;
+  if (read > 0) return `Read by ${read} of ${receipts.length}`;
+  if (delivered === receipts.length) return "Delivered";
+  if (delivered > 0) return `Delivered to ${delivered} of ${receipts.length}`;
+  return "Sent";
+}
+
+/**
+ * The short text a push / email / SMS carries for a message. Never an attachment name; at most
+ * 90 characters of the body; a voice note says so; with previews off (the academy's
+ * `messaging.pushPreviews`) it says only that there is a message.
+ */
+export function notificationPreview(
+  message: Pick<Message, "body"> & { attachments: readonly { mime: string }[] },
+  showPreview = true,
+): string {
+  if (!showPreview) return "New message";
+  const text = message.body.trim();
+  if (text) return text.length > 90 ? `${text.slice(0, 89)}…` : text;
+  const n = message.attachments.length;
+  if (n > 0 && message.attachments.every(isVoiceNote))
+    return n === 1 ? "Sent a voice message" : `Sent ${n} voice messages`;
+  return `Sent ${n === 1 ? "an attachment" : `${n} attachments`}`;
 }
 
 /**
@@ -279,13 +386,11 @@ export function messageIntents(input: {
   senderName: string;
   /** User ids to skip (they get mention intents instead). */
   mentionedUserIds?: readonly string[];
+  /** False: no body preview and no subject in the notification (`messaging.pushPreviews`). */
+  showPreview?: boolean;
 }): NotificationIntent[] {
-  const text = input.message.body.trim();
-  const preview = text
-    ? text.length > 90
-      ? `${text.slice(0, 89)}…`
-      : text
-    : `Sent ${input.message.attachments.length === 1 ? "an attachment" : `${input.message.attachments.length} attachments`}`;
+  const showPreview = input.showPreview ?? true;
+  const preview = notificationPreview(input.message, showPreview);
   const mentioned = new Set(input.mentionedUserIds ?? []);
   return input.thread.members
     .filter((m) => m.userId !== input.message.senderUserId && !mentioned.has(m.userId))
@@ -294,7 +399,8 @@ export function messageIntents(input: {
         dedupeKey: `message:${input.message.id}:${m.userId}`,
         recipientUserId: m.userId,
         athleteId: input.thread.athleteIds.length === 1 ? input.thread.athleteIds[0]! : null,
-        title: `${input.senderName} · ${input.thread.subject}`,
+        // The subject may name a child, so it goes only where previews are allowed.
+        title: showPreview ? `${input.senderName} · ${input.thread.subject}` : input.senderName,
         body: preview,
         createdAt: input.message.sentAt,
         data: { threadId: input.thread.id, fromName: input.senderName },
@@ -312,13 +418,10 @@ export function mentionIntents(input: {
   senderName: string;
   /** Public user ids mentioned in the message (validated as thread members by the caller). */
   mentionedUserIds: readonly string[];
+  /** False: no body preview in the notification (`messaging.pushPreviews`). */
+  showPreview?: boolean;
 }): NotificationIntent[] {
-  const text = input.message.body.trim();
-  const preview = text
-    ? text.length > 90
-      ? `${text.slice(0, 89)}…`
-      : text
-    : `Sent ${input.message.attachments.length === 1 ? "an attachment" : `${input.message.attachments.length} attachments`}`;
+  const preview = notificationPreview(input.message, input.showPreview ?? true);
   const memberIds = new Set(input.thread.members.map((m) => m.userId));
   return input.mentionedUserIds
     .filter(

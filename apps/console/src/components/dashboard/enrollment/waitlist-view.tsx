@@ -8,7 +8,8 @@ import {
   useSendOffer,
 } from "@academorix/api/react";
 import { type WaitlistEntryId } from "@academorix/domain";
-import { Button, Chip } from "@heroui/react";
+import { Ban, CircleExclamation } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { KpiStrip, MetricKpi } from "../analytics";
@@ -24,7 +25,7 @@ import {
 } from "../crud";
 import { formatDate } from "../format";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
-import { Countdown, useEnrollmentLabels, WaitlistChip } from "./kit";
+import { Countdown, StatusChip, useEnrollmentLabels, WaitlistChip } from "./kit";
 /*
  * /enrollment/waitlist — one queue per team. Places are the team's capacity (further capped
  * by the open registration window); an open offer holds its place. The server's sweep
@@ -321,13 +322,15 @@ function TeamQueue({
   return (
     <Panel
       action={
-        <Chip color={t.free > 0 ? "warning" : "default"} size="sm" variant="soft">
-          <Chip.Label>
-            {t.free > 0
+        <StatusChip
+          icon={t.free > 0 ? CircleExclamation : Ban}
+          label={
+            t.free > 0
               ? tr("console.enrollment.waitlist.freePlacesCount", { count: t.free })
-              : tr("console.enrollment.waitlist.full")}
-          </Chip.Label>
-        </Chip>
+              : tr("console.enrollment.waitlist.full")
+          }
+          tone={t.free > 0 ? "warning" : "default"}
+        />
       }
       bodyClassName="px-0 pb-2"
       description={

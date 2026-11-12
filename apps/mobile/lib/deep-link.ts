@@ -68,8 +68,16 @@ export function personaOfPath(path: string): Persona | null {
  * or a malformed academy id is dropped (never trusted); the path follows `notificationPath`.
  */
 export function notificationTarget(data: unknown): NotificationTarget {
-  const d = data as { tenantId?: unknown; persona?: unknown } | null | undefined;
+  const d = data as
+    | { deepLink?: unknown; url?: unknown; tenantId?: unknown; persona?: unknown }
+    | null
+    | undefined;
   const path = notificationPath(data);
+  // A link that was refused (off-site, malformed) opens the inbox where the member already is:
+  // nothing else the push says is followed.
+  const asked = d?.deepLink ?? d?.url;
+  if (asked !== undefined && asked !== null && asked !== path)
+    return { path, tenantId: null, persona: null };
   const tenantId =
     typeof d?.tenantId === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(d.tenantId)
       ? d.tenantId

@@ -7,7 +7,17 @@ The public marketing site: Next.js 16 + Sanity, deployed to Cloudflare Workers t
 pnpm --filter @academorix/web dev          # http://localhost:3100
 pnpm --filter @academorix/web build
 pnpm --filter @academorix/web build:cf     # OpenNext build for Cloudflare
+pnpm --filter @academorix/web smoke:cf     # run that build under local workerd and fetch a few pages
 ```
+
+`smoke:cf` (after `build:cf`) starts the built Worker with `wrangler dev` on a free local port,
+fetches `/`, `/pricing`, `/ar`, `/robots.txt`, `/sitemap.xml`, `/llms.txt` and a missing page, and
+fails when one does not answer as expected. It needs no network and deploys nothing;
+`tools/scripts/deploy-frontends.sh` runs it between the build and the deploy. It exists because a
+bundle can build cleanly and still answer 500 on every page (`next` 16.4.1 with
+`@opennextjs/cloudflare` 1.20.11 did: keep the two on versions OpenNext supports together — its
+peer range names the minimum `next`). Local D1 errors about a missing `revalidations` table in
+its log are expected: the tag cache table is created by the real deploy.
 
 ## Environment
 
@@ -22,9 +32,12 @@ environment's secret store).
 | `NEXT_PUBLIC_SANITY_PROJECT_ID` / `_DATASET`    | public | the Sanity project and dataset that hold the site copy                                                                              | defaults are the production project                 |
 | `NEXT_PUBLIC_SANITY_STUDIO_URL`                 | public | link to the content studio for editors                                                                                              |                                                     |
 | `NEXT_PUBLIC_APP_STORE_URL` / `NEXT_PUBLIC_PLAY_STORE_URL` | public | the mobile app's store listings (https). Unset: the store buttons open `/download`, the TestFlight / Google Play testing sign-up | set by a human once each listing is live |
+| `NEXT_PUBLIC_DESKTOP_MAC_URL` / `NEXT_PUBLIC_DESKTOP_WINDOWS_URL` | public | a fixed installer URL (https) for `/download`'s Mac and Windows buttons. Unset: the stable addresses on our download host (`DOWNLOADS_URL` in `lib/marketing/site.ts`: `/mac/Academorix.dmg`, `/windows/Academorix-setup.exe`), once `/release.json` there lists a production release (`desktop-release.yml` publishes it); until then the button says "Coming soon" and offers the email sign-up | optional; set by a human only if installers are served from a fixed address |
 | `NEXT_PUBLIC_TESTFLIGHT_URL` / `NEXT_PUBLIC_PLAY_TESTING_URL` | public | the public beta links (TestFlight public link, Google Play testing opt-in, https) used by the store buttons and `/app` while a listing is unset | set by a human when each public beta opens |
 | `NEXT_PUBLIC_POSTHOG_KEY` / `NEXT_PUBLIC_GA_ID` | public | analytics, loaded only after consent                                                                                                | set by a human                                      |
 | `NEXT_PUBLIC_META_PIXEL_ID` / `NEXT_PUBLIC_GOOGLE_ADS_ID` + `NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL` | public | ad conversion pixels (a sign-up CTA click), loaded only after the "Advertising" consent; set either and the banner offers that toggle | set by a human |
+| `NEXT_PUBLIC_COOKIE_DOMAIN` | public | the parent domain of the shared `amx_ad` / `amx_gclid` cookies (row 20.16): the visitor's Advertising yes and the Google Ads click id, written only after that yes and cleared on no, so the console's sign-up can forward the ad attribution and fire its pixel with the server's event id. Unset: host-only cookies the console cannot read (no attribution) | `.academorix.com` |
+| `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` / `NEXT_PUBLIC_BING_SITE_VERIFICATION` | public | optional ownership tags for Google Search Console (`google-site-verification`) and Bing Webmaster Tools (`msvalidate.01`), rendered in every page's `<head>` (`lib/marketing/verification.ts`). Unset: no tag. Not needed when the domain is verified by DNS TXT | the string each tool shows, set by a human (production only) |
 | `NEXT_PUBLIC_SENTRY_DSN` / `NEXT_PUBLIC_APP_ENV` / `NEXT_PUBLIC_APP_VERSION` | public | browser error reporting with no personal data (`lib/error-reporting.ts`); unset DSN: nothing is sent. `NEXT_PUBLIC_APP_ENV` names the Sentry environment, `NEXT_PUBLIC_APP_VERSION` the release | the `academorix-web` project DSN (Sentry EU org); `staging` / `production`; a version or commit sha |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`            | public | Stripe publishable key for the hosted invoice pay page `/pay/<token>` (row 2.59; the Payment Element runs on the academy's connected account). Unset: the page shows the amount and "card payments aren't set up" | set by a human (`pk_test_…` on staging) |
 | `ACADEMORIX_API_URL`                            | server | the Encore origin for public share links (`GET /public/shares/:token`) and the form fallback (`POST /public/marketing/website-leads`: a submission Resend could not send is kept there and its email retried) | the API origin                                      |

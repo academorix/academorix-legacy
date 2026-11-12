@@ -1,21 +1,17 @@
-import { useQuery } from "@tanstack/react-query";
+/*
+ * Family invites, staff side: "Families to chase" and its row actions.
+ *
+ * Generated (row 14.4): the hooks come from `generated/hooks/invites.ts` (`pnpm gen:hooks`); this
+ * file keeps the names screens import. `useFamiliesToChase(enabled)` stays idle while the caller
+ * may not see the list; confirming on paper also refreshes the athlete reads.
+ */
+import { endpointKeys } from "../generated/query-keys";
 
-import { useApi } from "./api-context";
-import { usePageWrite } from "./page-write";
+export {
+  useConfirmFamilyInviteOnPaperMutation as useConfirmFamilyInviteOnPaper,
+  useFamiliesToChase,
+  useResendFamilyInviteMutation as useResendFamilyInvite,
+  useRevokeFamilyInviteMutation as useRevokeFamilyInvite,
+} from "../generated/hooks/invites";
 
-/* Family invites, staff side: "Families to chase" and its row actions. */
-
-export const inviteKeys = { toChase: ["invites", "to-chase"] as const };
-
-export const useFamiliesToChase = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: inviteKeys.toChase,
-    queryFn: () => api.familiesToChase(),
-    enabled,
-  });
-};
-export const useResendFamilyInvite = () => usePageWrite("resendFamilyInvite", ["invites"]);
-export const useRevokeFamilyInvite = () => usePageWrite("revokeFamilyInvite", ["invites"]);
-export const useConfirmFamilyInviteOnPaper = () =>
-  usePageWrite("confirmFamilyInviteOnPaper", ["invites", "athletes"]);
+export const inviteKeys = { toChase: endpointKeys.invites.familiesToChase() };

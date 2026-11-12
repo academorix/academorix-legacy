@@ -6,7 +6,6 @@ import type {
   PayProfileView,
   PayRunSummary,
   PayRunView,
-  PayrollExportFile,
   PayslipView,
   RecurringExpenseView,
   StaffAchievementView,
@@ -52,7 +51,6 @@ describe("finance wire types cover the client contract", () => {
       fits<Fits<PayslipView, F.PayslipViewWire>>(true),
       fits<Fits<PayRunSummary, F.PayRunSummaryWire>>(true),
       fits<Fits<PayRunView, F.PayRunViewWire>>(true),
-      fits<Fits<PayrollExportFile, F.PayrollExportFileWire>>(true),
       fits<Fits<CommerceBulkResult, F.BulkResultWire>>(true),
       fits<Fits<StaffFile, F.StaffFileWire>>(true),
       fits<Fits<StaffDocumentView, F.StaffDocumentWire>>(true),
@@ -60,6 +58,7 @@ describe("finance wire types cover the client contract", () => {
       fits<Fits<StaffBenefitView, F.StaffBenefitWire>>(true),
       fits<Fits<StaffAchievementView, F.StaffAchievementWire>>(true),
       fits<Fits<BudgetView, BudgetWire>>(true),
-    ]).toHaveLength(17);
+      // PayrollExportFile left the client when the pay run export became a queued job (#811).
+    ]).toHaveLength(16);
   });
 });

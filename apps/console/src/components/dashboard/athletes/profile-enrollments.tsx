@@ -44,6 +44,7 @@ import {
 } from "./enrollment-fields";
 import { TabHeader, useOpenFromUrl } from "./profile-kit";
 import { StepNote, today } from "./register-flow";
+import { CheckingLine } from "../ui";
 
 /*
  * Profile tab: Enrollments. Active placements first; "Request transfer" opens the stepped
@@ -106,12 +107,7 @@ function EnrollEligibility({ values, data, set }: StepRenderProps<EnrollValues, 
   }, [blocked, canOverride]);
   if (!values.teamId) return null;
   if (preview.isError) return <StepNote tone="danger">{errorSentence(preview.error)}</StepNote>;
-  if (!p)
-    return (
-      <p aria-busy="true" className="type-small text-muted" role="status">
-        {t("console.athletes.register.checkingEligibility")}
-      </p>
-    );
+  if (!p) return <CheckingLine>{t("console.athletes.register.checkingEligibility")}</CheckingLine>;
   return (
     <section
       aria-label={t("console.athletes.field.eligibility")}

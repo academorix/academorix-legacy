@@ -1991,6 +1991,9 @@ test.describe("account and business entities", () => {
 });
 
 // ---------------------------------------------------------------------------------------------
+/** A coded settings page (`SETTINGS_PAGES` in services/platform/tenancy/settings.ts). */
+const SCENARIO_PAGE = "tenant:wallets";
+
 test.describe("scope settings (/settings/:key)", () => {
   test("write merges, read returns, replay is stable, B sees none of it", async ({
     as,
@@ -1999,60 +2002,73 @@ test.describe("scope settings (/settings/:key)", () => {
   }) => {
     const ctx = c("saveScopeSettings", "owner");
     const owner = await as("owner");
-    const key = `tenant:e2e-${randomUUID().slice(0, 8)}`;
-    cleanup.add("clear values", () =>
-      owner.patch(`/settings/${key}`, {
-        values: { name: null, tags: null, open: null, limit: null },
-      }),
-    );
-    expect(rec((await owner.get(`/settings/${key}`)).json).values, "unsaved page is {}").toEqual(
+    // Pages are coded settings pages since row 2.8d (`pages.<page>` Setting Keys): an uncoded
+    // page answers 400. This scenario owns a fixed set of value names on one coded page, so
+    // re-runs never grow the document; it clears them first and last.
+    const key = SCENARIO_PAGE;
+    const cleared = { e2eName: null, e2eTags: null, e2eOpen: null, e2eLimit: null };
+    const clear = () => owner.patch(`/settings/${key}`, { values: cleared });
+    want(await clear(), "2xx", ctx, "clear the scenario's values");
+    cleanup.add("clear values", clear);
+    const mine = (r: { json: unknown }) =>
+      Object.fromEntries(
+        Object.entries(rec(rec(r.json).values)).filter(([k, v]) => k in cleared && v !== null),
+      );
+    expect(mine(await owner.get(`/settings/${key}`)), "no scenario value before saving").toEqual(
       {},
     );
 
     const one = want(
-      await owner.patch(`/settings/${key}`, { values: { name: "Elite", open: true } }),
+      await owner.patch(`/settings/${key}`, { values: { e2eName: "Elite", e2eOpen: true } }),
       "2xx",
       ctx,
       "first save",
     );
-    expect(rec(one.json).values).toEqual({ name: "Elite", open: true });
+    expect(mine(one)).toEqual({ e2eName: "Elite", e2eOpen: true });
+    expect(mine(await owner.get(`/settings/${key}`)), "read returns the save").toEqual({
+      e2eName: "Elite",
+      e2eOpen: true,
+    });
     const idem = randomUUID();
     const two = want(
       await owner.patch(
         `/settings/${key}`,
-        { values: { tags: ["a", "b"], limit: 5 } },
+        { values: { e2eTags: ["a", "b"], e2eLimit: 5 } },
         { idempotencyKey: idem },
       ),
       "2xx",
       ctx,
       "second save merges",
     );
-    expect(rec(two.json).values).toEqual({ name: "Elite", open: true, tags: ["a", "b"], limit: 5 });
+    const merged = { e2eName: "Elite", e2eOpen: true, e2eTags: ["a", "b"], e2eLimit: 5 };
+    expect(mine(two)).toEqual(merged);
+    expect(mine(await owner.get(`/settings/${key}`)), "read returns the merge").toEqual(merged);
     const replay = await owner.patch(
       `/settings/${key}`,
-      { values: { limit: 99 } },
+      { values: { e2eLimit: 99 } },
       { idempotencyKey: idem },
     );
     expect(replay.json, "same key replays the earlier answer").toEqual(two.json);
     expect(
-      rec(rec((await owner.get(`/settings/${key}`)).json).values).limit,
+      rec(rec((await owner.get(`/settings/${key}`)).json).values).e2eLimit,
       "the replay did not write",
     ).toBe(5);
 
+    // Tenant B's `tenant:<page>` is B's own page: none of A's values.
     const asB = await tenantB.get(`/settings/${key}`);
     expectThat(
       asB,
-      JSON.stringify(rec(asB.json).values) === "{}",
+      rec(rec(asB.json).values).e2eName !== "Elite",
       { ...c("scopeSettings", "tenantB"), severity: "isolation" },
       "tenant B reads A's settings page",
       "isolation",
     );
-    await tenantB.patch(`/settings/${key}`, { values: { name: "B" } });
+    cleanup.add("clear B", () => tenantB.patch(`/settings/${key}`, { values: { e2eName: null } }));
+    await tenantB.patch(`/settings/${key}`, { values: { e2eName: "B" } });
     expect(
-      rec(rec((await owner.get(`/settings/${key}`)).json).values).name,
+      rec(rec((await owner.get(`/settings/${key}`)).json).values).e2eName,
       "B's write did not touch A",
     ).toBe("Elite");
-    cleanup.add("clear B", () => tenantB.patch(`/settings/${key}`, { values: { name: null } }));
   });
 
   test("validation: key shape, value types, size; role matrix", async ({ as }) => {
@@ -2078,7 +2094,13 @@ test.describe("scope settings (/settings/:key)", () => {
       c("scopeSettings", "owner"),
       "read bad key",
     );
-    const key = `tenant:e2e-${randomUUID().slice(0, 8)}`;
+    want(
+      await owner.get(`/settings/tenant:e2e-${randomUUID().slice(0, 8)}`),
+      400,
+      c("scopeSettings", "owner"),
+      "read a page that is not a coded settings page",
+    );
+    const key = SCENARIO_PAGE;
     for (const values of [
       { a: { nested: 1 } },
       { a: [1, 2] },
@@ -2102,7 +2124,11 @@ test.describe("scope settings (/settings/:key)", () => {
       ctx,
       "no Idempotency-Key",
     );
-    expect(rec((await owner.get(`/settings/${key}`)).json).values, "nothing stored").toEqual({});
+    const stored = rec(rec((await owner.get(`/settings/${key}`)).json).values);
+    expect(
+      ["a", "b", "k0", "k200"].filter((k) => k in stored),
+      "nothing stored",
+    ).toEqual([]);
     await roleMatrix(
       as,
       EDITORS,

@@ -71,6 +71,7 @@ function Profile({ p }: { p: MedicalProfileView }) {
         athleteId: p.athleteId,
         updatedAt: new Date().toISOString(),
         updatedBy: "usr_system",
+        version: p.profile.cardVersion,
       }
     : null;
   return (

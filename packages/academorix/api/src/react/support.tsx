@@ -1,7 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { newIdempotencyKey } from "../idempotency";
-import type { SupportApi, SupportTicketInput, SupportTicketStatus } from "../support";
+import type {
+  CountryReviewAction,
+  SupportApi,
+  SupportTicketInput,
+  SupportTicketStatus,
+} from "../support";
 import { useApi } from "./api-context";
 
 /*
@@ -25,6 +30,7 @@ export const supportKeys = {
   operatorPayments: ["support", "operator", "payments"] as const,
   operatorGrants: ["support", "operator", "grants"] as const,
   operatorTenant: (id: string) => ["support", "operator", "tenant", id] as const,
+  operatorTenantPayments: (id: string) => ["support", "operator", "tenant-payments", id] as const,
   operatorLeads: ["support", "operator", "leads"] as const,
   operatorFlags: ["support", "operator", "flags"] as const,
   operatorAnnouncement: ["support", "operator", "announcement"] as const,
@@ -290,6 +296,32 @@ export const useOperatorTenant = (id: string | null) => {
   });
 };
 
+/**
+ * One academy's live Stripe balance and recent payouts (row 20.19). Every fetch is recorded in
+ * the operator trail, so it runs only once the operator asks (`enabled`), never on focus or
+ * reconnect, and is not kept after the page closes; `refetch()` is the explicit "refresh".
+ */
+export const useOperatorTenantPayments = (id: string | null, opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: supportKeys.operatorTenantPayments(id ?? ""),
+    queryFn: async () => {
+      const r = await api.operatorTenantPayments(id!);
+      // The read added a trail row: the academy page's trail is now out of date.
+      void qc.invalidateQueries({ queryKey: supportKeys.operatorTenant(id!) });
+      return r;
+    },
+    enabled: !!id && (opts.enabled ?? true),
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchOnMount: false,
+  });
+};
+
 export const useOperatorLeads = () => {
   const api = useApi();
   return useQuery({
@@ -334,6 +366,8 @@ export const useOperatorHealth = () => {
 export type OperatorTenantAction =
   | { kind: "trial"; id: string; reason: string; days: number }
   | { kind: "plan"; id: string; reason: string; plan: string }
+  /** L13: set (a catalogue key) or clear (null) the founding offer before the first checkout. */
+  | { kind: "foundingOffer"; id: string; reason: string; offer: string | null }
   | { kind: "credit"; id: string; reason: string; amountMinor: number }
   | { kind: "ownerEmail"; id: string; reason: string; userId: string }
   | { kind: "accessRequest"; id: string; reason: string }
@@ -359,6 +393,13 @@ export const useOperatorTenantAction = () => {
             id: a.id,
             reason: a.reason,
             days: a.days,
+          });
+        case "foundingOffer":
+          return api.setAcademyFoundingOffer({
+            idempotencyKey,
+            id: a.id,
+            reason: a.reason,
+            offer: a.offer,
           });
         case "plan":
           return api.changeAcademyPlan({
@@ -396,6 +437,30 @@ export const useOperatorTenantAction = () => {
       }
     },
     onSuccess: (_r, a) => refresh(qc, opsWriteRefreshes("tenantAction", a.id)),
+  });
+};
+
+/**
+ * Resolve a billing-country review (row 20.17): clear the flag, re-quote on the billing
+ * country's own price book, or correct the pinned billing country. One idempotency key per
+ * intent; the subscriptions list, the academies list and the academy page refetch.
+ */
+export const useResolveCountryReview = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (i: {
+      id: string;
+      action: CountryReviewAction;
+      country?: string;
+      reason: string;
+    }) => api.resolveCountryReview({ ...i, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: (_r, i) =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: supportKeys.operatorSubscriptions }),
+        qc.invalidateQueries({ queryKey: supportKeys.operatorTenants }),
+        qc.invalidateQueries({ queryKey: supportKeys.operatorTenant(i.id) }),
+      ]),
   });
 };
 

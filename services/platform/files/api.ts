@@ -1,9 +1,11 @@
+import { createHash } from "node:crypto";
+
 import { storageAllowance, validateFile } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { tenancy } from "~encore/clients";
+import { config, tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -16,8 +18,10 @@ import { isVariant, removeVariants } from "./derive";
 import { idempotencyStore } from "./cache";
 import { FileRow, type FileEntity } from "./entities";
 import { fileUploaded, type FileUploadedV1 } from "./events";
+import { EXPORT_PURPOSE, scheduleExportExpiry } from "./exports";
 import { getOrm } from "./orm";
 import { dequeueScan, enqueueScan } from "./scan";
+import { isSanitizedSvg, MAX_SVG_BYTES, SVG_MIME } from "./svg-sanitize";
 import { issueUploadUrl } from "./upload";
 
 /*
@@ -30,11 +34,17 @@ import { issueUploadUrl } from "./upload";
  * never downloadable). Downloads: a signed GET URL (5 minutes) for a clean file, to its uploader, the readers
  * its owning service granted, or staff with `documents.manage` for document files (`disputes.manage`
  * for dispute evidence, `cases.manage` for commerce case attachments, `expenses.view` for expense
- * receipts and finance documents).
+ * receipts and finance documents). An export job's file (purpose `export`, row 20.14) answers its
+ * uploader only — the member who started the export — and is removed after a day (`exports.ts`).
  *
  * Storage (row 20.40): a new upload must fit the academy plan's `storageBytes` with every file the
  * academy keeps (quarantined files are gone from the bucket and don't count); over it the request
  * is `failed_precondition` with the `plan_limit` / `storage` field error (the upgrade prompt).
+ *
+ * SVG (backlog V10): accepted for `brand_logo` only, and only while the `branding.svgLogo`
+ * capability flag is on (OFF everywhere by default, pending a security review). The upload PUT
+ * stores the sanitiser's rebuilt copy, never the bytes as sent (`upload.ts`, `svg-sanitize.ts`);
+ * `completeUpload` proves the stored object is that copy before the file can be scanned.
  */
 
 const PURPOSES = [
@@ -66,6 +76,9 @@ const PURPOSES = [
   // studio: the reference image of a prop (kit, ball, cones, trophy — row 12.25); an object,
   // never a person. Studio attaches it to the prop it made from it.
   "studio_prop_image",
+  // development: a photo on a goal check-in (row 2.33). Development attaches it to the check-in
+  // and signs it per read (`ownedFileUrl`) for whoever may see the goal, while photo consent stands.
+  "goal_photo",
 ] as const;
 const UPLOAD_TTL_S = 15 * 60;
 const DOWNLOAD_TTL_S = 5 * 60;
@@ -86,6 +99,8 @@ export interface StoredFileWire {
   uploadedAt: string;
   status: string;
   purpose: string;
+  /** Voice notes only: the recording's length in whole seconds. */
+  durationSeconds?: number | null;
 }
 
 export const fileWire = (f: FileEntity): StoredFileWire => ({
@@ -100,13 +115,18 @@ export const fileWire = (f: FileEntity): StoredFileWire => ({
   uploadedAt: (f.uploadedAt ?? f.createdAt).toISOString(),
   status: f.status,
   purpose: f.purpose,
+  durationSeconds: f.durationSeconds ?? null,
 });
 
-/** Bytes the academy keeps (inside `withTenant`); quarantined files were removed from the bucket. */
+/**
+ * Bytes the academy keeps (inside `withTenant`); quarantined files were removed from the bucket,
+ * and an export's file is gone within a day, so neither counts against the plan.
+ */
 async function storedBytes(em: EntityManager): Promise<number> {
   const [r] = await em.execute<{ used: string }[]>(
     `SELECT COALESCE(SUM(size_bytes), 0)::text AS used FROM files
       WHERE status NOT IN ('infected', 'unscannable')
+        AND purpose <> 'export'
         AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
   );
   return Number(r?.used ?? 0);
@@ -121,17 +141,30 @@ export const requestUpload = api(
     mime: string;
     sizeBytes: number;
     sha256?: string | null;
+    /** A voice note's length in whole seconds (message attachments only, 1 to 300). */
+    durationSeconds?: number | null;
   }): Promise<{ file: StoredFileWire; uploadUrl: string; expiresAt: string }> =>
     guard(async () => {
       const a = tenantCaller();
       if (!(PURPOSES as readonly string[]).includes(req.purpose))
         throw APIError.invalidArgument("unknown purpose");
-      const why = validateFile({
-        name: req.name,
-        mime: req.mime,
-        sizeBytes: req.sizeBytes,
-        sha256: req.sha256 ?? null,
-      });
+      // Audio is admitted only as a message's voice note (≤ 5 MB, ≤ 5 minutes); it takes the
+      // same scan queue as every upload and is not attachable or downloadable before a verdict.
+      // An SVG only as the academy logo, behind the flag (V10); off, it is refused as before.
+      const allowSvg =
+        req.mime === SVG_MIME &&
+        req.purpose === "brand_logo" &&
+        (await config.capabilityFlag({ key: "branding.svgLogo" })).on;
+      const why = validateFile(
+        {
+          name: req.name,
+          mime: req.mime,
+          sizeBytes: req.sizeBytes,
+          sha256: req.sha256 ?? null,
+          durationSeconds: req.durationSeconds ?? null,
+        },
+        { voice: req.purpose === "message", allowSvg },
+      );
       if (why) throw APIError.invalidArgument(why);
       return idempotent(
         idempotencyStore,
@@ -171,6 +204,7 @@ export const requestUpload = api(
               mime: req.mime,
               sizeBytes: req.sizeBytes,
               sha256: req.sha256 ?? null,
+              durationSeconds: req.durationSeconds ?? null,
               objectKey: key,
               status: "pending",
               uploadedBy: a.userID as never,
@@ -214,7 +248,17 @@ export const completeUpload = api(
         if (!(await careFiles.exists(f.objectKey)))
           throw APIError.failedPrecondition("The file hasn't been uploaded yet");
         const attrs = await careFiles.attrs(f.objectKey);
-        if (attrs.size !== f.sizeBytes || attrs.size > 10 * 1024 * 1024) {
+        if (f.mime === SVG_MIME) {
+          // The stored object is the sanitised copy, so its size differs from the declared one.
+          // Prove it: sanitising it again must change nothing. Anything else is removed.
+          const stored = attrs.size <= MAX_SVG_BYTES ? await careFiles.download(f.objectKey) : null;
+          if (f.purpose !== "brand_logo" || !stored || !isSanitizedSvg(stored)) {
+            await careFiles.remove(f.objectKey).catch(() => undefined);
+            throw APIError.invalidArgument("This SVG couldn't be made safe to use");
+          }
+          f.sizeBytes = stored.length;
+          f.sha256 = createHash("sha256").update(stored).digest("hex");
+        } else if (attrs.size !== f.sizeBytes || attrs.size > 10 * 1024 * 1024) {
           await careFiles.remove(f.objectKey).catch(() => undefined);
           throw APIError.invalidArgument("The uploaded file doesn't match what was declared");
         }
@@ -260,7 +304,9 @@ export const downloadUrl = api(
     fileId: string;
     /**
      * A derived size ("256" | "1024": WebP, EXIF stripped) for a photo / logo / activity image;
-     * the original is signed while it has none (not derived yet, or not an image).
+     * the original is signed while it has none (not derived yet, or not an image). An SVG logo
+     * also has PNG copies: "favicon-16" | "favicon-32" | "favicon-48" | "apple-180" |
+     * "maskable-192" | "maskable-512" | "email".
      */
     variant?: Query<"variant">;
   }): Promise<{ url: string; expiresAt: string; file: StoredFileWire }> =>
@@ -492,16 +538,25 @@ export const fileContent = api(
 
 /**
  * Files a service generated server-side (row 12.25: a stylised avatar's GLB model and PNG render,
- * a Studio prop's GLB model). Never a client upload purpose; the bytes take the same scan queue as
- * an upload, and the owning service names the record (`ownerId`) so `removeOwnedFiles` can delete
- * them on consent withdrawal.
+ * a Studio prop's GLB model; row 20.14: an export job's file, `ownerId` = the background job,
+ * kept one day; row 2.70: the image of a link preview, fetched by messaging under its SSRF guard).
+ * Never a client upload purpose; the bytes take the same scan queue as an upload, and the owning
+ * service names the record (`ownerId`) so `removeOwnedFiles` can delete them on consent withdrawal
+ * or when the message goes.
  */
 const GENERATED: Record<string, readonly string[]> = {
   avatar_model: ["model/gltf-binary"],
   avatar_render: ["image/png"],
   studio_prop_model: ["model/gltf-binary"],
+  // Row 20.14: a queued export's file (report / ledger / marketing CSV, a pay run's bank CSV or
+  // WPS SIF). Read only by the member who started the export (`downloadUrl`: its uploader, no
+  // permission bypass), and removed after a day (`exports.ts`).
+  export: ["text/csv", "text/plain"],
+  link_preview: ["image/jpeg", "image/png", "image/webp"],
 };
 const GENERATED_MAX_BYTES = 10 * 1024 * 1024;
+/** An export is a day's temporary file, not kept storage: a larger cap and no plan allowance. */
+const EXPORT_MAX_BYTES = 50 * 1024 * 1024;
 
 export const storeGenerated = api(
   {
@@ -523,11 +578,12 @@ export const storeGenerated = api(
       if (!GENERATED[req.purpose]?.includes(req.mime))
         throw APIError.invalidArgument("unknown generated file kind");
       const bytes = Buffer.from(req.base64, "base64");
-      if (bytes.length === 0 || bytes.length > GENERATED_MAX_BYTES)
+      const isExport = req.purpose === EXPORT_PURPOSE;
+      if (bytes.length === 0 || bytes.length > (isExport ? EXPORT_MAX_BYTES : GENERATED_MAX_BYTES))
         throw APIError.invalidArgument("generated file is empty or too large");
       const id = newPublicId("file");
       const key = `${fromPublicId("tenant", a.tenantID)}/${fromPublicId("file", id)}`;
-      const allowance = storageAllowance((await tenancy.planLimits()).plan);
+      const allowance = isExport ? null : storageAllowance((await tenancy.planLimits()).plan);
       await careFiles.upload(key, bytes, { contentType: req.mime });
       let event: FileUploadedV1 | null = null;
       const f = await withTenant(await getOrm(), a, async (em) => {
@@ -552,6 +608,8 @@ export const storeGenerated = api(
           scannedAt: null,
         });
         await enqueueScan(a.tenantID, id, key, em);
+        if (req.purpose === EXPORT_PURPOSE)
+          await scheduleExportExpiry(em, a.tenantID, id, key, now);
         event = {
           version: 1,
           dedupeKey: `file-uploaded:${id}`,
@@ -576,7 +634,8 @@ export const storeGenerated = api(
 /**
  * A signed URL for a file its owner service vouches for: the row must carry this `ownerId` and
  * `purpose`. Tenancy calls it as the uploading academy so a sibling academy of the same account
- * can read a business entity's legal papers (row 12.33); the caller's own check happens there.
+ * can read a business entity's legal papers (row 12.33); development signs a goal check-in's
+ * photos for whoever may see the goal (row 2.33). The caller's own check happens there.
  */
 export const ownedFileUrl = api(
   { expose: false, auth: true, method: "POST", path: "/internal/files/owned-url" },
@@ -584,10 +643,17 @@ export const ownedFileUrl = api(
     fileId: string;
     ownerId: string;
     purpose: string;
+    /**
+     * A derived size ("256" | "1024": WebP, EXIF / GPS stripped) where the file has one; the
+     * original is signed while it has none.
+     */
+    variant?: string;
   }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("file", req.fileId);
+      if (req.variant != null && !isVariant(req.variant))
+        throw APIError.invalidArgument("unknown variant");
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, {
           id: req.fileId as never,
@@ -597,7 +663,11 @@ export const ownedFileUrl = api(
       );
       if (!f) throw APIError.notFound("file not found");
       if (f.status !== "clean") throw APIError.failedPrecondition("This file is not ready");
-      const signed = await careFiles.signedDownloadUrl(f.objectKey, { ttl: DOWNLOAD_TTL_S });
+      const key =
+        req.variant != null && f.variants.includes(req.variant)
+          ? variantKey(f.objectKey, req.variant)
+          : f.objectKey;
+      const signed = await careFiles.signedDownloadUrl(key, { ttl: DOWNLOAD_TTL_S });
       return {
         url: signed.url,
         expiresAt: new Date(Date.now() + DOWNLOAD_TTL_S * 1000).toISOString(),

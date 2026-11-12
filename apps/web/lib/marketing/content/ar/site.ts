@@ -212,7 +212,7 @@ export const STRINGS: Record<string, string> = {
   "App Store": "App Store",
   "Get it on": "احصل عليه من",
   "Google Play": "Google Play",
-  "/ month": "/ شهرياً",
+  "/ month, excl. VAT": "/ شهرياً، غير شامل ضريبة القيمة المضافة",
   "From {price} / month": "ابتداءً من {price} / شهرياً",
   "Priced with you": "سعر يُحدَّد معك",
   "Let’s talk": "لنتحدّث",
@@ -424,6 +424,16 @@ export const STRINGS: Record<string, string> = {
   "(opens in a new tab)": "(يُفتح في علامة تبويب جديدة)",
   "Academorix is a brand of Figentra Technologies FZ-LLC, a free zone company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ), Services Licence No. 47034892. Registered address: VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.":
     "Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، وهي شركة في المنطقة الحرة مرخّصة من هيئة منطقة رأس الخيمة الاقتصادية (راكز)، رخصة الخدمات رقم 47034892. العنوان المسجّل: VUNE3340، مبنى كومباس – الحليلة، منطقة الحليلة الصناعية - المنطقة الحرة، رأس الخيمة، الإمارات العربية المتحدة.",
+  "Your devices": "أجهزتك",
+  "iPhone or iPad (TestFlight)": "iPhone أو iPad (TestFlight)",
+  "Mac (email me when it's ready)": "Mac (راسلوني عند جاهزيته)",
+  "Windows (email me when it's ready)": "Windows (راسلوني عند جاهزيته)",
+  "Academorix may email me the invitation or the download link, and ask for feedback on the app.":
+    "يجوز لـ Academorix أن يرسل لي الدعوة أو رابط التنزيل بالبريد الإلكتروني وأن يطلب رأيي في التطبيق.",
+  "We'll email {email} about {picked}. Open the email on that device to install the app.":
+    "سنراسل {email} بخصوص {picked}. افتح الرسالة على ذلك الجهاز لتثبيت التطبيق.",
+  "Choose at least one device.": "اختر جهازاً واحداً على الأقل.",
+  "We need your permission to email you.": "نحتاج إلى إذنك لمراسلتك بالبريد الإلكتروني.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

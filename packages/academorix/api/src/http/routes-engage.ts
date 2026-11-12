@@ -66,7 +66,13 @@ export const ENGAGE_ROUTES: HttpRoutes = {
   previewThread: {
     service: "messaging",
     endpoint: "POST /messages/preview",
-    impl: (c) => (i) => wire(c.enc.messaging.previewThread({ userIds: [...i.userIds] })),
+    impl: (c) => (i) =>
+      wire(
+        c.enc.messaging.previewThread({
+          userIds: [...i.userIds],
+          ...(i.group ? { group: true } : {}),
+        }),
+      ),
   },
   startThread: {
     service: "messaging",
@@ -101,6 +107,31 @@ export const ENGAGE_ROUTES: HttpRoutes = {
         }),
       );
     },
+  },
+  startGroup: {
+    service: "messaging",
+    endpoint: "POST /messages/groups",
+    impl: (c) => async (i) => {
+      const fileIds = await attach(c.enc, i.idempotencyKey, i.attachments);
+      return wire(
+        c.enc.messaging.startGroup({
+          idempotencyKey: i.idempotencyKey,
+          subject: i.subject,
+          ...(i.teamId ? { teamId: i.teamId } : {}),
+          ...(i.userIds?.length ? { userIds: [...i.userIds] } : {}),
+          athleteId: i.athleteId ?? null,
+          body: i.body,
+          ...(fileIds ? { fileIds } : {}),
+          ...(i.mentions?.length ? { mentions: [...i.mentions] } : {}),
+        }),
+      );
+    },
+  },
+  markDelivered: {
+    service: "messaging",
+    endpoint: "PUT /messages/delivered",
+    impl: (c) => (i) =>
+      wire(c.enc.messaging.markDelivered(i?.threadId ? { threadId: i.threadId } : {})),
   },
   sendMessage: {
     service: "messaging",
@@ -228,6 +259,11 @@ export const ENGAGE_ROUTES: HttpRoutes = {
     endpoint: "GET /reports/analytics/enrollment",
     impl: (c) => (q) => wire(c.enc.reports.enrollmentStats(viewQuery(q))),
   },
+  engagementStats: {
+    service: "reports",
+    endpoint: "GET /reports/analytics/engagement",
+    impl: (c) => () => wire(c.enc.reports.engagementStats()),
+  },
   developmentStats: {
     service: "development",
     endpoint: "GET /development/goals-overview",
@@ -241,8 +277,9 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           behind: g.behind,
           dueSoon: g.dueSoon,
           proposed: g.counts["proposed"] ?? 0,
-          // Goals carry no achieved date yet, so there is no previous period (ANALYTICS.md).
-          achieved: { value: g.recentlyAchieved.length, previous: null },
+          // Goals keep their achieved / missed dates (ANALYTICS.md `dev.goals_achieved`).
+          achieved: { value: g.settled.achieved.value, previous: g.settled.achieved.previous },
+          missed: { value: g.settled.missed.value, previous: g.settled.missed.previous },
         },
       };
     },
@@ -297,6 +334,39 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           key: i.key,
           filters: w(i.filters),
           groupBy: i.groupBy,
+        }),
+      ),
+  },
+  termReviewAthletes: {
+    service: "reports",
+    endpoint: "GET /reports/term-review/athletes",
+    impl: (c) => async () => wire((await c.enc.reports.termReviewAthletes()).athletes),
+  },
+  termReview: {
+    service: "reports",
+    endpoint: "GET /reports/athletes/:athleteId/term-review",
+    impl: (c) => (athleteId, q) =>
+      wire(
+        c.enc.reports.termReview(athleteId, {
+          period: q.period,
+          ...(q.from ? { from: q.from } : {}),
+          ...(q.to ? { to: q.to } : {}),
+          ...(q.audience ? { audience: q.audience } : {}),
+        }),
+      ),
+  },
+  exportTermReview: {
+    service: "reports",
+    endpoint: "POST /reports/athletes/:athleteId/term-review/export",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.reports.exportTermReview(i.athleteId, {
+          idempotencyKey: i.idempotencyKey,
+          period: i.period,
+          ...(i.from ? { from: i.from } : {}),
+          ...(i.to ? { to: i.to } : {}),
+          ...(i.audience ? { audience: i.audience } : {}),
+          format: i.format,
         }),
       ),
   },

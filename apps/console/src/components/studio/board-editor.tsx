@@ -138,7 +138,7 @@ import { tokenRadius } from "./palette";
 import { PropsPanel } from "./props-panel";
 import { RosterPanel, type PlayerDragData } from "./roster-panel";
 import { SequenceBuilder, SwimSetBuilder } from "./set-builders";
-import { SelectInput, TextInput, toastError } from "./studio-kit";
+import { SaveStateChip, SelectInput, TextInput, toastError, type SaveState } from "./studio-kit";
 import { Timeline } from "./timeline";
 import { useLiveBoard } from "./live/use-live-board";
 import { CoachStudioShell, useStudioMode } from "./studio-shell";
@@ -1478,6 +1478,15 @@ function BoardEditor({
           : liveOn
             ? tr("console.studio.board.liveSaved")
             : tr("console.studio.common.allSaved");
+  const saveState: SaveState = readOnly
+    ? "readOnly"
+    : save.isPending
+      ? "saving"
+      : liveOn && liveStatus !== "live"
+        ? "reconnecting"
+        : dirty
+          ? "unsaved"
+          : "saved";
 
   const headerTitle = (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -1982,11 +1991,7 @@ function BoardEditor({
           selectionCount: selection.length,
           collaborators: liveOn ? live.peers : [],
         }}
-        status={
-          <Chip color={dirty && !readOnly ? "warning" : "default"} size="sm" variant="soft">
-            <Chip.Label aria-live="polite">{savedLabel}</Chip.Label>
-          </Chip>
-        }
+        status={<SaveStateChip label={savedLabel} state={saveState} />}
         title={headerTitle}
         toolbar={
           <BoardToolbar

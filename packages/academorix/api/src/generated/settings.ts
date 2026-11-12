@@ -6,9 +6,13 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "b0qch1";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1fquyvm";
 
 export type SettingKey =
+  | "ai.enabled"
+  | "ai.monthlyCap"
+  | "ai.noticeAccepted"
+  | "ai.provider"
   | "appearance.appIcon"
   | "appearance.density"
   | "appearance.digits"
@@ -32,6 +36,7 @@ export type SettingKey =
   | "billing.credits.whatsapp.academyCap"
   | "billing.dunning.readOnlyDays"
   | "billing.dunning.suspendDays"
+  | "billing.prorateFirstPeriod"
   | "booking.cancelWindowHours"
   | "booking.funding"
   | "booking.holdMinutes"
@@ -46,13 +51,22 @@ export type SettingKey =
   | "branding.fallback"
   | "branding.push.academyName"
   | "branding.shortName"
+  | "branding.theme"
+  | "calendar.breaks"
+  | "calendar.overlay.enabled"
+  | "calendar.season"
+  | "calendar.timeZone"
   | "coach.rsvpSummary.at"
   | "coach.session.defaultMinutes"
   | "coach.session.reminderMinutes"
   | "credits.excusedMakeUp"
   | "credits.expiryDays"
+  | "credits.lowBalanceAt"
+  | "credits.makeUp.expiryDays"
   | "currency.default"
   | "dashboard.layouts"
+  | "development.goalLimit"
+  | "development.hideNumbersUnderAge"
   | "documents.pdf.footerText"
   | "documents.policies.refund"
   | "domains.connect.providers"
@@ -61,6 +75,10 @@ export type SettingKey =
   | "extras.mode"
   | "facilities.currency"
   | "facilities.publicBooking.enabled"
+  | "finance.expenses.approvalThresholdMinor"
+  | "finance.expenses.receiptRequiredOverMinor"
+  | "finance.payroll.wpsEmployerId"
+  | "finance.payroll.wpsEmployerRoutingCode"
   | "frontDesk.defaultBranch"
   | "frontDesk.kiosk.autoSignOutMinutes"
   | "frontDesk.pickup.lateAlertMinutes"
@@ -104,8 +122,11 @@ export type SettingKey =
   | "marketing.timezone"
   | "memberships.cancel.effective"
   | "memberships.cancel.noticeDays"
+  | "memberships.freeze.policy"
   | "memberships.upgrade.effective"
   | "messaging.editWindowMinutes"
+  | "messaging.linkPreviews"
+  | "messaging.pushPreviews"
   | "minor.messaging.guardianCopy"
   | "minor.messaging.peers"
   | "minor.ownLogin.minAge"
@@ -167,12 +188,33 @@ export type SettingKey =
   | "notifications.weeklyDigest.assessEveryDays"
   | "notifications.weeklyDigest.at"
   | "notifications.weeklyDigest.day"
+  | "pages.billing"
+  | "pages.calendar"
+  | "pages.documents"
+  | "pages.domains"
+  | "pages.general"
+  | "pages.invoicing"
+  | "pages.languages"
+  | "pages.locations"
+  | "pages.memberships"
+  | "pages.notifications"
+  | "pages.payments"
+  | "pages.policies"
+  | "pages.privacy"
+  | "pages.profile"
+  | "pages.seasons"
+  | "pages.wallets"
+  | "pages.website"
+  | "payg.mode"
   | "payg.unpaid"
   | "payments.autopay.allowed"
   | "payments.autopay.enabled"
   | "payments.cash.roundingMinor"
+  | "payments.dunning.policy"
+  | "payments.instalments.max"
   | "payments.methods"
   | "payments.receipts.email"
+  | "platform.legacySettings.delete.enabled"
   | "platform.release.policy"
   | "platform.status"
   | "platform.status.message"
@@ -181,6 +223,7 @@ export type SettingKey =
   | "pricing.residents.enabled"
   | "pricing.residents.proof"
   | "pricing.sibling.payg"
+  | "pricing.sibling.rule"
   | "privacy.analytics"
   | "privacy.dataExport.cooldownHours"
   | "privacy.dataExport.linkHours"
@@ -189,19 +232,29 @@ export type SettingKey =
   | "privateSessions.cancelHoursBefore"
   | "privateSessions.noShowFee"
   | "reception.checkin.requireCode"
+  | "recommendations.plans.enabled"
+  | "refunds.approvalThresholdMinor"
   | "refunds.requestWindowDays"
+  | "reporting.currency"
   | "retention.ai.usageMonths"
   | "retention.audit.years"
   | "retention.financial.years"
+  | "retention.purge.enabled"
   | "retention.safeguarding.yearsAfterClose"
   | "revenue.recognition"
   | "rsvp.smartReminder.hoursBefore"
+  | "safety.autonomy"
+  | "safety.pickupPolicy"
+  | "safety.ratioRules"
+  | "safety.region"
   | "security.factor.graceDays"
   | "security.factor.requireFor"
   | "security.password.breachCheck"
   | "security.password.minLength"
   | "security.session.maxAgeHours"
   | "security.staff.requireVerifiedIdentity"
+  | "studio.eventMaps.purge.enabled"
+  | "studio.eventMaps.retentionMonths"
   | "support.chat.consent"
   | "support.chat.enabled"
   | "support.chat.mobile"
@@ -215,6 +268,7 @@ export type SettingKey =
   | "tax.priceEntry"
   | "tax.rounding"
   | "tax.showTaxNumber"
+  | "tax.vat.period"
   | "tours.autoplay"
   | "tours.seen"
   | "ui.dismissals"
@@ -223,6 +277,10 @@ export type SettingKey =
   | "units.system";
 
 export interface SettingValues {
+  "ai.enabled": boolean;
+  "ai.monthlyCap": number;
+  "ai.noticeAccepted": string;
+  "ai.provider": "bedrock" | "anthropic";
   "appearance.appIcon": "default" | "paper" | "night" | "mono";
   "appearance.density": "comfortable" | "compact" | "dense";
   "appearance.digits": "latn" | "arab";
@@ -246,6 +304,7 @@ export interface SettingValues {
   "billing.credits.whatsapp.academyCap": number;
   "billing.dunning.readOnlyDays": number;
   "billing.dunning.suspendDays": number;
+  "billing.prorateFirstPeriod": boolean;
   "booking.cancelWindowHours": number;
   "booking.funding": "off" | "entitlements";
   "booking.holdMinutes": number;
@@ -260,13 +319,22 @@ export interface SettingValues {
   "branding.fallback": boolean;
   "branding.push.academyName": boolean;
   "branding.shortName": string;
+  "branding.theme": unknown;
+  "calendar.breaks": unknown;
+  "calendar.overlay.enabled": boolean;
+  "calendar.season": unknown;
+  "calendar.timeZone": string;
   "coach.rsvpSummary.at": "60" | "120" | "240" | "1440";
   "coach.session.defaultMinutes": number;
   "coach.session.reminderMinutes": "0" | "15" | "30" | "60" | "120";
   "credits.excusedMakeUp": boolean;
   "credits.expiryDays": number;
+  "credits.lowBalanceAt": number;
+  "credits.makeUp.expiryDays": number;
   "currency.default": string;
   "dashboard.layouts": unknown;
+  "development.goalLimit": number;
+  "development.hideNumbersUnderAge": number;
   "documents.pdf.footerText": unknown;
   "documents.policies.refund": unknown;
   "domains.connect.providers": unknown;
@@ -275,6 +343,10 @@ export interface SettingValues {
   "extras.mode": "preauthorized" | "review" | "strict";
   "facilities.currency": string;
   "facilities.publicBooking.enabled": boolean;
+  "finance.expenses.approvalThresholdMinor": number;
+  "finance.expenses.receiptRequiredOverMinor": number;
+  "finance.payroll.wpsEmployerId": string;
+  "finance.payroll.wpsEmployerRoutingCode": string;
   "frontDesk.defaultBranch": string;
   "frontDesk.kiosk.autoSignOutMinutes": number;
   "frontDesk.pickup.lateAlertMinutes": number;
@@ -318,8 +390,11 @@ export interface SettingValues {
   "marketing.timezone": string;
   "memberships.cancel.effective": "periodEnd" | "immediate";
   "memberships.cancel.noticeDays": number;
+  "memberships.freeze.policy": unknown;
   "memberships.upgrade.effective": "nextPeriod" | "immediate";
   "messaging.editWindowMinutes": number;
+  "messaging.linkPreviews": boolean;
+  "messaging.pushPreviews": boolean;
   "minor.messaging.guardianCopy": boolean;
   "minor.messaging.peers": boolean;
   "minor.ownLogin.minAge": number;
@@ -381,12 +456,33 @@ export interface SettingValues {
   "notifications.weeklyDigest.assessEveryDays": number;
   "notifications.weeklyDigest.at": string;
   "notifications.weeklyDigest.day": "off" | "sat" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri";
+  "pages.billing": unknown;
+  "pages.calendar": unknown;
+  "pages.documents": unknown;
+  "pages.domains": unknown;
+  "pages.general": unknown;
+  "pages.invoicing": unknown;
+  "pages.languages": unknown;
+  "pages.locations": unknown;
+  "pages.memberships": unknown;
+  "pages.notifications": unknown;
+  "pages.payments": unknown;
+  "pages.policies": unknown;
+  "pages.privacy": unknown;
+  "pages.profile": unknown;
+  "pages.seasons": unknown;
+  "pages.wallets": unknown;
+  "pages.website": unknown;
+  "payg.mode": "online" | "on_arrival" | "invoice_after";
   "payg.unpaid": "block" | "permit";
   "payments.autopay.allowed": boolean;
   "payments.autopay.enabled": boolean;
   "payments.cash.roundingMinor": number;
+  "payments.dunning.policy": unknown;
+  "payments.instalments.max": number;
   "payments.methods": ("card" | "applePay" | "cash" | "terminal" | "payLink" | "bankTransfer" | "wallet")[];
   "payments.receipts.email": boolean;
+  "platform.legacySettings.delete.enabled": boolean;
   "platform.release.policy": unknown;
   "platform.status": "operational" | "maintenance";
   "platform.status.message": string;
@@ -395,6 +491,7 @@ export interface SettingValues {
   "pricing.residents.enabled": boolean;
   "pricing.residents.proof": unknown;
   "pricing.sibling.payg": boolean;
+  "pricing.sibling.rule": unknown;
   "privacy.analytics": "unset" | "granted" | "denied";
   "privacy.dataExport.cooldownHours": number;
   "privacy.dataExport.linkHours": number;
@@ -403,19 +500,29 @@ export interface SettingValues {
   "privateSessions.cancelHoursBefore": number;
   "privateSessions.noShowFee": "full" | "none";
   "reception.checkin.requireCode": boolean;
+  "recommendations.plans.enabled": boolean;
+  "refunds.approvalThresholdMinor": number;
   "refunds.requestWindowDays": number;
+  "reporting.currency": string;
   "retention.ai.usageMonths": number;
   "retention.audit.years": number;
   "retention.financial.years": number;
+  "retention.purge.enabled": boolean;
   "retention.safeguarding.yearsAfterClose": number;
   "revenue.recognition": "consumption" | "invoice";
   "rsvp.smartReminder.hoursBefore": number;
+  "safety.autonomy": unknown;
+  "safety.pickupPolicy": unknown;
+  "safety.ratioRules": unknown;
+  "safety.region": string;
   "security.factor.graceDays": number;
   "security.factor.requireFor": ("owner" | "admin" | "branch_manager" | "front_desk" | "finance" | "medical" | "coach")[];
   "security.password.breachCheck": boolean;
   "security.password.minLength": number;
   "security.session.maxAgeHours": number;
   "security.staff.requireVerifiedIdentity": boolean;
+  "studio.eventMaps.purge.enabled": boolean;
+  "studio.eventMaps.retentionMonths": number;
   "support.chat.consent": boolean;
   "support.chat.enabled": boolean;
   "support.chat.mobile": boolean;
@@ -429,6 +536,7 @@ export interface SettingValues {
   "tax.priceEntry": "net" | "gross";
   "tax.rounding": "line" | "document";
   "tax.showTaxNumber": boolean;
+  "tax.vat.period": "quarterly" | "monthly";
   "tours.autoplay": boolean;
   "tours.seen": unknown;
   "ui.dismissals": unknown;
@@ -467,6 +575,151 @@ export interface SettingFormMeta {
 }
 
 export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
+  "ai.enabled": {
+    "key": "ai.enabled",
+    "module": "ai",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.enabled",
+    "description": "setting.ai.enabled.description",
+    "keywords": [
+      "ai",
+      "assistant",
+      "kill switch"
+    ],
+    "page": "ai",
+    "group": "engine",
+    "order": 1,
+    "control": "custom",
+    "customPage": "ai",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.monthlyCap": {
+    "key": "ai.monthlyCap",
+    "module": "ai",
+    "type": "integer",
+    "default": -1,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.monthlyCap",
+    "description": "setting.ai.monthlyCap.description",
+    "keywords": [
+      "ai",
+      "cap",
+      "limit",
+      "calls"
+    ],
+    "page": "ai",
+    "group": "engine",
+    "order": 3,
+    "control": "custom",
+    "customPage": "ai",
+    "options": [],
+    "min": -1,
+    "max": 1000000,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.noticeAccepted": {
+    "key": "ai.noticeAccepted",
+    "module": "ai",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.noticeAccepted",
+    "description": "setting.ai.noticeAccepted.description",
+    "keywords": [
+      "ai",
+      "notice"
+    ],
+    "page": "ai",
+    "group": "engine",
+    "order": 4,
+    "control": "custom",
+    "customPage": "ai",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.provider": {
+    "key": "ai.provider",
+    "module": "ai",
+    "type": "enum",
+    "default": "bedrock",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.provider",
+    "description": "setting.ai.provider.description",
+    "keywords": [
+      "ai",
+      "provider",
+      "model"
+    ],
+    "page": "ai",
+    "group": "engine",
+    "order": 2,
+    "control": "custom",
+    "customPage": "ai",
+    "options": [
+      {
+        "id": "bedrock",
+        "i18n": "setting.option.aiProvider.bedrock"
+      },
+      {
+        "id": "anthropic",
+        "i18n": "setting.option.aiProvider.anthropic"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "appearance.appIcon": {
     "key": "appearance.appIcon",
     "module": "identity",
@@ -1409,6 +1662,40 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "billing.prorateFirstPeriod": {
+    "key": "billing.prorateFirstPeriod",
+    "module": "commerce",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.billing.prorateFirstPeriod",
+    "description": "setting.billing.prorateFirstPeriod.description",
+    "keywords": [
+      "prorate",
+      "first period",
+      "partial month"
+    ],
+    "page": "payments",
+    "group": "billing",
+    "order": 5,
+    "control": "custom",
+    "customPage": "commerce-settings",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "booking.cancelWindowHours": {
     "key": "booking.cancelWindowHours",
     "module": "commerce",
@@ -1911,6 +2198,186 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "branding.theme": {
+    "key": "branding.theme",
+    "module": "tenancy",
+    "type": "json",
+    "default": null,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.theme",
+    "description": "setting.branding.theme.description",
+    "keywords": [
+      "branding",
+      "theme",
+      "logo",
+      "colour",
+      "color",
+      "font",
+      "radius"
+    ],
+    "page": "branding",
+    "group": "theme",
+    "order": 0,
+    "control": "custom",
+    "customPage": "branding",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "calendar.breaks": {
+    "key": "calendar.breaks",
+    "module": "scheduling",
+    "type": "json",
+    "default": [],
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.calendar.breaks",
+    "description": "setting.calendar.breaks.description",
+    "keywords": [
+      "break",
+      "holiday",
+      "term",
+      "calendar",
+      "schedule"
+    ],
+    "page": "general",
+    "group": "calendar",
+    "order": 22,
+    "control": "custom",
+    "customPage": "calendar",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "calendar.overlay.enabled": {
+    "key": "calendar.overlay.enabled",
+    "module": "calendar",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.calendar.overlay.enabled",
+    "description": "setting.calendar.overlay.enabled.description",
+    "keywords": [
+      "calendar",
+      "busy",
+      "overlay",
+      "agenda",
+      "coach"
+    ],
+    "page": "general",
+    "group": "calendar",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": false
+  },
+  "calendar.season": {
+    "key": "calendar.season",
+    "module": "scheduling",
+    "type": "json",
+    "default": null,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.calendar.season",
+    "description": "setting.calendar.season.description",
+    "keywords": [
+      "season",
+      "term",
+      "calendar",
+      "schedule"
+    ],
+    "page": "general",
+    "group": "calendar",
+    "order": 21,
+    "control": "custom",
+    "customPage": "calendar",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "calendar.timeZone": {
+    "key": "calendar.timeZone",
+    "module": "scheduling",
+    "type": "string",
+    "default": "Asia/Dubai",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.calendar.timeZone",
+    "description": "setting.calendar.timeZone.description",
+    "keywords": [
+      "time zone",
+      "timezone",
+      "calendar",
+      "schedule"
+    ],
+    "page": "general",
+    "group": "calendar",
+    "order": 20,
+    "control": "custom",
+    "customPage": "calendar",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "coach.rsvpSummary.at": {
     "key": "coach.rsvpSummary.at",
     "module": "scheduling",
@@ -2124,6 +2591,76 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "credits.lowBalanceAt": {
+    "key": "credits.lowBalanceAt",
+    "module": "commerce",
+    "type": "integer",
+    "default": 2,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.credits.lowBalanceAt",
+    "description": "setting.credits.lowBalanceAt.description",
+    "keywords": [
+      "credits",
+      "low",
+      "balance",
+      "reminder",
+      "sessions left"
+    ],
+    "page": "payments",
+    "group": "credits",
+    "order": 5,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 20,
+    "unit": "setting.unit.sessions",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "credits.makeUp.expiryDays": {
+    "key": "credits.makeUp.expiryDays",
+    "module": "commerce",
+    "type": "integer",
+    "default": 90,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.credits.makeUp.expiryDays",
+    "description": "setting.credits.makeUp.expiryDays.description",
+    "keywords": [
+      "make-up",
+      "credit",
+      "expiry"
+    ],
+    "page": "payments",
+    "group": "billing",
+    "order": 7,
+    "control": "custom",
+    "customPage": "commerce-settings",
+    "options": [],
+    "min": 0,
+    "max": 3650,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "currency.default": {
     "key": "currency.default",
     "module": "commerce",
@@ -2184,6 +2721,77 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "options": [],
     "min": null,
     "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "development.goalLimit": {
+    "key": "development.goalLimit",
+    "module": "development",
+    "type": "integer",
+    "default": 3,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.development.goalLimit",
+    "description": "setting.development.goalLimit.description",
+    "keywords": [
+      "goals",
+      "limit",
+      "active",
+      "athlete"
+    ],
+    "page": "development",
+    "group": "goals",
+    "order": 1,
+    "control": "custom",
+    "customPage": "development",
+    "options": [],
+    "min": 1,
+    "max": 10,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "development.hideNumbersUnderAge": {
+    "key": "development.hideNumbersUnderAge",
+    "module": "development",
+    "type": "integer",
+    "default": -1,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.development.hideNumbersUnderAge",
+    "description": "setting.development.hideNumbersUnderAge.description",
+    "keywords": [
+      "card",
+      "numbers",
+      "junior",
+      "privacy",
+      "age"
+    ],
+    "page": "development",
+    "group": "playerCard",
+    "order": 2,
+    "control": "custom",
+    "customPage": "development",
+    "options": [],
+    "min": -1,
+    "max": 18,
     "unit": null,
     "surfaces": [
       "console"
@@ -2490,6 +3098,146 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "finance.expenses.approvalThresholdMinor": {
+    "key": "finance.expenses.approvalThresholdMinor",
+    "module": "finance",
+    "type": "integer",
+    "default": 500000,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.finance.expenses.approvalThresholdMinor",
+    "description": "setting.finance.expenses.approvalThresholdMinor.description",
+    "keywords": [
+      "expense",
+      "approval",
+      "threshold",
+      "owner",
+      "admin"
+    ],
+    "page": "finance",
+    "group": "expenses",
+    "order": 1,
+    "control": "custom",
+    "customPage": "finance",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "finance.expenses.receiptRequiredOverMinor": {
+    "key": "finance.expenses.receiptRequiredOverMinor",
+    "module": "finance",
+    "type": "integer",
+    "default": 10000,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.finance.expenses.receiptRequiredOverMinor",
+    "description": "setting.finance.expenses.receiptRequiredOverMinor.description",
+    "keywords": [
+      "expense",
+      "receipt",
+      "required"
+    ],
+    "page": "finance",
+    "group": "expenses",
+    "order": 2,
+    "control": "custom",
+    "customPage": "finance",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "finance.payroll.wpsEmployerId": {
+    "key": "finance.payroll.wpsEmployerId",
+    "module": "finance",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.finance.payroll.wpsEmployerId",
+    "description": "setting.finance.payroll.wpsEmployerId.description",
+    "keywords": [
+      "wps",
+      "mol",
+      "employer",
+      "payroll"
+    ],
+    "page": "finance",
+    "group": "payroll",
+    "order": 1,
+    "control": "custom",
+    "customPage": "finance",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "finance.payroll.wpsEmployerRoutingCode": {
+    "key": "finance.payroll.wpsEmployerRoutingCode",
+    "module": "finance",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.finance.payroll.wpsEmployerRoutingCode",
+    "description": "setting.finance.payroll.wpsEmployerRoutingCode.description",
+    "keywords": [
+      "wps",
+      "routing",
+      "bank",
+      "payroll"
+    ],
+    "page": "finance",
+    "group": "payroll",
+    "order": 2,
+    "control": "custom",
+    "customPage": "finance",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "frontDesk.defaultBranch": {
     "key": "frontDesk.defaultBranch",
@@ -4133,6 +4881,46 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "memberships.freeze.policy": {
+    "key": "memberships.freeze.policy",
+    "module": "commerce",
+    "type": "json",
+    "default": {
+      "minDays": 7,
+      "maxDays": 60,
+      "maxDaysPerYear": 90,
+      "noticeDays": 2
+    },
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.memberships.freeze.policy",
+    "description": "setting.memberships.freeze.policy.description",
+    "keywords": [
+      "freeze",
+      "pause",
+      "membership",
+      "notice"
+    ],
+    "page": "payments",
+    "group": "freeze",
+    "order": 3,
+    "control": "custom",
+    "customPage": "commerce-settings",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "memberships.upgrade.effective": {
     "key": "memberships.upgrade.effective",
     "module": "commerce",
@@ -4204,6 +4992,78 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "min": 0,
     "max": 1440,
     "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "messaging.linkPreviews": {
+    "key": "messaging.linkPreviews",
+    "module": "messaging",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.messaging.linkPreviews",
+    "description": "setting.messaging.linkPreviews.description",
+    "keywords": [
+      "message",
+      "link",
+      "preview",
+      "url",
+      "privacy"
+    ],
+    "page": "general",
+    "group": "messaging",
+    "order": 3,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "messaging.pushPreviews": {
+    "key": "messaging.pushPreviews",
+    "module": "messaging",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.messaging.pushPreviews",
+    "description": "setting.messaging.pushPreviews.description",
+    "keywords": [
+      "message",
+      "push",
+      "notification",
+      "preview",
+      "privacy"
+    ],
+    "page": "general",
+    "group": "messaging",
+    "order": 2,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
     "surfaces": [
       "console"
     ],
@@ -6531,6 +7391,633 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "pages.billing": {
+    "key": "pages.billing",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.billing",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "billing"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 100,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.calendar": {
+    "key": "pages.calendar",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.calendar",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "calendar"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 101,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.documents": {
+    "key": "pages.documents",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.documents",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "documents"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 102,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.domains": {
+    "key": "pages.domains",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.domains",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "domains"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 103,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.general": {
+    "key": "pages.general",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.general",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "general"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 104,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.invoicing": {
+    "key": "pages.invoicing",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.invoicing",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "invoicing"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 105,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.languages": {
+    "key": "pages.languages",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.languages",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "languages"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 106,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.locations": {
+    "key": "pages.locations",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.locations",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "locations"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 107,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.memberships": {
+    "key": "pages.memberships",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.memberships",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "memberships"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 108,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.notifications": {
+    "key": "pages.notifications",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.notifications",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "notifications"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 109,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.payments": {
+    "key": "pages.payments",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.payments",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "payments"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 110,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.policies": {
+    "key": "pages.policies",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.policies",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "policies"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 111,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.privacy": {
+    "key": "pages.privacy",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.privacy",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "privacy"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 112,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.profile": {
+    "key": "pages.profile",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.profile",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "profile"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 113,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.seasons": {
+    "key": "pages.seasons",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.seasons",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "seasons"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 114,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.wallets": {
+    "key": "pages.wallets",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.wallets",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "wallets"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 115,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pages.website": {
+    "key": "pages.website",
+    "module": "tenancy",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant",
+      "node"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pages.website",
+    "description": "setting.pages.description",
+    "keywords": [
+      "settings page",
+      "website"
+    ],
+    "page": "general",
+    "group": "savedPages",
+    "order": 116,
+    "control": "custom",
+    "customPage": "settings-pages",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "payg.mode": {
+    "key": "payg.mode",
+    "module": "commerce",
+    "type": "enum",
+    "default": "invoice_after",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.payg.mode",
+    "description": "setting.payg.mode.description",
+    "keywords": [
+      "pay as you go",
+      "online",
+      "arrival",
+      "invoice",
+      "booking"
+    ],
+    "page": "payments",
+    "group": "booking",
+    "order": 5,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "online",
+        "i18n": "setting.option.paygMode.online"
+      },
+      {
+        "id": "on_arrival",
+        "i18n": "setting.option.paygMode.on_arrival"
+      },
+      {
+        "id": "invoice_after",
+        "i18n": "setting.option.paygMode.invoice_after"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "payg.unpaid": {
     "key": "payg.unpaid",
     "module": "commerce",
@@ -6678,6 +8165,91 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "payments.dunning.policy": {
+    "key": "payments.dunning.policy",
+    "module": "commerce",
+    "type": "json",
+    "default": {
+      "reminderDays": [
+        -3,
+        0,
+        3,
+        7
+      ],
+      "retryDays": [
+        1,
+        3,
+        7
+      ],
+      "suspendAfterDays": 14,
+      "autopayNoticeDays": 3
+    },
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.payments.dunning.policy",
+    "description": "setting.payments.dunning.policy.description",
+    "keywords": [
+      "dunning",
+      "reminder",
+      "retry",
+      "overdue",
+      "suspend"
+    ],
+    "page": "payments",
+    "group": "dunning",
+    "order": 4,
+    "control": "custom",
+    "customPage": "commerce-settings",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "payments.instalments.max": {
+    "key": "payments.instalments.max",
+    "module": "commerce",
+    "type": "integer",
+    "default": 6,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.payments.instalments.max",
+    "description": "setting.payments.instalments.max.description",
+    "keywords": [
+      "instalments",
+      "installments",
+      "plan",
+      "split"
+    ],
+    "page": "payments",
+    "group": "billing",
+    "order": 6,
+    "control": "custom",
+    "customPage": "commerce-settings",
+    "options": [],
+    "min": 2,
+    "max": 12,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "payments.methods": {
     "key": "payments.methods",
     "module": "commerce",
@@ -6787,6 +8359,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": true,
     "operatorOnly": false
+  },
+  "platform.legacySettings.delete.enabled": {
+    "key": "platform.legacySettings.delete.enabled",
+    "module": "config",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.platform.legacySettings.delete.enabled",
+    "description": "setting.platform.legacySettings.delete.enabled.description",
+    "keywords": [
+      "legacy",
+      "settings",
+      "move",
+      "delete",
+      "kill switch"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "platform.release.policy": {
     "key": "platform.release.policy",
@@ -7071,6 +8679,44 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "order": 4,
     "control": "switch",
     "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "pricing.sibling.rule": {
+    "key": "pricing.sibling.rule",
+    "module": "commerce",
+    "type": "json",
+    "default": {
+      "secondChildBps": 1000,
+      "thirdPlusBps": 1500
+    },
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.pricing.sibling.rule",
+    "description": "setting.pricing.sibling.rule.description",
+    "keywords": [
+      "sibling",
+      "brother",
+      "sister",
+      "discount"
+    ],
+    "page": "payments",
+    "group": "sibling",
+    "order": 2,
+    "control": "custom",
+    "customPage": "commerce-settings",
     "options": [],
     "min": null,
     "max": null,
@@ -7401,6 +9047,76 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "recommendations.plans.enabled": {
+    "key": "recommendations.plans.enabled",
+    "module": "commerce",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.recommendations.plans.enabled",
+    "description": "setting.recommendations.plans.enabled.description",
+    "keywords": [
+      "recommend",
+      "cheaper plan",
+      "pack",
+      "attendance"
+    ],
+    "page": "payments",
+    "group": "billing",
+    "order": 8,
+    "control": "custom",
+    "customPage": "commerce-settings",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "refunds.approvalThresholdMinor": {
+    "key": "refunds.approvalThresholdMinor",
+    "module": "commerce",
+    "type": "integer",
+    "default": 50000,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.refunds.approvalThresholdMinor",
+    "description": "setting.refunds.approvalThresholdMinor.description",
+    "keywords": [
+      "refund",
+      "approval",
+      "threshold",
+      "second approver"
+    ],
+    "page": "payments",
+    "group": "refunds",
+    "order": 1,
+    "control": "custom",
+    "customPage": "commerce-settings",
+    "options": [],
+    "min": 0,
+    "max": 10000000000,
+    "unit": "setting.unit.minorUnits",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "refunds.requestWindowDays": {
     "key": "refunds.requestWindowDays",
     "module": "commerce",
@@ -7427,6 +9143,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "min": 0,
     "max": 365,
     "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "reporting.currency": {
+    "key": "reporting.currency",
+    "module": "commerce",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.reporting.currency",
+    "description": "setting.reporting.currency.description",
+    "keywords": [
+      "reporting",
+      "currency",
+      "convert",
+      "FX"
+    ],
+    "page": "payments",
+    "group": "currency",
+    "order": 9,
+    "control": "custom",
+    "customPage": "commerce-settings",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
     "surfaces": [
       "console"
     ],
@@ -7510,7 +9261,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "key": "retention.financial.years",
     "module": "tenancy",
     "type": "integer",
-    "default": 10,
+    "default": 5,
     "scopes": [
       "tenant"
     ],
@@ -7530,7 +9281,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "control": "number",
     "customPage": null,
     "options": [],
-    "min": 10,
+    "min": 5,
     "max": 25,
     "unit": "setting.unit.years",
     "surfaces": [
@@ -7541,6 +9292,44 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "retention.purge.enabled": {
+    "key": "retention.purge.enabled",
+    "module": "tenancy",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.purge.enabled",
+    "description": "setting.retention.purge.enabled.description",
+    "keywords": [
+      "retention",
+      "purge",
+      "erasure",
+      "ledger",
+      "safeguarding",
+      "audit",
+      "kill switch"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "retention.safeguarding.yearsAfterClose": {
     "key": "retention.safeguarding.yearsAfterClose",
@@ -7656,6 +9445,177 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "safety.autonomy": {
+    "key": "safety.autonomy",
+    "module": "safety",
+    "type": "json",
+    "default": [
+      {
+        "region": "default",
+        "bands": [
+          {
+            "fromAge": 0,
+            "level": "guardian_managed"
+          },
+          {
+            "fromAge": 13,
+            "level": "sees_progress"
+          },
+          {
+            "fromAge": 16,
+            "level": "self_rsvp"
+          }
+        ]
+      }
+    ],
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.safety.autonomy",
+    "description": null,
+    "keywords": [],
+    "page": "safety",
+    "group": "autonomy",
+    "order": 0,
+    "control": "custom",
+    "customPage": "safety",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "safety.pickupPolicy": {
+    "key": "safety.pickupPolicy",
+    "module": "safety",
+    "type": "json",
+    "default": {
+      "requireCodeForNonGuardians": true,
+      "codeTtlMinutes": 240,
+      "alertUserId": null
+    },
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.safety.pickupPolicy",
+    "description": null,
+    "keywords": [],
+    "page": "safety",
+    "group": "pickup",
+    "order": 0,
+    "control": "custom",
+    "customPage": "safety",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "safety.ratioRules": {
+    "key": "safety.ratioRules",
+    "module": "safety",
+    "type": "json",
+    "default": [
+      {
+        "id": "rto_u8",
+        "label": "Under 8",
+        "underAge": 8,
+        "athletesPerStaff": 8,
+        "minStaff": 2
+      },
+      {
+        "id": "rto_u12",
+        "label": "8–11",
+        "underAge": 12,
+        "athletesPerStaff": 10,
+        "minStaff": 1
+      },
+      {
+        "id": "rto_u16",
+        "label": "12–15",
+        "underAge": 16,
+        "athletesPerStaff": 12,
+        "minStaff": 1
+      },
+      {
+        "id": "rto_open",
+        "label": "16+",
+        "underAge": null,
+        "athletesPerStaff": 16,
+        "minStaff": 1
+      }
+    ],
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.safety.ratioRules",
+    "description": null,
+    "keywords": [],
+    "page": "safety",
+    "group": "ratios",
+    "order": 0,
+    "control": "custom",
+    "customPage": "safety",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "safety.region": {
+    "key": "safety.region",
+    "module": "safety",
+    "type": "string",
+    "default": "default",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.safety.region",
+    "description": null,
+    "keywords": [],
+    "page": "safety",
+    "group": "autonomy",
+    "order": 0,
+    "control": "custom",
+    "customPage": "safety",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "security.factor.graceDays": {
     "key": "security.factor.graceDays",
@@ -7894,6 +9854,79 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "planGate": null,
     "lockable": false,
     "stricterOnly": "true",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "studio.eventMaps.purge.enabled": {
+    "key": "studio.eventMaps.purge.enabled",
+    "module": "studio",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.studio.eventMaps.purge.enabled",
+    "description": "setting.studio.eventMaps.purge.enabled.description",
+    "keywords": [
+      "event map",
+      "shot map",
+      "retention",
+      "purge",
+      "kill switch"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 2,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "studio.eventMaps.retentionMonths": {
+    "key": "studio.eventMaps.retentionMonths",
+    "module": "studio",
+    "type": "integer",
+    "default": 24,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.studio.eventMaps.retentionMonths",
+    "description": "setting.studio.eventMaps.retentionMonths.description",
+    "keywords": [
+      "event map",
+      "shot map",
+      "retention",
+      "privacy",
+      "delete",
+      "performance data"
+    ],
+    "page": "general",
+    "group": "coaching",
+    "order": 10,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 3,
+    "max": 84,
+    "unit": "setting.unit.months",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
   },
@@ -8388,6 +10421,53 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "tax.vat.period": {
+    "key": "tax.vat.period",
+    "module": "commerce",
+    "type": "enum",
+    "default": "quarterly",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tax.vat.period",
+    "description": "setting.tax.vat.period.description",
+    "keywords": [
+      "VAT",
+      "tax",
+      "period",
+      "quarterly",
+      "monthly",
+      "return",
+      "filing"
+    ],
+    "page": "tax",
+    "group": "tax",
+    "order": 5,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "quarterly",
+        "i18n": "setting.option.taxVatPeriod.quarterly"
+      },
+      {
+        "id": "monthly",
+        "i18n": "setting.option.taxVatPeriod.monthly"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "tours.autoplay": {
     "key": "tours.autoplay",
     "module": "identity",
@@ -8600,6 +10680,20 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
 
 export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: string; keys: readonly SettingKey[] }[] }[] = [
   {
+    "id": "ai",
+    "groups": [
+      {
+        "id": "engine",
+        "keys": [
+          "ai.enabled",
+          "ai.provider",
+          "ai.monthlyCap",
+          "ai.noticeAccepted"
+        ]
+      }
+    ]
+  },
+  {
     "id": "appearance",
     "groups": [
       {
@@ -8710,6 +10804,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "branding.shortName",
           "branding.push.academyName"
         ]
+      },
+      {
+        "id": "theme",
+        "keys": [
+          "branding.theme"
+        ]
       }
     ]
   },
@@ -8721,6 +10821,23 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "currency.default",
           "payments.cash.roundingMinor"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "development",
+    "groups": [
+      {
+        "id": "goals",
+        "keys": [
+          "development.goalLimit"
+        ]
+      },
+      {
+        "id": "playerCard",
+        "keys": [
+          "development.hideNumbersUnderAge"
         ]
       }
     ]
@@ -8750,6 +10867,25 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "facilities.publicBooking.enabled",
           "facilities.currency"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "finance",
+    "groups": [
+      {
+        "id": "expenses",
+        "keys": [
+          "finance.expenses.approvalThresholdMinor",
+          "finance.expenses.receiptRequiredOverMinor"
+        ]
+      },
+      {
+        "id": "payroll",
+        "keys": [
+          "finance.payroll.wpsEmployerId",
+          "finance.payroll.wpsEmployerRoutingCode"
         ]
       }
     ]
@@ -8832,23 +10968,57 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "calendar",
+        "keys": [
+          "calendar.overlay.enabled",
+          "calendar.timeZone",
+          "calendar.season",
+          "calendar.breaks"
+        ]
+      },
+      {
         "id": "coaching",
         "keys": [
           "coach.session.defaultMinutes",
           "coach.session.reminderMinutes",
-          "coach.rsvpSummary.at"
+          "coach.rsvpSummary.at",
+          "studio.eventMaps.retentionMonths"
         ]
       },
       {
         "id": "messaging",
         "keys": [
-          "messaging.editWindowMinutes"
+          "messaging.editWindowMinutes",
+          "messaging.pushPreviews",
+          "messaging.linkPreviews"
         ]
       },
       {
         "id": "rsvp",
         "keys": [
           "rsvp.smartReminder.hoursBefore"
+        ]
+      },
+      {
+        "id": "savedPages",
+        "keys": [
+          "pages.billing",
+          "pages.calendar",
+          "pages.documents",
+          "pages.domains",
+          "pages.general",
+          "pages.invoicing",
+          "pages.languages",
+          "pages.locations",
+          "pages.memberships",
+          "pages.notifications",
+          "pages.payments",
+          "pages.policies",
+          "pages.privacy",
+          "pages.profile",
+          "pages.seasons",
+          "pages.wallets",
+          "pages.website"
         ]
       },
       {
@@ -9032,6 +11202,15 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "billing",
+        "keys": [
+          "billing.prorateFirstPeriod",
+          "payments.instalments.max",
+          "credits.makeUp.expiryDays",
+          "recommendations.plans.enabled"
+        ]
+      },
+      {
         "id": "booking",
         "keys": [
           "booking.funding",
@@ -9039,7 +11218,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "booking.holdMinutes",
           "extras.mode",
           "payg.unpaid",
-          "booking.waitlist.offerMinutes"
+          "booking.waitlist.offerMinutes",
+          "payg.mode"
         ]
       },
       {
@@ -9048,7 +11228,26 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "credits.expiryDays",
           "funding.parentOverride",
           "credits.excusedMakeUp",
-          "pricing.sibling.payg"
+          "pricing.sibling.payg",
+          "credits.lowBalanceAt"
+        ]
+      },
+      {
+        "id": "currency",
+        "keys": [
+          "reporting.currency"
+        ]
+      },
+      {
+        "id": "dunning",
+        "keys": [
+          "payments.dunning.policy"
+        ]
+      },
+      {
+        "id": "freeze",
+        "keys": [
+          "memberships.freeze.policy"
         ]
       },
       {
@@ -9064,6 +11263,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "refunds",
+        "keys": [
+          "refunds.approvalThresholdMinor"
+        ]
+      },
+      {
         "id": "residents",
         "keys": [
           "pricing.residents.enabled",
@@ -9075,6 +11280,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "revenue",
         "keys": [
           "revenue.recognition"
+        ]
+      },
+      {
+        "id": "sibling",
+        "keys": [
+          "pricing.sibling.rule"
         ]
       }
     ]
@@ -9105,6 +11316,14 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "release",
         "keys": [
           "platform.release.policy"
+        ]
+      },
+      {
+        "id": "retention",
+        "keys": [
+          "platform.legacySettings.delete.enabled",
+          "retention.purge.enabled",
+          "studio.eventMaps.purge.enabled"
         ]
       },
       {
@@ -9203,6 +11422,30 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "safety",
+    "groups": [
+      {
+        "id": "autonomy",
+        "keys": [
+          "safety.autonomy",
+          "safety.region"
+        ]
+      },
+      {
+        "id": "pickup",
+        "keys": [
+          "safety.pickupPolicy"
+        ]
+      },
+      {
+        "id": "ratios",
+        "keys": [
+          "safety.ratioRules"
+        ]
+      }
+    ]
+  },
+  {
     "id": "security",
     "groups": [
       {
@@ -9264,7 +11507,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "tax.priceEntry",
           "tax.display.prices",
           "tax.showTaxNumber",
-          "tax.rounding"
+          "tax.rounding",
+          "tax.vat.period"
         ]
       }
     ]
@@ -9301,6 +11545,14 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "marketing.settings.frequencyCap",
   "marketing.settings.quietHours",
   "marketing.settings.timezone",
+  "setting.ai.enabled",
+  "setting.ai.enabled.description",
+  "setting.ai.monthlyCap",
+  "setting.ai.monthlyCap.description",
+  "setting.ai.noticeAccepted",
+  "setting.ai.noticeAccepted.description",
+  "setting.ai.provider",
+  "setting.ai.provider.description",
   "setting.appearance.appIcon",
   "setting.appearance.appIcon.description",
   "setting.appearance.density",
@@ -9345,6 +11597,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.billing.dunning.readOnlyDays.description",
   "setting.billing.dunning.suspendDays",
   "setting.billing.dunning.suspendDays.description",
+  "setting.billing.prorateFirstPeriod",
+  "setting.billing.prorateFirstPeriod.description",
   "setting.booking.cancelWindowHours",
   "setting.booking.cancelWindowHours.description",
   "setting.booking.funding",
@@ -9373,6 +11627,16 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.branding.push.academyName.description",
   "setting.branding.shortName",
   "setting.branding.shortName.description",
+  "setting.branding.theme",
+  "setting.branding.theme.description",
+  "setting.calendar.breaks",
+  "setting.calendar.breaks.description",
+  "setting.calendar.overlay.enabled",
+  "setting.calendar.overlay.enabled.description",
+  "setting.calendar.season",
+  "setting.calendar.season.description",
+  "setting.calendar.timeZone",
+  "setting.calendar.timeZone.description",
   "setting.coach.rsvpSummary.at",
   "setting.coach.rsvpSummary.at.description",
   "setting.coach.session.defaultMinutes",
@@ -9383,9 +11647,17 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.credits.excusedMakeUp.description",
   "setting.credits.expiryDays",
   "setting.credits.expiryDays.description",
+  "setting.credits.lowBalanceAt",
+  "setting.credits.lowBalanceAt.description",
+  "setting.credits.makeUp.expiryDays",
+  "setting.credits.makeUp.expiryDays.description",
   "setting.currency.default",
   "setting.currency.default.description",
   "setting.dashboard.layouts",
+  "setting.development.goalLimit",
+  "setting.development.goalLimit.description",
+  "setting.development.hideNumbersUnderAge",
+  "setting.development.hideNumbersUnderAge.description",
   "setting.documents.pdf.footerText",
   "setting.documents.pdf.footerText.description",
   "setting.documents.policies.refund",
@@ -9402,6 +11674,14 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.facilities.currency.description",
   "setting.facilities.publicBooking.enabled",
   "setting.facilities.publicBooking.enabled.description",
+  "setting.finance.expenses.approvalThresholdMinor",
+  "setting.finance.expenses.approvalThresholdMinor.description",
+  "setting.finance.expenses.receiptRequiredOverMinor",
+  "setting.finance.expenses.receiptRequiredOverMinor.description",
+  "setting.finance.payroll.wpsEmployerId",
+  "setting.finance.payroll.wpsEmployerId.description",
+  "setting.finance.payroll.wpsEmployerRoutingCode",
+  "setting.finance.payroll.wpsEmployerRoutingCode.description",
   "setting.frontDesk.defaultBranch",
   "setting.frontDesk.defaultBranch.description",
   "setting.frontDesk.kiosk.autoSignOutMinutes",
@@ -9466,10 +11746,16 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.memberships.cancel.effective.description",
   "setting.memberships.cancel.noticeDays",
   "setting.memberships.cancel.noticeDays.description",
+  "setting.memberships.freeze.policy",
+  "setting.memberships.freeze.policy.description",
   "setting.memberships.upgrade.effective",
   "setting.memberships.upgrade.effective.description",
   "setting.messaging.editWindowMinutes",
   "setting.messaging.editWindowMinutes.description",
+  "setting.messaging.linkPreviews",
+  "setting.messaging.linkPreviews.description",
+  "setting.messaging.pushPreviews",
+  "setting.messaging.pushPreviews.description",
   "setting.minor.messaging.guardianCopy",
   "setting.minor.messaging.guardianCopy.description",
   "setting.minor.messaging.peers",
@@ -9542,6 +11828,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.notifications.weeklyDigest.at.description",
   "setting.notifications.weeklyDigest.day",
   "setting.notifications.weeklyDigest.day.description",
+  "setting.option.aiProvider.anthropic",
+  "setting.option.aiProvider.bedrock",
   "setting.option.analytics.denied",
   "setting.option.analytics.granted",
   "setting.option.analytics.unset",
@@ -9601,6 +11889,9 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.numberingSequence.entity",
   "setting.option.numberingSequence.node",
   "setting.option.numberingSequence.tenant",
+  "setting.option.paygMode.invoice_after",
+  "setting.option.paygMode.on_arrival",
+  "setting.option.paygMode.online",
   "setting.option.paygUnpaid.block",
   "setting.option.paygUnpaid.permit",
   "setting.option.paymentMethod.applePay",
@@ -9644,6 +11935,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.taxPriceEntry.net",
   "setting.option.taxRounding.document",
   "setting.option.taxRounding.line",
+  "setting.option.taxVatPeriod.monthly",
+  "setting.option.taxVatPeriod.quarterly",
   "setting.option.timeFormat.h12",
   "setting.option.timeFormat.h24",
   "setting.option.timeFormat.locale",
@@ -9664,6 +11957,26 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.weekday.tue",
   "setting.option.weekday.wed",
   "setting.option.weeklyDigest.off",
+  "setting.pages.billing",
+  "setting.pages.calendar",
+  "setting.pages.description",
+  "setting.pages.documents",
+  "setting.pages.domains",
+  "setting.pages.general",
+  "setting.pages.invoicing",
+  "setting.pages.languages",
+  "setting.pages.locations",
+  "setting.pages.memberships",
+  "setting.pages.notifications",
+  "setting.pages.payments",
+  "setting.pages.policies",
+  "setting.pages.privacy",
+  "setting.pages.profile",
+  "setting.pages.seasons",
+  "setting.pages.wallets",
+  "setting.pages.website",
+  "setting.payg.mode",
+  "setting.payg.mode.description",
   "setting.payg.unpaid",
   "setting.payg.unpaid.description",
   "setting.payments.autopay.allowed",
@@ -9672,10 +11985,16 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.payments.autopay.enabled.description",
   "setting.payments.cash.roundingMinor",
   "setting.payments.cash.roundingMinor.description",
+  "setting.payments.dunning.policy",
+  "setting.payments.dunning.policy.description",
+  "setting.payments.instalments.max",
+  "setting.payments.instalments.max.description",
   "setting.payments.methods",
   "setting.payments.methods.description",
   "setting.payments.receipts.email",
   "setting.payments.receipts.email.description",
+  "setting.platform.legacySettings.delete.enabled",
+  "setting.platform.legacySettings.delete.enabled.description",
   "setting.platform.release.policy",
   "setting.platform.status",
   "setting.platform.status.message",
@@ -9689,6 +12008,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.pricing.residents.proof.description",
   "setting.pricing.sibling.payg",
   "setting.pricing.sibling.payg.description",
+  "setting.pricing.sibling.rule",
+  "setting.pricing.sibling.rule.description",
   "setting.privacy.analytics",
   "setting.privacy.analytics.description",
   "setting.privacy.dataExport.cooldownHours",
@@ -9705,20 +12026,32 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.privateSessions.noShowFee.description",
   "setting.reception.checkin.requireCode",
   "setting.reception.checkin.requireCode.description",
+  "setting.recommendations.plans.enabled",
+  "setting.recommendations.plans.enabled.description",
+  "setting.refunds.approvalThresholdMinor",
+  "setting.refunds.approvalThresholdMinor.description",
   "setting.refunds.requestWindowDays",
   "setting.refunds.requestWindowDays.description",
+  "setting.reporting.currency",
+  "setting.reporting.currency.description",
   "setting.retention.ai.usageMonths",
   "setting.retention.ai.usageMonths.description",
   "setting.retention.audit.years",
   "setting.retention.audit.years.description",
   "setting.retention.financial.years",
   "setting.retention.financial.years.description",
+  "setting.retention.purge.enabled",
+  "setting.retention.purge.enabled.description",
   "setting.retention.safeguarding.yearsAfterClose",
   "setting.retention.safeguarding.yearsAfterClose.description",
   "setting.revenue.recognition",
   "setting.revenue.recognition.description",
   "setting.rsvp.smartReminder.hoursBefore",
   "setting.rsvp.smartReminder.hoursBefore.description",
+  "setting.safety.autonomy",
+  "setting.safety.pickupPolicy",
+  "setting.safety.ratioRules",
+  "setting.safety.region",
   "setting.security.factor.graceDays",
   "setting.security.factor.graceDays.description",
   "setting.security.factor.requireFor",
@@ -9731,6 +12064,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.session.maxAgeHours.description",
   "setting.security.staff.requireVerifiedIdentity",
   "setting.security.staff.requireVerifiedIdentity.description",
+  "setting.studio.eventMaps.purge.enabled",
+  "setting.studio.eventMaps.purge.enabled.description",
+  "setting.studio.eventMaps.retentionMonths",
+  "setting.studio.eventMaps.retentionMonths.description",
   "setting.support.chat.consent",
   "setting.support.chat.consent.description",
   "setting.support.chat.enabled",
@@ -9751,6 +12088,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.tax.rounding.description",
   "setting.tax.showTaxNumber",
   "setting.tax.showTaxNumber.description",
+  "setting.tax.vat.period",
+  "setting.tax.vat.period.description",
   "setting.tours.autoplay",
   "setting.tours.autoplay.description",
   "setting.tours.seen",

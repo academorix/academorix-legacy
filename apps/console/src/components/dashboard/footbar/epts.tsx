@@ -11,6 +11,7 @@ import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer } from "../dra
 import { formatDate, formatTime } from "../format";
 import { notify } from "@/components/platform/notify";
 import { ErrorNote, RowsSkeleton } from "../ui";
+import { MetricKpi } from "../analytics/metric-kpi";
 import { PhasesTimeline, SpeedBands } from "./charts";
 import { useUnitFormat } from "./use-units";
 
@@ -213,15 +214,17 @@ export function EptsCostDrawer({
           <RowsSkeleton label={t("console.development.footbar.epts.gettingPrice")} rows={2} />
         ) : (
           <div className="space-y-4">
-            <div className="rounded-md bg-surface-secondary p-4">
-              <p className="type-label text-muted">{t("console.development.footbar.epts.cost")}</p>
-              <p className="mt-1 type-h2 font-semibold tabular-nums">{price}</p>
-              <p className="type-small mt-1 text-muted">
-                {q.units > 1
+            {/* The paid fetch's cost on the KPI primitive (E23); the amount stays formatMoney. */}
+            <MetricKpi
+              detail={
+                q.units > 1
                   ? t("console.development.footbar.epts.priceUnits", { price, units: q.units })
-                  : t("console.development.footbar.epts.price", { price })}
-              </p>
-            </div>
+                  : t("console.development.footbar.epts.price", { price })
+              }
+              display={price}
+              label={t("console.development.footbar.epts.cost")}
+              value={q.price.amountMinor}
+            />
             {q.alreadyFetched ? (
               <p className="flex items-start gap-2 type-small text-warning" role="alert">
                 <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />

@@ -23,5 +23,5 @@ Product-agnostic: it returns a result, the domain service decides what it permit
 | Evidence reference + deletion deadline | `verification_evidence` | a pointer to provider-held evidence, never the evidence |
 | Consent (who, notice version, locale, time) | `verification_consents` | append-only; withdrawal sets `withdrawn_at` |
 | Reviewer decisions + subject appeals (actor, action, reason code, notes, status before / after) | `verification_reviews` | append-only; reviewers only (notes never reach the subject or the audit log; restricted codes such as `suspected_fraud` reach the subject as no reason) |
-| KYB parties (business case, member user id, role, required, linked case) | `verification_parties` | owner / admin only; no name, DOB or ownership share |
+| KYB parties (business case, member user id or null, role, required, linked case, source, opaque `person_ref` for provider-named people) | `verification_parties` | owner / admin only; no name, DOB or ownership share; `person_ref` is a keyed hash, not reversible to a name; the matching email is used transiently and never stored |
 | Webhook ledger (provider event key) | `verification_webhook_events` | global, no personal data |

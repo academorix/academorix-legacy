@@ -81,7 +81,7 @@ describe("sample data engine", () => {
     const after = await snapshot(t.tenantId);
     // Every table is back where it was, except append-only logs (audit) that refuse DELETE and
     // write bookkeeping that is not sample data: replay records (expire in 24h), the event outbox.
-    const bookkeeping = /^audit\.|idempotency|\.outbox$/;
+    const bookkeeping = /^audit\.|idempotency|outbox$/;
     const left = [...after]
       .filter(([k, n]) => !bookkeeping.test(k) && n !== (before.get(k) ?? 0))
       .map(([k, n]) => `${k}: ${before.get(k) ?? 0} → ${n}`);

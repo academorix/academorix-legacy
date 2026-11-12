@@ -15,13 +15,15 @@ import {
   type GrantSource,
   type UnitEntry,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 
 import { actorUserId, type Tx } from "../op";
 import { OrderRow, ProductRow, type Invoice } from "../entities";
 import { bookingPolicySettings } from "../settings-read";
+import { deferPackSale } from "./deferred";
+import { stageNotice } from "./notices";
 
 /*
  * The session-unit ledger on rows (spec 058 §4, §5.2; migration 16): grants, balanced unit txns
@@ -82,16 +84,24 @@ export interface GrantInput {
   priceVersionId?: string | null;
   cycle?: { start: string; end: string } | null;
   eligibility?: Record<string, unknown>;
+  /** Required for staff-made lots (`adjustment`, `exception`): stored on the grant. */
+  reason?: string | null;
+  /** The unit txn that issues the lot; staff lots post `adjust` / `exception` (default `grant`). */
+  txnKind?: "grant" | "adjust" | "exception";
 }
 
 /** Issue a lot (row + `grant` txn issued → available). The same key grants once. */
-export async function grantUnits(tx: Tx, g: GrantInput): Promise<{ created: boolean }> {
+export async function grantUnits(
+  tx: Tx,
+  g: GrantInput,
+): Promise<{ created: boolean; grantUuid: string | null }> {
   const id = fromPublicId("entitlementGrant", newPublicId("entitlementGrant"));
+  const actorUser = g.reason ? actorUserId(tx.actor) : null;
   const rows = await tx.em.execute<{ id: string }[]>(
     `INSERT INTO entitlement_grants (id, tenant_id, grant_key, athlete_id, payer_user_id, source,
        membership_id, invoice_id, price_version_id, units, valid_from, expires_on, cycle_start,
-       cycle_end, eligibility, granted_at)
-     VALUES (?, ${T}, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?)
+       cycle_end, eligibility, reason, granted_by, granted_at)
+     VALUES (?, ${T}, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?)
      ON CONFLICT (tenant_id, grant_key) DO NOTHING RETURNING id`,
     [
       id,
@@ -108,17 +118,20 @@ export async function grantUnits(tx: Tx, g: GrantInput): Promise<{ created: bool
       g.cycle?.start ?? null,
       g.cycle?.end ?? null,
       JSON.stringify(g.eligibility ?? {}),
+      g.reason ?? null,
+      actorUser ? fromPublicId("user", actorUser) : null,
       tx.now.toISOString(),
     ],
   );
-  if (!rows.length) return { created: false };
+  if (!rows.length) return { created: false, grantUuid: null };
   await postUnits(tx, {
-    kind: "grant",
-    key: `grant:${g.key}`,
+    kind: g.txnKind ?? "grant",
+    key: `${g.txnKind ?? "grant"}:${g.key}`,
     athleteUuid: g.athleteUuid,
     entries: unitMoves.grant(id, g.units),
+    reason: g.reason ?? null,
   });
-  return { created: true };
+  return { created: true, grantUuid: id };
 }
 
 /** A stored eligibility snapshot as the domain type; a missing or odd field means "any". */
@@ -329,7 +342,18 @@ export async function grantPacksForInvoice(tx: Tx, inv: Invoice): Promise<number
       priceVersionId: version?.id ?? null,
       eligibility: version?.eligibility ?? {},
     });
-    if (r.created) n++;
+    if (r.created) {
+      n++;
+      // E.17: the pack's net price is a liability until its sessions are used.
+      await deferPackSale(tx, {
+        grantUuid: r.grantUuid!,
+        invoiceUuid: fromPublicId("invoice", inv.id),
+        invoiceId: inv.id,
+        units: credits * Math.max(1, Math.trunc(l.quantity) || 1),
+        netMinor: l.netMinor,
+        currency: order!.currency,
+      });
+    }
   }
   return n;
 }
@@ -367,5 +391,19 @@ export async function grantAllowanceForCycle(
     cycle: { start, end },
     eligibility: version.eligibility,
   });
+  // E.29: the payer hears that the new cycle's sessions are there (once per membership × cycle).
+  if (r.created && r.grantUuid)
+    await stageNotice(
+      tx,
+      fromPublicId("user", m.payerUserId),
+      fromPublicId("athlete", m.athleteId),
+      {
+        kind: "allowance_renewed",
+        dedupeKey: `allowance_renewed:${membershipUuid}:${start}`,
+        grantId: toPublicId("entitlementGrant", r.grantUuid),
+        units,
+        cycleEnd: end,
+      },
+    );
   return r.created;
 }

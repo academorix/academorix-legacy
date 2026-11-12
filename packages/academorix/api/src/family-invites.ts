@@ -3,9 +3,8 @@
  * athlete opens `/join/<token>`; the public preview names the academy and the masked address, then
  * the signed-in account accepts, or declines with "This isn't me". Wire shapes mirror the backend.
  */
-interface Idempotent {
-  idempotencyKey: string;
-}
+
+import type { Idempotent } from "./idempotency";
 
 export interface InvitePreview {
   inviteId: string;

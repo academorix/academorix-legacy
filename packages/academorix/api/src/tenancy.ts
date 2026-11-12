@@ -52,10 +52,11 @@ export interface ScopeLevelsResult {
 
 /**
  * An academy's closure (docs/policies/tenant-erasure.md): `closing` is the 30-day read-only grace
- * period, cancellable by the owner; `erasing` comes after `eraseAfter` and is final.
+ * period, cancellable by the owner; `erasing` comes after `eraseAfter`; `erased` once every
+ * service has reported. Both are final.
  */
 export interface AcademyClosure {
-  status: "setup" | "active" | "suspended" | "closing" | "erasing" | (string & {});
+  status: "setup" | "active" | "suspended" | "closing" | "erasing" | "erased" | (string & {});
   closingAt: string | null;
   eraseAfter: string | null;
 }

@@ -2,12 +2,16 @@ import type { SiteEditorView } from "@academorix/api";
 import { usePublishSite, useSaveSite, useSiteEditor } from "@academorix/api/react";
 import {
   addPolicyPage,
+  SITE_EVENT_KINDS,
   SITE_LIMITS,
   SITE_LOCALES,
   SITE_POLICY_KINDS,
   SITE_POLICY_PATHS,
   SITE_SECTION_KINDS,
   type SiteDocument,
+  type SiteEventItem,
+  type SiteEventKind,
+  type SiteEventPrice,
   type SiteLink,
   type SiteLocale,
   type SitePage,
@@ -37,11 +41,15 @@ import { ErrorNote, RowsSkeleton } from "../ui";
 import {
   addPage,
   isDirty,
+  minorToText,
   move,
+  newEvent,
   newLink,
   newSection,
   removeAt,
   replaceAt,
+  sectionCurrency,
+  textToMinor,
   withText,
 } from "./website-editor-model";
 
@@ -723,12 +731,314 @@ function SectionFields({
             />
           </div>
           <TextInput
-            label={t("console.settings.website.address")}
+            label={t("console.settings.website.streetAddress")}
             lang={lang}
             value={s.address}
             onChange={(address) => onChange({ ...s, address })}
           />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <TextInput
+              label={t("console.settings.website.city")}
+              lang={lang}
+              value={s.city}
+              onChange={(city) => onChange({ ...s, city })}
+            />
+            <TextInput
+              label={t("console.settings.website.region")}
+              lang={lang}
+              value={s.region}
+              onChange={(region) => onChange({ ...s, region })}
+            />
+            <PlainInput
+              label={t("console.settings.website.postalCode")}
+              value={s.postalCode ?? ""}
+              onChange={(v) => onChange({ ...s, postalCode: v.trim() || null })}
+            />
+            <PlainInput
+              help={t("console.settings.website.countryHelp")}
+              label={t("console.settings.website.country")}
+              value={s.country ?? ""}
+              onChange={(v) => onChange({ ...s, country: v.trim().toUpperCase() || null })}
+            />
+          </div>
+          <SocialList links={s.social ?? []} onChange={(social) => onChange({ ...s, social })} />
+        </div>
+      );
+    case "events":
+      return (
+        <div className="grid gap-3">
+          {title(false)}
+          <p className="type-small text-muted">{t("console.settings.website.event.help")}</p>
+          {s.items.map((e, k) => (
+            <div key={k} className="flex items-start gap-2 rounded-lg border border-separator p-3">
+              <EventFields
+                event={e}
+                lang={lang}
+                startCurrency={sectionCurrency(s.items)}
+                onChange={(next) => onChange({ ...s, items: replaceAt(s.items, k, next) })}
+              />
+              <RowTools
+                count={s.items.length}
+                index={k}
+                name={e.title[lang] || t("console.settings.website.event.untitled", { n: k + 1 })}
+                onMove={(by) => onChange({ ...s, items: move(s.items, k, by) })}
+                onRemove={() => onChange({ ...s, items: removeAt(s.items, k) })}
+              />
+            </div>
+          ))}
+          <Button
+            className="justify-self-start"
+            isDisabled={s.items.length >= SITE_LIMITS.eventItems}
+            size="sm"
+            variant="ghost"
+            onPress={() => onChange({ ...s, items: [...s.items, newEvent()] })}
+          >
+            <Plus aria-hidden />
+            {t("console.settings.website.addEvent")}
+          </Button>
         </div>
       );
   }
+}
+
+/** The academy's own profile pages (https only), listed on the site and as JSON-LD `sameAs`. */
+function SocialList({ links, onChange }: { links: string[]; onChange: (l: string[]) => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="grid gap-3">
+      <span className="type-small font-medium">{t("console.settings.website.social")}</span>
+      {links.map((url, i) => {
+        const name = t("console.settings.website.socialLink", { n: i + 1 });
+        return (
+          <div key={i} className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <PlainInput
+                help={t("console.settings.website.socialHelp")}
+                inputMode="url"
+                label={name}
+                value={url}
+                onChange={(v) => onChange(replaceAt(links, i, v.trim()))}
+              />
+            </div>
+            <RowTools
+              count={links.length}
+              index={i}
+              name={name}
+              onMove={(by) => onChange(move(links, i, by))}
+              onRemove={() => onChange(removeAt(links, i))}
+            />
+          </div>
+        );
+      })}
+      <Button
+        className="justify-self-start"
+        isDisabled={links.length >= SITE_LIMITS.socialLinks}
+        size="sm"
+        variant="ghost"
+        onPress={() => onChange([...links, ""])}
+      >
+        <Plus aria-hidden />
+        {t("console.settings.website.addSocial")}
+      </Button>
+    </div>
+  );
+}
+
+/** A venue-local wall-clock time (`YYYY-MM-DDTHH:mm`), exactly what the browser's picker gives. */
+function TimeInput({
+  label,
+  value,
+  onChange,
+  help,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  help?: string;
+}) {
+  return (
+    <TextField value={value} onChange={(v) => onChange(v.slice(0, 16))}>
+      <Label>{label}</Label>
+      <Input dir="ltr" type="datetime-local" />
+      {help ? <Description>{help}</Description> : null}
+    </TextField>
+  );
+}
+
+/** A price typed as an amount and kept as integer minor units. */
+function PriceInput({
+  price,
+  onChange,
+}: {
+  price: SiteEventPrice;
+  onChange: (p: SiteEventPrice) => void;
+}) {
+  const { t } = useI18n();
+  const [text, setText] = useState(() => minorToText(price.amountMinor, price.currency));
+  // What was typed stays while it still means the stored amount ("12." while typing "12.5").
+  const shown =
+    (textToMinor(text, price.currency) ?? 0) === price.amountMinor
+      ? text
+      : minorToText(price.amountMinor, price.currency);
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <TextField
+        value={shown}
+        onChange={(v) => {
+          const amountMinor = textToMinor(v, price.currency);
+          if (amountMinor === null && v.trim() !== "") return;
+          setText(v);
+          onChange({ ...price, amountMinor: amountMinor ?? 0 });
+        }}
+      >
+        <Label>{t("console.settings.website.event.price")}</Label>
+        <Input className="tabular-nums" dir="ltr" inputMode="decimal" />
+        <Description>{t("console.settings.website.event.priceHelp")}</Description>
+      </TextField>
+      <PlainInput
+        help={t("console.settings.website.event.currencyHelp")}
+        label={t("console.settings.website.event.currency")}
+        value={price.currency}
+        onChange={(v) =>
+          onChange({
+            ...price,
+            currency: v
+              .replace(/[^a-z]/gi, "")
+              .slice(0, 3)
+              .toUpperCase(),
+          })
+        }
+      />
+    </div>
+  );
+}
+
+function Toggle({
+  label,
+  isSelected,
+  onChange,
+}: {
+  label: string;
+  isSelected: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <Switch isSelected={isSelected} onChange={onChange}>
+      <Switch.Content>
+        <Switch.Control>
+          <Switch.Thumb />
+        </Switch.Control>
+        <Label>{label}</Label>
+      </Switch.Content>
+    </Switch>
+  );
+}
+
+/** One public event: the academy's own words only, never a person. */
+function EventFields({
+  event: e,
+  lang,
+  startCurrency,
+  onChange,
+}: {
+  event: SiteEventItem;
+  lang: SiteLocale;
+  /** The currency a newly shown price starts in. */
+  startCurrency: string;
+  onChange: (e: SiteEventItem) => void;
+}) {
+  const { t } = useI18n();
+  const kind = (k: SiteEventKind) => t.dynamic(`console.settings.website.event.kind.${k}`, k);
+  return (
+    <div className="grid min-w-0 flex-1 gap-3">
+      <Dropdown>
+        <Button className="justify-self-start" size="sm" variant="secondary">
+          {t("console.settings.website.event.type")}: {kind(e.type)}
+        </Button>
+        <Dropdown.Popover placement="bottom start">
+          <Dropdown.Menu
+            aria-label={t("console.settings.website.event.type")}
+            onAction={(k) => onChange({ ...e, type: k as SiteEventKind })}
+          >
+            {SITE_EVENT_KINDS.map((k) => (
+              <Dropdown.Item key={k} id={k} textValue={kind(k)}>
+                {kind(k)}
+              </Dropdown.Item>
+            ))}
+          </Dropdown.Menu>
+        </Dropdown.Popover>
+      </Dropdown>
+      <TextInput
+        label={t("console.settings.website.event.title")}
+        lang={lang}
+        value={e.title}
+        onChange={(v) => onChange({ ...e, title: v })}
+      />
+      <TextInput
+        multiline
+        label={t("console.settings.website.event.description")}
+        lang={lang}
+        value={e.description}
+        onChange={(description) => onChange({ ...e, description })}
+      />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <TimeInput
+          help={t("console.settings.website.event.timeHelp")}
+          label={t("console.settings.website.event.startsAt")}
+          value={e.startsAt}
+          onChange={(startsAt) => onChange({ ...e, startsAt })}
+        />
+        <TimeInput
+          label={t("console.settings.website.event.endsAt")}
+          value={e.endsAt}
+          onChange={(endsAt) => onChange({ ...e, endsAt })}
+        />
+        <TextInput
+          label={t("console.settings.website.event.venue")}
+          lang={lang}
+          value={e.venue}
+          onChange={(venue) => onChange({ ...e, venue })}
+        />
+        <TextInput
+          label={t("console.settings.website.streetAddress")}
+          lang={lang}
+          value={e.address}
+          onChange={(address) => onChange({ ...e, address })}
+        />
+        <TextInput
+          label={t("console.settings.website.city")}
+          lang={lang}
+          value={e.city}
+          onChange={(city) => onChange({ ...e, city })}
+        />
+        <PlainInput
+          help={t("console.settings.website.countryHelp")}
+          label={t("console.settings.website.country")}
+          value={e.country ?? ""}
+          onChange={(v) => onChange({ ...e, country: v.trim().toUpperCase() || null })}
+        />
+      </div>
+      <Toggle
+        isSelected={!!e.price}
+        label={t("console.settings.website.event.priced")}
+        onChange={(on) =>
+          onChange({ ...e, price: on ? { amountMinor: 0, currency: startCurrency } : null })
+        }
+      />
+      {e.price ? (
+        <PriceInput price={e.price} onChange={(price) => onChange({ ...e, price })} />
+      ) : null}
+      <PlainInput
+        help={t("console.settings.website.event.bookingHelp")}
+        label={t("console.settings.website.event.bookingUrl")}
+        value={e.bookingUrl ?? ""}
+        onChange={(v) => onChange({ ...e, bookingUrl: v.trim() || null })}
+      />
+      <Toggle
+        isSelected={!!e.cancelled}
+        label={t("console.settings.website.event.cancelled")}
+        onChange={(cancelled) => onChange({ ...e, cancelled })}
+      />
+    </div>
+  );
 }

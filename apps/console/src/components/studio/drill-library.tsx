@@ -32,7 +32,7 @@ import { useNavigate } from "react-router";
 import { useLeaveGuard } from "@/components/dashboard/drawer";
 import { ALL, FilterSelect, SearchFilter } from "@/components/dashboard/filters";
 import { notify } from "@/components/platform/notify";
-import { ErrorNote, PageHeader, RowsSkeleton } from "@/components/dashboard/ui";
+import { ErrorNote, PageHeader, RowsSkeleton, SkeletonBlock } from "@/components/dashboard/ui";
 import { useT } from "@/lib/i18n";
 
 import { NumberInput, SelectInput, StudioNav, TextArea, TextInput, toastError } from "./studio-kit";
@@ -86,8 +86,7 @@ const list = (s: string, sep: RegExp) =>
 function DiagramPreview({ boardId, title }: { boardId: Id<"board">; title: string }) {
   const t = useT();
   const q = useStudioBoard(boardId);
-  if (!q.data)
-    return <div className="aspect-[3/2] animate-pulse rounded-lg bg-surface-secondary" />;
+  if (!q.data) return <SkeletonBlock className="aspect-[3/2] w-full rounded-lg" />;
   return q.data.content.mode === "field" ? (
     <BoardPlayer
       className="rounded-lg"

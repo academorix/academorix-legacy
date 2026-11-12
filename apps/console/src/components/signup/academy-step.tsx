@@ -36,6 +36,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { useI18n } from "@/lib/i18n";
 import { isNetworkFailure } from "@/lib/network-error";
+import { fireSignupConversion, signupAttribution } from "@/lib/signup-ads";
 import { workspaceHost } from "@/lib/workspace-host";
 import { Notice } from "@/components/platform";
 
@@ -44,7 +45,9 @@ import { Notice } from "@/components/platform";
  * GCC), the language it starts in, and the workspace address — prefilled from the name until
  * edited, with a debounced live availability check. `validateAcademySignup` is the same rule
  * set the server runs; uniqueness is the server's answer. One idempotency key per attempt:
- * a retry of the same details replays, changed details are a new attempt.
+ * a retry of the same details replays, changed details are a new attempt. With the visitor's
+ * Advertising yes from the landing, the request carries the ad attribution and the sign-up
+ * pixels fire with the server's conversion id (`lib/signup-ads.ts`, row 20.16).
  */
 
 type FieldName = SignupFieldError["field"];
@@ -134,8 +137,16 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
     const sig = JSON.stringify(input);
     if (attempt.current?.sig !== sig) attempt.current = { sig, key: newIdempotencyKey() };
     try {
-      const r = await create.mutateAsync({ ...input, idempotencyKey: attempt.current.key });
+      // Ad attribution only with the visitor's Advertising yes from the landing (row 20.16);
+      // outside the attempt signature, so a retry of the same details still replays.
+      const attribution = signupAttribution();
+      const r = await create.mutateAsync({
+        ...input,
+        ...(attribution ? { attribution } : {}),
+        idempotencyKey: attempt.current.key,
+      });
       track("funnel_step", { step: "academy_created", surface: "console" });
+      fireSignupConversion(r.conversionEventId);
       onCreated(r.name);
     } catch (err) {
       if (isApiError(err) && err.details.some((d) => d.field === "slug")) {
@@ -423,7 +434,7 @@ function LanguageChoice({
               onChange={() => onChange(l)}
             />
             <span
-              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-separator px-3.5 type-small text-muted transition-colors peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:font-semibold peer-checked:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-focus hover:text-foreground"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-separator px-3.5 type-small text-muted transition-colors peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:font-semibold peer-checked:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-focus hover:text-foreground"
               lang={l}
             >
               {value === l ? <Check aria-hidden className="size-3.5" /> : null}

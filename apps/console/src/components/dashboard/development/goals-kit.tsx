@@ -1,13 +1,28 @@
-import type { GoalDetail, GoalEventView, GoalView } from "@academorix/api";
+import type {
+  FileRef,
+  GoalCheckInView,
+  GoalDetail,
+  GoalEventView,
+  GoalView,
+} from "@academorix/api";
 import { notify } from "@/components/platform";
+import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import {
+  useCheckInGoal,
   useConfirmMilestone,
   useDecideGoal,
   useDropGoal,
   useExtendGoal,
   useGoal,
 } from "@academorix/api/react";
-import type { GoalPace, GoalStatus, GoalType, IsoDate } from "@academorix/domain";
+import {
+  GOAL_CHECK_IN_MAX_PHOTOS,
+  validateCheckIn,
+  type GoalPace,
+  type GoalStatus,
+  type GoalType,
+  type IsoDate,
+} from "@academorix/domain";
 import {
   Calendar,
   CircleCheck,
@@ -38,8 +53,9 @@ import { ErrorNote, RowsSkeleton } from "../ui";
  * Goals — the pieces the athlete drawer's Goals tab and the team overview
  * (/development/goals) share: status / pace chips, the target line, the progress bar, one
  * goal row with its actions (approve, decline, confirm milestone, extend, drop) and the goal
- * detail drawer (facts, timeline, check-ins, cheers). What the viewer may do comes from the
- * server (`goal.can`); pace and progress are the server's too — nothing is recomputed here.
+ * detail drawer (facts, timeline, check-ins with their photos, the check-in form, cheers). What
+ * the viewer may do comes from the server (`goal.can`); pace and progress are the server's too —
+ * nothing is recomputed here.
  * Every word comes from the catalog (`console.goals.*`).
  */
 
@@ -496,6 +512,206 @@ function GoalTimeline({ events }: { events: readonly GoalEventView[] }) {
   );
 }
 
+const todayIso = () => new Date().toISOString().slice(0, 10) as IsoDate;
+
+/** `validateCheckIn`'s English answers → their catalog keys (`console.goals.checkIn.problem.*`). */
+const CHECK_IN_PROBLEM: Readonly<Record<string, string>> = {
+  [`Add up to ${GOAL_CHECK_IN_MAX_PHOTOS} photos`]: "photosMax",
+  "Add a value or a note": "empty",
+  "The value must be a positive number": "value",
+  "Keep the note under 500 characters": "noteLong",
+  "Choose a date": "date",
+  "A check-in can't be in the future": "future",
+  "That date is before the goal started": "beforeStart",
+};
+
+/**
+ * A check-in's photos (row 2.33): signed URLs minted by the server for this read (5 minutes),
+ * so they are shown as they came and never kept. A photo still in the virus scan has no URL yet;
+ * a minor's photos are withheld while photo consent is missing — both are said in words.
+ */
+function CheckInPhotos({ checkIn }: { checkIn: GoalCheckInView }) {
+  const t = useT();
+  if (checkIn.photosWithheld)
+    return (
+      <span className="type-small block text-muted">
+        {t("console.goals.checkIns.photosWithheld")}
+      </span>
+    );
+  if (checkIn.photos.length === 0) return null;
+  const total = checkIn.photos.length;
+  return (
+    <span className="mt-1.5 flex flex-wrap gap-2">
+      {checkIn.photos.map((p, i) =>
+        p.url ? (
+          <a
+            key={p.fileId}
+            aria-label={t("console.goals.checkIns.photoOpen", { n: i + 1, total })}
+            className="block rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            href={p.url}
+            rel="noreferrer"
+            target="_blank"
+          >
+            <img
+              alt={t("console.goals.checkIns.photo", { n: i + 1, total })}
+              className="size-20 rounded-md border border-separator object-cover"
+              decoding="async"
+              loading="lazy"
+              src={p.url}
+            />
+          </a>
+        ) : (
+          <span
+            key={p.fileId}
+            className="type-small flex size-20 items-center justify-center rounded-md border border-dashed border-separator p-1 text-center text-muted"
+          >
+            {t("console.goals.checkIns.photoChecking")}
+          </span>
+        ),
+      )}
+    </span>
+  );
+}
+
+/**
+ * Add a check-in for the athlete (a coach on their behalf): the date, the result for a
+ * performance goal, a note and — where the server allows it (`can.attachPhoto`: the minors
+ * photo-consent rule) — up to three photos, uploaded through the files service first.
+ */
+function GoalCheckInForm({ goal }: { goal: GoalDetail }) {
+  const t = useT();
+  const checkIn = useCheckInGoal();
+  const [date, setDate] = useState<IsoDate>(todayIso);
+  const [value, setValue] = useState<number | null>(null);
+  const [note, setNote] = useState("");
+  const [photos, setPhotos] = useState<FileRef[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  // A fresh dropzone after each save, so the finished uploads leave the field.
+  const [round, setRound] = useState(0);
+  const askValue = goal.type === "performance" && !goal.numbersHidden;
+
+  const submit = () => {
+    const today = todayIso();
+    const input = {
+      date,
+      value: askValue ? value : null,
+      note: note.trim() || null,
+    };
+    if (input.value === null && !input.note && photos.length === 0)
+      return setProblem(t("console.goals.checkIn.empty"));
+    const invalid = validateCheckIn(
+      { ...input, photoCount: photos.length },
+      { startedOn: goal.startedOn > today ? today : goal.startedOn, today },
+    );
+    if (invalid) {
+      const key = CHECK_IN_PROBLEM[invalid];
+      return setProblem(
+        key
+          ? t.dynamic(`console.goals.checkIn.problem.${key}`, invalid, {
+              count: GOAL_CHECK_IN_MAX_PHOTOS,
+            })
+          : invalid,
+      );
+    }
+    setProblem(null);
+    checkIn.mutate(
+      {
+        goalId: goal.id,
+        ...input,
+        ...(photos.length ? { photoFileIds: photos.map((f) => f.id) } : {}),
+      },
+      {
+        onSuccess: () => {
+          notify.success(t("console.goals.checkIn.saved"));
+          setValue(null);
+          setNote("");
+          setPhotos([]);
+          setRound((n) => n + 1);
+        },
+        onError: (e) => setProblem(describeError(e)),
+      },
+    );
+  };
+
+  return (
+    <form
+      className="space-y-3 rounded-lg border border-separator p-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <p className="type-small font-medium">{t("console.goals.checkIn.title")}</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field
+          field={{
+            name: "date",
+            kind: "date",
+            label: t("console.goals.checkIn.date"),
+            required: true,
+          }}
+          value={date}
+          onBlur={() => undefined}
+          onChange={(v) => typeof v === "string" && v && setDate(v as IsoDate)}
+        />
+        {askValue ? (
+          <Field
+            field={{
+              name: "value",
+              kind: "number",
+              label: goal.target.unit
+                ? t("console.goals.checkIn.valueUnit", { unit: goal.target.unit })
+                : t("console.goals.checkIn.value"),
+            }}
+            value={value}
+            onBlur={() => undefined}
+            onChange={(v) => setValue(typeof v === "number" && Number.isFinite(v) ? v : null)}
+          />
+        ) : null}
+      </div>
+      <Field
+        field={{ name: "note", kind: "textarea", label: t("console.goals.checkIn.note") }}
+        value={note}
+        onBlur={() => undefined}
+        onChange={(v) => setNote(typeof v === "string" ? v : "")}
+      />
+      {goal.can.attachPhoto ? (
+        <FileDropzone
+          key={round}
+          multiple
+          accept={["image/*"]}
+          description={t("console.goals.checkIn.photosHelp", { count: GOAL_CHECK_IN_MAX_PHOTOS })}
+          label={t("console.goals.checkIn.photos")}
+          maxFiles={GOAL_CHECK_IN_MAX_PHOTOS}
+          purpose="goal_photo"
+          value={photos}
+          onBusyChange={setUploading}
+          onChange={setPhotos}
+        />
+      ) : (
+        <p className="type-small text-muted">{t("console.goals.checkIn.photosConsent")}</p>
+      )}
+      {problem ? (
+        <p className="type-small text-danger" role="alert">
+          {problem}
+        </p>
+      ) : null}
+      <div className="flex justify-end">
+        <Button
+          isDisabled={uploading}
+          isPending={checkIn.isPending}
+          size="sm"
+          type="submit"
+          variant="primary"
+        >
+          {t("console.goals.checkIn.save")}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 function DetailBody({ d }: { d: GoalDetail }) {
   const t = useT();
   const { format } = useI18n();
@@ -542,6 +758,7 @@ function DetailBody({ d }: { d: GoalDetail }) {
         <GoalTimeline events={d.timeline} />
       </DrawerSection>
       <DrawerSection title={t("console.goals.section.checkIns", { count: d.checkInList.length })}>
+        {d.can.checkIn ? <GoalCheckInForm goal={d} /> : null}
         {d.checkInList.length === 0 ? (
           <p className="type-small text-muted">{t("console.goals.checkIns.none")}</p>
         ) : (
@@ -564,6 +781,7 @@ function DetailBody({ d }: { d: GoalDetail }) {
                       <bdi dir="auto">{c.note}</bdi>
                     </span>
                   ) : null}
+                  <CheckInPhotos checkIn={c} />
                 </span>
                 <span className="type-small shrink-0 text-muted">
                   {c.value !== null ? (

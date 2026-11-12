@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { facilities } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
-import { at, opsWorld, type OpsWorld } from "../scheduling/test-world";
+import { at, dayFromNow, opsWorld, type OpsWorld } from "../scheduling/test-world";
 import { BlockRow, BookingRow, ProfileRow } from "./entities";
 import { getOrm } from "./orm";
 
@@ -151,7 +151,8 @@ describe("facilities isolation", () => {
     const n = await withGlobal(orm, (em) =>
       em.execute<{ n: string }[]>(
         `SELECT (SELECT COUNT(*) FROM facility_profiles) + (SELECT COUNT(*) FROM facility_blocks)
-              + (SELECT COUNT(*) FROM facility_bookings) AS n`,
+              + (SELECT COUNT(*) FROM facility_bookings)
+              + (SELECT COUNT(*) FROM facility_hire_series) AS n`,
       ),
     );
     expect(Number(n[0]!.n)).toBe(0);
@@ -180,5 +181,53 @@ describe("facilities isolation", () => {
         ),
       ),
     ).rejects.toThrow();
+  });
+
+  it("recurring hires and deposits (row 2.34): B never sees or changes A's", async () => {
+    const day = dayFromNow(12);
+    const series = await facilities.createFacilityHireSeries(
+      {
+        idempotencyKey: idem(),
+        resourceId: A.resources.pitch2,
+        title: "Weekly five-a-side",
+        headcount: 10,
+        customer: { kind: "external", name: "Gulf Corporate League" },
+        rule: {
+          weekdays: [0, 1, 2, 3, 4, 5, 6],
+          from: "07:00",
+          to: "07:30",
+          firstDate: day,
+          lastDate: day,
+          everyWeeks: 1,
+        },
+        skipClashes: true,
+        acknowledgeWarnings: true,
+      },
+      { authData: A.owner },
+    );
+    const occurrence = series.occurrences[0]!.id;
+    expect(
+      (await facilities.facilityHireSeries({}, { authData: B.owner })).items.map((s) => s.id),
+    ).not.toContain(series.id);
+    await expect(
+      facilities.skipFacilityHireOccurrence(
+        { idempotencyKey: idem(), seriesId: series.id, bookingId: occurrence, reason: "No" },
+        { authData: B.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      facilities.cancelFacilityHireSeries(
+        { idempotencyKey: idem(), seriesId: series.id, reason: "No" },
+        { authData: B.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      facilities.settleFacilityDeposit(
+        { idempotencyKey: idem(), bookingId: bookingA, decision: "release", reason: "" },
+        { authData: B.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    const still = await facilities.facilityHireSeries({}, { authData: A.owner });
+    expect(still.items.find((s) => s.id === series.id)?.status).toBe("active");
   });
 });

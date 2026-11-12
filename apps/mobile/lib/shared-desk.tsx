@@ -1,11 +1,24 @@
 import { isApiError } from "@academorix/api";
-import { useEffectiveSettings, useSaveSetting } from "@academorix/api/react";
+import {
+  useDeskBranch,
+  useEffectiveSettings,
+  useKioskAutoSignOutMinutes,
+  useSaveSetting,
+} from "@academorix/api/react";
+import { kioskIdleState } from "@academorix/domain";
+import { useActiveScope } from "@academorix/tenancy";
 import * as Crypto from "expo-crypto";
 import * as Device from "expo-device";
 import * as SecureStore from "expo-secure-store";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
+import {
+  deskActivityRestored,
+  lastDeskActivity,
+  noteDeskActivity,
+  restoreDeskActivity,
+} from "./desk-activity";
 import { useI18n } from "./i18n";
 import { useSession } from "./session";
 import {
@@ -27,6 +40,7 @@ import { useToast } from "./toast";
 
 const DEVICE_ID_KEY = "academorix.device.id";
 const LAST_SEEN_KEY = "academorix.sharedDesk.lastSeen";
+const LAST_ACTIVITY_KEY = "academorix.sharedDesk.lastActivity";
 
 let deviceId: Promise<string | null> | null = null;
 
@@ -94,6 +108,67 @@ export function useSharedDeskRegistration() {
     toggle,
     saving: save.isPending,
   };
+}
+
+/**
+ * Signs a shared desk out after the academy's `frontDesk.kiosk.autoSignOutMinutes` without a
+ * touch (spec 057 V.28; the desk branch's value when it overrides the academy's). It runs
+ * beside the idle relock: the lock covers the screen after a couple of minutes, this ends the
+ * session. Checked every 15 s, on return to the foreground and on launch — the last use is
+ * kept, so a desk left unused while the app was closed still signs out. Mounted for every
+ * session state: signing out (by anyone, any way) forgets the kept time, so the next person
+ * starts a fresh count.
+ */
+export function SharedDeskIdleSignOut() {
+  const { active } = useSharedDesk();
+  const { status, signOut } = useSession();
+  const signedIn = status === "signedIn";
+  const { selectable } = useActiveScope();
+  const { branchId } = useDeskBranch(selectable, signedIn && active);
+  const minutes = useKioskAutoSignOutMinutes(branchId, signedIn && active);
+
+  // Signing out forgets the kept time; signing in (not a cold start into a session) is use.
+  const wasSignedOut = useRef(false);
+  useEffect(() => {
+    if (status === "signedOut") {
+      wasSignedOut.current = true;
+      void SecureStore.deleteItemAsync(LAST_ACTIVITY_KEY).catch(() => undefined);
+    } else if (status === "signedIn" && wasSignedOut.current) {
+      wasSignedOut.current = false;
+      noteDeskActivity();
+    }
+  }, [status]);
+
+  useEffect(() => {
+    if (!signedIn || !active) return;
+    let stopped = false;
+    const check = async () => {
+      if (!deskActivityRestored())
+        restoreDeskActivity(
+          Number(await SecureStore.getItemAsync(LAST_ACTIVITY_KEY).catch(() => null)),
+        );
+      if (stopped) return;
+      if (kioskIdleState(lastDeskActivity(), Date.now(), minutes).state === "expired") {
+        stopped = true;
+        await SecureStore.deleteItemAsync(LAST_ACTIVITY_KEY).catch(() => undefined);
+        noteDeskActivity();
+        await signOut();
+        return;
+      }
+      await SecureStore.setItemAsync(LAST_ACTIVITY_KEY, String(lastDeskActivity())).catch(
+        () => undefined,
+      );
+    };
+    void check();
+    const timer = setInterval(() => void check(), 15_000);
+    const sub = AppState.addEventListener("change", (s) => s === "active" && void check());
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [signedIn, active, minutes, signOut]);
+  return null;
 }
 
 /**

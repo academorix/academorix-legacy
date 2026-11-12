@@ -28,8 +28,10 @@ import { Subscription } from "encore.dev/pubsub";
 import { commerce, iam, notifications, people, scheduling, tenancy } from "~encore/clients";
 
 import {
+  extraSessionChanged,
   invoiceChanged,
   refundChanged,
+  type ExtraSessionChangedV1,
   type RefundChangedV1,
   type InvoiceChangedV1,
 } from "../../money/commerce/events";
@@ -77,6 +79,8 @@ const DECIDE: Record<ApprovalKind, AcademorixPermission> = {
   leave: "leave.approve",
   // Or a head coach of the other session's branch (`decidesClash`); scheduling checks again.
   schedule_conflict: "events.manage",
+  // Spec 058 E.28: commerce checks extras.decide again on its own decide endpoint.
+  extra_session: "extras.decide",
 };
 const DECIDER_COPY: Record<ApprovalKind, string> = {
   refund: "Finance, owners and admins approve refunds",
@@ -86,6 +90,7 @@ const DECIDER_COPY: Record<ApprovalKind, string> = {
   document: "Your role can't verify documents",
   leave: "Owners, admins and branch managers approve leave",
   schedule_conflict: "The other session's branch decides this clash",
+  extra_session: "Finance, owners, admins and branch managers decide extra sessions",
 };
 
 /** Whether the caller may see a kind at all (read permission in the owning module). */
@@ -105,6 +110,8 @@ function seesKind(a: AuthData, kind: ApprovalKind): boolean {
     case "schedule_conflict":
       // Row-level: only staff reaching one of the two branches (`rowVisible`).
       return true;
+    case "extra_session":
+      return can(a, "entitlements.view", null);
   }
 }
 
@@ -528,6 +535,16 @@ async function decideOne(
         });
       }
       break;
+    case "extra_session":
+      // Spec 058 E.28: approve → commerce invoices the extra; decline → it is waived with the
+      // note as the reason (audited there). Commerce refuses an extra already decided.
+      await commerce.decideExtraSession({
+        idempotencyKey: k,
+        id: src,
+        decision: approve ? "approve" : "waive",
+        ...(note?.trim() ? { reason: note.trim() } : {}),
+      });
+      break;
     case "schedule_conflict": {
       // Approving frees the coach through scheduling's own move / cancel (which checks the
       // decider's rights on that session and runs the conflict engine again); declining keeps
@@ -782,6 +799,46 @@ export async function onRefundChanged(m: RefundChangedV1): Promise<void> {
 export const _refunds = new Subscription(refundChanged, "frontdesk-approvals-refunds", {
   handler: onRefundChanged,
 });
+
+/**
+ * Spec 058 E.28: an extra session waiting for staff review is a row here; any other status
+ * (invoiced, waived, voided, back to the family's authorization) closes it. Ids and the amount
+ * only — the athlete's name stays with people; the row links to Finance › Exceptions.
+ */
+export async function onExtraSessionChanged(m: ExtraSessionChangedV1): Promise<void> {
+  const amount = m.amount
+    ? formatMoney({ amountMinor: m.amount.amountMinor, currency: m.amount.currency } as never)
+    : null;
+  await upsert(m.tenantId, `extra_session:${m.extraId}`, m.status === "pending_review", () => ({
+    kind: "extra_session",
+    sourceId: m.extraId,
+    origin: "event",
+    scopePath: null,
+    title: `Extra session · attended ${m.attendedOn}`,
+    summary:
+      m.flag === "no_price"
+        ? "No pay-as-you-go price for this programme — set one in Settings › Pricing, or waive it"
+        : m.flag === "no_payer"
+          ? "No paying guardian is linked — link one before approving, or waive it"
+          : m.flag === "policy_breach"
+            ? `Attended without a booking although extras are refused${amount ? ` · ${amount}` : ""}`
+            : `Approve to invoice${amount ? ` ${amount}` : ""}, or waive it with a reason`,
+    requestedBy: null,
+    requestedByName: "Attendance",
+    requestedAt: new Date(m.occurredAt),
+    amount: m.amount ? { amountMinor: m.amount.amountMinor, currency: m.amount.currency } : null,
+    athlete: null,
+    href: `/finance/exceptions?athleteId=${encodeURIComponent(m.athleteId)}`,
+    priority: m.flag === "policy_breach" ? "high" : "normal",
+    payload: { athleteId: m.athleteId, sessionId: m.sessionId, status: m.status },
+  }));
+}
+
+export const _extraSessions = new Subscription(
+  extraSessionChanged,
+  "frontdesk-approvals-extra-sessions",
+  { handler: onExtraSessionChanged },
+);
 
 export async function onTransferChanged(m: TransferChangedV1): Promise<void> {
   const soon = new Date(Date.now() + 7 * DAY).toISOString().slice(0, 10);

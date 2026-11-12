@@ -20,6 +20,9 @@ import type { CreditGrantId, LedgerTxnId } from "./ids";
  *   promotions           expense   — make-up / promo credit we gave away
  *   adjustments          expense   — manual wallet adjustments (either sign)
  *   breakage             income    — credit that expired unused
+ *   deferred_revenue     liability — pack money taken for sessions not yet used (spec 058 E.17):
+ *                                    a pack sale moves net revenue here; consumption recognises it,
+ *                                    a correction reverses, expired paid units become breakage
  *   opening_balances     equity    — balances migrated from another system (2.29): the other
  *                                    side of an opening invoice or opening wallet credit
  *
@@ -52,6 +55,7 @@ export type SystemAccount =
   | "promotions"
   | "adjustments"
   | "breakage"
+  | "deferred_revenue"
   | "opening_balances"
   | "vat_input"
   | "payroll_expense"
@@ -90,7 +94,11 @@ export type LedgerTxnKind =
   | "platform_fee"
   | "processing_fee"
   | "payout"
-  | "payout_reversed";
+  | "payout_reversed"
+  | "revenue_deferred"
+  | "revenue_recognised"
+  | "revenue_reversed"
+  | "deferred_breakage";
 
 export interface LedgerEntry {
   account: LedgerAccount;
@@ -390,6 +398,51 @@ export const creditExpiryEntries = (
   { account: "breakage", amountMinor: -amount, currency },
 ];
 
+// --- deferred revenue (spec 058 E.17) ----------------------------------------------------------
+
+/** A pack sale: the net price leaves earned revenue and waits as a liability until sessions are used. */
+export const deferRevenueEntries = (amount: number, currency: string): LedgerEntry[] => [
+  { account: "revenue", amountMinor: amount, currency },
+  { account: "deferred_revenue", amountMinor: -amount, currency },
+];
+
+/** Sessions used (consumed or forfeited): the liability becomes earned revenue again. */
+export const recogniseRevenueEntries = (amount: number, currency: string): LedgerEntry[] => [
+  { account: "deferred_revenue", amountMinor: amount, currency },
+  { account: "revenue", amountMinor: -amount, currency },
+];
+
+/** A correction undoes a recognition: back to the liability. */
+export const reverseRecognitionEntries = (amount: number, currency: string): LedgerEntry[] => [
+  { account: "revenue", amountMinor: amount, currency },
+  { account: "deferred_revenue", amountMinor: -amount, currency },
+];
+
+/** Paid units that expired unused: the liability is released as breakage income. */
+export const deferredBreakageEntries = (amount: number, currency: string): LedgerEntry[] => [
+  { account: "deferred_revenue", amountMinor: amount, currency },
+  { account: "breakage", amountMinor: -amount, currency },
+];
+
+/**
+ * The slice of a lot's deferred amount for `units` more units used or expired. Whole units use
+ * `floor(deferred × units / total)`; the last units of the lot take what is left, so the lot's
+ * postings always sum to its deferred amount exactly (no rounding drift).
+ */
+export function deferredShare(lot: {
+  totalUnits: number;
+  deferredMinor: number;
+  settledUnits: number;
+  settledMinor: number;
+  units: number;
+}): number {
+  if (!Number.isSafeInteger(lot.units) || lot.units <= 0)
+    throw new LedgerError("Units must be a positive whole number");
+  const after = lot.settledUnits + lot.units;
+  if (after >= lot.totalUnits) return Math.max(0, lot.deferredMinor - lot.settledMinor);
+  return Math.floor((lot.deferredMinor * lot.units) / lot.totalUnits);
+}
+
 // --- wallet credit grants -----------------------------------------------------------------
 
 export type CreditSource = "refund" | "make_up" | "promo" | "manual_adjustment";
@@ -510,6 +563,7 @@ const SYSTEM_ACCOUNTS: readonly SystemAccount[] = [
   "promotions",
   "adjustments",
   "breakage",
+  "deferred_revenue",
   "opening_balances",
   "vat_input",
   "payroll_expense",
@@ -539,6 +593,10 @@ const TXN_KINDS: readonly LedgerTxnKind[] = [
   "processing_fee",
   "payout",
   "payout_reversed",
+  "revenue_deferred",
+  "revenue_recognised",
+  "revenue_reversed",
+  "deferred_breakage",
 ];
 
 /** A ledger account code, or null when the string isn't one. */

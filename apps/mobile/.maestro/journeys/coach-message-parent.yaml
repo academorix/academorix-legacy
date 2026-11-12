@@ -43,6 +43,14 @@ tags: [journey, coach, dev-only]
 - tapOn:
     id: 'messagesNew\.contact\..*'
     index: 0
+# The recipient picker (Native Pro Autocomplete, several people) stays open for more picks; a tap on
+# the field closes it, and the chosen guardian stays as a tag under the field.
+- tapOn:
+    id: "messagesNew.search"
+- extendedWaitUntil:
+    notVisible:
+      id: "messagesNew.search.input"
+    timeout: 5000
 - tapOn:
     id: "messagesNew.subject"
 - inputText: ${output.subject}

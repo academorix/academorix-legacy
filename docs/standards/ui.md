@@ -43,10 +43,24 @@ not `Screen` + `.map()`); fixed small tables → `SummaryTable`; create/edit →
 `AttentionChip`; dashboards → `DashboardStudio` (widget registry + grid + customiser, per-widget data `settings` such as a period, layouts in the
 `dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → by cost, see "Confirming" in §5 (`ConfirmDialog` for irreversible, `ConfirmPressButton` for cheap discards); KPI rows (figures over a list, usage, a log) → `KpiGroup` + `Kpi` or `ResourceKpis` (HeroUI Pro KPI), never hand-made tiles; an academy-default page with a personal twin (notifications, appearance and language) → `AudienceNote` on both; wall-screen / TV view of a page → `FocusModeShell` (roster, registers, fixture day only); shortcuts →
 `ShortcutKbd` from one shortcut table (`SHORTCUTS`, global ones bound once by `useShortcuts` in the shell; ⌘↵ on a page / drawer / dialog primary by `useShortcut`, innermost wins); right-click
-/ long-press → `ContextMenu` with the same actions as the visible `•••` menu; colour input → HeroUI Pro colour picker; files → HeroUI Pro dropzone via
+/ long-press → `ContextMenu` with the same actions as the visible `•••` menu; colour input → HeroUI Pro colour picker
+(suggested colours beside it → `SwatchPicker`, HeroUI `ColorSwatchPicker`, `components/platform/swatch-picker`); a time of day → HeroUI v3 `TimeField`, a date range →
+HeroUI v3 `DateRangePicker` (from `@heroui/react`: the installed HeroUI Pro has neither; owner
+decision 2026-11-11), never a browser `<input type="time">` or two loose date fields; files → HeroUI Pro dropzone via
 `useFileUpload`; settings rows → the settings registry row components (title, description, control,
 inherited/override badge); visual choices (theme, density, layout, sidebar) → `ChoiceCards` with a
 token-drawn preview (`components/platform/choice-cards`), never a bare segmented control.
+Inviting people to the apps → `AppLinks` (store buttons with QR codes + the desktop download),
+`GetAppsCard` (dashboard, dismissed per person) and `AppBanner` (a phone's browser, 30 days) from
+`components/dashboard/apps/get-apps`; links only from `lib/landing` (`phoneAppUrl`,
+`desktopDownloadUrl`), never a hand-written store or installer URL. The installer links themselves
+have one source, the landing's `APP_LINKS` (`apps/web/lib/marketing/site.ts`).
+Several choices from a short fixed set (sports, age groups) → `MultiChoiceCards` (HeroUI Pro
+`CheckboxButtonGroup`, `components/platform/multi-choice-cards`; `card` or `chip` size), never
+hand-made `aria-pressed` buttons.
+A section that opens and closes under a header, with actions beside it → `DisclosureSection`
+(HeroUI `Disclosure`, `components/platform/disclosure-section`), never a hand-made `aria-expanded`
+button.
 
 ## 4. Visual rules
 
@@ -124,6 +138,17 @@ token-drawn preview (`components/platform/choice-cards`), never a bare segmented
   (`docs/generated/illustrations.html`) are generated from `illustrations.ts`, never hand-edited;
   redraw with `UPDATE_ILLUSTRATION_SET=1` (brand README, "Illustrations"). Diagrams that explain a mechanism (the
   Engine on the AI page) and UI snippets in walkthrough stories are not illustrations.
+  A sport's drawing and the drawing of where it is played come from `sport(key).illustration` in
+  `@academorix/domain` (`sport-*`, `surface-*`), never from comparing a sport key. Academorix AI has its
+  own subjects (`ai-sidekick`, `ai-credits`, `ai-paused`): the mark is a plain ball with three speed
+  bars, in the brand lime like every drawing. `ci/scripts/check-illustrations.mjs` (part of each app's
+  `lint`; `pnpm illustrations:check` for the shared packages' `src`, run by CI with the `ci/scripts`
+  tests) fails when a file writes its own `<svg>` (or `<svg/>`), makes one with `createElement("svg")`,
+  imports a `.svg` file or imports `react-native-svg` (any deep path) unless
+  `ci/scripts/illustration-allowlist.json` lists it with the reason it is not an illustration (the set's
+  renderer, a logo, a pictogram, a chart, a QR code, a signature, a board, a UI preview, a small UI
+  glyph). On a short phone (under 700 pt tall) mobile `Illustration` draws heroes at 70 % (never below
+  96 pt), so a hero above a form never crowds it once the keyboard is up.
 - **Icons.** `@gravity-ui/icons` on web/console, `lucide-react-native` on mobile, plus brand pictograms;
   flags from `country-flag-icons`. No new icon libraries, no emoji as icons, no stock illustration packs.
 - **Avatars** (owner decisions, 2026-11-11: characters drawn by us, no third-party avatar library, so no
@@ -193,9 +218,86 @@ token-drawn preview (`components/platform/choice-cards`), never a bare segmented
   - Teams (`TeamAvatar`) and live collaborators (`PresenceAvatars`) keep their own tiles.
 - **Layout.** `PageShell` + one `PageHeader` per page; settings pages use the centred settings column;
   wide two-column steps (form + context panel) for onboarding and focus flows.
+- **First-run welcome (desktop app only).** `components/onboarding/desktop-welcome` is the one welcome
+  pattern, shown once per install before sign-in, in the app's own default window (sized from the screen: 1050 × 656 on a small laptop up to
+  1440 × 900; the pages compose at both), never on the web.
+  - **Opening:** under five seconds: the sport pictograms cut quickly, then gather into the
+    Academorix mark. Any key or click skips it; under reduced motion it is the mark alone, faded. CSS /
+    SVG / `motion` only, never a video file.
+  - **Every page:** two columns. Start side: a small `Chip`, a two-line `type-display` heading, one or
+    two `text-muted` sentences. End side: a bento of cards that show the real thing with small samples
+    built from console components and the brand illustrations (a sample is `inert` and `aria-hidden`,
+    carries no real name, and prints numbers through `formatMoney`).
+  - **Chrome:** Back is a round icon button at the top start from page two; Skip is quiet text at the top
+    end; progress is short dashes at the bottom centre, the active one longer; the primary action sits at
+    the bottom end with a Return hint (`ShortcutKbd`), a secondary action to its start side.
+  - **Timing:** a page that only tells may move on by itself after six seconds while the active dash
+    fills; hover or focus pauses it and reduced motion turns it off. A page that asks for a decision
+    never moves by itself.
+  - **Motion:** restrained and purposeful, transform and opacity only, 200 to 400 ms, staggered,
+    interruptible, none under reduced motion. A page slides in the reading direction (mirrored in RTL);
+    its start column and its cards enter in sequence; each sample does the one thing it shows (a figure
+    counts up, an alert arrives, a badge appears, a preview follows its switch).
+  - **Samples look like the platform:** an alert is drawn as that system draws one (macOS: rounded
+    translucent card, app icon, app name, time; Windows: a toast), never with a name.
+  - **Live state:** a page that shows a system permission reads it on entry and whenever the window
+    regains the focus, and shows what the system says now (on / not decided / refused), never what it
+    remembers having asked.
+  - **Hand-over:** the app boots under the welcome (inert, its dialogs and toasts hidden), so the next
+    screen is there when the welcome ends: no loader in between.
+  - **Sound:** with the opening, on the first run only, at a modest level: a quiet tick on each
+    pictogram cut and one strike the instant the mark lands, scheduled on the same timeline as the
+    picture (Web Audio), so they cannot drift. It follows the computer's volume, never plays under reduced motion, and
+    "Play sounds" in Preferences (on by default) turns it off. No other screen makes a sound.
+  - **Asking:** a permission is asked only by a button on a page that explains why, with "Not now"
+    beside it; when the OS will not show its prompt the page says so (and offers the OS's settings only
+    where the app is listed there). A consent choice is two selectable cards of equal weight, none
+    preselected, and Continue is disabled until one is chosen. Camera, microphone and location are never
+    asked up front: a feature asks at the moment it first needs one.
 - **Motion** from tokens; respect reduced motion. The console sets the reduced-motion, fallback
   focus-ring and tabular-figure baseline once in `apps/console/src/styles.css` (audit:
   `docs/audits/console-ui-polish.md`); screens never re-implement it.
+- **Cursors.** The hand means "click does something". Every control shows it: buttons and icon
+  buttons, toggles, switches, checkboxes, radios, tabs, segmented controls, menu rows and options,
+  filter chips and tags, accordion and disclosure headers, links and cards that are links, and table
+  or grid rows that open or select something. Text fields show the text cursor; a disabled control
+  never shows the hand (HeroUI's disabled controls take no pointer events, so the surface's arrow
+  shows; anything else gets `not-allowed`); drag handles show grab, then grabbing while held; resize
+  handles show the resize cursor for their axis; nothing that does nothing shows the hand. HeroUI v3
+  and Pro set this on their own components (`--cursor-interactive`, `--cursor-disabled`); the gap
+  Tailwind v4's preflight leaves (a plain `<button>`, `<summary>`, a role-only control, a hoverable
+  row) is filled once per app at zero specificity — the `Cursors` block in
+  `apps/console/src/styles.css`, mirrored in `apps/operator/src/styles.css` and
+  `apps/web/styles/globals.css` (`apps/sites/styles/site.css` for the plain academy site). Screens
+  never hand-write `cursor-pointer`; a drag handle writes only `cursor-grab` (the global rule closes
+  the hand while it is held). `check-cursors` fails on `onClick` or `cursor-pointer` on a plain
+  `<div>` / `<span>` / `<li>` without a role.
+
+### Desktop shell feel
+
+Inside the desktop app the console behaves like an app, not a web page. All of it hangs off
+`html[data-desktop]` (set by `lib/desktop-feel.ts` in the app only), so the web console is untouched;
+a screen never re-implements any of it.
+
+- No rubber-band overscroll of the page, no pinch-zoom (View → Zoom in / out / Actual size stay).
+- Chrome (navigation, buttons, tabs, table headers, menus) cannot be selected or dragged; content text
+  and fields stay selectable. Images and links are not dragged out of the window.
+- A right-click shows the system's Cut / Copy / Paste only on a field or on selected text, the page's
+  own `ContextMenu` where there is one, and nothing elsewhere (Inspect in development builds only).
+- Cursors are the console's own: the hand on buttons, switches, tabs, menu rows and every other
+  clickable control, as on the web. Focus rings for keyboard focus only (the console's baseline).
+- The window: minimum size enforced, size and position remembered, and its own background is the
+  theme's ground (Night / Paper) before the page paints, so there is no white flash.
+- Any link that is not the console's opens in the system browser; the window only ever shows console
+  routes (the shell's navigation guard, not each screen).
+- macOS title bar: an overlay, so the console's header sits level with the window buttons. They stay
+  on the left in every language and are hidden in native full screen, so the inset is physical and
+  conditional; a screen never writes it itself. Whatever is in the window's top-left corner takes one
+  class from `styles.css`: `titlebar-pad-top` (a block starts below the buttons: the sidebar header),
+  `titlebar-pad-lights` (a top row starts beside them: the welcome's header) or `titlebar-nav` (the top
+  bar, when it reaches the corner). `data-tauri-drag-region` marks what drags the window (the top bar,
+  the sidebar header, a `titlebar-strip` on sign-in and onboarding); controls inside are not part of
+  it. One switch turns it off: `OVERLAY_TITLE_BAR` in `apps/console/src-tauri/src/shell.rs`.
 
 ## 5. Behaviour every screen has
 
@@ -206,6 +308,16 @@ classes), phone width (sheet nav, card lists, full-screen drawers); every string
 ru). Toggles, checkboxes and radio cards use the shared control so one click always toggles once.
 A write that should answer at once (mark read, a toggle, an appearance change) patches the cache with
 `optimisticUpdate` from `@academorix/api/react`, which rolls back on error; never hand-roll `onMutate`.
+
+**Message bubbles** (row 2.70; console `care/message-parts.tsx`, mobile `components/messages/`):
+pictures from the files service's WebP variant (`1024` in a bubble, `256` for a thumbnail), never the
+original and never cached; a voice message is a Play button + length that signs its URL only on Play
+(the console uses the browser's own `<audio controls>`); a link preview is a bordered card (title,
+description, site with a globe icon, the server-copied thumbnail) that opens the link in a new tab /
+the in-app browser; my messages end with ticks and the word (one tick Sent, two Delivered, two in
+`text-link` Read); presence is a small success dot plus the words "Online" / "Online now: …"; a
+message waiting in the offline queue shows a clock and "Waiting to send", a refused one a danger icon,
+the reason, and Discard / Try again.
 
 ### Confirming (one rule)
 
@@ -240,7 +352,43 @@ is 16px on narrow screens so the page never zooms, and the popover stays above t
   export menus). Two to five mutually exclusive view options stay a segmented control.
 - A raw `<select>`, HeroUI `Select` or Pro `NativeSelect` fails lint (`apps/console/scripts/check-pickers.mjs`,
   run by the console and operator `lint` scripts).
-- Mobile (`apps/mobile`) is not converted yet; it keeps its native pickers until a HeroUI Native searchable version lands.
+- Mobile (`apps/mobile`): `SearchableSelect` from `components/ui/searchable-select.tsx` (HeroUI Native
+  Pro `ComboBox`). New screens use it; existing chip rows that pick from an unbounded list (rosters,
+  teams, orders) move to it as they are touched (`docs/plans/ui-component-map-2026-11-11.md` §3a). Two
+  to five fixed options may stay `ChoiceChip` / `FilterChip`. Several people from a list the server
+  searches (message recipients) use `SearchableMultiSelect` from
+  `components/ui/searchable-multi-select.tsx` (Native Pro `Autocomplete`, chosen values as a `TagGroup`
+  with remove buttons). Both take the options' query state (`optionsQueryState(query)` from
+  `components/ui/searchable-state.ts` gives `isLoading` / `isError`): the open list shows a spinner row
+  or a "couldn't load" row instead of the items, never "No matches" for a list that hasn't arrived. A
+  chosen value missing from the current options is kept, never dropped by the next change.
+- Mobile view switches (two to five mutually exclusive views or modes, such as People / Whole team in
+  a new message): `ViewSegment` from `components/ui/view-segment.tsx` (Native Pro `Segment`, selection
+  haptic), the twin of the console's `ViewSegment`. Existing screens that render `Segment` directly move
+  to it as they are touched.
+
+### Editors with a live result (brand editor)
+
+A settings page whose controls change something the person needs to see (Settings → Branding) is
+two panes: grouped controls on the left, a sticky preview on the right under the header, with its
+own scroll when taller than the window. The preview is drawn from the unsaved draft, so a change
+shows at once and nothing needs a scroll up. Tabs in the preview switch the surface (console,
+parent app, coach app, email). Below 1180 px the preview becomes a collapsible section above the
+controls. Use `SettingsPage wide` for such a page; ordinary settings pages keep the normal width.
+
+### Guided journeys: four step states
+
+A guided journey (onboarding) shows each step as one of four states, decided by `stepState` in
+`@academorix/domain`, never from "is it before the current step": **done** (a tick), **to finish**
+(a hollow ring and the words "to finish", visible and not only for screen readers: the step was put
+off, or finished with nothing done), **current** (`aria-current="step"`), and **upcoming**. Colour is
+never the only signal. "Skip for now" and "I'll do it later" both record a skip; nothing that was not
+done is recorded as complete. The progress bar, the resume card ("3 done, 2 to finish") and the
+finish pages read the same function. The named steps are `StepProgress` (HeroUI Pro `Stepper`,
+`components/platform/step-progress`), fed each step's state; its "to finish" step shows a ring glyph and
+the words under the name. The journey frame wears the theme runtime's colours (Academorix's
+until the academy has saved its branding). Quiet-hours style times use the HeroUI `TimeField`
+(the installed HeroUI Pro has none), never a browser `<input type="time">`.
 
 ### Assistant answers (blocks, questions, approvals)
 
@@ -299,12 +447,49 @@ An info icon that explains a field or a section is rendered only by `InlineHelp`
 (`apps/console/src/components/platform/inline-help.tsx`). It is a 16px muted icon button placed
 immediately after the label text, on the same line (after it in RTL reading order too), named
 "About <label>". It opens a Popover card (keyboard and touch friendly, Escape closes, focus returns)
-with a lime accent bar and the heading font: the title (the label), then the optional **what it is**
+with a lime accent bar and the heading font: a small tinted tile with the `ui-info` brand pictogram
+beside the title (decorative), the title (the label), then the optional **what it is**
 (one or two sentences), **what it changes**, **example / recommended**, and **Learn more**. Never put
 the icon on a line of its own or below the field; for a label another control renders, wrap the field
 in `LabelAdornment`. Section titles use the same primitive beside the title. Text comes from the
 existing description (what it is) and hint (what it changes); do not invent facts. A bare Tooltip
 with an info icon is not allowed. Enforced by `apps/console/scripts/check-info-icons.mjs`.
+
+**Why is this locked?** A lock on a row or value that the person cannot change (an always-on
+notification, a setting the academy enforces) is `LockedReason` from the same file, never a bare lock
+glyph. It is the same 16px muted icon button and the same Popover card, with a lock icon, named "Why
+<label> is locked"; the card's title says the state ("Always on") and its body gives the reason the
+server sends (fall back to the catalogue's general reason). Put it right after the label, like
+`InlineHelp`. A lock inside a pressable row (a notification in the bell, a clickable table row) stays a
+labelled glyph, because a button cannot sit inside another button; the row's own detail explains it.
+
+## 5b. Logo handover
+
+`LogoHandover` (`apps/console/src/components/platform/logo-handover.tsx`, mounted once in the console
+shell) plays when a person first enters an academy's workspace: the Academorix mark appears centred,
+then settles into the small "by Academorix" lockup while the academy crest takes the lead with the
+academy name beneath it, then the overlay fades out (about 1.6 s, transform and opacity only). It plays
+once per academy per device (`localStorage`, key includes the tenant id; without storage, once per page
+load) and never for an academy on the Academorix baseline with no logo. It is decorative (`aria-hidden`),
+takes no focus, is skipped by a click, tap or Escape, removes itself, and the console underneath is
+already loading, so it never blocks. Under reduced motion there is no scale or movement: a plain
+0.8 s opacity fade of the final lockup. The lockup is drawn in the fixed Academorix colours (as
+`PoweredBy`). Web console only; the decision logic is `src/lib/logo-handover.ts`.
+
+## 5c. Celebration (confetti, once)
+
+The end of a guided journey ("Your academy is ready", "You're all set") celebrates once: a single
+confetti burst of brand-palette pieces (theme tokens `accent`, `success`, `warning`, `foreground`
+only, never hex), thrown from the top centre, falling and fading within about 1.8 s (transform and
+opacity only), drawn as a decorative `aria-hidden` layer that takes no pointer events and no focus,
+and removes itself. It plays only when the run completed in this session (the person pressed the last
+step's Continue or Skip), never when the finish page is opened again, and never twice for one run.
+Under reduced motion nothing moves: the pennant sits still and a static tick shows beside the title. The
+page leads with the academy's logo and name in the academy's colour and the small "by Academorix"
+lockup (as 5b, drawn in the pinned Academorix colours); "What's ready" lists done steps with a tick and
+steps "to finish" with a hollow ring, the words and a "Finish now" button that reopens the step inside
+the journey; next steps are cards with one primary. Component: `Celebration` with `burst`
+(`apps/console/src/components/onboarding/celebration.tsx`); the decision is `shouldBurst`.
 
 ## 6. Copy
 
@@ -316,8 +501,9 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 - AGENTS.md rule 11 points every agent here.
 - Builder agents (`.claude/agents/{console,mobile}-builder.md`) and workflow prompts list this file first.
 - Console lint: `apps/console/scripts/check-platform.mjs` (ratchet, D17), `check-info-icons.mjs`
-  (no standalone info icon outside the inline help primitive) and `check-pickers.mjs` (no raw select,
-  console and operator).
+  (no standalone info icon outside the inline help primitive), `check-pickers.mjs` (no raw select,
+  console and operator) and `check-cursors.mjs` (no click handler or hand cursor on a plain element;
+  console, operator and web).
 - Review: every UI PR goes through `platform-reviewer` against this file and the spec 051 checklist
   before merge; a new visual pattern not covered here is a BLOCK until this file is updated.
 - New pattern needed? Change this file in the same PR (or first), so the next screen reuses it.

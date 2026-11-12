@@ -125,6 +125,10 @@ const REPLACE_EN = new Set([
   // gained `forms.beta` and the store buttons' beta labels. page-download is new (imported by
   // `--missing`).
   "page-careers",
+  // 2026-11-11 (owner decision: desktop apps are direct downloads): /download leads with the
+  // visitor's device and lists Mac, Windows, iPhone / iPad and Android (`appDownloads`);
+  // `siteSettings-en` gained the Mac / Windows "email me" options; navigation links the page.
+  "page-download",
 ]);
 /**
  * Documents that were imported before and no longer exist in the snapshot. A human deletes

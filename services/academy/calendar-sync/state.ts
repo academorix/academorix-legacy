@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { withTenant } from "@academorix/db";
 
 import { api, APIError, type Header } from "encore.dev/api";
@@ -10,13 +11,9 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { PROVIDERS, providerConfig } from "./config";
 import { publishBusy, schedulingSink } from "./core";
-import {
-  CalendarConnectionRow,
-  CalendarPrefRow,
-  StaffLinkRow,
-  type CalendarConnection,
-} from "./entities";
+import { CalendarConnectionRow, StaffLinkRow, type CalendarConnection } from "./entities";
 import { getOrm } from "./orm";
+import { overlayEnabled, setOverlayEnabled } from "./settings-read";
 
 /*
  * The calendar-sync STATE the settings screen reads — one call for "who is connected, what may
@@ -69,6 +66,7 @@ export async function calendarState(
 ): Promise<CalendarSyncStateWire> {
   const orm = await getOrm();
   const manager = can(a, "events.manage", null);
+  const overlay = await overlayEnabled(a);
   return withTenant(orm, a, async (em) => {
     const rows = await em.find(
       CalendarConnectionRow,
@@ -82,7 +80,6 @@ export async function calendarState(
     for (const s of staff)
       if (!staffOf.has(s.userId as string))
         staffOf.set(s.userId as string, { id: s.staffId as string, name: s.staffName });
-    const pref = await em.findOne(CalendarPrefRow, { userId: a.userID as never });
     return {
       links: rows.map((c) => {
         const s = staffOf.get(c.userId as string);
@@ -102,7 +99,7 @@ export async function calendarState(
           mine: (c.userId as string) === a.userID,
         };
       }),
-      overlayEnabled: pref?.overlayEnabled ?? true,
+      overlayEnabled: overlay,
       canConnect: staffOf.has(a.userID),
       providers: PROVIDERS.map((p) => {
         const cfg = providerConfig(p);
@@ -150,20 +147,13 @@ export const setCalendarSyncPrefs = api(
         async () => {
           const orm = await getOrm();
           const now = new Date();
+          if (req.overlayEnabled !== undefined)
+            await setOverlayEnabled(
+              a,
+              req.overlayEnabled,
+              req.idempotencyKey ?? `calendar-overlay-${randomUUID()}`,
+            );
           const changed = await withTenant(orm, a, async (em) => {
-            if (req.overlayEnabled !== undefined) {
-              const pref = await em.findOne(CalendarPrefRow, { userId: a.userID as never });
-              if (pref) {
-                pref.overlayEnabled = req.overlayEnabled;
-                pref.updatedAt = now;
-              } else
-                em.create(CalendarPrefRow, {
-                  tenantId: a.tenantID as never,
-                  userId: a.userID as never,
-                  overlayEnabled: req.overlayEnabled,
-                  updatedAt: now,
-                });
-            }
             let link: { row: CalendarConnection; busy: boolean } | null = null;
             if (req.linkId !== undefined) {
               const row = await em.findOne(CalendarConnectionRow, {

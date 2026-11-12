@@ -4,13 +4,22 @@
   "private": true,
   "type": "module",
   "description": "Collaboration core (spec 047): presence protocol and rules, a keyed Yjs document codec and transport-agnostic presence / live-document sessions. Shared logic only — no UI.",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
   "exports": {
-    ".": "./src/index.ts",
-    "./doc-session": "./src/doc-session.ts"
+    ".": {
+      "academorix-source": "./src/index.ts",
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./doc-session": {
+      "academorix-source": "./src/doc-session.ts",
+      "types": "./dist/doc-session.d.mts",
+      "default": "./dist/doc-session.mjs"
+    }
   },
   "scripts": {
+    "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "oxlint -c ../../../.oxlintrc.json .",
@@ -21,6 +30,7 @@
     "yjs": "^13.6.33"
   },
   "devDependencies": {
+    "tsdown": "0.15.12",
     "typescript": "~6.0.3",
     "vitest": "^4.1.11"
   }

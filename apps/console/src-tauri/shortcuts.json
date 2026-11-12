@@ -1,0 +1,25 @@
+{
+  "accelerators": {
+    "palette": "CmdOrCtrl+K",
+    "search": "CmdOrCtrl+Shift+F",
+    "new-athlete": "CmdOrCtrl+N",
+    "assistant": "CmdOrCtrl+J",
+    "toggle-sidebar": "CmdOrCtrl+B",
+    "preferences": "CmdOrCtrl+,",
+    "schedule-window": "CmdOrCtrl+Shift+N",
+    "reload": "CmdOrCtrl+R",
+    "zoom-reset": "CmdOrCtrl+0",
+    "zoom-in": "CmdOrCtrl+=",
+    "zoom-out": "CmdOrCtrl+-"
+  },
+  "whileTyping": [
+    "palette",
+    "search",
+    "assistant",
+    "schedule-window",
+    "reload",
+    "zoom-reset",
+    "zoom-in",
+    "zoom-out"
+  ]
+}

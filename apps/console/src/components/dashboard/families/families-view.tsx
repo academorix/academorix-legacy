@@ -12,7 +12,15 @@ import {
   useUpsertGuardianLink,
 } from "@academorix/api/react";
 import { formatMoney, type Id, type Relationship } from "@academorix/domain";
-import { ArrowUpFromLine, Envelope, Link as LinkIcon, Megaphone } from "@gravity-ui/icons";
+import {
+  ArrowUpFromLine,
+  CircleCheck,
+  CircleExclamation,
+  CircleXmark,
+  Envelope,
+  Link as LinkIcon,
+  Megaphone,
+} from "@gravity-ui/icons";
 import { Chip, Input, Label, TextArea, TextField } from "@heroui/react";
 import { useQueries } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -60,6 +68,8 @@ import { RoleAvatar } from "../role-avatar";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { CHANNEL_LABEL, contactLabel, useAllHouseholds, type Household } from "./households";
 import { Notice } from "@/components/platform";
+import { StatusChip } from "@/components/platform/status";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * /families — Families & guardians (M2). One households read (`adminHouseholds`, people
@@ -114,6 +124,7 @@ function toQuery(f: Filters): Omit<AdminHouseholdQuery, "cursor" | "limit"> {
 
 export function FamiliesView() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const canLink = useAllowed("guardians", "create");
   const navigate = useNavigate();
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
@@ -241,20 +252,28 @@ export function FamiliesView() {
         value: (h) => h.consents.status,
         cell: (h) => {
           const c = h.consents;
+          // Tone + icon + word, so a missing consent never reads by colour alone (S7). Kept on
+          // one line ("2 missing" never breaks inside the chip).
           return (
-            <Chip
-              color={
-                c.status === "complete" ? "success" : c.status === "none" ? "danger" : "warning"
-              }
-              size="sm"
-              variant="soft"
-            >
-              <Chip.Label className="whitespace-nowrap">
-                {c.status === "complete"
-                  ? t("console.athletes.families.allGiven")
-                  : t("console.athletes.families.nMissing", { count: c.total - c.granted })}
-              </Chip.Label>
-            </Chip>
+            <span className="inline-flex whitespace-nowrap">
+              <StatusChip
+                icon={
+                  c.status === "complete"
+                    ? CircleCheck
+                    : c.status === "none"
+                      ? CircleXmark
+                      : CircleExclamation
+                }
+                label={
+                  c.status === "complete"
+                    ? t("console.athletes.families.allGiven")
+                    : t("console.athletes.families.nMissing", { count: c.total - c.granted })
+                }
+                tone={
+                  c.status === "complete" ? "success" : c.status === "none" ? "danger" : "warning"
+                }
+              />
+            </span>
           );
         },
       },
@@ -376,7 +395,7 @@ export function FamiliesView() {
                 {
                   id: "branch",
                   label: t("console.athletes.register.branch"),
-                  allLabel: t("console.athletes.list.allBranches"),
+                  allLabel: allOf("branch", t("console.athletes.list.allBranches")),
                   options: branches,
                   value: filters.branch,
                   onChange: setFilter("branch"),
@@ -472,11 +491,11 @@ export function HouseholdRoute() {
                 </Chip.Label>
               </Chip>
               {h.balance?.amountMinor ? (
-                <Chip color="danger" size="sm" variant="soft">
-                  <Chip.Label>
-                    {t("console.athletes.families.owes", { amount: money(h.balance) })}
-                  </Chip.Label>
-                </Chip>
+                <StatusChip
+                  icon={CircleExclamation}
+                  label={t("console.athletes.families.owes", { amount: money(h.balance) })}
+                  tone="danger"
+                />
               ) : null}
             </>
           }
@@ -548,15 +567,17 @@ export function HouseholdRoute() {
                           {c.age} · {c.teams || t("console.athletes.families.noTeam")}
                         </span>
                       </span>
-                      <Chip color={missing ? "warning" : "success"} size="sm" variant="soft">
-                        <Chip.Label>
-                          {missing
+                      <StatusChip
+                        icon={missing ? CircleExclamation : CircleCheck}
+                        label={
+                          missing
                             ? t("console.athletes.families.consentsMissingCount", {
                                 count: missing,
                               })
-                            : t("console.athletes.families.consentsIn")}
-                        </Chip.Label>
-                      </Chip>
+                            : t("console.athletes.families.consentsIn")
+                        }
+                        tone={missing ? "warning" : "success"}
+                      />
                     </li>
                   );
                 })}

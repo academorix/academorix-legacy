@@ -65,6 +65,22 @@ export const commerceKeys = {
   sessionFill: ["commerce", "admin", "session-fill"] as const,
   zatca: (q: { invoiceId?: string; orderId?: string }) =>
     ["commerce", "admin", "zatca", q] as const,
+  // Spec 058 Phase 1c (row 15.18): packs, extras, price book, entitlements, exceptions.
+  packs: ["commerce", "packs"] as const,
+  myExtras: ["commerce", "extras", "mine"] as const,
+  extraAuthorizations: (athleteId: string) =>
+    ["commerce", "extras", "authorizations", athleteId] as const,
+  pricingOffers: ["commerce", "admin", "pricing", "offers"] as const,
+  priceVersions: (offerId: string) =>
+    ["commerce", "admin", "pricing", "versions", offerId] as const,
+  creditRules: ["commerce", "admin", "pricing", "creditRules"] as const,
+  bookingPolicyVersions: ["commerce", "admin", "pricing", "policies"] as const,
+  entitlementPlayers: (q: object) => ["commerce", "admin", "entitlements", "players", q] as const,
+  playerEntitlements: (athleteId: string) =>
+    ["commerce", "admin", "entitlements", "player", athleteId] as const,
+  deferredRevenue: ["commerce", "admin", "entitlements", "deferred"] as const,
+  staffExtras: (q: object) => ["commerce", "admin", "extras", q] as const,
+  entitlementExceptions: (q: object) => ["commerce", "admin", "exceptions", q] as const,
 };
 
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
@@ -406,6 +422,125 @@ export const useBookSession = () => useCommerceWrite("bookSession");
 export const useCancelSessionBooking = () => useCommerceWrite("cancelSessionBooking");
 export const useJoinSessionWaitlist = () => useCommerceWrite("joinSessionWaitlist");
 export const useLeaveSessionWaitlist = () => useCommerceWrite("leaveSessionWaitlist");
+
+// --- spec 058 Phase 1c (row 15.18) ---------------------------------------------------------------
+/** E.25: session packs on sale (family). */
+export const usePackCatalogue = () => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.packs, queryFn: () => api.packCatalogue() });
+};
+/** E.25: the extra sessions the caller pays for (family). */
+export const useMyExtras = () => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.myExtras, queryFn: () => api.myExtras() });
+};
+/** E.25: a child's extra-session authorizations (the payer's own; staff see every payer's). */
+export const useExtraAuthorizations = (athleteId: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.extraAuthorizations(athleteId ?? ""),
+    queryFn: () => api.extraAuthorizations(athleteId!),
+    enabled: !!athleteId,
+  });
+};
+export const useBuyPack = () => useCommerceWrite("buyPack");
+export const useGiveExtraAuthorization = () => useCommerceWrite("giveExtraAuthorization");
+export const useRevokeExtraAuthorization = () => useCommerceWrite("revokeExtraAuthorization");
+
+/** E.26: plans, packs and PAYG rates with today's and scheduled prices (pricing.manage). */
+export const usePricingOffers = (opts?: { enabled?: boolean }) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.pricingOffers,
+    queryFn: () => api.pricingOffers(),
+    enabled: opts?.enabled ?? true,
+  });
+};
+/** E.26: one offer's whole version timeline, newest first. */
+export const usePriceVersions = (offerId: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.priceVersions(offerId ?? ""),
+    queryFn: () => api.priceVersions(offerId!),
+    enabled: !!offerId,
+  });
+};
+export const useCreditRules = (opts?: { enabled?: boolean }) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.creditRules,
+    queryFn: () => api.creditRules(),
+    enabled: opts?.enabled ?? true,
+  });
+};
+/** E.26: booking-policy versions and today's booking.* settings. */
+export const useBookingPolicyVersions = (opts?: { enabled?: boolean }) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.bookingPolicyVersions,
+    queryFn: () => api.bookingPolicyVersions(),
+    enabled: opts?.enabled ?? true,
+  });
+};
+export const usePublishPriceVersion = () => useCommerceWrite("publishPriceVersion");
+export const useArchivePriceVersion = () => useCommerceWrite("archivePriceVersion");
+export const useCreatePaygRate = () => useCommerceWrite("createPaygRate");
+export const useArchivePaygRate = () => useCommerceWrite("archivePaygRate");
+export const usePublishCreditRule = () => useCommerceWrite("publishCreditRule");
+export const useArchiveCreditRule = () => useCommerceWrite("archiveCreditRule");
+export const usePublishPolicyVersion = () => useCommerceWrite("publishPolicyVersion");
+export const useArchivePolicyVersion = () => useCommerceWrite("archivePolicyVersion");
+
+/** E.27: Finance › Entitlements — one row per player holding units (entitlements.view). */
+export const useEntitlementPlayers = (q?: { athleteId?: string }) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.entitlementPlayers(q ?? {}),
+    queryFn: () => api.entitlementPlayers(q),
+  });
+};
+/** E.27: one player's cycle, lots, reservations and unit history. */
+export const usePlayerEntitlements = (athleteId: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.playerEntitlements(athleteId ?? ""),
+    queryFn: () => api.playerEntitlements(athleteId!),
+    enabled: !!athleteId,
+  });
+};
+/** E.17: the unused-credit liability still deferred, per currency. */
+export const useDeferredRevenue = (opts?: { enabled?: boolean }) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.deferredRevenue,
+    queryFn: () => api.deferredRevenue(),
+    enabled: opts?.enabled ?? true,
+  });
+};
+export const useAdjustEntitlement = () => useCommerceWrite("adjustEntitlement");
+export const useGrantEntitlementException = () => useCommerceWrite("grantEntitlementException");
+
+/** E.28: extra sessions for staff (the queue's open ones, or history by status / player). */
+export const useStaffExtras = (q?: { status?: string; athleteId?: string }) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.staffExtras(q ?? {}),
+    queryFn: () => api.staffExtras(q),
+  });
+};
+/** E.28 / E.31: offline attendance conflicts and unresolved reservations. */
+export const useEntitlementExceptions = (
+  q?: Parameters<AcademorixClient["entitlementExceptions"]>[0],
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.entitlementExceptions(q ?? {}),
+    queryFn: () => api.entitlementExceptions(q),
+  });
+};
+export const useDecideExtras = () => useCommerceWrite("decideExtras");
+export const useResolveEntitlementExceptions = () =>
+  useCommerceWrite("resolveEntitlementExceptions");
 
 /** ZATCA Phase 2: onboard an entity with the OTP the owner generated in the Fatoora portal. */
 export const useOnboardZatca = () => useCommerceWrite("onboardZatca");

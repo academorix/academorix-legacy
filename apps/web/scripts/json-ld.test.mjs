@@ -1,13 +1,16 @@
 /** JSON-LD builders emit well-formed schema.org nodes. */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
   breadcrumbLd,
+  countriesOfCurrencies,
   faqLd,
   ldPrice,
   mobileAppLd,
   offersLd,
+  organizationId,
   organizationLd,
   softwareAppLd,
   websiteLd,
@@ -60,6 +63,165 @@ test("organization drops an empty sameAs", () => {
   ]);
 });
 
+test("organization: stable @id, company, seat and area served; nothing invented (L13)", () => {
+  const bare = organizationLd({ ...ORG, sameAs: [] });
+  for (const key of ["@id", "legalName", "address", "areaServed", "sameAs"])
+    assert.equal(key in bare, false, key);
+  const full = organizationLd({
+    ...ORG,
+    id: organizationId("https://a.test"),
+    legalName: "Figentra Technologies FZ-LLC",
+    address: { addressLocality: "Ras Al Khaimah", addressCountry: "AE" },
+    areaServed: ["AE", "SA", "not-a-country"],
+    sameAs: ["https://x.test/a", "http://insecure.test", "javascript:alert(1)"],
+  });
+  assert.equal(full["@id"], "https://a.test/#organization");
+  assert.equal(full.legalName, "Figentra Technologies FZ-LLC");
+  assert.deepEqual(full.address, {
+    "@type": "PostalAddress",
+    addressLocality: "Ras Al Khaimah",
+    addressCountry: "AE",
+  });
+  assert.deepEqual(full.areaServed, ["AE", "SA"]);
+  assert.deepEqual(full.sameAs, ["https://x.test/a"]);
+  // No ratings or reviews, ever.
+  assert.equal(/aggregateRating|review/i.test(JSON.stringify(full)), false);
+});
+
+test("website and software application point at the organization by @id", () => {
+  const id = organizationId("https://a.test");
+  const site = websiteLd({ name: "A", url: "https://a.test", inLanguage: "en", publisherId: id });
+  assert.deepEqual(site.publisher, { "@id": id });
+  assert.equal("publisherId" in site, false);
+  assert.equal(
+    "publisher" in websiteLd({ name: "A", url: "https://a.test", inLanguage: "en" }),
+    false,
+  );
+});
+
+test("the site's organization node uses the price-book countries and configured profiles only", () => {
+  const seo = readFileSync(new URL("../lib/marketing/seo.ts", import.meta.url), "utf8");
+  // areaServed comes from the pricing page's regions (review C1), not the whole price book.
+  assert.match(
+    seo,
+    /countriesOfCurrencies\(\s*\(section\?\.regions \?\? \[\]\)\.map\(\(r\) => r\.currency\),\s*MARKET_CURRENCY,?\s*\)/,
+  );
+  assert.equal(/PRICE_BOOK_MARKETS/.test(seo), false);
+  const shell = readFileSync(new URL("../components/site/root-shell.tsx", import.meta.url), "utf8");
+  assert.match(shell, /organizationLd\(settings, areaServed\)/);
+  assert.match(seo, /\.\.\.SOCIAL_PROFILES, \.\.\.\(settings\.social \?\? \[\]\)\.map/);
+  assert.match(seo, /legalName: LEGAL_ENTITY\.legalName/);
+  const site = readFileSync(new URL("../lib/marketing/site.ts", import.meta.url), "utf8");
+  assert.match(site, /legalName: "Figentra Technologies FZ-LLC"/);
+  assert.match(site, /addressLocality: "Ras Al Khaimah"/);
+  assert.match(site, /addressCountry: "AE"/);
+});
+
+test("areaServed names only the countries the pricing page names (review C1)", () => {
+  const market = { AE: "AED", SA: "SAR", QA: "QAR", EG: "EGP", MA: "USD", TN: "USD", PK: "USD" };
+  // The pricing page's regions: Gulf currencies plus "Other regions (USD)".
+  assert.deepEqual(countriesOfCurrencies(["AED", "SAR", "QAR", "USD"], market), ["AE", "SA", "QA"]);
+  // USD is several countries' currency: it names none. A currency of no market names none.
+  assert.deepEqual(countriesOfCurrencies(["USD", "EUR"], market), []);
+  // A market the page does not price (EGP here) is never listed; no duplicates.
+  assert.deepEqual(countriesOfCurrencies(["AED", "AED"], market), ["AE"]);
+});
+
+const listOf = (source, name) => {
+  const block = source.slice(source.indexOf(`export const ${name}`));
+  return [...block.slice(0, block.indexOf("];")).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+};
+
+test("sameAs publishes exactly the profiles the owner confirmed: Instagram and TikTok", () => {
+  const site = readFileSync(new URL("../lib/marketing/site.ts", import.meta.url), "utf8");
+  assert.deepEqual(listOf(site, "SOCIAL_PROFILES"), [
+    "https://www.instagram.com/academorix",
+    "https://www.tiktok.com/@academorix",
+  ]);
+  // No X or YouTube URL is written anywhere in the config.
+  assert.equal(/"https:\/\/(www\.)?(x|twitter|youtube)\.com/.test(site), false);
+  // The parent company's pages are exactly the two the owner sent, in the www form.
+  const parent = listOf(site, "PARENT_COMPANY_PROFILES");
+  assert.deepEqual(parent, [
+    "https://www.linkedin.com/company/figentra",
+    "https://www.facebook.com/figentra",
+  ]);
+  // The two lists never overlap, and LinkedIn / Facebook appear only as the company's pages.
+  const brand = listOf(site, "SOCIAL_PROFILES");
+  assert.equal(
+    brand.some((u) => parent.includes(u)),
+    false,
+  );
+  assert.equal(
+    brand.some((u) => /linkedin\.com|facebook\.com|figentra/.test(u)),
+    false,
+  );
+  assert.deepEqual(
+    [...site.matchAll(/"(https:\/\/www\.(?:linkedin|facebook)\.com\/[^"]+)"/g)].map((m) => m[1]),
+    parent,
+  );
+  // On the page: the company's pages sit on the parent node, never in the brand's sameAs.
+  const ld = organizationLd({
+    ...ORG,
+    sameAs: brand,
+    parent: { name: "Figentra Technologies FZ-LLC", sameAs: parent },
+  });
+  assert.deepEqual(ld.sameAs, brand);
+  assert.deepEqual(ld.parentOrganization.sameAs, parent);
+  const seo = readFileSync(new URL("../lib/marketing/seo.ts", import.meta.url), "utf8");
+  assert.equal(
+    /SOCIAL_PROFILES, \.\.\.PARENT_COMPANY_PROFILES|PARENT_COMPANY_PROFILES,\s*\.\.\.SOCIAL/.test(
+      seo,
+    ),
+    false,
+  );
+  assert.equal(
+    seo.match(/PARENT_COMPANY_PROFILES/g).length,
+    2,
+    "imported once, used once (the parent)",
+  );
+  const urls = listOf(site, "SOCIAL_PROFILES");
+  assert.deepEqual(organizationLd({ ...ORG, sameAs: urls }).sameAs, urls);
+});
+
+test("the brand is the node, the company its legal name and parentOrganization", () => {
+  const id = organizationId("https://a.test");
+  const ld = organizationLd({
+    ...ORG,
+    id,
+    legalName: "Figentra Technologies FZ-LLC",
+    sameAs: ["https://www.instagram.com/academorix"],
+    parent: {
+      name: "Figentra Technologies FZ-LLC",
+      sameAs: ["https://www.linkedin.com/company/example-parent", "http://insecure.test"],
+    },
+  });
+  assert.equal(ld.name, ORG.name);
+  assert.equal(ld.legalName, "Figentra Technologies FZ-LLC");
+  // The company's own page sits on the parent node, never in the brand's sameAs.
+  assert.deepEqual(ld.sameAs, ["https://www.instagram.com/academorix"]);
+  assert.deepEqual(ld.parentOrganization, {
+    "@type": "Organization",
+    "@id": "https://a.test/#company",
+    name: "Figentra Technologies FZ-LLC",
+    sameAs: ["https://www.linkedin.com/company/example-parent"],
+  });
+  assert.notEqual(ld.parentOrganization["@id"], ld["@id"]);
+  // Without a company page yet, the parent is named and carries no sameAs.
+  const bare = organizationLd({
+    ...ORG,
+    sameAs: [],
+    parent: { name: "Figentra Technologies FZ-LLC" },
+  });
+  assert.deepEqual(bare.parentOrganization, {
+    "@type": "Organization",
+    name: "Figentra Technologies FZ-LLC",
+  });
+  assert.equal("parentOrganization" in organizationLd({ ...ORG, sameAs: [] }), false);
+  const seo = readFileSync(new URL("../lib/marketing/seo.ts", import.meta.url), "utf8");
+  assert.match(seo, /parent: \{ name: LEGAL_ENTITY\.legalName, sameAs: PARENT_COMPANY_PROFILES \}/);
+});
+
 test("prices are decimal strings from minor units", () => {
   assert.equal(ldPrice(2900), "29");
   assert.equal(ldPrice(50), "0.50");
@@ -109,6 +271,21 @@ const REQUIRED = {
   Offer: ["url", "priceCurrency"],
   AggregateOffer: ["lowPrice", "highPrice", "priceCurrency", "offerCount"],
   UnitPriceSpecification: ["priceCurrency", "unitCode"],
+  // Academy sites (apps/sites/lib/ld.ts, row 11.4); the same rules as its site-ld.test.mjs.
+  SportsOrganization: ["name", "url"],
+  SportsActivityLocation: ["name", "address"],
+  LocalBusiness: ["name", "address"],
+  PostalAddress: ["streetAddress"],
+  SportsEvent: [
+    "name",
+    "startDate",
+    "endDate",
+    "eventStatus",
+    "eventAttendanceMode",
+    "location",
+    "organizer",
+  ],
+  Place: ["name", "address"],
 };
 
 /** Every problem in a JSON-LD tree: unknown types, missing or empty required properties. */

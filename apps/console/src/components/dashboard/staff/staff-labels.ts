@@ -1,5 +1,6 @@
 import type { StaffBenefitKind, StaffDocumentKind, StaffExpiryStatus } from "@academorix/api";
 import type { StaffTitle } from "@academorix/domain";
+import { CircleCheck, CircleInfo, CircleXmark, Clock } from "@gravity-ui/icons";
 import { useMemo } from "react";
 
 import { useT } from "@/lib/i18n";
@@ -57,5 +58,14 @@ export const EXPIRY_TONE: Readonly<Record<StaffExpiryStatus, ChipTone>> = {
   valid: "success",
   expiring: "warning",
   expired: "danger",
+  // "No expiry": the document never runs out, so neutral; the icon and word carry it.
   none: "default",
+};
+
+/** An icon per expiry state, so the chip never relies on colour alone (S7). */
+export const EXPIRY_ICON: Readonly<Record<StaffExpiryStatus, typeof CircleInfo>> = {
+  valid: CircleCheck,
+  expiring: Clock,
+  expired: CircleXmark,
+  none: CircleInfo,
 };

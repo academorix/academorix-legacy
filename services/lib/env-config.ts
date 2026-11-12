@@ -1,6 +1,8 @@
 import type { ProviderTier } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 
+import { isPreview } from "./seed/policy";
+
 /*
  * Per-environment configuration — NON-secret values only, in code.
  *
@@ -112,8 +114,17 @@ export interface EnvConfig {
   /**
    * Academy websites (ADR-0021): `<slug>.<sites.apex>` serves an academy's public site, and a
    * website custom domain CNAMEs to `sites.domainTarget`. `apex: ""` = slug hosts off (row 3.14).
+   * `purgeOrigin` is the `apps/sites` Worker's own origin (ours, never an academy's domain):
+   * marketing posts a publish purge to `<purgeOrigin>/api/revalidate`. "" = no purge call.
+   * `formerApexes`: apexes slug hosts used to live under. `<slug>.<former apex>` still resolves
+   * to the academy, and the site answers a permanent redirect to its primary host (ADR-0021 §4).
    */
-  readonly sites: { readonly apex: string; readonly domainTarget: string };
+  readonly sites: {
+    readonly apex: string;
+    readonly formerApexes: readonly string[];
+    readonly domainTarget: string;
+    readonly purgeOrigin: string;
+  };
   /**
    * #15: the one branded short-link origin for every public link (SMS / WhatsApp / push, QR,
    * marketing), e.g. `https://go.academorix.com`. A Cloudflare rewrite sends
@@ -124,8 +135,34 @@ export interface EnvConfig {
    * Server-side ad conversions (row 20.16; marketing `ad-conversions.ts`): the Meta pixel id and
    * the GA4 measurement id (`G-…`), both public. Pairs: secrets `MetaConversionsApiToken` and
    * `Ga4MeasurementProtocolSecret`. "" = that provider off.
+   *
+   * Google Ads offline conversions: the customer id that owns the sign-up conversion action,
+   * that action's numeric id, the manager account the OAuth user works through ("" = none) and
+   * the OAuth client id (public). Pairs: secrets `GoogleAdsDeveloperToken`,
+   * `GoogleAdsOAuthClientSecret`, `GoogleAdsRefreshToken`. Any of them missing = Google Ads off.
    */
-  readonly adConversions: { readonly metaPixelId: string; readonly ga4MeasurementId: string };
+  readonly adConversions: {
+    readonly metaPixelId: string;
+    readonly ga4MeasurementId: string;
+    readonly googleAdsCustomerId: string;
+    readonly googleAdsConversionActionId: string;
+    readonly googleAdsLoginCustomerId: string;
+    readonly googleAdsOAuthClientId: string;
+  };
+  /**
+   * Row 20.28: sandbox academies take card payments on Stripe TEST mode (`paymentProviderFor`,
+   * secrets `StripeTestSecretKey`, `StripeTestWebhookSecret`, `StripeTestConnectWebhookSecret`).
+   * false = off: a sandbox academy takes no card payments and cannot connect Stripe, and the
+   * test-mode webhook secrets are ignored. On locally and in tests (the fake provider).
+   */
+  readonly stripeSandboxRouting: boolean;
+  /**
+   * Row 17.4: read the people a KYB result names (registry / document sources) from the
+   * provider's webhook and add them to the business case as parties (`verification/webhook.ts`).
+   * false = off: the webhook still lands the case result, the people in it are ignored and
+   * parties are only the ones an owner / admin declares. On locally and in tests.
+   */
+  readonly kybPartySources: boolean;
 }
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
@@ -238,14 +275,50 @@ const CLOUDFLARE_ZONE_ID = {
 } as const;
 
 /**
- * Academy website hosts (ADR-0021). The apex is the owner's host decision (row 3.14) — "" until
- * then, so only verified website custom domains resolve outside local.
+ * Academy website hosts (ADR-0021 §4). Owner decision 2026-11-11: until the separate registrable
+ * domain is bought, slug hosts live under `academorix.com` — `<slug>.sites.academorix.com` in
+ * production, `<slug>.sites-staging.academorix.com` in staging. The labels `sites` and
+ * `sites-staging` are reserved workspace slugs, and `apps/sites` drops Cookie / Authorization at
+ * its edge (production's session cookie is `Domain=academorix.com`).
+ *
+ * Moving to the separate domain later: set `apex` to the new one and add the old one to
+ * `formerApexes`; old hosts then redirect permanently and `primaryHost` names the new host.
  */
 const SITES = {
-  local: { apex: "sites.academorix.test", domainTarget: "sites.academorix.test" },
-  staging: { apex: "", domainTarget: "" },
-  production: { apex: "", domainTarget: "" },
+  local: {
+    apex: "sites.academorix.test",
+    formerApexes: [],
+    domainTarget: "sites.academorix.test",
+    purgeOrigin: "http://localhost:3010",
+  },
+  // purgeOrigin: the Worker's address on a host we own — its workers.dev URL, or
+  // `https://<domainTarget>` once the fallback origin exists. "" = a publish shows within 60 s.
+  // domainTarget "": website custom domains stay off (tenancy refuses them) until the zone
+  // routes an academy's own domain to the sites Worker; today it would reach the console.
+  staging: {
+    apex: "sites-staging.academorix.com",
+    formerApexes: [],
+    domainTarget: "",
+    purgeOrigin: "",
+  },
+  production: {
+    apex: "sites.academorix.com",
+    formerApexes: [],
+    domainTarget: "",
+    purgeOrigin: "",
+  },
 } as const;
+
+/**
+ * Every apex academy websites live or lived under, in every environment. A host equal to or
+ * under one of them is public, academy-written content: never a trusted origin of sign-in or
+ * of the API (`isSiteHost`, ADR-0021 §4), whichever environment it belongs to.
+ */
+export const ALL_SITE_APEXES: readonly string[] = [
+  ...new Set(
+    Object.values(SITES).flatMap((s) => [s.apex, ...(s.formerApexes as readonly string[])]),
+  ),
+].filter(Boolean);
 
 /**
  * #15: the short-link origin per environment (owner: DNS + Cloudflare rewrite, and a no-Worker
@@ -255,10 +328,31 @@ const SITES = {
 const SHORT_LINK_ORIGIN = { staging: "", production: "https://go.academorix.com" } as const;
 
 /** Landing ad accounts (owner fills them; the same ids as the landing's NEXT_PUBLIC_ values). */
-const AD_CONVERSIONS = {
-  staging: { metaPixelId: "", ga4MeasurementId: "" },
-  production: { metaPixelId: "", ga4MeasurementId: "" },
+const AD_CONVERSIONS_OFF = {
+  metaPixelId: "",
+  ga4MeasurementId: "",
+  googleAdsCustomerId: "",
+  googleAdsConversionActionId: "",
+  googleAdsLoginCustomerId: "",
+  googleAdsOAuthClientId: "",
 } as const;
+const AD_CONVERSIONS = {
+  staging: AD_CONVERSIONS_OFF,
+  production: AD_CONVERSIONS_OFF,
+} as const;
+
+/**
+ * Stripe test-mode routing for sandbox academies (row 20.28). OFF in staging and production
+ * until the owner has set the three test-mode secrets and turns it on here.
+ */
+const STRIPE_SANDBOX_ROUTING = { staging: false, production: false } as const;
+
+/**
+ * KYB registry / document party sources (row 17.4). OFF in staging and production: the shape of
+ * the provider's people list is assumed (`providers/didit.ts`) and must be checked against a real
+ * KYB result before the owner turns it on here.
+ */
+const KYB_PARTY_SOURCES = { staging: false, production: false } as const;
 
 const ORIGINS = {
   local: {
@@ -305,11 +399,20 @@ export function androidApkKeyHashOrigin(fingerprint: string): string {
 /**
  * The configuration for an environment name and API origin (pure; `envConfig()` calls it).
  * `encoreEnvName` is the Encore environment's own name (`staging-aws`, …); it only matters for
- * OWN_API_ORIGIN_ENVS.
+ * OWN_API_ORIGIN_ENVS. `ownOrigin`: the environment serves its API on its own origin whatever
+ * its configuration — a preview (one per pull request, row 14.25) mints links, OAuth callbacks and
+ * the URL a provider signs (Twilio) on its own `pr<N>-….encr.app` host, never staging's.
  */
-export function configFor(name: EnvName, apiBaseUrl: string, encoreEnvName = ""): EnvConfig {
+export function configFor(
+  name: EnvName,
+  apiBaseUrl: string,
+  encoreEnvName = "",
+  ownOrigin = false,
+): EnvConfig {
   const custom =
-    (name === "staging" || name === "production") && !OWN_API_ORIGIN_ENVS.has(encoreEnvName)
+    (name === "staging" || name === "production") &&
+    !OWN_API_ORIGIN_ENVS.has(encoreEnvName) &&
+    !ownOrigin
       ? PUBLIC_API_ORIGIN[name]
       : "";
   const api = (custom || apiBaseUrl).replace(/\/+$/, "");
@@ -376,9 +479,12 @@ export function configFor(name: EnvName, apiBaseUrl: string, encoreEnvName = "")
     shortLinkOrigin: sandbox
       ? ""
       : SHORT_LINK_ORIGIN[name === "production" ? "production" : "staging"],
+    stripeSandboxRouting:
+      sandbox || STRIPE_SANDBOX_ROUTING[name === "production" ? "production" : "staging"],
+    kybPartySources: sandbox || KYB_PARTY_SOURCES[name === "production" ? "production" : "staging"],
     // Never from a developer machine or a test run.
     adConversions: sandbox
-      ? { metaPixelId: "", ga4MeasurementId: "" }
+      ? AD_CONVERSIONS_OFF
       : AD_CONVERSIONS[name === "production" ? "production" : "staging"],
   };
 }
@@ -391,5 +497,10 @@ export function shortLinkUrl(c: Pick<EnvConfig, "shortLinkOrigin" | "apiBaseUrl"
 /** The running environment's configuration. */
 export function envConfig(): EnvConfig {
   const meta = appMeta();
-  return configFor(selectEnvName(meta.environment), meta.apiBaseUrl, meta.environment.name);
+  return configFor(
+    selectEnvName(meta.environment),
+    meta.apiBaseUrl,
+    meta.environment.name,
+    isPreview(meta.environment),
+  );
 }

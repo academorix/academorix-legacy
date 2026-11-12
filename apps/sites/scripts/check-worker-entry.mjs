@@ -1,0 +1,125 @@
+#!/usr/bin/env node
+// Build gate (review S3 / R3): the sites Worker must be deployed with the credential-stripping
+// entry in EVERY environment. Production's session cookie is `Domain=academorix.com` and reaches
+// both `*.sites.academorix.com` and `*.sites-staging.academorix.com`; a deploy whose entry is
+// OpenNext's bare worker, or whose edge helpers no longer strip, would hand that cookie to app
+// code. `build:cf` runs this first, so such a deploy fails before anything is uploaded.
+//
+// Two checks:
+//   wiring     wrangler.jsonc names the wrapper as `main` everywhere and the wrapper calls the
+//              edge helpers around OpenNext
+//   behaviour  the edge helpers themselves, run on a real Request / Response: Cookie and
+//              Authorization are gone, Set-Cookie is removed, and only an exact
+//              `POST /api/revalidate` keeps Authorization (never Cookie)
+//
+//   node --experimental-transform-types scripts/check-worker-entry.mjs   check this app
+//   import { workerEntryProblems, edgeBehaviourProblems } from …         for the tests
+//
+// No gate can stop a branch that edits the gate. The owner accepted staging sites under
+// academorix.com on 2026-11-12 knowing that (ADR-0021 §4).
+import { readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+export const ENTRY = "custom-worker.mjs";
+
+/** Problems with a wrangler.jsonc + entry source pair (empty = fine). */
+export function workerEntryProblems(wranglerJsonc, entrySource) {
+  const out = [];
+  const config = wranglerJsonc
+    .replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "")
+    .replace(/\s\/\/ .*$/gm, "");
+  const mains = [...config.matchAll(/"main"\s*:\s*"([^"]*)"/g)].map((m) => m[1]);
+  if (mains.length === 0) out.push('wrangler.jsonc has no "main"');
+  // Environments inherit the top-level `main`; one that names its own must name the wrapper too.
+  for (const m of mains) if (m !== ENTRY) out.push(`"main" is "${m}", not "${ENTRY}"`);
+  const entry = entrySource.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+  if (!/from "\.\/lib\/edge-request\.ts"/.test(entry))
+    out.push(`${ENTRY} does not import the edge helpers from ./lib/edge-request.ts`);
+  if (!/openNext\.fetch\(\s*withoutCredentials\(request\)/.test(entry))
+    out.push(`${ENTRY} does not pass requests through withoutCredentials`);
+  if (!/withoutSetCookie\(/.test(entry)) out.push(`${ENTRY} does not strip Set-Cookie`);
+  if (!/withResponseHeaders\(/.test(entry)) out.push(`${ENTRY} does not set the response headers`);
+  return out;
+}
+
+const SESSION = "__Secure-better-auth.session_token=secret; amx_ad=1";
+const HOST = "https://falcons.sites.academorix.com";
+
+/**
+ * What the edge helpers really do, on real requests and responses (empty = fine). `edge` is the
+ * module `lib/edge-request.ts` exports: `withoutCredentials`, `withoutSetCookie`.
+ */
+export function edgeBehaviourProblems(edge) {
+  const out = [];
+  const request = (method, path) =>
+    new Request(`${HOST}${path}`, {
+      method,
+      headers: { cookie: SESSION, authorization: "Bearer visitor", "accept-language": "ar" },
+      ...(method === "POST" ? { body: "{}" } : {}),
+    });
+  let seen;
+  try {
+    seen = (method, path) => edge.withoutCredentials(request(method, path)).headers;
+  } catch (e) {
+    return [`withoutCredentials is not callable: ${e instanceof Error ? e.message : e}`];
+  }
+  try {
+    // Pages, robots, the sitemap, assets, other methods and near-miss purge paths: nothing kept.
+    for (const [method, path] of [
+      ["GET", "/"],
+      ["GET", "/ar/programs"],
+      ["GET", "/robots.txt"],
+      ["GET", "/sitemap.xml"],
+      ["GET", "/_next/static/chunk.js"],
+      ["HEAD", "/"],
+      ["POST", "/"],
+      ["GET", "/api/revalidate"],
+      ["PUT", "/api/revalidate"],
+      ["POST", "/api/revalidate/extra"],
+      ["POST", "/api/revalidate.json"],
+      ["POST", "/x/api/revalidate"],
+      ["POST", "/API/REVALIDATE"],
+    ]) {
+      const h = seen(method, path);
+      if (h.has("cookie")) out.push(`${method} ${path} keeps Cookie`);
+      if (h.has("authorization")) out.push(`${method} ${path} keeps Authorization`);
+      if (h.get("accept-language") !== "ar") out.push(`${method} ${path} loses other headers`);
+    }
+    // The publish purge authenticates with a bearer token: Authorization stays, Cookie never.
+    const purge = seen("POST", "/api/revalidate");
+    if (purge.get("authorization") !== "Bearer visitor")
+      out.push("POST /api/revalidate loses Authorization (the publish purge would stop)");
+    if (purge.has("cookie")) out.push("POST /api/revalidate keeps Cookie");
+
+    const res = edge.withoutSetCookie(
+      new Response("ok", {
+        status: 302,
+        headers: { "set-cookie": "a=1; Domain=academorix.com", location: "/x" },
+      }),
+    );
+    if (res.headers.has("set-cookie")) out.push("a response keeps Set-Cookie");
+    if (res.status !== 302 || res.headers.get("location") !== "/x")
+      out.push("withoutSetCookie changes the response");
+  } catch (e) {
+    out.push(`the edge helpers threw: ${e instanceof Error ? e.message : e}`);
+  }
+  return out;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const edge = await import(pathToFileURL(join(root, "lib", "edge-request.ts")).href);
+  const problems = [
+    ...workerEntryProblems(
+      readFileSync(join(root, "wrangler.jsonc"), "utf8"),
+      readFileSync(join(root, ENTRY), "utf8"),
+    ),
+    ...edgeBehaviourProblems(edge),
+  ];
+  if (problems.length) {
+    console.error(`sites Worker entry check failed:\n  ${problems.join("\n  ")}`);
+    process.exit(1);
+  }
+  console.log(`sites Worker entry: ${ENTRY} in every environment, credentials stripped`);
+}

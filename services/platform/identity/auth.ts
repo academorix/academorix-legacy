@@ -24,6 +24,7 @@ import { impersonationContextCached, isOperatorCached } from "./impersonation";
 import { verifyAccessJwt } from "./jwks";
 import { membershipOf } from "./membership-store";
 import { asSecondFactor } from "./second-factor";
+import { apiOriginRule, SITE_ORIGIN_REFUSAL } from "./site-origin-guard";
 import { sessionMaxAgeHoursFor } from "./security-settings";
 
 /*
@@ -42,6 +43,8 @@ export interface AuthParams {
   cookie?: Header<"Cookie">;
   scopePath?: Header<"X-Scope-Path">;
   tenantHint?: Header<"X-Tenant-Hint">;
+  /** Read only to refuse an academy-website origin (ADR-0021 §4); never trusted for anything. */
+  origin?: Header<"Origin">;
 }
 
 interface Identified {
@@ -268,6 +271,14 @@ async function supportAccessOf(
 
 /** The authHandler's body, exported for tests (which cannot send HTTP headers through clients). */
 export async function resolveAuth(p: AuthParams): Promise<AuthData> {
+  // An academy website is same-site with the API while it lives under academorix.com, and the
+  // CORS list's `https://*.academorix.com` cannot exclude it (ADR-0021 §4). This handler also
+  // runs for public (`auth: false`) endpoints, where `unauthenticated` means "anonymous": so a
+  // site Origin is refused only when it carries a credential, and is anonymous otherwise; and a
+  // hidden origin (`Origin: null`) never authenticates from the cookie (`apiOriginRule`).
+  const rule = apiOriginRule(p);
+  if (rule === "refuse") throw APIError.permissionDenied(SITE_ORIGIN_REFUSAL);
+  if (rule === "anonymous") throw APIError.unauthenticated("invalid or missing credentials");
   let id: Identified | null;
   try {
     id = await identify(p);

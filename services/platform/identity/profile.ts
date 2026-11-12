@@ -116,6 +116,10 @@ export const saveMyAvatar = api(
     guard(async () => {
       const a = caller();
       // Checked before any write, so a refusal changes nothing.
+      // The API keeps only the parts it knows, so a request made only of unknown fields (a
+      // `photo`, a `name`) arrives as {}. That is refused, never read as a reset (null resets).
+      if (req.avatar && typeof req.avatar === "object" && Object.keys(req.avatar).length === 0)
+        throw APIError.invalidArgument("Choose at least one part, or reset the avatar");
       const avatar = cleanAvatar(req.avatar);
       return idempotent(
         idempotencyStore,
@@ -124,7 +128,7 @@ export const saveMyAvatar = api(
           const json = avatar ? JSON.stringify(avatar) : null;
           await db.exec`
             UPDATE "user"
-               SET "avatar" = ${json}::jsonb, "avatarChoice" = NULL, "updatedAt" = now()
+               SET "avatar" = ${json}::text::jsonb, "avatarChoice" = NULL, "updatedAt" = now()
              WHERE id = ${fromPublicId("user", a.userID)}`;
           return { avatar };
         },

@@ -35,6 +35,6 @@ describe("notifications ← commerce.session-units-expiring (spec 058 E.18)", ()
       "2 unused session credits expire in 7 days",
       "2 unused session credits expire tomorrow",
     ]);
-    expect(mine[0]!.body).toBe("Book a session by 2026-11-17 to use them.");
+    expect(mine[0]!.body).toBe("Book a session by 17 Nov 2026 to use them.");
   });
 });

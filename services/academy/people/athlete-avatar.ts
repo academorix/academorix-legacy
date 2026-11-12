@@ -65,6 +65,10 @@ export const saveAthleteAvatar = api(
     guard(async () => {
       const a = tenantCaller();
       // Checked before anything is read or written, so a refusal changes nothing.
+      // The API keeps only the parts it knows, so a request made only of unknown fields (a
+      // `photo`, a `name`) arrives as {}. That is refused, never read as a reset (null resets).
+      if (req.avatar && typeof req.avatar === "object" && Object.keys(req.avatar).length === 0)
+        throw APIError.invalidArgument("Choose at least one part, or reset the avatar");
       const parsed = parseAvatarConfig(req.avatar, "athlete");
       if (!parsed.ok) throw APIError.invalidArgument(parsed.reason);
       const avatar = avatarConfigWire(parsed.config);

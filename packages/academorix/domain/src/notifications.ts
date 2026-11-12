@@ -179,6 +179,14 @@ export interface NotificationPayloads {
       title: string;
       offerExpiresAt: Iso;
     };
+    /** Spec 058 E.29: the academy cancelled a booked session; units back (+ a make-up lot). */
+    booking_changed: {
+      bookingId: string;
+      sessionId: string;
+      change: "academy_cancelled";
+      makeUp: boolean;
+      units: number;
+    };
     /** Competition: a fixture of the recipient's team moved. */
     fixture_moved: {
       fixtureId: string;
@@ -198,10 +206,35 @@ export interface NotificationPayloads {
       startsAt: Iso;
       audience: "guardian" | "coach";
     };
-    /** A seat on a bookable session was taken for the athlete. */
-    booking_confirmed: { bookingId: string; eventId: string; startsAt: Iso; title: string };
-    /** A seat on a bookable session was given back. */
-    booking_cancelled: { bookingId: string; eventId: string; startsAt: Iso; title: string };
+    /**
+     * A seat on a bookable session was taken for the athlete — ONE notice per booking. With the
+     * academy's `booking.funding` off it is scheduling's seat notice (the seat fields only); a
+     * funded booking's notice comes from commerce instead (spec 058 E.29) and adds what pays for
+     * it and the cancellation deadline.
+     */
+    booking_confirmed: {
+      bookingId: string;
+      eventId: string;
+      startsAt: Iso;
+      title: string;
+      source?: "allowance" | "credits" | "payg";
+      units?: number;
+      amountMinor?: number;
+      currency?: string;
+      cancelDeadline?: Iso;
+    };
+    /**
+     * A seat on a bookable session was given back — ONE notice per cancel. A funded booking's
+     * notice (commerce, spec 058 E.29) adds whether its session units came back or were used.
+     */
+    booking_cancelled: {
+      bookingId: string;
+      eventId: string;
+      startsAt: Iso;
+      title: string;
+      outcome?: "released" | "forfeited";
+      units?: number;
+    };
     /**
      * Academorix AI (scheduled workflow, opt-in, flag off by default): the coach's morning brief.
      * The inbox row holds the checked draft; the push says only that it is ready.
@@ -290,6 +323,25 @@ export interface NotificationPayloads {
       units: number;
       expiresOn: string;
       daysLeft: number;
+    };
+    /** Spec 058 E.29: a child's usable session units fell to the academy's low mark. */
+    session_units_low: { available: number };
+    /** Spec 058 E.29: a membership renewed and granted this cycle's sessions. */
+    session_allowance_renewed: { grantId: string; units: number; cycleEnd?: string };
+    /** Spec 058 E.29: an extra session waits for the payer's authorization (AC-02). */
+    extra_session_approval: {
+      extraId: string;
+      sessionId: string;
+      amountMinor?: number;
+      currency?: string;
+    };
+    /** Spec 058 E.29: an authorized extra session was invoiced (the charge receipt). */
+    extra_session_charged: {
+      extraId: string;
+      sessionId: string;
+      invoiceId?: string;
+      amountMinor: number;
+      currency: string;
     };
     order_updated: { orderId: string; status: string };
     return_updated: { returnId: string; orderId: string; status: string };
@@ -1026,6 +1078,16 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: `/events/${s(d.eventId)}`,
     console: `/schedule/events/${s(d.eventId)}`,
   }),
+  "schedule.booking_confirmed": (d) => ({
+    mobile: `/events/${s(d.eventId)}`,
+    console: `/schedule/events/${s(d.eventId)}`,
+  }),
+  // A funded cancel (units back or used) opens the wallet; a seat-only cancel, the session.
+  "schedule.booking_cancelled": (d) =>
+    d.outcome
+      ? { mobile: "/wallet", console: "/finance/entitlements" }
+      : { mobile: `/events/${s(d.eventId)}`, console: `/schedule/events/${s(d.eventId)}` },
+  "schedule.booking_changed": () => ({ mobile: "/wallet", console: "/finance/entitlements" }),
   "schedule.session_waitlist_offer": (d) => ({
     mobile: `/events/${s(d.eventId)}`,
     console: `/schedule/events/${s(d.eventId)}`,
@@ -1102,6 +1164,19 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   }),
   "payments.wallet_credit_added": () => ({ mobile: "/wallet", console: "/wallets" }),
   "payments.session_units_expiring": () => ({ mobile: "/wallet", console: "/wallets" }),
+  "payments.session_units_low": () => ({ mobile: "/packs", console: "/finance/entitlements" }),
+  "payments.session_allowance_renewed": () => ({
+    mobile: "/wallet",
+    console: "/finance/entitlements",
+  }),
+  "payments.extra_session_approval": (d) => ({
+    mobile: `/extras/${s(d.extraId)}`,
+    console: "/finance/exceptions",
+  }),
+  "payments.extra_session_charged": (d) => ({
+    mobile: d.invoiceId ? `/invoices/${s(d.invoiceId)}` : "/wallet",
+    console: "/finance/exceptions",
+  }),
   "payments.order_updated": (d) => ({
     mobile: `/orders/${s(d.orderId)}`,
     console: `/orders/${s(d.orderId)}`,

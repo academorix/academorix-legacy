@@ -1,4 +1,5 @@
 import type { AcademorixClient } from "../client";
+import { SESSION_METHODS } from "../generated/academorix-client";
 import { DEFAULT_HTTP_SERVICES, HTTP_ROUTES, type HttpRoutes } from "./routes";
 
 /*
@@ -31,7 +32,7 @@ export interface CoverageReport {
 }
 
 /** Session plumbing never has an endpoint of its own (Better Auth does sign-in). */
-const SESSION_ONLY = new Set(["signIn", "signOut", "setToken", "demoAccounts"]);
+const SESSION_ONLY = new Set<string>(SESSION_METHODS);
 
 /**
  * The report over the method map plus the session plumbing. Contract methods with no endpoint

@@ -7,8 +7,8 @@ import { supportRecorder } from "./support-recorder";
 
 /**
  * tenancy — accounts, tenants (academies), business entities, each tenant's scope levels and
- * its scope tree (ltree). Creating a node goes provisioning → active; a sweeper reconciles
- * nodes left in provisioning.
+ * its scope tree (ltree). Creating a node goes provisioning → active through a durable
+ * `provision-scope-node` workflow run (workflows.ts, BL 14.15).
  */
 export default new Service("tenancy", {
   middlewares: [

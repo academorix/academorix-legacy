@@ -46,7 +46,15 @@ outside the academy is invited as a member first, then verifies after signing in
 checks (console Sign-in & security, mobile Settings → Identity checks) offer consent + start, "Try
 again" after a resubmission request, and "Ask for a review" on a rejection (`appealCase`). Minors are
 never verified: per the 17.1 policy (`minor_subject`) identity runs through the guardian
-(`guardian_step_up`). Not built yet: registry / document party sources (Didit KYB returns them; 17.2).
+(`guardian_step_up`). Registry / document party sources (17.4): the signed KYB webhook's people (`decision.key_people`:
+directors, officers, shareholders, UBOs, authorized representatives; parsed in `providers/didit.ts`, shape
+to re-check against Didit's docs in 17.2) become `verification_parties` rows with `source` registry or
+document, keeping only the role and an opaque keyed `person_ref` (never a name, DOB or share). A person
+whose email matches an academy member (`identity.matchMembersByEmail`, address never stored) is linked to
+that member (required roles get their own KYC case); anyone else stays unmatched (`subject_user_id` null)
+and keeps the business case waiting until an owner / admin links them (`POST
+/verification/business/parties/:partyId/link`). `businessWire.missingRoles` lists required roles no member
+holds. The live Didit KYB webhook check stays with the owner.
 The reviewer screen is the ops console's **Identity review** module (`apps/operator`, `/verification`).
 The retention period (`EVIDENCE_RETENTION_DAYS`, 30) is a default pending 17.1 / 17.2. The Didit webhook signature scheme and endpoints must be
 re-checked against Didit's current docs before the first live call (17.2).

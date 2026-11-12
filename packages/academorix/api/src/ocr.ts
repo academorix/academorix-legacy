@@ -7,9 +7,7 @@
  * `issue` and need a look before confirming.
  */
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 export type OcrKind = "passport" | "national_id" | "visa" | "certificate" | "invoice" | "receipt";
 

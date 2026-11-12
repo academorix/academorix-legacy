@@ -32,7 +32,17 @@ import {
   type Id,
   type SportKey,
 } from "@academorix/domain";
-import { ArrowUpRightFromSquare, Plus } from "@gravity-ui/icons";
+import {
+  ArrowUpRightFromSquare,
+  Ban,
+  CircleCheck,
+  CircleMinus,
+  CircleXmark,
+  Clock,
+  Plus,
+  TriangleExclamation,
+} from "@gravity-ui/icons";
+import { StatusChip } from "@/components/platform/status";
 import { Button, Card, Chip, Description, Input, Label, TextField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
@@ -64,6 +74,7 @@ import {
   type ResourceColumn,
 } from "../crud";
 import { useT } from "@/lib/i18n";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * Competition
@@ -80,32 +91,38 @@ import { useT } from "@/lib/i18n";
 
 const whenLabel = (iso: string) => `${formatDate(iso.slice(0, 10))} · ${formatTime(iso)}`;
 
+/** A fixture's state or result: tone + icon + word, never colour alone (S7). */
 function OutcomeChip({ f }: { f: Pick<FixtureView, "outcome" | "status"> }) {
   const t = useT();
   if (f.status === "cancelled")
-    return (
-      <Chip size="sm" variant="soft">
-        <Chip.Label>{t("console.rest.competition.cancelled")}</Chip.Label>
-      </Chip>
-    );
+    return <StatusChip icon={Ban} label={t("console.rest.competition.cancelled")} tone="default" />;
   if (f.status === "postponed")
     return (
-      <Chip color="warning" size="sm" variant="soft">
-        <Chip.Label>{t("console.rest.competition.postponed")}</Chip.Label>
-      </Chip>
+      <StatusChip icon={Clock} label={t("console.rest.competition.postponed")} tone="warning" />
     );
   if (!f.outcome) return null;
-  const tone = f.outcome === "win" ? "success" : f.outcome === "loss" ? "danger" : "default";
+  if (f.outcome === "win")
+    return (
+      <StatusChip
+        icon={CircleCheck}
+        label={t("console.rest.competition.outcome.win")}
+        tone="success"
+      />
+    );
+  if (f.outcome === "loss")
+    return (
+      <StatusChip
+        icon={CircleXmark}
+        label={t("console.rest.competition.outcome.loss")}
+        tone="danger"
+      />
+    );
   return (
-    <Chip color={tone} size="sm" variant="soft">
-      <Chip.Label>
-        {f.outcome === "win"
-          ? t("console.rest.competition.outcome.win")
-          : f.outcome === "loss"
-            ? t("console.rest.competition.outcome.loss")
-            : t("console.rest.competition.outcome.draw")}
-      </Chip.Label>
-    </Chip>
+    <StatusChip
+      icon={CircleMinus}
+      label={t("console.rest.competition.outcome.draw")}
+      tone="default"
+    />
   );
 }
 
@@ -805,6 +822,7 @@ export function StandingsView() {
 
 export function FixturesView() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const [competition, setCompetition] = useState(ALL);
   const [team, setTeam] = useState(ALL);
   const [when, setWhen] = useState<"upcoming" | "results">("upcoming");
@@ -883,9 +901,11 @@ export function FixturesView() {
           </span>
           <OutcomeChip f={f} />
           {f.status === "scheduled" && f.canEnterResult && Date.parse(f.startsAt) < Date.now() ? (
-            <Chip color="warning" size="sm" variant="soft">
-              <Chip.Label>{t("console.rest.competition.resultDue")}</Chip.Label>
-            </Chip>
+            <StatusChip
+              icon={TriangleExclamation}
+              label={t("console.rest.competition.resultDue")}
+              tone="warning"
+            />
           ) : null}
         </span>
       ),
@@ -902,7 +922,7 @@ export function FixturesView() {
         onChange={setCompetition}
       />
       <FilterSelect
-        allLabel={t("console.rest.competition.allTeams")}
+        allLabel={allOf("team", t("console.rest.competition.allTeams"))}
         label={t("console.rest.competition.col.team")}
         options={(teams.data ?? []).map((r) => ({ id: r.team.id, label: r.team.name }))}
         value={team}

@@ -87,7 +87,7 @@ const asLocale = (v: string | null | undefined, field: string): AssistantLocale 
 };
 
 export const assistantRun = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/run" },
+  { expose: true, auth: true, method: "POST", path: "/assistant/run", sensitive: true },
   async (req: RunRequest): Promise<AssistantRunWire> =>
     guard(async () => {
       const a = tenantCaller();

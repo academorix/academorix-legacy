@@ -20,6 +20,7 @@ import { Link } from "react-router";
 
 import { BillingLabel, LifecycleChip } from "@/components/academy-state";
 import { DetailDrawer } from "@/components/detail-drawer";
+import { Picker } from "@/components/picker";
 import { matchesAcademy, matchesPlan, type PlanFilter } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -188,15 +189,16 @@ export function TenantsScreen() {
           value={billing}
           onChange={setBilling}
         />
-        <Choice<PlanFilter>
+        <Picker
+          className="w-56"
           label={t("ops.tenants.col.plan")}
           options={[
             { id: "all", label: t("ops.billing.all") },
-            ...Object.values(ACADEMY_PLANS).map((p) => ({ id: p.id as PlanFilter, label: p.name })),
+            ...Object.values(ACADEMY_PLANS).map((p) => ({ id: p.id, label: p.name })),
             { id: "none", label: t("ops.dash.noPlan") },
           ]}
           value={plan}
-          onChange={setPlan}
+          onChange={(id) => setPlan(id ?? "all")}
         />
       </Toolbar>
       {subs.isError ? (

@@ -81,6 +81,9 @@ export type AuditTargetType =
   | "facility_booking"
   | "session_booking"
   | "session_units"
+  | "extra_session"
+  | "extra_authorization"
+  | "entitlement_exception"
   // care services (agent-be-care)
   | "pickup_event"
   | "file"
@@ -120,6 +123,12 @@ export type AuditTargetType =
   | "lineup"
   | "studio_formation"
   | "studio_prop"
+  // row 2.34: curricula, gradings, ladders, recurring hires
+  | "curriculum"
+  | "grading"
+  | "ladder"
+  | "ladder_challenge"
+  | "facility_hire_series"
   // integrations + Academorix ID registry (agent-be-integrations)
   | "wearable_connection"
   | "epts_request"
@@ -130,6 +139,8 @@ export type AuditTargetType =
   | "support_grant"
   | "support_session"
   | "support_ticket"
+  // the desktop app's own session (backlog 3D.4, services/platform/identity/desktop-sign-in.ts)
+  | "desktop_session"
   // marketing (spec 048)
   | "campaign"
   | "audience"
@@ -155,6 +166,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   custom_role: "Custom role",
   support_session: "Support session",
   support_ticket: "Support request",
+  desktop_session: "Desktop app session",
   athlete: "Athlete",
   message_thread: "Message thread",
   message: "Message",
@@ -225,6 +237,9 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   facility_booking: "Facility booking",
   session_booking: "Session booking",
   session_units: "Session units",
+  extra_session: "Extra session",
+  extra_authorization: "Extra-session authorization",
+  entitlement_exception: "Entitlement exception",
   pickup_event: "Pickup",
   file: "File",
   person_link: "Academorix ID link",
@@ -251,6 +266,11 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   studio_board: "Studio board",
   drill: "Drill",
   session_plan: "Session plan",
+  curriculum: "Curriculum",
+  grading: "Grading",
+  ladder: "Ladder",
+  ladder_challenge: "Ladder challenge",
+  facility_hire_series: "Recurring hire",
   lineup: "Lineup",
   studio_formation: "Formation",
   studio_prop: "Studio prop",
@@ -526,6 +546,90 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "financial",
   ),
+  "extra_session.created": a(
+    "Extra session recorded",
+    "billing",
+    "extra_session",
+    "create",
+    "financial",
+  ),
+  "extra_session.approved": a(
+    "Extra session approved",
+    "billing",
+    "extra_session",
+    "transition",
+    "financial",
+  ),
+  "extra_session.waived": a(
+    "Extra session waived",
+    "billing",
+    "extra_session",
+    "transition",
+    "financial",
+  ),
+  "extra_session.voided": a(
+    "Extra session voided",
+    "billing",
+    "extra_session",
+    "transition",
+    "financial",
+  ),
+  "extra_session.authorized": a(
+    "Extra session authorized by the family",
+    "billing",
+    "extra_session",
+    "transition",
+    "financial",
+  ),
+  "entitlement_exception.raised": a(
+    "Session-units exception raised",
+    "billing",
+    "entitlement_exception",
+    "create",
+    "financial",
+  ),
+  "entitlement_exception.resolved": a(
+    "Session-units exception resolved",
+    "billing",
+    "entitlement_exception",
+    "transition",
+    "financial",
+  ),
+  "session_pack.ordered": a(
+    "Session pack ordered",
+    "billing",
+    "session_units",
+    "create",
+    "financial",
+  ),
+  "extra_authorization.given": a(
+    "Extra sessions authorized",
+    "billing",
+    "extra_authorization",
+    "create",
+    "financial",
+  ),
+  "extra_authorization.revoked": a(
+    "Extra-session authorization revoked",
+    "billing",
+    "extra_authorization",
+    "update",
+    "financial",
+  ),
+  "entitlement.adjusted": a(
+    "Session units adjusted",
+    "billing",
+    "session_units",
+    "update",
+    "financial",
+  ),
+  "entitlement.exception_granted": a(
+    "Session units exception granted",
+    "billing",
+    "session_units",
+    "create",
+    "financial",
+  ),
   "return.requested": a("Return requested", "billing", "return", "create", "financial"),
   "return.advanced": a("Return status changed", "billing", "return", "transition", "financial"),
   "dispute.opened": a("Dispute opened", "billing", "dispute", "create", "financial"),
@@ -792,6 +896,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   // Settings → Domains: the workspace address (<slug>.) changed; the old one redirects 90 days
   "workspace.slug_changed": a("Workspace address changed", "settings", "settings", "update"),
+  // Settings → Branding: the Reply-To address is proved by a mailed code (spec 057 V.7)
+  "branding_reply_to.code_sent": a("Reply-To code sent", "settings", "settings", "update"),
+  "branding_reply_to.verified": a(
+    "Reply-To address verified",
+    "settings",
+    "settings",
+    "transition",
+  ),
   // AI engine (services/platform/ai, docs/adr/0007-ai-engine.md): ids and counts only, never prompt text
   // OCR (services/platform/ocr): ids, kind and field counts only, never an extracted value
   "ocr_job.submitted": a("Document scan submitted", "settings", "ocr_job", "create"),
@@ -814,6 +926,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // self-serve sign-up: the founder creates the academy; its Academorix plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
+  // A subscription checkout was opened (L13 review): plan, interval and the amount Stripe will
+  // charge, with the founding offer that priced it. The webhook's plan.changed follows on payment.
+  "plan.checkout_started": a("Subscription checkout started", "settings", "settings", "create"),
   // setup mode (feedback #37 / #49): the owner pressed Go live
   "academy.went_live": a("Academy went live", "settings", "settings", "transition"),
   // AI top-up pack paid (row 20.32): pack, credits and amount only
@@ -821,9 +936,18 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // sandbox academy (row 20.28): created on demand; its settings copied to the live academy
   "sandbox.created": a("Sandbox academy created", "settings", "settings", "create"),
   "sandbox.copied_to_live": a("Sandbox settings copied to live", "settings", "settings", "update"),
+  // commerce copies the sandbox's plans, packs and price versions to the live academy (counts only)
+  "sandbox.catalogue_copied": a(
+    "Sandbox catalogue copied to live",
+    "settings",
+    "settings",
+    "update",
+  ),
   // tenant erasure (docs/policies/tenant-erasure.md): closing an academy and cancelling it
   "tenant.closure_requested": a("Academy closure requested", "settings", "settings", "transition"),
   "tenant.closure_cancelled": a("Academy closure cancelled", "settings", "settings", "transition"),
+  // every service reported its erasure: erasing -> erased
+  "tenant.erased": a("Academy erased", "settings", "settings", "transition"),
   // a Platform Operator suspended / reinstated the academy (row 2.41), with a reason
   "tenant.suspended": a("Academy suspended", "settings", "settings", "transition"),
   "tenant.reinstated": a("Academy reinstated", "settings", "settings", "transition"),
@@ -939,6 +1063,34 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "financial",
   ),
+  "facility_booking.deposit_settled": a(
+    "Hire deposit released / kept",
+    "facilities",
+    "facility_booking",
+    "transition",
+    "financial",
+  ),
+  "facility_hire_series.created": a(
+    "Recurring hire booked",
+    "facilities",
+    "facility_hire_series",
+    "create",
+    "financial",
+  ),
+  "facility_hire_series.occurrence_skipped": a(
+    "Recurring hire date skipped",
+    "facilities",
+    "facility_hire_series",
+    "update",
+    "financial",
+  ),
+  "facility_hire_series.cancelled": a(
+    "Recurring hire cancelled",
+    "facilities",
+    "facility_hire_series",
+    "transition",
+    "financial",
+  ),
   // Academorix ID links (cross-academy)
   "person.looked_up": a("Academorix ID looked up", "access", "person_link", "view", "access"),
   "person_link.requested": a("Academorix ID link requested", "athletes", "person_link", "create"),
@@ -984,6 +1136,12 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "award_template.saved": a("Award template saved", "development", "award_template", "update"),
   "award.issued": a("Award issued", "development", "award", "create"),
   "award.revoked": a("Award revoked", "development", "award", "transition"),
+  "award.certificates_exported": a("Certificates exported", "development", "award", "export"),
+  "grading.created": a("Grading planned", "development", "grading", "create"),
+  "grading.updated": a("Grading changed", "development", "grading", "update"),
+  "grading.result_recorded": a("Grading result recorded", "development", "grading", "update"),
+  "grading.completed": a("Grading completed", "development", "grading", "transition"),
+  "grading.cancelled": a("Grading cancelled", "development", "grading", "transition"),
   "coach_note.added": a("Coach note added", "development", "coach_note", "create"),
   "coach_note.visibility_changed": a(
     "Coach note shared or unshared",
@@ -1008,6 +1166,29 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "fixture.scheduled": a("Fixture scheduled / moved", "development", "fixture", "update"),
   "fixture.result_entered": a("Fixture result entered", "development", "fixture", "update"),
   "competition.archived": a("Competition archived", "development", "competition", "transition"),
+  "ladder.saved": a("Ladder saved", "development", "ladder", "update"),
+  "ladder.archived": a("Ladder archived", "development", "ladder", "transition"),
+  "ladder.player_added": a("Player added to a ladder", "development", "ladder", "update"),
+  "ladder.player_removed": a("Player removed from a ladder", "development", "ladder", "update"),
+  "ladder.reordered": a("Ladder re-seeded", "development", "ladder", "update"),
+  "ladder_challenge.created": a(
+    "Ladder challenge made",
+    "development",
+    "ladder_challenge",
+    "create",
+  ),
+  "ladder_challenge.decided": a(
+    "Ladder challenge decided",
+    "development",
+    "ladder_challenge",
+    "transition",
+  ),
+  "ladder_challenge.withdrawn": a(
+    "Ladder challenge withdrawn",
+    "development",
+    "ladder_challenge",
+    "transition",
+  ),
   "competition.entry_added": a("Competition entry added", "development", "competition", "update"),
   "competition.entry_withdrawn": a(
     "Competition entry withdrawn",
@@ -1141,6 +1322,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "drill.archived": a("Drill archived", "development", "drill", "delete"),
   "session_plan.saved": a("Session plan saved", "development", "session_plan", "update"),
   "session_plan.archived": a("Session plan archived", "development", "session_plan", "delete"),
+  "curriculum.created": a("Curriculum created", "development", "curriculum", "create"),
+  "curriculum.updated": a("Curriculum changed", "development", "curriculum", "update"),
+  "curriculum.archived": a("Curriculum archived", "development", "curriculum", "delete"),
   "lineup.saved": a("Lineup saved", "development", "lineup", "update"),
   "lineup.archived": a("Lineup archived", "development", "lineup", "delete"),
   "studio_formation.saved": a("Formation saved", "development", "studio_formation", "update"),
@@ -1304,6 +1488,21 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "access",
     "support_session",
     "transition",
+    "security",
+  ),
+  // The desktop app signed in through the browser, or signed out (ids only, never a token).
+  "desktop_session.created": a(
+    "Desktop app signed in",
+    "access",
+    "desktop_session",
+    "create",
+    "security",
+  ),
+  "desktop_session.revoked": a(
+    "Desktop app signed out",
+    "access",
+    "desktop_session",
+    "delete",
     "security",
   ),
   "support_session.requested": a(

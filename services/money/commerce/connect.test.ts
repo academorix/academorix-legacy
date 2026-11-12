@@ -83,21 +83,28 @@ describe("Stripe Connect onboarding", () => {
     });
   });
 
-  it("refuses onboarding inside a sandbox academy: it never takes real money (row 20.28)", async () => {
+  it("a sandbox academy connects its own test-mode account, apart from live (row 20.28)", async () => {
     const live = await makeWorld("cns");
     const sbx = await tenancy.createSandbox({ idempotencyKey: idem() }, { authData: live.owner });
     const sandboxOwner = authAs({ tenantID: sbx.tenantId, grants: [grant("owner", "sbx")] });
+    // Linking an existing (live) Stripe account is refused in a sandbox.
     await expect(
-      commerce.startConnectOnboarding(
-        { idempotencyKey: idem(), ...urls },
-        { authData: sandboxOwner },
-      ),
+      commerce.startConnectOAuth({ redirectUri: urls.returnUrl }, { authData: sandboxOwner }),
     ).rejects.toMatchObject({ code: "failed_precondition" });
+    // Isolation: the sandbox has no account until it connects its own.
     expect(await commerce.connectStatus({ authData: sandboxOwner })).toMatchObject({
       connected: false,
       state: "not_started",
     });
-    // The live academy still connects as usual.
+    const sb = await commerce.startConnectOnboarding(
+      { idempotencyKey: idem(), ...urls },
+      { authData: sandboxOwner },
+    );
+    expect(sb.status.connected).toBe(true);
+    // Live is unaffected until it connects its own.
+    expect(await commerce.connectStatus({ authData: live.owner })).toMatchObject({
+      connected: false,
+    });
     const ok = await commerce.startConnectOnboarding(
       { idempotencyKey: idem(), ...urls },
       { authData: live.owner },

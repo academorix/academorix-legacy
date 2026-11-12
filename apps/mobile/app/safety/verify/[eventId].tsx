@@ -10,7 +10,6 @@ import { useState, type ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
-import { FilterChip } from "@/components/coach/filter-chip";
 import { PickupPhoto } from "@/components/safety/pickup-photo";
 import { QrScanner } from "@/components/safety/qr-scanner";
 import {
@@ -24,6 +23,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { QueryPending } from "@/components/ui/screen";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
 import { time } from "@/lib/format";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -372,24 +372,24 @@ function AthletePicker({
   onChange: (id: Id<"athlete">) => void;
 }) {
   const { t } = useI18n();
-  return (
-    <View className="gap-2">
-      <Eyebrow className="px-1">{t("mobile.safety.athlete")}</Eyebrow>
-      {roster.length ? (
-        <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
-          {roster.map((r) => (
-            <FilterChip
-              key={r.athleteId}
-              label={r.name}
-              selected={value === r.athleteId}
-              onPress={() => onChange(r.athleteId)}
-            />
-          ))}
-        </View>
-      ) : (
+  if (!roster.length)
+    return (
+      <View className="gap-2">
+        <Eyebrow className="px-1">{t("mobile.safety.athlete")}</Eyebrow>
         <Text className="px-1 font-body text-muted">{t("mobile.safety.verify.nooneWaiting")}</Text>
-      )}
-    </View>
+      </View>
+    );
+  // The whole waiting roster can be long: the searchable picker, not a wrap of chips (M4).
+  return (
+    <SearchableSelect
+      isRequired
+      label={t("mobile.safety.athlete")}
+      options={roster.map((r) => ({ value: r.athleteId, label: r.name }))}
+      value={value}
+      onChange={(id) => {
+        if (id) onChange(id as Id<"athlete">);
+      }}
+    />
   );
 }
 

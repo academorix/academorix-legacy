@@ -1,0 +1,20 @@
+#!/usr/bin/env node
+// `pnpm --filter @academorix/web smoke:cf` (after build:cf): the built marketing Worker must
+// render under local workerd before it is deployed. See tools/scripts/worker-smoke.mjs.
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { answers, smokeMain } from "../../../tools/scripts/worker-smoke.mjs";
+
+await smokeMain("landing", {
+  appDir: resolve(dirname(fileURLToPath(import.meta.url)), ".."),
+  checks: [
+    { path: "/", expect: answers(200, '<html dir="ltr" lang="en"', "<h1") },
+    { path: "/pricing", expect: answers(200, '<html dir="ltr" lang="en"', "<h1") },
+    { path: "/ar", expect: answers(200, '<html dir="rtl" lang="ar"', "<h1") },
+    { path: "/robots.txt", expect: answers(200, "User-Agent") },
+    { path: "/sitemap.xml", expect: answers(200, "<urlset") },
+    { path: "/llms.txt", expect: answers(200, "# Academorix") },
+    { path: "/this-page-does-not-exist", expect: answers(404) },
+  ],
+});

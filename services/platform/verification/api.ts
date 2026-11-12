@@ -1,6 +1,7 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
@@ -31,6 +32,7 @@ import {
   type VerificationCaseEntity,
 } from "./entities";
 import { getOrm } from "./orm";
+import { ProviderSetupError } from "./providers/didit";
 import { activeKybProvider, activeKycProvider } from "./providers/registry";
 
 /*
@@ -434,6 +436,21 @@ export interface SessionWire {
   launchUrl: string;
 }
 
+/**
+ * What the person is told when the provider can't start a session (exported for tests): a set-up
+ * fault is `failed_precondition` with a sentence the console shows as is; anything else is a
+ * transient `unavailable`.
+ */
+export function sessionFailure(e: unknown): APIError {
+  if (e instanceof ProviderSetupError)
+    return APIError.failedPrecondition(
+      "Identity checks aren't set up on this environment yet. Ask Academorix support to finish the set-up.",
+    );
+  return APIError.unavailable(
+    "The verification service didn't answer. Try again in a few minutes.",
+  );
+}
+
 export const createSession = api(
   { expose: true, auth: true, method: "POST", path: "/verification/cases/:id/sessions" },
   async (req: SessionRequest): Promise<SessionWire> =>
@@ -485,10 +502,14 @@ export const createSession = api(
               locale: req.locale,
               returnUrl: req.returnUrl ?? null,
             })
-            .catch(() => {
-              throw APIError.unavailable(
-                "the verification provider is unavailable; try again later",
-              );
+            .catch((e: unknown) => {
+              // Backlog S8: the cause was swallowed (an `unavailable` answer is never logged) and
+              // the console read the code as "couldn't reach the server". Log the reason (no
+              // personal data: our case id and the provider's status only) and tell a set-up
+              // fault from an outage.
+              const reason = e instanceof Error ? e.message : "unknown";
+              warn("verification: provider session failed", { caseId: c.id, org: c.org, reason });
+              throw sessionFailure(e);
             });
           return withTenant(orm, a, async (em) => {
             const now = new Date();

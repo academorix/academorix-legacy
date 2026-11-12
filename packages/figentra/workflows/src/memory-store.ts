@@ -46,6 +46,10 @@ export function memoryStore() {
         const r = mine(s.runs.get(id));
         return r ? { ...r } : null;
       },
+      async lockRun(id) {
+        const r = mine(s.runs.get(id));
+        return r ? { ...r } : null;
+      },
       async updateRun(id, patch) {
         const r = mine(s.runs.get(id));
         if (r) Object.assign(r, patch);
@@ -120,8 +124,12 @@ export function memoryStore() {
         throw e;
       }
     },
-    async claim(now, leaseMs, limit) {
+    inEm(_em, tenantId) {
+      return tx(tenantId);
+    },
+    async claim(now, leaseMs, limit, runId) {
       const due = [...s.queue.values()]
+        .filter((q) => runId === undefined || q.runId === runId)
         .filter((q) => q.dueAt <= now && (!q.leaseUntil || q.leaseUntil <= now))
         .sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime())
         .slice(0, limit);

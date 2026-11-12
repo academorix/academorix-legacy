@@ -39,16 +39,6 @@
       ],
       "port": 4000,
       "autoPort": false
-    },
-    {
-      "name": "console-pending",
-      "runtimeExecutable": "sh",
-      "runtimeArgs": [
-        "-c",
-        "cd /Users/akouta/Projects/academorix/.claude/worktrees/pending/apps/console && VITE_API_URL=https://staging.api.academorix.com VITE_APP_ENV=staging pnpm exec vite --port 3201 --strictPort"
-      ],
-      "port": 3201,
-      "autoPort": false
     }
   ]
 }

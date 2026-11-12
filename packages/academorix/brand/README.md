@@ -16,7 +16,7 @@ brand version 1.0.0. To update: regenerate there, then copy the same files over 
 | `assets/crest.placeholder.svg`            | tenant-overridable crest slot — a design placeholder, never shipped as a favicon or crest                                                                                                            |
 | `patterns.css`                            | `apps/web`, `apps/console` — `.brand-pattern-{lanes,programme-field,slash-field,tick-rows}` backgrounds (paper / night / volt ink tiles, nested `.dark` aware) + fade and side masks                 |
 | `assets/patterns/*.svg`                   | the brand kit's 4 tileable patterns × night / paper / volt, full tiles and ink-only tiles                                                                                                            |
-| `illustrations.ts`, `illustrations.css`  | the illustration set (32 drawings) as shape data, its tokens per theme and `illustrationSvg()`; the `--illustration-*` CSS variables for web surfaces (generated). See "Illustrations" |
+| `illustrations.ts`, `illustrations.css`  | the illustration set (63 drawings) as shape data, its tokens per theme and `illustrationSvg()`; the `--illustration-*` CSS variables for web surfaces (generated). See "Illustrations" |
 | `assets/illustrations/*.svg`              | every illustration on its panel, light + dark, colours resolved. Generated; the apps draw the same shapes inline, these files are for design, docs and email |
 | `docs/generated/illustrations.html`       | contact sheet: every illustration on its panel at 280 / 160 / 120 px, on the page surface and mirrored for right-to-left, light and dark, with the token swatches. Open it in a browser |
 | `avatar-parts.ts`, `avatar-overlays.ts`, `avatars.ts`, `avatars.css` | the character avatars: parts, seasonal themes and badges as data, the drawing functions, and the small-size rules for web (generated). See "Avatars" |
@@ -79,6 +79,14 @@ UPDATE_ILLUSTRATION_SET=1 pnpm --filter @academorix/mobile exec vitest run lib/i
 
 A new subject is added to `ILLUSTRATION_ART` in the same grammar (object inside x 78–206, y 44–206;
 cut-out strokes 10–16 wide that end inside the shape or flush with its edge), never drawn in a screen.
+
+Round 2 (2026-11-12) added 31 subjects to the first 32: one per sport (`sport-*`) and the place it is
+played (`surface-*`), read through `sport(key).illustration` in `@academorix/domain`, never by
+comparing a sport key; `venue`, `goal`, `signed-document`, `access-log`, `news-feed`; the performance
+reports (`perf-*`); and Academorix AI (`ai-sidekick`, `ai-credits`, `ai-paused`: the mark is a plain
+ball with three speed bars, in the brand lime like every drawing, never another hue or a sparkle).
+`perf-boots` draws the left and the right boot as named parts: `illustrationShapes(name, parts)` and
+`illustrationSvg(name, { parts })` repaint one in another tone of the set, e.g. `{ right: "shade-2" }`.
 
 ## Avatars (`@academorix/brand/avatars`)
 

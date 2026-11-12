@@ -18,6 +18,7 @@ import { allowedForAthlete, athleteAccess, requireForAthlete } from "./access";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { refusedRaw, type RateLimitRule } from "../../lib/rate-limit";
 import { idempotencyStore, publicLimits } from "./cache";
+import { fakeProviders } from "../../lib/provider-mode";
 import { footbarClientSecret, footbarConfig, footbarFetch, tokenKeyring } from "./config";
 import { ConnectionRow, ConsentRow, SessionRow, EptsRow, type Connection } from "./entities";
 import { wearableConnectionChanged } from "./events";
@@ -162,6 +163,14 @@ interface ConnectRequest {
   consent: boolean;
 }
 
+/** A preview's authorize URL: the registered callback with a sandbox code and the state. */
+export function previewAuthorizeUrl(redirectUri: string, state: string): string {
+  const u = new URL(redirectUri);
+  u.searchParams.set("code", "preview-sandbox-code");
+  u.searchParams.set("state", state);
+  return u.toString();
+}
+
 /** Record the consent and start the authorization: returns the Footbar authorize URL. */
 export const connectFootbar = api(
   { expose: true, auth: true, method: "POST", path: "/wearables/footbar/connect" },
@@ -254,7 +263,11 @@ export const connectFootbar = api(
             idempotencyKey: req.idempotencyKey ?? null,
           });
           return {
-            authorizeUrl: pkce.url,
+            // A preview's sandbox (row 14.25) has no Footbar sign-in page: the browser goes
+            // straight to our callback, whose code exchange the recorded Footbar answers.
+            authorizeUrl: fakeProviders()
+              ? previewAuthorizeUrl(cfg.redirectUri, pkce.state)
+              : pkce.url,
             state: pkce.state,
             expiresAt: expiresAt.toISOString(),
             sandbox: cfg.sandbox,

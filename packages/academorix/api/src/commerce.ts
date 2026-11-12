@@ -1,5 +1,6 @@
 import type {
   DeskPaymentMethod,
+  ImportJobFields,
   BusinessEntity,
   CardSetupResult,
   CaseCategory,
@@ -58,6 +59,7 @@ import type {
 } from "@academorix/domain";
 
 import type { AdminInvoiceRow } from "./client";
+import type { Idempotent } from "./idempotency";
 
 /*
  * Commerce — the API surface (`academorix/revenue` + `platform/payments` later): wallet
@@ -69,10 +71,6 @@ import type { AdminInvoiceRow } from "./client";
  * console staff are gated per operation by `COMMERCE_PERMISSIONS` from the domain, and
  * every read carries a `can` block so screens hide what the server would refuse.
  */
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 // --- shared read models -----------------------------------------------------------------------
 
@@ -140,6 +138,8 @@ export interface EntitlementReservation {
   amount: Money | null;
   /** Cancel before this to get the units back; after it the late-cancel rule applies. */
   cancelDeadline: Iso;
+  /** Spec 058 E.24: what a cancel after the deadline does under the policy locked on the booking. */
+  lateCancel: "release" | "forfeit";
 }
 
 export interface EntitlementHistoryRow {
@@ -433,7 +433,7 @@ export interface OpeningBalanceRow {
   errors: readonly { code: string; message: string }[];
 }
 
-export interface OpeningBalancesResult {
+export interface OpeningBalancesResult extends ImportJobFields {
   dryRun: boolean;
   total: number;
   valid: number;
@@ -441,7 +441,7 @@ export interface OpeningBalancesResult {
   fileErrors: readonly string[];
   ignoredColumns: readonly string[];
   rows: readonly OpeningBalanceRow[];
-  /** Posted on a commit (0 on a dry run). */
+  /** Posted by a commit inside the request (0 on a dry run or when the commit was queued). */
   invoices: number;
   credits: number;
 }
@@ -665,6 +665,25 @@ export interface BookingFundingQuote {
   promotionMinor: number;
   /** Why a typed promotion code doesn't apply; null when it does (or none was typed). */
   promotionMessage: string | null;
+  /** Spec 058 E.24: the academy lets the family pick the source (`funding.parentOverride`). */
+  parentOverride: boolean;
+  /** The eligible sources in the funding order; empty unless `parentOverride`. */
+  options: readonly BookingFundingOption[];
+}
+
+/** One source the family may pick in the booking sheet (spec 058 E.24). */
+export interface BookingFundingOption {
+  /** What `prefer` takes back: the lot id (egr_…) or "payg". */
+  prefer: string;
+  source: "allowance" | "credits" | "payg";
+  /** The lot's kind; null for pay as you go. */
+  grantSource: EntitlementLot["source"] | null;
+  /** Units this booking takes from it (0 for pay as you go). */
+  units: number;
+  available: number;
+  expiresOn: IsoDate | null;
+  amountMinor: number | null;
+  currency: string | null;
 }
 
 export interface SessionBookingQuote {
@@ -972,7 +991,8 @@ export interface CommerceApi {
   issueInvoice(input: Idempotent & IssueInvoiceInput): Promise<AdminInvoiceRow>;
   /**
    * Import balances from another system (2.29): a dry run reports each row; a commit posts the
-   * valid rows in one transaction (opening invoices + wallet credit). Needs `finance.manage`.
+   * valid rows (opening invoices + wallet credit) as a background job (row 20.14) — a larger
+   * file answers `queued: true` at once. Needs `finance.manage`.
    */
   importOpeningBalances(
     input: Idempotent & { csv: string; dryRun: boolean },

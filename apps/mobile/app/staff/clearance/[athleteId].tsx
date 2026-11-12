@@ -20,6 +20,7 @@ import { errorText } from "@/components/safety/labels";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Card, Section } from "@/components/ui/section";
 import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
@@ -141,24 +142,25 @@ function ClearanceForm({ p }: { p: MedicalProfileView }) {
         </View>
       </Section>
       {kind === "return_to_play" ? (
-        <Section title={t("mobile.staff.clearance.injury")}>
-          {openInjuries.length ? (
-            <View className="flex-row flex-wrap gap-2">
-              {openInjuries.map((i) => (
-                <FilterChip
-                  key={i.id}
-                  label={i.label}
-                  selected={injuryId === i.id}
-                  onPress={() => setInjuryId(i.id)}
-                />
-              ))}
-            </View>
-          ) : (
+        openInjuries.length ? (
+          // A searchable picker, not a wrap of chips (M4). Labels are the medical-staff wording
+          // this screen already showed; only staff with canManageClearances reach the form.
+          <SearchableSelect
+            isRequired
+            label={t("mobile.staff.clearance.injury")}
+            options={openInjuries.map((i) => ({ value: i.id, label: i.label }))}
+            value={injuryId}
+            onChange={(id) => {
+              if (id) setInjuryId(id as NonNullable<typeof injuryId>);
+            }}
+          />
+        ) : (
+          <Section title={t("mobile.staff.clearance.injury")}>
             <Text className="px-1 font-body text-sm text-muted">
               {t("mobile.staff.clearance.noOpenInjury")}
             </Text>
-          )}
-        </Section>
+          </Section>
+        )
       ) : null}
       <Section title={t("mobile.staff.clearance.outcome")}>
         <View className="flex-row flex-wrap gap-2">

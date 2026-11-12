@@ -50,6 +50,8 @@ export interface ReceptionSessionWire {
 
 export interface ReceptionBoardWire {
   date: string;
+  /** The branch (scp_…) the sessions are narrowed to; null = everything the caller may see. */
+  branchId: string | null;
   sessions: ReceptionSessionWire[];
   totals: ArrivalCountsWire;
   visitorsOnSite: number;

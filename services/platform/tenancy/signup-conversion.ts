@@ -6,7 +6,7 @@ import type { AcademySignedUpV1 } from "./events";
  * The server-side ad conversion for a self-serve academy sign-up (row 20.16). The sign-up form
  * forwards the visitor's own Advertising answer and the ad click cookies; without an explicit
  * yes nothing is built, hashed or published. The founder's email leaves tenancy only as a
- * SHA-256 of the normalised address (what Meta CAPI / GA4 user-provided data expect) — the
+ * SHA-256 of the normalised address (what Meta CAPI / GA4 / Google Ads user data expect) — the
  * plain address never reaches the topic. Malformed cookies are dropped, never echoed.
  */
 
@@ -20,11 +20,14 @@ export interface SignupAttribution {
   fbc?: string;
   /** GA4 client id from the `_ga` cookie (`<random>.<seconds>`). */
   gaClientId?: string;
+  /** Google Ads click id (`gclid`), kept by the landing after the Advertising yes. */
+  gclid?: string;
 }
 
 const FBP = /^fb\.\d\.\d{10,13}\.\d{1,20}$/;
 const FBC = /^fb\.\d\.\d{10,13}\.[A-Za-z0-9_-]{1,500}$/;
 const GA_CLIENT_ID = /^\d{1,20}\.\d{1,20}$/;
+const GCLID = /^[A-Za-z0-9_-]{10,200}$/;
 const MAX_USER_AGENT = 512;
 
 const sha256Hex = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -58,6 +61,7 @@ export function signupConversion(p: {
     fbp: valid(FBP, a.fbp),
     fbc: valid(FBC, a.fbc),
     gaClientId: valid(GA_CLIENT_ID, a.gaClientId),
+    gclid: valid(GCLID, a.gclid),
     userAgent: p.userAgent ? p.userAgent.slice(0, MAX_USER_AGENT) : null,
   };
 }

@@ -2,6 +2,8 @@ import { fromPublicId, RLS_STATE_SQL, withGlobal, withTenant } from "@academorix
 import type { EntityManager, MikroORM } from "@mikro-orm/postgresql";
 import { info, warn } from "encore.dev/log";
 
+import type { TenantErasureHandledV1 } from "../platform/tenancy/events";
+
 /*
  * The shared core of every service's tenant-erasure handler (docs/policies/tenant-erasure.md):
  * on `tenancy.tenant-erasure-requested` v1 `due` (the 30-day grace period ended; the academy is
@@ -20,6 +22,10 @@ import { info, warn } from "encore.dev/log";
  *                 the ledger): they have their own retention.
  *   anonymise   — financial records: personal fields overwritten, amounts and dates kept.
  *   globalTables— ids-only global rows keyed by the tenant (known_tenants, stripe_events …).
+ *
+ * After a successful `due` run the service reports `tenancy.tenant-erasure-handled` v1
+ * (`reportErasureHandled`: counts and table names only); tenancy flips the academy `erasing` ->
+ * `erased` once every service has reported. Services with a custom handler call it themselves.
  *
  * Idempotent by construction: a redelivery deletes / updates zero rows. Counts only are logged
  * and returned — never a value (who / when / what-counts, like every privacy op).
@@ -198,11 +204,43 @@ export async function eraseTenantData(
 }
 
 /**
+ * `tenantErasureHandled.publish`, passed by the calling service: Encore attributes a topic
+ * publish to the service whose file makes it, so this shared file can't make it.
+ *
+ *   (m) => tenantErasureHandled.publish(m)
+ */
+export type ErasureHandledPublisher = (msg: TenantErasureHandledV1) => Promise<unknown>;
+
+/**
+ * Tell tenancy this service finished erasing one academy (`tenancy.tenant-erasure-handled` v1).
+ * Counts and carve-out table names only. The dedupe key is per academy + service, so a
+ * redelivered `due` records the same receipt.
+ */
+export async function reportErasureHandled(
+  publish: ErasureHandledPublisher,
+  service: string,
+  tenantId: string,
+  done: { deleted: number; anonymised: number; retained: readonly string[] },
+): Promise<void> {
+  await publish({
+    version: 1,
+    dedupeKey: `erasure-handled:${tenantId}:${service}`,
+    tenantId,
+    service,
+    deleted: done.deleted,
+    anonymised: done.anonymised,
+    retained: [...done.retained],
+    occurredAt: new Date().toISOString(),
+  });
+}
+
+/**
  * Handle one `tenant-erasure-requested` message for a service. `requested` and `cancelled`
  * change nothing (per-service handlers act only on `due`); an unknown version is skipped with a
  * warning. Returns the result, or null when nothing ran (logged at info either way).
  */
 export async function handleTenantErasure(
+  publish: ErasureHandledPublisher,
   service: string,
   orm: MikroORM,
   msg: { version: number; kind: string; tenantId: string },
@@ -214,6 +252,11 @@ export async function handleTenantErasure(
   }
   if (msg.kind !== "due") return null;
   const result = await eraseTenantData(orm, msg.tenantId, opts);
+  await reportErasureHandled(publish, service, msg.tenantId, {
+    deleted: Object.values(result.deleted).reduce((a, b) => a + b, 0),
+    anonymised: Object.values(result.anonymised).reduce((a, b) => a + b, 0),
+    retained: result.retained,
+  });
   const deleted = Object.values(result.deleted).reduce((a, b) => a + b, 0);
   const anonymised = Object.values(result.anonymised).reduce((a, b) => a + b, 0);
   info("tenant-erasure: handled", {

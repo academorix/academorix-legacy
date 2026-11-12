@@ -1,6 +1,7 @@
 import type { Gender, Id, Iso, IsoDate, RegistrationId, SportKey } from "@academorix/domain";
 
 import type { TrialBookingView } from "./enrollment";
+import type { Idempotent } from "./idempotency";
 
 /*
  * Trials (Teams › Trials) — trial sessions per team and the candidates invited to them:
@@ -17,10 +18,6 @@ import type { TrialBookingView } from "./enrollment";
  * attendance and records the outcome (his verdict); inviting and converting stay with the
  * workspace.
  */
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 export type TrialSlotId = `tsl_${string}`;
 export type TrialCandidateId = `tcd_${string}`;

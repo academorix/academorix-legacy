@@ -45,6 +45,7 @@ import {
   toWall,
   wallToLocal,
 } from "./time";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * Schedule (M5) — HeroUI Pro Agenda (day / week / month) + a resource view (lanes per
@@ -81,6 +82,7 @@ const viewOptions = (
 /** `view` pins the opening view (Schedule › Training is the list view at /schedule/training). */
 export function SchedulePage({ view: pinned }: { view?: View } = {}) {
   const { t, formatLocale } = useI18n();
+  const allOf = useAllOfLevel();
   const navigate = useNavigate();
   // Presentation only: the history import is for owners and admins, and the server decides.
   const canImportHistory = useAllowed("tenant-settings", "edit");
@@ -342,7 +344,7 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
   const filters = (
     <>
       <FilterSelect
-        allLabel={t("console.ops.schedule.filter.allBranches")}
+        allLabel={allOf("branch", t("console.ops.schedule.filter.allBranches"))}
         className="w-full"
         label={t("console.ops.schedule.filter.branch")}
         options={data?.branches.map((b) => ({ id: b.scopeId, label: b.name })) ?? []}
@@ -354,7 +356,7 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
         }}
       />
       <TeamFilterSelect
-        allLabel={t("console.ops.schedule.filter.allTeams")}
+        allLabel={allOf("team", t("console.ops.schedule.filter.allTeams"))}
         className="w-full"
         label={t("console.ops.schedule.filter.team")}
         teams={teamOptions}
@@ -559,6 +561,7 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
         pending={pending}
         timeZone={data?.timeZone ?? tz}
         onClose={() => setPending(null)}
+        onStale={() => void board.refetch()}
       />
       <SubscribeDrawer isOpen={subscribeOpen} onOpenChange={setSubscribeOpen} />
     </PageShell>

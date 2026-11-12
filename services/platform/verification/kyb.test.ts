@@ -192,4 +192,67 @@ describe("business verification (KYB)", () => {
     });
     expect((await verification.businessVerified({ authData: B.owner })).verified).toBe(false);
   });
+
+  it("keeps registry / document people as unmatched parties until an owner links them", async () => {
+    const t = B.owner.tenantID!;
+    const biz = (await verification.getBusinessCase({ authData: B.owner })).businessCase!.id;
+    const withPeople: IndividualVerificationProvider = {
+      ...fake,
+      businessPeople: (raw) => JSON.parse(raw).people,
+    };
+    const sessionId = await attempt(t, biz);
+    const people = [
+      { ref: "ref-ubo-1", role: "ubo", source: "registry", email: null },
+      { ref: "ref-dir-1", role: "director", source: "document", email: null },
+    ];
+    const body = JSON.stringify({
+      eventKey: `${sessionId}:verified`,
+      sessionId,
+      correlation: `${t}:${biz}`,
+      status: "verified",
+      reason: null,
+      people,
+    });
+    await handleVerificationWebhook(withPeople, {}, body);
+    await handleVerificationWebhook(withPeople, {}, body); // a replay adds nothing
+
+    const w = await verification.getBusinessCase({ authData: B.owner });
+    const ubo = w.parties.find((p) => p.role === "ubo")!;
+    expect(ubo).toMatchObject({ userId: null, source: "registry", required: true, caseId: null });
+    expect(w.parties.find((p) => p.role === "director")).toMatchObject({
+      userId: null,
+      source: "document",
+      required: false,
+    });
+    expect(w.parties.filter((p) => p.userId === null)).toHaveLength(2);
+    expect(w.missingRoles).toEqual(["ubo"]);
+    // The unmatched required person keeps the business case waiting.
+    expect(await statusOf(t, biz)).toMatchObject({
+      status: "in_progress",
+      reason: "linked_persons_pending",
+    });
+
+    await expect(
+      verification.linkBusinessParty(
+        { partyId: ubo.id, idempotencyKey: idem(), subjectUserId: A.coach.userID },
+        { authData: B.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" }); // not a member of B
+    await expect(
+      verification.linkBusinessParty(
+        { partyId: ubo.id, idempotencyKey: idem(), subjectUserId: B.coach.userID },
+        { authData: A.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" }); // A cannot see B's party
+
+    const linked = await verification.linkBusinessParty(
+      { partyId: ubo.id, idempotencyKey: idem(), subjectUserId: B.coach.userID },
+      { authData: B.owner },
+    );
+    expect(linked.missingRoles).toEqual([]);
+    expect(linked.parties.find((p) => p.id === ubo.id)).toMatchObject({
+      userId: B.coach.userID,
+      status: "not_started",
+    });
+  });
 });

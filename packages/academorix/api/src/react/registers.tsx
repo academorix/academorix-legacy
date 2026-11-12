@@ -1,20 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
-
+import { endpointKeys } from "../generated/query-keys";
 import type { RegisterQuery } from "../registers";
-import { useApi } from "./api-context";
 
-/* Registers (Attendance › Registers) — read-only; the register drawer writes attendance. */
+/*
+ * Registers (Attendance › Registers) — read-only; the register drawer writes attendance.
+ *
+ * Generated (row 14.4): `useAttendanceRegisters` comes from `generated/hooks/registers.ts`
+ * (`pnpm gen:hooks`) and keeps the last result on screen while the range changes. The client's
+ * `attendanceRegisters` joins the events of the range with `GET /attendance/registers`.
+ */
+
+export { useAttendanceRegisters } from "../generated/hooks/registers";
 
 export const registerKeys = {
-  list: (q: RegisterQuery) =>
-    ["registers", q.from, q.to, q.teamId ?? "all", q.status ?? "all"] as const,
-};
-
-export const useAttendanceRegisters = (q: RegisterQuery) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: registerKeys.list(q),
-    queryFn: () => api.attendanceRegisters(q),
-    placeholderData: (prev) => prev,
-  });
+  list: (q: RegisterQuery) => endpointKeys.registers.attendanceRegisters(q),
 };

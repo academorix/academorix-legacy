@@ -9,6 +9,13 @@ export type InferenceGeo = "us" | "global";
 
 export const DEFAULT_INFERENCE_GEO: InferenceGeo = "us";
 
-export function inferenceGeoFrom(value: string | null | undefined): InferenceGeo {
-  return (value ?? "").trim() === "global" ? "global" : DEFAULT_INFERENCE_GEO;
+/**
+ * "global" only when the operator set it AND acknowledged the revised assessment
+ * (`ai.anthropic.globalAssessed`, read from the flag store); anything else is "us".
+ */
+export function inferenceGeoFrom(
+  value: string | null | undefined,
+  globalAssessed = false,
+): InferenceGeo {
+  return globalAssessed && (value ?? "").trim() === "global" ? "global" : DEFAULT_INFERENCE_GEO;
 }

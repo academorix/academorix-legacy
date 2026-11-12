@@ -40,8 +40,11 @@ export function PayLinkButton({
   const qc = useQueryClient();
   const mint = useCreateMyInvoicePayLink();
   const [inBrowser, setInBrowser] = useState(false);
+  // Every money read (invoice, invoices, family, wallet, notifications) by its root key.
   const refresh = () =>
-    Promise.all(MONEY_READS.map((k) => qc.invalidateQueries({ queryKey: [k] })));
+    qc.invalidateQueries({
+      predicate: (q) => (MONEY_READS as readonly unknown[]).includes(q.queryKey[0]),
+    });
 
   const open = async () => {
     let url: string;

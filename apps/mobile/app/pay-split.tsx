@@ -132,6 +132,14 @@ export default function PaySplit() {
     .filter(Boolean)
     .join(" · ");
 
+  // The webhook settles asynchronously: the money reads are refreshed after every attempt.
+  const refresh = () =>
+    Promise.all(
+      ["commerce", "invoices", "invoice", "family", "notifications"].map((k) =>
+        qc.invalidateQueries({ queryKey: [k] }),
+      ),
+    );
+
   const submit = async () => {
     if (blocked) return;
     const auth = await confirmWithBiometrics(
@@ -159,12 +167,6 @@ export default function PaySplit() {
       // The card part with no saved card: Stripe's PaymentSheet confirms the PaymentIntent the
       // server created; the signed webhook then settles the invoice (test mode).
       const secret = r.paymentIntent?.clientSecret;
-      const refresh = () =>
-        Promise.all(
-          ["commerce", "invoices", "invoice", "family", "notifications"].map((k) =>
-            qc.invalidateQueries({ queryKey: [k] }),
-          ),
-        );
       // A saved card the bank wants to check (3-D Secure): Stripe's own screen finishes it.
       if (!sheet && r.paymentIntent?.status === "requires_action") {
         if (!secret || cardPayments !== "ready") {
@@ -243,22 +245,18 @@ export default function PaySplit() {
         t("mobile.pay.split.paidDetail", { breakdown, balance: formatMoney(r.walletBalance) }),
       );
       router.back();
-      setPayKey(newIdempotencyKey());
+      setPayKey(newIdempotencyKey);
       setUnconfirmed(false);
     } catch (e) {
       if (serviceCode(e) === "payment_unconfirmed") {
         // Not a decline: keep the key, refresh the invoice, offer the same request again.
         setUnconfirmed(true);
-        void Promise.all(
-          ["commerce", "invoices", "invoice", "family"].map((k) =>
-            qc.invalidateQueries({ queryKey: [k] }),
-          ),
-        );
+        void refresh();
         toastFailure(toast, t("mobile.pay.split.unconfirmedTitle"), e);
         return;
       }
       // Any other answer is final for this attempt: the next press is a new request.
-      setPayKey(newIdempotencyKey());
+      setPayKey(newIdempotencyKey);
       setUnconfirmed(false);
       toastFailure(toast, t("mobile.pay.split.failed"), e);
     }

@@ -12847,7 +12847,7 @@
   "mobile.checklist.itemTodo": "{item}، لم يتم",
   "mobile.checklist.notifications": "فعّل الإشعارات",
   "mobile.checklist.progress": "اكتمل {done} من {total}",
-  "mobile.checklist.setup": "أكمل الإعداد",
+  "mobile.checklist.setup": "أكمل إعداد حسابك",
   "mobile.checklist.title": "ابدأ من هنا",
   "mobile.checklist.verifyEmail": "تحقق من بريدك الإلكتروني",
   "mobile.coach.assess.apply": "اجعل {attribute} ‏{value}",

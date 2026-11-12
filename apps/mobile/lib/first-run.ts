@@ -18,6 +18,19 @@ export function shouldPromptVerify(input: {
 
 export type ChecklistItemId = "verifyEmail" | "setup" | "arrival" | "notifications" | "invite";
 
+/**
+ * Each row's label. "setup" is the personal journey (language, appearance, notifications,
+ * security — the account); "arrival" is the academy's own steps. They can both show at once, so
+ * every language must word them differently (Arabic and Russian once said the same thing twice).
+ */
+export const CHECKLIST_LABELS = {
+  verifyEmail: "mobile.checklist.verifyEmail",
+  setup: "mobile.checklist.setup",
+  arrival: "mobile.arrival.checklist",
+  notifications: "mobile.checklist.notifications",
+  invite: "mobile.checklist.invite",
+} as const satisfies Record<ChecklistItemId, string>;
+
 export interface ChecklistInput {
   emailVerified: boolean | undefined;
   /** spec 045 personal journey: complete / in progress / not started; undefined while loading. */

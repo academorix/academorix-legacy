@@ -73,6 +73,14 @@ export interface VideoIdentityWire {
   suggestedName: string | null;
   confirmed: boolean;
   metrics: VideoMetricWire[];
+  /** Where the track spent its time (player stats on): per-mille cells, row-major; else null. */
+  heatmap: VideoHeatmapWire | null;
+}
+
+export interface VideoHeatmapWire {
+  cols: number;
+  rows: number;
+  cells: number[];
 }
 
 export interface VideoRosterEntryWire {
@@ -91,6 +99,31 @@ export interface VideoIdentitiesWire {
   roster: VideoRosterEntryWire[];
   /** Roster athletes without consent: they stay unidentified and get no numbers. */
   notConsented: number;
+  /** `video.analysis.playerStats` is on: minutes, involvements and heat maps are part of the answer. */
+  playerStats: boolean;
+}
+
+export interface VideoCalibrationPointWire {
+  landmark: string;
+  /** Shares of the video frame (0..1): across, down. */
+  u: number;
+  v: number;
+}
+
+export interface VideoCalibrationWire {
+  matchId: string;
+  /** The fixture's venue as it names it; a calibration is kept once per venue (and sport). */
+  venue: string;
+  sportKey: string;
+  pitch: { lengthM: number; widthM: number };
+  /** The landmarks a coach can mark for this sport, in metres on that pitch. */
+  landmarks: { key: string; xM: number; yM: number }[];
+  /** The saved calibration for this venue, or null. */
+  calibration: {
+    points: VideoCalibrationPointWire[];
+    setAt: string;
+    setByMe: boolean;
+  } | null;
 }
 
 export interface VideoUploadStartWire {

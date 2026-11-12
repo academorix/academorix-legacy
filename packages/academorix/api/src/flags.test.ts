@@ -254,6 +254,8 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
     "ai.stories.captions": "tenant",
     "video.analysis": "tenant",
     "ai.video.summaries": "tenant",
+    "video.analysis.calibration": "tenant",
+    "video.analysis.playerStats": "tenant",
   };
   const ENVS = ["development", "staging", "production"] as const;
   const catalogue = FLAG_CATALOGUE as Record<
@@ -304,6 +306,7 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
     expect(overrideRefusal(FLAG_CATALOGUE, "video.analysis.runner", "tenant", "batch")).toBe(
       "not_overridable",
     );
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.analysis.runner", "global", "rfdetr")).toBeNull();
   });
 });
 

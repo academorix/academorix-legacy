@@ -1,6 +1,7 @@
 import { storageAllowance, VIDEO_MAX_UPLOAD_BYTES, VIDEO_UPLOAD_MIMES } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
+import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
@@ -181,5 +182,41 @@ export const purgeMatchVideo = api(
         if (rows.length) await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });
         return { removed: rows.length };
       });
+    }),
+);
+
+/**
+ * The local video worker's copy (runner "rfdetr", w2): the stored parts of one match's raw video
+ * joined into a private temporary file on this machine, for the worker subprocess to read. Local
+ * and test environments only (the fake storage); video-analysis deletes the file when the job
+ * ends. Never a URL, never leaves the machine.
+ */
+export const stageMatchVideo = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/files/video-uploads/stage",
+  },
+  async (req: { ownerId: string; fileId: string }): Promise<{ path: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("file", req.fileId);
+      fromPublicId("videoMatch", req.ownerId);
+      const env = appMeta().environment;
+      if (!(env.cloud === "local" || env.type === "test"))
+        throw APIError.failedPrecondition("Local video staging runs on a developer machine only");
+      const storage = videoStorage();
+      const f = await withTenant(await getOrm(), a, (em) =>
+        em.findOne(FileRow, {
+          id: req.fileId as never,
+          ownerId: req.ownerId,
+          purpose: MATCH_VIDEO_PURPOSE,
+          status: "stored",
+        }),
+      );
+      if (!f) throw APIError.notFound("file not found");
+      const ext = f.mime === "video/quicktime" ? "mov" : "mp4";
+      return { path: await storage.stageLocal(f.objectKey, f.sizeBytes, FAKE_PART_BYTES, ext) };
     }),
 );

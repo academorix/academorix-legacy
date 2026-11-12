@@ -1262,6 +1262,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "video_match",
     "update",
   ),
+  // video core (AI scope wave 2): a venue's pitch calibration — landmark count only, never a frame.
+  "video_match.calibration_set": a(
+    "Match video venue calibration set",
+    "development",
+    "video_match",
+    "update",
+  ),
   "epts_request.confirmed": a(
     "Paid EPTS timeline confirmed",
     "development",

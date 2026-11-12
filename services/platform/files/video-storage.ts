@@ -1,4 +1,7 @@
 import { randomBytes } from "node:crypto";
+import { mkdtemp, open } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
@@ -39,6 +42,11 @@ export interface MatchVideoStorage {
   /** The stored size once every part is there, or null while a part is missing. */
   completedSize(objectKey: string, sizeBytes: number, partSize: number): Promise<number | null>;
   remove(objectKey: string, sizeBytes: number, partSize: number): Promise<void>;
+  /**
+   * Join the stored parts into one private local file (mode 0600) for the local video worker
+   * (runner "rfdetr", a developer machine only); returns its path. The caller deletes it.
+   */
+  stageLocal(objectKey: string, sizeBytes: number, partSize: number, ext: string): Promise<string>;
 }
 
 const partCount = (sizeBytes: number, partSize: number) => Math.ceil(sizeBytes / partSize);
@@ -76,6 +84,19 @@ export class LocalFakeVideoStorage implements MatchVideoStorage {
     return total;
   }
 
+  async stageLocal(objectKey: string, sizeBytes: number, partSize: number, ext: string) {
+    const dir = await mkdtemp(join(tmpdir(), "academorix-video-stage-"));
+    const path = join(dir, `match.${ext}`);
+    const fh = await open(path, "w", 0o600);
+    try {
+      for (let i = 1; i <= partCount(sizeBytes, partSize); i++)
+        await fh.write(await careFiles.download(partKey(objectKey, i)));
+    } finally {
+      await fh.close();
+    }
+    return path;
+  }
+
   async remove(objectKey: string, sizeBytes: number, partSize: number) {
     for (let i = 1; i <= partCount(sizeBytes, partSize); i++)
       await careFiles
@@ -94,6 +115,9 @@ export class S3MultipartVideoStorage implements MatchVideoStorage {
     throw APIError.failedPrecondition(VIDEO_STORAGE_NOT_CONFIGURED);
   }
   remove(): never {
+    throw APIError.failedPrecondition(VIDEO_STORAGE_NOT_CONFIGURED);
+  }
+  stageLocal(): never {
     throw APIError.failedPrecondition(VIDEO_STORAGE_NOT_CONFIGURED);
   }
 }

@@ -1,25 +1,46 @@
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { VIDEO_FAKE_RESULT_V1 } from "@academorix/domain";
+import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 
 /*
  * The video job runner seam (ADR 0041 rule 1): GPU work runs outside Encore. The service hands a
  * job spec to a runner and later loads a `VideoResultV1` (validated against the shared schema in
- * `ingest.ts`, the same path as `POST /internal/video/jobs/:id/result`).
+ * `pipeline.ts` `ingestResult`, the same path as `POST /internal/video/jobs/:id/result`).
  *
- * - `LocalFakeRunner` is the only runner that runs: it answers at once with the shared fixture
- *   result (`packages/academorix/domain/src/video/fixtures/result-v1.json`, the Python worker's
- *   fake pipeline output), so the whole path — upload, job, identities, approval, development,
- *   credits — is exercised end to end without a GPU, a provider or a frame.
- * - `BatchRunner` is the seam for AWS Batch on g6 GPUs in me-central-1 (the worker container in
+ * - `LocalFakeRunner` (the default everywhere): answers at once with the shared fixture result
+ *   (`packages/academorix/domain/src/video/fixtures/result-v1.json`, the Python worker's fake
+ *   pipeline output), so the whole path — upload, job, identities, approval, development, credits —
+ *   runs without a GPU, a provider or a frame.
+ * - `LocalWorkerRunner` ("rfdetr", w2): the real worker (`workers/video-analysis`, RF-DETR +
+ *   ByteTrack + PaddleOCR, ADR 0042) as a subprocess of a developer machine's venv
+ *   (`~/.cache/academorix/video-venv`) with the fine-tuned weights under
+ *   `~/.cache/academorix/video-models/` (never in the repo). Local and test environments only: on
+ *   any cloud it refuses before a job is created. The staged video, the job spec and the result
+ *   live in a private temp directory deleted when the job ends. Nothing leaves the machine.
+ * - `BatchRunner`: the seam for AWS Batch on g6 GPUs in me-central-1 (the worker container in
  *   ECR, credentials through `readAppSecret`). It refuses: not configured until the video DPIA is
  *   signed.
  *
- * `video.analysis.runner` (a global text flag, "fake" everywhere) picks the runner, and only
- * "fake" is accepted: any other value is refused before a job is created.
+ * `video.analysis.runner` (a global text flag, "fake" everywhere) picks the runner.
  */
 
 export const RUNNER_NOT_CONFIGURED = "not configured until the video DPIA is signed";
 export const RUNNER_FLAG = "video.analysis.runner";
+export const LOCAL_ONLY =
+  "runs only on a developer machine with the local video venv and weights (ADR 0042)";
+
+/** The real worker's files on a developer machine (never in the repo, never in an image). */
+export const LOCAL_WORKER = {
+  python: join(homedir(), ".cache/academorix/video-venv/bin/python"),
+  weights: join(homedir(), ".cache/academorix/video-models/rfdetr-small-football-v2/weights.pt"),
+};
 
 /** What a runner is given: never an athlete id, a name or a URL — the object key is private. */
 export interface VideoJobSpec {
@@ -28,22 +49,46 @@ export interface VideoJobSpec {
   durationS: number | null;
   analysisFps: number;
   pitch: { lengthM: number; widthM: number };
-  detector: "fake";
+  detector: "fake" | "rf-detr";
+  /** The sport's thresholds (`sportVideo(key)`). */
+  speeds?: {
+    highSpeedMps: number;
+    sprintMps: number;
+    sprintMinS: number;
+    involvementRadiusM: number;
+  };
+  heatmap?: { cols: number; rows: number };
+  /** The venue calibration, landmarks already in metres (only while the calibration flag is on). */
+  calibration?: { points: { u: number; v: number; xM: number; yM: number }[] } | null;
+  /** Our squad's shirt numbers: numbers only, never who wears them. */
+  squadNumbers?: number[];
+  ourSide?: "home" | "away";
+  /** The local runner only: the staged file (set by the runner, deleted when the job ends). */
+  videoPath?: string;
 }
 
 export type RunOutcome =
   /** The result is here now (the local fake). */
   | { kind: "done"; result: unknown }
-  /** Submitted; the result comes back through the internal result endpoint. */
+  /** Submitted; the result comes back through `hooks.done` or the internal result endpoint. */
   | { kind: "submitted"; externalId: string };
 
+/** How a runner that answers later hands its result back (in-process). */
+export interface RunHooks {
+  done(result: unknown): Promise<void>;
+  failed(code: string): Promise<void>;
+}
+
 export interface VideoJobRunner {
-  readonly name: "fake" | "batch";
-  run(spec: VideoJobSpec): Promise<RunOutcome>;
+  readonly name: "fake" | "rfdetr" | "batch";
+  /** The runner reads the raw video from a local file (the files service stages it). */
+  readonly needsLocalVideo: boolean;
+  run(spec: VideoJobSpec, hooks: RunHooks): Promise<RunOutcome>;
 }
 
 export class LocalFakeRunner implements VideoJobRunner {
   readonly name = "fake" as const;
+  readonly needsLocalVideo = false;
   run(_spec: VideoJobSpec): Promise<RunOutcome> {
     // A deep copy: ingest never shares (or mutates) the module's fixture.
     return Promise.resolve({
@@ -53,8 +98,85 @@ export class LocalFakeRunner implements VideoJobRunner {
   }
 }
 
+/** How long a local run may take before it is stopped (seconds). */
+export const localTimeoutS = (durationS: number | null) =>
+  Math.min(4 * 3600, Math.max(600, (durationS ?? 7200) * 30));
+
+/** Spawns a process; tests replace it. Never a shell: the argument list is passed as is. */
+export type Spawner = (
+  cmd: string,
+  args: string[],
+  opts: { env: Record<string, string>; timeoutS: number },
+) => Promise<{ code: number | null }>;
+
+const defaultSpawner: Spawner = (cmd, args, opts) =>
+  new Promise((resolve) => {
+    const child = spawn(cmd, args, { env: opts.env, stdio: ["ignore", "ignore", "pipe"] });
+    let tail = "";
+    child.stderr?.on("data", (b: Buffer) => {
+      tail = (tail + b.toString("utf8")).slice(-2000);
+    });
+    const timer = setTimeout(() => child.kill("SIGKILL"), opts.timeoutS * 1000);
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      // The worker never prints a frame, a name or a path of a person; its last line says why.
+      if (code !== 0) warn("video: local worker failed", { code, last: tail.split("\n").at(-2) });
+      resolve({ code });
+    });
+    child.on("error", () => {
+      clearTimeout(timer);
+      resolve({ code: -1 });
+    });
+  });
+
+export class LocalWorkerRunner implements VideoJobRunner {
+  readonly name = "rfdetr" as const;
+  readonly needsLocalVideo = true;
+
+  constructor(
+    private readonly files = LOCAL_WORKER,
+    private readonly spawner: Spawner = defaultSpawner,
+  ) {}
+
+  async run(spec: VideoJobSpec, hooks: RunHooks): Promise<RunOutcome> {
+    if (!spec.videoPath) throw APIError.failedPrecondition("The video was not staged");
+    const dir = await mkdtemp(join(tmpdir(), "academorix-video-job-"));
+    const job = join(dir, "job.json");
+    const out = join(dir, "result.json");
+    const report = join(dir, "report.json");
+    await writeFile(job, JSON.stringify({ ...spec, detector: "rf-detr" }), { mode: 0o600 });
+    // In the background: the request returns now, the match polls until the job settles.
+    void (async () => {
+      try {
+        const { code } = await this.spawner(
+          this.files.python,
+          ["-I", "-m", "worker.main", "--job", job, "--out", out, "--report", report],
+          {
+            env: {
+              HOME: homedir(),
+              PATH: "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin",
+              ACADEMORIX_RFDETR_WEIGHTS: this.files.weights,
+              PYTHONDONTWRITEBYTECODE: "1",
+            },
+            timeoutS: localTimeoutS(spec.durationS),
+          },
+        );
+        if (code !== 0) return await hooks.failed("worker_failed");
+        await hooks.done(JSON.parse(await readFile(out, "utf8")) as unknown);
+      } catch {
+        await hooks.failed("worker_failed").catch(() => undefined);
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+        await rm(spec.videoPath!, { force: true });
+      }
+    })();
+    return { kind: "submitted", externalId: `local-${spec.jobId}` };
+  }
+}
+
 export class BatchRunner implements VideoJobRunner {
   readonly name = "batch" as const;
+  readonly needsLocalVideo = false;
   run(_spec: VideoJobSpec): Promise<RunOutcome> {
     return Promise.reject(
       APIError.failedPrecondition(`Video analysis runner ${RUNNER_NOT_CONFIGURED}`),
@@ -62,16 +184,35 @@ export class BatchRunner implements VideoJobRunner {
   }
 }
 
+/** Whether this environment may run the local worker (encore run / encore test only). */
+export function localWorkerAllowed(env = appMeta().environment): boolean {
+  return env.cloud === "local" || env.type === "test";
+}
+
 /**
- * The runner for the flag's value. Only "fake" is accepted; "batch" names the stub (which
- * refuses), anything else is refused here. Either way no job is created.
+ * The runner for the flag's value: "fake", or "rfdetr" on a developer machine that has the venv
+ * and the weights. "batch" names the stub (which refuses); anything else is refused here. Either
+ * way no job is created.
  */
-export function runnerFor(value: string): VideoJobRunner {
+export function runnerFor(
+  value: string,
+  opts: { files?: typeof LOCAL_WORKER; spawner?: Spawner; allowed?: boolean } = {},
+): VideoJobRunner {
   const v = value.trim();
   if (v === "fake") return new LocalFakeRunner();
+  if (v === "rfdetr") {
+    const files = opts.files ?? LOCAL_WORKER;
+    if (!(opts.allowed ?? localWorkerAllowed()))
+      throw APIError.failedPrecondition(`Video analysis runner "rfdetr" ${LOCAL_ONLY}`);
+    if (!existsSync(files.python) || !existsSync(files.weights))
+      throw APIError.failedPrecondition(
+        `Video analysis runner "rfdetr" is not set up on this machine: ${LOCAL_ONLY}`,
+      );
+    return new LocalWorkerRunner(files, opts.spawner);
+  }
   if (v === "batch")
     throw APIError.failedPrecondition(`Video analysis runner "batch" is ${RUNNER_NOT_CONFIGURED}`);
   throw APIError.failedPrecondition(
-    `Video analysis runner "${v.slice(0, 20)}" is not a runner: only "fake" runs before the video DPIA is signed`,
+    `Video analysis runner "${v.slice(0, 20)}" is not a runner: "fake" or, on a developer machine, "rfdetr"`,
   );
 }

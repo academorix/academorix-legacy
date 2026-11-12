@@ -723,11 +723,12 @@ export const CAPABILITY_FLAGS = {
   /** Video analysis (phase 5a, ADR 0041): recorded match upload → analysis → coach review. */
   "video.analysis": offEverywhere("Video: match analysis", true),
   /**
-   * Which video worker runs an analysis: "fake" (the local fake, the only value before the video
-   * DPIA and the detector licence decision, ADR 0042). Global.
+   * Which video worker runs an analysis: "fake" (the local fake, the default everywhere) or
+   * "rfdetr" (the real RF-DETR + ByteTrack + PaddleOCR worker as a local subprocess: a developer
+   * machine with the venv and weights only, refused anywhere else; ADR 0042). Global.
    */
   "video.analysis.runner": {
-    label: "Video: analysis runner (fake)",
+    label: "Video: analysis runner (fake | rfdetr)",
     kind: "capability",
     type: "string",
     default: { development: "fake", staging: "fake", production: "fake" },
@@ -736,6 +737,24 @@ export const CAPABILITY_FLAGS = {
   },
   /** AI summaries from the structured video stats (per persona; consent gated). */
   "ai.video.summaries": offEverywhere("Academorix AI: video summaries", true),
+  /*
+   * --- AI scope wave 2, video core (slice w2-detector-stats). Both off everywhere.
+   */
+  /**
+   * A coach marks four or more pitch landmarks on the match video once per venue; the worker turns
+   * positions into metres with that calibration. Off: the calibration endpoints answer not_found
+   * and no calibration is sent to the worker (its numbers stay below the family threshold).
+   */
+  "video.analysis.calibration": offEverywhere("Video: venue pitch calibration", true),
+  /**
+   * Player stats from video: minutes on the pitch, involvements and a heat map per player, on the
+   * coach's results screen and (after approval) as development readings. Off: they are dropped at
+   * ingest, never stored, shown or sent anywhere.
+   */
+  "video.analysis.playerStats": offEverywhere(
+    "Video: player stats (minutes, involvements, heat map)",
+    true,
+  ),
   /**
    * Brand import from the academy's public website (docs/plans/ai-assistant-phases-2026-11-11.md
    * item 12): `POST /tenancy/branding/import-preview` asks context.dev (formerly Brand.dev) for the

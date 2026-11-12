@@ -1,0 +1,348 @@
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { VIDEO_FAKE_RESULT_V1 } from "@academorix/domain";
+import { APIError } from "encore.dev/api";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { config, video_analysis } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { idem } from "../../lib/testing";
+import { careFiles } from "../../platform/files/bucket";
+import { storeUpload } from "../../platform/files/upload";
+import { setVideoAllowanceForTests, type VideoAllowanceHook } from "./allowance";
+import { FakeBatchClient } from "./batch-client";
+import { batchTargetFor, setBatchRuntimeForTests, type BatchRuntime } from "./batch-config";
+import { handleWorkerCall, pollTenant } from "./batch-runner";
+import { VideoJobRow, VideoTrackIdentityRow } from "./entities";
+import { getOrm } from "./orm";
+import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
+import { signWorkerCall } from "./worker-auth";
+
+/*
+ * The AWS Batch runner end to end with a fake Batch client (ADR 0043): submit (job queued, only
+ * ids, the callback URL and a per-job key go to Batch), the worker's signed start / outputs /
+ * complete (valid, expired, forged, replayed), the result loaded exactly like the fake's and the
+ * allowance settled, a worker-reported failure and a Batch failure released, the poll's timeout
+ * terminating the job, deletion cancelling it, a submit error, a refused reservation, and the flag
+ * left at "fake" never touching Batch.
+ */
+
+const SECRET = "test-video-callback-secret";
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e as { code?: string }).code ?? String(e);
+  }
+};
+
+let w: VideoWorld;
+let fake: FakeBatchClient;
+let rt: BatchRuntime;
+const allowance: { op: string; refId: string; extra?: unknown }[] = [];
+let refuseReservations = false;
+const recording: VideoAllowanceHook = {
+  reserve: (_a: AuthData, refId: string, minutes: number) => {
+    if (refuseReservations)
+      return Promise.reject(APIError.resourceExhausted("No videos left this month"));
+    allowance.push({ op: "reserve", refId, extra: minutes });
+    return Promise.resolve({ metered: true, refId });
+  },
+  settle: (_a, refId) => {
+    allowance.push({ op: "settle", refId });
+    return Promise.resolve({ metered: true, refId });
+  },
+  release: (_a, refId, reason) => {
+    allowance.push({ op: "release", refId, extra: reason });
+    return Promise.resolve({ metered: true, refId });
+  },
+};
+
+const as = () => ({ authData: w.coach });
+const setRunner = (value: string | null) =>
+  config.setFlagOverride(
+    {
+      idempotencyKey: idem(),
+      layer: "global",
+      key: "video.analysis.runner",
+      value,
+      reason: "test",
+    },
+    { authData: w.operator },
+  );
+const job = async (id: string) =>
+  withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+    em.findOneOrFail(VideoJobRow, { id: id as never }),
+  );
+
+async function uploadedMatch(fixtureId: string) {
+  const m = await video_analysis.createVideoMatch({ idempotencyKey: idem(), fixtureId }, as());
+  const up = await video_analysis.requestMatchUpload(
+    { idempotencyKey: idem(), id: m.id, name: "u10.mp4", mime: "video/mp4", sizeBytes: 4096 },
+    as(),
+  );
+  for (const p of up.parts)
+    expect(
+      (await storeUpload(p.url.split("/").pop()!, "video/mp4", Buffer.alloc(p.sizeBytes))).status,
+    ).toBe(200);
+  const done = await video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as());
+  return { matchId: m.id, jobId: done.job?.id ?? "", view: done };
+}
+
+let nonceN = 0;
+/** One signed worker call, as the Python worker makes it. */
+function call(
+  jobId: string,
+  action: string,
+  fields: Record<string, unknown> = {},
+  opts: { nowS?: number; ts?: number; nonce?: string; key?: string; tenantId?: string } = {},
+) {
+  const nowS = opts.nowS ?? Math.floor(Date.now() / 1000);
+  const tenantId = opts.tenantId ?? w.tenantId;
+  const body = JSON.stringify({ v: 1, tenantId, jobId, action, ...fields });
+  const key =
+    opts.key ?? fake.envOf(fake.submitted.findIndex((s) => envHas(s, jobId))).VIDEO_JOB_KEY!;
+  const ts = String(opts.ts ?? nowS);
+  const nonce = opts.nonce ?? (++nonceN).toString(16).padStart(32, "0");
+  const headers = { timestamp: ts, nonce, signature: signWorkerCall(key, ts, nonce, body) };
+  return { run: () => handleWorkerCall(body, headers, { secret: SECRET }, nowS), headers, body };
+}
+const envHas = (s: FakeBatchClient["submitted"][number], jobId: string) =>
+  s.environment.some((e) => e.name === "VIDEO_JOB_ID" && e.value === jobId);
+
+const resultKey = (jobId: string) =>
+  `${fromPublicId("tenant", w.tenantId)}/video-jobs/${fromPublicId("videoJob", jobId)}/result.json`;
+
+beforeAll(async () => {
+  w = await videoWorld("vbat");
+  await setTenantFlag(w.tenantId, "video.analysis", true);
+  fake = new FakeBatchClient();
+  rt = {
+    client: fake,
+    target: batchTargetFor("staging")!,
+    secret: SECRET,
+    callbackUrl: "https://api.example.test/video/worker/callback",
+  };
+  setBatchRuntimeForTests(rt);
+  setVideoAllowanceForTests(recording);
+});
+afterAll(async () => {
+  setBatchRuntimeForTests(undefined);
+  setVideoAllowanceForTests(null);
+  await setRunner(null);
+  await setTenantFlag(w.tenantId, "video.analysis", null);
+});
+
+describe("runner flag left at fake (the default)", () => {
+  it("never touches Batch", async () => {
+    const { matchId, view } = await uploadedMatch(w.fixture2Id);
+    expect(view.job).toMatchObject({ runner: "fake", status: "succeeded" });
+    expect(fake.submitted).toHaveLength(0);
+    await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: matchId }, as());
+  });
+});
+
+describe("batch runner", () => {
+  let matchId = "";
+  let jobId = "";
+
+  it("submits: queued, a deadline, only ids, the callback and a per-job key go to Batch", async () => {
+    await setRunner("batch");
+    const r = await uploadedMatch(w.fixtureId);
+    matchId = r.matchId;
+    jobId = r.jobId;
+    expect(r.view.status).toBe("processing");
+    expect(r.view.job).toMatchObject({ runner: "batch", status: "queued", attempts: 0 });
+    expect(fake.submitted).toHaveLength(1);
+    const s = fake.submitted[0]!;
+    expect(s).toMatchObject({
+      jobQueue: "academorix-video-staging",
+      jobDefinition: "academorix-video-worker-staging",
+      jobName: `vjb-${fromPublicId("videoJob", jobId)}`,
+      attemptDurationSeconds: 21_600,
+    });
+    const env = fake.envOf(0);
+    expect(Object.keys(env).sort()).toEqual([
+      "VIDEO_CALLBACK_URL",
+      "VIDEO_JOB_ID",
+      "VIDEO_JOB_KEY",
+      "VIDEO_TENANT_ID",
+    ]);
+    expect(env.VIDEO_CALLBACK_URL).toBe("https://api.example.test/video/worker/callback");
+    expect(env.VIDEO_JOB_KEY).toMatch(/^[0-9a-f]{64}$/);
+    expect(env.VIDEO_JOB_KEY).not.toContain(SECRET);
+    const j = await job(jobId);
+    expect(j.externalId).toBe("aws-job-1");
+    expect(j.deadlineAt!.getTime()).toBeGreaterThan(Date.now());
+    expect(j.workerSpec).toMatchObject({ jobId, analysisFps: 5 });
+    expect(j.workerSpec).not.toHaveProperty("tenantId");
+    expect(j.rosterSnapshot!.length).toBeGreaterThan(0);
+    expect(allowance).toContainEqual({ op: "reserve", refId: jobId, extra: 120 });
+  });
+
+  it("start: signed calls only; expired, forged and replayed calls are refused", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    expect((await call(jobId, "start", {}, { ts: now - 301, nowS: now }).run()).body).toEqual({
+      error: "expired",
+    });
+    const forged = await call(jobId, "start", {}, { key: "ab".repeat(32) }).run();
+    expect(forged).toEqual({ status: 401, body: { error: "bad_signature" } });
+    // Another academy's id with this job's key derives a different key: refused.
+    const otherTenant = await call(jobId, "start", {}, { tenantId: newPublicId("tenant") }).run();
+    expect(otherTenant).toEqual({ status: 401, body: { error: "bad_signature" } });
+
+    const ok = call(jobId, "start");
+    const r = await ok.run();
+    expect(r.status).toBe(200);
+    expect(r.body.spec).toMatchObject({ jobId, analysisFps: 5 });
+    const input = r.body.input as { partNumber: number; url: string; sizeBytes: number }[];
+    expect(input.length).toBeGreaterThan(0);
+    expect(input.reduce((n, p) => n + p.sizeBytes, 0)).toBe(4096);
+    expect(await job(jobId)).toMatchObject({ status: "running", attempts: 1 });
+
+    const replay = await handleWorkerCall(ok.body, ok.headers, { secret: SECRET });
+    expect(replay).toEqual({ status: 409, body: { error: "replayed" } });
+    // No callback secret: the endpoint is closed.
+    expect((await handleWorkerCall(ok.body, ok.headers, { secret: null })).status).toBe(503);
+  });
+
+  it("outputs: presigned PUT URLs for the allowed names only", async () => {
+    const r = await call(jobId, "outputs", { outputs: [{ name: "result.json" }] }).run();
+    expect(r.status).toBe(200);
+    expect((r.body.urls as { name: string }[]).map((u) => u.name)).toEqual(["result.json"]);
+    const bad = await call(jobId, "outputs", { outputs: [{ name: "../x" }] }).run();
+    expect(bad.status).toBeGreaterThanOrEqual(400);
+  });
+
+  it("complete: the stored result is loaded like the fake's, the allowance settled, the result removed", async () => {
+    const result = {
+      ...JSON.parse(JSON.stringify(VIDEO_FAKE_RESULT_V1)),
+      runner: "batch",
+      gpuSeconds: 1234,
+    };
+    await careFiles.upload(resultKey(jobId), Buffer.from(JSON.stringify(result)), {
+      contentType: "application/json",
+    });
+    const r = await call(jobId, "complete", { status: "succeeded", gpuSeconds: 1234 }).run();
+    expect(r).toEqual({ status: 200, body: { ok: true, status: "succeeded" } });
+    const j = await job(jobId);
+    expect(j).toMatchObject({ status: "succeeded", gpuSeconds: 1234, rosterSnapshot: null });
+    expect(j.credits).toBeGreaterThan(0);
+    const m = await video_analysis.videoMatch({ id: matchId }, as());
+    expect(m.status).toBe("review");
+    const ids = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.count(VideoTrackIdentityRow, { matchId: matchId as never }),
+    );
+    expect(ids).toBeGreaterThan(0);
+    expect(allowance).toContainEqual({ op: "settle", refId: jobId });
+    expect(await careFiles.exists(resultKey(jobId))).toBe(false);
+    // A retried complete (fresh nonce) answers the settled state and changes nothing.
+    const again = await call(jobId, "complete", { status: "succeeded", gpuSeconds: 1 }).run();
+    expect(again).toEqual({
+      status: 200,
+      body: { ok: true, status: "succeeded", duplicate: true },
+    });
+    expect((await job(jobId)).gpuSeconds).toBe(1234);
+    // A settled job gives out no more URLs.
+    expect((await call(jobId, "start").run()).status).toBe(409);
+  });
+
+  it("a failure the worker reports fails the job and releases the videos", async () => {
+    const r = await uploadedMatch(w.fixture2Id);
+    const res = await call(r.jobId, "complete", {
+      status: "failed",
+      errorCode: "weights_mismatch",
+    }).run();
+    expect(res.status).toBe(200);
+    expect(await job(r.jobId)).toMatchObject({ status: "failed", errorCode: "weights_mismatch" });
+    expect((await video_analysis.videoMatch({ id: r.matchId }, as())).status).toBe("failed");
+    expect(allowance).toContainEqual({ op: "release", refId: r.jobId, extra: "failed" });
+    await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: r.matchId }, as());
+  });
+
+  it("the poll: past the deadline the Batch job is terminated, the job times out, videos released", async () => {
+    const r = await uploadedMatch(w.fixture2Id);
+    const ext = (await job(r.jobId)).externalId!;
+    expect(await pollTenant(w.tenantId, rt)).toMatchObject({ checked: 1, timedOut: 0 });
+    const later = new Date(Date.now() + 15 * 3600_000);
+    expect(await pollTenant(w.tenantId, rt, later)).toMatchObject({ timedOut: 1 });
+    expect(fake.terminated).toContainEqual({ jobId: ext, reason: "Academorix: deadline passed" });
+    expect(await job(r.jobId)).toMatchObject({ status: "failed", errorCode: "timeout" });
+    expect(allowance).toContainEqual({ op: "release", refId: r.jobId, extra: "failed" });
+    await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: r.matchId }, as());
+  });
+
+  it("the poll: a Batch failure fails the job; a success without a result is no_result", async () => {
+    const r = await uploadedMatch(w.fixture2Id);
+    const ext = (await job(r.jobId)).externalId!;
+    expect((await call(r.jobId, "start").run()).status).toBe(200);
+    fake.statuses.set(ext, { jobId: ext, status: "SUCCEEDED" });
+    expect(await pollTenant(w.tenantId, rt)).toMatchObject({ failed: 1, loaded: 0 });
+    expect(await job(r.jobId)).toMatchObject({ status: "failed", errorCode: "no_result" });
+    await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: r.matchId }, as());
+
+    const r2 = await uploadedMatch(w.fixture2Id);
+    const ext2 = (await job(r2.jobId)).externalId!;
+    fake.statuses.set(ext2, {
+      jobId: ext2,
+      status: "FAILED",
+      statusReason: "Essential container exited",
+    });
+    expect(await pollTenant(w.tenantId, rt)).toMatchObject({ failed: 1 });
+    expect(await job(r2.jobId)).toMatchObject({ status: "failed", errorCode: "worker_failed" });
+    expect(allowance).toContainEqual({ op: "release", refId: r2.jobId, extra: "failed" });
+    await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: r2.matchId }, as());
+  });
+
+  it("deleting the match stops its Batch job and gives the videos back", async () => {
+    const r = await uploadedMatch(w.fixture2Id);
+    const ext = (await job(r.jobId)).externalId!;
+    await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: r.matchId }, as());
+    expect(fake.terminated).toContainEqual({ jobId: ext, reason: "Academorix: analysis deleted" });
+    expect(allowance).toContainEqual({ op: "release", refId: r.jobId, extra: "cancelled" });
+  });
+
+  it("a submit error fails the job and releases; a refused reservation creates nothing", async () => {
+    fake.failSubmit = true;
+    const m = await video_analysis.createVideoMatch(
+      { idempotencyKey: idem(), fixtureId: w.fixture2Id },
+      as(),
+    );
+    const up = await video_analysis.requestMatchUpload(
+      { idempotencyKey: idem(), id: m.id, name: "u10.mp4", mime: "video/mp4", sizeBytes: 1024 },
+      as(),
+    );
+    for (const p of up.parts)
+      await storeUpload(p.url.split("/").pop()!, "video/mp4", Buffer.alloc(p.sizeBytes));
+    expect(
+      await code(video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as())),
+    ).not.toBe("ok");
+    fake.failSubmit = false;
+    const failed = (await video_analysis.videoMatch({ id: m.id }, as())).job!;
+    expect(failed).toMatchObject({ status: "failed", errorCode: "runner_failed" });
+    expect(allowance).toContainEqual({ op: "release", refId: failed.id, extra: "failed" });
+    await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: m.id }, as());
+
+    refuseReservations = true;
+    try {
+      const m2 = await video_analysis.createVideoMatch(
+        { idempotencyKey: idem(), fixtureId: w.fixture2Id },
+        as(),
+      );
+      const up2 = await video_analysis.requestMatchUpload(
+        { idempotencyKey: idem(), id: m2.id, name: "u10.mp4", mime: "video/mp4", sizeBytes: 1024 },
+        as(),
+      );
+      for (const p of up2.parts)
+        await storeUpload(p.url.split("/").pop()!, "video/mp4", Buffer.alloc(p.sizeBytes));
+      const before = fake.submitted.length;
+      expect(
+        await code(video_analysis.matchUploaded({ idempotencyKey: idem(), id: m2.id }, as())),
+      ).toBe("resource_exhausted");
+      expect(fake.submitted.length).toBe(before);
+      expect((await video_analysis.videoMatch({ id: m2.id }, as())).job).toBeNull();
+    } finally {
+      refuseReservations = false;
+    }
+  });
+});

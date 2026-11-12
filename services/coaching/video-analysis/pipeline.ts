@@ -18,13 +18,16 @@ import {
   VideoMatchRow,
   VideoPlayerMetricRow,
   VideoTrackIdentityRow,
+  type RosterSnapshot,
   type VideoJob,
   type VideoMatch,
   type VideoPlayerMetric,
   type VideoTrackIdentity,
 } from "./entities";
 import { getOrm } from "./orm";
-import type { VideoJobRunner } from "./runner";
+import { allowanceMinutes, videoAllowance } from "./allowance";
+import { deadlineFor, workerSpecOf } from "./batch-plan";
+import type { VideoJobRunner, VideoJobSpec } from "./runner";
 import type {
   VideoIdentitiesWire,
   VideoIdentityWire,
@@ -163,49 +166,88 @@ const trackOrder = (a: string, b: string) => Number(a.slice(1)) - Number(b.slice
 
 // --- the workflow -----------------------------------------------------------------------------
 
-/** Create the job and run it (the local fake answers at once). The runner was chosen before. */
+/**
+ * Create the job and run it (the local fake answers at once; the batch runner submits and the
+ * result arrives through the worker's signed callback or the poll, batch-runner.ts). The runner was
+ * chosen before. The Video Analytics allowance is reserved first (allowance.ts): refused, nothing
+ * is created; a runner error releases it; a loaded result settles it.
+ */
 export async function startWorkflow(
   a: Caller,
   matchId: string,
   fixture: CoachedFixture,
   runner: VideoJobRunner,
 ): Promise<string> {
+  const batch = runner.name === "batch";
+  const match = await inTenant(a.tenantID, (em) =>
+    em.findOneOrFail(VideoMatchRow, { id: matchId as never }),
+  );
+  const jobId = newPublicId("videoJob");
+  await videoAllowance().reserve(a, jobId, allowanceMinutes(match.durationS));
   const job = await inTenant(a.tenantID, async (em) => {
     const m = await em.findOneOrFail(VideoMatchRow, { id: matchId as never });
     const j = em.create(VideoJobRow, {
-      id: newPublicId("videoJob"),
+      id: jobId,
       tenantId: a.tenantID as never,
       matchId: m.id,
       stage: "frames",
-      status: "running",
-      attempts: 1,
+      // A batch job waits for a GPU until the worker's signed `start`.
+      status: batch ? "queued" : "running",
+      attempts: batch ? 0 : 1,
       runner: runner.name,
       gpuSeconds: 0,
       credits: 0,
       errorCode: null,
       createdAt: new Date(),
-      startedAt: new Date(),
+      startedAt: batch ? null : new Date(),
       finishedAt: null,
+      externalId: null,
+      startedBy: a.userID as never,
+      deadlineAt: null,
+      workerSpec: null,
+      rosterSnapshot: null,
     });
     m.status = "processing";
     await em.flush();
     return { id: j.id, objectKey: m.objectKey ?? "", durationS: m.durationS ?? null };
   });
+  const spec: VideoJobSpec = {
+    jobId: job.id,
+    objectKey: job.objectKey,
+    durationS: job.durationS,
+    analysisFps: 5,
+    pitch: { lengthM: 60, widthM: 40 },
+    detector: "fake",
+  };
   let outcome: Awaited<ReturnType<VideoJobRunner["run"]>>;
   try {
-    outcome = await runner.run({
-      jobId: job.id,
-      objectKey: job.objectKey,
-      durationS: job.durationS,
-      analysisFps: 5,
-      pitch: { lengthM: 60, widthM: 40 },
-      detector: "fake",
-    });
+    outcome = await runner.run(batch ? { ...spec, tenantId: a.tenantID } : spec);
   } catch (e) {
     await failJob(a.tenantID, job.id, "runner_failed");
+    await videoAllowance()
+      .release(a, job.id, "failed")
+      .catch(() => undefined);
     throw e;
   }
-  if (outcome.kind === "done") await ingestResult(a, job.id, outcome.result, fixture);
+  if (outcome.kind === "done") {
+    try {
+      await ingestResult(a, job.id, outcome.result, fixture);
+    } catch (e) {
+      await videoAllowance()
+        .release(a, job.id, "failed")
+        .catch(() => undefined);
+      throw e;
+    }
+    await videoAllowance().settle(a, job.id);
+  } else {
+    await recordSubmission(
+      a.tenantID,
+      job.id,
+      outcome.externalId,
+      spec,
+      fixture.roster.map((r) => ({ athleteId: r.athleteId, jersey: r.jersey })),
+    );
+  }
   return job.id;
 }
 
@@ -329,6 +371,25 @@ export async function ingestResult(
     j.gpuSeconds = r.gpuSeconds;
     j.credits = credits;
     j.finishedAt = new Date();
+    await em.flush();
+  });
+}
+
+/** Record a submitted batch job (external id, deadline, spec, roster snapshot). */
+export async function recordSubmission(
+  tenantId: string,
+  jobId: string,
+  externalId: string,
+  spec: VideoJobSpec,
+  roster: RosterSnapshot,
+  now = new Date(),
+): Promise<void> {
+  await inTenant(tenantId, async (em) => {
+    const j = await em.findOneOrFail(VideoJobRow, { id: jobId as never });
+    j.externalId = externalId;
+    j.deadlineAt = deadlineFor(now, spec.durationS);
+    j.workerSpec = workerSpecOf(spec);
+    j.rosterSnapshot = roster;
     await em.flush();
   });
 }

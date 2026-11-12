@@ -59,9 +59,18 @@ export const VideoJobRow = defineEntity({
     createdAt: ts(),
     startedAt: ts().nullable(),
     finishedAt: ts().nullable(),
+    // The batch runner (migration 40, ADR 0043).
+    externalId: p.text().nullable(),
+    startedBy: publicIdRef("user").nullable(),
+    deadlineAt: ts().nullable(),
+    workerSpec: p.json<Record<string, unknown>>().nullable(),
+    rosterSnapshot: p.json<RosterSnapshot>().nullable(),
   },
 });
 export type VideoJob = InferEntity<typeof VideoJobRow>;
+
+/** The squad at submit (batch jobs): athlete ids and shirt numbers only, cleared once settled. */
+export type RosterSnapshot = { athleteId: string; jersey: number | null }[];
 
 /** A tracked player: team side, OCR shirt number, and the athlete a coach confirmed (if any). */
 export const VideoTrackIdentityRow = defineEntity({

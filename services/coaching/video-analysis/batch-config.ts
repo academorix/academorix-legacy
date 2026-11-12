@@ -1,0 +1,95 @@
+import { appMeta } from "encore.dev";
+import { secret } from "encore.dev/config";
+
+import { envConfig, selectEnvName, type EnvName } from "../../lib/env-config";
+import { readAppSecret } from "../../lib/secrets";
+import {
+  runtimeCredentials,
+  SigV4BatchClient,
+  type BatchClient,
+  type BatchTarget,
+} from "./batch-client";
+
+/*
+ * The batch runner's configuration (ADR 0043).
+ *
+ * Secret (name only; the owner keeps the value in Infisical `/services/backend`, one per
+ * environment, synced to Encore by `tools/scripts/secrets/sync-to-encore.sh`):
+ *
+ *   VideoWorkerCallbackSecret   32 random bytes, base64 (`openssl rand -base64 32`). Per-job worker
+ *                               keys are derived from it (worker-auth.ts). Empty = the "batch"
+ *                               runner is unavailable (fail closed).
+ *
+ * Not secret, per environment, in code: the GPU stack's region, queue, job definition and submit
+ * role name. They match `infra/video-analysis` (stack `AcademorixVideoWorker-<env>`), which names
+ * these resources deterministically. AWS credentials are never configured: the service assumes the
+ * submit role from its own runtime role (batch-client.ts). Region decision and sources: ADR 0043.
+ */
+
+const callbackSecret = secret("VideoWorkerCallbackSecret");
+
+/** The GPU region (stack parameter `region` in infra/video-analysis; ADR 0043 §1). */
+export const VIDEO_GPU_REGION = "me-central-1";
+
+export const batchTargetFor = (env: EnvName): BatchTarget | null =>
+  env === "staging" || env === "production"
+    ? {
+        region: VIDEO_GPU_REGION,
+        jobQueue: `academorix-video-${env}`,
+        jobDefinition: `academorix-video-worker-${env}`,
+        submitRoleName: `academorix-video-submit-${env}`,
+      }
+    : null;
+
+export const BATCH_UNAVAILABLE =
+  "The batch video runner isn't set up in this environment (GPU stack, callback secret or AWS identity missing)";
+
+export interface BatchRuntime {
+  client: BatchClient;
+  target: BatchTarget;
+  /** The callback secret (per-job keys derive from it). */
+  secret: string;
+  /** Where the worker calls back: this environment's public API origin + the worker route. */
+  callbackUrl: string;
+}
+
+let override: BatchRuntime | null | undefined;
+let cached: { client: SigV4BatchClient; key: string } | null = null;
+
+/** Tests only: the batch runtime to use (a fake client and a test secret), or null for none. */
+export function setBatchRuntimeForTests(r: BatchRuntime | null | undefined): void {
+  if (appMeta().environment.type !== "test")
+    throw new Error("setBatchRuntimeForTests is for tests only");
+  override = r;
+}
+
+export const WORKER_CALLBACK_PATH = "/video/worker/callback";
+
+/** The batch runtime, or null when anything it needs is missing (the runner then refuses). */
+export function batchRuntime(): BatchRuntime | null {
+  if (override !== undefined) return override;
+  const target = batchTargetFor(selectEnvName(appMeta().environment));
+  const s = readAppSecret(callbackSecret);
+  if (!target || !s) return null;
+  const key = JSON.stringify(target);
+  if (!cached || cached.key !== key)
+    cached = {
+      key,
+      client: new SigV4BatchClient(target, () =>
+        // The platform's own workload identity variables (ECS / EKS), not app configuration.
+        runtimeCredentials(process.env, fetch, target.region),
+      ),
+    };
+  return {
+    client: cached.client,
+    target,
+    secret: s,
+    callbackUrl: `${envConfig().apiBaseUrl}${WORKER_CALLBACK_PATH}`,
+  };
+}
+
+/** The callback secret alone (the worker endpoint verifies with it even if Batch is unreachable). */
+export function workerSecret(): string | null {
+  if (override !== undefined) return override?.secret ?? null;
+  return readAppSecret(callbackSecret) ?? null;
+}

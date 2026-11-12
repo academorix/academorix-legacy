@@ -1,6 +1,11 @@
 import { VIDEO_FAKE_RESULT_V1 } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
 
+import { BATCH_UNAVAILABLE, batchRuntime } from "./batch-config";
+import { BatchRunner } from "./batch-runner";
+
+export { BatchRunner };
+
 /*
  * The video job runner seam (ADR 0041 rule 1): GPU work runs outside Encore. The service hands a
  * job spec to a runner and later loads a `VideoResultV1` (validated against the shared schema in
@@ -10,12 +15,14 @@ import { APIError } from "encore.dev/api";
  *   result (`packages/academorix/domain/src/video/fixtures/result-v1.json`, the Python worker's
  *   fake pipeline output), so the whole path — upload, job, identities, approval, development,
  *   credits — is exercised end to end without a GPU, a provider or a frame.
- * - `BatchRunner` is the seam for AWS Batch on g6 GPUs in me-central-1 (the worker container in
- *   ECR, credentials through `readAppSecret`). It refuses: not configured until the video DPIA is
- *   signed.
+ * - `BatchRunner` (batch-runner.ts, ADR 0043): AWS Batch on GPU instances in the GPU stack's
+ *   region (`infra/video-analysis`). It submits the job; the worker calls back (signed) for its
+ *   presigned URLs and with its outcome, and a cron polls Batch as the fallback. Available only when
+ *   the environment has its GPU stack, `VideoWorkerCallbackSecret` and an AWS runtime identity
+ *   (batch-config.ts); otherwise "batch" is refused before a job is created.
  *
- * `video.analysis.runner` (a global text flag, "fake" everywhere) picks the runner, and only
- * "fake" is accepted: any other value is refused before a job is created.
+ * `video.analysis.runner` (a global text flag, "fake" everywhere) picks the runner. Switching an
+ * environment to "batch" is an operator step (docs/runbooks/video-worker.md).
  */
 
 export const RUNNER_NOT_CONFIGURED = "not configured until the video DPIA is signed";
@@ -29,6 +36,8 @@ export interface VideoJobSpec {
   analysisFps: number;
   pitch: { lengthM: number; widthM: number };
   detector: "fake";
+  /** The batch runner only: the job's academy (signs the worker's calls; never sent to it). */
+  tenantId?: string;
 }
 
 export type RunOutcome =
@@ -53,25 +62,19 @@ export class LocalFakeRunner implements VideoJobRunner {
   }
 }
 
-export class BatchRunner implements VideoJobRunner {
-  readonly name = "batch" as const;
-  run(_spec: VideoJobSpec): Promise<RunOutcome> {
-    return Promise.reject(
-      APIError.failedPrecondition(`Video analysis runner ${RUNNER_NOT_CONFIGURED}`),
-    );
-  }
-}
-
 /**
- * The runner for the flag's value. Only "fake" is accepted; "batch" names the stub (which
- * refuses), anything else is refused here. Either way no job is created.
+ * The runner for the flag's value: "fake", or "batch" where the environment has everything the
+ * batch runner needs (else refused). Anything else is refused. Either way no job is created.
  */
 export function runnerFor(value: string): VideoJobRunner {
   const v = value.trim();
   if (v === "fake") return new LocalFakeRunner();
-  if (v === "batch")
-    throw APIError.failedPrecondition(`Video analysis runner "batch" is ${RUNNER_NOT_CONFIGURED}`);
+  if (v === "batch") {
+    const rt = batchRuntime();
+    if (!rt) throw APIError.failedPrecondition(BATCH_UNAVAILABLE);
+    return new BatchRunner(rt);
+  }
   throw APIError.failedPrecondition(
-    `Video analysis runner "${v.slice(0, 20)}" is not a runner: only "fake" runs before the video DPIA is signed`,
+    `Video analysis runner "${v.slice(0, 20)}" is not a runner: "fake" or "batch"`,
   );
 }

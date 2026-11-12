@@ -15,6 +15,7 @@ import {
   NOT_FOUND,
 } from "./access";
 import { recordAudit } from "./audit-publish";
+import { cancelOpenBatchJobs } from "./batch-runner";
 import { idempotencyStore } from "./cache";
 import { VideoMatchRow, VideoPlayerMetricRow, VideoTrackIdentityRow } from "./entities";
 import { getOrm } from "./orm";
@@ -413,6 +414,8 @@ export const deleteVideoMatch = api(
       const a = await caller();
       const { m } = await coachedMatch(a, req.id);
       return once(a, "deleteVideoMatch", req.idempotencyKey, async () => {
+        // A job still out on AWS Batch is stopped and its videos given back (batch-runner.ts).
+        await cancelOpenBatchJobs(a.tenantID, m.id);
         await files.purgeMatchVideo({ tenantId: a.tenantID, ownerId: m.id });
         await withTenant(await getOrm(), a, async (em) => {
           await em.nativeDelete(VideoMatchRow, { id: m.id as never });

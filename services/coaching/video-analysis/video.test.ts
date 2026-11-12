@@ -16,7 +16,8 @@ import {
 } from "./entities";
 import { onConsentChanged, runRetention } from "./internal";
 import { getOrm } from "./orm";
-import { BatchRunner, LocalFakeRunner, RUNNER_NOT_CONFIGURED, runnerFor } from "./runner";
+import { BATCH_UNAVAILABLE } from "./batch-config";
+import { LocalFakeRunner, runnerFor } from "./runner";
 import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 
 /*
@@ -25,7 +26,7 @@ import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
  * end to end (GPU seconds metered into credits); athletes without video consent stay unidentified
  * and get no numbers; numbers reach development only after approval and above the confidence
  * threshold; families see their own child only; a withdrawal unlinks and deletes; raw video is
- * purged after 30 days; any runner but the fake is refused.
+ * purged after 30 days; "batch" without its GPU stack, and any unknown runner, is refused.
  */
 
 const code = async (p: Promise<unknown>) => {
@@ -320,20 +321,11 @@ describe("coach review", () => {
 });
 
 describe("the runner seam", () => {
-  it("only the fake runs; the batch stub and any other value are refused", async () => {
+  it("the fake runs; batch is refused without its GPU stack; anything else is refused", () => {
     expect(runnerFor("fake")).toBeInstanceOf(LocalFakeRunner);
-    expect(() => runnerFor("batch")).toThrow(RUNNER_NOT_CONFIGURED);
-    expect(() => runnerFor("gpu-cloud")).toThrow(/only "fake"/);
-    await expect(
-      new BatchRunner().run({
-        jobId: "j",
-        objectKey: "k",
-        durationS: 1,
-        analysisFps: 5,
-        pitch: { lengthM: 60, widthM: 40 },
-        detector: "fake",
-      }),
-    ).rejects.toThrow(RUNNER_NOT_CONFIGURED);
+    // No batch runtime under `encore test` (no callback secret, no GPU stack for "test").
+    expect(() => runnerFor("batch")).toThrow(BATCH_UNAVAILABLE);
+    expect(() => runnerFor("gpu-cloud")).toThrow(/not a runner/);
   });
 
   it("with the runner flag set to anything but fake, an upload starts no job", async () => {

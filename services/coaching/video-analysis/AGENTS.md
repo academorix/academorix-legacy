@@ -4,13 +4,21 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 `docs/policies/dpia-video-analysis.md` (DRAFT) before changing anything here.
 
 - **Behind flags, off everywhere.** `video.analysis` (tenant): off → every endpoint is `not_found`
-  and no workflow starts. `video.analysis.runner` (global text): only `"fake"` runs; `runnerFor`
-  refuses `"batch"` (the stub) and anything else before a job is created. Keep both off / fake until
-  the owner signs the video DPIA and the detector licence (ADR 0042).
-- **No real provider.** `runner.ts`: `LocalFakeRunner` (the shared fixture result) is the only runner
-  that runs; `BatchRunner` throws "not configured until the video DPIA is signed". Storage is the
-  files service's local fake (`platform/files/video-storage.ts`). A real runner or bucket reads its
-  credentials through `readAppSecret` only.
+  and no workflow starts. `video.analysis.runner` (global text): `"fake"` everywhere; `"batch"` runs
+  only where its GPU stack and secret exist (below); anything else is refused before a job is
+  created. Switching to `"batch"` is an operator step (`docs/runbooks/video-worker.md`), after the
+  owner signs the video DPIA and the detector licence (ADR 0042).
+- **Runners.** `runner.ts`: `LocalFakeRunner` (the shared fixture result, the default everywhere)
+  and `BatchRunner` (`batch-runner.ts`, ADR 0043): AWS Batch in the GPU stack's region
+  (`infra/video-analysis`). "batch" is refused unless the environment has its GPU stack
+  (`batch-config.ts`), `VideoWorkerCallbackSecret` (read through `readAppSecret`) and an AWS runtime
+  identity; no static AWS keys exist. The worker gets presigned URLs only (`platform/files`
+  `video-job-files.ts`), calls back to `POST /video/worker/callback` with per-job HMAC signatures
+  (`worker-auth.ts`: timestamp ±5 min, single-use nonce), and the `video-batch-poll` cron handles
+  timeouts and lost callbacks. Tests use `FakeBatchClient` via `setBatchRuntimeForTests`.
+- **Video Analytics allowance.** Reserved before a job exists, settled on a loaded result, released
+  on failure / timeout / deletion, through `allowance.ts` (unmetered until the allowances lane's
+  `ai.reserveVideo` / `settleVideo` / `releaseVideo` are wired there).
 - **No faces, no frames.** Identity is a shirt number read by OCR plus a coach's confirmation. No
   face recognition, crops, embeddings or images anywhere; the result schema (`VideoResultV1`) is
   strict, so a result with any extra field is refused (`invalid_result`). No video or frame in the
@@ -40,5 +48,6 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 | Tracked identities (track id, team side, shirt number, average position, the linked athlete id) | `video_track_identities` | pii | the team's coaches; the athlete's guardians / the adult athlete see only their own child's numbers | only video-consented athletes are linked or suggested; a withdrawal unlinks; no face data |
 | Events (kind, time, track, pitch position, confidence) | `video_events` | internal | the team's coaches | track ids only, no athlete id |
 | Per-player metrics (metric, value, confidence, athlete id while linked) | `video_player_metrics` | pii | coaches; families after approval, own child, confident numbers only | deleted for an athlete whose consent is withdrawn; never sent to a model unless `ai.video.summaries` and the child's AI consent allow it |
-| Job record (stage, runner, attempts, GPU seconds, credits, error code) | `video_jobs` | internal | the team's coaches | no frames, no logs with content |
+| Job record (stage, runner, attempts, GPU seconds, credits, error code, AWS job id, deadline, worker spec) | `video_jobs` | internal | the team's coaches | no frames, no logs with content; the worker spec holds sizes, rates and shirt numbers only |
+| Squad snapshot of a batch job (athlete ids + shirt numbers) | `video_jobs.roster_snapshot` | pii | the service only (identity suggestions at ingest) | cleared when the job settles; consent re-checked at ingest |
 | Known tenants | `known_tenants` | internal | the retention cron | global by design: tenant uuid only |

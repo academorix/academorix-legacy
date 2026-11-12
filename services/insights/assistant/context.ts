@@ -95,6 +95,35 @@ export async function athleteContext(athleteId: string): Promise<BuiltContext> {
   };
 }
 
+type RegisterMark = {
+  athleteId: string;
+  firstName: string;
+  status: string;
+  minutesLate?: number | null;
+};
+
+/**
+ * Pure: the register as sent (C9). Only athletes with AI consent appear, by first name with
+ * their status and minutes late; the rest are only counted. No notes.
+ */
+export function registerFacts(
+  marks: readonly RegisterMark[],
+  allowed: ReadonlySet<string>,
+): {
+  register: { firstName: string; status: string; minutesLate: number | null }[];
+  withheld: number;
+} {
+  const reg = splitByConsent(marks, (m) => m.athleteId, allowed);
+  return {
+    register: reg.kept.map((m) => ({
+      firstName: m.firstName,
+      status: m.status,
+      minutesLate: m.minutesLate ?? null,
+    })),
+    withheld: reg.withheld,
+  };
+}
+
 /** One session and (for the staff who manage it) its register: names + status, no notes. */
 export async function eventContext(eventId: string): Promise<BuiltContext> {
   const d = await scheduling.event({ id: eventId });
@@ -102,11 +131,7 @@ export async function eventContext(eventId: string): Promise<BuiltContext> {
   const e = d.event;
   // C9: only athletes with AI consent appear in the register sent; the rest are only counted.
   const reg = sheet
-    ? splitByConsent(
-        sheet.marks,
-        (m) => m.athleteId,
-        await aiAllowedAthletes(sheet.marks.map((m) => m.athleteId)),
-      )
+    ? registerFacts(sheet.marks, await aiAllowedAthletes(sheet.marks.map((m) => m.athleteId)))
     : null;
   return {
     facts: {
@@ -122,16 +147,10 @@ export async function eventContext(eventId: string): Promise<BuiltContext> {
         result: e.result,
       },
       rsvp: d.rsvp,
-      register: reg
-        ? reg.kept.map((m) => ({
-            firstName: m.firstName,
-            status: m.status,
-            minutesLate: m.minutesLate,
-          }))
-        : null,
+      register: reg ? reg.register : null,
       ...(reg?.withheld ? { athletesWithoutAiConsent: reg.withheld } : {}),
     },
-    records: 1 + (reg ? reg.kept.length : 0),
+    records: 1 + (reg ? reg.register.length : 0),
   };
 }
 

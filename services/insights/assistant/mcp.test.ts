@@ -1,9 +1,11 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
-import { ai, scheduling } from "~encore/clients";
+import { ai, safety, scheduling } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
-import { oneOff, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { oneOff, type OpsWorld } from "../../academy/scheduling/test-world";
+import { careWorld } from "../../care/safety/test-world";
+import { AI_CONSENT_MISSING } from "./ai-consent-rule";
 import { handleMcp, MCP_AI_OFF, MCP_PROTOCOL_VERSION } from "./mcp";
 import { flagStoreUnreachableForTest } from "../../platform/config/store";
 
@@ -41,8 +43,17 @@ const aiSwitch = (enabled: boolean) =>
     { authData: w.owner },
   );
 
+/** The guardian's Consent Centre decision on Academorix AI for their child (Adam). */
+const aiConsent = (granted: boolean) =>
+  safety.setConsent(
+    { idempotencyKey: idem(), athleteId: w.u10.athletes[0]!, kind: "ai", granted },
+    { authData: w.guardian },
+  );
+
 beforeAll(async () => {
-  w = await opsWorld("mcp");
+  w = await careWorld("mcp");
+  // C9: the tools are about the guardian's child, who has AI consent here (see the C9 block).
+  await aiConsent(true);
   await aiSwitch(true); // the tools are Academorix AI: they need the academy's switch on (C11)
   session = await oneOff(w, 3, "17:00");
   await scheduling.setSessionBooking(
@@ -159,5 +170,30 @@ describe("billing MCP server obeys the AI switches (DPIA C11)", () => {
       flagStoreUnreachableForTest(false);
     }
     expect(await rpc(w.guardian, "tools/list")).toHaveProperty("result");
+  });
+});
+
+describe("billing MCP server obeys per-child AI consent (C9)", () => {
+  it("without the child's AI consent a quote or booking is refused and no balance names them", async () => {
+    await aiConsent(false);
+    try {
+      for (const name of ["booking_quote", "book_session"]) {
+        const r = await call(w.guardian, name, {
+          sessionId: session,
+          athleteId: w.u10.athletes[0],
+        });
+        expect(r.isError).toBe(true);
+        expect(r.content[0]!.text).toBe(AI_CONSENT_MISSING);
+      }
+      const bal = await call(w.guardian, "child_balances", {});
+      expect(bal.content[0]!.text).not.toContain("Adam");
+    } finally {
+      await aiConsent(true);
+    }
+    const q = await call(w.guardian, "booking_quote", {
+      sessionId: session,
+      athleteId: w.u10.athletes[0],
+    });
+    expect(q.isError).toBeUndefined();
   });
 });

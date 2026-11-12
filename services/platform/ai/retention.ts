@@ -57,7 +57,7 @@ async function foldTenant(tenantID: string, cutoff: Date): Promise<number> {
 }
 
 /** Delete one academy's Video Analytics job rows older than the cutoff; returns rows deleted. */
-async function purgeVideoUsage(tenantID: string, cutoff: Date): Promise<number> {
+export async function purgeVideoUsage(tenantID: string, cutoff: Date): Promise<number> {
   return withTenant(await getOrm(), { tenantID }, (em) =>
     em.nativeDelete(AiVideoUsageRow, { createdAt: { $lt: cutoff } }),
   );

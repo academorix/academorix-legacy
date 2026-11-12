@@ -9,6 +9,8 @@ import { resetDay } from "./credits";
 import { AiCreditAlertRow, AiVideoUsageRow } from "./entities";
 import { ERASED_USER, onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
+import { purgeVideoUsage } from "./retention";
+import { usageCutoff } from "./usage-fold";
 import { VIDEO_RELEASED_ALREADY, VIDEO_SETTLED_ALREADY } from "./video-allowance";
 
 /*
@@ -194,7 +196,8 @@ describe("videos a month per plan", () => {
 
   it("refuses a bad job id or length", async () => {
     const V = await academy("avav");
-    for (const minutes of [0, -5, 24 * 60 + 1, Number.NaN])
+    // (NaN can't cross the Encore runtime at all; the server's Number.isFinite check covers it.)
+    for (const minutes of [0, -5, 24 * 60 + 1])
       await expect(reserve(V.coach, job(), minutes)).rejects.toMatchObject({
         code: "invalid_argument",
       });
@@ -384,10 +387,16 @@ describe("retention and member erasure", () => {
     expect(await by(R.coach.userID)).toBe(0);
     expect(await by(ERASED_USER)).toBe(1);
     expect((await meters(R.owner)).video?.used).toBe(2);
+    // The retention job's per-academy step (the daily job runs it for every academy with usage
+    // past `retention.ai.usageMonths`; called for this academy only, so no other test's rows go).
     const month = 31 * 86_400_000;
-    await ai.foldOldUsage({ at: new Date(Date.now() + 12 * month).toISOString() });
+    expect(
+      await purgeVideoUsage(R.tenantId, usageCutoff(new Date(Date.now() + 12 * month), 13)),
+    ).toBe(0);
     expect(await rows(R)).toHaveLength(2);
-    await ai.foldOldUsage({ at: new Date(Date.now() + 15 * month).toISOString() });
+    expect(
+      await purgeVideoUsage(R.tenantId, usageCutoff(new Date(Date.now() + 15 * month), 13)),
+    ).toBe(2);
     expect(await rows(R)).toHaveLength(0);
   });
 });

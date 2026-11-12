@@ -1,0 +1,524 @@
+import type { SiteDocumentV2, SiteSectionV2 } from "@academorix/domain";
+import { fromPublicId, toPublicId } from "@academorix/db";
+import { beforeAll, describe, expect, it } from "vitest";
+import { commerce, config, iam, identity, marketing, tenancy } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { operatorAuth } from "../../platform/config/test-world";
+import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { namedRefs } from "./site-references";
+import {
+  PREVIEW_TTL_SECONDS,
+  previewConsoleOrigin,
+  previewGrants,
+  tokenHash,
+  type PreviewGrant,
+} from "./site-preview";
+
+/*
+ * The Website editor's preview (plan sites-builder-2026-11-12 §10, review F8), "Shown on the
+ * website" references (§3, F1) and the presence site room's admission (§3): tokens bound to
+ * tenant, member and one console origin; every miss the same `not_found` before any draft is
+ * read; the member's permission re-checked through iam on every read; the payload walked for
+ * ids, staff words and personal data; references only for the reader's own academy.
+ */
+
+const SENTINEL = "ZZPREVIEWzz";
+const INTERNAL_ID =
+  /\b(?:ten|ath|per|usr|fil|gdn|stf|tea|scp|pln|evt|ser|sea|win|grt)_[A-Za-z0-9]{6,}/;
+const CONSOLE = "http://localhost:3200";
+
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e as { code?: string }).code ?? String(e);
+  }
+};
+
+interface World extends OpsWorld {
+  host: string;
+  plan: string;
+  /** A member with a REAL admin grant in iam (the preview re-checks grants from iam). */
+  admin: AuthData;
+  adminGrant: string;
+}
+
+/**
+ * A member of the academy with a real `role` grant at the root, held in iam, plus any `extra`
+ * grants (a role or one permission on a scope node).
+ */
+async function member(
+  w: OpsWorld,
+  role: string | null,
+  name: string,
+  extra: { role?: string; permission?: string; scopeId: string; path: string }[] = [],
+) {
+  const u = await identity.createUser({
+    email: `${testSlug("prv")}@example.test`,
+    name,
+    password: null,
+    givenName: name.split(" ")[0]!,
+    familyName: name.split(" ")[1] ?? "Member",
+  });
+  await identity.addMembership({
+    userId: u.userId,
+    tenantId: w.tenantId,
+    personas: [],
+    requireVerified: false,
+  });
+  const all = [...(role ? [{ role, scopeId: w.rootScopeId, path: w.rootPath }] : []), ...extra];
+  const ids: string[] = [];
+  for (const x of all)
+    ids.push(
+      (
+        await iam.createGrant(
+          {
+            idempotencyKey: idem(),
+            subjectUserId: u.userId,
+            role: x.role ?? null,
+            permission: x.permission ?? null,
+            scopeId: x.scopeId,
+          },
+          { authData: w.owner },
+        )
+      ).id,
+    );
+  return {
+    auth: authAs({
+      tenantID: w.tenantId,
+      userID: u.userId,
+      name,
+      grants: all.map((x) =>
+        x.role
+          ? grant(x.role, x.path)
+          : { ...grant("none", x.path), role: null, permission: x.permission! },
+      ),
+    }),
+    grantId: ids[0]!,
+  };
+}
+
+/** An academy whose staff wrote SENTINEL into the team and plan the site chooses. */
+async function world(tag: string): Promise<World> {
+  const w = await opsWorld(tag);
+  const { academy } = await tenancy.academyProfile({ tenantId: w.tenantId });
+  const plan = await commerce.upsertPlan(
+    {
+      idempotencyKey: idem(),
+      name: `Staff rate ${SENTINEL}`,
+      cadence: "monthly",
+      priceMinor: 52_000,
+      currency: "AED",
+      description: `For the Haddad family ${SENTINEL}`,
+      active: true,
+    },
+    { authData: w.owner },
+  );
+  await tenancy.saveTeam(
+    {
+      teamId: w.u10.id,
+      name: `Omar K 1:1 ${SENTINEL}`,
+      sportKey: "football",
+      ageGroup: `U10 ${SENTINEL}`,
+      level: "development",
+      capacity: 12,
+      status: "active",
+      seasonId: null,
+      ageRule: { cutoff: "2026-09-01", minAge: 8, maxAge: 10 },
+      registrationWindow: null,
+      plan: {
+        id: plan.id,
+        name: `Plan ${SENTINEL}`,
+        price: { amountMinor: 52_000, currency: "AED" },
+      },
+      coaches: [],
+    },
+    { authData: w.owner },
+  );
+  const admin = await member(w, "admin", "Ada Admin");
+  return {
+    ...w,
+    host: `${academy!.slug}.sites.academorix.test`,
+    plan: plan.id,
+    admin: admin.auth,
+    adminGrant: admin.grantId,
+  };
+}
+
+const sections = (w: World, title: string): SiteSectionV2[] => [
+  { id: "hero", kind: "hero", title: { en: title }, background: "pattern" },
+  {
+    id: "progs",
+    kind: "programmes",
+    showFee: true,
+    items: [{ ref: w.u10.id, label: { en: "Mini Falcons" } }],
+  } as SiteSectionV2,
+  { id: "fees", kind: "fees", items: [{ ref: w.plan, label: { en: "Juniors, monthly" } }] },
+  {
+    id: "where",
+    kind: "branches",
+    items: [{ ref: w.branch.id, label: { en: "Our pitch" }, address: { en: "Al Barsha" } }],
+  },
+  {
+    id: "secret",
+    kind: "schedule",
+    hidden: true,
+    items: [{ ref: w.u12.id, label: { en: "Hidden group" } }],
+  } as SiteSectionV2,
+];
+
+const doc = (w: World, title = "Draft title"): SiteDocumentV2 => ({
+  schema: 2,
+  defaultLocale: "en",
+  locales: ["en"],
+  design: { preset: "bold", mode: "system" },
+  announcement: null,
+  header: { links: [], button: null },
+  footer: { links: [] },
+  pages: [{ id: "home", path: "/", title: { en: "Home" }, sections: sections(w, title) }],
+  seo: {},
+});
+
+async function saveDraft(w: World, title: string): Promise<number> {
+  const v = await marketing.siteEditorV2({ authData: w.owner });
+  return (
+    await marketing.saveSiteV2(
+      { idempotencyKey: idem(), version: v.version, draft: doc(w, title) },
+      { authData: w.owner },
+    )
+  ).version;
+}
+
+const mint = (a: AuthData, origin: string | undefined = CONSOLE) =>
+  marketing.mintSitePreview({ origin }, { authData: a });
+
+const preview = (host: string, token: string | undefined) => marketing.sitePreview({ host, token });
+
+let A: World;
+let B: World;
+
+beforeAll(async () => {
+  A = await world("pva");
+  B = await world("pvb");
+  await saveDraft(A, "Draft title");
+  await saveDraft(B, "B's draft");
+});
+
+describe("preview token: minting (plan §10)", () => {
+  it("is refused without site.content.edit, from a wrong origin, and with no origin", async () => {
+    expect(await code(mint(A.coach))).toBe("permission_denied");
+    for (const origin of [
+      "https://evil.example",
+      "https://falcons.sites.academorix.test",
+      "http://localhost:3200/",
+      "http://localhost",
+      "null",
+    ])
+      expect(await code(mint(A.admin, origin)), origin).toBe("permission_denied");
+    expect(await code(marketing.mintSitePreview({}, { authData: A.admin }))).toBe(
+      "permission_denied",
+    );
+  });
+
+  it("renewal extends the same token; DELETE ends it", async () => {
+    const first = await mint(A.admin);
+    expect(first.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const again = await mint(A.admin);
+    expect(again.token).toBe(first.token);
+    expect(Date.parse(again.expiresAt)).toBeGreaterThanOrEqual(Date.parse(first.expiresAt));
+    // Another console origin is another binding: a new token, and the old one ends.
+    const other = await mint(A.admin, "http://localhost:4200");
+    expect(other.token).not.toBe(first.token);
+    expect(await code(preview(A.host, first.token))).toBe("not_found");
+    expect((await preview(A.host, other.token)).consoleOrigin).toBe("http://localhost:4200");
+    await marketing.endSitePreview({ authData: A.admin });
+    expect(await code(preview(A.host, other.token))).toBe("not_found");
+  });
+
+  it("is refused with sites.builder off for the academy", async () => {
+    const E = await world("pve");
+    // A token minted while the flag was on stops working once it is off (re-checked per read).
+    await saveDraft(E, "E's draft");
+    const { token } = await mint(E.admin);
+    expect((await preview(E.host, token)).renderer).toBe("v2");
+    await config.setFlagOverride(
+      {
+        idempotencyKey: idem(),
+        layer: "tenant",
+        tenantId: E.tenantId,
+        key: "sites.builder",
+        value: false,
+        reason: "test",
+      },
+      { authData: operatorAuth() },
+    );
+    expect(await code(mint(E.admin))).toBe("failed_precondition");
+    expect(await code(preview(E.host, token))).toBe("not_found");
+    // References and the presence room answer nothing either.
+    expect(await marketing.siteReferences({ kind: "team" }, { authData: E.owner })).toEqual({
+      ids: [],
+    });
+    expect(await marketing.siteRecordAccess({ id: E.tenantId }, { authData: E.admin })).toEqual({
+      readable: false,
+    });
+  });
+});
+
+describe("GET /sites/preview: the same not_found for every miss", () => {
+  it("no token, a malformed or unknown token", async () => {
+    expect(await code(preview(A.host, undefined))).toBe("not_found");
+    expect(await code(preview(A.host, "short"))).toBe("not_found");
+    expect(await code(preview(A.host, "a".repeat(43)))).toBe("not_found");
+  });
+
+  it("another academy's host never shows the token's draft, or its own", async () => {
+    const { token } = await mint(A.admin);
+    expect(await code(preview(B.host, token))).toBe("not_found");
+    expect(await code(preview("nobody.sites.academorix.test", token))).toBe("not_found");
+  });
+
+  it("an expired grant, and a grant for a member without the permission", async () => {
+    const token = "e".repeat(43);
+    const base: PreviewGrant = {
+      tenant: A.tenantId,
+      user: A.admin.userID,
+      consoleOrigin: CONSOLE,
+      since: "",
+      salt: "salt",
+      expiresAt: Date.now() - 1,
+    };
+    await previewGrants.set({ hash: tokenHash(token) }, base);
+    expect(await code(preview(A.host, token))).toBe("not_found");
+    const coach = await member(A, "coach", "Lina Coach");
+    await previewGrants.set(
+      { hash: tokenHash(token) },
+      { ...base, user: coach.auth.userID, expiresAt: Date.now() + 60_000 },
+    );
+    expect(await code(preview(A.host, token))).toBe("not_found");
+    await previewGrants.delete({ hash: tokenHash(token) });
+  });
+
+  it("a removed permission ends the token at the next read (iam re-check)", async () => {
+    const C = await world("pvc");
+    await saveDraft(C, "C's draft");
+    const { token } = await mint(C.admin);
+    expect((await preview(C.host, token)).renderer).toBe("v2");
+    await iam.revokeGrant({ id: C.adminGrant }, { authData: C.owner });
+    expect(await code(preview(C.host, token))).toBe("not_found");
+    expect(await marketing.siteRecordAccess({ id: C.tenantId }, { authData: C.admin })).toEqual({
+      readable: false,
+    });
+  });
+
+  it("publishing ends the token; a new one shows the next draft", async () => {
+    const D = await world("pvd");
+    const version = await saveDraft(D, "First");
+    const { token } = await mint(D.admin);
+    expect((await preview(D.host, token)).site.pages[0]!.sections[0]).toMatchObject({
+      title: { en: "First" },
+    });
+    await marketing.publishSiteV2({ idempotencyKey: idem(), version }, { authData: D.owner });
+    expect(await code(preview(D.host, token))).toBe("not_found");
+    await saveDraft(D, "Second");
+    const next = await mint(D.admin);
+    expect(next.token).not.toBe(token);
+    expect((await preview(D.host, next.token)).site.pages[0]!.sections[0]).toMatchObject({
+      title: { en: "Second" },
+    });
+  });
+});
+
+describe("GET /sites/preview: the payload (F1, F6)", () => {
+  it("is the draft's public view with live data, and carries no id, staff words or person", async () => {
+    const { token } = await mint(A.admin);
+    const p = await preview(A.host, token);
+    expect(p.renderer).toBe("v2");
+    expect(p.consoleOrigin).toBe(CONSOLE);
+    expect(p.publishedAt).toBeNull();
+    expect(p.moved).toBe(false);
+    expect(p.site.pages[0]!.sections[0]).toMatchObject({ title: { en: "Draft title" } });
+    // The hidden section and its data stay behind.
+    expect(p.site.pages[0]!.sections.map((s) => s.id)).not.toContain("secret");
+    expect(p.live.sections.map((s) => s.sectionId).sort()).toEqual(["fees", "progs", "where"]);
+    const by = (id: string) => p.live.sections.find((s) => s.sectionId === id)!;
+    expect(by("progs").items[0]).toMatchObject({
+      label: { en: "Mini Falcons" },
+      fee: { amountMinor: 52_000, currency: "AED", cadence: "monthly" },
+    });
+
+    // Walk every string: nothing written by staff, no person, no internal id, no contact.
+    const strings: string[] = [];
+    const walk = (v: unknown, path: string) => {
+      if (typeof v === "string") strings.push(`${path}=${v}`);
+      else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${path}[${i}]`));
+      else if (v && typeof v === "object")
+        for (const [k, x] of Object.entries(v)) {
+          expect(k, path).not.toMatch(/^(ref|refs|userId|tenantId|personId|email|phone)$/);
+          walk(x, `${path}.${k}`);
+        }
+    };
+    walk(p, "$");
+    for (const s of strings) {
+      for (const banned of [SENTINEL, "Haddad", "Omar", "Staff rate", "Downtown", "Hidden group"])
+        expect(s, banned).not.toContain(banned);
+      expect(s).not.toMatch(INTERNAL_ID);
+      expect(s).not.toMatch(/@|\+\d{6,}/);
+    }
+  });
+
+  it("shows only the choices the token's member may make (F6)", async () => {
+    // A website editor who coaches U12 only and doesn't price plans: U10, the branch and every
+    // fee are outside what they could choose, so the preview shows those sections empty.
+    const u12Scope = toPublicId("scope", fromPublicId("team", A.u12.id));
+    const editor = await member(A, null, "Wafa Web", [
+      { permission: "site.content.edit", scopeId: A.rootScopeId, path: A.rootPath },
+      { role: "coach", scopeId: u12Scope, path: A.u12.path },
+    ]);
+    const { token } = await mint(editor.auth);
+    const p = await preview(A.host, token);
+    const by = (id: string) => p.live.sections.find((s) => s.sectionId === id)!;
+    expect(by("progs").items).toEqual([]);
+    expect(by("fees").items).toEqual([]);
+    expect(by("where").items).toEqual([]);
+    // The page itself is the same draft.
+    expect(p.site.pages[0]!.sections[0]).toMatchObject({ title: { en: "Draft title" } });
+    await marketing.endSitePreview({ authData: editor.auth });
+  });
+});
+
+describe("GET /marketing/site/references (F1)", () => {
+  let R: World;
+  beforeAll(async () => {
+    R = await world("pvr");
+    const version = await saveDraft(R, "Live");
+    await marketing.publishSiteV2({ idempotencyKey: idem(), version }, { authData: R.owner });
+  });
+
+  it("names the records the published site shows, to members who may read them", async () => {
+    const ids = async (kind: string, a: AuthData) =>
+      (await marketing.siteReferences({ kind }, { authData: a })).ids;
+    expect(await ids("team", R.owner)).toEqual([R.u10.id]);
+    expect(await ids("branch", R.owner)).toEqual([R.branch.id]);
+    // The fees section's plan, and the programme's own plan (the same one here).
+    expect(await ids("plan", R.owner)).toEqual([R.plan]);
+    expect(await ids("trial", R.owner)).toEqual([]);
+    // The hidden schedule section's team is not on the site.
+    expect(await ids("team", R.owner)).not.toContain(R.u12.id);
+    // A coach of U12 only can't read U10: no chip, no id.
+    const u12Coach = authAs({
+      tenantID: R.tenantId,
+      grants: [grant("coach", R.u12.path)],
+      name: "Uma Coach",
+    });
+    expect(await ids("team", u12Coach)).toEqual([]);
+    expect(await code(marketing.siteReferences({ kind: "athlete" }, { authData: R.owner }))).toBe(
+      "invalid_argument",
+    );
+  });
+
+  it("isolation: another academy's members never get these ids", async () => {
+    for (const kind of ["team", "plan", "trial", "branch"]) {
+      const { ids } = await marketing.siteReferences({ kind }, { authData: B.owner });
+      expect(ids).not.toContain(R.u10.id);
+      expect(ids).not.toContain(R.plan);
+      expect(ids).not.toContain(R.branch.id);
+    }
+  });
+
+  it("namedRefs: v2 only, visible sections only, by kind prefix", () => {
+    const d = doc(R);
+    expect(namedRefs(d, "team")).toEqual([R.u10.id]);
+    expect(namedRefs(d, "plan")).toEqual([R.plan]);
+    expect(namedRefs(null, "team")).toEqual([]);
+    expect(
+      namedRefs(
+        {
+          defaultLocale: "en",
+          menus: { header: [], footer: [] },
+          pages: [{ path: "/", title: { en: "x" }, sections: [] }],
+          seo: {},
+        },
+        "team",
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("presence: the site room's admission (plan §3)", () => {
+  it("admits an editor of the caller's own academy only", async () => {
+    expect(await marketing.siteRecordAccess({ id: A.tenantId }, { authData: A.admin })).toEqual({
+      readable: true,
+    });
+    expect(await marketing.siteRecordAccess({ id: B.tenantId }, { authData: A.admin })).toEqual({
+      readable: false,
+    });
+    expect(await marketing.siteRecordAccess({ id: A.tenantId }, { authData: A.coach })).toEqual({
+      readable: false,
+    });
+  });
+});
+
+describe("pure: the console origin a preview is bound to", () => {
+  const prod = {
+    name: "production" as const,
+    consoleUrl: "https://app.academorix.com",
+    sessionCookieDomain: "academorix.com",
+  };
+  const staging = {
+    name: "staging" as const,
+    consoleUrl: "https://staging.console.academorix.com",
+    sessionCookieDomain: "",
+  };
+  const local = {
+    name: "local" as const,
+    consoleUrl: "http://localhost:3200",
+    sessionCookieDomain: "",
+  };
+
+  it("production: app., console. and the caller's own workspace host only", () => {
+    for (const o of [
+      "https://app.academorix.com",
+      "https://console.academorix.com",
+      "https://falcons.academorix.com",
+    ])
+      expect(previewConsoleOrigin(o, prod, "falcons"), o).toBe(o);
+    for (const o of [
+      "https://eagles.academorix.com",
+      "https://falcons.sites.academorix.com",
+      "https://academorix.com",
+      "https://app.academorix.com/",
+      "https://APP.academorix.com",
+      "https://app.academorix.com:443",
+      "http://app.academorix.com",
+      "http://localhost:3200",
+      "https://app.academorix.com.evil.example",
+      "null",
+      "",
+    ])
+      expect(previewConsoleOrigin(o, prod, "falcons"), o).toBeNull();
+    expect(previewConsoleOrigin(undefined, prod, "falcons")).toBeNull();
+    expect(previewConsoleOrigin("https://-x.academorix.com", prod, "-x")).toBeNull();
+  });
+
+  it("staging: the staging console host only; local: localhost ports", () => {
+    expect(previewConsoleOrigin(staging.consoleUrl, staging, "falcons")).toBe(staging.consoleUrl);
+    expect(
+      previewConsoleOrigin("https://falcons.staging.console.academorix.com", staging, "falcons"),
+    ).toBeNull();
+    expect(previewConsoleOrigin("https://falcons.academorix.com", staging, "falcons")).toBeNull();
+    expect(previewConsoleOrigin("http://localhost:5173", local, null)).toBe(
+      "http://localhost:5173",
+    );
+    expect(previewConsoleOrigin("http://127.0.0.1:3200", local, null)).toBeNull();
+    expect(previewConsoleOrigin("https://localhost:3200", local, null)).toBeNull();
+  });
+
+  it("token hashes: stable, never the token", () => {
+    expect(tokenHash("abc")).toBe(tokenHash("abc"));
+    expect(tokenHash("abc")).not.toContain("abc");
+    expect(PREVIEW_TTL_SECONDS).toBe(600);
+  });
+});

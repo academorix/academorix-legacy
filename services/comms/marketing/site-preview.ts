@@ -1,0 +1,420 @@
+import { createHash, randomBytes } from "node:crypto";
+
+import {
+  SITE_LIVE_KINDS,
+  safePublicSiteView,
+  upgradeSite,
+  type PublicSiteDocument,
+  type SiteChoice,
+  type SiteDocument,
+  type SiteDocumentV2,
+  type SiteLiveData,
+  type SiteLocale,
+  type SiteSectionV2,
+} from "@academorix/domain";
+import { withTenant } from "@academorix/db";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { StructKeyspace, expireInSeconds } from "encore.dev/storage/cache";
+import { commerce, config, iam, scheduling, tenancy } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { can, requirePermission } from "../../lib/authz";
+import { cluster } from "../../lib/cache-cluster";
+import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
+import { ALL_SITE_APEXES, envConfig, type EnvConfig } from "../../lib/env-config";
+import { guard } from "../../lib/errors";
+import { hit, hitIp } from "../../lib/rate-limit";
+import { isSiteUrl } from "../../lib/site-hosts";
+import { sendLimits } from "./cache";
+import { getOrm } from "./orm";
+import { inTenant, me, type Caller } from "./shared";
+import { publicFavicon } from "./site";
+import { liveData } from "./site-v2";
+import { tid } from "./tenant-sql";
+
+/*
+ * The Website editor's live preview (plan sites-builder-2026-11-12 §10, review F8):
+ *
+ *   POST   /marketing/site/v2/preview   mint (or renew) the caller's preview token
+ *   DELETE /marketing/site/v2/preview   end it (the console calls it on sign-out)
+ *   GET    /sites/preview?host=         PUBLIC, for the sites Worker: the DRAFT as the public would
+ *                                       see it, authorised only by `X-Preview-Token`
+ *
+ * A token is 32 random bytes, kept 10 minutes in marketing's cache under its SHA-256 (the cache
+ * key never is the token), bound at mint to { tenant, user, console origin } and to the site's
+ * publish stamp. It ends when it expires, on DELETE, when the site is published, reverted or
+ * taken offline (the stamp moves), and when its user loses `site.content.edit` or the academy
+ * loses `sites.builder` (both re-checked through iam and config on every read). Nothing here logs
+ * a token or a path.
+ */
+
+/** How long a token lives; a renewal starts the 10 minutes again. */
+export const PREVIEW_TTL_SECONDS = 600;
+
+/** What a token stands for. `since` is the site's publish stamp at mint ("" = never published). */
+export interface PreviewGrant {
+  tenant: string;
+  user: string;
+  consoleOrigin: string;
+  since: string;
+  /** Keys the draft's live items when the site has no data salt yet (never published). */
+  salt: string;
+  /** Epoch ms; checked as well as the cache expiry. */
+  expiresAt: number;
+}
+
+/** Token hash → grant. Exported for the tests (an expired or foreign grant is seeded directly). */
+export const previewGrants = new StructKeyspace<{ hash: string }, PreviewGrant>(cluster, {
+  keyPattern: "marketing/site-preview/:hash",
+  defaultExpiry: expireInSeconds(PREVIEW_TTL_SECONDS),
+});
+
+/**
+ * The member's current token, so a renewal extends the same one and DELETE can end it without
+ * the client sending it back. Lives exactly as long as the grant.
+ */
+const previewOfMember = new StructKeyspace<{ tenant: string; user: string }, { token: string }>(
+  cluster,
+  {
+    keyPattern: "marketing/site-preview-member/:tenant/:user",
+    defaultExpiry: expireInSeconds(PREVIEW_TTL_SECONDS),
+  },
+);
+
+/** The cache key of a token (pure): its SHA-256, so a cache dump holds no usable token. */
+export const tokenHash = (token: string): string =>
+  createHash("sha256").update(token).digest("base64url");
+
+/** 32 random bytes, base64url (43 characters). */
+const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+
+const SLUG = /^[a-z][a-z0-9-]{2,30}[a-z0-9]$/;
+
+/**
+ * The console origin a preview may be framed by, or null (pure; exported for tests). Exactly one
+ * origin, spelled exactly as a browser sends it (no path, no default port, lower case), never an
+ * academy website and never a wildcard:
+ *
+ *   local / test   `http://localhost:<port>` (the console dev and e2e servers)
+ *   staging        the staging console host (`consoleUrl`; ADR 0014 §3: no tenant hosts there)
+ *   production     `app.` (`consoleUrl`), `console.`, or the caller's own workspace host
+ *                  `https://<slug>.academorix.com` (ADR 0014 §1)
+ *
+ * A verified custom console domain is not accepted (yet): it would need tenancy's list here.
+ */
+export function previewConsoleOrigin(
+  origin: string | null | undefined,
+  env: Pick<EnvConfig, "name" | "consoleUrl" | "sessionCookieDomain">,
+  slug: string | null | undefined,
+): string | null {
+  if (!origin) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    return null;
+  }
+  if (parsed.origin !== origin || isSiteUrl(origin, ALL_SITE_APEXES)) return null;
+  if (env.name === "local" || env.name === "test")
+    return /^http:\/\/localhost:\d{2,5}$/.test(origin) ? origin : null;
+  const allowed = new Set([new URL(env.consoleUrl).origin]);
+  const apex = env.sessionCookieDomain;
+  if (apex) {
+    allowed.add(`https://console.${apex}`);
+    if (slug && SLUG.test(slug)) allowed.add(`https://${slug}.${apex}`);
+  }
+  return allowed.has(origin) ? origin : null;
+}
+
+async function requireBuilder(): Promise<void> {
+  if (!(await config.capabilityFlag({ key: "sites.builder" })).on)
+    throw APIError.failedPrecondition("The Website editor isn't available for this academy");
+}
+
+/** The site's publish stamp, as Postgres spells it ("" = never published or never saved). */
+const stamp = (a: Caller) =>
+  inTenant(a, async (em) => {
+    const [r] = await em.execute<{ since: string }[]>(
+      `SELECT COALESCE(published_at::text, '') AS since FROM site_documents WHERE tenant_id = ?::uuid`,
+      [tid(em)],
+    );
+    return r?.since ?? "";
+  });
+
+const MINT = { bucket: "site-preview-mint", max: 120, windowMs: 600_000 };
+
+export interface SitePreviewTokenWire {
+  token: string;
+  /** ISO time the token ends unless renewed. */
+  expiresAt: string;
+}
+
+/**
+ * `POST /marketing/site/v2/preview` — the caller's preview token: the same one renewed while it
+ * is still good for this console origin and this publish, else a new one (the old one ends).
+ * `site.content.edit` and `sites.builder`; the `Origin` must be one of this environment's console
+ * origins.
+ */
+export const mintSitePreview = api(
+  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/preview" },
+  async (req: { origin?: Header<"Origin"> }): Promise<SitePreviewTokenWire> =>
+    guard(async () => {
+      const a = me();
+      requirePermission(a, "site.content.edit", null);
+      await requireBuilder();
+      await hit(sendLimits, MINT, `${a.tenantID}:${a.userID}`);
+      const { academy } = await tenancy.academyProfile({ tenantId: a.tenantID });
+      const consoleOrigin = previewConsoleOrigin(req.origin, envConfig(), academy?.slug);
+      if (!consoleOrigin)
+        throw APIError.permissionDenied("Open the Website editor from the console to preview");
+      const since = await stamp(a);
+      const member = { tenant: a.tenantID, user: a.userID };
+      const expiresAt = Date.now() + PREVIEW_TTL_SECONDS * 1000;
+
+      const current = await previewOfMember.get(member).catch(() => undefined);
+      const held = current
+        ? await previewGrants.get({ hash: tokenHash(current.token) }).catch(() => undefined)
+        : undefined;
+      // Renew only a token still good for this member, console origin and publish.
+      const kept =
+        current &&
+        held &&
+        held.tenant === a.tenantID &&
+        held.user === a.userID &&
+        held.consoleOrigin === consoleOrigin &&
+        held.since === since &&
+        held.expiresAt > Date.now()
+          ? { token: current.token, salt: held.salt }
+          : null;
+      if (current && !kept) await endToken(current.token);
+
+      const token = kept?.token ?? randomBytes(32).toString("base64url");
+      const grant: PreviewGrant = {
+        tenant: a.tenantID,
+        user: a.userID,
+        consoleOrigin,
+        since,
+        salt: kept?.salt ?? randomBytes(24).toString("base64url"),
+        expiresAt,
+      };
+      await previewGrants.set({ hash: tokenHash(token) }, grant);
+      await previewOfMember.set(member, { token });
+      return { token, expiresAt: new Date(expiresAt).toISOString() };
+    }),
+);
+
+async function endToken(token: string): Promise<void> {
+  await previewGrants.delete({ hash: tokenHash(token) }).catch(() => undefined);
+}
+
+/**
+ * `DELETE /marketing/site/v2/preview` — end the caller's preview token now (sign-out, closing the
+ * editor). Needs no permission or flag: ending your own access must always work.
+ */
+export const endSitePreview = api(
+  { expose: true, auth: true, method: "DELETE", path: "/marketing/site/v2/preview" },
+  async (): Promise<void> =>
+    guard(async () => {
+      const a = me();
+      const member = { tenant: a.tenantID, user: a.userID };
+      const current = await previewOfMember.get(member).catch(() => undefined);
+      if (current) await endToken(current.token);
+      await previewOfMember.delete(member).catch(() => undefined);
+    }),
+);
+
+// --- the public read (the sites Worker) ----------------------------------------------------------
+
+/** The draft as the sites Worker draws it on `/~preview/<token>/…`. */
+export interface SitePreviewWire {
+  /** The same academy fields `/sites/resolve` sends with a v2 site (the live brand). */
+  academy: {
+    slug: string;
+    name: string;
+    logoUrl: string | null;
+    brandColor: string;
+    defaultLocale: SiteLocale;
+    country: string | null;
+    theme: TenantThemeInputWire | null;
+  };
+  /** The draft through `upgradeSite` → the public view (hidden parts and every ref dropped). */
+  site: PublicSiteDocument;
+  renderer: "v2";
+  primaryHost: string;
+  /** Always null: a draft has not been published. */
+  publishedAt: string | null;
+  /** Always false: a preview is never redirected. */
+  moved: boolean;
+  /** Live data for the draft's choices, limited to what the token's member may choose. */
+  live: SiteLiveData;
+  /** The one origin allowed to frame the preview (`frame-ancestors`, the bridge's postMessage). */
+  consoleOrigin: string;
+}
+
+const PREVIEW_IP = { bucket: "site-preview-ip", max: 600, windowMs: 600_000 };
+const PREVIEW_TENANT = { bucket: "site-preview-tenant", max: 3000, windowMs: 600_000 };
+
+const notFound = () => APIError.notFound("site not found");
+
+const normalHost = (raw: string): string =>
+  raw.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
+
+/**
+ * The token's member as AuthData, with grants from iam as they are now (never the copy from
+ * mint): calls made with it are decided by each owner exactly as for the signed-in member.
+ */
+async function memberAuth(g: PreviewGrant): Promise<AuthData> {
+  const r = await iam.resolve({ userID: g.user, tenantID: g.tenant });
+  return {
+    userID: g.user,
+    displayName: "Website preview",
+    personID: null,
+    method: "bearer",
+    sessionID: null,
+    tenantID: g.tenant,
+    activeScopePath: null,
+    grants: r.grants,
+    grantedPaths: r.grantedPaths,
+    permissions: [],
+    grantsVersion: r.version,
+  };
+}
+
+/** The live sections of a document (hidden ones too: their choices are filtered the same way). */
+const liveSectionsOf = (doc: SiteDocumentV2) =>
+  doc.pages.flatMap((p) =>
+    p.sections.filter((s): s is SiteSectionV2 & { items: SiteChoice[] } =>
+      (SITE_LIVE_KINDS as readonly string[]).includes(s.kind),
+    ),
+  );
+
+/**
+ * The draft with every choice the member may not make removed, and fees off when commerce says
+ * so (review F6). Unlike a save, nothing is refused: the preview simply shows less.
+ */
+export async function choosableDraft(doc: SiteDocumentV2, as: AuthData): Promise<SiteDocumentV2> {
+  const sections = liveSectionsOf(doc);
+  const refs = (kinds: string[]) => [
+    ...new Set(
+      sections.filter((s) => kinds.includes(s.kind)).flatMap((s) => s.items.map((c) => c.ref)),
+    ),
+  ];
+  const structural = refs(["programmes", "schedule", "branches"]);
+  const trials = refs(["trials"]);
+  const plans = refs(["fees"]);
+  const opts = { authData: as };
+  const [t, sch, com] = await Promise.all([
+    structural.length ? tenancy.siteChoicesAllowed({ refs: structural }, opts) : { allowed: [] },
+    trials.length ? scheduling.siteChoicesAllowed({ refs: trials }, opts) : { allowed: [] },
+    commerce.siteChoicesAllowed({ refs: plans }, opts),
+  ]);
+  const ok = new Set([...t.allowed, ...sch.allowed, ...com.allowed]);
+  return {
+    ...doc,
+    pages: doc.pages.map((p) => ({
+      ...p,
+      sections: p.sections.map((s) => {
+        if (!(SITE_LIVE_KINDS as readonly string[]).includes(s.kind)) return s;
+        const live = s as SiteSectionV2 & { items: SiteChoice[]; showFee?: boolean };
+        return {
+          ...live,
+          items: live.items.filter((c) => ok.has(c.ref)),
+          ...(live.kind === "programmes" ? { showFee: !!live.showFee && com.fees } : {}),
+        } as SiteSectionV2;
+      }),
+    })),
+  };
+}
+
+interface DraftRow {
+  draft: SiteDocument | SiteDocumentV2 | null;
+  data_salt: string | null;
+}
+
+/**
+ * The draft, read only while the token's publish stamp still matches: a publish, revert or
+ * take-down since mint returns no draft (the token has ended), without reading the document.
+ */
+async function draftFor(g: PreviewGrant): Promise<DraftRow | null> {
+  const r = await withTenant(await getOrm(), { tenantID: g.tenant }, async (em) => {
+    const [row] = await em.execute<DraftRow[]>(
+      `SELECT CASE WHEN COALESCE(published_at::text, '') = ? THEN draft END AS draft, data_salt
+         FROM site_documents WHERE tenant_id = ?::uuid`,
+      [g.since, tid(em)],
+    );
+    return row ?? null;
+  });
+  return r?.draft ? r : null;
+}
+
+/**
+ * `GET /sites/preview?host=` — PUBLIC on purpose, for the sites Worker only in practice: the token
+ * in `X-Preview-Token` (a header, never the query) is the whole authorisation. Every miss answers
+ * the same `not_found` BEFORE any draft is read: no or malformed token, unknown or expired token,
+ * a host of another academy, a member who lost `site.content.edit`, an academy without
+ * `sites.builder`, and a publish since mint. Rate-limited per IP and per academy; never cached.
+ */
+export const sitePreview = api(
+  { expose: true, auth: false, method: "GET", path: "/sites/preview" },
+  async (req: {
+    host: Query<"host">;
+    token?: Header<"X-Preview-Token">;
+  }): Promise<SitePreviewWire> =>
+    guard(async () => {
+      await hitIp(sendLimits, PREVIEW_IP);
+      const token = req.token ?? "";
+      const host = (req.host ?? "").slice(0, 253);
+      if (!TOKEN.test(token) || !host) throw notFound();
+      const g = await previewGrants.get({ hash: tokenHash(token) }).catch(() => undefined);
+      if (!g || g.expiresAt <= Date.now()) throw notFound();
+      // The host's academy must be the token's: tenant from the host lookup, never the request.
+      const { academy } = await tenancy.academyProfile({ siteHost: host });
+      if (!academy || academy.id !== g.tenant) throw notFound();
+      await hit(sendLimits, PREVIEW_TENANT, g.tenant);
+      const as = await memberAuth(g);
+      if (!can(as, "site.content.edit", null)) throw notFound();
+      if (!(await config.capabilityFlag({ key: "sites.builder" }, { authData: as })).on)
+        throw notFound();
+      const row = await draftFor(g);
+      if (!row?.draft) throw notFound();
+
+      const draft = upgradeSite(row.draft);
+      const safe = safePublicSiteView(draft);
+      if (!safe) throw notFound();
+      const chosen = await choosableDraft(draft, as);
+      const [{ academy: profile }, { primary }] = await Promise.all([
+        tenancy.academyProfile({ tenantId: g.tenant }),
+        tenancy.academySiteHosts({ tenantId: g.tenant }),
+      ]);
+      const data = await liveData(
+        g.tenant,
+        chosen,
+        row.data_salt ?? g.salt,
+        profile?.timezone ?? "UTC",
+      );
+      // Only what the preview draws: a hidden section's data stays behind.
+      const shown = new Set(safe.view.pages.flatMap((p) => p.sections.map((s) => s.id)));
+      const theme = academy.theme && {
+        ...academy.theme,
+        favicon: await publicFavicon(academy.id, academy.theme.favicon),
+      };
+      return {
+        academy: {
+          slug: academy.slug,
+          name: academy.name,
+          logoUrl: academy.logoUrl,
+          brandColor: academy.brandColor,
+          defaultLocale: safe.view.defaultLocale,
+          country: academy.country,
+          theme,
+        },
+        site: safe.view,
+        renderer: "v2" as const,
+        primaryHost: primary ?? normalHost(host),
+        publishedAt: null,
+        moved: false,
+        live: { ...data, sections: data.sections.filter((s) => shown.has(s.sectionId)) },
+        consoleOrigin: g.consoleOrigin,
+      };
+    }),
+);

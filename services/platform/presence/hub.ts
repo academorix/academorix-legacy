@@ -25,7 +25,8 @@ import type { ParticipantKey, ParticipantValue } from "./cache";
  *
  *   join       admit (owner's read check, tenant from AuthData) → participant + member in the
  *              cache → publish `joined` → snapshot at the join's seq (first 5 + total over 50)
- *   heartbeat  refresh the TTLs of every Room of the connection
+ *   heartbeat  re-admit `READMIT_TYPES` Rooms last admitted over a minute ago (refused → leave +
+ *              `not_found`), then refresh the TTLs of every Room of the connection
  *   state      coalesced to ≤ 10/s, then the latest once per second; > 100/s → rate_limited
  *   leave      remove + publish `left` (only the instance whose SREM removed it publishes)
  *   sweep      every 10 s: members without a live participant key are removed → `left` (1.5)
@@ -67,7 +68,19 @@ export interface HubDeps {
   /** Read permission on the record, evaluated as the connection's Member. */
   admit(type: RoomType, id: string): Promise<boolean>;
   now?(): number;
+  /** How long an admission holds before the next heartbeat asks again (default `READMIT_MS`). */
+  readmitMs?: number;
 }
+
+/** A joined Room is re-admitted at most this often (plan sites-builder §3: a removed permission drops the member). */
+export const READMIT_MS = 60_000;
+
+/**
+ * The Room types re-admitted on the heartbeat. Only the Website editor's room today (it ships
+ * behind `sites.builder`): the other Rooms keep their join-time admission exactly as before, so
+ * their owners' checks see no new load. Another type opts in by being added here.
+ */
+export const READMIT_TYPES: ReadonlySet<RoomType> = new Set<RoomType>(["site"]);
 
 interface JoinedRoom {
   /** Events at or below this seq are already reflected in the snapshot. */
@@ -77,6 +90,8 @@ interface JoinedRoom {
   state: PresenceState;
   coalescer: StateCoalescer<PresenceState>;
   flushTimer: ReturnType<typeof setTimeout> | null;
+  /** When the owner last said yes (the hub's clock). */
+  admittedAt: number;
 }
 
 interface ConnState {
@@ -260,6 +275,7 @@ export class PresenceHub {
       state: "viewing",
       coalescer: new StateCoalescer(),
       flushTimer: null,
+      admittedAt: this.now(),
     };
     let seq: number;
     try {
@@ -332,7 +348,37 @@ export class PresenceHub {
     this.drop(c, room);
   }
 
+  /**
+   * Ask each `READMIT_TYPES` Room's owner again once a minute. It runs on the member's own
+   * heartbeat frame, inside their stream handler, so the owner's check is made as them (a shared
+   * timer would run under whichever connection started it). Refused, or the owner unreachable:
+   * the member leaves the Room and gets the same `not_found` as a refused join.
+   */
+  private async readmit(c: ConnState): Promise<void> {
+    const every = this.d.readmitMs ?? READMIT_MS;
+    const now = this.now();
+    // A copy: `leave` deletes from `c.rooms` while this loop runs.
+    for (const [room, r] of Array.from(c.rooms)) {
+      if (now - r.admittedAt < every) continue;
+      const parsed = parseRoom(room);
+      if (parsed && !READMIT_TYPES.has(parsed.type)) continue;
+      let admitted = false;
+      try {
+        admitted = !!parsed && (await this.d.admit(parsed.type, parsed.id));
+      } catch {
+        admitted = false;
+      }
+      if (admitted) {
+        r.admittedAt = now;
+        continue;
+      }
+      await this.leave(c, room);
+      c.conn.send({ t: "error", room, code: "not_found" });
+    }
+  }
+
   private async heartbeat(c: ConnState): Promise<void> {
+    await this.readmit(c);
     const tenant = c.conn.tenantId;
     for (const [room, r] of c.rooms) {
       try {

@@ -30,6 +30,8 @@ export const ROOM_TYPES = [
   "register",
   "invoice",
   "thread",
+  /** The academy website being edited: `site:<tenant id>`, admitted by marketing (sites-builder §3). */
+  "site",
 ] as const;
 export type RoomType = (typeof ROOM_TYPES)[number];
 

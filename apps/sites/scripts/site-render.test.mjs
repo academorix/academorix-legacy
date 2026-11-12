@@ -30,7 +30,9 @@ test("the site is looked up by Host only, through the public resolve endpoint", 
     /x-forwarded-host|tenant/i.test(lib.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")),
     false,
   );
-  assert.match(lib, /res\.status === 404\) return null/);
+  // A 404 is thrown out of the cached lookup (never stored) and becomes the 404 page.
+  assert.match(lib, /res\.status === 404\) throw new NoSite\(\)/);
+  assert.match(lib, /if \(e instanceof NoSite\) return null/);
   // The per-IP rate limit on /sites/resolve needs the visitor's edge-set address, not the Worker's.
   assert.match(lib, /get\("cf-connecting-ip"\)/);
   assert.match(lib, /"X-Forwarded-For": ip/);

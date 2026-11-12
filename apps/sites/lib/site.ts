@@ -1,6 +1,7 @@
 import { resolveAppEnv } from "@academorix/api";
 import { resolveApiMode } from "@academorix/api/http";
 import type { SiteDocument, SiteLocale } from "@academorix/domain";
+import { unstable_cache } from "next/cache";
 import { headers } from "next/headers";
 import { cache } from "react";
 
@@ -62,6 +63,9 @@ export async function requestHost(): Promise<string | null> {
   return normalizeHost((await headers()).get("host"));
 }
 
+/** The API's 404 for a host: thrown out of the cached lookup, so a miss is never stored. */
+class NoSite extends Error {}
+
 /** One lookup per request (layout, metadata and page share it). */
 export const getSite = cache(async (host: string | null): Promise<PublicSite | null> => {
   const origin = apiOrigin();
@@ -73,16 +77,34 @@ export const getSite = cache(async (host: string | null): Promise<PublicSite | n
   // Worker's own address.
   const ip = (await headers()).get("cf-connecting-ip")?.trim();
   const proof = process.env.EDGE_WORKER_SHARED_SECRET;
-  const res = await fetch(`${origin}/sites/resolve?host=${encodeURIComponent(host)}`, {
-    headers: ip && proof ? { "X-Forwarded-For": ip, "X-Academorix-Edge-Proof": proof } : undefined,
-    // A redirect must never carry the proof header to another host.
-    redirect: "manual",
-    next: { revalidate: REVALIDATE_SECONDS, tags: [siteTag(host)] },
-  });
-  if (res.status === 404) return null;
-  // Anything else is an outage: a 500 (not a 404) so search engines keep the pages.
-  if (!res.ok) throw new Error(`sites/resolve answered ${res.status}`);
-  const found = (await res.json()) as PublicSite;
+  // Cached per host only. Next's fetch cache keys on the request headers, so a per-visitor
+  // X-Forwarded-For would give every visitor an entry of their own; here the key is the host and
+  // the tag, and the visitor's address rides only on the request that reaches the API (a miss or
+  // a refresh), which is the one the rate limit is for. Inside the cached function the fetch
+  // itself is never cached. Only a found site is stored, as before (a 404 is thrown out).
+  const lookup = unstable_cache(
+    async (): Promise<PublicSite> => {
+      const res = await fetch(`${origin}/sites/resolve?host=${encodeURIComponent(host)}`, {
+        headers:
+          ip && proof ? { "X-Forwarded-For": ip, "X-Academorix-Edge-Proof": proof } : undefined,
+        // A redirect must never carry the proof header to another host.
+        redirect: "manual",
+      });
+      if (res.status === 404) throw new NoSite();
+      // Anything else is an outage: a 500 (not a 404) so search engines keep the pages.
+      if (!res.ok) throw new Error(`sites/resolve answered ${res.status}`);
+      return (await res.json()) as PublicSite;
+    },
+    ["sites-resolve", origin, host],
+    { revalidate: REVALIDATE_SECONDS, tags: [siteTag(host)] },
+  );
+  let found: PublicSite;
+  try {
+    found = await lookup();
+  } catch (e) {
+    if (e instanceof NoSite) return null;
+    throw e;
+  }
   // An answer without a usable primary host (an older API) falls back to the asked host.
   return {
     ...found,

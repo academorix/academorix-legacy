@@ -255,12 +255,18 @@ test("the API lookup forwards the host and the visitor IP only", () => {
   // with it (without it, it limits by the Worker's own address), and a redirect never carries it.
   assert.match(
     call,
-    /headers: ip && proof \? \{ "X-Forwarded-For": ip, "X-Academorix-Edge-Proof": proof \} : undefined/,
+    /headers:\s*ip && proof \? \{ "X-Forwarded-For": ip, "X-Academorix-Edge-Proof": proof \} : undefined/,
   );
   assert.match(call, /redirect: "manual"/);
   assert.equal(/credentials|cookie|authorization/i.test(call), false);
-  // The cached answer is keyed by the host tag, never by anything the visitor sent.
-  assert.match(call, /tags: \[siteTag\(host\)\]/);
+  // The cached answer is keyed by the host and its tag, never by anything the visitor sent: not
+  // Next's fetch cache (it keys on the request headers, so the visitor's X-Forwarded-For would
+  // split it per visitor) but a host-keyed cache around the call.
+  assert.equal(/\bnext:\s*\{|\bcache:/.test(call), false);
+  assert.match(
+    lib,
+    /\["sites-resolve", origin, host\],\s*\{ revalidate: REVALIDATE_SECONDS, tags: \[siteTag\(host\)\] \}/,
+  );
 });
 
 test("slug hosts under academorix.com reach this Worker, not the console's wildcard", () => {

@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/platform/empty-state";
+import { notify } from "@/components/platform";
 import {
   canRequestVerification,
   isSignupCountry,
@@ -729,14 +730,22 @@ export function EntityCreateRoute() {
           errorNotification: false,
         });
         // A number given at creation registers the entity; the day VAT applies from is explicit.
+        // The entity exists by now: a failure here must not leave the drawer open (a second submit
+        // would create a second entity), so it is reported and the drawer closes.
         const number = v.vatNumber.trim();
         if (number && v.vatEffectiveFrom && made.data?.id)
-          await saveVat.mutateAsync({
-            id: made.data.id,
-            status: "registered",
-            vatNumber: number,
-            effectiveFrom: v.vatEffectiveFrom,
-          });
+          await saveVat
+            .mutateAsync({
+              id: made.data.id,
+              status: "registered",
+              vatNumber: number,
+              effectiveFrom: v.vatEffectiveFrom,
+            })
+            .catch(() =>
+              notify.warning(t("console.vat.createDateFailed"), {
+                description: t("console.vat.createDateFailedBody"),
+              }),
+            );
       }}
     />
   );

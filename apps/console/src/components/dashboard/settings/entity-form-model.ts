@@ -28,6 +28,9 @@ export interface EntityEditValues extends EntityValues {
   documents: readonly { id: string }[];
 }
 
+const withoutVatNumber = <T extends { vatNumber: unknown }>({ vatNumber: _vat, ...rest }: T) =>
+  rest;
+
 /** The legal fields, trimmed; a sole trader carries no commercial registration. */
 export const toVars = (v: EntityValues) => ({
   legalName: v.legalName.trim(),
@@ -41,10 +44,12 @@ export const toVars = (v: EntityValues) => ({
 /**
  * The edit drawer's patch: the legal fields, the bank names (blank clears), the IBAN only
  * when one was typed — the saved IBAN is never read back, so blank means "keep it" — and the
- * whole document list (the server attaches the new uploads and keeps the order).
+ * whole document list (the server attaches the new uploads and keeps the order). Never the VAT
+ * number: it belongs to the VAT answer (`PUT …/vat-status`), and the drawer's starting value may be
+ * older than that answer — sending it would register or unregister the entity silently.
  */
 export const toEditPatch = (v: EntityEditValues) => ({
-  ...toVars(v),
+  ...withoutVatNumber(toVars(v)),
   bankName: v.bankName.trim() || null,
   bankAccountName: v.bankAccountName.trim() || null,
   ...(v.iban.trim() ? { iban: v.iban.trim() } : {}),

@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { entityMissing, moneyErrorCode } from "../src/components/platform/errors.ts";
 import { paymentMethodsSetting } from "../src/components/onboarding/fees-model.ts";
 import { refundDestinationOptions } from "../src/components/dashboard/commerce/refund-destinations.ts";
+import { toEditPatch } from "../src/components/dashboard/settings/entity-form-model.ts";
 
 test("a stable money code is read from the service's details; anything else is null", () => {
   assert.equal(
@@ -32,6 +33,11 @@ test("what an incomplete entity misses becomes stable ids, in the server's order
     ["legalName", "address", "taxNumber"],
   );
   assert.deepEqual(entityMissing({ extra: { code: "invoicing_entity_incomplete" } }), []);
+  // The server's stable ids (fix/money-launch): read as they are.
+  assert.deepEqual(
+    entityMissing({ extra: { missing: ["legalName", "address", "taxNumber", "other"] } }),
+    ["legalName", "address", "taxNumber"],
+  );
 });
 
 test("onboarding writes payments.methods with the registry's ids", () => {
@@ -63,4 +69,22 @@ test("refund destinations follow how the order was paid", () => {
     "card_terminal",
     "wallet",
   ]);
+});
+
+test("the entity drawer's save never carries the VAT number (it would wipe the VAT answer)", () => {
+  const base = {
+    legalName: "Elite Sports LLC",
+    country: "AE",
+    type: "company",
+    crNumber: "",
+    address: "Dubai",
+    bankName: "",
+    bankAccountName: "",
+    iban: "",
+    documents: [],
+  };
+  // A stale starting value (null) after the VAT card registered the entity, and a typed one.
+  assert.equal("vatNumber" in toEditPatch({ ...base, vatNumber: "" }), false);
+  assert.equal("vatNumber" in toEditPatch({ ...base, vatNumber: "100200300400003" }), false);
+  assert.equal(toEditPatch({ ...base, vatNumber: "" }).address, "Dubai");
 });

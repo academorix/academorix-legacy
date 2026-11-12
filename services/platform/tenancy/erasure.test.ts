@@ -1,6 +1,6 @@
 import { withGlobal } from "@academorix/db";
 import { describe, expect, it } from "vitest";
-import { tenancy } from "~encore/clients";
+import { settings, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { TenantRow } from "./entities";
@@ -136,5 +136,35 @@ describe("erasure due", () => {
 
     await tenancy.erasureSweep();
     expect(await status(A.tenantId)).toBe("erasing");
+  });
+
+  it("the sweep keeps the academy's own retention and VAT period settings (module-prefix reads)", async () => {
+    // settings answers only one-segment module prefixes ("tax."): a "tax.vat." read threw, and
+    // the sweep never started. The snapshot must carry what the academy set, not the defaults.
+    const A = await academy("erasevat");
+    const put = (key: string, value: unknown) =>
+      settings.putValue(
+        { idempotencyKey: idem(), scope: "tenant", key, value },
+        { authData: A.owner },
+      );
+    await put("tax.vat.period", "monthly");
+    await put("retention.financial.years", 7);
+    await tenancy.closeAcademy(
+      { idempotencyKey: idem(), academyName: A.name },
+      { authData: A.owner },
+    );
+    await withGlobal(await getOrm(), async (em) => {
+      const row = await em.findOneOrFail(TenantRow, { id: A.tenantId as never });
+      row.eraseAfter = new Date(Date.now() - 60_000);
+      await em.flush();
+    });
+
+    await tenancy.erasureSweep();
+    const row = await withGlobal(await getOrm(), (em) =>
+      em.findOneOrFail(TenantRow, { id: A.tenantId as never }),
+    );
+    expect(row.status).toBe("erasing");
+    expect(row.retentionVatPeriod).toBe("monthly");
+    expect(row.retentionFinancialYears).toBe(7);
   });
 });

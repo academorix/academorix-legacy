@@ -228,6 +228,16 @@ export function assistantLocale(locale: string): AssistantLocale {
 export interface AssistantAvailability {
   available: boolean;
   reason: "minor_athlete" | "platform_off" | "academy_off" | null;
+  /**
+   * Optional assistant features the academy turned on; absent when none is. Show an entry point
+   * only for a feature that is true here (the server still checks on every use).
+   */
+  features?: AssistantFeatures;
+}
+
+export interface AssistantFeatures {
+  /** "Search the web": a question in the no-record web mode (`mode: "web"` on a v2 ask). */
+  webSearch?: boolean;
 }
 
 export interface AssistantApi {
@@ -498,6 +508,13 @@ export type AssistantChatRequest =
        * then ignored).
        */
       threadId?: string | null;
+      /**
+       * "web" (an `ask` only, `features.webSearch` true): the question alone goes to the model in
+       * the no-record web mode (no page record, no history, no tools); the answer carries a
+       * `source` block of web links (items of kind "web", the id is the URL) and is not saved in
+       * a conversation. Don't send a web answer back as `history`: the server drops it anyway.
+       */
+      mode?: "web";
     }
   | {
       t: "answer";

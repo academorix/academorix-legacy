@@ -8,6 +8,7 @@ import { ai, config } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { guard } from "../../lib/errors";
 import { remoteModel, type RemoteStepSocket } from "../../lib/ai/remote-model";
+import { parseAllowedDomains } from "../../lib/ai/web-domains";
 import { askOptionsFor } from "./agent/ask-options";
 import { CANT_HELP } from "./agent/local-answers";
 import { Handles, type HandleRecord } from "./agent/handles";
@@ -26,8 +27,16 @@ import {
   type TurnOutcome,
   type TurnState,
 } from "./agent/turn";
+import {
+  dropWebAnswers,
+  rememberWebAnswer,
+  runWebTurn,
+  WEB_CAPABILITY,
+  wantsWeb,
+  webSourceBlock,
+} from "./agent/web-turn";
 import { blockWords, resolveBlocks } from "./blocks";
-import { agentTurns } from "./cache";
+import { agentTurns, webAnswers } from "./cache";
 import { ASSISTANT_LOCALES, chatContext, type AssistantLocale } from "./capabilities";
 import {
   CHAT_HELD,
@@ -125,6 +134,24 @@ const flagOn = async (a: Caller, k: string) =>
 
 /** `ai.agent` for the caller. */
 export const agentFlag = (a: Caller) => flagOn(a, "ai.agent");
+
+/**
+ * Web questions (item 11) for the caller: `ai.webSearch` on for the academy AND the operator
+ * listed domains (the engine checks both again on every web step).
+ */
+export async function webSearchOn(a: Caller): Promise<boolean> {
+  if (!(await flagOn(a, "ai.webSearch"))) return false;
+  const text = (
+    await config.capabilityText({ key: "ai.webSearch.allowedDomains" }, { authData: a })
+  ).value;
+  return parseAllowedDomains(text).length > 0;
+}
+
+const webKey = (a: Caller) => ({ tenant: a.tenantID, user: a.userID });
+
+/** The person's recent web answers (fingerprints only); empty when the cache can't answer. */
+const webHashes = async (a: Caller): Promise<string[]> =>
+  (await webAnswers.get(webKey(a)).catch(() => undefined))?.hashes ?? [];
 
 /** The validated question and the conversation so far (text only, at most 12 turns). */
 export function questionOf(f: ChatInFrame): {
@@ -401,6 +428,75 @@ export function agentSession(
     });
   }
 
+  /**
+   * A web question (item 11): the question alone, in the engine's no-record mode. No page facts,
+   * no history, no tools; never kept in a saved conversation; the answer's fingerprint is kept so
+   * a later question drops it from a client-kept history.
+   */
+  async function webTurn(f: ChatInFrame, locale: AssistantLocale, signal: AbortSignal) {
+    const { question } = questionOf(f); // the client's history is ignored here
+    await assertNotMinorAthlete(a); // DPIA C10: no AI for athletes under 18
+    const turnId = randomUUID();
+    if (specialTerms(question).length) {
+      // C6: never sent to a model (not even to search), never stored.
+      await send({ t: "delta", turnId, text: CANT_HELP[locale] });
+      await send({ t: "done", turnId, id: "", model: "" });
+      return;
+    }
+    let last = { id: "", model: "" };
+    const model = remoteModel({
+      open: () => ai.step({ authData: a }) as unknown as Promise<RemoteStepSocket>,
+      capability: WEB_CAPABILITY,
+      turnId,
+      mode: "web",
+      onStepDone: (d) => {
+        last = { id: d.id, model: d.model };
+      },
+    });
+    const o = await runWebTurn(
+      {
+        model,
+        send,
+        signal,
+        check: (out, sent, attempt) => checkDraft(out, sent, locale, attempt).pass,
+      },
+      { turnId, locale, question },
+    );
+    if (o.kind === "failed") {
+      await send(
+        o.code === "aborted"
+          ? { t: "error", turnId, code: "cancelled", message: STOPPED }
+          : { t: "error", turnId, code: o.code, message: o.message },
+      );
+      return;
+    }
+    const text = o.kind === "answered" ? o.text : "";
+    const sent = JSON.stringify([{ role: "user", content: [{ type: "text", text: question }] }]);
+    const checks = checkDraft(text, sent, locale, o.attempts);
+    const draftId = await saveDraft(a, {
+      capability: WEB_CAPABILITY,
+      subjectKind: null,
+      subjectId: null,
+      locale,
+      status: o.kind === "answered" ? "generated" : "held",
+      content: text,
+      checks: o.kind === "answered" ? checks : { ...checks, pass: false },
+      model: last.model,
+      callId: last.id || null,
+    });
+    if (o.kind === "held") {
+      await send({ t: "error", turnId, code: "failed_precondition", message: CHAT_HELD });
+      return;
+    }
+    await webAnswers
+      .set(webKey(a), { hashes: rememberWebAnswer(await webHashes(a), text) })
+      .catch(() => undefined);
+    await send({ t: "delta", turnId, text });
+    const sources = webSourceBlock(o.sources);
+    if (sources) await send({ t: "blocks", turnId, blocks: [sources] });
+    await send({ t: "done", turnId, id: last.id, model: last.model, draftId });
+  }
+
   return {
     async startTurn(f, signal) {
       // Set once the question is stored, until the turn's own ending records the answer.
@@ -409,14 +505,22 @@ export function agentSession(
         const locale = (f.locale ?? "en").slice(0, 2) as AssistantLocale;
         if (!ASSISTANT_LOCALES.includes(locale))
           throw APIError.invalidArgument("locale must be en, ar or ru");
+        // Item 11: a web question only while the academy allows it; otherwise `mode` is ignored
+        // and the question is answered exactly as before.
+        if (f.t === "ask" && wantsWeb(f.mode, f.mode === "web" && (await webSearchOn(a)))) {
+          await webTurn(f, locale, signal);
+          return;
+        }
         const store = await threads();
         let question: string;
         let history: { role: "user" | "assistant"; text: string }[];
         let turnId: string;
         let created = false;
         if (!store) {
-          // `ai.threads` off: exactly the behaviour before saved conversations.
+          // `ai.threads` off: exactly the behaviour before saved conversations, except that a
+          // web answer (item 11) never comes back as history for a records question.
           ({ question, history } = questionOf(f));
+          history = dropWebAnswers(history, await webHashes(a));
           await assertNotMinorAthlete(a); // DPIA C10: no AI for athletes under 18
           turnId = randomUUID();
           if (specialTerms(question).length) {

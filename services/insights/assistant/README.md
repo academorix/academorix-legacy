@@ -62,6 +62,14 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   person's language (`generated/help-corpus.ts`, from the `help.page.*` / `help.field.*` catalog
   keys, special-category lines left out) as the engine's cached reference block. Regenerate with
   `pnpm --filter @academorix/backend help-corpus:gen`; `help-corpus.test.ts` fails when stale.
+- Web questions (`ai.webSearch`, off, tenant-overridable; `ai.webSearch.allowedDomains`, global,
+  empty): a v2 `ask` with `mode: "web"` runs `agent/web-turn.ts` — the question alone (no page
+  record, no history, no tool) in the engine's web mode (`capability = assistant.web`), the output
+  checks (held after one more try), an `ai_drafts` row, the answer and one `source` block of web
+  links (`kind: "web"`, the id is the URL). Never kept in a saved conversation; its fingerprint
+  (`assistant/web-answers/…`, 24 h) drops it from a later question's client-kept history. Off (or
+  no domains): `mode` is ignored and the question is answered exactly as before.
+  `GET /assistant/availability` adds `features: { webSearch: true }` only while it is on.
 - Scheduled workflows (`workflows/`, flags `ai.workflows.coachBrief` / `ai.workflows.familyWeekly`,
   off everywhere): the coach morning brief (cron `assistant-coach-brief`, 04:00 UTC) and the family
   weekly summary (cron `assistant-family-weekly`, Sundays 15:00 UTC) for members who opted in

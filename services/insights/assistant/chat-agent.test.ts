@@ -452,3 +452,122 @@ describe("help answers (item 7, ai.helpDocs)", () => {
     expect(sentHelp()).toBe(false);
   });
 });
+
+describe("web questions (item 11, ai.webSearch)", () => {
+  const webAsk = (question: string, history: ChatInFrame["history"] = []): ChatInFrame => ({
+    ...ask(question),
+    mode: "web",
+    history,
+  });
+  const offered = (i = 0) =>
+    (llm.stepCalls()[i]?.tools ?? []) as { type: string; name?: string; id?: string }[];
+
+  afterAll(async () => {
+    await tenantFlag("ai.webSearch", null);
+    await config.setFlagOverride(
+      {
+        idempotencyKey: idem(),
+        layer: "global",
+        key: "ai.webSearch.allowedDomains",
+        value: null,
+        reason: "test",
+      },
+      { authData: operator },
+    );
+  });
+
+  it("off: a web question is answered exactly as before (the records agent, no web tools)", async () => {
+    await tenantFlag("ai.webSearch", false);
+    llm.scriptSteps([{ text: "You have two sessions today." }]);
+    const { s, frames, signal } = socket(w.owner);
+    await s.startTurn(webAsk("What is on today?"), signal);
+    expect(frames.at(-1)).toMatchObject({ t: "done" });
+    expect(offered().some((t) => t.type === "provider")).toBe(false);
+    expect(offered().some((t) => t.type === "function")).toBe(true);
+    expect(frames.some((f) => f.blocks?.some((b) => b.items?.some((i) => i.kind === "web")))).toBe(
+      false,
+    );
+    // The availability answer has no new field.
+    const av = await assistant.assistantAvailability({ authData: w.owner });
+    expect("features" in av).toBe(false);
+  });
+
+  it("on: only the question reaches the model; no record tool, no write tool, no history", async () => {
+    await tenantFlag("ai.webSearch", true);
+    await tenantFlag("ai.threads", true);
+    await config.setFlagOverride(
+      {
+        idempotencyKey: idem(),
+        layer: "global",
+        key: "ai.webSearch.allowedDomains",
+        value: "theifab.com",
+        reason: "test",
+      },
+      { authData: operator },
+    );
+    try {
+      llm.scriptSteps([
+        {
+          text: "A player is offside when nearer the opponents' goal line than both the ball and the second-last opponent.",
+          searches: 1,
+          sources: [{ url: "https://www.theifab.com/laws/latest/offside", title: "Law 11" }],
+        },
+      ]);
+      const { s, frames, signal } = socket(w.guardian);
+      await s.startTurn(
+        {
+          ...webAsk("What is the offside rule?", [
+            { role: "user", text: "Is Sami booked on Tuesday?" },
+            { role: "assistant", text: "Yes, Sami is booked." },
+          ]),
+          context: { route: "/athletes/x", kind: "athlete", recordId: "ath_secret" },
+        },
+        signal,
+      );
+      expect(llm.stepCalls()).toHaveLength(1);
+      const sent = llm.stepCalls()[0]!;
+      expect(sent.prompt.map((m) => m.role)).toEqual(["system", "user"]);
+      expect(JSON.stringify(sent.prompt)).not.toContain("Sami");
+      expect(JSON.stringify(sent.prompt)).not.toContain("ath_secret");
+      // Only the provider's web tools: no function tool (record reader, write, ask, blocks).
+      expect(offered().every((t) => t.type === "provider")).toBe(true);
+      // Never a saved conversation; the sources are web links.
+      expect(frames.some((f) => f.t === "thread")).toBe(false);
+      const blocks = frames.find((f) => f.t === "blocks")?.blocks ?? [];
+      expect(blocks[0]?.items?.[0]).toMatchObject({
+        kind: "web",
+        id: "https://www.theifab.com/laws/latest/offside",
+      });
+      expect(frames.at(-1)).toMatchObject({ t: "done" });
+      const av = await assistant.assistantAvailability({ authData: w.guardian });
+      expect(av.features).toEqual({ webSearch: true });
+
+      // A later records question (client-kept history) never carries the web answer.
+      await tenantFlag("ai.threads", false);
+      const webText = frames.find((f) => f.t === "delta")!.text!;
+      llm.scriptSteps([{ text: "Nothing is booked." }]);
+      await s.startTurn(
+        {
+          ...ask("Anything booked for Tuesday?"),
+          history: [
+            { role: "user", text: "What is the offside rule?" },
+            { role: "assistant", text: webText },
+          ],
+        },
+        signal,
+      );
+      expect(JSON.stringify(llm.stepCalls()[0]!.prompt)).not.toContain("second-last opponent");
+    } finally {
+      await tenantFlag("ai.threads", false);
+    }
+  });
+
+  it("on: a health question asked on the web is answered locally, nothing searched", async () => {
+    await tenantFlag("ai.webSearch", true);
+    llm.scriptSteps([{ text: "should not run" }]);
+    const { s, frames, signal } = socket(w.guardian);
+    await s.startTurn(webAsk("How do I treat a concussion?"), signal);
+    expect(llm.stepCalls()).toHaveLength(0);
+    expect(frames[0]).toMatchObject({ t: "delta", text: CANT_HELP.en });
+  });
+});

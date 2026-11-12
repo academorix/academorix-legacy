@@ -45,6 +45,8 @@ export interface AssistantTurnStart extends AssistantChatAsk {
   threadId?: string | null;
   /** Re-run the conversation's last question (`regenerate`): only for a turn the agent answered. */
   regenerate?: boolean;
+  /** Ask on the web (no-record mode, `features.webSearch`): never kept in a conversation. */
+  web?: boolean;
 }
 
 export interface AssistantTurnHandlers {
@@ -261,7 +263,8 @@ export function createAssistantChat(open: SocketOpener, path = "/assistant/chat"
         history: q.history,
         context: q.context,
         locale: q.locale,
-        ...(q.threadId ? { threadId: q.threadId } : {}),
+        ...(q.threadId && !q.web ? { threadId: q.threadId } : {}),
+        ...(q.web && !q.regenerate ? { mode: "web" as const } : {}),
       };
       connect().send(start);
 

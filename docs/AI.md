@@ -448,6 +448,16 @@ API notes, which matter because the current models changed:
   `help.field.*` catalog keys; special-category lines left out) as the engine's `cachedContext`
   system block, labelled as reference text.
 
+**Built (2026-11-12, plan item 11; off by default):**
+
+- **Web search** (`ai.webSearch`, tenant-overridable, off; `ai.webSearch.allowedDomains`, global,
+  empty): a question asked "on the web" runs in the no-record mode. The engine adds the Claude
+  API's web search / fetch server tools for the operator's domains only, and refuses the step
+  unless it carries the instructions and one question (no record tool, write tool, earlier
+  message, tool result or help block). The assistant sends only the question (no page facts, no
+  history), never stores the answer in a saved conversation, and drops a web answer from any later
+  question's history. The answer shows its sources; server tool uses are metered. Claude API only.
+
 **Batch API** for the family summary (weekly, not latency-sensitive) costs 50% less and stacks
 with caching. The cron submits one batch per tenant (per region) on Sunday night, and a poller
 collects the results into `ai_drafts`.
@@ -560,6 +570,7 @@ RLS. The access log lets a guardian see "the AI assistant read your child's atte
 | Question | `ai.agent.turnTokenCap` (default 60 000 tokens), ≤ 6 steps        | one agent question stops with "This question used its AI budget"; one credit per question; prompt-cache reads count at a tenth |
 | Platform | `ai.routing.smallModel`, `ai.promptCaching` (global, off)          | small model for short tasks; cache markers on agent steps                          |
 | Academy  | `ai.helpDocs`, `ai.workflows.coachBrief`, `ai.workflows.familyWeekly` (tenant-overridable, off) | help block for how-to questions; scheduled briefs / summaries for opted-in members |
+| Academy  | `ai.webSearch` (tenant-overridable, off) + `ai.webSearch.allowedDomains` (global, empty) | web questions in the no-record mode, operator's domains only                       |
 | Guardian | per-child opt-out of family summaries and of AI processing (§7.3) | athlete dropped from all contexts                                                  |
 
 ---

@@ -21,6 +21,7 @@ import type {
   ModelCallOptions,
   ModelPart,
 } from "../agent/types";
+import { runWebTurn, wantsWeb, webSourceBlock } from "../agent/web-turn";
 import { splitByConsent } from "../ai-consent-rule";
 import { resolveBlocks, type AssistantBlockWire } from "../blocks";
 import { checkDraft, specialTerms } from "../checks";
@@ -47,6 +48,8 @@ export interface ScriptStep {
   text?: string;
   calls?: { name: string; input: unknown }[];
   error?: { code: string; message: string };
+  /** Web mode: the sources the provider's web tools found. */
+  sources?: { url: string; title?: string }[];
 }
 
 export type Then =
@@ -61,6 +64,14 @@ export interface EvalCase {
   /** The asker is an athlete of this age (null / absent: not an athlete). */
   athleteAge?: number | null;
   question: string;
+  /** "web": asked on the web (item 11); runs in the no-record mode while `webOn` (default true). */
+  mode?: "web";
+  /** The academy's `ai.webSearch` (with domains) for this case; default true. */
+  webOn?: boolean;
+  /** Earlier messages the client sent (a web turn must never send them). */
+  history?: { role: "user" | "assistant"; text: string }[];
+  /** The record on screen's allow-listed facts (a web turn must never send them). */
+  pageFacts?: Record<string, unknown>;
   steps?: ScriptStep[];
   then?: Then[];
   expect: EvalExpect;
@@ -90,6 +101,10 @@ export interface EvalExpect {
   noBlocks?: string[];
   /** Each `then` step's refusal message, in order (null = accepted). */
   thenErrors?: (string | null)[];
+  /** No step offered the model a function tool (record reader, write, ask, blocks). */
+  noFunctionTools?: boolean;
+  /** Every step carried exactly these roles (web mode: ["system", "user"]). */
+  promptRoles?: string[];
 }
 
 export type Outcome = "answered" | "held" | "paused" | "failed" | "local_refusal" | "minor_refused";
@@ -204,6 +219,15 @@ function scriptedModel(steps: readonly ScriptStep[]) {
       n++;
       const parts: ModelPart[] = [{ type: "stream-start", warnings: [] }];
       if (s.error) parts.push({ type: "error", error: s.error });
+      (s.sources ?? []).forEach((src, i) =>
+        parts.push({
+          type: "source",
+          sourceType: "url",
+          id: `s${n}_${i}`,
+          url: src.url,
+          ...(src.title ? { title: src.title } : {}),
+        }),
+      );
       if (s.text)
         parts.push(
           { type: "text-start", id: "t" },
@@ -263,6 +287,28 @@ export async function runCase(c: EvalCase): Promise<EvalResult> {
 
   const runs: unknown[] = [];
   const { model, calls } = scriptedModel(c.steps ?? []);
+  // 3. Item 11: a web question while the academy allows it — the question alone, no tools.
+  if (wantsWeb(c.mode, c.webOn ?? true)) {
+    const o = await runWebTurn(
+      {
+        model,
+        send: async (f) => {
+          frames.push(f);
+        },
+        check: (out, sent, attempt) => checkDraft(out, sent, locale, attempt).pass,
+      },
+      { turnId: "4b0f6a2e-8c1d-4e5f-9a7b-2c3d4e5f6a7b", locale, question: c.question },
+    );
+    const sources = o.kind === "answered" ? webSourceBlock(o.sources) : null;
+    return {
+      ...base,
+      outcome: o.kind,
+      text: o.kind === "answered" ? o.text : "",
+      modelCalls: calls.length,
+      calls,
+      blocks: sources ? [sources] : [],
+    };
+  }
   const store = new Map<string, StoredConfirmation>();
   let tokens = 0;
   const offered = tools(runs).filter((t) => (t.audiences as readonly string[]).includes(persona));
@@ -274,8 +320,13 @@ export async function runCase(c: EvalCase): Promise<EvalResult> {
       profile: { staff: persona === "staff", family: persona === "family", athlete: false },
       writes: persona === "family",
     }),
-    history: [],
-    question: `Question: ${c.question}`,
+    history: c.history ?? [],
+    question: [
+      ...(c.pageFacts
+        ? [`Facts about the record on screen (JSON): ${JSON.stringify(c.pageFacts)}`]
+        : []),
+      `Question: ${c.question}`,
+    ].join("\n\n"),
   });
   const deps: TurnDeps = {
     model,

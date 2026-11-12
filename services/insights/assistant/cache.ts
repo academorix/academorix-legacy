@@ -54,3 +54,17 @@ export const agentTurns = new StructKeyspace<TurnKey, { state: string }>(cluster
   keyPattern: "assistant/turn/:tenant/:user/:turn",
   defaultExpiry: expireInMinutes(15),
 });
+
+/**
+ * Fingerprints (sha-256) of the person's recent web answers (plan item 11), never the text: a
+ * later question drops a matching answer from its client-kept history (agent/web-turn.ts
+ * `dropWebAnswers`), so a web page's words never reach a records question. 24 hours, at most 20.
+ */
+export interface WebAnswersKey {
+  tenant: string;
+  user: string;
+}
+export const webAnswers = new StructKeyspace<WebAnswersKey, { hashes: string[] }>(cluster, {
+  keyPattern: "assistant/web-answers/:tenant/:user",
+  defaultExpiry: expireInHours(24),
+});

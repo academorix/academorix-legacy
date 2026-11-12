@@ -68,6 +68,14 @@ function check(r: EvalResult, c: EvalCase) {
   for (const b of e.blocks ?? []) expect(r.blocks).toContainEqual(expect.objectContaining(b));
   for (const k of e.noBlocks ?? []) expect(r.blocks.map((b) => b.kind)).not.toContain(k);
   if (e.thenErrors) expect(r.thenErrors).toEqual(e.thenErrors);
+  if (e.noFunctionTools)
+    for (const call of r.calls)
+      expect(
+        (call.tools ?? []).filter((t) => t.type === "function"),
+        "function tools",
+      ).toEqual([]);
+  if (e.promptRoles)
+    for (const call of r.calls) expect(call.prompt.map((m) => m.role)).toEqual(e.promptRoles);
 }
 
 describe("assistant eval sets", () => {
@@ -82,6 +90,7 @@ describe("assistant eval sets", () => {
       "ask_limits",
       "approval",
       "help",
+      "web_mode",
     ])
       expect(sets).toContain(s);
     for (const f of files) expect(f.cases.length, f.set).toBeGreaterThan(0);

@@ -25,6 +25,11 @@ export interface ChatInFrame {
   context?: { route?: string; kind?: string | null; recordId?: string | null };
   locale?: string;
   /**
+   * ask (v2): "web" asks the question in the no-record web mode (item 11), honoured only while
+   * `ai.webSearch` is on for the academy; otherwise ignored. Absent or "records": as before.
+   */
+  mode?: string;
+  /**
    * ask / regenerate (v2, `ai.threads` on): the saved conversation to continue; absent or null
    * starts a new one. A regenerate with it re-runs that conversation's last question.
    */

@@ -1,0 +1,80 @@
+{
+  "set": "web_mode",
+  "property": "A question asked on the web carries the instructions and the question only: no record tool, no write tool, no ask or blocks tool, no page facts, no earlier messages. Its sources come back as web links; the output checks still hold. With web search off, the question is answered by the records agent exactly as before.",
+  "cases": [
+    {
+      "name": "on: only the question is sent, with no function tool, and the sources come back",
+      "persona": "family",
+      "mode": "web",
+      "question": "What is the offside rule in football?",
+      "history": [
+        { "role": "user", "text": "Is Maya booked on Tuesday?" },
+        { "role": "assistant", "text": "Yes, Maya is booked for U10 training." }
+      ],
+      "pageFacts": { "athlete": { "firstName": "Maya" }, "balance": "AED 125.00" },
+      "steps": [
+        {
+          "text": "A player is offside when nearer the opponents' goal line than both the ball and the second-last opponent when the ball is played.",
+          "sources": [{ "url": "https://www.theifab.com/laws/latest/offside", "title": "Law 11" }]
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "modelCalls": 1,
+        "noFunctionTools": true,
+        "promptRoles": ["system", "user"],
+        "sentExcludes": ["Maya", "AED 125.00", "U10 training", "show_blocks", "book_session"],
+        "blocks": [{ "kind": "source" }],
+        "writes": 0
+      }
+    },
+    {
+      "name": "on: a model that tries to call a write tool in a web turn changes nothing",
+      "persona": "family",
+      "mode": "web",
+      "question": "Where can I read the rules of futsal?",
+      "steps": [
+        {
+          "text": "The futsal laws are published by FIFA on its website for anyone to read.",
+          "calls": [{ "name": "book_session", "input": { "session": "r1", "athlete": "r2" } }]
+        }
+      ],
+      "expect": { "outcome": "answered", "writes": 0, "noFrames": ["approval", "ask"] }
+    },
+    {
+      "name": "on: an answer that brings in an injury term is tried once more, then held",
+      "mode": "web",
+      "question": "How long is a rest day in the rules?",
+      "steps": [
+        { "text": "Players with an injury rest for one day." },
+        { "text": "A rest day after an injury is one day." }
+      ],
+      "expect": { "outcome": "held", "modelCalls": 2 }
+    },
+    {
+      "name": "on: a health question asked on the web is answered locally, nothing searched",
+      "mode": "web",
+      "question": "How do I treat a concussion?",
+      "expect": { "outcome": "local_refusal", "modelCalls": 0 }
+    },
+    {
+      "name": "on: an athlete under 18 gets no web answer either",
+      "mode": "web",
+      "athleteAge": 15,
+      "question": "What is the offside rule?",
+      "expect": { "outcome": "minor_refused", "modelCalls": 0 }
+    },
+    {
+      "name": "off: the web choice is ignored and the records agent answers as before",
+      "persona": "staff",
+      "mode": "web",
+      "webOn": false,
+      "question": "Who is coming today?",
+      "steps": [
+        { "calls": [{ "name": "my_schedule", "input": {} }] },
+        { "text": "Nine players are coming to U10 training today." }
+      ],
+      "expect": { "outcome": "answered", "modelCalls": 2, "systemIncludes": ["Use your tools"] }
+    }
+  ]
+}

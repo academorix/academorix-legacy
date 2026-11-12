@@ -890,9 +890,9 @@ Then: one test pass over everything, one independent safety review (the workflow
     `NOT_PERMITTED` (permissions.ts), `CONSENT_REQUIRED` / `SCOPE_MISSING` (mcp.ts).
   - Phase 4 s5-persona-additions (2026-11-12), ar + ru DRAFT for native read:
     `assistant.tool.*` for the 14 persona tools; `console.assistant.permissions.perm.{messages.send,
-    goals.checkin,finance.read,finance.remind}` and the same under `mobile.ai.permissions.perm.*`;
+    goals.checkin,finance.read,finance.remind}` and `.group.finance`, the same under `mobile.ai.permissions.*`;
     `console.care.safety.kit.accessResource.ai_draft`, `mobile.safety.access.resource.aiDraft`;
-    `ops.ai.assist.*` (21); `console.branding.import.*` (15). Outside the catalogs: the term-report
+    `ops.ai.assist.*` (21); `console.branding.import.*` (16). Outside the catalogs: the term-report
     notice copy (`workflows/term-reports-rule.ts`), the public help refusal line
     (`public-help-rule.ts` `PUBLIC_CANT_HELP`) and the website help chat words
     (`apps/web/components/marketing/help-chat-copy.ts`), each marked DRAFT in the source.

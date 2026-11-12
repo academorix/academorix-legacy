@@ -8,6 +8,7 @@ import {
   useOperatorReplyTicket,
   useOperatorResolveTicket,
   useOperatorTicket,
+  useOperatorTicketAiTriage,
   useOperatorTenants,
   useOperatorTickets,
 } from "@academorix/api/react";
@@ -16,6 +17,8 @@ import { Button, Chip, Label, TextArea, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 
+import { AiAction } from "@/components/ai-action";
+import { AiMark } from "@/components/ai-mark";
 import { DetailDrawer } from "@/components/detail-drawer";
 import { distinctSorted, matchesText } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
@@ -206,6 +209,7 @@ export function TicketDetailScreen() {
   const q = useOperatorTicket(id);
   const reply = useOperatorReplyTicket();
   const resolve = useOperatorResolveTicket();
+  const triage = useOperatorTicketAiTriage();
   const [body, setBody] = useState("");
   if (q.isPending) return <Loading />;
   if (q.isError) return <LoadError onRetry={() => void q.refetch()} />;
@@ -274,7 +278,61 @@ export function TicketDetailScreen() {
       {closed ? (
         <p className="text-sm text-muted">{t("ops.tickets.closedNote")}</p>
       ) : (
-        <Section title={t("ops.tickets.reply")}>
+        <Section
+          actions={
+            <AiAction
+              action={t("ops.ai.assist.triage")}
+              isPending={triage.isPending}
+              onPress={() => triage.mutate(id)}
+            />
+          }
+          title={t("ops.tickets.reply")}
+        >
+          {triage.data ? (
+            <div
+              aria-live="polite"
+              className="space-y-2 rounded-lg border border-separator p-3"
+              data-testid="ticket-ai-triage"
+            >
+              <p className="flex items-center gap-2 text-xs text-muted">
+                <AiMark height={12} width={12} />
+                {t("ops.ai.assist.draftLabel")}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Chip size="sm" variant="soft">
+                  <Chip.Label>
+                    {t("ops.ai.assist.category")}: {t(`ops.ai.assist.cat.${triage.data.category}`)}
+                  </Chip.Label>
+                </Chip>
+                <Chip
+                  color={
+                    triage.data.priority === "urgent" || triage.data.priority === "high"
+                      ? "warning"
+                      : "default"
+                  }
+                  size="sm"
+                  variant="soft"
+                >
+                  <Chip.Label>
+                    {t("ops.ai.assist.priority")}: {t(`ops.ai.assist.prio.${triage.data.priority}`)}
+                  </Chip.Label>
+                </Chip>
+              </div>
+              {triage.data.reply ? (
+                <>
+                  <p className="whitespace-pre-wrap text-sm" dir="auto">
+                    {triage.data.reply}
+                  </p>
+                  <Button size="sm" variant="secondary" onPress={() => setBody(triage.data!.reply)}>
+                    {t("ops.ai.assist.useDraft")}
+                  </Button>
+                </>
+              ) : (
+                <p className="text-sm text-muted">{t("ops.ai.assist.noDraft")}</p>
+              )}
+            </div>
+          ) : null}
+          <ActionError error={triage.error} />
           <TextField name="reply" value={body} onChange={setBody}>
             <Label>{t("ops.tickets.reply")}</Label>
             <TextArea maxLength={SUPPORT_TICKET_MESSAGE_MAX} rows={4} />

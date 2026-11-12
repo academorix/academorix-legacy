@@ -71,6 +71,16 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     impl: (c) => (q) =>
       wire(c.enc.support.operatorAiFeedback(q?.days !== undefined ? { days: q.days } : {})),
   },
+  operatorTicketAiTriage: {
+    service: "support",
+    endpoint: "POST /support/operator/tickets/:id/ai-triage",
+    impl: (c) => (i) => wire(c.enc.support.operatorTicketAiTriage(i.id)),
+  },
+  operatorAcademyAiHealth: {
+    service: "support",
+    endpoint: "GET /support/operator/tenants/:id/ai-health",
+    impl: (c) => (i) => wire(c.enc.support.operatorAcademyAiHealth(i.id)),
+  },
   assistantInterest: {
     service: "assistant",
     endpoint: "POST /assistant/interest",

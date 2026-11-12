@@ -117,6 +117,10 @@ export const OPS2_ROUTE_SERVES = {
   aiOperatorSpend: fits<Serves<Wire<"support", "operatorAiSpend">, Out<"aiOperatorSpend">>>(true),
   assistantOperatorFeedback:
     fits<Serves<Wire<"support", "operatorAiFeedback">, Out<"assistantOperatorFeedback">>>(true),
+  operatorTicketAiTriage:
+    fits<Serves<Wire<"support", "operatorTicketAiTriage">, Out<"operatorTicketAiTriage">>>(true),
+  operatorAcademyAiHealth:
+    fits<Serves<Wire<"support", "operatorAcademyAiHealth">, Out<"operatorAcademyAiHealth">>>(true),
   assistantInterest:
     fits<Serves<Wire<"assistant", "assistantInterest">, Out<"assistantInterest">>>(true),
   sidekickSettings:

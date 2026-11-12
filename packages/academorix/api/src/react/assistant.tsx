@@ -160,6 +160,22 @@ export function useAiOperatorFeedback(days = 30, enabled = true) {
   });
 }
 
+/**
+ * Operator assist (phase 4): AI triage of one support request on the operator's press. A
+ * mutation (not a query) so a model is called only when the operator asks; nothing is sent or
+ * stored — the operator edits the draft and replies through the normal reply hook.
+ */
+export function useOperatorTicketAiTriage() {
+  const api = useApi();
+  return useMutation({ mutationFn: (id: string) => api.operatorTicketAiTriage({ id }) });
+}
+
+/** Operator assist: an AI summary of one academy's roll-up counts, on the operator's press. */
+export function useOperatorAcademyAiHealth() {
+  const api = useApi();
+  return useMutation({ mutationFn: (id: string) => api.operatorAcademyAiHealth({ id }) });
+}
+
 /** The streaming chat, or null without a realtime connection. */
 export function useAssistantChat() {
   const realtime = useRealtime();

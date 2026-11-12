@@ -144,6 +144,44 @@ export interface AiTurnCredits {
   nearCap?: boolean;
 }
 
+/** Operator assist (phase 4, `ai.operator.assist`): a support request's triage suggestion. */
+export type OperatorTriageCategory =
+  | "billing"
+  | "access"
+  | "bug"
+  | "data"
+  | "how_to"
+  | "feature_request"
+  | "other";
+export type OperatorTriagePriority = "low" | "normal" | "high" | "urgent";
+
+export interface OperatorTicketTriage {
+  category: OperatorTriageCategory;
+  priority: OperatorTriagePriority;
+  /** A draft the operator edits before replying; empty when the model gave none. */
+  reply: string;
+  /** False when the model's answer was unusable and the defaults were used. */
+  parsed: boolean;
+  model: string;
+  aiGenerated: boolean;
+}
+
+/** Operator assist: one academy's health summary from its roll-up counts only. */
+export interface OperatorAcademyAiHealth {
+  summary: string;
+  counts: {
+    activeAthletes: number;
+    overdueInvoices: number;
+    /** Integer minor units in `currency`. */
+    overdueMinor: number;
+    collected30dMinor: number;
+    currency: string;
+    refreshedAt: string | null;
+  };
+  model: string;
+  aiGenerated: boolean;
+}
+
 export interface AiCreditsApi {
   /** The caller's AI credits this month (every member). */
   myAiCredits(): Promise<MyAiCredits>;
@@ -155,4 +193,8 @@ export interface AiCreditsApi {
   aiOperatorSpend(q?: { months?: number }): Promise<AiSpend>;
   /** Platform operators: AI feedback per capability / model / price version (1–90 days). */
   assistantOperatorFeedback(q?: { days?: number }): Promise<AiOperatorFeedback>;
+  /** Platform operators (roster `support`): AI triage of one support request; nothing is sent. */
+  operatorTicketAiTriage(input: { id: string }): Promise<OperatorTicketTriage>;
+  /** Platform operators: an AI summary of one academy's roll-up counts. */
+  operatorAcademyAiHealth(input: { id: string }): Promise<OperatorAcademyAiHealth>;
 }

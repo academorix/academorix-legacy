@@ -1,7 +1,7 @@
 import { COMMUNITY_RATE_LIMITS } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
-import { community, tenancy } from "~encore/clients";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { community, people, safety, tenancy } from "~encore/clients";
 
 import { code } from "../../care/safety/test-world";
 import { authAs, grant, idem } from "../../lib/testing";
@@ -158,6 +158,37 @@ describe("who may post", () => {
     expect(await code(post(W.guardian, W.u10.path))).toBe("permission_denied");
     expect(await code(post(W.teen, W.rootPath))).toBe("permission_denied");
     await setSetting(W, "community.posting.athletes", false);
+  });
+
+  it("a guardian whose child is on no team posts nowhere, not to the whole branch (S7)", async () => {
+    await setSetting(W, "community.posting.guardians", true);
+    const realCare = safety.careContext;
+    const care = vi.spyOn(safety, "careContext").mockImplementation((async (
+      req: Parameters<typeof realCare>[0],
+      opts?: Parameters<typeof realCare>[1],
+    ) => {
+      const r = await realCare(req, opts);
+      return { ...r, athletes: r.athletes.map((x) => ({ ...x, teams: [] })) };
+    }) as never);
+    const teams = vi.spyOn(people, "familyTeamPaths").mockResolvedValue({ paths: [] });
+    try {
+      const home = await community.communityHome(as(W.guardian));
+      expect(home.postPaths).toEqual([]);
+      expect(await code(post(W.guardian, W.branch.path))).toBe("permission_denied");
+    } finally {
+      care.mockRestore();
+      teams.mockRestore();
+      await setSetting(W, "community.posting.guardians", false);
+    }
+    // On their child's team, with the switch on, the same guardian may post there.
+    await setSetting(W, "community.posting.guardians", true);
+    try {
+      const paths = (await community.communityHome(as(W.guardian))).postPaths;
+      expect(paths).toContain(W.u10.path);
+      expect(paths).not.toContain(W.branch.path);
+    } finally {
+      await setSetting(W, "community.posting.guardians", false);
+    }
   });
 
   it("nobody posts before accepting the rules", async () => {

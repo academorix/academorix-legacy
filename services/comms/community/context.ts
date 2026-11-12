@@ -141,11 +141,12 @@ async function before(a: Caller): Promise<Pre> {
   const postPaths = new Set<string>();
   for (const x of care?.athletes ?? []) {
     familyPaths.add(x.scopePath);
+    // A family posts to their own teams only (CD-8). A child on no team gives no post path: the
+    // branch would put a parent's post in front of every family there (review S7, CD-27).
     for (const t of x.teams) {
       familyPaths.add(t.teamPath);
       postPaths.add(t.teamPath);
     }
-    if (x.teams.length === 0) postPaths.add(x.scopePath);
   }
   for (const p of enrolled.paths) {
     familyPaths.add(p);

@@ -19,7 +19,7 @@ import { idempotent } from "../../lib/idempotency";
 import { removeComment } from "./api-social";
 import { removePost } from "./api-posts";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
+import { idemScope, idempotencyStore } from "./cache";
 import { escalationSummary, handOffConcern, reportSummary } from "./concerns";
 import { canModerate, run, tagFacts, type Ctx, type Em, consentFor } from "./context";
 import {
@@ -120,7 +120,7 @@ export const reportContent = api(
       let takeDown = 0;
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "reportContent", key: req.idempotencyKey },
+        idemScope(a, "reportContent", req.idempotencyKey),
         async () => {
           await countWrite("report", a.tenantID, a.userID);
           return run(a, async (em, c) => {
@@ -606,7 +606,7 @@ export const decideModeration = api(
       let takeDown = 0;
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "decideModeration", key: req.idempotencyKey },
+        idemScope(a, "decideModeration", req.idempotencyKey),
         async () =>
           run(a, async (em, c) => {
             let post: Post | null = null;

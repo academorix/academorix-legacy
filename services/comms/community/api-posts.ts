@@ -31,7 +31,7 @@ import { can } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
+import { idemScope, idempotencyStore } from "./cache";
 import {
   audienceWithinReach,
   canModerate,
@@ -467,7 +467,7 @@ export const createPost = api(
       const events: CommunityEvent[] = [];
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "createPost", key: req.idempotencyKey },
+        idemScope(a, "createPost", req.idempotencyKey),
         async () => {
           const audience = await resolveAudience(req.scopePath);
           await countWrite("post", a.tenantID, a.userID);
@@ -678,7 +678,7 @@ export const updatePost = api(
       const events: CommunityEvent[] = [];
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "updatePost", key: req.idempotencyKey },
+        idemScope(a, "updatePost", req.idempotencyKey),
         async () =>
           run(a, async (em, c) => {
             const p = await ownPost(em, c, req.postId);
@@ -870,7 +870,7 @@ export const deletePost = api(
       let takeDown = 0;
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "deletePost", key: req.idempotencyKey },
+        idemScope(a, "deletePost", req.idempotencyKey),
         async () =>
           run(a, async (em, c) => {
             const p = await ownPost(em, c, req.postId);

@@ -12,7 +12,7 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
+import { idemScope, idempotencyStore } from "./cache";
 import {
   audienceWithinReach,
   canModerate,
@@ -350,7 +350,7 @@ export const endLiveSession = api(
       const events: CommunityEvent[] = [];
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "endLiveSession", key: req.idempotencyKey },
+        idemScope(a, "endLiveSession", req.idempotencyKey),
         async () =>
           run(a, async (em, c) => {
             const l = await memberLive(em, c, req.liveId);

@@ -22,7 +22,7 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { requireReady } from "./api-posts";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
+import { idemScope, idempotencyStore } from "./cache";
 import { run, tagFacts, type Caller, type Ctx, type Em } from "./context";
 import {
   AthleteFactRow,
@@ -328,7 +328,7 @@ export const publishPostExternal = api(
         throw APIError.invalidArgument(`Choose at most ${MAX_CHANNELS} channels`);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "publishPostExternal", key: req.idempotencyKey },
+        idemScope(a, "publishPostExternal", req.idempotencyKey),
         async () => {
           await countWrite("external", a.tenantID, a.userID);
           // Whether a key is stored, never its value.

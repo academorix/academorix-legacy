@@ -16,6 +16,16 @@ export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRe
 });
 
 /**
+ * The replay scope of one write: per academy, operation AND member (review 2026-11-12, S5). A
+ * key another member used never answers with their cached response or skips your write.
+ */
+export const idemScope = (
+  a: { tenantID: string; userID: string },
+  op: string,
+  key: string | undefined,
+) => ({ tenant: a.tenantID, op: `${op}:${a.userID}`, key });
+
+/**
  * Per-member write counters (posts, comments, reactions, reports), see `rate.ts`. The key is a
  * salted hash of tenant + user (lib/rate-limit.ts); no id is stored in the cache.
  */

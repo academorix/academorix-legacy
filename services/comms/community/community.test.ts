@@ -574,3 +574,29 @@ describe("sport key backfill (Z3)", () => {
     expect(after.audience.sportKey).toBe("football");
   });
 });
+
+/*
+ * Review 2026-11-12, S5: an idempotency key is replayed per member. A key another member used
+ * (it would have to be disclosed: keys are random) neither returns their cached answer nor skips
+ * this member's write; the same member's retry is still a replay.
+ */
+describe("idempotency keys are per member (S5)", () => {
+  it("the same key from two members makes two writes; one member's retry makes none", async () => {
+    const p = await post(W.headCoach, W.u10.path, { body: "One key, two members" });
+    const key = idem();
+    const react = (who: CommunityWorld["owner"], emoji: string) =>
+      community.setReaction(
+        { idempotencyKey: key, targetType: "post", targetId: p.id, emoji },
+        as(who),
+      );
+    const first = await react(W.guardian, "👏");
+    const second = await react(W.otherGuardian, "👏");
+    // Not the first member's cached answer: this member's own reaction is counted and marked.
+    expect(second.reactions).toEqual([{ emoji: "👏", count: 2, mine: true }]);
+    expect(first.reactions).toEqual([{ emoji: "👏", count: 1, mine: true }]);
+    // A retry by the first member is a replay: no second write.
+    expect((await react(W.guardian, "🔥")).reactions).toEqual(first.reactions);
+    const seen = await community.communityPost({ postId: p.id }, as(W.owner));
+    expect(seen.reactions).toEqual([{ emoji: "👏", count: 2, mine: false }]);
+  });
+});

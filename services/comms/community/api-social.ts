@@ -18,7 +18,7 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
+import { idemScope, idempotencyStore } from "./cache";
 import { resolveAudience, run, type Ctx, type Em } from "./context";
 import { BlockRow, CommentRow, FollowRow, ReactionRow, RulesRow, type Comment } from "./entities";
 import { announce } from "./fanout";
@@ -92,7 +92,7 @@ export const addComment = api(
       const events: CommunityEvent[] = [];
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "addComment", key: req.idempotencyKey },
+        idemScope(a, "addComment", req.idempotencyKey),
         async () => {
           await countWrite("comment", a.tenantID, a.userID);
           return run(a, async (em, c) => {
@@ -237,7 +237,7 @@ export const deleteComment = api(
       const events: CommunityEvent[] = [];
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "deleteComment", key: req.idempotencyKey },
+        idemScope(a, "deleteComment", req.idempotencyKey),
         async () =>
           run(a, async (em, c) => {
             fromPublicId("communityComment", req.commentId);
@@ -291,7 +291,7 @@ export const setReaction = api(
       const events: CommunityEvent[] = [];
       const out = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setReaction", key: req.idempotencyKey },
+        idemScope(a, "setReaction", req.idempotencyKey),
         async () => {
           await countWrite("reaction", a.tenantID, a.userID);
           return run(a, async (em, c) => {
@@ -372,7 +372,7 @@ export const setFollow = api(
       const a = await gatedCaller();
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setFollow", key: req.idempotencyKey },
+        idemScope(a, "setFollow", req.idempotencyKey),
         async () => {
           const audience = await resolveAudience(req.scopePath);
           return run(a, async (em, c) => {
@@ -437,33 +437,30 @@ export const setBlock = api(
       const a = await gatedCaller();
       fromPublicId("user", req.userId);
       if (req.userId === a.userID) throw APIError.invalidArgument("You can't block yourself");
-      return idempotent(
-        idempotencyStore,
-        { tenant: a.tenantID, op: "setBlock", key: req.idempotencyKey },
-        async () =>
-          run(a, async (em, c) => {
-            const cur = await em.findOne(BlockRow, {
+      return idempotent(idempotencyStore, idemScope(a, "setBlock", req.idempotencyKey), async () =>
+        run(a, async (em, c) => {
+          const cur = await em.findOne(BlockRow, {
+            userId: a.userID as never,
+            blockedUserId: req.userId as never,
+          });
+          if (req.on && !cur)
+            em.create(BlockRow, {
+              id: randomUUID(),
+              tenantId: a.tenantID as never,
               userId: a.userID as never,
               blockedUserId: req.userId as never,
+              at: new Date(),
             });
-            if (req.on && !cur)
-              em.create(BlockRow, {
-                id: randomUUID(),
-                tenantId: a.tenantID as never,
-                userId: a.userID as never,
-                blockedUserId: req.userId as never,
-                at: new Date(),
-              });
-            if (!req.on && cur) em.remove(cur);
-            await recordAudit(a, a.tenantID, {
-              action: req.on ? "community_member.blocked" : "community_member.unblocked",
-              scopePath: a.grantedPaths[0] ?? "",
-              target: { type: "user", id: req.userId, label: null },
-              idempotencyKey: req.idempotencyKey,
-            });
-            await em.flush();
-            return blockList(em, c);
-          }),
+          if (!req.on && cur) em.remove(cur);
+          await recordAudit(a, a.tenantID, {
+            action: req.on ? "community_member.blocked" : "community_member.unblocked",
+            scopePath: a.grantedPaths[0] ?? "",
+            target: { type: "user", id: req.userId, label: null },
+            idempotencyKey: req.idempotencyKey,
+          });
+          await em.flush();
+          return blockList(em, c);
+        }),
       );
     }),
 );
@@ -483,7 +480,7 @@ export const acceptRules = api(
         throw APIError.failedPrecondition("The community rules changed. Read them again.");
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "acceptRules", key: req.idempotencyKey },
+        idemScope(a, "acceptRules", req.idempotencyKey),
         async () =>
           run(a, async (em) => {
             const cur = await em.findOne(RulesRow, { userId: a.userID as never });

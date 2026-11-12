@@ -98,7 +98,7 @@ describe("reversing a manual payment", () => {
       expect(x.net.amountMinor).toBe(0);
   });
 
-  it("a fully paid invoice goes back to open, and the amount can be recorded again correctly", async () => {
+  it("an invoice that settled an order cannot be reopened: refund the order instead", async () => {
     const o = await order();
     await record(o.invoiceId!, o.total.amountMinor, "cash");
     const [p] = (await commerce.invoicePaymentsList({ id: o.invoiceId! }, { authData: W.finance }))
@@ -106,17 +106,15 @@ describe("reversing a manual payment", () => {
     expect((await commerce.invoice({ id: o.invoiceId! }, { authData: W.family })).status).toBe(
       "paid",
     );
-    await commerce.reverseInvoicePayment(
-      { idempotencyKey: idem(), id: o.invoiceId!, paymentId: p!.id, reason: "Bounced transfer" },
-      { authData: W.finance },
-    );
-    const inv = await commerce.invoice({ id: o.invoiceId! }, { authData: W.family });
-    expect(inv.status).toBe("issued");
-    expect(inv.amountDue.amountMinor).toBe(o.total.amountMinor);
-    await record(o.invoiceId!, o.total.amountMinor, "cash");
-    expect((await commerce.invoice({ id: o.invoiceId! }, { authData: W.family })).status).toBe(
-      "paid",
-    );
+    await expect(
+      commerce.reverseInvoicePayment(
+        { idempotencyKey: idem(), id: o.invoiceId!, paymentId: p!.id, reason: "Bounced transfer" },
+        { authData: W.finance },
+      ),
+    ).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: expect.stringMatching(/Refund the order instead/),
+    });
   });
 
   it("needs finance.manage and a reason; wallet / card payments cannot be reversed here", async () => {

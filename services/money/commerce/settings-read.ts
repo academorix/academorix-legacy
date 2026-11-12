@@ -102,7 +102,9 @@ export async function siblingOnPayg(tenantId: string): Promise<boolean> {
  * platform value) turns it on.
  */
 export async function autopayAllowed(tenantId: string): Promise<boolean> {
-  return (await (await getClient()).value(tenantId, "payments.autopay.allowed")) === true;
+  // Read straight from the Settings Service (not the per-process cache): the switch is a money
+  // decision, and a stale cached "off" after the academy turned it on (or "on" after off) is wrong.
+  return autopayAllowedFor(tenantId);
 }
 
 /** The same value without a caller (the dunning cron); unreadable = off (never charge on a guess). */

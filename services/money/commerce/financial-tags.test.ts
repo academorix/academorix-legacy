@@ -29,8 +29,8 @@ const MONEY_ENDPOINTS: Record<string, string[]> = {
     "/commerce/admin/invoices/void",
     "/commerce/admin/invoices/:id/payments",
     "/commerce/admin/invoices/:id/credit-balance",
-    "/commerce/invoices/:id/pay-link",
   ],
+  "pay-links.ts": ["/commerce/invoices/:id/pay-link"],
   "payment-reversal.ts": ["/commerce/admin/invoices/:id/payments/:paymentId/reverse"],
   "pricing/price-book.ts": [
     "/commerce/admin/pricing/versions",

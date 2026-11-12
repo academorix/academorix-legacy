@@ -119,6 +119,7 @@ export function letterheadOf(
 const T = {
   en: {
     invoice: "Invoice",
+    taxInvoice: "Tax Invoice",
     billTo: "Bill to",
     issued: "Issued",
     due: "Due",
@@ -152,6 +153,7 @@ const T = {
   },
   ar: {
     invoice: "فاتورة",
+    taxInvoice: "فاتورة ضريبية",
     billTo: "الفاتورة إلى",
     issued: "تاريخ الإصدار",
     due: "تاريخ الاستحقاق",
@@ -248,6 +250,10 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
   const end = rtl ? "left" : "right";
   const money = (n: number) => formatMoney(n, data.currency);
   const pct = String(data.rateBps / 100);
+  // "Tax Invoice" only when VAT is charged; an unregistered supplier's document is an "Invoice" with
+  // no VAT row (money audit D-L2: never print VAT at 0% for a supplier that does not charge it).
+  const chargesVat = data.rateBps > 0;
+  const docTitle = chargesVat ? t.taxInvoice : t.invoice;
   const status = t.statuses[data.status] ?? data.status;
   const issuer = data.issuer;
   const p = data.academy?.palette;
@@ -275,12 +281,14 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
     ...(data.discountMinor > 0
       ? ([[t.discount, `-${money(data.discountMinor)}`, false]] as [string, string, boolean][])
       : []),
-    [t.vat(pct), money(data.taxMinor), false],
+    ...(chargesVat
+      ? ([[t.vat(pct), money(data.taxMinor), false]] as [string, string, boolean][])
+      : []),
     [t.total, money(data.totalMinor), true],
   ];
 
   return (
-    <Document title={`${t.invoice} ${data.number}`} language={lang} creator="Academorix">
+    <Document title={`${docTitle} ${data.number}`} language={lang} creator="Academorix">
       <Page
         size="A4"
         style={{
@@ -372,7 +380,7 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
                 textTransform: rtl ? "none" : "uppercase",
               }}
             >
-              {t.invoice}
+              {docTitle}
             </Text>
             <Text style={{ fontSize: 9, color: band.fg, marginTop: 2 }}>{data.number}</Text>
           </View>

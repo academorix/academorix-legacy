@@ -2,7 +2,7 @@ import { fromPublicId, toPublicId } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";
-import { applyTransition, money, syncInvoiceUnderLock } from "./billing";
+import { money, syncInvoiceUnderLock } from "./billing";
 import { InvoiceRow, OrderRow } from "./entities";
 import { invoicePayments, post } from "./ledger";
 import { actorUserId, userActor, writeOp } from "./op";
@@ -159,17 +159,13 @@ export const reverseInvoicePayment = api(
           const amount = reversal ? -Number(reversal.amount_minor) : 0;
           const wasPaid = inv.status === "paid";
           if (wasPaid && inv.orderId) {
+            // The order moved to Paid when this payment closed the invoice, and an order cannot go
+            // back: refuse with a way forward rather than leave a paid order on an open invoice.
             const o = await em.findOne(OrderRow, { id: inv.orderId as never });
-            if (o?.lines?.some((l) => l.kind === "session_pack"))
+            if (o && o.status !== "pending_payment")
               throw APIError.failedPrecondition(
-                "This invoice paid for a session pack that was already credited. Refund it instead of reversing the payment.",
-              );
-            if (o && o.status === "paid")
-              applyTransition(o, "pending_payment", {
-                at: tx.now.toISOString(),
-                byUserId: actorUserId(tx.actor),
-                note: "payment reversed",
-              });
+                "This payment settled an order that has already moved on, so it can't be reversed. Refund the order instead.",
+              ).withDetails({ code: "payment_settled_order" });
           }
           const posted = await post(em, {
             kind: "payment_reversal",

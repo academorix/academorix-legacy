@@ -138,6 +138,8 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
   const base = { recipientUserId: m.payerUserId, athleteId: m.athleteId, createdAt: m.occurredAt };
   const data = {
     invoiceId: m.invoiceId,
+    // The invoice number, never the internal id, in the email (money audit D-L4).
+    number: m.number,
     amountMinor: m.amountDue.amountMinor,
     currency: m.amountDue.currency,
     dueOn: m.dueOn,

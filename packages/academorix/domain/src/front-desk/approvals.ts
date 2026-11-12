@@ -16,7 +16,9 @@ export type ApprovalKind =
   | "discount"
   | "document"
   | "leave"
-  | "schedule_conflict";
+  | "schedule_conflict"
+  /** Spec 058 E.28: an extra session waiting for staff review (commerce `extra-session-changed`). */
+  | "extra_session";
 
 export interface ApprovalKindInfo {
   kind: ApprovalKind;
@@ -73,6 +75,13 @@ export const APPROVAL_KINDS: Readonly<Record<ApprovalKind, ApprovalKindInfo>> = 
     module: "M5",
     slaHours: 24,
   },
+  extra_session: {
+    kind: "extra_session",
+    label: "Extra session",
+    plural: "Extra sessions",
+    module: "M6",
+    slaHours: 48,
+  },
 };
 
 export const APPROVAL_KIND_ORDER: readonly ApprovalKind[] = [
@@ -83,6 +92,7 @@ export const APPROVAL_KIND_ORDER: readonly ApprovalKind[] = [
   "document",
   "leave",
   "schedule_conflict",
+  "extra_session",
 ];
 
 export interface Approval {

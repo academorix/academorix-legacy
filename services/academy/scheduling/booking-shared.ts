@@ -58,6 +58,7 @@ export async function fundingSession(em: EntityManager, tenantId: string, e: Eve
     resourceIds: [...(e.resourceIds ?? [])],
     coachIds: [...(e.coachStaffIds ?? [])],
     startsAt: e.startsAt.toISOString(),
+    endsAt: e.endsAt ? e.endsAt.toISOString() : null,
     // en-CA formats as YYYY-MM-DD.
     date: new Intl.DateTimeFormat("en-CA", { timeZone }).format(e.startsAt),
   };

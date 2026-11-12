@@ -83,6 +83,7 @@ export type AuditTargetType =
   | "session_units"
   | "extra_session"
   | "extra_authorization"
+  | "entitlement_exception"
   // care services (agent-be-care)
   | "pickup_event"
   | "file"
@@ -235,6 +236,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   session_units: "Session units",
   extra_session: "Extra session",
   extra_authorization: "Extra-session authorization",
+  entitlement_exception: "Entitlement exception",
   pickup_event: "Pickup",
   file: "File",
   person_link: "Academorix ID link",
@@ -567,6 +569,34 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "billing",
     "extra_session",
     "transition",
+    "financial",
+  ),
+  "extra_session.authorized": a(
+    "Extra session authorized by the family",
+    "billing",
+    "extra_session",
+    "transition",
+    "financial",
+  ),
+  "entitlement_exception.raised": a(
+    "Session-units exception raised",
+    "billing",
+    "entitlement_exception",
+    "create",
+    "financial",
+  ),
+  "entitlement_exception.resolved": a(
+    "Session-units exception resolved",
+    "billing",
+    "entitlement_exception",
+    "transition",
+    "financial",
+  ),
+  "session_pack.ordered": a(
+    "Session pack ordered",
+    "billing",
+    "session_units",
+    "create",
     "financial",
   ),
   "extra_authorization.given": a(

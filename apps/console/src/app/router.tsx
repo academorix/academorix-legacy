@@ -337,6 +337,18 @@ const MembershipsSettings = named(
   () => import("@/components/dashboard/commerce/settings-memberships"),
   "MembershipsSettingsPage",
 );
+// Spec 058 Phase 1c: the price book, booking policies, per-player units and the exceptions queue.
+const pricingPage = () => import("@/components/dashboard/commerce/pricing-settings");
+const PricingSettings = named(pricingPage, "PricingSettingsPage");
+const BookingPolicies = named(pricingPage, "BookingPoliciesPage");
+const Entitlements = named(
+  () => import("@/components/dashboard/commerce/entitlements-view"),
+  "EntitlementsView",
+);
+const Exceptions = named(
+  () => import("@/components/dashboard/commerce/exceptions-view"),
+  "ExceptionsView",
+);
 const notifications = () => import("@/components/dashboard/notifications");
 const SendAnnouncement = named(notifications, "SendAnnouncementRoute");
 const DeliveryLog = named(notifications, "DeliveryLogView");
@@ -906,6 +918,19 @@ export const routes: RouteObject[] = [
             path: "finance/memberships/plans",
             element: page("nav.item.plans", <MembershipsSettings />),
           },
+          {
+            path: "finance/pricing",
+            element: page("nav.item.pricing", <PricingSettings />, "form"),
+          },
+          {
+            path: "finance/booking-policies",
+            element: page("nav.item.booking-policies", <BookingPolicies />, "form"),
+          },
+          {
+            path: "finance/entitlements",
+            element: page("nav.item.entitlements", <Entitlements />),
+          },
+          { path: "finance/exceptions", element: page("nav.item.exceptions", <Exceptions />) },
           {
             path: "health/pickup",
             element: page("nav.item.safety-settings", <SafeguardingSettings />),

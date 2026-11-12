@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "cezbi9";
+export const SETTINGS_REGISTRY_FINGERPRINT = "11po8j2";
 
 export type SettingKey =
   | "ai.enabled"
@@ -60,6 +60,7 @@ export type SettingKey =
   | "coach.session.reminderMinutes"
   | "credits.excusedMakeUp"
   | "credits.expiryDays"
+  | "credits.lowBalanceAt"
   | "credits.makeUp.expiryDays"
   | "currency.default"
   | "dashboard.layouts"
@@ -325,6 +326,7 @@ export interface SettingValues {
   "coach.session.reminderMinutes": "0" | "15" | "30" | "60" | "120";
   "credits.excusedMakeUp": boolean;
   "credits.expiryDays": number;
+  "credits.lowBalanceAt": number;
   "credits.makeUp.expiryDays": number;
   "currency.default": string;
   "dashboard.layouts": unknown;
@@ -2543,6 +2545,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "min": 1,
     "max": 730,
     "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "credits.lowBalanceAt": {
+    "key": "credits.lowBalanceAt",
+    "module": "commerce",
+    "type": "integer",
+    "default": 2,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.credits.lowBalanceAt",
+    "description": "setting.credits.lowBalanceAt.description",
+    "keywords": [
+      "credits",
+      "low",
+      "balance",
+      "reminder",
+      "sessions left"
+    ],
+    "page": "payments",
+    "group": "credits",
+    "order": 5,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 20,
+    "unit": "setting.unit.sessions",
     "surfaces": [
       "console"
     ],
@@ -11117,7 +11155,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "credits.expiryDays",
           "funding.parentOverride",
           "credits.excusedMakeUp",
-          "pricing.sibling.payg"
+          "pricing.sibling.payg",
+          "credits.lowBalanceAt"
         ]
       },
       {
@@ -11532,6 +11571,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.credits.excusedMakeUp.description",
   "setting.credits.expiryDays",
   "setting.credits.expiryDays.description",
+  "setting.credits.lowBalanceAt",
+  "setting.credits.lowBalanceAt.description",
   "setting.credits.makeUp.expiryDays",
   "setting.credits.makeUp.expiryDays.description",
   "setting.currency.default",

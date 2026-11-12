@@ -5470,6 +5470,7 @@
           "athletes",
           "messages",
           "billing",
+          "finance",
           "studio",
           "reports",
           "setup",
@@ -5658,6 +5659,7 @@
           "athletes",
           "messages",
           "billing",
+          "finance",
           "studio",
           "reports",
           "setup",
@@ -5946,7 +5948,7 @@
      "enabled"
     ]
    },
-   "source": "services/insights/assistant/public-help.ts:45"
+   "source": "services/insights/assistant/public-help.ts:52"
   },
   {
    "service": "assistant",
@@ -6002,7 +6004,7 @@
     ],
     "name": "PublicHelpWire"
    },
-   "source": "services/insights/assistant/public-help.ts:50"
+   "source": "services/insights/assistant/public-help.ts:57"
   },
   {
    "service": "assistant",
@@ -6346,7 +6348,7 @@
     ],
     "name": "AssistantRunWire"
    },
-   "source": "services/insights/assistant/run.ts:112"
+   "source": "services/insights/assistant/run.ts:113"
   },
   {
    "service": "assistant",
@@ -8155,7 +8157,7 @@
     ],
     "name": "TermRunResult"
    },
-   "source": "services/insights/assistant/workflows/term-reports.ts:282"
+   "source": "services/insights/assistant/workflows/term-reports.ts:294"
   },
   {
    "service": "attendance",
@@ -210048,8 +210050,8 @@
         "role": {
          "type": "string",
          "enum": [
-          "admin",
-          "finance"
+          "finance",
+          "admin"
          ]
         },
         "userId": {

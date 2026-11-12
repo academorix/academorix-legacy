@@ -21,6 +21,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "insights/assistant",
   },
   {
+    name: "assistant-connector-expiry",
+    title: "Purge outside assistant consents 30 days after they expired or were revoked",
+    schedule: "40 3 * * *",
+    service: "insights/assistant",
+  },
+  {
     name: "assistant-draft-retention",
     title: "Purge AI drafts older than 90 days",
     schedule: "45 3 * * *",

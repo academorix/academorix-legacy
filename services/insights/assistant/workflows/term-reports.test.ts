@@ -1,6 +1,6 @@
 import { withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ai, assistant, config, safety } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
@@ -38,6 +38,18 @@ const tenantFlag = (value: boolean | null) =>
     { authData: operator },
   );
 const coach = () => w.headCoach as AuthData & { tenantID: string; userID: string };
+/*
+ * The care test world keeps its rosters in scheduling and safety, not people: the roster and the
+ * allow-listed facts are stubbed; consent, the run claim, the engine call, the draft, the access
+ * log and who can read the draft are the real services.
+ */
+const sources = {
+  roster: async () => [...w.u10.athletes],
+  facts: async () => ({
+    facts: { athlete: { firstName: "Adam", age: 9 }, attendance: { ratePercent: 90 } },
+    records: 2,
+  }),
+};
 
 beforeAll(async () => {
   w = await careWorld("aiterm");
@@ -57,8 +69,8 @@ beforeAll(async () => {
     { authData: w.guardian },
   );
 });
-afterEach(() => llm.restore());
 afterAll(async () => {
+  llm.restore();
   await tenantFlag(null);
 });
 
@@ -71,7 +83,7 @@ describe("term report drafts", () => {
 
   it("on: one draft per consented athlete, kept for the coach only, with the access-log line", async () => {
     await tenantFlag(true);
-    const r = await termReportsForCoach(coach(), [w.u10.id], "2026-T1", "en");
+    const r = await termReportsForCoach(coach(), [w.u10.id], "2026-T1", "en", sources);
     expect(r.drafted + r.held).toBe(1); // only Adam has AI consent
     const drafts = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
       em.find(AiDraftRow, { capability: "workflow.term-report" }),
@@ -89,7 +101,7 @@ describe("term report drafts", () => {
 
   it("a re-run for the same term writes nothing and calls no model", async () => {
     const before = llm.sent().length;
-    const r = await termReportsForCoach(coach(), [w.u10.id], "2026-T1", "en");
+    const r = await termReportsForCoach(coach(), [w.u10.id], "2026-T1", "en", sources);
     expect(r).toMatchObject({ drafted: 0, held: 0, already: 1 });
     expect(llm.sent().length).toBe(before);
   });

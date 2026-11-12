@@ -2,6 +2,7 @@ import { api, APIError } from "encore.dev/api";
 import { ai, config } from "~encore/clients";
 
 import { guard } from "../../lib/errors";
+import { authAs } from "../../lib/synthetic-auth";
 import { clientIp, hit } from "../../lib/rate-limit";
 import { publicHelpCounter } from "./cache";
 import { specialTerms } from "./checks";
@@ -34,9 +35,15 @@ export interface PublicHelpWire {
   aiGenerated: boolean;
 }
 
+/**
+ * The website's visitor has no session: flags and the engine are asked as the platform (no
+ * academy, no member), so they read the global layer only.
+ */
+const PLATFORM = () => ({ authData: authAs({ tenantID: null, name: "Academorix public help" }) });
+
 async function publicHelpOn(): Promise<boolean> {
   return config
-    .capabilityFlag({ key: PUBLIC_HELP_FLAG })
+    .capabilityFlag({ key: PUBLIC_HELP_FLAG }, PLATFORM())
     .then((r) => r.on)
     .catch(() => false);
 }
@@ -63,13 +70,16 @@ export const publicHelp = api(
       );
       if (specialTerms(question).length)
         return { answer: PUBLIC_CANT_HELP[locale], local: true, aiGenerated: false };
-      const r = await ai.generatePlatform({
-        bucket: "public",
-        capability: PUBLIC_HELP_CAPABILITY,
-        system: publicHelpSystem(PUBLIC_HELP_CORPUS, locale),
-        prompt: question,
-        maxOutputTokens: 400,
-      });
+      const r = await ai.generatePlatform(
+        {
+          bucket: "public",
+          capability: PUBLIC_HELP_CAPABILITY,
+          system: publicHelpSystem(PUBLIC_HELP_CORPUS, locale),
+          prompt: question,
+          maxOutputTokens: 400,
+        },
+        PLATFORM(),
+      );
       const leaked = specialTerms(r.text).some(
         (t) => !specialTerms(PUBLIC_HELP_CORPUS).includes(t),
       );

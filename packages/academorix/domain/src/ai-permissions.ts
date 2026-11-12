@@ -88,6 +88,7 @@ export type AiPermissionGroupId =
   | "athletes"
   | "messages"
   | "billing"
+  | "finance"
   | "studio"
   | "reports"
   | "setup"
@@ -152,8 +153,8 @@ export const AI_PERMISSIONS: readonly AiPermissionDef[] = [
   },
   // Phase 4 (finance / front desk): overdue and unusual invoices explained; a payment reminder
   // to the payer only after the person approves it. Never takes or refunds a payment.
-  { id: "finance.read", group: "billing", kind: "read", audiences: ["staff"], feature: "chat" },
-  { id: "finance.remind", group: "billing", kind: "act", audiences: ["staff"], feature: "chat" },
+  { id: "finance.read", group: "finance", kind: "read", audiences: ["staff"], feature: "chat" },
+  { id: "finance.remind", group: "finance", kind: "act", audiences: ["staff"], feature: "chat" },
   {
     id: "billing.read",
     group: "billing",
@@ -200,6 +201,7 @@ export const AI_PERMISSION_GROUPS: readonly AiPermissionGroupId[] = [
   "athletes",
   "messages",
   "billing",
+  "finance",
   "studio",
   "reports",
   "setup",

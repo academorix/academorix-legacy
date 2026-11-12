@@ -38483,7 +38483,7 @@ export namespace src {
      */
     export type AiNeverAction = "pay" | "delete" | "send_for_you" | "change_permissions"
 
-    export type AiPermissionGroupId = "answers" | "schedule" | "athletes" | "messages" | "billing" | "studio" | "reports" | "setup" | "app" | "web" | "briefs"
+    export type AiPermissionGroupId = "answers" | "schedule" | "athletes" | "messages" | "billing" | "finance" | "studio" | "reports" | "setup" | "app" | "web" | "briefs"
 
     /**
      * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.

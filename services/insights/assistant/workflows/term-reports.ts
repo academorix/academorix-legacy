@@ -11,7 +11,7 @@ import { profileOf } from "../agent/profile";
 import { progressFacts } from "../agent/tools/family-rule";
 import { systemPrompt, userPrompt, type AssistantLocale } from "../capabilities";
 import { checkDraft } from "../checks";
-import { athleteContext } from "../context";
+import { athleteContext, type BuiltContext } from "../context";
 import { saveDraft } from "../drafts";
 import { AssistantWorkflowRunRow } from "../entities";
 import { callerIsMinorAthlete } from "../minors";
@@ -148,25 +148,44 @@ async function settle(
  * One coach's term: drafts for the consented athletes on the teams they coach. `a` is the coach's
  * own AuthData (identity's member AuthData in the run; tests pass the coach directly).
  */
+/** Where the roster and the facts come from (the services, as the coach); tests pass stubs. */
+export interface TermReportSources {
+  roster(a: Caller, teamId: string): Promise<string[]>;
+  facts(a: Caller, athleteId: string): Promise<BuiltContext>;
+}
+
+const SERVICES: TermReportSources = {
+  roster: (a, teamId) =>
+    people
+      .teamRoster({ teamId }, { authData: a })
+      .then((r) => r.roster.map((x) => x.athleteId))
+      .catch(() => []),
+  facts: async (a, athleteId) => {
+    const ctx = await athleteContext(athleteId, a);
+    const goals = await development.athleteGoals({ athleteId }, { authData: a }).catch(() => null);
+    return {
+      ...ctx,
+      facts: {
+        ...(ctx.facts as Record<string, unknown>),
+        goals: goals ? progressFacts({ firstName: "", age: null }, null, goals).goals : [],
+      },
+    };
+  },
+};
+
 export async function termReportsForCoach(
   a: Caller,
   teamIds: readonly string[],
   termKey: string,
   locale: AssistantLocale,
+  sources: TermReportSources = SERVICES,
 ): Promise<Omit<TermRunResult, "status" | "coaches">> {
   const out = { drafted: 0, held: 0, skipped: 0, already: 0, failed: 0 };
   if (!profileOf(a).staff || (await callerIsMinorAthlete(a))) return { ...out, skipped: 1 };
   if (!(await aiPermits(a, "athletes.drafts"))) return { ...out, skipped: 1 };
   if (!(await ai.availability({ authData: a })).on) return { ...out, skipped: 1 };
-  const rosters = await Promise.all(
-    teamIds.map((teamId) =>
-      people
-        .teamRoster({ teamId }, { authData: a })
-        .then((r) => r.roster)
-        .catch(() => []),
-    ),
-  );
-  const ids = [...new Set(rosters.flat().map((r) => r.athleteId))].slice(0, MAX_TERM_ATHLETES);
+  const rosters = await Promise.all(teamIds.map((teamId) => sources.roster(a, teamId)));
+  const ids = [...new Set(rosters.flat())].slice(0, MAX_TERM_ATHLETES);
   const allowed = ids.length ? await aiAllowedAthletes(ids, a) : new Set<string>();
   for (const athleteId of ids) {
     if (!allowed.has(athleteId)) continue; // C9: no consent, no read, no draft
@@ -176,15 +195,8 @@ export async function termReportsForCoach(
       continue;
     }
     try {
-      const ctx = await athleteContext(athleteId, a);
-      const goals = await development
-        .athleteGoals({ athleteId }, { authData: a })
-        .catch(() => null);
-      const facts = {
-        ...(ctx.facts as Record<string, unknown>),
-        goals: goals ? progressFacts({ firstName: "", age: null }, null, goals).goals : [],
-      };
-      const prompt = userPrompt(TERM_REPORT_TASK, { ...ctx, facts }, null);
+      const ctx = await sources.facts(a, athleteId);
+      const prompt = userPrompt(TERM_REPORT_TASK, ctx, null);
       const generate = () =>
         ai.generate(
           {

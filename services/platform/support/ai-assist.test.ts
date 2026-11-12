@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, support } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -45,8 +45,8 @@ beforeAll(async () => {
   );
   ticketId = t.id;
 });
-afterEach(() => llm.restore());
 afterAll(async () => {
+  llm.restore();
   await flag("ai.operator.assist", null);
 });
 

@@ -1,4 +1,4 @@
-import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { assistant, config } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -31,8 +31,8 @@ const code = async (p: Promise<unknown>) => {
   }
 };
 
-afterEach(() => llm.restore());
 afterAll(async () => {
+  llm.restore();
   await globalFlag("ai.publicHelp", null);
 });
 

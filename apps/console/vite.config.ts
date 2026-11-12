@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
@@ -5,7 +6,14 @@ import react from "@vitejs/plugin-react";
 import { defaultClientConditions, defineConfig, loadEnv, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
-import { pruneCatalog, reachableForeign, readSources } from "./build/catalog-prune.ts";
+import {
+  onlyDeferred,
+  pruneCatalog,
+  reachableForeign,
+  readSources,
+  withoutDeferred,
+  type DeferredNamespace,
+} from "./build/catalog-prune.ts";
 
 /*
  * The academy console: a static SPA. Deployed later as Cloudflare Workers static assets
@@ -20,6 +28,20 @@ function consoleCatalogs(): Plugin {
   return {
     name: "academorix:console-catalogs",
     enforce: "pre",
+    // `virtual:console-i18n/<ns>-<locale>`: one deferred namespace of one language, its own chunk.
+    resolveId(id) {
+      return id.startsWith("virtual:console-i18n/") ? `\0${id}` : null;
+    },
+    load(id) {
+      const m = /^\0virtual:console-i18n\/(help|story)-(en|ar|ru)$/.exec(id);
+      if (!m) return null;
+      const file = fileURLToPath(
+        new URL(`../../packages/figentra/i18n/locales/${m[2]}.json`, import.meta.url),
+      );
+      this.addWatchFile(file);
+      const all = JSON.parse(readFileSync(file, "utf8")) as Record<string, string>;
+      return `export default ${JSON.stringify(onlyDeferred(all, m[1] as DeferredNamespace))};`;
+    },
     transform(code, id) {
       if (!/[\\/]i18n[\\/]locales[\\/](en|ar|ru)\.json$/.test(id)) return null;
       reach ??= reachableForeign(
@@ -28,7 +50,11 @@ function consoleCatalogs(): Plugin {
           fileURLToPath(new URL("../../packages", import.meta.url)),
         ]),
       );
-      return { code: JSON.stringify(pruneCatalog(JSON.parse(code), reach)), map: null };
+      // The help and story strings ride in their own chunks (`virtual:console-i18n/*`).
+      return {
+        code: JSON.stringify(withoutDeferred(pruneCatalog(JSON.parse(code), reach))),
+        map: null,
+      };
     },
   };
 }

@@ -2,7 +2,7 @@ import { useDismissals } from "@academorix/api/react";
 import { Button } from "@heroui/react";
 
 import { Notice } from "@/components/platform/notice";
-import { useI18n } from "@/lib/i18n";
+import { useDeferredCatalog, useI18n } from "@/lib/i18n";
 
 import { useOpenPageHelp, useRouteHelp } from "./page-help";
 import { howToKey, PAGE_HELP } from "./registry";
@@ -23,7 +23,14 @@ export function GetStartedCard() {
   const open = useOpenPageHelp();
   const page = useRouteHelp();
   const id = page ? `tour:${page}` : "";
-  if (!page || !dismissals.ready || dismissals.isDismissed(id) || dismissals.isDismissed(ALL))
+  const helpReady = useDeferredCatalog("help", Boolean(page));
+  if (
+    !page ||
+    !helpReady ||
+    !dismissals.ready ||
+    dismissals.isDismissed(id) ||
+    dismissals.isDismissed(ALL)
+  )
     return null;
   const steps = PAGE_HELP[page]!.howTo.slice(0, 3);
   return (

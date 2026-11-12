@@ -50,6 +50,7 @@ import {
   grantsRemaining,
   invoiceDisputed,
   invoicePayments,
+  lockPayerWallet,
   post,
   refundChannelsLeft,
 } from "./ledger";
@@ -913,9 +914,22 @@ async function takeOffUnappliedCredit(
   );
   if (seen.length) return "done"; // a redelivery of the same refund
   const grantId = toPublicId("creditGrant", lot.grant_id);
+  // What earlier dashboard refunds of this payment already took off the lot (less any that failed
+  // at Stripe and were returned): the lot covers only the rest; beyond it the refund is the invoice's.
+  const marker = `· ${re.paymentIntentRef}`;
+  const done = await em.execute<{ s: string }[]>(
+    `SELECT COALESCE(SUM(e.amount_minor), 0)::text AS s
+       FROM ledger_transactions t JOIN ledger_entries e ON e.txn_id = t.id
+      WHERE t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND t.idempotency_key LIKE 'card_unapplied_refund%' AND t.memo LIKE ?
+        AND e.account LIKE 'wallet:%'`,
+    [`%${marker}`],
+  );
+  const coverLeft = Number(lot.amount) - Number(done[0]?.s ?? 0);
+  if (coverLeft <= 0) return 0;
   const lots = await grantsRemaining(em, inv.payerUserId, inv.currency, tx.today);
   const remaining = lots.find((g) => g.id === grantId)?.remainingMinor ?? 0;
-  const want = Math.min(re.amountMinor, Number(lot.amount));
+  const want = Math.min(re.amountMinor, coverLeft);
   if (remaining < want) {
     await raiseFinanceAlert(em, {
       kind: "overpayment_credited",
@@ -931,7 +945,7 @@ async function takeOffUnappliedCredit(
   }
   await post(em, {
     kind: "wallet_adjustment",
-    memo: `Card payment credit refunded in Stripe · ${inv.number}`,
+    memo: `Card payment credit refunded in Stripe · ${inv.number} ${marker}`,
     entries: [
       { account: walletAccount(inv.payerUserId), amountMinor: want, currency: inv.currency },
       { account: "cash", amountMinor: -want, currency: inv.currency },
@@ -944,6 +958,62 @@ async function takeOffUnappliedCredit(
   return want === re.amountMinor ? "done" : want;
 }
 
+/**
+ * A dashboard refund that took credit off a wallet lot failed or was cancelled at Stripe: the money
+ * is back in the academy's balance, so the credit goes back to the payer (a new lot; Dr cash, Cr
+ * wallet), once. Returns whether anything was returned.
+ */
+async function returnUnappliedCredit(tx: Tx, re: ProviderRefund): Promise<boolean> {
+  const { em } = tx;
+  if (!re.paymentIntentRef) return false;
+  const orig = await em.execute<{ amount: string; invoice_id: string | null; memo: string }[]>(
+    `SELECT (SUM(e.amount_minor) FILTER (WHERE e.account LIKE 'wallet:%'))::text AS amount,
+            t.invoice_id::text AS invoice_id, t.memo
+       FROM ledger_transactions t JOIN ledger_entries e ON e.txn_id = t.id
+      WHERE t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND t.idempotency_key = ?
+      GROUP BY t.invoice_id, t.memo`,
+    [`card_unapplied_refund:${re.id}`],
+  );
+  const took = orig[0];
+  if (!took || !Number(took.amount) || !took.invoice_id) return false;
+  const inv = await em.findOne(InvoiceRow, {
+    id: toPublicId("invoice", took.invoice_id) as never,
+  });
+  if (!inv) return false;
+  await lockPayerWallet(em, tx.tenantID, inv.payerUserId);
+  const key = `card_unapplied_refund_failed:${re.id}`;
+  const seen = await em.execute<{ n: number }[]>(
+    `SELECT 1 AS n FROM ledger_transactions
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND idempotency_key = ?`,
+    [key],
+  );
+  if (seen.length) return false;
+  const amount = Number(took.amount);
+  const g = await grantCredit(tx, {
+    payerUserId: inv.payerUserId,
+    amountMinor: amount,
+    currency: inv.currency,
+    source: "refund",
+    reason: `Refund of card payment credit did not go through at Stripe · ${inv.number}`,
+    expiresOn: null,
+    ledger: false,
+  });
+  // The same marker as the debit it undoes, so the "already refunded from this lot" sum nets to zero.
+  const marker = took.memo.slice(took.memo.lastIndexOf("· "));
+  await post(em, {
+    kind: "wallet_adjustment",
+    memo: `Card payment credit returned, refund failed at Stripe · ${inv.number} ${marker}`,
+    entries: [
+      { account: "cash", amountMinor: amount, currency: inv.currency },
+      { account: walletAccount(inv.payerUserId), amountMinor: -amount, currency: inv.currency },
+    ],
+    ref: { invoiceId: inv.id, orderId: inv.orderId, grantId: g.id },
+    key,
+    at: tx.now,
+  });
+  return true;
+}
+
 export async function applyProviderRefund(
   tx: Tx,
   re: ProviderRefund,
@@ -952,8 +1022,12 @@ export async function applyProviderRefund(
   const ours =
     (re.refundId ? await em.findOne(RefundRow, { id: re.refundId as never }) : null) ??
     (await em.findOne(RefundRow, { providerRef: re.id }));
-  if (re.status === "failed" || re.status === "canceled")
-    return ours ? failRefund(tx, ours) : "ignored";
+  if (re.status === "failed" || re.status === "canceled") {
+    // The wallet-credit part of the refund (if any) goes back to the payer; the invoice part ours.
+    const returned = await returnUnappliedCredit(tx, re);
+    if (ours) return failRefund(tx, ours);
+    return returned ? "applied" : "ignored";
+  }
   if (re.status !== "succeeded" && re.status !== "pending") return "ignored";
   if (ours) return "ignored";
   // Ours by its metadata but not committed yet (Stripe can call before processRefund's
@@ -964,7 +1038,8 @@ export async function applyProviderRefund(
   const inv = pi ? await em.findOne(InvoiceRow, { id: pi.invoiceId as never }) : null;
   if (!inv || inv.currency !== re.currency.toUpperCase()) return "ignored";
   const o = inv.orderId ? await em.findOne(OrderRow, { id: inv.orderId as never }) : null;
-  // One refund at a time per invoice (and after any payment in flight).
+  // Wallet before invoice (the order every spender uses), then one refund at a time per invoice.
+  await lockPayerWallet(em, tx.tenantID, inv.payerUserId);
   await syncInvoiceUnderLock(tx, inv);
   // Card money that was credited to the wallet because the invoice could not take it (webhook.ts) is
   // refunded in the dashboard: take it off that lot first (Dr wallet, Cr cash). It is not a refund of

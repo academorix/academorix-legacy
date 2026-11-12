@@ -109,9 +109,15 @@ describe("an incomplete invoicing entity cannot issue", () => {
       message: expect.stringMatching(/needs address/),
     });
     // Not just a refusal: staff see an alert saying what is missing (review item 4).
-    const alerts = (await commerce.financeAlerts({ authData: W.finance })).alerts;
-    expect(
-      alerts.some((x) => x.kind === "issuing_blocked" && x.detail.includes("Addressless LLC")),
-    ).toBe(true);
+    // (written just after the refusal, not inside the caller's transaction: wait for it)
+    let found = false;
+    for (let n = 0; n < 30 && !found; n++) {
+      const alerts = (await commerce.financeAlerts({ authData: W.finance })).alerts;
+      found = alerts.some(
+        (x) => x.kind === "issuing_blocked" && x.detail.includes("Addressless LLC"),
+      );
+      if (!found) await new Promise((r) => setTimeout(r, 200));
+    }
+    expect(found).toBe(true);
   });
 });

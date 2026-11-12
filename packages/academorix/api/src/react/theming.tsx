@@ -11,8 +11,10 @@ import {
   type TenantThemeView,
   type UserAppearanceWire,
 } from "../theming";
+import type { EndpointSpec } from "../endpoint-registry";
 import { useApi } from "./api-context";
 import { configKeys, useLoadedMemberConfig } from "./config";
+import { useEndpointMutation } from "./endpoint-hooks";
 import { optimisticUpdate } from "./optimistic";
 
 /*
@@ -77,18 +79,17 @@ export const useSaveTenantTheme = () => {
  * what the person keeps with `useSaveTenantTheme`. Off unless the operator turned
  * `branding.import.contextDev` on (off: the call fails `not_found`; hide the entry point then).
  */
-export const useBrandImportPreview = () => {
-  const api = useApi();
-  return useMutation({
-    mutationFn: (input: {
-      website: string;
-      idempotencyKey?: string;
-    }): Promise<BrandImportProposalWire> =>
-      api.brandImportPreview({
-        website: input.website,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
-  });
+export const useBrandImportPreview = () =>
+  useEndpointMutation(
+    brandImportPreview,
+    (api, input: { website: string; idempotencyKey: string }): Promise<BrandImportProposalWire> =>
+      api.brandImportPreview(input),
+  );
+
+const brandImportPreview: EndpointSpec = {
+  resource: "brandImport",
+  op: "action",
+  method: "POST",
 };
 
 /** The member's saved appearance (null until they choose one). */

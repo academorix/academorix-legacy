@@ -20742,5 +20742,6 @@
   "console.kiosk.settings.changeIdle": "Изменить время бездействия",
   "console.kiosk.refusal.signOut": "Выйти",
   "console.kiosk.refusal.moduleOff": "Станция регистрации отключена для этой академии.",
-  "console.rest.reception.arrivedAtStation": "Прибыл на станцию, сотрудник не видел"
+  "console.rest.reception.arrivedAtStation": "Прибыл на станцию, сотрудник не видел",
+  "mobile.safety.stage.arrivedAtStation": "Прибыл на станцию"
 }

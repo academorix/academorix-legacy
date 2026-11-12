@@ -20742,5 +20742,6 @@
   "console.kiosk.settings.changeIdle": "Change idle timeout",
   "console.kiosk.refusal.signOut": "Sign out",
   "console.kiosk.refusal.moduleOff": "The check-in station is switched off for this academy.",
-  "console.rest.reception.arrivedAtStation": "Arrived at station, not seen by staff"
+  "console.rest.reception.arrivedAtStation": "Arrived at station, not seen by staff",
+  "mobile.safety.stage.arrivedAtStation": "Arrived at the station"
 }

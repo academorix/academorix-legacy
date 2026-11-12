@@ -180,6 +180,7 @@ async function sessionView(
             ? `${picked.note ?? "Guardian"} · ${localTime(picked.at, s.timeZone)}`
             : null,
           hasMedicalAlert: k?.medicalAlert ?? false,
+          notSeenByStaff: heldArrival(m),
           mediaConsent: consentSet(consents, r.athleteId).photo.granted,
           declined: s.declined.includes(r.athleteId),
           // Names and state only — never phone numbers or codes.
@@ -290,6 +291,15 @@ export const pickupPersonPhoto = api(
     }),
 );
 
+/** The note a station-only arrival's mark carries (the guardian tracker and the roster read it). */
+export const STATION_ARRIVAL = "station";
+
+/** The child's latest mark is an arrival typed in at the check-in station, not seen by staff. */
+export function heldArrival(marks: readonly { stage: string; note: string | null }[] | undefined) {
+  const last = marks?.[marks.length - 1];
+  return last?.stage === "arrived" && last.note === STATION_ARRIVAL;
+}
+
 async function markStage(
   em: Em,
   a: Caller,
@@ -398,9 +408,27 @@ export const advanceSession = api(
               "That athlete isn't on this roster",
             );
           const cur = currentStage({ marks: marks.get(`${s.event.id}:${id}`) ?? [] });
-          // Running / ended apply only to athletes who are here.
-          if ((stage === "running" || stage === "ended") && cur === null) continue;
-          if ((await markStage(em, a, s, id, stage, null, marks as never, when)) && !hold)
+          // Running / ended apply only to athletes who are here, and not to one whose only arrival
+          // was typed in at the station: they stay "arrived, not seen by staff", their held notice
+          // stays held, until a member of staff checks them in (review S4).
+          if (
+            (stage === "running" || stage === "ended") &&
+            (cur === null || heldArrival(marks.get(`${s.event.id}:${id}`)))
+          )
+            continue;
+          if (
+            (await markStage(
+              em,
+              a,
+              s,
+              id,
+              stage,
+              hold ? STATION_ARRIVAL : null,
+              marks as never,
+              when,
+            )) &&
+            !hold
+          )
             intents.push(
               ...sessionStageIntents({
                 athleteId: id,

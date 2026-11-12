@@ -20742,5 +20742,6 @@
   "console.kiosk.settings.changeIdle": "تغيير مهلة عدم النشاط",
   "console.kiosk.refusal.signOut": "تسجيل الخروج",
   "console.kiosk.refusal.moduleOff": "محطة تسجيل الحضور معطّلة لهذه الأكاديمية.",
-  "console.rest.reception.arrivedAtStation": "وصل إلى المحطة، لم يره أحد من الموظفين"
+  "console.rest.reception.arrivedAtStation": "وصل إلى المحطة، لم يره أحد من الموظفين",
+  "mobile.safety.stage.arrivedAtStation": "وصل إلى المحطة"
 }

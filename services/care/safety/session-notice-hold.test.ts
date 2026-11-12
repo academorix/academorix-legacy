@@ -3,7 +3,7 @@ import { notifications, safety } from "~encore/clients";
 
 import { soonSession } from "../../academy/scheduling/test-world";
 import { idem } from "../../lib/testing";
-import { careWorld, type CareWorld } from "./test-world";
+import { careWorld, inYears, type CareWorld } from "./test-world";
 
 /* Re-review P5: an arrival typed in at the check-in station is held back from guardians until staff check in. */
 
@@ -72,5 +72,53 @@ describe("S1: only an arrival can be held", () => {
     const titles = (await guardianNotices(eventId)).map((n) => n.title);
     expect(titles.length).toBe(before + 1);
     expect(titles).toContain("Adam is checked in");
+  });
+});
+
+describe("S4 + S6: a station-only arrival keeps its mark through the coach starting the session", () => {
+  it("stays arrived and not seen by staff, its notice stays held, until staff check in", async () => {
+    const eventId = await soonSession(w, 15, { coachStaffIds: [w.staff.head] });
+    // The coach can start only with verified credentials (as in the ratio test).
+    for (const kind of ["background_check", "licence", "first_aid"])
+      await safety.saveCredential(
+        {
+          idempotencyKey: idem(),
+          staffId: w.staff.head,
+          kind,
+          issuer: "FA",
+          referenceLast4: "AB12",
+          issuedOn: "2024-01-01",
+          expiresOn: inYears(2),
+        },
+        { authData: w.owner },
+      );
+    await safety.advanceSession(
+      { idempotencyKey: idem(), eventId, athleteIds: [adam], stage: "arrived", holdNotice: true },
+      { authData: w.frontDesk },
+    );
+    const rosterRow = async () =>
+      (await safety.sessionSafety({ eventId }, { authData: w.headCoach })).roster.find(
+        (r) => r.athleteId === adam,
+      )!;
+    expect(await rosterRow()).toMatchObject({ stage: "arrived", notSeenByStaff: true });
+    // The guardian's tracker names the station (S6): the arrived step's note.
+    const tracker = await safety.sessionTracker({ athleteId: adam }, { authData: w.guardian });
+    expect(tracker.steps.find((s) => s.stage === "arrived")?.note).toBe("station");
+
+    // The coach starts the session: this child is skipped, still arrived, still held.
+    await safety.advanceSession(
+      { idempotencyKey: idem(), eventId, athleteIds: [adam], stage: "running" },
+      { authData: w.headCoach },
+    );
+    expect(await rosterRow()).toMatchObject({ stage: "arrived", notSeenByStaff: true });
+    expect(await guardianNotices(eventId)).toEqual([]);
+
+    // Staff check the child in: the mark is cleared and the guardian hears it.
+    await safety.advanceSession(
+      { idempotencyKey: idem(), eventId, athleteIds: [adam], stage: "checked_in" },
+      { authData: w.frontDesk },
+    );
+    expect(await rosterRow()).toMatchObject({ stage: "checked_in", notSeenByStaff: false });
+    expect((await guardianNotices(eventId)).map((n) => n.title)).toEqual(["Adam is checked in"]);
   });
 });

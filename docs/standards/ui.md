@@ -280,7 +280,10 @@ is 16px on narrow screens so the page never zooms, and the popover stays above t
   to five fixed options may stay `ChoiceChip` / `FilterChip`. Several people from a list the server
   searches (message recipients) use `SearchableMultiSelect` from
   `components/ui/searchable-multi-select.tsx` (Native Pro `Autocomplete`, chosen values as a `TagGroup`
-  with remove buttons).
+  with remove buttons). Both take the options' query state (`optionsQueryState(query)` from
+  `components/ui/searchable-state.ts` gives `isLoading` / `isError`): the open list shows a spinner row
+  or a "couldn't load" row instead of the items, never "No matches" for a list that hasn't arrived. A
+  chosen value missing from the current options is kept, never dropped by the next change.
 - Mobile view switches (two to five mutually exclusive views or modes, such as People / Whole team in
   a new message): `ViewSegment` from `components/ui/view-segment.tsx` (Native Pro `Segment`, selection
   haptic), the twin of the console's `ViewSegment`. Existing screens that render `Segment` directly move

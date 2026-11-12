@@ -22,6 +22,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { SearchableMultiSelect } from "@/components/ui/searchable-multi-select";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { optionsQueryState } from "@/components/ui/searchable-state";
 import { Title } from "@/components/ui/typography";
 import { ViewSegment } from "@/components/ui/view-segment";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -126,6 +127,7 @@ export default function NewMessage() {
         {mode === "team" ? (
           <View className="gap-2">
             <SearchableSelect
+              {...optionsQueryState(inbox)}
               label={t("mobile.messages.teamFallback")}
               options={targets.map((tg) => ({
                 value: tg.teamId,
@@ -165,6 +167,7 @@ export default function NewMessage() {
               </View>
             ) : null}
             <SearchableMultiSelect
+              {...optionsQueryState(contacts)}
               label={t("mobile.messages.to")}
               testID="messagesNew.search"
               search={q}

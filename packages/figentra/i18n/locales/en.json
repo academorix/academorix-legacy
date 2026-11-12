@@ -15000,6 +15000,8 @@
   "mobile.picker.search": "Type to search…",
   "mobile.picker.noMatches": "No matches",
   "mobile.picker.noneChosen": "None chosen",
+  "mobile.picker.loading": "Loading the list…",
+  "mobile.picker.loadError": "Couldn't load the list. Check your connection and try again.",
   "mobile.picker.team": "Team",
   "mobile.safety.session.concerned": "I'm concerned",
   "mobile.safety.session.emergencyTitle": "Emergency: {title}",

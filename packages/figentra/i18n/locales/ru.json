@@ -15000,6 +15000,8 @@
   "mobile.picker.search": "Введите для поиска…",
   "mobile.picker.noMatches": "Совпадений нет",
   "mobile.picker.noneChosen": "Ничего не выбрано",
+  "mobile.picker.loading": "Загрузка списка…",
+  "mobile.picker.loadError": "Не удалось загрузить список. Проверьте подключение и повторите попытку.",
   "mobile.picker.team": "Команда",
   "mobile.safety.session.concerned": "Меня тревожит ситуация",
   "mobile.safety.session.emergencyTitle": "Экстренная ситуация: {title}",

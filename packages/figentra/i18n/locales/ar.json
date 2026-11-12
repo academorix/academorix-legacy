@@ -15000,6 +15000,8 @@
   "mobile.picker.search": "اكتب للبحث…",
   "mobile.picker.noMatches": "لا توجد نتائج مطابقة",
   "mobile.picker.noneChosen": "لم يُختر شيء",
+  "mobile.picker.loading": "جارٍ تحميل القائمة…",
+  "mobile.picker.loadError": "تعذّر تحميل القائمة. تحقّق من اتصالك وحاول مرة أخرى.",
   "mobile.picker.team": "الفريق",
   "mobile.safety.session.concerned": "لدي قلق",
   "mobile.safety.session.emergencyTitle": "طوارئ: {title}",

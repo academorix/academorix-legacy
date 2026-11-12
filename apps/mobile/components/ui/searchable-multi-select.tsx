@@ -5,6 +5,9 @@ import { Text, View } from "react-native";
 import * as Haptics from "@/lib/haptics";
 import { useT } from "@/lib/i18n";
 
+import { ListStatus } from "./searchable-select";
+import { listState } from "./searchable-state";
+
 /*
  * SearchableMultiSelect — pick several people (or things) from a list the server searches
  * (docs/standards/ui.md "Choosing a value"; component map §3a, messages recipients). HeroUI Native
@@ -15,7 +18,11 @@ import { useT } from "@/lib/i18n";
  *
  * `options` are the current search results; `value` is what is chosen, with labels, so a choice
  * stays shown after the search moves on. The list is not filtered again here (the results are
- * already the server's answer to `search`).
+ * already the server's answer to `search`). Every chosen value goes back to Autocomplete, which
+ * toggles within that array, so a choice missing from the current results is never dropped.
+ *
+ * `isLoading` / `isError` (the search query's state): a spinner row or an error row replaces the
+ * results, so a search still running or failed never reads "No matches".
  */
 export interface MultiSelectOption {
   value: string;
@@ -52,6 +59,10 @@ interface Props {
   testID?: string;
   isDisabled?: boolean;
   isInvalid?: boolean;
+  /** The search is running and has no results yet: a spinner row, not "No matches". */
+  isLoading?: boolean;
+  /** The search failed: an error row, not "No matches". */
+  isError?: boolean;
 }
 
 /** Server-searched results are shown as given. */
@@ -70,8 +81,11 @@ export function SearchableMultiSelect({
   testID,
   isDisabled,
   isInvalid,
+  isLoading,
+  isError,
 }: Props) {
   const t = useT();
+  const state = listState({ isLoading, isError });
   const change = (values: string[]) => {
     void Haptics.selectionAsync();
     onChange(values);
@@ -110,8 +124,9 @@ export function SearchableMultiSelect({
                 testID: testID ? `${testID}.input` : undefined,
               }}
             />
+            {state === "list" ? null : <ListStatus state={state} />}
             <Autocomplete.List>
-              {options.map((o) => (
+              {(state === "list" ? options : []).map((o) => (
                 <Autocomplete.Item
                   key={o.value}
                   value={o.value}
@@ -129,7 +144,9 @@ export function SearchableMultiSelect({
                 </Autocomplete.Item>
               ))}
             </Autocomplete.List>
-            <Autocomplete.Empty>{t("mobile.picker.noMatches")}</Autocomplete.Empty>
+            {state === "list" ? (
+              <Autocomplete.Empty>{t("mobile.picker.noMatches")}</Autocomplete.Empty>
+            ) : null}
           </Autocomplete.Content>
         </Autocomplete.Portal>
       </Autocomplete>

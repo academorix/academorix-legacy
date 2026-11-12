@@ -37,6 +37,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { optionsQueryState } from "@/components/ui/searchable-state";
 import { discardLocal, isLocalUri } from "@/lib/media";
 import { verticalScrollProps } from "@/lib/scroll";
 import { uploadSourceFromUri } from "@/lib/upload-source";
@@ -180,6 +181,7 @@ export default function ReportIncidentSheet() {
           // The session roster can be long: the searchable picker, not a wrap of chips (M4).
           <SearchableSelect
             isRequired
+            {...optionsQueryState(session)}
             label={t("mobile.safety.athlete")}
             options={roster.map((r) => ({ value: r.athleteId, label: r.name }))}
             value={athleteId}

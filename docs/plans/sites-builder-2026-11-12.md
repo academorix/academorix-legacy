@@ -606,7 +606,10 @@ pages always show the live brand.
 
 **Stage 4:** the §8 / §9 redesign is reviewed first; nothing is built before that review.
 
-**After launch, outside this plan:** 3b (shared Yjs draft, `site-sync`), coaches, programme detail pages, a
+**Stage 3b: the shared live draft** (behind `sites.coedit`; started 2026-11-12 at the owner's request):
+§18.
+
+**After launch, outside this plan:** coaches, programme detail pages, a
 real invoice PDF preview, academy rename / name per language, more type pairings, the CSP nonce, and a
 live-data projection.
 
@@ -671,7 +674,7 @@ live-data projection.
 - Coaches.
 - Programme detail pages.
 - `branding.localizedName` and academy rename.
-- Stage 3b (shared draft, `site-sync`, cursors).
+- Cursors and carets (3b, §18, shares section-level markers only).
 - Version history beyond revert-to-classic.
 - Scheduled publishing.
 - AI-written content.
@@ -715,3 +718,220 @@ Decided by the launch session (owner can reverse):
 ## 17. New strings
 
 Every new en / ar / ru string is listed in each stage report as a **draft for the owner's native read**.
+
+---
+
+## 18. Stage 3b: the shared live draft
+
+- Date: 2026-11-12. The owner asked to start 3b (it was "after launch" in §13 and §15). Everything here is
+  behind a **new** flag, `sites.coedit`, on top of `sites.builder`. With it off, the 3a editor (§3) is
+  unchanged: one draft, autosave against `PUT /marketing/site/v2`, the version guard, the reload notice.
+- What 3b changes: several members edit **one shared draft** at once. Their edits merge as they type,
+  instead of the second save being refused with "The website changed". Autosave is replaced by the
+  shared state, and the stored draft follows it through a server-side snapshot.
+
+### 18.1 Where the shared document lives
+
+**Decision: a new small service, `site-sync` (`services/comms/site-sync`), built on studio-sync's
+pattern and its shared parts. The Yjs state is stored by marketing, the owner of the site.**
+
+- **Reused as is:**
+  - the cross-instance relay (`services/lib/realtime/relay.ts`) with its own topic and cache keys;
+  - the frame protocol, base64, limits and rate limiter (`@academorix/collaboration`);
+  - the client session `LiveDocSession` (it takes a stream path);
+  - the console's realtime wiring (`createRealtime`, `useLiveDoc`'s pattern).
+- **Not reused: studio-sync itself.** Its hub is wired to studio's store, it has no timed
+  re-admission, its awareness carries cursors, and it has no snapshot result to report. Putting the
+  website into it would make a coaching service depend on marketing and put two products in one failure
+  domain. The new hub is about 300 lines, written to the same shape (and the same tests).
+- **Endpoint:** `GET /website/sync` (`api.streamInOut`, `auth: true`, middlewares `humanOnly` +
+  `suspendedGuard`). It takes no parameter: the site is the caller's academy, from AuthData.
+- **Storage:** marketing **migration 13** `site_live_documents` (13 is the next free number here and on
+  every `origin/*` ref; marketing 12 and files 9 are taken). One row per academy, holding:
+  - `ydoc_state` (the merged Yjs state);
+  - `size_bytes`;
+  - `draft_version` (the `site_documents.version` this state last projected to);
+  - `updated_by`, `updated_at`.
+
+  The table is RLS ENABLE + FORCE with the tenant policy. site-sync has no database: it loads and
+  persists through marketing's internal endpoints, called as the member from inside the stream handler,
+  as studio-sync does with studio.
+
+### 18.2 The Yjs shape of a `SiteDocumentV2`
+
+**Decision: keyed maps with a fractional order, not `Y.Array`.** This is the Live Boards codec idea
+(`keyed-doc.ts`) taken one level deeper. It lives in `@academorix/collaboration` (`site-doc.ts`), next to
+`BOARD_SHAPE`.
+
+```
+doc.getMap("fields")      schema, defaultLocale, locales, design, announcement, header, footer, seo
+                          (each one value: last writer wins per field)
+doc.getMap("pages")       page id → Y.Map { __o, path, hidden, seo, title: Y.Map<locale, string> }
+doc.getMap("sections")    section id → Y.Map { __p: page id, __o, kind, …each property one value,
+                          but every per-language text property is a Y.Map<locale, string> }
+```
+
+- **Why not `Y.Array` of `Y.Map`:**
+  - Yjs cannot move a shared type inside an array. A reorder is a delete and a re-insert of a copy, so
+    an edit made at the same moment to the moved section lands on the deleted copy and is lost.
+  - Two concurrent moves of one section leave two copies.
+  - With keys and `__o`, a move changes one number, a move to another page changes `__p`, and an edit
+    made at the same time still lands.
+- **Why one flat sections map is safe:** page and section ids are unique across the whole document (the
+  safety check refuses a repeated id).
+- **New ids are unique per client in co-edit mode** (`<kind>-<tag><n>`, with a random 4-letter tag per
+  editor). Two members adding a section at the same moment therefore never share a key. 3a keeps
+  `<kind>-<n>`.
+- **Per-language text is a `Y.Map` of plain strings, not `Y.Text`.** "Alex writes the English heading"
+  and "Nour writes the Arabic one" both survive. Two people typing in the **same** field and language
+  converge on the last writer.
+  - `Y.Text` would merge character by character, but it needs a caret-aware binding on every input, or
+    remote edits make the caret jump.
+  - The section "who is editing" markers (§18.7) make the same field and language rare and visible.
+  - `Y.Text` is open question Q1.
+- **Lists inside a section are one value per property:** FAQ items, features, numbers, links and the
+  chosen records. Two people changing different FAQ items of one section at the same moment converge on
+  the last writer for that list. The marker on the section row warns before that happens.
+- **One undo step:**
+  - `Y.UndoManager` over the three maps, tracking only this member's own origin. Undo never reverts a
+    co-editor's change.
+  - `captureTimeout` is 1 s (3a's `COALESCE_MS`), and capturing stops when the edited field changes. So
+    typing in one field is one step, and each structural action (add, move, duplicate, hide, remove) is
+    its own step, as in 3a.
+  - Undo / Redo stay ⌘Z / ⇧⌘Z.
+
+### 18.3 Admission
+
+- **Tenant from AuthData only.** A frame never names a tenant. The live document key is `<tenant>`, so
+  two academies never share a document or a relay room.
+- **At open**, the hub calls marketing's `siteLiveDocument` as the member. Marketing answers `not_found`
+  unless all of these hold:
+  - the member holds `site.content.edit` in that academy, with grants **re-read from iam** (as
+    `siteRecordAccess` does);
+  - `sites.builder` is on;
+  - `sites.coedit` is on.
+- **Re-admission every 60 s** on the member's own heartbeat, inside their stream handler (presence's
+  `READMIT_MS` rule), through marketing's `siteLiveAccess` (the same check).
+  - A refusal or an unreachable marketing sends `error: not_found` and closes the stream.
+  - The editor then says the shared draft closed and reloads.
+- **No viewers.** Admission is the edit permission, so everyone admitted may edit.
+
+### 18.4 How the shared state reaches the stored draft
+
+- **Debounced server-side snapshot.** The hub persists every **2 s** while the document is dirty, and on
+  an editor's leave (so the last leave persists at once). It calls marketing's
+  `saveSiteLiveDocument({ update })` **as the member whose edit made it due**.
+- **What marketing does** (under an advisory lock per academy):
+  1. **Merges** the update into the stored Yjs state (`Y.mergeUpdates`, never replaced, so no
+     instance's edit is lost) and stores it. The stored state is capped at 512 KiB.
+  2. **Projects** the merged state to a `SiteDocumentV2` (`readSite`).
+  3. **Checks it exactly as `PUT /marketing/site/v2` does:** `isSiteV2`, `siteSafetyProblems` (the
+     256 KB cap included) and `recheckChoices` as the member (F6).
+  4. **Writes it optimistically:**
+     - `UPDATE site_documents SET draft = …, version = version + 1 WHERE version = <draft_version>`;
+     - nothing is written when the projection equals the stored draft;
+     - the first live save keeps `classic_draft`, as 3a's first v2 save does.
+  5. **Records `site.draft_saved` once per editing session**, by 3a's rule (the first save after 30
+     minutes idle, or the first after a publish).
+- **When the draft changed outside the live session** (a 3a tab still open, a revert): marketing folds
+  the new draft into the shared state as one more change (studio's `stateOf` rule). It returns that
+  change to the hub, which applies it and sends it to every editor. Nothing is lost on either side.
+- **When the projection is refused:**
+  - the merged Yjs state is still kept (private, RLS), and the draft stays at the last good snapshot;
+  - every editor gets `refused` with the problem in words, and the editor shows it as 3a does;
+  - Publish waits;
+  - the editors also check locally first, so an unsafe half-typed path is shown before any round trip.
+- **Every snapshot result goes to every editor** as `saved { version, sv }`:
+  - `version` is what Publish sends;
+  - `sv` is the server's state vector, so each client knows when **its own** edits are in the stored
+    draft (its clock in `sv`). "Saved" then means "my edits are in the draft".
+- **Unchanged:** Publish, preview, revert, unpublish, `GET /marketing/site/v2`, `PUT /marketing/site/v2`
+  and the old endpoints. They all read and write `site_documents` as before. A Publish that races a
+  snapshot gets the existing `aborted`; in co-edit mode the editor says "Changed while you published, try
+  again" instead of reloading.
+
+### 18.5 Conflicts with 3a: the `sites.coedit` flag
+
+| Flag | Default (dev / staging / prod) | Gates |
+| --- | --- | --- |
+| `sites.coedit` | **off / off / off**, tenant-overridable | `/website/sync` admission (re-checked every 60 s), marketing's live endpoints, the console's choice of the shared draft over autosave |
+
+- **Needs `sites.builder`:** both are checked on the server.
+- **With it off:**
+  - the route renders the 3a editor with `useWebsiteDraft` (autosave, history, conflict reload),
+    unchanged;
+  - site-sync answers `not_found`;
+  - marketing's live endpoints refuse.
+- **Turning it off during a session:** the next re-admission (≤ 60 s) closes the stream, and the editor
+  reloads into 3a mode. The stored draft is the last snapshot. Edits made in the last two seconds before
+  the close may be lost; the notice says so.
+- **Flag-off tests:**
+  - marketing: the live endpoints refuse, and `PUT /marketing/site/v2` behaves as before;
+  - site-sync: refusal at open;
+  - console (source test): with the flag off the route mounts `useWebsiteDraft` and never opens
+    `/website/sync`.
+
+### 18.6 Privacy and limits
+
+- **Content:** the shared document holds exactly the draft, which is what 3a already stores (the
+  academy's public words and its chosen record refs). No new person data.
+- **Awareness carries:** connection key, user id, display name, colour, and **at most one section id**
+  that exists in the document. The cursor is always dropped. It is shown only to members admitted to the
+  same academy's document and is never persisted.
+- **Limits:**
+  - a frame ≤ 64 KiB;
+  - the Yjs state ≤ 512 KiB;
+  - the projected draft ≤ 256 KB (at snapshot);
+  - ≤ 60 updates and ≤ 30 awareness frames per second per connection (`rate_limited`);
+  - ≤ 20 editors per academy per instance (`unavailable` beyond).
+- **Logs** carry the tenant id, byte sizes, counts and outcome codes only. Never content, never a problem
+  text (it can quote a path), never a name.
+- **Retention:**
+  - There is **no update log.** The relay's cache entries live 60 s. The stored state is one merged
+    snapshot.
+  - **Compaction.** Overwritten values leave tombstones. When a hub opens a document that **no live
+    session holds** (site-sync's `site-sync/live/:tenant` key absent; every open hub refreshes it, with a
+    90 s TTL) and the stored state is over 3× the draft's JSON size (and over 64 KiB), marketing rebuilds
+    the state from the draft (a fresh document; undo history ends with the session anyway).
+  - **Erasure.** Tenant erasure deletes the row (marketing's handler deletes every tenant table).
+- **No offline editing.** While the connection is down, the editor pauses editing ("Reconnecting…").
+  When it comes back, it joins with a fresh copy, so no stale document is ever merged back after a
+  compaction.
+
+### 18.7 Cursors and selection
+
+- **Section level only, consistent with presence.** Selecting a section shares its id. A section row
+  shows a small avatar and the word "Editing" for each other member on it (never colour alone).
+- There are no text cursors, no carets and nothing drawn in the preview.
+- The top bar keeps the presence avatars and "Sara is editing" (3a).
+
+### 18.8 Not in 3b
+
+- character-level merge (`Y.Text`), carets, cursors;
+- offline editing;
+- version history or time travel;
+- comments;
+- per-item merge inside a section's lists;
+- read-only viewers;
+- the phone editor (still a read-only preview);
+- a shared undo (each member undoes their own steps);
+- a publish lock (two members may publish; the version guard decides);
+- presence or co-editing in the old Settings → Website page.
+
+### 18.9 Open questions for the owner (we proceed on the recommendation)
+
+1. **Q1 Character-level merge for long texts** (text body, answers)? _Recommended: no in 3b._ Last
+   writer per field and language plus the section markers; revisit with pilot feedback.
+2. **Q2 Whose rights a snapshot runs with:** the member whose edit made it due. A choice only some
+   editors may make (fees need plan-read) can be refused when someone without plan-read edits next.
+   _Recommended: accept._ The refusal names the problem, and the member with the right fixes it. The
+   alternative (a service identity) would let a member publish a choice they may not make.
+3. **Q3 Publishing while others edit:** _Recommended:_ anyone with `site.content.edit` may publish once
+   their own edits are in the stored draft. The others' edits that are not yet snapshotted stay in the
+   draft for the next publish, and the dialog lists what goes live.
+4. **Q4 How many editors at once:** _Recommended: 20 per academy_ (well above the 2–4 we expect).
+5. **Q5 Where it is turned on first:** _Recommended:_ off everywhere by default (as asked), turned on
+   per academy in staging after a two-person test on one site, then for one pilot academy.
+6. **Q6 Should `PUT /marketing/site/v2` refuse while co-editing is on?** _Recommended: no._ A stale 3a
+   tab's save is guarded by the version and folded into the shared state; refusing it would lose that
+   tab's work.

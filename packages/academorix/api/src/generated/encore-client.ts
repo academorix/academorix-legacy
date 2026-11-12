@@ -17026,6 +17026,100 @@ export namespace marketing {
         canEdit: boolean
     }
 
+    export interface SitePreviewTokenWire {
+        token: string
+        /**
+         * ISO time the token ends unless renewed.
+         */
+        expiresAt: string
+    }
+
+    /**
+     * The draft as the sites Worker draws it on `/~preview/<token>/…`.
+     */
+    export interface SitePreviewWire {
+        /**
+         * The same academy fields `/sites/resolve` sends with a v2 site (the live brand).
+         */
+        academy: {
+            slug: string
+            name: string
+            logoUrl: string | null
+            brandColor: string
+            defaultLocale: src.SiteLocale
+            country: string | null
+            theme: contracts.TenantThemeInputWire | null
+        }
+
+        /**
+         * The draft through `upgradeSite` → the public view (hidden parts and every ref dropped).
+         */
+        site: src.PublicSiteDocument
+
+        renderer: "v2"
+        primaryHost: string
+        /**
+         * Always null: a draft has not been published.
+         */
+        publishedAt: string | null
+
+        /**
+         * Always false: a preview is never redirected.
+         */
+        moved: boolean
+
+        /**
+         * Live data for the draft's choices, limited to what the token's member may choose.
+         */
+        live: src.SiteLiveData
+
+        /**
+         * The one origin allowed to frame the preview (`frame-ancestors`, the bridge's postMessage).
+         */
+        consoleOrigin: string
+    }
+
+    /**
+     * How each half of a Publish went. The only half state possible is brand new, site old.
+     */
+    export interface SitePublishResultWire {
+        site: "ok" | {
+            error: string
+        }
+        /**
+         * "skipped": nothing staged, or the publisher can't change the brand.
+         */
+        brand: "ok" | "skipped" | {
+            error: string
+        }
+    }
+
+    export interface SitePublishV2Wire {
+        result: SitePublishResultWire
+        draft: src.SiteDocumentV2
+        /**
+         * What visitors see now as v2 (a classic copy upgraded), or null when the site isn't live.
+         */
+        published: src.SiteDocumentV2 | null
+
+        renderer: "classic" | "v2" | null
+        unpublishedChanges: boolean
+        version: number
+        updatedAt: string | null
+        publishedAt: string | null
+        /**
+         * A classic copy exists to go back to.
+         */
+        canRevert: boolean
+
+        /**
+         * The caller may choose fee plans and show fees (commerce decides, F6).
+         */
+        canShowFees: boolean
+
+        canEdit: boolean
+    }
+
     export interface TemplateInputWire {
         name: string
         channels: string[]
@@ -17132,11 +17226,13 @@ export namespace marketing {
             this.createCampaign = this.createCampaign.bind(this)
             this.createMarketingTemplate = this.createMarketingTemplate.bind(this)
             this.createShortLink = this.createShortLink.bind(this)
+            this.endSitePreview = this.endSitePreview.bind(this)
             this.marketingOverview = this.marketingOverview.bind(this)
             this.marketingReport = this.marketingReport.bind(this)
             this.marketingReportCsv = this.marketingReportCsv.bind(this)
             this.marketingSettings = this.marketingSettings.bind(this)
             this.marketingTemplates = this.marketingTemplates.bind(this)
+            this.mintSitePreview = this.mintSitePreview.bind(this)
             this.myMarketingConsent = this.myMarketingConsent.bind(this)
             this.myReferral = this.myReferral.bind(this)
             this.personMarketingConsent = this.personMarketingConsent.bind(this)
@@ -17162,6 +17258,8 @@ export namespace marketing {
             this.siteData = this.siteData.bind(this)
             this.siteEditor = this.siteEditor.bind(this)
             this.siteEditorV2 = this.siteEditorV2.bind(this)
+            this.sitePreview = this.sitePreview.bind(this)
+            this.siteReferences = this.siteReferences.bind(this)
             this.submitWebsiteLead = this.submitWebsiteLead.bind(this)
             this.templateVersions = this.templateVersions.bind(this)
             this.testSendCampaign = this.testSendCampaign.bind(this)
@@ -17421,6 +17519,14 @@ export namespace marketing {
         }
 
         /**
+         * `DELETE /marketing/site/v2/preview` — end the caller's preview token now (sign-out, closing the
+         * editor). Needs no permission or flag: ending your own access must always work.
+         */
+        public async endSitePreview(): Promise<void> {
+            await this.baseClient.callTypedAPI("DELETE", `/marketing/site/v2/preview`)
+        }
+
+        /**
          * `GET /marketing/overview` — counts, the latest three campaigns, consented people, channels.
          */
         public async marketingOverview(): Promise<OverviewWire> {
@@ -17494,6 +17600,25 @@ export namespace marketing {
         }
 
         /**
+         * `POST /marketing/site/v2/preview` — the caller's preview token: the same one renewed while it
+         * is still good for this console origin and this publish, else a new one (the old one ends).
+         * `site.content.edit` and `sites.builder`; the `Origin` must be one of this environment's console
+         * origins.
+         */
+        public async mintSitePreview(params: {
+    origin?: string
+}): Promise<SitePreviewTokenWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                origin: params.origin,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/preview`, undefined, {headers})
+            return await resp.json() as SitePreviewTokenWire
+        }
+
+        /**
          * `GET /me/marketing-consent` — the caller's own consent per channel with dates (6.6).
          */
         public async myMarketingConsent(): Promise<MyConsentWire> {
@@ -17561,12 +17686,17 @@ export namespace marketing {
         }
 
         /**
-         * `PUT /marketing/site/v2/publish` — the saved draft goes live with the redesigned renderer.
+         * `PUT /marketing/site/v2/publish` — the saved draft goes live with the redesigned renderer, and
+         * a brand staged in the editor with it. Order (F7): the site is preflighted first, so a site that
+         * can't go live never changes the brand; then the brand; then the site. A refused brand keeps the
+         * site as it is (site new over brand old is never produced); a site that fails after the brand
+         * went live answers brand ok, site error (brand new, site old: accepted, the site reads the brand
+         * live). Refusals before anything changed are thrown as before.
          */
         public async publishSiteV2(params: {
     idempotencyKey: string
     version: number
-}): Promise<SiteEditorV2Wire> {
+}): Promise<SitePublishV2Wire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -17579,7 +17709,7 @@ export namespace marketing {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/v2/publish`, JSON.stringify(body), {headers})
-            return await resp.json() as SiteEditorV2Wire
+            return await resp.json() as SitePublishV2Wire
         }
 
         /**
@@ -17883,6 +18013,53 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2`)
             return await resp.json() as SiteEditorV2Wire
+        }
+
+        /**
+         * `GET /sites/preview?host=` — PUBLIC on purpose, for the sites Worker only in practice: the token
+         * in `X-Preview-Token` (a header, never the query) is the whole authorisation. Every miss answers
+         * the same `not_found` BEFORE any draft is read: no or malformed token, unknown or expired token,
+         * a host of another academy, a member who lost `site.content.edit`, an academy without
+         * `sites.builder`, and a publish since mint. Rate-limited per IP and per academy; never cached.
+         */
+        public async sitePreview(params: {
+    host: string
+    token?: string
+}): Promise<SitePreviewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "x-preview-token": params.token,
+            })
+
+            const query = makeRecord<string, string | string[]>({
+                host: params.host,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/sites/preview`, undefined, {headers, query})
+            return await resp.json() as SitePreviewWire
+        }
+
+        /**
+         * `GET /marketing/site/references?kind=` — the public ids of the records of that kind the
+         * academy's published website names, limited to those the caller may read. Empty while
+         * `sites.builder` is off, so the owning screens show no chip and need no flag of their own.
+         */
+        public async siteReferences(params: {
+    kind: string
+}): Promise<{
+    ids: string[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                kind: params.kind,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/references`, undefined, {query})
+            return await resp.json() as {
+    ids: string[]
+}
         }
 
         /**
@@ -35444,6 +35621,15 @@ export namespace tenancy {
         sports: string[]
     }
 
+    export interface StageThemeRequest {
+        idempotencyKey: string
+        theme: contracts.TenantThemeInputWire
+        /**
+         * The `baseVersion` the editor read.
+         */
+        baseVersion: number
+    }
+
     export type StepId = "companyInfo" | "profile" | "plan" | "team" | "coach" | "athletes" | "families" | "payments" | "payouts" | "sampleData" | "domain"
 
     export type StepState = "not_started" | "in_progress" | "done" | "blocked"
@@ -35573,6 +35759,28 @@ export namespace tenancy {
         position: string
     }
 
+    export interface ThemeDraftWire {
+        /**
+         * The staged theme, or null when nothing is staged.
+         */
+        draft: contracts.TenantThemeInputWire | null
+
+        /**
+         * The published brand's version: send it back with the next PATCH.
+         */
+        baseVersion: number
+
+        /**
+         * The caller may stage and publish brand changes (`settings.tenant.edit` + `academyBranding`).
+         */
+        canEdit: boolean
+
+        /**
+         * A draft exists and the published brand changed after it was staged (Publish would refuse it).
+         */
+        stale: boolean
+    }
+
     export interface UpdateEntityRequest {
         idempotencyKey: string
         patch: {
@@ -35696,6 +35904,7 @@ export namespace tenancy {
             this.devExpireTrial = this.devExpireTrial.bind(this)
             this.devReplyToCode = this.devReplyToCode.bind(this)
             this.discardPolicyDraft = this.discardPolicyDraft.bind(this)
+            this.discardThemeDraft = this.discardThemeDraft.bind(this)
             this.domainConnectOffer = this.domainConnectOffer.bind(this)
             this.entityDocumentUrl = this.entityDocumentUrl.bind(this)
             this.getReadiness = this.getReadiness.bind(this)
@@ -35742,12 +35951,14 @@ export namespace tenancy {
             this.setStaffPhoto = this.setStaffPhoto.bind(this)
             this.setTeamsSeason = this.setTeamsSeason.bind(this)
             this.staffAssignments = this.staffAssignments.bind(this)
+            this.stageThemeDraft = this.stageThemeDraft.bind(this)
             this.startPolicyFromStarter = this.startPolicyFromStarter.bind(this)
             this.stripeBillingWebhook = this.stripeBillingWebhook.bind(this)
             this.subscribeAcademyPlan = this.subscribeAcademyPlan.bind(this)
             this.teamDetail = this.teamDetail.bind(this)
             this.tenantContext = this.tenantContext.bind(this)
             this.tenantTheme = this.tenantTheme.bind(this)
+            this.themeDraft = this.themeDraft.bind(this)
             this.updateBusinessEntity = this.updateBusinessEntity.bind(this)
             this.updateOrganizationMember = this.updateOrganizationMember.bind(this)
             this.updateRegion = this.updateRegion.bind(this)
@@ -36777,6 +36988,22 @@ export namespace tenancy {
         }
 
         /**
+         * `DELETE /tenancy/theme/draft` — discard the staged theme (always allowed to brand editors).
+         */
+        public async discardThemeDraft(params: {
+    idempotencyKey: string
+}): Promise<ThemeDraftWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/tenancy/theme/draft`, undefined, {headers})
+            return await resp.json() as ThemeDraftWire
+        }
+
+        /**
          * `GET /tenancy/domains/:domainId/connect` — can this domain's records be set up at its DNS
          * provider in one click? Never an error for "no": the manual records are always shown.
          */
@@ -37597,6 +37824,26 @@ export namespace tenancy {
         }
 
         /**
+         * `PATCH /tenancy/theme/draft` — stage a theme for the next website Publish.
+         */
+        public async stageThemeDraft(params: StageThemeRequest): Promise<ThemeDraftWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                baseVersion: params.baseVersion,
+                theme:       params.theme,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/tenancy/theme/draft`, JSON.stringify(body), {headers})
+            return await resp.json() as ThemeDraftWire
+        }
+
+        /**
          * `POST /policies/:kind/starter` — settings.tenant.edit; only while the platform flag is on.
          */
         public async startPolicyFromStarter(kind: string, params: {
@@ -37707,6 +37954,15 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/theme`)
             return await resp.json() as contracts.TenantThemeWire
+        }
+
+        /**
+         * `GET /tenancy/theme/draft`
+         */
+        public async themeDraft(): Promise<ThemeDraftWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/theme/draft`)
+            return await resp.json() as ThemeDraftWire
         }
 
         /**

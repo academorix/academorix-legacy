@@ -581,6 +581,13 @@ launch session after the independent Stage 1 review)
 - A v2-styled not-found page (approved 2026-11-12): a redesigned academy shows its own frame (header,
   footer, fonts, mode) on a missing path instead of the classic look; same 404 status, no live data.
 
+**Status, 2026-11-12:** Stage 1 done (live run clean). The owner started Stages 2 and 3a the same day
+(after-launch work, behind `sites.builder` / `sites.renderer`); built and independently reviewed, in
+verification under the shared lock. Before any merge the launch session runs an independent review of
+Stages 1, 2 and 3a together, with a security focus on the R1 preview header exception and on the payloads
+that reach public pages. The editor preview shows the staged brand (owner's recommended option); public
+pages always show the live brand.
+
 **Open follow-ups** (from the Stage 1 report, 2026-11-12; done in the stage named)
 - Commerce purges the website's data cache when a plan is retired or repriced (as tenancy and scheduling
   already do for teams and sessions); until then a retired plan drops off the site at the 120 s TTL.

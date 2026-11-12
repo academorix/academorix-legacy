@@ -10,6 +10,7 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { recordAudit } from "./audit-publish";
+import { brandColorOf } from "./brand-color";
 import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
 import {
@@ -311,5 +312,44 @@ export const applyThemeDraft = api(
           return { applied: true };
         },
       );
+    }),
+);
+
+export interface PreviewThemeDraftResponse {
+  /**
+   * What the editor's preview overlays on the live brand, or null (nothing staged, the staged
+   * brand is stale, or the caller couldn't publish it). `brandColor` is `#RRGGBB`, null when the
+   * staged theme has no primary colour. Logos are the staged refs: the reader (marketing) only
+   * ever shows one that is already public.
+   */
+  draft: { theme: TenantThemeInputWire; brandColor: string | null } | null;
+}
+
+/**
+ * Internal, AS THE CALLER (marketing's `GET /sites/preview`, as the preview token's member): the
+ * staged brand Publish would produce for them. Read-only and decided here with the same checks as
+ * `applyThemeDraft` (permission, flag, plan, a current base version); anything that would stop
+ * the apply answers `{ draft: null }` instead of an error, so the preview just shows the live
+ * brand. Tenant and user come from AuthData.
+ */
+export const previewThemeDraft = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/tenancy/theme/preview-draft" },
+  async (_req: { purpose?: "site-preview" }): Promise<PreviewThemeDraftResponse> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!can(a, "settings.tenant.edit", null)) return { draft: null };
+      if (!(await config.capabilityFlag({ key: "sites.builder" })).on) return { draft: null };
+      if (!(await entitled(a))) return { draft: null };
+      const s = await state(a);
+      if (!s.draft) return { draft: null };
+      if (s.draft.baseVersion !== s.version || !same(s.draft.base, s.published))
+        return { draft: null };
+      const theme = s.draft.theme;
+      return {
+        draft: {
+          theme,
+          brandColor: theme.primary ? brandColorOf({ brandColor: "", theme }) || null : null,
+        },
+      };
     }),
 );

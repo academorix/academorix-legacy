@@ -15,7 +15,7 @@ import {
 import { withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { StructKeyspace, expireInSeconds } from "encore.dev/storage/cache";
-import { commerce, config, iam, scheduling, tenancy } from "~encore/clients";
+import { commerce, config, files, iam, scheduling, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission } from "../../lib/authz";
@@ -227,7 +227,7 @@ export const endSitePreview = api(
 
 /** The draft as the sites Worker draws it on `/~preview/<token>/…`. */
 export interface SitePreviewWire {
-  /** The same academy fields `/sites/resolve` sends with a v2 site (the live brand). */
+  /** The academy fields `/sites/resolve` sends with a v2 site: the live brand, with the member's staged brand laid over it. */
   academy: {
     slug: string;
     name: string;
@@ -277,6 +277,45 @@ async function memberAuth(g: PreviewGrant): Promise<AuthData> {
     grantedPaths: r.grantedPaths,
     permissions: [],
     grantsVersion: r.version,
+  };
+}
+
+/**
+ * The staged brand laid over the live one, for the editor's preview only (plan §7.2: the editor
+ * previews what Publish will produce). Only colours, radius and logos; a staged logo is used only
+ * when it is already public (an `https` address, or a `fil_` ref the public brand-asset read
+ * answers), else the live logo stays, so a private file's URL never leaves. Pure but for that read.
+ */
+export async function withStagedBrand<A extends SitePreviewWire["academy"]>(
+  academy: A,
+  tenantId: string,
+  staged: { theme: TenantThemeInputWire; brandColor: string | null } | null,
+): Promise<A> {
+  if (!staged) return academy;
+  const t = staged.theme;
+  const pub = async (v: string | null | undefined): Promise<string | null> => {
+    if (!v) return null;
+    if (v.startsWith("https://")) return v;
+    if (!v.startsWith("fil_")) return null;
+    return (await files.publicBrandAsset({ tenantId, fileId: v }).catch(() => ({ url: null }))).url;
+  };
+  const [light, dark] = await Promise.all([pub(t.logo.light), pub(t.logo.dark)]);
+  const live = academy.theme;
+  const base = live ?? t;
+  return {
+    ...academy,
+    logoUrl: light ?? academy.logoUrl,
+    brandColor: staged.brandColor ?? academy.brandColor,
+    theme: {
+      ...base,
+      primary: t.primary,
+      accent: t.accent,
+      radius: t.radius,
+      logo: {
+        light: light ?? live?.logo.light ?? null,
+        dark: dark ?? live?.logo.dark ?? null,
+      },
+    },
   };
 }
 
@@ -398,8 +437,13 @@ export const sitePreview = api(
         ...academy.theme,
         favicon: await publicFavicon(academy.id, academy.theme.favicon),
       };
-      return {
-        academy: {
+      // The staged brand, as tenancy would apply it for this member (never for the public reads).
+      const staged = await tenancy
+        .previewThemeDraft({}, { authData: as })
+        .then((r) => r.draft)
+        .catch(() => null);
+      const shownAcademy = await withStagedBrand(
+        {
           slug: academy.slug,
           name: academy.name,
           logoUrl: academy.logoUrl,
@@ -408,6 +452,11 @@ export const sitePreview = api(
           country: academy.country,
           theme,
         },
+        g.tenant,
+        staged,
+      );
+      return {
+        academy: shownAcademy,
         site: safe.view,
         renderer: "v2" as const,
         primaryHost: primary ?? normalHost(host),

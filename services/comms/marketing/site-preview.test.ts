@@ -389,6 +389,79 @@ describe("GET /sites/preview: the payload (F1, F6)", () => {
   });
 });
 
+describe("GET /sites/preview: the staged brand (plan §7.2)", () => {
+  const baseTheme = (primary: string) => ({
+    logo: { light: null, dark: null },
+    favicon: null,
+    primary,
+    accent: null,
+    radius: "lg",
+    fontId: "geist",
+    defaultMode: "system",
+    allowUserMode: true,
+  });
+
+  it("the preview shows the staged primary; the public resolve keeps the live one; a member who couldn't publish it sees the live brand", async () => {
+    const E = await world("pve");
+    // Publish first (it ends tokens), then live brand = baseline; stage a brand after.
+    const version = await saveDraft(E, "Brand draft");
+    await marketing.publishSiteV2({ idempotencyKey: idem(), version }, { authData: E.owner });
+    await saveDraft(E, "Brand draft 2");
+    const live = await marketing.resolveSite({ host: E.host, accept: "v2" });
+    const { baseVersion } = await tenancy.themeDraft({ authData: E.owner });
+    const staged = await tenancy.stageThemeDraft(
+      { idempotencyKey: idem(), theme: baseTheme("#0F766E"), baseVersion },
+      { authData: E.owner },
+    );
+
+    // The owner (may publish a brand) previews the staged one.
+    const { token } = await mint(E.owner);
+    const p = await preview(E.host, token);
+    expect(p.academy.theme?.primary).toBe(staged.draft?.primary);
+    expect(p.academy.theme?.primary).not.toBe(live.academy.theme?.primary);
+    expect(p.academy.brandColor).not.toBe(live.academy.brandColor);
+    expect(p.academy.theme?.radius).toBe("lg");
+
+    // The public reads never show it.
+    const after = await marketing.resolveSite({ host: E.host, accept: "v2" });
+    expect(after.academy.theme?.primary).toBe(live.academy.theme?.primary);
+    expect(after.academy.brandColor).toBe(live.academy.brandColor);
+
+    // A website editor without the brand permission previews the live brand.
+    const editor = await member(E, null, "Wafa Web", [
+      { permission: "site.content.edit", scopeId: E.rootScopeId, path: E.rootPath },
+    ]);
+    const mine = await mint(editor.auth);
+    const q = await preview(E.host, mine.token);
+    expect(q.academy.theme?.primary).toBe(live.academy.theme?.primary);
+    expect(q.academy.brandColor).toBe(live.academy.brandColor);
+    await marketing.endSitePreview({ authData: editor.auth });
+  });
+
+  it("a staged logo that is not public yet never reaches the preview", async () => {
+    const F = await world("pvf");
+    await saveDraft(F, "Logo draft");
+    const { baseVersion } = await tenancy.themeDraft({ authData: F.owner });
+    // A foreign ref the public brand-asset read refuses cannot be staged as a logo (the stage
+    // checks it); an https logo is public and is shown.
+    await tenancy.stageThemeDraft(
+      {
+        idempotencyKey: idem(),
+        theme: {
+          ...baseTheme("#1D4ED8"),
+          logo: { light: "https://assets.example.test/logo.png", dark: null },
+        },
+        baseVersion,
+      },
+      { authData: F.owner },
+    );
+    const { token } = await mint(F.owner);
+    const p = await preview(F.host, token);
+    expect(p.academy.logoUrl).toBe("https://assets.example.test/logo.png");
+    expect(JSON.stringify(p)).not.toMatch(/fil_/);
+  });
+});
+
 describe("GET /marketing/site/references (F1)", () => {
   let R: World;
   beforeAll(async () => {

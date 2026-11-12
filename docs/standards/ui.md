@@ -270,6 +270,14 @@ outside the assistant never renders these.
 - **Controls** — Stop on the prompt input while a turn runs; Copy, Regenerate and thumbs up / down
   (pressed state, `aria-pressed`) under an answer that has a draft; saved conversations behind a
   "Conversations" menu with "+ New chat", and a title menu (Rename inline, Delete with `ConfirmDialog`).
+- **Web search** (`WebToggle`, only while `GET /assistant/availability` says `features.webSearch`) —
+  console: a HeroUI `ToggleButton` ("Search the web", globe icon that becomes a tick when pressed,
+  `aria-pressed`) at the start of the prompt input's toolbar, with a line under the input saying only
+  the question goes to the web and nothing is saved; mobile: a `Button` with `accessibilityRole`
+  "switch" above the composer, same icon swap and line. A web question's bubble carries an "Asked on
+  the web" marker; its `source` items of kind `web` render as links (console `ChatSource`
+  `sourceType="url"`, own globe icon, no favicon fetch, new tab with `rel="noopener noreferrer"`;
+  mobile a pressable `Chip` opening the browser). A web answer is never sent back as history.
 - **Mobile** (`apps/mobile/components/ai/chat`, the same catalogue on heroui-native / Native Pro; one
   file per piece): `AnswerText` (native Text from the shared parser in `@academorix/api`
   assistant-turns); `StepProgress` on `Accordion` (spinner + "Working…", then "Worked for Ns");

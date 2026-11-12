@@ -5,6 +5,7 @@ import {
   Calendar,
   CreditCard,
   FileText,
+  Globe,
   ListUl,
   Person,
   Persons,
@@ -303,12 +304,33 @@ function ActionBlock({ block, onOpen }: { block: AssistantBlock; onOpen: (href: 
   );
 }
 
-/** The tools the answer used, by localised name (never a link out). */
+/**
+ * Where the answer came from: the tools it used, by localised name (never a link out), or — for
+ * a web answer (item 11) — the web pages it cites, each opening in a new tab.
+ */
 function SourceBlock({ items }: { items: readonly AssistantBlockItem[] }) {
   const t = useT();
-  const names = [...new Set(items.map((it) => it.id || it.label))];
+  const pages = items.filter((it) => it.kind === "web" && /^https?:\/\//i.test(it.id));
+  const names = [
+    ...new Set(items.filter((it) => it.kind !== "web").map((it) => it.id || it.label)),
+  ];
   return (
     <>
+      {pages.map((p) => (
+        <ChatSource key={p.id} href={p.id} sourceType="url" title={p.label}>
+          <ChatSource.Trigger
+            aria-label={t("console.assistant.web.source", { label: p.label })}
+            href={p.id}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            <ChatSource.Icon>
+              <Globe aria-hidden className="size-3.5" />
+            </ChatSource.Icon>
+            <ChatSource.Title>{p.label}</ChatSource.Title>
+          </ChatSource.Trigger>
+        </ChatSource>
+      ))}
       {names.map((name) => {
         const title = t(toolKey(name));
         return (

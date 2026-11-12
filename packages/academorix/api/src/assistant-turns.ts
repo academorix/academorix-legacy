@@ -87,6 +87,11 @@ export interface Turn {
   feedback?: "useful" | "wrong" | null;
   /** Saved conversation: the answer was not kept (held, failed, cancelled). */
   notKept?: boolean;
+  /**
+   * Asked on the web (no-record mode, `features.webSearch`): the answer cites web pages, is never
+   * kept in a saved conversation and never goes back to the server as history.
+   */
+  web?: boolean;
 }
 
 export function newTurn(
@@ -230,13 +235,16 @@ export function pressing(turn: Turn, press: "approve" | "deny"): Turn {
 
 /** The conversation so far for the model (when the server keeps no thread): answered chat turns. */
 export function historyOf(turns: readonly Turn[], max = 6) {
-  return turns
-    .filter((x) => x.status === "done" && x.capability === null && !x.promptRefused)
-    .slice(-max)
-    .flatMap((x) => [
-      { role: "user" as const, text: x.prompt },
-      { role: "assistant" as const, text: x.text },
-    ]);
+  return (
+    turns
+      // A web answer never goes back as history: web pages' words stay out of records questions.
+      .filter((x) => x.status === "done" && x.capability === null && !x.promptRefused && !x.web)
+      .slice(-max)
+      .flatMap((x) => [
+        { role: "user" as const, text: x.prompt },
+        { role: "assistant" as const, text: x.text },
+      ])
+  );
 }
 
 /**

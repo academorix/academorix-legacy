@@ -94,16 +94,17 @@ export function useChatTurns(context: AssistantContext, enabled: boolean) {
   };
 
   /** Start a chat turn after `base` (the turns kept above it). */
-  const startTurn = (question: string, base: readonly Turn[], regenerate = false) => {
+  const startTurn = (question: string, base: readonly Turn[], regenerate = false, web = false) => {
     const id = ++seq.current;
-    setTurns([
-      ...base,
-      newTurn(id, question, {
-        about: { kind: context.record?.kind ?? null, label: context.record?.label ?? null },
-        capability: null,
-        subjectId: null,
-      }),
-    ]);
+    const asked = newTurn(id, question, {
+      // A web question (item 11) carries nothing from the screen.
+      about: web
+        ? { kind: null, label: null }
+        : { kind: context.record?.kind ?? null, label: context.record?.label ?? null },
+      capability: null,
+      subjectId: null,
+    });
+    setTurns([...base, web ? { ...asked, web: true } : asked]);
     if (!chat) return patch(id, { status: "failed", failure: "generic" });
     stop();
     const onFrame = (f: AssistantChatFrame) => update(id, (x) => applyFrame(x, f, Date.now()));
@@ -120,6 +121,7 @@ export function useChatTurns(context: AssistantContext, enabled: boolean) {
         locale: assistantLocale(locale),
         threadId: threadRef.current,
         regenerate,
+        ...(web ? { web: true } : {}),
       },
       {
         thread: (f) => {
@@ -154,18 +156,22 @@ export function useChatTurns(context: AssistantContext, enabled: boolean) {
     active.current = { id, turn };
   };
 
-  const ask = (text: string) => {
+  /** `web`: ask on the web (only offered while the server says `features.webSearch`). */
+  const ask = (text: string, web = false) => {
     const question = text.trim();
     if (!question || busy) return;
-    startTurn(question, turns);
+    startTurn(question, turns, false, web);
   };
 
-  /** The last answer of an agent turn re-runs on the server; anything else asks again. */
+  /**
+   * The last answer of an agent turn re-runs on the server; anything else asks again (a web
+   * answer asks the web again: it is never in a saved conversation).
+   */
   const rerun = (turn: Turn) => {
     if (busy) return;
     const base = turns.filter((x) => x.id !== turn.id);
-    const last = turns.at(-1)?.id === turn.id;
-    startTurn(turn.prompt, base, last && !!turn.agent);
+    const last = !turn.web && turns.at(-1)?.id === turn.id;
+    startTurn(turn.prompt, base, last && !!turn.agent, !!turn.web);
   };
 
   const answer = (turn: Turn, a: AskAnswer, label: string) => {

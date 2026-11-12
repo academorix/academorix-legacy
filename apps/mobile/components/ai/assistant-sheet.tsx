@@ -1,5 +1,5 @@
 import type { AssistantAction } from "@academorix/api";
-import { useAssistantChat, useFlag } from "@academorix/api/react";
+import { useAssistantAvailability, useAssistantChat, useFlag } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { router } from "expo-router";
@@ -32,6 +32,7 @@ import { ChatTurn } from "./chat/chat-turn";
 import { ThreadList, ThreadTitle } from "./chat/thread-list";
 import { chatMode } from "./chat/mode";
 import { useChatTurns } from "./chat/use-chat-turns";
+import { WebToggle } from "./chat/web-toggle";
 import { useAiRun } from "./use-ai-run";
 
 /** The agent's sheet scrolls: a conversation outgrows a dynamically sized sheet. */
@@ -80,6 +81,10 @@ export function AssistantSheet({
   const { agent, saved } = chatMode({ agent: agentFlag, threads: threadsFlag }, chat !== null);
   const turns = useChatTurns(context, isOpen && agent);
   const [view, setView] = useState<"chat" | "threads">("chat");
+  // Item 11: "Search the web" only with the agent on and the server saying the academy allows it.
+  const availability = useAssistantAvailability(isOpen && agent);
+  const webOn = agent && availability.data?.features?.webSearch === true;
+  const [web, setWeb] = useState(false);
 
   // A card opened us: draft its topic on the record, once per opening.
   useEffect(() => {
@@ -104,7 +109,7 @@ export function AssistantSheet({
       ai.reset();
       setActions([]);
       setQuestion("");
-      turns.ask(q);
+      turns.ask(q, webOn && web);
       return;
     }
     if (!q || ai.state.status === "running") return;
@@ -294,6 +299,9 @@ export function AssistantSheet({
                         </View>
                       )}
 
+                      {webOn ? (
+                        <WebToggle selected={web} isDisabled={turns.busy} onChange={setWeb} />
+                      ) : null}
                       <View className="flex-row items-end gap-2">
                         <TextField className="flex-1">
                           <Input
@@ -332,6 +340,11 @@ export function AssistantSheet({
                           </Button>
                         )}
                       </View>
+                      {webOn && web ? (
+                        <Text className="font-body text-xs text-muted">
+                          {t("mobile.ai.web.hint")}
+                        </Text>
+                      ) : null}
                       {/* Free text goes to the model as typed: say what must stay out (DPIA). */}
                       <Text className="font-body text-xs text-muted">
                         {t("mobile.ai.freeTextGuard")}

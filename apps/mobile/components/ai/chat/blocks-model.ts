@@ -38,6 +38,8 @@ export function blockRoute(item: Pick<AssistantBlockItem, "kind" | "id">): Block
 export function groupBlocks(blocks: readonly AssistantBlock[]): {
   groups: AssistantBlock[][];
   sources: string[];
+  /** A web answer's pages (item 11): http(s) links only, each once. */
+  pages: { url: string; label: string }[];
 } {
   const groups: AssistantBlock[][] = [];
   for (const b of blocks) {
@@ -46,16 +48,20 @@ export function groupBlocks(blocks: readonly AssistantBlock[]): {
     if (b.kind === "kpi" && last?.[0]?.kind === "kpi") last.push(b);
     else groups.push([b]);
   }
+  const items = blocks.filter((b) => b.kind === "source").flatMap((b) => b.items ?? []);
   const sources = [
     ...new Set(
-      blocks
-        .filter((b) => b.kind === "source")
-        .flatMap((b) => b.items ?? [])
+      items
+        .filter((it) => it.kind !== "web")
         .map((it) => it.id || it.label)
         .filter(Boolean),
     ),
   ];
-  return { groups, sources };
+  const pages: { url: string; label: string }[] = [];
+  for (const it of items)
+    if (it.kind === "web" && /^https?:\/\//i.test(it.id) && !pages.some((p) => p.url === it.id))
+      pages.push({ url: it.id, label: it.label || it.id });
+  return { groups, sources, pages };
 }
 
 /** A figure's change as a direction and a signed number (never colour alone: the sign prints). */

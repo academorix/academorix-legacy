@@ -7,6 +7,7 @@ import {
   ChevronRight,
   CreditCard,
   FileText,
+  Globe,
   Minus,
   Receipt,
   TrendingDown,
@@ -16,7 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import { useMemo } from "react";
-import { Text, View } from "react-native";
+import { Linking, Text, View } from "react-native";
 import { useCSSVariable } from "uniwind";
 
 import { Icon } from "@/components/ui/icon";
@@ -62,8 +63,8 @@ export function AnswerBlocks({
   onOpen: (route: BlockRoute) => void;
 }) {
   const { t } = useI18n();
-  const { groups, sources } = groupBlocks(blocks);
-  if (!groups.length && !sources.length) return null;
+  const { groups, sources, pages } = groupBlocks(blocks);
+  if (!groups.length && !sources.length && !pages.length) return null;
   return (
     <View className="gap-3">
       {groups.map((g, i) => {
@@ -95,6 +96,24 @@ export function AnswerBlocks({
               <Icon as={FileText} size={12} color="muted" />
               <Chip.Label className="font-body text-xs">{t(toolKey(name))}</Chip.Label>
             </Chip>
+          ))}
+        </View>
+      ) : null}
+      {pages.length ? (
+        <View className="flex-row flex-wrap items-center gap-1.5">
+          <Text className="font-body text-xs text-muted">{t("mobile.ai.blocks.sources")}</Text>
+          {pages.map((p) => (
+            <PressableFeedback
+              key={p.url}
+              accessibilityRole="link"
+              accessibilityLabel={t("mobile.ai.web.source", { label: p.label })}
+              onPress={() => void Linking.openURL(p.url)}
+            >
+              <Chip size="sm" variant="secondary">
+                <Icon as={Globe} size={12} color="muted" />
+                <Chip.Label className="font-body text-xs">{p.label}</Chip.Label>
+              </Chip>
+            </PressableFeedback>
           ))}
         </View>
       ) : null}

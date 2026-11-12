@@ -137,6 +137,15 @@ describe("assistant turns", () => {
     ]);
   });
 
+  it("history never carries a web answer (item 11)", () => {
+    const done = { ...base(), status: "done" as const, text: "Two." };
+    const web = { ...done, id: 2, prompt: "What is offside?", text: "Offside is …", web: true };
+    assert.deepEqual(historyOf([done, web]), [
+      { role: "user", text: "Who is missing?" },
+      { role: "assistant", text: "Two." },
+    ]);
+  });
+
   it("turns a saved conversation into turns with trail, blocks and feedback", () => {
     const m = (p: Partial<AssistantThreadMessage>): AssistantThreadMessage =>
       ({

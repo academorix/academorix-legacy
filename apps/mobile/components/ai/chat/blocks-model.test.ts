@@ -41,6 +41,21 @@ describe("groupBlocks", () => {
     ]);
     expect(sources).toEqual(["my_teams"]);
   });
+
+  it("a web answer's sources are links (http(s) only, once each), not tool names", () => {
+    const { sources, pages } = groupBlocks([
+      {
+        kind: "source",
+        items: [
+          { kind: "web", id: "https://www.theifab.com/laws", label: "Laws" },
+          { kind: "web", id: "https://www.theifab.com/laws", label: "Laws" },
+          { kind: "web", id: "javascript:alert(1)", label: "x" },
+        ],
+      },
+    ]);
+    expect(sources).toEqual([]);
+    expect(pages).toEqual([{ url: "https://www.theifab.com/laws", label: "Laws" }]);
+  });
 });
 
 describe("kpiChange", () => {

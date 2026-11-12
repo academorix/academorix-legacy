@@ -52,6 +52,9 @@ export function ChatTurn({
           {turn.prompt}
         </Text>
       </View>
+      {turn.web ? (
+        <Text className="self-end font-body text-xs text-muted">{t("mobile.ai.web.asked")}</Text>
+      ) : null}
 
       {turn.promptRefused ? (
         <Text className="font-body text-sm text-muted">{t("mobile.ai.threads.refused")}</Text>

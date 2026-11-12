@@ -17,6 +17,7 @@ import {
   assistantKeys,
   useAiSettings,
   useApi,
+  useAssistantAvailability,
   useAssistantChat,
   useAssistantDraftFeedback,
   useAssistantRun,
@@ -71,6 +72,7 @@ import { useAssistant, useCurrentAssistantContext } from "./assistant-context";
 import { contextLabel, quickActions, suggestedPrompts, type QuickAction } from "./prompts";
 import { StepProgress } from "./step-progress";
 import { ConversationsMenu, ThreadTitle } from "./thread-menu";
+import { WebToggle } from "./web-toggle";
 
 /*
  * The Academorix Assistant panel — the console's one AI surface (no AI pages, no sidebar
@@ -172,6 +174,10 @@ export function AssistantPanel() {
   const api = useApi();
   const qc = useQueryClient();
   const settings = useAiSettings(isOpen);
+  const availability = useAssistantAvailability(isOpen);
+  /** Item 11: "Search the web" only while the server says the academy allows it. */
+  const webOn = availability.data?.features?.webSearch === true;
+  const [web, setWeb] = useState(false);
   const chat = useAssistantChat();
   const run = useAssistantRun();
   const feedback = useAssistantDraftFeedback();
@@ -247,16 +253,20 @@ export function AssistantPanel() {
   };
 
   /** Start a chat turn after `base` (the turns kept above it). */
-  const startTurn = (question: string, base: readonly Turn[], regenerate = false) => {
+  const startTurn = (
+    question: string,
+    base: readonly Turn[],
+    regenerate = false,
+    onWeb = false,
+  ) => {
     const id = nextId();
-    setTurns([
-      ...base,
-      newTurn(id, question, {
-        about: { kind: ctx.kind, label: ctx.label },
-        capability: null,
-        subjectId: null,
-      }),
-    ]);
+    const asked = newTurn(id, question, {
+      // A web question carries no record from the page.
+      about: onWeb ? { kind: null, label: null } : { kind: ctx.kind, label: ctx.label },
+      capability: null,
+      subjectId: null,
+    });
+    setTurns([...base, onWeb ? { ...asked, web: true } : asked]);
     if (!chat) return fail(id, "generic");
     stop();
     const onFrame = (f: AssistantChatFrame) => update(id, (x) => applyFrame(x, f, Date.now()));
@@ -268,6 +278,7 @@ export function AssistantPanel() {
         locale: aiLocale,
         threadId: threadRef.current,
         regenerate,
+        ...(onWeb ? { web: true } : {}),
       },
       {
         thread: (f) => {
@@ -316,7 +327,7 @@ export function AssistantPanel() {
       })
       .then(() => qc.invalidateQueries({ queryKey: REQUESTS_KEY }))
       .catch(() => undefined);
-    startTurn(question, turns);
+    startTurn(question, turns, false, webOn && web);
   };
 
   const runAction = (a: QuickAction, label: string, base: readonly Turn[] = turns) => {
@@ -351,8 +362,9 @@ export function AssistantPanel() {
         turn.prompt,
         base,
       );
-    const last = turns.at(-1)?.id === turn.id;
-    startTurn(turn.prompt, base, last && !!turn.agent);
+    const last = turn.web ? false : turns.at(-1)?.id === turn.id;
+    // A web answer asks the web again (it is never in a saved conversation to regenerate).
+    startTurn(turn.prompt, base, last && !!turn.agent, !!turn.web && webOn);
   };
 
   const answerAsk = (turn: Turn, a: AskAnswer, label: string) => {
@@ -679,6 +691,11 @@ export function AssistantPanel() {
                           ) : (
                             turn.prompt
                           )}
+                          {turn.web ? (
+                            <Chip className="mt-1 flex w-fit" size="sm" variant="soft">
+                              {t("console.assistant.web.asked")}
+                            </Chip>
+                          ) : null}
                         </ChatMessage.Content>
                       </ChatMessage.Bubble>
                     </ChatMessage.User>
@@ -729,6 +746,11 @@ export function AssistantPanel() {
               />
             </PromptInput.Content>
             <PromptInput.Toolbar>
+              {webOn ? (
+                <PromptInput.ToolbarStart>
+                  <WebToggle isDisabled={busy} selected={web} onChange={setWeb} />
+                </PromptInput.ToolbarStart>
+              ) : null}
               <PromptInput.ToolbarEnd>
                 <PromptInput.Send
                   aria-label={t(busy ? "console.assistant.stop" : "console.assistant.send")}
@@ -737,6 +759,11 @@ export function AssistantPanel() {
             </PromptInput.Toolbar>
           </PromptInput.Shell>
           <PromptInput.Footer>
+            {webOn && web ? (
+              <span className="block" data-testid="assistant-web-hint">
+                {t("console.assistant.web.hint")}
+              </span>
+            ) : null}
             {/* Free text goes to the model as typed: say what must stay out (DPIA). */}
             <span className="block font-medium text-foreground">
               {t("console.assistant.freeTextGuard")}

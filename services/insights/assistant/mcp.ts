@@ -8,10 +8,12 @@ import type { AuthData } from "../../lib/auth-data";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "./minors";
 import { aiAllowedAthletes, AI_CONSENT_MISSING } from "./ai-consent";
 import {
+  assertCancelAllowed,
   bookingQuote,
   bookingSubject,
   CANCEL_PREVIEW,
   cancelSubject,
+  quoteAmount,
   quoteText,
   runBooking,
   runCancel,
@@ -245,7 +247,10 @@ async function callTool(
       };
       const q = await bookingQuote(a, booking);
       if (name === "booking_quote") return text(quoteText(q), q);
-      const subject = bookingSubject(booking);
+      // The amount this quote shows is part of what a token approves: a changed price makes the
+      // old token not match, and the person is asked again with the new one.
+      const quoted = quoteAmount(q);
+      const subject = bookingSubject(booking, quoted);
       const yes = await consumeMcpConfirmation(a, "book_session", args, subject);
       if (!yes)
         return askToConfirm(
@@ -256,12 +261,14 @@ async function callTool(
           `Book this session? ${quoteText(q)}`,
           q,
         );
-      const b = await runBooking(a, booking, yes);
+      const b = await runBooking(a, booking, quoted, yes);
       return text(`Booked (${b.id}).`, b);
     }
     case "cancel_booking": {
       const bookingId = arg(args, "bookingId");
       if (!bookingId) return toolError("bookingId is required.");
+      // C9: no cancel through an outside AI assistant for a child without AI consent.
+      await assertCancelAllowed(a, bookingId);
       const subject = cancelSubject(bookingId);
       const yes = await consumeMcpConfirmation(a, "cancel_booking", args, subject);
       if (!yes)

@@ -1,4 +1,4 @@
-import { formatMoney, money, RecordHandle, type Money } from "@academorix/domain";
+import { RecordHandle, type Money } from "@academorix/domain";
 import { scheduling } from "~encore/clients";
 import { z } from "zod";
 
@@ -6,7 +6,28 @@ import type { AuthData } from "../../../../lib/auth-data";
 import { aiAllowedAthletes, AI_CONSENT_MISSING } from "../../ai-consent";
 import { recordAudit } from "../../audit-publish";
 import type { AgentTool, ToolContext } from "../types";
+import {
+  bookingFromSubject,
+  bookingSubject,
+  PRICE_CHANGED,
+  quoteAmount,
+  quoteText,
+  sameCharge,
+  type BookingArgs,
+  type QuoteForText,
+} from "./booking-rule";
 import { record } from "./read";
+
+export {
+  bookingFromSubject,
+  bookingSubject,
+  PRICE_CHANGED,
+  quoteAmount,
+  quoteText,
+  sameCharge,
+  type BookingArgs,
+  type QuoteForText,
+} from "./booking-rule";
 import {
   assertConfirmed,
   writeKey,
@@ -32,54 +53,6 @@ interface BookingWire {
   eventId: string;
   athleteId: string;
   status: string;
-}
-
-/** The parts of scheduling's booking quote the preview reads. */
-export interface QuoteForText {
-  funded: boolean;
-  quote: {
-    source: string;
-    reason: string | null;
-    units: number;
-    amountMinor: number | null;
-    currency: string | null;
-    remainingAfter: number;
-    cancelDeadline: string;
-    listMinor: number | null;
-    promotionMessage: string | null;
-  } | null;
-}
-
-export const quoteText = (q: QuoteForText): string => {
-  if (!q.funded || !q.quote)
-    return "This academy takes bookings without session credits: booking only takes a place.";
-  const c = q.quote;
-  const deadline = `Cancel before ${c.cancelDeadline} to get it back.`;
-  if (c.source === "none")
-    return c.reason === "payg_not_allowed"
-      ? "No plan sessions or credits cover it; it can be booked pay-as-you-go only if the payer agrees."
-      : "No plan sessions or credits cover this session, and it can't be paid as you go.";
-  if (c.source === "payg" && c.amountMinor !== null && c.currency) {
-    const parts = [`Pay as you go: ${formatMoney(money(c.amountMinor, c.currency))}`];
-    if (c.listMinor !== null && c.listMinor !== c.amountMinor)
-      parts.push(`(list ${formatMoney(money(c.listMinor, c.currency))})`);
-    if (c.promotionMessage) parts.push(`— code not applied: ${c.promotionMessage}`);
-    return `${parts.join(" ")}. ${deadline}`;
-  }
-  return `Paid from ${c.source === "allowance" ? "the plan's sessions" : "credits"}: ${c.units} session${c.units === 1 ? "" : "s"}, ${c.remainingAfter} left after. ${deadline}`;
-};
-
-/** What a payg booking would charge, in integer minor units (null when nothing is charged). */
-export const quoteAmount = (q: QuoteForText): Money | null =>
-  q.funded && q.quote?.source === "payg" && q.quote.amountMinor !== null && q.quote.currency
-    ? money(q.quote.amountMinor, q.quote.currency)
-    : null;
-
-export interface BookingArgs {
-  sessionId: string;
-  athleteId: string;
-  paygAuthorized: boolean;
-  promoCode: string | null;
 }
 
 /** The booking quote as the person; refuses a child without AI consent (C9). */
@@ -124,27 +97,39 @@ async function audited(
   });
 }
 
-/** What a booking confirmation is bound to (record ids, canonical in confirmations.ts). */
-export const bookingSubject = (b: BookingArgs): Record<string, unknown> => ({
-  sessionId: b.sessionId,
-  athleteId: b.athleteId,
-  paygAuthorized: b.paygAuthorized,
-  promoCode: b.promoCode,
-});
-
 /** What a cancel confirmation is bound to. */
 export const cancelSubject = (bookingId: string): Record<string, unknown> => ({ bookingId });
 
-/** Book, after the person's confirmed yes (the token is single-use; the key replays a retry). */
+export const BOOKING_NOT_FOUND = "That booking wasn't found.";
+
+/**
+ * C9 for a cancel: the booking's child, read from scheduling as the person (only a booking they
+ * may act for), must have AI consent. Chat and MCP alike, before the card and again inside the
+ * write.
+ */
+export async function assertCancelAllowed(a: Caller, bookingId: string): Promise<string> {
+  const { athleteId } = await scheduling.sessionBookingAthlete({ id: bookingId }, { authData: a });
+  if (!athleteId) throw new Error(BOOKING_NOT_FOUND);
+  if (!(await aiAllowedAthletes([athleteId], a)).has(athleteId))
+    throw new Error(AI_CONSENT_MISSING);
+  return athleteId;
+}
+
+/**
+ * Book, after the person's confirmed yes (the token is single-use; the key replays a retry). The
+ * quote is read again as the person: a child without AI consent, or a price other than the one
+ * the card showed, books nothing.
+ */
 export async function runBooking(
   a: Caller,
   b: BookingArgs,
+  quoted: Money | null,
   confirmedBy: ConfirmedWrite | null,
 ): Promise<BookingWire> {
-  const token = assertConfirmed(confirmedBy, "book_session", bookingSubject(b));
+  const token = assertConfirmed(confirmedBy, "book_session", bookingSubject(b, quoted));
   const channel = confirmedBy!.binding.channel;
-  if (!(await aiAllowedAthletes([b.athleteId], a)).has(b.athleteId))
-    throw new Error(AI_CONSENT_MISSING);
+  const now = await bookingQuote(a, b); // refuses a child without AI consent (C9)
+  if (!sameCharge(quoteAmount(now), quoted)) throw new Error(PRICE_CHANGED);
   const key = writeKey(token, channel);
   const r = await scheduling.bookSession(
     {
@@ -178,12 +163,13 @@ export async function runCancel(
 ): Promise<BookingWire> {
   const token = assertConfirmed(confirmedBy, "cancel_booking", cancelSubject(bookingId));
   const channel = confirmedBy!.binding.channel;
+  const athleteId = await assertCancelAllowed(a, bookingId); // C9, re-checked at the write
   const key = writeKey(token, channel);
   const r = await scheduling.cancelSessionBooking(
     { idempotencyKey: key, id: bookingId },
     { authData: a },
   );
-  await audited(a, channel, "cancel_booking", r.id, { eventId: r.eventId }, key);
+  await audited(a, channel, "cancel_booking", r.id, { athleteId, eventId: r.eventId }, key);
   return r;
 }
 
@@ -249,11 +235,12 @@ export function bookingTools(a: Caller): AgentTool[] {
             lines: [...(session.at ? [`Starts ${session.at}`] : []), quoteText(q)],
             amount: quoteAmount(q),
           },
-          subject: bookingSubject(b),
+          subject: bookingSubject(b, quoteAmount(q)),
         };
       },
       run: async (confirmed, subject) => {
-        const b = await runBooking(a, subject as unknown as BookingArgs, confirmed);
+        const { booking, quoted } = bookingFromSubject(subject);
+        const b = await runBooking(a, booking, quoted, confirmed);
         return { model: { booked: true, status: b.status }, records: 1 };
       },
     },
@@ -266,6 +253,7 @@ export function bookingTools(a: Caller): AgentTool[] {
       input: z.object({ booking: RecordHandle }).strict(),
       preview: async (i, ctx) => {
         const booking = record(ctx, (i as { booking: string }).booking, "booking");
+        await assertCancelAllowed(a, booking.id); // C9 before the card
         return {
           preview: {
             title: `Cancel ${booking.label}'s booking?`,

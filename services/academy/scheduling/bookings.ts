@@ -4,7 +4,7 @@ import {
   seatsLeft,
   type SessionBookingRefusal,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -565,6 +565,33 @@ export const cancelSessionBooking = api(
           return bookingWire(out.b, out.names);
         },
       );
+    }),
+);
+
+/**
+ * Internal, as the caller (the assistant's cancel_booking, C9 per-child AI consent): the athlete
+ * a booking is for, only when the caller may act for that athlete on its session (the same rule
+ * as cancelling it); otherwise null. Read-only, ids only.
+ */
+export const sessionBookingAthlete = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/bookings/athlete" },
+  async (req: { id: string }): Promise<{ athleteId: string | null }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (typeof req.id !== "string" || !tryFromPublicId("sessionBooking", req.id))
+        return { athleteId: null };
+      return withTenant(await getOrm(), a, async (em) => {
+        const b = await em.findOne(
+          SessionBookingRow,
+          { id: req.id as never },
+          { filters: { scope: false } },
+        );
+        const e = b
+          ? await em.findOne(EventRow, { id: b.eventId as never }, { filters: { scope: false } })
+          : null;
+        if (!b || !e || !(await mayActFor(em, a, e, b.athleteId))) return { athleteId: null };
+        return { athleteId: b.athleteId };
+      });
     }),
 );
 

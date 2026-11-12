@@ -429,6 +429,7 @@ describe("grading isolation (row 2.34)", () => {
   let gradingA: string;
   let candidateA: string;
   let dojoA: string;
+  let kenjiA: string;
   beforeAll(async () => {
     // A graded team in tenant A: one karate student ready for the next belt.
     dojoA = newPublicId("team");
@@ -448,6 +449,7 @@ describe("grading isolation (row 2.34)", () => {
       },
     });
     const athleteId = newPublicId("athlete");
+    kenjiA = athleteId;
     const enrollmentId = newPublicId("enrollment");
     await development.syncAthlete({
       tenantId: A.tenantId,
@@ -509,5 +511,31 @@ describe("grading isolation (row 2.34)", () => {
     // A's grading is untouched.
     const still = await development.grading({ id: gradingA }, { authData: A.owner });
     expect(still.candidates[0]!.outcome).toBe("pending");
+  });
+
+  it("an athlete's gradings: unknown or other-tenant athletes are not_found for every role", async () => {
+    // The athlete's own academy reads them.
+    expect(
+      await code(development.athleteGradings({ athleteId: kenjiA }, { authData: A.owner })),
+    ).toBe("ok");
+    // Tenant B, any role (the root-granted owner and finance included): not_found, never [].
+    for (const who of [B.owner, B.branchManager, B.headCoach, B.coach, B.finance, B.guardian]) {
+      expect(
+        await code(development.athleteGradings({ athleteId: kenjiA }, { authData: who })),
+      ).toBe("not_found");
+      expect(
+        await code(development.awards({ athleteId: kenjiA as never }, { authData: who })),
+      ).toBe("not_found");
+    }
+    // An id that exists nowhere: not_found for A's root staff as well.
+    const ghost = newPublicId("athlete");
+    for (const who of [A.owner, A.finance, A.coach]) {
+      expect(await code(development.athleteGradings({ athleteId: ghost }, { authData: who }))).toBe(
+        "not_found",
+      );
+      expect(await code(development.awards({ athleteId: ghost as never }, { authData: who }))).toBe(
+        "not_found",
+      );
+    }
   });
 });

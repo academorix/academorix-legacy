@@ -68,16 +68,21 @@ export function usedIds(doc: SiteDocumentV2): Set<string> {
   return new Set(doc.pages.flatMap((p) => [p.id, ...p.sections.map((s) => s.id)]));
 }
 
-/** The first free `<prefix>-<n>` id (`[a-z0-9_-]{2,24}`); the prefix is cut to fit. */
-export function freeId(doc: SiteDocumentV2, prefix: string): string {
+/**
+ * The first free `<prefix>-<n>` id (`[a-z0-9_-]{2,24}`); the prefix is cut to fit. With a `tag`
+ * (the shared live draft, plan §18.2: one per editor) it is `<prefix>-<tag><n>`, so two members
+ * adding a section at the same moment never pick the same id.
+ */
+export function freeId(doc: SiteDocumentV2, prefix: string, tag?: string): string {
   const used = usedIds(doc);
   const base =
     prefix
       .toLowerCase()
       .replace(/[^a-z0-9_-]/g, "")
-      .slice(0, 16) || "s";
+      .slice(0, tag ? 12 : 16) || "s";
+  const mark = (tag ?? "").replace(/[^a-z0-9]/g, "").slice(0, 4);
   for (let n = 1; ; n++) {
-    const id = `${base}-${n}`;
+    const id = `${base}-${mark}${n}`;
     if (!used.has(id) && ID.test(id)) return id;
   }
 }
@@ -183,9 +188,10 @@ export function arrayMove<T>(list: readonly T[], from: number, to: number): T[] 
 export function addPage(
   doc: SiteDocumentV2,
   maxPages: number,
+  tag?: string,
 ): { doc: SiteDocumentV2; pageId: string } | null {
   if (doc.pages.length >= maxPages) return null;
-  const pageId = freeId(doc, "page");
+  const pageId = freeId(doc, "page", tag);
   return {
     doc: {
       ...doc,
@@ -245,10 +251,11 @@ export function addSection(
   kind: SiteSectionKindV2,
   afterId: string | null,
   maxSections: number,
+  tag?: string,
 ): { doc: SiteDocumentV2; id: string } | null {
   const page = doc.pages.find((p) => p.id === pageId);
   if (!page || page.sections.length >= maxSections) return null;
-  const id = freeId(doc, kind);
+  const id = freeId(doc, kind, tag);
   const after = afterId ? page.sections.findIndex((s) => s.id === afterId) : -1;
   const at = after >= 0 ? after + 1 : page.sections.length;
   const sections = [...page.sections];
@@ -277,10 +284,11 @@ export function duplicateSection(
   doc: SiteDocumentV2,
   id: string,
   maxSections: number,
+  tag?: string,
 ): { doc: SiteDocumentV2; id: string } | null {
   const at = findSection(doc, id);
   if (!at || at.page.sections.length >= maxSections) return null;
-  const copyId = freeId(doc, at.section.kind);
+  const copyId = freeId(doc, at.section.kind, tag);
   const { anchor: _anchor, ...rest } = structuredClone(at.section);
   const copy = { ...rest, id: copyId } as SiteSectionV2;
   const sections = [...at.page.sections];

@@ -8,8 +8,8 @@ import {
   type SiteLocale,
   type SiteSectionKindV2,
 } from "@academorix/domain";
-import { Tabs } from "@heroui/react";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { Button, Tabs } from "@heroui/react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
@@ -29,7 +29,9 @@ import type { SectionAction } from "./section-list";
 import { SettingsDrawer } from "./settings-drawer";
 import type { WebsiteEditorSlots } from "./slot-types";
 import { TopBar } from "./top-bar";
-import { useWebsiteDraft } from "./use-website-draft";
+import { CoeditPeersProvider } from "./coedit-context";
+import { useSharedWebsiteDraft } from "./use-shared-website-draft";
+import { useWebsiteDraft, type WebsiteDraft } from "./use-website-draft";
 import {
   addPage,
   addSection,
@@ -70,12 +72,43 @@ export interface WebsiteEditorProps {
   onReverted: () => void;
   /** Shown above the editor (the conflict notice). */
   banner?: ReactNode;
+  /**
+   * Edit the shared live draft with the other members (`sites.coedit`, plan §18) instead of the
+   * autosave. Read once at mount (the route keys the editor on it).
+   */
+  coedit?: boolean;
 }
 
 const MOD_Z = { mod: true, key: "Z", whileTyping: true } as const;
 const MOD_SHIFT_Z = { mod: true, shift: true, key: "Z", whileTyping: true } as const;
 
-export function WebsiteEditor({
+export function WebsiteEditor(props: WebsiteEditorProps) {
+  return props.coedit ? <SharedWebsiteEditor {...props} /> : <LocalWebsiteEditor {...props} />;
+}
+
+/** 3a: one member's draft, autosaved with the version guard (`sites.coedit` off). */
+function LocalWebsiteEditor(props: WebsiteEditorProps) {
+  const draft = useWebsiteDraft(props.view, props.onConflict);
+  return <EditorBody {...props} draft={draft} />;
+}
+
+/** 3b: the shared live draft; a publish that races a snapshot says so instead of reloading. */
+function SharedWebsiteEditor(props: WebsiteEditorProps) {
+  const t = useT();
+  const draft = useSharedWebsiteDraft(props.view);
+  return (
+    <CoeditPeersProvider value={draft.peers}>
+      <EditorBody
+        {...props}
+        draft={draft}
+        onClosed={props.onConflict}
+        onConflict={() => notify.warning(t("console.website.coedit.publishRaced"))}
+      />
+    </CoeditPeersProvider>
+  );
+}
+
+function EditorBody({
   view,
   academyName,
   siteOrigin,
@@ -84,12 +117,14 @@ export function WebsiteEditor({
   onConflict,
   onReverted,
   banner,
-}: WebsiteEditorProps) {
+  draft,
+  onClosed,
+}: WebsiteEditorProps & { draft: WebsiteDraft; onClosed?: () => void }) {
   const t = useT();
   const navigate = useNavigate();
   useShellChrome("canvas", true);
-  const draft = useWebsiteDraft(view, onConflict);
   const { doc, edit } = draft;
+  const idTag = draft.shared?.idTag;
   const phone = useMediaQuery("(max-width: 639px)");
   const wide = useMediaQuery("(min-width: 1024px)");
 
@@ -123,6 +158,10 @@ export function WebsiteEditor({
   const selectedSection = selection?.type === "section" ? findSection(doc, selection.id) : null;
   const selectedSectionId = selectedSection?.section.id ?? null;
 
+  // The shared live draft: the others see which section this member is on (the id only, §18.7).
+  const setFocus = draft.shared?.setFocus;
+  useEffect(() => setFocus?.(selectedSectionId), [setFocus, selectedSectionId]);
+
   const sectionName = (id: string) => {
     const at = findSection(doc, id);
     return at ? t.dynamic(`console.website.kind.${at.section.kind}`, at.section.kind) : id;
@@ -141,7 +180,7 @@ export function WebsiteEditor({
         edit((d) => moveSectionBy(d, id, a === "up" ? -1 : 1));
         return;
       case "duplicate": {
-        const r = duplicateSection(doc, id, SITE_LIMITS.sectionsPerPage);
+        const r = duplicateSection(doc, id, SITE_LIMITS.sectionsPerPage, idTag);
         if (!r) notify.warning(t("console.website.library.full"));
         else {
           edit(() => r.doc);
@@ -188,7 +227,7 @@ export function WebsiteEditor({
   };
 
   const onAddPage = () => {
-    const r = addPage(doc, SITE_LIMITS.pages);
+    const r = addPage(doc, SITE_LIMITS.pages, idTag);
     if (!r) return;
     edit(() => r.doc);
     setPageId(r.pageId);
@@ -198,7 +237,7 @@ export function WebsiteEditor({
   const onAddSection = (kind: SiteSectionKindV2) => {
     if (!page) return;
     const after = selectedSection?.page.id === page.id ? selectedSection.section.id : null;
-    const r = addSection(doc, page.id, kind, after, SITE_LIMITS.sectionsPerPage);
+    const r = addSection(doc, page.id, kind, after, SITE_LIMITS.sectionsPerPage, idTag);
     if (!r) return;
     edit(() => r.doc);
     setSelection({ type: "section", id: r.id });
@@ -273,7 +312,7 @@ export function WebsiteEditor({
           onUndo={draft.undo}
         />
         {banner}
-        <StatusNotices draft={draft} phone={phone} />
+        <StatusNotices draft={draft} phone={phone} onReload={onClosed} />
 
         <div className="flex min-h-0 flex-1">
           {phone ? null : (
@@ -428,9 +467,12 @@ function PassThrough({ children }: { children: ReactNode }) {
 function StatusNotices({
   draft,
   phone,
+  onReload,
 }: {
-  draft: ReturnType<typeof useWebsiteDraft>;
+  draft: WebsiteDraft;
   phone: boolean;
+  /** The shared live draft closed: load the editor again. */
+  onReload?: () => void;
 }) {
   const t = useT();
   const s = draft.status;
@@ -439,6 +481,28 @@ function StatusNotices({
       {phone ? (
         <Notice kind="info" layout="banner">
           {t("console.website.phoneReadOnly")}
+        </Notice>
+      ) : null}
+      {/* The shared live draft (sites.coedit): no editing while it is not connected. */}
+      {s.kind === "reconnecting" ? (
+        <Notice kind="warning" layout="banner" title={t("console.website.coedit.reconnecting")}>
+          {t("console.website.coedit.reconnectingWhy")}
+        </Notice>
+      ) : null}
+      {s.kind === "closed" ? (
+        <Notice
+          actions={
+            onReload ? (
+              <Button size="sm" variant="secondary" onPress={onReload}>
+                {t("console.website.coedit.reload")}
+              </Button>
+            ) : null
+          }
+          kind="warning"
+          layout="banner"
+          title={t("console.website.coedit.closedTitle")}
+        >
+          {t("console.website.coedit.closedWhy")}
         </Notice>
       ) : null}
       {s.kind === "tooLarge" ? (
@@ -477,7 +541,7 @@ function EndPanel({
   doc: SiteDocumentV2;
   selection: Selection;
   lang: SiteLocale;
-  edit: ReturnType<typeof useWebsiteDraft>["edit"];
+  edit: WebsiteDraft["edit"];
   canShowFees: boolean;
   slots: WebsiteEditorSlots;
 }) {

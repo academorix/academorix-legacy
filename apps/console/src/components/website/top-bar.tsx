@@ -184,6 +184,13 @@ function SaveWords({ save, onRetry }: { save: SaveStatus; onRetry: () => void })
         return t("console.website.save.tooLarge");
       case "error":
         return t("console.website.save.failed");
+      // The shared live draft (sites.coedit, plan §18).
+      case "connecting":
+        return t("console.website.coedit.connecting");
+      case "reconnecting":
+        return t("console.website.coedit.reconnecting");
+      case "closed":
+        return t("console.website.coedit.closed");
     }
   })();
   return (
@@ -192,9 +199,11 @@ function SaveWords({ save, onRetry }: { save: SaveStatus; onRetry: () => void })
       className="type-small flex items-center gap-1 text-muted"
       role="status"
     >
-      {save.kind === "saving" ? <Spinner aria-hidden size="sm" /> : null}
+      {save.kind === "saving" || save.kind === "connecting" || save.kind === "reconnecting" ? (
+        <Spinner aria-hidden size="sm" />
+      ) : null}
       <span title={save.kind === "error" ? errorSentence(save.error) : undefined}>{words}</span>
-      {save.kind === "error" ? (
+      {save.kind === "error" && !save.noRetry ? (
         <Button size="sm" variant="ghost" onPress={onRetry}>
           {t("console.website.save.retry")}
         </Button>

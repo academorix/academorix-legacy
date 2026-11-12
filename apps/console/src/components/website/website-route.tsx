@@ -1,5 +1,5 @@
 import { isApiError } from "@academorix/api";
-import { useFlag, useSiteEditorV2 } from "@academorix/api/react";
+import { useFlag, useSiteCoeditEnabled, useSiteEditorV2 } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
 import { Spinner } from "@heroui/react";
 import { useState } from "react";
@@ -17,6 +17,9 @@ import { previewMissing, siteOrigin } from "./website-model";
  * `sites.builder`. With the flag off this page says the editor isn't available and points at
  * Settings → Website (the server refuses every v2 call too). Owners and admins edit; anyone else
  * gets the server's refusal in words.
+ *
+ * With `sites.coedit` too (Stage 3b, plan §18) the editor binds to the shared live draft instead of
+ * the autosave; with it off the editor is 3a's, unchanged.
  */
 
 /** The sites apex (`<slug>.<apex>`) and, for local work, an explicit site origin. */
@@ -27,6 +30,7 @@ export function WebsiteEditorRoute() {
   const t = useT();
   const on = useFlag("sites.builder");
   const q = useSiteEditorV2({ enabled: on });
+  const coedit = useSiteCoeditEnabled();
   const { tenant } = useTenant();
   // A conflict or a return to the classic site reloads the editor from the server's copy.
   const [generation, setGeneration] = useState(0);
@@ -68,7 +72,7 @@ export function WebsiteEditorRoute() {
 
   return (
     <WebsiteEditor
-      key={generation}
+      key={coedit ? `shared:${generation}` : generation}
       academyName={tenant?.name ?? ""}
       banner={
         conflict ? (
@@ -85,6 +89,7 @@ export function WebsiteEditorRoute() {
       }
       previewMissing={previewMissing(tenant?.slug, SITES_APEX, SITES_ORIGIN)}
       siteOrigin={siteOrigin(tenant?.slug, SITES_APEX, SITES_ORIGIN)}
+      coedit={coedit}
       slots={WEBSITE_SLOTS}
       view={q.data}
       onConflict={() => reload(true)}

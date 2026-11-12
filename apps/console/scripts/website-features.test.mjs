@@ -252,7 +252,7 @@ test("the 'Shown on the website' chips ask nothing while sites.builder is off", 
   );
 });
 
-test("the slots are filled, except the section marker presence can't carry", () => {
+test("the slots are filled; the section marker reads only the shared live draft (3b)", () => {
   const s = src("components/website/slots.tsx");
   for (const slot of [
     "Provider:",
@@ -263,7 +263,11 @@ test("the slots are filled, except the section marker presence can't carry", () 
     "PublishBrandSummary,",
   ])
     assert.ok(s.includes(slot), slot);
-  assert.doesNotMatch(s, /SectionMarker:/);
+  // A Presence Event can't say which section; the marker reads the shared draft's awareness
+  // (sites.coedit, plan §18.7) and renders nothing outside it, so the 3a editor is unchanged.
+  assert.match(s, /SectionMarker: SiteSectionMarker,/);
+  const p = src("components/website/site-presence.tsx");
+  assert.match(p, /const peers = useCoeditPeers\(\);\n\s+if \(!peers\) return null;/);
 });
 
 test("the brand tab is read-only by the server's answer and never edits the academy name", () => {

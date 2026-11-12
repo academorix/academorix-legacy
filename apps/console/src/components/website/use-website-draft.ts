@@ -24,7 +24,12 @@ export type SaveStatus =
   /** The draft fails the safety check: it is kept here and saved once fixed. */
   | { kind: "invalid"; problem: string }
   | { kind: "tooLarge"; bytes: number }
-  | { kind: "error"; error: unknown };
+  /** `noRetry`: the shared live draft retries by itself on the next edit (no "Try again"). */
+  | { kind: "error"; error: unknown; noRetry?: boolean }
+  // The shared live draft only (`sites.coedit`, plan §18): never produced by the autosave here.
+  | { kind: "connecting" }
+  | { kind: "reconnecting" }
+  | { kind: "closed" };
 
 export interface WebsiteDraft {
   doc: SiteDocumentV2;
@@ -45,6 +50,15 @@ export interface WebsiteDraft {
    * Resolves with a function that resumes saving, for when the replacement is refused.
    */
   pauseSaves: () => Promise<() => void>;
+  /** The shared live draft's extras (`sites.coedit`); absent with the autosave above. */
+  shared?: SharedDraftExtras;
+}
+
+export interface SharedDraftExtras {
+  /** This editor's mark in new page and section ids (two members never pick the same id). */
+  idTag: string;
+  /** Tell the others which section this member is on (null: none). */
+  setFocus: (sectionId: string | null) => void;
 }
 
 export function useWebsiteDraft(view: SiteEditorV2View, onConflict: () => void): WebsiteDraft {

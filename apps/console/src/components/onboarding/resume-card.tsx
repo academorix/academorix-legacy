@@ -2,9 +2,9 @@ import type { JourneySummary } from "@academorix/api";
 import { useMySecurity, useOnboardingSummary } from "@academorix/api/react";
 import { ArrowRight, Circle, ShieldCheck } from "@gravity-ui/icons";
 import { Card } from "@heroui/react";
-import { clsx } from "clsx";
 import { Link } from "react-router";
 
+import { FillMeter } from "@/components/platform/fill-meter";
 import { useI18n } from "@/lib/i18n";
 
 import { SECURITY_ROUTES } from "./integrations";
@@ -117,13 +117,13 @@ export function OnboardingResumeCard({
                         : t("console.onb.resume.progress", { done: c.done, total: c.total })
                       : t("console.onb.resume.notStarted")}
                   </span>
-                  <span
-                    aria-hidden
-                    className="mt-2 block h-1 overflow-hidden rounded-full bg-surface-secondary"
-                  >
-                    <span
-                      className={clsx("block h-full rounded-full bg-accent")}
-                      style={{ width: `${(c.done / Math.max(1, c.total)) * 100}%` }}
+                  {/* The counts above say it; the bar stays out of the link's name. */}
+                  <span aria-hidden className="mt-2 block">
+                    <FillMeter
+                      label={title}
+                      max={c.total}
+                      value={c.done}
+                      valueText={t("console.onb.resume.progress", { done: c.done, total: c.total })}
                     />
                   </span>
                 </span>

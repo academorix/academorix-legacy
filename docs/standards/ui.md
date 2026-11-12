@@ -43,7 +43,8 @@ not `Screen` + `.map()`); fixed small tables → `SummaryTable`; create/edit →
 `AttentionChip`; dashboards → `DashboardStudio` (widget registry + grid + customiser, per-widget data `settings` such as a period, layouts in the
 `dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → by cost, see "Confirming" in §5 (`ConfirmDialog` for irreversible, `ConfirmPressButton` for cheap discards); KPI rows (figures over a list, usage, a log) → `KpiGroup` + `Kpi` or `ResourceKpis` (HeroUI Pro KPI), never hand-made tiles; an academy-default page with a personal twin (notifications, appearance and language) → `AudienceNote` on both; wall-screen / TV view of a page → `FocusModeShell` (roster, registers, fixture day only); shortcuts →
 `ShortcutKbd` from one shortcut table (`SHORTCUTS`, global ones bound once by `useShortcuts` in the shell; ⌘↵ on a page / drawer / dialog primary by `useShortcut`, innermost wins); right-click
-/ long-press → `ContextMenu` with the same actions as the visible `•••` menu; colour input → HeroUI Pro colour picker; a time of day → HeroUI v3 `TimeField`, a date range →
+/ long-press → `ContextMenu` with the same actions as the visible `•••` menu; colour input → HeroUI Pro colour picker
+(suggested colours beside it → `SwatchPicker`, HeroUI `ColorSwatchPicker`, `components/platform/swatch-picker`); a time of day → HeroUI v3 `TimeField`, a date range →
 HeroUI v3 `DateRangePicker` (from `@heroui/react`: the installed HeroUI Pro has neither; owner
 decision 2026-11-11), never a browser `<input type="time">` or two loose date fields; files → HeroUI Pro dropzone via
 `useFileUpload`; settings rows → the settings registry row components (title, description, control,
@@ -54,6 +55,12 @@ Inviting people to the apps → `AppLinks` (store buttons with QR codes + the de
 `components/dashboard/apps/get-apps`; links only from `lib/landing` (`phoneAppUrl`,
 `desktopDownloadUrl`), never a hand-written store or installer URL. The installer links themselves
 have one source, the landing's `APP_LINKS` (`apps/web/lib/marketing/site.ts`).
+Several choices from a short fixed set (sports, age groups) → `MultiChoiceCards` (HeroUI Pro
+`CheckboxButtonGroup`, `components/platform/multi-choice-cards`; `card` or `chip` size), never
+hand-made `aria-pressed` buttons.
+A section that opens and closes under a header, with actions beside it → `DisclosureSection`
+(HeroUI `Disclosure`, `components/platform/disclosure-section`), never a hand-made `aria-expanded`
+button.
 
 ## 4. Visual rules
 
@@ -239,6 +246,21 @@ have one source, the landing's `APP_LINKS` (`apps/web/lib/marketing/site.ts`).
 - **Motion** from tokens; respect reduced motion. The console sets the reduced-motion, fallback
   focus-ring and tabular-figure baseline once in `apps/console/src/styles.css` (audit:
   `docs/audits/console-ui-polish.md`); screens never re-implement it.
+- **Cursors.** The hand means "click does something". Every control shows it: buttons and icon
+  buttons, toggles, switches, checkboxes, radios, tabs, segmented controls, menu rows and options,
+  filter chips and tags, accordion and disclosure headers, links and cards that are links, and table
+  or grid rows that open or select something. Text fields show the text cursor; a disabled control
+  never shows the hand (HeroUI's disabled controls take no pointer events, so the surface's arrow
+  shows; anything else gets `not-allowed`); drag handles show grab, then grabbing while held; resize
+  handles show the resize cursor for their axis; nothing that does nothing shows the hand. HeroUI v3
+  and Pro set this on their own components (`--cursor-interactive`, `--cursor-disabled`); the gap
+  Tailwind v4's preflight leaves (a plain `<button>`, `<summary>`, a role-only control, a hoverable
+  row) is filled once per app at zero specificity — the `Cursors` block in
+  `apps/console/src/styles.css`, mirrored in `apps/operator/src/styles.css` and
+  `apps/web/styles/globals.css` (`apps/sites/styles/site.css` for the plain academy site). Screens
+  never hand-write `cursor-pointer`; a drag handle writes only `cursor-grab` (the global rule closes
+  the hand while it is held). `check-cursors` fails on `onClick` or `cursor-pointer` on a plain
+  `<div>` / `<span>` / `<li>` without a role.
 
 ### Desktop shell feel
 
@@ -319,7 +341,20 @@ is 16px on narrow screens so the page never zooms, and the popover stays above t
   export menus). Two to five mutually exclusive view options stay a segmented control.
 - A raw `<select>`, HeroUI `Select` or Pro `NativeSelect` fails lint (`apps/console/scripts/check-pickers.mjs`,
   run by the console and operator `lint` scripts).
-- Mobile (`apps/mobile`) is not converted yet; it keeps its native pickers until a HeroUI Native searchable version lands.
+- Mobile (`apps/mobile`): `SearchableSelect` from `components/ui/searchable-select.tsx` (HeroUI Native
+  Pro `ComboBox`). New screens use it; existing chip rows that pick from an unbounded list (rosters,
+  teams, orders) move to it as they are touched (`docs/plans/ui-component-map-2026-11-11.md` §3a). Two
+  to five fixed options may stay `ChoiceChip` / `FilterChip`. Several people from a list the server
+  searches (message recipients) use `SearchableMultiSelect` from
+  `components/ui/searchable-multi-select.tsx` (Native Pro `Autocomplete`, chosen values as a `TagGroup`
+  with remove buttons). Both take the options' query state (`optionsQueryState(query)` from
+  `components/ui/searchable-state.ts` gives `isLoading` / `isError`): the open list shows a spinner row
+  or a "couldn't load" row instead of the items, never "No matches" for a list that hasn't arrived. A
+  chosen value missing from the current options is kept, never dropped by the next change.
+- Mobile view switches (two to five mutually exclusive views or modes, such as People / Whole team in
+  a new message): `ViewSegment` from `components/ui/view-segment.tsx` (Native Pro `Segment`, selection
+  haptic), the twin of the console's `ViewSegment`. Existing screens that render `Segment` directly move
+  to it as they are touched.
 
 ### Editors with a live result (brand editor)
 
@@ -338,7 +373,9 @@ A guided journey (onboarding) shows each step as one of four states, decided by 
 off, or finished with nothing done), **current** (`aria-current="step"`), and **upcoming**. Colour is
 never the only signal. "Skip for now" and "I'll do it later" both record a skip; nothing that was not
 done is recorded as complete. The progress bar, the resume card ("3 done, 2 to finish") and the
-finish pages read the same function. The journey frame wears the theme runtime's colours (Academorix's
+finish pages read the same function. The named steps are `StepProgress` (HeroUI Pro `Stepper`,
+`components/platform/step-progress`), fed each step's state; its "to finish" step shows a ring glyph and
+the words under the name. The journey frame wears the theme runtime's colours (Academorix's
 until the academy has saved its branding). Quiet-hours style times use the HeroUI `TimeField`
 (the installed HeroUI Pro has none), never a browser `<input type="time">`.
 
@@ -355,6 +392,14 @@ the icon on a line of its own or below the field; for a label another control re
 in `LabelAdornment`. Section titles use the same primitive beside the title. Text comes from the
 existing description (what it is) and hint (what it changes); do not invent facts. A bare Tooltip
 with an info icon is not allowed. Enforced by `apps/console/scripts/check-info-icons.mjs`.
+
+**Why is this locked?** A lock on a row or value that the person cannot change (an always-on
+notification, a setting the academy enforces) is `LockedReason` from the same file, never a bare lock
+glyph. It is the same 16px muted icon button and the same Popover card, with a lock icon, named "Why
+<label> is locked"; the card's title says the state ("Always on") and its body gives the reason the
+server sends (fall back to the catalogue's general reason). Put it right after the label, like
+`InlineHelp`. A lock inside a pressable row (a notification in the bell, a clickable table row) stays a
+labelled glyph, because a button cannot sit inside another button; the row's own detail explains it.
 
 ## 5b. Logo handover
 
@@ -394,8 +439,9 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 - AGENTS.md rule 11 points every agent here.
 - Builder agents (`.claude/agents/{console,mobile}-builder.md`) and workflow prompts list this file first.
 - Console lint: `apps/console/scripts/check-platform.mjs` (ratchet, D17), `check-info-icons.mjs`
-  (no standalone info icon outside the inline help primitive) and `check-pickers.mjs` (no raw select,
-  console and operator).
+  (no standalone info icon outside the inline help primitive), `check-pickers.mjs` (no raw select,
+  console and operator) and `check-cursors.mjs` (no click handler or hand cursor on a plain element;
+  console, operator and web).
 - Review: every UI PR goes through `platform-reviewer` against this file and the spec 051 checklist
   before merge; a new visual pattern not covered here is a BLOCK until this file is updated.
 - New pattern needed? Change this file in the same PR (or first), so the next screen reuses it.

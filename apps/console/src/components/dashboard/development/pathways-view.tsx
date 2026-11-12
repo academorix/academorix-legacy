@@ -38,7 +38,10 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import {
   ArrowUpRightFromSquare,
   CircleCheck,
+  CircleExclamation,
+  CircleQuestion,
   CircleXmark,
+  Clock,
   Eye,
   Lock,
   Plus,
@@ -49,6 +52,7 @@ import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
+import { StatusChip } from "@/components/platform/status";
 import { useT } from "@/lib/i18n";
 
 import { useAllowed } from "../athletes/use-allowed";
@@ -285,20 +289,14 @@ function CandidateRow({
             >
               {c.evaluation.checks.map((k) => (
                 <li key={k.key}>
-                  <Chip
-                    color={k.met === true ? "success" : k.met === null ? "default" : "warning"}
-                    size="sm"
-                    variant="soft"
-                  >
-                    {k.met === true ? (
-                      <CircleCheck aria-hidden className="size-3" />
-                    ) : (
-                      <CircleXmark aria-hidden className="size-3" />
-                    )}
-                    <Chip.Label>
-                      {k.label}: {k.detail}
-                    </Chip.Label>
-                  </Chip>
+                  {/* No data yet is its own icon, not the same cross as "not met" (S7). */}
+                  <StatusChip
+                    icon={
+                      k.met === true ? CircleCheck : k.met === null ? CircleQuestion : CircleXmark
+                    }
+                    label={`${k.label}: ${k.detail}`}
+                    tone={k.met === true ? "success" : k.met === null ? "default" : "warning"}
+                  />
                 </li>
               ))}
             </ul>
@@ -306,9 +304,11 @@ function CandidateRow({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {c.evaluation.eligible ? (
-              <Chip color="success" size="sm" variant="soft">
-                <Chip.Label>{t("console.development.pathways.meetsCriteria")}</Chip.Label>
-              </Chip>
+              <StatusChip
+                icon={CircleCheck}
+                label={t("console.development.pathways.meetsCriteria")}
+                tone="success"
+              />
             ) : (
               <span className="type-small text-muted tabular-nums">
                 {t("console.development.pathways.metCount", {
@@ -336,9 +336,11 @@ function CandidateRow({
                 : t("console.development.pathways.recommend")}
             </Button>
             {c.pendingTransfer ? (
-              <Chip size="sm" variant="soft">
-                <Chip.Label>{t("console.development.pathways.transferOpen")}</Chip.Label>
-              </Chip>
+              <StatusChip
+                icon={Clock}
+                label={t("console.development.pathways.transferOpen")}
+                tone="default"
+              />
             ) : canPromote ? (
               <Button
                 isDisabled={noTeam}
@@ -1269,7 +1271,11 @@ export function TrialInviteRoute() {
   );
 }
 
-const CONFIDENCE_TONE = { high: "success", medium: "warning", low: "default" } as const;
+const CONFIDENCE_STYLE = {
+  high: { tone: "success", icon: CircleCheck },
+  medium: { tone: "warning", icon: CircleExclamation },
+  low: { tone: "default", icon: CircleQuestion },
+} as const;
 
 /** Plan §32: a recommendation says how sure it is and why (which criteria still lack data). */
 function ConfidenceNote({ evaluation }: { evaluation: Parameters<typeof promotionConfidence>[0] }) {
@@ -1278,9 +1284,10 @@ function ConfidenceNote({ evaluation }: { evaluation: Parameters<typeof promotio
   if (c.total === 0) return null;
   return (
     <p className="type-small mt-2 flex flex-wrap items-center gap-2 text-muted">
-      <Chip color={CONFIDENCE_TONE[c.level]} size="sm" variant="soft">
-        <Chip.Label>{t(`console.development.pathways.confidence.${c.level}`)}</Chip.Label>
-      </Chip>
+      <StatusChip
+        {...CONFIDENCE_STYLE[c.level]}
+        label={t(`console.development.pathways.confidence.${c.level}`)}
+      />
       <span>
         {c.missing.length === 0
           ? t("console.development.pathways.confidence.allData")

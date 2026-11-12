@@ -25,7 +25,7 @@ import { PreferencesSync, TableLayoutSync } from "@/components/platform";
 import { DesktopWelcomeGate } from "@/components/onboarding/desktop-welcome-gate";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { SecondFactorPromptHost } from "@/components/security/second-factor-prompt";
-import { FormSkeleton, KpiSkeleton, RowsSkeleton } from "@/components/dashboard/ui";
+import { FormSkeleton, KpiSkeleton, RowsSkeleton, SkeletonBlock } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
 import { useAuthAcademy } from "@/lib/auth-branding";
 import { LocaleSync, useI18n, useT } from "@/lib/i18n";
@@ -138,9 +138,6 @@ function FullScreenSpinner({ label }: { label?: string }) {
         {brand ? <p className="type-small font-semibold">{brand.name}</p> : null}
         <Spinner aria-label={label ?? t("console.state.loading")} />
         {welcome ? <p className="type-small text-muted">{t("boot.settingUp")}</p> : null}
-        <div className="h-0.5 w-40 overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
-          <div className="boot-bar h-full w-1/3 rounded-full bg-accent" />
-        </div>
       </div>
     </div>
   );
@@ -245,7 +242,7 @@ export function OnboardingGate() {
 export function PageSkeleton({ shape = "list" }: { shape?: "list" | "kpi" | "form" }) {
   return (
     <div className="loading-delayed space-y-6">
-      <div className="h-9 w-56 animate-pulse rounded-md bg-surface-secondary" />
+      <SkeletonBlock className="h-9 w-56 rounded-md" />
       {shape === "kpi" ? (
         <KpiSkeleton rows={8} />
       ) : shape === "form" ? (

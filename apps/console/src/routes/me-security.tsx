@@ -9,6 +9,8 @@ import {
   type SessionSummary,
 } from "@academorix/identity";
 import {
+  CircleCheck,
+  CircleInfo,
   Display,
   Fingerprint,
   Globe,
@@ -16,6 +18,7 @@ import {
   ShieldExclamation,
   Smartphone,
   TrashBin,
+  TriangleExclamation,
 } from "@gravity-ui/icons";
 import { Button, Card, Chip, Input, Label, Spinner, TextField } from "@heroui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -43,6 +46,8 @@ import { isDesktop } from "@/lib/desktop-env";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { Notice } from "@/components/platform";
+import { StatusChip } from "@/components/platform/status";
+import { RowsSkeleton } from "@/components/dashboard/ui";
 
 /*
  * "Sign-in & security" (/me/security) — the person's own factors (spec 044, Requirement 6):
@@ -243,7 +248,7 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
         </form>
       ) : null}
       {list.isPending ? (
-        <Spinner size="sm" />
+        <RowsSkeleton label={t("auth.security.passkeys")} rows={2} />
       ) : !list.data?.length ? (
         <p className="type-small text-muted">{t("auth.security.noPasskeys")}</p>
       ) : (
@@ -389,17 +394,23 @@ export function TwoFactorCard() {
       action={
         flow.kind === "idle" ? (
           <div className="flex flex-wrap items-center gap-2">
-            <Chip color={on ? "success" : "default"} size="sm" variant="soft">
-              <Chip.Label>
-                {t(
-                  on
-                    ? "auth.security.on"
-                    : hasPasskey
-                      ? "auth.security.optionalBackup"
-                      : "auth.security.off",
-                )}
-              </Chip.Label>
-            </Chip>
+            {/* Off without a passkey is a gap: warning, not grey (S7). With a passkey the
+                authenticator app is only a backup, so it stays neutral. */}
+            {on ? (
+              <StatusChip icon={CircleCheck} label={t("auth.security.on")} tone="success" />
+            ) : hasPasskey ? (
+              <StatusChip
+                icon={CircleInfo}
+                label={t("auth.security.optionalBackup")}
+                tone="default"
+              />
+            ) : (
+              <StatusChip
+                icon={TriangleExclamation}
+                label={t("auth.security.off")}
+                tone="warning"
+              />
+            )}
             {on && left != null ? (
               <span className="type-small text-muted">
                 {t("auth.security.backupLeft", { count: left })}
@@ -586,7 +597,7 @@ function SessionsCard() {
       title={t("auth.security.sessions")}
     >
       {list.isPending ? (
-        <Spinner size="sm" />
+        <RowsSkeleton label={t("auth.security.sessions")} rows={3} />
       ) : (
         <ul className="divide-y divide-separator">
           {(list.data ?? []).map((s) => {
@@ -795,7 +806,7 @@ function UaePassCard() {
       title={t("auth.uaePass.title")}
     >
       {accounts.isPending ? (
-        <Spinner size="sm" />
+        <RowsSkeleton label={t("auth.uaePass.title")} rows={1} />
       ) : linked ? (
         <div className="space-y-1">
           <Chip color="success" size="sm" variant="soft">

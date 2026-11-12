@@ -1,5 +1,7 @@
 import { ResourceKpis, SummaryTable, Notice } from "@/components/platform";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
+import { StatusChip } from "@/components/platform/status";
+import { CircleExclamation, TriangleExclamation } from "@gravity-ui/icons";
 import {
   newIdempotencyKey,
   type FinanceSetup,
@@ -156,9 +158,11 @@ const runColumns = (
     value: (r) => r.warnings,
     cell: (r) =>
       r.warnings ? (
-        <Chip color="warning" size="sm" variant="soft">
-          <Chip.Label>{r.warnings}</Chip.Label>
-        </Chip>
+        <StatusChip
+          icon={TriangleExclamation}
+          label={t("console.finance.payroll.slip.warnings", { count: r.warnings })}
+          tone="warning"
+        />
       ) : (
         <span className="text-muted">—</span>
       ),
@@ -303,9 +307,11 @@ const profileColumns = (t: Translate): readonly ResourceColumn<PayProfileView>[]
           <span className="type-small text-muted">{p.bank.bankName}</span>
         </span>
       ) : (
-        <Chip color="warning" size="sm" variant="soft">
-          <Chip.Label>{t("console.finance.payroll.profiles.missing")}</Chip.Label>
-        </Chip>
+        <StatusChip
+          icon={CircleExclamation}
+          label={t("console.finance.payroll.profiles.missing")}
+          tone="warning"
+        />
       ),
   },
   {
@@ -316,9 +322,11 @@ const profileColumns = (t: Translate): readonly ResourceColumn<PayProfileView>[]
       p.wpsPersonIdMasked ? (
         <span className="type-data">{p.wpsPersonIdMasked}</span>
       ) : (
-        <Chip color="warning" size="sm" variant="soft">
-          <Chip.Label>{t("console.finance.payroll.profiles.missing")}</Chip.Label>
-        </Chip>
+        <StatusChip
+          icon={CircleExclamation}
+          label={t("console.finance.payroll.profiles.missing")}
+          tone="warning"
+        />
       ),
   },
 ];
@@ -442,11 +450,11 @@ function PayslipCard({
         </span>
         <span className="flex items-center gap-2">
           {slip.warnings.length ? (
-            <Chip color="warning" size="sm" variant="soft">
-              <Chip.Label>
-                {t("console.finance.payroll.slip.warnings", { count: slip.warnings.length })}
-              </Chip.Label>
-            </Chip>
+            <StatusChip
+              icon={TriangleExclamation}
+              label={t("console.finance.payroll.slip.warnings", { count: slip.warnings.length })}
+              tone="warning"
+            />
           ) : null}
           <span className="type-data font-semibold">{money(slip.net)}</span>
         </span>

@@ -9,6 +9,7 @@ import { useNavigate } from "react-router";
 import { SportTag } from "@/components/dashboard/programme";
 import { useAllowed } from "@/components/dashboard/athletes/use-allowed";
 import { useState } from "react";
+import { FillMeter } from "@/components/platform/fill-meter";
 import { notify } from "@/components/platform/notify";
 
 const bps = formatBps;
@@ -149,20 +150,14 @@ export function OverviewTab({ branch }: { branch: BranchRecord }) {
                     })}
                   </span>
                 </div>
-                <div className="relative h-2 w-full overflow-hidden rounded-full bg-surface-secondary">
-                  <div
-                    aria-label={t("console.branch.capacity.progress", {
-                      current: branch.athleteCount,
-                      max: cap,
-                    })}
-                    aria-valuemax={cap}
-                    aria-valuemin={0}
-                    aria-valuenow={branch.athleteCount}
-                    className="h-full bg-accent"
-                    role="progressbar"
-                    style={{ width: `${Math.min(100, (branch.athleteCount / cap) * 100)}%` }}
-                  />
-                </div>
+                <FillMeter
+                  label={t("console.branch.capacity.progress", {
+                    current: branch.athleteCount,
+                    max: cap,
+                  })}
+                  max={cap}
+                  value={branch.athleteCount}
+                />
                 <p className="type-small text-muted">
                   {t("console.branch.capacity.progress", {
                     current: branch.athleteCount,

@@ -1,7 +1,6 @@
 import type { StepState } from "@academorix/domain";
-import { ArrowLeft, Check, Circle, CloudSlash } from "@gravity-ui/icons";
+import { ArrowLeft, Circle, CloudSlash } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
-import { clsx } from "clsx";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   createContext,
@@ -16,7 +15,7 @@ import {
 import { SpotIllustration, type SpotName } from "@/components/dashboard/spot-illustration";
 import { Wordmark } from "@/components/dashboard/wordmark";
 import { useI18n } from "@/lib/i18n";
-import { Notice } from "@/components/platform";
+import { Notice, StepProgress } from "@/components/platform";
 
 /*
  * The onboarding frame (spec 045 Req 8): the sign-up look (brand programme field, wordmark, one
@@ -132,7 +131,7 @@ export function WizardFrame({
   );
 }
 
-/** "Step 2 of 5" + the named steps; the current one is `aria-current="step"`. */
+/** "Step 2 of 5" + the named steps (`StepProgress`); the current one is `aria-current="step"`. */
 function WizardProgress({ nav }: { nav: WizardNav }) {
   const { t } = useI18n();
   const toFinish = nav.states.filter((s) => s === "to_finish").length;
@@ -149,58 +148,14 @@ function WizardProgress({ nav }: { nav: WizardNav }) {
           </span>
         ) : null}
       </p>
-      <ol
-        className="grid gap-1.5"
-        style={{ gridTemplateColumns: `repeat(${nav.total}, minmax(0, 1fr))` }}
-      >
-        {nav.names.map((name, i) => {
-          const state: StepState = nav.states[i] ?? (i === nav.index ? "current" : "upcoming");
-          return (
-            <li
-              key={name}
-              aria-current={state === "current" ? "step" : undefined}
-              className="min-w-0"
-            >
-              <span
-                aria-hidden
-                className={clsx(
-                  "block h-1 rounded-full transition-colors",
-                  state === "done" || state === "current"
-                    ? "bg-accent"
-                    : state === "to_finish"
-                      ? "bg-warning"
-                      : "bg-surface-secondary",
-                )}
-              />
-              <span
-                aria-hidden
-                className={clsx(
-                  "type-caption mt-1.5 hidden items-center gap-1 truncate sm:flex",
-                  state === "current"
-                    ? "font-semibold text-foreground"
-                    : state === "to_finish"
-                      ? "text-foreground"
-                      : "text-muted",
-                )}
-              >
-                {state === "done" ? <Check aria-hidden className="size-3 shrink-0" /> : null}
-                {state === "to_finish" ? <Circle aria-hidden className="size-3 shrink-0" /> : null}
-                <span className="truncate">{name}</span>
-              </span>
-              {state === "to_finish" ? (
-                <span aria-hidden className="type-caption hidden truncate text-warning sm:block">
-                  {t("console.onb.stepToFinish")}
-                </span>
-              ) : null}
-              <span className="sr-only">
-                {name}
-                {state === "done" ? ` — ${t("console.onb.stepDone")}` : ""}
-                {state === "to_finish" ? ` — ${t("console.onb.stepToFinish")}` : ""}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+      <StepProgress
+        labels={{ done: t("console.onb.stepDone"), toFinish: t("console.onb.stepToFinish") }}
+        steps={nav.names.map((name, i) => ({
+          id: name,
+          label: name,
+          status: nav.states[i] ?? (i === nav.index ? "current" : "upcoming"),
+        }))}
+      />
     </nav>
   );
 }

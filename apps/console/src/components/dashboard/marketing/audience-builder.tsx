@@ -29,6 +29,7 @@ import { ResourceDrawer, RouteDrawer, RouteOverlayForm, useRouteOverlay } from "
 import { useDebounced } from "../filters";
 import { EnumCombobox, TeamCombobox } from "../pickers";
 import { ErrorNote, RowsSkeleton } from "../ui";
+import { MetricKpi } from "../analytics/metric-kpi";
 import { CheckList, useChannelLabel, useErrorText, useFormatNumber } from "./shared";
 
 /*
@@ -146,18 +147,22 @@ export function AudienceCounts({
   const shown = (channels.length ? channels : MARKETING_CHANNELS) as readonly MarketingChannel[];
   return (
     <div aria-live="polite" className="space-y-3" data-testid="audience-counts">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <p className="type-data type-h2 font-semibold tabular-nums">{n(p.recipients)}</p>
-        <p className="type-small">{t("marketing.audience.recipients", { count: p.recipients })}</p>
-        {q.isFetching ? <Spinner aria-label={t("marketing.audience.counting")} size="sm" /> : null}
+      {/* The recipient count on the KPI primitive (E23); the persona split is its detail line. */}
+      <div className="flex items-start gap-2">
+        <MetricKpi
+          className="min-w-0 flex-1"
+          detail={`${t("marketing.audience.byPersona", {
+            guardians: n(p.byPersona.guardian),
+            adults: n(p.byPersona.adult_athlete),
+          })}${p.description ? ` · ${p.description}` : ""}`}
+          display={n(p.recipients)}
+          label={t("marketing.audience.recipients", { count: p.recipients })}
+          value={p.recipients}
+        />
+        {q.isFetching ? (
+          <Spinner aria-label={t("marketing.audience.counting")} className="mt-4" size="sm" />
+        ) : null}
       </div>
-      <p className="type-small text-muted">
-        {t("marketing.audience.byPersona", {
-          guardians: n(p.byPersona.guardian),
-          adults: n(p.byPersona.adult_athlete),
-        })}
-        {p.description ? ` · ${p.description}` : ""}
-      </p>
       {compact ? null : (
         <SummaryTable
           caption={t("marketing.audience.perChannelCaption")}

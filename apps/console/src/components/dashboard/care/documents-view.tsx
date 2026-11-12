@@ -37,6 +37,7 @@ import {
   type TemplateKind,
 } from "@academorix/domain";
 import { ArrowsRotateRight, Bell, CircleCheck, CircleXmark, FileText } from "@gravity-ui/icons";
+import { LifecycleChip } from "@/components/platform/status";
 import { Button, Card, Chip } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
 import { useQuery } from "@tanstack/react-query";
@@ -854,9 +855,10 @@ function TemplatesTab({ canEdit }: { canEdit: boolean }) {
                 </Chip>
               ) : null}
               {t.status === "archived" ? (
-                <Chip size="sm" variant="soft">
-                  <Chip.Label>{tr("console.care.care.documents.archived")}</Chip.Label>
-                </Chip>
+                <LifecycleChip
+                  label={tr("console.care.care.documents.archived")}
+                  status="archived"
+                />
               ) : null}
               <Chip size="sm" variant="soft">
                 <Chip.Label>

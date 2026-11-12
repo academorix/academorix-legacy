@@ -70,7 +70,10 @@ for (const width of [1440, 375] as const) {
       await openLanding(page, "/ar");
       const card = page.locator("[data-consent-banner]");
       await card.getByRole("button", { name: "تخصيص" }).click(); // consent.choose (ar)
-      const analytics = card.getByRole("switch").first();
+      // By name, not position: the always-on "Necessary" switch comes first and is checked. The
+      // whole row is the switch's label, so its name is the label then the description (a
+      // prefix match, as navigation.spec.ts does with /^Analytics/).
+      const analytics = card.getByRole("switch", { name: /^التحليلات/ });
       const thumbSide = () =>
         analytics.evaluate((input) => {
           const sw = input.closest(".switch")!;

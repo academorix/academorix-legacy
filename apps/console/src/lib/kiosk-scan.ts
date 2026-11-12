@@ -9,9 +9,10 @@
  *   record ref    a display id (`ATH-000123`), a record QR token or the `/r/<ref>` link that QR
  *                 encodes — resolved by the server inside the signed-in academy.
  *
- * The functions here are pure: they read the board the console already has and decide.
+ * The functions here are pure: they read the station's board (counts and expected ids with a state,
+ * never a name) and decide.
  */
-import type { ArrivalRow, ReceptionSession } from "@academorix/api";
+import type { StationSession } from "@academorix/api";
 import { parsePickupQr, recordTypeOf, type ArrivalState } from "@academorix/domain";
 
 export type ScanTarget =
@@ -46,34 +47,37 @@ export function classifyScan(raw: string): ScanTarget | null {
   return REF.test(text) ? { kind: "record", ref: text } : null;
 }
 
+/** An expected athlete as the station knows them: an id and a state. */
+export type StationRow = StationSession["athletes"][number];
+
 export type CheckInPlan =
   /** Record the check-in: this athlete, this session. */
-  | { kind: "check_in"; session: ReceptionSession; row: ArrivalRow }
-  | { kind: "already"; session: ReceptionSession; row: ArrivalRow }
-  | { kind: "not_coming"; session: ReceptionSession; row: ArrivalRow }
+  | { kind: "check_in"; session: StationSession; row: StationRow }
+  | { kind: "already"; session: StationSession; row: StationRow }
+  | { kind: "not_coming"; session: StationSession; row: StationRow }
   /** On today's board, but the caller may not check in for that session. */
-  | { kind: "no_access"; session: ReceptionSession; row: ArrivalRow }
+  | { kind: "no_access"; session: StationSession; row: StationRow }
   | { kind: "not_expected" };
 
 const WAITING: readonly ArrivalState[] = ["expected", "arrived"];
 const HERE: readonly ArrivalState[] = ["checked_in", "in_session", "done", "picked_up"];
-const PHASE_RANK: Record<ReceptionSession["phase"], number> = {
+const PHASE_RANK: Record<StationSession["phase"], number> = {
   arriving: 0,
   live: 1,
   upcoming: 2,
   finished: 3,
 };
 
-const byTime = (a: ReceptionSession, b: ReceptionSession) =>
+const byTime = (a: StationSession, b: StationSession) =>
   PHASE_RANK[a.phase] - PHASE_RANK[b.phase] || a.startsAt.localeCompare(b.startsAt);
 
 /** Which session an athlete's scan checks them in to (the one arriving or live comes first). */
-export function planCheckIn(sessions: readonly ReceptionSession[], athleteId: string): CheckInPlan {
+export function planCheckIn(sessions: readonly StationSession[], athleteId: string): CheckInPlan {
   const entries = sessions
     .filter((s) => !s.cancelled)
     .toSorted(byTime)
     .flatMap((session) =>
-      session.arrivals.filter((r) => r.athleteId === athleteId).map((row) => ({ session, row })),
+      session.athletes.filter((r) => r.athleteId === athleteId).map((row) => ({ session, row })),
     );
   if (entries.length === 0) return { kind: "not_expected" };
 
@@ -87,13 +91,13 @@ export function planCheckIn(sessions: readonly ReceptionSession[], athleteId: st
 }
 
 /** The sessions a pickup code could belong to: someone is on site and the caller may release them. */
-export function pickupSessions(sessions: readonly ReceptionSession[]): ReceptionSession[] {
+export function pickupSessions(sessions: readonly StationSession[]): StationSession[] {
   return sessions
     .filter(
       (s) =>
         !s.cancelled &&
         s.canCheckIn &&
-        s.arrivals.some(
+        s.athletes.some(
           (r) => r.state !== "expected" && r.state !== "not_coming" && r.state !== "picked_up",
         ),
     )

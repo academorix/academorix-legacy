@@ -165,3 +165,39 @@ test("M1: at the station a pickup's release and 'not on list' wait for the staff
     /useScanner\(\(code\) => void onScan\(code\), pickup === null && pinAsk === null\)/,
   );
 });
+
+// --- H3 + M2 -------------------------------------------------------------------------------------
+
+test("H3: the station's search is the station-only lookup, not the reception search", () => {
+  const station = source(`${dir}kiosk-station.tsx`);
+  assert.match(station, /useStationLookup\(q\)/);
+  assert.match(station, /parseStationQuery\(q\.trim\(\)\) !== null/);
+  assert.doesNotMatch(station, /useWalkInLookup|WalkInMatch|walkInLookup/);
+  // The row shows the server's short label ("Sam K."), never a name the page assembled.
+  assert.match(station, /<p className="font-medium">\{m\.label\}<\/p>/);
+  // The hook is idle until the query has a first name and a last initial, and keeps nothing.
+  const hooks = source("../../packages/academorix/api/src/react/front-desk.tsx");
+  assert.match(hooks, /enabled: parseStationQuery\(query\) !== null/);
+  assert.match(hooks, /queryFn: \(\) => api\.stationLookup\(\{ q: query \}\)/);
+  assert.match(hooks, /gcTime: 0/);
+  // The client carries no tenant or scope for it: `q` is the only argument.
+  const client = source("../../packages/academorix/api/src/front-desk.ts");
+  assert.match(client, /stationLookup\(query: \{ q: string \}\)/);
+  assert.match(client, /stationBoard\(\): Promise<StationBoard>/);
+});
+
+test("M2: the station reads counts and ids, never the reception board with its names", () => {
+  const station = source(`${dir}kiosk-station.tsx`);
+  assert.match(station, /useStationBoard\(\)/);
+  assert.match(station, /useStationCheckIn\(\)/);
+  assert.doesNotMatch(
+    station,
+    /useReceptionBoard|useDeskCheckIn|useDeskBranch|useActiveScope|\.arrivals|pickupList|photoUrl/,
+  );
+  // The wire type for a station session has no name, photo, medical flag or pickup person.
+  const wire = source("../../services/academy/front-desk/wire.ts");
+  const stationSession =
+    /export interface StationSessionWire \{([\s\S]*?)\n\}/.exec(wire)?.[1] ?? "";
+  assert.match(stationSession, /athletes: \{ athleteId: string; state: string \}\[\]/);
+  assert.doesNotMatch(stationSession, /name:|photoUrl|pickupList|hasMedicalAlert|pickedUpBy/);
+});

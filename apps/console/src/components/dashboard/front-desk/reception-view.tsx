@@ -504,7 +504,8 @@ type Method = "code" | "person" | "unknown";
 
 /** What the pickup sheet opens on: a session, optionally one athlete, optionally a scanned code. */
 export interface PickupTarget {
-  session: ReceptionSession;
+  /** Just what the sheet shows and verifies against; the station has no more of a session than this. */
+  session: Pick<ReceptionSession, "eventId" | "title">;
   row: ArrivalRow | null;
   /** A code the check-in station's scanner read; the desk still confirms before it is verified. */
   initialCode?: string;

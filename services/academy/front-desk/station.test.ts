@@ -1,0 +1,204 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { frontdesk } from "~encore/clients";
+
+import { authAs, grant, idem } from "../../lib/testing";
+import { dayFromNow, laterToday, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
+
+/*
+ * The check-in station's own endpoints (review H3 + M2): a counts-only board, a lookup by first
+ * name + last initial for today's expected children, and a check-in whose answer is a label.
+ * The opsWorld U10 team has Adam Haddad (athletes[0]) and Kid1..Kid5 Family1..Family5; U12 has
+ * Girl0..Girl3 Family0..Family3.
+ */
+
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e as { code?: string }).code ?? String(e);
+  }
+};
+const NAMES = ["Adam", "Haddad", "Kid1", "Family1", "Kid2", "Girl0", "Family0"];
+
+let w: OpsWorld;
+let session: string;
+beforeAll(async () => {
+  w = await opsWorld("stn");
+  session = await oneOff(w, 0, laterToday());
+});
+
+describe("station board (M2)", () => {
+  it("answers counts and ids with a state, and names nobody", async () => {
+    const b = await frontdesk.stationBoard({ authData: w.frontDesk });
+    expect(b.date).toBe(dayFromNow(0));
+    const s = b.sessions.find((x) => x.eventId === session)!;
+    expect(s.counts.expected).toBe(w.u10.athletes.length);
+    expect(s.athletes.map((a) => a.athleteId).sort()).toEqual([...w.u10.athletes].sort());
+    expect(s.athletes.every((a) => a.state === "expected")).toBe(true);
+    expect(s.canCheckIn).toBe(true);
+    expect(b.can.checkIn).toBe(true);
+    // Nothing that names a child, shows a face, flags medical need or lists who may collect.
+    const text = JSON.stringify(b);
+    for (const n of NAMES) expect(text).not.toContain(n);
+    for (const k of ["name", "photoUrl", "pickupList", "pickedUpBy", "hasMedicalAlert"])
+      expect(text).not.toContain(`"${k}"`);
+    expect(Object.keys(s).sort()).toEqual(
+      [
+        "athletes",
+        "canCheckIn",
+        "cancelled",
+        "counts",
+        "endsAt",
+        "eventId",
+        "phase",
+        "startsAt",
+        "teamName",
+        "title",
+      ].sort(),
+    );
+  });
+
+  it("is for desk roles only", async () => {
+    expect(await code(frontdesk.stationBoard({ authData: w.guardian }))).toBe("permission_denied");
+    expect(await code(frontdesk.stationBoard({ authData: w.coach }))).toBe("permission_denied");
+  });
+
+  it("scope: a desk user of another branch sees no sessions; the active scope narrows further", async () => {
+    const outsider = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("front_desk", `${w.rootPath}.elsewhere`)],
+    });
+    const mine = await frontdesk.stationBoard({ authData: outsider });
+    expect(mine.sessions.map((s) => s.eventId)).not.toContain(session);
+    expect(mine.can.checkIn).toBe(false);
+    const narrowed = await frontdesk.stationBoard({
+      authData: { ...w.frontDesk, activeScopePath: `${w.rootPath}.elsewhere` },
+    });
+    expect(narrowed.sessions.map((s) => s.eventId)).not.toContain(session);
+  });
+});
+
+describe("station lookup (H3)", () => {
+  it("finds a child expected today by first name + last initial, as a label", async () => {
+    const r = await frontdesk.stationLookup({ q: "Adam H" }, { authData: w.frontDesk });
+    expect(r.matches).toHaveLength(1);
+    expect(r.matches[0]).toEqual({
+      athleteId: w.u10.athletes[0],
+      label: "Adam H.",
+      eventId: session,
+      sessionTitle: "Training",
+      state: "expected",
+      canCheckIn: true,
+    });
+    const again = await frontdesk.stationLookup({ q: " adam  h. " }, { authData: w.frontDesk });
+    expect(again.matches.map((m) => m.athleteId)).toEqual([w.u10.athletes[0]]);
+    const text = JSON.stringify(r);
+    for (const n of ["Haddad", "payer", "amountDue", "children", "openInvoices", "detail"])
+      expect(text).not.toContain(n);
+  });
+
+  it("is not a search: a prefix, a bare name or a whole surname finds nobody", async () => {
+    for (const q of ["", "A", "Ad", "Adam", "Ada H", "Adam Haddad", "Haddad", "Adam K", "Kid"]) {
+      const r = await frontdesk.stationLookup({ q }, { authData: w.frontDesk });
+      expect(r.matches, q).toEqual([]);
+    }
+  });
+
+  it("covers today's sessions only", async () => {
+    // An academy whose only session is tomorrow: nobody is expected today.
+    const D = await opsWorld("stnd");
+    await oneOff(D, 1, "17:00");
+    const none = await frontdesk.stationLookup({ q: "Adam H" }, { authData: D.frontDesk });
+    expect(none.matches).toEqual([]);
+    expect(
+      (await frontdesk.stationBoard({ authData: D.frontDesk })).sessions.map((s) => s.eventId),
+    ).toEqual([]);
+    const today = await oneOff(D, 0, laterToday());
+    const some = await frontdesk.stationLookup({ q: "Adam H" }, { authData: D.frontDesk });
+    expect(some.matches.map((m) => [m.athleteId, m.eventId])).toEqual([[D.u10.athletes[0], today]]);
+  });
+
+  it("is for desk roles only", async () => {
+    for (const authData of [w.guardian, w.coach])
+      expect(await code(frontdesk.stationLookup({ q: "Adam H" }, { authData }))).toBe(
+        "permission_denied",
+      );
+  });
+
+  it("scope: a desk user of another branch, or another active scope, finds nobody", async () => {
+    const outsider = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("front_desk", `${w.rootPath}.elsewhere`)],
+    });
+    expect(
+      (await frontdesk.stationLookup({ q: "Adam H" }, { authData: outsider })).matches,
+    ).toEqual([]);
+    expect(
+      (
+        await frontdesk.stationLookup(
+          { q: "Adam H" },
+          { authData: { ...w.frontDesk, activeScopePath: `${w.rootPath}.elsewhere` } },
+        )
+      ).matches,
+    ).toEqual([]);
+  });
+
+  it("tenant isolation: another academy's same-named child is its own, and never visible here", async () => {
+    const B = await opsWorld("stnb");
+    const sessionB = await oneOff(B, 0, laterToday());
+    const a = await frontdesk.stationLookup({ q: "Adam H" }, { authData: w.frontDesk });
+    const b = await frontdesk.stationLookup({ q: "Adam H" }, { authData: B.frontDesk });
+    expect(a.matches.map((m) => m.athleteId)).toEqual([w.u10.athletes[0]]);
+    expect(b.matches.map((m) => m.athleteId)).toEqual([B.u10.athletes[0]]);
+    expect(b.matches[0]!.eventId).toBe(sessionB);
+    // B's board lists none of A's sessions or athletes.
+    const board = await frontdesk.stationBoard({ authData: B.frontDesk });
+    expect(board.sessions.map((s) => s.eventId)).not.toContain(session);
+    expect(JSON.stringify(board)).not.toContain(w.u10.athletes[0]!);
+  });
+});
+
+describe("station check-in", () => {
+  it("checks a child in and answers a label and counts, not the roster", async () => {
+    const r = await frontdesk.stationCheckIn(
+      { idempotencyKey: idem(), eventId: session, athleteId: w.u10.athletes[1]! },
+      { authData: w.frontDesk },
+    );
+    expect(r.label).toBe("Kid1 F.");
+    expect(r.eventId).toBe(session);
+    expect(r.counts.here).toBe(1);
+    expect(Object.keys(r).sort()).toEqual(["counts", "eventId", "label"]);
+    const board = await frontdesk.stationBoard({ authData: w.frontDesk });
+    const s = board.sessions.find((x) => x.eventId === session)!;
+    expect(s.athletes.find((a) => a.athleteId === w.u10.athletes[1])?.state).toBe("checked_in");
+  });
+
+  it("keeps the desk's rules: roster only, desk roles only, another academy's session is not_found", async () => {
+    expect(
+      await code(
+        frontdesk.stationCheckIn(
+          { idempotencyKey: idem(), eventId: session, athleteId: w.u12.athletes[1]! },
+          { authData: w.frontDesk },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        frontdesk.stationCheckIn(
+          { idempotencyKey: idem(), eventId: session, athleteId: w.u10.athletes[2]! },
+          { authData: w.guardian },
+        ),
+      ),
+    ).toBe("permission_denied");
+    const B = await opsWorld("stnc");
+    expect(
+      await code(
+        frontdesk.stationCheckIn(
+          { idempotencyKey: idem(), eventId: session, athleteId: w.u10.athletes[2]! },
+          { authData: B.frontDesk },
+        ),
+      ),
+    ).toBe("not_found");
+  });
+});

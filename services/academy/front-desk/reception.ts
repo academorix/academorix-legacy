@@ -47,7 +47,7 @@ type SessionInfo = Awaited<ReturnType<typeof scheduling.sessionInfo>>;
 type SafetyRoster = Awaited<ReturnType<typeof safety.sessionSafety>>["roster"];
 
 /** Safety's roster per session (stages, pickup list, medical flag); absent when safety refuses. */
-async function safetyRosters(eventIds: string[]): Promise<Map<string, SafetyRoster>> {
+export async function safetyRosters(eventIds: string[]): Promise<Map<string, SafetyRoster>> {
   const out = new Map<string, SafetyRoster>();
   await Promise.all(
     eventIds.map(async (eventId) => {
@@ -63,7 +63,7 @@ async function safetyRosters(eventIds: string[]): Promise<Map<string, SafetyRost
 
 const STAGE_RANK: Record<string, number> = { arrived: 1, checked_in: 2 };
 
-async function stagesFor(em: EntityManager, eventIds: string[]) {
+export async function stagesFor(em: EntityManager, eventIds: string[]) {
   const rows = eventIds.length ? await em.find(ArrivalRow, { eventId: { $in: eventIds } }) : [];
   const best = new Map<string, "arrived" | "checked_in">();
   for (const r of rows) {
@@ -75,7 +75,7 @@ async function stagesFor(em: EntityManager, eventIds: string[]) {
   return best;
 }
 
-function sessionRow(
+export function sessionRow(
   a: AuthData,
   s: SessionInfo,
   stages: Map<string, "arrived" | "checked_in">,
@@ -170,6 +170,33 @@ async function deskBranchFilter(
   }
 }
 
+/**
+ * The sessions of `date` (default today) the caller may see at the desk, narrowed to a branch
+ * when one is asked for. The grants decide (`canSeeSession`); the branch only narrows.
+ */
+export async function boardSessions(
+  a: AuthData & { tenantID: string },
+  date: string | undefined,
+  branchId?: string,
+  /** Also narrow to the caller's own active scope (a view filter inside the grants). */
+  withActiveScope = false,
+) {
+  const day = await deskDay(date);
+  const { sessions } = await scheduling.sessionsBetween({
+    from: day.start.toISOString(),
+    to: day.end.toISOString(),
+  });
+  const branch = await deskBranchFilter(branchId);
+  const active = withActiveScope ? a.activeScopePath : null;
+  const mine = sessions.filter(
+    (s) =>
+      canSeeSession(a, s.scopePath) &&
+      inDeskBranch(s.scopePath, branch?.path) &&
+      inDeskBranch(s.scopePath, active),
+  );
+  return { day, branch, mine };
+}
+
 /** The board for `date` (default today) — shared by the board and `frontDeskToday`. */
 export async function buildBoard(
   a: AuthData & { tenantID: string },
@@ -181,15 +208,7 @@ export async function buildBoard(
       "front_desk_your_role_cannot_use",
       "your role can't use the front desk",
     );
-  const day = await deskDay(date);
-  const { sessions } = await scheduling.sessionsBetween({
-    from: day.start.toISOString(),
-    to: day.end.toISOString(),
-  });
-  const branch = await deskBranchFilter(branchId);
-  const mine = sessions.filter(
-    (s) => canSeeSession(a, s.scopePath) && inDeskBranch(s.scopePath, branch?.path),
-  );
+  const { day, branch, mine } = await boardSessions(a, date, branchId);
   const rosters = await safetyRosters(mine.map((s) => s.event.id));
   const orm = await getOrm();
   const now = new Date();
@@ -271,86 +290,96 @@ export const deskCheckIn = api(
     stage: string;
     /** When the desk saw the arrival (offline replay). Within 12 h past / 5 min future; default now. */
     observedAt?: string;
-  }): Promise<ReceptionSessionWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const observed = observedAtOrNow(req.observedAt);
-      if (!isDeskStage(req.stage))
-        throw coded.invalidArgument(
-          "front_desk_desk_records_arrived_and_checked",
-          "the desk records Arrived and Checked in only",
-        );
-      if (!req.athleteIds.length)
-        throw coded.invalidArgument("front_desk_choose_who_s_here", "choose who's here");
-      return idempotent(
-        idempotencyStore,
-        { tenant: a.tenantID, op: "deskCheckIn", key: req.idempotencyKey },
-        async () => {
-          const s = await visibleSession(a, req.eventId);
-          if (!canCheckInAt(a, s.scopePath))
-            throw coded.permissionDenied(
-              "front_desk_your_role_cannot_check_athletes",
-              "your role can't check athletes in",
-            );
-          if (s.event.status === "cancelled")
-            throw coded.failedPrecondition(
-              "front_desk_this_session_was_cancelled",
-              "this session was cancelled",
-            );
-          // The academy (or this branch) checks members in by their card or band code only.
-          if (await checkInNeedsCode(a.tenantID, s.team.id))
-            throw coded.failedPrecondition(
-              "front_desk_this_branch_checks_members",
-              "This branch checks members in with their card or band code: use Gate check-in",
-            );
-          const onRoster = new Set(s.roster.map((r) => r.athleteId));
-          const stranger = req.athleteIds.find((id) => !onRoster.has(id));
-          if (stranger)
-            throw coded.invalidArgument(
-              "front_desk_that_athlete_is_not_on_this",
-              "that athlete isn't on this session's roster",
-            );
-          // Safety's own write: its timeline rules, its notifications to guardians, its audit.
-          const view = await safety.advanceSession({
-            idempotencyKey: `desk:${req.idempotencyKey}`,
-            eventId: s.event.id,
-            athleteIds: [...new Set(req.athleteIds)],
-            stage: req.stage,
-            at: observed.toISOString(),
-          });
-          // The desk's own record (who checked in at the door, and when).
-          const orm = await getOrm();
-          const now = observed;
-          const row = await withTenant(orm, a, async (em) => {
-            const have = await em.find(ArrivalRow, { eventId: s.event.id, stage: req.stage });
-            const done = new Set(have.map((x) => x.athleteId as string));
-            for (const athleteId of new Set(req.athleteIds)) {
-              if (done.has(athleteId)) continue;
-              em.create(ArrivalRow, {
-                id: newPublicId("deskArrival"),
-                tenantId: a.tenantID as never,
-                eventId: s.event.id,
-                scopePath: s.scopePath,
-                athleteId: athleteId as never,
-                stage: req.stage,
-                recordedBy: a.userID as never,
-                recordedByName: a.displayName,
-                recordedAt: now,
-              });
-            }
-            await em.flush();
-            return sessionRow(a, s, await stagesFor(em, [s.event.id]), now, view.roster);
-          });
-          await announce(
-            recordChanged.publish(
-              recordChange(a.tenantID, s.scopePath, "checkin", s.event.id, "create"),
-            ),
-          );
-          return row;
-        },
-      );
-    }),
+  }): Promise<ReceptionSessionWire> => guard(async () => performDeskCheckIn(tenantCaller(), req)),
 );
+
+/** The desk's check-in, shared by `deskCheckIn` and the check-in station's own endpoint. */
+export async function performDeskCheckIn(
+  a: AuthData & { tenantID: string },
+  req: {
+    idempotencyKey: string;
+    eventId: string;
+    athleteIds: string[];
+    stage: string;
+    observedAt?: string;
+  },
+): Promise<ReceptionSessionWire> {
+  const observed = observedAtOrNow(req.observedAt);
+  if (!isDeskStage(req.stage))
+    throw coded.invalidArgument(
+      "front_desk_desk_records_arrived_and_checked",
+      "the desk records Arrived and Checked in only",
+    );
+  if (!req.athleteIds.length)
+    throw coded.invalidArgument("front_desk_choose_who_s_here", "choose who's here");
+  return idempotent(
+    idempotencyStore,
+    { tenant: a.tenantID, op: "deskCheckIn", key: req.idempotencyKey },
+    async () => {
+      const s = await visibleSession(a, req.eventId);
+      if (!canCheckInAt(a, s.scopePath))
+        throw coded.permissionDenied(
+          "front_desk_your_role_cannot_check_athletes",
+          "your role can't check athletes in",
+        );
+      if (s.event.status === "cancelled")
+        throw coded.failedPrecondition(
+          "front_desk_this_session_was_cancelled",
+          "this session was cancelled",
+        );
+      // The academy (or this branch) checks members in by their card or band code only.
+      if (await checkInNeedsCode(a.tenantID, s.team.id))
+        throw coded.failedPrecondition(
+          "front_desk_this_branch_checks_members",
+          "This branch checks members in with their card or band code: use Gate check-in",
+        );
+      const onRoster = new Set(s.roster.map((r) => r.athleteId));
+      const stranger = req.athleteIds.find((id) => !onRoster.has(id));
+      if (stranger)
+        throw coded.invalidArgument(
+          "front_desk_that_athlete_is_not_on_this",
+          "that athlete isn't on this session's roster",
+        );
+      // Safety's own write: its timeline rules, its notifications to guardians, its audit.
+      const view = await safety.advanceSession({
+        idempotencyKey: `desk:${req.idempotencyKey}`,
+        eventId: s.event.id,
+        athleteIds: [...new Set(req.athleteIds)],
+        stage: req.stage,
+        at: observed.toISOString(),
+      });
+      // The desk's own record (who checked in at the door, and when).
+      const orm = await getOrm();
+      const now = observed;
+      const row = await withTenant(orm, a, async (em) => {
+        const have = await em.find(ArrivalRow, { eventId: s.event.id, stage: req.stage });
+        const done = new Set(have.map((x) => x.athleteId as string));
+        for (const athleteId of new Set(req.athleteIds)) {
+          if (done.has(athleteId)) continue;
+          em.create(ArrivalRow, {
+            id: newPublicId("deskArrival"),
+            tenantId: a.tenantID as never,
+            eventId: s.event.id,
+            scopePath: s.scopePath,
+            athleteId: athleteId as never,
+            stage: req.stage,
+            recordedBy: a.userID as never,
+            recordedByName: a.displayName,
+            recordedAt: now,
+          });
+        }
+        await em.flush();
+        return sessionRow(a, s, await stagesFor(em, [s.event.id]), now, view.roster);
+      });
+      await announce(
+        recordChanged.publish(
+          recordChange(a.tenantID, s.scopePath, "checkin", s.event.id, "create"),
+        ),
+      );
+      return row;
+    },
+  );
+}
 
 /** Pickup at the desk: safety's `verifyPickup` rules (unknown person ⇒ blocked + alert). */
 export const deskVerifyPickup = api(

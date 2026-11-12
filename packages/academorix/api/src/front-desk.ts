@@ -126,6 +126,54 @@ export interface WalkInMatch {
   amountDue: Money | null;
 }
 
+// --- the check-in station (review H3 / M2) ---------------------------------------------------
+
+/**
+ * What the check-in station knows of a session: counts, and the athletes expected as ids with a
+ * state. No name, photo, medical flag or pickup person: families stand in front of that screen.
+ */
+export interface StationSession {
+  eventId: Id<"event">;
+  title: string;
+  teamName: string;
+  startsAt: Iso;
+  endsAt: Iso;
+  phase: SessionPhase;
+  cancelled: boolean;
+  counts: ArrivalCounts;
+  athletes: readonly { athleteId: Id<"athlete">; state: ArrivalState }[];
+  canCheckIn: boolean;
+}
+
+export interface StationBoard {
+  date: IsoDate;
+  sessions: readonly StationSession[];
+  can: { checkIn: boolean };
+}
+
+/** A child expected today, found by first name + last initial. */
+export interface StationMatch {
+  athleteId: Id<"athlete">;
+  /** "Sam K." — never the full name. */
+  label: string;
+  eventId: Id<"event">;
+  sessionTitle: string;
+  state: ArrivalState;
+  canCheckIn: boolean;
+}
+
+export interface StationCheckInInput extends Idempotent {
+  eventId: Id<"event">;
+  athleteId: Id<"athlete">;
+}
+
+export interface StationCheckIn {
+  /** "Sam K." */
+  label: string;
+  eventId: Id<"event">;
+  counts: ArrivalCounts;
+}
+
 // --- visitors + day passes --------------------------------------------------------------------
 
 export interface VisitorView extends VisitorEntry {
@@ -312,6 +360,12 @@ export interface FrontDeskApi {
   /** Pickup at the desk: safety's `verifyPickup` rules (unknown person ⇒ blocked + alert). */
   deskVerifyPickup(input: VerifyPickupInput): Promise<VerifyPickupResult>;
   walkInLookup(query: { q: string }): Promise<readonly WalkInMatch[]>;
+  /** The check-in station's board: counts and expected ids, no names (the tenant and scope are the session's). */
+  stationBoard(): Promise<StationBoard>;
+  /** The station's search: exact first name + last initial ("Sam K"), today's expected children only. */
+  stationLookup(query: { q: string }): Promise<readonly StationMatch[]>;
+  /** Check one child in at the station; the answer is a short label and the session's counts. */
+  stationCheckIn(input: StationCheckInInput): Promise<StationCheckIn>;
   /** Active gates the caller can see (attendance `GET /attendance/gates`). */
   checkInGates(): Promise<readonly CheckInGate[]>;
   /** A tap at a gate: marks the holder present on today's session (`POST /attendance/check-in`). */

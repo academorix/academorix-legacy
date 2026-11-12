@@ -1,13 +1,11 @@
-import { isApiError, type ReceptionSession, type WalkInMatch } from "@academorix/api";
+import { isApiError, type StationMatch, type StationSession } from "@academorix/api";
 import {
-  useDeskBranch,
-  useDeskCheckIn,
-  useReceptionBoard,
   useResolveRecord,
-  useWalkInLookup,
+  useStationBoard,
+  useStationCheckIn,
+  useStationLookup,
 } from "@academorix/api/react";
-import type { Id } from "@academorix/domain";
-import { useActiveScope } from "@academorix/tenancy";
+import { parseStationQuery } from "@academorix/domain";
 import { ArrowRightFromSquare, Gear, Lock, QrCode } from "@gravity-ui/icons";
 import { Button, SearchField } from "@heroui/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -30,7 +28,9 @@ import { PinConfirm } from "./pin-confirm";
  * A scanner checks athletes in; a pickup code opens the desk's pickup check (a scan never
  * releases a child by itself); a name search covers the athlete without a card. The screen shows
  * session counts and the last scan's outcome, never a roster, because families stand in front
- * of it, and the outcome clears itself after RESULT_MS. A pickup is the one thing a scan can
+ * of it, and the outcome clears itself after RESULT_MS. It reads only the station's own
+ * endpoints (review H3, M2): counts and ids with a state, and a search that needs a first name
+ * plus a last initial and answers "Sam K."; nothing on this screen holds a full name. A pickup is the one thing a scan can
  * start but not finish: releasing a child, or reporting someone "not on the list", takes the staff
  * PIN, and the collector's name leaves the screen after RESULT_MS. There is no way from here into the rest
  * of the console: no schedule window, and Exit / Change PIN ask for the staff PIN (kiosk-view).
@@ -40,9 +40,7 @@ const RESULT_MS = 10_000;
 type Outcome =
   | { tone: "working" }
   | { tone: "success" | "warning" | "danger"; title: string; detail?: string }
-  | { tone: "choose"; code: string; sessions: readonly ReceptionSession[] };
-
-const firstName = (full: string) => full.trim().split(/\s+/)[0] ?? full;
+  | { tone: "choose"; code: string; sessions: readonly StationSession[] };
 
 /** A short tone so the person scanning needn't watch the screen. Silent where audio isn't allowed. */
 function beep(ok: boolean) {
@@ -83,11 +81,9 @@ export function KioskStation({
   onExit: () => void;
 }) {
   const t = useT();
-  // The same branch the member's reception desk opens on (`frontDesk.defaultBranch`).
-  const { selectable } = useActiveScope();
-  const desk = useDeskBranch(selectable);
-  const board = useReceptionBoard(undefined, desk.ready, desk.branchId);
-  const checkIn = useDeskCheckIn();
+  // Counts and expected ids only; the tenant and scope are the session's, not parameters.
+  const board = useStationBoard();
+  const checkIn = useStationCheckIn();
   const resolve = useResolveRecord();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [pickup, setPickup] = useState<PickupTarget | null>(null);
@@ -131,13 +127,13 @@ export function KioskStation({
         case "already":
           return say({
             tone: "warning",
-            title: t("console.kiosk.result.already", { name: firstName(plan.row.name) }),
+            title: t("console.kiosk.result.alreadyHere"),
             detail: t("console.kiosk.result.alreadyDetail", { title: plan.session.title }),
           });
         case "not_coming":
           return say({
             tone: "warning",
-            title: t("console.kiosk.result.notComing", { name: firstName(plan.row.name) }),
+            title: t("console.kiosk.result.notComingToday"),
             detail: t("console.kiosk.result.notComingDetail"),
           });
         case "no_access":
@@ -148,14 +144,13 @@ export function KioskStation({
           });
         case "check_in":
           try {
-            await checkIn.mutateAsync({
+            const done = await checkIn.mutateAsync({
               eventId: plan.session.eventId,
-              athleteIds: [plan.row.athleteId],
-              stage: "checked_in",
+              athleteId: plan.row.athleteId,
             });
             say({
               tone: "success",
-              title: t("console.kiosk.result.checkedIn", { name: firstName(plan.row.name) }),
+              title: t("console.kiosk.result.checkedIn", { name: done.label }),
               detail: t("console.kiosk.result.checkedInDetail", {
                 title: plan.session.title,
                 time: timeOf(plan.session.startsAt),
@@ -199,7 +194,11 @@ export function KioskStation({
           });
         setOutcome(null);
         if (candidates.length === 1)
-          return setPickup({ session: candidates[0]!, row: null, initialCode: target.code });
+          return setPickup({
+            session: { eventId: candidates[0]!.eventId, title: candidates[0]!.title },
+            row: null,
+            initialCode: target.code,
+          });
         return setOutcome({ tone: "choose", code: target.code, sessions: candidates });
       }
 
@@ -252,7 +251,11 @@ export function KioskStation({
               outcome={outcome}
               onChoose={(session) => {
                 setOutcome(null);
-                setPickup({ session, row: null, initialCode: outcome.code });
+                setPickup({
+                  session: { eventId: session.eventId, title: session.title },
+                  row: null,
+                  initialCode: outcome.code,
+                });
               }}
               onDismiss={() => setOutcome(null)}
             />
@@ -262,7 +265,6 @@ export function KioskStation({
           <Search
             canCheckIn={canCheckIn}
             q={q}
-            sessions={sessions}
             onChange={setQ}
             onDone={(o) => {
               setQ("");
@@ -386,7 +388,7 @@ function ChooseSession({
   onDismiss,
 }: {
   outcome: Extract<Outcome, { tone: "choose" }>;
-  onChoose: (session: ReceptionSession) => void;
+  onChoose: (session: StationSession) => void;
   onDismiss: () => void;
 }) {
   const t = useT();
@@ -429,45 +431,35 @@ function ChooseSession({
 function Search({
   q,
   onChange,
-  sessions,
   canCheckIn,
   onDone,
 }: {
   q: string;
   onChange: (q: string) => void;
-  sessions: readonly ReceptionSession[];
   canCheckIn: boolean;
   onDone: (outcome: Outcome) => void;
 }) {
   const t = useT();
-  const found = useWalkInLookup(q);
-  const checkIn = useDeskCheckIn();
-  const searching = q.trim().length >= 2;
-  // Only athletes can be checked in; guardians are listed by the desk, not here.
-  const matches = (found.data ?? []).filter((m) => m.kind === "athlete");
+  const found = useStationLookup(q);
+  const checkIn = useStationCheckIn();
+  // The search needs a first name and a last initial ("Sam K"); anything less finds nobody.
+  const searching = parseStationQuery(q.trim()) !== null;
+  const matches = found.data ?? [];
 
-  const run = async (m: WalkInMatch) => {
-    if (!m.todaySession) return;
+  const run = async (m: StationMatch) => {
     try {
-      await checkIn.mutateAsync({
-        eventId: m.todaySession.eventId,
-        athleteIds: [m.id as Id<"athlete">],
-        stage: "checked_in",
-      });
+      const done = await checkIn.mutateAsync({ eventId: m.eventId, athleteId: m.athleteId });
       onDone({
         tone: "success",
-        title: t("console.kiosk.result.checkedIn", { name: firstName(m.name) }),
-        detail: m.todaySession.title,
+        title: t("console.kiosk.result.checkedIn", { name: done.label }),
+        detail: m.sessionTitle,
       });
     } catch (e) {
       onDone({ tone: "danger", title: t("console.kiosk.result.failed"), detail: errorText(e) });
     }
   };
-  const may = (m: WalkInMatch) =>
-    canCheckIn &&
-    !!m.todaySession &&
-    (m.todaySession.state === "expected" || m.todaySession.state === "arrived") &&
-    sessions.some((s) => s.eventId === m.todaySession!.eventId && s.canCheckIn);
+  const may = (m: StationMatch) =>
+    canCheckIn && m.canCheckIn && (m.state === "expected" || m.state === "arrived");
 
   return (
     <section aria-labelledby="kiosk-search-title" className="space-y-3">
@@ -496,19 +488,20 @@ function Search({
       <ul className="divide-y divide-separator">
         {searching
           ? matches.map((m) => (
-              <li key={m.id} className="flex flex-wrap items-center gap-2 py-3">
+              <li
+                key={`${m.eventId}:${m.athleteId}`}
+                className="flex flex-wrap items-center gap-2 py-3"
+              >
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium">{m.name}</p>
+                  <p className="font-medium">{m.label}</p>
                   <p className="type-small text-muted">
-                    {m.todaySession
-                      ? t("console.kiosk.search.today", { title: m.todaySession.title })
-                      : m.detail}
+                    {t("console.kiosk.search.today", { title: m.sessionTitle })}
                   </p>
                 </div>
-                {m.todaySession ? <ArrivalPill state={m.todaySession.state} /> : null}
+                <ArrivalPill state={m.state} />
                 {may(m) ? (
                   <Button
-                    aria-label={t("console.kiosk.search.checkInOf", { name: m.name })}
+                    aria-label={t("console.kiosk.search.checkInOf", { name: m.label })}
                     isPending={checkIn.isPending}
                     variant="primary"
                     onPress={() => void run(m)}
@@ -526,7 +519,7 @@ function Search({
 
 // --- today ----------------------------------------------------------------------------------------
 
-function Today({ sessions, loading }: { sessions: readonly ReceptionSession[]; loading: boolean }) {
+function Today({ sessions, loading }: { sessions: readonly StationSession[]; loading: boolean }) {
   const t = useT();
   const open = sessions.filter((s) => s.phase !== "finished");
   return (

@@ -74,29 +74,18 @@ test("anything else is unreadable, never sent on", () => {
 
 // --- which session a check-in goes to -----------------------------------------------------------
 
-const row = (athleteId, state, name = "Adam Hassan") => ({
-  athleteId,
-  name,
-  photoUrl: null,
-  state,
-  pickedUpBy: null,
-  hasMedicalAlert: false,
-  pickupList: [],
-});
-const session = (eventId, phase, startsAt, arrivals, extra = {}) => ({
+// The station's rows: an id and a state, never a name (review M2).
+const row = (athleteId, state) => ({ athleteId, state });
+const session = (eventId, phase, startsAt, athletes, extra = {}) => ({
   eventId,
   title: eventId,
   teamName: "U10",
-  sportKey: "football",
-  venue: "Pitch 1",
-  branchName: "Main",
   startsAt,
   endsAt: startsAt,
-  meetAt: null,
   phase,
   cancelled: false,
-  counts: { expected: 0, here: 0, notComing: 0, pickedUp: 0, total: arrivals.length },
-  arrivals,
+  counts: { expected: 0, here: 0, notComing: 0, pickedUp: 0, total: athletes.length },
+  athletes,
   canCheckIn: true,
   ...extra,
 });

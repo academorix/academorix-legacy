@@ -118,31 +118,45 @@ test("Gulf yearly per month is ten months over twelve, rounded down to a whole u
   }
 });
 
-// Row 5.11: AI ships as a beta with credits per plan; the page and the pricing table agree with
-// the credits `platform/ai` meters (`aiCreditsPerMonth`).
+// Row 5.11 / owner decision 2026-11-12: AI ships as a beta with two allowances per plan, Sidekick
+// credits and Video Analytics videos; the page and the pricing table agree with the figures
+// `platform/ai` meters (`AI_TOKEN_CREDITS_PER_MONTH`, `VIDEO_ANALYSES_PER_MONTH`).
+const { AI_TOKEN_CREDITS_PER_MONTH, VIDEO_ANALYSES_PER_MONTH } = await import(
+  `${D}/academy-plans.ts`
+);
 const { AI_PLAN_CREDITS_ANSWER } = await import("../lib/marketing/content/docs/ai.ts");
-const shownCredits = (id) => {
-  const n = ACADEMY_PLANS[id].aiCreditsPerMonth;
-  return n === null ? null : n.toLocaleString("en-US");
+const plus = (id) => (id === "enterprise" ? "+" : "");
+const compareRow = (prefix) => {
+  const compare = PRICING_PAGES.flatMap((p) => p.sections).find((s) => s.planIds);
+  const row = compare.groups.flatMap((g) => g.rows).find((r) => r.feature.startsWith(prefix));
+  assert.ok(row, `the comparison has a "${prefix}" row`);
+  return { row, planIds: compare.planIds };
 };
 
-test("the AI credits row in the comparison matches the catalogue", () => {
-  const compare = PRICING_PAGES.flatMap((p) => p.sections).find((s) => s.planIds);
-  const row = compare.groups.flatMap((g) => g.rows).find((r) => r.feature.startsWith("AI credits"));
-  assert.ok(row, "the comparison has an AI credits row");
+test("the Sidekick credits row in the comparison matches the catalogue", () => {
+  const { row, planIds } = compareRow("Sidekick AI credits");
   assert.deepEqual(
     row.values,
-    compare.planIds.map((id) => ({ text: shownCredits(id) ?? "Unlimited" })),
+    planIds.map((id) => ({
+      text: `${AI_TOKEN_CREDITS_PER_MONTH[id].toLocaleString("en-US")}${plus(id)}`,
+    })),
   );
 });
 
-test("the AI page's plan answer names every plan's credits", () => {
+test("the Video Analytics row in the comparison matches the catalogue", () => {
+  const { row, planIds } = compareRow("Video Analytics");
+  assert.deepEqual(
+    row.values,
+    planIds.map((id) => ({ text: `${VIDEO_ANALYSES_PER_MONTH[id]}${plus(id)}` })),
+  );
+});
+
+test("the AI page's plan answer names every plan's credits and videos", () => {
   for (const id of ACADEMY_PLAN_IDS) {
-    const credits = shownCredits(id) ?? "unlimited";
-    assert.ok(
-      AI_PLAN_CREDITS_ANSWER.includes(`${ACADEMY_PLANS[id].name} ${credits}`),
-      `${id}: ${credits}`,
-    );
+    const name = ACADEMY_PLANS[id].name;
+    const credits = AI_TOKEN_CREDITS_PER_MONTH[id].toLocaleString("en-US");
+    assert.ok(AI_PLAN_CREDITS_ANSWER.includes(`${name} ${credits}`), `${id}: ${credits}`);
+    assert.ok(AI_PLAN_CREDITS_ANSWER.includes(`${name} ${VIDEO_ANALYSES_PER_MONTH[id]}`), id);
   }
 });
 

@@ -4,18 +4,30 @@
  * (`services/insights/assistant/capabilities.ts`); every phase spec is something the engine
  * (`services/platform/ai`) enforces.
  */
-import { ACADEMY_PLANS, TRIAL_PLAN, type AcademyPlanId } from "@academorix/domain";
+import {
+  AI_TOKEN_CREDITS_PER_MONTH,
+  AI_TRIAL_TOKEN_CREDITS,
+  VIDEO_ANALYSES_PER_MONTH,
+  VIDEO_TRIAL_ANALYSES,
+  type AcademyPlanId,
+} from "@academorix/domain";
 import { START_TRIAL_HREF } from "../../site";
 import type { AiTeaserSection, PageDoc } from "../schema";
 
-/** A plan's monthly AI credits from the platform price list ("2,000", "unlimited"). */
-const credits = (plan: AcademyPlanId): string => {
-  const n = ACADEMY_PLANS[plan].aiCreditsPerMonth;
-  return n === null ? "unlimited" : n.toLocaleString("en-US");
-};
+/** A plan's Sidekick credits a month (owner decision 2026-11-12): "500" … "10,000". */
+const credits = (plan: AcademyPlanId): string =>
+  (AI_TOKEN_CREDITS_PER_MONTH[plan] ?? 0).toLocaleString("en-US");
 
-/** "Which plans include it?": AI ships as a beta with credits per plan (owner decision 5.11). */
-export const AI_PLAN_CREDITS_ANSWER = `Every plan, with monthly AI credits: Starter ${credits("starter")}, Pro ${credits("pro")}, Business ${credits("business")} and Enterprise ${credits("enterprise")}. The free trial gets ${ACADEMY_PLANS[TRIAL_PLAN].name}'s credits. One credit is one answer, and an academy can set a lower monthly cap.`;
+/** A plan's Video Analytics match videos a month: "1" … "20". */
+const videos = (plan: AcademyPlanId): string =>
+  VIDEO_ANALYSES_PER_MONTH[plan].toLocaleString("en-US");
+
+/**
+ * "Which plans include it?": two allowances on every plan (owner decision 2026-11-12) — Sidekick
+ * credits and Video Analytics videos — from the platform price list, so the page and the meters
+ * agree.
+ */
+export const AI_PLAN_CREDITS_ANSWER = `Every plan includes two monthly AI allowances. Sidekick credits: Starter ${credits("starter")}, Pro ${credits("pro")}, Business ${credits("business")} and Enterprise ${credits("enterprise")} or more, and ${AI_TRIAL_TOKEN_CREDITS.toLocaleString("en-US")} during the free trial; a typical answer uses 2 or 3 credits. Video Analytics: Starter ${videos("starter")}, Pro ${videos("pro")}, Business ${videos("business")} and Enterprise ${videos("enterprise")} or more match videos a month, each up to 2 hours of footage, and ${VIDEO_TRIAL_ANALYSES} during the trial. Unused allowance doesn't roll over, extra packs can be bought, and an academy can set a lower monthly cap.`;
 
 export const AI_PAGES: PageDoc[] = [
   {

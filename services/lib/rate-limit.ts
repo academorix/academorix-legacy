@@ -46,6 +46,23 @@ type HeaderBag = Record<string, string | string[] | undefined>;
 const WORKER_SUBREQUEST_IP = "2a06:98c0:3600::103";
 
 /**
+ * Interim while `EdgeWorkerSharedSecret` is unset (or a Worker has no binding): every request
+ * from every Worker shares ONE per-IP counter (the egress address above), so a per-visitor
+ * allowance would refuse real visitors after a handful of requests. A counter whose value is
+ * that address therefore gets `max × WORKER_EGRESS_FACTOR`: high enough that real traffic through
+ * our Workers does not trip it, low enough to still cap a stranger's Worker. Per-tenant, per-email
+ * and global counters are untouched. With the secret and the Workers' bindings set, our Workers
+ * are identified by proof and carry the visitor's own address, so this bucket sees only strangers.
+ */
+export const WORKER_EGRESS_FACTOR = 50;
+
+const isWorkerEgress = (value: string) => value.endsWith(WORKER_SUBREQUEST_IP);
+
+/** `rule` with its allowance scaled up when `value` is the shared Worker egress address. */
+const effectiveRule = (rule: RateLimitRule, value: string): RateLimitRule =>
+  isWorkerEgress(value) ? { ...rule, max: rule.max * WORKER_EGRESS_FACTOR } : rule;
+
+/**
  * The proof our own Workers (landing, academy sites, console custom-host) add to a request that
  * forwards a visitor's IP: this header, carrying the value of the Encore secret `EdgeWorkerSharedSecret`.
  * Anyone can run a Worker, so the Worker address alone proves nothing.
@@ -82,7 +99,8 @@ function sameSecret(a: string, b: string): boolean {
  * (`X-Forwarded-For`'s first hop, else `X-Real-IP`) is used only when the request proves it
  * comes from OUR Worker: `EDGE_PROOF_HEADER` equals `EdgeWorkerSharedSecret` (constant-time).
  * A Worker subrequest without that proof, a wrong proof, or an unset secret all fall back to the
- * connecting address, never to a header a stranger chose. With no connecting address at all
+ * connecting address, never to a header a stranger chose (a Worker's shared egress address then
+ * counts under the higher interim allowance, `WORKER_EGRESS_FACTOR`). With no connecting address at all
  * (`encore run`, tests) the answer is "unknown". `expectedProof` is for tests.
  */
 export function clientIpFrom(
@@ -145,18 +163,23 @@ export async function consume(
   rule: RateLimitRule,
   value: string,
   now = Date.now(),
+  /** An endpoint that must not run unmetered (a family-facing search) refuses while the cache is down. */
+  failClosed = false,
 ): Promise<RateLimitDecision> {
+  const limit = effectiveRule(rule, value);
   let n: number;
   try {
     n = await counter.increment(rateLimitKey(rule, value, now), 1);
   } catch (err) {
-    warn("rate limit: cache unavailable, request let through", {
+    warn(`rate limit: cache unavailable, request ${failClosed ? "refused" : "let through"}`, {
       bucket: rule.bucket,
       error: err instanceof Error ? err.message : String(err),
     });
-    return { allowed: true, retryAfter: 0 };
+    return failClosed
+      ? { allowed: false, retryAfter: secondsLeft(rule, now) }
+      : { allowed: true, retryAfter: 0 };
   }
-  if (n <= rule.max) return { allowed: true, retryAfter: 0 };
+  if (n <= limit.max) return { allowed: true, retryAfter: 0 };
   return { allowed: false, retryAfter: secondsLeft(rule, now) };
 }
 
@@ -187,8 +210,9 @@ export async function hit(
   rule: RateLimitRule,
   value: string,
   now = Date.now(),
+  failClosed = false,
 ): Promise<void> {
-  const d = await consume(counter, rule, value, now);
+  const d = await consume(counter, rule, value, now, failClosed);
   if (!d.allowed) throw rateLimited(d.retryAfter);
 }
 
@@ -272,7 +296,9 @@ export async function spent(
   now = Date.now(),
 ): Promise<boolean> {
   try {
-    return ((await counter.get(rateLimitKey(rule, value, now))) ?? 0) >= rule.max;
+    return (
+      ((await counter.get(rateLimitKey(rule, value, now))) ?? 0) >= effectiveRule(rule, value).max
+    );
   } catch {
     return false;
   }

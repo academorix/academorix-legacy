@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   clientIpFrom,
   consume,
+  WORKER_EGRESS_FACTOR,
   countMiss,
   hit,
   rateLimited,
@@ -229,5 +230,53 @@ describe("429 + Retry-After (L.6)", () => {
     // another network is its own bucket
     const other = { "cf-connecting-ip": "203.0.113.51" };
     expect(await refusedRaw(counter, RULE, other, fakeResponse() as never, T0)).toBe(false);
+  });
+});
+
+describe("Worker egress bucket (interim while EdgeWorkerSharedSecret is unset)", () => {
+  const WORKER_IP = "2a06:98c0:3600::103";
+  const run = async (counter: IntKeyspace<RateLimitKey>, value: string, n: number) => {
+    let last = true;
+    for (let i = 0; i < n; i++) last = (await consume(counter, RULE, value, T0)).allowed;
+    return last;
+  };
+
+  it("the shared Worker address gets the higher allowance, then is still capped", async () => {
+    const { counter } = memoryCounter();
+    expect(await run(counter, WORKER_IP, RULE.max * WORKER_EGRESS_FACTOR)).toBe(true);
+    expect((await consume(counter, RULE, WORKER_IP, T0)).allowed).toBe(false);
+  });
+
+  it("a visitor address keeps the normal allowance, and so does a tenant-prefixed one", async () => {
+    const { counter } = memoryCounter();
+    expect(await run(counter, "203.0.113.7", RULE.max)).toBe(true);
+    expect((await consume(counter, RULE, "203.0.113.7", T0)).allowed).toBe(false);
+    expect(await run(counter, `ten_x:${WORKER_IP}`, RULE.max * WORKER_EGRESS_FACTOR)).toBe(true);
+    expect((await consume(counter, RULE, `ten_x:${WORKER_IP}`, T0)).allowed).toBe(false);
+    expect(await run(counter, "email:someone@example.com", RULE.max)).toBe(true);
+    expect((await consume(counter, RULE, "email:someone@example.com", T0)).allowed).toBe(false);
+  });
+
+  it("an unproven Worker request lands in that bucket; a valid proof uses the visitor's own", async () => {
+    const { counter } = memoryCounter();
+    const forged = { "cf-connecting-ip": WORKER_IP, "x-forwarded-for": "203.0.113.9" };
+    expect(clientIpFrom(forged, undefined)).toBe(WORKER_IP);
+    expect(clientIpFrom({ ...forged, "x-academorix-edge-proof": "wrong" }, "right")).toBe(
+      WORKER_IP,
+    );
+    expect(clientIpFrom({ ...forged, "x-academorix-edge-proof": "right" }, "right")).toBe(
+      "203.0.113.9",
+    );
+    // the visitor behind a proven Worker is limited at the normal allowance
+    expect(await run(counter, "203.0.113.9", RULE.max)).toBe(true);
+    expect((await consume(counter, RULE, "203.0.113.9", T0)).allowed).toBe(false);
+  });
+
+  it("spent() reads the same scaled allowance", async () => {
+    const { counter } = memoryCounter();
+    await run(counter, WORKER_IP, RULE.max);
+    expect(await spent(counter, RULE, WORKER_IP, T0)).toBe(false);
+    await run(counter, WORKER_IP, RULE.max * WORKER_EGRESS_FACTOR - RULE.max);
+    expect(await spent(counter, RULE, WORKER_IP, T0)).toBe(true);
   });
 });

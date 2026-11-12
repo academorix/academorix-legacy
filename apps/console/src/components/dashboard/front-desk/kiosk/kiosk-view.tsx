@@ -20,13 +20,15 @@ import { useIdleLock } from "@/lib/use-idle-lock";
 import { useDeskCan } from "../kit";
 import { KioskStation } from "./kiosk-station";
 import { LockScreen } from "./lock-screen";
+import { PinConfirm } from "./pin-confirm";
 import { SettingsDialog } from "./settings-dialog";
 
 /*
  * /front-desk/kiosk — the check-in station, full screen (no console shell; `KioskGate` in
  * app/root.tsx). It opens locked: the PIN is on this device only (lib/kiosk-lock.ts, ADR 0036),
  * chosen the first time. In the desktop app the lock state is reported to the shell so a locked
- * window can't be closed from the keyboard (src-tauri/src/kiosk.rs).
+ * window can't be closed from the keyboard (src-tauri/src/kiosk.rs). Once unlocked it is still
+ * family-facing, so leaving it (and changing the PIN) takes the staff PIN again.
  */
 
 /** The device's storage, or null when the browser refuses it (private modes, policy). */
@@ -54,6 +56,7 @@ export function KioskView() {
   );
   const [locked, setLocked] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [exitAsked, setExitAsked] = useState(false);
   const goTo = useCallback((path: string) => void navigate(path), [navigate]);
 
   // The desktop shell refuses to close a locked window.
@@ -65,6 +68,7 @@ export function KioskView() {
 
   const lock = useCallback(() => {
     setSettingsOpen(false);
+    setExitAsked(false);
     setLocked(true);
   }, []);
   useIdleLock(record?.idleMinutes ?? 0, record !== null && !locked, lock);
@@ -77,6 +81,7 @@ export function KioskView() {
     await exitKiosk(goTo, "/signed-out").catch(() => goTo("/signed-out"));
   }, [storage, key, signOut, goTo]);
 
+  // Runs only after the PIN was accepted (or on the first-run screen, where no PIN exists yet).
   const leave = useCallback(() => {
     void exitKiosk(goTo, "/front-desk").catch(() => goTo("/front-desk"));
   }, [goTo]);
@@ -120,7 +125,7 @@ export function KioskView() {
     <>
       <KioskStation
         academyName={tenant?.name ?? null}
-        onExit={leave}
+        onExit={() => setExitAsked(true)}
         onLock={lock}
         onSettings={() => setSettingsOpen(true)}
       />
@@ -131,6 +136,21 @@ export function KioskView() {
         storageKey={key}
         onChanged={setRecord}
         onOpenChange={setSettingsOpen}
+        onSignOut={() => void endSession()}
+      />
+      <PinConfirm
+        description={t("console.kiosk.exit.description")}
+        isOpen={exitAsked}
+        record={record}
+        storage={storage}
+        storageKey={key}
+        title={t("console.kiosk.exit.title")}
+        onCancel={() => setExitAsked(false)}
+        onSignOut={() => void endSession()}
+        onVerified={() => {
+          setExitAsked(false);
+          leave();
+        }}
       />
     </>
   );

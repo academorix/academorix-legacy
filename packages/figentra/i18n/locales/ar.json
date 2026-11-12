@@ -20607,5 +20607,8 @@
   "ops.invites.releaseReasonRequired": "اكتب سببًا من 10 إلى 500 حرف.",
   "ops.invites.releaseDone": "تم تحرير مكان المؤسسين.",
   "ops.invites.releaseNone": "لا تحتفظ هذه الدعوة بأي مكان للمؤسسين.",
-  "ops.invites.releaseClose": "إغلاق"
+  "ops.invites.releaseClose": "إغلاق",
+  "console.kiosk.exit.title": "مطلوب رمز PIN الخاص بالموظف",
+  "console.kiosk.exit.description": "أدخل رمز PIN لمغادرة محطة تسجيل الحضور.",
+  "console.kiosk.settings.currentPin": "أدخل رمز PIN الحالي قبل اختيار رمز جديد."
 }

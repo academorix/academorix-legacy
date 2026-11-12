@@ -20607,5 +20607,8 @@
   "ops.invites.releaseReasonRequired": "Give a reason of 10 to 500 characters.",
   "ops.invites.releaseDone": "The founding place was freed.",
   "ops.invites.releaseNone": "No founding place was held by this invite.",
-  "ops.invites.releaseClose": "Close"
+  "ops.invites.releaseClose": "Close",
+  "console.kiosk.exit.title": "Staff PIN needed",
+  "console.kiosk.exit.description": "Enter the PIN to leave the check-in station.",
+  "console.kiosk.settings.currentPin": "Enter the current PIN before choosing a new one."
 }

@@ -192,3 +192,27 @@ export async function verifyPin(
   write(storage, key, { ...record, failures, lockedUntil });
   return { ok: false, reason: "wrong", failures, retryAt: lockedUntil || null, signOut: false };
 }
+
+export type ChangePinResult = { ok: true; record: PinRecord } | Exclude<VerifyResult, { ok: true }>;
+
+/**
+ * Replaces the PIN, but only for someone who knows the current one: the old PIN is checked here
+ * (a miss counts like one at the lock screen), so the station's settings can't lock staff out.
+ */
+export async function changePin(
+  storage: LockStorage,
+  key: string,
+  oldPin: string,
+  newPin: string,
+  now: number,
+  iterations = PBKDF2_ITERATIONS,
+): Promise<ChangePinResult> {
+  const checked = await verifyPin(storage, key, oldPin, now);
+  if (!checked.ok) return checked;
+  const record = readPin(storage, key);
+  if (!record) return { ok: false, reason: "none" };
+  return {
+    ok: true,
+    record: await savePin(storage, key, newPin, record.idleMinutes, iterations),
+  };
+}

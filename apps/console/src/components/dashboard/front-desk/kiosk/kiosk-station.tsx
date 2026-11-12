@@ -8,12 +8,12 @@ import {
 } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { useActiveScope } from "@academorix/tenancy";
-import { ArrowRightFromSquare, Calendar, Gear, Lock, QrCode } from "@gravity-ui/icons";
+import { ArrowRightFromSquare, Gear, Lock, QrCode } from "@gravity-ui/icons";
 import { Button, SearchField } from "@heroui/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { EmptyState, ErrorState, LifecycleChip, Notice, notify } from "@/components/platform";
-import { canToggleFullscreen, openScheduleWindow, toggleFullscreen } from "@/lib/desktop";
+import { canToggleFullscreen, toggleFullscreen } from "@/lib/desktop";
 import { useT } from "@/lib/i18n";
 import { classifyScan, pickupSessions, planCheckIn } from "@/lib/kiosk-scan";
 import { createScanDeduper } from "@/lib/scanner";
@@ -28,7 +28,8 @@ import { PickupSheet, type PickupTarget } from "../reception-view";
  * A scanner checks athletes in; a pickup code opens the desk's pickup check (a scan never
  * releases a child by itself); a name search covers the athlete without a card. The screen shows
  * session counts and the last scan's outcome, never a roster, because families stand in front
- * of it, and the outcome clears itself after RESULT_MS.
+ * of it, and the outcome clears itself after RESULT_MS. There is no way from here into the rest
+ * of the console: no schedule window, and Exit / Change PIN ask for the staff PIN (kiosk-view).
  */
 const RESULT_MS = 10_000;
 
@@ -275,8 +276,6 @@ function StationHeader({
     const timer = window.setInterval(() => setNow(new Date()), 15_000);
     return () => window.clearInterval(timer);
   }, []);
-  const openSchedule = () =>
-    void openScheduleWindow().catch(() => notify.danger(t("console.kiosk.station.openFailed")));
   const fullscreen = () =>
     void toggleFullscreen().catch(() =>
       notify.warning(t("console.kiosk.station.fullscreenFailed")),
@@ -291,10 +290,6 @@ function StationHeader({
         {timeOf(now.toISOString())}
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="secondary" onPress={openSchedule}>
-          <Calendar aria-hidden className="size-4" />
-          {t("console.kiosk.station.schedule")}
-        </Button>
         {canToggleFullscreen() ? (
           <Button size="sm" variant="tertiary" onPress={fullscreen}>
             {t("console.kiosk.station.fullscreen")}

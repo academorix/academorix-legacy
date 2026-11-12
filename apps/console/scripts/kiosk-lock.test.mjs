@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  changePin,
   cooldownMs,
   clearPin,
   isWeakPin,
@@ -143,4 +144,49 @@ test("a damaged record is no record", () => {
   assert.equal(readPin(s, KEY), null);
   s.setItem(KEY, JSON.stringify({ v: 1, salt: "x" }));
   assert.equal(readPin(s, KEY), null);
+});
+
+// --- review H1: a new PIN needs the old one --------------------------------------------------------
+
+test("H1: a new PIN needs the current PIN; a wrong one changes nothing and counts as a miss", async () => {
+  const s = memory();
+  const first = await savePin(s, KEY, "4829", 5, ITER);
+  const refused = await changePin(s, KEY, "0000", "7351", 1000, ITER);
+  assert.deepEqual(refused, {
+    ok: false,
+    reason: "wrong",
+    failures: 1,
+    retryAt: null,
+    signOut: false,
+  });
+  // The stored PIN is still the first one, and the miss is on its counter.
+  assert.equal(readPin(s, KEY).hash, first.hash);
+  assert.equal(readPin(s, KEY).failures, 1);
+  assert.deepEqual(await verifyPin(s, KEY, "4829", 2000), { ok: true });
+});
+
+test("H1: with the current PIN the new one replaces it, keeping the idle timeout", async () => {
+  const s = memory();
+  await savePin(s, KEY, "4829", 5, ITER);
+  const r = await changePin(s, KEY, "4829", "7351", 1000, ITER);
+  assert.equal(r.ok, true);
+  assert.equal(r.record.idleMinutes, 5);
+  assert.deepEqual(await verifyPin(s, KEY, "7351", 2000), { ok: true });
+  assert.equal((await verifyPin(s, KEY, "4829", 3000)).ok, false);
+  // A weak new PIN is still refused, even with the right old one.
+  await assert.rejects(changePin(s, KEY, "7351", "1111", 4000, ITER), /weak_pin/);
+});
+
+test("H1: changing the PIN is refused while the station is cooling down, and with no PIN at all", async () => {
+  const s = memory();
+  await savePin(s, KEY, "4829", 2, ITER);
+  const now = 1_000_000;
+  for (let i = 0; i < 5; i++) await verifyPin(s, KEY, "0000", now);
+  const r = await changePin(s, KEY, "4829", "7351", now + 1000, ITER);
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, "cooldown");
+  assert.deepEqual(await changePin(memory(), KEY, "4829", "7351", now, ITER), {
+    ok: false,
+    reason: "none",
+  });
 });

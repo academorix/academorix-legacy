@@ -20607,5 +20607,8 @@
   "ops.invites.releaseReasonRequired": "Укажите причину от 10 до 500 символов.",
   "ops.invites.releaseDone": "Место основателя освобождено.",
   "ops.invites.releaseNone": "Это приглашение не удерживало места основателя.",
-  "ops.invites.releaseClose": "Закрыть"
+  "ops.invites.releaseClose": "Закрыть",
+  "console.kiosk.exit.title": "Нужен PIN сотрудника",
+  "console.kiosk.exit.description": "Введите PIN, чтобы выйти из станции регистрации.",
+  "console.kiosk.settings.currentPin": "Введите текущий PIN, прежде чем выбрать новый."
 }

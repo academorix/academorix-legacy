@@ -1,20 +1,18 @@
 import { Lock } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { useT } from "@/lib/i18n";
 import {
   DEFAULT_IDLE_MINUTES,
-  MAX_FAILURES,
   savePin,
-  verifyPin,
   type IdleMinutes,
   type LockStorage,
   type PinRecord,
 } from "@/lib/kiosk-lock";
 
 import { IdlePicker } from "./idle-picker";
-import { PinPad } from "./pin-pad";
+import { PinEntry } from "./pin-entry";
 import { PinSetup } from "./pin-setup";
 
 /*
@@ -58,12 +56,12 @@ export function LockScreen({
           ) : null}
         </header>
         {record ? (
-          <Unlock
+          <PinEntry
             record={record}
             storage={storage}
             storageKey={storageKey}
             onSignOut={onSignOut}
-            onUnlocked={onUnlocked}
+            onVerified={onUnlocked}
           />
         ) : (
           <FirstRun
@@ -114,88 +112,3 @@ function FirstRun({
     </div>
   );
 }
-
-function Unlock({
-  storage,
-  storageKey,
-  record,
-  onUnlocked,
-  onSignOut,
-}: {
-  storage: LockStorage;
-  storageKey: string;
-  record: PinRecord;
-  onUnlocked: () => void;
-  onSignOut: () => void;
-}) {
-  const t = useT();
-  const [pin, setPin] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  /** Epoch ms until which attempts are refused (from the stored record, then from each miss). */
-  const [retryAt, setRetryAt] = useState(record.lockedUntil);
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    if (retryAt <= Date.now()) return;
-    const timer = window.setInterval(() => {
-      setNow(Date.now());
-      if (Date.now() >= retryAt) {
-        window.clearInterval(timer);
-        setMessage(null);
-      }
-    }, 500);
-    return () => window.clearInterval(timer);
-  }, [retryAt]);
-
-  const waitingSeconds = Math.max(0, Math.ceil((retryAt - now) / 1000));
-  const submit = async (entry: string) => {
-    if (busy || waitingSeconds > 0) return;
-    setBusy(true);
-    try {
-      const r = await verifyPin(storage, storageKey, entry, Date.now());
-      setPin("");
-      if (r.ok) return onUnlocked();
-      if (r.reason === "cooldown") {
-        setRetryAt(r.retryAt);
-        setNow(Date.now());
-      } else if (r.reason === "wrong") {
-        if (r.signOut) {
-          setMessage(t("console.kiosk.lock.signedOut"));
-          return onSignOut();
-        }
-        setMessage(t("console.kiosk.lock.wrong", { left: MAX_FAILURES - r.failures }));
-        if (r.retryAt) {
-          setRetryAt(r.retryAt);
-          setNow(Date.now());
-        }
-      } else {
-        // No PIN on this device any more (another window signed out and cleared it).
-        onSignOut();
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div className="space-y-4">
-      {/* The PIN's length is not stored, so the pad never submits by itself: ✓ or Enter does. */}
-      <PinPad
-        disabled={busy || waitingSeconds > 0}
-        value={pin}
-        onChange={setPin}
-        onSubmit={() => void submit(pin)}
-      />
-      <p aria-live="polite" className="type-small min-h-5 text-center text-danger" role="status">
-        {waitingSeconds > 0
-          ? t("console.kiosk.lock.cooldown", { time: clock(waitingSeconds) })
-          : message}
-      </p>
-    </div>
-  );
-}
-
-/** 295 → "4:55". */
-const clock = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;

@@ -584,8 +584,11 @@ export async function liveData(
               maxAge: t.maxAge,
               slots: week.get(c.ref) ?? [],
               fee:
+                // The plan's price today (commerce), not the team's snapshot of it: a repriced
+                // plan shows its new price here as in a fees section. The snapshot is not shown
+                // for a plan commerce no longer lists (inactive: its cadence is unknown too).
                 s.showFee && t.fee && p
-                  ? { amountMinor: t.fee.amountMinor, currency: t.fee.currency, cadence: p.cadence }
+                  ? { amountMinor: p.amountMinor, currency: p.currency, cadence: p.cadence }
                   : null,
               availability: t.availability,
             },

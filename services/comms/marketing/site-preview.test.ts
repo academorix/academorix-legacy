@@ -389,6 +389,34 @@ describe("GET /sites/preview: the payload (F1, F6)", () => {
   });
 });
 
+describe("programme cards: the fee is the plan's current price", () => {
+  it("a repriced plan shows its new price on the card before the team snapshot updates", async () => {
+    const G = await world("pvg");
+    await saveDraft(G, "Fee draft");
+    await commerce.upsertPlan(
+      {
+        idempotencyKey: idem(),
+        id: G.plan,
+        name: `Staff rate ${SENTINEL}`,
+        cadence: "monthly",
+        priceMinor: 61_000,
+        currency: "AED",
+        description: `For the Haddad family ${SENTINEL}`,
+        active: true,
+      },
+      { authData: G.owner },
+    );
+    const { token } = await mint(G.admin);
+    const p = await preview(G.host, token);
+    const by = (id: string) => p.live.sections.find((s) => s.sectionId === id)!;
+    // The team's own snapshot still says 52 000; the card and the fees section say 61 000.
+    expect(by("fees").items[0]).toMatchObject({ fee: { amountMinor: 61_000 } });
+    expect(by("progs").items[0]).toMatchObject({
+      fee: { amountMinor: 61_000, currency: "AED", cadence: "monthly" },
+    });
+  });
+});
+
 describe("GET /sites/preview: the staged brand (plan §7.2)", () => {
   const baseTheme = (primary: string) => ({
     logo: { light: null, dark: null },

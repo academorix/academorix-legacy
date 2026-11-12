@@ -6,6 +6,7 @@ import {
   STUDIO_INSTRUCTION_MAX,
   blockWords,
   parseShowBlocks,
+  partOfMoney,
   readPath,
   resolveBlocks,
   studioInstruction,
@@ -84,6 +85,43 @@ describe("resolveBlocks", () => {
       unit: "money",
     });
     expect(r.dropped).toBe(0);
+  });
+
+  it("never shows a part of a Money object as a plain number (minor units under a model label)", () => {
+    const r = resolveBlocks(
+      [
+        kpi("invoices[0].amountDue.amountMinor", "billing_overview", "Amount due"),
+        { ...kpi("children[0].sessionsAvailable"), unit: "count" } as BlockInput,
+        {
+          kind: "kpi",
+          label: "Sessions left",
+          value: { call: "billing_overview", path: "children[0].sessionsAvailable" },
+          delta: { call: "billing_overview", path: "invoices[0].amountDue.amountMinor" },
+        } as BlockInput,
+        kpi("invoices[0].amountDue", "billing_overview", "Due"),
+      ],
+      raws,
+      handles(),
+      [],
+    );
+    expect(r.blocks).toEqual([
+      { kind: "kpi", label: "Sessions left", value: 4, unit: "count" },
+      {
+        kind: "kpi",
+        label: "Due",
+        money: { amountMinor: 52500, currency: "AED" },
+        unit: "money",
+      },
+    ]);
+    expect(r.dropped).toBe(2);
+    // Any number inside a Money object counts, whatever the key is called.
+    expect(
+      partOfMoney(
+        { t: { m: { amountMinor: 1, currency: "AED" } } },
+        { call: "t", path: "m.amountMinor" },
+      ),
+    ).toBe(true);
+    expect(partOfMoney({ t: { n: 3 } }, { call: "t", path: "n" })).toBe(false);
   });
 
   it("drops a block whose reference doesn't resolve or has the wrong type", () => {

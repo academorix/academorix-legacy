@@ -131,6 +131,25 @@ const ref = (raws: Readonly<Record<string, unknown>>, r: BlockRef): unknown =>
 
 const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
+/** The path one level up (`a.b[2].c` → `a.b[2]`), or null at the top. */
+function parentPath(path: string): string | null {
+  const parts = [...path.matchAll(SEGMENT)].map((m) => m[0]);
+  if (parts.length < 2) return null;
+  return parts.slice(0, -1).join(".").replace(/\.\[/g, "[");
+}
+
+/**
+ * A number that is part of a Money object (its `amountMinor`, or any field of an object that is
+ * Money): a kpi may show money only as the whole Money, never its minor units as a plain number
+ * (4500 for AED 45.00).
+ */
+export function partOfMoney(raws: Readonly<Record<string, unknown>>, r: BlockRef): boolean {
+  const last = [...r.path.matchAll(SEGMENT)].at(-1)?.[1];
+  if (last === "amountMinor" || last === "currency") return true;
+  const up = parentPath(r.path);
+  return up !== null && isMoney(ref(raws, { ...r, path: up }));
+}
+
 export const isMoney = (v: unknown): v is Money =>
   !!v &&
   typeof v === "object" &&
@@ -188,9 +207,9 @@ function resolveOne(
     case "kpi": {
       const v = ref(raws, b.value);
       const d = b.delta ? ref(raws, b.delta) : undefined;
-      if (b.delta && !isNumber(d)) return null;
+      if (b.delta && (!isNumber(d) || partOfMoney(raws, b.delta))) return null;
       if (isMoney(v)) return { kind: "kpi", label: b.label, money: v, unit: "money" };
-      if (!isNumber(v) || b.unit === "money") return null;
+      if (!isNumber(v) || b.unit === "money" || partOfMoney(raws, b.value)) return null;
       return {
         kind: "kpi",
         label: b.label,

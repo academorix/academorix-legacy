@@ -10,7 +10,7 @@ import {
 } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 
-import type { ContextMenuAction } from "@/components/platform";
+import { Notice, type ContextMenuAction } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { formatDateTime } from "../format";
@@ -128,15 +128,11 @@ export function PostCard({
         {post.editedAt ? ` · ${t("console.community.post.edited")}` : ""}
         {post.kind === "story" ? ` · ${t("console.community.compose.kindStory")}` : ""}
       </p>
-      {held ? (
-        <p className="type-small rounded-md bg-surface-secondary px-3 py-2">
-          {holdText(post.holdReason)}
-        </p>
-      ) : null}
+      {held ? <Notice kind="warning">{holdText(post.holdReason)}</Notice> : null}
       {post.state === "removed" && post.removedReason ? (
-        <p className="type-small rounded-md bg-surface-secondary px-3 py-2">
+        <Notice kind="info">
           {t("console.community.post.removedBecause", { reason: post.removedReason })}
-        </p>
+        </Notice>
       ) : null}
       {post.body ? (
         <p className="whitespace-pre-wrap [overflow-wrap:anywhere]" dir="auto">

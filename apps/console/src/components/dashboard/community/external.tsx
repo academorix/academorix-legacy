@@ -197,7 +197,7 @@ function ExternalShareBody({ post, onClose }: { post: CommunityPostView; onClose
             ) : (
               <>
                 <DrawerSection title={t("console.community.external.preview")}>
-                  <p className="rounded-md border border-separator bg-surface-secondary px-3 py-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  <p className="rounded-md border border-separator bg-surface px-3 py-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
                     <bdi>{post.body}</bdi>
                   </p>
                   <p className="type-small text-muted">

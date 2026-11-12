@@ -3,7 +3,7 @@ import { useCommunityOversight, useCommunityOversightPost } from "@academorix/ap
 import { Button } from "@heroui/react";
 import { useMemo, useState } from "react";
 
-import { EmptyState, ErrorState } from "@/components/platform";
+import { EmptyState, ErrorState, Notice } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
@@ -86,12 +86,7 @@ export function OversightTab() {
   );
   return (
     <div className="space-y-3">
-      <p
-        className="type-small flex items-start gap-2 rounded-md bg-surface-secondary px-3 py-2"
-        role="note"
-      >
-        {t("console.community.oversight.notice")}
-      </p>
+      <Notice kind="info">{t("console.community.oversight.notice")}</Notice>
       <ResourceTable
         ariaLabel={t("console.community.tab.oversight")}
         columns={columns}
@@ -148,9 +143,7 @@ function OversightBody({ id }: { id: CommunityPostView["id"] }) {
   return (
     <ResourceDrawer hideCancel title={t("console.community.oversight.drawerTitle")}>
       <div className="space-y-5">
-        <p className="type-small rounded-md bg-surface-secondary px-3 py-2" role="note">
-          {t("console.community.oversight.notice")}
-        </p>
+        <Notice kind="info">{t("console.community.oversight.notice")}</Notice>
         {q.isError ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : null}
         {q.isPending ? <RowsSkeleton rows={5} /> : null}
         {q.data ? (

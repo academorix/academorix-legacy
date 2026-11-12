@@ -5,7 +5,7 @@ import { Chip } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
-import { errorSentence, notify } from "@/components/platform";
+import { Notice, errorSentence, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
@@ -309,9 +309,7 @@ function ModerationBody({ target, onClose }: { target: ModerateTarget; onClose: 
     >
       <div className="space-y-5">
         {item?.holdReason ? (
-          <p className="type-small rounded-md bg-surface-secondary px-3 py-2">
-            {holdText(item.holdReason as CommunityHoldReason)}
-          </p>
+          <Notice kind="warning">{holdText(item.holdReason as CommunityHoldReason)}</Notice>
         ) : null}
         <DrawerSection title={t("console.community.moderation.content")}>
           {post ? (

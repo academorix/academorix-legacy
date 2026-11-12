@@ -14,6 +14,7 @@ import {
   CopyValue,
   ErrorState,
   LifecycleChip,
+  Notice,
   errorSentence,
   notify,
   type Lifecycle,
@@ -228,9 +229,7 @@ function GoLiveBody({ onClose }: { onClose: () => void }) {
                 label={t("console.community.live.streamKey")}
                 value={started.ingest.streamKey}
               />
-              <p className="type-small rounded-md bg-surface-secondary px-3 py-2" role="note">
-                {t("console.community.live.ingestOnce")}
-              </p>
+              <Notice kind="warning">{t("console.community.live.ingestOnce")}</Notice>
             </>
           ) : (
             <p className="type-small text-muted">{t("console.community.live.noIngest")}</p>
@@ -367,14 +366,13 @@ function SessionBody({ id }: { id: Id<"communityLive"> }) {
             {/* Paused for review: said to everyone, the safeguarding lead (who still gets the
                 video to decide) included. */}
             {s.paused ? (
-              <div
-                className="rounded-md border border-separator bg-surface-secondary p-4"
+              <Notice
                 data-testid="community-live-paused"
-                role="status"
+                kind="info"
+                title={t("console.community.live.paused")}
               >
-                <p className="type-body font-medium">{t("console.community.live.paused")}</p>
-                <p className="type-small text-muted">{t("console.community.live.pausedBody")}</p>
-              </div>
+                {t("console.community.live.pausedBody")}
+              </Notice>
             ) : null}
             {s.paused && !s.playback ? null : s.state === "ended" && !s.playback ? (
               <p className="type-small text-muted">{t("console.community.live.endedNote")}</p>

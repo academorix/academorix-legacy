@@ -348,6 +348,8 @@ export const SiteLiveDocumentRow = defineEntity({
     sizeBytes: p.integer(),
     /** The `site_documents.version` already folded into this state. */
     draftVersion: p.integer(),
+    /** That draft as JSON: the base of the three-way fold of a draft saved elsewhere. */
+    draftBase: p.json<Record<string, unknown>>(),
     updatedBy: publicIdRef("user"),
     updatedAt: ts(),
   },

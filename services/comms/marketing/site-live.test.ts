@@ -209,7 +209,12 @@ describe("the snapshot (§18.4)", () => {
     const u1 = edit(one.doc, addText("live-a1", `From Sara ${SENTINEL}`));
     const u2 = edit(two.doc, addText("live-b1", "From Nour"));
     const r1 = await marketing.saveSiteLiveDocument({ update: u1 }, { authData: A.admin });
-    expect(r1).toMatchObject({ saved: true, problem: null, version: one.version + 1 });
+    expect(r1).toMatchObject({
+      saved: true,
+      current: true,
+      problem: null,
+      version: one.version + 1,
+    });
     const r2 = await marketing.saveSiteLiveDocument({ update: u2 }, { authData: A.admin2 });
     expect(r2).toMatchObject({ saved: true, problem: null, version: one.version + 2 });
     // The second member's copy lacked the first one's edit: it comes back to be applied.
@@ -229,7 +234,7 @@ describe("the snapshot (§18.4)", () => {
       { update: toBase64(Y.encodeStateAsUpdate(one.doc)) },
       { authData: A.admin },
     );
-    expect(r).toMatchObject({ saved: false, problem: null, version: one.version });
+    expect(r).toMatchObject({ saved: false, current: true, problem: null, version: one.version });
   });
 
   it("an unsafe projection is refused: the draft stays, the state is kept", async () => {
@@ -296,6 +301,14 @@ describe("the snapshot (§18.4)", () => {
     );
     expect(r.saved).toBe(false);
     expect(r.problem?.code).toBe("permission_denied");
+    // Taking the choice out again saves (and leaves the shared state clean for the next tests).
+    const undo = edit(one.doc, (d) => ({
+      ...d,
+      pages: d.pages.map((p) => ({ ...p, sections: p.sections.filter((s) => s.id !== "progs-b") })),
+    }));
+    expect(
+      (await marketing.saveSiteLiveDocument({ update: undo }, { authData: A.admin })).problem,
+    ).toBeNull();
   });
 
   it("a draft saved outside the live session is folded in, not lost", async () => {
@@ -364,12 +377,45 @@ describe("liveState (pure)", () => {
   it("seeds from the draft, keeps a current state, folds a newer draft in", () => {
     const first = liveState(site("one"), 1, null);
     expect(first.changed).toBe(true);
-    const same = liveState(site("one"), 1, { state: first.state, draftVersion: 1 });
+    const same = liveState(site("one"), 1, {
+      state: first.state,
+      draftVersion: 1,
+      base: site("one"),
+    });
     expect(same).toMatchObject({ changed: false, compacted: false });
-    const folded = liveState(site("two"), 2, { state: first.state, draftVersion: 1 });
+    const folded = liveState(site("two"), 2, {
+      state: first.state,
+      draftVersion: 1,
+      base: site("one"),
+    });
+    expect(folded.base).toEqual(site("two"));
     const d = new Y.Doc();
     Y.applyUpdate(d, folded.state);
     expect(readSite(d)).toEqual(site("two"));
+  });
+
+  it("the fold is three-way: a live edit not yet saved survives a draft saved elsewhere", () => {
+    const doc = siteDocFrom(site("one"));
+    // Live, not yet snapshotted: a new section.
+    const now = readSite<SiteDocumentV2>(doc);
+    writeSite(doc, now, {
+      ...now,
+      pages: now.pages.map((p) => ({
+        ...p,
+        sections: [...p.sections, { id: "live", kind: "text", body: { en: "Live" } }],
+      })),
+    });
+    // Saved elsewhere meanwhile (version 2): the text changed.
+    const r = liveState(site("two"), 2, {
+      state: Y.encodeStateAsUpdate(doc),
+      draftVersion: 1,
+      base: site("one"),
+    });
+    const d = new Y.Doc();
+    Y.applyUpdate(d, r.state);
+    const sections = readSite<SiteDocumentV2>(d).pages[0]!.sections;
+    expect(sections.map((x) => x.id)).toEqual(["t", "live"]);
+    expect(sections[0]).toMatchObject({ body: { en: "two" } });
   });
 
   it("compacts only when asked and grown past the threshold", () => {
@@ -387,7 +433,7 @@ describe("liveState (pure)", () => {
       prev = next;
     }
     const grown = Y.encodeStateAsUpdate(one);
-    const live = { state: grown, draftVersion: 7 };
+    const live = { state: grown, draftVersion: 7, base: prev };
     expect(liveState(prev, 7, live, { compact: false, minBytes: 0 }).compacted).toBe(false);
     // The production floor keeps a small document as it is.
     expect(grown.length).toBeLessThan(COMPACT_MIN_BYTES);

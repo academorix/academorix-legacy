@@ -9,6 +9,8 @@
 --   draft_version  the site_documents.version already folded into this state: a draft saved
 --                  outside the live session (the 3a editor, a revert) has a higher version and is
 --                  folded in as one more change on the next load or snapshot.
+--   draft_base     that draft as JSON: the fold applies only what the outside save changed
+--                  (draft_base → the new draft), so live edits not yet snapshotted are kept.
 --
 -- Content: the academy's public site words and chosen record refs, exactly what the draft holds; no
 -- personal data. Tenant-owned: RLS ENABLE + FORCE (template: tenantTableSql). Additive: nothing
@@ -19,6 +21,7 @@ CREATE TABLE site_live_documents (
   ydoc_state    bytea NOT NULL,
   size_bytes    int NOT NULL,
   draft_version int NOT NULL,
+  draft_base    jsonb NOT NULL,
   updated_by    uuid NOT NULL,
   updated_at    timestamptz NOT NULL
 );

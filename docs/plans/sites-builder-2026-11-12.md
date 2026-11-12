@@ -751,6 +751,7 @@ pattern and its shared parts. The Yjs state is stored by marketing, the owner of
   - `ydoc_state` (the merged Yjs state);
   - `size_bytes`;
   - `draft_version` (the `site_documents.version` this state last projected to);
+  - `draft_base` (that draft as JSON, the base of the three-way fold in §18.4);
   - `updated_by`, `updated_at`.
 
   The table is RLS ENABLE + FORCE with the tenant policy. site-sync has no database: it loads and
@@ -827,15 +828,16 @@ doc.getMap("sections")    section id → Y.Map { __p: page id, __o, kind, …eac
   2. **Projects** the merged state to a `SiteDocumentV2` (`readSite`).
   3. **Checks it exactly as `PUT /marketing/site/v2` does:** `isSiteV2`, `siteSafetyProblems` (the
      256 KB cap included) and `recheckChoices` as the member (F6).
-  4. **Writes it optimistically:**
+  4. **Writes it optimistically** (under the same lock, so the draft and `draft_base` move together):
      - `UPDATE site_documents SET draft = …, version = version + 1 WHERE version = <draft_version>`;
      - nothing is written when the projection equals the stored draft;
      - the first live save keeps `classic_draft`, as 3a's first v2 save does.
   5. **Records `site.draft_saved` once per editing session**, by 3a's rule (the first save after 30
      minutes idle, or the first after a publish).
 - **When the draft changed outside the live session** (a 3a tab still open, a revert): marketing folds
-  the new draft into the shared state as one more change (studio's `stateOf` rule). It returns that
-  change to the hub, which applies it and sends it to every editor. Nothing is lost on either side.
+  the new draft into the shared state as one more change (studio's `stateOf` rule), **three-way**: only
+  what that save changed (`draft_base` → the new draft) is applied, so live edits not yet snapshotted
+  are kept. It returns that change to the hub, which applies it and sends it to every editor.
 - **When the projection is refused:**
   - the merged Yjs state is still kept (private, RLS), and the draft stays at the last good snapshot;
   - every editor gets `refused` with the problem in words, and the editor shows it as 3a does;

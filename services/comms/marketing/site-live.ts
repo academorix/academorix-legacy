@@ -96,6 +96,7 @@ interface LiveRow {
   ydoc_state: Buffer;
   size_bytes: number;
   draft_version: number;
+  draft_base: SiteDocumentV2;
 }
 
 const lock = (em: EntityManager, tenant: string) =>
@@ -111,7 +112,8 @@ async function readDraft(em: EntityManager): Promise<DraftRow | null> {
 
 async function readLive(em: EntityManager): Promise<LiveRow | null> {
   const [r] = await em.execute<LiveRow[]>(
-    `SELECT ydoc_state, size_bytes, draft_version FROM site_live_documents WHERE tenant_id = ?::uuid`,
+    `SELECT ydoc_state, size_bytes, draft_version, draft_base FROM site_live_documents
+     WHERE tenant_id = ?::uuid`,
     [tid(em)],
   );
   return r ?? null;
@@ -120,46 +122,69 @@ async function readLive(em: EntityManager): Promise<LiveRow | null> {
 async function writeLive(
   em: EntityManager,
   a: Caller,
-  state: Uint8Array,
+  s: { state: Uint8Array; base: SiteDocumentV2 },
   draftVersion: number,
 ): Promise<void> {
   await em.execute(
-    `INSERT INTO site_live_documents (tenant_id, ydoc_state, size_bytes, draft_version, updated_by, updated_at)
-     VALUES (?::uuid, ?, ?, ?, ?, now())
+    `INSERT INTO site_live_documents
+       (tenant_id, ydoc_state, size_bytes, draft_version, draft_base, updated_by, updated_at)
+     VALUES (?::uuid, ?, ?, ?, ?::jsonb, ?, now())
      ON CONFLICT (tenant_id) DO UPDATE SET ydoc_state = EXCLUDED.ydoc_state,
        size_bytes = EXCLUDED.size_bytes, draft_version = EXCLUDED.draft_version,
-       updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at`,
-    [tid(em), Buffer.from(state), state.length, draftVersion, fromPublicId("user", a.userID)],
+       draft_base = EXCLUDED.draft_base, updated_by = EXCLUDED.updated_by,
+       updated_at = EXCLUDED.updated_at`,
+    [
+      tid(em),
+      Buffer.from(s.state),
+      s.state.length,
+      draftVersion,
+      json(s.base),
+      fromPublicId("user", a.userID),
+    ],
   );
+}
+
+export interface LiveState {
+  state: Uint8Array;
+  /** The draft this state already holds (the base of the next fold). */
+  base: SiteDocumentV2;
+  changed: boolean;
+  compacted: boolean;
 }
 
 /**
  * The shared state for a draft (pure; exported for tests). None stored, or compaction asked for
  * and due: a fresh document from the draft. A draft saved outside the live session since (the 3a
- * editor, a revert): folded in as one more change, so nothing on either side is lost and the
- * draft's words win where they differ.
+ * editor, a revert): folded in as one more change, three-way against the draft the state last held
+ * (`base`), so only what that save changed is applied and live edits not yet snapshotted are kept.
  */
 export function liveState(
   draft: SiteDocumentV2,
   draftVersion: number,
-  live: { state: Uint8Array; draftVersion: number } | null,
+  live: { state: Uint8Array; draftVersion: number; base: SiteDocumentV2 | null } | null,
   opts: { compact?: boolean; minBytes?: number } = {},
-): { state: Uint8Array; changed: boolean; compacted: boolean } {
-  if (!live || !live.state.length)
-    return { state: Y.encodeStateAsUpdate(siteDocFrom(draft)), changed: true, compacted: false };
+): LiveState {
+  const fresh = (compacted: boolean): LiveState => ({
+    state: Y.encodeStateAsUpdate(siteDocFrom(draft)),
+    base: draft,
+    changed: true,
+    compacted,
+  });
+  if (!live || !live.state.length) return fresh(false);
   const threshold = Math.max(opts.minBytes ?? COMPACT_MIN_BYTES, COMPACT_RATIO * jsonBytes(draft));
-  if (opts.compact && live.state.length > threshold)
-    return { state: Y.encodeStateAsUpdate(siteDocFrom(draft)), changed: true, compacted: true };
+  if (opts.compact && live.state.length > threshold) return fresh(true);
   if (live.draftVersion === draftVersion)
-    return { state: live.state, changed: false, compacted: false };
+    return { state: live.state, base: live.base ?? draft, changed: false, compacted: false };
   const doc = new Y.Doc();
   Y.applyUpdate(doc, live.state);
-  writeSite(doc, readSite(doc), draft);
-  return { state: Y.encodeStateAsUpdate(doc), changed: true, compacted: false };
+  writeSite(doc, live.base ?? readSite(doc), draft);
+  return { state: Y.encodeStateAsUpdate(doc), base: draft, changed: true, compacted: false };
 }
 
 const asLive = (r: LiveRow | null) =>
-  r ? { state: new Uint8Array(r.ydoc_state), draftVersion: r.draft_version } : null;
+  r
+    ? { state: new Uint8Array(r.ydoc_state), draftVersion: r.draft_version, base: r.draft_base }
+    : null;
 
 // --- load ----------------------------------------------------------------------------------------
 
@@ -206,7 +231,7 @@ export const siteLiveDocument = api(
         const s = liveState(draft, row.version, asLive(await readLive(em)), {
           compact: req.compact === true,
         });
-        if (s.changed) await writeLive(em, a, s.state, row.version);
+        if (s.changed) await writeLive(em, a, s, row.version);
         if (s.compacted)
           warn("site live document compacted", { tenant: a.tenantID, bytes: s.state.length });
         return {
@@ -225,6 +250,8 @@ export interface SiteLiveSaveWire {
   version: number;
   /** True when this snapshot wrote a new draft. */
   saved: boolean;
+  /** The stored draft equals this state's projection (saved now, or nothing to save). */
+  current: boolean;
   /** Why the projection was not written (the draft is unchanged); null when it was fine. */
   problem: { code: string; message: string } | null;
   /** base64 state vector of the stored state: edits under it are in the draft unless `problem`. */
@@ -269,7 +296,8 @@ export const saveSiteLiveDocument = api(
         const prev = await readDraft(em);
         if (!prev) throw APIError.failedPrecondition("Open the website editor again");
         const draft = upgradeSite(prev.draft);
-        const before = liveState(draft, prev.version, asLive(await readLive(em))).state;
+        const live = liveState(draft, prev.version, asLive(await readLive(em)));
+        const before = live.state;
         let merged: Uint8Array;
         let incomingSv: Uint8Array;
         try {
@@ -284,7 +312,7 @@ export const saveSiteLiveDocument = api(
         Y.applyUpdate(doc, merged);
         if (isEmptySiteDoc(doc)) throw APIError.invalidArgument("not a website document");
         const state = Y.encodeStateAsUpdate(doc);
-        await writeLive(em, a, state, prev.version);
+        await writeLive(em, a, { state, base: live.base }, prev.version);
         return {
           base: prev.version,
           projection: readSite<SiteDocumentV2>(doc),
@@ -319,6 +347,8 @@ export const saveSiteLiveDocument = api(
       let saved = false;
       if (changed && !problem)
         await inTenant(a, async (em) => {
+          // The same lock as step 1: the draft and the state's base move together.
+          await lock(em, a.tenantID);
           const [row] = await em.execute<{ version: number }[]>(
             // The first v2 save keeps the last v1 draft for the old editor (read-only, F4).
             `UPDATE site_documents SET draft = ?::jsonb, version = version + 1, updated_by = ?,
@@ -333,9 +363,12 @@ export const saveSiteLiveDocument = api(
           if (!row) return;
           version = row.version;
           saved = true;
+          // The shared state holds this projection (it was merged from it): the next fold of a
+          // draft saved elsewhere starts from here.
           await em.execute(
-            `UPDATE site_live_documents SET draft_version = ? WHERE tenant_id = ?::uuid AND draft_version = ?`,
-            [row.version, tid(em), m.base],
+            `UPDATE site_live_documents SET draft_version = ?, draft_base = ?::jsonb
+              WHERE tenant_id = ?::uuid AND draft_version = ?`,
+            [row.version, json(m.projection), tid(em), m.base],
           );
           const last = new Date(m.prev.updated_at).getTime();
           const publishedSince =
@@ -353,6 +386,8 @@ export const saveSiteLiveDocument = api(
       return {
         version,
         saved,
+        // False only when someone saved the draft first: the next snapshot tries again.
+        current: !problem && (saved || !changed),
         problem,
         sv: toBase64(Y.encodeStateVectorFromUpdate(m.state)),
         lack: toBase64(Y.diffUpdate(m.state, m.incomingSv)),

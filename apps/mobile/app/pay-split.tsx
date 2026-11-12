@@ -25,6 +25,7 @@ import { HoldToPayButton } from "@/components/commerce/hold-to-pay-button";
 import { canHoldToPay, canSlideToPay } from "@/components/commerce/slide-to-pay";
 import { SlideToPayButton, useScreenReader } from "@/components/commerce/slide-to-pay-button";
 import { PaymentMethodRow } from "@/components/family/payment-method-row";
+import { PayLinkButton } from "@/components/commerce/pay-link-button";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { QueryPending } from "@/components/ui/screen";
@@ -32,7 +33,7 @@ import { Card } from "@/components/ui/section";
 import { Title } from "@/components/ui/typography";
 import { Callout } from "@/components/safety/callout";
 import { confirmWithBiometrics } from "@/lib/biometrics";
-import { payWithSheet } from "@/lib/stripe";
+import { finishCardAction, payWithSheet } from "@/lib/stripe";
 import { useCardPayments } from "@/lib/stripe-provider";
 import { useI18n } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/motion";
@@ -47,7 +48,7 @@ const NEW_CARD = "__new";
  */
 export default function PaySplit() {
   const { t } = useI18n();
-  const { state: cardPayments, key: publishableKey, wallet } = useCardPayments();
+  const { state: cardPayments, key: publishableKey, wallet, academyTakesCards } = useCardPayments();
   const params = useLocalSearchParams<{ orderId?: string; invoiceId?: string }>();
   const target = params.orderId
     ? { orderId: params.orderId as OrderId }
@@ -152,7 +153,60 @@ export default function PaySplit() {
       // The card part with no saved card: Stripe's PaymentSheet confirms the PaymentIntent the
       // server created; the signed webhook then settles the invoice (test mode).
       const secret = r.paymentIntent?.clientSecret;
-      if (secret && cardPayments === "ready") {
+      const refresh = () =>
+        Promise.all(
+          ["commerce", "invoices", "invoice", "family", "notifications"].map((k) =>
+            qc.invalidateQueries({ queryKey: [k] }),
+          ),
+        );
+      // A saved card the bank wants to check (3-D Secure): Stripe's own screen finishes it.
+      if (!sheet && r.paymentIntent?.status === "requires_action") {
+        if (!secret || cardPayments !== "ready") {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          toast.show({
+            variant: "danger",
+            label: t("mobile.pay.split.actionNeeded"),
+            description: t("mobile.pay.split.actionNeededBody"),
+          });
+          return;
+        }
+        setSheetBusy(true);
+        const checked = await finishCardAction(secret, {
+          publishableKey,
+          stripeAccountId: r.paymentIntent.stripeAccountId,
+        });
+        setSheetBusy(false);
+        if (!checked.ok) {
+          if (!checked.cancelled)
+            toastFailure(toast, t("mobile.pay.split.cardFailed"), new Error(checked.message));
+          else {
+            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+            toast.show({
+              variant: "danger",
+              label: t("mobile.pay.split.notCompleted"),
+              description: t("mobile.pay.split.stillDue"),
+            });
+          }
+          void refresh();
+          return;
+        }
+        void refresh();
+        setTimeout(() => void refresh(), 2500);
+      } else if (
+        !sheet &&
+        r.paymentIntent &&
+        r.paymentIntent.status !== "succeeded" &&
+        r.paymentIntent.status !== "processing"
+      ) {
+        // The saved card was not charged (declined, or it needs another card).
+        toastFailure(
+          toast,
+          t("mobile.pay.split.cardFailed"),
+          new Error(t("mobile.pay.split.stillDue")),
+        );
+        void refresh();
+        return;
+      } else if (secret && sheet && cardPayments === "ready") {
         setSheetBusy(true);
         const done = await payWithSheet(secret, {
           publishableKey,
@@ -174,12 +228,6 @@ export default function PaySplit() {
           return;
         }
         // The webhook settles asynchronously: refresh now and again shortly.
-        const refresh = () =>
-          Promise.all(
-            ["commerce", "invoices", "invoice", "family", "notifications"].map((k) =>
-              qc.invalidateQueries({ queryKey: [k] }),
-            ),
-          );
         void refresh();
         setTimeout(() => void refresh(), 2500);
       }
@@ -261,7 +309,13 @@ export default function PaySplit() {
           </View>
         ) : null}
 
-        {cardOff ? (
+        {cardOff && academyTakesCards && params.invoiceId ? (
+          <PayLinkButton
+            amount={qd.amountDue}
+            invoiceId={params.invoiceId as Id<"invoice">}
+            isPaid={async () => (await quote.refetch()).data?.amountDue.amountMinor === 0}
+          />
+        ) : cardOff ? (
           <Callout tone="info" title={t("mobile.pay.split.cardsOffTitle")}>
             {t("mobile.pay.split.cardsOffBody")}
           </Callout>

@@ -1,4 +1,9 @@
-import { initPaymentSheet, initStripe, presentPaymentSheet } from "@stripe/stripe-react-native";
+import {
+  handleNextAction,
+  initPaymentSheet,
+  initStripe,
+  presentPaymentSheet,
+} from "@stripe/stripe-react-native";
 
 /*
  * Card payments through Stripe's PaymentSheet, TEST MODE ONLY.
@@ -58,7 +63,16 @@ export function resolveCardPayments(
     | null
     | undefined,
   academyCurrency?: string | null,
-): { state: CardPayments; key: string; wallet: SheetWallet | null } {
+): {
+  state: CardPayments;
+  key: string;
+  wallet: SheetWallet | null;
+  /**
+   * The academy takes cards (its Payment Config lists `card`), whatever this build can do: when
+   * the in-app form is not ready, the app opens the payer's pay link in the browser instead.
+   */
+  academyTakesCards: boolean;
+} {
   const remote = payments?.status === "ok" ? payments : null;
   const key = remote?.publishableKey || STRIPE_KEY;
   const cardOn = remote ? remote.methods.includes("card") : true;
@@ -70,7 +84,7 @@ export function resolveCardPayments(
   const wallet: SheetWallet | null = walletOn
     ? { currencyCode, merchantCountryCode: COUNTRY_BY_CURRENCY[currencyCode] ?? "AE" }
     : null;
-  return { state, key, wallet };
+  return { state, key, wallet, academyTakesCards: !!remote && remote.methods.includes("card") };
 }
 
 export type SheetResult = { ok: true } | { ok: false; cancelled: boolean; message: string };
@@ -138,6 +152,25 @@ export async function payWithSheet(paymentIntentClientSecret: string, account: S
   return present(
     await initPaymentSheet({ ...BASE, ...walletParams(account), paymentIntentClientSecret }),
   );
+}
+
+/**
+ * A saved card that needs the bank's check (3-D Secure, `requires_action`): Stripe's own screen
+ * finishes it. The webhook settles the invoice; `ok` only means the check was passed.
+ */
+export async function finishCardAction(
+  paymentIntentClientSecret: string,
+  account: SheetAccount,
+): Promise<SheetResult> {
+  await pointSdkAt(account);
+  const r = await handleNextAction(paymentIntentClientSecret, BASE.returnURL);
+  if (r.error)
+    return {
+      ok: false,
+      cancelled: r.error.code === "Canceled",
+      message: r.error.localizedMessage ?? r.error.message,
+    };
+  return { ok: true };
 }
 
 /** Save a card: confirm a SetupIntent in Stripe's sheet. */

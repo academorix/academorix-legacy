@@ -58,6 +58,7 @@ secrets.json
 
 # Local config (may contain secrets)
 .infisical.json
+.infisical.yaml
 .mcp.json
 
 # Agent worktrees and local tooling output (also keeps them out of EAS uploads)

@@ -82,7 +82,7 @@ export const AI_PLATFORM_OFF = "Academorix AI is not available right now";
  * the academy's own switch and before any provider is contacted. Fails closed: if the flag
  * cannot be read, no call is made.
  */
-async function platformAiOn(): Promise<boolean> {
+export async function platformAiOn(): Promise<boolean> {
   return (await config.capabilityFlag({ key: "ai.engine" })).on;
 }
 
@@ -108,7 +108,7 @@ async function modelIdFor(p: AiProvider): Promise<string> {
  * the operator's `ai.routing.smallModel` flag is on AND a small model id is set (routing.ts).
  * With routing off the small-model flags are not even read.
  */
-async function routedModel(p: AiProvider, tier: ModelTier): Promise<string> {
+export async function routedModel(p: AiProvider, tier: ModelTier): Promise<string> {
   const mainId = await modelIdFor(p);
   if (tier !== "small") return mainId;
   if (!(await config.capabilityFlag({ key: "ai.routing.smallModel" })).on) return mainId;
@@ -117,7 +117,7 @@ async function routedModel(p: AiProvider, tier: ModelTier): Promise<string> {
 }
 
 /** Where Claude API inference runs: the operator's `ai.anthropic.inferenceGeo` (default "us"). */
-async function inferenceGeo(): Promise<InferenceGeo> {
+export async function inferenceGeo(): Promise<InferenceGeo> {
   return inferenceGeoFrom(
     (await config.capabilityText({ key: "ai.anthropic.inferenceGeo" })).value,
   );

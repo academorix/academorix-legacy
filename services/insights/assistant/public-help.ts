@@ -1,0 +1,80 @@
+import { api, APIError } from "encore.dev/api";
+import { ai, config } from "~encore/clients";
+
+import { guard } from "../../lib/errors";
+import { clientIp, hit } from "../../lib/rate-limit";
+import { publicHelpCounter } from "./cache";
+import { specialTerms } from "./checks";
+import { PUBLIC_HELP_CORPUS } from "./generated/public-help-corpus";
+import {
+  asPublicLocale,
+  cleanQuestion,
+  PUBLIC_CANT_HELP,
+  PUBLIC_HELP_CAPABILITY,
+  PUBLIC_HELP_FLAG,
+  PUBLIC_HELP_PER_VISITOR,
+  PUBLIC_QUESTION_MAX,
+  publicHelpSystem,
+  visitorKey,
+} from "./public-help-rule";
+
+/*
+ * `POST /assistant/public/help` — the public website's help chat (plan ai-full-scope §11; pure
+ * rules in public-help-rule.ts). No sign-in. Off unless the global `ai.publicHelp` flag is on
+ * (off everywhere: `not_found`). The public marketing corpus only, no tools, no academy, nothing
+ * stored but a metering row (counts) in the platform public bucket; rate limited per visitor by a
+ * salted, day-scoped hash of their address; a health or safeguarding question is answered
+ * locally with no model call, and an answer that brings such a word in is replaced by that line.
+ */
+
+export interface PublicHelpWire {
+  answer: string;
+  /** True when answered here without a model (health / safeguarding words). */
+  local: boolean;
+  aiGenerated: boolean;
+}
+
+export const publicHelp = api(
+  { expose: true, auth: false, method: "POST", path: "/assistant/public/help" },
+  async (req: { question: string; locale?: string }): Promise<PublicHelpWire> =>
+    guard(async () => {
+      const on = await config
+        .capabilityFlag({ key: PUBLIC_HELP_FLAG })
+        .then((r) => r.on)
+        .catch(() => false);
+      if (!on) throw APIError.notFound("not found");
+      const locale = asPublicLocale(req.locale);
+      const question = cleanQuestion(req.question);
+      if (!question)
+        throw APIError.invalidArgument(`Ask a question under ${PUBLIC_QUESTION_MAX} characters`);
+      await hit(
+        publicHelpCounter,
+        { bucket: "public-help", max: PUBLIC_HELP_PER_VISITOR, windowMs: 3_600_000 },
+        visitorKey(safeIp(), new Date()),
+      );
+      if (specialTerms(question).length)
+        return { answer: PUBLIC_CANT_HELP[locale], local: true, aiGenerated: false };
+      const r = await ai.generatePlatform({
+        bucket: "public",
+        capability: PUBLIC_HELP_CAPABILITY,
+        system: publicHelpSystem(PUBLIC_HELP_CORPUS, locale),
+        prompt: question,
+        maxOutputTokens: 400,
+      });
+      const leaked = specialTerms(r.text).some(
+        (t) => !specialTerms(PUBLIC_HELP_CORPUS).includes(t),
+      );
+      return leaked
+        ? { answer: PUBLIC_CANT_HELP[locale], local: true, aiGenerated: false }
+        : { answer: r.text, local: false, aiGenerated: true };
+    }),
+);
+
+/** The caller's address, or null outside an HTTP request (encore test). */
+function safeIp(): string | null {
+  try {
+    return clientIp() || null;
+  } catch {
+    return null;
+  }
+}

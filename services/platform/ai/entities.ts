@@ -128,6 +128,27 @@ export const AiCreditHoldRow = defineEntity({
   },
 });
 
+/**
+ * Platform metering (phase 4, migration 5): calls made for no academy — the operator's assist and
+ * the public help chat. Counts only; no tenant, user, IP, prompt or output. Access in code.
+ */
+export const AiPlatformUsageRow = defineEntity({
+  name: "AiPlatformUsageRow",
+  tableName: "ai_platform_usage",
+  properties: {
+    id: p.uuid().primary(),
+    bucket: p.text(),
+    capability: p.text(),
+    provider: p.text(),
+    model: p.text(),
+    inputTokens: p.integer(),
+    outputTokens: p.integer(),
+    costMicros: p.bigint("number"),
+    outcome: p.text(),
+    createdAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   AiSettingsRow,
   AiUsageRow,
@@ -135,4 +156,5 @@ export const ENTITIES = [
   AiMemberCapRow,
   AiCreditAlertRow,
   AiCreditHoldRow,
+  AiPlatformUsageRow,
 ];

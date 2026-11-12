@@ -56,14 +56,14 @@ export const SOCIAL_PROFILES: readonly string[] = [
 ];
 
 /**
- * The parent company's pages (Figentra Technologies FZ-LLC), published as the `sameAs` of the
- * `parentOrganization` node — they describe Figentra, not the Academorix brand.
- *
- * Unpublished candidates: the owner will use **Figentra's LinkedIn page** and **Figentra's Meta
- * (Facebook) page**. The exact URLs are still to come; do not guess them. Add each here once
- * the owner sends it.
+ * The parent company's pages (Figentra Technologies FZ-LLC), sent by the owner on 2026-11-12.
+ * Published as the `sameAs` of the `parentOrganization` node only — they describe Figentra, not
+ * the Academorix brand, so they never join `SOCIAL_PROFILES`.
  */
-export const PARENT_COMPANY_PROFILES: readonly string[] = [];
+export const PARENT_COMPANY_PROFILES: readonly string[] = [
+  "https://www.linkedin.com/company/figentra",
+  "https://www.facebook.com/figentra",
+];
 
 /** An https store listing URL from the build environment, else `undefined`. */
 function storeUrl(value: string | undefined): string | undefined {

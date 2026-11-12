@@ -138,12 +138,48 @@ test("sameAs publishes exactly the profiles the owner confirmed: Instagram and T
     "https://www.instagram.com/academorix",
     "https://www.tiktok.com/@academorix",
   ]);
-  // No X, YouTube, LinkedIn or Facebook URL is written anywhere in the config.
-  const code = site.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
-  assert.equal(/x\.com|twitter\.com|youtube\.com|linkedin\.com|facebook\.com/.test(code), false);
-  // The parent company's pages are still to come: nothing guessed, nothing published.
-  assert.deepEqual(listOf(site, "PARENT_COMPANY_PROFILES"), []);
-  assert.match(site, /Figentra's LinkedIn page/);
+  // No X or YouTube URL is written anywhere in the config.
+  assert.equal(/"https:\/\/(www\.)?(x|twitter|youtube)\.com/.test(site), false);
+  // The parent company's pages are exactly the two the owner sent, in the www form.
+  const parent = listOf(site, "PARENT_COMPANY_PROFILES");
+  assert.deepEqual(parent, [
+    "https://www.linkedin.com/company/figentra",
+    "https://www.facebook.com/figentra",
+  ]);
+  // The two lists never overlap, and LinkedIn / Facebook appear only as the company's pages.
+  const brand = listOf(site, "SOCIAL_PROFILES");
+  assert.equal(
+    brand.some((u) => parent.includes(u)),
+    false,
+  );
+  assert.equal(
+    brand.some((u) => /linkedin\.com|facebook\.com|figentra/.test(u)),
+    false,
+  );
+  assert.deepEqual(
+    [...site.matchAll(/"(https:\/\/www\.(?:linkedin|facebook)\.com\/[^"]+)"/g)].map((m) => m[1]),
+    parent,
+  );
+  // On the page: the company's pages sit on the parent node, never in the brand's sameAs.
+  const ld = organizationLd({
+    ...ORG,
+    sameAs: brand,
+    parent: { name: "Figentra Technologies FZ-LLC", sameAs: parent },
+  });
+  assert.deepEqual(ld.sameAs, brand);
+  assert.deepEqual(ld.parentOrganization.sameAs, parent);
+  const seo = readFileSync(new URL("../lib/marketing/seo.ts", import.meta.url), "utf8");
+  assert.equal(
+    /SOCIAL_PROFILES, \.\.\.PARENT_COMPANY_PROFILES|PARENT_COMPANY_PROFILES,\s*\.\.\.SOCIAL/.test(
+      seo,
+    ),
+    false,
+  );
+  assert.equal(
+    seo.match(/PARENT_COMPANY_PROFILES/g).length,
+    2,
+    "imported once, used once (the parent)",
+  );
   const urls = listOf(site, "SOCIAL_PROFILES");
   assert.deepEqual(organizationLd({ ...ORG, sameAs: urls }).sameAs, urls);
 });

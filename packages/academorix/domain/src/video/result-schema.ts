@@ -39,8 +39,25 @@ export const VIDEO_METRICS = [
   "sprints",
   "passes",
   "shots",
+  // Player stats from video (`video.analysis.playerStats`): time on the pitch and how often the
+  // player was the one nearest the ball (an involvement).
+  "minutes_on_pitch",
+  "involvements",
 ] as const;
 export type VideoMetricKey = (typeof VIDEO_METRICS)[number];
+
+/**
+ * The metrics `video.analysis.playerStats` adds. With that flag off the service drops them (and
+ * every heat map) at ingest, so nothing new is stored, shown or sent to development.
+ */
+export const VIDEO_PLAYER_STATS_METRICS: readonly VideoMetricKey[] = [
+  "minutes_on_pitch",
+  "involvements",
+];
+
+/** Heat map grid bounds (cells across the pitch length x across its width). */
+export const VIDEO_HEATMAP_MAX_COLS = 24;
+export const VIDEO_HEATMAP_MAX_ROWS = 16;
 
 const confidence = z.number().min(0).max(1);
 const metres = z.number().min(-10).max(200);
@@ -82,11 +99,31 @@ export const VideoPlayerMetricV1 = z
   .strict();
 export type VideoPlayerMetricV1 = z.infer<typeof VideoPlayerMetricV1>;
 
+/**
+ * Where a track spent its time: a `cols` x `rows` grid over the pitch (x along the length, y along
+ * the width, row-major from the pitch origin), each cell the per-mille share of the track's
+ * observed time (0..1000). Positions only, never an image.
+ */
+export const VideoHeatmapV1 = z
+  .object({
+    trackId,
+    cols: z.number().int().min(2).max(VIDEO_HEATMAP_MAX_COLS),
+    rows: z.number().int().min(2).max(VIDEO_HEATMAP_MAX_ROWS),
+    cells: z
+      .array(z.number().int().min(0).max(1000))
+      .max(VIDEO_HEATMAP_MAX_COLS * VIDEO_HEATMAP_MAX_ROWS),
+  })
+  .strict();
+export type VideoHeatmapV1 = z.infer<typeof VideoHeatmapV1>;
+
 export const VideoResultV1 = z
   .object({
     schemaVersion: z.literal(VIDEO_RESULT_SCHEMA_VERSION),
-    /** Which runner produced it: the local fake is the only one before the video DPIA. */
-    runner: z.enum(["fake", "batch"]),
+    /**
+     * Which runner produced it: the local fake, the local RF-DETR worker (`video.analysis.runner`
+     * = "rfdetr", a developer machine only before the video DPIA) or the GPU batch runner.
+     */
+    runner: z.enum(["fake", "rfdetr", "batch"]),
     model: z
       .object({
         detector: z.string().min(1).max(80),
@@ -112,6 +149,8 @@ export const VideoResultV1 = z
     tracks: z.array(VideoTrackV1).max(80),
     events: z.array(VideoEventV1).max(20_000),
     metrics: z.array(VideoPlayerMetricV1).max(2_000),
+    /** Per-track heat maps (player stats); absent from results made before them. */
+    heatmaps: z.array(VideoHeatmapV1).max(80).optional(),
   })
   .strict()
   .superRefine((r, ctx) => {
@@ -135,6 +174,20 @@ export const VideoResultV1 = z
           message: `metric names unknown track ${m.trackId}`,
           path: ["metrics"],
         });
+    for (const h of r.heatmaps ?? []) {
+      if (!ids.has(h.trackId))
+        ctx.addIssue({
+          code: "custom",
+          message: `heat map names unknown track ${h.trackId}`,
+          path: ["heatmaps"],
+        });
+      if (h.cells.length !== h.cols * h.rows)
+        ctx.addIssue({
+          code: "custom",
+          message: "a heat map has cols x rows cells",
+          path: ["heatmaps"],
+        });
+    }
     for (const e of r.events)
       if (e.tMs > r.durationS * 1000)
         ctx.addIssue({

@@ -11,6 +11,7 @@ import { STUDIO_CONFIG } from "./studio/config";
 import type { StudioConfig } from "./studio/config";
 import { COMPETITION_CONFIG, type CompetitionConfig } from "./competition/config";
 import { PERFORMANCE_CONFIG, type PerformanceConfig } from "./development/performance-tests";
+import type { SportVideoConfig } from "./video/sport-video";
 
 export type SportKey =
   | "football"
@@ -108,6 +109,11 @@ export interface SportConfig {
   performance: PerformanceConfig;
   /** Competition: formats, result shape, points rule, tie-breakers (see competition/config.ts). */
   competition: CompetitionConfig;
+  /**
+   * Video analysis: pitch, speed thresholds, involvement radius, heat map grid, calibration
+   * landmarks (see video/sport-video.ts). Absent: the generic field defaults (`sportVideo`).
+   */
+  video?: SportVideoConfig;
 }
 
 const rating = (key: string, label: string, group: string): AttributeDef => ({
@@ -175,6 +181,24 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     studio: STUDIO_CONFIG.football,
     performance: PERFORMANCE_CONFIG.football,
     competition: COMPETITION_CONFIG.football,
+    video: {
+      pitch: { lengthM: 105, widthM: 68 },
+      // High-speed running from 19.8 km/h, sprints from 25.2 km/h for at least a second (the
+      // usual adult bands; the wearables suggester's PAC scale starts at 5.5 m/s too).
+      highSpeedMps: 5.5,
+      sprintMps: 7.0,
+      sprintMinS: 1.0,
+      involvementRadiusM: 1.5,
+      heatmap: { cols: 12, rows: 8 },
+      landmarks: [
+        { key: "penalty_spot_left", fx: 0, fy: 0.5, dxM: 11, dyM: 0 },
+        { key: "penalty_spot_right", fx: 1, fy: 0.5, dxM: 11, dyM: 0, fromRight: true },
+        { key: "box_left_far", fx: 0, fy: 0, dxM: 16.5, dyM: -20.16 },
+        { key: "box_left_near", fx: 0, fy: 1, dxM: 16.5, dyM: 20.16 },
+        { key: "box_right_far", fx: 1, fy: 0, dxM: 16.5, dyM: -20.16, fromRight: true },
+        { key: "box_right_near", fx: 1, fy: 1, dxM: 16.5, dyM: 20.16, fromRight: true },
+      ],
+    },
   },
   swimming: {
     key: "swimming",

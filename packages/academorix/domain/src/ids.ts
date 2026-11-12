@@ -375,6 +375,10 @@ export const ID_PREFIX = {
   videoEvent: "vme",
   /** Video: one per-player metric from a job (distance, top speed …) with its confidence. */
   videoMetric: "vpm",
+  /** Video: one track's heat map grid (player stats, w2). */
+  videoHeatmap: "vhm",
+  /** Video: one venue's pitch calibration (marked landmarks, w2). */
+  videoCalibration: "vcl",
   /** AI: one externally metered unit of work (GPU seconds for a video job), priced in credits. */
   aiExternalUsage: "aex",
 } as const;

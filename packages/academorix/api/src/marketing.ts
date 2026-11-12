@@ -550,6 +550,15 @@ export interface SitePreviewToken {
   expiresAt: Iso;
 }
 
+/**
+ * `POST /marketing/site/v2/preview/view` (header `X-Preview-Token`): a one-minute handle for the
+ * framed address `/~preview/<handle>/<path>`. The token itself never appears in a URL.
+ */
+export interface SitePreviewView {
+  handle: string;
+  expiresAt: Iso;
+}
+
 /** The kinds of record a published website can name (`GET /marketing/site/references`). */
 export type SiteReferenceKind = "team" | "plan" | "trial" | "branch";
 
@@ -701,7 +710,9 @@ export interface MarketingApi {
   /** Take the website offline (either editor; no flag needed to take a site down). */
   unpublishSite(input: Idempotent): Promise<{ unpublished: boolean }>;
   /** Mint (or renew) the caller's preview token; the server checks the request's Origin. */
-  mintSitePreview(): Promise<SitePreviewToken>;
+  mintSitePreview(renewToken?: string): Promise<SitePreviewToken>;
+  /** A fresh one-minute frame handle for the held preview token (several may exist at once). */
+  mintSitePreviewView(token: string): Promise<SitePreviewView>;
   endSitePreview(): Promise<void>;
   /**
    * `GET /marketing/site/references?kind=` — the public ids of the records of that kind the

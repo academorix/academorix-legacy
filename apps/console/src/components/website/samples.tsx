@@ -245,7 +245,7 @@ export function InvoiceSample({
               {t("console.website.sample.invoice.pay")}
             </span>
           </div>
-          <div className="border-t border-separator px-4 py-2.5 text-[10px] text-muted">
+          <div className="border-t border-separator px-4 py-2.5 type-caption text-muted">
             {t("theming.branding.preview.email.sentFor", { academy: academyName })}{" "}
             <strong className="font-display uppercase italic">Academorix</strong>
           </div>

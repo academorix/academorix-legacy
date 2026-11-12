@@ -99,7 +99,7 @@ test("no 'ready' in time (or a failed mint): the console's own state with Reload
   assert.match(frame, /console\.website\.preview\.reload/);
   // A fresh token first (the old one may be why), then a fresh frame; a failed mint retries too.
   assert.match(frame, /preview\.renew\(\);\s+setReloads/);
-  assert.match(frame, /<ErrorState compact error=\{preview\.error\} onRetry=\{reloadPreview\}/);
+  assert.match(frame, /<ErrorState compact error=\{error\} onRetry=\{reloadPreview\}/);
   hasKeys([
     "console.website.preview.failed",
     "console.website.preview.failedWhy",

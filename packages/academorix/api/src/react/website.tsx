@@ -7,6 +7,7 @@ import type {
   SaveSiteV2Input,
   SiteEditorV2View,
   SitePreviewToken,
+  SitePreviewView,
   SitePublishV2View,
   SiteReferenceKind,
 } from "../marketing";
@@ -27,7 +28,10 @@ import { marketingKeys } from "./marketing";
  *   useSiteReferences(k)   which records of a kind the published site names (the chips)
  *   useSitePreview()       a short-lived preview token for the iframe: minted on mount, renewed
  *                          before it expires, ended on unmount (and at sign-out:
- *                          `endSitePreviewIfOpen`)
+ *                          `endSitePreviewIfOpen`); a renewal sends the held token so the same
+ *                          grant is extended
+ *   useMintPreviewView()   a one-minute frame handle for the held token: the iframe's address is
+ *                          `/~preview/<handle>/…`, so the token itself never appears in a URL
  *
  * Every write carries an idempotency key (`withIdempotencyKey`). The editor's key sits under
  * "marketing", so any marketing write refreshes it; a save writes its answer into the cache
@@ -192,6 +196,8 @@ export function useSitePreview(enabled: boolean): SitePreviewState {
     error: null,
   });
   const expires = useRef<string | null>(null);
+  // The token in memory only: never a URL, storage or log.
+  const held = useRef<string | null>(null);
   const mintNow = useRef<() => void>(() => undefined);
 
   useEffect(() => {
@@ -200,10 +206,12 @@ export function useSitePreview(enabled: boolean): SitePreviewState {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const mint = async () => {
       try {
-        const t: SitePreviewToken = await api.mintSitePreview();
+        // Renewing: the held token travels in a header (never a URL) so the grant is extended.
+        const t: SitePreviewToken = await api.mintSitePreview(held.current ?? undefined);
         if (!alive) return;
         previewOpen = true;
         expires.current = t.expiresAt;
+        held.current = t.token;
         setState({ token: t.token, expiresAt: t.expiresAt, error: null });
         clearTimeout(timer);
         timer = setTimeout(() => void mint(), previewRenewIn(t.expiresAt, Date.now()));
@@ -236,4 +244,14 @@ export function useSitePreview(enabled: boolean): SitePreviewState {
 
   const renew = useCallback(() => mintNow.current(), []);
   return { ...state, renew };
+}
+
+/**
+ * Mint a fresh one-minute frame handle for the preview token (`POST /marketing/site/v2/preview/view`).
+ * Call it every time the frame (re)loads; the handle, not the token, goes in the address. A failure
+ * rejects, so the caller can show its error state.
+ */
+export function useMintPreviewView(): (token: string) => Promise<SitePreviewView> {
+  const api = useApi();
+  return useCallback((token: string) => api.mintSitePreviewView(token), [api]);
 }

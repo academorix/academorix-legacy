@@ -1,4 +1,4 @@
-import type { SitePreviewState } from "@academorix/api/react";
+import { useMintPreviewView, type SitePreviewState } from "@academorix/api/react";
 import type { SiteLocale } from "@academorix/domain";
 import { Button, Spinner } from "@heroui/react";
 import { useEffect, useRef, useState } from "react";
@@ -18,7 +18,9 @@ import {
 /*
  * The live preview (plan §10): the real page from the sites Worker in an iframe, drawn at the
  * device width and scaled down (never cropped) when the column is narrower. The draft it shows
- * is the saved one: after each save the frame reloads. Messages to and from the page carry ids
+ * is the saved one: after each save the frame gets a fresh address. The address carries a
+ * one-minute handle minted from the preview token (never the token), so every load (first mount,
+ * save, renewal, Reload preview, a language or page switch) mints a new handle first. Messages to and from the page carry ids
  * only and are checked against the one site origin, both ways (the bridge on the page checks the
  * console's origin the same way).
  */
@@ -63,10 +65,45 @@ export function PreviewFrame({
   const box = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [boxSize, setBoxSize] = useState({ w: 0, h: 0 });
-  // Remounts the frame when the page can't be told to reload (the bridge isn't up yet).
+  // Bumped by Reload preview: a fresh handle and a remounted frame.
   const [reloads, setReloads] = useState(0);
-  const src =
-    origin && preview.token ? previewUrl(origin, preview.token, lang, defaultLocale, path) : null;
+  const mintView = useMintPreviewView();
+  const [src, setSrc] = useState<string | null>(null);
+  const [viewError, setViewError] = useState<unknown>(null);
+  const token = preview.token;
+
+  // Every (re)load asks for a fresh handle and sets the frame's address from it. The previous
+  // frame stays up until the new address is ready, so a save never blanks the page.
+  useEffect(() => {
+    if (!origin || !token) {
+      setSrc(null);
+      return;
+    }
+    let alive = true;
+    mintView(token).then(
+      (view) => {
+        if (!alive) return;
+        setViewError(null);
+        setSrc(previewUrl(origin, view.handle, lang, defaultLocale, path));
+      },
+      (error) => {
+        if (alive) setViewError(error);
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [
+    origin,
+    token,
+    preview.expiresAt,
+    lang,
+    defaultLocale,
+    path,
+    savedVersion,
+    reloads,
+    mintView,
+  ]);
 
   const send = (msg: ToPreview) => {
     if (origin && ready) frame.current?.contentWindow?.postMessage(msg, origin);
@@ -122,21 +159,12 @@ export function PreviewFrame({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `send` reads the latest state
   }, [selectedSectionId, ready]);
 
-  // After a save: reload the page in place (keeps its scroll), or remount when it can't be told.
-  const lastVersion = useRef(savedVersion);
-  useEffect(() => {
-    if (savedVersion === lastVersion.current) return;
-    lastVersion.current = savedVersion;
-    if (ready) send({ source: "academorix-editor", type: "reload" });
-    else setReloads((n) => n + 1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reacts to the version only
-  }, [savedVersion]);
-
   const width = DEVICE_WIDTH[device];
   const scale = width && boxSize.w && boxSize.w < width ? boxSize.w / width : 1;
 
   // The iframe is what is drawn (not a placeholder state).
-  const framed = !!origin && !preview.error && !!src && !notFramed;
+  const error = preview.error ?? viewError;
+  const framed = !!origin && !error && !!src && !notFramed;
   let body;
   if (!origin)
     body = (
@@ -146,8 +174,7 @@ export function PreviewFrame({
         why={t(`console.website.preview.missing.${missing ?? "apex"}`)}
       />
     );
-  else if (preview.error)
-    body = <ErrorState compact error={preview.error} onRetry={reloadPreview} />;
+  else if (error) body = <ErrorState compact error={error} onRetry={reloadPreview} />;
   else if (notFramed)
     body = (
       <EmptyState

@@ -453,7 +453,11 @@ export function siteOrigin(
 ): string | null {
   if (override) {
     try {
-      return new URL(override).origin;
+      const origin = new URL(override).origin;
+      // The frame is sandboxed with scripts and same-origin: framing the console's own origin
+      // would let the page reach the console. Treated as "not set up".
+      if (typeof window !== "undefined" && origin === window.location.origin) return null;
+      return origin;
     } catch {
       return null;
     }
@@ -482,14 +486,15 @@ export function previewMissing(
 }
 
 /**
- * The preview route on the sites Worker: `/~preview/<token>/<path>`, with the language prefix
+ * The preview route on the sites Worker: `/~preview/<handle>/<path>`, with the language prefix
  * for any language but the site's default (`/ar/~preview/…`, the R1 path rule); the home page is
- * `/~preview/<token>`, never with a trailing slash. The token is a
- * path segment, never a query (the Worker moves it into a header).
+ * `/~preview/<handle>`, never with a trailing slash. The handle is a one-minute
+ * stand-in minted from the preview token (`POST /marketing/site/v2/preview/view`); the token itself
+ * never appears in a URL.
  */
 export function previewUrl(
   origin: string,
-  token: string,
+  handle: string,
   lang: SiteLocale,
   defaultLocale: SiteLocale,
   path: string,
@@ -498,13 +503,11 @@ export function previewUrl(
   // The home page has no trailing slash (the sites Worker would answer 308 and load it twice);
   // `/~preview/:token` is a route of its own in apps/sites/next.config.mjs.
   const page = path.replace(/\/+$/, "");
-  return `${origin}${prefix}/~preview/${encodeURIComponent(token)}${page}`;
+  return `${origin}${prefix}/~preview/${encodeURIComponent(handle)}${page}`;
 }
 
 /** Console → preview messages, ids only (the bridge looks sections up by `data-section`). */
-export type ToPreview =
-  | { source: "academorix-editor"; type: "select"; sectionId: string | null }
-  | { source: "academorix-editor"; type: "reload" };
+export type ToPreview = { source: "academorix-editor"; type: "select"; sectionId: string | null };
 
 /** Preview → console messages. */
 export type FromPreview =

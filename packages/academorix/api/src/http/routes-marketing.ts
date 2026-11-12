@@ -1,4 +1,4 @@
-import type { SitePreviewToken } from "../marketing";
+import type { SitePreviewToken, SitePreviewView } from "../marketing";
 import type { ThemeDraftView } from "../theming";
 import type { HttpRoutes, RouteContext } from "./routes";
 
@@ -256,10 +256,26 @@ export const MARKETING_ROUTES: HttpRoutes = {
   mintSitePreview: {
     service: "marketing",
     endpoint: "POST /marketing/site/v2/preview",
-    impl: (c) => async () =>
-      (await (
-        await byPath(c).callTypedAPI("POST", "/marketing/site/v2/preview", "{}")
-      ).json()) as SitePreviewToken,
+    // To renew, the current token goes in `X-Preview-Token`: the same grant is extended.
+    impl: (c) => async (renewToken) =>
+      json<SitePreviewToken>(
+        byPath(c).callTypedAPI(
+          "POST",
+          "/marketing/site/v2/preview",
+          "{}",
+          renewToken ? { headers: { "x-preview-token": renewToken } } : undefined,
+        ),
+      ),
+  },
+  mintSitePreviewView: {
+    service: "marketing",
+    endpoint: "POST /marketing/site/v2/preview/view",
+    impl: (c) => (token) =>
+      json<SitePreviewView>(
+        byPath(c).callTypedAPI("POST", "/marketing/site/v2/preview/view", "{}", {
+          headers: { "x-preview-token": token },
+        }),
+      ),
   },
   endSitePreview: {
     service: "marketing",

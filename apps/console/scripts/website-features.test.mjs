@@ -224,7 +224,7 @@ test("the pickers list through the owning services' own console hooks, never fet
 test("the old pages add one Notice only while sites.builder is on", () => {
   const n = src("components/website/old-page-notice.tsx");
   assert.match(n, /useFlag\("sites\.builder"\)/);
-  assert.match(n, /if \(!on\) return null;/);
+  assert.match(n, /if \(!on \|\| !canOpen\("\/website"\)\) return null;/);
   assert.match(
     src("components/dashboard/settings/website-editor.tsx"),
     /<WebsiteEditorNotice [^>]*page="website" \/>/,

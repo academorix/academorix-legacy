@@ -106,7 +106,7 @@ export function SiteSectionMarker({ sectionId }: { sectionId: string }) {
         {on.slice(0, NAMED).map((p) => (
           <span
             key={p.userId}
-            className="inline-flex size-5 items-center justify-center rounded-full text-[10px] font-semibold text-white ring-2 ring-surface"
+            className="inline-flex size-5 items-center justify-center rounded-full type-caption font-semibold text-accent-foreground ring-2 ring-surface"
             style={{ background: participantColour(p.colour) }}
           >
             {initials(p.name)}

@@ -55,6 +55,11 @@ export class HttpApiError extends ApiError {
     readonly status: number,
     /** The stable machine code (`services/lib/errors`), kept out of `details`. */
     readonly errorCode?: ErrorCode,
+    /**
+     * The details object as the service sent it (a service's own stable `code`, such as commerce's
+     * `invoicing_entity_incomplete`, and its values, such as `missing`); null when there was none.
+     */
+    readonly extra: Readonly<Record<string, unknown>> | null = null,
   ) {
     super(code, message, details);
     this.name = "HttpApiError";
@@ -93,6 +98,9 @@ export function toApiError(e: unknown): ApiError {
       e.code,
       e.status,
       errorCodeOf(e.details),
+      e.details && typeof e.details === "object" && !Array.isArray(e.details)
+        ? (e.details as Record<string, unknown>)
+        : null,
     );
   }
   const message = e instanceof Error ? e.message : "Network error";

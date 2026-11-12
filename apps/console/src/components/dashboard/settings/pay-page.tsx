@@ -109,6 +109,16 @@ function PayBody({ status: s }: { status: ConnectStatus }) {
         title={t("console.pay.status")}
       />
 
+      {s.cardsAvailable === false && !s.connected ? (
+        <Notice
+          data-testid="pay-cards-unavailable"
+          kind="info"
+          title={t("console.money.cardsUnavailable.title")}
+        >
+          {t("console.money.cardsUnavailable.body")}
+        </Notice>
+      ) : null}
+
       {s.paused ? (
         <Notice
           data-testid="pay-paused"

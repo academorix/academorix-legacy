@@ -201,8 +201,13 @@ Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `REMAINING
   transit; deletion URL `https://academorix.com/legal/delete-account` (the page was added on the
   landing per session notes; `TODO(verify)` live). Target audience: owner picks 13+ (recommended, row 19.12)
   or include under-13 (decision 2026-10-04, then the **Families policy** applies: section 5/5a there).
-- **Age / content rating.** iOS: advisory in config; newer Apple questions answered by hand (Messaging
-  No, UGC No, Ads No, parental controls No, age assurance No); expected 4+. Play: IARC questionnaire
+- **Age / content rating.** iOS: advisory in config; newer Apple questions answered by hand.
+  Facts to answer them with (owner confirms the exact Apple wording in App Store Connect):
+  in-app messaging / chat **Yes** (messaging threads are on; `store/APP-PRIVACY.md` "User Content
+  → Emails or Text Messages"); user-generated content **Yes** from 1.1.0, when the community feature
+  ships (posts, comments, stories, live streams, with report / block and staff moderation; 1.0.0
+  has no community); Ads **No**; parental controls **No**; age assurance **No**. Re-check the
+  expected rating after these answers (messaging and UGC can raise it above 4+). Play: IARC questionnaire
   (Reference, News, or Educational; users interact **Yes**, messaging is on), expected Everyone / PEGI 3.
 - **Review notes and demo account.** Notes are in `apple.review.notes`. Demo guardian account on
   **production** in a dedicated review academy (seeded; also `review-coach@academorix.com` for the

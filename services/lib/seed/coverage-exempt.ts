@@ -11,10 +11,16 @@ const COMMUNITY_OFF =
   "module off by default (spec 055, flag `community`): every endpoint refuses while off; seeded when C-12 enables it";
 
 export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
+  "calendar-sync.calendar_prefs":
+    "legacy: a member's overlay switch moved to the Settings service (user-scope key calendar.overlay.enabled, row 2.8); nothing writes this table, a leftover row is copied and deleted on first read",
+  "commerce.commerce_settings":
+    "legacy: an academy's numbering and policy values moved to the Settings service (row 2.8); nothing writes this table, only the one-off copy (moved_at) reads it",
   "commerce.connect_oauth_states":
     "a one-time Stripe Connect OAuth nonce, deleted on use within 15 minutes; minting one sends the owner to Stripe",
   "commerce.debit_notes":
     "issued only when Stripe reports a processed card refund failed; a demo card refund would call Stripe",
+  "commerce.payment_plans":
+    "creating a plan is refused until instalments are really built (money audit J-L4: dunning would still ask for the full amount); the settings say can.instalments is false",
   "commerce.reconciliation_runs":
     "compares a live Stripe Connect balance with the ledger; the demo Connect account is under review, with no balance",
   "commerce.zatca_credentials":
@@ -35,8 +41,14 @@ export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
   "community.reports": COMMUNITY_OFF,
   "community.rules_acceptances": COMMUNITY_OFF,
   "community.story_views": COMMUNITY_OFF,
+  "development.card_settings":
+    "legacy: the card-number age limit moved to the Settings service (the player-card hide-age key, row 2.8); nothing writes this table any more, the move reads it once",
   "development.card_avatars":
     "no avatar provider until the owner's DPIA decision; the local fake returns placeholder bytes, not a render",
+  "development.grading_candidates":
+    "a grading tests belts (karate) or levels (gymnastics); the demo academies play football, swimming and tennis, so no squad has a graded card to enter (see development.grading_sessions)",
+  "development.grading_sessions":
+    "gradings exist only for a graded sport (a card with an ordered grade attribute: karate, gymnastics); the demo academies have no such squad",
   "facilities.facility_settings":
     "legacy: an academy's row moves to the Settings service on first read and is deleted (row 2.8)",
   "notifications.email_suppressions":
@@ -51,4 +63,22 @@ export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
     "an AI top-up pack paid through platform Stripe Checkout; Elite's plan is sales-arranged with no checkout",
   "tenancy.tenant_subscriptions":
     "a Stripe Billing subscription from self-serve checkout; Elite's plan is arranged by sales (choosePlan)",
+  "finance.finance_settings":
+    "legacy: an academy's finance settings moved to the Settings service (row 2.8); nothing writes this table, only the one-off copy reads it and deletes the row",
+  "messaging.message_links":
+    "written only after the unfurl worker fetches a real third-party page over the network (SSRF-guarded https GET); demo messages carry no links",
+  "notifications.workflow_outbox":
+    "events of the message-fallback workflow, which starts only on a transactional WhatsApp Cloud API send (WhatsAppAccessToken); demo sends never leave",
+  "notifications.workflow_runs":
+    "one message-fallback run per WhatsApp send (see notifications.workflow_outbox); none without a real WhatsApp send",
+  "notifications.workflow_steps":
+    "the steps of a message-fallback run (see notifications.workflow_runs)",
+  "safety.safety_settings":
+    "legacy: ratio rules, pickup policy and autonomy moved to the Settings service (row 2.8); nothing writes this table, the first read copies a leftover row and deletes it",
+  "scheduling.calendar_settings":
+    "legacy: the academy calendar (zone, season, breaks) moved to the Settings service (row 2.8); nothing writes this table, the first read copies a leftover row and deletes it",
+  "tenancy.reply_to_verifications":
+    "a six-digit code mailed to the proposed Reply-To address and kept until it is entered; the demo mailbox is never read and demo mail is never sent",
+  "tenancy.scope_settings":
+    "legacy: settings pages moved to the Settings service (row 2.8d); nothing writes this table, the first read copies leftover rows and deletes them",
 };

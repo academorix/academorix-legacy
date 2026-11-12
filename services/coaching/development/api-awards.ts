@@ -298,8 +298,6 @@ export const awards = api(
           em,
           rows.map((x) => x.athleteId),
         );
-        if (req.athleteId && !canSeeAthlete(v, req.athleteId, ens))
-          throw APIError.notFound("athlete not found");
         return {
           awards: await awardViews(
             em,

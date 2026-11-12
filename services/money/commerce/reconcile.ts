@@ -2,6 +2,7 @@ import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { error } from "encore.dev/log";
 
+import { raiseFinanceAlert } from "./alerts";
 import { connectRow } from "./api-connect";
 import { systemActor, tenantRoot, writeOp } from "./op";
 import { getOrm } from "./orm";
@@ -190,6 +191,18 @@ export async function reconcileTenant(tenantId: string, day: string): Promise<Re
             { field: "unmatchedRefs", after: l.unmatchedRefs, class: "internal" },
           ],
           dedupeKey: `connect.drift_detected:${tenantId}:${day}:${l.currency}`,
+        });
+        // A row staff see in the console (finance alerts), written once per day and currency.
+        await raiseFinanceAlert(tx.em, {
+          kind: "reconciliation_drift",
+          amountMinor: l.driftMinor,
+          currency: l.currency,
+          providerRef: row.account_ref,
+          detail:
+            l.driftMinor !== 0
+              ? `The Stripe balance and the ledger differ by ${l.driftMinor} (minor units, ${l.currency}) on ${day}.${l.unmatchedRefs.length ? ` ${l.unmatchedRefs.length} Stripe payment(s) have no matching booking.` : ""} Check payouts, disputes and payments not booked.`
+              : `${l.unmatchedRefs.length} Stripe payment(s) on ${day} have no matching booking in the ledger.`,
+          dedupeKey: `reconciliation_drift:${day}:${l.currency}`,
         });
         // The ops alert: a stable message for the log-based alert rule (ids + amounts only).
         // shortcut: no ops channel exists yet; route to Slack with row 20.41's SlackOpsWebhook.

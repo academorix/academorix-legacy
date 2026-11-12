@@ -1,6 +1,7 @@
 import {
   attendance,
   calendar_sync,
+  competition,
   facilities,
   people,
   scheduling,
@@ -862,6 +863,95 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
         hessa,
       );
     return "gate, credentials, 1 check-in";
+  });
+
+  // --- 11. a weekly hire of Pitch 2 (facilities: one booking per Tuesday evening) -------------
+  await block("hire series", async () => {
+    const pitch2 = resourceIds.get("pitch-2");
+    if (!pitch2) throw new Error("Pitch 2 is not known");
+    if ((await facilities.facilityHireSeries({}, owner)).items.length) return null;
+    await facilities.createFacilityHireSeries(
+      {
+        idempotencyKey: ctx.key("ops-facility-series", "pitch-2"),
+        resourceId: pitch2,
+        title: "Gulf Logistics FC — Tuesday training",
+        headcount: 14,
+        customer: {
+          kind: "external",
+          name: "Gulf Logistics FC",
+          email: "bookings@example.com",
+          phone: "+971 50 123 4567",
+        },
+        rule: {
+          weekdays: [2],
+          from: "20:30",
+          to: "21:30",
+          firstDate: localDate(ctx.now, 8),
+          lastDate: localDate(ctx.now, 8 + 5 * 7),
+          everyWeeks: 1,
+        },
+        skipClashes: true,
+        acknowledgeWarnings: true,
+      },
+      owner,
+    );
+    return "weekly pitch hire";
+  });
+
+  // --- 12. a ladder for the junior tennis group (competition): a played challenge, an open one --
+  await block("tennis ladder", async () => {
+    if ((await competition.ladders({}, owner)).ladders.length) return null;
+    const tennis = team("Junior Tennis Group");
+    const roster = (await people.teamRosterEntries({ teamId: tennis.teamId }, owner)).entries;
+    if (roster.length < 5) throw new Error("the tennis group has fewer than five players");
+    const created = await competition.createLadder(
+      {
+        idempotencyKey: ctx.key("ops-ladder", "tennis"),
+        name: "Junior tennis ladder",
+        sportKey: "tennis",
+        athleteIds: roster.slice(0, 6).map((e) => e.athlete.id),
+      },
+      owner,
+    );
+    const player = (pos: number) => created.players.find((p) => p.position === pos)!;
+    // The third-placed player beats the second in straight sets and takes their place.
+    const first = await competition.challengeLadderPlayer(
+      {
+        idempotencyKey: ctx.key("ops-ladder-challenge", "1"),
+        id: created.ladder.id,
+        challengerId: player(3).id,
+        defenderId: player(2).id,
+      },
+      owner,
+    );
+    const open = first.challenges.find((c) => c.status === "open");
+    if (!open) throw new Error("the first ladder challenge did not open");
+    await competition.enterLadderResult(
+      {
+        idempotencyKey: ctx.key("ops-ladder-result", "1"),
+        challengeId: open.id,
+        version: open.version,
+        result: {
+          kind: "sets",
+          sets: [
+            { home: 6, away: 3 },
+            { home: 6, away: 4 },
+          ],
+        },
+      },
+      owner,
+    );
+    // The fifth challenges the fourth: still waiting to be played.
+    await competition.challengeLadderPlayer(
+      {
+        idempotencyKey: ctx.key("ops-ladder-challenge", "2"),
+        id: created.ladder.id,
+        challengerId: player(5).id,
+        defenderId: player(4).id,
+      },
+      owner,
+    );
+    return "tennis ladder, 1 played + 1 open challenge";
   });
 
   if (failures.length) throw new Error(failures.join("; "));

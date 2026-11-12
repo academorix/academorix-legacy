@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "w9ttpz";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1cbnpge";
 
 export type SettingKey =
   | "ai.enabled"
@@ -8557,7 +8557,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "key": "payments.autopay.allowed",
     "module": "commerce",
     "type": "boolean",
-    "default": true,
+    "default": false,
     "scopes": [
       "tenant"
     ],

@@ -1,5 +1,6 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
+import { unitMoves } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 
@@ -10,10 +11,22 @@ import {
   type DemoCoverageResponse,
 } from "../../lib/seed/tenant-data";
 import { applyPayment, PAYABLE } from "./billing";
-import { DisputeRow, InvoiceRow, PaymentIntentRow, ProductRow } from "./entities";
+import { onAttendanceConflict } from "./entitlements/exceptions";
+import { lockAthleteUnits } from "./entitlements/consumption";
+import { recogniseDraws } from "./entitlements/deferred";
+import { applyExtraMark } from "./entitlements/extras";
+import { athleteGrants, postUnits } from "./entitlements/units";
+import {
+  DisputeRow,
+  InvoiceRow,
+  PaymentAttemptRow,
+  PaymentIntentRow,
+  ProductRow,
+} from "./entities";
 import { invoicePayments } from "./ledger";
 import { systemActor, writeOp } from "./op";
 import { getOrm } from "./orm";
+import { recordPaymentAttempt } from "./payment-attempts";
 
 /*
  * Demo-world bookkeeping on this service's own database (services/lib/seed/tenant-data.ts):
@@ -138,7 +151,7 @@ export const seedDemoCardPayment = api(
         if (!pi) {
           if (!PAYABLE.has(inv.status))
             throw APIError.failedPrecondition("This invoice is not payable");
-          const amountMinor = inv.totalMinor - (await invoicePayments(em, inv.id)).total;
+          const amountMinor = inv.totalMinor - (await invoicePayments(em, inv.id)).settled;
           await applyPayment(
             tx,
             inv,
@@ -166,6 +179,26 @@ export const seedDemoCardPayment = api(
             `INSERT INTO provider_refs (provider_ref, tenant_id, kind, created_at)
              VALUES (?, ?, 'payment_intent', now()) ON CONFLICT DO NOTHING`,
             [paymentIntentRef, fromPublicId("tenant", req.tenantId)],
+          );
+        }
+        // The provider's outcomes for this intent, as the webhook records them (payment_attempts →
+        // the reports read model): the first card was declined, the second one went through.
+        if (!(await em.findOne(PaymentAttemptRow, { paymentIntentId: pi.id as never }))) {
+          await recordPaymentAttempt(
+            tx,
+            pi,
+            demoRef("evt", req.tenantId, inv.id, "declined"),
+            "failed",
+            pi.amountMinor,
+            "insufficient_funds",
+          );
+          await recordPaymentAttempt(
+            tx,
+            pi,
+            demoRef("evt", req.tenantId, inv.id, "succeeded"),
+            "succeeded",
+            pi.amountMinor,
+            null,
           );
         }
         let disputeId: string | null = null;
@@ -213,8 +246,8 @@ export const seedDemoCardPayment = api(
 );
 
 /**
- * An invoice issued earlier than the demo run: `issued_on` / `due_on` moved back `days` days
- * (only an open invoice, only backwards) so the real dunning sweep (`runDunning`) finds it past
+ * An invoice that fell due earlier than the demo run: `due_on` moved back `days` days (only an
+ * open invoice, only backwards; the issue date is frozen by the database) so the real dunning sweep (`runDunning`) finds it past
  * due — the invoice-changed `overdue` event, the reminders and `dunning_steps` then come from
  * the sweep itself. `issueOneOffInvoice` refuses a due date in the past, by design.
  */
@@ -240,7 +273,8 @@ export const backdateDemoInvoice = api(
       if (inv.status !== "issued") return { issuedOn: inv.issuedOn, dueOn: inv.dueOn };
       const back = (d: string) =>
         new Date(Date.parse(`${d}T00:00:00Z`) - req.days * 86_400_000).toISOString().slice(0, 10);
-      inv.issuedOn = back(inv.issuedOn);
+      // The issue date is frozen once issued (a database guard, money audit D-B2): only the due
+      // date moves, which is all the dunning sweep reads.
       inv.dueOn = back(inv.dueOn);
       inv.updatedAt = new Date();
       await em.flush();
@@ -326,5 +360,97 @@ export const seedDemoPricing = api(
         return { created: true };
       },
     );
+  },
+);
+
+export interface DemoEntitlementsRequest {
+  tenantId: string;
+  /** The athlete holding the paid pack (`ath_…`). */
+  packAthleteId: string;
+  /** A team-mate with no pack (`ath_…`): their unbooked attendance becomes an extra. */
+  extraAthleteId: string;
+  /** Three past sessions of that team, oldest first. */
+  sessions: { id: string; scopePath: string; occurredAt: string }[];
+}
+
+export interface DemoEntitlementsResponse {
+  recognisedMinor: number;
+  extraStatus: string | null;
+}
+
+/**
+ * What attendance does to entitlements when nobody booked the seat (spec 058 E.14 / E.16 / E.28),
+ * for the demo academy, through the same functions the attendance subscriptions call:
+ *
+ *   session 1   the pack athlete is marked present: a unit of the paid pack is consumed
+ *               (`consume_direct`) and its share of the deferred revenue is recognised
+ *               (`deferred_revenue_postings`, ledger `revenue_recognised`)
+ *   session 2   the team-mate is marked present with no pack: an extra session (`extra_sessions`,
+ *               priced at the pay-as-you-go rate, treated by the academy's extras mode)
+ *   session 3   a second device's late mark lost to the register: an `attendance_conflict`
+ *               (`entitlement_exceptions`) for staff to keep or correct
+ *
+ * No provider is called. Replay-safe under its own key.
+ */
+export const seedDemoEntitlements = api(
+  { expose: false, method: "POST", path: "/internal/commerce/demo/entitlements" },
+  async (req: DemoEntitlementsRequest): Promise<DemoEntitlementsResponse> => {
+    assertDemoSeedAllowed();
+    fromPublicId("tenant", req.tenantId);
+    const pack = fromPublicId("athlete", req.packAthleteId);
+    fromPublicId("athlete", req.extraAthleteId);
+    const [used, extra, conflict] = req.sessions;
+    if (!used || !extra || !conflict)
+      throw APIError.invalidArgument("three past sessions are needed");
+    const out = await writeOp(
+      systemActor(req.tenantId, "Attendance (demo)"),
+      { op: "demoEntitlements", key: `demo-entitlements:${req.tenantId}`, request: req },
+      async (tx) => {
+        await lockAthleteUnits(tx, pack);
+        const grant = (await athleteGrants(tx.em, pack, true)).find(
+          (g) => g.source === "pack" && !g.frozen && g.available >= 1,
+        );
+        let recognisedMinor = 0;
+        if (grant) {
+          const key = `direct:${pack}:${fromPublicId("event", used.id)}:${randomUUID()}`;
+          const posted = await postUnits(tx, {
+            kind: "consume_direct",
+            key,
+            athleteUuid: pack,
+            entries: unitMoves.consume_direct(grant.id, 1),
+          });
+          if (posted.created)
+            recognisedMinor = await recogniseDraws(
+              tx,
+              [{ grantId: grant.id, units: 1 }],
+              `recognise:${key}`,
+            );
+        }
+        const extraStatus = await applyExtraMark(tx, {
+          attendanceEventId: randomUUID(),
+          eventId: extra.id,
+          athleteId: req.extraAthleteId,
+          scopePath: extra.scopePath,
+          status: "present",
+          occurredAt: extra.occurredAt,
+        });
+        return { recognisedMinor, extraStatus };
+      },
+    );
+    await onAttendanceConflict({
+      version: 1,
+      dedupeKey: `demo-conflict:${conflict.id}:${req.packAthleteId}`,
+      tenantId: req.tenantId,
+      eventId: conflict.id,
+      athleteId: req.packAthleteId,
+      teamId: "",
+      scopePath: conflict.scopePath,
+      keptStatus: "present",
+      incomingStatus: "absent",
+      reason: "newer_mark",
+      recordedAt: conflict.occurredAt,
+      occurredAt: conflict.occurredAt,
+    });
+    return out;
   },
 );

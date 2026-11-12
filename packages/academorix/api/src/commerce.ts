@@ -265,6 +265,19 @@ export interface RefundView extends Refund {
   /** True when the amount is over the approval threshold. */
   overThreshold: boolean;
   can: { decide: boolean; blocker: string | null };
+  /**
+   * Cash / bank transfer / card terminal refunds are paid out by the academy by hand: `pending`
+   * means no money has moved yet (do not tell the family it is refunded); `paid` records who and
+   * when. Null for card and wallet refunds.
+   */
+  payout: RefundPayout | null;
+}
+
+export interface RefundPayout {
+  status: "pending" | "paid";
+  paidOutBy: string | null;
+  paidOutAt: Iso | null;
+  reference: string | null;
 }
 
 export interface DebitNoteView {
@@ -355,6 +368,12 @@ export interface PayLink {
   tokenHint: string;
 }
 
+/** A pay link the payer minted for their own invoice (returned once, never stored). */
+export interface PayerPayLink {
+  url: string;
+  expiresAt: string;
+}
+
 export interface CardSetupIntent {
   provider: "stripe" | "fake";
   setupIntentRef: string;
@@ -379,6 +398,72 @@ export interface ConnectStatus {
   /** Capabilities paused or at risk (submitted but not enabled, or details due again). */
   paused: boolean;
   updatedAt: Iso | null;
+  /**
+   * False when the academy's country has no Stripe Connect yet: hide "Connect Stripe" and say
+   * cash / bank transfer recording still works. Absent on older servers (= available).
+   */
+  cardsAvailable?: boolean;
+  /** Countries where Connect is offered (ISO alpha-2). */
+  connectCountries?: readonly string[];
+}
+
+/** `GET /commerce/admin/vat-status` — the academy's VAT answer and the two reminders (finance.manage). */
+export interface EntityVatStatus {
+  entityId: string | null;
+  vatStatus: "unconfirmed" | "not_registered" | "registered";
+  /** `registered`: VAT applies to invoices issued on or after this day; null = always. */
+  vatEffectiveFrom: IsoDate | null;
+  /** Show "Confirm your VAT status" while true. */
+  vatStatusNeedsConfirming: boolean;
+  /** Not registered and invoicing is near the country's threshold: a gentle notice, no conclusion. */
+  vatThresholdNear: boolean;
+  threshold: { amountMinor: number; currency: string } | null;
+  invoicedLast12Months: { amountMinor: number; currency: string } | null;
+  /** The newest invoice issued through the entity (YYYY-MM-DD), or null. */
+  lastInvoiceIssuedOn: IsoDate | null;
+}
+
+export type FinanceAlertKind =
+  | "unmatched_payment"
+  | "overpayment_credited"
+  | "reconciliation_drift"
+  | "dispute_funds"
+  | "refund_payout_due"
+  | "issuing_blocked";
+
+/** A money fact staff must see (finance.manage): ids, integer minor units and one sentence. */
+export interface FinanceAlert {
+  id: string;
+  kind: FinanceAlertKind;
+  providerRef: string | null;
+  invoiceId: string | null;
+  payerUserId: string | null;
+  amountMinor: number | null;
+  currency: string | null;
+  detail: string;
+  createdAt: Iso;
+  resolvedAt: Iso | null;
+  resolution: string | null;
+}
+
+/** A cash / transfer / terminal payment staff recorded on an invoice (reversible once). */
+export interface InvoicePayment {
+  /** ltx_… */
+  id: string;
+  at: Iso;
+  method: "cash" | "bank_transfer" | "card_terminal" | "other";
+  amount: Money;
+  memo: string;
+  recordedBy: string | null;
+  reversed: boolean;
+}
+
+/** The accountant's CSV (invoices and credit notes in a period), built on the server. */
+export interface TaxDocumentsExport {
+  filename: string;
+  contentType: string;
+  content: string;
+  rows: number;
 }
 
 export interface ConnectPayout {
@@ -561,7 +646,8 @@ export interface CommerceSettings {
   planRecommendations: boolean;
   /** FX decision D-2: the currency reports convert into (ISO 4217); null = `currency`. */
   reportingCurrency: string | null;
-  can: { edit: boolean };
+  /** `instalments: false` — instalment plans are not available yet: hide the option. */
+  can: { edit: boolean; instalments?: boolean };
 }
 
 /** Value-only reasons (numbers, no names) the client words in en/ar/ru. */
@@ -942,7 +1028,7 @@ export interface CommerceApi {
     input: Idempotent & {
       orderId: OrderId;
       amountMinor: number;
-      destination: RefundDestination;
+      destination: "card" | "wallet" | "original";
       reason: RefundReason;
       note: string;
     },
@@ -1064,6 +1150,39 @@ export interface CommerceApi {
    * The URL is returned once — a replayed key is refused, so mint with a fresh key each time.
    */
   createInvoicePaymentLink(input: Idempotent & { invoiceId: Id<"invoice"> }): Promise<PayLink>;
+  /**
+   * The payer's own pay link for one of their open invoices (the app opens it in the browser to
+   * pay by card). Only that invoice's payer; others get not_found. `failed_precondition` when the
+   * invoice is not payable or the academy takes no card links ("pay the academy directly");
+   * `resource_exhausted` after a few links in an hour. Returned once: mint with a fresh key.
+   */
+  createMyInvoicePayLink(input: Idempotent & { invoiceId: Id<"invoice"> }): Promise<PayerPayLink>;
+
+  // console: money follow-ups (finance.manage)
+  /** The academy's VAT answer and reminders. */
+  vatStatus(): Promise<EntityVatStatus>;
+  /** Open finance alerts first, newest first. */
+  financeAlerts(): Promise<readonly FinanceAlert[]>;
+  /** Resolve one alert with a note (3–500 characters); audited. */
+  resolveFinanceAlert(
+    input: Idempotent & { alertId: string; resolution: string },
+  ): Promise<FinanceAlert>;
+  /** The cash / transfer / terminal payments recorded on an invoice. */
+  invoicePayments(invoiceId: Id<"invoice">): Promise<readonly InvoicePayment[]>;
+  /** Reverse one recorded payment (reason 5–300 characters; never a card or wallet payment). */
+  reverseInvoicePayment(
+    input: Idempotent & { invoiceId: Id<"invoice">; paymentId: string; reason: string },
+  ): Promise<{ invoiceId: string; status: string; amountDue: Money; reversed: Money }>;
+  /** Credit the unpaid balance of a part-paid invoice (a credit note; no money moves). */
+  creditInvoiceBalance(
+    input: Idempotent & { invoiceId: Id<"invoice">; reason: string },
+  ): Promise<{ creditNoteId: string | null; balance: Money; status: string }>;
+  /** The accountant's CSV of invoices and credit notes issued in a period (≤ 400 days). */
+  exportTaxDocuments(
+    input: Idempotent & { from: IsoDate; to: IsoDate },
+  ): Promise<TaxDocumentsExport>;
+  /** A credit note as a PDF (en / ar). */
+  creditNotePdf(query: { creditNoteId: string; lang: "en" | "ar" }): Promise<InvoiceFile>;
 
   // console: refunds (approval queue)
   adminRefunds(query?: { status?: Refund["status"] }): Promise<readonly RefundView[]>;
@@ -1072,10 +1191,15 @@ export interface CommerceApi {
       orderId?: OrderId;
       invoiceId?: Id<"invoice">;
       amountMinor: number;
-      destination: RefundDestination;
+      /** `original` = the way the invoice was paid when that covers it, else wallet credit. */
+      destination: RefundDestination | "original";
       reason: RefundReason;
       note: string;
     },
+  ): Promise<RefundView>;
+  /** A cash / bank transfer / terminal refund was handed back (`invoices.refund`). */
+  markRefundPaidOut(
+    input: Idempotent & { refundId: RefundId; reference: string },
   ): Promise<RefundView>;
   decideRefunds(
     input: Idempotent & { refundIds: readonly RefundId[]; approve: boolean; note?: string | null },

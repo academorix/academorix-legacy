@@ -609,6 +609,19 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  setEntityVatStatus: {
+    service: "tenancy",
+    endpoint: "PUT /account/entities/:id/vat-status",
+    impl: (c) => (input) =>
+      wire(
+        c.enc.tenancy.setEntityVatStatus(input.id, {
+          idempotencyKey: input.idempotencyKey,
+          status: input.status,
+          ...(input.vatNumber !== undefined ? { vatNumber: input.vatNumber } : {}),
+          ...(input.effectiveFrom !== undefined ? { effectiveFrom: input.effectiveFrom } : {}),
+        }),
+      ),
+  },
   setBusinessEntityStatus: {
     service: "tenancy",
     endpoint: "PUT /account/entities/:id/status",

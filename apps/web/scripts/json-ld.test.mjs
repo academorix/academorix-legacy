@@ -127,30 +127,63 @@ test("areaServed names only the countries the pricing page names (review C1)", (
   assert.deepEqual(countriesOfCurrencies(["AED", "AED"], market), ["AE"]);
 });
 
-test("social profiles are held back until the owner confirms them (review C2)", () => {
+const listOf = (source, name) => {
+  const block = source.slice(source.indexOf(`export const ${name}`));
+  return [...block.slice(0, block.indexOf("];")).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+};
+
+test("sameAs publishes exactly the profiles the owner confirmed: Instagram and TikTok", () => {
   const site = readFileSync(new URL("../lib/marketing/site.ts", import.meta.url), "utf8");
-  const block = site.slice(site.indexOf("export const SOCIAL_PROFILE_CANDIDATES"));
-  const urls = [...block.slice(0, block.indexOf("];")).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-  assert.ok(urls.length > 0 && new Set(urls).size === urls.length);
-  for (const u of urls) {
-    const { protocol, hostname, pathname } = new URL(u);
-    assert.equal(protocol, "https:", u);
-    assert.match(
-      hostname,
-      /^(www\.)?(linkedin|instagram|youtube|facebook|tiktok)\.com$|^x\.com$/,
-      u,
-    );
-    assert.match(pathname, /^\/(company\/)?@?academorix$/, u);
-  }
-  // The flag is off, so the published list is empty and the page carries no sameAs.
-  assert.match(site, /export const SOCIAL_PROFILES_CONFIRMED: boolean = false;/);
-  assert.match(
-    site,
-    /SOCIAL_PROFILES: readonly string\[\] = SOCIAL_PROFILES_CONFIRMED\s*\? SOCIAL_PROFILE_CANDIDATES\s*: \[\];/,
-  );
-  assert.equal("sameAs" in organizationLd({ ...ORG, sameAs: [] }), false);
-  // Once confirmed, the list reaches the page as `sameAs`, unchanged.
+  assert.deepEqual(listOf(site, "SOCIAL_PROFILES"), [
+    "https://www.instagram.com/academorix",
+    "https://www.tiktok.com/@academorix",
+  ]);
+  // No X, YouTube, LinkedIn or Facebook URL is written anywhere in the config.
+  const code = site.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+  assert.equal(/x\.com|twitter\.com|youtube\.com|linkedin\.com|facebook\.com/.test(code), false);
+  // The parent company's pages are still to come: nothing guessed, nothing published.
+  assert.deepEqual(listOf(site, "PARENT_COMPANY_PROFILES"), []);
+  assert.match(site, /Figentra's LinkedIn page/);
+  const urls = listOf(site, "SOCIAL_PROFILES");
   assert.deepEqual(organizationLd({ ...ORG, sameAs: urls }).sameAs, urls);
+});
+
+test("the brand is the node, the company its legal name and parentOrganization", () => {
+  const id = organizationId("https://a.test");
+  const ld = organizationLd({
+    ...ORG,
+    id,
+    legalName: "Figentra Technologies FZ-LLC",
+    sameAs: ["https://www.instagram.com/academorix"],
+    parent: {
+      name: "Figentra Technologies FZ-LLC",
+      sameAs: ["https://www.linkedin.com/company/example-parent", "http://insecure.test"],
+    },
+  });
+  assert.equal(ld.name, ORG.name);
+  assert.equal(ld.legalName, "Figentra Technologies FZ-LLC");
+  // The company's own page sits on the parent node, never in the brand's sameAs.
+  assert.deepEqual(ld.sameAs, ["https://www.instagram.com/academorix"]);
+  assert.deepEqual(ld.parentOrganization, {
+    "@type": "Organization",
+    "@id": "https://a.test/#company",
+    name: "Figentra Technologies FZ-LLC",
+    sameAs: ["https://www.linkedin.com/company/example-parent"],
+  });
+  assert.notEqual(ld.parentOrganization["@id"], ld["@id"]);
+  // Without a company page yet, the parent is named and carries no sameAs.
+  const bare = organizationLd({
+    ...ORG,
+    sameAs: [],
+    parent: { name: "Figentra Technologies FZ-LLC" },
+  });
+  assert.deepEqual(bare.parentOrganization, {
+    "@type": "Organization",
+    name: "Figentra Technologies FZ-LLC",
+  });
+  assert.equal("parentOrganization" in organizationLd({ ...ORG, sameAs: [] }), false);
+  const seo = readFileSync(new URL("../lib/marketing/seo.ts", import.meta.url), "utf8");
+  assert.match(seo, /parent: \{ name: LEGAL_ENTITY\.legalName, sameAs: PARENT_COMPANY_PROFILES \}/);
 });
 
 test("prices are decimal strings from minor units", () => {

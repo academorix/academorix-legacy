@@ -88,9 +88,17 @@ export function organizationLd(o: {
   address?: { addressLocality: string; addressCountry: string };
   /** ISO 3166-1 alpha-2 countries the product is sold in. */
   areaServed?: readonly string[];
+  /**
+   * The company the brand belongs to, as `parentOrganization`. Its own pages (a company
+   * LinkedIn page) are its `sameAs`, never the brand's: `sameAs` says "this page is about the
+   * same thing as this node".
+   */
+  parent?: { name: string; sameAs?: readonly string[] };
 }) {
-  const { sameAs, id, legalName, address, areaServed, ...rest } = o;
-  const profiles = sameAs.filter((u) => /^https:\/\/[^\s<>"']+$/.test(u));
+  const { sameAs, id, legalName, address, areaServed, parent, ...rest } = o;
+  const https = (u: string) => /^https:\/\/[^\s<>"']+$/.test(u);
+  const profiles = sameAs.filter(https);
+  const parentProfiles = (parent?.sameAs ?? []).filter(https);
   const countries = (areaServed ?? []).filter((c) => /^[A-Z]{2}$/.test(c));
   return {
     "@context": CONTEXT,
@@ -101,6 +109,16 @@ export function organizationLd(o: {
     ...(address ? { address: { "@type": "PostalAddress", ...address } } : {}),
     ...(countries.length ? { areaServed: countries } : {}),
     ...(profiles.length ? { sameAs: profiles } : {}),
+    ...(parent
+      ? {
+          parentOrganization: {
+            "@type": "Organization",
+            ...(id ? { "@id": id.replace(/#organization$/, "#company") } : {}),
+            name: parent.name,
+            ...(parentProfiles.length ? { sameAs: parentProfiles } : {}),
+          },
+        }
+      : {}),
   };
 }
 

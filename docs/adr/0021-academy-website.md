@@ -70,8 +70,10 @@ separate sites domain is bought, slug hosts are `<slug>.sites.academorix.com` in
   browser sends them to every `<slug>.sites.academorix.com` **and to every
   `<slug>.sites-staging.academorix.com`**: the staging apex is inside production's cookie domain.
   (Staging's own session cookie is host-only and goes to neither.) A production user who opens a
-  staging site link therefore hands the production cookie to the staging Worker. Staging under
-  `academorix.com` needs the owner's explicit yes; the alternative is a staging apex outside it.
+  staging site link therefore hands the production cookie to the staging Worker. **Accepted by
+  the owner on 2026-11-12** ("fine for the staging academy sites"): staging stays under
+  `academorix.com`, relying on the edge wrapper and its build gate below. The alternative, a
+  staging apex outside `academorix.com`, was not taken.
 - **Mitigation at the Worker.** The sites Worker drops `Cookie` and `Authorization` at its edge
   before the app runs, and any `Set-Cookie` on the way out (`apps/sites/custom-worker.mjs`,
   `lib/edge-request.ts`). The app reads `Host` and `CF-Connecting-IP` only, forwards only the

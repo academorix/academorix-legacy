@@ -35,7 +35,9 @@ export const SITE_NAME = "Academorix";
 
 /**
  * The registered company behind the brand, as the footer's legal notice and the legal pages
- * state it. Used for the Organization JSON-LD (SEO audit L13); change it only with those.
+ * state it ("Academorix is a brand of Figentra Technologies FZ-LLC"). In the Organization
+ * JSON-LD (SEO audit L13) Academorix is the node, this is its `legalName` and seat, and the
+ * company is also named as its `parentOrganization`; change it only with those pages.
  */
 export const LEGAL_ENTITY = {
   legalName: "Figentra Technologies FZ-LLC",
@@ -44,30 +46,24 @@ export const LEGAL_ENTITY = {
 } as const;
 
 /**
- * Academorix's social profiles as the owner named them (2026-11-11: the handle `academorix` on
- * every platform). **Not confirmed yet**: nobody has checked that each page exists and is ours,
- * and `sameAs` vouches for whatever it lists. Delete a line for a profile that does not exist.
+ * Academorix's own social profiles, confirmed by the owner (2026-11-12): the Organization
+ * JSON-LD publishes exactly these as `sameAs`. Add a line only for a page the owner has
+ * confirmed is ours; profiles set in Sanity (`siteSettings.social`) join the list.
  */
-export const SOCIAL_PROFILE_CANDIDATES: readonly string[] = [
-  "https://www.linkedin.com/company/academorix",
+export const SOCIAL_PROFILES: readonly string[] = [
   "https://www.instagram.com/academorix",
-  "https://x.com/academorix",
-  "https://www.youtube.com/@academorix",
-  "https://www.facebook.com/academorix",
   "https://www.tiktok.com/@academorix",
 ];
 
 /**
- * The switch: `false` until the owner has opened every URL above and confirmed it is our
- * profile. Set it to `true` (after trimming the list) to publish them in the Organization
- * JSON-LD `sameAs`.
+ * The parent company's pages (Figentra Technologies FZ-LLC), published as the `sameAs` of the
+ * `parentOrganization` node — they describe Figentra, not the Academorix brand.
+ *
+ * Unpublished candidates: the owner will use **Figentra's LinkedIn page** and **Figentra's Meta
+ * (Facebook) page**. The exact URLs are still to come; do not guess them. Add each here once
+ * the owner sends it.
  */
-export const SOCIAL_PROFILES_CONFIRMED: boolean = false;
-
-/** The profiles the site vouches for today: none until confirmed. Sanity's `social` joins it. */
-export const SOCIAL_PROFILES: readonly string[] = SOCIAL_PROFILES_CONFIRMED
-  ? SOCIAL_PROFILE_CANDIDATES
-  : [];
+export const PARENT_COMPANY_PROFILES: readonly string[] = [];
 
 /** An https store listing URL from the build environment, else `undefined`. */
 function storeUrl(value: string | undefined): string | undefined {

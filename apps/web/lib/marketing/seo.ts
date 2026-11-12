@@ -27,6 +27,7 @@ import { defineShareMeta } from "./share-meta";
 import {
   INDEXABLE,
   LEGAL_ENTITY,
+  PARENT_COMPANY_PROFILES,
   SITE_NAME,
   SITE_URL,
   SOCIAL_PROFILES,
@@ -171,7 +172,7 @@ export function pathMetadata(
  * Organization JSON-LD (audit L13): one node with a stable `@id`, the registered company and its
  * seat, `areaServed` (`pricingCountries`: the countries the pricing page names, no more), and
  * `sameAs` only from confirmed profiles: `SOCIAL_PROFILES` plus `siteSettings.social` (none: no
- * `sameAs`). The description is `siteSettings.seoDefaults`.
+ * `sameAs`). The company is also its `parentOrganization`, with the company's own pages. The description is `siteSettings.seoDefaults`.
  */
 export function organizationLd(settings: SiteSettingsDoc, areaServed: readonly string[] = []) {
   return orgLd({
@@ -190,6 +191,9 @@ export function organizationLd(settings: SiteSettingsDoc, areaServed: readonly s
     sameAs: [
       ...new Set([...SOCIAL_PROFILES, ...(settings.social ?? []).map((s) => stegaClean(s.url))]),
     ],
+    // "Academorix is a brand of Figentra Technologies FZ-LLC": the company is the parent node,
+    // and its own pages (LinkedIn, Meta) belong to it, not to the brand's `sameAs`.
+    parent: { name: LEGAL_ENTITY.legalName, sameAs: PARENT_COMPANY_PROFILES },
   });
 }
 

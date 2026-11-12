@@ -15,8 +15,8 @@
 //   node --experimental-transform-types scripts/check-worker-entry.mjs   check this app
 //   import { workerEntryProblems, edgeBehaviourProblems } from …         for the tests
 //
-// No gate can stop a branch that edits the gate: the owner's yes for staging under
-// academorix.com (ADR-0021 §4) is still the real control.
+// No gate can stop a branch that edits the gate. The owner accepted staging sites under
+// academorix.com on 2026-11-12 knowing that (ADR-0021 §4).
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";

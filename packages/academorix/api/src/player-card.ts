@@ -55,7 +55,7 @@ export interface PlayerCardExtras {
    * Match Day (`match.realtimeProfiles`): the current season's match totals from the match log and
    * the milestones awarded (first goal, 10 appearances, hat-trick); null when none recorded.
    */
-  season?: {
+  season: {
     seasonKey: string;
     appearances: number;
     minutes: number;

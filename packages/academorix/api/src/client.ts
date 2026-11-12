@@ -133,6 +133,7 @@ import type { FamilyInviteeApi } from "./family-invites";
 import type { SharesApi } from "./shares";
 import type { WearablesClient } from "./wearables";
 import type { VideoAnalysisApi } from "./video";
+import type { SkillsApi } from "./skills";
 import type { ReportsApi } from "./reports";
 import type { ConsolePagesApi } from "./console-pages";
 import type { SignupApi } from "./signup";
@@ -361,6 +362,7 @@ export interface AcademorixClient
     CommerceApi,
     WearablesClient,
     VideoAnalysisApi,
+    SkillsApi,
     StudioApi,
     AuditApi,
     FrontDeskApi,

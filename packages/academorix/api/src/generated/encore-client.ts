@@ -9620,6 +9620,10 @@ export namespace safety {
                 granted: number
                 total: number
             }
+            "leaderboard_name": {
+                granted: number
+                total: number
+            }
         }
     }
 
@@ -9638,6 +9642,11 @@ export namespace safety {
          * Phase 5a (ADR 0041): may this athlete be identified in match video and measured (opt-in).
          */
         "video_analysis": ConsentStateWire
+
+        /**
+         * Skills challenges: may this athlete's first name show on team leaderboards (opt-in).
+         */
+        "leaderboard_name": ConsentStateWire
     }
 
     export interface ConsentStateWire {
@@ -14351,6 +14360,173 @@ export namespace studio_sync {
  * athletes to development. Every endpoint is behind `video.analysis` (off everywhere).
  */
 export namespace video_analysis {
+    export interface SkillAttemptWire {
+        id: string
+        challengeId: string
+        athleteId: string
+        /**
+         * Coaches see the full name; families their own child's first name.
+         */
+        athleteName: string
+
+        /**
+         * awaiting_upload | processing | scored | needs_review | rejected | failed
+         */
+        status: string
+
+        /**
+         * none | stored | purged — the raw clip, never downloadable.
+         */
+        clipState: string
+
+        value: number | null
+        confidence: number | null
+        /**
+         * SKILL_RESULT_FLAGS the worker raised (why a coach checks it).
+         */
+        flags: string[]
+
+        durationS: number | null
+        createdAt: string
+        scoredAt: string | null
+        retentionUntil: string | null
+        /**
+         * The recorder (or their family) or the coach may delete it.
+         */
+        canDelete: boolean
+    }
+
+    export interface SkillBoardRowWire {
+        rank: number
+        value: number
+        at: string
+        /**
+         * Coaches and the family's own child only; null for every other row a family sees.
+         */
+        athleteId: string | null
+
+        /**
+         * Full name for coaches; a first name for the own child or a named, consented row.
+         */
+        name: string | null
+
+        own: boolean
+    }
+
+    export interface SkillChallengeDetailWire {
+        challenge: SkillChallengeWire
+        team: {
+            id: string
+            name: string
+            sportKey: string
+        }
+        coach: boolean
+        /**
+         * The academy shows names to families (only consented children are named).
+         */
+        showNames: boolean
+
+        leaderboard: SkillBoardRowWire[]
+        /**
+         * Coaches: every attempt; families: their own athletes' attempts.
+         */
+        attempts: SkillAttemptWire[]
+
+        /**
+         * The caller's own athletes who may record (video analysis consent); others are listed apart.
+         */
+        recorders: {
+            athleteId: string
+            firstName: string
+            consented: boolean
+        }[]
+    }
+
+    export interface SkillChallengeWire {
+        id: string
+        teamId: string
+        sportKey: string
+        /**
+         * A SKILL_CHALLENGE_KINDS key; the apps label it with `skillLabelKey(sportKey, kind)`.
+         */
+        kind: string
+
+        unit: "count" | "s"
+        better: "higher" | "lower"
+        windowS: number | null
+        note: string | null
+        /**
+         * open | closed (a closed challenge, or one past `closesAt`, takes no attempts).
+         */
+        status: string
+
+        closesAt: string | null
+        createdAt: string
+        /**
+         * Counted attempts (coaches: the team's; families: their own athletes').
+         */
+        attempts: number
+
+        /**
+         * Athletes on the leaderboard.
+         */
+        ranked: number
+
+        /**
+         * Coaches: attempts waiting for their check.
+         */
+        toReview: number
+    }
+
+    export interface SkillOwnAthleteWire {
+        athleteId: string
+        firstName: string
+    }
+
+    export interface SkillTeamChallengesWire {
+        team: {
+            id: string
+            name: string
+            sportKey: string
+        }
+        coach: boolean
+        /**
+         * Coaches: the kinds this sport offers (from `sport()` through `skillChallengesFor`).
+         */
+        catalogue: string[]
+
+        challenges: SkillChallengeWire[]
+    }
+
+    export interface SkillTeamWire {
+        id: string
+        name: string
+        sportKey: string
+        /**
+         * May set and manage challenges (the team's coach).
+         */
+        coach: boolean
+
+        /**
+         * The caller's own athletes on the team (children; themself when 18 or over).
+         */
+        own: SkillOwnAthleteWire[]
+
+        openChallenges: number
+    }
+
+    export interface SkillUploadStartWire {
+        fileId: string
+        uploadId: string
+        partSize: number
+        parts: {
+            partNumber: number
+            url: string
+            sizeBytes: number
+        }[]
+        expiresAt: string
+    }
+
     export interface VideoIdentitiesWire {
         matchId: string
         teamSide: string
@@ -14511,12 +14687,22 @@ export namespace video_analysis {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.approveMatch = this.approveMatch.bind(this)
+            this.closeSkillChallenge = this.closeSkillChallenge.bind(this)
+            this.createSkillChallenge = this.createSkillChallenge.bind(this)
             this.createVideoMatch = this.createVideoMatch.bind(this)
+            this.deleteSkillAttempt = this.deleteSkillAttempt.bind(this)
             this.deleteVideoMatch = this.deleteVideoMatch.bind(this)
             this.matchIdentities = this.matchIdentities.bind(this)
             this.matchUploaded = this.matchUploaded.bind(this)
             this.requestMatchUpload = this.requestMatchUpload.bind(this)
+            this.requestSkillUpload = this.requestSkillUpload.bind(this)
+            this.reviewSkillAttempt = this.reviewSkillAttempt.bind(this)
             this.setTrackIdentity = this.setTrackIdentity.bind(this)
+            this.skillChallenge = this.skillChallenge.bind(this)
+            this.skillTeams = this.skillTeams.bind(this)
+            this.skillUploaded = this.skillUploaded.bind(this)
+            this.startSkillAttempt = this.startSkillAttempt.bind(this)
+            this.teamSkillChallenges = this.teamSkillChallenges.bind(this)
             this.videoMatch = this.videoMatch.bind(this)
             this.videoMatches = this.videoMatches.bind(this)
             this.videoSummary = this.videoSummary.bind(this)
@@ -14540,6 +14726,50 @@ export namespace video_analysis {
         }
 
         /**
+         * The coach closes a challenge: no new attempts; the leaderboard stays.
+         */
+        public async closeSkillChallenge(id: string, params: {
+    idempotencyKey: string
+}): Promise<SkillChallengeWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/skills/challenges/${encodeURIComponent(id)}/close`, undefined, {headers})
+            return await resp.json() as SkillChallengeWire
+        }
+
+        /**
+         * The coach sets a challenge for their team (a kind the team's sport offers).
+         */
+        public async createSkillChallenge(params: {
+    idempotencyKey: string
+    teamId: string
+    kind: string
+    note?: string | null
+    closesAt?: string | null
+}): Promise<SkillChallengeWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                closesAt: params.closesAt,
+                kind:     params.kind,
+                note:     params.note,
+                teamId:   params.teamId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/skills/challenges`, JSON.stringify(body), {headers})
+            return await resp.json() as SkillChallengeWire
+        }
+
+        /**
          * A coach starts the analysis of one fixture for their team (one per fixture and team).
          */
         public async createVideoMatch(params: {
@@ -14559,6 +14789,26 @@ export namespace video_analysis {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/video/matches`, JSON.stringify(body), {headers})
             return await resp.json() as VideoMatchWire
+        }
+
+        /**
+         * Delete an attempt and its clip (the recorder, the athlete's family or the coach).
+         */
+        public async deleteSkillAttempt(id: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    ok: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/video/skills/attempts/${encodeURIComponent(id)}`, undefined, {headers})
+            return await resp.json() as {
+    ok: boolean
+}
         }
 
         /**
@@ -14630,6 +14880,57 @@ export namespace video_analysis {
         }
 
         /**
+         * A signed multipart upload into the private `skill_clip` slot (60 s at most).
+         */
+        public async requestSkillUpload(id: string, params: {
+    idempotencyKey: string
+    name: string
+    mime: string
+    sizeBytes: number
+    durationS: number
+}): Promise<SkillUploadStartWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                durationS: params.durationS,
+                mime:      params.mime,
+                name:      params.name,
+                sizeBytes: params.sizeBytes,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/skills/attempts/${encodeURIComponent(id)}/upload`, JSON.stringify(body), {headers})
+            return await resp.json() as SkillUploadStartWire
+        }
+
+        /**
+         * The coach checks an attempt: accept one the worker was unsure about (it counts), or reject one
+         * (it leaves the leaderboard and progress).
+         */
+        public async reviewSkillAttempt(id: string, params: {
+    idempotencyKey: string
+    decision: string
+}): Promise<SkillAttemptWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                decision: params.decision,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/skills/attempts/${encodeURIComponent(id)}/review`, JSON.stringify(body), {headers})
+            return await resp.json() as SkillAttemptWire
+        }
+
+        /**
          * The coach confirms who a track is (or clears it). Only a roster athlete of our team with a
          * current video analysis consent can be assigned, to one track of our side at a time.
          */
@@ -14650,6 +14951,77 @@ export namespace video_analysis {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/video/matches/${encodeURIComponent(id)}/identities/${encodeURIComponent(trackId)}`, JSON.stringify(body), {headers})
             return await resp.json() as VideoIdentityWire
+        }
+
+        /**
+         * One challenge: the leaderboard (privacy rule applied), the attempts the caller may see
+         * (coaches: all; families: their own athletes') and who the caller may record for.
+         */
+        public async skillChallenge(id: string): Promise<SkillChallengeDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/skills/challenges/${encodeURIComponent(id)}`)
+            return await resp.json() as SkillChallengeDetailWire
+        }
+
+        /**
+         * The teams the caller coaches and the teams their own athletes play on.
+         */
+        public async skillTeams(): Promise<{
+    teams: SkillTeamWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/skills/teams`)
+            return await resp.json() as {
+    teams: SkillTeamWire[]
+}
+        }
+
+        /**
+         * Every part is up: the clip is stored and scored (the local fake runner before the DPIA).
+         */
+        public async skillUploaded(id: string, params: {
+    idempotencyKey: string
+}): Promise<SkillAttemptWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/skills/attempts/${encodeURIComponent(id)}/uploaded`, undefined, {headers})
+            return await resp.json() as SkillAttemptWire
+        }
+
+        /**
+         * A guardian (for their child) or an adult athlete (for themself) starts an attempt: the
+         * challenge is open, the athlete plays on the team and has a video analysis consent.
+         */
+        public async startSkillAttempt(id: string, params: {
+    idempotencyKey: string
+    athleteId: string
+}): Promise<SkillAttemptWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId: params.athleteId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/skills/challenges/${encodeURIComponent(id)}/attempts`, JSON.stringify(body), {headers})
+            return await resp.json() as SkillAttemptWire
+        }
+
+        /**
+         * A team's challenges (newest first) and, for its coach, the catalogue its sport offers.
+         */
+        public async teamSkillChallenges(teamId: string): Promise<SkillTeamChallengesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/skills/teams/${encodeURIComponent(teamId)}/challenges`)
+            return await resp.json() as SkillTeamChallengesWire
         }
 
         public async videoMatch(id: string): Promise<VideoMatchWire> {

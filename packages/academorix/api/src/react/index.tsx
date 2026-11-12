@@ -456,6 +456,9 @@ export * from "./wearables";
 // --- video analysis (phase 5a: coach review, signed upload, family summary) -----------------
 export * from "./video";
 
+// --- skills challenges (AI scope wave 2: phone clips counted by the video worker) ------------
+export * from "./skills";
+
 // --- gate check-in credentials (bands / cards / QR at a gate, row 2.42) ---------------
 export * from "./gate-credentials";
 export * from "./verification";

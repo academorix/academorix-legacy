@@ -35,6 +35,7 @@ import { INVITES_ROUTES } from "./routes-invites";
 import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
 import { VIDEO_ROUTES } from "./routes-video";
+import { SKILLS_ROUTES } from "./routes-skills";
 import { VERIFICATION_ROUTES } from "./routes-verification";
 import { OCR_ROUTES } from "./routes-ocr";
 import { WALLET_ROUTES } from "./routes-wallet";
@@ -1616,6 +1617,9 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Video analysis (phase 5a, ADR 0041): matches, signed upload, identities, approval, summary.
   ...VIDEO_ROUTES,
+
+  // Skills challenges (AI scope wave 2; video.skillsChallenges): teams, challenges, attempts.
+  ...SKILLS_ROUTES,
 
   // Finance: expenses (setup, list, submit, categories, recurring) and payroll (profiles,
   // preview, runs, adjustments, approve, export, paid). saveVendor / decide / pay stay above.

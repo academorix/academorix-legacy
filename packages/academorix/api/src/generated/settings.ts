@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "nvub8w";
+export const SETTINGS_REGISTRY_FINGERPRINT = "k26w2a";
 
 export type SettingKey =
   | "ai.enabled"
@@ -181,10 +181,13 @@ export type SettingKey =
   | "modules.wearables"
   | "notifications.delivery"
   | "notifications.digestAt"
+  | "notifications.familyInvites.sms"
+  | "notifications.familyInvites.whatsapp"
   | "notifications.preferences"
   | "notifications.providers.sms.twilio.credentials"
   | "notifications.providers.sms.unifonic.credentials"
   | "notifications.quietHours"
+  | "notifications.urgentAccountIgnoresQuietHours"
   | "notifications.weeklyDigest.assessEveryDays"
   | "notifications.weeklyDigest.at"
   | "notifications.weeklyDigest.day"
@@ -448,10 +451,13 @@ export interface SettingValues {
   "modules.wearables": boolean;
   "notifications.delivery": "instant" | "digest";
   "notifications.digestAt": string;
+  "notifications.familyInvites.sms": boolean;
+  "notifications.familyInvites.whatsapp": boolean;
   "notifications.preferences": unknown;
   "notifications.providers.sms.twilio.credentials": string | null;
   "notifications.providers.sms.unifonic.credentials": string | null;
   "notifications.quietHours": unknown;
+  "notifications.urgentAccountIgnoresQuietHours": boolean;
   "notifications.weeklyDigest.assessEveryDays": number;
   "notifications.weeklyDigest.at": string;
   "notifications.weeklyDigest.day": "off" | "sat" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri";
@@ -7048,6 +7054,77 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": true,
     "operatorOnly": true
   },
+  "notifications.familyInvites.sms": {
+    "key": "notifications.familyInvites.sms",
+    "module": "notifications",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.familyInvites.sms",
+    "description": "setting.notifications.familyInvites.sms.description",
+    "keywords": [
+      "invite",
+      "family",
+      "guardian",
+      "sms",
+      "text"
+    ],
+    "page": "notifications",
+    "group": "familyInvites",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "notifications.familyInvites.whatsapp": {
+    "key": "notifications.familyInvites.whatsapp",
+    "module": "notifications",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.familyInvites.whatsapp",
+    "description": "setting.notifications.familyInvites.whatsapp.description",
+    "keywords": [
+      "invite",
+      "family",
+      "guardian",
+      "whatsapp"
+    ],
+    "page": "notifications",
+    "group": "familyInvites",
+    "order": 2,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "notifications.preferences": {
     "key": "notifications.preferences",
     "module": "notifications",
@@ -7113,21 +7190,21 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "in_app": true,
         "push": true,
         "email": true,
-        "sms": false,
+        "sms": true,
         "whatsapp": false
       },
       "safeguarding": {
         "in_app": true,
         "push": true,
         "email": true,
-        "sms": false,
+        "sms": true,
         "whatsapp": false
       },
       "account": {
         "in_app": true,
         "push": true,
         "email": true,
-        "sms": false,
+        "sms": true,
         "whatsapp": false
       },
       "marketing": {
@@ -7279,6 +7356,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": true,
     "operatorOnly": true
+  },
+  "notifications.urgentAccountIgnoresQuietHours": {
+    "key": "notifications.urgentAccountIgnoresQuietHours",
+    "module": "notifications",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.urgentAccountIgnoresQuietHours",
+    "description": "setting.notifications.urgentAccountIgnoresQuietHours.description",
+    "keywords": [
+      "quiet hours",
+      "night",
+      "failed payment",
+      "billing",
+      "account",
+      "urgent"
+    ],
+    "page": "notifications",
+    "group": "urgentNotices",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
   },
   "notifications.weeklyDigest.assessEveryDays": {
     "key": "notifications.weeklyDigest.assessEveryDays",
@@ -11175,6 +11289,19 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "familyInvites",
+        "keys": [
+          "notifications.familyInvites.sms",
+          "notifications.familyInvites.whatsapp"
+        ]
+      },
+      {
+        "id": "urgentNotices",
+        "keys": [
+          "notifications.urgentAccountIgnoresQuietHours"
+        ]
+      },
+      {
         "id": "weeklyDigest",
         "keys": [
           "notifications.weeklyDigest.day",
@@ -11806,6 +11933,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.notifications.delivery.description",
   "setting.notifications.digestAt",
   "setting.notifications.digestAt.description",
+  "setting.notifications.familyInvites.sms",
+  "setting.notifications.familyInvites.sms.description",
+  "setting.notifications.familyInvites.whatsapp",
+  "setting.notifications.familyInvites.whatsapp.description",
   "setting.notifications.preferences",
   "setting.notifications.preferences.description",
   "setting.notifications.quietHours",
@@ -11813,6 +11944,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.notifications.smsCredentials.description",
   "setting.notifications.smsCredentials.twilio",
   "setting.notifications.smsCredentials.unifonic",
+  "setting.notifications.urgentAccountIgnoresQuietHours",
+  "setting.notifications.urgentAccountIgnoresQuietHours.description",
   "setting.notifications.weeklyDigest.assessEveryDays",
   "setting.notifications.weeklyDigest.assessEveryDays.description",
   "setting.notifications.weeklyDigest.at",

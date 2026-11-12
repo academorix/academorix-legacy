@@ -414,8 +414,8 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
     expect(admin.channels.find((c) => c.channel === "sms")?.available).toBe(true);
   });
 
-  /** A transactional WhatsApp delivery for `guardian`, queued for dispatch. */
-  async function seedWhatsApp() {
+  /** A transactional WhatsApp (or SMS) delivery for `guardian`, queued for dispatch. */
+  async function seedWhatsApp(channel: "whatsapp" | "sms" = "whatsapp") {
     const nid = newPublicId("notification");
     const did = newPublicId("delivery");
     const at = new Date();
@@ -424,7 +424,8 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
         id: nid as never,
         tenantId: W.tenantId as never,
         recipientUserId: guardian as never,
-        category: "attendance",
+        // A real kind that may go by text (FOLLOWUP-G `TEXT_POLICY`): schedule.session_changed.
+        category: "schedule",
         kind: "session_changed",
         title: "Session moved",
         body: "Training moved to 6pm",
@@ -443,7 +444,7 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
         tenantId: W.tenantId as never,
         notificationId: nid as never,
         recipientUserId: guardian as never,
-        channel: "whatsapp",
+        channel,
         mode: "instant",
         status: "queued",
         attempts: [],
@@ -586,7 +587,8 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
     expect(sms).toHaveLength(1);
     const body = new URLSearchParams(sms[0]!.body).get("Body")!;
     expect(body).toContain("2 updates");
-    expect(body).toContain("Training moved to 6pm");
+    // FOLLOWUP-G: counts per section only, never a notice's title (it may name a child).
+    expect(body).not.toContain("Training moved to 6pm");
     const rows = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
       em.execute<{ status: string; provider: string }[]>(
         `SELECT status, provider FROM deliveries WHERE channel = 'sms' AND mode = 'digest'`,
@@ -689,6 +691,38 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
     );
     expect(v.channels.find((c) => c.channel === "sms")?.value).toBe("opt_out");
     expect(v.history[0]).toMatchObject({ source: "keyword", value: "opt_out" });
+  });
+
+  it("STOP also stops transactional SMS from this academy to the number, until START (FOLLOWUP-G)", async () => {
+    fake();
+    answer = twilioOk;
+    const stopped = await seedWhatsApp("sms");
+    await dispatchDue(W.tenantId, { deliveryId: stopped });
+    expect(await rowOf(stopped)).toMatchObject({
+      status: "skipped",
+      lastError: "recipient replied STOP by SMS",
+    });
+    expect(calls.filter((c) => c.method === "POST")).toHaveLength(0);
+    const start = new URLSearchParams({
+      MessageSid: "SMin2",
+      SmsStatus: "received",
+      From: "+971501112222",
+      Body: "START",
+    }).toString();
+    const r = await handleSmsWebhook("twilio", W.tenantId, {
+      url: WEBHOOK_URL,
+      headers: {
+        "x-twilio-signature": twilioSignature(TOKEN, WEBHOOK_URL, new URLSearchParams(start)),
+      },
+      rawBody: start,
+    });
+    expect(r.status).toBe(200);
+    const again = await seedWhatsApp("sms");
+    await dispatchDue(W.tenantId, { deliveryId: again });
+    expect(await rowOf(again)).toMatchObject({ status: "sent", provider: "twilio" });
+    // Kind-only words: the notice's own text never reaches the SMS (FOLLOWUP-G).
+    const text = new URLSearchParams(calls.filter((c) => c.method === "POST")[0]!.body).get("Body");
+    expect(text).not.toContain("Training moved to 6pm");
   });
 
   it("a BYO authentication failure pauses SMS (7.7)", async () => {

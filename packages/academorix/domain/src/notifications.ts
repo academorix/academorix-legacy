@@ -1,5 +1,5 @@
 import type { Iso } from "./ids";
-import { kindChannels } from "./notification-policy";
+import { kindChannels, quietHoursGoverned, textRule } from "./notification-policy";
 
 /**
  * Notification center — the domain rules.
@@ -320,6 +320,18 @@ export interface NotificationPayloads {
       change: "requested" | "approved" | "declined";
       teamName?: string;
     };
+    /**
+     * NS11: a family invite by SMS / WhatsApp (people's invite email goes on its own). `link` is
+     * the join page as a go.academorix.com short link that expires with the invite (it opens the
+     * invite, so treat it as the credential); never a child's name.
+     */
+    family_invite: {
+      inviteId: string;
+      link: string;
+      expiresAt: Iso;
+      /** SMS follows a WhatsApp invite that couldn't be delivered (the academy has both on). */
+      smsFallback?: boolean;
+    };
   };
   /** Documents & forms (agent-care) — its own category so muting announcements never mutes these. */
   documents: {
@@ -521,7 +533,8 @@ export function isMandatory(intent: Pick<NotificationIntent, "category" | "kind"
 
 /**
  * Mandatory *and* time-critical: sent even on a channel the member muted, never digested. (Quiet
- * hours never hold back any mandatory kind; see `shouldDeliver`.)
+ * hours never hold back a mandatory kind, except the governed account / billing kinds when the
+ * academy turned that off; see `shouldDeliver`.)
  */
 export function isUrgent(intent: Pick<NotificationIntent, "category" | "kind">): boolean {
   return (
@@ -654,9 +667,12 @@ export function defaultMatrix(): ChannelMatrix {
     // Messages email only reaches a member with no registered push device (`messageEmailAllowed`);
     // staff tasks email by default so a registration or incident isn't missed off the app.
     messages: on(true, true),
-    staff: on(true, true),
-    safeguarding: on(true, true),
-    account: on(true, true),
+    // SMS is the fallback for the urgent / safety kinds when push can't reach the person
+    // (FOLLOWUP-G): on by default here, changeable; every other kind of these categories never
+    // goes by SMS (`TEXT_POLICY`).
+    staff: { ...on(true, true), sms: true },
+    safeguarding: { ...on(true, true), sms: true },
+    account: { ...on(true, true), sms: true },
     marketing: on(false, false),
   };
 }
@@ -778,7 +794,11 @@ export interface ChannelDecision {
     /** Messages email is a fallback for a member with no push device; this one has one. */
     | "push_available"
     /** Messages email is limited to one per thread per hour per member. */
-    | "rate_limited";
+    | "rate_limited"
+    /** FOLLOWUP-G: this kind never goes on this channel (`TEXT_POLICY`). */
+    | "not_allowed"
+    /** NS11: the academy hasn't turned this channel on for the kind (family invites). */
+    | "academy_off";
 }
 
 export interface DeliveryPlan {
@@ -804,6 +824,14 @@ export interface DeliveryContext {
    * hour (`MESSAGE_EMAIL_WINDOW_MS`). Anything further waits for the next window.
    */
   messageEmailRecent?: boolean;
+  /**
+   * FOLLOWUP-B: the academy setting "Urgent account notices ignore quiet hours" (default on).
+   * `false` holds the governed account / billing kinds (`QUIET_HOURS_GOVERNED_KINDS`) until quiet
+   * hours end; nothing else reads it.
+   */
+  urgentAccountIgnoresQuietHours?: boolean;
+  /** NS11: the academy's own switch per text channel, for `academy`-rule kinds (family invites). */
+  academyText?: Partial<Record<"sms" | "whatsapp", boolean>>;
 }
 
 /** One message email per thread per member per hour. */
@@ -814,6 +842,9 @@ export const MESSAGE_EMAIL_WINDOW_MS = 3_600_000;
  *
  * - In-app is always recorded (it's the inbox) unless the intent restricts channels.
  * - Mandatory intents ignore mutes on `MANDATORY_CHANNELS` and quiet hours; urgent ones also ignore digest.
+ *   The one exception: an academy that turned "Urgent account notices ignore quiet hours" off holds
+ *   the governed account / billing kinds until quiet hours end (`QUIET_HOURS_GOVERNED_KINDS`).
+ * - SMS / WhatsApp follow the kind's `TEXT_POLICY` rule before the matrix is read.
  * - Otherwise: muted → skip; digest mode → digest at `digestAt`; quiet hours → defer to window end
  *   (in-app is never deferred — it's silent).
  */
@@ -845,11 +876,21 @@ export function shouldDeliver(
       return { channel, action: "skip", reason: "no_consent" };
     if (channel === "push" && ctx.pushPermitted === false)
       return { channel, action: "skip", reason: "no_push_permission" };
+    // SMS / WhatsApp per kind (FOLLOWUP-G, notification-policy.ts `TEXT_POLICY`).
+    const rule = channel === "sms" || channel === "whatsapp" ? textRule(intent, channel) : null;
+    if (rule === "never") return { channel, action: "skip", reason: "not_allowed" };
+    // Urgent / safety: SMS only when push can't reach the person.
+    if (rule === "fallback" && ctx.pushPermitted !== false)
+      return { channel, action: "skip", reason: "push_available" };
+    if (rule === "academy" && !ctx.academyText?.[channel as "sms" | "whatsapp"])
+      return { channel, action: "skip", reason: "academy_off" };
 
     const forced = mandatory && MANDATORY_CHANNELS.includes(channel);
-    // Marketing: the consent ledger (checked above) is the switch, not the preferences matrix.
+    // Marketing: the consent ledger (checked above) is the switch, not the preferences matrix;
+    // an `academy`-rule kind: the academy's switch (checked above).
     const enabled =
       intent.category === "marketing" ||
+      rule === "academy" ||
       channelEnabled(prefs, intent.category, channel, intent.athleteId);
     if (!enabled && !forced) {
       return { channel, action: "skip", reason: child?.paused ? "child_paused" : "muted" };
@@ -862,6 +903,16 @@ export function shouldDeliver(
     }
     if (channel === "in_app")
       return { channel, action: "send", reason: forced && !enabled ? "mandatory" : "enabled" };
+    // FOLLOWUP-B: with the academy's "Urgent account notices ignore quiet hours" off, only the
+    // governed account / billing kinds wait for quiet hours to end. Safeguarding, emergency,
+    // pickup, medical-alert and security kinds are never on that list.
+    if (quiet && ctx.urgentAccountIgnoresQuietHours === false && quietHoursGoverned(intent))
+      return {
+        channel,
+        action: "defer",
+        sendAt: nextLocalTime(prefs.quietHours.end, prefs.timezone, now).toISOString(),
+        reason: "quiet_hours",
+      };
     if (urgent)
       return { channel, action: "send", reason: forced && !enabled ? "mandatory" : "enabled" };
 
@@ -869,6 +920,7 @@ export function shouldDeliver(
     // which would list the preview text it must not carry.
     if (
       !mandatory &&
+      rule !== "academy" &&
       prefs.mode[intent.category] === "digest" &&
       !(channel === "email" && intent.category === "messages")
     ) {

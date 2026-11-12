@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
+
+import { choose, picker } from "./ui";
 
 type Catalog = Record<string, string>;
 const catalogs: Record<string, Catalog> = {};
@@ -14,75 +16,144 @@ const catalog = (lang: string): Catalog =>
     ),
   ) as Catalog);
 
-/**
- * Create a new board from /studio with default settings (first team, first surface).
- * Waits for the canvas to be visible.
- */
-export async function createBoard(page: Page) {
-  // Navigate to Studio home
-  await page.goto("/studio");
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-  // The i18n provider sets <html lang dir> once it mounts; the labels follow that language.
+/**
+ * The catalog of the page's language (`<html lang>`, set by the i18n provider once it mounts),
+ * with `{name}` placeholders filled. Studio labels are read from it, never hard-coded, so the
+ * Arabic specs use the same helpers.
+ */
+export async function studioText(page: Page) {
   await expect(page.locator("html[dir]")).toBeAttached();
   const lang = (await page.locator("html").getAttribute("lang"))?.split("-")[0] || "en";
   const t = catalog(lang);
-
-  // The header action reads "Board" (console.studio.home.board); "New board" is the form heading.
-  await page.getByRole("button", { name: t["console.studio.home.board"], exact: true }).click();
-
-  // Wait for the create form dialog
-  await expect(
-    page.getByRole("heading", { name: t["console.studio.home.newBoard"] }),
-  ).toBeVisible();
-
-  // Submit the form with defaults (first team, first surface)
-  await page.getByRole("button", { name: t["console.studio.home.create"] }).click();
-
-  // Wait for the board canvas to appear
-  await expect(page.getByTestId("studio-board-canvas")).toBeVisible();
+  return (key: string, vars: Record<string, string | number> = {}) => {
+    const s = t[key];
+    if (s === undefined) throw new Error(`no catalog entry ${key} (${lang})`);
+    return s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+  };
 }
 
 /**
- * Drag a roster row by athlete name to a target point on the board.
- * The point is in client coordinates.
- *
- * The row's accessible name follows the pattern shown in roster-panel.tsx:
- * console.studio.roster.dragLabel => "{player}. Drag onto the board." (or with ", on the board" suffix)
+ * Daniel Costa (consoleCoach) edits U12 Girls (football, head coach) and the Junior Tennis Group.
+ * The board specs draw football things (formations, a full squad), so they pick the football
+ * team; the create form would otherwise default to the first team by name (tennis).
  */
-export async function dragRosterRow(page: Page, name: string, to: { x: number; y: number }) {
-  // Find the roster row containing the athlete name. The aria-label format is:
-  // "{player}. Drag onto the board." for athletes not yet on board
-  // "{player}, on the board. Drag onto the board." for athletes already on board
-  const row = page
-    .getByRole("listitem")
-    .filter({
-      hasText: name,
-    })
-    .first();
+export const FOOTBALL_TEAM = "U12 Girls";
 
-  // Get the bounding box for the row
+/**
+ * Create a new board from /studio for `team` (default: the coach's football team, its first
+ * surface) and wait for the editor's canvas.
+ */
+export async function createBoard(page: Page, { team = FOOTBALL_TEAM }: { team?: string } = {}) {
+  await page.goto("/studio");
+  const t = await studioText(page);
+
+  // The header action reads "Board" (console.studio.home.board); "New board" is the form heading.
+  await page.getByRole("button", { name: t("console.studio.home.board"), exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: t("console.studio.home.newBoard") }),
+  ).toBeVisible();
+
+  const create = page.getByRole("button", { name: t("console.studio.home.create"), exact: true });
+  const form = page.locator("form").filter({ has: create });
+  // The Team picker's name is "<team · sport> Team"; the page's own team filter is outside the form.
+  await choose(
+    page,
+    picker(form, new RegExp(`${escape(t("console.studio.plan.team"))}$`)),
+    new RegExp(`^${escape(team)}`),
+  );
+  await create.click();
+
+  // The editor is a lazy chunk (Konva) on a loaded CI runner: allow it more than one expect.
+  await expect(page).toHaveURL(/\/studio\/boards\/brd_/, { timeout: 20_000 });
+  await expect(page.getByTestId("studio-board-canvas")).toBeVisible({ timeout: 20_000 });
+}
+
+/** The board itself: the focusable `application` region inside the canvas test id. */
+export async function boardCanvas(page: Page): Promise<Locator> {
+  const t = await studioText(page);
+  return page.getByRole("application", { name: t("console.studio.canvas.label") });
+}
+
+/**
+ * The squad list beside the board. Each row is a dnd-kit draggable, so its role is `button`
+ * (aria-roledescription "draggable"), not `listitem`; its name is
+ * "{player}. Drag onto the board." with ", on the board" once placed.
+ */
+export async function rosterRows(page: Page): Promise<Locator> {
+  const t = await studioText(page);
+  return page
+    .getByRole("list", { name: t("console.studio.roster.squad"), exact: true })
+    .getByRole("button");
+}
+
+/** A squad row that is not on the board yet, and the player's name as the row shows it. */
+export async function freeRosterRow(page: Page): Promise<{ row: Locator; name: string }> {
+  const t = await studioText(page);
+  const rows = await rosterRows(page);
+  await expect(rows.first()).toBeVisible();
+  const row = rows.filter({ hasNotText: t("console.studio.roster.onBoard") }).first();
+  // The row's text is "#7 Name … position …"; the name is the truncating span.
+  const name = ((await row.locator(".truncate").first().textContent()) ?? "").trim();
+  if (!name) throw new Error("no free squad row with a name");
+  return { row: (await rosterRows(page)).filter({ hasText: name }).first(), name };
+}
+
+/** Assert a player's squad row reads "On board" (visible chip and the row's accessible name). */
+export async function expectOnBoard(page: Page, row: Locator) {
+  const t = await studioText(page);
+  await expect(row).toContainText(t("console.studio.roster.onBoard"));
+  await expect(row).toHaveAttribute(
+    "aria-label",
+    new RegExp(escape(t("console.studio.roster.onBoardSuffix"))),
+  );
+}
+
+/**
+ * Drag a squad row to a point on the board (client coordinates). dnd-kit's pointer sensor
+ * starts after 4 px, so the pointer moves past that first, then in steps to the target.
+ */
+export async function dragRosterRow(page: Page, row: Locator, to: { x: number; y: number }) {
+  await row.scrollIntoViewIfNeeded();
   const box = await row.boundingBox();
-  if (!box) throw new Error(`Roster row for ${name} not found`);
+  if (!box) throw new Error("squad row has no box");
 
   const centerX = box.x + box.width / 2;
   const centerY = box.y + box.height / 2;
 
-  // Start drag: move to centre, down, move 8px past activation distance (dnd-kit uses 4px)
   await page.mouse.move(centerX, centerY);
   await page.mouse.down();
   await page.mouse.move(centerX + 8, centerY);
 
-  // Move to target in at least 10 steps
   const steps = 10;
   const dx = (to.x - (centerX + 8)) / steps;
   const dy = (to.y - centerY) / steps;
-
   for (let i = 1; i <= steps; i++) {
     await page.mouse.move(centerX + 8 + dx * i, centerY + dy * i);
   }
 
-  // Drop
   await page.mouse.up();
+}
+
+/**
+ * Apply the surface's first formation from the Formation tab (football-11: "4-3-3"), so the
+ * board has players to move.
+ */
+export async function applyFirstFormation(page: Page) {
+  const t = await studioText(page);
+  const tabs = page.getByRole("tablist", { name: t("console.studio.board.panels"), exact: true });
+  await tabs
+    .getByRole("tab", { name: t("console.studio.board.tab.formation"), exact: true })
+    .click();
+  const first = page
+    .getByRole("tabpanel")
+    .getByRole("button", { name: /\d-\d(-\d)+/ })
+    .first();
+  const name = ((await first.textContent()) ?? "").trim();
+  await first.click();
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  return name;
 }
 
 /*

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { pinClock } from "../support/clock";
 import { expect, test } from "../support/console-test";
-import { createBoard, studioStatusBar } from "../support/studio";
+import { boardCanvas, createBoard, studioStatusBar } from "../support/studio";
 
 /*
  * Studio context menu (spec 056 §23): right-click on canvas, player, arrow, zone.
@@ -111,7 +111,7 @@ test.describe("canvas context menu", () => {
     if (!box) throw new Error("Canvas not found");
 
     // Add a player via keyboard shortcut
-    await canvas.focus();
+    await (await boardCanvas(page)).focus();
     await page.keyboard.press("p");
     await canvas.click({ position: { x: box.width * 0.3, y: box.height * 0.3 } });
 
@@ -137,7 +137,7 @@ test.describe("player token context menu", () => {
     if (!box) throw new Error("Canvas not found");
 
     // Add a player using keyboard shortcut
-    await canvas.focus();
+    await (await boardCanvas(page)).focus();
     await page.keyboard.press("p");
     await canvas.click({ position: { x: box.width * 0.3, y: box.height * 0.3 } });
 
@@ -169,7 +169,7 @@ test.describe("player token context menu", () => {
     if (!box) throw new Error("Canvas not found");
 
     // Add a player
-    await canvas.focus();
+    await (await boardCanvas(page)).focus();
     await page.keyboard.press("p");
     await canvas.click({ position: { x: box.width * 0.3, y: box.height * 0.3 } });
 
@@ -206,7 +206,7 @@ test.describe("player token context menu", () => {
     if (!box) throw new Error("Canvas not found");
 
     // Add a player
-    await canvas.focus();
+    await (await boardCanvas(page)).focus();
     await page.keyboard.press("p");
     await canvas.click({ position: { x: box.width * 0.3, y: box.height * 0.3 } });
 
@@ -233,7 +233,7 @@ test.describe("arrow context menu", () => {
     if (!box) throw new Error("Canvas not found");
 
     // Draw an arrow using tool key 1 (Pass arrow)
-    await canvas.focus();
+    await (await boardCanvas(page)).focus();
     await page.keyboard.press("1");
 
     const from = { x: box.x + box.width * 0.2, y: box.y + box.height * 0.4 };
@@ -279,7 +279,7 @@ test.describe("arrow context menu", () => {
     if (!box) throw new Error("Canvas not found");
 
     // Draw an arrow
-    await canvas.focus();
+    await (await boardCanvas(page)).focus();
     await page.keyboard.press("1");
 
     const from = { x: box.x + box.width * 0.2, y: box.y + box.height * 0.4 };
@@ -311,7 +311,7 @@ test.describe("arrow context menu", () => {
     if (!box) throw new Error("Canvas not found");
 
     // Draw an arrow
-    await canvas.focus();
+    await (await boardCanvas(page)).focus();
     await page.keyboard.press("1");
 
     const from = { x: box.x + box.width * 0.2, y: box.y + box.height * 0.4 };
@@ -345,7 +345,7 @@ test.describe("zone context menu", () => {
     if (!box) throw new Error("Canvas not found");
 
     // Draw a zone using tool key r
-    await canvas.focus();
+    await (await boardCanvas(page)).focus();
     await page.keyboard.press("r");
 
     const from = { x: box.x + box.width * 0.2, y: box.y + box.height * 0.3 };
@@ -383,7 +383,7 @@ test.describe("keyboard navigation", () => {
     if (!box) throw new Error("Canvas not found");
 
     // Add a player
-    await canvas.focus();
+    await (await boardCanvas(page)).focus();
     await page.keyboard.press("p");
     await canvas.click({ position: { x: box.width * 0.3, y: box.height * 0.3 } });
 
@@ -393,21 +393,21 @@ test.describe("keyboard navigation", () => {
     const m = menu(page);
     await expect(m).toBeVisible();
 
-    // First enabled item is focused
-    const firstEnabled = m.getByRole("menuitem").first();
-    await expect(firstEnabled).toBeFocused();
+    // First enabled item is focused (a disabled item, e.g. "Assign athlete" with no squad, is
+    // skipped by the roving focus)
+    const enabled = m.getByRole("menuitem", { disabled: false });
+    await expect(enabled.first()).toBeFocused();
 
-    // ArrowDown moves focus
+    // ArrowDown moves focus to the next enabled item
     await page.keyboard.press("ArrowDown");
-    const second = m.getByRole("menuitem").nth(1);
-    await expect(second).toBeFocused();
+    await expect(enabled.nth(1)).toBeFocused();
 
     // Escape closes
     await page.keyboard.press("Escape");
     await expect(m).not.toBeVisible();
 
-    // Focus returns to canvas
-    await expect(canvas).toBeFocused();
+    // Focus returns to the board (the canvas region took focus when it was clicked)
+    await expect(await boardCanvas(page)).toBeFocused();
   });
 
   test("Home and End keys work", async ({ page }) => {
@@ -423,15 +423,17 @@ test.describe("keyboard navigation", () => {
     const m = menu(page);
     await expect(m).toBeVisible();
 
-    // Press End - last item focused
-    await page.keyboard.press("End");
-    const lastItem = m.getByRole("menuitem").last();
-    await expect(lastItem).toBeFocused();
+    // Home / End move between the enabled items: the canvas menu's first item, Paste, is
+    // disabled while the clipboard is empty, so Home lands on "Add player here".
+    const enabled = m.getByRole("menuitem", { disabled: false });
 
-    // Press Home - first item focused
+    // Press End - last enabled item focused
+    await page.keyboard.press("End");
+    await expect(enabled.last()).toBeFocused();
+
+    // Press Home - first enabled item focused
     await page.keyboard.press("Home");
-    const firstItem = m.getByRole("menuitem").first();
-    await expect(firstItem).toBeFocused();
+    await expect(enabled.first()).toBeFocused();
   });
 });
 

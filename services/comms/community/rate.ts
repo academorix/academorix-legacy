@@ -1,7 +1,8 @@
 import { COMMUNITY_RATE_LIMITS } from "@academorix/domain";
 import { appMeta } from "encore.dev";
+import type { IntKeyspace } from "encore.dev/storage/cache";
 
-import { hit } from "../../lib/rate-limit";
+import { hit, type RateLimitKey } from "../../lib/rate-limit";
 import { writeCounters } from "./cache";
 
 /*
@@ -16,17 +17,33 @@ export type RateKind = keyof typeof COMMUNITY_RATE_LIMITS;
  * Under `encore test` one synthetic member writes hundreds of items in a second, so the counters
  * are off there unless a test switches them on (`enforceRateLimitsInTests`) — the same shape as
  * `skipIp` in lib/rate-limit.ts. Every other environment always counts.
+ *
+ * Switched on, a test counts in this process, not in the cache: Encore's local / test Redis keeps
+ * about 100 keys and drops the rest every second, so in a long test file (idempotency records,
+ * relay logs, …) a counter could vanish halfway through a burst and the write past the limit went
+ * through (CI, the S6 edit test). The rule, key and window are the same; only the store differs.
  */
-let enforcedInTests = false;
+let testCounts: Map<string, number> | null = null;
 export const enforceRateLimitsInTests = (on: boolean) => {
-  enforcedInTests = on;
+  testCounts = on ? new Map() : null;
 };
 
+/** The in-process counter a test switched on (the IntKeyspace methods `hit` uses). */
+const testCounter = {
+  async increment(k: RateLimitKey, delta = 1): Promise<number> {
+    const id = `${k.bucket}/${k.key}/${k.window}`;
+    const n = (testCounts?.get(id) ?? 0) + delta;
+    testCounts?.set(id, n);
+    return n;
+  },
+} as unknown as IntKeyspace<RateLimitKey>;
+
 export async function countWrite(kind: RateKind, tenantId: string, userId: string): Promise<void> {
-  if (appMeta().environment.type === "test" && !enforcedInTests) return;
+  const inTest = appMeta().environment.type === "test";
+  if (inTest && !testCounts) return;
   const rule = COMMUNITY_RATE_LIMITS[kind];
   await hit(
-    writeCounters,
+    inTest ? testCounter : writeCounters,
     { bucket: `community-${kind}`, max: rule.max, windowMs: rule.windowMs },
     `${tenantId}:${userId}`,
   );

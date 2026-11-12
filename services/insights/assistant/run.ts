@@ -4,6 +4,7 @@ import {
   parseGuideAnswer,
   parseStructureDraft,
 } from "@academorix/domain";
+import { logAiAccess } from "./ai-access-log";
 import { api, APIError, type Header } from "encore.dev/api";
 import { ai } from "~encore/clients";
 
@@ -147,6 +148,13 @@ export const assistantRun = api(
                 facts: null,
                 records: 0,
               });
+          // The family access-log line (plan ai-full-scope §11): a card about one athlete, or
+          // the register of a session (consented athletes only, by the builder's rows).
+          const athletesRead =
+            def?.subject === "athlete" && subjectId
+              ? [subjectId]
+              : (ctx.rows?.register ?? []).map((r) => r.id);
+          await logAiAccess(a, athletesRead, def?.subject === "event" ? "attendance" : "profile");
           const prompt = userPrompt(def ? def.task : ASK_TASK, ctx, text || null);
           const generate = () =>
             ai.generate({

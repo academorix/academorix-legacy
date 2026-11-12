@@ -888,7 +888,15 @@ Then: one test pass over everything, one independent safety review (the workflow
     `mobile.ai.permissions.*` plus `{title,row,loadError}`; `mobile.ai.connectors.*` (33: consent
     screen, scopes, expiry, token, Connected apps, revoke). Server strings (English only):
     `NOT_PERMITTED` (permissions.ts), `CONSENT_REQUIRED` / `SCOPE_MISSING` (mcp.ts).
-- Item 12 left for the branding / onboarding page owner: a "Import from website" entry point
+  - Phase 4 s5-persona-additions (2026-11-12), ar + ru DRAFT for native read:
+    `assistant.tool.*` for the 14 persona tools; `console.assistant.permissions.perm.{messages.send,
+    goals.checkin,finance.read,finance.remind}` and the same under `mobile.ai.permissions.perm.*`;
+    `console.care.safety.kit.accessResource.ai_draft`, `mobile.safety.access.resource.aiDraft`;
+    `ops.ai.assist.*` (21); `console.branding.import.*` (15). Outside the catalogs: the term-report
+    notice copy (`workflows/term-reports-rule.ts`), the public help refusal line
+    (`public-help-rule.ts` `PUBLIC_CANT_HELP`) and the website help chat words
+    (`apps/web/components/marketing/help-chat-copy.ts`), each marked DRAFT in the source.
+- Item 12 brand import UI: built on Settings → Branding in phase 4 s5 (`brand-import-card.tsx`); onboarding entry still left for the onboarding owner. Was: a "Import from website" entry point
   shown only while the operator flag is on, calling `useBrandImportPreview`, showing the proposal
   and saving kept fields through `useSaveTenantTheme` (copy a kept logo into the academy's own
   files first: the proposal's logo URLs are the provider's).

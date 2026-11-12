@@ -1,0 +1,361 @@
+import {
+  MAX_DOC_BYTES,
+  MAX_UPDATE_BYTES,
+  Y,
+  base64Bytes,
+  fromBase64,
+  isEmptySiteDoc,
+  jsonEqual,
+  readSite,
+  siteDocFrom,
+  toBase64,
+  writeSite,
+} from "@academorix/collaboration";
+import {
+  emptySite,
+  isSiteV2,
+  siteSafetyProblems,
+  upgradeSite,
+  type SiteDocument,
+  type SiteDocumentV2,
+} from "@academorix/domain";
+import { fromPublicId } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, APIError } from "encore.dev/api";
+import { warn } from "encore.dev/log";
+import { config, iam, tenancy } from "~encore/clients";
+
+import { can } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { recordAudit } from "./audit-publish";
+import { inTenant, me, rootOf, type Caller } from "./shared";
+import { SESSION_GAP_MS, recheckChoices } from "./site-v2";
+import { tid } from "./tenant-sql";
+
+/*
+ * The website's shared live draft (plan sites-builder-2026-11-12 §18, Stage 3b), behind
+ * `sites.coedit` and `sites.builder`. Internal only (`expose: false`): site-sync calls these from
+ * its stream handler, so the member's AuthData rides along — tenant, permission and RLS are theirs.
+ *
+ *   siteLiveAccess          admission and the 60 s re-admission: own academy, `site.content.edit`
+ *                           with grants re-read from iam, both flags on
+ *   siteLiveDocument        the shared Yjs state (seeded from the draft; a draft saved elsewhere
+ *                           folded in; compacted when no live session holds it and it has grown)
+ *   saveSiteLiveDocument    the debounced snapshot: merge into the stored state (never replaced),
+ *                           project to a SiteDocumentV2, run the same checks as
+ *                           `PUT /marketing/site/v2` (safety + 256 KB, choices re-checked as the
+ *                           member) and write the draft with an optimistic version
+ *
+ * Publish, preview, revert and the v2 / v1 endpoints are unchanged: they read and write
+ * `site_documents` as before. Logs carry ids, sizes and codes only.
+ */
+
+/** Rebuild the stored state from the draft once it is this much larger than the draft (§18.6). */
+export const COMPACT_RATIO = 3;
+export const COMPACT_MIN_BYTES = 64 * 1024;
+
+const json = (d: unknown) => JSON.stringify(d);
+const jsonBytes = (d: unknown) => Buffer.byteLength(json(d), "utf8");
+
+/** Admission: the member's own academy, `site.content.edit` now (not at connect), both flags. */
+async function admitted(a: Caller): Promise<boolean> {
+  const now = await iam.resolve({ userID: a.userID, tenantID: a.tenantID });
+  const fresh = { ...a, grants: now.grants, grantedPaths: now.grantedPaths, permissions: [] };
+  if (!can(fresh, "site.content.edit", null)) return false;
+  const [builder, coedit] = await Promise.all([
+    config.capabilityFlag({ key: "sites.builder" }),
+    config.capabilityFlag({ key: "sites.coedit" }),
+  ]);
+  return builder.on && coedit.on;
+}
+
+async function admit(): Promise<Caller> {
+  const a = me();
+  // One answer for every refusal: no hint whether the site, the permission or a flag is missing.
+  if (!(await admitted(a))) throw APIError.notFound("site not found");
+  return a;
+}
+
+/** `{ readable }` for site-sync's open and its re-admission every minute (§18.3). */
+export const siteLiveAccess = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/marketing/site-live/access" },
+  async (): Promise<{ readable: boolean }> =>
+    guard(async () => ({ readable: await admitted(me()) })),
+);
+
+// --- storage -------------------------------------------------------------------------------------
+
+interface DraftRow {
+  draft: SiteDocument | SiteDocumentV2;
+  version: number;
+  updated_at: Date;
+  published_at: Date | null;
+}
+
+interface LiveRow {
+  ydoc_state: Buffer;
+  size_bytes: number;
+  draft_version: number;
+}
+
+const lock = (em: EntityManager, tenant: string) =>
+  em.execute("select pg_advisory_xact_lock(hashtext(?))", [`marketing:site-live:${tenant}`]);
+
+async function readDraft(em: EntityManager): Promise<DraftRow | null> {
+  const [r] = await em.execute<DraftRow[]>(
+    `SELECT draft, version, updated_at, published_at FROM site_documents WHERE tenant_id = ?::uuid`,
+    [tid(em)],
+  );
+  return r ?? null;
+}
+
+async function readLive(em: EntityManager): Promise<LiveRow | null> {
+  const [r] = await em.execute<LiveRow[]>(
+    `SELECT ydoc_state, size_bytes, draft_version FROM site_live_documents WHERE tenant_id = ?::uuid`,
+    [tid(em)],
+  );
+  return r ?? null;
+}
+
+async function writeLive(
+  em: EntityManager,
+  a: Caller,
+  state: Uint8Array,
+  draftVersion: number,
+): Promise<void> {
+  await em.execute(
+    `INSERT INTO site_live_documents (tenant_id, ydoc_state, size_bytes, draft_version, updated_by, updated_at)
+     VALUES (?::uuid, ?, ?, ?, ?, now())
+     ON CONFLICT (tenant_id) DO UPDATE SET ydoc_state = EXCLUDED.ydoc_state,
+       size_bytes = EXCLUDED.size_bytes, draft_version = EXCLUDED.draft_version,
+       updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at`,
+    [tid(em), Buffer.from(state), state.length, draftVersion, fromPublicId("user", a.userID)],
+  );
+}
+
+/**
+ * The shared state for a draft (pure; exported for tests). None stored, or compaction asked for
+ * and due: a fresh document from the draft. A draft saved outside the live session since (the 3a
+ * editor, a revert): folded in as one more change, so nothing on either side is lost and the
+ * draft's words win where they differ.
+ */
+export function liveState(
+  draft: SiteDocumentV2,
+  draftVersion: number,
+  live: { state: Uint8Array; draftVersion: number } | null,
+  opts: { compact?: boolean; minBytes?: number } = {},
+): { state: Uint8Array; changed: boolean; compacted: boolean } {
+  if (!live || !live.state.length)
+    return { state: Y.encodeStateAsUpdate(siteDocFrom(draft)), changed: true, compacted: false };
+  const threshold = Math.max(opts.minBytes ?? COMPACT_MIN_BYTES, COMPACT_RATIO * jsonBytes(draft));
+  if (opts.compact && live.state.length > threshold)
+    return { state: Y.encodeStateAsUpdate(siteDocFrom(draft)), changed: true, compacted: true };
+  if (live.draftVersion === draftVersion)
+    return { state: live.state, changed: false, compacted: false };
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, live.state);
+  writeSite(doc, readSite(doc), draft);
+  return { state: Y.encodeStateAsUpdate(doc), changed: true, compacted: false };
+}
+
+const asLive = (r: LiveRow | null) =>
+  r ? { state: new Uint8Array(r.ydoc_state), draftVersion: r.draft_version } : null;
+
+// --- load ----------------------------------------------------------------------------------------
+
+export interface SiteLiveDocumentWire {
+  /** base64 Y.encodeStateAsUpdate of the shared document. */
+  state: string;
+  /** The stored draft's version (what Publish sends). */
+  version: number;
+  /** base64 state vector of `state`: every edit in it is in the stored draft at `version`. */
+  sv: string;
+}
+
+/**
+ * `siteLiveDocument` — the shared document as the member opens it. With no site saved yet, the
+ * empty site `GET /marketing/site/v2` offers is saved as the first draft (version 1), so every
+ * snapshot is an update with a version to compare.
+ */
+export const siteLiveDocument = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/marketing/site-live/document" },
+  async (req: { compact?: boolean }): Promise<SiteLiveDocumentWire> =>
+    guard(async () => {
+      const a = await admit();
+      const exists = await inTenant(a, async (em) => !!(await readDraft(em)));
+      let fallback: SiteDocumentV2 | null = null;
+      if (!exists) {
+        const { academy } = await tenancy.academyProfile({ tenantId: a.tenantID });
+        const locale =
+          (["en", "ar", "ru"] as const).find((l) => l === academy?.defaultLocale) ?? "en";
+        fallback = upgradeSite(emptySite(academy?.name ?? "", locale));
+      }
+      return inTenant(a, async (em) => {
+        await lock(em, a.tenantID);
+        let row = await readDraft(em);
+        if (!row && fallback) {
+          await em.execute(
+            `INSERT INTO site_documents (tenant_id, draft, version, updated_by, updated_at)
+             VALUES (?::uuid, ?::jsonb, 1, ?, now()) ON CONFLICT (tenant_id) DO NOTHING`,
+            [tid(em), json(fallback), fromPublicId("user", a.userID)],
+          );
+          row = await readDraft(em);
+        }
+        if (!row) throw APIError.unavailable("the website could not be opened");
+        const draft = upgradeSite(row.draft);
+        const s = liveState(draft, row.version, asLive(await readLive(em)), {
+          compact: req.compact === true,
+        });
+        if (s.changed) await writeLive(em, a, s.state, row.version);
+        if (s.compacted)
+          warn("site live document compacted", { tenant: a.tenantID, bytes: s.state.length });
+        return {
+          state: toBase64(s.state),
+          version: row.version,
+          sv: toBase64(Y.encodeStateVectorFromUpdate(s.state)),
+        };
+      });
+    }),
+);
+
+// --- the snapshot ----------------------------------------------------------------------------------
+
+export interface SiteLiveSaveWire {
+  /** The stored draft's version after this snapshot. */
+  version: number;
+  /** True when this snapshot wrote a new draft. */
+  saved: boolean;
+  /** Why the projection was not written (the draft is unchanged); null when it was fine. */
+  problem: { code: string; message: string } | null;
+  /** base64 state vector of the stored state: edits under it are in the draft unless `problem`. */
+  sv: string;
+  /** base64 update: what the stored state holds that the sent one lacked (a draft folded in). */
+  lack: string;
+}
+
+interface Merged {
+  base: number;
+  projection: SiteDocumentV2;
+  draft: SiteDocumentV2;
+  prev: DraftRow;
+  state: Uint8Array;
+  incomingSv: Uint8Array;
+}
+
+/**
+ * `saveSiteLiveDocument` — the snapshot site-sync sends (every 2 s while dirty, and on an editor's
+ * leave), as the member whose edit made it due. The merged state is always kept (no edit is lost);
+ * the draft is written only when the projection passes the checks of `PUT /marketing/site/v2` and
+ * differs from it, under the version it was projected from (optimistic). One `site.draft_saved`
+ * audit per editing session, by 3a's rule.
+ */
+export const saveSiteLiveDocument = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/marketing/site-live/save" },
+  async (req: { update: string }): Promise<SiteLiveSaveWire> =>
+    guard(async () => {
+      const a = await admit();
+      if (base64Bytes(req.update) > MAX_DOC_BYTES + MAX_UPDATE_BYTES)
+        throw APIError.resourceExhausted("The shared draft is too large");
+      let incoming: Uint8Array;
+      try {
+        incoming = fromBase64(req.update);
+      } catch {
+        throw APIError.invalidArgument("not a document update");
+      }
+
+      // 1. Merge and keep the state, whatever the projection says.
+      const m = await inTenant(a, async (em): Promise<Merged> => {
+        await lock(em, a.tenantID);
+        const prev = await readDraft(em);
+        if (!prev) throw APIError.failedPrecondition("Open the website editor again");
+        const draft = upgradeSite(prev.draft);
+        const before = liveState(draft, prev.version, asLive(await readLive(em))).state;
+        let merged: Uint8Array;
+        let incomingSv: Uint8Array;
+        try {
+          merged = Y.mergeUpdates([before, incoming]);
+          incomingSv = Y.encodeStateVectorFromUpdate(incoming);
+        } catch {
+          throw APIError.invalidArgument("not a document update");
+        }
+        if (merged.length > MAX_DOC_BYTES)
+          throw APIError.resourceExhausted("The shared draft is too large");
+        const doc = new Y.Doc();
+        Y.applyUpdate(doc, merged);
+        if (isEmptySiteDoc(doc)) throw APIError.invalidArgument("not a website document");
+        const state = Y.encodeStateAsUpdate(doc);
+        await writeLive(em, a, state, prev.version);
+        return {
+          base: prev.version,
+          projection: readSite<SiteDocumentV2>(doc),
+          draft,
+          prev,
+          state,
+          incomingSv,
+        };
+      });
+
+      // 2. The checks of a v2 save; the choices re-checked as the member (F6), outside the lock.
+      let problem: SiteLiveSaveWire["problem"] = null;
+      if (!isSiteV2(m.projection))
+        problem = { code: "invalid_argument", message: "schema: must be 2" };
+      else {
+        const first = siteSafetyProblems(m.projection)[0];
+        if (first) problem = { code: "invalid_argument", message: first };
+      }
+      const changed = !problem && !jsonEqual(m.projection, m.draft);
+      if (changed)
+        try {
+          await recheckChoices(m.projection);
+        } catch (e) {
+          problem = {
+            code: e instanceof APIError ? e.code : "permission_denied",
+            message: e instanceof APIError ? e.message : "you can't choose that record",
+          };
+        }
+
+      // 3. Write the draft under the version it was projected from.
+      let version = m.base;
+      let saved = false;
+      if (changed && !problem)
+        await inTenant(a, async (em) => {
+          const [row] = await em.execute<{ version: number }[]>(
+            // The first v2 save keeps the last v1 draft for the old editor (read-only, F4).
+            `UPDATE site_documents SET draft = ?::jsonb, version = version + 1, updated_by = ?,
+               updated_at = now(),
+               classic_draft = CASE WHEN draft->>'schema' IS NOT NULL THEN classic_draft ELSE draft END
+             WHERE tenant_id = ?::uuid AND version = ?
+             RETURNING version`,
+            [json(m.projection), fromPublicId("user", a.userID), tid(em), m.base],
+          );
+          // Someone saved first (another instance's snapshot, the 3a editor): the next snapshot
+          // folds theirs in and tries again. Nothing to report.
+          if (!row) return;
+          version = row.version;
+          saved = true;
+          await em.execute(
+            `UPDATE site_live_documents SET draft_version = ? WHERE tenant_id = ?::uuid AND draft_version = ?`,
+            [row.version, tid(em), m.base],
+          );
+          const last = new Date(m.prev.updated_at).getTime();
+          const publishedSince =
+            !!m.prev.published_at && new Date(m.prev.published_at).getTime() >= last;
+          if (publishedSince || Date.now() - last > SESSION_GAP_MS)
+            await recordAudit(a, a.tenantID, {
+              action: "site.draft_saved",
+              scopePath: rootOf(a),
+              target: { type: "site", id: "website", label: "Website" },
+              idempotencyKey: `site-live:${a.tenantID}:${row.version}`,
+            });
+        });
+      if (problem) warn("site live snapshot refused", { tenant: a.tenantID, code: problem.code });
+
+      return {
+        version,
+        saved,
+        problem,
+        sv: toBase64(Y.encodeStateVectorFromUpdate(m.state)),
+        lack: toBase64(Y.diffUpdate(m.state, m.incomingSv)),
+      };
+    }),
+);

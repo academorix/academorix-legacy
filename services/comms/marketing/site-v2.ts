@@ -148,7 +148,7 @@ const liveSections = (doc: SiteDocumentV2) =>
  * in tenancy, trials in scheduling, plans in commerce), and fees need commerce's say-so. The
  * calls carry the caller's auth: the owners decide, never marketing.
  */
-async function recheckChoices(doc: SiteDocumentV2): Promise<void> {
+export async function recheckChoices(doc: SiteDocumentV2): Promise<void> {
   const sections = liveSections(doc);
   const refs = (kinds: SiteLiveKind[]) => [
     ...new Set(
@@ -204,7 +204,7 @@ interface SaveV2Request extends Idem {
 }
 
 /** An editing session: the first save after 30 minutes idle, or the first after a publish. */
-const SESSION_GAP_MS = 30 * 60_000;
+export const SESSION_GAP_MS = 30 * 60_000;
 
 /** `PUT /marketing/site/v2` — save the draft (autosave). Nothing changes for visitors. */
 export const saveSiteV2 = api(

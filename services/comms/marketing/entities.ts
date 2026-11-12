@@ -334,6 +334,25 @@ export const SiteDocumentRow = defineEntity({
   },
 });
 
+/**
+ * The website's shared live draft (plan sites-builder §18, migration 13): the merged Yjs state
+ * site-sync persists through `saveSiteLiveDocument`, which merges — never replaces — it.
+ */
+export const SiteLiveDocumentRow = defineEntity({
+  name: "SiteLiveDocumentRow",
+  tableName: "site_live_documents",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    ydocState: p.blob(),
+    sizeBytes: p.integer(),
+    /** The `site_documents.version` already folded into this state. */
+    draftVersion: p.integer(),
+    updatedBy: publicIdRef("user"),
+    updatedAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   AudienceRow,
   TemplateRow,
@@ -352,4 +371,5 @@ export const ENTITIES = [
   ShortLinkScanRow,
   ShortLinkCodeRow,
   SiteDocumentRow,
+  SiteLiveDocumentRow,
 ];

@@ -1,0 +1,402 @@
+import {
+  Y,
+  fromBase64,
+  readSite,
+  siteDocFrom,
+  toBase64,
+  writeSite,
+} from "@academorix/collaboration";
+import type { SiteDocumentV2 } from "@academorix/domain";
+import { beforeAll, describe, expect, it } from "vitest";
+import { config, iam, identity, marketing } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { operatorAuth } from "../../platform/config/test-world";
+import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { COMPACT_MIN_BYTES, liveState } from "./site-live";
+
+/*
+ * The website's shared live draft, marketing's side (plan sites-builder-2026-11-12 §18): who is
+ * admitted (own academy, `site.content.edit` re-read from iam, `sites.builder` + `sites.coedit`),
+ * the snapshot (merged, never replaced; written only when it passes the checks of a v2 save, under
+ * an optimistic version), a draft saved elsewhere folded in, compaction, and tenant isolation.
+ */
+
+const SENTINEL = "ZZLIVEDRAFTzz";
+
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e as { code?: string }).code ?? String(e);
+  }
+};
+
+interface World extends OpsWorld {
+  /** A member with a real admin grant in iam (admission re-reads grants from iam). */
+  admin: AuthData;
+  admin2: AuthData;
+}
+
+async function member(w: OpsWorld, name: string): Promise<AuthData> {
+  const u = await identity.createUser({
+    email: `${testSlug("sld")}@example.test`,
+    name,
+    password: null,
+    givenName: name.split(" ")[0]!,
+    familyName: name.split(" ")[1] ?? "Member",
+  });
+  await identity.addMembership({
+    userId: u.userId,
+    tenantId: w.tenantId,
+    personas: [],
+    requireVerified: false,
+  });
+  await iam.createGrant(
+    {
+      idempotencyKey: idem(),
+      subjectUserId: u.userId,
+      role: "admin",
+      permission: null,
+      scopeId: w.rootScopeId,
+    },
+    { authData: w.owner },
+  );
+  return authAs({
+    tenantID: w.tenantId,
+    userID: u.userId,
+    name,
+    grants: [grant("admin", w.rootPath)],
+  });
+}
+
+const flag = (tenantId: string, key: string, value: boolean) =>
+  config.setFlagOverride(
+    { idempotencyKey: idem(), layer: "tenant", tenantId, key, value, reason: "test" },
+    { authData: operatorAuth() },
+  );
+
+async function world(tag: string, coedit = true): Promise<World> {
+  const w = await opsWorld(tag);
+  const admin = await member(w, "Sara Admin");
+  const admin2 = await member(w, "Nour Admin");
+  await flag(w.tenantId, "sites.builder", true);
+  if (coedit) await flag(w.tenantId, "sites.coedit", true);
+  return { ...w, admin, admin2 };
+}
+
+/** A member's copy of the shared document, as site-sync would hold it. */
+async function open(a: AuthData) {
+  const r = await marketing.siteLiveDocument({ compact: false }, { authData: a });
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, fromBase64(r.state));
+  return { doc, version: r.version };
+}
+
+/** Edit the copy; the update holds only this edit (what the hub would merge). */
+function edit(doc: Y.Doc, f: (d: SiteDocumentV2) => SiteDocumentV2): string {
+  const sv = Y.encodeStateVector(doc);
+  const now = readSite<SiteDocumentV2>(doc);
+  writeSite(doc, now, f(structuredClone(now)), "local");
+  return toBase64(Y.encodeStateAsUpdate(doc, sv));
+}
+
+const homeSections = (d: SiteDocumentV2) => d.pages.find((p) => p.path === "/")?.sections ?? [];
+
+const addText = (id: string, words: string) => (d: SiteDocumentV2) => ({
+  ...d,
+  pages: d.pages.map((p, i) =>
+    i === 0
+      ? { ...p, sections: [...p.sections, { id, kind: "text" as const, body: { en: words } }] }
+      : p,
+  ),
+});
+
+const draftOf = async (a: AuthData) => (await marketing.siteEditorV2({ authData: a })).draft;
+
+let A: World;
+let B: World;
+
+beforeAll(async () => {
+  A = await world("sla");
+  B = await world("slb");
+});
+
+describe("admission (§18.3)", () => {
+  it("lets in a member with site.content.edit while both flags are on", async () => {
+    expect(await marketing.siteLiveAccess({ authData: A.admin })).toEqual({ readable: true });
+    const { version } = await open(A.admin);
+    expect(version).toBeGreaterThanOrEqual(1);
+  });
+
+  it("refuses a member without site.content.edit, with the same not_found", async () => {
+    expect(await marketing.siteLiveAccess({ authData: A.coach })).toEqual({ readable: false });
+    expect(await code(marketing.siteLiveDocument({ compact: false }, { authData: A.coach }))).toBe(
+      "not_found",
+    );
+    expect(
+      await code(marketing.saveSiteLiveDocument({ update: "AAA=" }, { authData: A.coach })),
+    ).toBe("not_found");
+  });
+
+  it("flag off: refused, and the 3a save behaves as before", async () => {
+    const E = await world("sle", false);
+    expect(await marketing.siteLiveAccess({ authData: E.admin })).toEqual({ readable: false });
+    expect(await code(marketing.siteLiveDocument({ compact: false }, { authData: E.admin }))).toBe(
+      "not_found",
+    );
+    expect(
+      await code(marketing.saveSiteLiveDocument({ update: "AAA=" }, { authData: E.admin })),
+    ).toBe("not_found");
+    // The Website editor's own autosave is untouched by the new flag.
+    const v = await marketing.siteEditorV2({ authData: E.admin });
+    const saved = await marketing.saveSiteV2(
+      { idempotencyKey: idem(), version: v.version, draft: addText("t1", "Hello")(v.draft) },
+      { authData: E.admin },
+    );
+    expect(saved.version).toBe(v.version + 1);
+    // sites.builder off closes it too, even with sites.coedit on.
+    await flag(E.tenantId, "sites.coedit", true);
+    expect(await marketing.siteLiveAccess({ authData: E.admin })).toEqual({ readable: true });
+    await flag(E.tenantId, "sites.builder", false);
+    expect(await marketing.siteLiveAccess({ authData: E.admin })).toEqual({ readable: false });
+  });
+
+  it("a removed grant drops the member at the next re-admission", async () => {
+    const C = await world("slc");
+    const u = await identity.createUser({
+      email: `${testSlug("sld")}@example.test`,
+      name: "Omar Admin",
+      password: null,
+      givenName: "Omar",
+      familyName: "Admin",
+    });
+    await identity.addMembership({
+      userId: u.userId,
+      tenantId: C.tenantId,
+      personas: [],
+      requireVerified: false,
+    });
+    const g = await iam.createGrant(
+      {
+        idempotencyKey: idem(),
+        subjectUserId: u.userId,
+        role: "admin",
+        permission: null,
+        scopeId: C.rootScopeId,
+      },
+      { authData: C.owner },
+    );
+    // The connection's AuthData still says admin; iam no longer does.
+    const stale = authAs({
+      tenantID: C.tenantId,
+      userID: u.userId,
+      name: "Omar Admin",
+      grants: [grant("admin", C.rootPath)],
+    });
+    expect(await marketing.siteLiveAccess({ authData: stale })).toEqual({ readable: true });
+    await iam.revokeGrant({ id: g.id }, { authData: C.owner });
+    expect(await marketing.siteLiveAccess({ authData: stale })).toEqual({ readable: false });
+  });
+});
+
+describe("the snapshot (§18.4)", () => {
+  it("two members' edits converge into the stored draft, under a new version", async () => {
+    const one = await open(A.admin);
+    const two = await open(A.admin2);
+    const u1 = edit(one.doc, addText("live-a1", `From Sara ${SENTINEL}`));
+    const u2 = edit(two.doc, addText("live-b1", "From Nour"));
+    const r1 = await marketing.saveSiteLiveDocument({ update: u1 }, { authData: A.admin });
+    expect(r1).toMatchObject({ saved: true, problem: null, version: one.version + 1 });
+    const r2 = await marketing.saveSiteLiveDocument({ update: u2 }, { authData: A.admin2 });
+    expect(r2).toMatchObject({ saved: true, problem: null, version: one.version + 2 });
+    // The second member's copy lacked the first one's edit: it comes back to be applied.
+    Y.applyUpdate(two.doc, fromBase64(r2.lack));
+    const ids = homeSections(await draftOf(A.admin)).map((s) => s.id);
+    expect(ids).toEqual(expect.arrayContaining(["live-a1", "live-b1"]));
+    expect(homeSections(readSite<SiteDocumentV2>(two.doc)).map((s) => s.id)).toEqual(
+      expect.arrayContaining(["live-a1", "live-b1"]),
+    );
+    // The editor's GET reads the snapshot like any save.
+    expect((await marketing.siteEditorV2({ authData: A.admin })).version).toBe(r2.version);
+  });
+
+  it("an unchanged projection writes nothing", async () => {
+    const one = await open(A.admin);
+    const r = await marketing.saveSiteLiveDocument(
+      { update: toBase64(Y.encodeStateAsUpdate(one.doc)) },
+      { authData: A.admin },
+    );
+    expect(r).toMatchObject({ saved: false, problem: null, version: one.version });
+  });
+
+  it("an unsafe projection is refused: the draft stays, the state is kept", async () => {
+    const one = await open(A.admin);
+    const before = await draftOf(A.admin);
+    const bad = edit(one.doc, (d) => ({
+      ...d,
+      header: { ...d.header, button: { label: { en: "Go" }, href: "javascript:alert(1)" } },
+    }));
+    const r = await marketing.saveSiteLiveDocument({ update: bad }, { authData: A.admin });
+    expect(r.saved).toBe(false);
+    expect(r.problem?.code).toBe("invalid_argument");
+    expect(r.version).toBe(one.version);
+    expect(await draftOf(A.admin)).toEqual(before);
+    // Kept, not lost: the next open still has it, and fixing it saves.
+    const again = await open(A.admin);
+    expect(readSite<SiteDocumentV2>(again.doc).header.button?.href).toBe("javascript:alert(1)");
+    const fix = edit(again.doc, (d) => ({
+      ...d,
+      header: { ...d.header, button: { label: { en: "Go" }, href: "/" } },
+    }));
+    const ok = await marketing.saveSiteLiveDocument({ update: fix }, { authData: A.admin });
+    expect(ok).toMatchObject({ saved: true, problem: null });
+  });
+
+  it("a projection over 256 KB is refused with the size problem", async () => {
+    const one = await open(A.admin);
+    const big = edit(one.doc, addText("huge", "x".repeat(270 * 1024)));
+    const r = await marketing.saveSiteLiveDocument({ update: big }, { authData: A.admin });
+    expect(r.saved).toBe(false);
+    expect(r.problem).toEqual({
+      code: "invalid_argument",
+      message: "document: larger than 256 KB",
+    });
+    const fix = edit(one.doc, (d) => ({
+      ...d,
+      pages: d.pages.map((p) => ({ ...p, sections: p.sections.filter((s) => s.id !== "huge") })),
+    }));
+    expect(
+      (await marketing.saveSiteLiveDocument({ update: fix }, { authData: A.admin })).problem,
+    ).toBeNull();
+  });
+
+  it("a choice the member may not make is refused as in a v2 save", async () => {
+    const one = await open(A.admin);
+    const r = await marketing.saveSiteLiveDocument(
+      {
+        update: edit(one.doc, (d) => ({
+          ...d,
+          pages: d.pages.map((p, i) =>
+            i === 0
+              ? {
+                  ...p,
+                  sections: [
+                    ...p.sections,
+                    { id: "progs-b", kind: "programmes", items: [{ ref: B.u10.id, label: {} }] },
+                  ],
+                }
+              : p,
+          ),
+        })),
+      },
+      { authData: A.admin },
+    );
+    expect(r.saved).toBe(false);
+    expect(r.problem?.code).toBe("permission_denied");
+  });
+
+  it("a draft saved outside the live session is folded in, not lost", async () => {
+    const one = await open(A.admin);
+    const v = await marketing.siteEditorV2({ authData: A.admin });
+    await marketing.saveSiteV2(
+      { idempotencyKey: idem(), version: v.version, draft: addText("from-3a", "Old tab")(v.draft) },
+      { authData: A.admin },
+    );
+    const mine = edit(one.doc, addText("from-live", "Live"));
+    const r = await marketing.saveSiteLiveDocument({ update: mine }, { authData: A.admin });
+    expect(r.problem).toBeNull();
+    Y.applyUpdate(one.doc, fromBase64(r.lack));
+    const ids = homeSections(readSite<SiteDocumentV2>(one.doc)).map((s) => s.id);
+    expect(ids).toEqual(expect.arrayContaining(["from-3a", "from-live"]));
+    expect(homeSections(await draftOf(A.admin)).map((s) => s.id)).toEqual(
+      expect.arrayContaining(["from-3a", "from-live"]),
+    );
+  });
+});
+
+describe("tenant isolation (§18.3)", () => {
+  it("each academy's member reaches only its own shared draft", async () => {
+    const a = await open(A.admin);
+    await marketing.saveSiteLiveDocument(
+      { update: edit(a.doc, addText("only-a", `A only ${SENTINEL}`)) },
+      { authData: A.admin },
+    );
+    const b = await open(B.admin);
+    expect(JSON.stringify(readSite(b.doc))).not.toContain(SENTINEL);
+    const bVersion = b.version;
+    const aVersion = (await marketing.siteEditorV2({ authData: A.admin })).version;
+    // B's snapshot lands in B's draft only, whatever it sends.
+    await marketing.saveSiteLiveDocument(
+      { update: edit(b.doc, addText("only-b", "B only")) },
+      { authData: B.admin },
+    );
+    expect((await marketing.siteEditorV2({ authData: A.admin })).version).toBe(aVersion);
+    expect(JSON.stringify(await draftOf(A.admin))).not.toContain("B only");
+    expect((await marketing.siteEditorV2({ authData: B.admin })).version).toBe(bVersion + 1);
+    // A member of A is not admitted to B's document by any request field: there is none.
+    expect(await marketing.siteLiveAccess({ authData: A.coach })).toEqual({ readable: false });
+  });
+});
+
+describe("liveState (pure)", () => {
+  const site = (words: string): SiteDocumentV2 => ({
+    schema: 2,
+    defaultLocale: "en",
+    locales: ["en"],
+    design: { preset: "clean", mode: "system" },
+    announcement: null,
+    header: { links: [], button: null },
+    footer: { links: [] },
+    pages: [
+      {
+        id: "home",
+        path: "/",
+        title: { en: "Home" },
+        sections: [{ id: "t", kind: "text", body: { en: words } }],
+      },
+    ],
+    seo: {},
+  });
+
+  it("seeds from the draft, keeps a current state, folds a newer draft in", () => {
+    const first = liveState(site("one"), 1, null);
+    expect(first.changed).toBe(true);
+    const same = liveState(site("one"), 1, { state: first.state, draftVersion: 1 });
+    expect(same).toMatchObject({ changed: false, compacted: false });
+    const folded = liveState(site("two"), 2, { state: first.state, draftVersion: 1 });
+    const d = new Y.Doc();
+    Y.applyUpdate(d, folded.state);
+    expect(readSite(d)).toEqual(site("two"));
+  });
+
+  it("compacts only when asked and grown past the threshold", () => {
+    // Two members overwriting one text in turn leave tombstones Yjs cannot merge away.
+    const one = siteDocFrom(site("start"));
+    const two = new Y.Doc();
+    Y.applyUpdate(two, Y.encodeStateAsUpdate(one));
+    let prev = readSite<SiteDocumentV2>(one);
+    for (let i = 0; i < 400; i++) {
+      const [from, to] = i % 2 ? [two, one] : [one, two];
+      const sv = Y.encodeStateVector(to);
+      const next = site(`v${i}`);
+      writeSite(from, prev, next);
+      Y.applyUpdate(to, Y.encodeStateAsUpdate(from, sv));
+      prev = next;
+    }
+    const grown = Y.encodeStateAsUpdate(one);
+    const live = { state: grown, draftVersion: 7 };
+    expect(liveState(prev, 7, live, { compact: false, minBytes: 0 }).compacted).toBe(false);
+    // The production floor keeps a small document as it is.
+    expect(grown.length).toBeLessThan(COMPACT_MIN_BYTES);
+    expect(liveState(prev, 7, live, { compact: true }).compacted).toBe(false);
+    const c = liveState(prev, 7, live, { compact: true, minBytes: 0 });
+    expect(c.compacted).toBe(true);
+    expect(c.state.length).toBeLessThan(grown.length);
+    const d = new Y.Doc();
+    Y.applyUpdate(d, c.state);
+    expect(readSite(d)).toEqual(prev);
+  });
+});

@@ -879,6 +879,15 @@ Then: one test pass over everything, one independent safety review (the workflow
     `ops.ai.switches.*` (13). Server strings (English only, like the other engine messages): the
     pause lines in `services/platform/ai/credits.ts` `pauseMessage`, the alert copy in
     `services/platform/notifications/ai-credits.ts`.
+  - Phase 4 s4-ai-permissions (2026-11-12), ar + ru DRAFT for native read:
+    `setting.ai.permissions{,.description}`, `setting.ai.academy.features{,.description}`;
+    `console.assistant.settings.tab.permissions`; `console.assistant.permissions.{intro,preset,
+    preset.{read_only,ask_first,custom}{,.hint},search,count,locked,lockedSummary,never,noMatch,
+    state.{on,off,locked},approval,saved}`, `.group.*` (11), `.perm.*` (17),
+    `.academy.{heading,hint}`, `.academy.feature.*` (7); the same set under
+    `mobile.ai.permissions.*` plus `{title,row,loadError}`; `mobile.ai.connectors.*` (33: consent
+    screen, scopes, expiry, token, Connected apps, revoke). Server strings (English only):
+    `NOT_PERMITTED` (permissions.ts), `CONSENT_REQUIRED` / `SCOPE_MISSING` (mcp.ts).
 - Item 12 left for the branding / onboarding page owner: a "Import from website" entry point
   shown only while the operator flag is on, calling `useBrandImportPreview`, showing the proposal
   and saving kept fields through `useSaveTenantTheme` (copy a kept logo into the academy's own

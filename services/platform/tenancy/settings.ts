@@ -509,6 +509,30 @@ export default defineSettings("tenancy", {
     ui: { control: "number", min: 7, max: 25, unit: "setting.unit.years" },
     surfaces: ["console"],
   },
+  // DPIA C7: per-call AI usage detail (who, which capability, token counts) is folded into
+  // monthly totals after this many months; the totals stay for billing. 13 by default so a
+  // month can always be compared with the same month last year.
+  "retention.ai.usageMonths": {
+    type: "integer",
+    default: 13,
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 13 && Number(v) <= 120
+        ? null
+        : "Choose from 13 to 120 months",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.retention.ai.usageMonths",
+      description: "setting.retention.ai.usageMonths.description",
+    },
+    keywords: ["retention", "ai", "usage", "delete"],
+    page: "privacy",
+    group: "retention",
+    order: 4,
+    ui: { control: "number", min: 13, max: 120, unit: "setting.unit.months" },
+    surfaces: ["console"],
+  },
 });
 
 function creditCap(channel: "ai" | "sms" | "whatsapp", order: number) {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { planSigning, REQUIRED } from "./desktop-signing.mjs";
+import { blocksProduction, planSigning, REQUIRED } from "./desktop-signing.mjs";
 
 const all = (os) =>
   Object.fromEntries([...REQUIRED[os], "ACADEMORIX_UPDATER_PUBKEY"].map((n) => [n, `x-${n}`]));
@@ -43,4 +43,15 @@ test("signed without the updater key still reports the key", () => {
 
 test("unknown OS throws", () => {
   assert.throws(() => planSigning("ios", {}));
+});
+
+test("production stops for an unsigned Mac or a missing updater key, not for unsigned Windows", () => {
+  assert.equal(blocksProduction("macos", planSigning("macos", {}).missing), true);
+  assert.equal(blocksProduction("macos", ["APPLE_PASSWORD"]), true);
+  assert.equal(blocksProduction("macos", []), false);
+  // Windows ships unsigned at launch: its own values may be absent…
+  assert.equal(blocksProduction("windows", REQUIRED.windows), false);
+  // …but never the updater key.
+  assert.equal(blocksProduction("windows", ["ACADEMORIX_UPDATER_PUBKEY"]), true);
+  assert.equal(blocksProduction("linux", ["LINUX_GPG_KEY_ID"]), true);
 });

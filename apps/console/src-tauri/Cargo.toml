@@ -13,8 +13,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-# `tray-icon`: the system tray (src/native.rs).
-tauri = { version = "2", features = ["tray-icon"] }
+# `tray-icon`: the system tray (src/native.rs); `image-png`: its macOS template icon.
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-deep-link = "2"
 tauri-plugin-log = "2"
 tauri-plugin-window-state = "2"
@@ -24,10 +24,15 @@ tauri-plugin-updater = "2"
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 # Native notifications, driven from Rust only (src/native.rs); no page permission.
 tauri-plugin-notification = "2"
-# The system-browser sign-in opens the page with the opener (src/auth.rs); the WebSocket plugin lets
-# the webview send the bearer `Authorization` header on realtime streams (backlog 3D.4).
+# The system-browser sign-in opens the page with the opener (src/auth.rs).
 tauri-plugin-opener = "2"
-tauri-plugin-websocket = "2"
+# The live streams' WebSocket, opened by the shell so it can carry the bearer `Authorization`
+# header and connect to the API only (src/live.rs, backlog 3D.4). `tauri-plugin-websocket` is
+# deliberately not used: it connects anywhere, outside the page's CSP.
+tokio-tungstenite = { version = "0.29", features = ["rustls-tls-webpki-roots"] }
+futures-util = "0.3"
+tokio = { version = "1", features = ["net", "sync"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 # The native save dialog for exports (src/files.rs); driven from Rust only, no page permission.
 # `tauri-plugin-fs` is deliberately not used: the one write is to the path the dialog returned.
 tauri-plugin-dialog = "2"
@@ -43,14 +48,46 @@ sentry = { version = "0.34", default-features = false, features = [
   "rustls",
 ] }
 serde = { version = "1", features = ["derive"] }
+# `tauri::generate_context!` expands to `serde_json` paths when the config is merged at build time.
+serde_json = "1"
 
 # The OS keychain (backlog 3D.4). `keyring` 3 stores nothing unless a platform store is enabled
 # (it falls back to an in-memory mock), so each OS names its own.
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring = { version = "3", features = ["apple-native"] }
+# The Dock menu (src/dock.rs): Tauri has no API for it. The same crates tao and muda use.
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = [
+  "std",
+  "NSBundle",
+  "NSError",
+  "NSString",
+] }
+# The notification prompt (src/permission.rs): the notification plugin never asks the OS.
+block2 = "0.6"
+objc2-user-notifications = { version = "0.3", default-features = false, features = [
+  "std",
+  "bitflags",
+  "block2",
+  "UNNotificationSettings",
+  "UNUserNotificationCenter",
+] }
+# "Open at login" as a real login item under the app's own name (src/startup.rs).
+smappservice-rs = "0.1"
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+  "std",
+  "NSApplication",
+  "NSMenu",
+  "NSMenuItem",
+  "NSResponder",
+] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 keyring = { version = "3", features = ["windows-native"] }
+
+# "Open at login" where there is no SMAppService (src/startup.rs); driven from Rust only.
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+tauri-plugin-autostart = "2"
 
 [target.'cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))'.dependencies]
 keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }

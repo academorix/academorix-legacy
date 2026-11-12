@@ -9,7 +9,7 @@ import {
 import { sport } from "@academorix/domain";
 import { Archive, ArrowUpFromLine, Bell, Eye, Pencil, PersonPlus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { clsx } from "clsx";
+import { FillMeter } from "@/components/platform/fill-meter";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
@@ -34,7 +34,7 @@ import {
 } from "./crud";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 
-import { SummariseChip, useAssistantContext } from "./assistant";
+import { useAssistantContext } from "./assistant";
 import { useConsoleList, type TeamRecord } from "./refine";
 import { eventKindLabel, formatShortDate, formatTimeRange, percent } from "./format";
 import { LEVEL_KEY } from "./labels";
@@ -54,7 +54,6 @@ export function RosterMeter({
   label: string;
 }) {
   const t = useT();
-  const fill = capacity ? Math.min(100, Math.round((count / capacity) * 100)) : 0;
   const full = capacity > 0 && count >= capacity;
   return (
     <span className="flex min-w-28 flex-col gap-1">
@@ -67,29 +66,24 @@ export function RosterMeter({
           </span>
         ) : null}
       </span>
-      <span
-        aria-label={t("console.teams.rosterOf", { label })}
-        aria-valuemax={capacity}
-        aria-valuemin={0}
-        aria-valuenow={count}
-        aria-valuetext={t("console.teams.roster.value", { count, capacity })}
-        className="h-1.5 overflow-hidden rounded-full bg-surface-secondary"
-        role="meter"
-      >
-        <span
-          className={clsx("block h-full rounded-full", full ? "bg-warning" : "bg-(--mark)")}
-          style={{ width: `${fill}%` }}
-        />
-      </span>
+      <FillMeter
+        label={t("console.teams.rosterOf", { label })}
+        max={capacity}
+        tone={full ? "warning" : "mark"}
+        value={count}
+        valueText={t("console.teams.roster.value", { count, capacity })}
+      />
     </span>
   );
 }
 
-/** The open team as assistant context, and its "✨ Summarise" chip. */
+/**
+ * The open team as assistant context. No "✨ Summarise" chip: the chat has no team facts to
+ * answer from (AI phase 0), so it is not offered.
+ */
 function TeamSummarise({ id, name }: { id: string; name: string }) {
   useAssistantContext({ kind: "team", recordId: id, label: name });
-  const t = useT();
-  return <SummariseChip prompt={t("console.teams.summarise", { name })} />;
+  return null;
 }
 
 /*

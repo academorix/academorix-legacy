@@ -73,6 +73,52 @@ export const appBeta = defineSection(
   },
 );
 
+export const appDownloads = defineSection(
+  "appDownloads",
+  "App downloads (all platforms)",
+  [
+    str("leadTitle", { required: true, description: "For a recognised device. {platform}" }),
+    str("leadFallback", { required: true, description: "Heading while the device is unknown." }),
+    text("leadFallbackBody", { required: true }),
+    objList(
+      "platforms",
+      "appPlatform",
+      [
+        str("platform", {
+          required: true,
+          list: ["mac", "windows", "ios", "android"],
+          description: "One entry per platform. The link comes from the site config.",
+        }),
+        str("name", { required: true, description: 'e.g. "Mac", "iPhone and iPad".' }),
+        str("audience", { required: true, description: "Who it is for, one line." }),
+        text("requirements", { required: true, description: "System requirements, one line." }),
+      ],
+      {
+        required: true,
+        min: 4,
+        max: 4,
+        preview: { select: { title: "name", subtitle: "requirements" } },
+      },
+    ),
+    str("download", { required: true, description: "Desktop button. {platform}" }),
+    str("comingSoon", { required: true }),
+    str("notify", {
+      required: true,
+      description: "Desktop button while no installer is public: opens the form on the page.",
+    }),
+    str("requirementsLabel", { required: true }),
+    str("benefitsTitle", { required: true }),
+    strList("benefits", { required: true, min: 2, max: 3 }),
+    str("firstLaunchTitle", { required: true }),
+    strList("firstLaunch", { required: true, multiline: true }),
+  ],
+  {
+    requireTitle: true,
+    description:
+      "The button for the visitor's device, then Mac, Windows, iPhone / iPad and Android with requirements. Links come from the site config; a desktop app with no public installer shows Coming soon and the email option.",
+  },
+);
+
 export const desktopDownloads = defineSection(
   "desktopDownloads",
   "Desktop downloads",
@@ -298,6 +344,7 @@ export const CORE_SECTIONS = [
   anchorNav,
   demoBooking,
   appBeta,
+  appDownloads,
   desktopDownloads,
   facts,
   featureGrid,

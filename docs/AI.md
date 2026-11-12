@@ -515,9 +515,9 @@ RLS. The access log lets a guardian see "the AI assistant read your child's atte
 
 | Level    | Control                                                           | Effect                                                                             |
 | -------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Platform | `AiEngineEnabled` config flag + per-provider circuit breaker      | stops all calls in seconds; surfaces fall back to "not available right now"        |
+| Platform | `ai.engine` config flag (trusted only when read from the flag store: fails closed) + per-provider circuit breaker | stops all calls in seconds, the operator model check too; surfaces fall back to "not available right now" |
 | Platform | monthly spend cap (USD), alert at 50/80/100%                      | at 100% only paid-allowance traffic continues; free trials pause                   |
-| Academy  | `ai_settings.enabled` (owner/admin, `ai.manage`)                  | engine off for the tenant; every other feature unchanged (matches the landing FAQ) |
+| Academy  | Settings `ai.enabled` + `ai.noticeAccepted` = current notice (written only by `PUT /ai/settings`) | engine off for the tenant unless both hold; every other feature unchanged (matches the landing FAQ) |
 | Academy  | per-assistant toggles; family summaries `off/opt_in/on`           | granular                                                                           |
 | Academy  | `monthly_cap_actions` below the plan allowance                    | cost control for the academy                                                       |
 | Guardian | per-child opt-out of family summaries and of AI processing (§7.3) | athlete dropped from all contexts                                                  |
@@ -849,11 +849,21 @@ Another agent is drafting the legal pages. These are the clauses the AI work nee
 - **Per academy (opt-in):** an owner turns the engine on in Settings → AI, after a one-screen
   notice (the data it reads, the provider, the location, no training) and an acceptance that is
   recorded and audited. It is off by default. Each assistant can be toggled separately.
-- **Per athlete:** add an `ai_processing` consent type to the existing consent model
-  (`safety/consent`, reported by `saf.consent_coverage`). It is collected from the guardian at
-  registration, or athletes are included by the academy's notice with an opt-out, depending on
-  the legal advice for each market. **This is an owner and legal decision.** The recommendation
-  is opt-out for coach-facing outputs and opt-in for family summaries.
+- **Per athlete (built 2026-11-11, C9; the default pending the privacy contact's confirmation):**
+  an explicit opt-in. The Consent Centre has a kind `ai` ("Academorix AI") beside photo and
+  video, in the same append-only ledger (who and when). No decision means no. A guardian
+  decides for a child; an athlete aged 18 or over decides their own `ai` decision (the only kind
+  they set themselves). Server-side, every builder that would send an athlete's data asks
+  safety (`aiConsents`) on each call, so a withdrawal applies to the next request:
+  - capabilities about one athlete (player summary, assessment wording, progress, drills) refuse
+    with "Academorix AI isn't allowed for this athlete …" (apps: the `noConsent` failure);
+  - lists (a session's register, a family's week, a payer's billing, the MCP billing tools)
+    keep only athletes with a yes and send a count of the others; their names are removed
+    from invoice line text; MCP booking for such a child is refused;
+  - the chat on an athlete page answers without that athlete's data.
+  Staff writing tools that send no child data are unaffected. Earlier wording (the owner's
+  original options): collected at registration, or included by notice with an opt-out; the
+  recommendation was opt-out for coach-facing outputs and opt-in for family summaries.
 - Wearable data additionally needs the existing wearable consent.
 
 ### 7.4 Guardian transparency
@@ -922,7 +932,7 @@ That is **about 22 engineer-weeks** in total, with M2 reachable about 8 weeks af
 
 | #   | Decision                      | Options                                                                                                                                                          | Recommendation                                                      | Needed by                   |
 | --- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------- |
-| 1   | **Inference location**        | A Anthropic API (`inference_geo` pinned, data leaves UAE) · B Bedrock In-Region me-central-1 (if available) · C Bedrock cross-region · D hybrid                  | B if confirmed; otherwise A for coach-facing, hold family summaries | M0                          |
+| 1   | **Inference location** — **decided 2026-11-11:** the Claude API (Anthropic) with `inference_geo: "us"` (1.1x price; operator flag `ai.anthropic.inferenceGeo`). Academorix is UAE-based and the US is the accepted location outside the UAE; the Claude API offers no EU or UAE value, and Claude on Bedrock is not available to the owner's AWS accounts (Bedrock stays behind the operator flag `ai.provider.bedrock`, off). | A Anthropic API (`inference_geo` pinned, data leaves UAE) · B Bedrock In-Region me-central-1 (if available) · C Bedrock cross-region · D hybrid                  | B if confirmed; otherwise A for coach-facing, hold family summaries | M0                          |
 | 2   | Platform monthly AI spend cap | e.g. $500 during pilots, $2,000 at GA                                                                                                                            | alert at 50/80/100%                                                 | M1                          |
 | 3   | Pricing numbers               | allowances (§4.1), packs (§4.2), guardrail 15%/30%                                                                                                               | as proposed; revisit after 2 months of data                         | M6 (quote for pilots at M2) |
 | 4   | Free/Starter trial            | none · one-time 20 / 25 a month                                                                                                                                  | yes: small trial drives upgrades to Pro                             | M6                          |

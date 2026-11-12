@@ -53,29 +53,60 @@ export function pointsAtSite(value: string, apexes: readonly string[]): boolean 
 }
 
 /**
- * The first value in a request's own fields (a sign-in body or query: `callbackURL`,
- * `redirectTo`, `errorCallbackURL` …) that points at an academy website, else null. Every string
- * field is checked, so a new redirect parameter is covered without naming it here.
+ * The fields Better Auth (and its plugins) use as a place to send the browser: the redirect
+ * targets it checks against `trustedOrigins` (`callbackURL`, `redirectTo` …) and the OAuth
+ * redirect parameters. Only these are checked: any other string (a profile image URL, a name)
+ * is the caller's own data and may point anywhere.
  */
-export function siteUrlIn(fields: unknown, apexes: readonly string[]): string | null {
-  if (!fields || typeof fields !== "object") return null;
-  for (const v of Object.values(fields as Record<string, unknown>))
-    if (typeof v === "string" && pointsAtSite(v, apexes)) return v;
+export const REDIRECT_FIELDS: ReadonlySet<string> = new Set([
+  "callbackURL",
+  "errorCallbackURL",
+  "newUserCallbackURL",
+  "requestSignUpCallbackURL",
+  "redirectTo",
+  "redirectURL",
+  "redirectURI",
+  "redirect_uri",
+]);
+
+/**
+ * The first redirect field (`REDIRECT_FIELDS`) in a request's body or query, at any nesting
+ * depth, whose value points at an academy website, else null. Other strings are left alone.
+ */
+export function siteRedirectIn(
+  fields: unknown,
+  apexes: readonly string[],
+  depth = 0,
+): string | null {
+  if (!fields || typeof fields !== "object" || depth > 8) return null;
+  for (const [key, v] of Object.entries(fields as Record<string, unknown>)) {
+    if (typeof v === "string") {
+      if (REDIRECT_FIELDS.has(key) && pointsAtSite(v, apexes)) return v;
+    } else if (v && typeof v === "object") {
+      const inner = siteRedirectIn(v, apexes, depth + 1);
+      if (inner) return inner;
+    }
+  }
   return null;
 }
 
 /** Better Auth's session cookie, with or without the `__Secure-` / `__Host-` prefix. */
 const SESSION_COOKIE = /(?:^|;\s*)(?:__Secure-|__Host-)?[\w.-]*session_token=/;
 
+/** True when a `Cookie` header carries Better Auth's session cookie. */
+export const hasSessionCookie = (cookie: string | null | undefined): boolean =>
+  !!cookie && SESSION_COOKIE.test(cookie);
+
 /**
  * True for a request that carries the session cookie with `Origin: null` (review R5). A page can
  * make a browser send that pair (a no-referrer, no-cors request; a sandboxed frame), hiding which
- * origin it came from. The console, the mobile app and server callers never send `Origin: null`
- * with a cookie session, so it is refused.
+ * origin it came from; so does an ordinary cross-origin redirect. The console, the mobile app and
+ * server callers never send `Origin: null` with a cookie session, so the cookie is not trusted
+ * for such a request.
  */
 export function isOpaqueOriginWithSession(
   origin: string | null | undefined,
   cookie: string | null | undefined,
 ): boolean {
-  return origin?.trim().toLowerCase() === "null" && !!cookie && SESSION_COOKIE.test(cookie);
+  return origin?.trim().toLowerCase() === "null" && hasSessionCookie(cookie);
 }

@@ -1,10 +1,9 @@
 import { Redirect, router } from "expo-router";
 import { Button } from "heroui-native";
-import { PauseCircle } from "lucide-react-native";
 import { Text, View } from "react-native";
 
+import { Illustration } from "@/components/brand/illustration";
 import { AuthFrame } from "@/components/auth/auth-frame";
-import { Icon } from "@/components/ui/icon";
 import { useT } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 
@@ -22,9 +21,7 @@ export default function AcademySuspended() {
   return (
     <AuthFrame gap="gap-6">
       <View className="gap-4 pt-6" testID="academy.suspended">
-        <View className="size-14 items-center justify-center rounded-full bg-warning-soft">
-          <Icon as={PauseCircle} size={26} color="warning-soft-foreground" />
-        </View>
+        <Illustration name="error" width={120} />
         <Text
           accessibilityRole="header"
           className="font-display text-3xl uppercase text-foreground"

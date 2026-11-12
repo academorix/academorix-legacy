@@ -309,7 +309,7 @@ export const siteSettings = defineType({
           options(
             "platformOptions",
             "Platforms",
-            "Ids: ios, android (the endpoint accepts only these).",
+            "Ids: ios, android, mac, windows (the endpoint accepts only these). Mac and Windows are hidden once their installer is public.",
           ),
           ...strings(["consent", "submit", "successTitle", "successBody"], {
             successTitle: "{name}",

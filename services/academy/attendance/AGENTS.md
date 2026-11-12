@@ -12,6 +12,12 @@
   v1 with `supersedesEventId` — `correctMark` (`attendance.correct`, reason mandatory, audited;
   the reason never leaves this service) or a coach's edit of a submitted, unconfirmed register.
   No outbox yet: publish happens after commit.
+- Spec 058 E.31: the mobile offline queue sends `recordedAt` (the tap time) with each mark. When
+  another device recorded a different mark after that tap, or the register was confirmed before
+  the mark arrived, `markAthlete` keeps the register as it is (so units move once, AC-09), answers
+  the sheet without an error (the device's entry is synced once) and publishes
+  `attendance-conflict-detected` v1 (`offlineConflict`); commerce queues ONE exception per athlete
+  and session for staff. A mark without `recordedAt` keeps last-write-wins.
 - Consumes `session-changed` from scheduling to create/update sheets.
 
 ## PII

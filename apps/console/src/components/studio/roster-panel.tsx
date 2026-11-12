@@ -9,6 +9,7 @@ import { useT } from "@/lib/i18n";
 
 import { PlayerAvatar } from "./studio-avatars";
 import { PlayerStatus, SelectInput, useTeamSessions } from "./studio-kit";
+import { RowsSkeleton } from "@/components/dashboard/ui";
 
 /** Drag payload for a squad member dragged onto the board or into a lineup. */
 export interface PlayerDragData {
@@ -111,7 +112,7 @@ export function RosterPanel({
         onChange={(v) => onEventChange(v ? (v as Id<"event">) : null)}
       />
       {loading ? (
-        <p className="type-small text-muted">{t("console.studio.roster.loadingSquad")}</p>
+        <RowsSkeleton label={t("console.studio.roster.loadingSquad")} rows={4} />
       ) : (
         <ul
           aria-label={t("console.studio.roster.squad")}

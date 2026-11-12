@@ -3,9 +3,10 @@ import { AlertDialog, Button, Description, Input, Label, TextArea, TextField } f
 import type { OperatorAnnouncement } from "@academorix/api";
 import { useState } from "react";
 
+import { Picker } from "@/components/picker";
 import { useI18n } from "@/lib/i18n";
 import { publishNeedsConfirm, somethingShowing } from "@/lib/platform";
-import { ActionError, Choice, LoadError, Loading, PageHeader, Section } from "@/ui";
+import { ActionError, LoadError, Loading, PageHeader, Section } from "@/ui";
 
 /** An ISO time → the `datetime-local` input's value in this browser's zone. */
 function localInput(iso: string): string {
@@ -88,14 +89,18 @@ function AnnouncementForm({
         ) : null}
       </Section>
       <Section title={t("ops.announce.edit")}>
-        <Choice
+        <Picker
+          isRequired
+          className="max-w-md"
           label={t("ops.announce.kind")}
           options={[
-            { id: "operational" as const, label: t("ops.announce.banner") },
-            { id: "maintenance" as const, label: t("ops.announce.maintenance") },
+            { id: "operational", label: t("ops.announce.banner") },
+            { id: "maintenance", label: t("ops.announce.maintenance") },
           ]}
           value={state}
-          onChange={setState}
+          onChange={(id) => {
+            if (id === "operational" || id === "maintenance") setState(id);
+          }}
         />
         <TextField name="message" value={message} onChange={setMessage}>
           <Label>{t("ops.announce.message")}</Label>

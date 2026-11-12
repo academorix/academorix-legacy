@@ -1,6 +1,6 @@
-import { Card, Skeleton } from "@heroui/react";
+import { Card, Skeleton, Spinner } from "@heroui/react";
 import { clsx } from "clsx";
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 
 import { ErrorState } from "@/components/platform/error-state";
 import { useT } from "@/lib/i18n";
@@ -87,6 +87,27 @@ export function RowsSkeleton({ rows = 6, label }: { rows?: number; label?: strin
   );
 }
 
+/**
+ * One placeholder block shaped by the caller (a title bar, a preview tile). The only place a
+ * screen gets a bare skeleton from, so the implementation can change in this file.
+ */
+export function SkeletonBlock({ className }: { className?: string }) {
+  return <Skeleton className={className} />;
+}
+
+/**
+ * A short wait inside a step or panel ("Checking eligibility…"): the library spinner beside the
+ * sentence that says what is being checked, in one status region (backlog T2).
+ */
+export function CheckingLine({ children }: { children: ReactNode }) {
+  return (
+    <p aria-busy="true" className="flex items-center gap-2 type-small text-muted" role="status">
+      <Spinner aria-hidden className="shrink-0" size="sm" />
+      <span>{children}</span>
+    </p>
+  );
+}
+
 type SkeletonProps = { rows?: number; label?: string };
 
 /** Busy wrapper shared by the page-shaped skeletons (one status region, one accessible name). */
@@ -112,18 +133,34 @@ function SkeletonFrame({
   );
 }
 
+// The KPI primitive pulls HeroUI Pro's chart kit (recharts, ~125 KiB gzip) and the page skeleton
+// renders on the first load: load its tiles on demand, with plain tiles until then (row 30).
+const KpiStripSkeleton = lazy(() =>
+  import("./analytics/kpi-strip").then((m) => ({ default: m.KpiStripSkeleton })),
+);
+
+function PlainKpiTiles() {
+  return (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {Array.from({ length: 4 }, (_, i) => (
+        <div key={i} className="space-y-3 rounded-2xl bg-surface p-4">
+          <Skeleton className="h-3 w-24 rounded-sm" />
+          <Skeleton className="h-7 w-20 rounded-sm" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** A dashboard / overview: a row of KPI tiles, then `rows` list rows. */
 export function KpiSkeleton({ rows = 5, label }: SkeletonProps) {
+  const t = useT();
   return (
     <SkeletonFrame className="space-y-6 py-2" label={label}>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="space-y-3 rounded-2xl bg-surface p-4">
-            <Skeleton className="h-3 w-24 rounded-sm" />
-            <Skeleton className="h-7 w-20 rounded-sm" />
-          </div>
-        ))}
-      </div>
+      {/* The tiles are the KPI primitive's own loading state (E23), not hand-drawn frames. */}
+      <Suspense fallback={<PlainKpiTiles />}>
+        <KpiStripSkeleton label={label ?? t("console.state.loading")} />
+      </Suspense>
       <div className="space-y-3">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="flex items-center gap-3">

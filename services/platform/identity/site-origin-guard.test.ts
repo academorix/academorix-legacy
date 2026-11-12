@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { resolveAuth } from "./auth";
 import { isTrustedCallbackURL } from "./better-auth";
-import { isSiteOrigin, queryFields, siteRefusal } from "./site-origin-guard";
+import { apiOriginRule, isSiteOrigin, queryFields, siteRefusal } from "./site-origin-guard";
 
 /*
  * Review S1 (ADR-0021 §4): academy websites live under academorix.com for now, inside the
@@ -62,33 +62,49 @@ describe("a site host is not an Origin of sign-in", () => {
 });
 
 describe("a site host is not an Origin of the API", () => {
-  it("the authHandler refuses a site Origin before looking at any credential", async () => {
+  const cookie = "__Secure-better-auth.session_token=anything";
+
+  it("a site Origin carrying a credential is refused on every endpoint", async () => {
     for (const origin of [SITE, STAGING_SITE]) {
-      await expect(
-        resolveAuth({ origin, cookie: "__Secure-better-auth.session_token=anything" }),
-      ).rejects.toMatchObject({ code: "permission_denied" });
+      await expect(resolveAuth({ origin, cookie })).rejects.toMatchObject({
+        code: "permission_denied",
+      });
       await expect(resolveAuth({ origin, authorization: "Bearer anything" })).rejects.toMatchObject(
         {
           code: "permission_denied",
         },
       );
+      expect(apiOriginRule({ origin, cookie })).toBe("refuse");
     }
   });
 
-  it("refuses Origin: null with a cookie session, on the API and on sign-in (review R5)", async () => {
-    const cookie = "__Secure-better-auth.session_token=anything";
+  it("a site Origin with no credential is anonymous, so public endpoints still answer", async () => {
+    // `unauthenticated` from the handler = Encore runs an `auth: false` endpoint anonymously.
+    for (const origin of [SITE, STAGING_SITE]) {
+      await expect(resolveAuth({ origin })).rejects.toMatchObject({ code: "unauthenticated" });
+      // Cookies that are not the session (currency, ad attribution) are not a credential.
+      await expect(
+        resolveAuth({ origin, cookie: "amx-currency=AED; amx_ad=1" }),
+      ).rejects.toMatchObject({ code: "unauthenticated" });
+      expect(apiOriginRule({ origin })).toBe("anonymous");
+    }
+  });
+
+  it("Origin: null never authenticates from the cookie, and never 403s (review R5)", async () => {
+    // A stale cookie on a cross-origin redirect: anonymous, so a public pay link still opens.
     await expect(resolveAuth({ origin: "null", cookie })).rejects.toMatchObject({
-      code: "permission_denied",
-    });
-    expect(siteRefusal({ origin: "null", cookie })).toBe("origin");
-    // Without a session cookie, or with a bearer credential, `Origin: null` is not this rule's.
-    expect(siteRefusal({ origin: "null", cookie: "amx-currency=AED" })).toBeNull();
-    await expect(resolveAuth({ origin: "null" })).rejects.toMatchObject({
       code: "unauthenticated",
     });
+    expect(apiOriginRule({ origin: "null", cookie })).toBe("anonymous");
+    // With a bearer credential, or without a session cookie, it is judged as before.
+    expect(apiOriginRule({ origin: "null", cookie, authorization: "Bearer t" })).toBe("proceed");
+    expect(apiOriginRule({ origin: "null", cookie: "amx-currency=AED" })).toBe("proceed");
     await expect(
       resolveAuth({ origin: "null", cookie, authorization: "Bearer not-a-real-token" }),
     ).rejects.toMatchObject({ code: "unauthenticated" });
+    // Sign-in itself still refuses the pair.
+    expect(siteRefusal({ origin: "null", cookie })).toBe("origin");
+    expect(siteRefusal({ origin: "null", cookie: "amx-currency=AED" })).toBeNull();
   });
 
   it("a callback spelled to dodge a prefix check is still refused (review R1)", () => {
@@ -96,9 +112,20 @@ describe("a site host is not an Origin of the API", () => {
       expect(siteRefusal({ body: { callbackURL } })).toBe("callback");
   });
 
+  it("the sign-in guard lets a non-redirect string through, at any depth", () => {
+    // `/auth/update-user` with a picture hosted on an academy website is the member's own data.
+    expect(siteRefusal({ body: { name: "Sara", image: `${SITE}/me.png` } })).toBeNull();
+    expect(siteRefusal({ body: { data: { website: SITE } }, query: { ref: SITE } })).toBeNull();
+    // A redirect field is still refused, nested too.
+    expect(siteRefusal({ body: { options: { redirectTo: `${SITE}/x` } } })).toBe("callback");
+    expect(siteRefusal({ query: { errorCallbackURL: `${SITE}/x` } })).toBe("callback");
+  });
+
   it("another origin is judged on its credentials as before", async () => {
     await expect(resolveAuth({ origin: "https://app.academorix.com" })).rejects.toMatchObject({
       code: "unauthenticated",
     });
+    expect(apiOriginRule({ origin: "https://app.academorix.com", cookie })).toBe("proceed");
+    expect(apiOriginRule({})).toBe("proceed");
   });
 });

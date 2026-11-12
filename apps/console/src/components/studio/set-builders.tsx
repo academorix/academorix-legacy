@@ -37,6 +37,7 @@ import { Grip, Plus, TrashBin } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useState } from "react";
 
+import { MetricKpi } from "@/components/dashboard/analytics/metric-kpi";
 import { useT } from "@/lib/i18n";
 
 import { NumberInput, SelectInput, TextInput } from "./studio-kit";
@@ -235,14 +236,17 @@ export function SwimSetBuilder({
       </div>
       <aside className="space-y-3">
         <Card className="gap-1 p-3">
-          <p className="type-label text-muted">{t("console.studio.sets.totals")}</p>
-          <p className="type-h2 font-semibold tabular-nums">{formatNumber(totals.distance)} m</p>
-          <p className="type-small text-muted">
-            {t("console.studio.sets.inWater", {
+          {/* Session distance on the KPI primitive (E23); time in the water is its detail line. */}
+          <MetricKpi
+            className="-mx-3 -mt-3"
+            detail={t("console.studio.sets.inWater", {
               time: formatSendOff(totals.seconds),
               pool: plan.poolLength,
             })}
-          </p>
+            display={`${formatNumber(totals.distance)} m`}
+            label={t("console.studio.sets.totals")}
+            value={totals.distance}
+          />
           <ul className="mt-2 space-y-1">
             {SWIM_ZONES.filter((z) => totals.byZone[z] > 0).map((z) => (
               <li key={z} className="flex items-center gap-2 type-caption">

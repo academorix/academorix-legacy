@@ -10,6 +10,8 @@ import { auditRecorded, type AuditRecordedV1 } from "../../platform/audit/events
 import { recordChanged } from "../../platform/live/events";
 import {
   commerceNotice,
+  entitlementNotice,
+  extraSessionChanged,
   invoiceChanged,
   membershipSuspended,
   paymentAttemptRecorded,
@@ -18,6 +20,8 @@ import {
   sessionUnitsExpiring,
   walletCredited,
   type CommerceNoticeV1,
+  type EntitlementNoticeV1,
+  type ExtraSessionChangedV1,
   type InvoiceChangedV1,
   type MembershipSuspendedV1,
   type PaymentAttemptRecordedV1,
@@ -45,6 +49,8 @@ export type OutboxMessage =
   | { topic: "session-units-expiring"; message: SessionUnitsExpiringV1 }
   | { topic: "membership-suspended"; message: MembershipSuspendedV1 }
   | { topic: "commerce-notice"; message: CommerceNoticeV1 }
+  | { topic: "entitlement-notice"; message: EntitlementNoticeV1 }
+  | { topic: "extra-session-changed"; message: ExtraSessionChangedV1 }
   | { topic: "plan-changed"; message: PlanChangedV1 };
 
 export async function stage(em: EntityManager, tenantId: string, m: OutboxMessage): Promise<void> {
@@ -97,6 +103,12 @@ async function publish(m: OutboxMessage): Promise<void> {
       return;
     case "commerce-notice":
       await commerceNotice.publish(m.message);
+      return;
+    case "entitlement-notice":
+      await entitlementNotice.publish(m.message);
+      return;
+    case "extra-session-changed":
+      await extraSessionChanged.publish(m.message);
       return;
     case "plan-changed":
       await planChanged.publish(m.message);

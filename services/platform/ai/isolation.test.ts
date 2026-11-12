@@ -1,5 +1,6 @@
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
+import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { ai, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -41,13 +42,34 @@ let B: Awaited<ReturnType<typeof academy>>;
 
 const set = (who: AuthData, enabled: boolean, monthlyCap: number | null) =>
   ai.updateAiSettings(
-    { idempotencyKey: idem(), enabled, provider: "bedrock", monthlyCap },
+    {
+      idempotencyKey: idem(),
+      acceptedNotice: AI_NOTICE_VERSION,
+      enabled,
+      provider: "anthropic",
+      monthlyCap,
+    },
     { authData: who },
+  );
+
+/**
+ * A former `ai_settings` row (read only since the switch moved to the Settings Service, which
+ * PUT /ai/settings now writes): seeded directly, as rows written before the move.
+ */
+const legacyRow = async (tenantID: string) =>
+  withTenant(await getOrm(), { tenantID }, (em) =>
+    em.execute(
+      `INSERT INTO ai_settings (id, tenant_id, enabled, provider, updated_by, updated_at)
+       VALUES (gen_random_uuid(), NULLIF(current_setting('app.tenant_id', true), '')::uuid,
+               false, 'anthropic', gen_random_uuid(), now())`,
+    ),
   );
 
 beforeAll(async () => {
   A = await academy("aiisoa");
   B = await academy("aiisob");
+  await legacyRow(A.tenantId);
+  await legacyRow(B.tenantId);
   await set(A.owner, true, null);
   await ai.generate(
     { capability: "coach.brief", system: "Be brief.", prompt: "Summarise the week" },

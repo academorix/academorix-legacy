@@ -83,7 +83,8 @@
     "console.analytics.engagement.channel.sms",
     "console.analytics.engagement.channel.whatsapp",
     "setting.option.aiProvider.bedrock",
-    "setting.option.aiProvider.anthropic"
+    "setting.option.aiProvider.anthropic",
+    "console.apps.store.android"
   ],
   "allow": [
     "Academorix",

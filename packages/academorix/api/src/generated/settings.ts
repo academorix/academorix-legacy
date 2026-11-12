@@ -6,11 +6,12 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "cezbi9";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1fquyvm";
 
 export type SettingKey =
   | "ai.enabled"
   | "ai.monthlyCap"
+  | "ai.noticeAccepted"
   | "ai.provider"
   | "appearance.appIcon"
   | "appearance.density"
@@ -60,6 +61,7 @@ export type SettingKey =
   | "coach.session.reminderMinutes"
   | "credits.excusedMakeUp"
   | "credits.expiryDays"
+  | "credits.lowBalanceAt"
   | "credits.makeUp.expiryDays"
   | "currency.default"
   | "dashboard.layouts"
@@ -234,6 +236,7 @@ export type SettingKey =
   | "refunds.approvalThresholdMinor"
   | "refunds.requestWindowDays"
   | "reporting.currency"
+  | "retention.ai.usageMonths"
   | "retention.audit.years"
   | "retention.financial.years"
   | "retention.purge.enabled"
@@ -276,6 +279,7 @@ export type SettingKey =
 export interface SettingValues {
   "ai.enabled": boolean;
   "ai.monthlyCap": number;
+  "ai.noticeAccepted": string;
   "ai.provider": "bedrock" | "anthropic";
   "appearance.appIcon": "default" | "paper" | "night" | "mono";
   "appearance.density": "comfortable" | "compact" | "dense";
@@ -325,6 +329,7 @@ export interface SettingValues {
   "coach.session.reminderMinutes": "0" | "15" | "30" | "60" | "120";
   "credits.excusedMakeUp": boolean;
   "credits.expiryDays": number;
+  "credits.lowBalanceAt": number;
   "credits.makeUp.expiryDays": number;
   "currency.default": string;
   "dashboard.layouts": unknown;
@@ -499,6 +504,7 @@ export interface SettingValues {
   "refunds.approvalThresholdMinor": number;
   "refunds.requestWindowDays": number;
   "reporting.currency": string;
+  "retention.ai.usageMonths": number;
   "retention.audit.years": number;
   "retention.financial.years": number;
   "retention.purge.enabled": boolean;
@@ -628,6 +634,39 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "options": [],
     "min": -1,
     "max": 1000000,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.noticeAccepted": {
+    "key": "ai.noticeAccepted",
+    "module": "ai",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.noticeAccepted",
+    "description": "setting.ai.noticeAccepted.description",
+    "keywords": [
+      "ai",
+      "notice"
+    ],
+    "page": "ai",
+    "group": "engine",
+    "order": 4,
+    "control": "custom",
+    "customPage": "ai",
+    "options": [],
+    "min": null,
+    "max": null,
     "unit": null,
     "surfaces": [
       "console"
@@ -2543,6 +2582,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "min": 1,
     "max": 730,
     "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "credits.lowBalanceAt": {
+    "key": "credits.lowBalanceAt",
+    "module": "commerce",
+    "type": "integer",
+    "default": 2,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.credits.lowBalanceAt",
+    "description": "setting.credits.lowBalanceAt.description",
+    "keywords": [
+      "credits",
+      "low",
+      "balance",
+      "reminder",
+      "sessions left"
+    ],
+    "page": "payments",
+    "group": "credits",
+    "order": 5,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 20,
+    "unit": "setting.unit.sessions",
     "surfaces": [
       "console"
     ],
@@ -9112,6 +9187,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "retention.ai.usageMonths": {
+    "key": "retention.ai.usageMonths",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 13,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.ai.usageMonths",
+    "description": "setting.retention.ai.usageMonths.description",
+    "keywords": [
+      "retention",
+      "ai",
+      "usage",
+      "delete"
+    ],
+    "page": "privacy",
+    "group": "retention",
+    "order": 4,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 13,
+    "max": 120,
+    "unit": "setting.unit.months",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "retention.audit.years": {
     "key": "retention.audit.years",
     "module": "tenancy",
@@ -10577,7 +10687,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "ai.enabled",
           "ai.provider",
-          "ai.monthlyCap"
+          "ai.monthlyCap",
+          "ai.noticeAccepted"
         ]
       }
     ]
@@ -11117,7 +11228,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "credits.expiryDays",
           "funding.parentOverride",
           "credits.excusedMakeUp",
-          "pricing.sibling.payg"
+          "pricing.sibling.payg",
+          "credits.lowBalanceAt"
         ]
       },
       {
@@ -11259,7 +11371,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "retention.financial.years",
           "retention.safeguarding.yearsAfterClose",
-          "retention.audit.years"
+          "retention.audit.years",
+          "retention.ai.usageMonths"
         ]
       }
     ]
@@ -11436,6 +11549,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.ai.enabled.description",
   "setting.ai.monthlyCap",
   "setting.ai.monthlyCap.description",
+  "setting.ai.noticeAccepted",
+  "setting.ai.noticeAccepted.description",
   "setting.ai.provider",
   "setting.ai.provider.description",
   "setting.appearance.appIcon",
@@ -11532,6 +11647,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.credits.excusedMakeUp.description",
   "setting.credits.expiryDays",
   "setting.credits.expiryDays.description",
+  "setting.credits.lowBalanceAt",
+  "setting.credits.lowBalanceAt.description",
   "setting.credits.makeUp.expiryDays",
   "setting.credits.makeUp.expiryDays.description",
   "setting.currency.default",
@@ -11917,6 +12034,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.refunds.requestWindowDays.description",
   "setting.reporting.currency",
   "setting.reporting.currency.description",
+  "setting.retention.ai.usageMonths",
+  "setting.retention.ai.usageMonths.description",
   "setting.retention.audit.years",
   "setting.retention.audit.years.description",
   "setting.retention.financial.years",

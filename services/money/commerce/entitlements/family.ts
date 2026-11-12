@@ -1,4 +1,9 @@
-import type { EntitlementTxnKind, GrantSource } from "@academorix/domain";
+import {
+  bookingPolicy,
+  type BookingPolicy,
+  type EntitlementTxnKind,
+  type GrantSource,
+} from "@academorix/domain";
 import { fromPublicId, toPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
 
@@ -53,6 +58,11 @@ export interface EntitlementReservationWire {
   amount: Money | null;
   /** Cancel before this to get the units back; after it the late-cancel rule applies. */
   cancelDeadline: string;
+  /**
+   * Spec 058 E.24: what a cancel after the deadline does under the policy locked on this booking —
+   * `forfeit` (the units are used, PAYG money kept) or `release` (they still come back).
+   */
+  lateCancel: "release" | "forfeit";
 }
 
 export interface EntitlementHistoryWire {
@@ -112,6 +122,7 @@ interface FundingRaw {
   amount_minor: string | null;
   currency: string | null;
   cancel_deadline: Date | string;
+  policy_terms?: Partial<BookingPolicy> | null;
 }
 
 interface TxnRaw {
@@ -194,6 +205,7 @@ export function childEntitlements(
         amount:
           f.amount_minor !== null && f.currency ? money(Number(f.amount_minor), f.currency) : null,
         cancelDeadline: iso(f.cancel_deadline),
+        lateCancel: bookingPolicy(f.policy_terms ?? {}).lateCancel,
       }))
       .sort((a, b) => a.cancelDeadline.localeCompare(b.cancelDeadline)),
     history: txns.map((t) => ({
@@ -235,11 +247,13 @@ export const myEntitlements = api(
           [payer],
         );
         const fundings = await em.execute<FundingRaw[]>(
-          `SELECT booking_id::text AS booking_id, session_id::text AS session_id,
-                  athlete_id::text AS athlete_id, status, source, units,
-                  amount_minor::text AS amount_minor, currency, cancel_deadline
-             FROM booking_fundings
-            WHERE tenant_id = ${TENANT} AND payer_user_id = ? AND status IN ('held', 'reserved')`,
+          `SELECT f.booking_id::text AS booking_id, f.session_id::text AS session_id,
+                  f.athlete_id::text AS athlete_id, f.status, f.source, f.units,
+                  f.amount_minor::text AS amount_minor, f.currency, f.cancel_deadline,
+                  p.terms AS policy_terms
+             FROM booking_fundings f
+             LEFT JOIN policy_versions p ON p.tenant_id = f.tenant_id AND p.id = f.policy_version_id
+            WHERE f.tenant_id = ${TENANT} AND f.payer_user_id = ? AND f.status IN ('held', 'reserved')`,
           [payer],
         );
         // One row per txn that touched a lot this payer holds; newest first, per child below.

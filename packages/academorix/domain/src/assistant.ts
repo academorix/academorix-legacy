@@ -25,5 +25,13 @@ export function isDeniedAssistantKind(kind: string | null | undefined): boolean 
 /** The longest request the assistant keeps (characters). */
 export const ASSISTANT_MAX_PROMPT = 2000;
 
+/**
+ * The version of the notice an owner / admin accepts when turning Academorix AI on for the academy
+ * (what is sent, to whom, guardian consent, no health or safeguarding details in free text).
+ * Turning AI on without accepting this version is refused; the acceptance (who, when, version)
+ * is recorded in the `ai_settings.changed` audit event. Bump it when the notice text changes.
+ */
+export const AI_NOTICE_VERSION = "2026-11-11.3"; // .3: the Claude API in the United States
+
 /** The assistants the console offers. */
 export const ASSISTANT_KINDS = ["coach", "academy", "athlete", "parent"] as const;

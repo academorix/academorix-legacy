@@ -10,6 +10,7 @@ import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 import { CreateFlow, defineCreateFlow, type FlowMode } from "../flows";
 import { money, useCommerceLabels } from "./kit";
 import { fieldHelp } from "../help/registry";
+import { CheckingLine } from "../ui";
 
 /*
  * Issue refund — a drawer-tier CreateFlow with a Review step (it moves money). Used at
@@ -70,7 +71,7 @@ function RefundableNote({
   }, [refundable?.amountMinor, refundable?.currency]);
   if (!orderId) return null;
   if (!order.data)
-    return <p className="type-small text-muted">{t("console.commerce.refunds.flow.checking")}</p>;
+    return <CheckingLine>{t("console.commerce.refunds.flow.checking")}</CheckingLine>;
   return (
     <Notice kind="info">
       {t("console.commerce.refunds.flow.paidOnOrder")}{" "}

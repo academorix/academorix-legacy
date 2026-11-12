@@ -79,6 +79,39 @@ describe("module flags", () => {
   });
 });
 
+describe("AI platform kill switch", () => {
+  it("is on everywhere by default and only an operator can turn it off (globally)", () => {
+    for (const env of ["development", "staging", "production"] as const)
+      expect(defaultFlags(env)["ai.engine"]).toBe(true);
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.engine", "global", false)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.engine", "tenant", false)).toBe("not_overridable");
+  });
+});
+
+describe("Claude API inference location (owner decision: US)", () => {
+  it("defaults to us everywhere and only an operator can change it (globally)", () => {
+    for (const env of ["development", "staging", "production"] as const)
+      expect(defaultFlags(env)["ai.anthropic.inferenceGeo"]).toBe("us");
+    expect(
+      overrideRefusal(FLAG_CATALOGUE, "ai.anthropic.inferenceGeo", "global", "global"),
+    ).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.anthropic.inferenceGeo", "tenant", "global")).toBe(
+      "not_overridable",
+    );
+  });
+});
+
+describe("Bedrock provider flag (the Claude API at launch)", () => {
+  it("is off everywhere and only an operator can turn it on (globally)", () => {
+    for (const env of ["development", "staging", "production"] as const)
+      expect(defaultFlags(env)["ai.provider.bedrock"]).toBe(false);
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.provider.bedrock", "global", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.provider.bedrock", "tenant", true)).toBe(
+      "not_overridable",
+    );
+  });
+});
+
 describe("verification provider kill switch", () => {
   it("is off in production until the launch gate, on elsewhere, and global only", () => {
     expect(defaultFlags("production")["verification.provider.didit"]).toBe(false);

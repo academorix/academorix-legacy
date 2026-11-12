@@ -1,7 +1,7 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import { defineEntity, p } from "@mikro-orm/core";
 
-/* ai's tables (see migrations/1_ai.up.sql). Neither ever holds a prompt or an output. */
+/* ai's tables (see migrations/1_ai.up.sql, 2_ai_usage_monthly.up.sql). None ever holds a prompt or an output. */
 
 const ts = () => p.datetime().columnType("timestamptz");
 
@@ -42,4 +42,25 @@ export const AiUsageRow = defineEntity({
   },
 });
 
-export const ENTITIES = [AiSettingsRow, AiUsageRow];
+/**
+ * Monthly totals per capability, provider and outcome (DPIA C7): what is left of ai_usage after
+ * the retention period. No user id, prompt or output.
+ */
+export const AiUsageMonthlyRow = defineEntity({
+  name: "AiUsageMonthlyRow",
+  tableName: "ai_usage_monthly",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    ...tenantColumns(),
+    month: p.text(),
+    capability: p.text(),
+    provider: p.text(),
+    outcome: p.text(),
+    calls: p.integer(),
+    inputTokens: p.integer(),
+    outputTokens: p.integer(),
+  },
+});
+
+export const ENTITIES = [AiSettingsRow, AiUsageRow, AiUsageMonthlyRow];

@@ -14,6 +14,7 @@ import { SITE_NAME, SITE_URL } from "@/lib/marketing/site";
 import { visualEditingEnabled } from "@/lib/sanity/fetch";
 
 import { SiteCopyProvider } from "./site-copy";
+import { SpotIllustration } from "./spot-illustration";
 
 /**
  * The document for one locale: `<html lang dir>`, fonts, providers and the marketing shell
@@ -46,7 +47,18 @@ export async function RootShell({ locale, children }: { locale: Locale; children
               >
                 {settings.chrome.skipToContent}
               </a>
-              <MarketingHeader locale={locale} nav={nav} />
+              <MarketingHeader
+                locale={locale}
+                nav={nav}
+                trustArt={
+                  // Drawn here, on the server: the illustration set stays out of the header's
+                  // first-load JavaScript (the menu is a client component).
+                  <SpotIllustration
+                    className="pointer-events-none absolute -end-10 -bottom-8 w-52 opacity-25"
+                    name="security"
+                  />
+                }
+              />
               <main className="flex-1 focus:outline-none" id="main" tabIndex={-1}>
                 {children}
               </main>

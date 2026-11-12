@@ -23,7 +23,7 @@ export const endpointSpecs = {
       resource: "assistant",
       op: "update",
       method: "PUT",
-      params: ["enabled", "monthlyCap", "provider"],
+      params: ["acceptedNotice", "enabled", "monthlyCap", "provider"],
       invalidates: ["assistant"],
       idempotent: true,
     },
@@ -43,6 +43,7 @@ export const endpointSpecs = {
       ],
       invalidates: ["assistant"],
       idempotent: true,
+      sensitive: true,
     },
   },
   athletes: {

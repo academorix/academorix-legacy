@@ -28,6 +28,7 @@ import {
   payoutView,
 } from "./pay-model";
 import { cardPaymentsOn, OnOffChip, ViewChip } from "./pay-parts";
+import { flowReturnUrl } from "@/lib/return-origin";
 
 /*
  * Settings → Payments → Stripe (S.14, X.55): the academy's live Stripe Connect state
@@ -125,7 +126,7 @@ export function StripeConnectRows() {
 
   const open = async () => {
     try {
-      const back = `${window.location.origin}${here}`;
+      const back = flowReturnUrl(here);
       const r = await start.mutateAsync({ returnUrl: back, refreshUrl: back });
       window.location.assign(r.url);
     } catch (e) {

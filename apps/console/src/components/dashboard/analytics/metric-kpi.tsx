@@ -39,6 +39,11 @@ export interface MetricKpiProps {
   spark?: readonly (number | null)[];
   /** 0–1: a progress bar under the value. */
   progress?: number | null;
+  /**
+   * Makes the progress bar an accessible meter (used / cap): its value and the words a screen
+   * reader says ("120 of 500 requests (24%)"). Without it the bar is decoration (aria-hidden).
+   */
+  meter?: { value: number; max: number; valueText: string };
   /** Drill-down: the report or list behind the figure. */
   href?: string;
   /** Filter toggle (list pages); `isActive` marks the applied filter. */
@@ -66,6 +71,7 @@ export function MetricKpi({
   icon,
   spark,
   progress,
+  meter,
   href,
   onPress,
   isActive,
@@ -117,6 +123,32 @@ export function MetricKpi({
       onClick={onPress}
     />
   ) : null;
+
+  const bar =
+    progress === undefined || progress === null ? null : (
+      <KPI.Progress
+        aria-hidden
+        status={tone === "danger" ? "danger" : tone === "warning" ? "warning" : "success"}
+        value={Math.max(0, Math.min(100, Math.round(progress * 100)))}
+      />
+    );
+  // KPI.Progress names itself "Progress" with no value text, so the meter is a wrapper carrying
+  // the real label and value; the drawn bar inside stays hidden.
+  const progressBar =
+    bar && meter ? (
+      <div
+        aria-label={label}
+        aria-valuemax={meter.max}
+        aria-valuemin={0}
+        aria-valuenow={meter.value}
+        aria-valuetext={meter.valueText}
+        role="meter"
+      >
+        {bar}
+      </div>
+    ) : (
+      bar
+    );
 
   return (
     <KPI
@@ -180,13 +212,7 @@ export function MetricKpi({
           />
         </div>
       ) : null}
-      {progress !== undefined && progress !== null ? (
-        <KPI.Progress
-          aria-hidden
-          status={tone === "danger" ? "danger" : tone === "warning" ? "warning" : "success"}
-          value={Math.max(0, Math.min(100, Math.round(progress * 100)))}
-        />
-      ) : null}
+      {progressBar}
       {detail ? (
         <KPI.Footer aria-hidden={interactive || undefined}>
           <span className={clsx("type-small", tone ? TONE_TEXT[tone] : "text-muted")}>

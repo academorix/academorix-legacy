@@ -30,7 +30,7 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { Card, Chip } from "@heroui/react";
-import { clsx } from "clsx";
+import { FillMeter } from "@/components/platform/fill-meter";
 import { useMemo, type ReactNode } from "react";
 
 import { useT } from "@/lib/i18n";
@@ -244,24 +244,14 @@ export function ProgressMeter({
   valueText: string;
   tone?: "mark" | "success" | "warning";
 }) {
-  const pct = total ? Math.min(100, Math.round((value / total) * 100)) : 100;
+  // Nothing to acknowledge reads as complete (a full bar), as before.
   return (
-    <span
-      aria-label={label}
-      aria-valuemax={total}
-      aria-valuemin={0}
-      aria-valuenow={value}
-      aria-valuetext={valueText}
-      className="block h-2 overflow-hidden rounded-full bg-surface-secondary"
-      role="meter"
-    >
-      <span
-        className={clsx(
-          "block h-full rounded-full transition-[width] duration-500",
-          tone === "success" ? "bg-success" : tone === "warning" ? "bg-warning" : "bg-(--mark)",
-        )}
-        style={{ width: `${pct}%` }}
-      />
-    </span>
+    <FillMeter
+      label={label}
+      max={total || 1}
+      tone={tone}
+      value={total ? value : 1}
+      valueText={valueText}
+    />
   );
 }

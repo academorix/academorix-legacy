@@ -23,6 +23,7 @@ import {
 } from "./structure-kit";
 import { ErrorNote, Panel, RowsSkeleton } from "./ui";
 import { PageShell } from "./layout";
+import { FillMeter } from "@/components/platform/fill-meter";
 import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
 
 /*
@@ -305,23 +306,17 @@ const WINDOWS_COLUMNS = (
             </span>
           </span>
           {pct !== null ? (
-            <div
-              aria-label={t("console.seasonDetail.placesTaken", { name: w.name })}
-              aria-valuemax={w.capacity ?? 0}
-              aria-valuemin={0}
-              aria-valuenow={w.registered}
-              aria-valuetext={t("console.seasonDetail.ofCapacity", {
+            <FillMeter
+              className="mt-1 w-28"
+              label={t("console.seasonDetail.placesTaken", { name: w.name })}
+              max={w.capacity ?? 0}
+              tone={pct >= 100 ? "warning" : "mark"}
+              value={w.registered}
+              valueText={t("console.seasonDetail.ofCapacity", {
                 registered: w.registered,
                 capacity: w.capacity ?? 0,
               })}
-              className="mt-1 h-1.5 w-28 overflow-hidden rounded-full bg-surface-secondary"
-              role="meter"
-            >
-              <div
-                className={pct >= 100 ? "h-full bg-warning" : "h-full bg-(--mark)"}
-                style={{ width: `${pct}%` }}
-              />
-            </div>
+            />
           ) : null}
         </>
       );

@@ -15,6 +15,7 @@ const base: FamilyChecklistInput = {
     medical_sharing: none,
     data_sharing: none,
     marketing: none,
+    ai: none,
   },
 };
 

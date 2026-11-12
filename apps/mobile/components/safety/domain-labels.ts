@@ -44,6 +44,10 @@ export const CONSENT_KIND_KEYS: Record<
     labelKey: "mobile.safety.consentKind.marketing.label",
     descriptionKey: "mobile.safety.consentKind.marketing.description",
   },
+  ai: {
+    labelKey: "mobile.safety.consentKind.ai.label",
+    descriptionKey: "mobile.safety.consentKind.ai.description",
+  },
 };
 
 export const AUTONOMY_KEYS: Record<

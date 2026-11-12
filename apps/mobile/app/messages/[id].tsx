@@ -41,7 +41,6 @@ import { activeMention, applyMention, collectMentions } from "@/lib/mentions";
 import { ActionSheetIOS, Alert, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { KeyboardStickyView, useKeyboardState } from "react-native-keyboard-controller";
 
-import { ThreadAiActions } from "@/components/ai/thread-ai-actions";
 import { pickFile } from "@/components/care/pick-file";
 import { headerAction } from "@/components/header-toolbar";
 import { FormatBar, useTextFormat } from "@/components/keyboard-format-bar";
@@ -53,7 +52,6 @@ import { Icon } from "@/components/ui/icon";
 import { QueryState } from "@/components/ui/screen";
 import { time } from "@/lib/format";
 import { useQueue, useQueuedMessages } from "@/lib/queue-runtime";
-import { useSession } from "@/lib/session";
 import { verticalScrollProps } from "@/lib/scroll";
 import { discardRecording, useAudio, type AudioModule } from "@/lib/voice";
 
@@ -155,7 +153,6 @@ function useMuteMenu(t: ThreadDetail | undefined) {
 function Conversation({ t }: { t: ThreadDetail }) {
   const { t: tr } = useI18n();
   const { toast } = useToast();
-  const { persona } = useSession();
   const send = useSendMessage();
   const reply = useReplyPrivately();
   const hide = useHideMessage();
@@ -424,10 +421,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
             <Text className="flex-1 font-body text-sm text-foreground">{t.notice}</Text>
           </View>
         ) : null}
-        {/* Academorix AI, family only: summarise / translate open the sheet. */}
-        {persona === "family" && t.messages.length ? (
-          <ThreadAiActions threadId={t.id} subject={t.subject} />
-        ) : null}
+        {/* No Academorix AI on a conversation: message text is never sent to it (AI phase 0). */}
         {t.messages.map((m) => (
           <Bubble key={m.id} m={m} audio={audio} onLongPress={() => menu(m)} />
         ))}

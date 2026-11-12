@@ -75,11 +75,13 @@ fn open_window(
   // The schedule gets the main window's guard (a console link is routed in-app, never loaded);
   // the station refuses everything but its own pages.
   let nav_handle = app.clone();
+  let window_handle = app.clone();
   WebviewWindowBuilder::new(app, label, WebviewUrl::App(path.into()))
     .title(title)
     .inner_size(1280.0, 800.0)
     .min_inner_size(1024.0, 600.0)
     .fullscreen(station)
+    .user_agent(&shell::user_agent(std::env::consts::OS, env!("CARGO_PKG_VERSION")))
     .decorations(!station)
     .on_navigation(move |url| {
       if station {
@@ -88,21 +90,58 @@ fn open_window(
         shell::allow_navigation(&nav_handle, url)
       }
     })
+    // The station never opens anything else; the schedule follows the main window's rule.
+    .on_new_window(move |url, _features| {
+      if station {
+        tauri::webview::NewWindowResponse::Deny
+      } else {
+        shell::new_window(&window_handle, &url)
+      }
+    })
     .build()
     .map(|_| ())
     .map_err(|e| e.to_string())
 }
 
+/// Whether the window `label` may open a window that carries the full console. The check-in
+/// station may not, locked or not: it is confined to its own page, and a second window would be
+/// a way out of it. (Its capability does not grant these commands either; this is the shell's
+/// own refusal, whatever a capability file says.)
+fn may_open_console_window(label: &str) -> bool {
+  label != KIOSK_WINDOW
+}
+
+/// Opens the fullscreen check-in station (the menu and the main window's command).
+pub async fn open_station(app: AppHandle) -> Result<(), String> {
+  open_window(&app, KIOSK_WINDOW, KIOSK_PATH, "Academorix Check-in", true)
+}
+
+/// Opens the schedule in its own window, beside the front desk (the menu and the command).
+/// Never while the station is locked: nothing that carries the console opens over a locked
+/// station, whoever asks (a menu item, the Dock, another window).
+pub async fn open_schedule(app: AppHandle) -> Result<(), String> {
+  if app.state::<Kiosk>().is_locked() {
+    return Err("station_locked".to_string());
+  }
+  open_window(&app, SCHEDULE_WINDOW, SCHEDULE_PATH, "Academorix Schedule", false)
+}
+
 /// The fullscreen check-in station.
 #[tauri::command]
-pub async fn open_kiosk(app: AppHandle) -> Result<(), String> {
-  open_window(&app, KIOSK_WINDOW, KIOSK_PATH, "Academorix Check-in", true)
+pub async fn open_kiosk(window: Window, app: AppHandle) -> Result<(), String> {
+  if !may_open_console_window(window.label()) {
+    return Err("not_from_the_station".to_string());
+  }
+  open_station(app).await
 }
 
 /// The schedule in its own window, beside the front desk.
 #[tauri::command]
-pub async fn open_schedule_window(app: AppHandle) -> Result<(), String> {
-  open_window(&app, SCHEDULE_WINDOW, SCHEDULE_PATH, "Academorix Schedule", false)
+pub async fn open_schedule_window(window: Window, app: AppHandle) -> Result<(), String> {
+  if !may_open_console_window(window.label()) {
+    return Err("not_from_the_station".to_string());
+  }
+  open_schedule(app).await
 }
 
 /// The station page reports its lock state (only the kiosk window's report counts).
@@ -153,6 +192,13 @@ mod tests {
     assert!(allowed("http://tauri.localhost/front-desk/kiosk?x=1"));
     assert!(allowed("http://localhost:3200/signed-out"));
     assert!(allowed("http://localhost:3200/sign-in"));
+  }
+
+  #[test]
+  fn the_station_opens_no_window_that_carries_the_console() {
+    assert!(!may_open_console_window(KIOSK_WINDOW));
+    assert!(may_open_console_window(shell::MAIN_WINDOW));
+    assert!(may_open_console_window(SCHEDULE_WINDOW));
   }
 
   #[test]

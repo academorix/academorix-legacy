@@ -45,116 +45,48 @@ export function quickActions(
       title: t("console.assistant.action.notes"),
       detail: t("console.assistant.action.notesDetail"),
     });
-  if (ctx.kind === "thread" && ctx.recordId)
-    out.push({
-      capability: "family.thread-summary",
-      subjectId: ctx.recordId,
-      title: t("console.assistant.action.thread"),
-      detail: t("console.assistant.action.threadDetail"),
-    });
+  // No thread draft: message text is never sent to the assistant (AI phase 0).
   return out;
 }
 
 const first = (label: string | null) => (label ? label.split(" ")[0]! : null);
 
 type P = AcademorixMessageKey;
+/*
+ * Every suggestion must be answerable (AI phase 0): the chat gets facts only for the athlete or
+ * the session / register on screen (capabilities.ts `chatContext`); on any other page it has the
+ * question alone. So suggestions are either about that record or a writing task that needs no
+ * academy data. Questions about lists, trends, teams, finance or a thread are not offered.
+ */
 const ROUTE_PROMPTS: readonly [prefix: readonly string[], keys: readonly P[]][] = [
-  [
-    ["/schedule"],
-    [
-      "console.assistant.prompt.missingWeek",
-      "console.assistant.prompt.makeUpSlot",
-      "console.assistant.prompt.nextWeekSchedule",
-    ],
-  ],
-  [
-    ["/attendance"],
-    [
-      "console.assistant.prompt.missingWeek",
-      "console.assistant.prompt.athletesDropping",
-      "console.assistant.prompt.attendanceMonth",
-    ],
-  ],
-  [
-    ["/people/athletes"],
-    [
-      "console.assistant.prompt.absentThreeWeeks",
-      "console.assistant.prompt.newRegistrations",
-      "console.assistant.prompt.welcome",
-    ],
-  ],
-  [
-    ["/teams"],
-    [
-      "console.assistant.prompt.nearCapacity",
-      "console.assistant.prompt.compareTeams",
-      "console.assistant.prompt.planWeek",
-    ],
-  ],
-  [
-    ["/development"],
-    [
-      "console.assistant.prompt.mostImproved",
-      "console.assistant.prompt.testsDue",
-      "console.assistant.prompt.personalBests",
-    ],
-  ],
-  [
-    ["/communication/messages"],
-    ["console.assistant.prompt.unread", "console.assistant.prompt.saturdayReminder"],
-  ],
+  [["/people/athletes"], ["console.assistant.prompt.welcome"]],
+  [["/communication/messages"], ["console.assistant.prompt.saturdayReminder"]],
   [["/studio"], ["console.assistant.prompt.warmUp", "console.assistant.prompt.passingSession"]],
-  [
-    ["/finance", "/commerce/orders"],
-    ["console.assistant.prompt.collections", "console.assistant.prompt.overdue30"],
-  ],
 ];
 
 /** Up to four suggestions for the current context, in the UI language. */
 export function suggestedPrompts(ctx: AssistantContext, t: T): string[] {
   const who = first(ctx.label) ?? t("console.assistant.thisAthlete");
-  const team = ctx.label ?? t("console.assistant.thisTeam");
   switch (ctx.kind) {
     case "athlete":
       return [
-        t("console.assistant.prompt.athleteWeeks", { name: who }),
-        t("console.assistant.prompt.athleteFamily", { name: who }),
         t("console.assistant.prompt.athleteNext", { name: who }),
-        t("console.assistant.prompt.athleteAttendance", { name: who }),
+        t("console.assistant.prompt.athleteFamily", { name: who }),
       ];
     case "team":
-      return [
-        t("console.assistant.prompt.teamMonth", { name: team }),
-        t("console.assistant.prompt.teamAttention", { name: team }),
-        t("console.assistant.prompt.planWeek"),
-        t("console.assistant.prompt.teamFamilies"),
-      ];
+      return [t("console.assistant.prompt.teamFamilies")];
     case "register":
       return [
         t("console.assistant.prompt.sessionAttendance"),
-        t("console.assistant.prompt.missedTwo"),
         t("console.assistant.prompt.absentFamilies"),
-      ];
-    case "thread":
-      return [
-        t("console.assistant.prompt.threadSummary"),
-        t("console.assistant.prompt.threadReply"),
-        t("console.assistant.prompt.threadAgreed"),
-      ];
-    case "dashboard":
-      return [
-        t("console.assistant.prompt.attentionToday"),
-        t("console.assistant.prompt.summariseWeek"),
-        t("console.assistant.prompt.teamsDropping"),
       ];
     default:
       break;
   }
   const hit = ROUTE_PROMPTS.find(([prefixes]) => prefixes.some((p) => ctx.route.startsWith(p)));
   const keys: readonly P[] = hit?.[1] ?? [
-    "console.assistant.prompt.attentionToday",
-    "console.assistant.prompt.summariseWeek",
     "console.assistant.prompt.familyUpdate",
+    "console.assistant.prompt.welcome",
   ];
   return keys.map((k) => t(k));
 }

@@ -61,6 +61,10 @@ export type AuditTargetType =
   // AI engine (services/platform/ai): one generation, the academy's AI settings
   | "ai_call"
   | "ai_settings"
+  // a member's own opt-in to a scheduled AI workflow (id = the workflow kind)
+  | "ai_workflow"
+  // a member account (services/platform/identity): the id only, never the name or email
+  | "user"
   | "setting"
   | "medical_card"
   | "pickup_person"
@@ -214,6 +218,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   wallet_pass: "Wallet pass",
   ai_call: "AI draft",
   ai_settings: "AI settings",
+  ai_workflow: "AI workflow",
+  user: "Member",
   medical_card: "Medical card",
   pickup_person: "Pickup person",
   incident: "Incident report",
@@ -939,6 +945,20 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "session_booking",
     "create",
   ),
+  // A member opted in to (or out of) a scheduled AI workflow for themself: the workflow kind and
+  // the optedIn flag only (services/insights/assistant/workflows/api.ts)
+  "assistant.workflow_opted_in": a(
+    "AI workflow turned on",
+    "settings",
+    "ai_workflow",
+    "transition",
+  ),
+  "assistant.workflow_opted_out": a(
+    "AI workflow turned off",
+    "settings",
+    "ai_workflow",
+    "transition",
+  ),
   // settings framework (spec 049): one key at one scope; values masked by sensitivity
   "setting.changed": a("Setting changed", "settings", "setting", "update"),
   "setting.reset": a("Setting reset to inherited", "settings", "setting", "update"),
@@ -1522,6 +1542,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "access",
     "desktop_session",
     "delete",
+    "security",
+  ),
+  // A scheduled AI workflow was handed a member's read-only AuthData (a system action,
+  // services/platform/identity/member-auth.ts): the member id and the purpose only.
+  "identity.member_auth_issued": a(
+    "Member access issued to an AI workflow",
+    "access",
+    "user",
+    "create",
     "security",
   ),
   "support_session.requested": a(

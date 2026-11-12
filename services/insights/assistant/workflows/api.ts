@@ -165,6 +165,7 @@ export const purgeOldWorkflowRuns = api(
     const now = req.at ? new Date(req.at) : new Date();
     const cutoff = new Date(now.getTime() - WORKFLOW_RUN_RETENTION_DAYS * 86_400_000);
     const orm = await getOrm();
+    // guard-queries: global known_tenants lists every tenant for the cron
     const rows = await orm.em
       .fork()
       .getConnection()

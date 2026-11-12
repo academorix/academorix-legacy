@@ -33,6 +33,27 @@ UAE-based, and the US is the accepted location outside the UAE.
 - **Open:** Anthropic's retention period for API inputs and outputs. Ask for zero data retention.
   Then write the period that applies into the privacy policy (`docs/AI.md` §2.8 and §7.1 item 7).
 
+### 1a. US-region academies only
+
+**Academorix AI is for US-region academies only** (owner decision 2026-11-12). Every row in section 3
+applies only to an academy whose data region is the United States.
+
+- **Where processing happens.** Anthropic, through the Claude API, with `inference_geo` "us": the
+  United States. Amazon Bedrock in eu-west-1 (Ireland) is used only if the operator flag
+  `ai.provider.bedrock` is turned on. It is off.
+- **Launch position.** Every academy at launch is in the UAE region. AI is off for every one of them,
+  and no request reaches a provider.
+- **Region rule.** A UAE academy gets no AI. An academy whose region is unknown gets no AI either. A
+  region outside the US gets AI only if an explicit allow-list names the provider's location for it.
+  The default is UAE: none.
+- **How launch keeps it off.** The region rule is not in the code yet. Tenancy records a data region
+  per academy (`tenants.data_region`), but its only value is `primary`, the UAE environment, and the
+  AI engine does not read it. Until the rule is built, AI stays off through the switches that exist.
+  Each academy's own AI switch is off by default. The operator can turn the platform kill switch
+  `ai.engine` off in production. The agent flags in section 3 are off in production.
+- **Condition.** The region rule must be in the AI engine, and refuse an unknown region, before any
+  academy outside the UAE region exists. It must also cover brand import (context.dev).
+
 ## 2. Controls every row relies on (already in the code)
 
 These hold for every capability below. A row lists only what it adds.

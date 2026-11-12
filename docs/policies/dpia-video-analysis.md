@@ -53,7 +53,7 @@ processing in the product.
 | 9. Body | Pose estimation (RTMPose class) for kicking foot and body orientation. Experimental, always shown with its confidence | derived labels only, never the pose stream | structured store |
 | 10. Events | Passes, shots, sprints, possession, pressing, from tracks and ball. Rules first; learned models later | events with confidence | structured store |
 | 11. Fusion | Match Footbar distance, sprints and speed on time, only for athletes with both the wearable consent and the video analysis consent | fused per-player time series | structured store |
-| 12. Language | The existing AI engine writes summaries from the structured numbers, through tools, as today. Only for athletes who also have the AI consent | the draft, per the AI retention rules | Claude API, United States (owner decision) |
+| 12. Language | The existing AI engine writes summaries from the structured numbers, through tools, as today. Only for athletes who also have the AI consent | the draft, per the AI retention rules | Claude API, United States (owner decision); US-region academies only (section 7) |
 | 13. Plan versus actual | Compare the Studio plan with tracked positions and events | blocks and board overlays | coaching services |
 
 **No raw frames in the database.** Video lives only in private object storage, read through signed
@@ -143,12 +143,23 @@ must not be used to judge staff performance or for discipline (section 9).
 | Ingest service | A managed AWS video service (Kinesis Video Streams or IVS); spec 055 already chose AWS IVS for community live streams | Whether the chosen service runs in me-central-1 |
 | GPU processing | AWS Batch or SageMaker async endpoints, same region | Whether suitable GPU instances are offered in me-central-1 |
 | Structured data | Postgres per service (TimescaleDB only if volume needs), RLS ENABLE + FORCE, tenant from the session | — |
-| Language model | Claude API, inference in the United States (owner decision). Receives structured numbers only, never video | — |
+| Language model | Claude API, inference in the United States (owner decision), for US-region academies only. Receives structured numbers only, never video | — |
 | Camera vendor | Cameras stream straight to our ingest; no vendor cloud holds the footage (proposed) | The camera partner (open) |
 | Ingest keys | `secret("…")` values set by a human, never in a file | — |
 
 **If any step is not available in me-central-1, video does not move out of the UAE silently.** A
 different region needs an update to this DPIA and the owner's sign-off first (plan, section 1 rule 6).
+
+**The "US-region academies only" rule for AI (owner decision 2026-11-12).** Academorix AI runs only
+for academies whose data region is the United States (Claude API, `inference_geo` "us"). At launch
+every academy is in the UAE region, so AI is off for all of them.
+
+- **Video is not affected by this rule.** Capture, storage, frames, detection, tracking and the
+  measured numbers (steps 1 to 11 and 13) stay in me-central-1 and never reach an AI provider.
+- **The language step follows the rule.** Step 12 (summaries written by the AI engine) runs only for
+  a US-region academy. A UAE academy gets the measured numbers and clips without an AI summary.
+- **A Claude vision step would follow it too.** If keyframes to Claude are ever approved (section 11,
+  decision 8), they would go only from a US-region academy, after this DPIA is updated.
 
 New sub-processors to list before launch (plan section 10, item 7): the video provider and the GPU
 provider (both AWS if the proposal holds), and the camera partner if it touches footage.

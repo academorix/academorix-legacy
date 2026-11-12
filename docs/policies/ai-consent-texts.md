@@ -40,6 +40,13 @@ applied below. They are still drafts for Qossai's native read.
 
 ## Part A. Academorix AI (live)
 
+**Who sees these texts: US-region academies only** (owner decision 2026-11-12). The texts below say
+that Anthropic processes the data in the United States. That is true wherever they are shown, because
+AI is only for academies whose data region is the US (Claude API, `inference_geo` "us"). At launch
+every academy is in the UAE region, so AI is off for all of them and no provider is called. The words
+do not change for this rule. See section 1a of `docs/policies/dpia-ai-agent-addendum.md`. If Amazon
+Bedrock in eu-west-1 is ever turned on (`ai.provider.bedrock`), A1 needs new words and a version bump.
+
 ### A1. Academy notice (owner or admin turns AI on)
 
 Shown in the console under Settings → AI before AI can be turned on

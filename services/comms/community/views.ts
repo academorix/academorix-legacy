@@ -180,12 +180,19 @@ export const postFacts = (c: Ctx, p: Post) => ({
 export const visiblePost = (c: Ctx, p: Post, now = new Date()) =>
   communityVisible(postFacts(c, p), c.viewer, now);
 
+/**
+ * Held because a tagged child's consent was withdrawn (review S8): nobody may approve it without
+ * consent, so its photos and clip are signed for no one — the author, the moderators and the
+ * safeguarding lead see the post without its media until consent is back or the post goes.
+ */
+const consentHeld = (p: Post) => p.state === "held" && p.holdReason === "consent_withdrawn";
+
 async function signMedia(
   c: Ctx,
   posts: readonly Post[],
 ): Promise<Map<string, { url: string; expiresAt: string }>> {
   const items = posts.flatMap((p) =>
-    p.mediaPurgedAt
+    p.mediaPurgedAt || consentHeld(p)
       ? []
       : p.media
           .filter((m) => m.kind === "image" && m.fileId)
@@ -211,7 +218,7 @@ async function signMedia(
   const provider = videoProvider();
   if (provider)
     for (const p of posts) {
-      if (p.mediaPurgedAt) continue;
+      if (p.mediaPurgedAt || consentHeld(p)) continue;
       for (const [i, m] of p.media.entries()) {
         if (m.kind !== "video" || !m.assetRef) continue;
         if (m.ready !== true) {
@@ -369,7 +376,7 @@ export async function postViews(
       author: authorOf(p),
       mine,
       body: p.body,
-      media: p.mediaPurgedAt ? [] : p.media.map((m) => mediaWire(m, signed)),
+      media: p.mediaPurgedAt || consentHeld(p) ? [] : p.media.map((m) => mediaWire(m, signed)),
       audience: audienceOf(p),
       taggedAthletes: shown.map((id) => {
         const f = tags.facts.get(id);

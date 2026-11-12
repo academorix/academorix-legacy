@@ -13,7 +13,7 @@ import * as fanout from "./fanout";
 import * as notify from "./notify";
 import { resetReadinessCache } from "./readiness";
 import { getOrm } from "./orm";
-import { communityWorld, post, setSetting, type CommunityWorld } from "./test-world";
+import { communityWorld, post, setFacts, setSetting, type CommunityWorld } from "./test-world";
 
 /*
  * PR 874 review, finding 3: who may clear a held item. Nobody approves or restores their own;
@@ -471,6 +471,58 @@ describe("H1: a photo on a post can't be put on another post", () => {
         post(W.coach, W.u10.path, { body: "Twice", fileIds: [other], noAthletesConfirmed: true }),
       ),
     ).toBe("not_found");
+  });
+});
+
+/*
+ * Review 2026-11-12, S8: a post held because a tagged child's consent was withdrawn shows its
+ * photos to nobody — not the author, a moderator or the safeguarding lead — until consent is back.
+ */
+describe("S8: a post held for withdrawn consent signs no media", () => {
+  async function photo(who: AuthData) {
+    const r = await files.requestUpload(
+      {
+        idempotencyKey: idem(),
+        purpose: "community_media",
+        name: "team.png",
+        mime: "image/png",
+        sizeBytes: 4,
+      },
+      as(who),
+    );
+    await withTenant(await filesOrm(), who, async (em) => {
+      const row = await em.findOneOrFail(FileRow, { id: r.file.id as never });
+      row.status = "clean";
+    });
+    return r.file.id;
+  }
+
+  it("the author, a moderator and the lead see the post without its photo", async () => {
+    const p = await post(W.coach, W.u10.path, {
+      body: "Team photo",
+      fileIds: [await photo(W.coach)],
+      taggedAthleteIds: [W.kid1],
+    });
+    expect(p.media).toHaveLength(1);
+    const signed = vi.spyOn(files, "ownedFileUrls");
+    try {
+      await setFacts(W, W.kid1, { photoConsent: false, firstName: "Kid1" });
+      const mine = await community.communityPost({ postId: p.id }, as(W.coach));
+      expect(mine).toMatchObject({ state: "held", holdReason: "consent_withdrawn", media: [] });
+      for (const who of [W.owner, W.dsl]) {
+        const item = (await community.moderationQueue(as(who))).items.find(
+          (i) => i.targetId === p.id,
+        );
+        if (item) expect(item.post?.media).toEqual([]);
+      }
+      const oversight = await community.communityOversightPost({ postId: p.id }, as(W.dsl));
+      expect(oversight.post.media).toEqual([]);
+      const asked = signed.mock.calls.flatMap(([req]) => req.items.map((x) => x.ownerId));
+      expect(asked).not.toContain(p.id);
+    } finally {
+      signed.mockRestore();
+      await setFacts(W, W.kid1, { photoConsent: true, firstName: "Kid1" });
+    }
   });
 });
 

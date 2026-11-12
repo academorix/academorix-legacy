@@ -690,7 +690,8 @@ const TRUST: PageDoc = {
           vendor: "Twilio, Unifonic",
         },
         {
-          purpose: "In-app support chat (academy staff)",
+          purpose:
+            "In-app support chat (academy staff), only if we use Intercom instead of our own chat in the UAE",
           data: "Staff user id, role, academy name and plan, conversation",
           region: "EU",
           vendor: "Intercom",

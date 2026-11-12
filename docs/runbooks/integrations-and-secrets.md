@@ -184,7 +184,9 @@ Google verification before going beyond 100 test users).
 | `WebPushVapidPrivateKey` | generate locally: `npx web-push generate-vapid-keys` — the **private** key goes here; the **public** key goes in the console build as `VITE_WEB_PUSH_PUBLIC_KEY` (not secret) | — | browser push to the console PWA (row 11.17); unset = web devices skipped, Expo unaffected. Rotating it invalidates every browser subscription |
 | `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` | AWS IAM user with only the file-scanning permissions | — | staging + prod only; prefer short-lived credentials later |
 | `OcrAwsAccessKeyId` / `OcrAwsSecretAccessKey` | AWS IAM user (eu-west-1) allowed only `textract:AnalyzeID`, `textract:AnalyzeExpense`, `textract:AnalyzeDocument` | — | document scanning (row 12.13, ADR 0024); unset = scans fail "not configured"; staging + prod only |
-| `SentryDsn` | sentry.io → project → Client keys (DSN) | — | not really secret, set in staging + prod |
+| `ChatwootIdentityValidationToken` | Chatwoot (`support.academorix.com`) → Settings → Inboxes → website inbox → Configuration → Identity validation (HMAC token) | — | signs the Chatwoot `identifier_hash`; empty = no Chatwoot widget. Used only while `support.chat.provider` is `chatwoot` (`docs/runbooks/ops-integrations-uae.md`) |
+| `TwentyApiKey` / `TwentyBaseUrl` | Twenty (`crm.academorix.com`) → Settings → APIs & Webhooks → API key; the base URL is `https://crm.academorix.com` | — | website leads → Twenty (marketing `crm-twenty.ts`); either empty = nothing stored or sent. Also needs the flag `marketing.crm.twenty`. `--live` check reads one person |
+| `SentryDsn` | not read by any service (the backend has no error-reporting SDK) | — | the apps' DSNs are build values (`EXPO_PUBLIC_SENTRY_DSN`, `VITE_SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`), pointed at GlitchTip by `docs/runbooks/glitchtip-errors.md` |
 | `CloudflareCustomHostnameToken` | Cloudflare → My Profile → API Tokens → custom token: Zone → **SSL and Certificates: Edit** + **Custom Hostnames: Edit** on the `academorix.com` zone only | — | **not set anywhere yet**; arrives with the settings lane (academy custom domains) |
 
 ## Gaps to close

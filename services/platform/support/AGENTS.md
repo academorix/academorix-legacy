@@ -35,11 +35,20 @@
   `support-recorder.ts`. A new tenant-data service mounts
   `impersonationGuard(supportRecorder)` next to `readOnlyGuard`; a new endpoint that moves money
   or changes bank / card details carries `tags: ["financial"]`.
-- Intercom receives exactly `INTERCOM_ATTRIBUTE_KEYS` (intercom.ts). Adding a key is a privacy
-  change: DPO sign-off first. `IntercomIdentitySecret` is set by a human; never read or log it.
+- The support chat provider is the platform setting `support.chat.provider` (none | intercom |
+  chatwoot, default none: no chat). `GET /support/chat/identity` (chatwoot.ts) answers the
+  provider for both apps; Intercom keeps `GET /support/intercom/identity`, which answers
+  `not_configured` unless the provider is "intercom". Both use the same audience rule
+  (`chatAudience`) and are off inside an Impersonation Session.
+- Intercom receives exactly `INTERCOM_ATTRIBUTE_KEYS` (intercom.ts); Chatwoot receives the user id
+  as its identifier plus exactly `CHATWOOT_ATTRIBUTE_KEYS` (chatwoot.ts) — the same data. Adding a
+  key is a privacy change: DPO sign-off first. `IntercomIdentitySecret` and
+  `ChatwootIdentityValidationToken` are set by a human; never read them except through
+  `secrets.ts` (`readAppSecret`), never log them.
 - `support.*` settings are declared in `settings.ts` (spec 049) and read through
   `settings-read.ts` (Effective Values for the caller's academy, cached, dropped on
-  `settings-changed`). The console reads the Intercom app id from `GET /support/intercom/identity`.
+  `settings-changed`). The console reads the Intercom app id from `GET /support/intercom/identity`
+  and the Chatwoot base URL / website token from `GET /support/chat/identity`.
 
 ## PII
 
@@ -53,6 +62,7 @@
 | Requests served in a session (method, path, outcome)        | `impersonation_requests`                   | internal | paths can carry record ids; special-category routes are redacted in the activity view          |
 | Operator roster (user ids, capabilities) and its change log | `operator_roster`, `operator_roster_changes` | internal | Academorix staff only                                                                          |
 | Intercom identity                                           | none (computed per request)                | pii      | user id, role, academy id + name, plan, locale only; `intercom_user_jwt` from `IntercomIdentitySecret` |
+| Chatwoot identity                                           | none (computed per request)                | pii      | user id (identifier), role, academy id + name, plan, locale only; `identifier_hash` = HMAC-SHA256 with `ChatwootIdentityValidationToken`; transcripts live in the self-hosted Chatwoot (UAE) |
 | Operator notes + action reasons (free text), operator name   | `operator_tenant_log`                      | pii      | operators only (never shown to the academy); the action itself is also in the academy's audit log |
 | Academy owners on the ops academy page                      | none (iam root owners → identity, per request) | pii  | name + masked address (`o•••@domain`) only; the full address never leaves the server           |
 | Ops Slack posts (`ops-slack.ts`, row 20.41)                 | none (sent to `SlackOpsWebhook`)           | none     | ids, action, plan / status / country / amount only — never a name, label, actor or free text   |

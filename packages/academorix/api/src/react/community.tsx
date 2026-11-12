@@ -281,13 +281,17 @@ export const useCommunityBlocks = (enabled = true) => {
   });
 };
 
-/** Held items and items with open reports, on the nodes the caller moderates. */
+/**
+ * Held items and items with open reports, on the nodes the caller moderates. Report notes are
+ * special category (safeguarding): nothing is kept after the screen closes (review L3).
+ */
 export const useModerationQueue = (enabled = true) => {
   const api = useApi();
   return useQuery({
     queryKey: communityKeys.moderation(),
     queryFn: () => api.moderationQueue(),
     staleTime: MEDIA_STALE_MS,
+    gcTime: 0,
     refetchInterval: 60_000,
     enabled,
   });

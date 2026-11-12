@@ -435,10 +435,23 @@ describe("masked replay gating", () => {
       "/safety/report-incident",
       "/safeguarding",
       "/medical",
+      // The academy community: moderation (report notes), oversight and the feed (review L3).
+      "/community/moderation",
+      "/community/report",
+      "/community/decide",
+      "/community",
+      "/communication/community",
     ]) {
       expect(replayAllowedOn(path)).toBe(false);
     }
-    for (const path of ["/", "/athletes", "/schedule", "/safety", "/safety/pickup/ath_1"]) {
+    for (const path of [
+      "/",
+      "/athletes",
+      "/schedule",
+      "/safety",
+      "/safety/pickup/ath_1",
+      "/communication/messages",
+    ]) {
       expect(replayAllowedOn(path)).toBe(true);
     }
   });

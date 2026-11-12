@@ -402,7 +402,7 @@ export async function creditInvoiceBalance(
     ),
     invoiceId: inv.id as never,
     refundId: null,
-    invoiceBalance: true,
+    forOpenAmount: true,
     issuedOn: tx.today,
     reason,
     netMinor: split.net,

@@ -56,7 +56,7 @@ beforeAll(async () => {
         idempotencyKey: idem(),
         orderId: o.id,
         amountMinor: 3_333 * (i + 1),
-        destination: i % 2 ? "card" : "wallet",
+        destination: i % 2 ? "original" : "wallet", // original = the desk payment's own way back
         reason: "goodwill",
         note: "",
       },

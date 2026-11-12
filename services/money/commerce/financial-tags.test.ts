@@ -53,10 +53,9 @@ describe("money endpoints are tagged financial", () => {
         ];
         expect(at.length).toBeGreaterThan(0);
         const tagged = at.some((m) => {
-          const around = src.slice(Math.max(0, m.index! - 160), m.index! + 220);
-          return (
-            around.includes('tags: ["financial"]') && !/method: "GET"/.test(around.slice(0, 200))
-          );
+          // From the endpoint's own `api(` to a little past its path: its method and its tags.
+          const around = src.slice(src.lastIndexOf("api(", m.index!), m.index! + 220);
+          return /tags: \[[^\]]*"financial"/.test(around) && !/method: "GET"/.test(around);
         });
         expect(tagged).toBe(true);
       });

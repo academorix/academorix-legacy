@@ -12,11 +12,23 @@ import { expect, test } from "../support/console-test";
  */
 const REPORT_ONLY = process.env.A11Y_REPORT_ONLY === "1";
 
-const pages: { path: string; heading: string | RegExp; persona?: "owner" | "frontDesk" }[] = [
+const pages: {
+  path: string;
+  heading: string | RegExp;
+  persona?: "owner" | "frontDesk";
+  /** A selector that shows the view under test has rendered. */
+  ready?: string;
+}[] = [
   { path: "/", heading: "Overview" },
   { path: "/people/athletes", heading: "Athletes" },
   { path: "/people/athletes/new", heading: "Athletes" },
   { path: "/schedule/calendar", heading: "Schedule" },
+  // The month view: its own pills, dates and outside-month days (`?view=month` deep-links it).
+  {
+    path: "/schedule/calendar?view=month",
+    heading: "Schedule",
+    ready: '[data-slot="agenda-month-grid"]',
+  },
   { path: "/finance/invoices", heading: "Invoices" },
   { path: "/commerce/refunds", heading: "Refunds" },
   { path: "/commerce/wallets", heading: "Wallets" },
@@ -41,6 +53,7 @@ test.describe("accessibility scan", () => {
         await expect(
           page.getByRole("heading", { name: p.heading, level: 1 }).first(),
         ).toBeVisible();
+        if (p.ready) await expect(page.locator(p.ready).first()).toBeVisible();
         await page.waitForLoadState("networkidle");
         const summary = await scanA11y(page, testInfo, p.path === "/" ? "overview" : p.path);
         if (!REPORT_ONLY) {

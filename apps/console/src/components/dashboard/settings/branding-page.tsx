@@ -55,6 +55,7 @@ import { ErrorNote, FormSkeleton } from "../ui";
 import { BrandingPreview } from "./branding-preview";
 import { FrameworkCards } from "./framework/framework-page";
 import { BrandingAreaNav } from "./branding-area-nav";
+import { BrandImportCard } from "./brand-import-card";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsPage } from "./kit";
 
 /*
@@ -234,6 +235,9 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
       {!canEdit ? <ReadOnlyNote>{t("theming.branding.readOnly")}</ReadOnlyNote> : null}
 
       <BrandingHealthCard findingCodes={output.findings.map((f) => f.code)} logo={draft.logo} />
+
+      {/* Plan ai-full-scope §11: read the brand from the academy's website (flag off: hidden). */}
+      <BrandImportCard canEdit={canEdit} current={toWire(saved)} />
 
       <SettingsCard
         helper={t("theming.branding.preview.helper")}

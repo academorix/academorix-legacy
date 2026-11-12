@@ -30,7 +30,7 @@ import {
 import { CircleCheck, CircleExclamation, Clock, ShieldCheck } from "@gravity-ui/icons";
 import { Button, Chip, ProgressBar } from "@heroui/react";
 import { useRef, useState } from "react";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 
 import { AiMark } from "@/components/platform/ai-mark";
 import { EmptyState } from "@/components/platform/empty-state";
@@ -67,6 +67,9 @@ export function MatchReview({ fixtureId }: { fixtureId: Id<"fixture"> }) {
   const matchId = matches.data?.[0]?.id;
   const match = useVideoMatch(matchId);
   const create = useCreateVideoMatch();
+  // Player highlight reels (video.highlights): approved matches link to the approval queue.
+  const highlightsOn = useFlag("video.highlights") === true;
+  const navigate = useNavigate();
 
   if (!on)
     return <EmptyState title={t("console.video.off.title")} why={t("console.video.off.body")} />;
@@ -115,6 +118,13 @@ export function MatchReview({ fixtureId }: { fixtureId: Id<"fixture"> }) {
           !m ? (
             <Button isPending={create.isPending} variant="primary" onPress={() => void start()}>
               {t("console.video.start")}
+            </Button>
+          ) : m.status === "approved" && highlightsOn ? (
+            <Button
+              variant="secondary"
+              onPress={() => void navigate("/competition/video/highlights")}
+            >
+              {t("console.video.highlights.open")}
             </Button>
           ) : null
         }

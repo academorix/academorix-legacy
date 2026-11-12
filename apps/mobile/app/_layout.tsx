@@ -760,6 +760,15 @@ function RootStack() {
             name="match/[fixtureId]/video-summary"
             options={{ title: t("mobile.video.title") }}
           />
+          {/* Player highlight reels (behind `video.highlights`): the family's reels, the coach's queue. */}
+          <Stack.Screen
+            name="match/[fixtureId]/highlights"
+            options={{ title: t("mobile.video.highlights.title") }}
+          />
+          <Stack.Screen
+            name="match/highlights-queue"
+            options={{ title: t("mobile.video.highlights.queueTitle") }}
+          />
           {/* Guardian safety & compliance (family + coach). */}
           <Stack.Screen name="safety/index" options={{ title: t("mobile.header.safety") }} />
           <Stack.Screen

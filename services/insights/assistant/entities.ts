@@ -166,6 +166,31 @@ export const AssistantWorkflowRunRow = defineEntity({
   },
 });
 
+/** Match Day M2: one per-role match report; families read it only once a coach approved it. */
+export const MatchReportRow = defineEntity({
+  name: "MatchReportRow",
+  tableName: "match_report_drafts",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("matchReportDraft"),
+    ...tenantColumns(),
+    fixtureId: publicIdRef("fixture"),
+    teamId: publicIdRef("team"),
+    teamName: p.text(),
+    role: p.text(),
+    subjectAthleteId: publicIdRef("athlete").nullable(),
+    locale: p.text(),
+    draftId: publicIdRef("aiDraft").nullable(),
+    body: p.text(),
+    status: p.text(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    approvedBy: publicIdRef("user").nullable(),
+    approvedAt: ts().nullable(),
+    updatedAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   AssistantRequestRow,
   AssistantWaitlistRow,
@@ -175,6 +200,7 @@ export const ENTITIES = [
   AssistantMessageRow,
   AssistantWorkflowOptInRow,
   AssistantWorkflowRunRow,
+  MatchReportRow,
 ];
 
 export type AssistantRequest = InferEntity<typeof AssistantRequestRow>;

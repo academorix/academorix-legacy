@@ -5,7 +5,7 @@ import {
   parseStructureDraft,
 } from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
-import { ai } from "~encore/clients";
+import { ai, config } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -18,6 +18,7 @@ import { saveDraft } from "./drafts";
 import {
   ASSISTANT_LOCALES,
   ASK_TASK,
+  CAPABILITY_FLAG,
   capabilityDef,
   chatContext,
   isCapability,
@@ -110,6 +111,10 @@ export const assistantRun = api(
       // The guide serves the academy journey only, which needs the same permission.
       if (capability === "onboarding.guide" && !can(a, "settings.tenant.edit", null))
         throw APIError.permissionDenied("only people who set the academy up can use the guide");
+      // A flagged capability is refused (as unknown) while its flag is off for the academy.
+      const flagKey = CAPABILITY_FLAG[capability];
+      if (flagKey && !(await config.capabilityFlag({ key: flagKey })).on)
+        throw APIError.invalidArgument("unknown capability");
       const def = capability === "assistant.ask" ? null : capabilityDef(capability);
       return idempotent(
         idempotencyStore,

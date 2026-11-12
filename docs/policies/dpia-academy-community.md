@@ -45,7 +45,7 @@ Stream video can be kept in-region.
   approval by default. Under-18 authors are shown by first name and last initial.
 - **Families post to their child's teams only.** A guardian or athlete allowed to post reaches
   their own child's teams, never the whole branch; a child on no team gives no place to post
-  (CD-27, owner to confirm).
+  (CD-27, confirmed by the owner 2026-11-12).
 - **Exposure outside the academy.** No public page, no share link, no cross-academy feed. Photos
   are private objects served only as EXIF-free derived copies through 5-minute signed URLs.
 - **Names leaking.** Push previews, analytics and logs carry fixed sentences, enums and ids only.
@@ -75,7 +75,9 @@ Stream video can be kept in-region.
 - **Very large academies.** The first-use copy of athlete facts reads up to 5,000 athletes; above
   that, athletes enter as people's update events arrive.
 
-## Owner decisions still open
+## Owner decisions
+
+Still open: 1 to 6 and 10. Decided by the owner on 2026-11-12: 7, 8, 9 and 11.
 
 1. Cloudflare as processor of children's video: confirm the data-processing addendum covers Stream and add it to the privacy notice — or leave video off. Stream stores and delivers video from Cloudflare's global network, not the UAE: for an academy whose data must stay in the UAE, video stays off unless Cloudflare confirms in writing that Stream video can be kept in-region.
 2. Who moderates each academy and the published contact. The response time is decided: within 24 hours, the same day for a child-safety report (CD-24).
@@ -83,10 +85,11 @@ Stream video can be kept in-region.
 4. The retention numbers above.
 5. Sharing to social channels through Buffer (CD-22): stays off until a lawyer has read the marketing consent wording (owner, 2026-11-12). Then confirm Buffer as a recipient the academy chooses (the academy's own account and terms; Academorix holds only its API key, write-only), add it to the privacy notice as "the academy's own social media tools, only if it connects them", and confirm text only in v1.
 6. The Arabic and Russian blocked-word lists and the English contact-seeking phrases are drafts: the owner reads them before the community is switched on for an academy writing in that language (CD-23).
-7. A safeguarding case for every child-safety report (CD-26): the community opens it as the system; the case names no reporter (it reads "raised by: Academy community") and may name no athlete. Owner to confirm.
-8. A family posts only to their child's teams; a child on no team gives no place to post (CD-27). Owner to confirm.
-9. No per-member cap on what a child-safety report holds or pauses (CD-28). Owner to confirm, or choose a daily pause cap and a dismissed-reports alert as a follow-up.
+7. A safeguarding case for every child-safety report (CD-26): the community opens it as the system and may name no athlete. The case reads "raised by: Academy community"; the reporter's user id stays on the case record, which only the safeguarding lead rota (and readers the lead adds) can read, so the lead can trace a report and nobody else learns who made it. Confirmed by the owner, 2026-11-12.
+8. A family posts only to their child's teams; a child on no team gives no place to post (CD-27). Confirmed by the owner, 2026-11-12.
+9. No per-member cap on what a child-safety report holds or pauses (CD-28). Confirmed by the owner, 2026-11-12.
 10. Live playback after a child-safety pause (M3): a token already issued stays valid for up to 15 minutes. Whether to shorten live tokens is decided after the real-account smoke test.
+11. The App Review academy (C-12): the owner approved, 2026-11-12, switching `community` on for the review academy on production only, after this DPIA is signed, so App Review can test the community before 1.1.0 goes live. It holds sample content posted by hand by staff and no real child; nothing is seeded. Every other academy stays off until the pilot.
 
 ---
 
@@ -115,8 +118,8 @@ should change them where they disagree.
     module is off (`services/comms/community/gate.ts`, `gatedCaller`);
   - staff post by default; guardians and athletes only when the academy switches each on
     (`DEFAULT_COMMUNITY_SETTINGS` in `packages/academorix/domain/src/community/rules.ts`), and
-    then only to their own child's teams, never the whole branch (`context.ts`; CD-27, owner to
-    confirm);
+    then only to their own child's teams, never the whole branch (`context.ts`; CD-27, confirmed by the owner
+    2026-11-12);
   - under-18 posts and comments are held for a moderator by default (`communityPublishState`,
     `communityCommentState` in `rules.ts`); under-18 comments are off by default;
   - the blocked-words filter holds a matching post or comment for a moderator

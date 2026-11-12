@@ -6,9 +6,12 @@
  * table) — never one that is merely unseeded. coverage.test.ts fails on an entry that is no
  * longer a tenant-owned table, so the list can't go stale.
  */
-/** The academy community stays off in the demo world until the owner switches it on (C-12). */
+/**
+ * The academy community stays off in the demo world. Only the App Review academy on production
+ * gets it (C-12), with sample content posted by hand by staff: nothing seeds community content.
+ */
 const COMMUNITY_OFF =
-  "module off by default (spec 055, flag `community`): every endpoint refuses while off; seeded when C-12 enables it";
+  "module off by default (spec 055, flag `community`): every endpoint refuses while off; the App Review academy's content is posted by hand (C-12), never seeded";
 
 export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
   "calendar-sync.calendar_prefs":

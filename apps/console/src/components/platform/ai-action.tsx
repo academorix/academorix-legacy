@@ -73,7 +73,7 @@ export function AiAction(props: AiActionProps) {
     <>
       <AiMark size={16} working={working} />
       <span className="min-w-0 truncate">{action}</span>
-      <span className="text-xs font-semibold text-(--ai-ink)">{t("console.ai.tag")}</span>
+      <span className="type-caption font-semibold text-(--ai-ink)">{t("console.ai.tag")}</span>
     </>
   );
 

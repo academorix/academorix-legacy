@@ -218,7 +218,9 @@ function RecordListBlock({ block }: { block: AssistantBlock }) {
                     <ArrowRight aria-hidden className="size-4 text-muted rtl:-scale-x-100" />
                     <Link
                       aria-label={t("console.assistant.blocks.open", { label: it.label })}
-                      className="absolute inset-0 rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                      className="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                      // The card's own corners (the theme radius), so the focus ring follows them.
+                      style={{ borderRadius: "inherit" }}
                       to={href}
                     />
                   </ItemCard.Action>

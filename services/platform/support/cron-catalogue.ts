@@ -263,6 +263,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/scheduling",
   },
   {
+    name: "skills-clip-retention",
+    title: "Skills challenges: purge raw clips after the academy's retention (30 days at most)",
+    schedule: "25 3 * * *",
+    service: "coaching/video-analysis",
+  },
+  {
     name: "support-grant-expiry",
     title: "Expire support access grants, end their sessions and notify the grantor",
     schedule: "every 5m",

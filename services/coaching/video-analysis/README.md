@@ -36,3 +36,32 @@ Cron `video-raw-retention` (daily) purges raw video 30 days after upload. Subscr
 identity suggestions among consented roster athletes) → coach review (`api.ts`). The Python worker
 skeleton lives in `workers/video-analysis`; its fake pipeline produced the shared fixture result.
 The durable workflow library (ADR 0016) replaces the inline run when the batch runner lands.
+
+## Skills challenges (AI scope wave 2)
+
+A coach sets a challenge for a team from the sport's catalogue (`skillChallengesFor(sport)` in
+@academorix/domain: keep-ups / juggling, wall passes in 30 s, cone dribble, bounces in 30 s); a
+guardian (their child) or an adult athlete (themself) films an attempt of up to 60 s on the phone;
+the worker (`workers/video-analysis/worker/skills/`) counts or times it from RTMPose body keypoints
+and the ball; confident results count at once and go on progress (`skills.<kind>` readings) and the
+team leaderboard, uncertain ones wait for the coach. Behind `video.skillsChallenges` (off
+everywhere); only the local fake runner runs. DPIA: `docs/policies/dpia-video-analysis.md` section 12.
+
+| Endpoint | Who | What |
+| --- | --- | --- |
+| `GET /video/skills/teams` | coach, family | the teams the caller coaches and their children's teams, open challenges |
+| `GET /video/skills/teams/:teamId/challenges` | coach, family of the team | challenges; the sport's catalogue for the coach |
+| `POST /video/skills/challenges` | the team's coach | set a challenge (a kind the sport offers) |
+| `POST /video/skills/challenges/:id/close` | the team's coach | no new attempts; the leaderboard stays |
+| `GET /video/skills/challenges/:id` | coach, family | leaderboard (privacy rule applied), attempts the caller may see, who they may record for |
+| `POST /video/skills/challenges/:id/attempts` | guardian (own child), adult athlete (self) | start an attempt (open challenge, `video_analysis` consent) |
+| `POST /video/skills/attempts/:id/upload` | the recorder's family | signed multipart upload into the private `skill_clip` slot (≤ 60 s) |
+| `POST /video/skills/attempts/:id/uploaded` | the recorder's family | completes the upload and scores it (runner must be `"fake"`) |
+| `POST /video/skills/attempts/:id/review` | the team's coach | accept an uncertain attempt or reject one |
+| `DELETE /video/skills/attempts/:id` | the athlete's family, the coach | delete the attempt, its clip and its progress reading |
+| `POST /internal/video/skills/attempts/:id/result` | internal | an attempt's `SkillResultV1` (the batch worker's callback seam) |
+
+Cron `skills-clip-retention` (daily) purges raw clips after the academy's retention
+(`skills.clips.retentionDays`, ≤ 30 days after scoring). Subscriber `video-skills-consent` (on
+`safety.consent-changed`) deletes a withdrawn athlete's attempts. Migration `30_skills.up.sql`
+(numbered from 30 for the wave 2 merge).

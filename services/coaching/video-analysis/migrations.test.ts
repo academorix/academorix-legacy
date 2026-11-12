@@ -9,6 +9,9 @@ const TENANT_TABLES = [
   "video_track_identities",
   "video_events",
   "video_player_metrics",
+  // skills challenges (30_skills.up.sql)
+  "skill_challenges",
+  "skill_attempts",
 ];
 
 describe("video-analysis migrations", () => {
@@ -40,7 +43,8 @@ describe("video-analysis migrations", () => {
       .getConnection()
       .execute<{ table_name: string; column_name: string; data_type: string }[]>(
         `SELECT table_name, column_name, data_type FROM information_schema.columns
-          WHERE table_schema = 'public' AND table_name LIKE 'video_%'`,
+          WHERE table_schema = 'public'
+            AND (table_name LIKE 'video_%' OR table_name LIKE 'skill_%')`,
       );
     expect(cols.length).toBeGreaterThan(0);
     for (const c of cols) {

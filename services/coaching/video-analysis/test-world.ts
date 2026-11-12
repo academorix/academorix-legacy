@@ -1,8 +1,9 @@
-import { competition, config, safety } from "~encore/clients";
+import { competition, config, development, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
 import { draftFor, world, type World } from "../../academy/competition/test-world";
+import { seedGuardian } from "../development/test-world";
 
 /*
  * Test world for video-analysis' `encore test` suites (never called by service code): the
@@ -102,4 +103,35 @@ export async function videoWorld(label: string): Promise<VideoWorld> {
     operator: operatorAuth(),
     p,
   };
+}
+
+/*
+ * Skills challenges (AI scope wave 2): the video world plus development's read model of who is
+ * whose — the guardians linked to their children and P2 as an adult with their own login. G3 also
+ * agreed to P3's first name on leaderboards; nobody else did.
+ */
+export type SkillsWorld = VideoWorld;
+
+export async function skillsWorld(label: string): Promise<SkillsWorld> {
+  const w = await videoWorld(label);
+  const link = (who: AuthData, athleteId: string) =>
+    seedGuardian({ tenantId: w.tenantId, userId: who.userID, athleteId, linked: true });
+  await link(w.guardian, w.p[0]!);
+  await link(w.g3, w.p[3]!);
+  await link(w.g4, w.p[4]!);
+  await development.syncAthlete({
+    tenantId: w.tenantId,
+    athlete: {
+      id: w.p[2]!,
+      firstName: "P2",
+      lastName: "U10Boys",
+      dateOfBirth: dob(20),
+      selfUserId: w.adult.userID,
+    },
+  });
+  await safety.setConsent(
+    { idempotencyKey: idem(), athleteId: w.p[3]!, kind: "leaderboard_name", granted: true },
+    { authData: w.g3 },
+  );
+  return w;
 }

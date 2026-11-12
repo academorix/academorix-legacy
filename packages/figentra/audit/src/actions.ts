@@ -125,6 +125,9 @@ export type AuditTargetType =
   | "epts_request"
   // video analysis (phase 5a, ADR 0041)
   | "video_match"
+  // skills challenges (AI scope wave 2, video.skillsChallenges)
+  | "skill_challenge"
+  | "skill_attempt"
   | "calendar_connection"
   | "connect_account"
   | "global_person"
@@ -259,6 +262,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   wearable_connection: "Wearable connection",
   epts_request: "EPTS timeline request",
   video_match: "Match video analysis",
+  skill_challenge: "Skills challenge",
+  skill_attempt: "Skills challenge attempt",
   calendar_connection: "Calendar connection",
   connect_account: "Payout account",
   global_person: "Academorix ID",
@@ -1261,6 +1266,39 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "development",
     "video_match",
     "update",
+  ),
+  // skills challenges (AI scope wave 2): ids, kinds, statuses and counts only — never a clip,
+  // a keypoint or a child's name.
+  "skill_challenge.created": a("Skills challenge set", "development", "skill_challenge", "create"),
+  "skill_challenge.closed": a(
+    "Skills challenge closed",
+    "development",
+    "skill_challenge",
+    "transition",
+  ),
+  "skill_attempt.reviewed": a(
+    "Skills challenge attempt checked by a coach",
+    "development",
+    "skill_attempt",
+    "transition",
+  ),
+  "skill_attempt.deleted": a(
+    "Skills challenge attempt deleted",
+    "development",
+    "skill_attempt",
+    "delete",
+  ),
+  "skill_attempt.clip_purged": a(
+    "Raw skills clip purged (retention)",
+    "development",
+    "skill_attempt",
+    "delete",
+  ),
+  "skill_attempt.consent_removed": a(
+    "Skills attempts removed (consent withdrawn)",
+    "development",
+    "skill_attempt",
+    "delete",
   ),
   "epts_request.confirmed": a(
     "Paid EPTS timeline confirmed",

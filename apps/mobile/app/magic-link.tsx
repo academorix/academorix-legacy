@@ -1,14 +1,13 @@
 import * as Haptics from "@/lib/haptics";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
-import { MailX } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 
+import { Illustration } from "@/components/brand/illustration";
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { TwoFactorStep } from "@/components/auth/two-factor-step";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
 import { authErrorKey } from "@/lib/auth-errors";
 import { identity } from "@/lib/identity";
 import { useT } from "@/lib/i18n";
@@ -65,9 +64,7 @@ export default function MagicLink() {
         </View>
       ) : (
         <View className="gap-4 pt-10" testID="magicLink.error">
-          <View className="size-14 items-center justify-center rounded-full bg-danger-soft">
-            <Icon as={MailX} size={26} color="danger-soft-foreground" />
-          </View>
+          <Illustration name="error" width={120} />
           <Text
             accessibilityRole="header"
             className="font-display text-3xl uppercase text-foreground"

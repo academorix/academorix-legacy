@@ -33,7 +33,7 @@ import { Icon } from "@/components/ui/icon";
 import { useI18n, useScript } from "@/lib/i18n";
 import { routeOn } from "@/lib/modules";
 import { arabicTextStyle } from "@/lib/typography";
-import { STAND_IN_ICONS, illustrationFor } from "@/walkthroughs/illustrations";
+import { illustrationFor } from "@/walkthroughs/story-art";
 import { Illustration as BrandIllustration } from "@/components/brand/illustration";
 import { FIRST_TAB_STORIES, MOBILE_STORIES } from "@/walkthroughs/stories";
 import { useStories } from "@/walkthroughs/use-stories";
@@ -282,15 +282,11 @@ export default function StoryScreen() {
           }
         >
           <View
-            className={`aspect-[4/3] w-full max-w-[480px] items-center justify-center self-center rounded-xl ${art.kind === "art" ? "bg-surface" : "bg-accent-soft"}`}
+            className="aspect-[4/3] w-full max-w-[480px] items-center justify-center self-center rounded-xl bg-surface"
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           >
-            {art.kind === "art" ? (
-              <BrandIllustration name={art.name} width={240} />
-            ) : (
-              <Icon as={STAND_IN_ICONS[art.icon]} size={96} color="accent" strokeWidth={1.25} />
-            )}
+            <BrandIllustration name={art} width={240} />
           </View>
           <Text
             accessibilityElementsHidden

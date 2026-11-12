@@ -138,6 +138,17 @@ button.
   (`docs/generated/illustrations.html`) are generated from `illustrations.ts`, never hand-edited;
   redraw with `UPDATE_ILLUSTRATION_SET=1` (brand README, "Illustrations"). Diagrams that explain a mechanism (the
   Engine on the AI page) and UI snippets in walkthrough stories are not illustrations.
+  A sport's drawing and the drawing of where it is played come from `sport(key).illustration` in
+  `@academorix/domain` (`sport-*`, `surface-*`), never from comparing a sport key. Academorix AI has its
+  own subjects (`ai-sidekick`, `ai-credits`, `ai-paused`): the mark is a plain ball with three speed
+  bars, in the brand lime like every drawing. `ci/scripts/check-illustrations.mjs` (part of each app's
+  `lint`; `pnpm illustrations:check` for the shared packages' `src`, run by CI with the `ci/scripts`
+  tests) fails when a file writes its own `<svg>` (or `<svg/>`), makes one with `createElement("svg")`,
+  imports a `.svg` file or imports `react-native-svg` (any deep path) unless
+  `ci/scripts/illustration-allowlist.json` lists it with the reason it is not an illustration (the set's
+  renderer, a logo, a pictogram, a chart, a QR code, a signature, a board, a UI preview, a small UI
+  glyph). On a short phone (under 700 pt tall) mobile `Illustration` draws heroes at 70 % (never below
+  96 pt), so a hero above a form never crowds it once the keyboard is up.
 - **Icons.** `@gravity-ui/icons` on web/console, `lucide-react-native` on mobile, plus brand pictograms;
   flags from `country-flag-icons`. No new icon libraries, no emoji as icons, no stock illustration packs.
 - **Avatars** (owner decisions, 2026-11-11: characters drawn by us, no third-party avatar library, so no

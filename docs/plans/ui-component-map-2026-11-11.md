@@ -346,6 +346,18 @@ Borderline (icon heroes, not illustrations; swap if wanted): mobile `notificatio
 `magic-link:68`, `suspended:25`, `safety/medical`; success icons in `safety/concern.tsx:274`,
 `safety/report-incident.tsx:332`, `help/grant.tsx:116`.
 
+**Round 2, 2026-11-12 (branch `feat/illustrations-round-2`).** The set now has 63 names: `sport-*` (11),
+`surface-*` (5), `venue`, `goal`, `signed-document`, `access-log`, `news-feed`, `perf-*` (7) and `ai-*` (3).
+The three rows above are closed: the header menu already used `security`; the walkthrough stories show
+set drawings only (the icon kind and `walkthroughs/illustrations.ts` are deleted); the sport heroes show
+`sport(key).illustration` and their hand drawings are deleted. The borderline icon heroes are switched:
+push primer `notifications`, add passkey and medical card locked `primer-biometric`, security required,
+concern sent and support grant created `security`, verify email and magic link sent `empty-inbox`,
+what's new `news-feed`, invite a friend `team-pennant`, share academy `academy`, magic link failed and
+suspended `error`, incident report sent `attendance`. Nearest fits, not exact subjects: `empty-inbox`
+for mail, `team-pennant` for an invitation, `error` for a suspended academy. A new hand drawing now
+fails `ci/scripts/check-illustrations.mjs`.
+
 ## 5. Left for Step 2 (other workers' areas)
 
 | Area | Rows |

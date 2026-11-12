@@ -32,6 +32,17 @@ export function SpotIllustration({
   name: keyof typeof SPOTS;
   className?: string;
 }) {
+  return <BrandIllustration className={className} name={SPOTS[name]} />;
+}
+
+/** Any drawing of the set by its brand name (a sport's comes from `sport(key).illustration`). */
+export function BrandIllustration({
+  name,
+  className,
+}: {
+  name: BrandIllustrationName;
+  className?: string;
+}) {
   return (
     <svg
       aria-hidden
@@ -41,7 +52,7 @@ export function SpotIllustration({
       width={ILLUSTRATION_CANVAS.width}
     >
       <g transform={ILLUSTRATION_LEAN}>
-        {illustrationShapes(SPOTS[name]).map((shape, i) =>
+        {illustrationShapes(name).map((shape, i) =>
           createElement(shape.tag, {
             key: i,
             ...shape.attrs,

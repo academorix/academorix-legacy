@@ -282,12 +282,12 @@ def filter_graph(plan: BlurPlan, width: int, height: int) -> str:
         return "[0:v]null[vout]"
     parts = [f"[0:v]split={n + 1}[base]" + "".join(f"[s{i}]" for i in range(n))]
     for i, r in enumerate(regions):
-        radius = max(8, int(min(r.w, r.h) * BLUR_SHARE)) // 2
-        radius = max(2, min(radius, min(r.w, r.h) // 2 - 1))
+        # The chroma planes are half size (yuv420) and boxblur needs a radius under half a plane.
+        radius = max(1, min(int(min(r.w, r.h) * BLUR_SHARE), min(r.w, r.h) // 4 - 1))
         parts.append(f"[s{i}]crop={r.w}:{r.h}:{r.x}:{r.y},boxblur={radius}:2[b{i}]")
     for j, _ in enumerate(plan.whole):
         i = len(regions) + j
-        radius = max(2, min(width, height) // 6)
+        radius = max(1, min(width, height) // 8)
         parts.append(f"[s{i}]boxblur={radius}:3[b{i}]")
     prev = "base"
     for i in range(n):
@@ -330,21 +330,19 @@ def _encoder_args(encoder: str) -> list[str]:
 def cut_clip(
     video: Path, clip: ClipSpec, plan: BlurPlan, width: int, height: int, out: Path, encoder: str, ffmpeg: str = "ffmpeg"
 ) -> None:
-    """Cut one blurred clip (no audio) from the raw video into ``out``."""
-    with tempfile.NamedTemporaryFile("w", suffix=".ffgraph", delete=False, encoding="utf-8") as fh:
-        fh.write(filter_graph(plan, width, height))
-        script = fh.name
-    try:
-        cmd = [
-            ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
-            "-ss", f"{clip.start_ms / 1000:.3f}", "-t", f"{(clip.end_ms - clip.start_ms) / 1000:.3f}",
-            "-i", str(video),
-            "-filter_complex_script", script, "-map", "[vout]", "-an",
-            *_encoder_args(encoder), "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out),
-        ]  # fmt: skip
-        subprocess.run(cmd, check=True, capture_output=True)
-    finally:
-        os.unlink(script)
+    """Cut one blurred clip (no audio) from the raw video into ``out``.
+
+    The graph is passed inline (``-filter_complex``): ``-filter_complex_script`` is gone from
+    ffmpeg 8, and a clip's graph (one region per person-second) stays well under the argument limit.
+    """
+    cmd = [
+        ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+        "-ss", f"{clip.start_ms / 1000:.3f}", "-t", f"{(clip.end_ms - clip.start_ms) / 1000:.3f}",
+        "-i", str(video),
+        "-filter_complex", filter_graph(plan, width, height), "-map", "[vout]", "-an",
+        *_encoder_args(encoder), "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out),
+    ]  # fmt: skip
+    subprocess.run(cmd, check=True, capture_output=True)
 
 
 def join_reel(clips: Sequence[Path], out: Path, ffmpeg: str = "ffmpeg") -> None:

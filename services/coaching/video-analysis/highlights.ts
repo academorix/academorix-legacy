@@ -168,6 +168,9 @@ export async function cutReels(
     }),
   }));
   const m = prep.m;
+  // The caller's coached fixture must be this match's (the endpoints checked it; keep it so).
+  if (fixture.teamId !== m.teamId || fixture.fixtureId !== m.fixtureId)
+    throw APIError.notFound(NOT_FOUND);
   if (m.status !== "approved")
     throw APIError.failedPrecondition("Review and share the analysis before cutting highlights");
   if (m.videoState !== "stored" || !m.objectKey)
@@ -239,6 +242,8 @@ export async function cutReels(
         decidedAt: null,
         retentionUntil: null,
       });
+      // No ORM relation between the rows: the reel is written first, its clips and people after.
+      await em.flush();
       const clipIds = p.clips.map((c, i) => {
         const row = em.create(HighlightClipRow, {
           id: newPublicId("highlightClip"),

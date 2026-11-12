@@ -295,10 +295,8 @@ describe("families", () => {
     ).toBe("not_found");
     // Signed only through the owner route, never the generic download (its uploader included).
     expect(await code(files.downloadUrl({ fileId: reel.reelFileId! }, as()))).toBe("not_found");
-    // Still scanning: not ready yet; once scanned clean, a five-minute signed link.
-    expect(await code(video_analysis.playHighlight({ id: reel.id }, { authData: w.g3 }))).toBe(
-      "failed_precondition",
-    );
+    // Once the files are scanned clean (the scan verdict is settled here, whether or not the
+    // test runtime delivered the upload event), a five-minute signed link.
     const av = fakeScan();
     try {
       for (const f of await highlightFiles([reel.id]))

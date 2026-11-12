@@ -1,0 +1,439 @@
+import {
+  MAX_AWARENESS_PER_SECOND,
+  MAX_DOC_BYTES,
+  MAX_UPDATE_BYTES,
+  MAX_UPDATES_PER_SECOND,
+  WindowLimiter,
+  Y,
+  base64Bytes,
+  colourFor,
+  fromBase64,
+  hasSection,
+  toBase64,
+  type DocClientMessage,
+  type DocErrorCode,
+  type PeerWire,
+} from "@academorix/collaboration";
+import { warn } from "encore.dev/log";
+
+import type { RoomRelay } from "../../lib/realtime/relay";
+
+/*
+ * The website's shared live draft on one instance (plan sites-builder-2026-11-12 §18): the open
+ * Yjs copy per academy, its connections, and the rules. Same shape as studio-sync's board hub,
+ * with what the website adds:
+ *
+ *   open        load the shared state from marketing as the member (admission: own academy,
+ *               `site.content.edit` re-read from iam, `sites.builder` + `sites.coedit`); ask for
+ *               a compaction when no live session holds the draft anywhere; `hello` + the last
+ *               snapshot (`saved`)
+ *   sync1       the diff the client lacks + our state vector; replay the others' selections
+ *   sync2 / update   ≤ 64 KiB a frame, ≤ 60 frames/s, the state ≤ 512 KiB; applied, fanned out
+ *   aware       the selected section only (an id the document has; never a cursor), ≤ 30/s
+ *   heartbeat   re-admission once a minute (refused: `not_found`, the stream closes), the live
+ *               mark, and the snapshot when due
+ *   snapshot    every 2 s while dirty and on a leave, as the member whose edit made it due:
+ *               marketing merges, checks and writes the draft; the answer is fanned out as
+ *               `saved` / `refused`, and a draft folded in on marketing's side as an update
+ *
+ * Every admitted member edits (admission is the edit permission). Only the instance that received
+ * an edit persists it; marketing merges what it is sent, so concurrent persists are safe.
+ */
+
+export const PERSIST_EVERY_MS = 2_000;
+/** Re-admission period (presence's `READMIT_MS`). */
+export const READMIT_MS = 60_000;
+/** Members on one academy's draft per instance (§18.6). */
+export const MAX_EDITORS = 20;
+/** How often an open copy refreshes the "live session" mark (its TTL is 90 s). */
+export const LIVE_MARK_MS = 20_000;
+
+export interface SiteConn {
+  key: string;
+  tenantId: string;
+  userId: string;
+  name: string;
+  send(m: SiteOutFrame): void;
+  /** End the stream (re-admission refused). */
+  close(): void;
+}
+
+/** One outbound frame (flat, as the Encore endpoint declares it). */
+export interface SiteOutFrame {
+  t: string;
+  self?: string;
+  canEdit?: boolean;
+  colour?: number;
+  update?: string;
+  sv?: string;
+  peer?: PeerWire;
+  cursor?: null;
+  selection?: string[];
+  key?: string;
+  mode?: string;
+  code?: string;
+  version?: number;
+  problem?: string | null;
+}
+
+export type SiteEvent =
+  | { t: "update"; update: string; from: string }
+  | { t: "aware"; peer: PeerWire; selection: string[] }
+  | { t: "peer_left"; key: string }
+  | { t: "saved"; version: number; sv: string }
+  | { t: "refused"; code: string; problem: string | null };
+
+export interface SiteLoad {
+  state: string;
+  version: number;
+  sv: string;
+}
+
+export interface SiteSave {
+  version: number;
+  saved: boolean;
+  /** The stored draft equals this state's projection (saved now, or nothing to save). */
+  current: boolean;
+  problem: { code: string; message: string } | null;
+  sv: string;
+  lack: string;
+}
+
+/** Marketing, called as the member whose request is running. */
+export interface SiteStore {
+  /** The shared state; throws `not_found` when the member is not admitted. */
+  load(compact: boolean): Promise<SiteLoad>;
+  /** The snapshot: merge the full state (base64) and write the draft when it passes. */
+  save(state: string): Promise<SiteSave>;
+  /** Re-admission. */
+  access(): Promise<boolean>;
+}
+
+/** The cross-instance "a live session holds this draft" mark (cache). */
+export interface LiveMarks {
+  held(tenant: string): Promise<boolean>;
+  mark(tenant: string): Promise<void>;
+}
+
+interface Member {
+  conn: SiteConn;
+  admittedAt: number;
+}
+
+interface LiveDoc {
+  key: string;
+  doc: Y.Doc;
+  conns: Map<string, Member>;
+  peers: Map<string, { peer: PeerWire; selection: string[] }>;
+  dirty: boolean;
+  /** The connection whose edit made the copy dirty: the snapshot runs as them. */
+  dirtyBy: string | null;
+  lastPersist: number;
+  lastMark: number;
+  approxBytes: number;
+  saved: { version: number; sv: string };
+}
+
+interface ConnLimits {
+  updates: WindowLimiter;
+  aware: WindowLimiter;
+}
+
+const REMOTE = "remote";
+const STORE = "store";
+
+export class SiteHub {
+  private docs = new Map<string, LiveDoc>();
+  private loading = new Map<string, Promise<LiveDoc>>();
+  private limits = new Map<string, ConnLimits>();
+  private readonly now: () => number;
+
+  constructor(
+    private readonly relay: RoomRelay<SiteEvent>,
+    private readonly store: SiteStore,
+    private readonly marks: LiveMarks,
+    now?: () => number,
+  ) {
+    this.now = now ?? Date.now;
+  }
+
+  /** Admit and attach a connection; false (after an `error`) when it is refused. */
+  async open(conn: SiteConn): Promise<boolean> {
+    const key = conn.tenantId;
+    const open = this.docs.get(key);
+    if (open && open.conns.size >= MAX_EDITORS) {
+      conn.send({ t: "error", code: "unavailable" });
+      return false;
+    }
+    // Compaction only when no copy is open here or anywhere (a held copy would merge its old
+    // history back). A cache failure counts as held.
+    const compact =
+      !open && !this.loading.has(key) && !(await this.marks.held(key).catch(() => true));
+    let loaded: SiteLoad;
+    try {
+      loaded = await this.store.load(compact);
+    } catch (e) {
+      const code = (e as { code?: string }).code;
+      conn.send({ t: "error", code: code === "not_found" ? "not_found" : "unavailable" });
+      return false;
+    }
+    let d = this.docs.get(key);
+    if (!d) {
+      let p = this.loading.get(key);
+      if (!p) {
+        p = this.attach(key, loaded);
+        this.loading.set(key, p);
+      }
+      d = await p;
+      this.loading.delete(key);
+    } else {
+      // Another instance may have persisted edits this copy has not tailed yet: merge them.
+      Y.applyUpdate(d.doc, fromBase64(loaded.state), REMOTE);
+      if (loaded.version > d.saved.version) d.saved = { version: loaded.version, sv: loaded.sv };
+    }
+    const now = this.now();
+    d.conns.set(conn.key, { conn, admittedAt: now });
+    this.limits.set(conn.key, {
+      updates: new WindowLimiter(MAX_UPDATES_PER_SECOND),
+      aware: new WindowLimiter(MAX_AWARENESS_PER_SECOND),
+    });
+    await this.mark(d, true);
+    conn.send({ t: "hello", self: conn.key, canEdit: true, colour: colourFor(conn.userId) });
+    conn.send({ t: "saved", version: d.saved.version, sv: d.saved.sv });
+    return true;
+  }
+
+  async handle(conn: SiteConn, m: DocClientMessage): Promise<void> {
+    const d = this.docs.get(conn.tenantId);
+    const c = d?.conns.get(conn.key);
+    const lim = this.limits.get(conn.key);
+    if (!d || !c || !lim) return;
+    switch (m.t) {
+      case "sync1": {
+        try {
+          const sv = fromBase64(m.sv);
+          conn.send({
+            t: "sync2",
+            update: toBase64(Y.encodeStateAsUpdate(d.doc, sv)),
+            sv: toBase64(Y.encodeStateVector(d.doc)),
+          });
+        } catch {
+          return this.fail(conn, "invalid");
+        }
+        for (const p of d.peers.values())
+          if (p.peer.key !== conn.key)
+            conn.send({ t: "aware", peer: p.peer, cursor: null, selection: p.selection });
+        return;
+      }
+      case "sync2":
+      case "update":
+        return this.update(d, c, lim, m.update);
+      case "aware": {
+        if (!lim.aware.take(this.now())) return;
+        const peer: PeerWire = {
+          key: conn.key,
+          userId: conn.userId,
+          name: conn.name,
+          colour: colourFor(conn.userId),
+        };
+        // Section level only (§18.7): one id the document has, never a cursor or free text.
+        const id = m.selection.find((s) => hasSection(d.doc, s));
+        await this.publish(d, { t: "aware", peer, selection: id ? [id] : [] });
+        return;
+      }
+      case "heartbeat": {
+        if (!(await this.readmit(d, c))) return;
+        await this.mark(d, false);
+        return this.maybePersist(d, c);
+      }
+    }
+  }
+
+  async close(conn: SiteConn): Promise<void> {
+    const key = conn.tenantId;
+    const d = this.docs.get(key);
+    this.limits.delete(conn.key);
+    const c = d?.conns.get(conn.key);
+    if (!d || !c) return;
+    // The member whose edit is waiting persists it as they leave; the last leave always does.
+    if (
+      d.dirty &&
+      (d.dirtyBy === conn.key || d.conns.size === 1 || !d.dirtyBy || !d.conns.has(d.dirtyBy))
+    )
+      await this.persist(d);
+    d.conns.delete(conn.key);
+    d.peers.delete(conn.key);
+    await this.publish(d, { t: "peer_left", key: conn.key }).catch(() => undefined);
+    if (!d.conns.size) {
+      this.relay.unwatch(key);
+      this.docs.delete(key);
+      d.doc.destroy();
+    }
+  }
+
+  /** The relay's delivery callback (own and other instances' events, in seq order). */
+  deliver = (key: string, _seq: number, ev: SiteEvent): void => {
+    const d = this.docs.get(key);
+    if (!d) return;
+    switch (ev.t) {
+      case "update": {
+        try {
+          Y.applyUpdate(d.doc, fromBase64(ev.update), REMOTE);
+          d.approxBytes += base64Bytes(ev.update);
+        } catch {
+          return;
+        }
+        for (const { conn } of d.conns.values())
+          if (conn.key !== ev.from) conn.send({ t: "update", update: ev.update });
+        return;
+      }
+      case "aware": {
+        d.peers.set(ev.peer.key, { peer: ev.peer, selection: ev.selection });
+        for (const { conn } of d.conns.values())
+          if (conn.key !== ev.peer.key)
+            conn.send({ t: "aware", peer: ev.peer, cursor: null, selection: ev.selection });
+        return;
+      }
+      case "peer_left": {
+        d.peers.delete(ev.key);
+        for (const { conn } of d.conns.values()) conn.send(ev);
+        return;
+      }
+      case "saved": {
+        if (ev.version >= d.saved.version) d.saved = { version: ev.version, sv: ev.sv };
+        for (const { conn } of d.conns.values()) conn.send(ev);
+        return;
+      }
+      case "refused": {
+        for (const { conn } of d.conns.values()) conn.send(ev);
+        return;
+      }
+    }
+  };
+
+  /** Open documents on this instance (tests, metrics). */
+  openDocs(): string[] {
+    return [...this.docs.keys()];
+  }
+
+  // --- internals ---------------------------------------------------------------------------
+
+  private async attach(key: string, loaded: SiteLoad): Promise<LiveDoc> {
+    // Tail first, then load: an update published in between is applied twice, harmlessly.
+    this.relay.watch(key, (await this.relay.current(key)) + 1);
+    const doc = new Y.Doc();
+    const bytes = fromBase64(loaded.state);
+    Y.applyUpdate(doc, bytes, REMOTE);
+    const now = this.now();
+    const d: LiveDoc = {
+      key,
+      doc,
+      conns: new Map(),
+      peers: new Map(),
+      dirty: false,
+      dirtyBy: null,
+      lastPersist: now,
+      lastMark: -Infinity,
+      approxBytes: bytes.length,
+      saved: { version: loaded.version, sv: loaded.sv },
+    };
+    this.docs.set(key, d);
+    return d;
+  }
+
+  private fail(conn: SiteConn, code: DocErrorCode): void {
+    conn.send({ t: "error", code });
+  }
+
+  /** Once a minute, as the member: still admitted? Refused (or unreachable): out. */
+  private async readmit(d: LiveDoc, c: Member): Promise<boolean> {
+    const now = this.now();
+    if (now - c.admittedAt < READMIT_MS) return true;
+    let ok = false;
+    try {
+      ok = await this.store.access();
+    } catch {
+      ok = false;
+    }
+    if (ok) {
+      c.admittedAt = now;
+      return true;
+    }
+    c.conn.send({ t: "error", code: "not_found" });
+    c.conn.close();
+    return false;
+  }
+
+  private async mark(d: LiveDoc, force: boolean): Promise<void> {
+    const now = this.now();
+    if (!force && now - d.lastMark < LIVE_MARK_MS) return;
+    d.lastMark = now;
+    await this.marks.mark(d.key).catch(() => undefined);
+  }
+
+  private async update(d: LiveDoc, c: Member, lim: ConnLimits, update: string): Promise<void> {
+    const size = base64Bytes(update);
+    if (size > MAX_UPDATE_BYTES) return this.fail(c.conn, "too_large");
+    if (!lim.updates.take(this.now())) return this.fail(c.conn, "rate_limited");
+    if (d.approxBytes + size > MAX_DOC_BYTES) {
+      // The estimate only grows; re-measure before refusing.
+      d.approxBytes = Y.encodeStateAsUpdate(d.doc).length;
+      if (d.approxBytes + size > MAX_DOC_BYTES) return this.fail(c.conn, "too_large");
+    }
+    try {
+      Y.applyUpdate(d.doc, fromBase64(update), c.conn.key);
+    } catch {
+      return this.fail(c.conn, "invalid");
+    }
+    d.approxBytes += size;
+    d.dirty = true;
+    d.dirtyBy = c.conn.key;
+    await this.publish(d, { t: "update", update, from: c.conn.key });
+    await this.maybePersist(d, c);
+  }
+
+  private async publish(d: LiveDoc, ev: SiteEvent): Promise<void> {
+    try {
+      const r = await this.relay.publish(d.key, ev);
+      if (!r.fannedOut)
+        for (const { conn } of d.conns.values()) conn.send({ t: "degraded", mode: "partial" });
+    } catch (e) {
+      // Cache down: this instance's connections still get it directly.
+      warn("site-sync relay unavailable", { error: String(e) });
+      this.deliver(d.key, 0, ev);
+    }
+  }
+
+  /** Due, and this member's request may run it (the one whose edit is waiting, if still here). */
+  private async maybePersist(d: LiveDoc, c: Member): Promise<void> {
+    if (!d.dirty || this.now() - d.lastPersist < PERSIST_EVERY_MS) return;
+    if (d.dirtyBy && d.dirtyBy !== c.conn.key && d.conns.has(d.dirtyBy)) return;
+    await this.persist(d);
+  }
+
+  private async persist(d: LiveDoc): Promise<void> {
+    d.dirty = false;
+    d.lastPersist = this.now();
+    let r: SiteSave;
+    try {
+      const state = Y.encodeStateAsUpdate(d.doc);
+      d.approxBytes = state.length;
+      r = await this.store.save(toBase64(state));
+    } catch (e) {
+      d.dirty = true;
+      warn("site live snapshot failed; will retry", {
+        tenant: d.key,
+        code: (e as { code?: string }).code ?? "unknown",
+      });
+      return;
+    }
+    // A draft saved elsewhere, folded in by marketing: every copy and member gets it.
+    if (base64Bytes(r.lack) > 2)
+      await this.publish(d, { t: "update", update: r.lack, from: STORE });
+    if (r.problem)
+      await this.publish(d, { t: "refused", code: r.problem.code, problem: r.problem.message });
+    else if (r.current) await this.publish(d, { t: "saved", version: r.version, sv: r.sv });
+    // Someone saved the draft first: the next snapshot folds theirs in and tries again.
+    else d.dirty = true;
+  }
+}

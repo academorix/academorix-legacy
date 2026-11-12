@@ -79,12 +79,18 @@ const usageOf = (u: { inputTokens?: number; outputTokens?: number } | undefined)
   outputTokens: u?.outputTokens ?? 0,
 });
 
-function model(p: AiProvider, apiKey: string, modelId: string): LanguageModel {
+function model(
+  p: AiProvider,
+  apiKey: string,
+  modelId: string,
+  fetchImpl?: typeof fetch,
+): LanguageModel {
   // Both speak the Anthropic Messages API; Bedrock serves the same shape on `bedrock-runtime`
   // (`/anthropic/v1`) with the EU geo profile model id (config.ts: not Mantle, not in-Region).
+  const f = fetchImpl ? { fetch: fetchImpl } : {};
   return p === "bedrock"
-    ? createAnthropic({ apiKey, baseURL: BEDROCK_BASE_URL })(modelId)
-    : createAnthropic({ apiKey })(modelId);
+    ? createAnthropic({ apiKey, baseURL: BEDROCK_BASE_URL, ...f })(modelId)
+    : createAnthropic({ apiKey, ...f })(modelId);
 }
 
 /**
@@ -202,7 +208,21 @@ export function engineFor(
     throw APIError.failedPrecondition(
       `AI provider ${p} is not configured: set the ${PROVIDER_SECRET[p]} secret`,
     );
-  const m = model(p, apiKey, modelId);
+  return providerEngine(p, apiKey, modelId, geo);
+}
+
+/**
+ * The real provider engine (the SDK call). `fetchImpl` is for the test that reads the request a
+ * provider would receive (the US pin, `inference_geo`); production never passes one.
+ */
+export function providerEngine(
+  p: AiProvider,
+  apiKey: string,
+  modelId: string,
+  geo: InferenceGeo,
+  fetchImpl?: typeof fetch,
+): TextEngine {
+  const m = model(p, apiKey, modelId, fetchImpl);
   return {
     provider: p,
     model: modelId,

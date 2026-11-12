@@ -263,6 +263,56 @@ describe("consent center + access log", () => {
     ).toBe("not_found");
   });
 
+  it("video analysis consent (ADR 0041): opt-in, its own kind, withdrawal applies to the next read", async () => {
+    const g = { authData: w.guardian };
+    const asCoach = { authData: w.coach };
+    expect((await safety.videoConsents({ athleteIds: [adam] }, asCoach)).allowed).toEqual([]);
+    // Photo, video and AI consent do not stand in for it.
+    for (const kind of ["photo", "video", "ai"])
+      await safety.setConsent({ idempotencyKey: idem(), athleteId: adam, kind, granted: true }, g);
+    expect((await safety.videoConsents({ athleteIds: [adam] }, asCoach)).allowed).toEqual([]);
+    const v = await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "video_analysis", granted: true },
+      g,
+    );
+    expect(v.current.video_analysis.granted).toBe(true);
+    expect((await safety.videoConsents({ athleteIds: [adam] }, asCoach)).allowed).toEqual([adam]);
+    // A child also needs the `video` yes (they may appear in coaching video).
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "video", granted: false },
+      g,
+    );
+    expect((await safety.videoConsents({ athleteIds: [adam] }, asCoach)).allowed).toEqual([]);
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "video", granted: true },
+      g,
+    );
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "video_analysis", granted: false },
+      g,
+    );
+    expect((await safety.videoConsents({ athleteIds: [adam] }, asCoach)).allowed).toEqual([]);
+    // Neither a coach nor an under-18 athlete decides it.
+    expect(
+      await code(
+        safety.setConsent(
+          { idempotencyKey: idem(), athleteId: adam, kind: "video_analysis", granted: true },
+          asCoach,
+        ),
+      ),
+    ).toBe("not_found");
+    const teenId = w.teenAthleteId;
+    expect(
+      await code(
+        safety.setConsent(
+          { idempotencyKey: idem(), athleteId: teenId, kind: "video_analysis", granted: true },
+          { authData: w.teen },
+        ),
+      ),
+    ).toBe("not_found");
+    expect(await code(safety.videoConsents({ athleteIds: ["nope"] }, asCoach))).toBe("ok");
+  });
+
   it("medical reads reach the family's log; safeguarding reads never do", async () => {
     await onMedicalAccessed({
       version: 1,

@@ -17,7 +17,11 @@ Uploads / downloads for the care services through a **private Encore object-stor
 - `local` provider (`encore run` / `encore test`): reads the object; the EICAR test string ⇒ `infected`, else `clean`.
 - `guardduty` provider (staging / production): `care-files` is Encore-managed, so the object is copied
   (`s3.ts`, SigV4 over fetch, no SDK) to the scan-staging bucket GuardDuty Malware Protection for S3
-  protects (`academorix-scan-staging` / `academorix-scan-prod`, eu-west-1). The sweeper reads the copy's
+  protects, chosen by the Encore environment NAME (`SCAN_BUCKET_BY_ENV_NAME` in `scan.ts`):
+  `staging` → `academorix-scan-staging` and `prod` → `academorix-scan-prod` (eu-west-1);
+  `staging-aws` → `academorix-scan-staging-aws` and `prod-aws` → `academorix-scan-prod-aws` (me-central-1, the UAE, KS account 393764321955;
+  regional endpoint `<bucket>.s3.me-central-1.amazonaws.com`, SigV4 signed for the same region). Another cloud
+  name falls back by type (staging / production, eu-west-1); local and test are not configured. The sweeper reads the copy's
   `GuardDutyMalwareScanStatus` tag: `NO_THREATS_FOUND` ⇒ `clean`, `THREATS_FOUND` ⇒ `infected`,
   `UNSUPPORTED` ⇒ `unscannable`; `ACCESS_DENIED` / `FAILED` ⇒ copy dropped and sent again. Every verdict
   deletes the copy.
@@ -43,11 +47,18 @@ photo) is decoded to raw pixels first (`heic-decode`, a libheif WASM) so Android
 no metadata can carry over; an image no decoder reads keeps serving its original. Clients ask for one
 with `useFileDownloadUrl(fileId, "256")` (`@academorix/api/react`); avatars and `useLogoUrl` do.
 
-Owner setup (buckets, GuardDuty, IAM user, secrets): `REMAINING-TASKS.md` 18.5. Check afterwards:
+Owner setup (buckets, GuardDuty, IAM user, secrets): `REMAINING-TASKS.md` 18.5. For each of
+`academorix-scan-staging-aws` and `academorix-scan-prod-aws`, in the KS AWS account (393764321955), region me-central-1
+(me-central-1 is an opt-in region: enable it first):
+1. S3 → create the bucket with Block all public access on and a lifecycle rule that expires objects after 1 day.
+2. GuardDuty → Malware Protection for S3 → protect that bucket, with "Tag objects" on.
+3. IAM → one user per environment with a policy allowing `s3:ListBucket` on the bucket and `s3:PutObject`,
+   `s3:GetObjectTagging`, `s3:DeleteObject` on `bucket/*`; create an access key.
+4. Set `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` in that Encore environment (a human; never in a file). Check afterwards:
 upload the EICAR test file in the console on staging → the row shows "Failed the virus scan" within two
 minutes and an "An upload was blocked" notification arrives.
 
-Tests: `files.test.ts`, `scan.test.ts` (every scan state), `derive.test.ts` (variants, EXIF / GPS stripped), `isolation.test.ts`, `migrations.test.ts`.
+Tests: `files.test.ts`, `scan.test.ts` (every scan state), `scan-region.test.ts` (bucket and region per environment, request host and signing region), `derive.test.ts` (variants, EXIF / GPS stripped), `isolation.test.ts`, `migrations.test.ts`.
 
 ## SVG logos (backlog V10)
 

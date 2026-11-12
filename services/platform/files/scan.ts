@@ -1,5 +1,6 @@
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
+import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 import { secret } from "encore.dev/config";
 import { readAppSecret } from "../../lib/secrets";
@@ -31,7 +32,8 @@ import { assertFakesAllowed, fakeProviders } from "../../lib/provider-mode";
  *             the EICAR test string anywhere in the bytes ⇒ infected, else clean.
  *   guardduty (staging / production) — `care-files` is Encore-managed, so GuardDuty Malware
  *             Protection for S3 can't attach to it. The object is copied to a scan-staging bucket
- *             in our AWS account (eu-west-1, the app's region, 1-day expiry) that GuardDuty
+ *             in our AWS account (the environment's own region: eu-west-1, or me-central-1 for the AWS
+ *             environments; 1-day expiry) that GuardDuty
  *             protects; its `GuardDutyMalwareScanStatus` tag is the verdict, read by the sweeper,
  *             then the copy is deleted. Credentials: `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey`.
  *
@@ -67,25 +69,51 @@ export const localProvider: ScanProvider = {
   scan: async (key) => localVerdict(await careFiles.download(key)),
 };
 
-/** Scan-staging buckets (non-secret; created by the owner, REMAINING-TASKS.md 18.5). */
-const SCAN_BUCKET: Record<EnvName, string> = {
-  local: "",
-  test: "",
-  staging: "academorix-scan-staging",
-  production: "academorix-scan-prod",
+/** A scan-staging bucket and the AWS region it lives in (non-secret). */
+export interface ScanBucket {
+  readonly bucket: string;
+  readonly region: string;
+}
+
+/**
+ * Scan-staging buckets by Encore environment NAME (non-secret; created by the owner,
+ * REMAINING-TASKS.md 18.5). GuardDuty Malware Protection for S3 only protects a bucket in its own
+ * region, and the UAE environments keep uploads in me-central-1 (data residency), so each
+ * environment scans in its own region.
+ */
+export const SCAN_BUCKET_BY_ENV_NAME: Readonly<Record<string, ScanBucket>> = {
+  staging: { bucket: "academorix-scan-staging", region: "eu-west-1" },
+  prod: { bucket: "academorix-scan-prod", region: "eu-west-1" },
+  "staging-aws": { bucket: "academorix-scan-staging-aws", region: "me-central-1" },
+  "prod-aws": { bucket: "academorix-scan-prod-aws", region: "me-central-1" },
 };
-const SCAN_REGION = "eu-west-1";
+
+/** Fallback by environment type for any other cloud environment name. */
+const SCAN_BUCKET_BY_TYPE: Partial<Record<EnvName, ScanBucket>> = {
+  staging: SCAN_BUCKET_BY_ENV_NAME.staging!,
+  production: SCAN_BUCKET_BY_ENV_NAME.prod!,
+};
+
+/** The bucket and region for an Encore environment name (and its type); null = not configured. */
+export function scanBucketFor(encoreEnvName: string, env: EnvName): ScanBucket | null {
+  return Object.hasOwn(SCAN_BUCKET_BY_ENV_NAME, encoreEnvName)
+    ? SCAN_BUCKET_BY_ENV_NAME[encoreEnvName]!
+    : (SCAN_BUCKET_BY_TYPE[env] ?? null);
+}
 
 const scanKeyId = secret("ScanAwsAccessKeyId");
 const scanKeySecret = secret("ScanAwsSecretAccessKey");
 
 /** The scan-staging target, or null until the bucket and both secrets exist here. */
-export function scanTarget(env: EnvName = envConfig().name): S3Target | null {
-  const bucket = SCAN_BUCKET[env];
+export function scanTarget(
+  env: EnvName = envConfig().name,
+  encoreEnvName: string = appMeta().environment.name,
+): S3Target | null {
+  const b = scanBucketFor(encoreEnvName, env);
   const accessKeyId = readAppSecret(scanKeyId) ?? "";
   const secretAccessKey = readAppSecret(scanKeySecret) ?? "";
-  if (!bucket || !accessKeyId || !secretAccessKey) return null;
-  return { bucket, region: SCAN_REGION, accessKeyId, secretAccessKey };
+  if (!b || !accessKeyId || !secretAccessKey) return null;
+  return { bucket: b.bucket, region: b.region, accessKeyId, secretAccessKey };
 }
 
 export const NOT_CONFIGURED =

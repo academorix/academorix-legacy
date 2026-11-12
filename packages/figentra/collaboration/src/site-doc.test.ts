@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 
-import { hasSection, isEmptySiteDoc, readSite, siteDocFrom, writeSite } from "./site-doc";
+import { hasSection, isEmptySiteDoc, readSite, siteDocFrom, siteKeys, writeSite } from "./site-doc";
 
 /*
  * The website's shared draft codec (plan sites-builder-2026-11-12 §18.2): the document reads
@@ -188,6 +188,34 @@ describe("site-doc codec", () => {
     other.design = { preset: "night", mode: "dark" };
     writeSite(d, null, other);
     expect(readSite(d)).toEqual(other);
+  });
+
+  it("siteKeys lists orphaned sections too, so their ids are never reused (a page id coming back)", () => {
+    const base = siteDocFrom(site());
+    const a = new Y.Doc();
+    const b = new Y.Doc();
+    Y.applyUpdate(a, Y.encodeStateAsUpdate(base));
+    Y.applyUpdate(b, Y.encodeStateAsUpdate(base));
+    const add = (d: Y.Doc, f: (s: Site) => Site) => {
+      const now = readSite<Site>(d);
+      writeSite(d, now, f(structuredClone(now)), "local");
+    };
+    add(a, (s) => ({
+      ...s,
+      pages: [...s.pages, { id: "page-1", path: "/p", title: {}, sections: [] }],
+    }));
+    Y.applyUpdate(b, Y.encodeStateAsUpdate(a));
+    // b adds a section to the page while a removes the page.
+    add(b, (s) => onPage(s, "page-1", () => [{ id: "late", kind: "text", body: {} }]));
+    add(a, (s) => ({ ...s, pages: s.pages.filter((p) => p.id !== "page-1") }));
+    Y.applyUpdate(a, Y.encodeStateAsUpdate(b));
+    Y.applyUpdate(b, Y.encodeStateAsUpdate(a));
+    for (const d of [a, b]) {
+      expect(JSON.stringify(readSite(d))).not.toContain("late");
+      const keys = siteKeys(d);
+      expect(keys.has("late")).toBe(true);
+      expect(keys.has("home")).toBe(true);
+    }
   });
 
   it("an unchanged write adds nothing to the document", () => {

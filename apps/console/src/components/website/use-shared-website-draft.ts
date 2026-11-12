@@ -5,6 +5,7 @@ import {
   fromBase64,
   isEmptySiteDoc,
   readSite,
+  siteKeys,
   siteRoots,
   writeSite,
   type PeerView,
@@ -39,6 +40,10 @@ const LOCAL = "local";
 export interface SharedWebsiteDraft extends WebsiteDraft {
   /** Who else is on the shared draft, with the section each one has selected. */
   peers: PeerView[];
+  /** The server refused an update from this copy and dropped it: the last change was not kept. */
+  lostChange: string | null;
+  /** The person was told. */
+  ackLostChange: () => void;
 }
 
 function toSaveStatus(s: SharedStatus): SaveStatus {
@@ -58,7 +63,7 @@ function toSaveStatus(s: SharedStatus): SaveStatus {
 }
 
 export function useSharedWebsiteDraft(view: SiteEditorV2View): SharedWebsiteDraft {
-  const { session, state } = useSiteLiveDoc(true);
+  const { session, state, lostChange, ackLostChange } = useSiteLiveDoc(true);
   const [doc, setDoc] = useState<SiteDocumentV2>(view.draft);
   const docRef = useRef(doc);
   const [stacks, setStacks] = useState({ undo: 0, redo: 0 });
@@ -155,6 +160,13 @@ export function useSharedWebsiteDraft(view: SiteEditorV2View): SharedWebsiteDraf
     manager.current?.redo();
   }, []);
 
+  // The ids the document holds, shown or not: a new page or section never reuses an orphan's.
+  const takenIds = useCallback(
+    (): ReadonlySet<string> => (sessionRef.current ? siteKeys(sessionRef.current.doc) : new Set()),
+    [],
+  );
+  const latest = useCallback(() => docRef.current, []);
+
   const setFocus = useCallback(
     (sectionId: string | null) => session?.setAwareness(null, sectionId ? [sectionId] : []),
     [session],
@@ -167,13 +179,16 @@ export function useSharedWebsiteDraft(view: SiteEditorV2View): SharedWebsiteDraf
     canUndo: editable && stacks.undo > 0,
     canRedo: editable && stacks.redo > 0,
     edit,
+    latest,
     undo,
     redo,
     // The server retries a snapshot on the next edit; there is nothing to send from here.
     retry: useCallback(() => undefined, []),
     // A revert replaces the stored draft; the shared state folds it in (three-way, §18.4).
     pauseSaves: useCallback(async () => () => undefined, []),
-    shared: useMemo(() => ({ idTag, setFocus }), [idTag, setFocus]),
+    shared: useMemo(() => ({ idTag, setFocus, takenIds }), [idTag, setFocus, takenIds]),
     peers: state?.peers ?? [],
+    lostChange,
+    ackLostChange,
   };
 }

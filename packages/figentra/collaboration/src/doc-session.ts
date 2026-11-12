@@ -42,6 +42,11 @@ export interface DocSessionState {
   saved: { version: number; sv: string } | null;
   /** The owning service refused the latest snapshot (`refused` frames); cleared by the next save. */
   refused: { code: string; problem: string | null } | null;
+  /**
+   * The server refused an update this copy sent (`too_large`, `invalid`, `rate_limited`) and ends
+   * the connection: the change was not kept. Read by the site's hook, which rejoins afresh.
+   */
+  lostChange: string | null;
 }
 
 const AWARE_MIN_MS = 50;
@@ -57,6 +62,7 @@ export class LiveDocSession {
     error: null,
     saved: null,
     refused: null,
+    lostChange: null,
   };
   private listeners = new Set<(s: DocSessionState) => void>();
   private peers = new Map<string, PeerView>();
@@ -186,6 +192,8 @@ export class LiveDocSession {
         this.set({ refused: { code: m.code, problem: m.problem } });
         return;
       case "error":
+        if (m.code === "rate_limited" || m.code === "too_large" || m.code === "invalid")
+          this.set({ lostChange: m.code });
         if (m.code === "rate_limited") return;
         this.set({ error: m.code, ...(m.code === "not_found" ? { status: "unavailable" } : {}) });
         if (m.code === "not_found") this.conn.stop();

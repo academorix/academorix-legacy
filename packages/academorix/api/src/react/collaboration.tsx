@@ -6,7 +6,15 @@ import {
   type RoomId,
   type RoomView,
 } from "@academorix/collaboration";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import type { Realtime } from "../http/realtime";
 import { useFlag } from "./config";
@@ -137,12 +145,18 @@ export function useSiteCoeditEnabled(): boolean {
 export function useSiteLiveDoc(enabled: boolean): {
   session: LiveDocSession | null;
   state: DocSessionState | null;
+  /** The code of an update the server refused (and so dropped this copy); kept across the rejoin. */
+  lostChange: string | null;
+  /** The person was told; forget it. */
+  ackLostChange: () => void;
 } {
   const { realtime } = useContext(RealtimeContext);
   const [session, setSession] = useState<LiveDocSession | null>(null);
   const [state, setState] = useState<DocSessionState | null>(null);
   const [round, setRound] = useState(0);
+  const [lostChange, setLost] = useState<string | null>(null);
   const failures = useRef(0);
+  const ackLostChange = useCallback(() => setLost(null), []);
   useEffect(() => {
     if (!realtime || !enabled) {
       setSession(null);
@@ -159,6 +173,8 @@ export function useSiteLiveDoc(enabled: boolean): {
       setSession(s);
       off = s.subscribe((next) => {
         if (next.status === "live") failures.current = 0;
+        // The refusal ends the connection and this copy with it: remember it for the new one.
+        if (next.lostChange) setLost(next.lostChange);
         if (next.status === "reconnecting" && !retry) {
           // Drop this copy now; join again later with a fresh one.
           off?.();
@@ -179,5 +195,5 @@ export function useSiteLiveDoc(enabled: boolean): {
       s?.close();
     };
   }, [realtime, enabled, round]);
-  return { session, state };
+  return { session, state, lostChange, ackLostChange };
 }

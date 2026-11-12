@@ -70,6 +70,11 @@ export interface WebsiteEditorProps {
   onConflict: () => void;
   /** The classic site is back (Settings): reload. */
   onReverted: () => void;
+  /**
+   * The shared live draft closed (permission or `sites.coedit` gone): re-read the flags and load
+   * the editor again, in 3a's mode when co-editing is off. Defaults to `onConflict`.
+   */
+  onClosed?: () => void;
   /** Shown above the editor (the conflict notice). */
   banner?: ReactNode;
   /**
@@ -96,12 +101,19 @@ function LocalWebsiteEditor(props: WebsiteEditorProps) {
 function SharedWebsiteEditor(props: WebsiteEditorProps) {
   const t = useT();
   const draft = useSharedWebsiteDraft(props.view);
+  // An update the server refused dropped this copy and rejoined with a fresh one: say so once.
+  const { lostChange, ackLostChange } = draft;
+  useEffect(() => {
+    if (!lostChange) return;
+    notify.warning(t("console.website.coedit.lostChange"));
+    ackLostChange();
+  }, [lostChange, ackLostChange, t]);
   return (
     <CoeditPeersProvider value={draft.peers}>
       <EditorBody
         {...props}
         draft={draft}
-        onClosed={props.onConflict}
+        onClosed={props.onClosed ?? props.onConflict}
         onConflict={() => notify.warning(t("console.website.coedit.publishRaced"))}
       />
     </CoeditPeersProvider>
@@ -180,7 +192,14 @@ function EditorBody({
         edit((d) => moveSectionBy(d, id, a === "up" ? -1 : 1));
         return;
       case "duplicate": {
-        const r = duplicateSection(doc, id, SITE_LIMITS.sectionsPerPage, idTag);
+        // From the latest draft, not the last render's (a member's edit may have landed since).
+        const r = duplicateSection(
+          draft.latest(),
+          id,
+          SITE_LIMITS.sectionsPerPage,
+          idTag,
+          draft.shared?.takenIds(),
+        );
         if (!r) notify.warning(t("console.website.library.full"));
         else {
           edit(() => r.doc);
@@ -227,7 +246,7 @@ function EditorBody({
   };
 
   const onAddPage = () => {
-    const r = addPage(doc, SITE_LIMITS.pages, idTag);
+    const r = addPage(draft.latest(), SITE_LIMITS.pages, idTag, draft.shared?.takenIds());
     if (!r) return;
     edit(() => r.doc);
     setPageId(r.pageId);
@@ -237,7 +256,15 @@ function EditorBody({
   const onAddSection = (kind: SiteSectionKindV2) => {
     if (!page) return;
     const after = selectedSection?.page.id === page.id ? selectedSection.section.id : null;
-    const r = addSection(doc, page.id, kind, after, SITE_LIMITS.sectionsPerPage, idTag);
+    const r = addSection(
+      draft.latest(),
+      page.id,
+      kind,
+      after,
+      SITE_LIMITS.sectionsPerPage,
+      idTag,
+      draft.shared?.takenIds(),
+    );
     if (!r) return;
     edit(() => r.doc);
     setSelection({ type: "section", id: r.id });

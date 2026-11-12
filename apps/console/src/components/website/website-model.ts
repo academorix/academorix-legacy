@@ -71,9 +71,16 @@ export function usedIds(doc: SiteDocumentV2): Set<string> {
 /**
  * The first free `<prefix>-<n>` id (`[a-z0-9_-]{2,24}`); the prefix is cut to fit. With a `tag`
  * (the shared live draft, plan §18.2: one per editor) it is `<prefix>-<tag><n>`, so two members
- * adding a section at the same moment never pick the same id.
+ * adding a section at the same moment never pick the same id. `taken` are ids the shared Yjs
+ * document still holds that the rendered draft does not (an orphaned section whose page was
+ * removed while it was being added): reusing one would bring that section back on a new page.
  */
-export function freeId(doc: SiteDocumentV2, prefix: string, tag?: string): string {
+export function freeId(
+  doc: SiteDocumentV2,
+  prefix: string,
+  tag?: string,
+  taken?: ReadonlySet<string>,
+): string {
   const used = usedIds(doc);
   const base =
     prefix
@@ -83,7 +90,7 @@ export function freeId(doc: SiteDocumentV2, prefix: string, tag?: string): strin
   const mark = (tag ?? "").replace(/[^a-z0-9]/g, "").slice(0, 4);
   for (let n = 1; ; n++) {
     const id = `${base}-${mark}${n}`;
-    if (!used.has(id) && ID.test(id)) return id;
+    if (!used.has(id) && !taken?.has(id) && ID.test(id)) return id;
   }
 }
 
@@ -189,9 +196,10 @@ export function addPage(
   doc: SiteDocumentV2,
   maxPages: number,
   tag?: string,
+  taken?: ReadonlySet<string>,
 ): { doc: SiteDocumentV2; pageId: string } | null {
   if (doc.pages.length >= maxPages) return null;
-  const pageId = freeId(doc, "page", tag);
+  const pageId = freeId(doc, "page", tag, taken);
   return {
     doc: {
       ...doc,
@@ -252,10 +260,11 @@ export function addSection(
   afterId: string | null,
   maxSections: number,
   tag?: string,
+  taken?: ReadonlySet<string>,
 ): { doc: SiteDocumentV2; id: string } | null {
   const page = doc.pages.find((p) => p.id === pageId);
   if (!page || page.sections.length >= maxSections) return null;
-  const id = freeId(doc, kind, tag);
+  const id = freeId(doc, kind, tag, taken);
   const after = afterId ? page.sections.findIndex((s) => s.id === afterId) : -1;
   const at = after >= 0 ? after + 1 : page.sections.length;
   const sections = [...page.sections];
@@ -285,10 +294,11 @@ export function duplicateSection(
   id: string,
   maxSections: number,
   tag?: string,
+  taken?: ReadonlySet<string>,
 ): { doc: SiteDocumentV2; id: string } | null {
   const at = findSection(doc, id);
   if (!at || at.page.sections.length >= maxSections) return null;
-  const copyId = freeId(doc, at.section.kind, tag);
+  const copyId = freeId(doc, at.section.kind, tag, taken);
   const { anchor: _anchor, ...rest } = structuredClone(at.section);
   const copy = { ...rest, id: copyId } as SiteSectionV2;
   const sections = [...at.page.sections];

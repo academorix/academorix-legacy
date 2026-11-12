@@ -125,6 +125,60 @@ test("with an editor's tag, new ids can't collide with another editor's (§18.2)
   assert.equal(addPage(d, 20).pageId, "page-1");
 });
 
+test("a new id never reuses one the shared document still holds (an orphaned section)", () => {
+  const d = doc();
+  const taken = new Set(["faq-ab121", "page-ab121", "hero-ab121"]);
+  // Without the set the first id is free; with it the next one is picked.
+  assert.equal(freeId(d, "faq", "ab12"), "faq-ab121");
+  assert.equal(freeId(d, "faq", "ab12", taken), "faq-ab122");
+  assert.equal(addSection(d, "home", "faq", null, 20, "ab12", taken).id, "faq-ab122");
+  assert.equal(addPage(d, 20, "ab12", taken).pageId, "page-ab122");
+  assert.equal(duplicateSection(d, "hero-1", 20, "ab12", taken).id, "hero-ab122");
+});
+
+test("page, section and duplicate start from the latest draft, inside the edit (finding 11)", () => {
+  // The rendered copy is one edit behind: another member's section landed since.
+  const rendered = doc();
+  const latest = addSection(rendered, "home", "faq", null, 20, "zz99").doc;
+  const mine = addSection(latest, "home", "faq", null, 20, "ab12");
+  assert.equal(mine.doc.pages[0].sections.length, 3);
+  // The editor reads the latest draft, so the other member's section is kept.
+  const editor = web("editor.tsx");
+  assert.match(editor, /addSection\(\s*draft\.latest\(\),/);
+  assert.match(
+    editor,
+    /addPage\(draft\.latest\(\), SITE_LIMITS\.pages, idTag, draft\.shared\?\.takenIds\(\)\)/,
+  );
+  assert.match(editor, /duplicateSection\(\s*draft\.latest\(\),/);
+  assert.doesNotMatch(editor, /(addSection|addPage|duplicateSection)\(doc,/);
+  const shared = web("use-shared-website-draft.ts");
+  assert.match(shared, /siteKeys\(sessionRef\.current\.doc\)/);
+  assert.match(shared, /const latest = useCallback\(\(\) => docRef\.current, \[\]\);/);
+});
+
+test("a refused update says so once, and a closed draft reloads into the right mode (findings 2, 8)", () => {
+  const editor = web("editor.tsx");
+  assert.match(editor, /notify\.warning\(t\("console\.website\.coedit\.lostChange"\)\);/);
+  assert.match(editor, /onClosed=\{props\.onClosed \?\? props\.onConflict\}/);
+  const route = web("website-route.tsx");
+  assert.match(route, /useRefreshMemberConfig/);
+  assert.match(route, /onClosed=\{onClosed\}/);
+  // Not the conflict banner: neutral words, and the flags are read again before remounting.
+  const at = route.indexOf("const onClosed");
+  const body = route.slice(at, route.indexOf("return (", at));
+  assert.ok(body.indexOf("refreshConfig()") < body.indexOf("q.refetch()"));
+  assert.match(body, /setConflict\(false\);/);
+  assert.match(body, /setReopened\(true\);/);
+  assert.match(route, /console\.website\.coedit\.reloaded/);
+  const hooks = repo("packages/academorix/api/src/react/collaboration.tsx");
+  assert.match(hooks, /if \(next\.lostChange\) setLost\(next\.lostChange\);/);
+  for (const l of ["en", "ar", "ru"]) {
+    const json = JSON.parse(repo(`packages/figentra/i18n/locales/${l}.json`));
+    for (const k of ["lostChange", "reloaded"])
+      assert.ok(json[`console.website.coedit.${k}`], `${l} ${k}`);
+  }
+});
+
 // --- flag off: 3a, unchanged (§18.5) --------------------------------------------------------------
 
 test("the route binds the shared draft only with sites.coedit, and keeps 3a's key otherwise", () => {

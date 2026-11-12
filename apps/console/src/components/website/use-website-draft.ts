@@ -38,6 +38,8 @@ export interface WebsiteDraft {
   status: SaveStatus;
   canUndo: boolean;
   canRedo: boolean;
+  /** The latest draft (not the last render's): what an action that picks new ids must start from. */
+  latest: () => SiteDocumentV2;
   /** Apply an edit. `key` names the field, so typing in it is one undo step. */
   edit: (f: (d: SiteDocumentV2) => SiteDocumentV2, key?: string | null) => void;
   undo: () => void;
@@ -57,6 +59,8 @@ export interface WebsiteDraft {
 export interface SharedDraftExtras {
   /** This editor's mark in new page and section ids (two members never pick the same id). */
   idTag: string;
+  /** Ids the shared document holds that a draft read does not show (orphans): never reused. */
+  takenIds: () => ReadonlySet<string>;
   /** Tell the others which section this member is on (null: none). */
   setFocus: (sectionId: string | null) => void;
 }
@@ -85,6 +89,8 @@ export function useWebsiteDraft(view: SiteEditorV2View, onConflict: () => void):
   const conflict = useRef(onConflict);
   conflict.current = onConflict;
   const doc = history.present;
+  const latestDoc = useRef(doc);
+  latestDoc.current = doc;
 
   const flush = useCallback(
     async (draft: SiteDocumentV2) => {
@@ -168,6 +174,7 @@ export function useWebsiteDraft(view: SiteEditorV2View, onConflict: () => void):
     doc,
     version,
     status,
+    latest: useCallback(() => latestDoc.current, []),
     canUndo: history.past.length > 0,
     canRedo: history.future.length > 0,
     edit: useCallback(

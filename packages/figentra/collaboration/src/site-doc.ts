@@ -281,6 +281,15 @@ export function siteDocFrom(site: object): Y.Doc {
   return d;
 }
 
+/**
+ * Every page and section id the document holds, including a section whose page is gone (its
+ * entry stays in the map though `readSite` hides it). A new id must avoid these too, or the
+ * orphan comes back under a page that reuses its id.
+ */
+export function siteKeys(doc: Y.Doc): Set<string> {
+  return new Set([...doc.getMap("pages").keys(), ...doc.getMap("sections").keys()]);
+}
+
 /** True when `id` names a section of the document (awareness may name only those). */
 export function hasSection(doc: Y.Doc, id: string): boolean {
   return doc.getMap("sections").has(id);

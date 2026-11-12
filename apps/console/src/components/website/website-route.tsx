@@ -1,5 +1,10 @@
 import { isApiError } from "@academorix/api";
-import { useFlag, useSiteCoeditEnabled, useSiteEditorV2 } from "@academorix/api/react";
+import {
+  useFlag,
+  useRefreshMemberConfig,
+  useSiteCoeditEnabled,
+  useSiteEditorV2,
+} from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
 import { Spinner } from "@heroui/react";
 import { useState } from "react";
@@ -35,6 +40,8 @@ export function WebsiteEditorRoute() {
   // A conflict or a return to the classic site reloads the editor from the server's copy.
   const [generation, setGeneration] = useState(0);
   const [conflict, setConflict] = useState(false);
+  const [reopened, setReopened] = useState(false);
+  const refreshConfig = useRefreshMemberConfig();
 
   if (!on)
     return (
@@ -68,14 +75,37 @@ export function WebsiteEditorRoute() {
     void q.refetch().then(() => {
       setGeneration((g) => g + 1);
       setConflict(afterConflict);
+      setReopened(false);
     });
+
+  // The shared draft was closed by the server (not_found: the permission or `sites.coedit` went
+  // away). Re-read the flags first so a flag turned off mid-session loads 3a's editor instead of
+  // reconnecting and being refused again; the notice is neutral, not the conflict banner.
+  const onClosed = () =>
+    void refreshConfig()
+      .catch(() => undefined)
+      .then(() => q.refetch())
+      .then(() => {
+        setGeneration((g) => g + 1);
+        setConflict(false);
+        setReopened(true);
+      });
 
   return (
     <WebsiteEditor
       key={coedit ? `shared:${generation}` : generation}
       academyName={tenant?.name ?? ""}
       banner={
-        conflict ? (
+        reopened ? (
+          <Notice
+            dismissLabel={t("console.website.conflict.dismiss")}
+            kind="info"
+            layout="banner"
+            onDismiss={() => setReopened(false)}
+          >
+            {t("console.website.coedit.reloaded")}
+          </Notice>
+        ) : conflict ? (
           <Notice
             dismissLabel={t("console.website.conflict.dismiss")}
             kind="warning"
@@ -92,6 +122,7 @@ export function WebsiteEditorRoute() {
       coedit={coedit}
       slots={WEBSITE_SLOTS}
       view={q.data}
+      onClosed={onClosed}
       onConflict={() => reload(true)}
       onReverted={() => reload(false)}
     />

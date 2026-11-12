@@ -1,4 +1,5 @@
 import type { Answers } from "@academorix/api";
+import { moneyErrorSentence } from "@/components/platform/notify";
 import { isApiError } from "@academorix/api";
 import { SIGNUP_COUNTRY_CURRENCY, type SignupCountry } from "@academorix/domain";
 import { Chip, Label, Radio } from "@heroui/react";
@@ -12,7 +13,9 @@ export const str = (a: Answers | null, k: string): string | null =>
   a && typeof a[k] === "string" ? (a[k] as string) : null;
 export const list = (a: Answers | null, k: string): string[] | null =>
   a && Array.isArray(a[k]) ? [...(a[k] as readonly string[])] : null;
-export const errorText = (e: unknown, fallback: string) => (isApiError(e) ? e.message : fallback);
+/** The refusal in words: a money refusal's own sentence, else the server's, else `fallback`. */
+export const errorText = (e: unknown, fallback: string) =>
+  moneyErrorSentence(e) ?? (isApiError(e) ? e.message : fallback);
 
 export const CURRENCY_COUNTRY = Object.fromEntries(
   Object.entries(SIGNUP_COUNTRY_CURRENCY).map(([c, cur]) => [cur, c]),

@@ -17,7 +17,8 @@ import { deliverIntent } from "./core";
  *
  *   dispute_opened     a chargeback with a reply deadline → the academy's finance staff (holders of
  *                      `disputes.manage` whose grant covers the invoice's scope), in-app + email
- *   plan_cancelled     staff cancelled a payment plan → the plan's payer, in-app + email
+ *   plan_cancelled     staff cancelled a payment plan → the plan's payer, in-app + email (asks for
+ *                      a "Let AI draft this" billing hint, in-app only, plan ai-full-scope §5)
  *   membership_paused  staff paused a membership (freeze or injury; the reason is never carried) →
  *                      the payer, in-app + email
  *
@@ -43,7 +44,18 @@ export function commerceNoticeIntents(
       : [];
   if (!m.payerUserId) return [];
   return m.kind === "plan_cancelled"
-    ? [planCancelledIntent({ recipientUserId: m.payerUserId, planId: m.refId, at: m.occurredAt })]
+    ? [
+        {
+          ...planCancelledIntent({
+            recipientUserId: m.payerUserId,
+            planId: m.refId,
+            at: m.occurredAt,
+          }),
+          // "Let AI draft this" (§5): what to do next about the plan. Attached to the inbox item
+          // only if the assistant allows it for the payer (`ai.hints`); never in the email.
+          ai: { kind: "family.billing", recordRef: m.refId },
+        },
+      ]
     : m.from && m.until
       ? [
           membershipPausedIntent({

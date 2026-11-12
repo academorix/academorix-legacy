@@ -179,6 +179,8 @@ export interface AssistantFeaturesWire {
   studio: boolean;
   /** Credits priced from tokens (`ai.credits.tokenPriced`, ADR 0038). */
   credits: boolean;
+  /** The Sidekick settings drawer behind the panel's gear (`ai.sidekick.settings`). */
+  settings: boolean;
   /** Answer preferences: tone, length, language (`ai.preferences`). */
   preferences: boolean;
   /** "Let AI draft this" hints (`ai.hints`). */
@@ -210,6 +212,7 @@ const FEATURE_FLAG = {
   agent: "ai.agent",
   threads: "ai.threads",
   credits: "ai.credits.tokenPriced",
+  settings: "ai.sidekick.settings",
   preferences: "ai.preferences",
   hints: "ai.hints",
   dictation: "ai.dictation",
@@ -235,6 +238,7 @@ async function featuresFor(a: ReturnType<typeof tenantCaller>): Promise<Assistan
       "ai.agent",
       "ai.threads",
       "ai.credits.tokenPriced",
+      "ai.sidekick.settings",
       "ai.preferences",
       "ai.hints",
       "ai.dictation",

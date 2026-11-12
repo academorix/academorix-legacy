@@ -51,6 +51,7 @@ import { checkDraft, specialTerms } from "./checks";
 import { consumeConfirmation, dropConfirmation, issueConfirmation } from "./confirmations";
 import { saveDraft } from "./drafts";
 import { assertNotMinorAthlete } from "./minors";
+import { instructionPreferences, readPreferences, replyLocale } from "./preferences";
 import {
   answerMessage,
   answerToAsk,
@@ -621,9 +622,13 @@ export function agentSession(
       // Set once the question is stored, until the turn's own ending records the answer.
       let open: { store: ThreadStore; threadId: string } | null = null;
       try {
-        const locale = (f.locale ?? "en").slice(0, 2) as AssistantLocale;
-        if (!ASSISTANT_LOCALES.includes(locale))
+        const appLocale = (f.locale ?? "en").slice(0, 2) as AssistantLocale;
+        if (!ASSISTANT_LOCALES.includes(appLocale))
           throw APIError.invalidArgument("locale must be en, ar or ru");
+        // The person's own answer preferences (`ai.preferences`; null while off): read on every
+        // turn, never inferred. A chosen reply language replaces the app's language.
+        const prefs = await readPreferences(a);
+        const locale = replyLocale(prefs, appLocale) as AssistantLocale;
         // Item 11: a web question only while the academy allows it; otherwise `mode` is ignored
         // and the question is answered exactly as before.
         if (f.t === "ask" && wantsWeb(f.mode, f.mode === "web" && (await webSearchOn(a)))) {
@@ -709,6 +714,7 @@ export function agentSession(
             writes: profile.family && (await flagOn(a, "ai.agent.writeTools")),
             help,
             studio: await studioOn(a),
+            ...(prefs ? { preferences: instructionPreferences(prefs) } : {}),
           }),
           history,
           question: firstMessage(question, ctx, screen ? "r1" : null),

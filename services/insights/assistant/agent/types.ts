@@ -4,6 +4,7 @@ import type { z } from "zod";
 
 import type { AssistantBlockWire } from "../blocks";
 import type { ConfirmedWrite } from "../confirm-rule";
+import type { ApprovalEditRoute } from "./approval-edit";
 import type { Handles } from "./handles";
 import type { ToolAudience } from "./profile";
 
@@ -113,6 +114,8 @@ export interface AgentOutFrame {
   tool?: string;
   preview?: ApprovalPreview;
   expiresAt?: string;
+  /** The card's Edit: where the person finishes the change by hand (approval-edit.ts). */
+  edit?: ApprovalEditRoute | null;
   /** delta */
   text?: string;
   /** blocks (resolved, blocks.ts) */

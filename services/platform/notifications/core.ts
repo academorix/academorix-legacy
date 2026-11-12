@@ -37,7 +37,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { error, warn } from "encore.dev/log";
-import { commerce, iam, identity, people, settings, tenancy } from "~encore/clients";
+import { assistant, commerce, iam, identity, people, settings, tenancy } from "~encore/clients";
 
 import { consoleRoleOf } from "../../lib/audit";
 import { envConfig } from "../../lib/env-config";
@@ -239,6 +239,36 @@ async function messageEmailRecent(
   return (rows[0]?.n ?? 0) > 0;
 }
 
+/**
+ * "Let AI draft this" (plan ai-full-scope §5): the hint the inbox item carries, only when the
+ * producer asked for one AND the assistant allows it for this recipient (`ai.hints`, the academy's
+ * AI switch, the recipient's grants, the child's guardian "yes" for AI). Stored on the inbox row
+ * only: push, email, SMS and WhatsApp never read it. Any failure answers no hint.
+ */
+export async function aiHintFor(
+  tenantId: string,
+  intent: Pick<NotificationIntent, "ai" | "recipientUserId" | "athleteId" | "category" | "kind">,
+): Promise<{ kind: string; capability: string; recordRef: string | null } | null> {
+  if (!intent.ai?.kind) return null;
+  try {
+    const r = await assistant.aiHintAllowed(
+      {
+        recipientUserId: intent.recipientUserId,
+        kind: intent.ai.kind,
+        recordRef: intent.ai.recordRef ?? null,
+        athleteId: intent.athleteId ?? null,
+        category: intent.category,
+        notificationKind: intent.kind,
+      },
+      { authData: system(tenantId) },
+    );
+    return r.ai;
+  } catch (e) {
+    warn("ai hint check failed; delivered without a hint", { err: String(e) });
+    return null;
+  }
+}
+
 /** Record an intent for its recipient (inbox + delivery rows) and dispatch what is due now. */
 export async function deliverIntent(
   tenantId: string,
@@ -247,6 +277,7 @@ export async function deliverIntent(
 ): Promise<DeliverResult> {
   fromPublicId("user", intent.recipientUserId);
   const sandboxNonStaff = await sandboxNonStaffRecipient(tenantId, intent.recipientUserId);
+  const hint = await aiHintFor(tenantId, intent);
   const orm = await getOrm();
   const r = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     await rememberTenant(em, tenantId);
@@ -272,8 +303,8 @@ export async function deliverIntent(
     const n = toNotification(intent, newPublicId("notification"));
     const inserted = await em.execute<{ id: string }[]>(
       `INSERT INTO notifications (id, tenant_id, recipient_user_id, category, kind, title, body, athlete_id, data, deep_link,
-                                  actions, mandatory, in_inbox, dedupe_key, created_at)
-       VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, ?::jsonb, ?, ?, ?, ?)
+                                  actions, mandatory, in_inbox, dedupe_key, created_at, ai)
+       VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, ?::jsonb, ?, ?, ?, ?, ?::jsonb)
        ON CONFLICT (tenant_id, recipient_user_id, dedupe_key) DO NOTHING RETURNING id::text AS id`,
       [
         fromPublicId("notification", n.id),
@@ -290,6 +321,7 @@ export async function deliverIntent(
         inApp?.action === "send",
         intent.dedupeKey,
         now.toISOString(),
+        hint ? JSON.stringify(hint) : null,
       ],
     );
     const decisions = plan.decisions.map((d) => ({

@@ -1,6 +1,7 @@
 import type { DefinitionsFile } from "@academorix/settings";
 
 import ai from "../ai/settings-definitions";
+import assistant from "../../insights/assistant/settings";
 import attendance from "../../academy/attendance/settings-definitions";
 import commerce from "../../money/commerce/settings-definitions";
 import config from "../config/settings";
@@ -38,4 +39,5 @@ export const DEFINITION_FILES: readonly DefinitionsFile[] = [
   notifications,
   facilities,
   ai,
+  assistant,
 ];

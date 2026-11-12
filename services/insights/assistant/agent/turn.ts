@@ -11,6 +11,7 @@ import { z } from "zod";
 
 import { blockWords } from "../blocks";
 import { canonicalArgs, type ConfirmBinding, type ConfirmedWrite } from "../confirm-rule";
+import { approvalEditRoute } from "./approval-edit";
 import { Handles, type HandleRecord } from "./handles";
 import type {
   AgentModel,
@@ -458,6 +459,7 @@ async function callTool(
       tool: tool.name,
       preview: preview.preview,
       expiresAt: new Date(expiresAt).toISOString(),
+      edit: approvalEditRoute(tool.name, preview.subject),
     },
   };
 }

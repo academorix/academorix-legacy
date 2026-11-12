@@ -80,8 +80,6 @@ function undeclared(src: string, known: Set<string>): string[] {
 const RESERVED: Record<string, string> = {
   earlyAccess:
     "Platform switch (spec 042): support turns it on without a code change for pilot academies; no screen reads it directly at 2026-10-13.",
-  "ai.sidekick.settings":
-    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the Sidekick settings drawer when it lands.",
   "ai.personas.coach":
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the coach persona additions when it lands.",
   "ai.personas.family":

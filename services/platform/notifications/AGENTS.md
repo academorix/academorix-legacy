@@ -18,6 +18,7 @@
 | Expo push tokens                   | `push_devices.token`           | pii (device address) | revoked on DeviceNotRegistered                                       |
 | Browser push subscriptions (endpoint + keys) | `push_devices.token` (`webpush:…`, platform `web`) | pii (device address) | revoked on 404 / 410 and on console sign-out; endpoint limited to known push services |
 | Notification titles / bodies       | `notifications`                | internal             | ids and amounts in `data`; no card data                              |
+| "Let AI draft this" hint (`ai.hints`, off) | `notifications.ai` (kind, capability, public record id) | internal | attached at delivery only when `assistant.aiHintAllowed` says yes (flag, academy AI on, the recipient's grants, the child's AI consent; never safeguarding / medical / emergency); shown in the inbox only while the flag is on and the reader keeps "Suggest AI on tasks"; never in push, email, SMS or WhatsApp (`ai-hints.test.ts`) |
 | Preferences, quiet hours, timezone | `preferences`                  | internal             | per user                                                             |
 | Guardian ↔ athlete links           | `guardian_links`               | internal             | read model of people.guardian-linked                                 |
 | Announcement recipients            | `announcements.recipient_ids`  | internal             | user uuids resolved at send time                                     |

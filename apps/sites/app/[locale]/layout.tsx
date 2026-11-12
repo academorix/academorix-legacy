@@ -2,8 +2,11 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
 
+import "@/styles/fonts.css";
 import "@/styles/site.css";
 
+import { brandColors } from "@/lib/color";
+import { requestState } from "@/lib/request-state";
 import { siteIcon } from "@/lib/seo";
 import { currentSite, type PublicSite } from "@/lib/site";
 import { dirFor, httpsUrl, localeFor, safeColor } from "@/lib/site-url";
@@ -45,7 +48,23 @@ export default async function SiteRootLayout({ children, params }: Props) {
   const locale = found ? localeFor(segment, found.site.defaultLocale) : null;
   if (!found || !locale) notFound();
   const brand = brandOf(found);
-  const style = brand ? ({ "--brand": brand } as CSSProperties) : undefined;
+  // The brand colour plus the readable link / button colours derived from it (lib/color.ts).
+  const derived = brandColors(brand);
+  const style = brand
+    ? ({
+        "--brand": brand,
+        ...(derived
+          ? {
+              "--link-light": derived.linkLight,
+              "--accent-dark": derived.accentDark,
+              "--on-brand": derived.onBrand,
+              "--on-accent-dark": derived.onAccentDark,
+            }
+          : {}),
+      } as CSSProperties)
+    : undefined;
+  // The not-found page has no params of its own: it reads the visited language from here.
+  requestState().locale = locale;
   return (
     <html dir={dirFor(locale)} lang={locale} style={style}>
       <body>{children}</body>

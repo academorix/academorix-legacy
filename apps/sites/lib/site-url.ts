@@ -93,3 +93,22 @@ export function paragraphs(body: string): string[] {
     .map((p) => p.trim())
     .filter(Boolean);
 }
+
+/** The separator between the parts of an address or a place, in the visited language. */
+const LIST_SEPARATOR: Record<SiteLocale, string> = { en: ", ", ar: "، ", ru: ", " };
+
+/** The non-empty parts as one line: "12 Al Wasl Road, Dubai" / "شارع الوصل، دبي". */
+export function joinParts(parts: readonly string[], locale: SiteLocale): string {
+  return parts
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .join(LIST_SEPARATOR[locale]);
+}
+
+/**
+ * The path of the server-rendered not-found view. `notFound()` in a page gives a real 404, but
+ * Next sends an empty document for it and draws the message in the browser; the Worker entry
+ * (lib/edge-request.ts `notFoundViewRequest`) asks the app for this path instead and sends its
+ * HTML with the 404 status. `~` is not allowed in an academy's page paths, so it never collides.
+ */
+export const NOT_FOUND_VIEW_PATH = "/~not-found";

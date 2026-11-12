@@ -6,6 +6,7 @@ import {
   dirFor,
   httpsUrl,
   isOwnHost,
+  joinParts,
   localeFor,
   localizeHref,
   normalizeHost,
@@ -100,4 +101,16 @@ test("safeColor accepts hex and oklch(), never anything that could carry CSS", (
 test("paragraphs split on blank lines and drop empty ones", () => {
   assert.deepEqual(paragraphs("One\nstill one\n\n  Two  \n\n\n"), ["One\nstill one", "Two"]);
   assert.deepEqual(paragraphs(""), []);
+});
+
+test("address parts are joined with the language's own comma", () => {
+  assert.equal(
+    joinParts(["12 Al Wasl Road", "Dubai", "", "AE"], "en"),
+    "12 Al Wasl Road, Dubai, AE",
+  );
+  assert.equal(joinParts(["شارع الوصل", "دبي", "الإمارات"], "ar"), "شارع الوصل، دبي، الإمارات");
+  assert.equal(joinParts(["ул. Ленина", " Москва "], "ru"), "ул. Ленина, Москва");
+  // No Latin comma in an Arabic line.
+  assert.equal(joinParts(["أ", "ب"], "ar").includes(","), false);
+  assert.equal(joinParts([], "ar"), "");
 });

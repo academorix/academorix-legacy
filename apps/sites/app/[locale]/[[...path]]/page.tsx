@@ -9,6 +9,7 @@ import {
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 
+import { NotFoundView } from "@/components/not-found";
 import { Section, SiteAnchor } from "@/components/sections";
 import { LABELS, LANGUAGE_NAMES } from "@/lib/labels";
 import { academyLd, breadcrumbLd, eventsLd, ldJson, pageTrail } from "@/lib/ld";
@@ -22,7 +23,14 @@ import {
   siteOrigin,
 } from "@/lib/seo";
 import { currentSite, requestHost, siteIndexable, type PublicSite } from "@/lib/site";
-import { DEFAULT_SEGMENT, httpsUrl, localeFor, localizeHref, pathFrom } from "@/lib/site-url";
+import {
+  DEFAULT_SEGMENT,
+  NOT_FOUND_VIEW_PATH,
+  httpsUrl,
+  localeFor,
+  localizeHref,
+  pathFrom,
+} from "@/lib/site-url";
 
 /*
  * Every page of every academy site (ADR-0021): host → published document → the page at this
@@ -56,9 +64,30 @@ async function resolve(params: Props["params"]): Promise<Resolved | null> {
   return { found, page, locale, fallback };
 }
 
+/** The site and language when the visited path is the not-found view, else null. */
+async function notFoundView(
+  params: Props["params"],
+): Promise<{ found: PublicSite; locale: SiteLocale } | null> {
+  const { locale: segment, path } = await params;
+  if (pathFrom(path) !== NOT_FOUND_VIEW_PATH) return null;
+  const found = await currentSite();
+  const locale = found ? localeFor(segment, found.site.defaultLocale) : null;
+  return found && locale ? { found, locale } : null;
+}
+
+/** A miss: never indexed; on a known site the tab still says where the visitor is. */
+async function notFoundMetadata(params: Props["params"]): Promise<Metadata> {
+  const robots = { index: false, follow: false };
+  const found = await currentSite();
+  if (!found) return { robots };
+  const locale = localeFor((await params).locale, found.site.defaultLocale);
+  const labels = LABELS[locale ?? found.site.defaultLocale];
+  return { title: `${labels.notFoundTitle} · ${found.academy.name}`, robots };
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = await resolve(params);
-  if (!r) return { robots: { index: false, follow: false } };
+  if (!r) return notFoundMetadata(params);
   const { found, page, locale, fallback } = r;
   const seo = siteSeoFor(found.site, page, locale);
   // Every absolute URL is on the primary host, whichever host was asked (audit C1).
@@ -148,6 +177,9 @@ function ldNodes(r: Resolved, now: Date): object[] {
 }
 
 export default async function SitePageRoute({ params }: Props) {
+  // The not-found view itself, asked for by the Worker entry to fill a 404 answer.
+  const view = await notFoundView(params);
+  if (view) return <NotFoundView found={view.found} locale={view.locale} />;
   const r = await resolve(params);
   if (!r) notFound();
   const { found, page, locale, fallback } = r;

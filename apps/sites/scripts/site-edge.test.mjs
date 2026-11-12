@@ -274,3 +274,59 @@ test("slug hosts under academorix.com reach this Worker, not the console's wildc
     "staging has no production route",
   );
 });
+
+test("a 404 page is filled with the server-rendered not-found view, in the visited language", async () => {
+  const host = "https://falcons.sites.academorix.com";
+  const view = (path, init) => edge.notFoundViewRequest(new Request(`${host}${path}`, init));
+  assert.equal(view("/nope").url, `${host}/~not-found`);
+  assert.equal(view("/ar/nope/deeper").url, `${host}/ar/~not-found`);
+  assert.equal(view("/ru").url, `${host}/ru/~not-found`);
+  assert.equal(view("/arena").url, `${host}/~not-found`, "a path that only starts like a language");
+  // The view request carries nothing of the visit: no cookie, no authorization, no query.
+  const withCreds = view("/nope?x=1", { headers: { cookie: SESSION, authorization: "Bearer t" } });
+  assert.equal(withCreds.headers.get("cookie"), null);
+  assert.equal(withCreds.headers.get("authorization"), null);
+  assert.equal(new URL(withCreds.url).search, "");
+  // Not a page a person asked for: no view.
+  for (const [path, init] of [
+    ["/favicon.ico"],
+    ["/_next/static/x.js"],
+    ["/api/revalidate"],
+    ["/nope", { method: "POST" }],
+    ["/~not-found"],
+    ["/ar/~not-found"],
+  ])
+    assert.equal(view(path, init), null, path);
+
+  assert.equal(edge.isNotFoundViewPath("/~not-found"), true);
+  assert.equal(edge.isNotFoundViewPath("/ru/~not-found/"), true);
+  assert.equal(edge.isNotFoundViewPath("/programs"), false);
+
+  // The view's HTML with the 404 status; anything else keeps the original answer.
+  const original = new Response("", { status: 404, headers: { "content-type": "text/html" } });
+  const html = new Response("<h1>Page not found</h1>", {
+    headers: { "content-type": "text/html; charset=utf-8" },
+  });
+  const filled = edge.asNotFound(original, html);
+  assert.equal(filled.status, 404);
+  assert.equal(await filled.text(), "<h1>Page not found</h1>");
+  assert.equal(filled.headers.get("cache-control"), "no-store");
+  assert.equal(edge.asNotFound(original, null), original);
+  assert.equal(edge.asNotFound(original, new Response("", { status: 404 })), original);
+  assert.equal(
+    edge.asNotFound(
+      original,
+      new Response("{}", { headers: { "content-type": "application/json" } }),
+    ),
+    original,
+  );
+  const entry = code(read("custom-worker.mjs"));
+  assert.match(
+    entry,
+    /if \(res\.status === 404\) \{\s*const view = notFoundViewRequest\(request\);/,
+  );
+  assert.match(entry, /res\.status === 200 && isNotFoundViewPath\(/);
+  // The same constant on both sides of the Worker boundary.
+  assert.match(read("lib", "site-url.ts"), /NOT_FOUND_VIEW_PATH = "\/~not-found"/);
+  assert.match(read("lib", "edge-request.ts"), /NOT_FOUND_VIEW = "\/~not-found"/);
+});

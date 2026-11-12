@@ -44,3 +44,43 @@ export function withoutSetCookie(res: Response): Response {
   out.headers.delete("set-cookie");
   return out;
 }
+
+/** = NOT_FOUND_VIEW_PATH in lib/site-url.ts (this file stays import-free for the build gate). */
+const NOT_FOUND_VIEW = "/~not-found";
+const LOCALE_PREFIX = /^\/(en|ar|ru)(?=\/|$)/;
+
+/** True when `pathname` is the not-found view itself, in any language. */
+export const isNotFoundViewPath = (pathname: string): boolean =>
+  pathname.replace(LOCALE_PREFIX, "").replace(/\/+$/, "") === NOT_FOUND_VIEW;
+
+/**
+ * The request for the server-rendered not-found view that fills a 404 page answer, or null when
+ * the 404 is not a page a person asked for (an asset, an API route, a non-GET, the view itself).
+ * Same host and language prefix as the visit; nothing else of the visit is carried over.
+ */
+export function notFoundViewRequest(req: Request): Request | null {
+  if (req.method !== "GET" && req.method !== "HEAD") return null;
+  const url = new URL(req.url);
+  const path = url.pathname;
+  if (/\.[a-z0-9]+$/i.test(path) || path.startsWith("/api/") || path.startsWith("/_next/"))
+    return null;
+  if (isNotFoundViewPath(path)) return null;
+  const prefix = LOCALE_PREFIX.exec(path)?.[0] ?? "";
+  return new Request(`${url.origin}${prefix}${NOT_FOUND_VIEW}`, {
+    method: "GET",
+    headers: { host: url.host, accept: "text/html" },
+  });
+}
+
+/**
+ * A 404 page answer with the not-found view as its body. `view` is the app's answer to
+ * `notFoundViewRequest`; anything but a 200 HTML page (an unknown host has no site) keeps the
+ * original answer. A direct visit to the view's own path is a 404 too.
+ */
+export function asNotFound(original: Response, view: Response | null): Response {
+  if (!view || view.status !== 200 || !view.headers.get("content-type")?.includes("text/html"))
+    return original;
+  const headers = new Headers(view.headers);
+  headers.set("Cache-Control", "no-store");
+  return new Response(view.body, { status: 404, headers });
+}

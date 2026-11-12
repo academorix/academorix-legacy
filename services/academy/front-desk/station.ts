@@ -43,6 +43,13 @@ export const STATION_LOOKUP_RULE: RateLimitRule = {
   max: 30,
   windowMs: 60_000,
 };
+/** And an hourly ceiling, so a patient script can't walk the academy a few names a minute. */
+export const STATION_LOOKUP_HOURLY_RULE: RateLimitRule = {
+  bucket: "station-lookup-hour",
+  max: 200,
+  windowMs: 3_600_000,
+};
+export const stationLookupRules = [STATION_LOOKUP_RULE, STATION_LOOKUP_HOURLY_RULE] as const;
 
 /**
  * How a child was found at the station, and what that records. A scanned card (`code`) or a member
@@ -105,7 +112,9 @@ export const stationLookup = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, STATION_PERMISSION, null);
-      await hit(stationLookups, STATION_LOOKUP_RULE, `${a.tenantID}:${a.sessionID ?? a.userID}`);
+      // Both windows are counted, and the endpoint refuses while the counter is down (fail closed).
+      const who = `${a.tenantID}:${a.sessionID ?? a.userID}`;
+      for (const rule of stationLookupRules) await hit(stationLookups, rule, who, Date.now(), true);
       const parsed = parseStationQuery(q.q ?? "");
       if (!parsed) return { matches: [] };
       const { mine } = await boardSessions(a, undefined, undefined, true);

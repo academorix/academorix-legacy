@@ -11164,6 +11164,12 @@ export namespace safety {
      * ISO time the desk saw the arrival (offline replay); the caller bounds it, default now.
      */
     at?: string
+
+    /**
+     * Record the stage but send guardians nothing for it: an arrival typed in at the check-in
+     * station that no member of staff saw. Their "checked in" notice follows when staff check in.
+     */
+    holdNotice?: boolean
 }): Promise<SessionSafetyWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -11174,6 +11180,7 @@ export namespace safety {
             const body: Record<string, any> = {
                 at:         params.at,
                 athleteIds: params.athleteIds,
+                holdNotice: params.holdNotice,
                 stage:      params.stage,
             }
 
@@ -39682,6 +39689,11 @@ export namespace front_desk {
         name: string
         photoUrl: string | null
         state: string
+        /**
+         * "station" when the only arrival recorded was a name search at the check-in station (no member of staff saw the child).
+         */
+        source?: string
+
         pickedUpBy: string | null
         hasMedicalAlert: boolean
         pickupList: {

@@ -62,6 +62,8 @@ export interface ArrivalRow {
   name: string;
   photoUrl: string | null;
   state: ArrivalState;
+  /** "station": the only arrival is a name search at the check-in station, not seen by staff. */
+  source?: "desk" | "station";
   /** "Grandpa · 17:04" once picked up. */
   pickedUpBy: string | null;
   /** A flag only — the detail stays on the time-gated medical card. */

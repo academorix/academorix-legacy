@@ -307,3 +307,26 @@ describe("station lookup rate limit (N9)", () => {
     expect(await code(frontdesk.stationLookup({ q: "Adam H" }, { authData: other }))).toBe("ok");
   });
 });
+
+describe("an arrival typed in at the station is marked on the reception board (P5)", () => {
+  it("shows source 'station' until a member of staff records a later stage", async () => {
+    const child = w.u10.athletes[0]!;
+    const row = async () =>
+      (await frontdesk.receptionBoard({}, { authData: w.frontDesk })).sessions
+        .find((x) => x.eventId === session)!
+        .arrivals.find((x) => x.athleteId === child)!;
+    expect((await row()).source).toBe("desk");
+    const byName = await frontdesk.stationCheckIn(
+      { idempotencyKey: idem(), eventId: session, athleteId: child, method: "name" },
+      { authData: w.frontDesk },
+    );
+    expect(byName.state).toBe("arrived");
+    expect(await row()).toMatchObject({ state: "arrived", source: "station" });
+    // Staff check the child in at the desk: a later stage, recorded by the desk.
+    await frontdesk.deskCheckIn(
+      { idempotencyKey: idem(), eventId: session, athleteIds: [child], stage: "checked_in" },
+      { authData: w.frontDesk },
+    );
+    expect(await row()).toMatchObject({ state: "checked_in", source: "desk" });
+  });
+});

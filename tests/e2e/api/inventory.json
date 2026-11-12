@@ -91529,6 +91529,9 @@
            "state": {
             "type": "string"
            },
+           "source": {
+            "type": "string"
+           },
            "pickedUpBy": {
             "type": "string",
             "nullable": true
@@ -91653,7 +91656,7 @@
     ],
     "name": "ReceptionBoardWire"
    },
-   "source": "services/academy/front-desk/reception.ts:146"
+   "source": "services/academy/front-desk/reception.ts:168"
   },
   {
    "service": "frontdesk",
@@ -91802,6 +91805,9 @@
         "state": {
          "type": "string"
         },
+        "source": {
+         "type": "string"
+        },
         "pickedUpBy": {
          "type": "string",
          "nullable": true
@@ -91870,7 +91876,7 @@
     ],
     "name": "ReceptionSessionWire"
    },
-   "source": "services/academy/front-desk/reception.ts:284"
+   "source": "services/academy/front-desk/reception.ts:305"
   },
   {
    "service": "frontdesk",
@@ -92672,7 +92678,7 @@
     ],
     "name": "VerifyPickupResultWire"
    },
-   "source": "services/academy/front-desk/reception.ts:388"
+   "source": "services/academy/front-desk/reception.ts:419"
   },
   {
    "service": "frontdesk",
@@ -92805,7 +92811,7 @@
     ],
     "name": "StationBoardWire"
    },
-   "source": "services/academy/front-desk/station.ts:63"
+   "source": "services/academy/front-desk/station.ts:69"
   },
   {
    "service": "frontdesk",
@@ -92908,7 +92914,7 @@
     ],
     "name": "StationCheckInWire"
    },
-   "source": "services/academy/front-desk/station.ts:149"
+   "source": "services/academy/front-desk/station.ts:157"
   },
   {
    "service": "frontdesk",
@@ -92978,7 +92984,7 @@
      "matches"
     ]
    },
-   "source": "services/academy/front-desk/station.ts:102"
+   "source": "services/academy/front-desk/station.ts:108"
   },
   {
    "service": "frontdesk",
@@ -96584,7 +96590,7 @@
      "matches"
     ]
    },
-   "source": "services/academy/front-desk/reception.ts:410"
+   "source": "services/academy/front-desk/reception.ts:441"
   },
   {
    "service": "frontdesk",
@@ -194852,6 +194858,15 @@
      "required": false,
      "schema": {
       "type": "string"
+     }
+    },
+    {
+     "name": "holdNotice",
+     "wireName": "holdNotice",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "boolean"
      }
     }
    ],

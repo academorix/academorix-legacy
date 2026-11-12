@@ -13,5 +13,5 @@ export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRe
 /** Fixed-window counters for the check-in station's name lookup (per signed-in session). */
 export const stationLookups = new IntKeyspace<RateLimitKey>(cluster, {
   keyPattern: "frontdesk/station-lookup/:bucket/:key/:window",
-  defaultExpiry: expireInHours(1),
+  defaultExpiry: expireInHours(2),
 });

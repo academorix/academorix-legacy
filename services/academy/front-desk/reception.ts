@@ -63,6 +63,25 @@ export async function safetyRosters(eventIds: string[]): Promise<Map<string, Saf
 
 const STAGE_RANK: Record<string, number> = { arrived: 1, checked_in: 2 };
 
+/**
+ * Where each child's furthest desk stage was recorded ("desk" or "station"), keyed
+ * `eventId:athleteId`. Only a name search at the check-in station is "station" and stays so until
+ * a member of staff records a later stage, so the board can say it was not seen by staff.
+ */
+export async function arrivalSources(em: EntityManager, eventIds: string[]) {
+  const rows = eventIds.length ? await em.find(ArrivalRow, { eventId: { $in: eventIds } }) : [];
+  const best = new Map<string, { rank: number; at: number; source: "desk" | "station" }>();
+  for (const r of rows) {
+    const k = `${r.eventId}:${r.athleteId}`;
+    const rank = STAGE_RANK[r.stage] ?? 0;
+    const at = r.recordedAt.getTime();
+    const cur = best.get(k);
+    if (!cur || rank > cur.rank || (rank === cur.rank && at > cur.at))
+      best.set(k, { rank, at, source: r.source === "station" ? "station" : "desk" });
+  }
+  return new Map([...best].map(([k, v]) => [k, v.source]));
+}
+
 export async function stagesFor(em: EntityManager, eventIds: string[]) {
   const rows = eventIds.length ? await em.find(ArrivalRow, { eventId: { $in: eventIds } }) : [];
   const best = new Map<string, "arrived" | "checked_in">();
@@ -81,6 +100,7 @@ export function sessionRow(
   stages: Map<string, "arrived" | "checked_in">,
   now: Date,
   roster?: SafetyRoster,
+  sources?: Map<string, "desk" | "station">,
 ): ReceptionSessionWire {
   const e = s.event;
   const declined = new Set(s.declined);
@@ -91,6 +111,7 @@ export function sessionRow(
           name: r.name,
           photoUrl: r.photoUrl,
           state: arrivalState(r.stage as SessionStage | null, r.declined),
+          source: sources?.get(`${e.id}:${r.athleteId}`) ?? "desk",
           pickedUpBy: r.pickedUpBy,
           hasMedicalAlert: r.hasMedicalAlert,
           // Names + relationship only (never phone numbers or codes).
@@ -113,6 +134,7 @@ export function sessionRow(
             stages.get(`${e.id}:${r.athleteId}`) ?? null,
             declined.has(r.athleteId),
           ),
+          source: sources?.get(`${e.id}:${r.athleteId}`) ?? "desk",
           // Safety didn't answer: the desk's own stages, no pickup / medical detail.
           pickedUpBy: null,
           hasMedicalAlert: false,
@@ -213,12 +235,11 @@ export async function buildBoard(
   const orm = await getOrm();
   const now = new Date();
   const { rows, onSite } = await withTenant(orm, a, async (em) => {
-    const stages = await stagesFor(
-      em,
-      mine.map((s) => s.event.id),
-    );
+    const ids = mine.map((s) => s.event.id);
+    const stages = await stagesFor(em, ids);
+    const sources = await arrivalSources(em, ids);
     return {
-      rows: mine.map((s) => sessionRow(a, s, stages, now, rosters.get(s.event.id))),
+      rows: mine.map((s) => sessionRow(a, s, stages, now, rosters.get(s.event.id), sources)),
       onSite: can(a, "reception.use", null) ? await em.find(VisitorRow, { outAt: null }) : [],
     };
   });
@@ -349,6 +370,9 @@ export async function performDeskCheckIn(
         athleteIds: [...new Set(req.athleteIds)],
         stage: req.stage,
         at: observed.toISOString(),
+        // An arrival typed in at the station was not seen by staff: guardians hear nothing until a
+        // member of staff checks the child in (their "checked in" notice is the release).
+        holdNotice: req.source === "station" && req.stage === "arrived",
       });
       // The desk's own record (who checked in at the door, and when).
       const orm = await getOrm();
@@ -372,7 +396,14 @@ export async function performDeskCheckIn(
           });
         }
         await em.flush();
-        return sessionRow(a, s, await stagesFor(em, [s.event.id]), now, view.roster);
+        return sessionRow(
+          a,
+          s,
+          await stagesFor(em, [s.event.id]),
+          now,
+          view.roster,
+          await arrivalSources(em, [s.event.id]),
+        );
       });
       await announce(
         recordChanged.publish(

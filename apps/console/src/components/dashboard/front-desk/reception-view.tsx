@@ -314,7 +314,15 @@ function SessionCard({
                 <span className="type-small block text-muted">{a.pickedUpBy}</span>
               ) : null}
             </span>
-            <ArrivalPill state={a.state} />
+            {/* A name search at the station (no member of staff saw the child) says so (review P5). */}
+            <ArrivalPill
+              label={
+                a.state === "arrived" && a.source === "station"
+                  ? t("console.rest.reception.arrivedAtStation")
+                  : undefined
+              }
+              state={a.state}
+            />
             {s.canCheckIn && a.state === "expected" ? (
               <Button
                 isPending={checkIn.isPending}

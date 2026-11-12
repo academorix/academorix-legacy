@@ -21,6 +21,8 @@ export interface ArrivalRowWire {
   name: string;
   photoUrl: string | null;
   state: string;
+  /** "station" when the only arrival recorded was a name search at the check-in station (no member of staff saw the child). */
+  source?: string;
   pickedUpBy: string | null;
   hasMedicalAlert: boolean;
   pickupList: {

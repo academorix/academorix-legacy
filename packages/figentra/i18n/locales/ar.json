@@ -20741,5 +20741,6 @@
   "console.kiosk.search.pinDescription": "أدخل رمز PIN لتسجيل حضور هذا الطفل.",
   "console.kiosk.settings.changeIdle": "تغيير مهلة عدم النشاط",
   "console.kiosk.refusal.signOut": "تسجيل الخروج",
-  "console.kiosk.refusal.moduleOff": "محطة تسجيل الحضور معطّلة لهذه الأكاديمية."
+  "console.kiosk.refusal.moduleOff": "محطة تسجيل الحضور معطّلة لهذه الأكاديمية.",
+  "console.rest.reception.arrivedAtStation": "وصل إلى المحطة، لم يره أحد من الموظفين"
 }

@@ -20741,5 +20741,6 @@
   "console.kiosk.search.pinDescription": "Enter the PIN to check this child in.",
   "console.kiosk.settings.changeIdle": "Change idle timeout",
   "console.kiosk.refusal.signOut": "Sign out",
-  "console.kiosk.refusal.moduleOff": "The check-in station is switched off for this academy."
+  "console.kiosk.refusal.moduleOff": "The check-in station is switched off for this academy.",
+  "console.rest.reception.arrivedAtStation": "Arrived at station, not seen by staff"
 }

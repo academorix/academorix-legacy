@@ -328,6 +328,11 @@ export const advanceSession = api(
     stage: string;
     /** ISO time the desk saw the arrival (offline replay); the caller bounds it, default now. */
     at?: string;
+    /**
+     * Record the stage but send guardians nothing for it: an arrival typed in at the check-in
+     * station that no member of staff saw. Their "checked in" notice follows when staff check in.
+     */
+    holdNotice?: boolean;
   }): Promise<SessionSafetyWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -392,7 +397,7 @@ export const advanceSession = api(
           const cur = currentStage({ marks: marks.get(`${s.event.id}:${id}`) ?? [] });
           // Running / ended apply only to athletes who are here.
           if ((stage === "running" || stage === "ended") && cur === null) continue;
-          if (await markStage(em, a, s, id, stage, null, marks as never, when))
+          if ((await markStage(em, a, s, id, stage, null, marks as never, when)) && !req.holdNotice)
             intents.push(
               ...sessionStageIntents({
                 athleteId: id,

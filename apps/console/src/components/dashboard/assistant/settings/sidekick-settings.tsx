@@ -29,6 +29,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 import { StackedDrawer, useStackedOverlay } from "../../drawer";
 import { formatDate } from "../../format";
+import { AcademyFeatures, PermissionsTab } from "./permissions-tab";
 import { visibleTabs } from "./sidekick-model";
 import { UsageTab } from "./usage-tab";
 
@@ -39,8 +40,10 @@ import { UsageTab } from "./usage-tab";
  *
  *   Me       tone, length, reply language (`ai.preferences`), "Suggest AI on tasks" + Reset
  *            (`ai.hints`), scheduled briefs (the workflows the server says are available)
- *   Academy  owners / admins: AI on, credits and per-member limits (Change limits), a link to
- *            Settings → AI for the switch, provider and notice
+ *   Permissions  what Academorix AI may do for me (`ai.permissions`, permissions-tab.tsx)
+ *   Academy  owners / admins: AI on, the academy's AI features ceiling (with `ai.permissions`),
+ *            credits and per-member limits (Change limits), a link to Settings → AI for the
+ *            switch, provider and notice
  *   Usage    My usage, and the academy's by feature / by member for whoever has Academy
  *   History  saved conversations (`ai.threads`)
  *
@@ -52,6 +55,7 @@ export const SIDEKICK_SETTINGS_ID = "sidekick-settings";
 
 const TAB_KEY: Record<SidekickTab, AcademorixMessageKey> = {
   me: "console.assistant.settings.tab.me",
+  permissions: "console.assistant.settings.tab.permissions",
   academy: "console.assistant.settings.tab.academy",
   usage: "console.assistant.settings.tab.usage",
   history: "console.assistant.settings.tab.history",
@@ -150,7 +154,8 @@ export function SidekickSettingsTabs({
       {tabs.map((tab) => (
         <Tabs.Panel key={tab} className="space-y-5 pt-4" id={tab}>
           {tab === "me" ? <MeTab settings={settings} /> : null}
-          {tab === "academy" ? <AcademyTab /> : null}
+          {tab === "permissions" ? <PermissionsTab /> : null}
+          {tab === "academy" ? <AcademyTab ceiling={tabs.includes("permissions")} /> : null}
           {tab === "usage" ? <UsageTab academy={tabs.includes("academy")} /> : null}
           {tab === "history" ? <HistoryTab onOpen={onOpenThread} /> : null}
         </Tabs.Panel>
@@ -378,7 +383,7 @@ function Briefs() {
 
 // --- Academy -------------------------------------------------------------------------------------
 
-function AcademyTab() {
+function AcademyTab({ ceiling }: { ceiling: boolean }) {
   const t = useT();
   const ai = useAiSettings();
   return (
@@ -396,6 +401,8 @@ function AcademyTab() {
           {t("console.assistant.settings.openAiPage")}
         </Link>
       </section>
+      {/* The academy's AI ceiling: only while the server lists Permissions (`ai.permissions`). */}
+      {ceiling ? <AcademyFeatures /> : null}
       <UsageTab academy academyOnly />
     </div>
   );

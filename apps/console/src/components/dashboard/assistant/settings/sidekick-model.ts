@@ -9,7 +9,7 @@ import type { SidekickTab } from "@academorix/api";
  *   approvalEditSteps  Edit on an approval card: deny the token first, then open the flow
  */
 
-const KNOWN: readonly SidekickTab[] = ["me", "academy", "usage", "history"];
+const KNOWN: readonly SidekickTab[] = ["me", "permissions", "academy", "usage", "history"];
 
 /** The server's tabs, in its order; anything unknown is dropped. Nothing is added client-side. */
 export const visibleTabs = (server: readonly string[]): SidekickTab[] =>

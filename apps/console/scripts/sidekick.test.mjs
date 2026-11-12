@@ -16,6 +16,10 @@ import {
   creditsLine,
   visibleTabs,
 } from "../src/components/dashboard/assistant/settings/sidekick-model.ts";
+import {
+  filterGroups,
+  PRESETS,
+} from "../src/components/dashboard/assistant/settings/permissions-model.ts";
 
 const src = (p) => readFileSync(new URL(`../src/components/${p}`, import.meta.url), "utf8");
 
@@ -94,4 +98,56 @@ test("hint analytics kinds are the domain's hint kinds", () => {
   );
   const kinds = [...block.matchAll(/"([a-z.-]+)"/g)].map((m) => m[1]);
   assert.deepEqual(kinds.sort(), [...AI_HINT_KIND_KEYS].sort());
+});
+
+test("Permissions: a tab only when the server lists it; rows, counts and locks are the server's", () => {
+  assert.deepEqual(visibleTabs(["me", "permissions", "usage"]), ["me", "permissions", "usage"]);
+  assert.deepEqual(PRESETS, ["read_only", "ask_first", "custom"]);
+  const tab = src("dashboard/assistant/settings/permissions-tab.tsx");
+  // The client never resolves permissions itself (persona is presentation).
+  assert.doesNotMatch(tab, /resolveAiPermissions|presetAllows|AI_PERMISSIONS\b/);
+  assert.match(tab, /useAiPermissions\(true\)/);
+  // Locked rows explain the academy's ceiling; the never-list is a line, not a switch.
+  assert.match(tab, /key\("locked"\)/);
+  assert.match(tab, /key\("never"\)/);
+  // The ceiling switches only render inside the Academy tab while Permissions is listed.
+  const drawer = src("dashboard/assistant/settings/sidekick-settings.tsx");
+  assert.match(drawer, /ceiling=\{tabs\.includes\("permissions"\)\}/);
+});
+
+test("Permissions search keeps matching rows and the server's counts", () => {
+  const groups = [
+    {
+      id: "billing",
+      allowed: 1,
+      total: 2,
+      permissions: [
+        { id: "billing.read", kind: "read", chosen: true, allowed: true, locked: null },
+        { id: "billing.book", kind: "act", chosen: false, allowed: false, locked: null },
+      ],
+    },
+    {
+      id: "web",
+      allowed: 0,
+      total: 1,
+      permissions: [
+        { id: "web.search", kind: "read", chosen: true, allowed: false, locked: "academy" },
+      ],
+    },
+  ];
+  const label = (id) =>
+    ({
+      "billing.read": "Read balances",
+      "billing.book": "Book and cancel",
+      "web.search": "Search the web",
+    })[id];
+  assert.deepEqual(filterGroups(groups, "", label).length, 2);
+  const hit = filterGroups(groups, "  BOOK ", label);
+  assert.equal(hit.length, 1);
+  assert.deepEqual(
+    hit[0].permissions.map((p) => p.id),
+    ["billing.book"],
+  );
+  assert.equal(hit[0].total, 2);
+  assert.deepEqual(filterGroups(groups, "nothing", label), []);
 });

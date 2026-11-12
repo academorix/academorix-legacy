@@ -34,6 +34,9 @@ test("the site is looked up by Host only, through the public resolve endpoint", 
   // The per-IP rate limit on /sites/resolve needs the visitor's edge-set address, not the Worker's.
   assert.match(lib, /get\("cf-connecting-ip"\)/);
   assert.match(lib, /"X-Forwarded-For": ip/);
+  // ...and the API honours it only with the Worker's proof (a binding, never a file value).
+  assert.match(lib, /process\.env\.EDGE_WORKER_SHARED_SECRET/);
+  assert.match(lib, /"X-Academorix-Edge-Proof": proof/);
 });
 
 test("every allow-listed section kind has a renderer", () => {

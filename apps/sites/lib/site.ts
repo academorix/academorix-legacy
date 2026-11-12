@@ -53,9 +53,13 @@ export const getSite = cache(async (host: string | null): Promise<PublicSite | n
   if (!origin || !host) return null;
   // The API rate-limits /sites/resolve per visitor IP; a Worker subrequest names none, so pass
   // the edge-set CF-Connecting-IP on (else every visitor shares one bucket and pages 500).
+  // The API trusts that address only with our Worker's proof (the EDGE_WORKER_SHARED_SECRET
+  // binding the owner sets; the API's `EdgeWorkerSharedSecret`); without it, it limits by this
+  // Worker's own address.
   const ip = (await headers()).get("cf-connecting-ip")?.trim();
+  const proof = process.env.EDGE_WORKER_SHARED_SECRET;
   const res = await fetch(`${origin}/sites/resolve?host=${encodeURIComponent(host)}`, {
-    headers: ip ? { "X-Forwarded-For": ip } : undefined,
+    headers: ip && proof ? { "X-Forwarded-For": ip, "X-Academorix-Edge-Proof": proof } : undefined,
     next: { revalidate: REVALIDATE_SECONDS, tags: [siteTag(host)] },
   });
   if (res.status === 404) return null;

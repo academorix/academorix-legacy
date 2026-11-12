@@ -49,28 +49,68 @@ const RULE: RateLimitRule = { bucket: "test-ip", max: 3, windowMs: 60_000 };
 const T0 = 1_700_000_040_000; // 40 s into a minute window
 
 describe("clientIpFrom", () => {
-  it("takes the first X-Forwarded-For hop, else X-Real-IP, else unknown", () => {
-    expect(clientIpFrom({ "x-forwarded-for": "203.0.113.9, 10.0.0.1, 10.0.0.2" })).toBe(
-      "203.0.113.9",
-    );
-    expect(clientIpFrom({ "x-forwarded-for": ["198.51.100.4"] })).toBe("198.51.100.4");
-    expect(clientIpFrom({ "x-real-ip": " 192.0.2.7 " })).toBe("192.0.2.7");
-    expect(clientIpFrom({})).toBe("unknown");
-  });
+  const PROOF = "sentinel-edge-proof-0a1b2c3d-never-printed";
+  const WORKER_IP = "2a06:98c0:3600::103";
+  const withProof = (h: Record<string, string>) => ({ "x-academorix-edge-proof": PROOF, ...h });
 
-  it("prefers CF-Connecting-IP over a client-prepended X-Forwarded-For hop", () => {
+  it("uses the connecting address and never a client-sent forwarded header", () => {
     expect(
       clientIpFrom({
         "cf-connecting-ip": "196.51.100.8",
         "x-forwarded-for": "1.2.3.4,196.51.100.8,162.159.122.118, 169.254.169.126",
       }),
     ).toBe("196.51.100.8");
+    expect(clientIpFrom({ "x-forwarded-for": "203.0.113.9" })).toBe("unknown");
+    expect(clientIpFrom({ "x-real-ip": "192.0.2.7" })).toBe("unknown");
+    expect(clientIpFrom({})).toBe("unknown");
   });
 
-  it("ignores the Workers subrequest address and falls back to the forwarded hop", () => {
+  it("a stranger's Worker with a spoofed X-Forwarded-For is limited by the connecting address", () => {
+    const spoofed = { "cf-connecting-ip": WORKER_IP, "x-forwarded-for": "203.0.113.9" };
+    expect(clientIpFrom(spoofed, PROOF)).toBe(WORKER_IP);
+    expect(clientIpFrom(spoofed, undefined)).toBe(WORKER_IP);
+  });
+
+  it("our Worker, with the right proof, is limited by the forwarded visitor address", () => {
     expect(
-      clientIpFrom({ "cf-connecting-ip": "2a06:98c0:3600::103", "x-forwarded-for": "203.0.113.9" }),
+      clientIpFrom(
+        withProof({ "cf-connecting-ip": WORKER_IP, "x-forwarded-for": "203.0.113.9, 10.0.0.1" }),
+        PROOF,
+      ),
     ).toBe("203.0.113.9");
+    expect(clientIpFrom(withProof({ "x-real-ip": " 192.0.2.7 " }), PROOF)).toBe("192.0.2.7");
+    expect(
+      clientIpFrom(
+        { "x-academorix-edge-proof": [PROOF], "x-forwarded-for": ["198.51.100.4"] },
+        PROOF,
+      ),
+    ).toBe("198.51.100.4");
+  });
+
+  it("a wrong or empty proof is untrusted", () => {
+    const h = { "cf-connecting-ip": WORKER_IP, "x-forwarded-for": "203.0.113.9" };
+    expect(
+      clientIpFrom({ ...h, "x-academorix-edge-proof": "sentinel-wrong-never-printed" }, PROOF),
+    ).toBe(WORKER_IP);
+    expect(clientIpFrom({ ...h, "x-academorix-edge-proof": PROOF + "x" }, PROOF)).toBe(WORKER_IP);
+    expect(clientIpFrom({ ...h, "x-academorix-edge-proof": "" }, PROOF)).toBe(WORKER_IP);
+  });
+
+  it("an unset secret means untrusted, even for a request that sends a proof", () => {
+    const h = withProof({ "cf-connecting-ip": WORKER_IP, "x-forwarded-for": "203.0.113.9" });
+    expect(clientIpFrom(h, undefined)).toBe(WORKER_IP);
+    expect(clientIpFrom(h, "")).toBe(WORKER_IP);
+    // under `encore test` the real secret is never readable, so the default is untrusted too
+    expect(clientIpFrom(h)).toBe(WORKER_IP);
+  });
+
+  it("a real connecting address wins over a forwarded one even with the proof", () => {
+    expect(
+      clientIpFrom(
+        withProof({ "cf-connecting-ip": "196.51.100.8", "x-forwarded-for": "1.2.3.4" }),
+        PROOF,
+      ),
+    ).toBe("196.51.100.8");
   });
 });
 
@@ -179,7 +219,7 @@ describe("429 + Retry-After (L.6)", () => {
 
   it("refusedRaw counts per client address and stops the handler over the limit", async () => {
     const { counter } = memoryCounter();
-    const headers = { "x-forwarded-for": "203.0.113.50, 10.0.0.1" };
+    const headers = { "cf-connecting-ip": "203.0.113.50" };
     for (let i = 0; i < RULE.max; i++)
       expect(await refusedRaw(counter, RULE, headers, fakeResponse() as never, T0)).toBe(false);
     const resp = fakeResponse();
@@ -187,7 +227,7 @@ describe("429 + Retry-After (L.6)", () => {
     expect(resp.statusCode).toBe(429);
     expect(resp.headers["retry-after"]).toBe("60");
     // another network is its own bucket
-    const other = { "x-forwarded-for": "203.0.113.51" };
+    const other = { "cf-connecting-ip": "203.0.113.51" };
     expect(await refusedRaw(counter, RULE, other, fakeResponse() as never, T0)).toBe(false);
   });
 });

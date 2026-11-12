@@ -65,7 +65,8 @@ describe("authRateLimitStorage (Better Auth customStorage)", () => {
 describe("stampClientIp", () => {
   it("overwrites a client-sent value with the resolved address", () => {
     const h: IncomingHttpHeaders = {
-      "x-forwarded-for": "203.0.113.20, 10.1.2.3",
+      "cf-connecting-ip": "203.0.113.20",
+      "x-forwarded-for": "198.51.100.77, 10.1.2.3",
       [CLIENT_IP_HEADER]: "1.2.3.4",
     };
     stampClientIp(h);

@@ -47,7 +47,14 @@ export async function persistLead<K extends FormKind>(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...(clientIp !== "unknown" ? { "X-Forwarded-For": clientIp } : {}),
+        // Forwarded only with our Worker's proof (the EDGE_WORKER_SHARED_SECRET binding the owner
+        // sets; the API's `EdgeWorkerSharedSecret`); without it the API limits by this Worker's address.
+        ...(clientIp !== "unknown" && process.env.EDGE_WORKER_SHARED_SECRET
+          ? {
+              "X-Forwarded-For": clientIp,
+              "X-Academorix-Edge-Proof": process.env.EDGE_WORKER_SHARED_SECRET,
+            }
+          : {}),
       },
       body: JSON.stringify({
         kind,

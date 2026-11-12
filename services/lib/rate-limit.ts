@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import type { ServerResponse } from "node:http";
 
 import { ERROR_CODE_FIELD } from "@academorix/domain";
@@ -40,31 +40,68 @@ export const RATE_LIMITED_DETAILS = {
 type HeaderBag = Record<string, string | string[] | undefined>;
 
 /**
- * The address Cloudflare puts in `CF-Connecting-IP` for a Worker's subrequest (the landing
- * Worker forwarding a lead): it names no visitor, so the forwarded header is used instead.
+ * The address Cloudflare puts in `CF-Connecting-IP` for ANY Worker's subrequest (ours or a
+ * stranger's): it names no visitor. A forwarded client IP is honoured behind it only with proof.
  */
 const WORKER_SUBREQUEST_IP = "2a06:98c0:3600::103";
+
+/**
+ * The proof our own Workers (landing, academy sites, console custom-host) add to a request that
+ * forwards a visitor's IP: this header, carrying the value of the Encore secret `EdgeWorkerSharedSecret`.
+ * Anyone can run a Worker, so the Worker address alone proves nothing.
+ */
+export const EDGE_PROOF_HEADER = "x-academorix-edge-proof";
+
+let edgeProofReader: () => string | undefined = () => undefined;
+
+/**
+ * Each service that serves a public endpoint declares the secret `EdgeWorkerSharedSecret` in its
+ * `encore.service.ts` (Encore allows a secret only inside a service, not in lib/) and registers
+ * a reader here: `registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret))`. Nothing
+ * registered, or the secret unset (local, tests) = no forwarded header is trusted.
+ */
+export function registerEdgeProof(reader: () => string | undefined): void {
+  edgeProofReader = reader;
+}
+
+const edgeProofSecret = () => edgeProofReader();
+
+/** Constant-time equality of two strings of any length (hashed first so lengths do not leak). */
+function sameSecret(a: string, b: string): boolean {
+  const h = (v: string) => createHash("sha256").update(v).digest();
+  return timingSafeEqual(h(a), h(b));
+}
 
 /**
  * The client IP in a header bag, or "unknown". For `api.raw` handlers, which hold the Node
  * request's headers.
  *
- * Order (row 7.9): `CF-Connecting-IP`, then the first X-Forwarded-For hop, then X-Real-IP.
- * Encore Cloud's ingress is itself a Cloudflare Worker (`cf-worker: encr.app`, seen on staging
- * traces), so every deployed request, direct to the origin or via our proxied `api` host,
- * carries a `CF-Connecting-IP` that Cloudflare sets and a client cannot. X-Forwarded-For's first
- * hop is whatever the client sent (`<client-sent…>, <visitor>, <cf edge>, <cloud run>`), so it
- * is only the fallback: `encore run` / tests (no Cloudflare) and Worker subrequests.
+ * Trust rule (security review): the connecting address is `CF-Connecting-IP`, which Cloudflare
+ * sets for the direct connection and a client cannot (Encore Cloud's ingress is itself a
+ * Cloudflare Worker, so every deployed request carries one). A forwarded client IP
+ * (`X-Forwarded-For`'s first hop, else `X-Real-IP`) is used only when the request proves it
+ * comes from OUR Worker: `EDGE_PROOF_HEADER` equals `EdgeWorkerSharedSecret` (constant-time).
+ * A Worker subrequest without that proof, a wrong proof, or an unset secret all fall back to the
+ * connecting address, never to a header a stranger chose. With no connecting address at all
+ * (`encore run`, tests) the answer is "unknown". `expectedProof` is for tests.
  */
-export function clientIpFrom(headers: HeaderBag): string {
+export function clientIpFrom(
+  headers: HeaderBag,
+  expectedProof: string | undefined = edgeProofSecret(),
+): string {
   const pick = (name: string) => {
     const v = headers[name] ?? headers[name.toLowerCase()];
     return Array.isArray(v) ? v[0] : v;
   };
   const cf = pick("cf-connecting-ip")?.trim();
-  if (cf && cf !== WORKER_SUBREQUEST_IP) return cf;
-  const fwd = pick("x-forwarded-for")?.split(",")[0]?.trim();
-  return fwd || pick("x-real-ip")?.trim() || "unknown";
+  const proof = pick(EDGE_PROOF_HEADER)?.trim();
+  const trusted = !!expectedProof && !!proof && sameSecret(proof, expectedProof);
+  if (trusted && (!cf || cf === WORKER_SUBREQUEST_IP)) {
+    const fwd = pick("x-forwarded-for")?.split(",")[0]?.trim();
+    const forwarded = fwd || pick("x-real-ip")?.trim();
+    if (forwarded) return forwarded;
+  }
+  return cf || "unknown";
 }
 
 /** The caller's IP (`clientIpFrom`'s order), or "unknown". */

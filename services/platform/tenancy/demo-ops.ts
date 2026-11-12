@@ -26,6 +26,7 @@ import {
   recoverStaleStep,
   releaseStep,
   STEP_RETRIES,
+  touchRun,
   type RunCheckpoint,
 } from "./demo-run-store";
 import type {
@@ -302,6 +303,8 @@ export interface DemoStepRunner {
     mode: DemoRunMode,
     name: string,
     state: DemoRunState | null,
+    /** The run, so a long step can beat its heartbeat (optional: tests). */
+    runId?: string,
   ): Promise<{ state: DemoRunState; result: DemoRunResult | null }>;
 }
 
@@ -311,13 +314,15 @@ const source = { password: null, useDemoPasswordSecret: true };
 
 const demoSteps: DemoStepRunner = {
   names: (mode) => (mode === "review" ? reviewStepNames() : demoStepNames(mode)),
-  async run(mode, name, prior) {
+  async run(mode, name, prior, runId) {
     if (mode === "review") {
       const state = await runReviewStep(name, prior, source);
       const last = name === reviewStepNames().at(-1);
       return { state, result: last ? reviewRunResult(state) : null };
     }
-    const state = await runDemoStep(name, prior, source);
+    const state = await runDemoStep(name, prior, source, {
+      beat: runId ? async () => void (await touchRun(runId)) : undefined,
+    });
     return { state, result: name === "coverage" ? demoRunResult(mode, state) : null };
   },
 };
@@ -369,7 +374,7 @@ export async function runChainStep(
   };
   let out: { state: DemoRunState; result: DemoRunResult | null };
   try {
-    out = await steps.run(msg.mode, name, begun.state);
+    out = await steps.run(msg.mode, name, begun.state, msg.runId);
   } catch (e) {
     const why = message(e);
     if (

@@ -154,7 +154,10 @@ describe("live publish", () => {
     const calls = mockPublish.mock.calls.map((c) => c[0]);
     const expenseCalls = calls.filter((c) => c.resource === "expense");
     expect(expenseCalls).toHaveLength(2);
-    for (const c of calls.filter((x) => x.resource !== "expense"))
+    const claimantNotices = calls.filter((x) => x.resource !== "expense");
+    // The claimant's notice is there (a loop over none would pass), and every one is theirs.
+    expect(claimantNotices.length).toBeGreaterThan(0);
+    for (const c of claimantNotices)
       expect(c).toMatchObject({
         resource: "notification",
         scopePath: "member",

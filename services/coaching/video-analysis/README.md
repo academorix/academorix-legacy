@@ -34,11 +34,24 @@ Everything is behind `video.analysis` (off everywhere) and only the local fake r
 | `GET /video/fixtures/:fixtureId/highlights` | guardian (own child), adult athlete (self), coach | approved reels |
 | `POST /internal/video/match-day-highlights` | internal | Match Day's read (same rules) |
 | `POST /internal/video/highlight-story-candidates` | internal | the auto stories contract (ids only; the community service applies its own consent) |
+| `GET /video/trials/slots/:slotId` | registration reviewer at the team | a trial session's video: session, tracks, each trialist's clips and stats (`video.trialDay`) |
+| `POST /video/trials/slots/:slotId/session` | registration reviewer | start the trial session's video (one per session) |
+| `POST /video/trials/sessions/:id/upload` | registration reviewer | signed multipart upload (private `match_video` slot) |
+| `POST /video/trials/sessions/:id/uploaded` | registration reviewer | stored 30 days and analysed (local fake runner) |
+| `PUT /video/trials/sessions/:id/tracks/:trackId` | registration reviewer | link a track to a consented trialist (or clear it) |
+| `POST /video/trials/sessions/:id/assess` | registration reviewer | cut each linked, consented trialist's clips (only them visible) |
+| `DELETE /video/trials/sessions/:id` | registration reviewer | delete the video, clips and stats |
+| `GET /video/trials/trialist` | registration reviewer | one trialist by trial candidate or registration id (next to the coach's outcome) |
+| `POST /video/trials/clips/:id/play` | registration reviewer | a five-minute signed link (consent re-checked) |
+| `GET` / `PUT /video/trials/settings` | reviewer reads, owner / admin edits | days a closed trial's clips and stats are kept (default 30) |
 
 Cron `video-highlights-retention` (daily) deletes approved reels at the season's end; subscriber
 `video-highlights-consent` deletes the reels of an athlete whose video consent ends.
 Cron `video-raw-retention` (daily) purges raw video 30 days after upload. Subscriber
 `video-analysis-consent` (on `safety.consent-changed`) unlinks and deletes on a withdrawal.
+Cron `video-trial-retention` (daily) deletes trialists' clips and stats at the trial's purge date and
+empty trial sessions; subscriber `video-trial-consent` (on `people.trial-video-consent-changed`)
+deletes them at once on a refusal or withdrawal.
 
 ## Pipeline
 

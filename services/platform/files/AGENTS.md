@@ -29,6 +29,10 @@
   for everyone (sealed, like `match_video`); they are signed only through `ownedFileUrl` after
   video-analysis has checked the coach / family and the consent of everyone left visible. Removed with
   `removeOwnedFiles` on rejection, consent withdrawal and the season's end.
+- Trial clips (`trial_clip`, video.trialDay): `storeGenerated` by `coaching/video-analysis` only (MP4),
+  owned by a trial assessment; sealed like the highlight slots (signed only through `ownedFileUrl`).
+  A trial session's raw video uses the `match_video` slot with a `vts_` owner (`requestVideoUpload`,
+  `completeVideoUpload`, `purgeMatchVideo` accept a match or a trial session).
 
 ## PII
 
@@ -38,4 +42,5 @@
 | Readers (user ids)   | `files` | internal |                                                                                      |
 | Match video (raw, children on the pitch) | `files` (`match_video`) + parts `<objectKey>/p/<n>` in `care-files` | special-category risk | never downloadable or public; purged after 30 days by video-analysis; no faces are derived from it |
 | Highlight clips / reels (blurred, no audio) | `files` (`highlight_clip`, `highlight_reel`) | special-category risk | one featured child; everyone else blurred; signed only through video-analysis; deleted on withdrawal and at the season's end |
+| Trial clips (blurred, no audio, one trialist) | `files` (`trial_clip`) | special-category risk | owned by a video-analysis trial assessment; signed only through video-analysis for `registrations.review` staff while the trialist's consent stands; deleted at the trial's retention date or on withdrawal |
 | Scan queue           | `scan_queue` | internal | global by design: tenant / file uuids + object key only; no name, uploader or content |

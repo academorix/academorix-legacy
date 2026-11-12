@@ -267,3 +267,36 @@ Open for the owner: (a) whether an academy may set its own reel retention instea
 [season end, as built]; (b) whether reels may ever be downloaded by families [no]; (c) whether the
 featured child's own `photo` consent is also required [no: `video` + `video_analysis` decide, as for
 the numbers]; (d) the GPU price for the clip step [the planning figure, 2 GPU seconds per clip second].
+
+## 13. Trial-day assessment from video (DRAFT, AI scope wave 2, flag `video.trialDay`)
+
+Status: **draft section for the owner and the privacy contact.** Built behind `video.trialDay` (off
+in development, staging and production) on top of `video.analysis`, on the local fake runner and
+fake clip runner only; the batch analysis and clip step refuse to run until this DPIA is signed. As
+built: `services/coaching/video-analysis/trial-day*.ts` (migration `31_trial_day`) and
+`services/academy/people/trials/trial-video*.ts` (migration `30_trial_video_consent`).
+
+Trialists are children (and some adults) invited to a trial session: they are **not yet members**,
+have no athlete record and no academy account. That is why this processing has its own consent,
+captured on the trial registration, and its own short retention.
+
+| Item | Answer |
+| --- | --- |
+| Data | The trial session's raw video (a private `match_video` file slot owned by the trial session, object key only, never a URL); tracked people (track id, bib number read by OCR with its confidence, role) and per-track metrics with confidence (`video_trial_tracks`, `video_trial_metrics`); the moments clips are cut around (kind, time, track, confidence); per trialist the link from their track to their trial registration (`candidate_id`, set by staff), their assessment (clip count, blur count, purge date) and their blurred clips (private `trial_clip` file slots, `video_trial_clips`). The video consent on the trial registration: granted or refused, by the guardian or the adult trialist, who recorded it and when, the consent text version (`trial_candidates.video_consent`). No names in any video table (names stay in people's trial registration and are read per request); no audio, frames, faces, crops or embeddings; no trialist id or name is sent to the analysis or the clip step |
+| Purpose | The staff who decide on registrations see each consented trialist's clips and video stats next to the coach's outcome (offer / waitlist / decline) when reviewing the trial and the registration request it became |
+| Who sees it | Only staff with `registrations.review` at the trial's team (people answers that, as the caller; anyone else, the team's coaches included, gets `not_found`). Never the trialist's family, other trialists' families, or anyone in a notification. The trial board shows the consent state to everyone who already sees the trialist (front desk, the team's coach) but only reviewers see clips and stats |
+| Consent rule (fail closed) | Footage of a trialist is used only with a **video consent recorded on the trial registration**: the guardian's for a child, the trialist's own from 18, against the current consent text (`trial-video-v1`). Recorded by the front desk (`leads.manage`) or a registration reviewer at the team; never assumed. Without it (never asked, refused, withdrawn, or given by the wrong person for the age) the trialist is never linked to a track, never measured, never clipped: they stay an anonymous, blurred track. Staff can link a track only to a consented trialist; the consent is re-checked at linking, at cutting (and again after the clip step ran), at every read and at every clip play |
+| Blurring | Each trialist's clip keeps only that trialist visible (`trialKeepTracks`): every other trialist (consented or not), coaches, parents and passers-by are blurred by the clip step (body box blur, whole picture when there are no boxes). A result that left anyone else visible is refused whole (`checkHighlightResult`), nothing of it is stored |
+| Stats shown | The known video metrics of the trialist's track at or above the 0.7 family confidence, as numbers; never a ranking, a score or a model's opinion. The coach's outcome stays the coach's decision |
+| Delivery | A five-minute signed link per clip play through video-analysis; the generic file download refuses `trial_clip` slots, even for their uploader |
+| Retention | Raw video: deleted 30 days after upload. A trialist's clips and stats: deleted when the trial is **closed without joining** (no-show, cancelled, declined, or the registration request declined or withdrawn) plus the academy's retention setting (**default 30 days**, 1 to 90, changed only by owners / admins, audited); 90 days after the session plus the retention if nobody decided; a year after the session if the trialist joined (the registration was accepted). At once on a consent refusal or withdrawal (`people.trial-video-consent-changed` → video-analysis deletes clips, files, stats and the link). The daily `video-trial-retention` cron applies the dates and deletes a session with no video and nobody linked left. Deleting the trial video deletes everything at once |
+| Region / processors | Video storage and analysis in the UAE (me-central-1) on our own open models (the detector, tracker and OCR listed in section 7); ffmpeg as a subprocess for the clips. No outside AI provider sees a frame; no Claude step in this feature. GPU seconds metered as credits (`video.trialDay`) |
+| Audit | `video_trial.*` actions with ids and counts only; the consent decision is audited on the trial booking (`trial_booking.saved`, field `videoConsent`, class pii: granted and who gave it) |
+| Flag | `video.trialDay` (tenant-overridable, off everywhere) on top of `video.analysis`; off → every trial video endpoint and the consent endpoint answer `not_found`, nothing is stored |
+
+Open for the owner: (a) the consent wording families see on the trial invitation [a plain sentence:
+"The academy may film the trial and keep short clips of your child for the coaches' decision, deleted
+30 days after the trial closes"; text version `trial-video-v1`]; (b) whether the coach of the team
+(not a registration reviewer) may also see the clips [no, as built]; (c) whether a joined trialist's
+clips should move to the athlete record instead of being kept a year [no: kept a year, then deleted];
+(d) the retention bounds [1 to 90 days, default 30].

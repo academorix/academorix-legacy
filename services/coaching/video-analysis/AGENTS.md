@@ -45,6 +45,17 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   `video-highlights-retention` cron deletes approved reels at the season's end. Only
   `LocalFakeClipRunner` runs; `BatchClipRunner` refuses until the DPIA is signed. Notifications
   name no child.
+- **Trial-day assessment** (`trial-day*.ts`, `trial-entities.ts`, `trial-wire.ts`, migration
+  `31_trial_day`; flag `video.trialDay`, off everywhere, on top of `video.analysis`; DPIA §13). Who:
+  `registrations.review` at the trial's team, answered by people (`people.trialVideoContext` as the
+  caller); everyone else `not_found`. A trialist is linked, measured or clipped only with a valid video
+  consent on the trial registration (people's `consentValid`), re-checked at link, cut, read and play.
+  Each trialist's clip keeps only their track (`trialKeepTracks`); `checkHighlightResult` refuses
+  anything else. Clips are `trial_clip` file slots owned by the assessment. Retention: raw video 30
+  days; `video-trial-retention` deletes a trialist's clips, stats and link at the trial's purge date
+  (`trialVideoPurgeAt` with the academy's `video_trial_settings` days, default 30); the
+  `video-trial-consent` subscription does it at once on `people.trial-video-consent-changed`. No names
+  are stored here; no Claude step.
 
 ## PII
 
@@ -59,3 +70,8 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 | Highlight reels (featured athlete id, confirmed track, status, reel file id, clip count, length, blur count, retention date) | `video_highlight_reels` | pii | the team's coaches; after approval the featured child's guardians / the adult athlete | deleted at the season's end, on rejection (files), on any featured / visible athlete's consent withdrawal, and with the match |
 | Highlight clips (window, kind, clip file id, blur counts) | `video_highlight_clips` | internal | as the reel | the files are private `highlight_clip` slots; no frame, face or URL stored |
 | Who is in a reel (athlete id, featured / visible) | `video_highlight_people` | pii | the team's coaches; families see a count of others visible, never who | drives the consent re-check and the withdrawal |
+| Trial session video (slot id, team, raw video file id + private object key, status, moments) | `video_trial_sessions` | internal | `registrations.review` staff at the trial's team | raw video purged 30 days after upload; a session with no video and nobody linked is deleted |
+| Trial tracks (track id, bib number, the linked trial candidate id) | `video_trial_tracks` | pii | as above | only a consented trialist is linked; a withdrawal or the retention unlinks |
+| Trial metrics (track, metric, value, confidence) | `video_trial_metrics` | pii (once linked) | as above; shown for consented, linked trialists only, confident numbers only | the linked track's metrics are deleted with the trialist |
+| Trialist assessments + clips (candidate id, track, purge date, clip windows, blur counts, `trial_clip` file ids) | `video_trial_assessments`, `video_trial_clips` | pii | as above | deleted with their files at the trial's retention date or at once on refusal / withdrawal |
+| Trial video retention (days) | `video_trial_settings` | internal | owners / admins edit; reviewers read | default 30, 1–90 |

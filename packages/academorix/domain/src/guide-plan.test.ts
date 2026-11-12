@@ -93,7 +93,10 @@ describe("compose_guide plans (plan §15)", () => {
   it("refuses more than 8 steps and free-form selectors", () => {
     const step = { kind: "spotlight", anchor: "header.help", text: "x" };
     expect(
-      ComposeGuideInput.safeParse({ title: "Too long", steps: Array(9).fill(step) }).success,
+      ComposeGuideInput.safeParse({
+        title: "Too long",
+        steps: Array.from({ length: 9 }, () => ({ ...step })),
+      }).success,
     ).toBe(false);
     expect(
       ComposeGuideInput.safeParse({

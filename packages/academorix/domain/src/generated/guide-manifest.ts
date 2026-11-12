@@ -35,4 +35,6 @@ export const GUIDE_MANIFEST: Readonly<Record<string, GuideManifestEntry>> = {
   "sidekick.permissions": {"route":null,"label":"console.guides.anchor.aiPermissions","drawer":"sidekick_settings","tab":"permissions","write":false,"apps":["console"]},
   "staff.invite": {"route":"people.staff","label":"console.guides.anchor.inviteStaff","permission":"iam.grants.manage","write":false,"apps":["console"]},
   "teams.new": {"route":"teams.list","label":"console.guides.anchor.newTeam","permission":"teams.create","write":false,"apps":["console"]},
+  "tours.list": {"route":"tours","label":"mobile.guides.anchor.tours","write":false,"apps":["mobile"]},
+  "tours.welcome": {"route":"tours","label":"mobile.guides.anchor.welcome","write":false,"apps":["mobile"]},
 };

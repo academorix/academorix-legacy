@@ -20053,5 +20053,9 @@
   "mobile.guides.youPress": "(تضغط عليه بنفسك)",
   "mobile.guides.anchor.welcome": "أعد جولة الترحيب",
   "mobile.guides.anchor.tours": "جولات الأقسام",
-  "mobile.guides.replayHint": "تأخذك الجولات عبر كل جزء من التطبيق. اختر واحدة لمشاهدتها مرة أخرى."
+  "mobile.guides.replayHint": "تأخذك الجولات عبر كل جزء من التطبيق. اختر واحدة لمشاهدتها مرة أخرى.",
+  "mobile.ai.ui.step": "Academorix AI: {what}",
+  "mobile.ai.ui.status.unavailable": "تعذّر ذلك هنا",
+  "mobile.ai.ui.status.declined": "رفضت ذلك",
+  "mobile.ai.ui.status.undone": "تم التراجع"
 }

@@ -1,5 +1,5 @@
 import { useMyAiCredits } from "@academorix/api/react";
-import { turnIsOpen, type Turn } from "@academorix/api";
+import { turnIsOpen, type AssistantGuide, type Turn } from "@academorix/api";
 import { Button } from "heroui-native";
 import { RotateCcw, Share2, ThumbsDown, ThumbsUp } from "lucide-react-native";
 import { Share, Text, View } from "react-native";
@@ -36,7 +36,13 @@ export function ChatTurn({
   onRerun,
   onRate,
   onOpen,
+  onUndo,
+  onGuide,
 }: {
+  /** Undo an undo-tier UI action Academorix AI ran (ADR 0037). */
+  onUndo?: (uiId: string) => void;
+  /** Play an AI guide block. */
+  onGuide?: (guide: AssistantGuide) => void;
   turn: Turn;
   last: boolean;
   /** Another turn is running or a conversation is opening. */
@@ -69,17 +75,46 @@ export function ChatTurn({
         <Text className="font-body text-sm text-muted">{t("mobile.ai.threads.refused")}</Text>
       ) : null}
 
-      {(turn.trail ?? []).map((e, i) => (
-        <Text key={i} className="font-body text-sm text-muted">
-          {e.kind === "ask"
-            ? e.answer
-              ? t("mobile.ai.ask.answered", { answer: e.answer })
-              : t("mobile.ai.ask.skipped", { question: e.question })
-            : e.approved
-              ? t("mobile.ai.approval.approved", { title: e.title })
-              : t("mobile.ai.approval.declined", { title: e.title })}
-        </Text>
-      ))}
+      {(turn.trail ?? []).map((e, i) =>
+        e.kind === "ui" ? (
+          // ADR 0037: what Academorix AI did in the app for the person, with Undo for the undo tier.
+          <View key={i} className="flex-row flex-wrap items-center gap-2">
+            <AiMark size={12} />
+            <Text className="font-body text-sm text-muted">
+              {t("mobile.ai.ui.step", {
+                what: e.args.record?.label
+                  ? e.args.record.label
+                  : e.args.route
+                    ? t.dynamic(`assistant.ui.route.${e.args.route}`, e.args.route)
+                    : t.dynamic(`console.assistant.ui.step.${e.action}`, e.action, { what: "" }),
+              })}
+              {e.status === "unavailable" || e.status === "declined" || e.status === "undone"
+                ? ` (${t(`mobile.ai.ui.status.${e.status}`)})`
+                : ""}
+            </Text>
+            {e.tier === "undo" && e.status === "done" && onUndo ? (
+              <Button
+                accessibilityLabel={t("mobile.ai.ui.undo")}
+                size="sm"
+                variant="ghost"
+                onPress={() => onUndo(e.uiId)}
+              >
+                <Button.Label>{t("mobile.ai.ui.undo")}</Button.Label>
+              </Button>
+            ) : null}
+          </View>
+        ) : (
+          <Text key={i} className="font-body text-sm text-muted">
+            {e.kind === "ask"
+              ? e.answer
+                ? t("mobile.ai.ask.answered", { answer: e.answer })
+                : t("mobile.ai.ask.skipped", { question: e.question })
+              : e.approved
+                ? t("mobile.ai.approval.approved", { title: e.title })
+                : t("mobile.ai.approval.declined", { title: e.title })}
+          </Text>
+        ),
+      )}
 
       <StepProgress
         steps={turn.steps ?? []}
@@ -117,7 +152,7 @@ export function ChatTurn({
       ) : null}
 
       {turn.blocks && turn.blocks.length > 0 && !running ? (
-        <AnswerBlocks blocks={turn.blocks} onOpen={onOpen} />
+        <AnswerBlocks blocks={turn.blocks} onGuide={onGuide} onOpen={onOpen} />
       ) : null}
 
       {/* The server's ledger (ai.credits.tokenPriced on, ADR 0038), never the model's words. */}

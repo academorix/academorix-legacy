@@ -63,6 +63,7 @@ import { ThemeRuntime } from "@/lib/theme-runtime";
 import { BODY_MAX_FONT_SCALE } from "@/components/ui/typography";
 import { APP_FONTS } from "@/lib/typography";
 import { MutationQueueProvider } from "@/lib/queue-runtime";
+import { GuideHost } from "@/components/guides/guide-host";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -913,6 +914,8 @@ function RootStack() {
           />
         </Stack.Protected>
       </Stack>
+      {/* Plan §15: the one guide player (tours, AI and saved guides), over every screen. */}
+      {signedIn ? <GuideHost /> : null}
     </>
   );
   // Face ID unlock (opt-in in Settings; always on in staff mode) covers the app after time away.

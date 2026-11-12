@@ -20053,5 +20053,9 @@
   "mobile.guides.youPress": "(нажимаете вы)",
   "mobile.guides.anchor.welcome": "Повторить приветственный обзор",
   "mobile.guides.anchor.tours": "Обзоры разделов",
-  "mobile.guides.replayHint": "Обзоры показывают каждую часть приложения. Выберите обзор, чтобы посмотреть его снова."
+  "mobile.guides.replayHint": "Обзоры показывают каждую часть приложения. Выберите обзор, чтобы посмотреть его снова.",
+  "mobile.ai.ui.step": "Academorix AI: {what}",
+  "mobile.ai.ui.status.unavailable": "здесь не получилось",
+  "mobile.ai.ui.status.declined": "вы отказались",
+  "mobile.ai.ui.status.undone": "отменено"
 }

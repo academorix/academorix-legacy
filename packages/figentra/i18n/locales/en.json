@@ -20053,5 +20053,9 @@
   "mobile.guides.youPress": "(you press it)",
   "mobile.guides.anchor.welcome": "Replay the welcome tour",
   "mobile.guides.anchor.tours": "Section tours",
-  "mobile.guides.replayHint": "Tours walk you through each part of the app. Pick one to see it again."
+  "mobile.guides.replayHint": "Tours walk you through each part of the app. Pick one to see it again.",
+  "mobile.ai.ui.step": "Academorix AI: {what}",
+  "mobile.ai.ui.status.unavailable": "couldn't do it here",
+  "mobile.ai.ui.status.declined": "you said no",
+  "mobile.ai.ui.status.undone": "undone"
 }

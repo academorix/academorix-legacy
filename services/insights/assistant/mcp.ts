@@ -3,14 +3,14 @@ import type { IncomingMessage } from "node:http";
 
 import { formatMoney, money } from "@academorix/domain";
 import { api, APIError } from "encore.dev/api";
-import { ai, commerce, scheduling } from "~encore/clients";
+import { ai, commerce, people, scheduling } from "~encore/clients";
 import { getAuthData } from "~encore/auth";
 
 import type { AuthData } from "../../lib/auth-data";
 import { mcpConfirmations } from "./cache";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "./minors";
 import { aiAllowedAthletes, AI_CONSENT_MISSING } from "./ai-consent";
-import { billingFacts } from "./context";
+import { billingFacts, familyNames } from "./context";
 
 /*
  * Spec 058 E.42 — the billing assistant's MCP tool server: `POST /assistant/mcp`, JSON-RPC 2.0
@@ -258,17 +258,25 @@ async function callTool(
       return text(JSON.stringify(facts.children), { children: facts.children });
     }
     case "explain_charges": {
-      // The children are read too, so a held-back child's name is removed from line text (C9).
-      const [inv, ent] = await Promise.all([commerce.myInvoices(as), commerce.myEntitlements(as)]);
+      // The children are read too (balances and the family), so a held-back child's name is
+      // removed from line text (C9).
+      const [inv, ent, fam] = await Promise.all([
+        commerce.myInvoices(as),
+        commerce.myEntitlements(as),
+        people.family(as),
+      ]);
+      const family = familyNames(fam);
       const allowed = await aiAllowedAthletes(
         [
           ...ent.children.map((c) => c.athleteId),
           ...inv.invoices.map((i) => i.athleteId).filter((x): x is string => !!x),
+          ...family.map((c) => c.athleteId),
         ],
         a,
       );
-      // C9: an invoice about a child without AI consent is dropped whole and counted.
-      const facts = billingFacts(ent.children, inv.invoices, allowed).facts as {
+      // C9: an invoice about a child without AI consent is dropped whole and counted; on a
+      // family-level invoice a line naming such a child is left out (review R3).
+      const facts = billingFacts(ent.children, inv.invoices, allowed, family).facts as {
         invoices: { number: string }[];
         invoicesWithoutAiConsent?: number;
       };

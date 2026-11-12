@@ -2,7 +2,13 @@ import { formatMoney, sport, type Money } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
 import { attendance, commerce, people, scheduling } from "~encore/clients";
 
-import { aiAllowedAthletes, assertAiConsent, splitByConsent, withoutNames } from "./ai-consent";
+import {
+  aiAllowedAthletes,
+  assertAiConsent,
+  namesAny,
+  splitByConsent,
+  withoutNames,
+} from "./ai-consent";
 
 /*
  * Context builders — what each AI capability may know. Every read goes to the owning service
@@ -251,20 +257,29 @@ export function billingFacts(
    * their invoices (lines, amounts, dates): dropped whole and counted, never sent masked.
    */
   allowed?: ReadonlySet<string>,
+  /**
+   * The family's children (people.family), so a child without AI consent who has no session
+   * balance is held back too: their name is removed from line text, in any letter case.
+   */
+  family: readonly { athleteId: string; name: string }[] = [],
 ): BuiltContext {
   const consent = allowed
     ? splitByConsent(allChildren, (c) => c.athleteId, allowed)
     : { kept: [...allChildren], withheld: 0 };
   const children = consent.kept;
   const heldBack = allChildren.filter((c) => !children.includes(c));
+  const heldBackNames = [
+    ...heldBack.map((c) => c.athleteName),
+    ...(allowed ? family.filter((c) => !allowed.has(c.athleteId)).map((c) => c.name) : []),
+  ].flatMap((n) => [n, firstName(n)]);
   const names = new Map(children.map((c) => [c.athleteId, firstName(c.athleteName)]));
   const shorten = (text: string) =>
     withoutNames(
       children.reduce((t, c) => {
         const full = c.athleteName.trim();
-        return full ? t.split(full).join(firstName(full)) : t;
+        return full ? withoutNames(t, [full], firstName(full)) : t;
       }, text),
-      heldBack.flatMap((c) => [c.athleteName, firstName(c.athleteName)]),
+      heldBackNames,
     );
   // An invoice about a child without AI consent is left out whole (a family-level invoice with
   // no child stays); only the count is sent.
@@ -273,6 +288,10 @@ export function billingFacts(
     : [...invoices];
   const invoicesWithheld = invoices.length - sendable.length;
   const recent = sendable.slice(0, BILLING_INVOICES);
+  // On a family-level invoice, a line that names a child without AI consent is left out
+  // (review R3); the invoice keeps its totals and says how many lines were left out.
+  const linesOf = (i: BillingInvoice) =>
+    i.athleteId ? i.lines : i.lines.filter((l) => !namesAny(l.description, heldBackNames));
   return {
     facts: {
       children: children.map((c) => ({
@@ -310,12 +329,15 @@ export function billingFacts(
         issuedOn: i.issuedOn,
         dueOn: i.dueOn,
         paidOn: i.paidOn,
-        lines: i.lines.map((l) => ({
+        lines: linesOf(i).map((l) => ({
           description: shorten(l.description),
           quantity: l.quantity,
           unitPrice: amount(l.unit),
           total: amount(l.total),
         })),
+        ...(linesOf(i).length < i.lines.length
+          ? { linesWithoutAiConsent: i.lines.length - linesOf(i).length }
+          : {}),
         subtotal: amount(i.subtotal),
         discount: amount(i.discount),
         tax: amount(i.tax),
@@ -332,13 +354,28 @@ export function billingFacts(
 
 /** A payer's billing, as they see it in the wallet (commerce's family endpoints, as the caller). */
 export async function familyBillingContext(): Promise<BuiltContext> {
-  const [ent, inv] = await Promise.all([commerce.myEntitlements(), commerce.myInvoices()]);
+  const [ent, inv, fam] = await Promise.all([
+    commerce.myEntitlements(),
+    commerce.myInvoices(),
+    people.family(),
+  ]);
+  const family = familyNames(fam);
   const ids = [
     ...ent.children.map((c) => c.athleteId),
     ...inv.invoices.map((i) => i.athleteId).filter((x): x is string => !!x),
+    ...family.map((c) => c.athleteId),
   ];
   return {
-    ...billingFacts(ent.children, inv.invoices, await aiAllowedAthletes(ids)),
+    ...billingFacts(ent.children, inv.invoices, await aiAllowedAthletes(ids), family),
     actions: billingActions(inv.invoices),
   };
 }
+
+/** The family's children as `billingFacts` reads them (id + full name; never sent as such). */
+export const familyNames = (fam: {
+  children: readonly { athlete: { id: string; firstName: string; lastName: string } }[];
+}) =>
+  fam.children.map((c) => ({
+    athleteId: c.athlete.id,
+    name: `${c.athlete.firstName} ${c.athlete.lastName}`,
+  }));

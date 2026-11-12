@@ -82,7 +82,12 @@ import { EnumCombobox } from "@/components/dashboard/pickers";
 import { LabelAdornment } from "@/components/dashboard/help/field-help";
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
-import { BrandLogoSlots, BrandSample, BrandStatusNote } from "@/components/platform";
+import {
+  BrandLogoSlots,
+  BrandSample,
+  BrandStatusNote,
+  MultiChoiceCards,
+} from "@/components/platform";
 import { InlineHelp } from "@/components/platform/inline-help";
 import { useI18n } from "@/lib/i18n";
 import { clearMemberCaches } from "@/lib/remote-config";
@@ -707,40 +712,19 @@ function SportsStep({ ctx }: { ctx: StepContext }) {
         await ctx.complete({ sports: value });
       }}
     >
-      <div
-        aria-label={t("console.onb.sports.title")}
-        className="grid gap-2 sm:grid-cols-2"
-        role="group"
-      >
-        {SIGNUP_SPORTS.map((key) => {
-          const on = value.includes(key);
-          return (
-            <button
-              key={key}
-              aria-pressed={on}
-              className={clsx(
-                "flex min-h-14 items-center gap-3 rounded-lg border px-4 text-start transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus",
-                on
-                  ? "border-accent bg-accent-soft/50 font-semibold"
-                  : "border-separator hover:bg-surface-secondary",
-              )}
-              type="button"
-              onClick={() => toggle(key)}
-            >
-              <span
-                aria-hidden
-                className={clsx(
-                  "grid size-5 place-items-center rounded-full border",
-                  on ? "border-accent bg-accent text-accent-foreground" : "border-separator",
-                )}
-              >
-                {on ? <Check className="size-3" /> : null}
-              </span>
-              {t.dynamic(`console.signup.sport.${key}`, sport(key).name)}
-            </button>
-          );
-        })}
-      </div>
+      <MultiChoiceCards<SportKey>
+        ariaLabel={t("console.onb.sports.title")}
+        options={SIGNUP_SPORTS.map((key) => ({
+          id: key,
+          label: t.dynamic(`console.signup.sport.${key}`, sport(key).name),
+        }))}
+        value={value}
+        onChange={(next) => {
+          // One click toggles one sport; `toggle` keeps the order they were picked in.
+          const key = SIGNUP_SPORTS.find((k) => next.includes(k) !== value.includes(k));
+          if (key) toggle(key);
+        }}
+      />
       {value.length === 0 ? (
         <p className="type-small text-danger" role="alert">
           {t("console.onb.sports.pickOne")}

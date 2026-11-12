@@ -49,6 +49,9 @@ decision 2026-11-11), never a browser `<input type="time">` or two loose date fi
 `useFileUpload`; settings rows → the settings registry row components (title, description, control,
 inherited/override badge); visual choices (theme, density, layout, sidebar) → `ChoiceCards` with a
 token-drawn preview (`components/platform/choice-cards`), never a bare segmented control.
+Several choices from a short fixed set (sports, age groups) → `MultiChoiceCards` (HeroUI Pro
+`CheckboxButtonGroup`, `components/platform/multi-choice-cards`; `card` or `chip` size), never
+hand-made `aria-pressed` buttons.
 
 ## 4. Visual rules
 

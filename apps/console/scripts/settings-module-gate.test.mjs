@@ -7,6 +7,7 @@ import { test } from "node:test";
 
 import {
   PREPARE_FIRST_KEYS,
+  permissionOffered,
   settingOffered,
 } from "../src/components/dashboard/settings/framework/module-gate.ts";
 
@@ -57,4 +58,24 @@ test("the settings search and the settings cards both ask the gate", () => {
   assert.match(read("framework/model.ts"), /offered\(m\.key\)/);
   assert.match(read("framework/framework-page.tsx"), /settingOffered\(/);
   assert.match(read("settings-shell.tsx"), /settingOffered\(/);
+});
+
+/* Review 2026-11-12, F10: "Community — …" permissions are not listed in Users & access while off. */
+test("community permissions are listed only while the community is on", () => {
+  for (const k of ["community.view", "community.moderate", "community.oversee"]) {
+    assert.equal(permissionOffered(k, off), false, k);
+    assert.equal(permissionOffered(k, on), true, k);
+  }
+  assert.equal(permissionOffered("athletes.edit", off), true);
+  assert.equal(permissionOffered("messages.oversee", off), true);
+});
+
+test("Users & access asks the gate for both the picker and the effective list", () => {
+  const page = readFileSync(
+    resolve(import.meta.dirname, "../src/components/dashboard/settings/users-access-page.tsx"),
+    "utf8",
+  );
+  assert.match(page, /permissionOffered\(key, moduleOn\)/);
+  assert.match(page, /options,/);
+  assert.match(page, /\.filter\(offered\)/);
 });

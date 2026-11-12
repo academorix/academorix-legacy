@@ -22,3 +22,22 @@ export function settingOffered(key: string, moduleOn: (module: "community") => b
     if (key.startsWith(prefix) && !moduleOn(module)) return false;
   return true;
 }
+
+/*
+ * Permissions of a module that is off are not listed in Users & access either (review
+ * 2026-11-12, F10): "Community — …" would describe something the academy doesn't have. They
+ * stay inert while off (the server refuses every community endpoint); this is presentation only.
+ */
+const MODULE_PERMISSION_PREFIXES: readonly (readonly [prefix: string, module: "community"])[] = [
+  ["community.", "community"],
+];
+
+/** Whether Users & access lists this permission key, given which modules are on. */
+export function permissionOffered(
+  key: string,
+  moduleOn: (module: "community") => boolean,
+): boolean {
+  for (const [prefix, module] of MODULE_PERMISSION_PREFIXES)
+    if (key.startsWith(prefix) && !moduleOn(module)) return false;
+  return true;
+}

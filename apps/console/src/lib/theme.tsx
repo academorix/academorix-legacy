@@ -293,6 +293,9 @@ export function useTheme(): ThemeState {
   return t;
 }
 
+/** The academy whose theme the pre-paint script would paint (null = none stored). */
+export const storedBrandTenant = (): string | null => storage.active();
+
 /** The stored theme of the last active academy is not the baseline (signed-out Powered-by). */
 export function lastAcademyIsBranded(): boolean {
   const id = storage.active();

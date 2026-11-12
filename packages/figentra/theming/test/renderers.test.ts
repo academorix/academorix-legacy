@@ -61,10 +61,18 @@ function memoryKv() {
 }
 
 /** Run the inline pre-paint script against a fake document / storage / matchMedia. */
-function runPrePaint(src: string, kv: ReturnType<typeof memoryKv>, prefersDark: boolean) {
+function runPrePaint(
+  src: string,
+  kv: ReturnType<typeof memoryKv>,
+  prefersDark: boolean,
+  cookie = "",
+) {
   const root = fakeRoot();
   const fn = new Function("document", "window", src);
-  fn({ documentElement: root }, { localStorage: kv, matchMedia: () => ({ matches: prefersDark }) });
+  fn(
+    { documentElement: root, cookie },
+    { localStorage: kv, matchMedia: () => ({ matches: prefersDark }) },
+  );
   return root;
 }
 
@@ -106,6 +114,28 @@ describe("Property 7: pre-paint equals computed (5.1–5.3, 5.7)", () => {
     expect(runPrePaint(script, kv, false).classes.has("dark")).toBe(true);
     kv.setItem("test.legacy", "light");
     expect(runPrePaint(script, kv, false).classes.has("light")).toBe(true);
+  });
+
+  it("with a hint cookie configured, a stored academy paints only while the hint is present", () => {
+    const gated = prePaintScript({
+      prefix: "test",
+      defaultMode: "dark",
+      signedInCookie: "amx_signed_in",
+    });
+    const out = computeTheme(
+      randomInput(rng(5)),
+      { mode: "light", preset: PRESET_IDS[0]!, textSize: "md" },
+      defs,
+    );
+    const kv = memoryKv();
+    const store = createThemeStorage("test", kv);
+    store.write("ten_a", prePaintRecord(out));
+    store.setActive("ten_a");
+    expect(runPrePaint(gated, kv, false, "").props.size).toBe(0);
+    expect(runPrePaint(gated, kv, false, "other=1; amx_signed_in=").props.size).toBe(0);
+    expect(runPrePaint(gated, kv, false, "a=b; amx_signed_in=1").props.size).toBeGreaterThan(0);
+    // Without the option the stored theme always paints (as before).
+    expect(runPrePaint(script, kv, false, "").props.size).toBeGreaterThan(0);
   });
 
   it("clearAll forgets every academy and the pointer, so the pre-paint paints the baseline", () => {
@@ -162,6 +192,7 @@ describe("Property 7: pre-paint equals computed (5.1–5.3, 5.7)", () => {
       prefix: "academorix",
       defaultMode: "dark",
       legacyModeKey: "academorix.console.theme",
+      signedInCookie: "amx_signed_in",
     });
     expect(html).toContain(expected);
   });

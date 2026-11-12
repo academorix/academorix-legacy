@@ -138,6 +138,11 @@ test("session call sites reset the brand: sign-out, expiry, signed-out cold star
   const code = read("../src/lib/console-session.tsx");
   assert.match(code, /setEnded\("signed_out"\);\s*clearAcademyBrand\(\)/);
   assert.match(code, /setEnded\("expired"\);[\s\S]*?clearAcademyBrand\(\)/);
-  assert.match(code, /if \(!v\) clearAcademyBrand\(\)/);
+  assert.match(code, /if \(!v\) clearAcademyBrand\(\{ keepLive: false \}\)/);
   assert.match(code, /clearAcademyBrand\(\{ keepLive: true \}\)/);
+});
+
+test("the console gate drops a stored brand that is not the session's academy", () => {
+  const code = read("../src/app/root.tsx");
+  assert.match(code, /stored && stored !== activeTenant\) clearAcademyBrand\(\)/);
 });

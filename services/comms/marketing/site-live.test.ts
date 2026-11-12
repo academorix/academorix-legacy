@@ -278,6 +278,66 @@ describe("the snapshot (§18.4)", () => {
     ).toBeNull();
   });
 
+  it("the size cap is measured on the kept state, not on the unmerged updates (a large swap saves)", async () => {
+    const one = await open(A.admin);
+    // A refused 300 KB section is kept in the state; replacing its text with another 300 KB one
+    // makes the unmerged updates ~600 KB while the state itself stays ~300 KB.
+    const first = edit(one.doc, addText("swap", "a".repeat(300 * 1024)));
+    const r1 = await marketing.saveSiteLiveDocument({ update: first }, { authData: A.admin });
+    expect(r1.problem?.message).toBe("document: larger than 256 KB");
+    const swap = edit(one.doc, (d) => ({
+      ...d,
+      pages: d.pages.map((p) => ({
+        ...p,
+        sections: p.sections.map((s) =>
+          s.id === "swap" ? { ...s, body: { en: "b".repeat(300 * 1024) } } : s,
+        ),
+      })),
+    }));
+    const r2 = await marketing.saveSiteLiveDocument({ update: swap }, { authData: A.admin });
+    expect(r2.problem?.message).toBe("document: larger than 256 KB");
+    const drop = edit(one.doc, (d) => ({
+      ...d,
+      pages: d.pages.map((p) => ({ ...p, sections: p.sections.filter((s) => s.id !== "swap") })),
+    }));
+    expect(
+      (await marketing.saveSiteLiveDocument({ update: drop }, { authData: A.admin })).problem,
+    ).toBeNull();
+  });
+
+  it("nothing is handed back when the stored state lacks nothing the sender has", async () => {
+    const one = await open(A.admin);
+    const r = await marketing.saveSiteLiveDocument(
+      { update: edit(one.doc, addText("quiet", "Quiet edit")) },
+      { authData: A.admin },
+    );
+    expect(r.problem).toBeNull();
+    // Only the sender's own edit, with deletions on its side: nothing new for anyone.
+    expect(fromBase64(r.lack).length).toBeLessThanOrEqual(2);
+    const drop = edit(one.doc, (d) => ({
+      ...d,
+      pages: d.pages.map((p) => ({ ...p, sections: p.sections.filter((s) => s.id !== "quiet") })),
+    }));
+    const r2 = await marketing.saveSiteLiveDocument({ update: drop }, { authData: A.admin });
+    expect(fromBase64(r2.lack).length).toBeLessThanOrEqual(2);
+  });
+
+  it("a read-only academy cannot write the draft through co-editing", async () => {
+    const one = await open(A.admin);
+    const before = await draftOf(A.admin);
+    const ro = { ...A.admin, tenantReadOnly: true };
+    const r = await marketing.saveSiteLiveDocument(
+      { update: edit(one.doc, addText("ro-1", "Read only")) },
+      { authData: ro },
+    );
+    expect(r).toMatchObject({ saved: false, current: false, version: one.version });
+    expect(r.problem?.code).toBe("failed_precondition");
+    expect(await draftOf(A.admin)).toEqual(before);
+    // Not kept either: a later open does not carry the edit.
+    const again = await open(A.admin);
+    expect(JSON.stringify(readSite(again.doc))).not.toContain("ro-1");
+  });
+
   it("a choice the member may not make is refused as in a v2 save", async () => {
     const one = await open(A.admin);
     const r = await marketing.saveSiteLiveDocument(
@@ -416,6 +476,33 @@ describe("liveState (pure)", () => {
     const sections = readSite<SiteDocumentV2>(d).pages[0]!.sections;
     expect(sections.map((x) => x.id)).toEqual(["t", "live"]);
     expect(sections[0]).toMatchObject({ body: { en: "two" } });
+  });
+
+  it("compaction waits while the state holds edits that are not in the draft", () => {
+    const draft = site("kept");
+    const doc = siteDocFrom(draft);
+    // A snapshot that was refused: the state keeps an edit the stored draft never got.
+    writeSite(doc, draft, {
+      ...draft,
+      pages: draft.pages.map((p) => ({
+        ...p,
+        sections: [...p.sections, { id: "refused", kind: "text", body: { en: "Kept" } }],
+      })),
+    });
+    const state = Y.encodeStateAsUpdate(doc);
+    const open = { compact: true, minBytes: 0 };
+    const same = liveState(draft, 3, { state, draftVersion: 3, base: draft }, open);
+    expect(same).toMatchObject({ compacted: false, changed: false });
+    expect(same.state).toBe(state);
+    // A draft saved elsewhere folds in as usual (the kept edit survives it too).
+    const newer = liveState(site("elsewhere"), 4, { state, draftVersion: 3, base: draft }, open);
+    expect(newer.compacted).toBe(false);
+    const d = new Y.Doc();
+    Y.applyUpdate(d, newer.state);
+    expect(readSite<SiteDocumentV2>(d).pages[0]!.sections.map((x) => x.id)).toEqual([
+      "t",
+      "refused",
+    ]);
   });
 
   it("compacts only when asked and grown past the threshold", () => {

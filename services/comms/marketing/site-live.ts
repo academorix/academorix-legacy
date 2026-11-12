@@ -27,6 +27,7 @@ import { config, iam, tenancy } from "~encore/clients";
 
 import { can } from "../../lib/authz";
 import { guard } from "../../lib/errors";
+import { readOnlyError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
 import { inTenant, me, rootOf, type Caller } from "./shared";
 import { SESSION_GAP_MS, recheckChoices } from "./site-v2";
@@ -154,7 +155,7 @@ export interface LiveState {
 
 /**
  * The shared state for a draft (pure; exported for tests). None stored, or compaction asked for
- * and due: a fresh document from the draft. A draft saved outside the live session since (the 3a
+ * and due, and the state is exactly the stored draft: a fresh document from the draft. A draft saved outside the live session since (the 3a
  * editor, a revert): folded in as one more change, three-way against the draft the state last held
  * (`base`), so only what that save changed is applied and live edits not yet snapshotted are kept.
  */
@@ -172,13 +173,34 @@ export function liveState(
   });
   if (!live || !live.state.length) return fresh(false);
   const threshold = Math.max(opts.minBytes ?? COMPACT_MIN_BYTES, COMPACT_RATIO * jsonBytes(draft));
-  if (opts.compact && live.state.length > threshold) return fresh(true);
+  // Only a state that holds nothing but the stored draft is rebuilt from it: edits a refused
+  // snapshot kept (or a draft saved elsewhere not yet folded in) would be dropped otherwise.
+  if (
+    opts.compact &&
+    live.state.length > threshold &&
+    live.draftVersion === draftVersion &&
+    projectsTo(live.state, draft)
+  )
+    return fresh(true);
   if (live.draftVersion === draftVersion)
     return { state: live.state, base: live.base ?? draft, changed: false, compacted: false };
   const doc = new Y.Doc();
   Y.applyUpdate(doc, live.state);
   writeSite(doc, live.base ?? readSite(doc), draft);
   return { state: Y.encodeStateAsUpdate(doc), base: draft, changed: true, compacted: false };
+}
+
+/** The stored state, as the draft it projects to (compaction waits until this is the stored draft). */
+function projectsTo(state: Uint8Array, draft: SiteDocumentV2): boolean {
+  const doc = new Y.Doc();
+  try {
+    Y.applyUpdate(doc, state);
+    return !isEmptySiteDoc(doc) && jsonEqual(readSite(doc), draft);
+  } catch {
+    return false;
+  } finally {
+    doc.destroy();
+  }
 }
 
 const asLive = (r: LiveRow | null) =>
@@ -209,6 +231,8 @@ export const siteLiveDocument = api(
       const a = await admit();
       const exists = await inTenant(a, async (em) => !!(await readDraft(em)));
       let fallback: SiteDocumentV2 | null = null;
+      // A read-only academy cannot seed its first draft (that is a write).
+      if (!exists && a.tenantReadOnly === true) throw readOnlyError();
       if (!exists) {
         const { academy } = await tenancy.academyProfile({ tenantId: a.tenantID });
         const locale =
@@ -260,13 +284,39 @@ export interface SiteLiveSaveWire {
   lack: string;
 }
 
+/**
+ * A read-only academy (trial ended): the draft stays as it is, as `PUT /marketing/site/v2` would
+ * refuse it. Internal calls skip the read-only guard, so the snapshot says it in the answer: a
+ * `refused` problem with 3a's reason, nothing merged and nothing written.
+ */
+async function readOnlySave(a: Caller): Promise<SiteLiveSaveWire> {
+  const e = readOnlyError();
+  return inTenant(a, async (em) => {
+    const row = await readDraft(em);
+    const live = asLive(await readLive(em));
+    return {
+      version: row?.version ?? 0,
+      saved: false,
+      current: false,
+      problem: { code: e.code, message: e.message },
+      sv: toBase64(
+        live?.state.length
+          ? Y.encodeStateVectorFromUpdate(live.state)
+          : Y.encodeStateVector(new Y.Doc()),
+      ),
+      lack: toBase64(Y.encodeStateAsUpdate(new Y.Doc())),
+    };
+  });
+}
+
 interface Merged {
   base: number;
   projection: SiteDocumentV2;
   draft: SiteDocumentV2;
   prev: DraftRow;
   state: Uint8Array;
-  incomingSv: Uint8Array;
+  /** What the stored state holds that the sent one lacked (an empty update when nothing). */
+  lack: Uint8Array;
 }
 
 /**
@@ -281,6 +331,7 @@ export const saveSiteLiveDocument = api(
   async (req: { update: string }): Promise<SiteLiveSaveWire> =>
     guard(async () => {
       const a = await admit();
+      if (a.tenantReadOnly === true) return readOnlySave(a);
       if (base64Bytes(req.update) > MAX_DOC_BYTES + MAX_UPDATE_BYTES)
         throw APIError.resourceExhausted("The shared draft is too large");
       let incoming: Uint8Array;
@@ -298,20 +349,28 @@ export const saveSiteLiveDocument = api(
         const draft = upgradeSite(prev.draft);
         const live = liveState(draft, prev.version, asLive(await readLive(em)));
         const before = live.state;
-        let merged: Uint8Array;
+        const doc = new Y.Doc();
+        const mine = new Y.Doc();
         let incomingSv: Uint8Array;
         try {
-          merged = Y.mergeUpdates([before, incoming]);
-          incomingSv = Y.encodeStateVectorFromUpdate(incoming);
+          Y.applyUpdate(doc, before);
+          Y.applyUpdate(doc, incoming);
+          Y.applyUpdate(mine, incoming);
+          incomingSv = Y.encodeStateVector(mine);
         } catch {
           throw APIError.invalidArgument("not a document update");
         }
-        if (merged.length > MAX_DOC_BYTES)
-          throw APIError.resourceExhausted("The shared draft is too large");
-        const doc = new Y.Doc();
-        Y.applyUpdate(doc, merged);
         if (isEmptySiteDoc(doc)) throw APIError.invalidArgument("not a website document");
+        // The size of the state as kept: measured after applying (`mergeUpdates` does not
+        // garbage-collect, so a large content swap would look bigger than it is).
         const state = Y.encodeStateAsUpdate(doc);
+        if (state.length > MAX_DOC_BYTES)
+          throw APIError.resourceExhausted("The shared draft is too large");
+        // Nothing the sender lacked (same structs, same deletions): no update goes back.
+        const lack = Y.equalSnapshots(Y.snapshot(mine), Y.snapshot(doc))
+          ? Y.encodeStateAsUpdate(new Y.Doc())
+          : Y.diffUpdate(state, incomingSv);
+        mine.destroy();
         await writeLive(em, a, { state, base: live.base }, prev.version);
         return {
           base: prev.version,
@@ -319,7 +378,7 @@ export const saveSiteLiveDocument = api(
           draft,
           prev,
           state,
-          incomingSv,
+          lack,
         };
       });
 
@@ -390,7 +449,7 @@ export const saveSiteLiveDocument = api(
         current: !problem && (saved || !changed),
         problem,
         sv: toBase64(Y.encodeStateVectorFromUpdate(m.state)),
-        lack: toBase64(Y.diffUpdate(m.state, m.incomingSv)),
+        lack: toBase64(m.lack),
       };
     }),
 );

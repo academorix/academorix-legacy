@@ -12,7 +12,7 @@ import { currentSite, type PublicSite } from "@/lib/site";
 import { dirFor, httpsUrl, localeFor, safeColor } from "@/lib/site-url";
 
 /** The redesigned site's stylesheet (a static file; bump `v` when it changes). */
-const V2_STYLESHEET = "/v2/site.css?v=2";
+const V2_STYLESHEET = "/v2/site.css?v=3";
 
 /** The one root layout: `<html lang dir>` in the visited language, the academy's brand colour. */
 type Props = { children: ReactNode; params: Promise<{ locale: string }> };

@@ -14,6 +14,8 @@ export interface V2Labels {
   unavailable: string;
   group: string;
   rest: string;
+  /** The schedule when no chosen group has a weekly time. */
+  scheduleNone: string;
   noTrials: string;
   directions: string;
   visit: string;
@@ -34,6 +36,7 @@ export const V2_LABELS: Record<SiteLocale, V2Labels> = {
     unavailable: "This list isn't available right now. Please try again later.",
     group: "Group",
     rest: "Rest",
+    scheduleNone: "Ask us for this term's training times.",
     noTrials: "No upcoming dates right now. Check back soon.",
     directions: "Get directions",
     visit: "Visit",
@@ -52,6 +55,7 @@ export const V2_LABELS: Record<SiteLocale, V2Labels> = {
     unavailable: "هذه القائمة غير متاحة الآن. يُرجى المحاولة لاحقًا.",
     group: "المجموعة",
     rest: "راحة",
+    scheduleNone: "اسألونا عن مواعيد التدريب لهذا الفصل.",
     noTrials: "لا توجد مواعيد قادمة حاليًا. تابعونا قريبًا.",
     directions: "احصل على الاتجاهات",
     visit: "زورونا",
@@ -70,6 +74,7 @@ export const V2_LABELS: Record<SiteLocale, V2Labels> = {
     unavailable: "Этот список сейчас недоступен. Попробуйте позже.",
     group: "Группа",
     rest: "Нет занятий",
+    scheduleNone: "Уточните у нас расписание тренировок на этот сезон.",
     noTrials: "Ближайших дат пока нет. Загляните позже.",
     directions: "Как добраться",
     visit: "Адрес",

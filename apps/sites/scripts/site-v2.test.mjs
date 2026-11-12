@@ -79,6 +79,18 @@ test("the schedule table: only days with training, rest elsewhere, the academy's
   assert.match(t.rows[0].cells[1][0], /4:00/);
 });
 
+test("the schedule table leaves out groups with no weekly time; none left means no rows", () => {
+  const items = [
+    { key: "a", label: { en: "Minis" }, slots: [{ weekday: 0, start: "16:00", end: "17:00" }] },
+    { key: "b", label: { en: "Juniors" }, slots: [] },
+  ];
+  assert.deepEqual(
+    scheduleTable(items, "en", "en", "sun").rows.map((r) => r.label),
+    ["Minis"],
+  );
+  assert.deepEqual(scheduleTable([items[1]], "en", "en", "sun"), { days: [], rows: [] });
+});
+
 test("trial dates read the wall time as written, in every language", () => {
   assert.deepEqual(dateBlock("2026-11-21T09:00", "en"), { month: "Nov", day: "21" });
   assert.match(whenLine("2026-11-21T09:00", "2026-11-21T10:00", "en"), /^Saturday, 9:00/);

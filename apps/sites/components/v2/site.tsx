@@ -544,6 +544,8 @@ export function V2Section({ s, ctx, first }: { s: PublicSiteSection; ctx: V2Ctx;
             <Head ctx={ctx} first={first} title={s.title} />
             {!table ? (
               <Unavailable ctx={ctx} />
+            ) : !table.rows.length ? (
+              <p className="v2-muted">{ctx.v2.scheduleNone}</p>
             ) : (
               <>
                 <div className="v2-table-wrap">
@@ -687,7 +689,12 @@ export function V2Section({ s, ctx, first }: { s: PublicSiteSection; ctx: V2Ctx;
                         <h3 className="v2-h">{t(ctx, it.label)}</h3>
                         {address ? <p>{address}</p> : null}
                         {directions ? (
-                          <a href={directions} rel={OUTBOUND_REL} target="_blank">
+                          <a
+                            className="v2-tap"
+                            href={directions}
+                            rel={OUTBOUND_REL}
+                            target="_blank"
+                          >
                             {ctx.v2.directions}
                           </a>
                         ) : null}

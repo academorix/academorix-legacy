@@ -755,6 +755,13 @@ html[data-site="v2"] .v2-band a {
   margin: 0;
 }
 
+/* a stand-alone text link that must still be a 44 px tap target */
+.v2-tap {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 /* footer */
 .v2-footer {
   background: var(--v2-band);

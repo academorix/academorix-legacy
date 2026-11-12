@@ -106,16 +106,18 @@ export function scheduleTable(
   const days = weekOrder(weekStart).filter((d) => used.has(d));
   return {
     days,
-    rows: items.map((i) => ({
-      key: i.key,
-      label: tx(i.label, locale, fallback),
-      cells: days.map((d) => {
-        const at = (i.slots ?? []).filter((s) => s.weekday === d);
-        return at.length
-          ? at.map((s) => `${timeText(s.start, locale)}–${timeText(s.end, locale)}`)
-          : null;
-      }),
-    })),
+    rows: items
+      .filter((i) => (i.slots ?? []).length > 0)
+      .map((i) => ({
+        key: i.key,
+        label: tx(i.label, locale, fallback),
+        cells: days.map((d) => {
+          const at = (i.slots ?? []).filter((s) => s.weekday === d);
+          return at.length
+            ? at.map((s) => `${timeText(s.start, locale)}–${timeText(s.end, locale)}`)
+            : null;
+        }),
+      })),
   };
 }
 

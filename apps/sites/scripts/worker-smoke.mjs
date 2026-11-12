@@ -306,7 +306,7 @@ const problems = await runWorkerSmoke({
           'data-site="v2"',
           "Train like an eagle",
           "Mini Eagles",
-          "/v2/site.css?v=2",
+          "/v2/site.css?v=3",
         )(res) ??
         onlyOurScripts(res) ??
         fontBudget(),
@@ -317,7 +317,7 @@ const problems = await runWorkerSmoke({
       expect: (res) =>
         page(200, "<html", 'dir="rtl"', "تدرّب كالنسر", "النسور الصغار")(res) ?? onlyOurScripts(res),
     },
-    { path: "/v2/site.css?v=2", expect: answers(200, 'html[data-site="v2"]') },
+    { path: "/v2/site.css?v=3", expect: answers(200, 'html[data-site="v2"]') },
     { path: "/nope", headers: VISITOR, expect: page(404) },
   ],
 });

@@ -133,9 +133,20 @@ describe("weeklySlots", () => {
       { weekday: 0, start: "16:30", end: "17:30" },
     ]);
   });
-  it("ignores ended, counted, daily and malformed rules", () => {
+  it("reads a counted series while it can still run, and drops it after", () => {
+    // Starts Sun 1 Nov, Sun + Tue, 4 sessions: two weeks, so it can run until Sat 14 Nov at most.
+    const counted = s("FREQ=WEEKLY;BYDAY=SU,TU;COUNT=4");
+    expect(weeklySlots(counted, "2026-11-12")).toHaveLength(2);
+    expect(weeklySlots(counted, "2026-11-14")).toHaveLength(2);
+    expect(weeklySlots(counted, "2026-11-15")).toEqual([]);
+    // Every other week: the second week of sessions is two weeks on.
+    expect(weeklySlots(s("FREQ=WEEKLY;INTERVAL=2;COUNT=2"), "2026-11-20")).toHaveLength(1);
+    expect(weeklySlots(s("FREQ=WEEKLY;INTERVAL=2;COUNT=2"), "2026-11-22")).toEqual([]);
+  });
+  it("ignores ended, daily and malformed rules", () => {
     expect(weeklySlots(s("FREQ=WEEKLY;BYDAY=MO;UNTIL=20261001T235900Z"), "2026-11-12")).toEqual([]);
-    expect(weeklySlots(s("FREQ=WEEKLY;COUNT=4"), "2026-11-12")).toEqual([]);
+    expect(weeklySlots(s("FREQ=WEEKLY;COUNT=0"), "2026-11-12")).toEqual([]);
+    expect(weeklySlots(s("FREQ=WEEKLY;COUNT=x"), "2026-11-12")).toEqual([]);
     expect(weeklySlots(s("FREQ=DAILY"), "2026-11-12")).toEqual([]);
     expect(weeklySlots(s("FREQ=WEEKLY", "bad"), "2026-11-12")).toEqual([]);
   });

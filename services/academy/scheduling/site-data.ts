@@ -58,30 +58,47 @@ const hhmm = (minutes: number) =>
   `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
 /**
- * The weekly slots of one series, or none when it isn't a plain open weekly rule that still runs
- * (pure; exported for tests). `startLocal` is `YYYY-MM-DDTHH:mm`; `today` is `YYYY-MM-DD` in the
- * series' zone.
+ * The weekly slots of one series, or none when it isn't a weekly rule that still runs (pure;
+ * exported for tests). An `UNTIL` must not have passed; a `COUNT` series runs while its last
+ * possible date — the start plus the weeks the count needs (at the rule's `INTERVAL`) plus six days —
+ * is still ahead, so it may stay on the site up to six days after its true last session, never
+ * less. `startLocal` is `YYYY-MM-DDTHH:mm`; `today` is `YYYY-MM-DD` in the series' zone.
  */
 export function weeklySlots(
   s: { rrule: string; startLocal: string; durationMinutes: number },
   today: string,
 ): SiteSlot[] {
   const rule = s.rrule.toUpperCase();
-  if (!/(^|;)FREQ=WEEKLY(;|$)/.test(rule) || /(^|;)COUNT=/.test(rule)) return [];
+  if (!/(^|;)FREQ=WEEKLY(;|$)/.test(rule)) return [];
   const until = recurrenceUntil(s.rrule);
   if (until && until < today) return [];
   const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(s.startLocal);
   if (!m || !Number.isInteger(s.durationMinutes) || s.durationMinutes <= 0) return [];
   const startMin = Number(m[2]) * 60 + Number(m[3]);
   const byday = /(?:^|;)BYDAY=([A-Z,]+)/.exec(rule)?.[1]?.split(",") ?? [];
-  const days = byday.length
-    ? byday.flatMap((d) => {
-        const i = DAYS.indexOf(d as (typeof DAYS)[number]);
-        return i >= 0 ? [i] : [];
-      })
-    : [new Date(`${m[1]}T00:00:00Z`).getUTCDay()];
+  const days = [
+    ...new Set(
+      byday.length
+        ? byday.flatMap((d) => {
+            const i = DAYS.indexOf(d as (typeof DAYS)[number]);
+            return i >= 0 ? [i] : [];
+          })
+        : [new Date(`${m[1]}T00:00:00Z`).getUTCDay()],
+    ),
+  ].sort();
+  if (!days.length) return [];
+  const count = /(?:^|;)COUNT=(\d+)(;|$)/.exec(rule);
+  if (/(^|;)COUNT=/.test(rule)) {
+    const n = count ? Number(count[1]) : 0;
+    if (!(n >= 1)) return [];
+    const interval = Math.max(1, Number(/(?:^|;)INTERVAL=(\d+)(;|$)/.exec(rule)?.[1] ?? 1));
+    const weeks = Math.ceil(n / days.length);
+    const last = new Date(`${m[1]}T00:00:00Z`);
+    last.setUTCDate(last.getUTCDate() + (weeks - 1) * 7 * interval + 6);
+    if (last.toISOString().slice(0, 10) < today) return [];
+  }
   const end = hhmm(startMin + Math.min(s.durationMinutes, 24 * 60 - 1));
-  return [...new Set(days)].sort().map((weekday) => ({ weekday, start: hhmm(startMin), end }));
+  return days.map((weekday) => ({ weekday, start: hhmm(startMin), end }));
 }
 
 const todayIn = (zone: string, now: Date) => {

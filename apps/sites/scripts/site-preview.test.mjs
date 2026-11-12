@@ -233,30 +233,34 @@ test("R1: a 200 without a valid console origin stays unframable", async () => {
 test("the Worker sends preview paths to their own branch and every other path as before", () => {
   const entry = code(read("custom-worker.mjs"));
   assert.match(entry, /import \{ isPreviewPath, withPreviewHeaders \} from "\.\/lib\/preview\.ts"/);
-  // The branch is taken first, on the visited path, and goes through the same edge rules.
-  assert.match(
-    entry,
-    /async fetch\(request, env, ctx\) \{\s*if \(isPreviewPath\(new URL\(request\.url\)\.pathname\)\) return previewFetch\(request, env, ctx\);/,
+  // One fetch for every path, always through the credential-stripping wrapper.
+  assert.equal(
+    entry.match(/openNext\.fetch\(withoutCredentials\(request\), env, ctx\)/g)?.length,
+    1,
   );
-  const branch = entry.slice(entry.indexOf("async function previewFetch"));
-  assert.match(branch, /openNext\.fetch\(withoutCredentials\(request\), env, ctx\)/);
+  const main = entry.slice(entry.indexOf("export default"));
+  const first = main.indexOf("openNext.fetch(withoutCredentials(request)");
+  const branchAt = main.indexOf("if (isPreviewPath(path))");
+  const notFoundAt = main.indexOf("notFoundViewRequest");
+  // The preview branch is taken right after that fetch, before any not-found view (it would draw
+  // the published site), and returns with the exception headers on top of the usual ones.
+  assert.ok(
+    first > 0 && branchAt > first && notFoundAt > branchAt,
+    "order: fetch, preview, not-found",
+  );
+  const branch = main.slice(branchAt, notFoundAt);
   assert.match(
     branch,
-    /withPreviewHeaders\(\s*withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV\),\s*env\.ACADEMORIX_APP_ENV,?\s*\)/,
+    /return withPreviewHeaders\(\s*withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV\),\s*env\.ACADEMORIX_APP_ENV,?\s*\)/,
   );
-  // No not-found view on a preview path (it would draw the published site), and nothing logged.
-  assert.equal(/notFoundViewRequest|asNotFound/.test(branch), false);
   assert.equal(/console\./.test(entry), false);
-  // The default path is unchanged.
-  const main = entry.slice(
-    entry.indexOf("export default"),
-    entry.indexOf("async function previewFetch"),
-  );
+  // Every other path ends exactly as before, without the preview headers.
+  const rest = main.slice(notFoundAt);
   assert.match(
-    main,
+    rest,
     /return withResponseHeaders\(withoutSetCookie\(res\), env\.ACADEMORIX_APP_ENV\);/,
   );
-  assert.equal(/withPreviewHeaders/.test(main), false);
+  assert.equal(/withPreviewHeaders/.test(rest), false);
 });
 
 /**
@@ -356,22 +360,22 @@ test("the bridge: one origin, ids only, sections compared as text, no selector f
     ),
     false,
   );
-  assert.match(src, /var message = \{ source: FROM, type: type \};/);
+  assert.match(src, /const message = \{ source: FROM, type: type \};/);
 });
 
 test("the bridge speaks the console's message shapes (website-model.ts) and its section-id rule", () => {
   const src = code(read("public", "preview-bridge.js"));
   const model = read("..", "console", "src", "components", "website", "website-model.ts");
   // Who is who: the console sends "academorix-editor" and accepts only "academorix-preview".
-  assert.match(src, /var FROM = "academorix-preview";/);
-  assert.match(src, /var TO = "academorix-editor";/);
+  assert.match(src, /const FROM = "academorix-preview";/);
+  assert.match(src, /const TO = "academorix-editor";/);
   assert.match(model, /source: "academorix-editor"; type: "select"; sectionId: string \| null/);
   assert.match(model, /source: "academorix-editor"; type: "reload"/);
   assert.match(model, /d\.source !== "academorix-preview"/);
   assert.match(model, /d\.type === "select" && typeof d\.sectionId === "string"/);
   // Editor → preview: select (null clears) and reload; preview → editor: ready and select.
   assert.match(src, /data\.type === "select"/);
-  assert.match(src, /select\(asId\(data\.sectionId\)\)/);
+  assert.match(src, /const id = asId\(data\.sectionId\);\s*const selected = select\(id\);/);
   assert.match(src, /data\.type === "reload"[\s\S]*?window\.location\.reload\(\)/);
   assert.match(src, /send\("select", id\)/);
   assert.match(src, /send\("ready"\)/);
@@ -383,7 +387,7 @@ test("the bridge speaks the console's message shapes (website-model.ts) and its 
   assert.equal(/localStorage|sessionStorage|indexedDB|document\.cookie/.test(src), false);
   // One section-id rule on all three sides.
   const rule = "/^[a-z0-9_-]{2,24}$/";
-  assert.ok(src.includes(`var SECTION_ID = ${rule};`), "bridge");
+  assert.ok(src.includes(`const SECTION_ID = ${rule};`), "bridge");
   assert.ok(model.includes(`const SECTION_ID = ${rule};`), "console");
   assert.ok(
     read("..", "..", "packages", "academorix", "domain", "src", "site-v2.ts").includes(

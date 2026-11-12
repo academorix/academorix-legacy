@@ -26,27 +26,24 @@ export * from "./.open-next/worker.js";
 
 export default {
   async fetch(request, env, ctx) {
-    if (isPreviewPath(new URL(request.url).pathname)) return previewFetch(request, env, ctx);
+    // One fetch for every path, always through the credential-stripping wrapper.
     let res = await openNext.fetch(withoutCredentials(request), env, ctx);
+    const path = new URL(request.url).pathname;
+    // The editor's preview (R1): no not-found view (that would draw the published site; an unknown
+    // or ended token is a plain 404), then the exception headers on a 200 only (lib/preview.ts).
+    // The token is in the path only; nothing here logs it.
+    if (isPreviewPath(path))
+      return withPreviewHeaders(
+        withResponseHeaders(withoutSetCookie(res), env.ACADEMORIX_APP_ENV),
+        env.ACADEMORIX_APP_ENV,
+      );
     if (res.status === 404) {
       const view = notFoundViewRequest(request);
       if (view) res = asNotFound(res, await openNext.fetch(view, env, ctx).catch(() => null));
-    } else if (res.status === 200 && isNotFoundViewPath(new URL(request.url).pathname)) {
+    } else if (res.status === 200 && isNotFoundViewPath(path)) {
       // The view's own address is not a page: a direct visit is a 404 as well.
       res = new Response(res.body, { status: 404, headers: res.headers });
     }
     return withResponseHeaders(withoutSetCookie(res), env.ACADEMORIX_APP_ENV);
   },
 };
-
-/**
- * The editor's preview (R1). No not-found view: that would draw the published site, and an
- * unknown or ended token is a plain 404. The token is in the path only; nothing here logs it.
- */
-async function previewFetch(request, env, ctx) {
-  const res = await openNext.fetch(withoutCredentials(request), env, ctx);
-  return withPreviewHeaders(
-    withResponseHeaders(withoutSetCookie(res), env.ACADEMORIX_APP_ENV),
-    env.ACADEMORIX_APP_ENV,
-  );
-}

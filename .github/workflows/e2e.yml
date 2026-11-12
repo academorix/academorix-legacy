@@ -74,12 +74,8 @@ jobs:
         run: pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
       - name: Encore CLI
         if: matrix.backend
-        run: |
-          # The CLI must match the encore.dev package in the lockfile: the release API can lag a new
-          # package by hours, and the CLI refuses a newer package ("run encore version update").
-          v=$(grep -m1 -oE "^  encore\.dev@[0-9]+\.[0-9]+\.[0-9]+" "$GITHUB_WORKSPACE/pnpm-lock.yaml" | cut -d@ -f2)
-          curl -fsSL https://encore.dev/install.sh | bash -s -- "$v"
-          echo "$HOME/.encore/bin" >> "$GITHUB_PATH"
+        # Pinned to the lockfile's encore.dev version and cached per version (shared action).
+        uses: ./.github/actions/encore-cli
       - name: Start the backend and seed the demo world
         if: matrix.backend
         run: |

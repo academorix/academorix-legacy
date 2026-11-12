@@ -55,6 +55,11 @@ export interface BrandDraft {
   /** Stage a waiting edit now (the Publish dialog asks when it opens). */
   flush: () => void;
   discard: () => Promise<void>;
+  /** Throw the staged copy away, then stage the brand that is live now (a fresh start). */
+  restage: () => Promise<void>;
+  /** The server's words when the last Publish couldn't apply the brand (null = no problem). */
+  publishError: string | null;
+  reportPublishError: (error: string | null) => void;
 }
 
 const BrandDraftContext = createContext<BrandDraft | null>(null);
@@ -67,6 +72,7 @@ export function BrandDraftProvider({ children }: { children: ReactNode }) {
   const liveQ = useTenantTheme();
   const stage = useStageThemeDraft();
   const discardM = useDiscardThemeDraft();
+  const [publishError, setPublishError] = useState<string | null>(null);
   const [local, setLocal] = useState<TenantThemeInput | null>(null);
   const [status, setStatus] = useState<BrandSaveState>("idle");
 
@@ -85,7 +91,7 @@ export function BrandDraftProvider({ children }: { children: ReactNode }) {
     () => local ?? readTenantTheme(staged ?? published) ?? EMPTY_TENANT_THEME,
     [local, staged, published],
   );
-  const { mutate } = stage;
+  const { mutate, mutateAsync: stageNow } = stage;
   const { mutateAsync: discardNow } = discardM;
   const { refetch: refetchDraft } = draftQ;
   const { refetch: refetchLive } = liveQ;
@@ -151,8 +157,25 @@ export function BrandDraftProvider({ children }: { children: ReactNode }) {
     pending.current = null;
     setLocal(null);
     await discardNow({});
-    if (alive.current) setStatus("idle");
+    if (alive.current) {
+      setStatus("idle");
+      setPublishError(null);
+    }
   }, [discardNow]);
+
+  // A fresh start: drop the staged copy, then stage the live brand on the current base.
+  const restage = useCallback(async () => {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    pending.current = null;
+    setLocal(null);
+    const view = await discardNow({});
+    if (published) await stageNow({ theme: published, baseVersion: view.baseVersion });
+    if (alive.current) {
+      setStatus("idle");
+      setPublishError(null);
+    }
+  }, [discardNow, stageNow, published]);
 
   // Leaving the editor stages a waiting edit instead of dropping it.
   const saveRef = useRef(save);
@@ -184,6 +207,9 @@ export function BrandDraftProvider({ children }: { children: ReactNode }) {
       set,
       flush,
       discard,
+      restage,
+      publishError,
+      reportPublishError: setPublishError,
     }),
     [
       draftQ.data,
@@ -199,6 +225,8 @@ export function BrandDraftProvider({ children }: { children: ReactNode }) {
       set,
       flush,
       discard,
+      restage,
+      publishError,
     ],
   );
   return <BrandDraftContext.Provider value={ctx}>{children}</BrandDraftContext.Provider>;

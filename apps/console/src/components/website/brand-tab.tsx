@@ -10,7 +10,7 @@ import {
   FindingList,
 } from "@/components/dashboard/settings/branding-editor/controls";
 import { ErrorNote } from "@/components/dashboard/ui";
-import { Notice } from "@/components/platform";
+import { notify, Notice } from "@/components/platform";
 import { BrandIconSlot, BrandLogoSlots } from "@/components/platform/brand-logo-slots";
 import { useT } from "@/lib/i18n";
 
@@ -48,18 +48,7 @@ export function BrandTab(_: BrandTabProps) {
     <div className="grid gap-4" data-testid="website-brand-tab">
       <Notice kind="info">{t("console.website.brand.note")}</Notice>
       {!b.canEdit ? <Notice kind="info">{t("console.website.brand.readOnly")}</Notice> : null}
-      {b.stale && b.canEdit ? (
-        <Notice
-          actions={
-            <Button size="sm" variant="secondary" onPress={() => setConfirmDiscard(true)}>
-              {t("console.website.brand.discard")}
-            </Button>
-          }
-          kind="warning"
-        >
-          {t("console.website.brand.stale")}
-        </Notice>
-      ) : null}
+      <BrandTrouble b={b} />
       {b.status === "conflict" ? (
         <Notice kind="warning">{t("console.website.brand.conflict")}</Notice>
       ) : null}
@@ -96,6 +85,67 @@ export function BrandTab(_: BrandTabProps) {
         onOpenChange={setConfirmDiscard}
       />
     </div>
+  );
+}
+
+/**
+ * The staged brand can't be applied: it is stale (the brand changed elsewhere since it was
+ * staged) or the last Publish reported a brand error. Says so plainly and offers the two ways
+ * out: discard the staged copy, or stage again from the brand as it is now. Shown in the Brand
+ * tab and in the Publish dialog; nothing for someone who can't change the brand.
+ */
+export function BrandTrouble({ b }: { b: BrandDraft }) {
+  const t = useT();
+  const [busy, setBusy] = useState<"discard" | "restage" | null>(null);
+  if (!b.canEdit || !b.staged || !(b.stale || b.publishError)) return null;
+  const run = async (which: "discard" | "restage") => {
+    setBusy(which);
+    try {
+      await (which === "discard" ? b.discard() : b.restage());
+    } catch (e) {
+      notify.apiError(e);
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <Notice
+      actions={
+        <div className="flex flex-wrap gap-2">
+          <Button
+            isDisabled={busy !== null}
+            isPending={busy === "discard"}
+            size="sm"
+            variant="secondary"
+            onPress={() => void run("discard")}
+          >
+            {t("console.website.brand.discardStaged")}
+          </Button>
+          <Button
+            isDisabled={busy !== null}
+            isPending={busy === "restage"}
+            size="sm"
+            variant="secondary"
+            onPress={() => void run("restage")}
+          >
+            {t("console.website.brand.restage")}
+          </Button>
+        </div>
+      }
+      kind="warning"
+    >
+      <span data-testid="brand-trouble">
+        {b.stale ? t("console.website.brand.stale") : t("console.website.brand.publishFailed")}
+        {!b.stale && b.publishError ? (
+          <>
+            {" "}
+            <span className="text-muted">
+              {t("console.website.brand.publishFailedDetail", { error: b.publishError })}
+            </span>
+          </>
+        ) : null}
+      </span>
+    </Notice>
   );
 }
 
@@ -201,6 +251,7 @@ export function PublishBrandSummary() {
   useEffect(() => flush?.(), [flush]);
   if (!b || !b.canEdit || !b.staged) return null;
   const parts = brandChanges(b.published, b.staged);
+  if (b.stale || b.publishError) return <BrandTrouble b={b} />;
   if (!parts.length) return null;
   return (
     <section
@@ -214,9 +265,7 @@ export function PublishBrandSummary() {
       <p className="type-small">
         {parts.map((p) => t.dynamic(`console.website.brand.part.${p}`, p)).join(", ")}
       </p>
-      {b.stale ? (
-        <p className="type-small text-muted">{t("console.website.brand.publish.stale")}</p>
-      ) : !brandSettled(b.status) ? (
+      {!brandSettled(b.status) ? (
         <p className="type-small text-muted" role="status">
           {t("console.website.brand.publish.saving")}
         </p>

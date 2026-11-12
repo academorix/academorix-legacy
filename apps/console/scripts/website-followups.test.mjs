@@ -1,0 +1,47 @@
+#!/usr/bin/env node
+/*
+ * Website editor reviewer follow-ups (plan sites-builder-2026-11-12 §3, §7.2, §10): the stale or
+ * blocked staged brand, the Publish dialog waiting for the brand to save, Back to classic with an
+ * edit waiting, the preview address, a preview that can't be framed, publish toasts in the
+ * member's language, and the preview settings. Behaviour is tested on the model; wiring is read
+ * from the sources.
+ */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
+const src = (p) => read(`../src/components/website/${p}`);
+const locale = (lang) => JSON.parse(read(`../../../packages/figentra/i18n/locales/${lang}.json`));
+
+const hasKeys = (keys) => {
+  for (const lang of ["en", "ar", "ru"]) {
+    const j = locale(lang);
+    for (const k of keys) assert.ok(j[k], `${lang}: ${k}`);
+  }
+};
+
+// --- 1. a stale or blocked staged brand ---------------------------------------------------------
+
+test("a stale or blocked staged brand: said plainly, with Discard staged brand and Stage again", () => {
+  const tab = src("brand-tab.tsx");
+  const draft = src("brand-draft.tsx");
+  const dialog = src("publish-dialog.tsx");
+  // One block, shown in the Brand tab and in the Publish dialog's brand section.
+  assert.match(tab, /export function BrandTrouble/);
+  assert.match(tab, /b\.stale \|\| b\.publishError/);
+  assert.match(tab, /console\.website\.brand\.discardStaged/);
+  assert.match(tab, /console\.website\.brand\.restage/);
+  assert.match(tab, /if \(b\.stale \|\| b\.publishError\) return <BrandTrouble/);
+  // Discard is the existing hook; stage again discards, then stages the live brand on the new base.
+  assert.match(draft, /useDiscardThemeDraft/);
+  assert.match(draft, /baseVersion: view\.baseVersion/);
+  // A brand error from Publish is kept (and the staged copy read again), never dropped.
+  assert.match(dialog, /reportPublishError\(r\.result\.brand\.error\)/);
+  hasKeys([
+    "console.website.brand.discardStaged",
+    "console.website.brand.restage",
+    "console.website.brand.publishFailed",
+    "console.website.brand.publishFailedDetail",
+  ]);
+});

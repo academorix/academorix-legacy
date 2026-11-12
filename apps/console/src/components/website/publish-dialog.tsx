@@ -12,6 +12,8 @@ import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
 import { notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
+import { useBrandDraft } from "./brand-draft";
+
 import { findSection, publishOutcome, sectionHeading } from "./website-model";
 
 /*
@@ -46,12 +48,19 @@ export function PublishDialog({
 }) {
   const t = useT();
   const publish = usePublishSiteV2();
+  const brand = useBrandDraft();
 
   const run = async () => {
     try {
       const r = await publish.mutateAsync({ version });
       const o = publishOutcome(r.result, (key, values) => t.dynamic(key, key, values));
       notify[o.tone](o.message);
+      // A brand the publish couldn't apply stays visible (Brand tab, this dialog's next opening)
+      // with the way out; the staged copy is read again so a stale flag shows.
+      if (typeof r.result.brand === "object") {
+        brand?.reportPublishError(r.result.brand.error);
+        brand?.retry();
+      } else brand?.reportPublishError(null);
       if (r.result.site === "ok" || r.result.brand === "ok") onPublished();
     } catch (e) {
       if (isApiError(e, "aborted")) onConflict();

@@ -199,6 +199,7 @@ refused in code (`../../lib/seed/policy.ts`).
 | `GET /ops/seed-demo/runs/:runId` | same guards | status + result (steps, coverage) from the cache, 72 h |
 | `POST /dev/seed-world` | open, local / development only | the same run for a local backend (`pnpm seed:dev`) |
 | `runDemoSeed`, `demoTenantIds` | private | the run, synchronously (coverage test) |
+| `recoverDemoSeed` | private, cron `tenancy-demo-seed-recover` every 5 min | a running run with no heartbeat for 6 min lost its step with its instance: the step is republished (`attempt + 1`, one conditional UPDATE so two triggers cannot both), up to `STEP_RETRIES`; only then the run reads "interrupted" (10 min) |
 
 The run: `seedDemoTenancy` (`dev-seed.ts`), the per-service seeds (`development.seedGoalsDemo`,
 `commerce.seedCommerceDemo`, `notifications.seedOpsDemo` / `seedCompetitionDemo`), the areas

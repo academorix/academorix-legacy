@@ -337,6 +337,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/tenancy",
   },
   {
+    name: "tenancy-demo-seed-recover",
+    title: "Republish a lost demo-world seed step (up to 4 times) before the run reads interrupted",
+    schedule: "every 5m",
+    service: "platform/tenancy",
+  },
+  {
     name: "tenancy-dunning-sweep",
     title: "Apply automatic read-only / suspended stages to unpaid academies",
     schedule: "every 1h",

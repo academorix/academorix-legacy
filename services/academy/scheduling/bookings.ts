@@ -576,18 +576,20 @@ export const cancelSessionBooking = api(
           // booking event applies the same keyed release if this call is lost.
           let funded = out.changed && (await fundsBookings(a.tenantID).catch(() => false));
           if (funded)
-            await commerce.releaseFunding({ bookingId: out.b.id }).catch((err: unknown) => {
-              // No funding: booked as a seat only (before the academy funded bookings), so the
-              // seat notice tells the family.
-              if (err instanceof APIError && err.code === ErrCode.NotFound) {
-                funded = false;
-                return;
-              }
-              warn("funding release deferred to the booking event", {
-                booking: out.b.id,
-                error: err instanceof Error ? err.message : "unknown",
+            await commerce
+              .releaseFunding({ bookingId: out.b.id, cancelled: true })
+              .catch((err: unknown) => {
+                // No funding: booked as a seat only (before the academy funded bookings), so the
+                // seat notice tells the family.
+                if (err instanceof APIError && err.code === ErrCode.NotFound) {
+                  funded = false;
+                  return;
+                }
+                warn("funding release deferred to the booking event", {
+                  booking: out.b.id,
+                  error: err instanceof Error ? err.message : "unknown",
+                });
               });
-            });
           if (out.changed) await publishBookingChange(a.tenantID, out.b, out.e, funded);
           // E.39: the freed seat goes to the first family waiting.
           if (out.changed)

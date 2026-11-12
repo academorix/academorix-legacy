@@ -83,6 +83,17 @@ const fundingStatus = async (bookingId: string) =>
     return rows[0]?.status ?? null;
   });
 
+/** As if `confirmFunding` failed after the seat committed: the funding is still a hold. */
+const leaveHeld = async (bookingId: string) =>
+  withTenant(await commerceOrm(), { tenantID: w.tenantId }, (em) =>
+    em.execute(
+      `UPDATE booking_fundings SET status = 'held', hold_expires_at = now() + interval '1 hour'
+        WHERE tenant_id = ${T} AND booking_id = ?`,
+      [fromPublicId("sessionBooking", bookingId)],
+      "run",
+    ),
+  );
+
 beforeAll(async () => {
   w = await opsWorld("nbk");
   await onGuardianLinks({
@@ -234,5 +245,37 @@ describe("one notice per booking (seat notice vs funded-booking notice)", () => 
     expect(mine.map((n) => n.kind).sort()).toEqual(["booking_cancelled", "booking_confirmed"]);
     expect(mine.find((n) => n.kind === "booking_confirmed")!.data.source).toBe("credits");
     expect(mine.find((n) => n.kind === "booking_cancelled")!.data.outcome ?? null).toBeNull();
+  });
+
+  it("funding still held (its confirmation missed) when cancelled: exactly one cancel notice", async () => {
+    await funding("entitlements");
+    const session = await bookableSession(8);
+    let bookingId = "";
+    const booked = await capture(async () => {
+      bookingId = (await book(session)).id;
+    });
+    expect(booked.events[0]).toMatchObject({ kind: "booked", fundedNotice: true });
+    await leaveHeld(bookingId);
+
+    // The family cancels before the booked event confirms the hold.
+    const cancelled = await capture(async () => {
+      await cancel(bookingId);
+    });
+    expect(cancelled.events[0]).toMatchObject({ kind: "cancelled", fundedNotice: true });
+    expect(cancelled.notices.filter((n) => n.bookingId === bookingId).map((n) => n.kind)).toEqual([
+      "booking_cancelled",
+    ]);
+    expect(await fundingStatus(bookingId)).toBe("released");
+
+    // The late booked event and the cancelled event both find the funding settled.
+    const late = await capture(() =>
+      deliver({ events: [...booked.events, ...cancelled.events], notices: [] }, true),
+    );
+    expect(late.notices.filter((n) => n.bookingId === bookingId)).toEqual([]);
+    await deliver({ events: [], notices: cancelled.notices });
+
+    const mine = await inbox(bookingId);
+    expect(mine.map((n) => n.kind)).toEqual(["booking_cancelled"]);
+    expect(mine[0]!.data).toMatchObject({ bookingId, eventId: session, outcome: "released" });
   });
 });

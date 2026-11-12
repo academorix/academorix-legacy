@@ -818,6 +818,16 @@ export const confirmFunding = api(
     }),
 );
 
+interface ReleaseRequest extends BookingRef {
+  /**
+   * The family or desk cancelled a booking scheduling had committed. A hold still waiting for its
+   * confirmation is then released WITH the cancel notice, since the family hears about a funded
+   * booking only from commerce (#828: one notice per booking). Unset for a waitlist offer's hold,
+   * which was never a booking.
+   */
+  cancelled?: boolean;
+}
+
 /**
  * Internal: the booking was cancelled (or never committed). A hold, or a cancel before the
  * deadline locked on the booking, releases the units; after it the locked policy's late-cancel
@@ -825,7 +835,7 @@ export const confirmFunding = api(
  */
 export const releaseFunding = api(
   { expose: false, auth: true, method: "POST", path: "/internal/commerce/funding/release" },
-  async (req: BookingRef): Promise<FundingWire> =>
+  async (req: ReleaseRequest): Promise<FundingWire> =>
     guard(async () => {
       const a = tenantCaller();
       const bookingUuid = fromPublicId("sessionBooking", req.bookingId);
@@ -839,6 +849,9 @@ export const releaseFunding = api(
             await releaseUnits(tx, r);
             if (r.source === "payg")
               await settlePaygOnCancel(tx, r.booking_id, "family", "release");
+            // The confirmation was missed (its retry rides the booked event, which now finds the
+            // funding settled): the cancel notice is still the family's one notice.
+            if (req.cancelled === true) await noticeBooking(tx, r, "released");
             return fundingWire(await setStatus(tx, r, "released"));
           }
           if (r.status !== "reserved") return fundingWire(r);

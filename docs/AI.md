@@ -1041,3 +1041,23 @@ That is **about 22 engineer-weeks** in total, with M2 reachable about 8 weeks af
 | Coaches ignore it or distrust it                     | Medium     | Medium       | brief is short and cited; feedback loop per academy; measure approve/edit/reject and time saved in the pilot                                                           |
 | Prompt injection through free-text fields            | Medium     | Medium       | only allowlisted fields; text fields delimited as data; structured output; checks; no tools with side effects                                                          |
 | Guardian complaint about AI use                      | Low        | Medium       | opt-in, clear "Drafted with AI, reviewed by coach" label, access-log visibility, easy opt-out                                                                          |
+
+## 10. Infrastructure decisions for AI and video (2026-11-12)
+
+Recorded from `docs/plans/ai-full-scope-2026-11-11.md` §18 (owner session, 2026-11-12). Each holds
+until a later ADR replaces it; the drafts in `docs/adr/0037`–`0042` (Proposed) carry the detail.
+
+| Question | Decision | Why, and when to revisit |
+| --- | --- | --- |
+| Graph database | **No.** | Players, teams, sessions and match events are relational and already in Postgres per service. |
+| Vectors | Later and small: pgvector for consented clip search only. | Structured event queries come first (phase 5). |
+| vLLM / a self-hosted LLM | **No.** Language stays on the Claude API (US inference, owner decision 2026-11-11). | Revisit only for a UAE-only data requirement or a volume where self-hosting is cheaper. |
+| Vision models | Self-hosted, open licences (RF-DETR, ByteTrack, PaddleOCR, RTMPose) as batch jobs (PyTorch / ONNX / TensorRT); Triton only for live (5b / 5c). | No face recognition; detector licence in ADR 0042. |
+| Python | **One video worker only**: a container in ECR on AWS Batch (`g6` GPUs, me-central-1). A worker, not a web service. | The Encore backend owns the API, permissions, tenancy, consent and credits; the worker only turns video into structured events (ADR 0041). |
+| Kafka | **No.** Encore pub/sub plus an AWS Batch queue; live video on MediaConnect → MediaLive → MediaPackage. | Revisit Kinesis Data Streams or MSK Serverless only at 5b, if per-frame events need many real-time consumers. |
+| LangChain / LangGraph | **No.** | The language side has its own audited agent loop (AI SDK, `ai.step`) with our safety rules; a framework would add a second, unaudited path. The video side is a deterministic pipeline. |
+| Time series | Postgres; TimescaleDB only if volume needs it. | Per-player series from video and wearables. |
+
+Flags for the work that builds on these (all off in development, staging and production; registered
+in `packages/academorix/api/src/flags.ts`): `video.analysis`, `video.analysis.runner` ("fake" until the
+video DPIA and ADR 0042 are signed off) and `ai.video.summaries`.

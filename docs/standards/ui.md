@@ -138,6 +138,14 @@ token-drawn preview (`components/platform/choice-cards`), never a bare segmented
     it; the edge then stays still), `working`, `isDisabled`. Mobile adds a selection haptic and a
     small press spring; both read reduced motion (console: `ai.css`; mobile: `useReducedMotion` from
     `@/lib/motion`).
+  - **State wrappers** (same props on both apps; console `components/platform`, mobile
+    `components/ui`): `AiStatus` (`state`, `seconds`, `credits`; point 7), `AiDraftLabel`
+    (`credits`; point 6), `AiThinking` (`label`; point 4) and `AiNotForRole` (point 10). The states,
+    their tones and icons, and every motion decision (`aiStateMotion`, `aiThinkingMotion`,
+    `aiEdgeMotion`) come from `@academorix/brand/ai-states`, so console and mobile never differ.
+  - **Gate.** `node scripts/check-ai-mark.mjs` (console and mobile, part of each app's `lint`) fails
+    on a stock sparkle in an AI component: a lucide / gravity `Sparkles` import, the SF Symbol
+    `sparkles` or the Material `auto_awesome`.
   1. **The mark.** Three slanted speed bars trailing a ball, 24 × 24 (`AI_MARK_BARS`, `AI_MARK_BALL`).
      The bars lean with the brand (`skewX(-12)`); the ball does not. Mirrored in right-to-left layouts
      (`AI_MARK_MIRROR`). At least 16 px on its own; 12 px only inline beside caption text. Beside the
@@ -159,17 +167,26 @@ token-drawn preview (`components/platform/choice-cards`), never a bare segmented
      (`.ai-thinking` on web, `AI_MOTION.streak` with Reanimated on mobile) beside words that say what
      is happening ("Working…", "Reading attendance…", then "Worked for 6s"). The ball stays. The
      words carry the state, so under reduced motion the mark is simply still. The streak stops when
-     the turn ends.
+     the turn ends. `AiThinking` is the one way to show it ("Thinking…" by default, a polite live
+     region).
   5. **Hint link.** "Let AI draft this" (rules in `docs/plans/ai-full-scope-2026-11-11.md`, section 5):
      a link, not a button, in `--ai-ink` with the mark in front, on the card of the task it helps
      with, plus a muted "Don't suggest this". Opens the assistant prefilled; never acts on its own.
      Never on safeguarding, medical or emergency items, never in push text.
   6. **AI draft label.** Under any text AI wrote that a person will send or keep: the mark at 12 px in
-     `--ai-ink` and a muted caption ("AI draft · check before sending"), with the credits used at the
-     end of the line. It stays until a person edits or approves the text.
-  7. **Other states.** Paused because credits ran out: Amber, a pause icon and the words ("Paused ·
-     credits used"). Not allowed (consent off, a minor, a role without AI): muted words, a lock icon
-     and a dashed edge ("Not allowed for this child"). Never only a colour.
+     `--ai-ink` and a muted caption ("AI draft · check before sending", `ai.draftLabel.text`), with
+     the credits used at the end of the line (`ai.draftLabel.credits`). It stays until a person edits
+     or approves the text. `AiDraftLabel` draws it; never a warning colour (a reminder, not an error).
+  7. **AI states** (`AiStatus`, a soft status chip; words `ai.status.*`). Each has words and an icon,
+     never only a colour; only "working" moves.
+
+     | State | Words | Icon | Tone |
+     | --- | --- | --- | --- |
+     | `working` | "Working · 6s" (seconds count up, `aiWorkingSeconds`) | the AI mark, bars sprinting | neutral |
+     | `done` | "Done" | check | success |
+     | `needsApproval` | "Needs your approval" | hand | Amber |
+     | `paused` | "Paused · 150 credits used" (credits ran out) | pause | Amber |
+     | `notAllowed` | "Not allowed for this child" (consent off, the minors rule) | lock | muted |
   8. **Contrast pairs** (gated in `packages/figentra/theming/test/status-contrast.test.ts`):
 
      | Pair | Light (Paper) | Dark (Night) | Needs |
@@ -178,12 +195,20 @@ token-drawn preview (`components/platform/choice-cards`), never a bare segmented
      | `--ai-edge` on the page and the card (edge at rest) | 3.0 · 3.2 | 7.4 · 6.9 | 3:1 |
      | `--ai-edge-still` and `--ai-glint` on the page and the card | 5.5 · 5.7 and 3.3 · 3.5 | 16.4 · 15.3 and 18.7 · 17.4 | 3:1 |
      | `--ai-on-volt` on Volt | 15.0 | 15.0 | 4.5:1 |
+     | Each AI state's words on its soft chip (`aiStatusPair`, the status chip pairs) | gated | gated | 4.5:1 |
+     | `--ai-ink` (the mark) on the neutral "working" chip | gated | gated | 3:1 |
 
      Volt on Paper is 1.2:1: never use it for the mark, the edge or the words.
   9. **Motion limits.** Only two motions: the streak while a request runs and the edge sweep (once per
      appearance, hover or focus). No looping sweep, pulsing, glow or shimmer on AI controls, and no
      motion at all under reduced motion. Timings come from the tokens (`--ai-streak-*`,
      `--ai-sweep-*`, both on `--ease-burst`) or `AI_MOTION` on mobile, never typed into a screen.
+
+  10. **Not for this role.** Where the server's availability answer says AI is not for the person
+      (`reason` `role_excluded`: medical or safeguarding staff only; `minor_athlete`: an athlete under
+      18), the AI entry point is replaced by one muted line with the mark at 12 px: "Academorix AI is
+      not available for this role" (`ai.notForRole`, `AiNotForRole`). Never a client role check, and
+      never an empty gap that looks like a bug.
 
   Use: AI entry points (the assistant button, an AI action on a record), the assistant panel, hints
   and AI drafts. Not on features that do not use AI, and not on surfaces where AI is off

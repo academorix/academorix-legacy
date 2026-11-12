@@ -741,8 +741,17 @@ i18n: `console.assistant.studio.*`, `mobile.ai.studio.*`.
 | `branding.import.contextDev` | boolean | false / false / false | no |
 | `ai.studio.agent` | boolean | false / false / false | yes |
 
-Every flag is read on the server; clients only hide entry points from the server's answer (a new
-`features` field on `GET /assistant/availability`: `{ agent, threads, webSearch, studio }`).
+Every flag is read on the server; clients only hide entry points from the server's answer (the
+`features` field on `GET /assistant/availability`).
+
+Phase 4 slice s1-foundations (2026-11-12) registered every phase 4, Match Day, auto stories and video
+flag (off, or empty, in development, staging and production; `ai.credits.tokenPriced`,
+`ai.operator.assist`, `ai.publicHelp` and `video.analysis.runner` ("fake") are global, the rest take a
+tenant override; full list in `flags.ts` and its test). `features` is now always present while AI is
+available, every field a boolean: `{ agent, threads, webSearch, studio, credits, preferences, hints,
+dictation, permissions, connectors, uiTools, guides, liveBoard, studioV2, matchDay, stories, video }`
+(`liveBoard` and `studioV2` for staff only). Medical / safeguarding staff (only those roles) get
+`{ available: false, reason: "role_excluded" }`, and the AI entry points refuse them too.
 
 ## 5. i18n key prefixes
 
@@ -857,6 +866,9 @@ Then: one test pass over everything, one independent safety review (the workflow
     `mobile.ai.studio.{open,openHint}`, `mobile.studio.ai.fromAssistant`. Item 12 has no catalog
     keys (server messages in `services/platform/tenancy/brand-import.ts` are English, like the
     other tenancy errors).
+  - Phase 4 s1-foundations (2026-11-12), ar + ru DRAFT for native read: `ai.status.{working,done,
+    needsApproval,paused,notAllowed,thinking}`, `ai.draftLabel.{text,credits}`, `ai.notForRole`
+    (shared by console and mobile; top-level `ai.*`).
 - Item 12 left for the branding / onboarding page owner: a "Import from website" entry point
   shown only while the operator flag is on, calling `useBrandImportPreview`, showing the proposal
   and saving kept fields through `useSaveTenantTheme` (copy a kept logo into the academy's own

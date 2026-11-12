@@ -10,7 +10,7 @@ processed by Cloudflare Stream (ADR 0034) and stays off until the `CloudflareStr
 | --- | --- |
 | Purpose | A members-only space for one academy: posts, 24-hour stories, comments, reactions, shares and live match streams |
 | Data in | Text, photos and (once a provider is chosen) video posted by staff, and by guardians / athletes where the academy allows it; comments; reactions; reports; who follows which team; who blocked whom |
-| Copied from people | Each athlete's first and last name, date of birth, team / branch node, photo consent and own login (`athlete_facts`), to decide who may be tagged and who sees what. Copied only for an academy with the community switched on; an academy that never had it on holds no copy. If it is switched off later, existing rows keep following consent changes (so a held post stays held) and no new athlete is added |
+| Copied from people | Each athlete's first and last name, date of birth, team / branch node, photo consent and own login (`athlete_facts`), to decide who may be tagged and who sees what. Copied only for an academy with the community switched on; an academy that never had it on holds no copy. **Deleted when it is switched off** for the academy (the operator's `community` override set to off or removed, and the academy's effective answer off): `config.flag-override-changed` → `onFlagOverrideChanged` in `lifecycle.ts`; posts, comments, reports and evidence stay, and a consent withdrawal while off still holds the academy's posts. Copied again by the first request after it is switched back on. People's photo consent and status are re-read every 15 minutes (`reconcileAthleteFacts`), so a lost `people.athlete-updated` can't leave a withdrawn child's posts up |
 | Subjects | Athletes (mostly minors), guardians, staff |
 | Special risk | Images and video of children; comments from adults on content showing children; live video |
 | Recipients | Members of the same academy inside the post's audience (team, branch or academy); the child's guardians; moderators; the DSL rota (oversight). **Cloudflare, Inc. as processor of video** (Cloudflare Stream, ADR 0034): clips, live streams and replays, all private (signed playback only). **Buffer (Buffer Inc.), only for an academy that switches `community.externalPublishing` on and connects its own Buffer account** (CD-22): the text of a post a staff member chooses to send to the academy's own public social channels, and through Buffer the public on those channels; no photo, clip, tag list or name the text doesn't already carry |
@@ -99,14 +99,19 @@ should change them where they disagree.
   - members accept the community rules before their first post or comment; rate limits per member
     (`COMMUNITY_RATE_LIMITS` in `rules.ts`);
   - no private reply or direct message exists in the community.
-- **What is left:** the built-in word list is English only (`filter.ts`); other languages rely on
-  the academy's own list. The filter reads text, never a picture or a video. Harmful content is
+- **What is left:** the built-in lists cover English, Arabic and Russian (insults, sexual terms,
+  and contact-seeking and grooming phrases such as asking a child for a number, a photo, to talk
+  privately, to meet alone or to keep a secret); the Arabic and Russian lists and the English
+  contact-seeking phrases are a **draft** awaiting a native speaker's review (decisions.md CD-23).
+  Other languages rely on the academy's own list. A word list misses new spellings and slang, and
+  can hold an innocent post (a moderator then approves it). The filter reads text, never a picture or a video. Harmful content is
   visible to the audience until someone reports it or a moderator acts. In the mobile live room,
   single live comments have no Report or Block of their own (the stream has Report; the console
   has Report per comment) (`apps/mobile/app/community/live/[id].tsx`).
 - **Condition the signer accepts:** staff-only posting stays the default at launch; an academy that
   opens posting to guardians or athletes does so knowingly; the academy fills its blocked-words list
-  in its own languages.
+  in its own languages, and the native-speaker review of the Arabic and Russian lists is done
+  before the community is switched on for an Arabic- or Russian-speaking academy.
 
 #### 2. A child shown without consent
 
@@ -258,12 +263,23 @@ should change them where they disagree.
   on**; an academy that never had it on holds none (`onAthleteUpdated`, `onEnrollmentChanged`,
   `onConsentChanged` in `lifecycle.ts`, gated by `communityOnForAcademy` and `known_tenants`); names
   are shown only to staff tagging and to the child's own family; RLS ENABLE + FORCE; academy erasure
-  deletes it (`erasure.ts`).
-- **What is left:** once an academy has used the community, the copy stays when it is switched off
-  (it keeps following consent so held posts stay held; no new athlete is added) until academy
-  erasure. No purge on switch-off was found.
+  deletes it (`erasure.ts`); **switching the community off for the academy deletes it**
+  (`onFlagOverrideChanged` in `lifecycle.ts`, on `config.flag-override-changed`: the tenant
+  override set to off or removed, checked against the academy's effective answer read afresh; a
+  failed read deletes nothing and is retried), and the first request after it is back on copies it
+  again (`known_tenants.facts_synced_at = NULL`; the copy is made only while the academy's own
+  answer, read afresh, is on, so a member's 30-second cached "on" can't bring it back). While it is off, a consent withdrawal still holds
+  the academy's posts and marks posts shared to social channels for taking down, without copying
+  any facts; a post that fails the consent check when it is back on is held at read time. A lost
+  `people.athlete-updated` is caught by the 15-minute re-read of people's photo consent and status
+  (`reconcileAthleteFacts`, inside `reconcileConsents`).
+- **What is left:** while the community is on, the copy is held for as long as the academy uses
+  it. Switching off at the global layer (every academy at once) does not purge; only the academy's
+  own switch does. Config announces the switch after it is saved and only logs a failed announce
+  (`announce` in `services/platform/config/internal.ts`), so a switch-off whose event was never
+  published leaves the copy until the academy is switched off again or erased.
 - **Condition the signer accepts:** the copy is needed for the consent gate and is kept while the
-  academy's community content exists.
+  community is on for the academy.
 
 #### 10. Sharing a post to the academy's public social channels (CD-22)
 

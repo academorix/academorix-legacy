@@ -41,6 +41,22 @@
   / (clip) Video "no" marks it `consent_withdrawn` and tells owners / admins
   (`withdrawExternal` in `lifecycle.ts`). The fake publisher runs in test and local development;
   tests never reach Buffer.
+- `athlete_facts` is a copy of people's children (names, dates of birth, consents, team paths):
+  copied only while the community is on for the academy and **deleted when it is switched off**
+  (`onFlagOverrideChanged` in `lifecycle.ts`, on `config.flag-override-changed`: tenant layer,
+  value off or removed, and `communityOnForAcademy(…, { fresh: true })` now off; a failed flag
+  read throws, never purges). Posts and evidence stay; `facts_synced_at = NULL` makes the next
+  request after it is back on copy them again (`syncFactsOnce` copies only when the academy's own
+  answer, read afresh, is on). While off, a withdrawal still holds posts without copying facts.
+  Never make a facts copy for an academy that is off.
+- Lost events: the 15-minute `reconcileConsents` re-reads people's photo consent and status
+  (`reconcileAthleteFacts`, `people.athleteFacts`) and the Consent Centre (`safety.mediaConsents`)
+  and applies what differs through the same code as the events (`applyAthleteFacts`,
+  `applyConsentDecision`). A new consent source gets a re-read there too.
+- The blocked-words filter (`screenCommunityText`, domain) has built-in English, Arabic and
+  Russian lists; the Arabic and Russian ones are a DRAFT for a native speaker's review
+  (decisions.md CD-23). Never put a person's or child's name in a list, and never log or audit a
+  matched term (the hit count only).
 - The stream (`stream.ts`) sends ids only, never text, a name or an emoji; who hears a frame is
   decided per connection with `communityVisible`, the same rule as the lists.
 
@@ -55,7 +71,7 @@
 | Reports (reporter, reason, note, safety concern reference) | `reports` | **special** (safeguarding) | moderators see reasons and notes, never the reporter; the reporter can't read the outcome |
 | Moderation trail (actor, action, reason) | `moderation_actions` | internal | moderators and the DSL |
 | Blocks, follows, story views, rules acceptance | `blocks`, `follows`, `story_views`, `rules_acceptances` | internal | the member's own; a story's view count to its poster only |
-| Athlete facts (name, date of birth, node, team enrolments, photo consent, own login, Consent Centre photo / video / marketing answers) | `athlete_facts` | pii | from `people.athlete-updated` and `safety.consent-changed` (backfill `safety.mediaConsents`); the strictest answer wins (`communityMediaConsent`); names shown to staff tagging and to the child's own family only |
+| Athlete facts (name, date of birth, node, team enrolments, photo consent, own login, Consent Centre photo / video / marketing answers) | `athlete_facts` | pii | from `people.athlete-updated` and `safety.consent-changed` (backfill `people.athleteFacts` + `safety.mediaConsents`; both re-read every 15 minutes); the strictest answer wins (`communityMediaConsent`); names shown to staff tagging and to the child's own family only; copied only while the community is on and deleted when the academy's flag is switched off |
 | Live session (title, starter, camera confirmation: who + when + count) | `live_sessions` | pii | no stream key is ever stored |
 | Previous versions of an edited post (text, tagged athlete ids, state, who replaced it, when) | `post_versions` | pii / **safeguarding evidence** | the safeguarding lead only (oversight); deleted with the post, never before |
 | Posts shared to social channels (post id, provider, channel id + name, mode, state, tagged athlete ids at send time, sender id + name, when; no text, media or token) | `external_publications` | pii (sender name) | owners / admins (`community.publish_external`) and settings viewers; sender name anonymised on account erasure; deleted with the post and on academy erasure |

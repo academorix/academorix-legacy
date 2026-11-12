@@ -2,15 +2,15 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { fromPublicId, withTenant } from "@academorix/db";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { community, config } from "~encore/clients";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { community, config, people } from "~encore/clients";
 
 import { careWorld, code, type CareWorld } from "../../care/safety/test-world";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
 import { AthleteFactRow, PostRow } from "./entities";
 import { gateKey, resetGateCache } from "./gate";
-import { onGrantChanged } from "./lifecycle";
+import { onFlagOverrideChanged, onGrantChanged } from "./lifecycle";
 import { getOrm } from "./orm";
 import { communityWorld, post, setFacts, type CommunityWorld } from "./test-world";
 
@@ -23,7 +23,7 @@ import { communityWorld, post, setFacts, type CommunityWorld } from "./test-worl
 
 const operator = { ...authAs({ tenantID: null, operator: true }), secondFactor: "totp" as const };
 
-async function setCommunity(tenantId: string, value: boolean | null) {
+async function setCommunity(tenantId: string, value: boolean | null, keepCache = false) {
   await config.setFlagOverride(
     {
       idempotencyKey: idem(),
@@ -35,7 +35,7 @@ async function setCommunity(tenantId: string, value: boolean | null) {
     },
     { authData: operator },
   );
-  resetGateCache();
+  if (!keepCache) resetGateCache();
 }
 
 const as = (authData: AuthData) => ({ authData });
@@ -212,6 +212,9 @@ describe("community gate: the module flag", () => {
 
   it("a held post stays held: consent withdrawn while off still holds it", async () => {
     await setCommunity(W.tenantId, true);
+    // Switching it off deleted the facts copy; the test world has no people record to copy
+    // again, so the facts come back the way people's event would bring them.
+    await setFacts(W, W.kid1, { photoConsent: true, firstName: "Kid1" });
     const tagged = (await post(W.headCoach, W.u10.path, { taggedAthleteIds: [W.kid1] })).id;
     await setCommunity(W.tenantId, false);
     const r = await setFacts(W, W.kid1, { photoConsent: false, firstName: "Kid1" });
@@ -274,5 +277,122 @@ describe("community gate: subscriptions for an academy that never had it on", ()
       occurredAt: new Date().toISOString(),
     });
     expect(r.held).toBe(0);
+  });
+});
+
+/*
+ * Gate item 1: switching the community off for an academy deletes its copy of athlete facts
+ * (names, dates of birth, consents, team paths); posts and evidence stay, and the first request
+ * after it is back on copies the facts again.
+ */
+describe("community gate: switched off, the athlete facts copy goes", () => {
+  let W: CommunityWorld;
+  const factCount = async () =>
+    withTenant(await getOrm(), { tenantID: W.tenantId }, (em) => em.count(AthleteFactRow, {}));
+  const synced = async () => {
+    const orm = await getOrm();
+    const rows = await orm.em
+      .fork()
+      .getConnection()
+      .execute<{ synced: boolean }[]>(
+        "SELECT facts_synced_at IS NOT NULL AS synced FROM known_tenants WHERE tenant_id = ?",
+        [fromPublicId("tenant", W.tenantId)],
+      );
+    return rows[0]?.synced;
+  };
+
+  beforeAll(async () => {
+    W = await communityWorld("cmswoff");
+  });
+
+  afterAll(async () => {
+    await setCommunity(W.tenantId, null);
+  });
+
+  it("another key, layer or an 'on' value deletes nothing; nor does 'off' while the academy is still on", async () => {
+    const base = {
+      version: 1 as const,
+      layer: "tenant" as const,
+      subject: W.tenantId,
+      key: "community",
+      before: "true",
+      after: "false",
+      actorUserId: operator.userID,
+      occurredAt: new Date().toISOString(),
+    };
+    const messages = [
+      { ...base, key: "marketing" },
+      { ...base, layer: "user" as const, subject: W.owner.userID },
+      { ...base, after: "true" },
+      // The academy's own answer is still on (nothing was switched): nothing goes.
+      base,
+    ];
+    for (const m of messages) expect((await onFlagOverrideChanged(m)).purged).toBe(0);
+    expect(await factCount()).toBeGreaterThan(0);
+  });
+
+  it("switching it off deletes the facts and keeps the posts; back on, the next request copies them again", async () => {
+    const p = await post(W.headCoach, W.u10.path, { taggedAthleteIds: [W.adam], body: "Kept" });
+    expect(await factCount()).toBeGreaterThan(0);
+    // The coach's "on" is cached (30 s); switching off must not let their next request copy
+    // the facts straight back.
+    await community.communityTaggable({ scopePath: W.u10.path }, as(W.headCoach));
+    await setCommunity(W.tenantId, false, true);
+    await vi.waitFor(async () => expect(await factCount()).toBe(0), { timeout: 8000 });
+    expect(await synced()).toBe(false);
+    await expect(
+      community.communityTaggable({ scopePath: W.u10.path }, as(W.headCoach)),
+    ).rejects.toThrow(/isn't switched on/);
+    expect(await factCount()).toBe(0);
+    const kept = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.findOne(PostRow, { id: p.id as never }),
+    );
+    expect(kept?.state).toBe("published");
+    expect(kept?.taggedAthleteIds).toEqual([W.adam]);
+    // A redelivery deletes nothing more.
+    expect(
+      (
+        await onFlagOverrideChanged({
+          version: 1,
+          layer: "tenant",
+          subject: W.tenantId,
+          key: "community",
+          before: "true",
+          after: "false",
+          actorUserId: operator.userID,
+          occurredAt: new Date().toISOString(),
+        })
+      ).purged,
+    ).toBe(0);
+
+    // Back on: people's athletes are copied by the first request (the test world's athletes
+    // have no people record, so people's answer is given here).
+    const read = vi.spyOn(people, "athleteFacts").mockResolvedValue({
+      athletes: [
+        {
+          athleteId: W.adam,
+          scopePath: W.branch.path,
+          firstName: "Adam",
+          lastName: "Haddad",
+          dateOfBirth: `${new Date().getUTCFullYear() - 9}-01-15`,
+          photoConsent: true,
+          selfUserId: null,
+          status: "active",
+          updatedAt: new Date().toISOString(),
+          teamPaths: [W.u10.path],
+          enrolments: [{ id: "enr_recopy", path: W.u10.path }],
+        },
+      ],
+    });
+    try {
+      await setCommunity(W.tenantId, true);
+      const t = await community.communityTaggable({ scopePath: W.u10.path }, as(W.headCoach));
+      expect(read).toHaveBeenCalled();
+      expect(t.athletes.map((x) => x.athleteId)).toContain(W.adam);
+      expect(await factCount()).toBe(1);
+      expect(await synced()).toBe(true);
+    } finally {
+      read.mockRestore();
+    }
   });
 });

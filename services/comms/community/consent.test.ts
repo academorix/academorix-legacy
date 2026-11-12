@@ -1,6 +1,6 @@
 import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { community, safety } from "~encore/clients";
+import { community, people, safety } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { ConsentRow } from "../../care/safety/entities";
@@ -200,6 +200,72 @@ describe("a lost or out-of-order Consent Centre event", () => {
     await expect(post(W.headCoach, W.u10.path, { taggedAthleteIds: [child] })).rejects.toThrow(
       /no photo consent/,
     );
+  });
+});
+
+/*
+ * Gate item N8: people's photo consent reaches the community through `people.athlete-updated`;
+ * a lost message must not leave a withdrawn child's posts up. The 15-minute job re-reads
+ * `people.athleteFacts` and applies what differs, holding posts as the event would have.
+ */
+describe("a lost people.athlete-updated", () => {
+  const stateOf = async (id: string) =>
+    withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.findOneOrFail(PostRow, { id: id as never }),
+    );
+  const wire = (athleteId: string, photoConsent: boolean, status = "active") => ({
+    athleteId,
+    scopePath: W.branch.path,
+    firstName: "Kid8",
+    lastName: "Haddad",
+    dateOfBirth: `${new Date().getUTCFullYear() - 9}-01-15`,
+    photoConsent,
+    selfUserId: null,
+    status,
+    updatedAt: new Date(Date.now() - 86_400_000).toISOString(),
+    teamPaths: [W.u10.path],
+    enrolments: [{ id: "enr_test", path: W.u10.path }],
+  });
+
+  it("the periodic re-read applies a photo-consent withdrawal whose event never arrived", async () => {
+    const child = newPublicId("athlete");
+    await setFacts(W, child, { photoConsent: true, firstName: "Kid8" });
+    const p = await post(W.headCoach, W.u10.path, { taggedAthleteIds: [child], body: "Kid8" });
+    // A guardian withdrew photo consent in people; its event never reached the community.
+    const read = vi
+      .spyOn(people, "athleteFacts")
+      .mockResolvedValue({ athletes: [wire(child, false)] });
+    try {
+      expect((await stateOf(p.id)).state).toBe("published");
+      const r = await reconcileConsents(W.tenantId);
+      expect(read).toHaveBeenCalled();
+      expect(r.held).toBeGreaterThanOrEqual(1);
+      const held = await stateOf(p.id);
+      expect(held.state).toBe("held");
+      expect(held.holdReason).toBe("consent_withdrawn");
+      await expect(post(W.headCoach, W.u10.path, { taggedAthleteIds: [child] })).rejects.toThrow(
+        /no photo consent/,
+      );
+      // A second run finds nothing left to do.
+      expect((await reconcileConsents(W.tenantId)).applied).toBe(0);
+    } finally {
+      read.mockRestore();
+    }
+  });
+
+  it("an athlete people no longer lists, or one whose facts already match, is left alone", async () => {
+    const child = newPublicId("athlete");
+    await setFacts(W, child, { photoConsent: true, firstName: "Kid9" });
+    const p = await post(W.headCoach, W.u10.path, { taggedAthleteIds: [child], body: "Kid9" });
+    const read = vi.spyOn(people, "athleteFacts").mockResolvedValue({ athletes: [] });
+    try {
+      expect((await reconcileConsents(W.tenantId)).applied).toBe(0);
+      read.mockResolvedValue({ athletes: [wire(child, true)] });
+      expect((await reconcileConsents(W.tenantId)).applied).toBe(0);
+      expect((await stateOf(p.id)).state).toBe("published");
+    } finally {
+      read.mockRestore();
+    }
   });
 });
 

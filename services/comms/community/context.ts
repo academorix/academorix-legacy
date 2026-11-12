@@ -18,7 +18,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
 import { allowedOn } from "../../lib/relations";
 import { AthleteFactRow, BlockRow, ReportRow, RulesRow, type AthleteFact } from "./entities";
-import { requireCommunity } from "./gate";
+import { communityOnForAcademy, requireCommunity } from "./gate";
 import { getOrm } from "./orm";
 import { settingsFor } from "./settings-read";
 import { readinessOf, tellPaused, type Readiness } from "./readiness";
@@ -246,6 +246,11 @@ async function syncFactsOnce(em: Em, a: Caller): Promise<void> {
     [tenant],
   );
   if (row?.synced) return;
+  // The academy's own answer, read afresh: a member's cached (or own override's) "on" must not
+  // copy the children of an academy that is off; their facts were deleted at switch-off. A
+  // failed read copies nothing and the next request asks again.
+  const academyOn = await communityOnForAcademy(a.tenantID, { fresh: true }).catch(() => false);
+  if (!academyOn) return;
   const [{ athletes }, { decisions }] = await Promise.all([
     people.athleteFacts(),
     safety.mediaConsents(),

@@ -37411,7 +37411,7 @@
      "items"
     ]
    },
-   "source": "services/comms/community/api-external.ts:392"
+   "source": "services/comms/community/api-external.ts:394"
   },
   {
    "service": "community",
@@ -40515,7 +40515,7 @@
      "publications"
     ]
    },
-   "source": "services/comms/community/api-external.ts:211"
+   "source": "services/comms/community/api-external.ts:213"
   },
   {
    "service": "community",
@@ -40642,7 +40642,7 @@
      "publications"
     ]
    },
-   "source": "services/comms/community/api-external.ts:247"
+   "source": "services/comms/community/api-external.ts:249"
   },
   {
    "service": "community",
@@ -42659,7 +42659,7 @@
      "applied"
     ]
    },
-   "source": "services/comms/community/lifecycle.ts:452"
+   "source": "services/comms/community/lifecycle.ts:547"
   },
   {
    "service": "community",
@@ -42865,7 +42865,7 @@
      "removed"
     ]
    },
-   "source": "services/comms/community/lifecycle.ts:919"
+   "source": "services/comms/community/lifecycle.ts:1062"
   },
   {
    "service": "community",

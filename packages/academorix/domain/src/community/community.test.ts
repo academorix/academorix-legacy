@@ -541,6 +541,124 @@ describe("the text filter", () => {
     expect(screenCommunityText("أنت غَبِيّ جدا", ["غبي"]).flagged).toBe(true);
     expect(normaliseCommunityText("Looooser!!")).toBe("loser");
   });
+
+  it("holds English contact-seeking phrases, not ordinary requests", () => {
+    for (const t of [
+      "What's your number?",
+      "send me your photo",
+      "Don't tell your parents",
+      "add me on snap",
+    ])
+      expect({ t, flagged: screenCommunityText(t).flagged }).toEqual({ t, flagged: true });
+    for (const t of ["Send me the team sheet", "Call the office for the kit", "Great secret move"])
+      expect({ t, flagged: screenCommunityText(t).flagged }).toEqual({ t, flagged: false });
+  });
+
+  it("an academy's own word ending in * holds any ending", () => {
+    expect(screenCommunityText("total loserish play", ["loser*"]).flagged).toBe(true);
+    expect(screenCommunityText("total loserish play", ["loser"]).flagged).toBe(false);
+  });
+});
+
+describe("the text filter in Arabic (DRAFT list, CD-23)", () => {
+  const flagged = (t: string) => screenCommunityText(t).flagged;
+
+  it("normalises vowel marks, tatweel and letter forms", () => {
+    // Alef forms (أ إ آ ٱ), ya (ى ی), ta marbuta (ة) and tatweel.
+    expect(normaliseCommunityText("أ إ آ ٱ")).toBe("ا ا ا ا");
+    expect(normaliseCommunityText("مستوى")).toBe("مستوي");
+    expect(normaliseCommunityText("صورة")).toBe("صوره");
+    expect(normaliseCommunityText("كـــلب")).toBe("كلب");
+    expect(normaliseCommunityText("غَبِيٌّ")).toBe("غبي");
+  });
+
+  it("holds insults and sexual terms, however they are written", () => {
+    for (const t of [
+      "انت شرموطة",
+      "شـرمـوطــه",
+      "يا كلـــب",
+      "يا حَمار",
+      "ولد لوطى",
+      "اقتل نفسك",
+      "والشرموطة",
+    ])
+      expect({ t, flagged: flagged(t) }).toEqual({ t, flagged: true });
+  });
+
+  it("holds asking a child for a number, a photo, privacy or a secret", () => {
+    for (const t of [
+      "عطني رقمك",
+      "أعطني رقمك",
+      "ابعتلي رقمك بسرعة",
+      "كلمني خاص",
+      "تعالي لوحدك",
+      "لا تقول لأحد",
+      "ولا تخبر أهلك",
+      "ارسل صورتك",
+      "صورة عارية",
+    ])
+      expect({ t, flagged: flagged(t) }).toEqual({ t, flagged: true });
+  });
+
+  it("leaves everyday words and sports talk alone", () => {
+    for (const t of [
+      "مبروك للفريق على الفوز",
+      "حذاء نايك جديد",
+      "تمرن لوحدك في البيت",
+      "رأيت كلبا في الملعب",
+      "كسب الفريق المباراة",
+      "شاحنة بكس",
+    ])
+      expect({ t, flagged: flagged(t) }).toEqual({ t, flagged: false });
+  });
+});
+
+describe("the text filter in Russian (DRAFT list, CD-23)", () => {
+  const flagged = (t: string) => screenCommunityText(t).flagged;
+
+  it("normalises case, ё and й", () => {
+    expect(normaliseCommunityText("ЁЛКА")).toBe("елка");
+    expect(normaliseCommunityText("Хуй")).toBe(normaliseCommunityText("хуи"));
+  });
+
+  it("holds obscenities in any case, with endings and Latin look-alike letters", () => {
+    for (const t of [
+      "ты сука",
+      "СУКА",
+      "cyka",
+      "xyй",
+      "ёбаный",
+      "6лядь",
+      "хуйня какая-то",
+      "blyat",
+    ])
+      expect({ t, flagged: flagged(t) }).toEqual({ t, flagged: true });
+  });
+
+  it("holds asking a child for a number, privacy, a meeting alone or a secret", () => {
+    for (const t of [
+      "дай свой номер",
+      "напиши мне в личку",
+      "Никому не говори",
+      "приходи одна",
+      "давай встретимся наедине",
+      "это наш секрет",
+      "скинь своё фото",
+    ])
+      expect({ t, flagged: flagged(t) }).toEqual({ t, flagged: true });
+  });
+
+  it("leaves everyday words and sports talk alone", () => {
+    for (const t of [
+      "Отличная игра, молодцы!",
+      "Воспаление трахеи",
+      "Он член клуба",
+      "Подписывайтесь на наш канал в телеграм",
+      "Тачдаун!",
+      "Hello team, great match",
+    ])
+      expect({ t, flagged: flagged(t) }).toEqual({ t, flagged: false });
+  });
 });
 
 describe("retention", () => {

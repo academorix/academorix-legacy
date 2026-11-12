@@ -8,7 +8,7 @@ import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
 import type { Construct, IConstruct } from "constructs";
 
 import { ALERTS_TOPIC_NAME, TAGS, type Component } from "../config.ts";
-import { IMAGES } from "./images.ts";
+import { image } from "./images.ts";
 
 /** The tags every resource carries (cost allocation + ownership). */
 export function tagAll(scope: IConstruct, component: Component | "ci", env: string) {
@@ -157,10 +157,10 @@ export function addCloudflared(
   task: ecs.FargateTaskDefinition,
   token: ecs.Secret,
   log: logs.ILogGroup,
-  opts: { essential?: boolean } = {},
+  opts: { essential?: boolean; useRegistry?: boolean } = {},
 ) {
   return task.addContainer("cloudflared", {
-    image: ecs.ContainerImage.fromRegistry(IMAGES.cloudflared),
+    image: image(task, "cloudflared", opts.useRegistry ?? false),
     essential: opts.essential ?? true,
     command: ["tunnel", "--no-autoupdate", "--metrics", "127.0.0.1:20241", "run"],
     secrets: { TUNNEL_TOKEN: token },

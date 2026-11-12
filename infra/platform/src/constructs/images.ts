@@ -1,3 +1,8 @@
+import { Annotations, Stack } from "aws-cdk-lib";
+import * as ecs from "aws-cdk-lib/aws-ecs";
+import * as iam from "aws-cdk-lib/aws-iam";
+import type { Construct } from "constructs";
+
 /*
  * Official images, pinned by version AND digest (the multi-arch index digest from Docker Hub, read
  * 2026-11-13). An upgrade changes both here in a PR; the template tests refuse an unpinned image.
@@ -23,3 +28,61 @@ export const IMAGES = {
   busybox:
     "busybox:1.37.0-musl@sha256:f6a95d611e0a8780fabdb2aec43e31275b2720dfefa3e41b16835bfc42454478",
 } as const;
+
+export type ImageName = keyof typeof IMAGES;
+
+/** The ECR pull-through cache prefix for Docker Hub (AcademorixRegistry). */
+export const PULL_THROUGH_PREFIX = "docker-hub";
+
+/** `name:tag@sha256:…` → its Docker Hub repository path (official images live under `library/`). */
+export const dockerHubPath = (ref: string) => {
+  const repo = ref.split(/[:@]/)[0]!;
+  return repo.includes("/") ? ref : `library/${ref}`;
+};
+
+/**
+ * The image for a container: through the account's ECR pull-through cache (me-central-1) once its
+ * Docker Hub credentials are filled, else straight from Docker Hub. The tag and digest are the same
+ * either way, so the bytes are the same; the cache only removes Docker Hub's rate limits and outages
+ * from a deploy.
+ */
+export function image(scope: Construct, name: ImageName, useRegistry: boolean): ecs.ContainerImage {
+  if (!useRegistry) return ecs.ContainerImage.fromRegistry(IMAGES[name]);
+  const stack = Stack.of(scope);
+  // The pull permissions are added explicitly (allowPullThrough), so CDK's generic hint doesn't apply.
+  Annotations.of(stack).acknowledgeWarning(
+    "@aws-cdk/aws-ecs:ecrImageRequiresPolicy",
+    "allowPullThrough() grants the execution role pull + pull-through import on docker-hub/*",
+  );
+  return ecs.ContainerImage.fromRegistry(
+    `${stack.account}.dkr.ecr.${stack.region}.amazonaws.com/${PULL_THROUGH_PREFIX}/${dockerHubPath(IMAGES[name])}`,
+  );
+}
+
+/** What a task's execution role needs to pull (and, on first use, import) through the cache. */
+export function allowPullThrough(role: iam.IRole, useRegistry: boolean) {
+  if (!useRegistry) return;
+  const stack = Stack.of(role);
+  role.addToPrincipalPolicy(
+    new iam.PolicyStatement({
+      sid: "EcrLogin",
+      actions: ["ecr:GetAuthorizationToken"],
+      resources: ["*"],
+    }),
+  );
+  role.addToPrincipalPolicy(
+    new iam.PolicyStatement({
+      sid: "PullThroughDockerHub",
+      actions: [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:BatchGetImage",
+        "ecr:GetDownloadUrlForLayer",
+        "ecr:BatchImportUpstreamImage",
+        "ecr:CreateRepository",
+      ],
+      resources: [
+        `arn:aws:ecr:${stack.region}:${stack.account}:repository/${PULL_THROUGH_PREFIX}/*`,
+      ],
+    }),
+  );
+}

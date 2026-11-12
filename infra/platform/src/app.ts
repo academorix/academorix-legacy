@@ -14,6 +14,7 @@ import {
   type PlatformConfig,
 } from "./config.ts";
 import { OpsAppsStack } from "./ops-apps-stack.ts";
+import { RegistryStack } from "./registry-stack.ts";
 import { OpsDataStack } from "./ops-data-stack.ts";
 import { SecurityStack } from "./security-stack.ts";
 import { StatusStack } from "./status-stack.ts";
@@ -27,6 +28,7 @@ export interface PlatformStacks {
   bedrock: BedrockAccessStack;
   status: StatusStack;
   ciCache: CiCacheStack;
+  registry: RegistryStack;
   uploadScan: Record<string, UploadScanStack>;
   opsData: Record<string, OpsDataStack>;
   opsApps: Record<string, OpsAppsStack>;
@@ -82,6 +84,11 @@ export function buildApp(app: App, ctx: (key: string) => unknown): PlatformStack
       "Academorix infra: Turborepo remote cache for CI (build artifacts only) (ADR 0044)",
   });
 
+  const registry = new RegistryStack(app, stackIds.registry, {
+    env: env(UAE_REGION),
+    description: "Academorix infra: ECR pull-through cache for Docker Hub (ADR 0044)",
+  });
+
   const uploadScan: Record<string, UploadScanStack> = {};
   const opsData: Record<string, OpsDataStack> = {};
   const opsApps: Record<string, OpsAppsStack> = {};
@@ -117,10 +124,12 @@ export function buildApp(app: App, ctx: (key: string) => unknown): PlatformStack
     bedrock,
     status,
     ciCache,
+    registry,
     uploadScan,
     opsData,
     opsApps,
     all: [
+      registry,
       ci,
       security,
       budgets,

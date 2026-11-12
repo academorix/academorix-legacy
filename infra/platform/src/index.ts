@@ -9,3 +9,4 @@ export { OpsDataStack } from "./ops-data-stack.ts";
 export { OpsAppsStack } from "./ops-apps-stack.ts";
 export { StatusStack, gatusConfig } from "./status-stack.ts";
 export { CiCacheStack } from "./ci-cache-stack.ts";
+export { RegistryStack } from "./registry-stack.ts";

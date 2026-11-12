@@ -24,6 +24,15 @@ export const BUDGETS_REGION = "us-east-1";
 export const BEDROCK_REGION = "eu-north-1";
 export const BEDROCK_MODEL_ID = "zai.glm-5";
 
+/**
+ * The GitHub OIDC `sub` prefix of this repository. The repository uses GitHub's IMMUTABLE subject
+ * (owner and repository ids, so a renamed or re-created repository can't inherit the trust):
+ * `gh api repos/figentra/academorix-legacy/actions/oidc/customization/sub` → sub_claim_prefix.
+ */
+export const DEFAULT_GITHUB_SUB_PREFIX = "repo:figentra@314302700/academorix-legacy@1394036842";
+/** The only workflow whose jobs may deploy (the deploy roles' trust pins its job_workflow_ref). */
+export const DEPLOY_WORKFLOW = ".github/workflows/infra-platform.yml";
+
 /** Every region the app deploys into (CI bootstraps exactly these). */
 export const DEPLOY_REGIONS = [UAE_REGION, STATUS_REGION, BUDGETS_REGION] as const;
 
@@ -58,6 +67,7 @@ export const stackIds = {
   bedrock: "AcademorixBedrockAccess",
   status: "AcademorixStatus",
   ciCache: "AcademorixCiCache",
+  registry: "AcademorixRegistry",
   uploadScan: (s: StageName) => `AcademorixUploadScan-${s}`,
   opsData: (s: StageName) => `AcademorixOpsData-${s}`,
   opsApps: (s: StageName) => `AcademorixOpsApps-${s}`,
@@ -69,7 +79,10 @@ export const hostnames = {
   twenty: "crm.academorix.com",
   glitchtip: "errors.academorix.com",
   status: "status.academorix.com",
+  /** Read-only cache (pull requests and everyone else). */
   ciCache: "turbo-cache.academorix.com",
+  /** Read-write cache: only push jobs on main / integrate/* hold its token (runbook §10). */
+  ciCacheWrite: "turbo-cache-write.academorix.com",
   /** Staging ops apps (only when OPS_APPS_STAGING is on). */
   staging: {
     chatwoot: "support-staging.academorix.com",
@@ -101,6 +114,7 @@ export const secretNames = {
       chatwootSecretKeyBase: `${p}/chatwoot/secret-key-base`,
       twentyDb: `${p}/twenty/db-password`,
       twentyEncryptionKey: `${p}/twenty/encryption-key`,
+      twentyAppSecret: `${p}/twenty/app-secret`,
       glitchtipDb: `${p}/glitchtip/db-password`,
       glitchtipSecretKey: `${p}/glitchtip/secret-key`,
     };
@@ -112,8 +126,16 @@ export const secretNames = {
   },
   ciCache: {
     tunnelToken: "academorix/ci-cache/cloudflare-tunnel-token",
-    turboToken: "academorix/ci-cache/turbo-token",
+    /** TURBO_TOKEN_READ: reads only (the read-only server); pull requests get this one. */
+    turboTokenRead: "academorix/ci-cache/turbo-token-read",
+    /** TURBO_TOKEN_WRITE: the read-write server; only push jobs on main / integrate/*. */
+    turboTokenWrite: "academorix/ci-cache/turbo-token-write",
   },
+  /**
+   * Docker Hub credentials for the ECR pull-through cache (JSON `{"username","accessToken"}`, a
+   * read-only Docker Hub token). ECR requires the `ecr-pullthroughcache/` prefix.
+   */
+  dockerHub: "ecr-pullthroughcache/docker-hub",
 } as const;
 
 /** The secrets the owner fills by hand, per gate (the workflow's readiness check reads this). */
@@ -122,7 +144,17 @@ export const ownerFilledSecrets = (s: StageName) => ({
   status: [secretNames.status.tunnelToken, secretNames.status.smtpPassword],
   statusOptional: [secretNames.status.slackWebhookUrl],
   ciCache: [secretNames.ciCache.tunnelToken],
+  registry: [secretNames.dockerHub],
 });
+
+/**
+ * SSM flags the owner sets to "true" once Cloudflare Access protects the apps' admin hosts
+ * (runbook §5): the ops apps never start before that (Chatwoot and Twenty give their first admin to
+ * whoever arrives first).
+ */
+export const accessReadyParam = (s: StageName) => `/academorix/infra/${s}/access-ready`;
+/** SSM parameters bootstrap.sh writes ("false") when an account-wide service already existed. */
+export const securityFlagParam = (flag: string) => `/academorix/infra/security/${flag}`;
 
 /** Bucket names this app owns (fixed so the app and the runbook can name them). */
 export const bucketNames = {
@@ -175,11 +207,33 @@ const num = (ctx: Ctx, key: string, fallback: number): number => {
   return n;
 };
 
+/**
+ * Cost profiles (ADR 0044 "Consequences"). Lean is the default (owner decision 2026-11-13): single-AZ
+ * database (PITR + AWS Backup kept), one Valkey node, GlitchTip all-in-one, small workers, one
+ * tunnel connector, Container Insights off. Enterprise adds the redundancy back; each item is also
+ * its own flag (`ops.<stage>.multiAz` …).
+ */
+export type Profile = "enterprise" | "lean";
+
 export interface OpsStageConfig {
   stage: StageName;
-  /** Start the services (false until the owner has filled the tunnel token and SMTP key). */
+  /**
+   * Start the services: false until the owner has filled the tunnel token and SMTP key AND set the
+   * access-ready flag (scripts/ci-context.sh).
+   */
   run: boolean;
   multiAz: boolean;
+  /** Valkey nodes (2 = a replica with automatic failover). */
+  cacheNodes: 1 | 2;
+  /** GlitchTip web and worker in one task (`SERVER_ROLE=all_in_one`). */
+  glitchtipAllInOne: boolean;
+  /** Worker task size: "standard" (2 GB) or "small" (1 GB). */
+  workerSize: "standard" | "small";
+  /** cloudflared connectors. */
+  tunnelReplicas: number;
+  containerInsights: boolean;
+  /** Pull images through the ECR pull-through cache (Docker Hub credentials filled). */
+  useRegistry: boolean;
   natGateways: number;
   rdsInstanceType: string;
   rdsAllocatedGb: number;
@@ -200,12 +254,22 @@ export interface PlatformConfig {
   account: string;
   alertEmail: string;
   githubRepo: string;
+  /** The OIDC `sub` prefix (immutable form by default). */
+  githubSubPrefix: string;
   githubOidcProviderArn?: string;
+  profile: Profile;
   ops: Record<StageName, OpsStageConfig>;
   uploadScan: Record<StageName, UploadScanConfig>;
-  security: { awsConfig: boolean; guardDutyDetector: boolean };
+  /** Each false when the account already had one (bootstrap.sh detects it; one per account / region). */
+  security: {
+    awsConfig: boolean;
+    guardDutyDetector: boolean;
+    cloudTrail: boolean;
+    accessAnalyzer: boolean;
+  };
   status: { run: boolean; slack: boolean };
-  ciCache: { run: boolean };
+  ciCache: { run: boolean; cpu: number; memoryMiB: number; useRegistry: boolean };
+  registry: { ready: boolean };
   /** Monthly US$ limits: the whole account, each component tag, and Bedrock usage (not taggable). */
   budgets: { accountUsd: number; componentUsd: Record<Component, number>; bedrockUsd: number };
 }
@@ -229,6 +293,14 @@ export function configFromContext(ctx: Ctx): PlatformConfig {
   if (!/^\d{12}$/.test(account)) throw new Error("account must be 12 digits");
   const githubRepo = str(ctx, "githubRepo") ?? "figentra/academorix-legacy";
   if (!/^[\w.-]+\/[\w.-]+$/.test(githubRepo)) throw new Error("githubRepo must be owner/repo");
+  const githubSubPrefix = str(ctx, "githubSubPrefix") ?? DEFAULT_GITHUB_SUB_PREFIX;
+  if (!/^repo:[^:*]+$/.test(githubSubPrefix))
+    throw new Error("githubSubPrefix must look like repo:<owner>/<repo> (no wildcard, no ':')");
+  const profile = (str(ctx, "profile") ?? "lean") as Profile;
+  if (profile !== "enterprise" && profile !== "lean")
+    throw new Error(`profile must be enterprise or lean, not ${profile}`);
+  const lean = profile === "lean";
+  const registryReady = bool(ctx, "registry.ready", false);
   const githubOidcProviderArn = str(ctx, "githubOidcProviderArn");
   if (
     githubOidcProviderArn &&
@@ -241,7 +313,15 @@ export function configFromContext(ctx: Ctx): PlatformConfig {
     const c: OpsStageConfig = {
       stage,
       run: bool(ctx, `ops.${stage}.run`, false),
-      multiAz: bool(ctx, `ops.${stage}.multiAz`, prod),
+      multiAz: bool(ctx, `ops.${stage}.multiAz`, prod && !lean),
+      cacheNodes: num(ctx, `ops.${stage}.cacheNodes`, prod && !lean ? 2 : 1) as 1 | 2,
+      glitchtipAllInOne: bool(ctx, `ops.${stage}.glitchtipAllInOne`, lean),
+      workerSize: (str(ctx, `ops.${stage}.workerSize`) ?? (lean ? "small" : "standard")) as
+        | "standard"
+        | "small",
+      tunnelReplicas: num(ctx, `ops.${stage}.tunnelReplicas`, prod && !lean ? 2 : 1),
+      containerInsights: bool(ctx, `ops.${stage}.containerInsights`, !lean),
+      useRegistry: registryReady,
       natGateways: num(ctx, `ops.${stage}.natGateways`, 1),
       rdsInstanceType:
         str(ctx, `ops.${stage}.rdsInstanceType`) ?? (prod ? "t4g.medium" : "t4g.small"),
@@ -254,6 +334,12 @@ export function configFromContext(ctx: Ctx): PlatformConfig {
     if (!Number.isInteger(c.natGateways) || c.natGateways < 1 || c.natGateways > 2)
       throw new Error(`ops.${stage}.natGateways must be 1 or 2`);
     if (c.rdsAllocatedGb < 20) throw new Error(`ops.${stage}.rdsAllocatedGb must be at least 20`);
+    if (c.cacheNodes !== 1 && c.cacheNodes !== 2)
+      throw new Error(`ops.${stage}.cacheNodes must be 1 or 2`);
+    if (c.workerSize !== "standard" && c.workerSize !== "small")
+      throw new Error(`ops.${stage}.workerSize must be standard or small`);
+    if (!Number.isInteger(c.tunnelReplicas) || c.tunnelReplicas < 1 || c.tunnelReplicas > 4)
+      throw new Error(`ops.${stage}.tunnelReplicas must be 1 to 4`);
     return c;
   };
 
@@ -287,15 +373,25 @@ export function configFromContext(ctx: Ctx): PlatformConfig {
     account,
     alertEmail,
     githubRepo,
+    githubSubPrefix,
     githubOidcProviderArn,
+    profile,
     ops: { staging: ops("staging"), production: ops("production") },
     uploadScan: { staging: uploadScan("staging"), production: uploadScan("production") },
     security: {
       awsConfig: bool(ctx, "security.awsConfig", true),
       guardDutyDetector: bool(ctx, "security.guardDutyDetector", true),
+      cloudTrail: bool(ctx, "security.cloudTrail", true),
+      accessAnalyzer: bool(ctx, "security.accessAnalyzer", true),
     },
     status: { run: bool(ctx, "status.run", false), slack: bool(ctx, "status.slack", false) },
-    ciCache: { run: bool(ctx, "ciCache.run", false) },
+    ciCache: {
+      run: bool(ctx, "ciCache.run", false),
+      cpu: lean ? 256 : 512,
+      memoryMiB: lean ? 512 : 1024,
+      useRegistry: registryReady,
+    },
+    registry: { ready: registryReady },
     budgets: { accountUsd, componentUsd, bedrockUsd },
   };
 }

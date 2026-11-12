@@ -5,6 +5,7 @@ import { Match } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
 
 import {
+  DEFAULT_GITHUB_SUB_PREFIX,
   BEDROCK_MODEL_ID,
   BEDROCK_REGION,
   bucketNames,
@@ -44,6 +45,7 @@ describe("region pins", () => {
       AcademorixBedrockAccess: "me-central-1",
       AcademorixStatus: "eu-west-1",
       AcademorixCiCache: "me-central-1",
+      AcademorixRegistry: "me-central-1",
       "AcademorixUploadScan-staging": "me-central-1",
       "AcademorixUploadScan-production": "me-central-1",
       "AcademorixOpsData-staging": "me-central-1",
@@ -126,7 +128,7 @@ describe("no public ingress", () => {
   it("runs the ops apps in private subnets without a public IP", () => {
     for (const stage of ["staging", "production"]) {
       const services = resources(t(app.opsApps[stage]!), "AWS::ECS::Service");
-      expect(services.length).toBe(7);
+      expect(services.length).toBe(6); // lean: GlitchTip all-in-one
       for (const [, svc] of services)
         expect(svc.Properties.NetworkConfiguration.AwsvpcConfiguration.AssignPublicIp).toBe(
           "DISABLED",
@@ -148,11 +150,24 @@ describe("no public ingress", () => {
     }
   });
 
-  it("the CI cache server listens on localhost only (cloudflared is its only client)", () => {
+  it("the CI cache servers listen on localhost only (cloudflared is their only client)", () => {
     const [, td] = resources(t(app.ciCache), "AWS::ECS::TaskDefinition")[0]!;
-    const server = td.Properties.ContainerDefinitions.find((c: any) => c.Name === "turbo-cache");
-    expect(server.PortMappings).toBeUndefined();
-    expect(server.Environment).toContainEqual({ Name: "HOST", Value: "127.0.0.1" });
+    for (const name of ["turbo-cache-ro", "turbo-cache-rw"]) {
+      const server = td.Properties.ContainerDefinitions.find((c: any) => c.Name === name);
+      expect(server.PortMappings, name).toBeUndefined();
+      expect(server.Environment, name).toContainEqual({ Name: "HOST", Value: "127.0.0.1" });
+    }
+  });
+
+  it("cloudflared never joins the database / cache client group", () => {
+    const [, svc] = resources(t(app.opsApps.production!), "AWS::ECS::Service").find(
+      ([, r]) => r.Properties.ServiceName === "cloudflared",
+    )!;
+    const groups = JSON.stringify(
+      svc.Properties.NetworkConfiguration.AwsvpcConfiguration.SecurityGroups,
+    );
+    expect(groups).toContain("TunnelSg");
+    expect(groups).not.toContain("ClientSg");
   });
 });
 
@@ -239,7 +254,9 @@ describe("encryption and bucket hygiene", () => {
         expect(c.Properties.KmsKeyId).toBeDefined();
       }
       for (const [id, sec] of resources(s.tpl, "AWS::SecretsManager::Secret"))
-        expect(sec.Properties.KmsKeyId, `${s.name}/${id}`).toBeDefined();
+        // The one exception: ECR reads the pull-through credential itself, with the AWS-managed key.
+        if (sec.Properties.Name !== secretNames.dockerHub)
+          expect(sec.Properties.KmsKeyId, `${s.name}/${id}`).toBeDefined();
       for (const [, topic] of resources(s.tpl, "AWS::SNS::Topic"))
         expect(topic.Properties.KmsMasterKeyId).toBeDefined();
       for (const [id, lg] of resources(s.tpl, "AWS::Logs::LogGroup"))
@@ -261,16 +278,18 @@ describe("production data is protected", () => {
   const prod = t(app.opsData.production!);
   const staging = t(app.opsData.staging!);
 
-  it("production: deletion protection, snapshot on delete, Multi-AZ, 14-day backups", () => {
+  it("production (lean default): deletion protection, snapshot on delete, 14-day PITR, single AZ, PostgreSQL 17", () => {
     const [, db] = resources(prod, "AWS::RDS::DBInstance")[0]!;
     expect(db.Properties.DeletionProtection).toBe(true);
     expect(db.DeletionPolicy).toBe("Snapshot");
-    expect(db.Properties.MultiAZ).toBe(true);
+    expect(db.Properties.MultiAZ).toBe(false);
+    expect(db.Properties.DBInstanceClass).toBe("db.t4g.medium");
+    expect(db.Properties.EngineVersion).toBe("17"); // major only; RDS keeps the minor current
     expect(db.Properties.BackupRetentionPeriod).toBe(14);
     expect(db.Properties.DBSubnetGroupName).toBeDefined();
     const [, cache] = resources(prod, "AWS::ElastiCache::ReplicationGroup")[0]!;
-    expect(cache.Properties.NumCacheClusters).toBe(2);
-    expect(cache.Properties.AutomaticFailoverEnabled).toBe(true);
+    expect(cache.Properties.NumCacheClusters).toBe(1);
+    expect(cache.Properties.AutomaticFailoverEnabled).toBe(false);
     for (const [id, b] of resources(prod, "AWS::S3::Bucket"))
       expect(b.DeletionPolicy, id).toBe("Retain");
     for (const [id, sec] of resources(prod, "AWS::SecretsManager::Secret"))
@@ -284,10 +303,45 @@ describe("production data is protected", () => {
     expect(db.Properties.BackupRetentionPeriod).toBe(14);
   });
 
-  it("Multi-AZ follows the context flag", () => {
-    const off = synth({ "ops.production.multiAz": "false" });
-    const [, db] = resources(off.t(off.opsData.production!), "AWS::RDS::DBInstance")[0]!;
-    expect(db.Properties.MultiAZ).toBe(false);
+  it("Multi-AZ is one flag away, and the enterprise profile turns all the redundancy back on", () => {
+    const one = synth({ "ops.production.multiAz": "true" });
+    const [, db1] = resources(one.t(one.opsData.production!), "AWS::RDS::DBInstance")[0]!;
+    expect(db1.Properties.MultiAZ).toBe(true);
+    const ent = synth({ profile: "enterprise", "ops.production.run": "true" });
+    const [, db] = resources(ent.t(ent.opsData.production!), "AWS::RDS::DBInstance")[0]!;
+    expect(db.Properties.MultiAZ).toBe(true);
+    const [, cache] = resources(
+      ent.t(ent.opsData.production!),
+      "AWS::ElastiCache::ReplicationGroup",
+    )[0]!;
+    expect(cache.Properties.NumCacheClusters).toBe(2);
+    expect(cache.Properties.AutomaticFailoverEnabled).toBe(true);
+    const counts = Object.fromEntries(
+      resources(ent.t(ent.opsApps.production!), "AWS::ECS::Service").map(([, svc]) => [
+        svc.Properties.ServiceName,
+        svc.Properties.DesiredCount,
+      ]),
+    );
+    expect(counts["glitchtip-worker"]).toBe(1);
+    expect(counts.cloudflared).toBe(2);
+    const [, cluster] = resources(ent.t(ent.opsApps.production!), "AWS::ECS::Cluster")[0]!;
+    expect(cluster.Properties.ClusterSettings).toEqual([
+      { Name: "containerInsights", Value: "enabled" },
+    ]);
+  });
+
+  it("lean: Container Insights off, small workers, the CI cache at 0.25 vCPU / 0.5 GB", () => {
+    const [, cluster] = resources(t(app.opsApps.production!), "AWS::ECS::Cluster")[0]!;
+    expect(cluster.Properties.ClusterSettings).toEqual([
+      { Name: "containerInsights", Value: "disabled" },
+    ]);
+    const workers = resources(t(app.opsApps.production!), "AWS::ECS::TaskDefinition").filter(
+      ([id]) => /workerTask/.test(id),
+    );
+    expect(workers.length).toBe(2);
+    for (const [, td] of workers) expect(td.Properties.Memory).toBe("1024");
+    const [, cacheTask] = resources(t(app.ciCache), "AWS::ECS::TaskDefinition")[0]!;
+    expect([cacheTask.Properties.Cpu, cacheTask.Properties.Memory]).toEqual(["256", "512"]);
   });
 
   it("AWS Backup takes daily and monthly recovery points of the database into a KMS vault", () => {
@@ -367,7 +421,7 @@ describe("no secret values in templates", () => {
         // A secret may cross stacks by ARN (Ref), never by value.
         if (/Secret|Password|Token|Key/.test(id))
           expect(v, id).toMatch(
-            /^\{"Ref":"[A-Za-z0-9]+"\}$|^\{"Fn::GetAtt":\["[A-Za-z0-9]+","Arn"\]\}$|^"academorix\/[a-z0-9/-]+"$/,
+            /^\{"Ref":"[A-Za-z0-9]+"\}$|^\{"Fn::GetAtt":\["[A-Za-z0-9]+","Arn"\]\}$|^"academorix\/[a-z0-9/,-]+"$/,
           );
       }
   });
@@ -390,7 +444,7 @@ describe("no secret values in templates", () => {
         ),
       )
       .filter(([, cmd]) => cmd.includes("://"));
-    expect(withUrls.length).toBe(4); // twenty server + worker, glitchtip web + worker
+    expect(withUrls.length).toBe(3); // twenty server + worker, glitchtip all-in-one
     for (const [where, cmd] of withUrls) expect(cmd, where).toMatch(/:\$[A-Z_]+@/);
   });
 
@@ -409,7 +463,7 @@ describe("no secret values in templates", () => {
     const p = ownerFilledSecrets("production");
     for (const n of [...p.status, ...p.statusOptional, ...p.ciCache])
       expect(names.has(n), n).toBe(true);
-    expect(names.has(secretNames.ciCache.turboToken)).toBe(true);
+    expect(names.has(secretNames.ciCache.turboTokenRead)).toBe(true);
   });
 });
 
@@ -545,7 +599,7 @@ describe("ops apps", () => {
       expect(td.Properties.RuntimePlatform.CpuArchitecture).toBe("ARM64");
   });
 
-  it("run=false keeps every service at zero; run=true starts them (two tunnel connectors in production)", () => {
+  it("run=false keeps every service at zero; run=true starts them (lean: one tunnel connector)", () => {
     const off = synth();
     for (const [, svc] of resources(off.t(off.opsApps.production!), "AWS::ECS::Service"))
       expect(svc.Properties.DesiredCount).toBe(0);
@@ -561,8 +615,7 @@ describe("ops apps", () => {
       "twenty-server": 1,
       "twenty-worker": 1,
       "glitchtip-web": 1,
-      "glitchtip-worker": 1,
-      cloudflared: 2,
+      cloudflared: 1,
     });
   });
 
@@ -712,16 +765,34 @@ describe("CI roles (bootstrap stack)", () => {
       roles[name].AssumeRolePolicyDocument.Statement[0].Condition.StringLike[
         "token.actions.githubusercontent.com:sub"
       ];
+    const P = "repo:figentra@314302700/academorix-legacy@1394036842"; // the immutable subject
+    expect(DEFAULT_GITHUB_SUB_PREFIX).toBe(P);
+    const wf = "job_workflow_ref:*/.github/workflows/infra-platform.yml@";
     expect(sub("academorix-infra-plan")).toEqual([
-      "repo:figentra/academorix-legacy:pull_request",
-      "repo:figentra/academorix-legacy:ref:refs/heads/main",
+      `${P}:pull_request`,
+      `${P}:ref:refs/heads/main`,
+      `${P}:pull_request:${wf}refs/pull/*/merge`,
+      `${P}:ref:refs/heads/main:${wf}refs/heads/main`,
     ]);
+    // Deploys: only this workflow file, from main, in the environment.
     expect(sub("academorix-infra-deploy-staging")).toEqual([
-      "repo:figentra/academorix-legacy:environment:staging",
+      `${P}:environment:staging:${wf}refs/heads/main`,
     ]);
     expect(sub("academorix-infra-deploy-production")).toEqual([
-      "repo:figentra/academorix-legacy:environment:production",
+      `${P}:environment:production:${wf}refs/heads/main`,
     ]);
+    for (const r of Object.values(roles) as { AssumeRolePolicyDocument: unknown }[])
+      expect(JSON.stringify(r.AssumeRolePolicyDocument)).not.toContain(
+        "repo:figentra/academorix-legacy",
+      );
+    const other = synth({ githubSubPrefix: "repo:acme@1/other@2" });
+    const otherRoles = resources(other.t(other.ci), "AWS::IAM::Role").map(([, r]) =>
+      JSON.stringify(r.Properties.AssumeRolePolicyDocument),
+    );
+    expect(otherRoles.every((d) => d.includes("repo:acme@1/other@2:"))).toBe(true);
+    expect(() =>
+      configFromContext((k) => ({ ...BASE_CTX, githubSubPrefix: "repo:*" })[k]),
+    ).toThrow();
     tpl.resourceCountIs("AWS::IAM::OIDCProvider", 1);
   });
 
@@ -825,8 +896,175 @@ describe("CI cache", () => {
           Rules: Match.arrayWith([Match.objectLike({ ExpirationInDays: 14, Status: "Enabled" })]),
         },
       });
-      tpl.hasOutput("TurboApi", { Value: "https://turbo-cache.academorix.com" });
-      tpl.hasOutput("TurboTokenSecretName", {});
+      tpl.hasOutput("TurboApiRead", { Value: "https://turbo-cache.academorix.com" });
+      tpl.hasOutput("TurboApiWrite", { Value: "https://turbo-cache-write.academorix.com" });
+      tpl.hasOutput("TurboTokenSecretNames", {});
     }).not.toThrow();
+  });
+});
+
+describe("review fixes (#887)", () => {
+  it("B2: the CloudTrail key lets CloudTrail encrypt for our trail only, and describe the key", () => {
+    const [, key] = resources(t(app.security), "AWS::KMS::Key")[0]!;
+    const st = key.Properties.KeyPolicy.Statement as any[];
+    const enc = st.find((s) => s.Sid === "CloudTrailEncryptLogs");
+    expect(enc.Principal).toEqual({ Service: "cloudtrail.amazonaws.com" });
+    expect(enc.Action).toBe("kms:GenerateDataKey*");
+    expect(enc.Condition.StringLike["kms:EncryptionContext:aws:cloudtrail:arn"]).toBe(
+      `arn:aws:cloudtrail:*:${DEFAULT_ACCOUNT}:trail/*`,
+    );
+    expect(enc.Condition.StringEquals["aws:SourceArn"]).toBe(
+      `arn:aws:cloudtrail:me-central-1:${DEFAULT_ACCOUNT}:trail/academorix-account-trail`,
+    );
+    const describe = st.find((s) => s.Sid === "CloudTrailDescribeKey");
+    expect(describe.Action).toBe("kms:DescribeKey");
+    expect(describe.Condition.StringEquals["aws:SourceArn"]).toContain(
+      "trail/academorix-account-trail",
+    );
+  });
+
+  it("H1: the Config recorder records no IAM (global) type in me-central-1", () => {
+    const [, rec] = resources(t(app.security), "AWS::Config::ConfigurationRecorder")[0]!;
+    const types = rec.Properties.RecordingGroup.ResourceTypes as string[];
+    expect(types.length).toBeGreaterThan(0);
+    expect(types.filter((x) => x.startsWith("AWS::IAM::"))).toEqual([]);
+  });
+
+  it("bootstrap flags skip account-wide services that already exist", () => {
+    const off = synth({ "security.cloudTrail": "false", "security.accessAnalyzer": "false" });
+    const tpl = off.t(off.security);
+    expect(Object.keys(tpl.findResources("AWS::CloudTrail::Trail"))).toEqual([]);
+    expect(Object.keys(tpl.findResources("AWS::AccessAnalyzer::Analyzer"))).toEqual([]);
+  });
+
+  it("M1: the plan role has no account-wide ECS read and can't read task definitions or user data", () => {
+    const plan = resources(t(app.ci), "AWS::IAM::Policy")
+      .filter(([, p]) => JSON.stringify(p.Properties.Roles).includes("Plan"))
+      .flatMap(([, p]) => p.Properties.PolicyDocument.Statement as any[]);
+    const allowed = plan.filter((s) => s.Effect === "Allow").flatMap((s) => [].concat(s.Action));
+    expect(allowed.filter((a: string) => a.startsWith("ecs:")).sort()).toEqual([
+      "ecs:DescribeClusters",
+      "ecs:DescribeServices",
+      "ecs:ListServices",
+    ]);
+    const ecs = plan.find((s) => [].concat(s.Action).includes("ecs:DescribeServices" as never));
+    expect(JSON.stringify(ecs.Resource)).toContain("cluster/academorix-*");
+    const denied = plan.filter((s) => s.Effect === "Deny").flatMap((s) => [].concat(s.Action));
+    for (const a of [
+      "ecs:DescribeTaskDefinition",
+      "ec2:DescribeLaunchTemplateVersions",
+      "ec2:DescribeInstanceAttribute",
+    ])
+      expect(denied).toContain(a);
+  });
+
+  it("M2: an Encore bucket's protection keeps its logical id when another bucket is added", () => {
+    const one = synth({ "uploadBuckets.production": "b-care-files" });
+    const two = synth({ "uploadBuckets.production": "a-care-files,b-care-files" });
+    const idOf = (x: typeof one, name: string) =>
+      resources(x.t(x.uploadScan.production!), "AWS::GuardDuty::MalwareProtectionPlan").find(
+        ([, p]) => p.Properties.ProtectedResource.S3Bucket.BucketName === name,
+      )![0];
+    expect(idOf(one, "b-care-files")).toBe(idOf(two, "b-care-files"));
+    expect(idOf(one, "b-care-files")).toMatch(/^EncoreUpload[0-9a-f]{10}Protection/);
+  });
+
+  it("M5: the ECR pull-through cache for Docker Hub; images go through it once its credential is filled, same digests", () => {
+    const reg = t(app.registry);
+    reg.resourceCountIs("AWS::ECR::PullThroughCacheRule", 1);
+    const [, rule] = resources(reg, "AWS::ECR::PullThroughCacheRule")[0]!;
+    expect(rule.Properties).toMatchObject({
+      EcrRepositoryPrefix: "docker-hub",
+      UpstreamRegistryUrl: "registry-1.docker.io",
+    });
+    const [, sec] = resources(reg, "AWS::SecretsManager::Secret")[0]!;
+    expect(sec.Properties.Name).toBe(secretNames.dockerHub);
+    expect(sec.Properties.SecretString).toBeUndefined();
+    // Off: Docker Hub directly.
+    const images = (x: typeof app, stack: "opsApps" | "ciCache") => {
+      const s = stack === "ciCache" ? x.ciCache : x.opsApps.production!;
+      return resources(x.t(s), "AWS::ECS::TaskDefinition").flatMap(([, td]) =>
+        (td.Properties.ContainerDefinitions as any[]).map((c) => JSON.stringify(c.Image)),
+      );
+    };
+    for (const img of images(app, "opsApps")) expect(img).not.toContain("dkr.ecr");
+    const on = synth({ "registry.ready": "true" });
+    for (const stack of ["opsApps", "ciCache"] as const)
+      for (const img of images(on, stack)) {
+        expect(img).toContain(".dkr.ecr.me-central-1.amazonaws.com/docker-hub/");
+        expect(img).toMatch(/@sha256:[0-9a-f]{64}"$/);
+      }
+    expect(images(on, "opsApps").some((i) => i.includes("docker-hub/library/postgres:17"))).toBe(
+      true,
+    );
+    const execPolicies = JSON.stringify(
+      resources(on.t(on.opsApps.production!), "AWS::IAM::Policy"),
+    );
+    expect(execPolicies).toContain("ecr:BatchImportUpstreamImage");
+    expect(execPolicies).toContain("repository/docker-hub/*");
+  });
+
+  it("CI cache: a read-only server for pull requests and a read-write one, each with its own token", () => {
+    const [, td] = resources(t(app.ciCache), "AWS::ECS::TaskDefinition")[0]!;
+    const byName = Object.fromEntries(
+      (td.Properties.ContainerDefinitions as any[]).map((c) => [c.Name, c]),
+    );
+    const env = (n: string) =>
+      Object.fromEntries(byName[n].Environment.map((e: any) => [e.Name, e.Value]));
+    expect(env("turbo-cache-ro")).toMatchObject({ READ_ONLY: "true", PORT: "3001" });
+    expect(env("turbo-cache-rw")).toMatchObject({ READ_ONLY: "false", PORT: "3000" });
+    const tokenOf = (n: string) => JSON.stringify(byName[n].Secrets);
+    expect(tokenOf("turbo-cache-ro")).toContain("TurboTokenRead");
+    expect(tokenOf("turbo-cache-ro")).not.toContain("TurboTokenWrite");
+    expect(tokenOf("turbo-cache-rw")).toContain("TurboTokenWrite");
+    const names = resources(t(app.ciCache), "AWS::SecretsManager::Secret").map(
+      ([, s]) => s.Properties.Name,
+    );
+    expect(names).toEqual(
+      expect.arrayContaining([
+        secretNames.ciCache.turboTokenRead,
+        secretNames.ciCache.turboTokenWrite,
+      ]),
+    );
+  });
+
+  it("H2: the CloudFormation execution policy denies keys, unnamed users and secret values; its users are ours", () => {
+    const policy = JSON.parse(
+      readFileSync(
+        join(import.meta.dirname, "..", "bootstrap", "cdk-execution-policy.json"),
+        "utf8",
+      ),
+    );
+    const deny = (sid: string) => policy.Statement.find((s: any) => s.Sid === sid);
+    expect(deny("NoLongLivedCredentials").Action).toContain("iam:CreateAccessKey");
+    expect(deny("NoSecretValuesExceptTheTwoCloudFormationResolves").Action).toBe(
+      "secretsmanager:GetSecretValue",
+    );
+    const allowedUsers = (deny("OnlyTheNamedUsers").NotResource as string[])
+      .map((a) => a.split("user/")[1])
+      .sort();
+    const templateUsers = templates
+      .flatMap((s) => resources(s.tpl, "AWS::IAM::User").map(([, u]) => u.Properties.UserName))
+      .sort();
+    expect(allowedUsers).toEqual(templateUsers);
+    // The only secrets CloudFormation itself must read are the ones it resolves.
+    const notRes = deny("NoSecretValuesExceptTheTwoCloudFormationResolves").NotResource.join(" ");
+    expect(notRes).toContain("/rds-master-");
+    expect(notRes).toContain("/redis-auth-");
+  });
+
+  it("lows: Twenty has its APP_SECRET, Chatwoot rate-limits sign-in, db-init keeps the password out of the log", () => {
+    const tds = resources(t(app.opsApps.production!), "AWS::ECS::TaskDefinition");
+    const twenty = tds.find(([id]) => id.startsWith("twentyserver"))![1];
+    const tw = (twenty.Properties.ContainerDefinitions as any[]).find((c) => c.Name === "twenty");
+    expect(tw.Secrets.map((x: any) => x.Name)).toContain("APP_SECRET");
+    const chat = tds.find(([id]) => id.startsWith("chatwootweb"))![1];
+    const cw = (chat.Properties.ContainerDefinitions as any[]).find((c) => c.Name === "chatwoot");
+    expect(cw.Environment).toContainEqual({ Name: "ENABLE_RACK_ATTACK", Value: "true" });
+    expect(DB_INIT_SCRIPT).toContain("SET log_statement = 'none';");
+    expect(DB_INIT_SCRIPT).toContain("SET log_min_error_statement = 'panic';");
+    expect(DB_INIT_SCRIPT.indexOf("log_statement")).toBeLessThan(
+      DB_INIT_SCRIPT.indexOf("LOGIN PASSWORD"),
+    );
   });
 });

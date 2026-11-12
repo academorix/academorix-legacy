@@ -13,22 +13,29 @@ import {
   stackKey,
   tagAll,
 } from "./constructs/common.ts";
-import { IMAGES } from "./constructs/images.ts";
+import { allowPullThrough, image } from "./constructs/images.ts";
 import { LogBucket, SecureBucket } from "./constructs/secure-bucket.ts";
 
 /*
  * Turborepo remote cache for CI (ADR 0044 §11), me-central-1. Build artifacts only: no personal
  * data, nothing from an academy.
  *
- * One Fargate task (ARM64, public subnet for outbound only, no inbound rule):
- *   turbo-cache   ducktors/turborepo-remote-cache (open source) on localhost:3000, S3 storage
- *                 through the task role, bearer-token auth (TURBO_TOKEN from Secrets Manager)
- *   cloudflared   publishes https://turbo-cache.academorix.com through a Cloudflare Tunnel
+ * Pull requests must never write (PR code could poison results that main later replays). The
+ * server's static-token mode has no read-only token, so the task runs it twice on one bucket:
+ *   turbo-cache-ro  READ_ONLY=true, localhost:3001, TURBO_TOKEN_READ  → turbo-cache.academorix.com
+ *   turbo-cache-rw  read-write,     localhost:3000, TURBO_TOKEN_WRITE → turbo-cache-write.academorix.com
+ *   cloudflared     publishes both hostnames through one Cloudflare Tunnel
+ * Pull-request jobs get only the read host and TURBO_TOKEN_READ; the write token is released only
+ * to push jobs on main / integrate/* (runbook §10). A write sent to the read host is refused by the
+ * server whatever token it carries.
+ *
+ * One Fargate task (ARM64, public subnet for outbound only, no inbound rule; the servers listen on
+ * localhost only, cloudflared is their one client).
  * Fargate, not Lambda: a function URL caps request bodies at 6 MB and turbo uploads larger
  * artifacts; Cloudflare's 100 MB request limit is the ceiling here.
  *
  * The bucket: private, KMS, TLS only, versioned, access-logged; artifacts expire after 14 days.
- * CI reads TURBO_API / TURBO_TOKEN / TURBO_TEAM from Infisical `/ci` (runbook §10).
+ * CI reads TURBO_API / TURBO_TOKEN_READ / TURBO_TOKEN_WRITE / TURBO_TEAM (runbook §10).
  */
 
 export interface CiCacheStackProps extends StackProps {
@@ -59,10 +66,18 @@ export class CiCacheStack extends Stack {
       key,
       retain: false,
     });
-    const turboToken = generatedSecret(this, "TurboToken", {
-      name: secretNames.ciCache.turboToken,
+    const tokenRead = generatedSecret(this, "TurboTokenRead", {
+      name: secretNames.ciCache.turboTokenRead,
       description:
-        "TURBO_TOKEN for the CI cache (generated; the owner copies it into Infisical /ci as TURBO_TOKEN)",
+        "TURBO_TOKEN_READ: the read-only cache (generated; the owner copies it into Infisical /ci)",
+      key,
+      length: 64,
+      retain: false,
+    });
+    const tokenWrite = generatedSecret(this, "TurboTokenWrite", {
+      name: secretNames.ciCache.turboTokenWrite,
+      description:
+        "TURBO_TOKEN_WRITE: the read-write cache, push jobs on main / integrate/* only (generated; the owner copies it into Infisical)",
       key,
       length: 64,
       retain: false,
@@ -76,35 +91,43 @@ export class CiCacheStack extends Stack {
     });
     const task = new ecs.FargateTaskDefinition(this, "Task", {
       family: "academorix-ci-cache",
-      cpu: 512,
-      memoryLimitMiB: 1024,
+      cpu: c.ciCache.cpu,
+      memoryLimitMiB: c.ciCache.memoryMiB,
       runtimePlatform: {
         cpuArchitecture: ecs.CpuArchitecture.ARM64,
         operatingSystemFamily: ecs.OperatingSystemFamily.LINUX,
       },
     });
-    key.grantDecrypt(task.obtainExecutionRole());
+    const executionRole = task.obtainExecutionRole();
+    key.grantDecrypt(executionRole);
+    allowPullThrough(executionRole, c.ciCache.useRegistry);
     bucket.grantReadWrite(task.taskRole);
 
-    const server = task.addContainer("turbo-cache", {
-      image: ecs.ContainerImage.fromRegistry(IMAGES.turboCache),
-      environment: {
-        NODE_ENV: "production",
-        PORT: "3000",
-        HOST: "127.0.0.1",
-        STORAGE_PROVIDER: "s3",
-        STORAGE_PATH: bucket.bucketName,
-        S3_REGION: UAE_REGION,
-        LOG_LEVEL: "info",
-        BODY_LIMIT: String(100 * 1024 * 1024),
-      },
-      secrets: { TURBO_TOKEN: ecs.Secret.fromSecretsManager(turboToken) },
-      logging: ecs.LogDrivers.awsLogs({ logGroup: log, streamPrefix: "server" }),
-    });
-    addCloudflared(task, ecs.Secret.fromSecretsManager(tunnelToken), log).addContainerDependencies({
-      container: server,
-      condition: ecs.ContainerDependencyCondition.START,
-    });
+    const server = (name: string, port: number, token: typeof tokenRead, readOnly: boolean) =>
+      task.addContainer(name, {
+        image: image(this, "turboCache", c.ciCache.useRegistry),
+        environment: {
+          NODE_ENV: "production",
+          PORT: String(port),
+          HOST: "127.0.0.1",
+          STORAGE_PROVIDER: "s3",
+          STORAGE_PATH: bucket.bucketName,
+          S3_REGION: UAE_REGION,
+          LOG_LEVEL: "info",
+          BODY_LIMIT: String(100 * 1024 * 1024),
+          READ_ONLY: String(readOnly),
+        },
+        secrets: { TURBO_TOKEN: ecs.Secret.fromSecretsManager(token) },
+        logging: ecs.LogDrivers.awsLogs({ logGroup: log, streamPrefix: name }),
+      });
+    const ro = server("turbo-cache-ro", 3001, tokenRead, true);
+    const rw = server("turbo-cache-rw", 3000, tokenWrite, false);
+    addCloudflared(task, ecs.Secret.fromSecretsManager(tunnelToken), log, {
+      useRegistry: c.ciCache.useRegistry,
+    }).addContainerDependencies(
+      { container: ro, condition: ecs.ContainerDependencyCondition.START },
+      { container: rw, condition: ecs.ContainerDependencyCondition.START },
+    );
 
     const sg = new ec2.SecurityGroup(this, "TaskSg", {
       vpc,
@@ -126,14 +149,20 @@ export class CiCacheStack extends Stack {
       propagateTags: ecs.PropagatedTagSource.SERVICE,
     });
 
-    new CfnOutput(this, "TurboApi", {
+    new CfnOutput(this, "TurboApiRead", {
       value: `https://${hostnames.ciCache}`,
-      description: "TURBO_API for CI (Infisical /ci)",
-    });
-    new CfnOutput(this, "TurboTokenSecretName", {
-      value: secretNames.ciCache.turboToken,
       description:
-        "Secrets Manager entry holding TURBO_TOKEN (copy its value into Infisical /ci; never output)",
+        "TURBO_API for pull requests and every read (tunnel origin http://localhost:3001)",
+    });
+    new CfnOutput(this, "TurboApiWrite", {
+      value: `https://${hostnames.ciCacheWrite}`,
+      description:
+        "TURBO_API for push jobs on main / integrate/* only (tunnel origin http://localhost:3000)",
+    });
+    new CfnOutput(this, "TurboTokenSecretNames", {
+      value: `${secretNames.ciCache.turboTokenRead},${secretNames.ciCache.turboTokenWrite}`,
+      description:
+        "Secrets Manager entries holding TURBO_TOKEN_READ / TURBO_TOKEN_WRITE (values never output)",
     });
   }
 }

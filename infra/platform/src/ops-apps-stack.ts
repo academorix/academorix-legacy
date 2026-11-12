@@ -10,7 +10,7 @@ import type { Construct } from "constructs";
 
 import { opsHostnames, UAE_REGION, type OpsStageConfig } from "./config.ts";
 import { addCloudflared, logGroup, stackKey, tagAll } from "./constructs/common.ts";
-import { IMAGES } from "./constructs/images.ts";
+import { allowPullThrough, image } from "./constructs/images.ts";
 import { CACHE_DB, type OpsApp, type OpsDataStack } from "./ops-data-stack.ts";
 
 /*
@@ -21,9 +21,13 @@ import { CACHE_DB, type OpsApp, type OpsDataStack } from "./ops-data-stack.ts";
  *
  * - Chatwoot (support.academorix.com): web (runs `db:chatwoot_prepare` first) + Sidekiq.
  * - Twenty (crm.academorix.com): server (the image's entrypoint migrates) + worker.
- * - GlitchTip (errors.academorix.com): web (runs the migrations first) + worker.
- * - cloudflared: the tunnel connector (2 tasks in production); public hostnames → origins are set
- *   on the tunnel in Cloudflare (runbook §5).
+ * - GlitchTip (errors.academorix.com): one all-in-one task (lean, the default) or web + worker.
+ * - cloudflared: the tunnel connector (one task, or `ops.<stage>.tunnelReplicas`); public hostnames
+ *   → origins are set on the tunnel in Cloudflare (runbook §5). Its only security group is the
+ *   tunnel's: it reaches the apps' ports and the internet, never the database or cache.
+ *
+ * Images come through the ECR pull-through cache (AcademorixRegistry) once its Docker Hub
+ * credentials exist, with the same pinned digests.
  *
  * Each app's web task starts with `db-init` (psql, idempotent, under an advisory lock): it creates the
  * app's role and database on the shared instance with the generated password and the extensions
@@ -33,8 +37,10 @@ import { CACHE_DB, type OpsApp, type OpsDataStack } from "./ops-data-stack.ts";
  * resolved by the agent at start). Where an app wants a URL with a password in it, the container's
  * shell builds it from those variables at start; nothing secret is in the task definition.
  *
- * `run=false` (the default until the owner has filled the tunnel token and SMTP key) keeps every
- * service at zero tasks; the workflow flips it once those secrets have a value.
+ * `run=false` keeps every service at zero tasks. The workflow flips it only once the owner has
+ * filled the tunnel token and SMTP key AND set `/academorix/infra/<stage>/access-ready` (Cloudflare
+ * Access protects the admin hosts): Chatwoot and Twenty hand their first admin to whoever arrives
+ * first.
  */
 
 export interface OpsAppsStackProps extends StackProps {
@@ -49,6 +55,13 @@ export const DB_INIT_SCRIPT = [
   "set -eu",
   "export PGPORT=5432 PGDATABASE=ops PGSSLMODE=require PGCONNECT_TIMEOUT=10",
   'psql -v ON_ERROR_STOP=1 -v app="$APP" -v pw="$APP_DB_PASSWORD" <<\'SQL\'',
+  // Keep the password out of the server log for this session, even if a statement fails (best
+  // effort: a setting this role may not change is skipped, never fatal).
+  "\\set ON_ERROR_STOP 0",
+  "SET log_statement = 'none';",
+  "SET log_min_duration_statement = -1;",
+  "SET log_min_error_statement = 'panic';",
+  "\\set ON_ERROR_STOP 1",
   "SELECT pg_advisory_lock(727001);",
   "SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'app', :'pw') WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'app') \\gexec",
   "SELECT format('ALTER ROLE %I WITH LOGIN PASSWORD %L', :'app', :'pw') \\gexec",
@@ -109,7 +122,9 @@ export class OpsAppsStack extends Stack {
     const cluster = new ecs.Cluster(this, "Cluster", {
       clusterName: `academorix-ops-${c.stage}`,
       vpc: d.vpc,
-      containerInsightsV2: ecs.ContainerInsights.ENABLED,
+      containerInsightsV2: c.containerInsights
+        ? ecs.ContainerInsights.ENABLED
+        : ecs.ContainerInsights.DISABLED,
       executeCommandConfiguration: {
         kmsKey: key,
         logging: ecs.ExecuteCommandLogging.OVERRIDE,
@@ -150,6 +165,7 @@ export class OpsAppsStack extends Stack {
       });
       // The execution role resolves secrets encrypted with the data stack's key.
       keyUse(t.obtainExecutionRole(), ["kms:Decrypt"]);
+      allowPullThrough(t.obtainExecutionRole(), c.useRegistry);
       return t;
     };
 
@@ -157,7 +173,7 @@ export class OpsAppsStack extends Stack {
       name: string,
       task: ecs.FargateTaskDefinition,
       desired: number,
-      opts: { sg?: ec2.SecurityGroup; dns?: string } = {},
+      opts: { sg?: ec2.SecurityGroup; dns?: string; dataClient?: boolean } = {},
     ) => {
       const svc = new ecs.FargateService(this, `${name}Service`, {
         serviceName: name,
@@ -166,7 +182,11 @@ export class OpsAppsStack extends Stack {
         desiredCount: running(desired),
         assignPublicIp: false,
         vpcSubnets: { subnetType: ec2.SubnetType.PRIVATE_WITH_EGRESS },
-        securityGroups: [d.clientSg, ...(opts.sg ? [opts.sg] : [])],
+        // Database / cache access (clientSg) only for the apps themselves.
+        securityGroups: [
+          ...(opts.dataClient === false ? [] : [d.clientSg]),
+          ...(opts.sg ? [opts.sg] : []),
+        ],
         circuitBreaker: { enable: true, rollback: true },
         minHealthyPercent: 100,
         maxHealthyPercent: 200,
@@ -200,7 +220,7 @@ export class OpsAppsStack extends Stack {
 
     const dbInit = (task: ecs.FargateTaskDefinition, app: OpsApp, log: logs.ILogGroup) =>
       task.addContainer("db-init", {
-        image: ecs.ContainerImage.fromRegistry(IMAGES.postgres),
+        image: image(this, "postgres", c.useRegistry),
         essential: false,
         entryPoint: ["sh", "-c"],
         command: [DB_INIT_SCRIPT],
@@ -230,6 +250,7 @@ export class OpsAppsStack extends Stack {
     };
 
     const dbHost = secret(d.dbMasterSecret, "host");
+    const workerMiB = c.workerSize === "small" ? 1024 : 2048;
     const smtp = { host: "smtp.resend.com", port: "587", user: "resend" };
 
     // --- Chatwoot ------------------------------------------------------------------------------
@@ -244,6 +265,9 @@ export class OpsAppsStack extends Stack {
         FRONTEND_URL: `https://${hosts.chatwoot}`,
         FORCE_SSL: "false", // TLS ends at Cloudflare; the tunnel hop is inside the VPC
         ENABLE_ACCOUNT_SIGNUP: "false",
+        // Rate limits on /auth/sign_in, password reset and the super-admin login (per IP and per
+        // email; the IP comes from Cloudflare's X-Forwarded-For). A Cloudflare rule adds an edge limit.
+        ENABLE_RACK_ATTACK: "true",
         POSTGRES_PORT: "5432",
         POSTGRES_DATABASE: "chatwoot",
         POSTGRES_USERNAME: "chatwoot",
@@ -269,7 +293,7 @@ export class OpsAppsStack extends Stack {
       const web = taskDef("chatwoot-web", 1024, 2048);
       const init = dbInit(web, "chatwoot", log);
       const main = web.addContainer("chatwoot", {
-        image: ecs.ContainerImage.fromRegistry(IMAGES.chatwoot),
+        image: image(this, "chatwoot", c.useRegistry),
         entryPoint: ["docker/entrypoints/rails.sh"],
         command: [
           "sh",
@@ -295,9 +319,9 @@ export class OpsAppsStack extends Stack {
       bucketAccess(web, "chatwoot");
       const webSvc = service("chatwoot-web", web, 1, { sg: appSg("chatwoot"), dns: "chatwoot" });
 
-      const worker = taskDef("chatwoot-worker", 512, 2048);
+      const worker = taskDef("chatwoot-worker", 512, workerMiB);
       worker.addContainer("sidekiq", {
-        image: ecs.ContainerImage.fromRegistry(IMAGES.chatwoot),
+        image: image(this, "chatwoot", c.useRegistry),
         command: ["bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml"],
         environment: env,
         secrets,
@@ -332,6 +356,7 @@ export class OpsAppsStack extends Stack {
         TWENTY_DB_PASSWORD: secret(s.dbPassword.twenty),
         REDIS_PASSWORD: secret(d.cacheAuth),
         ENCRYPTION_KEY: secret(s.twentyEncryptionKey),
+        APP_SECRET: secret(s.twentyAppSecret),
         EMAIL_SMTP_PASSWORD: secret(s.smtpPassword),
       };
       // Twenty reads one URL per store; the shell builds them from the injected secrets.
@@ -343,7 +368,7 @@ export class OpsAppsStack extends Stack {
       const server = taskDef("twenty-server", 1024, 2048);
       const init = dbInit(server, "twenty", log);
       const main = server.addContainer("twenty", {
-        image: ecs.ContainerImage.fromRegistry(IMAGES.twenty),
+        image: image(this, "twenty", c.useRegistry),
         entryPoint: ["sh", "-c"],
         command: [`${urls} && exec /app/entrypoint.sh node dist/main`],
         environment: env,
@@ -365,9 +390,9 @@ export class OpsAppsStack extends Stack {
       bucketAccess(server, "twenty");
       const serverSvc = service("twenty-server", server, 1, { sg: appSg("twenty"), dns: "twenty" });
 
-      const worker = taskDef("twenty-worker", 512, 2048);
+      const worker = taskDef("twenty-worker", 512, workerMiB);
       worker.addContainer("worker", {
-        image: ecs.ContainerImage.fromRegistry(IMAGES.twenty),
+        image: image(this, "twenty", c.useRegistry),
         entryPoint: ["sh", "-c"],
         command: [`${urls} && exec /app/entrypoint.sh yarn worker:prod`],
         environment: {
@@ -413,9 +438,14 @@ export class OpsAppsStack extends Stack {
       const web = taskDef("glitchtip-web", 512, 1024);
       const init = dbInit(web, "glitchtip", log);
       const main = web.addContainer("glitchtip", {
-        image: ecs.ContainerImage.fromRegistry(IMAGES.glitchtip),
+        image: image(this, "glitchtip", c.useRegistry),
         entryPoint: ["sh", "-c"],
-        command: [`${urls} && ./bin/run-migrate.sh && SERVER_ROLE=web exec ./bin/start.sh`],
+        // all_in_one migrates and runs the worker inside the web process (run-all-in-one.sh).
+        command: [
+          c.glitchtipAllInOne
+            ? `${urls} && SERVER_ROLE=all_in_one exec ./bin/start.sh`
+            : `${urls} && ./bin/run-migrate.sh && SERVER_ROLE=web exec ./bin/start.sh`,
+        ],
         environment: env,
         secrets,
         portMappings: [{ containerPort: PORT.glitchtip }],
@@ -438,25 +468,30 @@ export class OpsAppsStack extends Stack {
       bucketAccess(web, "glitchtip");
       const webSvc = service("glitchtip-web", web, 1, { sg: appSg("glitchtip"), dns: "glitchtip" });
 
-      const worker = taskDef("glitchtip-worker", 512, 1024);
-      worker.addContainer("worker", {
-        image: ecs.ContainerImage.fromRegistry(IMAGES.glitchtip),
-        entryPoint: ["sh", "-c"],
-        command: [`${urls} && SERVER_ROLE=worker exec ./bin/start.sh`],
-        environment: env,
-        secrets,
-        logging: ecs.LogDrivers.awsLogs({ logGroup: log, streamPrefix: "worker" }),
-      });
-      bucketAccess(worker, "glitchtip");
-      service("glitchtip-worker", worker, 1).node.addDependency(webSvc);
+      if (!c.glitchtipAllInOne) {
+        const worker = taskDef("glitchtip-worker", 512, 1024);
+        worker.addContainer("worker", {
+          image: image(this, "glitchtip", c.useRegistry),
+          entryPoint: ["sh", "-c"],
+          command: [`${urls} && SERVER_ROLE=worker exec ./bin/start.sh`],
+          environment: env,
+          secrets,
+          logging: ecs.LogDrivers.awsLogs({ logGroup: log, streamPrefix: "worker" }),
+        });
+        bucketAccess(worker, "glitchtip");
+        service("glitchtip-worker", worker, 1).node.addDependency(webSvc);
+      }
     }
 
     // --- cloudflared ---------------------------------------------------------------------------
     {
       const log = logsFor("cloudflared");
       const task = taskDef("cloudflared", 256, 512);
-      addCloudflared(task, secret(s.tunnelToken), log);
-      const svc = service("cloudflared", task, c.stage === "production" ? 2 : 1, { sg: tunnelSg });
+      addCloudflared(task, secret(s.tunnelToken), log, { useRegistry: c.useRegistry });
+      const svc = service("cloudflared", task, c.tunnelReplicas, {
+        sg: tunnelSg,
+        dataClient: false,
+      });
       for (const name of ["chatwoot-web", "twenty-server", "glitchtip-web"])
         svc.node.addDependency(this.services[name]!);
     }

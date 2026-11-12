@@ -1,8 +1,9 @@
 # 0044 — Platform infrastructure as code: self-hosted support, CRM and error tracking in the UAE, security baseline, upload scanning, status page and CI cache
 
 - Status: Proposed
-- Date: 2026-11-13
-- Deciders: the owner (UAE residency, self-hosting, Infisical-only secrets, "everything automated, zero manual deploys"), Claude (design)
+- Date: 2026-11-13 (revised the same day after the #887 review and the owner's Lean decision)
+- Deciders: the owner (UAE residency, self-hosting, Infisical-only secrets, "everything automated, zero manual
+  deploys", the Lean cost profile), Claude (design)
 - Code: `infra/platform` (AWS CDK), `.github/workflows/infra-platform.yml`. Runbook: `docs/runbooks/infra-platform.md`.
 - Related: ADR 0004 (malware scanning), ADR 0008 (Sentry, replaced here by GlitchTip), ADR 0043 (video worker
   CDK app; same versions, conventions and OIDC pattern).
@@ -18,7 +19,7 @@ agents never deploy or touch AWS; production-grade from day one; nobody deploys 
 
 ## Decision
 
-### 1. One CDK app, twelve stacks, three regions
+### 1. One CDK app, thirteen stacks, three regions
 
 `infra/platform` (`@academorix/infra-platform`, aws-cdk-lib 2.274.0, constructs 10.8.1, aws-cdk 2.1146.1 — the
 video worker's pins). Every stack is pinned to the account and a region (tests check it):
@@ -27,11 +28,12 @@ video worker's pins). Every stack is pinned to the account and a region (tests c
 | --- | --- | --- |
 | `AcademorixInfraCi` | me-central-1 | GitHub OIDC roles: plan (read-only), deploy-staging, deploy-production |
 | `AcademorixSecurity` | me-central-1 | alerts topic, CloudTrail, Access Analyzer, GuardDuty detector, AWS Config |
+| `AcademorixRegistry` | me-central-1 | ECR pull-through cache for Docker Hub |
 | `AcademorixUploadScan-<stage>` | me-central-1 | GuardDuty Malware Protection on the scan-staging bucket and Encore's upload buckets |
 | `AcademorixOpsData-<stage>` | me-central-1 | VPC, PostgreSQL, Valkey, attachment buckets, secrets, AWS Backup |
 | `AcademorixOpsApps-<stage>` | me-central-1 | Chatwoot, Twenty, GlitchTip and cloudflared on Fargate |
 | `AcademorixBedrockAccess` | me-central-1 (IAM is global) | the `academorix-bedrock` user, no key |
-| `AcademorixCiCache` | me-central-1 | Turborepo remote cache |
+| `AcademorixCiCache` | me-central-1 | Turborepo remote cache (read-only and read-write servers) |
 | `AcademorixStatus` | **eu-west-1** | Gatus status page (no personal data; outside the UAE so it survives a UAE outage) |
 | `AcademorixBudgets` | **us-east-1** | AWS Budgets (`AWS::Budgets::Budget` is not in me-central-1's CloudFormation; no data) |
 
@@ -48,35 +50,48 @@ definitions.
 - **Hosts:** `support.academorix.com` (Chatwoot; email channel at launch, the web/in-app widget later),
   `crm.academorix.com` (Twenty), `errors.academorix.com` (GlitchTip).
 - **Images:** the official images, pinned by version and multi-arch digest (`src/constructs/images.ts`;
-  chatwoot v4.19.1, twenty v2.57.1, glitchtip 6.2.6, cloudflared 2026.10.7). Upgrades are PRs.
+  chatwoot v4.19.1, twenty v2.57.1, glitchtip 6.2.6, cloudflared 2026.10.7). Upgrades are PRs. They are pulled
+  through an **ECR pull-through cache** in me-central-1 (`AcademorixRegistry`) once its Docker Hub credential is
+  filled: the same digests, without Docker Hub's rate limits or outages in a deploy.
 
-### 3. Compute: ECS Fargate (Graviton), not one EC2 Docker host
+### 3. Compute: ECS Fargate (Graviton), not one EC2 Docker host; the Lean profile
 
-One `m7g.large` host would cost roughly US$70 a month against about US$150 for the Fargate tasks. We take
+One `m7g.large` host would cost roughly US$70 a month against about US$120 for the Lean Fargate tasks. We take
 Fargate: no host to patch or recover, one IAM role per task (each app reaches only its own bucket), rolling
 deploys with circuit-breaker rollback, ECS Exec (audited, no SSH, no inbound port) for first-login admin
-creation, and a failed task replaced automatically. All three images are multi-arch, so the tasks run on ARM64.
+creation, and a failed task replaced automatically. All images are multi-arch, so the tasks run on ARM64.
 
 Layout: VPC with public subnets (the NAT gateway only), private subnets with egress (tasks), isolated subnets
-(database, cache). Flow logs on. One NAT gateway by default (`ops.<stage>.natGateways`, 1–2).
+(database, cache). Flow logs on. One NAT gateway (kept in Lean: public IPs on the tasks would save about US$13 a
+month and widen the exposure).
 
-**Data:** one RDS PostgreSQL 17 instance with a database and role per app (made by an idempotent `db-init`
-container under an advisory lock), KMS-encrypted, TLS forced, 14-day automated backups, Multi-AZ by flag (on
-for production), deletion protection and snapshot-on-delete in production; AWS Backup adds daily (35 days) and
-monthly (1 year) recovery points in a KMS vault. **Cache:** ElastiCache Valkey (one small replication group,
-one logical database per app), TLS required, AUTH token, encrypted at rest, a replica with failover when
-Multi-AZ. A container Redis was rejected: Sidekiq and BullMQ queues must survive a restart, and a hardened
-container with persistence costs about the same as a `cache.t4g.micro` while adding patching. **Files:** one
-private bucket per app (KMS, versioned, lifecycle, access-logged, TLS only).
+**Data:** one RDS PostgreSQL 17 instance (major pinned; RDS keeps the minor current) with a database and role per
+app, made by an idempotent `db-init` container under an advisory lock that keeps the password out of the server
+log; KMS-encrypted, TLS forced, 14-day point-in-time recovery, deletion protection and snapshot-on-delete in
+production; AWS Backup adds daily (35 days) and monthly (1 year) recovery points in a KMS vault. **Cache:**
+ElastiCache Valkey (one logical database per app), TLS required, AUTH token, encrypted at rest. A container
+Redis was rejected: Sidekiq and BullMQ queues must survive a restart, and a hardened container with persistence
+costs about the same as a `cache.t4g.micro` while adding patching. **Files:** one private bucket per app.
+
+**Lean is the production default (owner decision 2026-11-13):** single-AZ `db.t4g.medium` (PITR and AWS Backup
+kept; Multi-AZ is one flag, `ops.production.multiAz=true`), one Valkey node, GlitchTip `all_in_one` (worker inside
+the web task), 1 GB workers, one cloudflared connector, Container Insights off, the CI cache at 0.25 vCPU / 0.5 GB.
+`INFRA_PROFILE=enterprise` restores Multi-AZ, a Valkey replica with failover, a separate GlitchTip worker, 2 GB
+workers, two connectors and Container Insights; each item is also its own flag.
 
 ### 4. Ingress: Cloudflare Tunnel, no public inbound anything
 
-`cloudflared` runs as a Fargate service (two connectors in production) and dials out to Cloudflare; public
-hostnames map to Cloud Map names (`chatwoot.ops-production.internal:3000` …). No load balancer, no public IP
-on any ops task, no security group open to an address range (tests). Tunnel tokens are Secrets Manager
-entries the owner fills. Cloudflare Access can put SSO in front of the CRM and the admin parts later without
-touching AWS. An ALB limited to Cloudflare's ranges was rejected: it costs more, still has public listeners,
-and needs those ranges kept current.
+`cloudflared` runs as a Fargate service and dials out to Cloudflare; public hostnames map to Cloud Map names
+(`chatwoot.ops-production.internal:3000` …). No load balancer, no public IP on any ops task, no security group
+open to an address range, and cloudflared's only group is the tunnel's (it can't reach the database or cache)
+(tests). Tunnel tokens are Secrets Manager entries the owner fills. An ALB limited to Cloudflare's ranges was
+rejected: it costs more, still has public listeners, and needs those ranges kept current.
+
+**The apps never start before Cloudflare Access protects them.** Chatwoot and Twenty give their first admin to
+whoever arrives first, so the services stay at zero tasks until the owner sets SSM
+`/academorix/infra/<stage>/access-ready` to `true` after configuring Access (runbook §5), on top of the secrets
+being filled. Chatwoot's own rate limits are on (`ENABLE_RACK_ATTACK`), and a Cloudflare rate-limiting rule guards
+`/auth/sign_in` and `/super_admin/sign_in` at the edge.
 
 ### 5. Upload scanning: CDK owns everything around Encore's buckets
 
@@ -87,25 +102,23 @@ stage (`staging` ↔ `staging-aws`, `production` ↔ `prod-aws`), `AcademorixUpl
   in `SCAN_BUCKET_BY_ENV_NAME`, ADR 0004 addendum; a test compares them), one-day expiry, SSE-S3;
 - turns on GuardDuty Malware Protection for S3 with object tagging (`GuardDutyMalwareScanStatus`, the tag
   `scan.ts` reads) on that bucket **and on every Encore upload bucket** of the environment, each with its own
-  service role scoped to its bucket;
+  service role scoped to its bucket and a logical id derived from the bucket name (never its position);
 - routes `THREATS_FOUND` (and `ACCESS_DENIED` / `FAILED`) scan results to the alerts topic;
 - creates the files service's scan IAM user (copy, read tags, delete in its bucket; **no access key**);
 - records what it protected in SSM (`/academorix/infra/<stage>/protected-upload-buckets`).
 
-**Discovering Encore's bucket names.** They exist only after Encore provisions them, so the workflow
-discovers them at every diff and deploy (`scripts/discover-encore-buckets.sh`): buckets in me-central-1 whose
-name contains the logical name (`care-files`) and whose name or tags name the Encore environment. Exactly one
-match is protected; none is a warning (protected on the first deploy after Encore creates it — the nightly
-job notices); several fail the run rather than guess. If Encore's naming ever defeats this, the owner pins the
-names in SSM `/academorix/infra/<stage>/encore-upload-buckets` and discovery is skipped. This beats a fixed
-context value (goes stale silently) and an SSM-only design (a manual step for every environment). A test greps
-`services/` for `new Bucket("…")` and fails until each bucket is classified as upload or not, so a new upload
-bucket can't go unscanned.
+**Discovering Encore's bucket names.** They exist only after Encore provisions them, so the workflow discovers
+them at every diff and deploy (`scripts/discover-encore-buckets.sh`): buckets in me-central-1 whose name contains
+the logical name (`care-files`) and whose name or tags name the Encore environment. Exactly one match is
+protected; several fail the run rather than guess. None is a warning on staging, but **fails on production**:
+an unscanned production upload bucket must be a decision, so the owner pins the names (or `none` while
+`prod-aws` doesn't exist) in SSM `/academorix/infra/<stage>/encore-upload-buckets`. A test greps `services/` for
+`new Bucket("…")` and fails until each bucket is classified as upload or not.
 
 With GuardDuty on the original, the app can later read the tag on `care-files` directly and drop the copy
-(ADR 0004 "Revival trigger"); until then both are scanned (cost below). Risk: if Encore rewrites the bucket's
-notification settings, GuardDuty's EventBridge hook stops; the plan's status turns non-active, which the nightly
-drift job and GuardDuty's console show.
+(ADR 0004 "Revival trigger"); until then both are scanned. Risk: if Encore rewrites the bucket's notification
+settings, GuardDuty's EventBridge hook stops; the plan's status turns non-active, visible in the console and to
+the nightly drift job.
 
 ### 6. Every bucket CDK makes
 
@@ -120,30 +133,40 @@ One Fargate task (ARM64, public subnet for outbound only, no inbound rule) runs 
 `cloudflared` (`status.academorix.com`). Config in the repo (`infra/platform/config/gatus.yaml`): the API and
 staging API `/health`, the console hosts, the website, the three ops apps, certificates (alert 14 days before
 expiry) and DNS through two public resolvers. History in SQLite on encrypted EFS (automatic backups). Alerts by
-email through Resend SMTP, and Slack once its webhook secret has a value.
+email through Resend SMTP, and Slack once its webhook secret has a value. It pulls from Docker Hub directly so it
+doesn't depend on the UAE region.
 
 ### 8. Security baseline, budgets, Bedrock
 
-- **Security:** CloudTrail (all regions, file validation, KMS, 400-day bucket, CloudWatch copy with alarms for
-  root use, console login without MFA, IAM policy changes, trail changes, KMS key disable/deletion), IAM Access
-  Analyzer, GuardDuty threat detection (medium and up to the topic), AWS Config in a cheap profile (eight
-  resource types, daily recording, nine managed rules). Account-level S3 Block Public Access is **not** set:
-  Encore's `brand-assets` bucket is public by design.
+- **Security:** CloudTrail (all regions, file validation, KMS with CloudTrail's documented key-policy statements
+  bound to our trail ARN, 400-day bucket, CloudWatch copy with alarms for root use, console login without MFA,
+  IAM policy changes, trail changes, KMS key disable/deletion), IAM Access Analyzer, GuardDuty threat detection
+  (medium and up to the topic), AWS Config in a cheap profile (S3, security groups, RDS, KMS, CloudTrail; daily
+  recording; nine managed rules; no IAM types, which regions launched after 2022 can't record). Account-wide
+  services that already exist are detected by `bootstrap.sh` and skipped. Account-level S3 Block Public Access is
+  **not** set: Encore's `brand-assets` bucket is public by design.
 - **Budgets:** the account, each `component` tag (ops-apps, security, upload-scan, status, ci-cache) and Bedrock
   usage, alerts at 50/80/100% actual and 100% forecast. The cost allocation tags are activated by a custom
   resource (best effort; AWS accepts a tag key only after billing has seen it).
 - **Bedrock:** IAM user `academorix-bedrock`, allowed `bedrock:InvokeModel` / `InvokeModelWithResponseStream` on
   `zai.glm-5` in eu-north-1, `bedrock:CallWithBearerToken` only for `LONG_TERM` keys, `ListFoundationModels` in
   eu-north-1, and an explicit deny of everything else. The owner makes the long-term API key by hand.
+  **What may be sent:** eu-north-1 is outside the UAE, so GLM-5 is covered only by the owner's AI processing
+  exception: no personal data of UAE academies (AI is off for UAE academies at launch); prompts without personal
+  data only, until a DPIA says otherwise. **Two things the explicit deny would block:** (1) GLM-5 is a
+  third-party model sold through AWS Marketplace; the account subscribes once when an admin first invokes it
+  (the user is denied `aws-marketplace:*` on purpose); (2) if the model were offered only through a cross-region
+  inference profile, the profile ARN and its regions would need a policy change. ADR 0001 invoked `zai.glm-5`
+  on demand in eu-north-1, so the on-demand model ARN is expected to be enough; the runbook (§8) has the check.
 
 ### 9. Secrets
 
 Three kinds, none ever in a template, output, log or file (tests):
 
-1. **Generated by CloudFormation** (database passwords, app secret keys, the Valkey AUTH token, the CI cache's
-   `TURBO_TOKEN`): `GenerateSecretString`, KMS-encrypted, never output.
-2. **Owner-filled** (tunnel tokens, Resend SMTP keys, the optional Slack webhook): created with a random
-   placeholder; the owner overwrites the value from Infisical (runbook §4).
+1. **Generated by CloudFormation** (database passwords, app secret keys incl. Twenty's `APP_SECRET`, the Valkey
+   AUTH token, the CI cache's read and write tokens): `GenerateSecretString`, KMS-encrypted, never output.
+2. **Owner-filled** (tunnel tokens, Resend SMTP keys, the optional Slack webhook, the Docker Hub pull
+   credential): created with a random placeholder; the owner overwrites the value from Infisical (runbook §4).
 3. **Owner-created outside AWS** (the scan user's access key → Encore secrets via Infisical; the Bedrock API
    key → Infisical).
 
@@ -153,52 +176,73 @@ URL with a password in it, the container's shell builds it from those variables.
 ### 10. Zero manual deploys
 
 - **One manual step:** `infra/platform/scripts/bootstrap.sh`, run once by the owner with admin credentials:
-  `cdk bootstrap` in me-central-1, eu-west-1 and us-east-1, the alert email into SSM, reuse of an existing
-  GitHub OIDC provider (the video worker's), and `AcademorixInfraCi`.
-- **`.github/workflows/infra-platform.yml`:** PRs get typecheck, template tests, a placeholder synth and a
-  real `cdk diff` posted as a sticky comment (read-only plan role; a PR can't deploy: the role can't assume the
-  CDK roles, read objects or read secret values). A merge to `main` deploys the staging stacks automatically,
-  then every production and account-wide stack behind the `production` Environment approval — the only human
-  click. Nightly: CloudFormation drift detection on every stack (opens or updates an `infra-drift` issue) and
-  a `cdk diff` of `main` against what is deployed; if they differ (a new Encore bucket, a secret the owner just
-  filled, a missed deploy) it queues a deploy run, which waits for the approval.
-- **Services wait for their secrets.** `scripts/secrets-ready.sh` checks, by metadata only, that each owner-filled
-  secret has a second version; until then that stack deploys with zero tasks, so a first deploy never fails on a
-  placeholder token. A failed check fails the run; it never switches a running service off.
+  `cdk bootstrap` in me-central-1, eu-west-1 and us-east-1 with a **narrowed CloudFormation execution policy**
+  (`bootstrap/cdk-execution-policy.json`: no access keys, passwords or other long-lived credentials, no IAM user
+  but the three named ones, no secret value but the two CloudFormation resolves, no change to that policy, the
+  account or Organizations), the alert email into SSM, flags for pre-existing account services, reuse of an
+  existing GitHub OIDC provider, and `AcademorixInfraCi`. **Residual admin:** the pipeline can still create
+  roles and policies (task roles need it), so an approved change could create a broad role; review, the approval
+  step, the IAM-change alarm and the drift issue are the controls.
+- **OIDC trust.** The repository uses GitHub's immutable subject (`repo:figentra@314302700/academorix-legacy@1394036842`,
+  context `githubSubPrefix`). The deploy roles trust only `…:environment:<staging|production>:job_workflow_ref:*/.github/workflows/infra-platform.yml@refs/heads/main`,
+  which needs the one-time sub customisation in the runbook (§3; it changes the subject for every workflow of the
+  repository, so other OIDC trusts are updated with it). The plan role also accepts the uncustomised subject.
+- **`.github/workflows/infra-platform.yml`:** PRs get typecheck, template tests, a placeholder synth and a real
+  `cdk diff` posted as a sticky comment (read-only plan role; it can't assume the CDK roles, read objects or
+  secret values, or describe Encore's task definitions). A merge to `main` deploys the staging stacks
+  automatically, then every production and account-wide stack after `approve-production` — the only human click.
+  GitHub Environment required reviewers need GitHub Enterprise for this private repository, so that job is a
+  shared, free approval step defined elsewhere; until it is wired in, the placeholder fails closed and production
+  doesn't deploy. Stacks deploy one by one; a failure doesn't stop the rest and the summary reports all.
+  Nightly: CloudFormation drift detection on every stack (opens or updates an `infra-drift` issue) and a `cdk diff`
+  of `main` against what is deployed; a difference queues a deploy (which waits for approval), an error fails
+  the job and queues nothing. A failed role assumption fails the job (never a silent pass). AWS jobs run on
+  GitHub-hosted runners with actions pinned to commit SHAs.
+- **Services wait for their secrets and Access.** `scripts/secrets-ready.sh` checks, by metadata only, that each
+  owner-filled secret has a second version; the ops apps also need the access-ready flag (§4). Until then that
+  stack deploys with zero tasks. A failed AWS call fails the run; it never switches a running service off.
 
 ### 11. CI cache
 
-`ducktors/turborepo-remote-cache` (open source) on Fargate with S3 storage through its task role, bearer-token
-auth, behind a Cloudflare Tunnel at `turbo-cache.academorix.com`; artifacts expire after 14 days. Lambda with a
-function URL was rejected: 6 MB request bodies are too small for turbo artifacts. CI reads `TURBO_API`,
-`TURBO_TOKEN`, `TURBO_TEAM` from Infisical `/ci`.
+`ducktors/turborepo-remote-cache` (open source) on Fargate with S3 storage through its task role; artifacts
+expire after 14 days. **Pull requests can't write:** the server's static-token mode has one token class, so the
+task runs it twice on the same bucket — a `READ_ONLY` server (`turbo-cache.academorix.com`, `TURBO_TOKEN_READ`)
+for every job and a read-write one (`turbo-cache-write.academorix.com`, `TURBO_TOKEN_WRITE`) whose token is
+released only to push jobs on `main` / `integrate/*` (runbook §10). A write to the read host is refused whatever
+token it carries. Both behind one Cloudflare Tunnel. Lambda with a function URL was rejected: 6 MB request
+bodies are too small for turbo artifacts.
 
 ## Consequences
 
-Estimated monthly cost (US$, me-central-1 on-demand prices, eu-west-1 for the status stack; light pilot
-traffic; check with the AWS Pricing Calculator before relying on it):
+Estimated monthly cost (US$, me-central-1 on-demand prices, eu-west-1 for the status stack; light pilot traffic;
+check with the AWS Pricing Calculator before relying on it):
 
-| Stack | Estimate | Main items |
-| --- | --- | --- |
-| Ops apps, production (data + apps) | **~375** | Fargate ARM 4.5 vCPU / 11 GB ≈ 150; RDS db.t4g.medium Multi-AZ + 50 GB gp3 ≈ 130; NAT gateway ≈ 42; Valkey 2× t4g.micro ≈ 23; logs, Container Insights, backups, KMS, secrets ≈ 30 |
-| Ops apps, staging (off unless `OPS_APPS_STAGING=true`) | ~230 when on | single-AZ db.t4g.small, one Valkey node, same tasks, NAT |
-| Security | ~15–30 | GuardDuty detector, Config items/evaluations, CloudTrail's CloudWatch copy, KMS |
-| Upload scan, production | ~5–20 | GuardDuty Malware Protection per GB and per object (each upload scanned twice: copy + original) |
-| Upload scan, staging | ~1–2 | same, test volume |
-| Status (eu-west-1) | ~15 | 0.25 vCPU task, public IPv4, EFS, KMS, secrets |
-| CI cache | ~25–40 | 0.5 vCPU task, public IPv4, S3 requests, data out to GitHub runners |
-| Budgets (us-east-1) | ~0–4 | budgets, custom-resource Lambda |
-| Bedrock access, CI roles | 0 | IAM only (Bedrock usage has its own US$200 budget) |
-| **Total (production defaults)** | **~470** | Single-AZ production database and cache would save ~80 |
+| Stack | Lean (default) | Enterprise | Main items (Lean) |
+| --- | --- | --- | --- |
+| Ops apps, production (data + apps) | **~260** | ~375 | Fargate ARM 3.75 vCPU / 7.5 GB ≈ 120; RDS db.t4g.medium single-AZ + 50 GB gp3 ≈ 67; NAT ≈ 42; Valkey 1× t4g.micro ≈ 12; logs, backups, KMS, secrets ≈ 20 |
+| Ops apps, staging (off unless `OPS_APPS_STAGING=true`) | ~200 when on | ~230 | db.t4g.small single-AZ, one Valkey node, same tasks, NAT |
+| Security | ~15–30 | ~15–30 | GuardDuty detector, Config items/evaluations, CloudTrail's CloudWatch copy, KMS |
+| Upload scan, production | ~5–20 | ~5–20 | GuardDuty Malware Protection per GB and per object (each upload scanned twice) |
+| Upload scan, staging | ~1–2 | ~1–2 | same, test volume |
+| Registry | ~1 | ~1 | cached images (a few GB), the credential secret |
+| Status (eu-west-1) | ~15 | ~15 | 0.25 vCPU task, public IPv4, EFS, KMS, secrets |
+| CI cache | ~20–30 | ~25–40 | 0.25 vCPU task, public IPv4, S3 requests, data out to GitHub runners |
+| Budgets (us-east-1) | ~0–4 | ~0–4 | budgets, custom-resource Lambda |
+| Bedrock access, CI roles | 0 | 0 | IAM only (Bedrock usage has its own US$200 budget) |
+| **Total (production)** | **~350** | **~480** | |
 
+- Lean has single points of failure the owner accepted: a database or cache node failure means minutes of
+  downtime for the ops apps (RDS restarts in place or restores from PITR); the product (Encore) is unaffected.
 - Self-hosting means upgrades are ours: image bumps are PRs, the circuit breaker rolls back a bad one, and the
   status page watches the apps.
-- The owner keeps four Cloudflare tunnels and a handful of secret values (runbook); everything else is code.
+- The owner keeps the Cloudflare tunnels and Access policies, the OIDC subject setting and a handful of secret
+  values (runbook); everything else is code.
 - Tunnel tokens are bearer secrets: anyone holding one can serve the hostname. They live only in Secrets
   Manager and Infisical.
 
 ## Revival trigger
 
 Revisit if: monthly ops cost passes US$600 (consider one Graviton host with Docker for the apps); Encore exposes
-object tags or a scanning hook (drop the scan copy); a managed UAE-resident equivalent of a tool appears; or the
-apps need inbound traffic Cloudflare can't carry.
+object tags or a scanning hook (drop the scan copy); a managed UAE-resident equivalent of a tool appears; the
+apps need inbound traffic Cloudflare can't carry; or the turborepo cache server gains scoped static tokens (one
+server instead of two).

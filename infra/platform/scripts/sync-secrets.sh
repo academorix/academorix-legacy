@@ -17,6 +17,7 @@ command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1;
 command -v aws >/dev/null || { echo "aws CLI not found" >&2; exit 1; }
 
 # Infisical name | AWS region | Secrets Manager name
+# (DOCKERHUB_PULL_CREDENTIALS is JSON: {"username":"…","accessToken":"…"}, a read-only Docker Hub token.)
 MAP="
 OPS_TUNNEL_TOKEN|me-central-1|academorix/ops/production/cloudflare-tunnel-token
 OPS_SMTP_PASSWORD|me-central-1|academorix/ops/production/smtp-password
@@ -26,6 +27,7 @@ STATUS_TUNNEL_TOKEN|eu-west-1|academorix/status/cloudflare-tunnel-token
 STATUS_SMTP_PASSWORD|eu-west-1|academorix/status/smtp-password
 STATUS_SLACK_WEBHOOK_URL|eu-west-1|academorix/status/slack-webhook-url
 CI_CACHE_TUNNEL_TOKEN|me-central-1|academorix/ci-cache/cloudflare-tunnel-token
+DOCKERHUB_PULL_CREDENTIALS|me-central-1|ecr-pullthroughcache/docker-hub
 "
 only=" $* "
 while IFS='|' read -r name region id; do

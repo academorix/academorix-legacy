@@ -93,12 +93,25 @@ describe("discover-encore-buckets.sh", () => {
     );
   });
 
-  it("never picks a bucket outside the UAE region", () => {
-    const env = fakeAws({ buckets: { "encore-prod-aws-care-files-eu": { region: "eu-west-1" } } });
-    const r = run("discover-encore-buckets.sh", ["production"], env);
+  it("never picks a bucket outside the UAE region (staging: a warning)", () => {
+    const env = fakeAws({
+      buckets: { "encore-staging-aws-care-files-eu": { region: "eu-west-1" } },
+    });
+    const r = run("discover-encore-buckets.sh", ["staging"], env);
     expect(r.code).toBe(0);
     expect(r.stdout).toBe("");
     expect(r.stderr).toContain("not protected until Encore provisions it");
+  });
+
+  it('production with no match fails, unless the owner pinned the names or "none"', () => {
+    const r = run("discover-encore-buckets.sh", ["production"], fakeAws({ buckets: {} }));
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain("must not deploy with an unscanned upload bucket");
+    const none = fakeAws({ ssm: { "/academorix/infra/production/encore-upload-buckets": "none" } });
+    expect(run("discover-encore-buckets.sh", ["production"], none)).toMatchObject({
+      code: 0,
+      stdout: "",
+    });
   });
 
   it("fails rather than guess when several buckets match", () => {
@@ -155,21 +168,67 @@ describe("sync-secrets.sh", () => {
     const { readFileSync } = await import("node:fs");
     const { ownerFilledSecrets } = await import("../src/config.ts");
     const text = readFileSync(join(scripts, "sync-secrets.sh"), "utf8");
-    const rows = [...text.matchAll(/^([A-Z_]+)\|([a-z0-9-]+)\|(academorix\/[a-z0-9/-]+)$/gm)].map(
-      (m) => ({
-        region: m[2],
-        id: m[3],
-      }),
-    );
+    const rows = [...text.matchAll(/^([A-Z_]+)\|([a-z0-9-]+)\|([a-z0-9/-]+)$/gm)].map((m) => ({
+      region: m[2],
+      id: m[3],
+    }));
     const expected = [
       ...ownerFilledSecrets("staging").opsApps.map((id) => ({ id, region: "me-central-1" })),
       ...ownerFilledSecrets("production").opsApps.map((id) => ({ id, region: "me-central-1" })),
       ...ownerFilledSecrets("production").status.map((id) => ({ id, region: "eu-west-1" })),
       ...ownerFilledSecrets("production").statusOptional.map((id) => ({ id, region: "eu-west-1" })),
       ...ownerFilledSecrets("production").ciCache.map((id) => ({ id, region: "me-central-1" })),
+      ...ownerFilledSecrets("production").registry.map((id) => ({ id, region: "me-central-1" })),
     ];
     expect(rows.sort((a, b) => a.id!.localeCompare(b.id!))).toEqual(
       expected.sort((a, b) => a.id.localeCompare(b.id)),
     );
+  });
+});
+
+describe("ci-context.sh", () => {
+  const filled = (stage: string) => ({
+    [`academorix/ops/${stage}/cloudflare-tunnel-token`]: 2,
+    [`academorix/ops/${stage}/smtp-password`]: 2,
+  });
+  const base = {
+    buckets: { "encore-prod-aws-care-files-1": { region: "me-central-1" } },
+    ssm: { "/academorix/infra/alert-email": "alerts@example.test" } as Record<string, string>,
+  };
+  const ctxOf = (out: string) => {
+    const lines = out.split("\n");
+    const m: Record<string, string> = {};
+    for (let i = 0; i + 1 < lines.length; i += 2) {
+      const [k, ...v] = lines[i + 1]!.split("=");
+      m[k!] = v.join("=");
+    }
+    return m;
+  };
+
+  it("never starts the ops apps before the owner has set access-ready, even with every secret filled", () => {
+    const r = run("ci-context.sh", [], fakeAws({ ...base, secrets: filled("production") }));
+    expect(r.code, r.stderr).toBe(0);
+    const c = ctxOf(r.stdout);
+    expect(c["ops.production.run"]).toBe("false");
+    expect(c.alertEmail).toBe("alerts@example.test");
+    expect(c["uploadBuckets.production"]).toBe("encore-prod-aws-care-files-1");
+  });
+
+  it("starts them once both the secrets and the access-ready flag are there", () => {
+    const env = fakeAws({
+      ...base,
+      ssm: { ...base.ssm, "/academorix/infra/production/access-ready": "true" },
+      secrets: filled("production"),
+    });
+    expect(ctxOf(run("ci-context.sh", [], env).stdout)["ops.production.run"]).toBe("true");
+  });
+
+  it("passes the owner's security flags and fails without the alert email", () => {
+    const env = fakeAws({
+      ...base,
+      ssm: { ...base.ssm, "/academorix/infra/security/guardDutyDetector": "false" },
+    });
+    expect(ctxOf(run("ci-context.sh", [], env).stdout)["security.guardDutyDetector"]).toBe("false");
+    expect(run("ci-context.sh", [], fakeAws({ buckets: base.buckets })).code).not.toBe(0);
   });
 });

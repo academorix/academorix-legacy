@@ -2,7 +2,7 @@ import { CfnOutput, Duration, Stack, type StackProps } from "aws-cdk-lib";
 import * as iam from "aws-cdk-lib/aws-iam";
 import type { Construct } from "constructs";
 
-import { DEPLOY_REGIONS, type PlatformConfig } from "./config.ts";
+import { DEPLOY_REGIONS, DEPLOY_WORKFLOW, type PlatformConfig } from "./config.ts";
 import { tagAll } from "./constructs/common.ts";
 
 /*
@@ -15,9 +15,17 @@ import { tagAll } from "./constructs/common.ts";
  *   Read-only and narrow: CloudFormation reads + drift detection, the describe calls drift needs,
  *   bucket discovery (names, tags, regions; never object reads) and secret METADATA (never a value).
  *   It cannot assume the CDK bootstrap roles, so a pull request can never deploy.
- * - `academorix-infra-deploy-staging` / `-production`: only workflow jobs in the GitHub Environment
- *   `staging` / `production` (production has the owner as required reviewer). They assume the CDK
- *   bootstrap roles in the three regions, plus the same discovery and readiness reads.
+ * - `academorix-infra-deploy-staging` / `-production`: only jobs of THIS workflow file on `main`
+ *   (`job_workflow_ref` …/.github/workflows/infra-platform.yml@refs/heads/main) in the GitHub
+ *   Environment `staging` / `production`; production also waits for the `approve-production` gate.
+ *   They assume the CDK bootstrap roles in the three regions, plus the same discovery and readiness
+ *   reads. Another workflow, a branch or a fork can't use them.
+ *
+ * Subjects: the repository uses GitHub's immutable OIDC subject (`githubSubPrefix`, owner and repo
+ * ids). Pinning `job_workflow_ref` needs the repository's sub customisation to include it (runbook
+ * §3: `gh api -X PUT …/actions/oidc/customization/sub`); the sub then reads
+ * `<prefix>:environment:production:job_workflow_ref:<owner>/<repo>/.github/workflows/infra-platform.yml@refs/heads/main`.
+ * The `*` before the workflow path accepts the repository in either name or id form.
  */
 
 export const roleNames = {
@@ -45,6 +53,8 @@ export class CiStack extends Stack {
           clientIds: ["sts.amazonaws.com"],
         }).oidcProviderArn;
 
+    const P = c.githubSubPrefix;
+    const wf = (ref: string) => `job_workflow_ref:*/${DEPLOY_WORKFLOW}@${ref}`;
     const principal = (subjects: string[]) =>
       new iam.WebIdentityPrincipal(providerArn, {
         StringEquals: { [`${host}:aud`]: "sts.amazonaws.com" },
@@ -95,9 +105,12 @@ export class CiStack extends Stack {
       roleName: roleNames.plan,
       maxSessionDuration: Duration.hours(1),
       description: `GitHub Actions (${c.githubRepo}): pull-request diffs and nightly drift; read-only`,
+      // Read-only, so it also accepts the subject before the customisation (diffs work from day one).
       assumedBy: principal([
-        `repo:${c.githubRepo}:pull_request`,
-        `repo:${c.githubRepo}:ref:refs/heads/main`,
+        `${P}:pull_request`,
+        `${P}:ref:refs/heads/main`,
+        `${P}:pull_request:${wf("refs/pull/*/merge")}`,
+        `${P}:ref:refs/heads/main:${wf("refs/heads/main")}`,
       ]),
     });
     for (const s of reads) plan.addToPolicy(s);
@@ -106,8 +119,6 @@ export class CiStack extends Stack {
         sid: "DriftDescribes",
         actions: [
           "ec2:Describe*",
-          "ecs:Describe*",
-          "ecs:List*",
           "rds:Describe*",
           "elasticache:Describe*",
           "elasticfilesystem:Describe*",
@@ -168,6 +179,19 @@ export class CiStack extends Stack {
         resources: ["*"],
       }),
     );
+    // ECS: our clusters and services only. Encore runs in this account too; its task definitions
+    // (environment, image, roles) are none of the plan role's business, so no DescribeTaskDefinition
+    // and no account-wide ECS reads (drift reports our task definitions as NOT_CHECKED instead).
+    plan.addToPolicy(
+      new iam.PolicyStatement({
+        sid: "OurEcsOnly",
+        actions: ["ecs:DescribeClusters", "ecs:DescribeServices", "ecs:ListServices"],
+        resources: [
+          `arn:aws:ecs:*:${this.account}:cluster/academorix-*`,
+          `arn:aws:ecs:*:${this.account}:service/academorix-*/*`,
+        ],
+      }),
+    );
     // Belt and braces: the plan role can never read data or secret values, whatever else is attached.
     plan.addToPolicy(
       new iam.PolicyStatement({
@@ -180,6 +204,9 @@ export class CiStack extends Stack {
           "kms:Decrypt",
           "rds-data:*",
           "ecs:ExecuteCommand",
+          "ecs:DescribeTaskDefinition",
+          "ec2:DescribeLaunchTemplateVersions", // may hold user data
+          "ec2:DescribeInstanceAttribute", // user data
           "sts:AssumeRole",
         ],
         resources: ["*"],
@@ -192,7 +219,7 @@ export class CiStack extends Stack {
         roleName: roleNames.deploy(env),
         maxSessionDuration: Duration.hours(2),
         description: `GitHub Actions (${c.githubRepo}, environment ${env}): infra-platform deploys`,
-        assumedBy: principal([`repo:${c.githubRepo}:environment:${env}`]),
+        assumedBy: principal([`${P}:environment:${env}:${wf("refs/heads/main")}`]),
       });
       role.addToPolicy(
         new iam.PolicyStatement({

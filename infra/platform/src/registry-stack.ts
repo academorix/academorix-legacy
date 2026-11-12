@@ -1,0 +1,71 @@
+import { RemovalPolicy, Stack, type StackProps } from "aws-cdk-lib";
+import * as ecr from "aws-cdk-lib/aws-ecr";
+import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
+import type { Construct } from "constructs";
+
+import { secretNames } from "./config.ts";
+import { tagAll } from "./constructs/common.ts";
+import { PULL_THROUGH_PREFIX } from "./constructs/images.ts";
+
+/*
+ * ECR pull-through cache for Docker Hub in me-central-1 (ADR 0044 §3). The ops apps and the CI cache
+ * pull `<account>.dkr.ecr.me-central-1.amazonaws.com/docker-hub/<repo>:<tag>@sha256:<digest>`: the
+ * same pinned digests as on Docker Hub, but a deploy or a task restart no longer depends on Docker
+ * Hub's rate limits or availability. Images are cached on first pull into repositories created from
+ * the template below (AES256, scan on push is the registry default, old images expire).
+ *
+ * Docker Hub requires authentication for pull-through caching: the owner fills
+ * `ecr-pullthroughcache/docker-hub` with `{"username":"…","accessToken":"…"}` (a read-only Docker Hub
+ * access token, runbook §4). ECR reads that secret itself, so it uses the AWS-managed key (a pull-
+ * through credential can't sit behind a customer key without extra grants). Until it is filled, the
+ * stacks keep pulling straight from Docker Hub (`registry.ready=false`).
+ */
+
+export class RegistryStack extends Stack {
+  constructor(scope: Construct, id: string, props: StackProps) {
+    super(scope, id, props);
+    tagAll(this, "ops-apps", "account");
+
+    const credential = new secretsmanager.Secret(this, "DockerHubCredential", {
+      secretName: secretNames.dockerHub,
+      description:
+        'OWNER FILLS (docs/runbooks/infra-platform.md §4): {"username":"…","accessToken":"…"}, a read-only Docker Hub token for the ECR pull-through cache. Created with a random placeholder.',
+      generateSecretString: {
+        secretStringTemplate: JSON.stringify({ username: "placeholder" }),
+        generateStringKey: "accessToken",
+        excludePunctuation: true,
+        passwordLength: 32,
+      },
+      removalPolicy: RemovalPolicy.DESTROY,
+    });
+
+    new ecr.CfnPullThroughCacheRule(this, "DockerHub", {
+      ecrRepositoryPrefix: PULL_THROUGH_PREFIX,
+      upstreamRegistry: "docker-hub",
+      upstreamRegistryUrl: "registry-1.docker.io",
+      credentialArn: credential.secretArn,
+    });
+
+    new ecr.CfnRepositoryCreationTemplate(this, "DockerHubRepos", {
+      prefix: PULL_THROUGH_PREFIX,
+      appliedFor: ["PULL_THROUGH_CACHE"],
+      description: "Repositories ECR creates when it first caches a Docker Hub image",
+      imageTagMutability: "MUTABLE", // upstream tags move; tasks pin by digest
+      encryptionConfiguration: { encryptionType: "AES256" },
+      lifecyclePolicy: JSON.stringify({
+        rules: [
+          {
+            rulePriority: 1,
+            description: "Keep the 10 newest images per repository",
+            selection: { tagStatus: "any", countType: "imageCountMoreThan", countNumber: 10 },
+            action: { type: "expire" },
+          },
+        ],
+      }),
+      resourceTags: [
+        { key: "app", value: "academorix" },
+        { key: "component", value: "ops-apps" },
+      ],
+    });
+  }
+}

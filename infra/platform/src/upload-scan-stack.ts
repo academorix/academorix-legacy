@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { CfnOutput, Duration, Stack, type StackProps } from "aws-cdk-lib";
 import * as events from "aws-cdk-lib/aws-events";
 import * as targets from "aws-cdk-lib/aws-events-targets";
@@ -45,6 +47,10 @@ export interface UploadScanStackProps extends StackProps {
 }
 
 export const GUARDDUTY_TAG = "GuardDutyMalwareScanStatus";
+
+/** A stable construct-id fragment for a bucket name (first 10 hex of its SHA-256). */
+export const bucketIdHash = (name: string) =>
+  createHash("sha256").update(name).digest("hex").slice(0, 10);
 
 export class UploadScanStack extends Stack {
   constructor(scope: Construct, id: string, props: UploadScanStackProps) {
@@ -146,9 +152,10 @@ export class UploadScanStack extends Stack {
     protect("ScanStagingProtection", scanBucket.bucketName, "scan-staging").node.addDependency(
       scanBucket,
     );
-    c.uploadBuckets.forEach((name, i) =>
-      protect(`EncoreUpload${i}Protection`, name, "encore-upload"),
-    );
+    // Logical ids come from the bucket name, never its position: adding or removing a bucket can't
+    // replace another bucket's protection plan.
+    for (const name of c.uploadBuckets)
+      protect(`EncoreUpload${bucketIdHash(name)}Protection`, name, "encore-upload");
 
     // 4. Threats → the alerts topic (the security stack owns it; addressed by name).
     const topic = sns.Topic.fromTopicArn(this, "Alerts", alertsTopicArn(this));

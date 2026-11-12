@@ -4,14 +4,28 @@
 #
 #   ALERT_EMAIL=you@example.com bash infra/platform/scripts/bootstrap.sh
 #
-# It: checks the account and the opt-in UAE region; runs `cdk bootstrap` in me-central-1,
-# eu-west-1 and us-east-1; records the alert email (SSM, read by CI) and, if a GitHub OIDC provider
-# already exists (e.g. from the video worker's CI stack), its ARN; then deploys AcademorixInfraCi
-# (the plan role and the staging / production deploy roles). Safe to run again.
+# It:
+#   1. checks the account and that the UAE region is enabled;
+#   2. creates / updates the CloudFormation execution policy `academorix-cdk-execution`
+#      (bootstrap/cdk-execution-policy.json: everything except long-lived credentials, users other
+#      than the three named ones, secret values other than the two CloudFormation must resolve, and
+#      changes to this policy or the account) and runs `cdk bootstrap` in me-central-1, eu-west-1 and
+#      us-east-1 with it instead of AdministratorAccess;
+#   3. records the alert email (SSM, read by CI) and, if a GitHub OIDC provider already exists (e.g.
+#      the video worker's CI stack), its ARN;
+#   4. finds account-wide services that already exist and must not be created twice (a GuardDuty
+#      detector, an account Access Analyzer, an AWS Config recorder, a multi-region CloudTrail) and
+#      records "false" for each in SSM /academorix/infra/security/<flag>, so the security stack skips it;
+#   5. checks the repository's OIDC subject includes job_workflow_ref (runbook §3) and warns if not;
+#   6. deploys AcademorixInfraCi (the plan role and the deploy roles).
+# Safe to run again. Prints no secret.
 set -euo pipefail
 ACCOUNT="${ACCOUNT:-393764321955}"
 : "${ALERT_EMAIL:?set ALERT_EMAIL to the address that should receive infra alerts}"
 UAE=me-central-1
+REPO="${REPO:-figentra/academorix-legacy}"
+POLICY_NAME=academorix-cdk-execution
+POLICY_ARN="arn:aws:iam::$ACCOUNT:policy/$POLICY_NAME"
 cd "$(dirname "$0")/.."
 
 caller="$(aws sts get-caller-identity --query Account --output text)"
@@ -19,29 +33,71 @@ caller="$(aws sts get-caller-identity --query Account --output text)"
 status="$(aws account get-region-opt-status --region-name "$UAE" --query RegionOptStatus --output text)"
 case "$status" in ENABLED | ENABLED_BY_DEFAULT) ;; *) echo "Enable $UAE first (Account → AWS Regions); it is $status." >&2; exit 1 ;; esac
 
+echo "== CloudFormation execution policy $POLICY_NAME"
+doc="$(sed "s/ACCOUNT_ID/$ACCOUNT/g" bootstrap/cdk-execution-policy.json)"
+if aws iam get-policy --policy-arn "$POLICY_ARN" >/dev/null 2>&1; then
+  # Keep at most five versions: drop the oldest non-default one first.
+  old="$(aws iam list-policy-versions --policy-arn "$POLICY_ARN" \
+    --query 'Versions[?IsDefaultVersion==`false`] | sort_by(@, &CreateDate)[0].VersionId' --output text)"
+  count="$(aws iam list-policy-versions --policy-arn "$POLICY_ARN" --query 'length(Versions)' --output text)"
+  if [ "$count" -ge 5 ] && [ "$old" != "None" ]; then
+    aws iam delete-policy-version --policy-arn "$POLICY_ARN" --version-id "$old"
+  fi
+  aws iam create-policy-version --policy-arn "$POLICY_ARN" --policy-document "$doc" --set-as-default >/dev/null
+else
+  aws iam create-policy --policy-name "$POLICY_NAME" --policy-document "$doc" \
+    --description "Academorix CDK CloudFormation execution: admin minus credentials, extra users, secret values" >/dev/null
+fi
+
 for region in "$UAE" eu-west-1 us-east-1; do
   echo "== cdk bootstrap $region"
   pnpm exec cdk bootstrap "aws://$ACCOUNT/$region" --termination-protection \
-    --cloudformation-execution-policies arn:aws:iam::aws:policy/AdministratorAccess \
+    --cloudformation-execution-policies "$POLICY_ARN" \
     -c alertEmail="$ALERT_EMAIL"
 done
 
-aws ssm put-parameter --region "$UAE" --name /academorix/infra/alert-email --type String \
-  --value "$ALERT_EMAIL" --overwrite >/dev/null
+put() { aws ssm put-parameter --region "$UAE" --name "$1" --type String --value "$2" --overwrite >/dev/null; }
+put /academorix/infra/alert-email "$ALERT_EMAIL"
+
+echo "== account-wide services that already exist"
+ours() { # logical type → physical ids in AcademorixSecurity
+  aws cloudformation describe-stack-resources --region "$UAE" --stack-name AcademorixSecurity \
+    --query "StackResources[?ResourceType=='$1'].PhysicalResourceId" --output text 2>/dev/null || true
+}
+flag_off() { echo "   $1 already exists ($2): the security stack will not create another"; put "/academorix/infra/security/$1" false; }
+det="$(aws guardduty list-detectors --region "$UAE" --query 'DetectorIds[0]' --output text)"
+if [ "$det" != "None" ] && [ -n "$det" ] && [[ " $(ours AWS::GuardDuty::Detector) " != *" $det "* ]]; then flag_off guardDutyDetector "$det"; fi
+for a in $(aws accessanalyzer list-analyzers --region "$UAE" --type ACCOUNT --query 'analyzers[].name' --output text); do
+  [ "$a" != "academorix-account" ] && flag_off accessAnalyzer "$a"
+done
+for r in $(aws configservice describe-configuration-recorders --region "$UAE" --query 'ConfigurationRecorders[].name' --output text); do
+  [ "$r" != "academorix" ] && flag_off awsConfig "$r"
+done
+for t in $(aws cloudtrail describe-trails --region "$UAE" --query 'trailList[?IsMultiRegionTrail].Name' --output text); do
+  [ "$t" != "academorix-account-trail" ] && flag_off cloudTrail "$t"
+done
 
 args=(-c "alertEmail=$ALERT_EMAIL")
 existing="$(aws iam list-open-id-connect-providers \
   --query "OpenIDConnectProviderList[?ends_with(Arn, '/token.actions.githubusercontent.com')].Arn" --output text)"
-ours="$(aws cloudformation describe-stack-resources --region "$UAE" --stack-name AcademorixInfraCi \
+ours_oidc="$(aws cloudformation describe-stack-resources --region "$UAE" --stack-name AcademorixInfraCi \
   --query "StackResources[?ResourceType=='AWS::IAM::OIDCProvider'].PhysicalResourceId" --output text 2>/dev/null || true)"
-if [ -n "$existing" ] && [ "$existing" != "None" ] && [ "$existing" != "$ours" ]; then
+if [ -n "$existing" ] && [ "$existing" != "None" ] && [ "$existing" != "$ours_oidc" ]; then
   echo "== reusing the existing GitHub OIDC provider $existing"
-  aws ssm put-parameter --region "$UAE" --name /academorix/infra/github-oidc-provider-arn --type String \
-    --value "$existing" --overwrite >/dev/null
+  put /academorix/infra/github-oidc-provider-arn "$existing"
   args+=(-c "githubOidcProviderArn=$existing")
+fi
+
+if command -v gh >/dev/null 2>&1; then
+  keys="$(gh api "repos/$REPO/actions/oidc/customization/sub" --jq '.include_claim_keys // [] | join(",")' 2>/dev/null || true)"
+  case ",$keys," in
+    *,job_workflow_ref,*) echo "== OIDC subject includes job_workflow_ref: ok" ;;
+    *) echo "!! The repository's OIDC subject does not include job_workflow_ref yet: deploys will be refused"
+       echo "   until you run the command in docs/runbooks/infra-platform.md §3." ;;
+  esac
 fi
 
 echo "== deploy AcademorixInfraCi"
 pnpm exec cdk deploy AcademorixInfraCi "${args[@]}" --require-approval broadening
 echo
-echo "Done. CI now deploys everything else: merge to main, then approve the production job."
+echo "Done. CI now deploys everything else: merge to main, then approve the production gate."

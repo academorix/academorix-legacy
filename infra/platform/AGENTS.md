@@ -17,4 +17,9 @@ Read ADR 0044 and `docs/runbooks/infra-platform.md` first.
   bucket names (↔ `SCAN_BUCKET_BY_ENV_NAME` in `services/platform/files/scan.ts`), stack ids (↔ the workflow).
 - **A new Encore bucket** (`new Bucket("…")` in `services/`) must be added to `ENCORE_UPLOAD_BUCKETS` or
   `ENCORE_NON_UPLOAD_BUCKETS` in `src/config.ts`; the test fails until it is.
+- **OIDC trust is built from `githubSubPrefix`** (the repository's immutable subject) and the deploy roles pin
+  `job_workflow_ref` to `infra-platform.yml` on main; never widen them to a plain `repo:<owner>/<repo>:*`.
+- **The CI cache's write path is for push jobs only**: never hand `TURBO_TOKEN_WRITE` or the write host to a
+  pull-request job.
+- Lean is the default profile (owner decision); don't change defaults without the owner.
 - Same CDK versions and conventions as `infra/video-analysis` (ADR 0043); keep them in step.

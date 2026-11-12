@@ -60,6 +60,36 @@ export class SecurityStack extends Stack {
       }),
     );
 
+    // CloudTrail encrypts log files with this key (its documented key policy): data keys only for
+    // trails of this account, bound to our trail by SourceArn; describe to validate the key.
+    const trailName = "academorix-account-trail";
+    const trailArn = `arn:aws:cloudtrail:${this.region}:${this.account}:trail/${trailName}`;
+    if (c.security.cloudTrail) {
+      key.addToResourcePolicy(
+        new iam.PolicyStatement({
+          sid: "CloudTrailEncryptLogs",
+          principals: [new iam.ServicePrincipal("cloudtrail.amazonaws.com")],
+          actions: ["kms:GenerateDataKey*"],
+          resources: ["*"],
+          conditions: {
+            StringLike: {
+              "kms:EncryptionContext:aws:cloudtrail:arn": `arn:aws:cloudtrail:*:${this.account}:trail/*`,
+            },
+            StringEquals: { "aws:SourceArn": trailArn },
+          },
+        }),
+      );
+      key.addToResourcePolicy(
+        new iam.PolicyStatement({
+          sid: "CloudTrailDescribeKey",
+          principals: [new iam.ServicePrincipal("cloudtrail.amazonaws.com")],
+          actions: ["kms:DescribeKey"],
+          resources: ["*"],
+          conditions: { StringEquals: { "aws:SourceArn": trailArn } },
+        }),
+      );
+    }
+
     // --- alerts ---------------------------------------------------------------------------------
     this.topic = new sns.Topic(this, "Alerts", {
       topicName: ALERTS_TOPIC_NAME,
@@ -84,74 +114,78 @@ export class SecurityStack extends Stack {
     // --- CloudTrail -----------------------------------------------------------------------------
     const logBucket = new LogBucket(this, "AccessLogs", { retentionDays: 365, retain: true })
       .bucket;
-    const trailBucket = new SecureBucket(this, "Trail", {
-      encryptionKey: key,
-      logBucket,
-      retain: true,
-      noncurrentDays: 30,
-      lifecycleRules: [
-        {
-          id: "archive-then-expire",
-          transitions: [
-            {
-              storageClass: s3.StorageClass.GLACIER_INSTANT_RETRIEVAL,
-              transitionAfter: Duration.days(90),
-            },
-          ],
-          expiration: Duration.days(400),
-        },
-      ],
-    }).bucket;
-    const trailLogs = logGroup(this, "TrailLogs", "/academorix/cloudtrail", 90, key, true);
-    new cloudtrail.Trail(this, "CloudTrail", {
-      trailName: "academorix-account-trail",
-      bucket: trailBucket,
-      encryptionKey: key,
-      isMultiRegionTrail: true,
-      includeGlobalServiceEvents: true,
-      enableFileValidation: true,
-      managementEvents: cloudtrail.ReadWriteType.ALL,
-      sendToCloudWatchLogs: true,
-      cloudWatchLogGroup: trailLogs,
-    });
+    // Off when the account already had a multi-region trail (bootstrap.sh sets security.cloudTrail).
+    if (c.security.cloudTrail) {
+      const trailBucket = new SecureBucket(this, "Trail", {
+        encryptionKey: key,
+        logBucket,
+        retain: true,
+        noncurrentDays: 30,
+        lifecycleRules: [
+          {
+            id: "archive-then-expire",
+            transitions: [
+              {
+                storageClass: s3.StorageClass.GLACIER_INSTANT_RETRIEVAL,
+                transitionAfter: Duration.days(90),
+              },
+            ],
+            expiration: Duration.days(400),
+          },
+        ],
+      }).bucket;
+      const trailLogs = logGroup(this, "TrailLogs", "/academorix/cloudtrail", 90, key, true);
+      new cloudtrail.Trail(this, "CloudTrail", {
+        trailName,
+        bucket: trailBucket,
+        encryptionKey: key,
+        isMultiRegionTrail: true,
+        includeGlobalServiceEvents: true,
+        enableFileValidation: true,
+        managementEvents: cloudtrail.ReadWriteType.ALL,
+        sendToCloudWatchLogs: true,
+        cloudWatchLogGroup: trailLogs,
+      });
 
-    // CIS-style metric filters on the trail → alarms on the topic.
-    const watch: Record<string, string> = {
-      RootUsage:
-        '{ $.userIdentity.type = "Root" && $.userIdentity.invokedBy NOT EXISTS && $.eventType != "AwsServiceEvent" }',
-      ConsoleLoginWithoutMfa:
-        '{ ($.eventName = "ConsoleLogin") && ($.additionalEventData.MFAUsed != "Yes") && ($.userIdentity.type = "IAMUser") && ($.responseElements.ConsoleLogin = "Success") }',
-      IamPolicyChange:
-        "{ ($.eventSource = iam.amazonaws.com) && (($.eventName = DeleteGroupPolicy) || ($.eventName = DeleteRolePolicy) || ($.eventName = DeleteUserPolicy) || ($.eventName = PutGroupPolicy) || ($.eventName = PutRolePolicy) || ($.eventName = PutUserPolicy) || ($.eventName = CreatePolicy) || ($.eventName = DeletePolicy) || ($.eventName = CreatePolicyVersion) || ($.eventName = AttachRolePolicy) || ($.eventName = DetachRolePolicy) || ($.eventName = AttachUserPolicy) || ($.eventName = DetachUserPolicy) || ($.eventName = CreateAccessKey)) }",
-      TrailChange:
-        "{ ($.eventName = CreateTrail) || ($.eventName = UpdateTrail) || ($.eventName = DeleteTrail) || ($.eventName = StartLogging) || ($.eventName = StopLogging) }",
-      KmsKeyDisabledOrDeleted:
-        "{ ($.eventSource = kms.amazonaws.com) && (($.eventName = DisableKey) || ($.eventName = ScheduleKeyDeletion)) }",
-    };
-    for (const [name, pattern] of Object.entries(watch)) {
-      const metric = new logs.MetricFilter(this, `${name}Filter`, {
-        logGroup: trailLogs,
-        filterPattern: logs.FilterPattern.literal(pattern),
-        metricNamespace: "Academorix/Security",
-        metricName: name,
-        metricValue: "1",
-        defaultValue: 0,
-      }).metric({ statistic: "Sum", period: Duration.minutes(5) });
-      new cloudwatch.Alarm(this, `${name}Alarm`, {
-        alarmName: `academorix-security-${name}`,
-        metric,
-        threshold: 1,
-        evaluationPeriods: 1,
-        comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
-        treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
-      }).addAlarmAction(alarmAction);
+      // CIS-style metric filters on the trail → alarms on the topic.
+      const watch: Record<string, string> = {
+        RootUsage:
+          '{ $.userIdentity.type = "Root" && $.userIdentity.invokedBy NOT EXISTS && $.eventType != "AwsServiceEvent" }',
+        ConsoleLoginWithoutMfa:
+          '{ ($.eventName = "ConsoleLogin") && ($.additionalEventData.MFAUsed != "Yes") && ($.userIdentity.type = "IAMUser") && ($.responseElements.ConsoleLogin = "Success") }',
+        IamPolicyChange:
+          "{ ($.eventSource = iam.amazonaws.com) && (($.eventName = DeleteGroupPolicy) || ($.eventName = DeleteRolePolicy) || ($.eventName = DeleteUserPolicy) || ($.eventName = PutGroupPolicy) || ($.eventName = PutRolePolicy) || ($.eventName = PutUserPolicy) || ($.eventName = CreatePolicy) || ($.eventName = DeletePolicy) || ($.eventName = CreatePolicyVersion) || ($.eventName = AttachRolePolicy) || ($.eventName = DetachRolePolicy) || ($.eventName = AttachUserPolicy) || ($.eventName = DetachUserPolicy) || ($.eventName = CreateAccessKey)) }",
+        TrailChange:
+          "{ ($.eventName = CreateTrail) || ($.eventName = UpdateTrail) || ($.eventName = DeleteTrail) || ($.eventName = StartLogging) || ($.eventName = StopLogging) }",
+        KmsKeyDisabledOrDeleted:
+          "{ ($.eventSource = kms.amazonaws.com) && (($.eventName = DisableKey) || ($.eventName = ScheduleKeyDeletion)) }",
+      };
+      for (const [name, pattern] of Object.entries(watch)) {
+        const metric = new logs.MetricFilter(this, `${name}Filter`, {
+          logGroup: trailLogs,
+          filterPattern: logs.FilterPattern.literal(pattern),
+          metricNamespace: "Academorix/Security",
+          metricName: name,
+          metricValue: "1",
+          defaultValue: 0,
+        }).metric({ statistic: "Sum", period: Duration.minutes(5) });
+        new cloudwatch.Alarm(this, `${name}Alarm`, {
+          alarmName: `academorix-security-${name}`,
+          metric,
+          threshold: 1,
+          evaluationPeriods: 1,
+          comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+          treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+        }).addAlarmAction(alarmAction);
+      }
     }
 
-    // --- IAM Access Analyzer --------------------------------------------------------------------
-    new accessanalyzer.CfnAnalyzer(this, "AccessAnalyzer", {
-      analyzerName: "academorix-account",
-      type: "ACCOUNT",
-    });
+    // --- IAM Access Analyzer (one account analyzer per region; skipped when one already exists) ---
+    if (c.security.accessAnalyzer)
+      new accessanalyzer.CfnAnalyzer(this, "AccessAnalyzer", {
+        analyzerName: "academorix-account",
+        type: "ACCOUNT",
+      });
     new events.Rule(this, "AccessAnalyzerFindings", {
       description: "IAM Access Analyzer: a resource shared outside the account",
       eventPattern: {
@@ -226,9 +260,8 @@ export class SecurityStack extends Stack {
             "AWS::S3::Bucket",
             "AWS::EC2::SecurityGroup",
             "AWS::RDS::DBInstance",
-            "AWS::IAM::User",
-            "AWS::IAM::Role",
-            "AWS::IAM::Policy",
+            // No AWS::IAM::* here: regions launched after 2022 (me-central-1) can't record IAM
+            // (global) types; IAM changes are covered by the CloudTrail alarms above.
             "AWS::KMS::Key",
             "AWS::CloudTrail::Trail",
           ],

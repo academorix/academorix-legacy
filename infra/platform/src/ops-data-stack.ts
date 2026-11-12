@@ -49,6 +49,9 @@ export interface OpsDataStackProps extends StackProps {
   config: OpsStageConfig;
 }
 
+/** Major version only: RDS picks the current minor and applies minor upgrades in the maintenance window. */
+const POSTGRES = rds.PostgresEngineVersion.of("17", "17");
+
 export const APP_DATABASES = ["chatwoot", "twenty", "glitchtip"] as const;
 export type OpsApp = (typeof APP_DATABASES)[number];
 /** Logical Valkey database per app (one replication group, no key collisions). */
@@ -69,6 +72,7 @@ export class OpsDataStack extends Stack {
     dbPassword: Record<OpsApp, secretsmanager.Secret>;
     chatwootSecretKeyBase: secretsmanager.Secret;
     twentyEncryptionKey: secretsmanager.Secret;
+    twentyAppSecret: secretsmanager.Secret;
     glitchtipSecretKey: secretsmanager.Secret;
     smtpPassword: secretsmanager.Secret;
     tunnelToken: secretsmanager.Secret;
@@ -132,7 +136,7 @@ export class OpsDataStack extends Stack {
       retain,
     );
     const parameterGroup = new rds.ParameterGroup(this, "DbParams", {
-      engine: rds.DatabaseInstanceEngine.postgres({ version: rds.PostgresEngineVersion.VER_17_7 }),
+      engine: rds.DatabaseInstanceEngine.postgres({ version: POSTGRES }),
       description: "Academorix ops: TLS only, slow-query and connection logging",
       parameters: {
         "rds.force_ssl": "1",
@@ -151,7 +155,7 @@ export class OpsDataStack extends Stack {
     masterSecret.applyRemovalPolicy(retain ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY);
     this.db = new rds.DatabaseInstance(this, "Db", {
       instanceIdentifier,
-      engine: rds.DatabaseInstanceEngine.postgres({ version: rds.PostgresEngineVersion.VER_17_7 }),
+      engine: rds.DatabaseInstanceEngine.postgres({ version: POSTGRES }),
       instanceType: new ec2.InstanceType(c.rdsInstanceType),
       vpc: this.vpc,
       vpcSubnets: { subnetType: ec2.SubnetType.PRIVATE_ISOLATED },
@@ -206,9 +210,9 @@ export class OpsDataStack extends Stack {
       engine: "valkey",
       engineVersion: "7.2",
       cacheNodeType: c.cacheNodeType,
-      numCacheClusters: c.multiAz ? 2 : 1,
-      automaticFailoverEnabled: c.multiAz,
-      multiAzEnabled: c.multiAz,
+      numCacheClusters: c.cacheNodes,
+      automaticFailoverEnabled: c.cacheNodes === 2,
+      multiAzEnabled: c.cacheNodes === 2,
       cacheSubnetGroupName: cacheSubnets.ref,
       securityGroupIds: [cacheSg.securityGroupId],
       port: 6379,
@@ -286,6 +290,12 @@ export class OpsDataStack extends Stack {
         "TwentyEncryptionKey",
         names.twentyEncryptionKey,
         "Twenty ENCRYPTION_KEY (generated; rotating needs FALLBACK_ENCRYPTION_KEY)",
+        64,
+      ),
+      twentyAppSecret: gen(
+        "TwentyAppSecret",
+        names.twentyAppSecret,
+        "Twenty APP_SECRET (generated; signs tokens)",
         64,
       ),
       glitchtipSecretKey: gen(

@@ -11,8 +11,10 @@
 #      care-files), the buckets in the UAE region whose name contains it AND whose name or tags
 #      name the Encore environment (staging-aws / prod-aws). Our own buckets (academorix-*) are
 #      skipped.
-# Exactly one match per logical bucket is protected. None: a warning, and that bucket is left out
-# (Encore hasn't provisioned it yet). More than one: the script fails, so a deploy never guesses.
+# Exactly one match per logical bucket is protected. More than one: the script fails, so a deploy
+# never guesses. None: for staging a warning (Encore hasn't provisioned it yet) and the bucket is left
+# out; for PRODUCTION the script fails — an unscanned production upload bucket must be a decision,
+# not an accident: pin the names, or pin "none" while prod-aws doesn't exist yet (runbook §6).
 set -euo pipefail
 
 stage="${1:?usage: discover-encore-buckets.sh staging|production}"
@@ -38,6 +40,11 @@ bucket_region() {
 
 pin="$(aws ssm get-parameter --region "$region" --name "/academorix/infra/$stage/encore-upload-buckets" \
   --query Parameter.Value --output text 2>/dev/null || true)"
+if [ "$pin" = "none" ]; then
+  echo "::warning::$stage: no Encore upload bucket is protected (SSM pin is \"none\")" >&2
+  echo ""
+  exit 0
+fi
 if [ -n "$pin" ] && [ "$pin" != "None" ]; then
   out=()
   IFS=',' read -r -a pinned <<<"$pin"
@@ -65,7 +72,11 @@ for name in $logical; do
     if printf '%s\n' $tags | grep -qx -- "$envname"; then matches+=("$b"); fi
   done < <(printf '%s\n' "$all" | grep -F -- "$name" || true)
   case "${#matches[@]}" in
-    0) warn "no Encore $envname bucket for '$name' in $region yet; it is not protected until Encore provisions it" ;;
+    0)
+      if [ "$stage" = production ]; then
+        fail "no Encore $envname bucket for '$name' in $region. Production must not deploy with an unscanned upload bucket: pin the bucket name (or \"none\" until Encore provisions prod-aws) in SSM /academorix/infra/$stage/encore-upload-buckets (runbook §6)"
+      fi
+      warn "no Encore $envname bucket for '$name' in $region yet; it is not protected until Encore provisions it" ;;
     1) found+=("${matches[0]}") ;;
     *) fail "several buckets match '$name' for $envname: ${matches[*]}. Pin the right one in SSM /academorix/infra/$stage/encore-upload-buckets (runbook §6)" ;;
   esac

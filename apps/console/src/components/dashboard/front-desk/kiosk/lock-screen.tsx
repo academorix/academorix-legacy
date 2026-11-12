@@ -1,6 +1,6 @@
 import { Lock } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useT } from "@/lib/i18n";
 import {
@@ -45,6 +45,13 @@ export function LockScreen({
   // "Forgot the PIN" signs out, so it appears only once five wrong tries started the cooldown
   // (review P1): never on a fresh lock screen. The count survives a reload (it is in the record).
   const [failures, setFailures] = useState(record?.failures ?? 0);
+  const [lockedUntil, setLockedUntil] = useState(record?.lockedUntil ?? 0);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (lockedUntil <= Date.now()) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [lockedUntil]);
   return (
     <main className="grid min-h-dvh place-items-center bg-background px-4 py-8">
       <div className="w-full max-w-sm space-y-6">
@@ -64,7 +71,11 @@ export function LockScreen({
             record={record}
             storage={storage}
             storageKey={storageKey}
-            onMiss={(n) => setFailures((f) => Math.max(f, n))}
+            onMiss={(n, until) => {
+              setFailures((f) => Math.max(f, n));
+              setLockedUntil((u) => Math.max(u, until));
+              setNow(Date.now());
+            }}
             onSignOut={onSignOut}
             onVerified={onUnlocked}
           />
@@ -76,7 +87,7 @@ export function LockScreen({
             onPinSaved={onPinSaved}
           />
         )}
-        {record && forgotPinOffered(failures) ? (
+        {record && forgotPinOffered(failures, lockedUntil, now) ? (
           <div className="text-center">
             <Button size="sm" variant="ghost" onPress={onSignOut}>
               {t("console.kiosk.lock.forgot")}

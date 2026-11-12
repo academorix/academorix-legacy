@@ -33,7 +33,7 @@ export function PinEntry({
   /** The last wrong try, or the PIN gone from this device: end the session. */
   onSignOut: () => void;
   /** The miss count after a wrong PIN (or the cooldown's, which is five or more). */
-  onMiss?: (failures: number) => void;
+  onMiss?: (failures: number, retryAt: number) => void;
 }) {
   const t = useT();
   const [pin, setPin] = useState("");
@@ -64,7 +64,7 @@ export function PinEntry({
       setPin("");
       if (r.ok) return onVerified(entry);
       if (r.reason === "cooldown") {
-        onMiss?.(FORGOT_PIN_AFTER_FAILURES);
+        onMiss?.(FORGOT_PIN_AFTER_FAILURES, r.retryAt);
         setRetryAt(r.retryAt);
         setNow(Date.now());
       } else if (r.reason === "wrong") {
@@ -72,7 +72,7 @@ export function PinEntry({
           setMessage(t("console.kiosk.lock.signedOut"));
           return onSignOut();
         }
-        onMiss?.(r.failures);
+        onMiss?.(r.failures, r.retryAt ?? 0);
         setMessage(t("console.kiosk.lock.wrong", { left: MAX_FAILURES - r.failures }));
         if (r.retryAt) {
           setRetryAt(r.retryAt);

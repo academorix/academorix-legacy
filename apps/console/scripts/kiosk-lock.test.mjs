@@ -125,7 +125,7 @@ test("five misses lock the station for five minutes", () => {
   assert.equal(cooldownMs(9), 5 * 60_000);
 });
 
-test("the last miss clears the lock and asks to sign out", async () => {
+test("P6: the last miss asks to sign out but leaves the record for the sign-out to clear", async () => {
   const s = memory();
   await savePin(s, KEY, "4829", 2, ITER);
   let now = 0;
@@ -135,7 +135,12 @@ test("the last miss clears the lock and asks to sign out", async () => {
     last = await verifyPin(s, KEY, "0000", now);
   }
   assert.equal(last.signOut, true);
-  assert.equal(readPin(s, KEY), null);
+  // Still there (a failed server sign-out must not leave the station without its PIN) ...
+  assert.equal(readPin(s, KEY).failures, MAX_FAILURES);
+  // ... and it hands out no more tries: even the right PIN waits out the cooldown.
+  assert.equal((await verifyPin(s, KEY, "4829", now + 1)).reason, "cooldown");
+  // The sign-out (endStationSession) is what clears it.
+  clearPin(s, KEY);
   assert.deepEqual(await verifyPin(s, KEY, "4829", now + 1), { ok: false, reason: "none" });
 });
 
@@ -257,14 +262,22 @@ test("N3 + P2: the open flag names the member and academy, and is cleared only o
 
 test("P1: 'Forgot the PIN' is offered only once five wrong tries started the cooldown", async () => {
   assert.equal(FORGOT_PIN_AFTER_FAILURES, 5);
-  for (const n of [0, 1, 4]) assert.equal(forgotPinOffered(n), false, String(n));
-  for (const n of [5, 6, 9]) assert.equal(forgotPinOffered(n), true, String(n));
+  for (const n of [0, 1, 4]) assert.equal(forgotPinOffered(n, 0, 1000), false, String(n));
+  for (const n of [5, 6, 9]) assert.equal(forgotPinOffered(n, 0, 1000), true, String(n));
+  // R2: and not while the first cooldown is still counting down; the moment it ends, it is offered.
+  assert.equal(forgotPinOffered(5, 1_300_000, 1_000_000), false);
+  assert.equal(forgotPinOffered(5, 1_300_000, 1_299_999), false);
+  assert.equal(forgotPinOffered(5, 1_300_000, 1_300_000), true);
   // The count is the record's own, so it survives a reload: five misses leave failures = 5.
   const s = memory();
   await savePin(s, KEY, "4829", 2, ITER);
-  assert.equal(forgotPinOffered(readPin(s, KEY).failures), false);
+  const before = readPin(s, KEY);
+  assert.equal(forgotPinOffered(before.failures, before.lockedUntil, 1_000_000), false);
   for (let i = 0; i < 5; i++) await verifyPin(s, KEY, "0000", 1_000_000);
-  assert.equal(forgotPinOffered(readPin(s, KEY).failures), true);
+  const after = readPin(s, KEY);
+  // Five misses start the cooldown: not offered during it, offered once it has run out.
+  assert.equal(forgotPinOffered(after.failures, after.lockedUntil, 1_000_001), false);
+  assert.equal(forgotPinOffered(after.failures, after.lockedUntil, after.lockedUntil), true);
 });
 
 test("P1: a station sign-out note stays until it is cleared", () => {

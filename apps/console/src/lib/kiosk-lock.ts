@@ -8,7 +8,8 @@
  * Nothing about it reaches the server, a log or analytics.
  *
  * Five wrong tries lock the station for 5 minutes (spec 059 R4.2), and so does each further miss
- * until the tenth, which ends the session: the lock is cleared and the member must sign in again.
+ * until the tenth, which ends the session: the member must sign in again (the PIN record is cleared
+ * once the server has ended the session, not by the miss itself).
  * "Forgot PIN" is the same path — signing out clears it, and the next sign-in sets a new one.
  */
 
@@ -184,7 +185,10 @@ export async function verifyPin(
 
   const failures = record.failures + 1;
   if (failures >= MAX_FAILURES) {
-    clearPin(storage, key);
+    // The record stays until the caller has ended the session on the server (`endStationSession`
+    // clears it then). Meanwhile it counts the miss and refuses further tries, so a failed sign-out
+    // or a reload doesn't hand out more attempts (review P6).
+    write(storage, key, { ...record, failures, lockedUntil: now + COOLDOWN_MS });
     return { ok: false, reason: "wrong", failures, retryAt: null, signOut: true };
   }
   const wait = cooldownMs(failures);
@@ -275,8 +279,13 @@ export function clearStationOpen(storage: LockStorage): void {
  * press that ends the lock.
  */
 export const FORGOT_PIN_AFTER_FAILURES = FREE_FAILURES + 1;
-export const forgotPinOffered = (failures: number): boolean =>
-  failures >= FORGOT_PIN_AFTER_FAILURES;
+/**
+ * Offered only after five wrong tries AND once the first cooldown has run out (`lockedUntil` is the
+ * record's own, so a reload doesn't shorten it): a passer-by who has hit the cooldown can't end the
+ * lock while it is still counting down either (R2).
+ */
+export const forgotPinOffered = (failures: number, lockedUntil: number, now: number): boolean =>
+  failures >= FORGOT_PIN_AFTER_FAILURES && lockedUntil <= now;
 
 /*
  * A station sign-out leaves a device note until someone signs in by hand (review P1). While it is

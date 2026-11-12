@@ -50,6 +50,25 @@ test("only the editor's route reads the lazy part, and it wraps the whole route"
   const route = read("../src/components/website/website-route.tsx");
   assert.match(route, /<WebsiteStrings>\s*<WebsiteRouteBody \/>\s*<\/WebsiteStrings>/);
   const strings = read("../src/components/website/website-strings.tsx");
-  for (const lang of ["en", "ar", "ru"])
-    assert.match(strings, new RegExp(`virtual:catalog-part/website/${lang}`));
+  // English is in the editor's chunk; Arabic and Russian are imported when needed.
+  assert.match(strings, /^import en from "virtual:catalog-part\/website\/en";$/m);
+  for (const lang of ["ar", "ru"])
+    assert.match(strings, new RegExp(`import\\("virtual:catalog-part/website/${lang}"\\)`));
+  // Held until the language's part is in (Suspense via use()), re-asked on a language change.
+  assert.match(strings, /useI18n\(\)\.definition\.catalog/);
+  assert.match(strings, /use\(part\(code\)\)/);
+  // A failed part is an error with Retry (and is asked for again), never raw keys.
+  assert.match(strings, /loading\.delete\(catalog\)/);
+  assert.match(strings, /<ErrorState error=\{error\.cause\} onRetry=/);
+});
+
+test("every language has the same editor keys", () => {
+  const parts = ["en", "ar", "ru"].map((l) =>
+    Object.keys(
+      catalogPart(JSON.parse(read(`../../../packages/figentra/i18n/locales/${l}.json`)), "website"),
+    ).sort(),
+  );
+  assert.ok(parts[0].length > 100);
+  assert.deepEqual(parts[1], parts[0], "ar");
+  assert.deepEqual(parts[2], parts[0], "ru");
 });

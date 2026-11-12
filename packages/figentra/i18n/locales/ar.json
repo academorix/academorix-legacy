@@ -20365,5 +20365,7 @@
   "ops.invites.releaseReasonRequired": "اكتب سببًا من 10 إلى 500 حرف.",
   "ops.invites.releaseDone": "تم تحرير مكان المؤسسين.",
   "ops.invites.releaseNone": "لا تحتفظ هذه الدعوة بأي مكان للمؤسسين.",
-  "ops.invites.releaseClose": "إغلاق"
+  "ops.invites.releaseClose": "إغلاق",
+  "mobile.safety.medicalEdit.staleTitle": "تم تحديث البطاقة من مكان آخر",
+  "mobile.safety.medicalEdit.staleBody": "حمّلنا أحدث نسخة. راجعها ثم أعد إدخال تعديلك."
 }

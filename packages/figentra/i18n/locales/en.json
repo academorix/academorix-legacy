@@ -20365,5 +20365,7 @@
   "ops.invites.releaseReasonRequired": "Give a reason of 10 to 500 characters.",
   "ops.invites.releaseDone": "The founding place was freed.",
   "ops.invites.releaseNone": "No founding place was held by this invite.",
-  "ops.invites.releaseClose": "Close"
+  "ops.invites.releaseClose": "Close",
+  "mobile.safety.medicalEdit.staleTitle": "This card was updated elsewhere",
+  "mobile.safety.medicalEdit.staleBody": "We've loaded the latest version. Check it and make your change again."
 }

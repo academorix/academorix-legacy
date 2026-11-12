@@ -20365,5 +20365,7 @@
   "ops.invites.releaseReasonRequired": "Укажите причину от 10 до 500 символов.",
   "ops.invites.releaseDone": "Место основателя освобождено.",
   "ops.invites.releaseNone": "Это приглашение не удерживало места основателя.",
-  "ops.invites.releaseClose": "Закрыть"
+  "ops.invites.releaseClose": "Закрыть",
+  "mobile.safety.medicalEdit.staleTitle": "Карту обновили в другом месте",
+  "mobile.safety.medicalEdit.staleBody": "Мы загрузили последнюю версию. Проверьте её и внесите изменение ещё раз."
 }

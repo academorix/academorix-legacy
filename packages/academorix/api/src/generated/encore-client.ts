@@ -9967,6 +9967,11 @@ export namespace medical {
         athleteId: string
         updatedAt: string
         updatedBy: string
+        /**
+         * Optimistic lock (0 = never saved): pass it back as `expectedVersion`.
+         */
+        version: number
+
         allergies: AllergyWire[]
         conditions: ConditionWire[]
         medications: string[]
@@ -10007,6 +10012,15 @@ export namespace medical {
         immunisations: ImmunisationWire[]
         emergencyPlan: EmergencyPlanWire | null
         clinicalNotes: string
+        /**
+         * Optimistic lock of immunisations, plan and clinical notes: pass it back as `expectedVersion`.
+         */
+        version: number
+
+        /**
+         * The card's own version: pass it back as `expectedCardVersion` when the save sends a card.
+         */
+        cardVersion: number
     }
 
     export interface MedicalRosterRowWire {
@@ -10245,7 +10259,8 @@ export namespace medical {
         }
 
         /**
-         * Guardians keep their child's card current (validated + audited, special category).
+         * Guardians keep their child's card current (validated + audited, special category). The save
+         * replaces the card, so it names the version the form loaded: a stale one is `aborted`.
          */
         public async updateMedicalCard(athleteId: string, params: {
     allergies: {
@@ -10265,6 +10280,10 @@ export namespace medical {
     }[]
     bloodType: string | null
     idempotencyKey: string
+    /**
+     * `card.version` as the form loaded it (0 when the card was never saved).
+     */
+    expectedVersion: number
 }): Promise<MedicalCardViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -10277,6 +10296,7 @@ export namespace medical {
                 bloodType:         params.bloodType,
                 conditions:        params.conditions,
                 emergencyContacts: params.emergencyContacts,
+                expectedVersion:   params.expectedVersion,
                 medications:       params.medications,
             }
 
@@ -10291,6 +10311,15 @@ export namespace medical {
     immunisations: ImmunisationWire[]
     emergencyPlan: EmergencyPlanWire | null
     clinicalNotes: string
+    /**
+     * `profile.version` as the form loaded it (0 when the profile was never saved).
+     */
+    expectedVersion: number
+
+    /**
+     * `profile.cardVersion` as the form loaded it; required when `card` is sent.
+     */
+    expectedCardVersion?: number
 }): Promise<MedicalProfileViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -10299,10 +10328,12 @@ export namespace medical {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                card:          params.card,
-                clinicalNotes: params.clinicalNotes,
-                emergencyPlan: params.emergencyPlan,
-                immunisations: params.immunisations,
+                card:                params.card,
+                clinicalNotes:       params.clinicalNotes,
+                emergencyPlan:       params.emergencyPlan,
+                expectedCardVersion: params.expectedCardVersion,
+                expectedVersion:     params.expectedVersion,
+                immunisations:       params.immunisations,
             }
 
             // Now make the actual call to the API

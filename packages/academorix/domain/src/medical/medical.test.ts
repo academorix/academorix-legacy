@@ -193,6 +193,8 @@ describe("profile access", () => {
       immunisations: [{ name: "Tetanus", givenOn: "2020-01-01", dueOn: "2030-01-01" }],
       emergencyPlan: null,
       clinicalNotes: "private",
+      version: 1,
+      cardVersion: 1,
     };
     expect(profileForScope(profile, a)?.clinicalNotes).toBe("");
     expect(

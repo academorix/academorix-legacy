@@ -90,36 +90,6 @@ function maplibreWorker(): Plugin {
 }
 
 /**
- * MapLibre's worker as a chunk of the main build (row 57 / bundle total). MapLibre 6 ships ESM
- * only: the map and its worker both import `maplibre-gl-shared.mjs` (~500 KB raw). Built with
- * `?worker&url`, the worker is a separate bundle with its own copy of that shared code (~140 KiB
- * gzip twice). Emitted here as a chunk, it imports the same `maplibre-shared` chunk the map uses
- * (see manualChunks), and MapLibre starts it as a module worker. Dev keeps Vite's `?worker&url`.
- */
-function maplibreWorker(): Plugin {
-  const ID = "virtual:maplibre-worker-url";
-  let build = false;
-  return {
-    name: "academorix:maplibre-worker",
-    configResolved(c) {
-      build = c.command === "build";
-    },
-    resolveId(id) {
-      return id === ID ? `\0${ID}` : null;
-    },
-    async load(id) {
-      if (id !== `\0${ID}`) return null;
-      if (!build)
-        return `export { default } from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";`;
-      const worker = await this.resolve("maplibre-gl/dist/maplibre-gl-worker.mjs");
-      if (!worker) throw new Error("maplibre-gl-worker.mjs not found");
-      const ref = this.emitFile({ type: "chunk", id: worker.id, name: "maplibre-gl-worker" });
-      return `export default import.meta.ROLLUP_FILE_URL_${ref};`;
-    },
-  };
-}
-
-/**
  * HeroUI Pro components → chunk. Heavy, route-specific groups get a named chunk; anything
  * unlisted is left to Rollup (it lands with the routes that import it, or a shared chunk).
  */

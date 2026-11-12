@@ -488,6 +488,21 @@ parts it adds, and the next editor of the kind reuses them rather than drawing i
   no cursors, no other person's selection drawn in the preview. While a Presence Event can't say
   which section (it carries identity and state only), the top bar says who is editing in words
   ("Sara is editing", with a pencil icon) beside the avatars instead.
+- **Shared live draft (editing together).** Where an editor binds to a shared document instead of
+  autosave (the Website editor with `sites.coedit`, plan sites-builder §18), the frame stays the
+  same and these change:
+  - The status words say where **this member's** work stands: "Connecting…", "Saving…" (their edits
+    are not in the stored draft yet), "Saved", "Reconnecting…", "Not connected". There is no
+    conflict reload: edits merge.
+  - Each section row's marker slot shows a 20 px initials avatar per other member on that section
+    and the word "Editing", with a screen-reader sentence ("Sara is editing this section"). Only a
+    section id travels; no carets or cursors anywhere, nothing drawn in the preview.
+  - Undo / Redo undo only this member's own steps.
+  - While the connection is down, editing pauses behind a warning `Notice` ("Reconnecting…, editing
+    is paused") and the editor rejoins with the latest copy. When the server ends the session (the
+    permission or the flag is gone), a warning `Notice` says so with a Reload action.
+  - A refused save of the shared draft shows its reason in the same `Notice` as a refused autosave,
+    without "Try again" (the next edit retries).
 - **"Shown on the website".** A screen that owns a record a published surface names (a team, a
   trial session, a branch) shows a `StatusChip` (`Globe`, accent tone, "Shown on the website")
   beside the record's name, so staff know a change there changes the public page. It renders

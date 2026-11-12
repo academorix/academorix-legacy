@@ -12,8 +12,8 @@ import { createMessagingFeed, type MessagingFeed } from "./messaging-stream";
 
 /*
  * `createRealtime` — spec 047's streams over the same Encore API origin as `createHttpClient`
- * (no second vendor, no Worker in the path): `/presence` and `/studio/sync/:boardId`, both
- * `api.streamInOut` (a WebSocket after the handshake).
+ * (no second vendor, no Worker in the path): `/presence`, `/studio/sync/:boardId` and
+ * `/website/sync`, all `api.streamInOut` (a WebSocket after the handshake).
  *
  * Credentials ride the handshake the way the HTTP client sends them: the console's HttpOnly
  * session cookie goes with a same-site WebSocket by itself; the mobile app's bearer travels as
@@ -43,6 +43,11 @@ export interface Realtime {
   /** A Live Board connection; the caller closes it. */
   /** Loaded on demand: Yjs (the doc session) stays out of the apps' first load. */
   liveDoc(boardId: string): Promise<LiveDocSession>;
+  /**
+   * The academy website's shared live draft (`/website/sync`, plan sites-builder §18, behind
+   * `sites.coedit`): the caller's own academy, so no id. Loaded on demand; the caller closes it.
+   */
+  siteDoc(): Promise<LiveDocSession>;
   /** The live-tables feed `/live/changes` (`api.streamOut`, `live-changes.ts`). */
   changes(): ChangeFeed;
   /** The messaging stream `/messaging/stream` (`messaging-stream.ts`). */
@@ -124,6 +129,15 @@ export function createRealtime(opts: RealtimeOptions): Realtime {
   let feed: ChangeFeed | null = null;
   let messaging: MessagingFeed | null = null;
   const docs = new Set<LiveDocSession>();
+  const track = (s: LiveDocSession): LiveDocSession => {
+    docs.add(s);
+    const close = s.close.bind(s);
+    s.close = () => {
+      docs.delete(s);
+      close();
+    };
+    return s;
+  };
   return {
     presence: () => (presence ??= new PresenceSession(open, "/presence")),
     changes: () => (feed ??= createChangeFeed(open)),
@@ -131,14 +145,11 @@ export function createRealtime(opts: RealtimeOptions): Realtime {
     assistantChat: () => createAssistantChat(open),
     async liveDoc(boardId: string) {
       const { LiveDocSession } = await import("@academorix/collaboration/doc-session");
-      const s = new LiveDocSession(open, `/studio/sync/${encodeURIComponent(boardId)}`);
-      docs.add(s);
-      const close = s.close.bind(s);
-      s.close = () => {
-        docs.delete(s);
-        close();
-      };
-      return s;
+      return track(new LiveDocSession(open, `/studio/sync/${encodeURIComponent(boardId)}`));
+    },
+    async siteDoc() {
+      const { LiveDocSession } = await import("@academorix/collaboration/doc-session");
+      return track(new LiveDocSession(open, "/website/sync"));
     },
     close() {
       presence?.close();

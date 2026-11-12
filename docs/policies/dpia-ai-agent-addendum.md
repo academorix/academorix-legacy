@@ -21,7 +21,8 @@ control this addendum recommends; it is not in the code yet.
 
 The signed assessment records Amazon Bedrock in the EU as the only provider (C12). On 2026-11-11 the
 owner chose the **Claude API (Anthropic) with inference in the United States**. Academorix is
-UAE-based, and the US is the accepted location outside the UAE.
+UAE-based, and AI processing outside the UAE is a recorded exception to the owner's data rule
+(section 1a).
 
 - In the code: `inference_geo` is "us" (`services/platform/ai/inference-geo.ts`). Only the value
   "global" changes it. Bedrock is behind the operator flag `ai.provider.bedrock` (off). An academy
@@ -30,8 +31,66 @@ UAE-based, and the US is the accepted location outside the UAE.
   the United States"). The public AI page (`apps/web/lib/marketing/content/docs/ai.ts`) says the
   same.
 - No training on customer data (Anthropic's commercial terms).
-- **Open:** Anthropic's retention period for API inputs and outputs. Ask for zero data retention.
+- **Open:** Anthropic's retention period for API inputs and outputs. Zero data retention is requested.
   Then write the period that applies into the privacy policy (`docs/AI.md` §2.8 and §7.1 item 7).
+
+### 1a. Processing locations: a recorded exception to the UAE data rule
+
+**Owner decision, 2026-11-12.** Every AI feature is on from day 1 for every academy, UAE academies
+included. This replaces the earlier "AI only for US-region academies" wording.
+
+**Owner confirmation, 2026-11-12, given directly to the launch session:** AI is on for every academy,
+UAE included; processing outside the UAE is the recorded exception; storage stays in the UAE; the
+defaults stay off until the owner signs.
+
+The owner's rule is that all customer data stays in the UAE. **AI processing is a recorded exception
+to that rule**, made by the owner on 2026-11-12, on this basis: no UAE region offers a model the
+product can use (the Claude API has no UAE value for `inference_geo`, and GLM-5 on Bedrock is not
+offered in me-central-1); the data sent is the minimum each request needs, with the denylist and
+redaction in section 2; and storage does not move.
+
+- **Where processing happens. There are exactly two AI providers.**
+  - **The Anthropic Claude API, directly**, through the AI SDK, with no gateway in between, and
+    `inference_geo` "us": the United States. This is the provider in use.
+  - **Amazon Bedrock running Z.ai GLM-5 only** (`zai.glm-5`), hosted by AWS, **in eu-north-1
+    (Stockholm, EU) only**, and only while the operator flag `ai.provider.bedrock` is on. It is off.
+    No other Bedrock model and no other Bedrock region is used. It runs **in-region only**: GLM-5 has
+    no Geo or Global cross-region inference on Bedrock, so a request is processed in Stockholm and
+    nowhere else (AWS model card, https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5.md).
+  - **GLM-5 is text-only on Bedrock** (text in, text out; no image input). So web search (row 7), any
+    image or vision step (including the video keyframe step, if it is ever approved), and prompt
+    caching (row 5's cached help corpus) stay on the Claude API even while Bedrock is on.
+  - Video GPU processing (phase 5): me-central-1 if AWS offers suitable GPUs there, otherwise
+    eu-west-1. See `docs/policies/dpia-video-analysis.md` section 7.
+- **Storage stays in the UAE.** Records, AI drafts, saved conversations, usage rows and the audit stay
+  in the UAE region. Only the request a model needs leaves it; nothing else is copied out. How long
+  the provider may hold a request follows the retention terms below.
+- **International transfer safeguards.**
+  - Anthropic: its Data Processing Addendum with the Standard Contractual Clauses (or the equivalent
+    transfer terms the UAE PDPL accepts) on file before the first production call.
+  - Amazon Bedrock: the AWS Data Processing Addendum, which already covers the existing AWS hosting.
+    Z.ai is not a sub-processor: AWS runs the model in AWS-owned accounts and "model providers don't
+    have access to those accounts ... they don't have access to Amazon Bedrock logs or to customer
+    prompts and completions" (AWS, Amazon Bedrock data protection, https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html). AWS's
+    data retention page adds that "Amazon Bedrock does not share your content with model providers
+    today" (https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html).
+  - Bedrock retention: set the account's Bedrock data retention mode to `none` (zero data retention)
+    in eu-north-1 if GLM-5 allows it. Otherwise the `default` mode applies: AWS may keep
+    requests for abuse detection, and the model provider does not receive them (same page).
+  - Zero data retention (ZDR) requested from Anthropic. Until it is granted, Anthropic's standard
+    retention period applies, and that period is written into the privacy policy (section 1, open
+    item).
+  - No training on customer data (Anthropic's commercial terms; on Bedrock the model provider never
+    receives the requests, as above).
+  - Anthropic and AWS are listed as sub-processors with the country of processing.
+- **Launch position.** AI is on from day 1 for every academy **once the owner signs this addendum**
+  (section 7). Until then the switches stay off: each academy's own AI switch is off by default, the
+  operator can turn the platform kill switch `ai.engine` off in production, and the agent flags in
+  section 3 are off in production. Signing turns no switch on by itself; the launch session turns on
+  the approved rows for every academy. The controls in section 2 still apply on day 1: an owner or
+  admin accepts the academy notice, and each child needs a guardian's AI consent.
+- **What does not change.** Per-child AI consent (opt-in), no direct AI for athletes under 18, no
+  special-category data to any model (section 2), and the default-off switches until the owner signs.
 
 ## 2. Controls every row relies on (already in the code)
 
@@ -77,7 +136,7 @@ row. Scale: Low, Medium, High.
 
 | Flag | Must be done first |
 | --- | --- |
-| All rows | Owner signature in section 7. Anthropic retention confirmed and stated in the privacy policy. The notice and the public AI page updated (section 5). The eval sets for safeguarding, minors, consent, languages, approval and web mode pass against the fake model (plan item 10). |
+| All rows | Owner signature in section 7. Anthropic's DPA with the SCCs (or equivalent) on file, and the AWS DPA for Bedrock. Anthropic retention confirmed (ZDR requested) and stated in the privacy policy. The notice and the public AI page updated (section 5). The eval sets for safeguarding, minors, consent, languages, approval and web mode pass against the fake model (plan item 10). |
 | `ai.agent` | The family access log shows AI reads ("Academorix AI read attendance for <member>"), or the owner accepts going live without it (section 5). |
 | `ai.agent.writeTools` | Approval card lines in Arabic and Russian (DRAFT for the owner's native read). |
 | `ai.threads` | When a guardian withdraws AI consent, earlier answers that used that child's records are left out of the history sent to the model. Proposed: leave out any message whose blocks or draft subject name that athlete. |
@@ -98,7 +157,10 @@ again. Update the public AI page (`apps/web/lib/marketing/content/docs/ai.ts`) i
 New Arabic and Russian text is a DRAFT for the owner's native read. The local refusal lines
 `CANT_HELP.ar` and `CANT_HELP.ru` in `chat-agent.ts` are already listed as DRAFT.
 
-**Sub-processors.** Anthropic is listed today. To add: context.dev (row 8, when signed). To confirm:
+**Sub-processors.** Anthropic is listed today (United States). Amazon Web Services is listed for
+hosting; add Amazon Bedrock (Z.ai GLM-5 only, hosted by AWS, eu-north-1, Sweden) before
+`ai.provider.bedrock` turns on. Z.ai is not listed: it has no
+access to requests (section 1a). To add: context.dev (row 8, when signed). To confirm:
 whether Anthropic's web search passes the query to a search partner (row 7). Phase 5 adds a video
 provider and a GPU provider under its own assessment.
 
@@ -117,6 +179,13 @@ Decisions already made by the owner (2026-11-11): the Claude API with US inferen
 consent, opt-in; no direct AI for athletes under 18; video stored in the UAE region (proposed for
 phase 5); no face recognition; an Apache-licensed detector unless an Ultralytics licence is bought.
 
+Decision made by the owner (2026-11-12): every AI feature is on from day 1 for every academy, UAE
+included, once this addendum is signed. Exactly two providers: the Anthropic Claude API directly
+(AI SDK, no gateway, United States) and Amazon Bedrock running Z.ai GLM-5 only, in eu-north-1
+(Stockholm) only, in-region, only while its flag is on. Processing outside the UAE is a recorded
+exception to the all-data-in-UAE rule; storage stays in the UAE; the defaults stay off until the
+owner signs. Confirmed by the owner directly to the launch session on 2026-11-12 (section 1a).
+
 ## 6. Out of scope here
 
 - **Model routing and prompt caching** (plan item 8): same provider, no new data. Haiku 5.5 gets no
@@ -131,7 +200,9 @@ phase 5); no face recognition; an Apache-licensed detector unless an Ultralytics
 ## 7. Sign-off
 
 By signing, the owner extends the signed AI privacy assessment to the rows in section 3, on the
-conditions in section 4 and the decisions in section 5.
+conditions in section 4 and the decisions in section 5, and records the processing-location
+exception in section 1a. Once signed, the launch session turns the approved rows on for every
+academy from day 1.
 
 | | |
 | --- | --- |

@@ -33,6 +33,18 @@ tags: [tour, athlete]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-athlete-app-icon-offer
+- openLink: academorix://assess
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-assess
 - openLink: academorix://athlete/goals
 - runFlow:
     when:
@@ -225,6 +237,18 @@ tags: [tour, athlete]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-athlete-facilities
+- openLink: academorix://front-desk/credentials
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-front-desk-credentials
 - openLink: academorix://front-desk/gate
 - runFlow:
     when:
@@ -237,6 +261,18 @@ tags: [tour, athlete]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-athlete-front-desk-gate
+- openLink: academorix://front-desk/visitors
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-front-desk-visitors
 - openLink: academorix://front-desk
 - runFlow:
     when:
@@ -741,6 +777,18 @@ tags: [tour, athlete]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-athlete-sync-conflicts
+- openLink: academorix://tests
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-tests
 - openLink: academorix://tours
 - runFlow:
     when:

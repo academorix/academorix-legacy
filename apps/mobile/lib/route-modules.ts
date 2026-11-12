@@ -22,6 +22,8 @@ export const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKe
   ["/refund", "payments"],
   ["/orders", "payments"],
   ["/competition", "competition"],
+  // Video analysis (phase 5a): a match's numbers sit with the fixtures.
+  ["/match", "competition"],
   ["/development", "performance"],
   ["/documents", "documents"],
   ["/enrollment", "enrollment"],

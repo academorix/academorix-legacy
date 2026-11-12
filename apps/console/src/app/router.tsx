@@ -381,6 +381,8 @@ const Fixtures = named(competition, "FixturesView");
 const FixtureDetail = named(competition, "FixtureDetailRoute");
 const Standings = named(competition, "StandingsView");
 const CompetitionHistory = named(competition, "CompetitionHistoryView");
+// Video analysis (phase 5a, behind `video.analysis`): the coach's match review.
+const MatchVideoReview = named(() => import("@/components/dashboard/video"), "MatchReviewRoute");
 const StudioLineup = named(
   () => import("@/components/studio/lineup-builder"),
   "LineupBuilderRoute",
@@ -788,6 +790,10 @@ export const routes: RouteObject[] = [
             children: [{ path: ":fixtureId", element: <FixtureDetail /> }],
           },
           { path: "competition/standings", element: page("nav.item.standings", <Standings />) },
+          {
+            path: "competition/video/:fixtureId",
+            element: page("console.video.title", <MatchVideoReview />),
+          },
           {
             path: "competition/history",
             element: page("nav.item.competition-history", <CompetitionHistory />),

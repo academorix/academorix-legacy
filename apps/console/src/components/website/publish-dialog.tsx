@@ -73,10 +73,9 @@ export function PublishDialog({
       const said = publishRefusal(e as { code?: string; message?: string }, (key, values) =>
         t.dynamic(key, key, values),
       );
-      if (isApiError(e, "aborted")) {
-        onConflict();
-        if (said) notify.warning(said);
-      } else if (said) notify.danger(said);
+      // A version conflict reloads and says so in the editor's conflict banner; one notice is enough.
+      if (isApiError(e, "aborted")) onConflict();
+      else if (said) notify.danger(said);
       else notify.apiError(e);
     }
   };

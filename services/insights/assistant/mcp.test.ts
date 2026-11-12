@@ -5,6 +5,7 @@ import { ai, scheduling } from "~encore/clients";
 import { idem } from "../../lib/testing";
 import { oneOff, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { handleMcp, MCP_AI_OFF, MCP_PROTOCOL_VERSION } from "./mcp";
+import { flagStoreUnreachableForTest } from "../../platform/config/store";
 
 /*
  * Spec 058 E.42: the billing MCP tool server. It speaks JSON-RPC (initialize, tools/list,
@@ -149,6 +150,14 @@ describe("billing MCP server obeys the AI switches (DPIA C11)", () => {
     }
     expect(await rpc(w.guardian, "tools/list")).toHaveProperty("result");
   });
-  // The platform kill switch reaches the same check (ai.availability); it is tested in
-  // platform/ai/ai.test.ts with ai.generate, which reads the same flag.
+  it("while the flag store can't be read, the kill switch fails closed (review F2)", async () => {
+    flagStoreUnreachableForTest(true);
+    try {
+      const r = await rpc(w.guardian, "tools/call", { name: "child_balances", arguments: {} });
+      expect(r && "error" in r ? r.error.code : null).toBe(MCP_AI_OFF);
+    } finally {
+      flagStoreUnreachableForTest(false);
+    }
+    expect(await rpc(w.guardian, "tools/list")).toHaveProperty("result");
+  });
 });

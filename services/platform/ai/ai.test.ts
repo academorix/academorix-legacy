@@ -20,6 +20,7 @@ import { AI_MODEL_UNAVAILABLE, AI_REFUSED } from "./provider-status";
 import { AiUsageMonthlyRow, AiUsageRow } from "./entities";
 import { ERASED_USER, onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
+import { flagStoreUnreachableForTest } from "../config/store";
 
 /*
  * The engine (api.ts): off until an admin turns it on, settings need settings.tenant.edit,
@@ -258,6 +259,30 @@ describe("platform kill switch (ai.engine)", () => {
       reason: "academy_off",
       message: AI_OFF,
     });
+  });
+});
+
+describe("the kill switch fails closed when the flag store can't be read (review F2)", () => {
+  it("generate and availability (MCP, the apps) answer off while the store is unreachable", async () => {
+    const U = await academy("aiunr");
+    expect((await set(U.owner)).enabled).toBe(true);
+    flagStoreUnreachableForTest(true);
+    try {
+      // ai.engine defaults to on in the catalogue; a default is never trusted by the kill switch.
+      await expect(gen(U.coach)).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: AI_PLATFORM_OFF,
+      });
+      expect(await ai.availability({ authData: U.coach })).toEqual({
+        on: false,
+        reason: "platform_off",
+        message: AI_PLATFORM_OFF,
+      });
+    } finally {
+      flagStoreUnreachableForTest(false);
+    }
+    expect((await ai.aiSettings({ authData: U.owner })).usage?.calls ?? 0).toBe(0);
+    expect((await gen(U.coach)).aiGenerated).toBe(true);
   });
 });
 

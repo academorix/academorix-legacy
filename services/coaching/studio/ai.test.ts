@@ -11,6 +11,7 @@ import { idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { boardFacts, readProposal, studioSystemPrompt } from "./ai";
 import type { BoardContentWire } from "./wire";
+import { flagStoreUnreachableForTest } from "../../platform/config/store";
 
 /*
  * Studio AI (row 12.12, plan §77): proposal → preview → apply/reject. The test engine calls the
@@ -76,6 +77,18 @@ describe("proposeStudioBoardChanges", () => {
     expect(p.aiGenerated).toBe(true);
     const moved = (p.preview.tokens as { id: string; y: number }[]).find((t) => t.id === lw.id)!;
     expect(moved.y).toBe(2);
+  });
+
+  it("is refused while the flag store can't be read (the kill switch fails closed, review F2)", async () => {
+    flagStoreUnreachableForTest(true);
+    try {
+      await expect(propose("Move the winger wider")).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: "Academorix AI is not available right now",
+      });
+    } finally {
+      flagStoreUnreachableForTest(false);
+    }
   });
 
   it("rejects non-field boards and empty instructions", async () => {

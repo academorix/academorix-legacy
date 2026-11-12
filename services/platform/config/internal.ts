@@ -291,14 +291,23 @@ export const setPlatformStatus = api(
  */
 export const capabilityFlag = api(
   { expose: false, auth: true, method: "POST", path: "/internal/config/capability" },
-  async (req: { key: string }): Promise<{ on: boolean }> =>
+  async (req: {
+    key: string;
+  }): Promise<{
+    on: boolean;
+    /**
+     * "store" when the answer was read from the flag store; "defaults" when the store could not
+     * be read and the catalogue default was served. A kill switch trusts "store" only.
+     */
+    source: "store" | "defaults";
+  }> =>
     guard(async () => {
       if (FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE]?.kind !== "capability")
         throw APIError.invalidArgument(`${req.key} is not a capability flag`);
       const a = getAuthData() as AuthData | null;
       if (!a) throw APIError.unauthenticated("sign in");
-      const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
-      return { on: values[req.key as keyof typeof values] === true };
+      const { source, values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
+      return { on: values[req.key as keyof typeof values] === true, source };
     }),
 );
 

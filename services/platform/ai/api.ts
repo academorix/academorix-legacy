@@ -3,7 +3,7 @@ import { AI_NOTICE_VERSION, aiCreditAllowance } from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { config, tenancy } from "~encore/clients";
-import { effectiveProvider, selectableProviders } from "./provider-policy";
+import { effectiveProvider, flagOnFromStore, selectableProviders } from "./provider-policy";
 import { inferenceGeoFrom, type InferenceGeo } from "./inference-geo";
 import {
   AI_MODEL_UNAVAILABLE,
@@ -66,10 +66,11 @@ export const AI_PLATFORM_OFF = "Academorix AI is not available right now";
  * The platform kill switch (docs/AI.md §2.12): the `ai.engine` capability flag in the config
  * service, which a Platform Operator turns off globally without a deploy. Checked first, before
  * the academy's own switch and before any provider is contacted. Fails closed: if the flag
- * cannot be read, no call is made.
+ * cannot be read (the config call fails, or the flag store is unreachable and only the catalogue
+ * default is known), no call is made.
  */
 async function platformAiOn(): Promise<boolean> {
-  return (await config.capabilityFlag({ key: "ai.engine" })).on;
+  return flagOnFromStore(await config.capabilityFlag({ key: "ai.engine" }));
 }
 
 /**
@@ -77,7 +78,7 @@ async function platformAiOn(): Promise<boolean> {
  * may be used or chosen only while the operator-only `ai.provider.bedrock` flag is on (off).
  */
 async function bedrockAllowed(): Promise<boolean> {
-  return (await config.capabilityFlag({ key: "ai.provider.bedrock" })).on;
+  return flagOnFromStore(await config.capabilityFlag({ key: "ai.provider.bedrock" }));
 }
 
 /**

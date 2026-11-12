@@ -674,13 +674,20 @@ Decided by the launch session (owner can reverse):
 - 3b after launch;
 - this work is after launch, behind flags.
 
-Still the owner's:
-
-1. Before forms take parents' details (Stage 4), will the separate sites domain be bought, so forms are
-   not on a host inside the console cookie domain? **Recommended: yes, make it a Stage 4 prerequisite.**
-2. Who handles a parent's erasure request for a website lead? **Recommended: the academy's owners and
-   admins (`leads.manage`), from the console.**
-3. "Powered by Academorix": plain text (current). **Recommended: keep.**
+**Owner decision, 2026-11-12** ("Recommendation approved, and yes for the site we will purchase it"):
+- The separate sites domain will be bought and is a **prerequisite for Stage 4 forms**. Stage 4 stays
+  gated on the domain being live (not bought yet).
+- The review-driven defaults stand:
+  - no group under 6 shown;
+  - a staff declaration for photos, audited and re-shown at Publish;
+  - Turnstile from day one;
+  - 12-month retention for unconverted website leads;
+  - no fee-plan picking without finance view;
+  - one Publish with the brand summary;
+  - no photos of other clubs' children or of parents.
+- Parents' erasure requests for website leads are handled by the academy's owners and admins
+  (`leads.manage`).
+- "Powered by Academorix" stays plain text.
 
 ## 17. New strings
 

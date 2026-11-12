@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
@@ -5,7 +6,13 @@ import react from "@vitejs/plugin-react";
 import { defaultClientConditions, defineConfig, loadEnv, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
-import { pruneCatalog, reachableForeign, readSources } from "./build/catalog-prune.ts";
+import {
+  dropSameAsSource,
+  pruneCatalog,
+  reachableForeign,
+  readSources,
+} from "./build/catalog-prune.ts";
+import { isEncoreClient, stripServiceBinds } from "./build/encore-binds.ts";
 
 /*
  * The academy console: a static SPA. Deployed later as Cloudflare Workers static assets
@@ -17,18 +24,38 @@ import { pruneCatalog, reachableForeign, readSources } from "./build/catalog-pru
  */
 function consoleCatalogs(): Plugin {
   let reach: ReturnType<typeof reachableForeign> | null = null;
+  let en: Record<string, string> | null = null;
   return {
     name: "academorix:console-catalogs",
     enforce: "pre",
     transform(code, id) {
-      if (!/[\\/]i18n[\\/]locales[\\/](en|ar|ru)\.json$/.test(id)) return null;
+      const lang = /[\\/]i18n[\\/]locales[\\/](en|ar|ru)\.json$/.exec(id)?.[1];
+      if (!lang) return null;
       reach ??= reachableForeign(
         readSources([
           fileURLToPath(new URL("./src", import.meta.url)),
           fileURLToPath(new URL("../../packages", import.meta.url)),
         ]),
       );
-      return { code: JSON.stringify(pruneCatalog(JSON.parse(code), reach)), map: null };
+      const catalog = pruneCatalog(JSON.parse(code), reach);
+      if (lang === "en") return { code: JSON.stringify(catalog), map: null };
+      // A translation drops what is word for word the English text: English is every key's fallback.
+      en ??= JSON.parse(readFileSync(id.replace(/(ar|ru)\.json$/, "en.json"), "utf8"));
+      return { code: JSON.stringify(dropSameAsSource(catalog, en!)), map: null };
+    },
+  };
+}
+
+/**
+ * The generated Encore client without its per-method `.bind(this)` lines (~8 KiB gzip of the first
+ * load; `build/encore-binds.ts`). The console only ever calls the methods on their service client.
+ */
+function encoreClientBinds(): Plugin {
+  return {
+    name: "academorix:encore-client-binds",
+    enforce: "pre",
+    transform(code, id) {
+      return isEncoreClient(id) ? { code: stripServiceBinds(code), map: null } : null;
     },
   };
 }
@@ -131,6 +158,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       consoleCatalogs(),
+      encoreClientBinds(),
       maplibreWorker(),
       react(),
       tailwindcss(),

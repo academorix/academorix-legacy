@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { pruneCatalog, reachableForeign } from "../build/catalog-prune.ts";
+import { dropSameAsSource, pruneCatalog, reachableForeign } from "../build/catalog-prune.ts";
 
 const catalog = {
   "console.a": "A",
@@ -47,4 +47,10 @@ test("prose that mentions mobile is no key; a bare-prefix template keeps everyth
 test("the console's own keys are never pruned", () => {
   const out = pruneCatalog(catalog, reachableForeign([]));
   assert.deepEqual(Object.keys(out).sort(), ["console.a", "help.b"]);
+});
+
+test("a translation drops only what is word for word the English text", () => {
+  const en = { "a.sms": "SMS", "a.save": "Save", "a.only": "Only in English" };
+  const ar = { "a.sms": "SMS", "a.save": "حفظ" };
+  assert.deepEqual(dropSameAsSource(ar, en), { "a.save": "حفظ" });
 });

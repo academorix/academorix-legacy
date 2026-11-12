@@ -25,6 +25,8 @@ what each AI entry point may know, and the console chat. Model calls go to `serv
 | `POST /assistant/connectors/grants` | `createConnectorGrant` | a guardian (scopes ⊂ billing.read, bookings.with_confirmation; returns the token once) |
 | `GET /assistant/connectors/grants` | `connectorGrants` | the caller (own live grants) |
 | `DELETE /assistant/connectors/grants/:id` | `revokeConnectorGrant` | the grant's owner (anyone else: `not_found`) |
+| `GET /assistant/guides?app=` | `savedGuides` | academy members (`ai.guides`; each guide narrowed to the steps the caller may follow) |
+| `POST /assistant/guides` | `saveGuide` | owners / admins (`settings.tenant.edit`; anchors checked against the manifest) |
 
 Capabilities (`capabilities.ts`): `coach.brief`, `coach.player-summary`, `coach.session-notes`,
 `coach.assessment-wording`, `athlete.progress`, `athlete.drill`, `family.week`,
@@ -113,6 +115,19 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
 ```bash
 encore test ./assistant/...
 ```
+
+## Client UI tools and AI guides (ADR 0037, plan ai-full-scope §§6, 15)
+
+- `ai.uiTools` (off everywhere): chat v2 reads `ask.context.uiActions` (and `context.app`);
+  `agent/tools/ui.ts` offers the model only the domain catalogue ∩ that list ∩ the person's App
+  control permissions, never in a web turn. The tier comes from the catalogue. `turn.ts` pauses on a
+  `ui` frame (ask-first actions behind a server-built yes / no in the same turn), takes the client's
+  `uiResult` as a status word only, at most 5 per question, one per step.
+- `ai.guides` (off everywhere): `agent/tools/guide.ts` `compose_guide` plans steps from the
+  build-time anchor manifest (`@academorix/domain` `GUIDE_MANIFEST`, `tools/scripts/guide-anchors-gen.mjs`),
+  dropping unknown anchors, other-app steps and steps the caller's IAM grants don't allow; write
+  controls always wait for the person's press. The plan goes out as a `guide` block. Saved guides:
+  `guides.ts`, `8_saved_guides.up.sql`.
 
 ## AI permissions and outside assistants (plan ai-full-scope §14)
 

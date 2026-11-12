@@ -383,6 +383,54 @@ outside the assistant never renders these.
   "+ New chat"; the open conversation's title has Rename inline and Delete behind a native
   destructive confirm). Only with `ai.agent` on; off, the sheet is unchanged.
 
+### AI-driven changes and guides (ADR 0037, plan ai-full-scope §§6, 15)
+
+Academorix AI may move around the app for the person only through the catalogued UI actions in
+`@academorix/domain` `ui-actions.ts`, and show the way only through guide anchors. Behind
+`ai.uiTools` and `ai.guides` (each off everywhere by default).
+
+- **Registry, not URLs** — route ids, drawer kinds (record types + named sheets) and list ids live in
+  `ui-routes.ts`; the console maps them in `components/platform/ui-tools/registry.ts` (records through
+  `recordHref`), mobile in `lib/ui-tools/registry.ts` (persona tabs, record screens). A new screen that
+  wants AI help registers its route id there first; `ui-actions.test.ts` fails when an app misses one.
+- **Tiers** — automatic (navigate, open / close a drawer, open a record, set a list filter or search,
+  spotlight, open a create form unsubmitted) runs and is listed in the reply ("Opened Invoices");
+  undo (light / dark / system, density, sidebar) runs and the reply carries **Undo**, which puts the
+  previous value back; ask first (language, academy, scope, signing in on another device) runs only
+  after the person's yes to a server-built question in the same turn, and opens the picker so the
+  person chooses. The never tier (submit, pay, delete, send, permissions, settings that affect others)
+  is not in the catalogue: spotlight shows **Press here** on the control and the person presses it.
+- **The runner checks too** — each app looks the tier up again (`checkUiFrame`) and refuses a
+  mismatch, an action the screen didn't register (`useRegisterUiActions`; a list's table registers
+  filter / search while it owns the address bar) or bad arguments; the answer is a status word
+  (done / undone / declined / unavailable), never page content.
+- **Guide anchors** — key controls carry `guideId="area.control"` through the shared wrappers: the
+  page header's primary action, `ResourceDrawer` header, tabs, `ResourceTable` (`rowGuideId`,
+  `filtersGuideId`), form `Field`, `CoachMark`, or `<GuideAnchor>` (console, `data-guide-id`) /
+  `<GuideTarget>` (mobile, `nativeID` + `testID`). Sidebar entries for registered routes are
+  `nav.<route id>`. Define each anchor in `guide-anchors.ts` (route, label key, drawer / tab,
+  permission, write) and run `pnpm guides:gen`; the console lint fails on drift or an undefined anchor.
+  Playwright and Maestro use the same names.
+- **One guide player** — `walkthroughs/guide-player.tsx` (console) and `components/guides/guide-player.tsx`
+  (mobile) for the welcome tour, coach marks (its bubble, inline), the story dialog's dots and arrow
+  keys, AI guides and saved guides: spotlight ring (brand accent, solid outline, never colour alone),
+  bubble with title, line, dots and "Step n of N", Back / Next / Later, route changes through the
+  router, waiting for an anchor (a centred bubble when it never shows), press steps that go on only
+  when the person presses the control themself. The bubble is a non-modal dialog; Escape is Later.
+
+#### Accessibility of AI content (plan §10 item 10)
+
+- Every AI-driven change is announced: a polite live region on the web (`UiToolsProvider`), and
+  `AccessibilityInfo.announceForAccessibility` on mobile; refusals are announced too.
+- Focus moves predictably: to the new page's heading after a page change; an opened drawer takes
+  focus itself; spotlight never moves focus and announces the control's name; a guide step is
+  announced with its title and place ("Step 2 of 4").
+- AI-made content carries the AI mark (`AiMark`, brand lime, slanted bars) and words ("Academorix AI
+  opened …"), never colour alone; Undo has an accessible name naming what it undoes.
+- Reduced motion: no smooth scrolling, no pulse on the ring, no fade on the mobile bubble.
+- RTL: arrow keys follow reading order, the bubble aligns to the control's start edge, rows mirror.
+- Guides and UI actions never read the page's markup, text or screenshots: names and route ids only.
+
 ## 5a. Inline help (the info icon)
 
 An info icon that explains a field or a section is rendered only by `InlineHelp` / `LabelWithHelp`

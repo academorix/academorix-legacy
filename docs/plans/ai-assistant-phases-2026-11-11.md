@@ -896,6 +896,14 @@ Then: one test pass over everything, one independent safety review (the workflow
     notice copy (`workflows/term-reports-rule.ts`), the public help refusal line
     (`public-help-rule.ts` `PUBLIC_CANT_HELP`) and the website help chat words
     (`apps/web/components/marketing/help-chat-copy.ts`), each marked DRAFT in the source.
+  - Phase 4 s6-ui-tools-guides (2026-11-12), ar + ru DRAFT for native read:
+    `assistant.ui.route.*` (23), `assistant.ui.sheet.*` (16), `assistant.ui.create.*` (7),
+    `assistant.tool.{ui_action,compose_guide}`; `console.assistant.ui.{unavailable,announce.*,mode.*,
+    pressHere,pressHereOn,undo,undoLabel,status.*,step.*}`; `console.guides.{loading,goTo,back,next,
+    done,later,progress,block.*,anchor.*}`; `mobile.ai.ui.*`; `mobile.guides.*`. Server strings: the
+    ask-first yes / no questions in `agent/tools/ui.ts` `askFirstQuestion` (en final; ar / ru DRAFT in
+    the source) and the tool errors (`UI_LIMIT`, `UI_NOT_OPENABLE`, `UI_UNKNOWN_ANCHOR`,
+    `UI_OTHER_APP`, `GUIDE_EMPTY`, `GUIDE_HEALTH`; English, model-facing).
 - Item 12 brand import UI: built on Settings → Branding in phase 4 s5 (`brand-import-card.tsx`); onboarding entry still left for the onboarding owner. Was: a "Import from website" entry point
   shown only while the operator flag is on, calling `useBrandImportPreview`, showing the proposal
   and saving kept fields through `useSaveTenantTheme` (copy a kept logo into the academy's own

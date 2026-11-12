@@ -45,12 +45,22 @@ async function academy(tag: string) {
     authData: authAs({ tenantID: t.tenantId, grants: [grant("coach", t.rootPath)] }),
   };
   /** Save `branding.email.replyTo` as the owner, then run what the subscription runs. */
+  const lastMailed = async () => (await tenancy.devReplyToCode(owner)).code;
   const save = async (address: string) => {
+    const before = await lastMailed();
     await settings.putValue(
       { idempotencyKey: idem(), scope: "tenant", key: "branding.email.replyTo", value: address },
       owner,
     );
-    return syncReplyTo(t.tenantId);
+    const r = await syncReplyTo(t.tenantId);
+    // The settings-changed subscription runs the same sync (encore test delivers Pub/Sub), and
+    // whichever runs first issues the code; the other sees it and answers `unchanged`. So a code
+    // mailed by this save is read from what was actually mailed, not from who sent it.
+    if (r.kind === "unchanged") {
+      const now = await lastMailed();
+      if (now && now !== before) return { kind: "issued" as const, code: now };
+    }
+    return r;
   };
   const view = () => tenancy.replyToVerification(owner);
   const confirm = (c: string, key = idem()) =>
@@ -62,8 +72,8 @@ async function academy(tag: string) {
 
 type Academy = Awaited<ReturnType<typeof academy>>;
 
-const issuedCode = (r: Awaited<ReturnType<typeof syncReplyTo>>) => {
-  if (r.kind !== "issued") throw new Error(`expected a code, got ${r.kind}`);
+const issuedCode = (r: { kind: string; code?: string }) => {
+  if (r.kind !== "issued" || !r.code) throw new Error(`expected a code, got ${r.kind}`);
   return r.code;
 };
 

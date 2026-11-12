@@ -64,6 +64,11 @@ export async function issueReplyToCode(
 ): Promise<IssueResult> {
   const tenantUuid = fromPublicId("tenant", tenantId);
   return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    // One issuer per academy at a time: the settings-changed subscription and a direct save (or a
+    // Pub/Sub redelivery) can run together, and before the first code there is no row to lock, so
+    // both would insert and the second would replace the first's code. The second now waits, sees
+    // the pending row for the same address and answers `unchanged`.
+    await em.execute("SELECT pg_advisory_xact_lock(hashtext(?))", [`reply-to:${tenantUuid}`]);
     const row = await one(em, tenantUuid, true);
     const same = row?.address === address;
     if (mode === "save" && same) return { kind: "unchanged" };

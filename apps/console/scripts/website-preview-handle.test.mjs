@@ -31,7 +31,10 @@ test("every (re)load mints a fresh handle; no 'reload' message is sent any more"
   const frame = src("preview-frame.tsx");
   assert.match(frame, /mintView\(token\)/);
   // The dependencies that re-run the mint: renewal, language, page, save, Reload preview.
-  assert.match(frame, /preview\.expiresAt, lang, defaultLocale, path, savedVersion, reloads/);
+  assert.match(
+    frame,
+    /preview\.expiresAt,\s*lang,\s*defaultLocale,\s*path,\s*savedVersion,\s*reloads/,
+  );
   assert.doesNotMatch(frame, /type: "reload"/);
   assert.doesNotMatch(src("website-model.ts"), /type: "reload"/);
   const hooks = read("../../../packages/academorix/api/src/react/website.tsx");

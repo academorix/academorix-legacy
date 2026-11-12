@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { video_analysis } from "../generated/encore-client";
 import type { RouteContext } from "./routes";
 import { VIDEO_ROUTES } from "./routes-video";
 
@@ -79,6 +80,12 @@ describe("video routes", () => {
       points,
       pitch: null,
     });
+  });
+
+  it("the generated client has every endpoint the routes call", () => {
+    const proto = video_analysis.ServiceClient.prototype as unknown as Record<string, unknown>;
+    for (const m of ["matchCalibration", "setMatchCalibration", "matchIdentities", "videoSummary"])
+      expect(typeof proto[m], m).toBe("function");
   });
 
   it("every route belongs to video-analysis", () => {

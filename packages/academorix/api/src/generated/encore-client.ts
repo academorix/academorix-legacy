@@ -14351,6 +14351,53 @@ export namespace studio_sync {
  * athletes to development. Every endpoint is behind `video.analysis` (off everywhere).
  */
 export namespace video_analysis {
+    export interface VideoCalibrationPointWire {
+        landmark: string
+        /**
+         * Shares of the video frame (0..1): across, down.
+         */
+        u: number
+
+        v: number
+    }
+
+    export interface VideoCalibrationWire {
+        matchId: string
+        /**
+         * The fixture's venue as it names it; a calibration is kept once per venue (and sport).
+         */
+        venue: string
+
+        sportKey: string
+        pitch: {
+            lengthM: number
+            widthM: number
+        }
+        /**
+         * The landmarks a coach can mark for this sport, in metres on that pitch.
+         */
+        landmarks: {
+            key: string
+            xM: number
+            yM: number
+        }[]
+
+        /**
+         * The saved calibration for this venue, or null.
+         */
+        calibration: {
+            points: VideoCalibrationPointWire[]
+            setAt: string
+            setByMe: boolean
+        } | null
+    }
+
+    export interface VideoHeatmapWire {
+        cols: number
+        rows: number
+        cells: number[]
+    }
+
     export interface VideoIdentitiesWire {
         matchId: string
         teamSide: string
@@ -14364,6 +14411,11 @@ export namespace video_analysis {
          * Roster athletes without consent: they stay unidentified and get no numbers.
          */
         notConsented: number
+
+        /**
+         * `video.analysis.playerStats` is on: minutes, involvements and heat maps are part of the answer.
+         */
+        playerStats: boolean
     }
 
     export interface VideoIdentityWire {
@@ -14389,6 +14441,10 @@ export namespace video_analysis {
         suggestedName: string | null
         confirmed: boolean
         metrics: VideoMetricWire[]
+        /**
+         * Where the track spent its time (player stats on): per-mille cells, row-major; else null.
+         */
+        heatmap: VideoHeatmapWire | null
     }
 
     export interface VideoJobWire {
@@ -14513,9 +14569,11 @@ export namespace video_analysis {
             this.approveMatch = this.approveMatch.bind(this)
             this.createVideoMatch = this.createVideoMatch.bind(this)
             this.deleteVideoMatch = this.deleteVideoMatch.bind(this)
+            this.matchCalibration = this.matchCalibration.bind(this)
             this.matchIdentities = this.matchIdentities.bind(this)
             this.matchUploaded = this.matchUploaded.bind(this)
             this.requestMatchUpload = this.requestMatchUpload.bind(this)
+            this.setMatchCalibration = this.setMatchCalibration.bind(this)
             this.setTrackIdentity = this.setTrackIdentity.bind(this)
             this.videoMatch = this.videoMatch.bind(this)
             this.videoMatches = this.videoMatches.bind(this)
@@ -14581,6 +14639,15 @@ export namespace video_analysis {
 }
         }
 
+        /**
+         * The match venue's pitch calibration and the landmarks a coach can mark.
+         */
+        public async matchCalibration(id: string): Promise<VideoCalibrationWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/matches/${encodeURIComponent(id)}/calibration`)
+            return await resp.json() as VideoCalibrationWire
+        }
+
         public async matchIdentities(id: string): Promise<VideoIdentitiesWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/video/matches/${encodeURIComponent(id)}/identities`)
@@ -14627,6 +14694,35 @@ export namespace video_analysis {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/upload`, JSON.stringify(body), {headers})
             return await resp.json() as VideoUploadStartWire
+        }
+
+        /**
+         * The coach marks four or more landmarks on the match video (shares of the frame, read in their
+         * own browser: no frame is sent) once per venue; later analyses at that venue use it. Optional
+         * pitch size when the venue's pitch is not the sport's standard one.
+         */
+        public async setMatchCalibration(id: string, params: {
+    idempotencyKey: string
+    points: VideoCalibrationPointWire[]
+    pitch?: {
+        lengthM: number
+        widthM: number
+    } | null
+}): Promise<VideoCalibrationWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                pitch:  params.pitch,
+                points: params.points,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/video/matches/${encodeURIComponent(id)}/calibration`, JSON.stringify(body), {headers})
+            return await resp.json() as VideoCalibrationWire
         }
 
         /**

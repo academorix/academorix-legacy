@@ -26,6 +26,9 @@ export const ERROR_CODES = [
   "step_up_required",
   "api_key_not_allowed",
   "api_key_read_only",
+  // background jobs (services/lib/queued-jobs.ts, V3): `details` also carries the running job's id
+  "job_already_running",
+  "job_scope_locked",
   // audit
   "audit_action_unknown",
   "audit_retention_unknown",

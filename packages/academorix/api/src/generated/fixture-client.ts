@@ -662,6 +662,7 @@ export function createFixtureClient(
     respondOffer: (...args) => run("respondOffer", args),
     respondRsvp: (...args) => run("respondRsvp", args),
     restoreTemplateVersion: (...args) => run("restoreTemplateVersion", args),
+    retryBackgroundJob: (...args) => run("retryBackgroundJob", args),
     retryDelivery: (...args) => run("retryDelivery", args),
     retryOcrJob: (...args) => run("retryOcrJob", args),
     revealAuditEvent: (...args) => run("revealAuditEvent", args),

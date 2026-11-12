@@ -18,7 +18,16 @@ import { identity, marketing } from "~encore/clients";
 import { can, requirePermission } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
-import { queueJob, runQueuedJob, storeExportFile, type JobOutcome } from "../../lib/queued-jobs";
+import {
+  contentKey,
+  queueJob,
+  resumeQueuedJob,
+  runQueuedJob,
+  storeExportFile,
+  type JobOutcome,
+  type JobProgress,
+} from "../../lib/queued-jobs";
+import { backgroundJobResume } from "../../platform/notifications/events";
 import { exportFiles, jobs } from "./job-ports";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { requireEnrolledSecondFactor } from "../../lib/step-up";
@@ -633,6 +642,9 @@ export const marketingReportCsv = api(
           label: "Marketing report export",
           total: null,
           link: null,
+          service: "marketing",
+          // V3: the same period for the same member is one job at a time.
+          dedupeKey: `marketingReportCsv:${contentKey(a.userID, r)}`,
           op: "marketingReportCsv",
           input: r,
           publish: (m) => marketingJobRequested.publish(m),
@@ -646,6 +658,7 @@ async function runMarketingReportExport(
   a: Caller,
   jobId: string,
   input: { from?: string; to?: string },
+  progress: JobProgress,
 ): Promise<JobOutcome> {
   view(a);
   const r = range(input);
@@ -681,18 +694,24 @@ async function runMarketingReportExport(
         .join(","),
     ),
   ];
-  const fileId = await storeExportFile(exportFiles, jobId, {
-    filename: `marketing-${r.from}-to-${r.to}.csv`,
-    contentType: "text/csv",
-    content: `${lines.join("\n")}\n`,
-  });
+  // V2: a resumed export finishes with the file an earlier attempt already stored.
+  const fileId = await storeExportFile(
+    exportFiles,
+    jobId,
+    {
+      filename: `marketing-${r.from}-to-${r.to}.csv`,
+      contentType: "text/csv",
+      content: `${lines.join("\n")}\n`,
+    },
+    progress,
+  );
   return { fileId };
 }
 
 /** Run one queued marketing job as its starter. Internal: only marketing's own worker calls it. */
 export const runMarketingJob = api(
   { expose: false, auth: true, method: "POST", path: "/internal/marketing/jobs/run" },
-  async (req: { jobId: string }): Promise<void> =>
+  async (req: { jobId: string; attempt?: number }): Promise<void> =>
     guard(async () => {
       const a = me();
       await runQueuedJob({
@@ -700,8 +719,10 @@ export const runMarketingJob = api(
         store: jobInputs,
         actor: a,
         jobId: req.jobId,
+        attempt: req.attempt,
         handlers: {
-          marketingReportCsv: (body) => runMarketingReportExport(a, req.jobId, JSON.parse(body)),
+          marketingReportCsv: (body, progress) =>
+            runMarketingReportExport(a, req.jobId, JSON.parse(body), progress),
         },
       });
     }),
@@ -711,8 +732,21 @@ export const _jobWorker = new Subscription(marketingJobRequested, "marketing-job
   handler: async (msg) => {
     await marketing.runMarketingJob({ jobId: msg.jobId }, { authData: msg.actor });
   },
-  // Never retried blindly: a redelivery finds the input claimed and returns; a lost worker
-  // shows as a failed (stale) job and the member exports again.
+  // Never retried blindly: a redelivery finds the attempt already leased and returns; a lost
+  // worker is resumed below (V2).
+  ackDeadline: "10m",
+  retryPolicy: { maxRetries: 0 },
+});
+
+/** V2: the next attempt of one of marketing's jobs (a resume or a member's retry). */
+export const _jobResume = new Subscription(backgroundJobResume, "marketing-job-resume", {
+  handler: (msg) =>
+    resumeQueuedJob({
+      service: "marketing",
+      store: jobInputs,
+      msg,
+      run: (actor, req) => marketing.runMarketingJob(req, { authData: actor }),
+    }),
   ackDeadline: "10m",
   retryPolicy: { maxRetries: 0 },
 });

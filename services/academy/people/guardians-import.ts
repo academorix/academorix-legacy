@@ -12,9 +12,11 @@ import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard, rowFailureReason } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import {
-  failOnRowProblems,
+  contentKey,
+  failOnRunProblems,
   JobFailure,
   queueJob,
+  rowRun,
   runInline,
   type JobOutcome,
   type JobProgress,
@@ -35,7 +37,9 @@ import { getOrm } from "./orm";
  * is idempotent on its key, and a retry after a partial failure is safe too: rows already linked
  * now read as duplicates. A commit is a background job (row 20.14): a small file finishes inside
  * the request; a larger one is queued, runs on people's worker as the same member and reports
- * progress in the notification centre.
+ * progress in the notification centre. V2 / V3: a queued import that loses its worker carries on
+ * from its last row; the same file is refused while it is already importing, and one guardian
+ * import runs at a time in an academy (`job_already_running` / `job_scope_locked`).
  */
 
 const MAX_CSV_BYTES = 500_000;
@@ -134,11 +138,16 @@ async function commitGuardianImport(
   report: GuardianReport,
   opts: { idempotencyKey: string; holdInvites: boolean },
   progress: JobProgress,
+  rows = rowRun(progress, report.valid),
 ): Promise<{ created: string[]; failed: { line: number; reason: string }[] }> {
   const created: string[] = [];
   const failed: { line: number; reason: string }[] = [];
   for (const r of report.rows) {
+    // V2: rows an earlier attempt of this job finished are skipped on a resume.
+    if (rows.run.finishedEarlier(r.line, r.row !== null)) continue;
     if (!r.row) continue;
+    await rows.step(rows.run.begin(r.line), false);
+    let problem: string | null = null;
     try {
       const input = {
         idempotencyKey: `${opts.idempotencyKey}:${r.line}`,
@@ -157,12 +166,21 @@ async function commitGuardianImport(
       const g = await saveGuardianLinkAs(a, input, { holdInvites: opts.holdInvites });
       created.push(`${r.row.athleteId}:${g.userId}`);
     } catch (e) {
-      failed.push({ line: r.line, reason: rowFailureReason(e, "importGuardians row") });
+      problem = rowFailureReason(e, "importGuardians row");
+      failed.push({ line: r.line, reason: problem });
     }
-    await progress.report(created.length + failed.length);
+    await rows.step(
+      problem === null ? rows.run.imported(r.line) : rows.run.problem(r.line, problem),
+    );
   }
   return { created, failed };
 }
+
+/** V3: the same file is one job at a time; one guardian import runs at a time per academy. */
+const importKeys = (csv: string) => ({
+  dedupeKey: `importGuardians:${contentKey(csv)}`,
+  lockKey: "importGuardians",
+});
 
 /** The background run of a queued guardian import (`jobs.ts`), as the member who started it. */
 export async function runGuardianImportJob(
@@ -173,14 +191,17 @@ export async function runGuardianImportJob(
   // Validated again: links may have changed between the request and the run.
   const report = await guardianImportReport(a, input.csv);
   if (report.fileErrors.length) throw new JobFailure(report.fileErrors[0]!);
-  if (!report.valid) throw new JobFailure("No valid rows to import");
-  const { created, failed } = await commitGuardianImport(
+  const rows = rowRun(progress, report.valid);
+  // A resume may find every row it had left already linked (they now read as duplicates).
+  if (!report.valid && !rows.run.resumed) throw new JobFailure("No valid rows to import");
+  await commitGuardianImport(
     a,
     report,
     { idempotencyKey: input.idempotencyKey, holdInvites: input.holdInvites === true },
     progress,
+    rows,
   );
-  failOnRowProblems(created.length, report.valid, failed);
+  failOnRunProblems(rows.run);
   return { link: IMPORT_LINK };
 }
 
@@ -227,6 +248,8 @@ export const importGuardians = api(
             label: IMPORT_LABEL,
             total: report.valid,
             link: IMPORT_LINK,
+            service: "people",
+            ...importKeys(req.csv),
             op: "importGuardians",
             input: {
               csv: req.csv,
@@ -239,7 +262,13 @@ export const importGuardians = api(
         }
         const { jobId, value } = await runInline(
           jobs,
-          { kind: "import", label: IMPORT_LABEL, total: report.valid, link: IMPORT_LINK },
+          {
+            kind: "import",
+            label: IMPORT_LABEL,
+            total: report.valid,
+            link: IMPORT_LINK,
+            ...importKeys(req.csv),
+          },
           (progress) =>
             commitGuardianImport(
               a,

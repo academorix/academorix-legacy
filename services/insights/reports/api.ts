@@ -21,7 +21,16 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller, toIamGrants } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
-import { queueJob, runQueuedJob, storeExportFile, type JobOutcome } from "../../lib/queued-jobs";
+import {
+  contentKey,
+  queueJob,
+  resumeQueuedJob,
+  runQueuedJob,
+  storeExportFile,
+  type JobOutcome,
+  type JobProgress,
+} from "../../lib/queued-jobs";
+import { backgroundJobResume } from "../../platform/notifications/events";
 import { exportFiles, jobs } from "./job-ports";
 import { coversPath } from "../../lib/relations";
 import { requireEnrolledSecondFactor } from "../../lib/step-up";
@@ -284,6 +293,9 @@ export const exportReport = api(
             label: `${reportDefinition(req.key as ReportKey).title} export`,
             total: null,
             link: null,
+            service: "reports",
+            // V3: the same report and filters for the same member is one job at a time.
+            dedupeKey: `exportReport:${contentKey(a.userID, req.key, req.filters, req.groupBy)}`,
             op: "exportReport",
             input: {
               key: req.key,
@@ -303,6 +315,7 @@ async function runReportExport(
   a: Caller,
   jobId: string,
   input: RunReportRequest & { idempotencyKey: string },
+  progress: JobProgress,
 ): Promise<JobOutcome> {
   // Checked again: the member's role may have changed since the request.
   needExport(a, input.key);
@@ -311,11 +324,13 @@ async function runReportExport(
     const report = run(s, input, new Date());
     return { r: report, out: exportOf(s, report) };
   });
-  const fileId = await storeExportFile(exportFiles, jobId, {
-    filename: out.filename,
-    contentType: "text/csv",
-    content: out.csv,
-  });
+  // V2: a resumed export finishes with the file an earlier attempt already stored.
+  const fileId = await storeExportFile(
+    exportFiles,
+    jobId,
+    { filename: out.filename, contentType: "text/csv", content: out.csv },
+    progress,
+  );
   await recordAudit(a, a.tenantID, {
     action: "report.exported",
     scopePath: rootOf(a),
@@ -336,7 +351,7 @@ async function runReportExport(
 /** Run one queued reports job as its starter. Internal: only reports' own worker calls it. */
 export const runReportsJob = api(
   { expose: false, auth: true, method: "POST", path: "/internal/reports/jobs/run" },
-  async (req: { jobId: string }): Promise<void> =>
+  async (req: { jobId: string; attempt?: number }): Promise<void> =>
     guard(async () => {
       const a = tenantCaller();
       await runQueuedJob({
@@ -344,8 +359,10 @@ export const runReportsJob = api(
         store: jobInputs,
         actor: a,
         jobId: req.jobId,
+        attempt: req.attempt,
         handlers: {
-          exportReport: (body) => runReportExport(a, req.jobId, JSON.parse(body)),
+          exportReport: (body, progress) =>
+            runReportExport(a, req.jobId, JSON.parse(body), progress),
         },
       });
     }),
@@ -355,8 +372,21 @@ export const _jobWorker = new Subscription(reportsJobRequested, "reports-jobs", 
   handler: async (msg) => {
     await reports.runReportsJob({ jobId: msg.jobId }, { authData: msg.actor });
   },
-  // Never retried blindly: a redelivery finds the input claimed and returns; a lost worker
-  // shows as a failed (stale) job and the member exports again.
+  // Never retried blindly: a redelivery finds the attempt already leased and returns; a lost
+  // worker is resumed below (V2).
+  ackDeadline: "10m",
+  retryPolicy: { maxRetries: 0 },
+});
+
+/** V2: the next attempt of one of reports' jobs (a resume or a member's retry). */
+export const _jobResume = new Subscription(backgroundJobResume, "reports-job-resume", {
+  handler: (msg) =>
+    resumeQueuedJob({
+      service: "reports",
+      store: jobInputs,
+      msg,
+      run: (actor, req) => reports.runReportsJob(req, { authData: actor }),
+    }),
   ackDeadline: "10m",
   retryPolicy: { maxRetries: 0 },
 });

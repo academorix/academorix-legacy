@@ -764,6 +764,7 @@ export const CONTRACT_METHODS = {
   respondOffer: { part: "EnrollmentApi", service: "people", endpoint: "PUT /people/offers/:offerId/respond", encore: ["people.respondOffer"], idempotent: true, resource: null, sensitive: false },
   respondRsvp: { part: "CoreApi", service: "scheduling", endpoint: "POST /events/:id/rsvp", encore: ["scheduling.respondRsvp"], idempotent: true, resource: null, sensitive: false },
   restoreTemplateVersion: { part: "MarketingApi", service: null, endpoint: null, encore: [], idempotent: true, resource: null, sensitive: false },
+  retryBackgroundJob: { part: "NotificationsApi", service: "notifications", endpoint: "POST /notifications/jobs/:id/retry", encore: ["notifications.retryBackgroundJob"], idempotent: true, resource: null, sensitive: false },
   retryDelivery: { part: "NotificationsApi", service: "notifications", endpoint: "POST /notifications/admin/deliveries/:id/retry", encore: ["notifications.retryDelivery"], idempotent: true, resource: null, sensitive: false },
   retryOcrJob: { part: "OcrApi", service: "ocr", endpoint: "PUT /ocr/jobs/:id/retry", encore: ["ocr.retryJob"], idempotent: true, resource: "ocr", sensitive: false },
   revealAuditEvent: { part: "AuditApi", service: "audit", endpoint: "POST /audit/reveal", encore: ["audit.revealAuditEvent"], idempotent: true, resource: null, sensitive: false },

@@ -53,7 +53,13 @@ import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { sendIntents } from "../../lib/notify-intents";
 import { pushToStaff } from "../../lib/staff-push";
-import { queueJob, storeExportFile, type JobOutcome } from "../../lib/queued-jobs";
+import {
+  contentKey,
+  queueJob,
+  storeExportFile,
+  type JobOutcome,
+  type JobProgress,
+} from "../../lib/queued-jobs";
 import { exportFiles, jobs } from "./job-ports";
 import { jobInputs } from "./cache";
 import { financeJobRequested } from "./events";
@@ -1582,6 +1588,11 @@ export const exportPayRun = api(
           label: `${run.number} ${req.format === "wps_sif" ? "WPS file" : "bank file"}`,
           total: null,
           link: null,
+          service: "finance",
+          // V3: the same file for the same member once at a time; one export of a run at a time
+          // (it moves the run to exported).
+          dedupeKey: `exportPayRun:${contentKey(a.userID, req.id, req.format)}`,
+          lockKey: `exportPayRun:${req.id}`,
           op: "exportPayRun",
           input: { id: req.id, format: req.format, idempotencyKey: req.idempotencyKey },
           publish: (m) => financeJobRequested.publish(m),
@@ -1595,6 +1606,7 @@ export async function runPayRunExport(
   a: Caller,
   jobId: string,
   input: { id: string; format: "bank_csv" | "wps_sif"; idempotencyKey: string },
+  progress?: JobProgress,
 ): Promise<JobOutcome> {
   // Checked again: the member's role or the run may have changed since the request.
   requirePermission(a, "payroll.export", null);
@@ -1611,7 +1623,8 @@ export async function runPayRunExport(
     const file = buildExport(r, input.format, await loadSettings(em), await profilesByStaff(em), d);
     return { file, people: payable(r).length };
   });
-  const fileId = await storeExportFile(exportFiles, jobId, built.file);
+  // V2: a resumed export finishes with the file an earlier attempt already stored.
+  const fileId = await storeExportFile(exportFiles, jobId, built.file, progress);
   try {
     await writeOp(
       a,

@@ -5,6 +5,7 @@ import { commerce, identity, tenancy } from "~encore/clients";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import {
+  contentKey,
   JobFailure,
   queueJob,
   storeExportFile,
@@ -70,6 +71,9 @@ export const exportLedgerJournal = api(
           label: `Ledger journal ${req.from} to ${req.to}`,
           total: null,
           link: null,
+          service: "finance",
+          // V3: the same period for the same member is one job at a time.
+          dedupeKey: `exportLedgerJournal:${contentKey(a.userID, req.from, req.to)}`,
           op: "exportLedgerJournal",
           input: { from: req.from, to: req.to },
           publish: (m) => financeJobRequested.publish(m),
@@ -125,11 +129,13 @@ export async function runLedgerExport(
     })),
   );
   const filename = `ledger-${input.from}-to-${input.to}.csv`;
-  const fileId = await storeExportFile(exportFiles, jobId, {
-    filename,
-    contentType: "text/csv",
-    content,
-  });
+  // V2: a resumed export finishes with the file an earlier attempt already stored.
+  const fileId = await storeExportFile(
+    exportFiles,
+    jobId,
+    { filename, contentType: "text/csv", content },
+    progress,
+  );
   // Who exported which period and how many rows — never the figures.
   await recordAudit(a, a.tenantID, {
     action: "ledger.exported",

@@ -1,38 +1,66 @@
+import { createHash } from "node:crypto";
+
 import {
   importRowsSummary,
+  JOB_CONFLICT_FIELD,
+  JOB_HEARTBEAT_MS,
   JOB_PROGRESS_EVERY,
+  parseRowCheckpoint,
+  RowRun,
   type BackgroundJobKind,
   type BackgroundJobStatus,
+  type JobConflict,
 } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
 import { error as logError, warn } from "encore.dev/log";
 import type { StructKeyspace } from "encore.dev/storage/cache";
 
 import type { AuthData } from "./auth-data";
+import { coded } from "./errors";
 
 /*
- * Queued imports and exports (row 20.14; docs/plans/owner-asks-2026-10-17.md §6).
+ * Queued imports and exports (row 20.14, V2 / V3; docs/plans/owner-asks-2026-10-17.md §6).
  *
  * The shape every producer follows (onboarding's sample load is the model):
  *
- *   request   check the caller and the input → open a background job (notifications) → stash
- *             the input in the service's cache → publish `<service>-job-requested` with the
- *             caller's AuthData (captured server-side, never request input) → answer `{ jobId }`
+ *   request   check the caller and the input → open a background job (notifications; refused
+ *             with `job_already_running` / `job_scope_locked` and the running job's id while a job
+ *             with the same `dedupeKey` / `lockKey` runs) → stash the input and the caller's
+ *             AuthData in the service's cache → publish `<service>-job-requested` with that
+ *             AuthData (captured server-side, never request input) → answer `{ jobId }`
  *   worker    the service's own Subscription calls the service's internal `run…Job` endpoint as
  *             that member (`{ authData: msg.actor }`), so every permission check, tenant filter
  *             and audit inside the work is the same as in a direct request
- *   run       claim the input (once), do the work with progress on the job, then finish the
- *             job: done with a link / file, or failed with an error summary. The finish puts a
- *             done / failed notification in the member's inbox (notifications does that).
+ *   run       lease the input for this attempt, do the work with progress and a heartbeat on the
+ *             job, saving a checkpoint as it goes, then finish the job: done with a link / file
+ *             (the input is deleted), or failed with an error summary (the input is kept for a
+ *             retry). The finish puts a done / failed notification in the member's inbox.
+ *   resume    (V2) a worker that died stops sending heartbeats; notifications' sweeper then
+ *             publishes `background-job-resume` with the next attempt, and the service's resume
+ *             subscription (`resumeQueuedJob`) runs the job again as the stashed member. The new
+ *             attempt carries on from the last checkpoint; an older attempt that wakes up again
+ *             is fenced off (its next progress answers a newer attempt and it stops). "Try again"
+ *             on a failed job takes the same path.
  *
- * A small import runs the same `run` step inside the request instead of on the worker.
+ * Checkpoints, per kind (what the code allows):
+ *   per-row imports (athletes, guardians, teams, staff)   `RowRun`: every row up to a line is
+ *             finished, with the counts and problems so far; a resume skips those rows. The row
+ *             in flight when the worker died reads as a duplicate on the resume (each row is
+ *             idempotent) and is counted, never written twice.
+ *   one-transaction imports (opening balances)   none needed: the posting is one transaction
+ *             behind a durable idempotency key, so a resume either finds it posted or posts it.
+ *   exports (reports, ledger journal, pay-run bank file, marketing library)   the stored file:
+ *             once stored, a resume finishes with that file instead of storing another.
+ *
+ * A small import runs the same `run` step inside the request instead of on the worker (no
+ * service, so nothing resumes it: a lost request fails the job after `JOB_STALE_MS`).
  *
  * The notifications / files clients are passed in by the calling service: Encore attributes a
  * `~encore/clients` call to the service whose file makes it, so this shared file can't.
  *
- * The stashed input may hold personal data (an import's CSV). It is overwritten with a `claimed`
- * marker the moment the worker takes it (normally seconds later), expires with the keyspace
- * (24 hours, like the idempotency records beside it) and is never logged.
+ * The stashed input may hold personal data (an import's CSV). It stays only while the job can still
+ * run: deleted the moment the job finishes done, kept after a failure so "Try again" can carry on,
+ * and gone with the keyspace's expiry (24 hours after the last write) either way. Never logged.
  */
 
 /**
@@ -46,10 +74,17 @@ export interface JobInputKey {
 }
 
 export interface JobInputRecord {
-  /** Which of the service's handlers runs it; `claimed` once a worker took it. */
+  /**
+   * Which of the service's handlers runs it. `claimed` marks a record of the first version (its
+   * input already gone); `checkpoint` is the sibling record `<job>.checkpoint` (body = the JSON).
+   */
   op: string;
-  /** The handler's input as JSON; empty once claimed. */
+  /** The handler's input as JSON. */
   body: string;
+  /** V2: the member who started it; a resume runs as them. */
+  actor?: AuthData;
+  /** V2: the attempt that holds the lease (0 = queued, not started yet). */
+  attempt?: number;
 }
 
 export type JobInputStore = StructKeyspace<JobInputKey, JobInputRecord>;
@@ -72,7 +107,10 @@ export interface JobsPort {
     label: string;
     total: number | null;
     link: string | null;
-  }): Promise<{ jobId: string }>;
+    service?: string | null;
+    dedupeKey?: string | null;
+    lockKey?: string | null;
+  }): Promise<{ jobId: string; conflict?: JobConflict }>;
   updateBackgroundJob(req: {
     jobId: string;
     done?: number;
@@ -82,7 +120,38 @@ export interface JobsPort {
     error?: string | null;
     link?: string | null;
     fileId?: string | null;
+    attempt?: number;
+    resumable?: boolean;
   }): Promise<unknown>;
+}
+
+/**
+ * The refusal of a job while another holds its key (V3): `job_already_running` (409, the same
+ * file / filters) or `job_scope_locked` (412, a job of the same kind holds the scope), with the
+ * running job's id in `details` when it is the caller's own, so the console can open it.
+ */
+export function jobConflictError(c: JobConflict): APIError {
+  const e =
+    c.reason === "duplicate"
+      ? coded.alreadyExists(
+          "job_already_running",
+          "This is already running. Follow it in your jobs; it carries on in the background.",
+        )
+      : coded.failedPrecondition(
+          "job_scope_locked",
+          "Another job of this kind is running for the same place. Try again once it finishes.",
+        );
+  if (!c.own) return e;
+  const prev = (e.details ?? {}) as { fields?: unknown[] };
+  return e.withDetails({
+    ...prev,
+    fields: [...(prev.fields ?? []), { field: JOB_CONFLICT_FIELD, message: c.jobId }],
+  });
+}
+
+/** A stable, opaque key for a file or a set of filters (V3): never the content itself. */
+export function contentKey(...parts: unknown[]): string {
+  return createHash("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 40);
 }
 
 /** The two files endpoints an export needs (`files` from `~encore/clients`). */
@@ -123,9 +192,55 @@ export function failOnRowProblems(
 export interface JobProgress {
   /** Rows / steps finished so far; sent every `JOB_PROGRESS_EVERY` and never fails the work. */
   report(done: number, step?: string | null): Promise<void>;
+  /**
+   * V2: the checkpoint an earlier attempt of this job saved (a resume or retry), or null on a
+   * first run and inside a request.
+   */
+  readonly resumed: unknown;
+  /** V2: save where the work is, so a resume carries on from here. Never fails the work. */
+  save(checkpoint: unknown): Promise<void>;
 }
 
+/** A progress that reports nowhere and keeps no checkpoint (a job that couldn't be opened). */
+export const NO_PROGRESS: JobProgress = {
+  report: async () => undefined,
+  resumed: null,
+  save: async () => undefined,
+};
+
 export type JobHandler = (body: string, progress: JobProgress) => Promise<JobOutcome | void>;
+
+/** Thrown inside the work when a newer attempt of the job took over: this one stops quietly. */
+export class JobSuperseded extends Error {}
+
+/**
+ * A per-row import's bookkeeping on this job (V2): carries on from the saved checkpoint on a
+ * resume, and saves one before and after every row. See `RowRun` for the loop.
+ */
+export function rowRun(progress: JobProgress, total: number) {
+  const run = new RowRun(total, parseRowCheckpoint(progress.resumed));
+  return {
+    run,
+    /** Save the checkpoint `step` returned, then report progress (throttled). */
+    async step(checkpoint: ReturnType<RowRun["checkpoint"]>, row = true): Promise<void> {
+      await progress.save(checkpoint);
+      if (row) await progress.report(run.finished);
+    },
+  };
+}
+
+/** A queued import's end: failed with the rows and reasons when some were not done (V2-aware). */
+export function failOnRunProblems(run: RowRun): void {
+  if (run.problems.length || run.more)
+    throw new JobFailure(
+      importRowsSummary({
+        done: run.done,
+        total: run.total,
+        problems: run.problems,
+        more: run.more,
+      }),
+    );
+}
 
 const GENERIC = "Something went wrong. Try again.";
 
@@ -136,21 +251,65 @@ function summary(e: unknown): string {
   return GENERIC;
 }
 
-function progressOn(jobs: JobsPort, jobId: string): JobProgress {
+/** Whether an update's answer says a newer attempt holds the job. */
+function supersededBy(answer: unknown, attempt: number | undefined): boolean {
+  if (attempt === undefined || !answer || typeof answer !== "object") return false;
+  const n = (answer as { attempts?: unknown }).attempts;
+  return typeof n === "number" && n !== attempt;
+}
+
+interface Attempt {
+  /** The attempt this worker runs (undefined inside a request: no fencing). */
+  attempt?: number;
+  /** The checkpoint an earlier attempt saved. */
+  resumed?: unknown;
+  /** Where checkpoints are saved (the service's cache), when the job can be resumed. */
+  saveCheckpoint?: (checkpoint: unknown) => Promise<void>;
+}
+
+function progressOn(jobs: JobsPort, jobId: string, at: Attempt, state: { superseded: boolean }) {
   let sent = 0;
-  return {
+  const progress: JobProgress = {
+    resumed: at.resumed ?? null,
     async report(done, step) {
+      if (state.superseded) throw new JobSuperseded();
       if (done - sent < JOB_PROGRESS_EVERY && step === undefined) return;
       sent = done;
-      await jobs
-        .updateBackgroundJob({ jobId, done, ...(step === undefined ? {} : { step }) })
-        .catch((e: unknown) =>
+      const answer = await jobs
+        .updateBackgroundJob({
+          jobId,
+          done,
+          ...(step === undefined ? {} : { step }),
+          ...(at.attempt === undefined ? {} : { attempt: at.attempt }),
+        })
+        .catch((e: unknown) => {
           warn("background job: progress not recorded", {
             error: e instanceof Error ? e.message : String(e),
-          }),
-        );
+          });
+          return null;
+        });
+      if (supersededBy(answer, at.attempt)) {
+        state.superseded = true;
+        throw new JobSuperseded();
+      }
+    },
+    async save(checkpoint) {
+      if (state.superseded) throw new JobSuperseded();
+      if (!at.saveCheckpoint) return;
+      try {
+        await at.saveCheckpoint(checkpoint);
+      } catch (e) {
+        if (e instanceof JobSuperseded) {
+          state.superseded = true;
+          throw e;
+        }
+        warn("background job: checkpoint not saved", {
+          error: e instanceof Error ? e.message : String(e),
+        });
+      }
     },
   };
+  return progress;
 }
 
 async function finish(
@@ -161,38 +320,67 @@ async function finish(
     error?: string;
     link?: string | null;
     fileId?: string | null;
+    attempt?: number;
+    resumable?: boolean;
   },
-): Promise<void> {
-  await jobs
-    .updateBackgroundJob({ jobId, ...patch })
-    .catch((e: unknown) =>
-      warn("background job: not closed", { error: e instanceof Error ? e.message : String(e) }),
-    );
+): Promise<"closed" | "superseded" | "unknown"> {
+  const answer = await jobs.updateBackgroundJob({ jobId, ...patch }).catch((e: unknown) => {
+    warn("background job: not closed", { error: e instanceof Error ? e.message : String(e) });
+    return null;
+  });
+  if (answer === null) return "unknown";
+  return supersededBy(answer, patch.attempt) ? "superseded" : "closed";
 }
 
 /**
  * Do `work` on an open job and finish it: done (with the outcome's link / file) or failed (with
  * the error summary). `rethrow` (the in-request path) also hands the error back to the caller.
+ * A queued attempt (`at.attempt`) sends a heartbeat every `JOB_HEARTBEAT_MS` while it works and
+ * stops quietly when a newer attempt took the job over. Answers how the attempt ended
+ * (`unknown`: the finish could not be recorded, so the job still reads running).
  */
 export async function runJob(
   jobs: JobsPort,
   jobId: string,
   work: (progress: JobProgress) => Promise<JobOutcome | void>,
-  opts: { rethrow?: boolean } = {},
-): Promise<void> {
+  opts: { rethrow?: boolean } & Attempt = {},
+): Promise<"done" | "failed" | "superseded" | "unknown"> {
+  const state = { superseded: false };
+  const progress = progressOn(jobs, jobId, opts, state);
+  const beat =
+    opts.attempt === undefined
+      ? null
+      : setInterval(() => {
+          void jobs
+            .updateBackgroundJob({ jobId, attempt: opts.attempt })
+            .then((answer) => {
+              if (supersededBy(answer, opts.attempt)) state.superseded = true;
+            })
+            .catch(() => undefined);
+        }, JOB_HEARTBEAT_MS);
   let outcome: JobOutcome | void;
   try {
-    outcome = await work(progressOn(jobs, jobId));
+    outcome = await work(progress);
   } catch (e) {
-    await finish(jobs, jobId, { status: "failed", error: summary(e) });
+    if (beat) clearInterval(beat);
+    if (e instanceof JobSuperseded || state.superseded) return "superseded";
+    const closed = await finish(jobs, jobId, {
+      status: "failed",
+      error: summary(e),
+      ...(opts.attempt === undefined ? {} : { attempt: opts.attempt }),
+    });
     if (opts.rethrow) throw e;
-    return;
+    return closed === "closed" ? "failed" : closed;
   }
-  await finish(jobs, jobId, {
+  if (beat) clearInterval(beat);
+  if (state.superseded) return "superseded";
+  const closed = await finish(jobs, jobId, {
     status: "done",
     ...(outcome?.link !== undefined ? { link: outcome.link } : {}),
     ...(outcome?.fileId !== undefined ? { fileId: outcome.fileId } : {}),
+    ...(opts.attempt === undefined ? {} : { attempt: opts.attempt }),
   });
+  return closed === "closed" ? "done" : closed;
 }
 
 export interface QueueJobInput {
@@ -206,48 +394,76 @@ export interface QueueJobInput {
   total: number | null;
   /** Console path shown with the job (an import's list page); an export's is set by its file. */
   link: string | null;
+  /** The Encore service queuing it: its resume subscription picks it up again (V2). */
+  service: string;
   /** The service handler that runs it. */
   op: string;
   /** The handler's input (JSON-serialisable). */
   input: unknown;
+  /**
+   * V3: the same work (`contentKey(op, file)`), refused while a job with this key runs in the
+   * academy. An export's key includes the member: two people may export the same thing.
+   */
+  dedupeKey?: string | null;
+  /** V3: the scope this job holds exclusively while it runs (e.g. `importAthletes:<scope>`). */
+  lockKey?: string | null;
   /** `(m) => <service>JobRequested.publish(m)` — the topic stays in the service's own file. */
   publish: (m: JobRequestedV1) => Promise<unknown>;
 }
 
 /** Open the job, stash its input and hand it to the service's worker. Answers the job id. */
 export async function queueJob(o: QueueJobInput): Promise<string> {
-  const { jobId } = await o.jobs.startBackgroundJob({
+  const started = await o.jobs.startBackgroundJob({
     kind: o.kind,
     label: o.label,
     total: o.total,
     link: o.link,
+    service: o.service,
+    dedupeKey: o.dedupeKey ?? null,
+    lockKey: o.lockKey ?? null,
   });
+  if (started.conflict) throw jobConflictError(started.conflict);
+  const jobId = started.jobId;
   try {
     await o.store.set(
       { tenant: o.actor.tenantID, job: jobId },
-      { op: o.op, body: JSON.stringify(o.input ?? null) },
+      { op: o.op, body: JSON.stringify(o.input ?? null), actor: o.actor, attempt: 0 },
     );
     await o.publish({ version: 1, tenantId: o.actor.tenantID, jobId, actor: o.actor });
   } catch (e) {
     // Nothing will ever run it: close the job now so it doesn't sit "Running" until it goes stale.
-    await finish(o.jobs, jobId, { status: "failed", error: "It couldn't be queued. Try again." });
+    await finish(o.jobs, jobId, {
+      status: "failed",
+      error: "It couldn't be queued. Try again.",
+      resumable: false,
+    });
     throw e;
   }
   return jobId;
 }
 
+const checkpointKey = (tenant: string, job: string): JobInputKey => ({
+  tenant,
+  job: `${job}.checkpoint`,
+});
+
 /**
  * The worker's step, inside the service's internal `run…Job` endpoint (so the caller is the
- * member who started the job): claim the stashed input and run its handler. At-least-once
- * delivery: an input already claimed is not run a second time; one that expired fails the job.
+ * member who started the job): lease the stashed input for this attempt and run its handler,
+ * from the last checkpoint when an earlier attempt saved one. At-least-once delivery: an attempt
+ * already leased (a redelivery) is not run a second time; an input that is gone fails the job.
+ * The first publish runs attempt 1; resumes and retries carry their own (`background-job-resume`).
  */
 export async function runQueuedJob(o: {
   jobs: JobsPort;
   store: JobInputStore;
   actor: AuthData & { tenantID: string };
   jobId: string;
+  /** The attempt to run (1 on the first publish). */
+  attempt?: number;
   handlers: Record<string, JobHandler>;
 }): Promise<void> {
+  const attempt = o.attempt ?? 1;
   const key = { tenant: o.actor.tenantID, job: o.jobId };
   let input: JobInputRecord | undefined;
   try {
@@ -256,18 +472,85 @@ export async function runQueuedJob(o: {
     input = undefined;
   }
   if (input?.op === "claimed") return;
+  // This attempt (or a newer one) already has it: a redelivery.
+  if (input && (input.attempt ?? 0) >= attempt) return;
   const handler = input ? o.handlers[input.op] : undefined;
   if (!input || !handler) {
     await finish(o.jobs, o.jobId, {
       status: "failed",
-      error: "It waited too long to start. Try again.",
+      error:
+        attempt > 1
+          ? "Its file is no longer kept. Start it again."
+          : "It waited too long to start. Try again.",
+      attempt,
+      resumable: false,
     });
     return;
   }
-  // The claim replaces the input: the CSV (or filters) leave the cache as the work starts.
-  await o.store.set(key, { op: "claimed", body: "" }).catch(() => undefined);
+  await o.store.set(key, { ...input, attempt }).catch(() => undefined);
+  const cpKey = checkpointKey(key.tenant, key.job);
+  const readCheckpoint = async (): Promise<{ attempt: number; at: unknown } | null> => {
+    try {
+      const rec = await o.store.get(cpKey);
+      if (rec?.op !== "checkpoint") return null;
+      const v = JSON.parse(rec.body) as { attempt?: unknown; at?: unknown };
+      return { attempt: typeof v.attempt === "number" ? v.attempt : 0, at: v.at ?? null };
+    } catch {
+      return null;
+    }
+  };
+  const writeCheckpoint = (at: unknown) =>
+    o.store.set(cpKey, { op: "checkpoint", body: JSON.stringify({ attempt, at: at ?? null }) });
+  // A resume carries on from the last checkpoint and claims it, so an older attempt that wakes
+  // up can no longer overwrite it.
+  const earlier = attempt > 1 ? await readCheckpoint() : null;
+  const resumed = earlier && earlier.attempt <= attempt ? earlier.at : null;
+  if (attempt > 1) await writeCheckpoint(resumed).catch(() => undefined);
   const body = input.body;
-  await runJob(o.jobs, o.jobId, (progress) => handler(body, progress));
+  const ended = await runJob(o.jobs, o.jobId, (progress) => handler(body, progress), {
+    attempt,
+    resumed,
+    saveCheckpoint: async (cp) => {
+      const held = await readCheckpoint();
+      if (held && held.attempt > attempt) throw new JobSuperseded();
+      await writeCheckpoint(cp);
+    },
+  });
+  // Done: the input (and its checkpoint) leave the cache now. Failed: kept for "Try again".
+  // Unknown (the finish wasn't recorded): kept, so the resume finishes it from the checkpoint.
+  if (ended === "done")
+    await o.store.delete(key, checkpointKey(key.tenant, key.job)).catch(() => undefined);
+}
+
+/** `background-job-resume` v1 (notifications/events.ts), as a producer's subscription sees it. */
+export interface JobResumeMessage {
+  tenantId: string;
+  jobId: string;
+  service: string;
+  attempt: number;
+}
+
+/**
+ * A producer's resume subscription (V2): when the message is for this service, run the job's
+ * next attempt as the member who started it (read from the stash, never from the message).
+ * Nothing stashed (it expired, or it was an in-request job): nothing to run, and notifications
+ * fails the job once its attempts are used up.
+ */
+export async function resumeQueuedJob(o: {
+  service: string;
+  store: JobInputStore;
+  msg: JobResumeMessage;
+  run: (actor: AuthData, req: { jobId: string; attempt: number }) => Promise<unknown>;
+}): Promise<void> {
+  if (o.msg.service !== o.service) return;
+  let input: JobInputRecord | undefined;
+  try {
+    input = await o.store.get({ tenant: o.msg.tenantId, job: o.msg.jobId });
+  } catch {
+    input = undefined;
+  }
+  if (!input?.actor || input.actor.tenantID !== o.msg.tenantId) return;
+  await o.run(input.actor, { jobId: o.msg.jobId, attempt: o.msg.attempt });
 }
 
 /** platform/files' cap for an export file (`storeGenerated`). */
@@ -285,7 +568,11 @@ export async function storeExportFile(
   files: ExportFilesPort,
   jobId: string,
   file: { filename: string; contentType: string; content: string },
+  /** V2: the job's progress — a resume finishes with the file an earlier attempt stored. */
+  progress?: JobProgress,
 ): Promise<string> {
+  const earlier = exportCheckpoint(progress?.resumed);
+  if (earlier) return earlier;
   const bytes = Buffer.from(file.content, "utf8");
   if (bytes.length > EXPORT_MAX_BYTES)
     throw new JobFailure("The file is too large. Pick a shorter period or fewer rows.");
@@ -305,7 +592,15 @@ export async function storeExportFile(
   }
   if (status !== "clean" && status !== "scanning")
     throw new JobFailure("The file didn't pass the virus check, so it wasn't kept. Try again.");
+  await progress?.save({ fileId });
   return fileId;
+}
+
+/** An export's checkpoint: the file an earlier attempt stored and that passed its scan. */
+function exportCheckpoint(v: unknown): string | null {
+  if (!v || typeof v !== "object") return null;
+  const id = (v as { fileId?: unknown }).fileId;
+  return typeof id === "string" && /^fil_[\w-]+$/.test(id) ? id : null;
 }
 
 /**
@@ -316,18 +611,28 @@ export async function storeExportFile(
  */
 export async function runInline<T>(
   jobs: JobsPort,
-  start: { kind: BackgroundJobKind; label: string; total: number | null; link: string | null },
+  start: {
+    kind: BackgroundJobKind;
+    label: string;
+    total: number | null;
+    link: string | null;
+    /** V3: refused while a job with the same key runs (an in-request import holds it too). */
+    dedupeKey?: string | null;
+    lockKey?: string | null;
+  },
   work: (progress: JobProgress) => Promise<T>,
 ): Promise<{ jobId: string | null; value: T }> {
-  let jobId: string | null = null;
+  let started: Awaited<ReturnType<JobsPort["startBackgroundJob"]>> | null = null;
   try {
-    jobId = (await jobs.startBackgroundJob(start)).jobId;
+    started = await jobs.startBackgroundJob(start);
   } catch (e) {
     warn("background job: not opened for an in-request run", {
       error: e instanceof Error ? e.message : String(e),
     });
   }
-  if (!jobId) return { jobId, value: await work({ report: async () => undefined }) };
+  if (started?.conflict) throw jobConflictError(started.conflict);
+  const jobId = started?.jobId ?? null;
+  if (!jobId) return { jobId, value: await work(NO_PROGRESS) };
   let value: T | undefined;
   await runJob(
     jobs,

@@ -31,9 +31,11 @@ import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard, logInternal, rowFailureReason, withCode } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import {
-  failOnRowProblems,
+  contentKey,
+  failOnRunProblems,
   JobFailure,
   queueJob,
+  rowRun,
   runInline,
   type JobOutcome,
   type JobProgress,
@@ -1172,6 +1174,11 @@ export const importAthletes = api(
             idempotencyKey: req.idempotencyKey,
             holdInvites: req.holdInvites === true,
           };
+          // V3: the same file is one job at a time; one athlete import per scope at a time.
+          const keys = {
+            dedupeKey: `importAthletes:${contentKey(req.csv)}`,
+            lockKey: `importAthletes:${(await homeScope(a, "athletes.import")).scopeId}`,
+          };
           if (runsInBackground(report.valid)) {
             const jobId = await queueJob({
               jobs,
@@ -1181,6 +1188,8 @@ export const importAthletes = api(
               label: IMPORT_LABEL,
               total: report.valid,
               link: IMPORT_LINK,
+              service: "people",
+              ...keys,
               op: "importAthletes",
               input: { csv: req.csv, ...opts },
               publish: (m) => peopleJobRequested.publish(m),
@@ -1197,7 +1206,13 @@ export const importAthletes = api(
           }
           const { jobId, value } = await runInline(
             jobs,
-            { kind: "import", label: IMPORT_LABEL, total: report.valid, link: IMPORT_LINK },
+            {
+              kind: "import",
+              label: IMPORT_LABEL,
+              total: report.valid,
+              link: IMPORT_LINK,
+              ...keys,
+            },
             (progress) => commitAthleteImport(a, report, opts, progress),
           );
           return { report: wire, dryRun: false, ...value, jobId, queued: false };
@@ -1213,17 +1228,20 @@ export async function runAthleteImportJob(
   progress: JobProgress,
 ): Promise<JobOutcome> {
   requirePermission(a, "athletes.import", null);
-  // Validated again: the academy may have changed between the request and the run.
+  // Validated again: the academy may have changed between the request and the run. On a resume
+  // (V2) the rows already created read as duplicates and the checkpoint skips them.
   const report = await athleteImportReport(a, input.csv);
   if (report.fileErrors.length) throw new JobFailure(report.fileErrors[0]!);
   await withTenant(await getOrm(), a, (em) => assertAthleteRoom(em, a.tenantID, report.valid));
-  const { created, failed, incomplete } = await commitAthleteImport(
+  const rows = rowRun(progress, report.valid);
+  await commitAthleteImport(
     a,
     report,
     { idempotencyKey: input.idempotencyKey, holdInvites: input.holdInvites === true },
     progress,
+    rows,
   );
-  failOnRowProblems(created.length, report.valid, [...failed, ...incomplete]);
+  failOnRunProblems(rows.run);
   return { link: IMPORT_LINK };
 }
 
@@ -1248,6 +1266,7 @@ async function commitAthleteImport(
   report: Awaited<ReturnType<typeof importReport>>,
   opts: { idempotencyKey: string; holdInvites: boolean },
   progress: JobProgress,
+  rows = rowRun(progress, report.valid),
 ): Promise<{
   created: string[];
   failed: { line: number; reason: string }[];
@@ -1260,17 +1279,22 @@ async function commitAthleteImport(
   const scope = await homeScope(a, "athletes.import");
   const by = actorOf(a);
   for (const r of report.rows) {
+    // V2: rows an earlier attempt of this job finished are skipped on a resume.
+    if (rows.run.finishedEarlier(r.line, r.row !== null)) continue;
     if (!r.row) continue;
     const row = r.row;
+    await rows.step(rows.run.begin(r.line), false);
     let placed: Awaited<ReturnType<typeof importRow>> | null = null;
     try {
       placed = await importRow(orm, a, row, scope, by);
     } catch (e) {
-      failed.push({ line: r.line, reason: rowFailureReason(e, "importAthletes row") });
-      await progress.report(created.length + failed.length);
+      const reason = rowFailureReason(e, "importAthletes row");
+      failed.push({ line: r.line, reason });
+      await rows.step(rows.run.problem(r.line, reason));
       continue;
     }
     created.push(placed.placed.athlete.id);
+    let unfinished: string | null = null;
     try {
       await afterCreate(
         a,
@@ -1287,13 +1311,13 @@ async function commitAthleteImport(
       );
     } catch (e) {
       logInternal(e, "importAthletes afterCreate");
-      incomplete.push({
-        line: r.line,
-        reason:
-          "The athlete was added, but the family invite or a notice did not go out. Resend the invite from the athlete's page.",
-      });
+      unfinished =
+        "The athlete was added, but the family invite or a notice did not go out. Resend the invite from the athlete's page.";
+      incomplete.push({ line: r.line, reason: unfinished });
     }
-    await progress.report(created.length + failed.length);
+    await rows.step(
+      unfinished === null ? rows.run.imported(r.line) : rows.run.problem(r.line, unfinished, true),
+    );
   }
   await recordAudit(a, a.tenantID, {
     action: "athlete.imported",

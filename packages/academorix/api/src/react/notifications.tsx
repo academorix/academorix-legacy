@@ -233,6 +233,12 @@ export const useMarkNotifications = () => {
     }),
   );
 };
+/**
+ * "Try again" on a failed queued job (V2): the server runs it from its last checkpoint and the
+ * jobs poll (and the live feed) follow the new attempt.
+ */
+export const useRetryBackgroundJob = () =>
+  useNotificationWrite("retryBackgroundJob", ["notifications"]);
 /** RSVP answers also refresh schedule reads. */
 export const useActOnNotification = () =>
   useNotificationWrite("actOnNotification", ["notifications", "events", "event", "family"]);

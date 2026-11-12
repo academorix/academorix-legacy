@@ -215,6 +215,7 @@ export const PLATFORM_ERROR_CODES = [
   "notifications_enter_your_number_as_971501234567",
   "notifications_invalid_argument",
   "notifications_job_not_found",
+  "notifications_job_not_retryable",
   "notifications_message_is_empty",
   "notifications_message_is_too_long",
   "notifications_missing_permission_marketing_view",

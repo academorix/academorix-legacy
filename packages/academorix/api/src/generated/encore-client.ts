@@ -23142,6 +23142,9 @@ export namespace commerce {
          * commit is a background job (row 20.14; `lib/queued-jobs.ts`): a small file posts inside the
          * request; a larger one is queued, runs on the worker below as the same member and reports in
          * the notification centre (`queued: true`, counts 0 — the finished job links to the invoices).
+         * V2 / V3: the posting is one transaction behind its idempotency key, so a resumed job either
+         * finds the file posted or posts it (that transaction is its checkpoint); the same file is refused
+         * while it is already importing, and one opening-balance import runs at a time in an academy.
          */
         public async importOpeningBalances(params: ImportOpeningBalancesRequest): Promise<OpeningBalancesResultWire> {
             // Convert our params into the objects we need for the request
@@ -29273,6 +29276,10 @@ export namespace notifications {
         pushDevices: number
     }
 
+    export interface RetryJobRequest {
+        idempotencyKey: string
+    }
+
     export interface SaveTemplateCopyRequest {
         idempotencyKey: string
         channel: string
@@ -29409,6 +29416,7 @@ export namespace notifications {
             this.previewAudience = this.previewAudience.bind(this)
             this.registerPushDevice = this.registerPushDevice.bind(this)
             this.resendWebhook = this.resendWebhook.bind(this)
+            this.retryBackgroundJob = this.retryBackgroundJob.bind(this)
             this.retryDelivery = this.retryDelivery.bind(this)
             this.revokeShortLink = this.revokeShortLink.bind(this)
             this.saveTemplateCopy = this.saveTemplateCopy.bind(this)
@@ -29754,6 +29762,22 @@ export namespace notifications {
          */
         public async resendWebhook(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/notifications/webhooks/resend`, body, options)
+        }
+
+        /**
+         * Run a failed queued job again (V2): from the checkpoint its last attempt saved, by the service
+         * that ran it, as the member (who must be the one who started it). Refused when the job can't be
+         * retried (`retryable` false on the wire) or another job now holds its key.
+         */
+        public async retryBackgroundJob(id: string, params: RetryJobRequest): Promise<src.BackgroundJob> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/jobs/${encodeURIComponent(id)}/retry`, undefined, {headers})
+            return await resp.json() as src.BackgroundJob
         }
 
         /**
@@ -40436,6 +40460,17 @@ export namespace src {
         error: string | null
         startedAt: string
         finishedAt: string | null
+        /**
+         * How many times it was started: 1, then one more for each resume after its worker stopped
+         * (it carries on from its last checkpoint) and each retry the member asked for (V2).
+         */
+        attempts: number
+
+        /**
+         * Whether "Try again" can run it again from its last checkpoint: a failed queued job whose input
+         * is still kept (one day) and that has attempts left. The server decides; the console only shows.
+         */
+        retryable: boolean
     }
 
     /**

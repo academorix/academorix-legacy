@@ -49,3 +49,47 @@ test("H1: the station has no schedule window, and leaving or changing the PIN as
   assert.match(settings, /changePin\(storage, storageKey, oldPin, pin/);
   assert.doesNotMatch(settings, /savePin/);
 });
+
+// --- H2 ------------------------------------------------------------------------------------------
+
+test("H2: the open station may navigate only to itself and the sign-in pages", () => {
+  for (const ok of ["/front-desk/kiosk", "/front-desk/kiosk/", "/sign-in", "/signed-out"])
+    assert.equal(guard.kioskNavigationAllowed(ok, false), true, ok);
+  // Back, a link or a typed in-app route into the console is refused.
+  for (const no of ["/", "/front-desk", "/schedule/calendar", "/settings", "/front-desk/kioskx"])
+    assert.equal(guard.kioskNavigationAllowed(no, false), false, no);
+  // The station's own exits say so first.
+  assert.equal(guard.kioskNavigationAllowed("/front-desk", true), true);
+});
+
+test("H2: an error on the station leads back to the station, never into the console", () => {
+  assert.deepEqual(guard.routeErrorEscape("/front-desk/kiosk"), {
+    to: "/front-desk/kiosk",
+    station: true,
+  });
+  assert.deepEqual(guard.routeErrorEscape("/front-desk/kiosk/"), {
+    to: "/front-desk/kiosk",
+    station: true,
+  });
+  assert.deepEqual(guard.routeErrorEscape("/front-desk"), { to: "/", station: false });
+  // The wiring: the error page takes its way out from the guard, and the station blocks navigation.
+  const rootPage = source("src/app/root.tsx");
+  assert.match(rootPage, /routeErrorEscape\(useLocation\(\)\.pathname\)/);
+  assert.match(rootPage, /escape\.station \? \(\s*<a[^>]*href=\{escape\.to\}/);
+  const view = source(`${dir}kiosk-view.tsx`);
+  assert.match(view, /useBlocker\(/);
+  assert.match(view, /kioskNavigationAllowed\(nextLocation\.pathname, leaving\.current\)/);
+  assert.match(view, /void navigate\(path, \{ replace: true, \.\.\.options \}\)/);
+});
+
+test("H2: the console's two ways in open the station with a replace navigation", () => {
+  for (const file of [
+    "src/components/dashboard/front-desk/reception-view.tsx",
+    "src/components/dashboard/apps/apps-page.tsx",
+  ])
+    assert.match(
+      source(file),
+      /openKiosk\(\(path, options\) => void navigate\(path, options\)\)/,
+      file,
+    );
+});

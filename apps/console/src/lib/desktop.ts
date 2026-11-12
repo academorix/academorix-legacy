@@ -96,10 +96,17 @@ async function invokeDesktop(cmd: string, args?: Record<string, unknown>): Promi
   return true;
 }
 
-/** Opens the fullscreen check-in station: its own window on the desktop, the page in a browser. */
-export async function openKiosk(navigate: (path: string) => void): Promise<void> {
+/** In-app navigation; the station asks for `replace` so Back never returns to the console. */
+export type NavigateTo = (path: string, options?: { replace?: boolean }) => void;
+
+/**
+ * Opens the fullscreen check-in station: its own window on the desktop, the page in a browser.
+ * The browser page replaces the current history entry, so Back from the station can't land on
+ * the console (review H2).
+ */
+export async function openKiosk(navigate: NavigateTo): Promise<void> {
   if (await invokeDesktop("open_kiosk")) return;
-  navigate(KIOSK_PATH);
+  navigate(KIOSK_PATH, { replace: true });
 }
 
 /** Opens the schedule beside the front desk: its own window on the desktop, a named tab in a browser. */
@@ -117,13 +124,10 @@ export async function setKioskLocked(locked: boolean): Promise<void> {
  * Closes the station (desktop) or leaves it for `to` (browser). Call it only once unlocked.
  * `to` is an in-app path; the desktop window just closes.
  */
-export async function exitKiosk(
-  navigate: (path: string) => void,
-  to = "/front-desk",
-): Promise<void> {
+export async function exitKiosk(navigate: NavigateTo, to = "/front-desk"): Promise<void> {
   if (await invokeDesktop("exit_kiosk")) return;
   if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
-  navigate(to);
+  navigate(to, { replace: true });
 }
 
 /** Browser fullscreen (the desktop window is already fullscreen). False when there is nothing to toggle. */

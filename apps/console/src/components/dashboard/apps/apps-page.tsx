@@ -471,7 +471,7 @@ function FrontDeskCard({ inDesktopApp, click }: { inDesktopApp: boolean; click: 
                   variant="secondary"
                   onPress={() => {
                     click(APPS_PAGE_CTA.stationWindow);
-                    openWindow(() => openKiosk((path) => void navigate(path)));
+                    openWindow(() => openKiosk((path, options) => void navigate(path, options)));
                   }}
                 >
                   <Display aria-hidden className="size-4" />

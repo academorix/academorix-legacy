@@ -31,6 +31,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CONFIG_ERROR } from "@/lib/config";
 import { useConsoleActivityBeacon } from "@/lib/desk-idle";
 import { reportError } from "@/lib/error-reporting";
+import { routeErrorEscape } from "@/lib/kiosk-guard";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
 import { ConsoleTenancy } from "@/lib/tenancy";
@@ -319,6 +320,9 @@ export { FullScreenSpinner };
 export function RouteError() {
   const t = useT();
   const error = useRouteError();
+  // The check-in station is family-facing: its way out of an error is its own lock screen, never
+  // a link into the console (review H2). A full page load, so the station opens locked.
+  const escape = routeErrorEscape(useLocation().pathname);
   const notFound = isRouteErrorResponse(error) && error.status === 404;
   useEffect(() => {
     // A route response (404, a thrown Response) is an answer; anything else is a fault.
@@ -335,9 +339,15 @@ export function RouteError() {
         <p className="type-small text-muted">
           {notFound ? t("console.routeError.notFoundBody") : t("console.routeError.errorBody")}
         </p>
-        <Link className="font-semibold underline underline-offset-4" to="/">
-          {t("console.routeError.back")}
-        </Link>
+        {escape.station ? (
+          <a className="font-semibold underline underline-offset-4" href={escape.to}>
+            {t("console.routeError.backToStation")}
+          </a>
+        ) : (
+          <Link className="font-semibold underline underline-offset-4" to={escape.to}>
+            {t("console.routeError.back")}
+          </Link>
+        )}
       </div>
     </div>
   );

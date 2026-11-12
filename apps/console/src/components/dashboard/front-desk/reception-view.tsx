@@ -88,7 +88,9 @@ export function ReceptionView() {
           <DeskBranchSelect desk={desk} />
           <Button
             variant="secondary"
-            onPress={() => openWindow(() => openKiosk((path) => void navigate(path)))}
+            onPress={() =>
+              openWindow(() => openKiosk((path, options) => void navigate(path, options)))
+            }
           >
             <Display aria-hidden className="size-4" />
             {t("console.kiosk.reception.open")}

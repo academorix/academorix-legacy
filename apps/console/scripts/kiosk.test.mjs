@@ -185,12 +185,16 @@ test("a failed window command rejects so the page can say so", async () => {
 
 test("in a browser the station is a page and leaving it goes where it is told", async () => {
   const nav = [];
-  await desktop.openKiosk((p) => nav.push(p));
+  await desktop.openKiosk((p, o) => nav.push([p, o]));
   await desktop.setKioskLocked(true);
   globalThis.document = { fullscreenElement: null };
-  await desktop.exitKiosk((p) => nav.push(p), "/signed-out");
+  await desktop.exitKiosk((p, o) => nav.push([p, o]), "/signed-out");
   delete globalThis.document;
-  assert.deepEqual(nav, ["/front-desk/kiosk", "/signed-out"]);
+  // H2: both ways replace the history entry, so Back can't return to the console.
+  assert.deepEqual(nav, [
+    ["/front-desk/kiosk", { replace: true }],
+    ["/signed-out", { replace: true }],
+  ]);
 });
 
 // --- nothing recorded on the station ------------------------------------------------------------

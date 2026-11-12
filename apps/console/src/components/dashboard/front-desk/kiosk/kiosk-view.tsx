@@ -1,13 +1,14 @@
 import { useTenant } from "@academorix/tenancy";
 import { Lock } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useBlocker, useNavigate } from "react-router";
 
 import { EmptyState } from "@/components/platform";
 import { useConsoleSession } from "@/lib/console-session";
-import { exitKiosk, setKioskLocked } from "@/lib/desktop";
+import { exitKiosk, setKioskLocked, type NavigateTo } from "@/lib/desktop";
 import { useT } from "@/lib/i18n";
+import { kioskNavigationAllowed } from "@/lib/kiosk-guard";
 import {
   clearPin,
   pinStorageKey,
@@ -28,7 +29,9 @@ import { SettingsDialog } from "./settings-dialog";
  * app/root.tsx). It opens locked: the PIN is on this device only (lib/kiosk-lock.ts, ADR 0036),
  * chosen the first time. In the desktop app the lock state is reported to the shell so a locked
  * window can't be closed from the keyboard (src-tauri/src/kiosk.rs). Once unlocked it is still
- * family-facing, so leaving it (and changing the PIN) takes the staff PIN again.
+ * family-facing, so leaving it (and changing the PIN) takes the staff PIN again. And while it is
+ * open it is a station and nothing else: the page can't navigate to the rest of the console
+ * (`useBlocker`: Back, a link, a typed in-app route), only out through its own exits.
  */
 
 /** The device's storage, or null when the browser refuses it (private modes, policy). */
@@ -57,7 +60,22 @@ export function KioskView() {
   const [locked, setLocked] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [exitAsked, setExitAsked] = useState(false);
-  const goTo = useCallback((path: string) => void navigate(path), [navigate]);
+
+  // Review H2: the page leaves only through the station's own exits (`goTo`), or to sign in.
+  const leaving = useRef(false);
+  const blocker = useBlocker(
+    ({ nextLocation }) => !kioskNavigationAllowed(nextLocation.pathname, leaving.current),
+  );
+  useEffect(() => {
+    if (blocker.state === "blocked") blocker.reset();
+  }, [blocker]);
+  const goTo = useCallback<NavigateTo>(
+    (path, options) => {
+      leaving.current = true;
+      void navigate(path, { replace: true, ...options });
+    },
+    [navigate],
+  );
 
   // The desktop shell refuses to close a locked window.
   const holdsLock = record !== null && locked;

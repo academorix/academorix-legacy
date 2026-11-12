@@ -6,7 +6,7 @@ import { people } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { hub } from "./fanout";
-import { hasFamilyGrant, staffPaths, type LiveFrame } from "./filter";
+import { hasFamilyGrant, medicalOnly, staffPaths, type LiveFrame } from "./filter";
 
 /** Keep-alive; a failed send is also how a dropped client is noticed (no inbound half). */
 const PING_MS = 25_000;
@@ -66,6 +66,7 @@ export const changes = api.streamOut<LiveFrame>(
           userID: a.userID,
           grantedPaths: staffPaths(a.grants).filter((p) => a.grantedPaths.includes(p)),
           familyPaths,
+          medicalOnly: medicalOnly(a.grants),
         },
         send,
       });

@@ -25,6 +25,13 @@ export interface RecordChangedV1 {
    * placeholder (`member`) and is not used. Still ids only.
    */
   userId?: string;
+  /**
+   * Match Day channel (plan §16), on `match` notices only: `family` (the scoreboard: kickoff,
+   * goals, period ends, full time) reaches staff and the team's families; `staff` (substitutions,
+   * cards, notes) staff only; `medical` (an injury flag) staff only, and is the only match notice a
+   * medical-only connection hears. Never sent to a client. Absent: the ordinary rules.
+   */
+  audience?: "staff" | "family" | "medical";
   /** ISO 8601. */
   at: string;
 }

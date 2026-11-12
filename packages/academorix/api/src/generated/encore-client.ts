@@ -27779,6 +27779,10 @@ export namespace identity {
 
     export interface DevSignInRequest {
         email: string
+        /**
+         * Local only: the session counts as signed in with a second factor (see devSessionFactor).
+         */
+        secondFactor?: boolean
     }
 
     export interface DevSignInResult {

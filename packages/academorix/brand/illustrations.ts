@@ -139,6 +139,7 @@ const lane = (outer: number, inner: number, tone: Tone): Shape =>
     tone,
   );
 /** The left boot seen from above, toe up; the right boot is its mirror about x = 142. */
+// rtl-physical: a drawn left / right boot pair, not a layout direction.
 const boot = (side: "left" | "right"): Shape[] => {
   const x = (v: number) => (side === "left" ? v : 284 - v);
   const lace = (y: number) => cut(10, `M${x(109) - 13} ${y}H${x(109) + 13}`);

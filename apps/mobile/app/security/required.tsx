@@ -53,7 +53,7 @@ export default function SecurityRequired() {
   return (
     <AuthFrame gap="gap-6">
       <View className="gap-4 pt-6" testID="security.required">
-        <Illustration name="security" width={120} />
+        <Illustration name="primer-biometric" width={120} />
         <Text
           accessibilityRole="header"
           className="font-display text-3xl uppercase text-foreground"

@@ -49,3 +49,28 @@ describe("held arrival notice", () => {
     expect((await guardianNotices(eventId)).length).toBe(1);
   });
 });
+
+describe("S1: only an arrival can be held", () => {
+  it("holdNotice on a later stage never silences it", async () => {
+    const eventId = await soonSession(w);
+    await safety.advanceSession(
+      { idempotencyKey: idem(), eventId, athleteIds: [adam], stage: "arrived" },
+      { authData: w.frontDesk },
+    );
+    const before = (await guardianNotices(eventId)).length;
+    // A crafted call: checked_in with holdNotice. The guardian still hears it.
+    await safety.advanceSession(
+      {
+        idempotencyKey: idem(),
+        eventId,
+        athleteIds: [adam],
+        stage: "checked_in",
+        holdNotice: true,
+      },
+      { authData: w.frontDesk },
+    );
+    const titles = (await guardianNotices(eventId)).map((n) => n.title);
+    expect(titles.length).toBe(before + 1);
+    expect(titles).toContain("Adam is checked in");
+  });
+});

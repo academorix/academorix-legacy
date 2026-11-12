@@ -357,6 +357,9 @@ export const advanceSession = api(
           "safety_front_desk_records_arrivals",
           "The front desk records arrivals and check-ins; the coach starts and ends the session",
         );
+      // Only an ARRIVAL can be held back from guardians: a later stage (checked in, running, ended)
+      // is never silenced, whatever the caller sends (review S1).
+      const hold = req.holdNotice === true && stage === "arrived";
       const intents: Parameters<typeof notify>[0][number][] = [];
       const result = await write(a, "advanceSession", req.idempotencyKey, async (em) => {
         await rememberCaller(em, a, "staff");
@@ -397,7 +400,7 @@ export const advanceSession = api(
           const cur = currentStage({ marks: marks.get(`${s.event.id}:${id}`) ?? [] });
           // Running / ended apply only to athletes who are here.
           if ((stage === "running" || stage === "ended") && cur === null) continue;
-          if ((await markStage(em, a, s, id, stage, null, marks as never, when)) && !req.holdNotice)
+          if ((await markStage(em, a, s, id, stage, null, marks as never, when)) && !hold)
             intents.push(
               ...sessionStageIntents({
                 athleteId: id,

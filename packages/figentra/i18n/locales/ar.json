@@ -20738,5 +20738,6 @@
   "console.kiosk.result.arrived": "وصل {name}",
   "console.kiosk.result.arrivedDetail": "سيقوم أحد الموظفين بتسجيل حضورهم.",
   "console.kiosk.search.arrive": "لقد وصلت",
-  "console.kiosk.search.pinDescription": "أدخل رمز PIN لتسجيل حضور هذا الطفل."
+  "console.kiosk.search.pinDescription": "أدخل رمز PIN لتسجيل حضور هذا الطفل.",
+  "console.kiosk.settings.changeIdle": "تغيير مهلة عدم النشاط"
 }

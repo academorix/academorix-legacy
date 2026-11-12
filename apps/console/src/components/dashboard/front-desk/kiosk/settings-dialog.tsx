@@ -17,7 +17,7 @@ import { PinSetup } from "./pin-setup";
 
 /*
  * Lock settings, reached from the unlocked station: the idle timeout, and a new PIN. Both stay on
- * this device. A new PIN needs the current one first (review H1): the station is family-facing
+ * this device. Each needs the current PIN first (reviews H1, N7): the station is family-facing
  * while unlocked, so being at it is not proof of being staff.
  */
 export function SettingsDialog({
@@ -40,7 +40,9 @@ export function SettingsDialog({
 }) {
   const t = useT();
   // "verify": the current PIN; "choose": the new one (with the verified current PIN kept to re-check).
-  const [step, setStep] = useState<"list" | "verify" | "choose">("list");
+  const [step, setStep] = useState<"list" | "verify" | "choose" | "idle">("list");
+  // What the PIN is being asked for (review N7: the idle timeout is behind it too).
+  const [after, setAfter] = useState<"choose" | "idle">("choose");
   const [oldPin, setOldPin] = useState("");
   const back = () => {
     setStep("list");
@@ -72,7 +74,7 @@ export function SettingsDialog({
                   onSignOut={onSignOut}
                   onVerified={(pin) => {
                     setOldPin(pin);
-                    setStep("choose");
+                    setStep(after);
                   }}
                 />
               </div>
@@ -90,19 +92,35 @@ export function SettingsDialog({
                   notify.success(t("console.kiosk.lock.saved"));
                 }}
               />
+            ) : step === "idle" ? (
+              <IdlePicker
+                value={record.idleMinutes}
+                onChange={(minutes: IdleMinutes) => {
+                  const next = saveIdleMinutes(storage, storageKey, minutes);
+                  if (next) onChanged(next);
+                }}
+              />
             ) : (
-              <>
-                <IdlePicker
-                  value={record.idleMinutes}
-                  onChange={(minutes: IdleMinutes) => {
-                    const next = saveIdleMinutes(storage, storageKey, minutes);
-                    if (next) onChanged(next);
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  onPress={() => {
+                    setAfter("idle");
+                    setStep("verify");
                   }}
-                />
-                <Button variant="secondary" onPress={() => setStep("verify")}>
+                >
+                  {t("console.kiosk.settings.changeIdle")}
+                </Button>
+                <Button
+                  variant="secondary"
+                  onPress={() => {
+                    setAfter("choose");
+                    setStep("verify");
+                  }}
+                >
                   {t("console.kiosk.settings.changePin")}
                 </Button>
-              </>
+              </div>
             )}
           </Modal.Body>
           {step !== "list" ? (

@@ -20738,5 +20738,6 @@
   "console.kiosk.result.arrived": "{name} has arrived",
   "console.kiosk.result.arrivedDetail": "A member of staff will check them in.",
   "console.kiosk.search.arrive": "I've arrived",
-  "console.kiosk.search.pinDescription": "Enter the PIN to check this child in."
+  "console.kiosk.search.pinDescription": "Enter the PIN to check this child in.",
+  "console.kiosk.settings.changeIdle": "Change idle timeout"
 }

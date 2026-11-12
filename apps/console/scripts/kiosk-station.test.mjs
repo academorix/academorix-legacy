@@ -331,3 +331,15 @@ test("N6: the 'opened on purpose' note is spent when the station mounts", () => 
     /useEffect\(\(\) => \{\s*if \(storage\) clearStationEntry\(storage\);\s*\}, \[storage\]\)/,
   );
 });
+
+// --- N7 ------------------------------------------------------------------------------------------
+
+test("N7: the idle timeout can only be changed after the staff PIN", () => {
+  const settings = source(`${dir}settings-dialog.tsx`);
+  // The picker exists only in the "idle" step, which is reached only through "verify".
+  const pickers = settings.match(/<IdlePicker/g) ?? [];
+  assert.equal(pickers.length, 1);
+  assert.match(settings, /step === "idle" \? \(\s*<IdlePicker/);
+  assert.match(settings, /onVerified=\{\(pin\) => \{\s*setOldPin\(pin\);\s*setStep\(after\);/);
+  assert.match(settings, /setAfter\("idle"\);\s*setStep\("verify"\)/);
+});

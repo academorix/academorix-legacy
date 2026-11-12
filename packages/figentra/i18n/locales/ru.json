@@ -20738,5 +20738,6 @@
   "console.kiosk.result.arrived": "{name} прибыл",
   "console.kiosk.result.arrivedDetail": "Сотрудник отметит их.",
   "console.kiosk.search.arrive": "Я пришёл",
-  "console.kiosk.search.pinDescription": "Введите PIN, чтобы отметить этого ребёнка."
+  "console.kiosk.search.pinDescription": "Введите PIN, чтобы отметить этого ребёнка.",
+  "console.kiosk.settings.changeIdle": "Изменить время бездействия"
 }

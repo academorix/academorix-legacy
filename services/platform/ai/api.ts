@@ -375,13 +375,13 @@ async function meter(
   return id;
 }
 
-const PROVIDER_FAILED = "The AI provider didn't answer; try again in a moment";
+export const PROVIDER_FAILED = "The AI provider didn't answer; try again in a moment";
 
 /**
- * Logs why the provider failed (status + its message) and returns what the caller sees:
- * PROVIDER_FAILED plus that reason (launch feedback #46: "couldn't answer" alone hid a 404
- * bad-model error). The reason is the provider's own error text, PII-redacted and capped —
- * never the prompt or output.
+ * Logs why the provider failed and returns what the caller sees. Neither carries the provider's
+ * own error text (review F11): the log gets the HTTP status, the provider's error type (e.g.
+ * "rate_limit_error") and our classification; the caller gets one stable sentence or code.
+ * Never the prompt or the output.
  */
 const logFailure = (
   e: unknown,
@@ -395,7 +395,8 @@ const logFailure = (
     model: engine.model,
     capability,
     kind,
-    ...f,
+    status: f.status,
+    type: f.type,
   });
   // The model declined (stop_reason "refusal"): one stable code the apps show as "can't help".
   if (e instanceof ModelRefusedError) return APIError.failedPrecondition(AI_REFUSED);
@@ -407,9 +408,8 @@ const logFailure = (
     void rememberModel(engine.provider, engine.model, lasting, f.status);
     return APIError.failedPrecondition(AI_MODEL_UNAVAILABLE);
   }
-  return APIError.unavailable(
-    `${PROVIDER_FAILED} (${f.status ? `${f.status}: ` : ""}${f.message})`,
-  );
+  // Rate limit, overload, a rejected request, a network error: the same sentence every time.
+  return APIError.unavailable(PROVIDER_FAILED);
 };
 
 export const generate = api(
@@ -732,7 +732,8 @@ export interface ModelCheckWire {
 }
 
 /**
- * Platform Operators only: make one tiny real call per provider whose secret is set, with the
+ * Platform Operators only: make one tiny real call per provider whose secret is set (Bedrock only
+ * while `ai.provider.bedrock` is on; nothing at all while `ai.engine` is off), with the
  * model id calls use now, and record whether it is callable (Settings → AI reads the result).
  * The log carries provider / model / status only — never a key or the provider's text. No
  * academy data is sent (the prompt is a fixed word). Never run in tests: the test environment
@@ -745,9 +746,12 @@ export const checkModels = api(
       const a = getAuthData() as AuthData | null;
       if (!a?.operator || a.actingFor) throw APIError.permissionDenied("platform operators only");
       if (!operatorFactorSatisfied(a)) throw APIError.permissionDenied(OPERATOR_FACTOR_REQUIRED);
+      // The kill switch holds here too: with ai.engine off no provider is called at all.
+      if (!(await platformAiOn())) throw APIError.failedPrecondition(AI_PLATFORM_OFF);
       if (isTestEnv()) throw APIError.failedPrecondition("the model check never runs in tests");
       const results: ModelCheckWire["results"] = [];
-      for (const provider of AI_PROVIDERS) {
+      // Bedrock is checked (called) only while its operator flag allows it.
+      for (const provider of selectableProviders(AI_PROVIDERS, await bedrockAllowed())) {
         const model = await modelIdFor(provider);
         if (!providerConfigured(provider)) {
           results.push({

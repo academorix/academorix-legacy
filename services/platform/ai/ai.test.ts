@@ -11,6 +11,7 @@ import {
   AI_OFF,
   AI_PLATFORM_OFF,
   BEDROCK_OFF,
+  PROVIDER_FAILED,
   callsByCapability,
   creditSource,
 } from "./api";
@@ -225,6 +226,22 @@ describe("platform kill switch (ai.engine)", () => {
       { authData: operator },
     );
 
+  it("the operator model check calls no provider while the switch is off (review F10)", async () => {
+    await flag(false);
+    try {
+      await expect(ai.checkModels({ authData: operator })).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: AI_PLATFORM_OFF,
+      });
+    } finally {
+      await flag(null);
+    }
+    // On: it reaches the test-environment guard (no real call in tests).
+    await expect(ai.checkModels({ authData: operator })).rejects.toMatchObject({
+      message: "the model check never runs in tests",
+    });
+  });
+
   it("off: every call is refused before the provider and nothing is metered; on again: works", async () => {
     const K = await academy("aiks");
     expect((await set(K.owner)).enabled).toBe(true); // the academy's own switch stays on
@@ -370,8 +387,13 @@ describe("the provider refuses the model (403 / 404)", () => {
         expect(err).toMatchObject({ code: "failed_precondition", message: AI_MODEL_UNAVAILABLE });
         expect(String((err as Error).message)).not.toContain("fake provider error");
       }
-      llm.failNext(503);
-      await expect(gen(P.coach)).rejects.toMatchObject({ code: "unavailable" });
+      // Other failures: one fixed sentence, never the provider's text (review F11).
+      for (const status of [400, 429, 503, 529]) {
+        llm.failNext(status);
+        const other = await gen(P.coach).catch((e: unknown) => e);
+        expect(other).toMatchObject({ code: "unavailable", message: PROVIDER_FAILED });
+        expect(String((other as Error).message)).not.toContain("fake");
+      }
       // The failed calls are metered as errors, none as answered.
       expect((await ai.aiSettings({ authData: P.owner })).usage?.calls).toBe(0);
       // Settings show the model each provider is called with.

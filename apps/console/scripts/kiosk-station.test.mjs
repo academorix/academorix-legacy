@@ -143,7 +143,7 @@ test("M3: the station doesn't count as console activity; the console shell still
 // --- M1 ------------------------------------------------------------------------------------------
 
 test("M1: at the station a pickup's release and 'not on list' wait for the staff PIN, then clear", () => {
-  const sheet = source("src/components/dashboard/front-desk/reception-view.tsx");
+  const sheet = source("src/components/dashboard/front-desk/pickup-sheet.tsx");
   // Verify (code or "not on list") runs only through the guard's PIN callback.
   assert.match(
     sheet,
@@ -342,4 +342,21 @@ test("N7: the idle timeout can only be changed after the staff PIN", () => {
   assert.match(settings, /step === "idle" \? \(\s*<IdlePicker/);
   assert.match(settings, /onVerified=\{\(pin\) => \{\s*setOldPin\(pin\);\s*setStep\(after\);/);
   assert.match(settings, /setAfter\("idle"\);\s*setStep\("verify"\)/);
+});
+
+// --- N10 -----------------------------------------------------------------------------------------
+
+test("N10: the station imports the pickup sheet from its own file, not from the reception page", () => {
+  const station = source(`${dir}kiosk-station.tsx`);
+  assert.match(station, /from "\.\.\/pickup-sheet"/);
+  assert.doesNotMatch(station, /reception-view/);
+  const sheet = source("src/components/dashboard/front-desk/pickup-sheet.tsx");
+  // The sheet pulls in neither the walk-in search nor the reception board.
+  assert.doesNotMatch(sheet, /useWalkInLookup|useReceptionBoard|reception-view|openScheduleWindow/);
+  assert.match(sheet, /export function PickupSheet/);
+  // The reception page still uses it.
+  assert.match(
+    source("src/components/dashboard/front-desk/reception-view.tsx"),
+    /from "\.\/pickup-sheet"/,
+  );
 });

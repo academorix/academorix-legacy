@@ -9,6 +9,7 @@ Product capabilities live in `services/insights/assistant`, which calls this ser
 | `ai.generate`         | internal (`~encore/clients`), runs as the caller        | one model call → `{ id, text, aiGenerated, model, … }`   |
 | `ai.stream`           | internal `streamInOut`                                  | the same, as `delta` frames then `done` / `error`        |
 | `ai.step`             | internal `streamInOut`                                  | one model step of a product tool loop (`step` frame in; `part` frames, then `done` / `error`) |
+| `ai.stepOnce`         | internal, **tests only** (refused elsewhere)            | the same step (`runStep`), its frames returned together: `encore test` can't open the authenticated `ai.step` stream |
 | `GET /ai/settings`    | any member (`enabled`); `settings.tenant.view` for more | switch, provider, which secrets are set, cap, month usage |
 | `PUT /ai/settings`    | `settings.tenant.edit` (owner / admin)                  | turn on/off, provider, monthly cap; idempotent; audited  |
 

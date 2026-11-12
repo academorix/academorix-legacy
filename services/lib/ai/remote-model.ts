@@ -52,6 +52,30 @@ export interface RemoteStepSocket extends AsyncIterable<RemoteStepFrame> {
   close(): Promise<void> | void;
 }
 
+/**
+ * A socket over a buffered step call (`ai.stepOnce`, tests only): the request goes out on
+ * `send`, and iterating yields the frames the call answered. Used where `encore test` can't
+ * open the authenticated `ai.step` stream; the frames and the engine path are the same.
+ */
+export function bufferedStepSocket(
+  run: (req: RemoteStepRequest) => Promise<{ frames: RemoteStepFrame[] }>,
+): RemoteStepSocket {
+  let answer: Promise<{ frames: RemoteStepFrame[] }> | null = null;
+  return {
+    async send(req) {
+      if (answer) throw new Error("one step frame per socket");
+      answer = run(req);
+      // Raised on iteration, like a dropped stream; never an unhandled rejection meanwhile.
+      answer.catch(() => undefined);
+    },
+    close() {},
+    async *[Symbol.asyncIterator]() {
+      if (!answer) return;
+      yield* (await answer).frames;
+    },
+  };
+}
+
 /** The engine refused or failed a step: its stable code and message, shown as-is. */
 export class RemoteStepError extends Error {
   constructor(

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { ASSISTANT_MAX_PROMPT } from "@academorix/domain";
+import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { warn as logWarn } from "encore.dev/log";
 import { ai, config } from "~encore/clients";
@@ -110,6 +111,25 @@ interface TurnMeta {
 interface Saved {
   state: TurnState;
   meta: TurnMeta;
+}
+
+type StepOpener = (a: Caller) => Promise<RemoteStepSocket>;
+
+/** Every model step: one `ai.step` stream, opened as the caller. */
+const streamStep: StepOpener = (a) =>
+  ai.step({ authData: a }) as unknown as Promise<RemoteStepSocket>;
+let stepOpener: StepOpener = streamStep;
+const openStep: StepOpener = (a) => stepOpener(a);
+
+/**
+ * Tests only: open each step another way (`encore test` can't open the authenticated `ai.step`
+ * stream; the tests use `ai.stepOnce` through `bufferedStepSocket`, the same engine path).
+ * `null` restores the stream.
+ */
+export function setStepOpenerForTests(f: StepOpener | null): void {
+  if (appMeta().environment.type !== "test")
+    throw new Error("setStepOpenerForTests is for tests only");
+  stepOpener = f ?? streamStep;
 }
 
 const key = (a: Caller, turn: string) => ({ tenant: a.tenantID, user: a.userID, turn });
@@ -273,7 +293,7 @@ async function titleStep(
       return null;
     const r = titleRequest(question, answerText, s.locale);
     const model = remoteModel({
-      open: () => ai.step({ authData: a }) as unknown as Promise<RemoteStepSocket>,
+      open: () => openStep(a),
       capability: TITLE_CAPABILITY,
       turnId: s.turnId,
       stepsUsed: s.steps,
@@ -317,7 +337,7 @@ export function agentSession(
     const studio = await studioOn(a);
     let last = { id: "", model: "" };
     const model = remoteModel({
-      open: () => ai.step({ authData: a }) as unknown as Promise<RemoteStepSocket>,
+      open: () => openStep(a),
       capability: CAPABILITY,
       turnId: s.turnId,
       stepsUsed: s.steps,
@@ -495,7 +515,7 @@ export function agentSession(
     }
     let last = { id: "", model: "" };
     const model = remoteModel({
-      open: () => ai.step({ authData: a }) as unknown as Promise<RemoteStepSocket>,
+      open: () => openStep(a),
       capability: WEB_CAPABILITY,
       turnId,
       mode: "web",

@@ -18,6 +18,11 @@
   order, ≤ 6, tokens ≤ `ai.agent.turnTokenCap`), limits and the credit (once per question, C2 /
   C3), one `ai_usage` row per step. It still never executes a tool: tool calls go back as parts.
   Product provider options never pass; the engine sets them (`stepProviderOptions`).
+- `ai.stepOnce` (internal, tests only): `encore test` (v1.58) can't open an authenticated
+  streaming endpoint ("401 Unauthorized" on the websocket), so tests run the same `runStep` through
+  this buffered entry (`bufferedStepSocket` in `services/lib/ai/remote-model.ts`; the assistant's
+  `setStepOpenerForTests`). It refuses outside the test environment; never call it from product
+  code, and keep every step rule in `runStep` so both entries share it.
 - The engine picks the model, never the product: a product may ask for `tier: "small"`; only
   the operator's `ai.routing.smallModel` makes it the small model (`routing.ts`). Cache markers
   and the reference block (`cachedContext`) are added by the engine (`assembleStep`); a product

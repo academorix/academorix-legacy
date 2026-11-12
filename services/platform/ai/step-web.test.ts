@@ -4,7 +4,7 @@ import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { ai, config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { remoteModel, type RemoteStepSocket } from "../../lib/ai/remote-model";
+import { bufferedStepSocket, remoteModel } from "../../lib/ai/remote-model";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { AiUsageRow } from "./entities";
 import { fakeAi } from "./fake-ai";
@@ -17,6 +17,8 @@ import { WEB_FETCH_TOOL_ID, WEB_OFF, WEB_SEARCH_TOOL_ID } from "./step-call";
  * operator listed domains; a web step carries instructions and one question only (no function
  * tool, no history, no tool result); the provider's web tools are limited to the operator's
  * domains; sources come back; server tool uses are metered. Records mode is unchanged.
+ * `encore test` can't open the authenticated `ai.step` stream, so each step goes to its buffered
+ * twin `ai.stepOnce`: the same `runStep` (step.ts), its frames returned together.
  */
 
 const llm = fakeAi();
@@ -47,7 +49,7 @@ async function step(o: {
   tools?: unknown[];
 }): Promise<{ text: string; sources: string[]; error: string | null }> {
   const model = remoteModel({
-    open: () => ai.step({ authData: coach }) as unknown as Promise<RemoteStepSocket>,
+    open: async () => bufferedStepSocket((req) => ai.stepOnce(req, { authData: coach })),
     capability: o.mode === "web" ? "assistant.web" : "assistant.chat",
     turnId: turn(),
     ...(o.mode ? { mode: o.mode } : {}),

@@ -2,6 +2,7 @@ import { jsonSchema, stepCountIs, streamText, tool } from "ai";
 import { describe, expect, it } from "vitest";
 
 import {
+  bufferedStepSocket,
   remoteModel,
   RemoteStepError,
   type RemoteStepFrame,
@@ -219,5 +220,62 @@ describe("remoteModel", () => {
       // an aborted stream may also end by throwing; either way nothing was sent
     }
     expect(e.sent).toHaveLength(0);
+  });
+});
+
+describe("bufferedStepSocket (the tests-only ai.stepOnce)", () => {
+  it("sends the same step frames and yields the buffered answer, step by step", async () => {
+    const script = [toolStep("my_teams", {}), textStep("You coach the U10 Falcons.")];
+    const sent: RemoteStepRequest[] = [];
+    const model = remoteModel({
+      open: async () =>
+        bufferedStepSocket(async (req) => {
+          sent.push(req);
+          return { frames: script[sent.length - 1] ?? [] };
+        }),
+      capability: "assistant.chat",
+      turnId: TURN,
+    });
+    const r = streamText({
+      model,
+      prompt: "Which teams do I coach?",
+      maxRetries: 0,
+      stopWhen: stepCountIs(6),
+      tools: {
+        my_teams: tool({
+          description: "The caller's teams",
+          inputSchema: jsonSchema({ type: "object", properties: {} }),
+          execute: async () => ({ teams: ["U10 Falcons"] }),
+        }),
+      },
+    });
+    expect(await r.text).toBe("You coach the U10 Falcons.");
+    expect(sent.map((f) => [f.t, f.step])).toEqual([
+      ["step", 1],
+      ["step", 2],
+    ]);
+  });
+
+  it("an engine error frame keeps its code; a failed call is unavailable", async () => {
+    const errs: unknown[] = [];
+    for (const run of [
+      async () => ({ frames: [{ t: "error", code: "resource_exhausted", message: "budget" }] }),
+      () => Promise.reject(new Error("refused")),
+    ])
+      for await (const p of streamText({
+        model: remoteModel({
+          open: async () => bufferedStepSocket(run),
+          capability: "assistant.chat",
+          turnId: TURN,
+        }),
+        prompt: "q",
+        maxRetries: 0,
+        onError: () => undefined,
+      }).fullStream)
+        if (p.type === "error") errs.push(p.error);
+    expect(errs.map((x) => (x as RemoteStepError).code)).toEqual([
+      "resource_exhausted",
+      "unavailable",
+    ]);
   });
 });

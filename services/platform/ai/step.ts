@@ -5,6 +5,7 @@ import { guard } from "../../lib/errors";
 import { parseAllowedDomains } from "../../lib/ai/web-domains";
 import { admit, gate, logFailure, meter, rememberModel } from "./api";
 import { turnBudgets } from "./cache";
+import { isTestEnv } from "./config";
 import { ModelRefusedError, stepModelFor, stepProviderOptions } from "./engine";
 import { tierOf } from "./routing";
 import {
@@ -119,6 +120,131 @@ const asApiError = (e: unknown): APIError =>
       ? APIError.invalidArgument(e.message)
       : APIError.internal("the step failed");
 
+/**
+ * One step from its request frame to its last frame: every check, the provider call, the meter
+ * and the answer. `send` answers false once the product went away; `closed()` says the same.
+ * Shared by the stream (`step`) and the buffered test entry (`stepOnce`), so both run one path.
+ */
+async function runStep(
+  req: StepRequestFrame,
+  send: (f: StepFrame) => Promise<boolean>,
+  abort: AbortController,
+  closed: () => boolean,
+): Promise<void> {
+  try {
+    const a = await guard(() => gate(req.capability));
+    const { turnId, step: n } = checkTurnFrame(req.turnId, req.step);
+    const call = parseStepCall(req.call);
+    const reference = parseCachedContext(req.cachedContext);
+    const mode = stepModeOf(req.mode);
+    let domains: string[] | null = null;
+    if (mode === "web") {
+      // Checked before the budget, the limits and the credit: refused = nothing spent.
+      domains = await webDomains();
+      if (!domains) throw APIError.failedPrecondition(WEB_OFF);
+      checkWebCall(call, reference.text, {
+        capability: req.capability,
+        contextRecords: req.contextRecords ?? 0,
+      });
+    }
+    const budgetKey = { tenant: a.tenantID, user: a.userID, turn: turnId };
+    const budget = await turnBudgets.get(budgetKey).catch(() => undefined);
+    const ok = admitStep(budget, n, await turnTokenCap());
+    if (!ok.ok) throw APIError.resourceExhausted(ok.message);
+    const x = await guard(() =>
+      admit(a, {
+        chargesCredit: n === 1,
+        userLimit: n === 1,
+        // Web mode always runs on the main model (the web tools need it, C13).
+        tier: mode === "web" ? "main" : tierOf(req.tier),
+      }),
+    );
+    if (domains && x.provider !== "anthropic")
+      throw APIError.failedPrecondition(WEB_NOT_ON_BEDROCK);
+    const metered = { ...x, redactions: call.redactions + reference.redactions };
+    const sent = assembleStep(call, reference.text, await promptCaching());
+    const tools = domains ? webTools(domains) : sent.tools;
+    const what = {
+      capability: req.capability,
+      // A web step reads no records (checkWebCall): metered as 0 whatever was sent.
+      contextRecords: mode === "web" ? 0 : Math.max(0, Math.trunc(req.contextRecords ?? 0)),
+    };
+    const engine: { provider: string; model: string } = {
+      provider: x.provider,
+      model: x.model,
+    };
+    const turn = { id: turnId, step: n };
+    let usage: StepUsage = {
+      inputTokens: 0,
+      outputTokens: 0,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      serverToolUses: 0,
+    };
+    const spend = (u: StepUsage) =>
+      turnBudgets
+        .set(budgetKey, {
+          steps: n,
+          tokens: (budget?.tokens ?? 0) + budgetTokens(u),
+        })
+        .catch(() => undefined);
+    try {
+      const model = stepModelFor(x.provider, x.model);
+      engine.provider = model.provider === "test" ? "test" : x.provider;
+      engine.model = model.modelId;
+      const res = await model.doStream({
+        prompt: sent.prompt,
+        ...(tools.length
+          ? { tools, toolChoice: domains ? { type: "auto" } : call.toolChoice }
+          : {}),
+        maxOutputTokens: call.maxOutputTokens,
+        providerOptions: stepProviderOptions(x.provider, x.inferenceGeo, x.model),
+        abortSignal: abort.signal,
+      });
+      const reader = res.stream.getReader();
+      let finish: Extract<StepStreamPart, { type: "finish" }> | null = null;
+      let serverToolUses = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value.type === "error") throw value.error;
+        if (isServerToolUse(value)) serverToolUses++;
+        if (value.type === "finish") {
+          finish = value;
+          usage = { ...stepUsage(value.usage), serverToolUses };
+        }
+        const p = outPart(value, mode);
+        if (p && !(await send({ t: "part", part: JSON.stringify(p) }))) break;
+      }
+      if (closed() || abort.signal.aborted) {
+        await reader.cancel().catch(() => undefined);
+        await spend(usage);
+        await meter(metered, what, engine, usage, "aborted", turn);
+        return;
+      }
+      if (finish?.finishReason.unified === "content-filter") throw new ModelRefusedError();
+    } catch (e) {
+      if (abort.signal.aborted) {
+        await spend(usage);
+        await meter(metered, what, engine, usage, "aborted", turn);
+        return;
+      }
+      const err = logFailure(e, engine, req.capability);
+      await spend(usage);
+      await meter(metered, what, engine, usage, "error", turn);
+      await send({ t: "error", code: err.code, message: err.message });
+      return;
+    }
+    void rememberModel(engine.provider, engine.model, "callable", 200);
+    await spend(usage);
+    const id = await meter(metered, what, engine, usage, "ok", turn);
+    await send({ t: "done", id, model: engine.model, usage });
+  } catch (e) {
+    const err = asApiError(e);
+    await send({ t: "error", code: err.code, message: err.message });
+  }
+}
+
 export const step = api.streamInOut<StepRequestFrame, StepFrame>(
   { expose: false, auth: true, path: "/ai/step" },
   async (s) => {
@@ -149,121 +275,49 @@ export const step = api.streamInOut<StepRequestFrame, StepFrame>(
         }
         abort.abort();
       })();
-      try {
-        const a = await guard(() => gate(req.capability));
-        const { turnId, step: n } = checkTurnFrame(req.turnId, req.step);
-        const call = parseStepCall(req.call);
-        const reference = parseCachedContext(req.cachedContext);
-        const mode = stepModeOf(req.mode);
-        let domains: string[] | null = null;
-        if (mode === "web") {
-          // Checked before the budget, the limits and the credit: refused = nothing spent.
-          domains = await webDomains();
-          if (!domains) throw APIError.failedPrecondition(WEB_OFF);
-          checkWebCall(call, reference.text, {
-            capability: req.capability,
-            contextRecords: req.contextRecords ?? 0,
-          });
-        }
-        const budgetKey = { tenant: a.tenantID, user: a.userID, turn: turnId };
-        const budget = await turnBudgets.get(budgetKey).catch(() => undefined);
-        const ok = admitStep(budget, n, await turnTokenCap());
-        if (!ok.ok) throw APIError.resourceExhausted(ok.message);
-        const x = await guard(() =>
-          admit(a, {
-            chargesCredit: n === 1,
-            userLimit: n === 1,
-            // Web mode always runs on the main model (the web tools need it, C13).
-            tier: mode === "web" ? "main" : tierOf(req.tier),
-          }),
-        );
-        if (domains && x.provider !== "anthropic")
-          throw APIError.failedPrecondition(WEB_NOT_ON_BEDROCK);
-        const metered = { ...x, redactions: call.redactions + reference.redactions };
-        const sent = assembleStep(call, reference.text, await promptCaching());
-        const tools = domains ? webTools(domains) : sent.tools;
-        const what = {
-          capability: req.capability,
-          // A web step reads no records (checkWebCall): metered as 0 whatever was sent.
-          contextRecords: mode === "web" ? 0 : Math.max(0, Math.trunc(req.contextRecords ?? 0)),
-        };
-        const engine: { provider: string; model: string } = {
-          provider: x.provider,
-          model: x.model,
-        };
-        const turn = { id: turnId, step: n };
-        let usage: StepUsage = {
-          inputTokens: 0,
-          outputTokens: 0,
-          cacheReadTokens: 0,
-          cacheWriteTokens: 0,
-          serverToolUses: 0,
-        };
-        const spend = (u: StepUsage) =>
-          turnBudgets
-            .set(budgetKey, {
-              steps: n,
-              tokens: (budget?.tokens ?? 0) + budgetTokens(u),
-            })
-            .catch(() => undefined);
-        try {
-          const model = stepModelFor(x.provider, x.model);
-          engine.provider = model.provider === "test" ? "test" : x.provider;
-          engine.model = model.modelId;
-          const res = await model.doStream({
-            prompt: sent.prompt,
-            ...(tools.length
-              ? { tools, toolChoice: domains ? { type: "auto" } : call.toolChoice }
-              : {}),
-            maxOutputTokens: call.maxOutputTokens,
-            providerOptions: stepProviderOptions(x.provider, x.inferenceGeo, x.model),
-            abortSignal: abort.signal,
-          });
-          const reader = res.stream.getReader();
-          let finish: Extract<StepStreamPart, { type: "finish" }> | null = null;
-          let serverToolUses = 0;
-          for (;;) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            if (value.type === "error") throw value.error;
-            if (isServerToolUse(value)) serverToolUses++;
-            if (value.type === "finish") {
-              finish = value;
-              usage = { ...stepUsage(value.usage), serverToolUses };
-            }
-            const p = outPart(value, mode);
-            if (p && !(await send({ t: "part", part: JSON.stringify(p) }))) break;
-          }
-          if (closed || abort.signal.aborted) {
-            await reader.cancel().catch(() => undefined);
-            await spend(usage);
-            await meter(metered, what, engine, usage, "aborted", turn);
-            return;
-          }
-          if (finish?.finishReason.unified === "content-filter") throw new ModelRefusedError();
-        } catch (e) {
-          if (abort.signal.aborted) {
-            await spend(usage);
-            await meter(metered, what, engine, usage, "aborted", turn);
-            return;
-          }
-          const err = logFailure(e, engine, req.capability);
-          await spend(usage);
-          await meter(metered, what, engine, usage, "error", turn);
-          await send({ t: "error", code: err.code, message: err.message });
-          return;
-        }
-        void rememberModel(engine.provider, engine.model, "callable", 200);
-        await spend(usage);
-        const id = await meter(metered, what, engine, usage, "ok", turn);
-        await send({ t: "done", id, model: engine.model, usage });
-      } catch (e) {
-        const err = asApiError(e);
-        await send({ t: "error", code: err.code, message: err.message });
-      }
+      await runStep(req, send, abort, () => closed);
     } finally {
       abort.abort();
       await s.close().catch(() => undefined);
+    }
+  },
+);
+
+export interface StepOnceResponse {
+  /** Every frame the stream would have sent, in order (`part`…, then `done` or `error`). */
+  frames: StepFrame[];
+}
+
+/** Tests only: the buffered twin of `step` refuses outside `encore test`. */
+export const STEP_ONCE_TESTS_ONLY = "ai.stepOnce is for tests only";
+
+/*
+ * `ai.stepOnce` (internal, tests only): the same step as `ai.step` through the same `runStep`,
+ * its frames returned together. `encore test` (v1.58) can't open an authenticated streaming
+ * endpoint from a test ("401 Unauthorized" on the websocket), so the product's tool loop is
+ * tested over this entry (lib/ai/remote-model.ts `bufferedStepSocket`). Anywhere else it is
+ * refused before anything is read, so production keeps the one streaming path.
+ */
+export const stepOnce = api<StepRequestFrame, StepOnceResponse>(
+  { expose: false, auth: true, method: "POST", path: "/ai/step-once" },
+  async (req) => {
+    if (!isTestEnv()) throw APIError.failedPrecondition(STEP_ONCE_TESTS_ONLY);
+    const frames: StepFrame[] = [];
+    const abort = new AbortController();
+    try {
+      if (req.t !== "step") return { frames };
+      await runStep(
+        req,
+        async (f) => {
+          frames.push(f);
+          return true;
+        },
+        abort,
+        () => false,
+      );
+      return { frames };
+    } finally {
+      abort.abort();
     }
   },
 );

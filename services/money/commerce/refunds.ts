@@ -9,6 +9,7 @@ import {
   platformFeeEntries,
   refundEntries,
   refundPaidOutEntries,
+  walletAccount,
   refundToPayoutEntries,
   refundedApplicationFee,
   resolveRefundDestination,
@@ -24,7 +25,7 @@ import {
   canTransitionOrder,
   type OrderStatus,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -45,7 +46,13 @@ import {
 } from "./entities";
 import { resolveIssuer } from "./issuer";
 import { raiseFinanceAlert } from "./alerts";
-import { invoicePayments, post, refundChannelsLeft } from "./ledger";
+import {
+  grantsRemaining,
+  invoiceDisputed,
+  invoicePayments,
+  post,
+  refundChannelsLeft,
+} from "./ledger";
 import { actorUserId, tenantRoot, type Tx } from "./op";
 import { numberingAt, takeNumber } from "./numbering";
 import { loadSettings, nextNumber, type Settings } from "./settings";
@@ -83,7 +90,10 @@ export async function refundable(
   inv: Invoice | null,
   exceptId?: string,
 ) {
-  const paid = inv ? (await invoicePayments(em, inv.id)).total : 0;
+  // Less what a card dispute already took back: the bank returned that money to the cardholder.
+  const paid = inv
+    ? Math.max(0, (await invoicePayments(em, inv.id)).total - (await invoiceDisputed(em, inv.id)))
+    : 0;
   const where = o ? { orderId: o.id as never } : { invoiceId: inv!.id as never, orderId: null };
   const others = (await em.find(RefundRow, where)).filter((r) => r.id !== exceptId);
   return {
@@ -221,6 +231,8 @@ export async function createRefund(
 ): Promise<Refund> {
   const { em } = tx;
   const { o, inv } = await targetOf(em, input.orderId, input.invoiceId);
+  // Refunds on one invoice run one after another (two staff, two tabs), and after any payment.
+  if (inv) await syncInvoiceUnderLock(tx, inv);
   if (input.note.length > 500) throw APIError.invalidArgument("Keep the note under 500 characters");
   const { left } = await refundable(em, o, inv);
   const problem = checkRefundAmount(input.amountMinor, left);
@@ -832,6 +844,7 @@ export async function decideRefund(
   r.decidedAt = tx.now;
   r.decisionNote = note;
   const { o, inv } = await targetOf(tx.em, r.orderId ?? null, r.invoiceId ?? null);
+  if (inv) await syncInvoiceUnderLock(tx, inv);
   if (approve) {
     const { left } = await refundable(tx.em, o, inv, r.id);
     if (r.amountMinor > left)
@@ -872,6 +885,65 @@ export interface ProviderRefund {
  * order status, event, through `processRefund`; one Stripe failed or cancelled is reversed. Our
  * own refunds are already on the ledger and are left alone.
  */
+/**
+ * A dashboard refund of a payment that left an unapplied wallet lot (`card_unapplied:<pi>`): the lot
+ * is debited first. Returns the minor units taken off the lot (0 = none), "done" when the whole refund
+ * was that credit, or "spent" when the lot was already used (a finance alert is raised, nothing booked).
+ */
+async function takeOffUnappliedCredit(
+  tx: Tx,
+  inv: Invoice,
+  re: ProviderRefund,
+): Promise<number | "done" | "spent"> {
+  const { em } = tx;
+  const rows = await em.execute<{ grant_id: string | null; amount: string }[]>(
+    `SELECT t.grant_id::text AS grant_id, (-SUM(e.amount_minor) FILTER (WHERE e.account LIKE 'wallet:%'))::text AS amount
+       FROM ledger_transactions t JOIN ledger_entries e ON e.txn_id = t.id
+      WHERE t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND t.idempotency_key = ?
+      GROUP BY t.grant_id`,
+    [`card_unapplied:${re.paymentIntentRef}`],
+  );
+  const lot = rows[0];
+  if (!lot?.grant_id || !Number(lot.amount)) return 0;
+  const key = `card_unapplied_refund:${re.id}`;
+  const seen = await em.execute<{ n: number }[]>(
+    `SELECT 1 AS n FROM ledger_transactions
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND idempotency_key = ?`,
+    [key],
+  );
+  if (seen.length) return "done"; // a redelivery of the same refund
+  const grantId = toPublicId("creditGrant", lot.grant_id);
+  const lots = await grantsRemaining(em, inv.payerUserId, inv.currency, tx.today);
+  const remaining = lots.find((g) => g.id === grantId)?.remainingMinor ?? 0;
+  const want = Math.min(re.amountMinor, Number(lot.amount));
+  if (remaining < want) {
+    await raiseFinanceAlert(em, {
+      kind: "overpayment_credited",
+      providerRef: re.paymentIntentRef,
+      invoiceId: inv.id,
+      payerUserId: inv.payerUserId,
+      amountMinor: want,
+      currency: inv.currency,
+      detail: `A refund of ${want} (minor units) was made in Stripe for a card payment that was credited to the wallet, but that credit is already spent. Nothing was booked: settle it by hand.`,
+      dedupeKey: `unapplied_refund_spent:${re.id}`,
+    });
+    return "spent";
+  }
+  await post(em, {
+    kind: "wallet_adjustment",
+    memo: `Card payment credit refunded in Stripe · ${inv.number}`,
+    entries: [
+      { account: walletAccount(inv.payerUserId), amountMinor: want, currency: inv.currency },
+      { account: "cash", amountMinor: -want, currency: inv.currency },
+    ],
+    ref: { invoiceId: inv.id, orderId: inv.orderId },
+    allocations: [{ grantId, amountMinor: want }],
+    key,
+    at: tx.now,
+  });
+  return want === re.amountMinor ? "done" : want;
+}
+
 export async function applyProviderRefund(
   tx: Tx,
   re: ProviderRefund,
@@ -892,6 +964,15 @@ export async function applyProviderRefund(
   const inv = pi ? await em.findOne(InvoiceRow, { id: pi.invoiceId as never }) : null;
   if (!inv || inv.currency !== re.currency.toUpperCase()) return "ignored";
   const o = inv.orderId ? await em.findOne(OrderRow, { id: inv.orderId as never }) : null;
+  // One refund at a time per invoice (and after any payment in flight).
+  await syncInvoiceUnderLock(tx, inv);
+  // Card money that was credited to the wallet because the invoice could not take it (webhook.ts) is
+  // refunded in the dashboard: take it off that lot first (Dr wallet, Cr cash). It is not a refund of
+  // the invoice, so no credit note and no revenue reversal; only what is left over is.
+  const unapplied = await takeOffUnappliedCredit(tx, inv, re);
+  if (unapplied === "done") return "applied";
+  if (unapplied === "spent") return "ignored";
+  re = { ...re, amountMinor: re.amountMinor - unapplied };
   const { left } = await refundable(em, o, inv);
   if (checkRefundAmount(re.amountMinor, left)) {
     // shortcut: Stripe refunded more than our ledger says is refundable — left for a human to

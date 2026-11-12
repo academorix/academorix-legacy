@@ -108,5 +108,10 @@ describe("an incomplete invoicing entity cannot issue", () => {
       code: "failed_precondition",
       message: expect.stringMatching(/needs address/),
     });
+    // Not just a refusal: staff see an alert saying what is missing (review item 4).
+    const alerts = (await commerce.financeAlerts({ authData: W.finance })).alerts;
+    expect(
+      alerts.some((x) => x.kind === "issuing_blocked" && x.detail.includes("Addressless LLC")),
+    ).toBe(true);
   });
 });

@@ -1,10 +1,11 @@
 import { toPublicId } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";
 import { loadNames } from "./names";
 import { tenantRoot, userActor, writeOp } from "./op";
-import { me, staff } from "./shared";
+import { me, read, staff } from "./shared";
 
 /*
  * The accountant's export (money audit D-L7): the issued tax documents of a date range as a CSV —
@@ -88,6 +89,95 @@ export function taxDocumentsCsv(rows: readonly TaxDocumentRow[]): string {
 
 const TENANT = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
 
+interface RawInvoice {
+  number: string;
+  issued_on: string;
+  payer: string;
+  currency: string;
+  total: string;
+  tax: string;
+  rate_bps: number;
+  status: string;
+  credits: string[] | null;
+}
+interface RawCredit {
+  number: string;
+  issued_on: string;
+  payer: string;
+  currency: string;
+  total: string;
+  tax: string;
+  rate_bps: number;
+  invoice_number: string;
+}
+
+async function loadTaxRows(
+  em: EntityManager,
+  from: string,
+  to: string,
+): Promise<{ inv: RawInvoice[]; cns: RawCredit[] }> {
+  const inv = await em.execute<RawInvoice[]>(
+    `SELECT i.number, i.issued_on::text AS issued_on, i.payer_user_id::text AS payer,
+            i.currency, i.total_minor::text AS total, i.tax_minor::text AS tax, i.rate_bps, i.status,
+            (SELECT array_agg(c.number ORDER BY c.number) FROM credit_notes c
+              WHERE c.tenant_id = i.tenant_id AND c.invoice_id = i.id) AS credits
+       FROM invoices i
+      WHERE i.tenant_id = ${TENANT} AND i.issued_on BETWEEN ?::date AND ?::date
+      ORDER BY i.issued_on, i.number`,
+    [from, to],
+  );
+  const cns = await em.execute<RawCredit[]>(
+    `SELECT c.number, c.issued_on::text AS issued_on, i.payer_user_id::text AS payer, c.currency,
+            c.total_minor::text AS total, c.tax_minor::text AS tax, i.rate_bps, i.number AS invoice_number
+       FROM credit_notes c JOIN invoices i ON i.id = c.invoice_id
+      WHERE c.tenant_id = ${TENANT} AND c.issued_on BETWEEN ?::date AND ?::date
+      ORDER BY c.issued_on, c.number`,
+    [from, to],
+  );
+  return { inv, cns };
+}
+
+async function documentRows(raw: {
+  inv: RawInvoice[];
+  cns: RawCredit[];
+}): Promise<TaxDocumentRow[]> {
+  const payerIds = [...new Set([...raw.inv, ...raw.cns].map((r) => toPublicId("user", r.payer)))];
+  const names = await loadNames([], payerIds);
+  return [
+    ...raw.inv.map((r) => {
+      // A void invoice goes out at zero: its number is listed (no gap), and its amounts are not
+      // revenue or VAT (the ledger reversed them).
+      const zero = r.status === "void";
+      return {
+        number: r.number,
+        type: "invoice" as const,
+        date: r.issued_on,
+        payer: names.payer(toPublicId("user", r.payer)).name,
+        currency: r.currency,
+        netMinor: zero ? 0 : Number(r.total) - Number(r.tax),
+        rateBps: r.rate_bps,
+        taxMinor: zero ? 0 : Number(r.tax),
+        totalMinor: zero ? 0 : Number(r.total),
+        status: r.status,
+        linked: (r.credits ?? []).join(" "),
+      };
+    }),
+    ...raw.cns.map((r) => ({
+      number: r.number,
+      type: "credit_note" as const,
+      date: r.issued_on,
+      payer: names.payer(toPublicId("user", r.payer)).name,
+      currency: r.currency,
+      netMinor: -(Number(r.total) - Number(r.tax)),
+      rateBps: r.rate_bps,
+      taxMinor: -Number(r.tax),
+      totalMinor: -Number(r.total),
+      status: "issued",
+      linked: r.invoice_number,
+    })),
+  ].sort((x, y) => x.date.localeCompare(y.date) || x.number.localeCompare(y.number));
+}
+
 /** `POST /commerce/admin/exports/tax-documents` — `{ from, to }` (inclusive, ≤ 400 days). */
 export const exportTaxDocuments = api(
   {
@@ -109,7 +199,10 @@ export const exportTaxDocuments = api(
         throw APIError.invalidArgument("Choose a period: from and to as YYYY-MM-DD");
       if ((Date.parse(req.to) - Date.parse(req.from)) / 86_400_000 > MAX_DAYS)
         throw APIError.invalidArgument(`Choose at most ${MAX_DAYS} days at a time`);
-      return writeOp(
+      // The audit and the idempotency record hold the range and a COUNT only. The file itself (it names
+      // payers) is built outside the stored response, so no payer name is ever kept in the idempotency
+      // table; a replay of the same key builds a fresh file from the same range.
+      await writeOp(
         userActor(a),
         {
           op: "exportTaxDocuments",
@@ -117,78 +210,7 @@ export const exportTaxDocuments = api(
           request: { from: req.from, to: req.to },
         },
         async (tx) => {
-          const inv = await tx.em.execute<
-            {
-              id: string;
-              number: string;
-              issued_on: string;
-              payer: string;
-              currency: string;
-              total: string;
-              tax: string;
-              rate_bps: number;
-              status: string;
-              credits: string[] | null;
-            }[]
-          >(
-            `SELECT i.id::text AS id, i.number, i.issued_on::text AS issued_on, i.payer_user_id::text AS payer,
-                    i.currency, i.total_minor::text AS total, i.tax_minor::text AS tax, i.rate_bps, i.status,
-                    (SELECT array_agg(c.number ORDER BY c.number) FROM credit_notes c
-                      WHERE c.tenant_id = i.tenant_id AND c.invoice_id = i.id) AS credits
-               FROM invoices i
-              WHERE i.tenant_id = ${TENANT} AND i.issued_on BETWEEN ?::date AND ?::date
-              ORDER BY i.issued_on, i.number`,
-            [req.from, req.to],
-          );
-          const cns = await tx.em.execute<
-            {
-              number: string;
-              issued_on: string;
-              payer: string;
-              currency: string;
-              total: string;
-              tax: string;
-              rate_bps: number;
-              invoice_number: string;
-            }[]
-          >(
-            `SELECT c.number, c.issued_on::text AS issued_on, i.payer_user_id::text AS payer, c.currency,
-                    c.total_minor::text AS total, c.tax_minor::text AS tax, i.rate_bps, i.number AS invoice_number
-               FROM credit_notes c JOIN invoices i ON i.id = c.invoice_id
-              WHERE c.tenant_id = ${TENANT} AND c.issued_on BETWEEN ?::date AND ?::date
-              ORDER BY c.issued_on, c.number`,
-            [req.from, req.to],
-          );
-          const payerIds = [...new Set([...inv, ...cns].map((r) => toPublicId("user", r.payer)))];
-          const names = await loadNames([], payerIds);
-          const out: TaxDocumentRow[] = [
-            ...inv.map((r) => ({
-              number: r.number,
-              type: "invoice" as const,
-              date: r.issued_on,
-              payer: names.payer(toPublicId("user", r.payer)).name,
-              currency: r.currency,
-              netMinor: Number(r.total) - Number(r.tax),
-              rateBps: r.rate_bps,
-              taxMinor: Number(r.tax),
-              totalMinor: Number(r.total),
-              status: r.status,
-              linked: (r.credits ?? []).join(" "),
-            })),
-            ...cns.map((r) => ({
-              number: r.number,
-              type: "credit_note" as const,
-              date: r.issued_on,
-              payer: names.payer(toPublicId("user", r.payer)).name,
-              currency: r.currency,
-              netMinor: -(Number(r.total) - Number(r.tax)),
-              rateBps: r.rate_bps,
-              taxMinor: -Number(r.tax),
-              totalMinor: -Number(r.total),
-              status: "issued",
-              linked: r.invoice_number,
-            })),
-          ].sort((x, y) => x.date.localeCompare(y.date) || x.number.localeCompare(y.number));
+          const raw = await loadTaxRows(tx.em, req.from, req.to);
           await tx.audit({
             action: "export.tax_documents",
             scopePath: await tenantRoot(tx),
@@ -196,16 +218,19 @@ export const exportTaxDocuments = api(
             changes: [
               { field: "from", after: req.from, class: "public" },
               { field: "to", after: req.to, class: "public" },
-              { field: "rows", after: out.length, class: "public" },
+              { field: "rows", after: raw.inv.length + raw.cns.length, class: "public" },
             ],
           });
-          return {
-            filename: `tax-documents-${req.from}_${req.to}.csv`,
-            contentType: "text/csv; charset=utf-8",
-            content: taxDocumentsCsv(out),
-            rows: out.length,
-          };
+          return { rows: raw.inv.length + raw.cns.length };
         },
       );
+      const raw = await read(a, (em) => loadTaxRows(em, req.from, req.to));
+      const rows = await documentRows(raw);
+      return {
+        filename: `tax-documents-${req.from}_${req.to}.csv`,
+        contentType: "text/csv; charset=utf-8",
+        content: taxDocumentsCsv(rows),
+        rows: rows.length,
+      };
     }),
 );

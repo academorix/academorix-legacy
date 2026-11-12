@@ -315,7 +315,8 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
   const subline = issuer
     ? [
         issuer.address,
-        issuer.vatNumber ? `${chargesVat ? t.trn : t.vatNo} ${issuer.vatNumber}` : null,
+        // A tax number is printed only on a document that charges VAT (never on a non-VAT invoice).
+        chargesVat && issuer.vatNumber ? `${t.trn} ${issuer.vatNumber}` : null,
         issuer.crNumber ? `${t.crNo} ${issuer.crNumber}` : null,
       ]
         .filter(Boolean)

@@ -164,9 +164,16 @@ describe("the daily run (autopay on)", () => {
     expect(stripe.calls("createPaymentIntent")).toHaveLength(before);
   });
 
-  it("a provider error on one invoice is a recorded failure and the run goes on", async () => {
+  it("provider trouble (5xx / 429) is NOT a card decline: the row stays open, no failed attempt, the run goes on", async () => {
     const o = await overdueOrder(W.family2);
     const day = plusDays(o.invoice!.dueOn, 1);
+    const failedBefore = Number(
+      (
+        await sql<{ n: string }>(
+          `SELECT count(*)::text AS n FROM payment_attempts WHERE outcome = 'failed'`,
+        )
+      )[0]!.n,
+    );
     stripe.failNext("rate_limit", { method: "createPaymentIntent" });
     const r = await commerce.runDunning({ day });
     expect(r.stepsTaken).toBeGreaterThanOrEqual(1);
@@ -174,6 +181,36 @@ describe("the daily run (autopay on)", () => {
       `SELECT p.status FROM payment_intents p JOIN invoices i ON i.id = p.invoice_id WHERE i.number = ?`,
       [o.invoice!.number],
     );
-    expect(row).toHaveLength(1);
+    expect(row).toEqual([{ status: "creating" }]);
+    const failedAfter = Number(
+      (
+        await sql<{ n: string }>(
+          `SELECT count(*)::text AS n FROM payment_attempts WHERE outcome = 'failed'`,
+        )
+      )[0]!.n,
+    );
+    expect(failedAfter).toBe(failedBefore);
+  });
+
+  it("a payer is not told 'declined' on provider trouble; the same request key retries safely", async () => {
+    const o = await overdueOrder(W.family);
+    const key = idem();
+    const pay = () =>
+      commerce.payWithSplit(
+        { idempotencyKey: key, orderId: o.id, walletMinor: 0, paymentMethodId: null },
+        { authData: W.family },
+      );
+    stripe.failNext("api_error", { method: "createPaymentIntent" });
+    await expect(pay()).rejects.toMatchObject({
+      code: "unavailable",
+      message: expect.stringMatching(/couldn't confirm your payment/),
+    });
+    const open = await sql<{ status: string }>(
+      `SELECT p.status FROM payment_intents p JOIN invoices i ON i.id = p.invoice_id WHERE i.number = ?`,
+      [o.invoice!.number],
+    );
+    expect(open).toEqual([{ status: "creating" }]);
+    const again = await pay();
+    expect(again.paymentIntent?.providerRef).toMatch(/^pi_fake_/);
   });
 });

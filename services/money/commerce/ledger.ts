@@ -168,6 +168,22 @@ export async function invoicePayments(
 }
 
 /**
+ * What card disputes took from the Stripe balance for an invoice and did not give back (withdrawn
+ * less reinstated). The bank already returned that money to the cardholder: it is no longer
+ * refundable, and no longer available to the card channel.
+ */
+export async function invoiceDisputed(em: EntityManager, invoiceId: string): Promise<number> {
+  const rows = await em.execute<{ s: string }[]>(
+    `SELECT COALESCE(SUM(e.amount_minor), 0)::text AS s
+       FROM ledger_transactions t JOIN ledger_entries e ON e.txn_id = t.id
+      WHERE t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND t.invoice_id = ? AND t.kind = 'dispute_funds' AND e.account = 'disputes'`,
+    [fromPublicId("invoice", invoiceId)],
+  );
+  return Math.max(0, num(rows[0]?.s));
+}
+
+/**
  * How much of an invoice each channel can still give back: payments by channel (card = what the
  * academy's Stripe account captured; cash, bank transfer, card terminal = recorded by staff),
  * minus reversals, minus refunds already sent that way. Wallet payments are not a channel (they
@@ -220,6 +236,8 @@ export async function refundChannelsLeft(
   );
   for (const c of ["card", "cash", "bank_transfer", "card_terminal"] as const)
     out[c] = Math.max(0, out[c] - num(sent.find((r) => r.destination === c)?.s));
+  // A lost dispute took money from the card balance: it cannot be refunded to the card again.
+  out.card = Math.max(0, out.card - (await invoiceDisputed(em, invoiceId)));
   return out;
 }
 

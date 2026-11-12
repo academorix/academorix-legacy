@@ -18,7 +18,8 @@ export type FinanceAlertKind =
   | "overpayment_credited"
   | "reconciliation_drift"
   | "dispute_funds"
-  | "refund_payout_due";
+  | "refund_payout_due"
+  | "issuing_blocked";
 
 export interface FinanceAlertInput {
   kind: FinanceAlertKind;

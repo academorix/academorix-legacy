@@ -161,4 +161,44 @@ describe("VAT status on the legal entity", () => {
       ),
     ).rejects.toMatchObject({ code: "permission_denied" });
   });
+
+  it("a TRN added later on an unconfirmed entity registers it (never a silent 0%)", async () => {
+    // A fresh unconfirmed entity takes over the root.
+    const ents = await tenancy.businessEntities({ authData: W.owner });
+    for (const old of ents.entities.filter((x) => x.assignedScopeIds.includes(W.rootScopeId)))
+      await tenancy.updateBusinessEntity(
+        { idempotencyKey: idem(), id: old.id, patch: { assignedScopeIds: [] } },
+        { authData: W.owner },
+      );
+    const e = await tenancy.createBusinessEntity(
+      {
+        idempotencyKey: idem(),
+        legalName: "Later TRN LLC",
+        country: "AE",
+        type: "company",
+        vatNumber: null,
+        crNumber: null,
+        address: "Ajman",
+      },
+      { authData: W.owner },
+    );
+    await tenancy.updateBusinessEntity(
+      { idempotencyKey: idem(), id: e.id, patch: { assignedScopeIds: [W.rootScopeId] } },
+      { authData: W.owner },
+    );
+    expect((await order()).total.amountMinor).toBe(50_000);
+    const after = await tenancy.updateBusinessEntity(
+      { idempotencyKey: idem(), id: e.id, patch: { vatNumber: "100123456700003" } },
+      { authData: W.owner },
+    );
+    expect(after).toMatchObject({ vatStatus: "registered" });
+    expect(after.vatEffectiveFrom).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect((await order()).total.amountMinor).toBe(52_500);
+    // Clearing the number of a registered entity makes it not registered.
+    const cleared = await tenancy.updateBusinessEntity(
+      { idempotencyKey: idem(), id: e.id, patch: { vatNumber: null } },
+      { authData: W.owner },
+    );
+    expect(cleared).toMatchObject({ vatStatus: "not_registered", vatEffectiveFrom: null });
+  });
 });

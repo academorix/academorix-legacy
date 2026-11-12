@@ -102,3 +102,27 @@ describe("columns add up and a credit note is its own document (money audit D-L3
     expect(title({ ...cn, rateBps: 0, taxMinor: 0 }, "en")).toBe("Credit Note CN-00001");
   });
 });
+
+describe("a tax number is printed only on a document that charges VAT (follow-up)", () => {
+  const withTrn = {
+    ...base,
+    issuer: {
+      legalName: "Later LLC",
+      address: "Sharjah",
+      vatNumber: "100123456700003",
+      crNumber: null,
+    },
+  };
+  it("a non-VAT invoice never shows the number, even when the entity has one", () => {
+    expect(text(InvoiceDocument({ data: withTrn, lang: "en" }))).not.toContain("100123456700003");
+  });
+  it("a VAT invoice shows it as TRN", () => {
+    const t = text(
+      InvoiceDocument({
+        data: { ...withTrn, rateBps: 500, taxMinor: 2_500, totalMinor: 52_500 },
+        lang: "en",
+      }),
+    );
+    expect(t).toContain("TRN 100123456700003");
+  });
+});

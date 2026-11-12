@@ -1,7 +1,9 @@
+import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
+import { getOrm } from "./orm";
 import { csvCell, decimalOf, taxDocumentsCsv } from "./tax-export";
 import { makeWorld, type World } from "./test-world";
 
@@ -71,5 +73,59 @@ describe("the export endpoint", () => {
     );
     expect(r).toMatchObject({ rows: 0, contentType: "text/csv; charset=utf-8" });
     expect(r.content.startsWith("Number,Type,Date")).toBe(true);
+  });
+
+  it("a void invoice goes out at zero; no file or payer name is kept in the idempotency record", async () => {
+    const kit = await commerce.upsertProduct(
+      {
+        idempotencyKey: idem(),
+        kind: "kit",
+        name: "Export kit",
+        description: "x",
+        priceMinor: 10_000,
+        currency: "AED",
+        returnWindowDays: null,
+        variants: [],
+        sessions: null,
+        active: true,
+      },
+      { authData: W.owner },
+    );
+    const o = await commerce.createOrderEndpoint(
+      {
+        idempotencyKey: idem(),
+        payerUserId: W.family.userID,
+        scopeId: W.dubai.id,
+        lines: [{ productId: kit.id, quantity: 1 }],
+        submit: true,
+      },
+      { authData: W.owner },
+    );
+    await commerce.transitionOrders(
+      { idempotencyKey: idem(), orderIds: [o.id], to: "cancelled" },
+      { authData: W.owner },
+    );
+    const day = new Date().toISOString().slice(0, 10);
+    const key = idem();
+    const r = await commerce.exportTaxDocuments(
+      { idempotencyKey: key, from: day, to: day },
+      { authData: W.finance },
+    );
+    const line = r.content.split("\n").find((l) => l.startsWith(o.invoice!.number))!;
+    expect(line).toMatch(/,0\.00,5,0\.00,0\.00,void,/);
+    const stored = await withTenant(await getOrm(), W.owner, (em) =>
+      em.execute<{ response: string }[]>(
+        `SELECT response::text AS response FROM financial_idempotency WHERE op = 'exportTaxDocuments' AND key = ?`,
+        [key],
+      ),
+    );
+    expect(stored[0]!.response).not.toContain("Number,Type");
+    expect(stored[0]!.response).not.toContain(o.invoice!.number);
+    // A replay of the same key still answers a file.
+    const again = await commerce.exportTaxDocuments(
+      { idempotencyKey: key, from: day, to: day },
+      { authData: W.finance },
+    );
+    expect(again.content).toContain(o.invoice!.number);
   });
 });

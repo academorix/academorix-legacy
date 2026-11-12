@@ -128,6 +128,16 @@ token-drawn preview (`components/platform/choice-cards`), never a bare segmented
   mark and one edge, from `@academorix/brand/ai-mark` and `@academorix/brand/ai.css` (brand README,
   "Academorix AI"). Never a stock sparkle, star, robot, wand, glow or gradient wash. Each app wraps the
   mark and the edge once (console and mobile); a screen never draws them itself.
+  - **Wrappers.** Console: `AiMark` and `AiAction` in `apps/console/src/components/platform`
+    (`ai-mark.tsx`, `ai-action.tsx`, exported from `@/components/platform`); the console imports
+    `ai.css` once in `styles.css`. Mobile: `AiMark` and `AiAction` in `apps/mobile/components/ui`
+    (react-native-svg, Reanimated, `useAiColours()` for the theme's resolved colours). Same props on
+    both. `AiMark`: `size` (16 by default), `working` (the streak), `alone` (names it "Academorix
+    AI"; otherwise decorative). `AiAction`: `action` (the words; the label adds "with Academorix
+    AI"), `onPress` (console: or `to` for a router link), `used` (the caller says the person has used
+    it; the edge then stays still), `working`, `isDisabled`. Mobile adds a selection haptic and a
+    small press spring; both read reduced motion (console: `ai.css`; mobile: `useReducedMotion` from
+    `@/lib/motion`).
   1. **The mark.** Three slanted speed bars trailing a ball, 24 × 24 (`AI_MARK_BARS`, `AI_MARK_BALL`).
      The bars lean with the brand (`skewX(-12)`); the ball does not. Mirrored in right-to-left layouts
      (`AI_MARK_MIRROR`). At least 16 px on its own; 12 px only inline beside caption text. Beside the

@@ -1116,9 +1116,12 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
       <div
         ref={wrapRef}
         aria-label={translate("console.studio.canvas.label")}
-        className="absolute inset-0 overflow-hidden rounded-xl bg-[#1d3b2a] select-none"
+        className="absolute inset-0 overflow-hidden rounded-xl bg-[#1d3b2a] select-none outline-none focus-visible:ring-2 focus-visible:ring-focus"
         role="application"
         style={{ cursor }}
+        // The board takes keyboard focus (its tool keys, Shift+F10 menu): the context menu
+        // hands focus back here when it closes.
+        tabIndex={0}
       >
         <Stage
           ref={stageRef}

@@ -253,6 +253,8 @@ export const ID_PREFIX = {
   aiWorkflowOptIn: "awo",
   /** Assistant (scheduled workflows): one run for one recipient and period (idempotency record). */
   aiWorkflowRun: "awr",
+  /** Assistant (outside assistants): one member's consent for one connected app (scopes, 90 days). */
+  aiConnectorGrant: "acg",
   /** Onboarding (045): one member's (or one academy's) progress through a journey. */
   onboardingRun: "onr",
   /** Onboarding (045): one "start with sample data" load and its removal. */

@@ -19,6 +19,7 @@ import { fileUploaded, type FileUploadedV1 } from "./events";
 import { getOrm } from "./orm";
 import { dequeueScan, enqueueScan } from "./scan";
 import { issueUploadUrl } from "./upload";
+import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
 
 /*
  * Uploads: `requestUpload` checks type (PDF / images) and size (≤ 10 MB) against the domain rule,
@@ -325,11 +326,14 @@ export const downloadUrl = api(
       // Safeguarding evidence has no permission bypass, and once attached to a case it stops
       // answering its uploader: the raiser can't read the case back. Only the readers the safety
       // service granted (the DSL rota, readers the DSL adds) can.
+      // A match's raw video (video analysis, ADR 0041) answers nobody, its uploader included: only
+      // the worker reads it inside the private bucket, and it is purged after 30 days.
       const sealed =
         !!f &&
-        f.purpose === "safeguarding_evidence" &&
-        f.ownerId !== null &&
-        !f.readers.includes(a.userID);
+        ((f.purpose === "safeguarding_evidence" &&
+          f.ownerId !== null &&
+          !f.readers.includes(a.userID)) ||
+          f.purpose === MATCH_VIDEO_PURPOSE);
       if (!f || !allowed || sealed) throw APIError.notFound("file not found");
       if (f.status !== "clean")
         throw APIError.failedPrecondition(
@@ -440,6 +444,9 @@ export const removeOwnedFiles = api(
           ...(req.fileIds ? { id: { $in: req.fileIds as never[] } } : {}),
         });
         for (const f of rows) {
+          // A match video is stored in parts (video-storage.ts).
+          if (f.purpose === MATCH_VIDEO_PURPOSE)
+            await videoStorage().remove(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
           await careFiles
             .remove(f.objectKey)
             .catch((e) => warn("files: remove failed", { fileId: f.id, error: String(e) }));

@@ -18,6 +18,12 @@
   WASM — the prebuilt sharp has no HEVC decoder), so its variants carry no metadata by construction
   and Android / web get WebP.
 - A file is downloadable only when `clean`; never mark a file clean without a verdict from a `ScanProvider` (`scan.ts`).
+- Match video (`match_video`, video analysis phase 5a, ADR 0041; `video-upload.ts`, `video-storage.ts`):
+  only `coaching/video-analysis` asks for the slot (internal `requestVideoUpload` /
+  `completeVideoUpload`, as the coach); signed single-use part URLs into the private bucket through
+  `LocalFakeVideoStorage` (the S3 seam refuses until the video DPIA is signed). It ends `stored`, never
+  `clean`: `downloadUrl` refuses it for everyone, its uploader included; only the worker reads it by
+  object key. Its owner purges it after 30 days (`removeOwnedFiles` removes every part).
 
 ## PII
 
@@ -25,4 +31,5 @@
 | -------------------- | ------- | -------- | ------------------------------------------------------------------------------------ |
 | File names, uploader | `files` | pii      | the bytes (scans, photos, attachments) are in the bucket and may be special category |
 | Readers (user ids)   | `files` | internal |                                                                                      |
+| Match video (raw, children on the pitch) | `files` (`match_video`) + parts `<objectKey>/p/<n>` in `care-files` | special-category risk | never downloadable or public; purged after 30 days by video-analysis; no faces are derived from it |
 | Scan queue           | `scan_queue` | internal | global by design: tenant / file uuids + object key only; no name, uploader or content |

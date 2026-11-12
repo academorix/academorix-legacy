@@ -33,7 +33,12 @@ export function useAiRun(onResult?: (r: AssistantRunResult) => void) {
         {
           onSuccess: (r) => {
             void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            setState({ status: "done", text: r.text });
+            // The server's metered credits (token pricing on); absent while it is off.
+            setState({
+              status: "done",
+              text: r.text,
+              ...(typeof r.credits === "number" ? { credits: r.credits } : {}),
+            });
             onResult?.(r);
           },
           onError: (e) => {

@@ -1,3 +1,4 @@
+import { useMyAiCredits } from "@academorix/api/react";
 import { turnIsOpen, type Turn } from "@academorix/api";
 import { Button } from "heroui-native";
 import { RotateCcw, Share2, ThumbsDown, ThumbsUp } from "lucide-react-native";
@@ -5,8 +6,10 @@ import { Share, Text, View } from "react-native";
 
 import { FAILURE_KEY } from "@/components/ai/ai-result";
 import { AiMark } from "@/components/ui/ai-mark";
+import { AiStatus } from "@/components/ui/ai-status";
 import { AiThinking } from "@/components/ui/ai-thinking";
 import { Icon } from "@/components/ui/icon";
+import { formatNumber } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 
@@ -29,6 +32,7 @@ export function ChatTurn({
   busy,
   onAnswer,
   onPress,
+  onEdit,
   onRerun,
   onRate,
   onOpen,
@@ -39,12 +43,15 @@ export function ChatTurn({
   busy: boolean;
   onAnswer: (answer: AskAnswer, label: string) => void;
   onPress: (press: "approve" | "deny") => void;
+  /** The approval card's Edit: deny the token, then open the owning flow (`edit.mobile`). */
+  onEdit?: (to: string) => void;
   onRerun: () => void;
   onRate: (verdict: "useful" | "wrong") => void;
   onOpen: (route: BlockRoute) => void;
 }) {
   const { t } = useI18n();
   const running = turnIsOpen(turn);
+  const myCredits = useMyAiCredits(turn.status === "failed" && turn.failure === "cap");
   const waiting = turn.status === "streaming" && !turn.text && !(turn.steps ?? []).length;
   const answered = turn.status === "done" && !turn.promptRefused;
   return (
@@ -89,7 +96,12 @@ export function ChatTurn({
 
       {turn.ask ? <AskCard key={turn.ask.askId} ask={turn.ask} onAnswer={onAnswer} /> : null}
       {turn.approval ? (
-        <ApprovalCard key={turn.approval.token} approval={turn.approval} onPress={onPress} />
+        <ApprovalCard
+          key={turn.approval.token}
+          approval={turn.approval}
+          onPress={onPress}
+          {...(onEdit ? { onEdit } : {})}
+        />
       ) : null}
 
       {turn.text && turn.status !== "failed" ? (
@@ -108,10 +120,32 @@ export function ChatTurn({
         <AnswerBlocks blocks={turn.blocks} onOpen={onOpen} />
       ) : null}
 
+      {/* The server's ledger (ai.credits.tokenPriced on, ADR 0038), never the model's words. */}
+      {turn.status === "done" && typeof turn.credits === "number" ? (
+        <Text className="font-body text-xs text-muted" testID="ai-turn-credits">
+          {t("ai.draftLabel.credits", { count: turn.credits })}
+          {typeof turn.remaining === "number" && typeof turn.allowance === "number"
+            ? ` · ${t("mobile.ai.credits.left", {
+                remaining: formatNumber(turn.remaining),
+                allowance: formatNumber(turn.allowance),
+              })}`
+            : ""}
+        </Text>
+      ) : null}
+      {turn.status === "done" && turn.nearCap ? (
+        <Text accessibilityLiveRegion="polite" className="font-body text-sm text-foreground">
+          {t("mobile.ai.credits.nearCap")}
+        </Text>
+      ) : null}
+
       {turn.status === "cancelled" ? (
         <Text accessibilityLiveRegion="polite" className="font-body text-sm text-muted">
           {turn.notKept ? t("mobile.ai.threads.notKept") : t("mobile.ai.stopped")}
         </Text>
+      ) : null}
+      {turn.status === "failed" && turn.failure === "cap" && !turn.notKept ? (
+        // Paused at the credit limit (ADR 0038): the state chip with this month's credits.
+        <AiStatus state="paused" credits={myCredits.data?.used ?? 0} />
       ) : null}
       {turn.status === "failed" ? (
         <Text accessibilityLiveRegion="polite" className="font-body text-sm text-foreground">

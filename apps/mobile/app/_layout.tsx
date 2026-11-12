@@ -848,6 +848,27 @@ function RootStack() {
               headerShown: false,
             }}
           />
+          {/* The Sidekick settings and AI usage (plan ai-full-scope §4, §8; `ai.sidekick.settings`). */}
+          <Stack.Screen
+            name="ai/settings"
+            options={{
+              title: t("mobile.ai.settings.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.75, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="ai/usage"
+            options={{
+              title: t("mobile.ai.usage.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.75, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
           {/* Native consent sheet for analytics (PostHog) — nothing leaves the phone before a choice. */}
           <Stack.Screen
             name="consent"

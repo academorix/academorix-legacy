@@ -22,7 +22,7 @@ export type AiRunState =
   | { status: "idle" }
   | { status: "running" }
   | { status: "failed"; failure: AiFailure }
-  | { status: "done"; text: string };
+  | { status: "done"; text: string; credits?: number };
 
 export const FAILURE_KEY: Record<AiFailure, AcademorixMessageKey> = {
   off: "mobile.ai.error.off",
@@ -65,15 +65,21 @@ export function AiResult({ state, onRetry }: { state: AiRunState; onRetry: () =>
       </View>
     );
   // Keyed by the answer: a new answer starts a fresh editable draft.
-  return <Draft key={state.text} text={state.text} />;
+  return (
+    <Draft
+      key={state.text}
+      text={state.text}
+      {...(state.credits !== undefined ? { credits: state.credits } : {})}
+    />
+  );
 }
 
-function Draft({ text }: { text: string }) {
+function Draft({ text, credits }: { text: string; credits?: number }) {
   const { t } = useI18n();
   const [draft, setDraft] = useState(text);
   return (
     <View className="gap-2">
-      <AiDraftLabel />
+      <AiDraftLabel {...(credits !== undefined ? { credits } : {})} />
       <TextField>
         <TextArea
           value={draft}

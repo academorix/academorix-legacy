@@ -2,7 +2,7 @@ import type { AssistantAction } from "@academorix/api";
 import { useAssistantAvailability, useAssistantChat, useFlag } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import * as Haptics from "@/lib/haptics";
 import { BottomSheet, Button, Input, PressableFeedback, Spinner, TextField } from "heroui-native";
 import {
@@ -13,6 +13,7 @@ import {
   Lock,
   MessageCircleQuestion,
   Send,
+  Settings2,
   Square,
 } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
@@ -29,6 +30,7 @@ import { AiResult } from "./ai-result";
 import { topicCapability } from "./capabilities";
 import type { BlockRoute } from "./chat/blocks-model";
 import { ChatTurn } from "./chat/chat-turn";
+import { DictationButton, useDictationAvailable } from "./dictation/dictation-button";
 import { ThreadList, ThreadTitle } from "./chat/thread-list";
 import { chatMode } from "./chat/mode";
 import { useChatTurns } from "./chat/use-chat-turns";
@@ -85,6 +87,11 @@ export function AssistantSheet({
   const availability = useAssistantAvailability(isOpen && agent);
   const webOn = agent && availability.data?.features?.webSearch === true;
   const [web, setWeb] = useState(false);
+  // The Sidekick settings (`ai.sidekick.settings`) and the composer's mic (`ai.dictation`), both
+  // from the server's availability answer; nothing shows while they are off.
+  const availabilityAll = useAssistantAvailability(isOpen);
+  const settingsOn = availabilityAll.data?.features?.settings === true;
+  const dictation = useDictationAvailable();
 
   // A card opened us: draft its topic on the record, once per opening.
   useEffect(() => {
@@ -149,6 +156,22 @@ export function AssistantSheet({
                   </BottomSheet.Title>
                   <Pill label={t("mobile.ai.pill")} icon={null} />
                 </View>
+                {settingsOn ? (
+                  <Button
+                    isIconOnly
+                    size="sm"
+                    variant="ghost"
+                    accessibilityLabel={t("mobile.ai.settings.open")}
+                    testID="ai-settings-open"
+                    onPress={() => {
+                      void Haptics.selectionAsync();
+                      onOpenChange(false);
+                      router.push("/ai/settings");
+                    }}
+                  >
+                    <Icon as={Settings2} size={18} />
+                  </Button>
+                ) : null}
                 {saved && !context.private ? (
                   <Button
                     isIconOnly
@@ -260,6 +283,12 @@ export function AssistantSheet({
                               busy={turns.busy}
                               onAnswer={(a, label) => turns.answer(turn, a, label)}
                               onPress={(which) => turns.press(turn, which)}
+                              onEdit={(to) => {
+                                // Edit: the token is cancelled first, then the owning flow opens.
+                                turns.press(turn, "deny");
+                                onOpenChange(false);
+                                router.push(to as Href);
+                              }}
                               onRerun={() => turns.rerun(turn)}
                               onRate={(verdict) => turns.rate(turn, verdict)}
                               onOpen={openRoute}
@@ -314,6 +343,13 @@ export function AssistantSheet({
                             className="font-body"
                           />
                         </TextField>
+                        {dictation ? (
+                          <DictationButton
+                            text={question}
+                            onText={setQuestion}
+                            isDisabled={agent ? turns.busy : ai.state.status === "running"}
+                          />
+                        ) : null}
                         {agent && turns.busy && !turns.opening ? (
                           <Button
                             isIconOnly

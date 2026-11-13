@@ -1,6 +1,7 @@
 import { VIDEO_FAKE_RESULT_V1 } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
 
+import { VIDEO_ALLOWANCE_MISSING, videoAllowanceRegistered } from "./allowance";
 import { BATCH_UNAVAILABLE, batchRuntime } from "./batch-config";
 import { BatchRunner } from "./batch-runner";
 
@@ -19,7 +20,8 @@ export { BatchRunner };
  *   region (`infra/video-analysis`). It submits the job; the worker calls back (signed) for its
  *   presigned URLs and with its outcome, and a cron polls Batch as the fallback. Available only when
  *   the environment has its GPU stack, `VideoWorkerCallbackSecret` and an AWS runtime identity
- *   (batch-config.ts); otherwise "batch" is refused before a job is created.
+ *   (batch-config.ts) AND a Video Analytics allowance is registered (allowance.ts, fail closed);
+ *   otherwise "batch" is refused before a job is created.
  *
  * `video.analysis.runner` (a global text flag, "fake" everywhere) picks the runner. Switching an
  * environment to "batch" is an operator step (docs/runbooks/video-worker.md).
@@ -72,6 +74,8 @@ export function runnerFor(value: string): VideoJobRunner {
   if (v === "batch") {
     const rt = batchRuntime();
     if (!rt) throw APIError.failedPrecondition(BATCH_UNAVAILABLE);
+    // GPU time costs money: no allowance wired, no batch (allowance.ts, fail closed).
+    if (!videoAllowanceRegistered()) throw APIError.failedPrecondition(VIDEO_ALLOWANCE_MISSING);
     return new BatchRunner(rt);
   }
   throw APIError.failedPrecondition(

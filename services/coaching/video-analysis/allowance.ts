@@ -9,14 +9,24 @@ import type { AuthData } from "../../lib/auth-data";
  * releases them when it fails, times out or is cancelled. The ledger itself is the allowances lane's
  * (branch backlog/ai-w2-allowances: `ai.reserveVideo` / `ai.settleVideo` / `ai.releaseVideo`,
  * idempotent per `refId`, metered in videos of up to 120 minutes, called as the person who started
- * the job). That API is not on this branch's base, so the service talks to this interface and the
- * default implementation meters nothing (`metered: false`, exactly what those endpoints answer while
- * `ai.video.allowance` is off).
+ * the job). That API is not on this branch's base.
  *
- * WIRING WHEN THE ALLOWANCES LANE MERGES: replace `UnmeteredVideoAllowance` in `videoAllowance()`
- * with a class calling `ai.reserveVideo({ refId, minutes }, { authData })`,
- * `ai.settleVideo({ refId })` and `ai.releaseVideo({ refId, reason })`. Callers already pass the
- * job id as `refId` and the starter's AuthData (a server-built one for the callback and the poll).
+ * FAIL CLOSED (safety review 2026-11-13): the GPU runner ("batch") spends real money per job, so it
+ * is refused unless an allowance implementation has been REGISTERED (`registerVideoAllowance`).
+ * Nothing registers one on this branch, so "batch" stays unavailable even with the GPU stack, the
+ * callback secret and the flag in place. Only the local fake runner (no GPU, no cost) runs on the
+ * unmetered default.
+ *
+ * WIRING WHEN THE ALLOWANCES LANE MERGES (one line, at the bottom of this file):
+ *
+ *   registerVideoAllowance(new AiVideoAllowance());
+ *
+ * where `AiVideoAllowance implements VideoAllowanceHook` calls
+ * `ai.reserveVideo({ refId, minutes }, { authData: a })`, `ai.settleVideo({ refId }, { authData: a })`
+ * and `ai.releaseVideo({ refId, reason }, { authData: a })` (from `~encore/clients`). Callers already
+ * pass the job id as `refId` and the starter's AuthData (a server-built one for the callback and the
+ * poll). While `ai.video.allowance` is off those endpoints answer `metered: false`; the registered
+ * hook is still the one gate that must exist before "batch" can be chosen.
  */
 
 export type VideoReleaseReason = "failed" | "cancelled";
@@ -48,15 +58,28 @@ export class UnmeteredVideoAllowance implements VideoAllowanceHook {
   }
 }
 
-let hook: VideoAllowanceHook = new UnmeteredVideoAllowance();
+const unmetered = new UnmeteredVideoAllowance();
+let registered: VideoAllowanceHook | null = null;
 
-export const videoAllowance = (): VideoAllowanceHook => hook;
+/** The allowance to use: the registered one, else the unmetered default (fake runner only). */
+export const videoAllowance = (): VideoAllowanceHook => registered ?? unmetered;
 
-/** Tests only: record or refuse reservations. */
+/** Whether a real allowance is wired. The batch runner is refused until it is (fail closed). */
+export const videoAllowanceRegistered = (): boolean => registered !== null;
+
+export const VIDEO_ALLOWANCE_MISSING =
+  "The batch video runner needs the Video Analytics allowance, which isn't wired in this build";
+
+/** The allowances lane's wiring (see the module comment). Once, at module load. */
+export function registerVideoAllowance(h: VideoAllowanceHook): void {
+  registered = h;
+}
+
+/** Tests only: record or refuse reservations (null: back to nothing registered). */
 export function setVideoAllowanceForTests(h: VideoAllowanceHook | null): void {
   if (appMeta().environment.type !== "test")
     throw new Error("setVideoAllowanceForTests is for tests only");
-  hook = h ?? new UnmeteredVideoAllowance();
+  registered = h;
 }
 
 /** Minutes of footage for the allowance (unknown length counts as one full video, 120 min). */

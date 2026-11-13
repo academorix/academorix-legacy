@@ -25,7 +25,12 @@ import {
   type VideoTrackIdentity,
 } from "./entities";
 import { getOrm } from "./orm";
-import { allowanceMinutes, videoAllowance } from "./allowance";
+import {
+  allowanceMinutes,
+  VIDEO_ALLOWANCE_MISSING,
+  videoAllowance,
+  videoAllowanceRegistered,
+} from "./allowance";
 import { deadlineFor, workerSpecOf } from "./batch-plan";
 import type { VideoJobRunner, VideoJobSpec } from "./runner";
 import type {
@@ -48,6 +53,14 @@ type Caller = AuthData & { tenantID: string };
 type Em = EntityManager;
 
 export const RAW_RETENTION_MS = 30 * 86_400_000;
+/** GPU jobs one academy may have queued or running at once (the batch runner's cost cap). */
+export const MAX_OPEN_BATCH_JOBS = 2;
+const openBatchJobs = (em: Em) =>
+  em.count(VideoJobRow, { runner: "batch", status: { $in: ["queued", "running"] } });
+const tooManyOpenJobs = () =>
+  APIError.resourceExhausted(
+    `This academy already has ${MAX_OPEN_BATCH_JOBS} analyses waiting for a GPU; try again when one finishes`,
+  );
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 
 export const inTenant = async <T>(tenantId: string, fn: (em: Em) => Promise<T>) =>
@@ -179,12 +192,25 @@ export async function startWorkflow(
   runner: VideoJobRunner,
 ): Promise<string> {
   const batch = runner.name === "batch";
+  if (batch) {
+    // Fail closed twice over (runnerFor checks too): GPU time is real money.
+    if (!videoAllowanceRegistered()) throw APIError.failedPrecondition(VIDEO_ALLOWANCE_MISSING);
+    // A quick refusal before anything is reserved; the count that holds is the locked one below.
+    if ((await inTenant(a.tenantID, openBatchJobs)) >= MAX_OPEN_BATCH_JOBS) throw tooManyOpenJobs();
+  }
   const match = await inTenant(a.tenantID, (em) =>
     em.findOneOrFail(VideoMatchRow, { id: matchId as never }),
   );
   const jobId = newPublicId("videoJob");
   await videoAllowance().reserve(a, jobId, allowanceMinutes(match.durationS));
   const job = await inTenant(a.tenantID, async (em) => {
+    if (batch) {
+      // Two starts at once can't both pass the cap: one academy's batch inserts are serialised.
+      await em.execute("select pg_advisory_xact_lock(hashtext(?))", [
+        `video-batch-open:${a.tenantID}`,
+      ]);
+      if ((await openBatchJobs(em)) >= MAX_OPEN_BATCH_JOBS) return null;
+    }
     const m = await em.findOneOrFail(VideoMatchRow, { id: matchId as never });
     const j = em.create(VideoJobRow, {
       id: jobId,
@@ -212,6 +238,12 @@ export async function startWorkflow(
     await em.flush();
     return { id: j.id, objectKey: m.objectKey ?? "", durationS: m.durationS ?? null };
   });
+  if (!job) {
+    await videoAllowance()
+      .release(a, jobId, "cancelled")
+      .catch(() => undefined);
+    throw tooManyOpenJobs();
+  }
   const spec: VideoJobSpec = {
     jobId: job.id,
     objectKey: job.objectKey,

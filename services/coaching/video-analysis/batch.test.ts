@@ -81,6 +81,18 @@ const job = async (id: string) =>
     em.findOneOrFail(VideoJobRow, { id: id as never }),
   );
 
+/** A match whose video is stored, not yet marked uploaded (no job started). */
+async function storedMatch(fixtureId: string) {
+  const m = await video_analysis.createVideoMatch({ idempotencyKey: idem(), fixtureId }, as());
+  const up = await video_analysis.requestMatchUpload(
+    { idempotencyKey: idem(), id: m.id, name: "u10.mp4", mime: "video/mp4", sizeBytes: 1024 },
+    as(),
+  );
+  for (const p of up.parts)
+    await storeUpload(p.url.split("/").pop()!, "video/mp4", Buffer.alloc(p.sizeBytes));
+  return m.id;
+}
+
 async function uploadedMatch(fixtureId: string) {
   const m = await video_analysis.createVideoMatch({ idempotencyKey: idem(), fixtureId }, as());
   const up = await video_analysis.requestMatchUpload(
@@ -437,6 +449,77 @@ describe("batch runner", () => {
     await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: r1.matchId }, as());
     expect(await careFiles.exists(resultKey(r1.jobId))).toBe(false);
     await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: r2.matchId }, as());
+  });
+
+  it("credits follow the time the GPU was held: an under-reported figure is raised to it", async () => {
+    const r = await uploadedMatch(w.fixture2Id);
+    await running(r.jobId);
+    expect((await call(r.jobId, "start").run()).status).toBe(200);
+    // The accepted start was an hour ago; the result claims one second.
+    await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.nativeUpdate(
+        VideoJobRow,
+        { id: r.jobId as never },
+        { startedAt: new Date(Date.now() - 3600_000) },
+      ),
+    );
+    const result = { ...JSON.parse(JSON.stringify(VIDEO_FAKE_RESULT_V1)), gpuSeconds: 1 };
+    await careFiles.upload(resultKey(r.jobId), Buffer.from(JSON.stringify(result)), {
+      contentType: "application/json",
+    });
+    const done = await call(r.jobId, "complete", { status: "succeeded", gpuSeconds: 1 }).run();
+    expect(done.status).toBe(200);
+    expect((await job(r.jobId)).gpuSeconds).toBeGreaterThanOrEqual(3600);
+    await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: r.matchId }, as());
+  });
+
+  it("an academy may have two GPU jobs open at once, even when starts race; the third is refused", async () => {
+    // One match per fixture: four of our fixtures.
+    const [fx1, fx2, fx3, fx4] = spareFixtures();
+    const a1 = await uploadedMatch(fx1);
+    // Two starts at once with one slot left: exactly one gets it (the insert takes a lock).
+    const m2 = await storedMatch(fx2);
+    const m3 = await storedMatch(fx3);
+    const before = fake.submitted.length;
+    const mark = allowance.length;
+    const raced = await Promise.all(
+      [m2, m3].map((id) =>
+        code(video_analysis.matchUploaded({ idempotencyKey: idem(), id }, as())),
+      ),
+    );
+    expect(raced.sort()).toEqual(["ok", "resource_exhausted"]);
+    expect(fake.submitted.length).toBe(before + 1);
+    // A reservation the cap refused is given back: one job holds one reservation.
+    const ops = allowance.slice(mark).map((x) => x.op);
+    expect(
+      ops.filter((o) => o === "reserve").length - ops.filter((o) => o === "release").length,
+    ).toBe(1);
+    // Both slots taken: the next start is refused before anything is reserved or submitted.
+    const m4 = await storedMatch(fx4);
+    const mark4 = allowance.length;
+    expect(await code(video_analysis.matchUploaded({ idempotencyKey: idem(), id: m4 }, as()))).toBe(
+      "resource_exhausted",
+    );
+    expect(fake.submitted.length).toBe(before + 1);
+    expect(allowance.length).toBe(mark4);
+    for (const id of [a1.matchId, m2, m3, m4])
+      await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id }, as());
+  });
+
+  it("fails closed: with no allowance registered, batch is refused and nothing reaches Batch", async () => {
+    setVideoAllowanceForTests(null);
+    try {
+      const id = await storedMatch(w.fixture2Id);
+      const before = fake.submitted.length;
+      expect(await code(video_analysis.matchUploaded({ idempotencyKey: idem(), id }, as()))).toBe(
+        "failed_precondition",
+      );
+      expect(fake.submitted.length).toBe(before);
+      expect((await video_analysis.videoMatch({ id }, as())).job).toBeNull();
+      await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id }, as());
+    } finally {
+      setVideoAllowanceForTests(recording);
+    }
   });
 
   it("deleting the match stops its Batch job and gives the videos back", async () => {

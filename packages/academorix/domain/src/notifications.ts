@@ -27,12 +27,35 @@ export const NOTIFICATION_CATEGORIES = [
   "announcements",
   "documents",
   "messages",
+  "community",
   "staff",
   "safeguarding",
   "account",
   "marketing",
 ] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
+
+/**
+ * A category that belongs to one module. Where that module is off for the academy the category is
+ * not offered anywhere it is listed: preferences, inbox filters, the academy's defaults, the
+ * template matrix, the delivery-log filter (review 2026-11-12, F5). Nothing is sent in it then.
+ */
+export const NOTIFICATION_CATEGORY_MODULES = {
+  community: "community",
+} as const satisfies Partial<Record<NotificationCategory, string>>;
+export type NotificationCategoryModule =
+  (typeof NOTIFICATION_CATEGORY_MODULES)[keyof typeof NOTIFICATION_CATEGORY_MODULES];
+
+/** Whether a category is listed, given which modules are on (`moduleOn` in each app). */
+export function notificationCategoryOffered(
+  category: string,
+  moduleOn: (module: NotificationCategoryModule) => boolean,
+): boolean {
+  const module = (NOTIFICATION_CATEGORY_MODULES as Record<string, NotificationCategoryModule>)[
+    category
+  ];
+  return module === undefined || moduleOn(module);
+}
 
 export const NOTIFICATION_CHANNELS = ["in_app", "push", "email", "sms", "whatsapp"] as const;
 export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
@@ -85,6 +108,11 @@ export const CATEGORY_INFO: Record<NotificationCategory, CategoryInfo> = {
     mandatory: false,
   },
   messages: { label: "Messages", description: "Direct messages from staff", mandatory: false },
+  community: {
+    label: "Community",
+    description: "Posts, stories, comments and live streams from groups you follow",
+    mandatory: false,
+  },
   staff: {
     label: "Staff tasks",
     description: "Approvals, expenses, registrations and clearances waiting for you",
@@ -491,6 +519,26 @@ export interface NotificationPayloads {
     mention: { threadId: string; fromName: string };
   };
   /**
+   * Academy community (spec 055). Ids only: the copy is fixed per kind (`communityNotice`), so
+   * no caption, comment text, child's name or media reaches a lock screen or the delivery log.
+   */
+  community: {
+    post_published: { postId: string };
+    story_published: { postId: string };
+    live_started: { liveId: string };
+    comment_on_post: { postId: string; commentId: string };
+    reply_to_comment: { postId: string; commentId: string };
+    post_held: { postId: string };
+    post_approved: { postId: string };
+    post_removed: { postId: string };
+    consent_withdrawn: { postId: string };
+    moderation_needed: { targetType: string; targetId: string };
+    safety_review: { targetType: string; targetId: string };
+    readiness_missing: { missing: string };
+    external_consent_withdrawn: { postId: string };
+    external_take_down: { postId: string };
+  };
+  /**
    * Staff push (spec 054 B5): something needs a staff member's decision. Payloads carry ids only
    * and the copy is kind-only (`staffIntent`), so a locked screen never shows a child's name.
    */
@@ -660,7 +708,7 @@ export function isMandatory(intent: Pick<NotificationIntent, "category" | "kind"
   return (
     (intent.category === "payments" &&
       (intent.kind === "payment_failed" || intent.kind === "membership_suspended")) ||
-    isStaffIncident(intent)
+    isIncidentNotice(intent)
   );
 }
 
@@ -671,12 +719,14 @@ export function isMandatory(intent: Pick<NotificationIntent, "category" | "kind"
  */
 export function isUrgent(intent: Pick<NotificationIntent, "category" | "kind">): boolean {
   return (
-    intent.category === "safeguarding" || intent.category === "account" || isStaffIncident(intent)
+    intent.category === "safeguarding" || intent.category === "account" || isIncidentNotice(intent)
   );
 }
 
-const isStaffIncident = (intent: Pick<NotificationIntent, "category" | "kind">) =>
-  intent.category === "staff" && intent.kind === "incident_reported_staff";
+const isIncidentNotice = (intent: Pick<NotificationIntent, "category" | "kind">) =>
+  (intent.category === "staff" && intent.kind === "incident_reported_staff") ||
+  // A child-safety report in the community reaches the safeguarding lead like an incident does.
+  (intent.category === "community" && intent.kind === "safety_review");
 
 export type StaffNotificationKind = keyof NotificationPayloads["staff"] & string;
 
@@ -800,6 +850,7 @@ export function defaultMatrix(): ChannelMatrix {
     // Messages email only reaches a member with no registered push device (`messageEmailAllowed`);
     // staff tasks email by default so a registration or incident isn't missed off the app.
     messages: on(true, true),
+    community: on(true, false),
     // SMS is the fallback for the urgent / safety kinds when push can't reach the person
     // (FOLLOWUP-G): on by default here, changeable; every other kind of these categories never
     // goes by SMS (`TEXT_POLICY`).

@@ -25,6 +25,7 @@ component docs). A screen that invents its own style is a review BLOCK, even if 
 | --- | --- | --- | --- |
 | Console + desktop (`apps/console`, `apps/operator`) | `@heroui/react` v3 + `@heroui-pro/react`, wrapped by `components/platform/*` | Tailwind v4, tokens from `styles.css` / brand `tokens.css` | another UI kit, raw `<table>`/HeroUI `Table` for lists, inline styles for colour |
 | Landing (`apps/web`) | `@heroui/react` + `@heroui-pro/react` | brand `tokens.css`, `patterns.css` | a different type scale or palette from the console |
+| Help Centre (`apps/docs`, help.academorix.com) | Fumadocs UI (layout, search, sidebar, callouts, cards) + MDX articles | every `--color-fd-*` mapped to brand `tokens.css` + theming `theme.css` in `styles/globals.css`; brand fonts from `@fontsource`; brand wordmark and illustration set | Fumadocs' own colour presets (`neutral.css` …), hex values, another icon or illustration set, analytics or cookies |
 | Mobile (`apps/mobile`) | `heroui-native` + `heroui-native-pro` | Uniwind, tokens from `global.css` / brand `native.css` | web components, hard-coded colours, custom pickers when Pro has one |
 | Email + PDF | `@academorix/emails`, `packages/figentra/pdf` | `@academorix/theming/email` hex palette, brand fonts; email in a light and a dark scheme (`docs/EMAILS.md` "Light and dark") | live web fonts in email, a colour without a scheme hook, text on a locked (gradient) ground, a text colour on a brand ground that is not picked by contrast |
 
@@ -61,6 +62,10 @@ hand-made `aria-pressed` buttons.
 A section that opens and closes under a header, with actions beside it → `DisclosureSection`
 (HeroUI `Disclosure`, `components/platform/disclosure-section`), never a hand-made `aria-expanded`
 button.
+
+Emoji picker (community reactions): built from HeroUI components (search field + grid) over the domain list
+(`COMMUNITY_EMOJI_GROUPS`, `searchCommunityEmoji`); no third-party picker. Console: a popover; mobile: a bottom sheet
+(`app/community/emoji.tsx`).
 
 ## 4. Visual rules
 
@@ -709,6 +714,78 @@ lockup (as 5b, drawn in the pinned Academorix colours); "What's ready" lists don
 steps "to finish" with a hollow ring, the words and a "Finish now" button that reopens the step inside
 the journey; next steps are cards with one primary. Component: `Celebration` with `burst`
 (`apps/console/src/components/onboarding/celebration.tsx`); the decision is `shouldBurst`.
+
+## 5d. Full-screen editors with a live preview (the Website editor)
+
+The academy Website editor (`/website`, behind `sites.builder`; `apps/console/src/components/website/`,
+plan `docs/plans/sites-builder-2026-11-12.md` §3) is the pattern for any editor whose result is a
+whole surface (a site, later an email or a form). It reuses the primitives above; these are the
+parts it adds, and the next editor of the kind reuses them rather than drawing its own.
+
+- **Editor frame.** Full screen over the console shell (no sidebar, no shell header), one top bar
+  and three columns: a 300 px start panel, the preview in the centre, a 340 px end panel with the
+  settings of what is selected. Top bar, in order: Back (to where the person came from), the
+  academy name, a status chip (`LifecycleChip`: "Draft · N unpublished changes", "Published",
+  "Not published yet") with the autosave state beside it in words ("Saving…", "Saved", "Couldn't
+  save"), the preview switcher, the device switcher, the content language, the presence avatars,
+  Undo, Redo, Settings, and the one primary action, Publish. Below 1024 px the end panel becomes a
+  drawer opened by selecting; at phone width the editor is a read-only preview plus Publish, with a
+  `Notice` saying editing needs a larger screen. Undo / Redo are ⌘Z / ⇧⌘Z, never browser history.
+- **Autosave, not Save.** Changes save themselves after 800 ms of quiet against an optimistic
+  version; the status words say where it is. A version conflict reloads the latest copy and says
+  so in a `Notice` ("Someone else changed the website; you're now seeing their version"); nothing
+  is merged silently. A limit the server enforces (the 256 KB draft) is shown before the save,
+  as a `Notice`, with what to do.
+- **Section list with drag handles.** A list (`<ul>`) of rows: a drag handle button (`Bars`
+  icon, named "Move <section>"), the section's kind word and its first heading in the editing
+  language, a "Live data" `StatusChip` for sections filled from the academy's records, a "Hidden"
+  chip (icon and word) for hidden ones, the presence marker slot, and a `•••` menu with Move up,
+  Move down, Duplicate, Hide / Show and Remove (danger, last). The same list is the
+  `ContextMenu` (right-click / long-press). Reordering uses `@dnd-kit/sortable` with the
+  `PointerSensor` and the `KeyboardSensor` (space to lift, arrows to move, space to drop, Escape to
+  cancel) and translated live-region announcements; Move up / down are always there for anyone
+  who does not drag. Selecting a row selects the section in the preview and opens its settings.
+  The header and footer are fixed rows above and below the list (no handle).
+- **Section library.** "+ Add section" opens a dialog of cards, one per section kind that exists
+  (never "coming soon"): a brand pictogram, the kind's name and one line of what it shows, grouped
+  "Text and images" and "From your academy". Choosing one inserts it after the selection (or at
+  the end) and selects it.
+- **Device-width preview.** The preview is the real page in an `iframe` drawn at the device width
+  (Desktop fills the column, Tablet 820 px, Phone 390 px), centred on a `bg-surface-secondary`
+  ground with a 1 px `border-separator` frame, scaled down (never cropped) when the column is
+  narrower. It has a title naming the page and device for screen readers. The iframe's origin is
+  checked on every message, both ways, against the one expected origin; messages carry ids only.
+- **Preview switcher.** A `ViewSegment` over the preview: Website, Mobile app, Email, Invoice. The
+  last three are samples of the brand, labelled "Sample"; the device switcher shows only for
+  Website.
+- **Presence markers.** Who else has the editor open shows as `PresenceAvatars` in the top bar. A
+  section someone is editing carries a small avatar and "Editing" (never colour alone) on its row;
+  no cursors, no other person's selection drawn in the preview. While a Presence Event can't say
+  which section (it carries identity and state only), the top bar says who is editing in words
+  ("Sara is editing", with a pencil icon) beside the avatars instead.
+- **Shared live draft (editing together).** Where an editor binds to a shared document instead of
+  autosave (the Website editor with `sites.coedit`, plan sites-builder §18), the frame stays the
+  same and these change:
+  - The status words say where **this member's** work stands: "Connecting…", "Saving…" (their edits
+    are not in the stored draft yet), "Saved", "Reconnecting…", "Not connected". There is no
+    conflict reload: edits merge.
+  - Each section row's marker slot shows a 20 px initials avatar per other member on that section
+    and the word "Editing", with a screen-reader sentence ("Sara is editing this section"). Only a
+    section id travels; no carets or cursors anywhere, nothing drawn in the preview.
+  - Undo / Redo undo only this member's own steps.
+  - While the connection is down, editing pauses behind a warning `Notice` ("Reconnecting…, editing
+    is paused") and the editor rejoins with the latest copy. When the server ends the session (the
+    permission or the flag is gone), a warning `Notice` says so with a Reload action.
+  - A refused save of the shared draft shows its reason in the same `Notice` as a refused autosave,
+    without "Try again" (the next edit retries).
+- **"Shown on the website".** A screen that owns a record a published surface names (a team, a
+  trial session, a branch) shows a `StatusChip` (`Globe`, accent tone, "Shown on the website")
+  beside the record's name, so staff know a change there changes the public page. It renders
+  nothing at all while the editor's flag is off.
+- **Publish.** A `ConfirmDialog` (default tone) that lists what changes in words: pages and
+  sections added, changed and removed, then site settings; brand changes listed apart under
+  "Applies to the app, emails and invoices" and only for someone who may change the brand. The
+  answer reports the site and the brand separately; a half result says which half went through.
 
 ## 6. Copy
 

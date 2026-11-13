@@ -50,6 +50,8 @@ const DERIVED_PURPOSES: ReadonlySet<string> = new Set([
   "goal_photo",
   // An auto story's photo (assistant stories): children, so the shown copy carries no EXIF / GPS.
   "story_media",
+  // community (spec 055): members only ever get the derived copy, so EXIF / GPS never leaves.
+  "community_media",
 ]);
 
 export const isDerivable = (f: Pick<FileEntity, "purpose" | "mime">): boolean =>

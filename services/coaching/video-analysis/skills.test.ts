@@ -552,6 +552,7 @@ describe("retention and consent", () => {
     );
     const msg = {
       version: 1 as const,
+      dedupeKey: "test-consent",
       tenantId: w.tenantId,
       athleteId: w.p[4]!,
       kind: "skills_challenges",

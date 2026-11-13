@@ -361,7 +361,7 @@ export function ResourceView({
                           <span className="truncate type-caption font-semibold">{s.teamName}</span>
                           <SessionMarks session={s} />
                         </span>
-                        <span className="block truncate text-[11px] opacity-80">
+                        <span className="block truncate text-[11px] text-muted">
                           {formatClock(s.start, tz)} – {formatClock(s.end, tz)}
                         </span>
                         {s.canEdit ? (

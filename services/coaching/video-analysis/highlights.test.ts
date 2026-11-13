@@ -355,6 +355,7 @@ describe("consent withdrawal and retention", () => {
     );
     const msg = {
       version: 1 as const,
+      dedupeKey: "test-consent",
       tenantId: w.tenantId,
       athleteId: w.p[3]!,
       kind: "video",

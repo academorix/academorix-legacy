@@ -23,7 +23,10 @@ import {
   getRun,
   latestRun,
   queueRun,
+  recoverStaleStep,
   releaseStep,
+  STEP_RETRIES,
+  touchRun,
   type RunCheckpoint,
 } from "./demo-run-store";
 import type {
@@ -304,6 +307,8 @@ export interface DemoStepRunner {
     mode: DemoRunMode,
     name: string,
     state: DemoRunState | null,
+    /** The run, so a long step can beat its heartbeat (optional: tests). */
+    runId?: string,
   ): Promise<{ state: DemoRunState; result: DemoRunResult | null }>;
 }
 
@@ -313,13 +318,15 @@ const source = { password: null, useDemoPasswordSecret: true };
 
 const demoSteps: DemoStepRunner = {
   names: (mode) => (mode === "review" ? reviewStepNames() : demoStepNames(mode)),
-  async run(mode, name, prior) {
+  async run(mode, name, prior, runId) {
     if (mode === "review") {
       const state = await runReviewStep(name, prior, source);
       const last = name === reviewStepNames().at(-1);
       return { state, result: last ? reviewRunResult(state) : null };
     }
-    const state = await runDemoStep(name, prior, source);
+    const state = await runDemoStep(name, prior, source, {
+      beat: runId ? async () => void (await touchRun(runId)) : undefined,
+    });
     return { state, result: name === "coverage" ? demoRunResult(mode, state) : null };
   },
 };
@@ -336,11 +343,8 @@ const demoSteps: DemoStepRunner = {
  *     idempotent and resumes what exists). Otherwise run the same mode again to finish.
  * Exported with injectable steps and publisher for the tests.
  */
-/**
- * Retries of one step after a transient error (instance gone). Each retry resumes the half-done
- * step in place, so every attempt gets further; the review world's tenancy step is ~25 writes.
- */
-export const STEP_RETRIES = 4;
+// Defined in the store (its recovery shares it); re-exported for the worker's callers and tests.
+export { STEP_RETRIES };
 
 export async function runChainStep(
   msg: DemoSeedRequestedV1,
@@ -374,7 +378,7 @@ export async function runChainStep(
   };
   let out: { state: DemoRunState; result: DemoRunResult | null };
   try {
-    out = await steps.run(msg.mode, name, begun.state);
+    out = await steps.run(msg.mode, name, begun.state, msg.runId);
   } catch (e) {
     const why = message(e);
     if (
@@ -419,6 +423,49 @@ export async function runChainStep(
     withRows: result.coverage.withRows,
   });
 }
+
+/**
+ * Recover a lost step. The instance can vanish mid-step (memory, 2026-11-12 staging run) without
+ * anything throwing, so nothing republishes and the heartbeat just goes quiet. Called by the
+ * recovery cron: the running run whose heartbeat is older than STEP_STALE_MINUTES gets its
+ * current step republished (`attempt + 1`), up to STEP_RETRIES times; after that the run reads
+ * "interrupted" (demo-run-store.ts expireStale). The claim is one conditional UPDATE, so two
+ * triggers cannot republish the same step. Returns the republished message, if any.
+ */
+export async function recoverLostStep(
+  publish: (m: DemoSeedRequestedV1) => Promise<unknown> = (m) => demoSeedRequested.publish(m),
+  staleMinutes?: number,
+): Promise<DemoSeedRequestedV1 | undefined> {
+  const lost = await recoverStaleStep(staleMinutes);
+  if (!lost) return undefined;
+  const msg: DemoSeedRequestedV1 = {
+    version: 1,
+    requestedAt: new Date().toISOString(),
+    runId: lost.runId,
+    mode: lost.mode,
+    step: lost.step,
+    attempt: lost.attempt,
+  };
+  warn("demo-world step lost; republishing", { ...msg });
+  try {
+    await publish(msg);
+  } catch (e) {
+    // The step is released and its heartbeat fresh: the next cron tick tries again (counted).
+    error("demo-world step republish failed", { runId: lost.runId, error: message(e) });
+  }
+  return msg;
+}
+
+/** Private: the recovery cron's target (tenancy/jobs.ts). A no-op when no run is lost. */
+export const recoverDemoSeed = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/demo/recover" },
+  async (): Promise<{ republished: boolean; runId?: string; step?: number; attempt?: number }> => {
+    const m = await recoverLostStep();
+    return m
+      ? { republished: true, runId: m.runId, step: m.step, attempt: m.attempt }
+      : { republished: false };
+  },
+);
 
 export const _demoSeedWorker = new Subscription(demoSeedRequested, "demo-seed-worker", {
   handler: (msg) => runChainStep(msg),

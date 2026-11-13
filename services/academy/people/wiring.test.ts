@@ -179,7 +179,10 @@ describe("people ← scheduling / development / medical", () => {
 });
 
 describe("public registration link rate limit", () => {
-  const ip = () => `192.0.2.${Math.floor(Math.random() * 250)}`;
+  // A new network every call: a random one could repeat the network a test just filled (1 in 250),
+  // and "another network" would then hit its full bucket.
+  let network = 0;
+  const ip = () => `192.0.2.${++network}`;
 
   it("refuses a network over the limit with resource_exhausted + retryAfter", async () => {
     const addr = ip();

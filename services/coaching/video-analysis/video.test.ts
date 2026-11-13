@@ -328,6 +328,7 @@ describe("coach review", () => {
     );
     const r = await onConsentChanged({
       version: 1,
+      dedupeKey: "test-consent",
       tenantId: w.tenantId,
       athleteId: w.p[3]!,
       kind: "video_analysis",
@@ -347,6 +348,7 @@ describe("coach review", () => {
       (
         await onConsentChanged({
           version: 1,
+          dedupeKey: "test-consent",
           tenantId: w.tenantId,
           athleteId: w.p[3]!,
           kind: "video_analysis",

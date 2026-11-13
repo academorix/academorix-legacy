@@ -3,7 +3,8 @@
  * (ADR "not built": no runtime schema/resource engine) — adding a module is one line here.
  *
  *   development  everything on (a local backend, so every screen can be worked on)
- *   staging      everything on (the full demo world, for testing; owner decision 2026-10-04)
+ *   staging      everything on (the full demo world, for testing; owner decision 2026-10-04),
+ *                except a module marked `staging: false` (community: spec 055 review, 2026-11-11)
  *   production   the pilot set only
  *
  * `pilot: true` = on by default for an academy in production (the pilot set; open work in
@@ -50,6 +51,11 @@ export interface ModuleFlag {
   label: string;
   /** On in staging / production. */
   pilot: boolean;
+  /**
+   * Default in staging (absent = on). `false` only for a module that must not run on staging's
+   * shared data until its release gate is met (community, spec 055 review 2026-11-11).
+   */
+  staging?: boolean;
   /** Why it is off, or what flips it on (shown to nobody — for the next reader of this file). */
   note?: string;
 }
@@ -141,6 +147,12 @@ export const MODULE_FLAGS = {
   // --- communication ----------------------------------------------------------------
   announcements: { label: "Announcements & delivery log", pilot: true },
   messages: { label: "Messaging threads", pilot: true },
+  community: {
+    label: "Academy community",
+    pilot: false,
+    staging: false,
+    note: "spec 055: feed, stories, comments, reactions, live. User-generated content about children: off in production until the store answers, a named moderation process, the signed DPIA and the video-provider choice are done (decisions.md CD-9). The server refuses every call while it is off.",
+  },
   marketing: {
     label: "Marketing",
     pilot: false,
@@ -191,7 +203,14 @@ export function moduleEnabled(
 ): boolean {
   if (keysOf(overrides.off).has(key)) return false;
   if (keysOf(overrides.on).has(key)) return true;
-  return env !== "production" || MODULE_FLAGS[key].pilot;
+  return moduleDefault(key, env);
+}
+
+/** A module's default in an environment, before any override (one rule for every reader). */
+export function moduleDefault(key: ModuleKey, env: AppEnv): boolean {
+  if (env === "development") return true;
+  const m: ModuleFlag = MODULE_FLAGS[key];
+  return env === "staging" ? (m.staging ?? true) : m.pilot;
 }
 
 /**
@@ -213,7 +232,7 @@ export function moduleFlags(
     if (on.has(key)) return true;
     const live = remote?.() ?? null;
     if (live) return live.has(key);
-    return env !== "production" || MODULE_FLAGS[key].pilot;
+    return moduleDefault(key, env);
   };
 }
 
@@ -226,7 +245,8 @@ export function moduleFlags(
  *
  *   catalogue default (env) → global override → tenant override → user override
  *
- * Module flags are generated from MODULE_FLAGS (development: on, staging / production: `pilot`);
+ * Module flags are generated from MODULE_FLAGS (development: on, staging: `staging ?? true`,
+ * production: `pilot`);
  * capability flags are declared below. A screen that names a key outside the catalogue does not
  * compile (`FlagKey`). This is configuration, not experiments: experiments stay in PostHog.
  *
@@ -274,7 +294,7 @@ const MODULE_FLAG_DEFINITIONS = Object.fromEntries(
       label: m.label,
       kind: "module",
       type: "boolean",
-      default: { development: true, staging: true, production: m.pilot },
+      default: { development: true, staging: m.staging ?? true, production: m.pilot },
       tenantOverridable: true,
       userOverridable: false,
       ...(m.note ? { note: m.note } : {}),
@@ -341,12 +361,13 @@ export const CAPABILITY_FLAGS = {
     userOverridable: true,
   },
   /**
-   * Support chat in the mobile app (spec 046, criterion 6.10): a platform switch, off
-   * everywhere. With it on, the Messenger may load for Guardians only, after the Guardian's
-   * consent is recorded (`apps/mobile/lib/support-chat.ts`). Operators flip it globally.
+   * Website leads to the CRM: the landing's demo and DPA requests are sent to the
+   * self-hosted Twenty CRM (crm.academorix.com, UAE) as a Person plus an Opportunity
+   * (`services/comms/marketing/crm-twenty.ts`). Server-side only, off everywhere; it also needs
+   * the secrets `TwentyApiKey` and `TwentyBaseUrl`. Global only: a lead has no academy.
    */
-  "support.chat.mobile": {
-    label: "Support chat in the app",
+  "marketing.crm.twenty": {
+    label: "Website leads to the Twenty CRM",
     kind: "capability",
     type: "boolean",
     default: { development: false, staging: false, production: false },
@@ -977,6 +998,51 @@ export const CAPABILITY_FLAGS = {
     type: "boolean",
     default: { development: false, staging: true, production: false },
     tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The academy Website editor (plan sites-builder-2026-11-12): the full-screen editor, the v2
+   * site document (`PUT /marketing/site` with a v2 draft) and its preview. Off in staging and
+   * production until the editor is signed off; a Platform Operator turns it on for one academy.
+   * With it off, Settings → Website and Settings → Branding behave exactly as before.
+   */
+  "sites.builder": {
+    label: "Website editor",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * The redesigned academy website renderer (plan sites-builder-2026-11-12, Stage 1). Read when
+   * the academy publishes: the publish records which renderer the live copy uses, because the
+   * public site has no signed-in caller to read flags with. Off in staging and production; a
+   * Platform Operator turns it on for one academy, and it takes effect at its next publish. A
+   * site saved by the Website editor (v2) always uses the new renderer.
+   */
+  "sites.renderer": {
+    label: "Website: new design",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * Website co-editing (plan sites-builder-2026-11-12 §18, Stage 3b): several members edit one
+   * shared live draft of the website at once (`/website/sync`, a Yjs document stored by
+   * marketing), instead of the Website editor's autosave with its version guard. Needs
+   * `sites.builder` too; both are checked on the server. Off everywhere until the owner signs it
+   * off; a Platform Operator turns it on for one academy. With it off the Website editor behaves
+   * exactly as in 3a.
+   */
+  "sites.coedit": {
+    label: "Website: edit together",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: true,
     userOverridable: false,
   },
 } as const satisfies Record<string, FlagDefinition>;

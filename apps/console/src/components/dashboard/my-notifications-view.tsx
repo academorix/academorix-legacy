@@ -20,6 +20,7 @@ import { useCanOpen } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
 import { PageShell } from "./layout";
+import { useCategoryOffered } from "./notifications/labels";
 import { ErrorNote, RowsSkeleton } from "./ui";
 
 /*
@@ -36,6 +37,7 @@ export function MyNotificationsPanel({
 } = {}) {
   const t = useT();
   const canOpen = useCanOpen();
+  const offered = useCategoryOffered();
   const prefs = useNotificationPreferences();
   const save = useUpdateNotificationPreferences();
   const title = t("console.me.notifications.title");
@@ -78,54 +80,56 @@ export function MyNotificationsPanel({
             </tr>
           </thead>
           <tbody>
-            {v.categories.map((cat) => (
-              <tr key={cat.category} className="border-b border-separator last:border-0">
-                <th className="px-3 py-2 text-start font-normal" scope="row">
-                  <span className="block font-medium">{cat.label}</span>
-                  {cat.mandatoryReason ? (
-                    <span className="type-caption block text-muted">{cat.mandatoryReason}</span>
-                  ) : null}
-                </th>
-                {channels.map((ch) => {
-                  const label = `${cat.label} · ${ch.label}`;
-                  // FOLLOWUP-G: SMS / WhatsApp only where a kind of the category may use them.
-                  if (!textCellOffered(cat.category, ch.channel))
+            {v.categories
+              .filter((cat) => offered(cat.category))
+              .map((cat) => (
+                <tr key={cat.category} className="border-b border-separator last:border-0">
+                  <th className="px-3 py-2 text-start font-normal" scope="row">
+                    <span className="block font-medium">{cat.label}</span>
+                    {cat.mandatoryReason ? (
+                      <span className="type-caption block text-muted">{cat.mandatoryReason}</span>
+                    ) : null}
+                  </th>
+                  {channels.map((ch) => {
+                    const label = `${cat.label} · ${ch.label}`;
+                    // FOLLOWUP-G: SMS / WhatsApp only where a kind of the category may use them.
+                    if (!textCellOffered(cat.category, ch.channel))
+                      return (
+                        <td key={ch.channel} className="px-3 py-2 text-center text-muted">
+                          <span aria-hidden>–</span>
+                          <span className="sr-only">
+                            {t("console.me.notifications.notOffered", { label })}
+                          </span>
+                        </td>
+                      );
+                    const locked = cat.locked.includes(ch.channel);
                     return (
-                      <td key={ch.channel} className="px-3 py-2 text-center text-muted">
-                        <span aria-hidden>–</span>
-                        <span className="sr-only">
-                          {t("console.me.notifications.notOffered", { label })}
+                      <td key={ch.channel} className="px-3 py-2 text-center">
+                        <span className="inline-flex items-center gap-1">
+                          <Switch
+                            aria-label={
+                              locked ? `${label} — ${t("console.onb.notifications.locked")}` : label
+                            }
+                            isDisabled={locked || save.isPending}
+                            isSelected={
+                              locked || channelEnabled(v.preference, cat.category, ch.channel)
+                            }
+                            size="sm"
+                            onChange={(on) => void toggle(cat.category, ch.channel, on)}
+                          >
+                            <Switch.Content>
+                              <Switch.Control>
+                                <Switch.Thumb />
+                              </Switch.Control>
+                            </Switch.Content>
+                          </Switch>
+                          {locked ? <Lock aria-hidden className="size-3 text-muted" /> : null}
                         </span>
                       </td>
                     );
-                  const locked = cat.locked.includes(ch.channel);
-                  return (
-                    <td key={ch.channel} className="px-3 py-2 text-center">
-                      <span className="inline-flex items-center gap-1">
-                        <Switch
-                          aria-label={
-                            locked ? `${label} — ${t("console.onb.notifications.locked")}` : label
-                          }
-                          isDisabled={locked || save.isPending}
-                          isSelected={
-                            locked || channelEnabled(v.preference, cat.category, ch.channel)
-                          }
-                          size="sm"
-                          onChange={(on) => void toggle(cat.category, ch.channel, on)}
-                        >
-                          <Switch.Content>
-                            <Switch.Control>
-                              <Switch.Thumb />
-                            </Switch.Control>
-                          </Switch.Content>
-                        </Switch>
-                        {locked ? <Lock aria-hidden className="size-3 text-muted" /> : null}
-                      </span>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
+                  })}
+                </tr>
+              ))}
           </tbody>
         </table>
       </div>

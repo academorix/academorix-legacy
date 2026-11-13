@@ -37,6 +37,8 @@ export const ROOM_TYPES = [
   "register",
   "invoice",
   "thread",
+  /** The academy website being edited: `site:<tenant id>`, admitted by marketing (sites-builder §3). */
+  "site",
 ] as const;
 export type RoomType = (typeof ROOM_TYPES)[number];
 
@@ -229,6 +231,14 @@ export type DocServerMessage =
     }
   | { t: "peer_left"; key: string }
   | { t: "degraded"; mode: "partial" }
+  /**
+   * The owning service stored a snapshot of the document (the website's shared draft, plan
+   * sites-builder §18.4): the record's version now and the server's state vector at that moment,
+   * so a client knows when its own edits are in the stored record. Live Boards never send it.
+   */
+  | { t: "saved"; version: number; sv: string }
+  /** The owning service refused the latest snapshot (`problem` in words); the record is unchanged. */
+  | { t: "refused"; code: string; problem: string | null }
   | { t: "error"; code: DocErrorCode };
 
 export type DocErrorCode =

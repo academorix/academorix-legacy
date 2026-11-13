@@ -119,12 +119,15 @@ export async function joinU10(
   );
 }
 
-export async function opsWorld(label = "ops", opts: { u10Size?: number } = {}): Promise<OpsWorld> {
+export async function opsWorld(
+  label = "ops",
+  opts: { u10Size?: number; name?: string } = {},
+): Promise<OpsWorld> {
   const t = await tenancy.provisionTenant({
     accountId: null,
     accountName: `${label} group`,
     slug: testSlug(label),
-    name: `${label} academy`,
+    name: opts.name ?? `${label} academy`,
     businessType: "academy",
     brandColor: "#123456",
     reportingCurrency: "AED",

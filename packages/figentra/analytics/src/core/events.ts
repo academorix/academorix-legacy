@@ -118,6 +118,21 @@ export const ACADEMORIX_EVENTS = defineEvents({
   settings_search_miss: { query_length: p.number() },
   // spec 057 §3.4: the variant id is a coded icon name, never a person.
   app_icon_changed: { variant: p.label(), source: p.enum(["member", "academy_offer"]) },
+  // Academy community (spec 055): enums and counts only — never a caption, a name or an id of a
+  // person, a post or an athlete.
+  community_post_created: {
+    kind: p.enum(["post", "story", "share"]),
+    audience: p.enum(["academy", "branch", "team"]),
+    media: p.enum(["none", "photo", "video"]),
+    held: p.boolean(),
+  },
+  community_story_viewed: { audience: p.enum(["academy", "branch", "team"]) },
+  community_live_joined: { state: p.enum(["live", "replay"]) },
+  community_reported: {
+    target: p.enum(["post", "story", "comment", "live"]),
+    reason: p.enum(["inappropriate", "child_safety", "bullying", "spam", "other"]),
+  },
+
   // --- acquisition funnel (row 20.16): one event, the step is an enum; never who --------
   // Paid / renewed / cancelled are server-side conversions (billing), not client events.
   funnel_step: {

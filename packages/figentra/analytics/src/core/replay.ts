@@ -12,6 +12,10 @@ export const REPLAY_BLOCKED_ROUTES: readonly RegExp[] = [
   /(^|\/)incidents?(\/|$)/i,
   /(^|\/)report-incident(\/|$)/i,
   /(^|\/)(rtp|return-to-play)(\/|$)/i,
+  // The academy community (spec 055): its moderation queue carries report notes (special
+  // category), and the console's moderation and oversight are tabs of the one community route,
+  // so the whole community is off (children's photos and names are there too).
+  /(^|\/)community(\/|$)/i,
 ];
 
 export function replayAllowedOn(

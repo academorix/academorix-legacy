@@ -8,18 +8,22 @@ import { agentInstructions } from "./agent/instructions";
 import { specialTerms } from "./checks";
 import { helpCorpus, wantsHelp } from "./help";
 import { HELP_CORPUS } from "./generated/help-corpus";
+import { readHelpArticles, splitFrontmatter } from "../../scripts/help-articles";
 import {
   buildHelpCorpus,
+  helpArticleSection,
   HELP_CORPUS_MAX,
   HELP_LOCALES,
   looksLikeHowTo,
+  mdxToHelpLines,
 } from "./help-corpus-build";
 import { NO_PROFILE } from "./agent/profile";
 
 /*
- * The help corpus (docs/plans/ai-assistant-phases-2026-11-11.md item 7): public in-product help
- * only, current with the catalogs (run `pnpm --filter @academorix/backend help-corpus:gen` when
- * this fails), within the engine's 120 000-character limit, with no special-category words.
+ * The help corpus (docs/plans/ai-assistant-phases-2026-11-11.md item 7): public help only (the
+ * catalogs' in-product help and the Help Centre articles in apps/docs/content/docs), current with
+ * both (run `pnpm --filter @academorix/backend help-corpus:gen` when this fails), within the
+ * engine's 120 000-character limit, with no special-category words.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -28,10 +32,18 @@ const catalog = (l: string) =>
     readFileSync(resolve(here, `../../../packages/figentra/i18n/locales/${l}.json`), "utf8"),
   ) as Record<string, unknown>;
 const exclude = (t: string) => specialTerms(t).length > 0;
+const root = resolve(here, "../../..");
 
 describe("generated help corpus", () => {
-  it.each(HELP_LOCALES)("%s is current with the catalog", (l) => {
-    expect(HELP_CORPUS[l]).toBe(buildHelpCorpus(catalog(l), exclude));
+  it.each(HELP_LOCALES)("%s is current with the catalog and the Help Centre articles", (l) => {
+    expect(HELP_CORPUS[l]).toBe(buildHelpCorpus(catalog(l), exclude, readHelpArticles(root, l)));
+  });
+
+  it("holds every English Help Centre article the filters keep, none cut off by the limit", () => {
+    const articles = readHelpArticles(root, "en");
+    expect(articles.length).toBeGreaterThan(20);
+    const kept = articles.filter((a) => helpArticleSection(a, exclude) !== null);
+    for (const a of kept) expect(HELP_CORPUS.en).toContain(`Help Centre article: ${a.url}`);
   });
 
   it.each(HELP_LOCALES)("%s fits the engine's limit and holds only help text", (l) => {
@@ -83,6 +95,85 @@ describe("buildHelpCorpus", () => {
 
   it("without the special-category filter every page is kept", () => {
     expect(buildHelpCorpus(tiny)).toContain("## Medical cards");
+  });
+});
+
+describe("Help Centre articles (MDX)", () => {
+  const mdx = [
+    'import { X } from "y";',
+    "",
+    "## Invite a family",
+    "",
+    "Open **Families** and press [Invite](/people-and-families/families).",
+    "It works for `7 days`.",
+    "",
+    '<Callout title="Held until you go live">',
+    "  Invitations wait until then.",
+    "</Callout>",
+    "",
+    "1. Pick the child.",
+    "2. Send it.",
+    "",
+    "| Role | Use |",
+    "| --- | --- |",
+    "| Owner | Everything |",
+    "",
+    "## Medical cards",
+    "",
+    "Shown to on-duty coaches.",
+    "",
+    "Write to hello@academorix.com.",
+  ].join("\n");
+
+  it("turns MDX into plain lines: headings, paragraphs, list items, table rows", () => {
+    expect(mdxToHelpLines(mdx)).toEqual([
+      "Invite a family:",
+      "Open Families and press Invite. It works for 7 days.",
+      "Held until you go live",
+      "Invitations wait until then.",
+      "- Pick the child.",
+      "- Send it.",
+      "Role · Use",
+      "Owner · Everything",
+      "Medical cards:",
+      "Shown to on-duty coaches.",
+      "Write to hello@academorix.com.",
+    ]);
+  });
+
+  it("one section per article; special-category, email and emptied headings left out", () => {
+    const article = {
+      title: "Family invites",
+      description: "Invite guardians.",
+      body: mdx,
+      url: "https://help.academorix.com/x",
+    };
+    expect(helpArticleSection(article, exclude)).toBe(
+      [
+        "## Family invites",
+        "Invite guardians.",
+        "Invite a family:",
+        "Open Families and press Invite. It works for 7 days.",
+        "Held until you go live",
+        "Invitations wait until then.",
+        "- Pick the child.",
+        "- Send it.",
+        "Role · Use",
+        "Owner · Everything",
+        "Shown to on-duty coaches.",
+        "Help Centre article: https://help.academorix.com/x",
+      ].join("\n"),
+    );
+    expect(helpArticleSection({ ...article, title: "Medical records" }, exclude)).toBeNull();
+  });
+
+  it("reads frontmatter, and only translated files for Arabic and Russian", () => {
+    expect(splitFrontmatter('---\ntitle: "A: b"\ndescription: C\n---\nBody').data).toEqual({
+      title: "A: b",
+      description: "C",
+    });
+    for (const l of ["ar", "ru"] as const)
+      for (const a of readHelpArticles(root, l)) expect(a.url).toContain(`/${l}`);
   });
 });
 

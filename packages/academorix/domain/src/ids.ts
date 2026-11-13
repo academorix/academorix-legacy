@@ -142,6 +142,16 @@ export const ID_PREFIX = {
   thread: "thr",
   /** Messaging (M10): one message in a thread. */
   message: "msg",
+  /** Community (spec 055): a feed post, status post, story or share. */
+  communityPost: "cpo",
+  /** Community: a comment or a reply on a post or a live session. */
+  communityComment: "ccm",
+  /** Community: a member's report of a post, comment or live session. */
+  communityReport: "crp",
+  /** Community: one moderator decision (approve, remove, restore, escalate). */
+  communityModeration: "cma",
+  /** Community: a live stream session. */
+  communityLive: "clv",
   /** Documents: an uploaded file slot (`services/platform/files`, private bucket). */
   file: "fil",
   /** Documents: a waiver / consent form template in the template library. */

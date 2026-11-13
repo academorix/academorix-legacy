@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { rlsState, schemaDrift } from "@academorix/backend-kit/schema-checks";
 import { getOrm } from "./orm";
 
-const GLOBAL = ["known_tenants", "short_link_codes", "website_leads"];
+const GLOBAL = ["crm_leads", "known_tenants", "short_link_codes", "website_leads"];
 
 describe("marketing migrations", () => {
   it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {
@@ -21,6 +21,7 @@ describe("marketing migrations", () => {
       "short_links",
       "short_link_scans",
       "site_documents",
+      "site_live_documents",
       "referral_codes",
       "referrals",
     ];

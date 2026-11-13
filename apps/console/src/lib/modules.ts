@@ -80,6 +80,7 @@ const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKey])[] =
   ["/communication/notifications", "announcements"],
   ["/settings/notifications", "announcements"],
   ["/communication/messages", "messages"],
+  ["/communication/community", "community"],
   // marketing (spec 048) — promotional, separate from communication
   ["/marketing", "marketing"],
   ["/reports", "reports"],

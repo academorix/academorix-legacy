@@ -1,14 +1,17 @@
 // Cloudflare Workers static assets for the console SPA.
-// CI deploys it (.github/workflows/deploy-staging.yml on push to main, release.yml for
-// production); `pnpm --filter @academorix/console build` then `wrangler deploy` also works by hand.
+// CI deploys it (.github/workflows/frontends.yml: staging on push to main, dev on a green push to
+// integrate/launch, production after approval; previews.yml per pull request).
 //
 // Build (the Vite env is baked in at build time; none of these are secrets). The API origin
 // comes from the environment, per environment:
 //   production  VITE_APP_ENV=production VITE_API_URL=https://api.academorix.com
 //               VITE_COOKIE_DOMAIN=.academorix.com VITE_LANDING_URL=https://academorix.com
 //   staging     VITE_APP_ENV=staging VITE_API_URL=https://staging.api.academorix.com
-//               (https://staging.api.academorix.com once that custom domain exists in Encore)
 //               VITE_COOKIE_DOMAIN=.academorix.com VITE_LANDING_URL=https://staging.academorix.com
+//   staging-aws VITE_APP_ENV=staging VITE_API_URL=https://api.academorix.online
+//               VITE_COOKIE_DOMAIN=.academorix.online VITE_CONSOLE_APEX=academorix.online
+//   dev/preview VITE_APP_ENV=staging VITE_API_SAME_ORIGIN=1 VITE_CONSOLE_APEX="" (workers.dev);
+//               tools/scripts/deploy-frontends.sh sets them all
 //   pnpm --filter @academorix/console build
 // vite.config.ts refuses a staging / production build without VITE_API_URL; the console only
 // ever talks to the API (no demo data), and staging / production show the pilot modules only.
@@ -48,7 +51,10 @@
     { "pattern": "*/*", "zone_name": "academorix.com" },
   ],
 
-  // Staging (test data only): `wrangler deploy --env staging` after a VITE_APP_ENV=staging build.
+  // Staging (test data only): `wrangler deploy --env staging` after a VITE_APP_ENV=staging build;
+  // today's hosts, unchanged. `env.staging-aws` below is the production host map on
+  // academorix.online, deployed only after the owner's cutover (docs/runbooks/review-loop.md §4.7).
+  // `routes` is inherited by every env: each block below names its own (dev / preview: none).
   "env": {
     "staging": {
       "name": "academorix-console-staging",
@@ -58,6 +64,46 @@
       // app. / auth. / go. Custom Domains plus a `*.academorix.dev/*` route on that zone.
       "vars": { "APEX": "", "API_ORIGIN": "https://staging.api.academorix.com" },
       "routes": [{ "pattern": "staging.console.academorix.com", "custom_domain": true }],
+    },
+    // staging-aws (UAE): the production host map on academorix.online (owner direction
+    // 2026-11-13; docs/runbooks/review-loop.md). Deployed only once the repository variable
+    // STAGING_ENCORE_ENV=staging-aws is set. ZONE routes only, never `custom_domain`.
+    "staging-aws": {
+      "name": "academorix-console-staging-aws",
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "vars": { "APEX": "academorix.online", "API_ORIGIN": "https://api.academorix.online" },
+      "routes": [
+        { "pattern": "app.academorix.online/*", "zone_name": "academorix.online" },
+        { "pattern": "auth.academorix.online/*", "zone_name": "academorix.online" },
+        { "pattern": "console.academorix.online/*", "zone_name": "academorix.online" },
+        { "pattern": "*.academorix.online/*", "zone_name": "academorix.online" },
+      ],
+    },
+    // Dev (tracks integrate/launch; the Encore Cloud environment, fake demo data only): workers.dev
+    // only, https://academorix-console-dev.academorix.workers.dev. No host map; the API is served
+    // on this origin (worker/same-origin-api.ts) so the session cookie is first-party. The deploy
+    // passes the API origin of DEV_ENCORE_ENV with `--var API_ORIGIN:…`.
+    "dev": {
+      "name": "academorix-console-dev",
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "workers_dev": true,
+      "vars": {
+        "APEX": "",
+        "API_ORIGIN": "https://dev-academorix-xt52.encr.app",
+        "API_PROXY": "same-origin",
+      },
+      "routes": [],
+    },
+    // Pull-request previews: never deployed to a route; each PR uploads a version with the alias
+    // `pr-<N>` (https://pr-<N>-academorix-console-preview.academorix.workers.dev) and its own
+    // `--var API_ORIGIN:https://pr<N>-academorix-xt52.encr.app` (.github/workflows/previews.yml).
+    "preview": {
+      "name": "academorix-console-preview",
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "workers_dev": false,
+      "preview_urls": true,
+      "vars": { "APEX": "", "API_ORIGIN": "", "API_PROXY": "same-origin" },
+      "routes": [],
     },
   },
 }

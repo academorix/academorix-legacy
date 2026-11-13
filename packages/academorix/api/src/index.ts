@@ -59,6 +59,7 @@ export * from "./activity";
 export * from "./support";
 export * from "./reports";
 export * from "./messaging";
+export * from "./community";
 export * from "./documents";
 export * from "./files";
 export * from "./search";

@@ -24,6 +24,7 @@ import { PushPrimerCard } from "@/components/notifications/push-primer-card";
 import { headerAction, headerTextAction } from "@/components/header-toolbar";
 import { Empty } from "@/components/ui/empty";
 import { ListScreen, QueryState } from "@/components/ui/screen";
+import { useNotificationCategoryOffered } from "@/lib/modules";
 import { useI18n } from "@/lib/i18n";
 
 const FOLDERS: { value: InboxFolder; labelKey: AcademorixMessageKey }[] = [
@@ -36,6 +37,7 @@ const FOLDERS: { value: InboxFolder; labelKey: AcademorixMessageKey }[] = [
 /** The inbox: folders, category filters, inline safe actions, deep links. */
 export default function NotificationsInbox() {
   const { t } = useI18n();
+  const offered = useNotificationCategoryOffered();
   const [folder, setFolder] = useState<InboxFolder>("all");
   const [category, setCategory] = useState<NotificationCategory | null>(null);
   const [query, setQuery] = useState("");
@@ -135,7 +137,7 @@ export default function NotificationsInbox() {
             <Stack.Toolbar.MenuAction isOn={category === null} onPress={() => setCategory(null)}>
               {t("mobile.notifications.inbox.everything")}
             </Stack.Toolbar.MenuAction>
-            {NOTIFICATION_CATEGORIES.map((c) => (
+            {NOTIFICATION_CATEGORIES.filter(offered).map((c) => (
               <Stack.Toolbar.MenuAction
                 key={c}
                 isOn={category === c}
@@ -225,7 +227,7 @@ export default function NotificationsInbox() {
                     selected={category === null}
                     onPress={() => setCategory(null)}
                   />
-                  {NOTIFICATION_CATEGORIES.map((c) => (
+                  {NOTIFICATION_CATEGORIES.filter(offered).map((c) => (
                     <FilterChip
                       key={c}
                       label={categoryLabel(c)}

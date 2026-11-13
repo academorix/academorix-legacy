@@ -39,15 +39,21 @@ export const safetyAlert = new Topic<SafetyAlertV1>("safety-alert", {
 });
 
 /**
- * `safety.consent-changed` v1 — a Consent Centre decision changed (only on a real change, never a
- * repeat of the current answer; published after the commit). Ids, the kind and the decision only:
- * no names, no note. Assistant deletes its stored AI drafts about a child when the "ai" consent is
- * withdrawn (C9, review F9); video-analysis acts on a `video_analysis` withdrawal (phase 5a, ADR
- * 0041: unlinks the athlete's tracks and deletes their derived metrics); other services may act on
- * their own kinds.
+ * `safety.consent-changed` v1 — a guardian (or an adult athlete) changed a Consent Centre
+ * decision. Ids, the kind and the new answer only (no names, no note). Published after the
+ * decision is committed; at-least-once, so a consumer keeps the latest by `occurredAt`.
+ * Community follows it; Assistant deletes its stored AI drafts about a child when the "ai"
+ * consent is withdrawn (C9, review F9); video-analysis acts on a `video_analysis` withdrawal (phase
+ * 5a, ADR 0041: unlinks the athlete's tracks and deletes their derived metrics) and on
+ * `skills_challenges` / `video`; other services may act on their own kinds.
+ *
+ *   kind     a Consent Centre kind (photo | video | medical_sharing | data_sharing | marketing |
+ *            ai | video_analysis | leaderboard_name | skills_challenges)
+ *   granted  the new answer (the Consent Centre is opt-in: no decision = not granted)
  */
 export interface ConsentChangedV1 {
   version: 1;
+  dedupeKey: string;
   tenantId: string;
   athleteId: string;
   /** A Consent Centre kind (`photo` … `ai`, `video_analysis`). */

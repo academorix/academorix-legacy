@@ -1,0 +1,73 @@
+# Help Centre translations
+
+The Help Centre (`apps/docs`, help.academorix.com) is written in English first. Arabic (`/ar`, right to left) and
+Russian (`/ru`) have every page from day one, but an article without its own translation shows the English
+text with a notice ("not yet available in Arabic / Russian"), reads left to right inside the Arabic layout, is
+kept out of the sitemap and search engines (`noindex`, canonical to English), and stays out of that language's
+assistant help corpus. Nothing here is machine-translated.
+
+No good long-form Arabic or Russian source exists for these articles in the repo (the closest are the legal
+pages in `apps/web/lib/marketing/content/{ar,ru}`, which await legal review, and the short in-product help in
+`packages/figentra/i18n/locales/{ar,ru}.json`, which the console already shows). So every article below needs a
+**native translation**.
+
+## How to add a translation
+
+1. Copy `content/docs/<path>.mdx` to `content/docs/<path>.ar.mdx` (or `.ru.mdx`) and translate the frontmatter
+   `title` and `description` and the body. Keep links, headings' meaning and component names (`<Callout>`, `<Cards>`).
+   Arabic: Modern Standard Arabic, "Academorix" stays in Latin letters in running text, Latin digits.
+2. Change the article's row below to `translated (<date>, <translator>)` for that language.
+3. Run `pnpm --filter @academorix/backend help-corpus:gen` (the article joins that language's assistant corpus).
+4. `pnpm --filter @academorix/docs test` checks this table against the files.
+
+## Interface
+
+The site's own words (`lib/copy.ts`: `COPY` and `UI_TRANSLATIONS`) and the section titles (`content/docs/**/meta.ar.json`,
+`meta.ru.json`) are in Arabic and Russian already. Where the product catalogs had the same phrase (Help Centre, Search,
+Page not found, Contact support, Light / Dark …) their wording is reused; the rest was written for this site and
+**needs a native review** before launch.
+
+## Articles
+
+| Section | File | Arabic | Russian |
+| --- | --- | --- | --- |
+| Home: Academorix Help Centre | `index.mdx` | needs native translation | needs native translation |
+| Getting started: Getting started as an academy owner | `getting-started/owners.mdx` | needs native translation | needs native translation |
+| Getting started: Getting started as staff | `getting-started/staff.mdx` | needs native translation | needs native translation |
+| Getting started: Roles and what each can do | `getting-started/roles.mdx` | needs native translation | needs native translation |
+| Getting started: Signing in and two-step verification | `getting-started/sign-in-and-security.mdx` | needs native translation | needs native translation |
+| Academy setup: Organisations, branches and regions | `academy-setup/structure.mdx` | needs native translation | needs native translation |
+| Academy setup: Seasons, age groups and teams | `academy-setup/seasons-and-teams.mdx` | needs native translation | needs native translation |
+| Academy setup: Sports and terminology | `academy-setup/sports-and-terminology.mdx` | needs native translation | needs native translation |
+| Academy setup: Academy settings, branding and notifications | `academy-setup/settings.mdx` | needs native translation | needs native translation |
+| People and families: Athletes | `people-and-families/athletes.mdx` | needs native translation | needs native translation |
+| People and families: Registrations, waitlists, offers and trials | `people-and-families/registrations.mdx` | needs native translation | needs native translation |
+| People and families: Families and guardians | `people-and-families/families.mdx` | needs native translation | needs native translation |
+| People and families: Staff, invitations and credentials | `people-and-families/staff-and-credentials.mdx` | needs native translation | needs native translation |
+| Schedule and attendance: Scheduling sessions | `schedule-and-attendance/sessions.mdx` | needs native translation | needs native translation |
+| Schedule and attendance: Taking attendance | `schedule-and-attendance/registers.mdx` | needs native translation | needs native translation |
+| Schedule and attendance: Check-in, pickup and ratios | `schedule-and-attendance/check-in-and-pickup.mdx` | needs native translation | needs native translation |
+| Schedule and attendance: Bookings and session credits | `schedule-and-attendance/bookings-and-credits.mdx` | needs native translation | needs native translation |
+| Payments and invoices: Invoices and payment plans | `payments-and-invoices/invoices.mdx` | needs native translation | needs native translation |
+| Payments and invoices: Taking payments | `payments-and-invoices/taking-payments.mdx` | needs native translation | needs native translation |
+| Payments and invoices: Refunds and wallet credit | `payments-and-invoices/refunds.mdx` | needs native translation | needs native translation |
+| Payments and invoices: Memberships, pricing and discounts | `payments-and-invoices/memberships-and-pricing.mdx` | needs native translation | needs native translation |
+| Safeguarding and medical: What staff can and can't see | `safety/who-can-see-what.mdx` | needs native translation | needs native translation |
+| Safeguarding and medical: Raising a safeguarding concern | `safety/raising-a-concern.mdx` | needs native translation | needs native translation |
+| Safeguarding and medical: Incidents, return to play and emergencies | `safety/incidents-and-emergencies.mdx` | needs native translation | needs native translation |
+| Safeguarding and medical: Consents and the access log | `safety/consents-and-access-log.mdx` | needs native translation | needs native translation |
+| The mobile app: Getting the app and joining your academy | `mobile-app/getting-the-app.mdx` | needs native translation | needs native translation |
+| The mobile app: The app for families | `mobile-app/families.mdx` | needs native translation | needs native translation |
+| The mobile app: The app for coaches and staff | `mobile-app/coaches.mdx` | needs native translation | needs native translation |
+| The mobile app: The app for athletes | `mobile-app/athletes.mdx` | needs native translation | needs native translation |
+| The mobile app: Notifications and preferences | `mobile-app/notifications.mdx` | needs native translation | needs native translation |
+| Privacy and data: Where your data is stored | `privacy-and-data/where-data-is-stored.mdx` | needs native translation | needs native translation |
+| Privacy and data: AI features and your data | `privacy-and-data/ai.mdx` | needs native translation | needs native translation |
+| Privacy and data: Exporting or deleting your data | `privacy-and-data/your-data.mdx` | needs native translation | needs native translation |
+| Privacy and data: Cookies and analytics choices | `privacy-and-data/cookies-and-analytics.mdx` | needs native translation | needs native translation |
+| Troubleshooting: Problems signing in | `troubleshooting/signing-in.mdx` | needs native translation | needs native translation |
+| Troubleshooting: Emails and notifications not arriving | `troubleshooting/messages-not-arriving.mdx` | needs native translation | needs native translation |
+| Troubleshooting: A page or record is missing | `troubleshooting/missing-pages-or-data.mdx` | needs native translation | needs native translation |
+| Troubleshooting: App updates and working offline | `troubleshooting/app-problems.mdx` | needs native translation | needs native translation |
+| Troubleshooting: Letting support see your account | `troubleshooting/support-access.mdx` | needs native translation | needs native translation |
+| Troubleshooting: Contacting support | `troubleshooting/contact-support.mdx` | needs native translation | needs native translation |

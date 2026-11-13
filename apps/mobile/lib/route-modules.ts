@@ -42,6 +42,7 @@ export const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKe
   ["/goals", "goals"],
   ["/athlete/goals", "goals"],
   ["/messages", "messages"],
+  ["/community", "community"],
   ["/players", "athletes"],
   ["/teams", "teams"],
   ["/medical/team", "medical"],

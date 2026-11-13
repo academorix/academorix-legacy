@@ -79,7 +79,10 @@ export const PLATFORM_ERROR_CODES = [
   // config
   "config_flag_cannot_be_overridden_at_layer",
   "config_flag_takes",
+  "config_community_needs_readiness",
+  "config_community_one_academy_at_a_time",
   "config_is_not_capability_flag",
+  "config_is_not_module_flag",
   "config_operator_factor_required",
   "config_platform_operators_only",
   "config_reason_is_required",
@@ -319,6 +322,7 @@ export const PLATFORM_ERROR_CODES = [
   "settings_is_readable_by_only",
   "settings_needs_non_empty_value",
   "settings_needs_plan",
+  "settings_module_is_off",
   "settings_no_active_tenant_switch_tenant_first",
   "settings_not_your_own_setting",
   "settings_platform_settings_are_for_operators",
@@ -643,4 +647,8 @@ export const PLATFORM_ERROR_CODES = [
   "identity_tenantid_and_userid_must_be_public_ids",
   "tenancy_brand_import_bad_site",
   "tenancy_brand_import_not_configured",
+  "tenancy_website_editor_is_not_available",
+  "tenancy_brand_changed_reload_and_try_again",
+  "tenancy_brand_changed_after_staged",
+  "tenancy_logo_must_be_uploaded_academy_logo",
 ] as const;

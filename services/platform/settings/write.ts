@@ -10,6 +10,7 @@ import {
 } from "@academorix/settings";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
+import { config } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission } from "../../lib/authz";
@@ -336,6 +337,37 @@ async function persistSecret(
   };
 }
 
+/*
+ * Settings of a module switched off for the caller's academy are not written (review
+ * 2026-11-12, F2, matching the console's `settingOffered`): the console never offers them, and
+ * a direct call is refused the same way. The one exception is what an owner prepares before a
+ * Platform Operator switches the module on: the community's moderation contact.
+ */
+const MODULE_SETTING_PREFIXES: readonly (readonly [prefix: string, module: string])[] = [
+  ["community.", "community"],
+];
+const PREPARE_FIRST_KEYS: ReadonlySet<string> = new Set(["community.moderationContact"]);
+export const MODULE_OFF_SETTING = (module: string) =>
+  module === "community"
+    ? "The community isn't switched on for this academy, so its settings can't be changed yet"
+    : `The ${module} module isn't switched on for this academy, so its settings can't be changed yet`;
+
+/** The module whose switch gates writing `key` (null: none, or a prepare-first key). */
+export function settingModule(key: string): string | null {
+  if (PREPARE_FIRST_KEYS.has(key)) return null;
+  for (const [prefix, module] of MODULE_SETTING_PREFIXES) if (key.startsWith(prefix)) return module;
+  return null;
+}
+
+/** Refuses a write of a module's setting while that module is off for the caller's academy. */
+async function requireModuleOn(a: AuthData, key: string, scope: string): Promise<void> {
+  const module = settingModule(key);
+  if (!module || scope === "platform") return;
+  // The caller's own answer, as the console shows it (a config failure is not read as "on").
+  const { on } = await config.moduleFlag({ key: module }, { authData: a });
+  if (!on) throw coded.failedPrecondition("settings_module_is_off", MODULE_OFF_SETTING(module));
+}
+
 export async function writeValue(a: AuthData, input: WriteInput): Promise<EffectiveEntryWire> {
   const def = definitionOf(input.key);
   // A key its module writes through its own endpoint (with checks of its own) is never
@@ -358,6 +390,7 @@ export async function writeValue(a: AuthData, input: WriteInput): Promise<Effect
     );
   const chain = await buildChain(a, sel);
   authorise(a, def, chain);
+  await requireModuleOn(a, def.key, sel.scope);
   if (!input.reset && def.planGate && !chain.planHas(def.planGate))
     throw withCode(
       APIError.failedPrecondition(`${def.key} needs the ${def.planGate} plan`).withDetails({

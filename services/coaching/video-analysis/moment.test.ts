@@ -202,6 +202,7 @@ describe("video.studioMoment", () => {
     // harmless.)
     await onConsentChanged({
       version: 1,
+      dedupeKey: "test-consent",
       tenantId: w.tenantId,
       athleteId: w.p[3]!,
       kind: "video_analysis",

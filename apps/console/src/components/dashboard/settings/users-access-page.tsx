@@ -39,8 +39,10 @@ import { notify } from "@/components/platform/notify";
 import { useMemo, useState } from "react";
 import { Outlet, useNavigate, useSearchParams } from "react-router";
 
+import { moduleOn } from "@/lib/config";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n, useT } from "@/lib/i18n";
+import { useLiveModulesVersion } from "@/lib/remote-config";
 
 import { useAllowed } from "../athletes/use-allowed";
 import { Bound } from "../commerce/kit";
@@ -55,6 +57,7 @@ import { isPlanLimitFailure, UpgradePrompt } from "../plan/upgrade-prompt";
 import { ApiKeysPanel } from "./api-keys-card";
 import { CustomRolesCard, useRoleLabel } from "./custom-roles-card";
 import { InvitesCard } from "./invites-card";
+import { permissionOffered } from "./framework/module-gate";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
 
 /*
@@ -1076,6 +1079,11 @@ function ExplainDrawer({
   const subject = { id: person.userId };
   const object = node ? { type: "scope", id: node.id, scopePath: node.path } : null;
   const why = academorixIam.explain(grants, subject, permission, object);
+  // A module that is off lists none of its permissions (review F10); the live module set
+  // re-renders this when the Member Config changes.
+  useLiveModulesVersion();
+  const offered = (key: string) => permissionOffered(key, moduleOn);
+  const options = PERMISSION_OPTIONS.filter((o) => offered(o.id));
   // iam explains in scope paths; show the tenant's names instead.
   const byLength = [...scopes].sort((a, b) => b.path.length - a.path.length);
   const named = (text: string) => byLength.reduce((acc, n) => acc.split(n.path).join(n.name), text);
@@ -1099,7 +1107,7 @@ function ExplainDrawer({
             name: "permission",
             label: t("console.settings.users.canThey"),
             kind: "select",
-            options: PERMISSION_OPTIONS,
+            options,
           }}
           value={permission}
           onChange={(v) =>
@@ -1145,26 +1153,29 @@ function ExplainDrawer({
               {t("console.settings.users.everything", { name: node?.name ?? "" })}
             </h3>
             <ul className="type-small mt-2 grid gap-1">
-              {effective.list().length === 0 ? (
+              {effective.list().filter(offered).length === 0 ? (
                 <li className="text-muted">{t("console.settings.users.nothing")}</li>
               ) : null}
-              {effective.list().map((p) => (
-                <li key={p}>
-                  {ACADEMORIX_PERMISSIONS.info(p).label}
-                  {effective.conditional.has(p)
-                    ? t("console.settings.users.onlyWhen", {
-                        conditions: effective.conditional
-                          .get(p)!
-                          .map((alt) =>
-                            alt
-                              .map((c) => ACADEMORIX_CONDITIONS[c].label)
-                              .join(t("console.settings.users.and")),
-                          )
-                          .join(t("console.settings.users.or")),
-                      })
-                    : ""}
-                </li>
-              ))}
+              {effective
+                .list()
+                .filter(offered)
+                .map((p) => (
+                  <li key={p}>
+                    {ACADEMORIX_PERMISSIONS.info(p).label}
+                    {effective.conditional.has(p)
+                      ? t("console.settings.users.onlyWhen", {
+                          conditions: effective.conditional
+                            .get(p)!
+                            .map((alt) =>
+                              alt
+                                .map((c) => ACADEMORIX_CONDITIONS[c].label)
+                                .join(t("console.settings.users.and")),
+                            )
+                            .join(t("console.settings.users.or")),
+                        })
+                      : ""}
+                  </li>
+                ))}
             </ul>
           </section>
         ) : null}

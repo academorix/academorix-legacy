@@ -6,7 +6,8 @@ academy, an Academy Owner — grants Academorix support access for 1, 4, 24 or 7
 sees; every request is recorded and audited with both identities; the grant expires on its own
 and the grantor can revoke it at any moment. Plus in-app help (route topics published from the Studio's `helpTopic` documents — read from
 Sanity's public CDN, cached 5 minutes, filtered to the caller's personas (from their grant roles; untagged topics are for everyone), falling back to `help-articles.ts`, and to the getting-started ("/") topics when a route has none, so the panel is never empty; seeded by `apps/studio` `pnpm seed:help` — the Help Centre,
-contact-support tickets) and the Intercom identity hash for console staff.
+contact-support tickets) and the support chat identity (Chatwoot HMAC or Intercom JWT, by
+`support.chat.provider`; default none).
 
 | Endpoint                                     | Method | Path                               | Who                                                      |
 | -------------------------------------------- | ------ | ---------------------------------- | -------------------------------------------------------- |
@@ -27,6 +28,7 @@ contact-support tickets) and the Intercom identity hash for console staff.
 | `operatorReply`                              | POST   | `/support/operator/tickets/:id/messages` | → `waiting_on_member` + inbox `account.support_ticket_replied` (no body) |
 | `operatorResolveTicket`                      | PUT    | `/support/operator/tickets/:id/resolve` | → `resolved` (idempotent, audited)                   |
 | `intercomIdentity`                           | GET    | `/support/intercom/identity`       | staff (console role), outside sessions                   |
+| `supportChatIdentity`                        | GET    | `/support/chat/identity`           | the chat provider; Chatwoot identity for staff / consenting guardians, outside sessions |
 | `isOperator` / `impersonationContext`        | POST   | `/internal/support/*`              | identity's authHandler                                   |
 | `begin/endImpersonatedRequest`               | POST   | `/internal/support/requests/*`     | the Impersonation Middleware in every tenant service     |
 | `addOperator` / `removeOperator` / `listOperators` | POST | `/internal/support/roster/*`   | an operator with `roster`; the first one by a human      |
@@ -58,6 +60,8 @@ contact-support tickets) and the Intercom identity hash for console staff.
 
 ## Setup a human does
 
+- `encore secret set --type <env> ChatwootIdentityValidationToken` (Chatwoot › Settings › Inboxes ›
+  the website inbox › Configuration › Identity validation › HMAC token). Unset = no Chatwoot widget.
 - `encore secret set --type <env> IntercomIdentitySecret` (Intercom › Settings › Authentication ›
   Messenger API Secret for JWT signing).
 - The first operator: call `addOperator` with no caller through Encore's internal tooling

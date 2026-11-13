@@ -44,7 +44,7 @@ import {
   ShortcutsSheet,
   rememberRecent,
 } from "@/components/platform";
-import { useIntercomMessenger } from "@/lib/intercom";
+import { useSupportChat } from "@/lib/support-chat";
 import { AcademyNotice } from "@/components/help/academy-notice";
 import { HelpButton } from "@/components/help/help-panel";
 import { ImpersonationBanner } from "@/components/impersonation-banner";
@@ -384,8 +384,9 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     if (navId) rememberRecent(userId, navId);
   }, [userId, navId]);
   const { t, dir } = useI18n();
-  // Intercom chat for staff (spec 046): loads / shuts down by route, session and impersonation.
-  const chat = useIntercomMessenger();
+  // Support chat for staff (spec 046; Chatwoot or Intercom by `support.chat.provider`, default
+  // none): loads / shuts down by route, session and impersonation.
+  const chat = useSupportChat();
 
   // Close the nav sheet once a destination is chosen.
   useEffect(() => setSheetOpen(false), [pathname]);

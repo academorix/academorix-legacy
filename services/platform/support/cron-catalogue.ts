@@ -154,6 +154,20 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "money/commerce",
   },
   {
+    name: "community-consent-reconcile",
+    title:
+      "Community: re-read people's photo consent and the Consent Centre's answers (a lost event)",
+    schedule: "every 15m",
+    service: "comms/community",
+  },
+  {
+    name: "community-purge",
+    title:
+      "Community: expire stories, drop removed media, purge past retention, delete old replays",
+    schedule: "10 * * * *",
+    service: "comms/community",
+  },
+  {
     name: "development-goals-daily",
     title: "Goals: auto-achieve, mark missed, due-soon notices",
     schedule: "30 3 * * *",
@@ -231,6 +245,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title: "Delete account data export files whose download link has expired",
     schedule: "23 3 * * *",
     service: "platform/identity",
+  },
+  {
+    name: "marketing-crm-leads-sync",
+    title: "Send website leads to the Twenty CRM (retry with backoff + 30-day purge)",
+    schedule: "every 5m",
+    service: "comms/marketing",
   },
   {
     name: "marketing-dispatch",
@@ -382,6 +402,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "tenancy-custom-domain-sweep",
     title: "Re-check custom domains that aren't live yet",
     schedule: "every 10m",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-demo-seed-recover",
+    title: "Republish a lost demo-world seed step (up to 4 times) before the run reads interrupted",
+    schedule: "every 5m",
     service: "platform/tenancy",
   },
   {

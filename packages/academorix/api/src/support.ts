@@ -9,8 +9,8 @@
  *   - Impersonation Sessions: an operator enters an active grant from the Operator Console; every
  *     request is recorded, payments / payouts / bank details and credentials are refused, and the
  *     apps show a non-dismissible banner from `supportSession().actingFor`.
- *   - Help: articles per route, the Help Centre, contact-support tickets, and the Intercom identity
- *     for console staff (allow-listed attributes only).
+ *   - Help: articles per route, the Help Centre, contact-support tickets, and the support chat
+ *     identity (Chatwoot or Intercom, `support.chat.provider`; allow-listed attributes only).
  *
  * Tenant, operator and grant never come from the client: the server reads them from the session.
  */
@@ -631,6 +631,61 @@ export interface IntercomIdentity {
   region: "us" | "eu" | "au";
 }
 
+/** Which support chat the platform runs (`support.chat.provider`; "none" until an operator picks one). */
+export type SupportChatProvider = "none" | "intercom" | "chatwoot";
+
+/**
+ * The Chatwoot custom-attribute allow-list: Intercom's attributes, with the user id sent as the
+ * Chatwoot identifier instead. Adding a key is a privacy change (DPO sign-off first).
+ */
+export const CHATWOOT_ATTRIBUTE_KEYS = [
+  "role",
+  "academy_id",
+  "academy_name",
+  "plan",
+  "locale",
+] as const;
+export type ChatwootAttributeKey = (typeof CHATWOOT_ATTRIBUTE_KEYS)[number];
+
+/** The self-hosted Chatwoot in production (UAE). */
+export const CHATWOOT_PRODUCTION_ORIGIN = "https://support.academorix.com";
+
+/**
+ * The only Chatwoot origins the apps and the server accept: production, or a `support` host under
+ * Academorix's own staging domain `academorix.online`. Never an operator-chosen host: the console
+ * loads a script from it and the app hands it the member's identity. Keep in step with the
+ * `support.chatwoot.baseUrl` validator (services/platform/support/settings.ts).
+ */
+export const CHATWOOT_ORIGIN_PATTERN =
+  /^https:\/\/(?:support\.academorix\.com|support(?:\.[a-z0-9-]+)?\.academorix\.online)$/;
+
+/** The pinned Chatwoot origin (lower case, no trailing slash), or null for anything else. */
+export function pinnedChatwootOrigin(url: string | null | undefined): string | null {
+  if (typeof url !== "string") return null;
+  const origin = url.trim().replace(/\/+$/, "").toLowerCase();
+  return CHATWOOT_ORIGIN_PATTERN.test(origin) ? origin : null;
+}
+
+/** Chatwoot widget identity, computed on the server (HMAC identity validation). */
+export interface ChatwootIdentity {
+  /** The self-hosted Chatwoot origin; the widget script loads from `${baseUrl}/packs/js/sdk.js`. */
+  baseUrl: string;
+  websiteToken: string;
+  /** The member's user id. */
+  identifier: string;
+  /** HMAC-SHA256 of the identifier with the inbox's identity validation token. */
+  identifierHash: string;
+  attributes: Record<ChatwootAttributeKey, string | null>;
+}
+
+/** `GET /support/chat/identity`: the provider, and for Chatwoot whether / how the widget loads. */
+export interface SupportChatIdentity {
+  provider: SupportChatProvider;
+  enabled: boolean;
+  reason: string | null;
+  chatwoot: ChatwootIdentity | null;
+}
+
 export interface SupportApi {
   createSupportGrant(input: {
     idempotencyKey: string;
@@ -836,4 +891,6 @@ export interface SupportApi {
   /** `PUT /support/tickets/:id/close` — idempotent. */
   closeSupportTicket(input: { idempotencyKey: string; id: string }): Promise<SupportTicketSummary>;
   intercomIdentity(q?: { locale?: string }): Promise<IntercomIdentity>;
+  /** `GET /support/chat/identity` — the chat provider; Chatwoot's identity when it may load. */
+  supportChatIdentity(q?: { locale?: string }): Promise<SupportChatIdentity>;
 }

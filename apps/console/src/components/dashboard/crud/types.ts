@@ -57,6 +57,9 @@ export interface ConfirmSpec {
   body: ReactNode;
   confirmLabel: string;
   tone?: "danger" | "default";
+  /** Not yet: Confirm is disabled and shows `waitingLabel` (with a spinner) instead of its label. */
+  waiting?: boolean;
+  waitingLabel?: string;
 }
 
 /** A per-row action. An action without a handler is not shown. */

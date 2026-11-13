@@ -152,6 +152,19 @@ export function clientIpFrom(
   headers: HeaderBag,
   expectedProof: string | undefined = edgeProofSecret(),
 ): string {
+  return edgeClientFrom(headers, expectedProof).ip;
+}
+
+/**
+ * `clientIpFrom`'s answer plus whether the request carried OUR Workers' edge proof
+ * (`trusted`: `EDGE_PROOF_HEADER` equals a usable `EdgeWorkerSharedSecret`, constant-time). An
+ * endpoint that accepts something only from our own landing (marketing's CRM hand-off) checks
+ * `trusted`; an unset or placeholder secret is never trusted.
+ */
+export function edgeClientFrom(
+  headers: HeaderBag,
+  expectedProof: string | undefined = edgeProofSecret(),
+): { ip: string; trusted: boolean } {
   const pick = (name: string) => {
     const v = headers[name] ?? headers[name.toLowerCase()];
     return Array.isArray(v) ? v[0] : v;
@@ -163,15 +176,20 @@ export function clientIpFrom(
   if (trusted && (!cf || cf === WORKER_SUBREQUEST_IP)) {
     const fwd = pick("x-forwarded-for")?.split(",")[0]?.trim();
     const forwarded = fwd || pick("x-real-ip")?.trim();
-    if (forwarded) return forwarded;
+    if (forwarded) return { ip: forwarded, trusted };
   }
-  return cf || "unknown";
+  return { ip: cf || "unknown", trusted };
 }
 
 /** The caller's IP (`clientIpFrom`'s order), or "unknown". */
 export function clientIp(): string {
+  return edgeClient().ip;
+}
+
+/** The caller's IP and whether the request carried our Workers' edge proof (`edgeClientFrom`). */
+export function edgeClient(): { ip: string; trusted: boolean } {
   const req = currentRequest();
-  return clientIpFrom(req && req.type === "api-call" ? req.headers : {});
+  return edgeClientFrom(req && req.type === "api-call" ? req.headers : {});
 }
 
 /**

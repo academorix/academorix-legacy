@@ -1,5 +1,5 @@
 import { expect, openConsole, test } from "../support/console-test";
-import { picker } from "../support/ui";
+import { openList, picker } from "../support/ui";
 
 /*
  * S19 — the settings sidebar's scope switcher ("Applies to"): its field sits inside its own
@@ -43,7 +43,7 @@ test("the open scope switcher does not overlap the settings nav beneath it", asy
   // Open: the list floats on top of the nav, and nothing of the nav paints over it.
   await trigger.focus();
   await trigger.press("ArrowDown");
-  const list = page.getByRole("listbox");
+  const list = openList(page);
   await expect(list).toBeVisible();
   await expect(list.getByRole("option").first()).toBeVisible();
   const listBox = (await list.boundingBox())!;

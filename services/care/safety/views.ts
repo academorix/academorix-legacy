@@ -26,7 +26,6 @@ import {
   type Weekday,
 } from "@academorix/domain";
 
-import type { AuthData } from "../../lib/auth-data";
 import {
   ageOf,
   athletesById,
@@ -168,7 +167,24 @@ export async function consentEntries(
     byName: r.byName,
     at: iso(r.at)!,
     note: r.note ?? null,
+    textVersion: r.textVersion ?? null,
   }));
+}
+
+/**
+ * The decision that currently stands for one kind (the latest; on equal times the later row, as
+ * `currentConsents` reads it), or null when there is none. Pass entries already filtered by
+ * `consentEntriesFor` where the "ai" rule from 18 matters.
+ */
+export function latestConsent(
+  entries: readonly ConsentEntry[],
+  athleteId: string,
+  kind: ConsentEntry["kind"],
+): ConsentEntry | null {
+  let out: ConsentEntry | null = null;
+  for (const e of entries)
+    if (e.athleteId === athleteId && e.kind === kind && (out === null || e.at >= out.at)) out = e;
+  return out;
 }
 
 /** The athlete fields the "ai" rule reads: age, and their own user account. */

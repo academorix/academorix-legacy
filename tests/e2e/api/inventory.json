@@ -2984,7 +2984,7 @@
     ],
     "name": "ModelCheckWire"
    },
-   "source": "services/platform/ai/api.ts:1023"
+   "source": "services/platform/ai/api.ts:1032"
   },
   {
    "service": "ai",
@@ -3005,6 +3005,9 @@
     "type": "object",
     "properties": {
      "enabled": {
+      "type": "boolean"
+     },
+     "noticeOutdated": {
       "type": "boolean"
      },
      "canManage": {
@@ -3101,6 +3104,7 @@
     },
     "required": [
      "enabled",
+     "noticeOutdated",
      "canManage",
      "provider",
      "monthlyCap",
@@ -3109,7 +3113,7 @@
     ],
     "name": "AiSettingsWire"
    },
-   "source": "services/platform/ai/api.ts:881"
+   "source": "services/platform/ai/api.ts:890"
   },
   {
    "service": "ai",
@@ -3180,6 +3184,9 @@
      "enabled": {
       "type": "boolean"
      },
+     "noticeOutdated": {
+      "type": "boolean"
+     },
      "canManage": {
       "type": "boolean"
      },
@@ -3274,6 +3281,7 @@
     },
     "required": [
      "enabled",
+     "noticeOutdated",
      "canManage",
      "provider",
      "monthlyCap",
@@ -3282,7 +3290,7 @@
     ],
     "name": "AiSettingsWire"
    },
-   "source": "services/platform/ai/api.ts:899"
+   "source": "services/platform/ai/api.ts:908"
   },
   {
    "service": "ai",
@@ -3910,7 +3918,7 @@
      "moved"
     ]
    },
-   "source": "services/platform/ai/settings-read.ts:87"
+   "source": "services/platform/ai/settings-read.ts:95"
   },
   {
    "service": "ai",
@@ -201327,7 +201335,7 @@
     ],
     "name": "AccessLogWire"
    },
-   "source": "services/care/safety/family.ts:601"
+   "source": "services/care/safety/family.ts:614"
   },
   {
    "service": "safety",
@@ -202298,7 +202306,7 @@
     ],
     "name": "EmergencyAlertWire"
    },
-   "source": "services/care/safety/family.ts:814"
+   "source": "services/care/safety/family.ts:827"
   },
   {
    "service": "safety",
@@ -202387,7 +202395,7 @@
      "alerts"
     ]
    },
-   "source": "services/care/safety/family.ts:793"
+   "source": "services/care/safety/family.ts:806"
   },
   {
    "service": "safety",
@@ -202714,6 +202722,10 @@
         "note": {
          "type": "string",
          "nullable": true
+        },
+        "textVersion": {
+         "type": "string",
+         "nullable": true
         }
        },
        "required": [
@@ -202724,7 +202736,8 @@
         "by",
         "byName",
         "at",
-        "note"
+        "note",
+        "textVersion"
        ],
        "name": "ConsentEntryWire"
       }
@@ -202738,7 +202751,7 @@
     ],
     "name": "ConsentCenterWire"
    },
-   "source": "services/care/safety/family.ts:498"
+   "source": "services/care/safety/family.ts:502"
   },
   {
    "service": "safety",
@@ -203011,6 +203024,10 @@
         "note": {
          "type": "string",
          "nullable": true
+        },
+        "textVersion": {
+         "type": "string",
+         "nullable": true
         }
        },
        "required": [
@@ -203021,7 +203038,8 @@
         "by",
         "byName",
         "at",
-        "note"
+        "note",
+        "textVersion"
        ],
        "name": "ConsentEntryWire"
       }
@@ -203035,7 +203053,7 @@
     ],
     "name": "ConsentCenterWire"
    },
-   "source": "services/care/safety/family.ts:511"
+   "source": "services/care/safety/family.ts:515"
   },
   {
    "service": "safety",
@@ -204593,7 +204611,7 @@
     ],
     "name": "FamilySafetyWire"
    },
-   "source": "services/care/safety/family.ts:105"
+   "source": "services/care/safety/family.ts:109"
   },
   {
    "service": "safety",
@@ -204842,7 +204860,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/family.ts:679"
+   "source": "services/care/safety/family.ts:692"
   },
   {
    "service": "safety",
@@ -204896,7 +204914,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/family.ts:707"
+   "source": "services/care/safety/family.ts:720"
   },
   {
    "service": "safety",
@@ -205707,7 +205725,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/family.ts:744"
+   "source": "services/care/safety/family.ts:757"
   },
   {
    "service": "safety",
@@ -205965,7 +205983,7 @@
      "incidents"
     ]
    },
-   "source": "services/care/safety/family.ts:653"
+   "source": "services/care/safety/family.ts:666"
   },
   {
    "service": "safety",
@@ -206416,7 +206434,7 @@
     ],
     "name": "PickupCodeWire"
    },
-   "source": "services/care/safety/family.ts:438"
+   "source": "services/care/safety/family.ts:442"
   },
   {
    "service": "safety",
@@ -206517,7 +206535,7 @@
     ],
     "name": "PickupCodeWire"
    },
-   "source": "services/care/safety/family.ts:366"
+   "source": "services/care/safety/family.ts:370"
   },
   {
    "service": "safety",
@@ -206787,7 +206805,7 @@
     ],
     "name": "PickupOverviewWire"
    },
-   "source": "services/care/safety/family.ts:181"
+   "source": "services/care/safety/family.ts:185"
   },
   {
    "service": "safety",
@@ -206897,7 +206915,7 @@
     ],
     "name": "PickupPersonWire"
    },
-   "source": "services/care/safety/family.ts:327"
+   "source": "services/care/safety/family.ts:331"
   },
   {
    "service": "safety",
@@ -207084,7 +207102,7 @@
     ],
     "name": "PickupPersonWire"
    },
-   "source": "services/care/safety/family.ts:221"
+   "source": "services/care/safety/family.ts:225"
   },
   {
    "service": "safety",
@@ -209984,7 +210002,7 @@
     ],
     "name": "SessionTrackerWire"
    },
-   "source": "services/care/safety/family.ts:480"
+   "source": "services/care/safety/family.ts:484"
   },
   {
    "service": "scheduling",

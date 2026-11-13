@@ -52,19 +52,22 @@ session on 2026-11-12: AI on for every academy, UAE included; processing outside
 recorded exception; storage stays in the UAE; defaults off until signed. GLM-5 is text-only, so web search, image steps and prompt caching stay on
 the Claude API. See section 1a of `docs/policies/dpia-ai-agent-addendum.md`.
 
-**The live texts below say "the United States" only (A1, A2, A2a).** That is accurate while Bedrock
-is off, but it stops being accurate the day Bedrock is turned on, and no live text tells a UAE academy
-or family that the data is stored in the UAE and processed outside it. Corrected wording is in A9
-(English final; Arabic and Russian DRAFT for native read). Shipping it needs `AI_NOTICE_VERSION`
-bumped for A1. A2 and A2a have no text version in code; see A9 for what that means.
+**A9 is in code since 2026-11-13 (branch backlog/ai-w2-notice).** The A1, A2 and A2a lines below
+that said "the United States" only are replaced in code by the A9 wording (English final; Arabic and
+Russian DRAFT for native read): the data is stored in the UAE and processed outside it by the Claude
+API (United States) or Amazon Bedrock (EU, Sweden). `AI_NOTICE_VERSION` is `2026-11-13.1`, and every
+new `ai` consent decision records `AI_CONSENT_TEXT_VERSION` (`2026-11-13.1`). Sections A1, A2 and A2a
+keep the earlier lines as the record of what was accepted before that date.
 
 ### A1. Academy notice (owner or admin turns AI on)
 
 Shown in the console under Settings → AI before AI can be turned on
 (`apps/console/src/components/dashboard/settings/ai-page.tsx`). Keys `console.assistant.notice.*` in
 `packages/figentra/i18n/locales/{en,ar,ru}.json`. The server refuses to turn AI on unless the admin
-accepted the current version, `AI_NOTICE_VERSION = "2026-11-11.3"`
-(`packages/academorix/domain/src/assistant.ts`). **Any change to these texts needs a version bump.**
+accepted the current version, `AI_NOTICE_VERSION = "2026-11-13.1"` (was `"2026-11-11.3"` for the
+text below; `packages/academorix/domain/src/assistant.ts`). **Any change to these texts needs a
+version bump.** An academy that accepted an older version reads as off until an owner or admin
+accepts the new one; Settings → AI says the notice changed (`noticeOutdated`, decision D3).
 
 **English**
 
@@ -240,19 +243,21 @@ open decision 1 (default applied); the live catalog still says "Academorix AI".
    consent description (A2) and the notice (A1) must name it, and `AI_NOTICE_VERSION` must change.
 3. **Adult athletes** have their own first-person text on fix/ai-launch (A2a).
 
-### A9. Corrected wording for where processing happens (DRAFT, not in code)
+### A9. Corrected wording for where processing happens (in code 2026-11-13)
 
 Owner decision 2026-11-12 (Part A note above). Each text names both places processing can run, so it
 stays true if `ai.provider.bedrock` is turned on later, and says the data is stored in the UAE. Only
 the lines that change are shown; the rest of A1, A2 and A2a stay as they are.
 
-**Version bump needed.** A1 is versioned: shipping the new line needs `AI_NOTICE_VERSION` bumped from
-`2026-11-11.3` (and section 5 decision D3 of the addendum applies: ask academies that accepted the old
-version to accept again). A2 and A2a have no text version: the consent ledger records who decided and
-when, not which words they read. Recommended: record a text version with each consent decision before
-the new words ship, so a guardian's yes can be matched to the words they saw. The Bedrock wording
-says "the EU (Sweden)": Bedrock runs only in eu-north-1 (Stockholm). This branch is docs only; no code version is changed here. The public AI page (`apps/web/lib/marketing/content/docs/ai.ts`)
-says "processed in the United States" in three places and changes in the same release.
+**Versions (shipped 2026-11-13).** A1: `AI_NOTICE_VERSION` bumped from `2026-11-11.3` to
+`2026-11-13.1`; addendum decision D3 applies (an academy that accepted the old version reads as off
+until an owner or admin accepts the new one, and Settings → AI says why). A2 and A2a: the consent
+ledger (`consents.text_version`, safety migration 60) now records which wording each new decision
+was given against, `AI_CONSENT_TEXT_VERSION = "2026-11-13.1"`; decisions recorded before carry none.
+The same answer given again to a newer wording is recorded as a new decision. The mobile consent
+history shows the version. The Bedrock wording says "the EU (Sweden)": Bedrock runs only in
+eu-north-1 (Stockholm). The public AI page (`apps/web/lib/marketing/content/docs/ai.ts`) changed its
+three "processed in the United States" lines in the same change (Arabic and Russian DRAFT).
 
 **A1, the "To whom" line**
 

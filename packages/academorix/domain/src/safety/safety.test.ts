@@ -306,6 +306,7 @@ describe("consent center", () => {
     byName: "Sara",
     at,
     note: null,
+    textVersion: null,
   });
   const log = [
     e("photo", true, iso(8)),

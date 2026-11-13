@@ -20,23 +20,28 @@ export const STRINGS: Record<string, string> = {
     "Прежде чем что-либо покинет Academorix, адреса электронной почты и длинные номера (телефон, карта, документ, IBAN) заменяются заполнителями. Дети указываются только по имени; их возраст, команды, посещаемость и значения оценок передаются. Сохраняется только количество удалённого.",
   "Draft something useful": "Подготовить полезный черновик",
   "The record it is about named beside it": "Запись, о которой идёт речь, указана рядом",
-  "AI requests go to Anthropic (the Claude API), listed as a sub-processor, and are processed in the United States":
-    "Запросы к ИИ отправляются в Anthropic (Claude API), указанный как субобработчик, и обрабатываются в США",
+  // A9 (2026-11-13): stored in the UAE; processed by the Claude API (US) or Amazon Bedrock (EU,
+  // Sweden). DRAFT for Qossai's native read.
+  "Stored in the UAE. AI requests are processed outside the UAE by a listed sub-processor: Anthropic (the Claude API) in the United States, or Amazon Bedrock in the EU (Sweden) if Academorix switches to it":
+    "Данные хранятся в ОАЭ. Запросы к ИИ обрабатываются за пределами ОАЭ указанным субобработчиком: Anthropic (Claude API) в США или, если Academorix перейдёт на него, Amazon Bedrock в ЕС (Швеция)",
   // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
   "No. It never selects, rates or grades a child on its own. It drafts and suggests, says which screen it was asked about, and a coach or owner decides.":
     "Нет. Он никогда сам не выбирает, не оценивает и не ранжирует ребёнка. Он готовит черновики и предлагает, указывает экран, о котором его спросили, а решает тренер или владелец.",
   // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
   "Only what your academy already records in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance, assessments and, for billing questions, session balances and invoices. Whatever you type is sent too. Message text is never sent. It never reads safeguarding or medical records.":
     "Только то, что ваша академия уже записывает в Academorix, и только фиксированный список фактов для каждого типа запроса: занятия, посещаемость, оценки, а для вопросов об оплате — остаток занятий и счета. То, что вы вводите, тоже передаётся. Текст сообщений никогда не передаётся. Записи о защите детей и медицинские записи он никогда не читает.",
-  // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
-  "No. Requests go to Anthropic's Claude API and are processed in the United States, email addresses and ID numbers are removed before they are sent, a child's data is included only with their family's AI consent, and nothing is used to train AI models.":
-    "Нет. Запросы отправляются в Claude API компании Anthropic и обрабатываются в США, адреса электронной почты и номера документов удаляются до отправки, данные ребёнка включаются, только если его семья дала согласие на использование ИИ, и ничего не используется для обучения моделей ИИ.",
+  // A9 (2026-11-13): stored in the UAE; processed by the Claude API (US) or Amazon Bedrock (EU,
+  // Sweden). DRAFT for Qossai's native read.
+  "No. Your data is stored in the UAE. Requests are processed outside the UAE by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Email addresses and ID numbers are removed before they are sent, a child's data is included only with their family's AI consent, and nothing is used to train AI models.":
+    "Нет. Ваши данные хранятся в ОАЭ. Запросы обрабатываются за пределами ОАЭ: в Claude API компании Anthropic в США или, если Academorix перейдёт на него, в Amazon Bedrock в ЕС (Швеция). Адреса электронной почты и номера документов удаляются до отправки, данные ребёнка включаются, только если его семья дала согласие на использование ИИ, и ничего не используется для обучения моделей ИИ.",
   "Six kinds of output, each an editable draft, labelled as AI-generated, that a person checks.":
     "Шесть видов результатов: каждый — редактируемый черновик с пометкой «создано ИИ», который проверяет человек.",
   "For athletes aged 18 and over: an encouraging progress note, and three simple drills aimed at what they're working on.":
     "Для спортсменов от 18 лет: ободряющая заметка о прогрессе и три простых упражнения по тому, над чем они работают.",
-  "Academorix AI is in beta. Every output is a draft labelled as AI-generated, and requests are processed by Anthropic's Claude API in the United States.":
-    "Academorix AI в бета-версии. Каждый результат — черновик с пометкой «создано ИИ», а запросы обрабатывает Claude API компании Anthropic в США.",
+  // A9 (2026-11-13): stored in the UAE; processed by the Claude API (US) or Amazon Bedrock (EU,
+  // Sweden). DRAFT for Qossai's native read.
+  "Academorix AI is in beta. Every output is a draft labelled as AI-generated. Data is stored in the UAE; requests are processed by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it.":
+    "Academorix AI в бета-версии. Каждый результат — черновик с пометкой «создано ИИ». Данные хранятся в ОАЭ, а запросы обрабатывает Claude API компании Anthropic в США или, если Academorix перейдёт на него, Amazon Bedrock в ЕС (Швеция).",
 
   "The Academorix Engine": "Academorix Engine",
   "The Academorix Engine: AI for sports academies (coming soon)":

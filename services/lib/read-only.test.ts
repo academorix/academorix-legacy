@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { refusedForReadOnlyAuth } from "./read-only-auth-rule";
 import {
+  FAMILY_RELEASE,
   READ_ONLY_EXEMPT,
   refusedForReadKey,
   refusedWhileReadOnly,
@@ -18,6 +19,48 @@ import {
  * suspended academy, a read-only API key and a read-only AuthData are refused as before. The tag
  * list is pinned here: a new safety-always endpoint is a deliberate, reviewed change.
  */
+
+/** Every `api({ … })` in services/ whose options carry `tag` (path relative to services/ + name). */
+function taggedEndpoints(tag: string): string[] {
+  const root = join(import.meta.dirname, "..");
+  const found: string[] = [];
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      if (["node_modules", "encore.gen", ".encore", "scripts", "migrations"].includes(name))
+        continue;
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (name.endsWith(".ts") && !name.endsWith(".test.ts") && !name.endsWith(".d.ts")) {
+        const src = readFileSync(p, "utf8");
+        const re = /export const (\w+)\s*=\s*api(?:\.\w+)?\(\s*\{([^}]*)\}/g;
+        for (let m = re.exec(src); m; m = re.exec(src))
+          if (m[2]!.includes(`"${tag}"`)) found.push(`${relative(root, p)} ${m[1]}`);
+      }
+    }
+  };
+  walk(root);
+  return found.sort();
+}
+
+describe("FAMILY_RELEASE (owner decision D5)", () => {
+  it("lifts the read-only refusal only; suspension, read keys and read-only AuthData still refuse", () => {
+    expect(FAMILY_RELEASE).toBe("family-release");
+    expect(refusedWhileReadOnly({ method: "PUT", tags: [FAMILY_RELEASE], readOnly: true })).toBe(
+      false,
+    );
+    expect(refusedWhileReadOnly({ method: "PUT", tags: [], readOnly: true })).toBe(true);
+    expect(refusedWhileSuspended({ tags: [FAMILY_RELEASE], tenantStatus: "suspended" })).toBe(true);
+    expect(refusedForReadKey({ method: "PUT", access: "read" })).toBe(true);
+  });
+
+  it("is carried by exactly the reviewed endpoints", () => {
+    expect(taggedEndpoints(FAMILY_RELEASE)).toEqual([
+      // A family cancels its own child's session booking while the academy is read-only: it only
+      // releases the seat and gives units or money back (the endpoint refuses managers itself).
+      "academy/scheduling/bookings.ts cancelSessionBooking",
+    ]);
+  });
+});
 
 describe("SAFETY_ALWAYS", () => {
   it("lifts the read-only refusal for a write; untagged writes stay refused", () => {

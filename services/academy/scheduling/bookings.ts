@@ -8,11 +8,13 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
 import { api, APIError, ErrCode, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { commerce } from "~encore/clients";
+import { commerce, tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
+import { billingPausedNow } from "../../lib/billing-pause";
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { readOnlyError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { sessionBookingChanged } from "./events";
@@ -43,7 +45,9 @@ import { getOrm } from "./orm";
  *   PUT  /events/:id/booking              open / close booking and set the seat limit (events.manage)
  *   GET  /events/:id/bookings             seats + the live bookings the caller may see
  *   POST /events/:id/bookings             book one athlete (a guardian for their child, or staff)
- *   PUT  /session-bookings/:id/cancel     release the seat before the session starts
+ *   PUT  /session-bookings/:id/cancel     release the seat before the session starts (a family's
+ *                                         own cancel stays open while the academy is read-only:
+ *                                         tag `family-release`, owner decision D5)
  *   GET  /internal/scheduling/session-bookings/:id/athlete   the booking's athlete (internal, read-only)
  *
  * The last seat goes to exactly one caller: `bookSession` locks the session row (FOR UPDATE),
@@ -88,6 +92,26 @@ export interface SessionBookingWire {
   cancelReason: string | null;
 }
 
+/**
+ * Owner decision D4: a pay-as-you-go booking the academy takes "online at booking" is paid before
+ * it is confirmed. The seat is held while the family pays this invoice in the app's payment sheet;
+ * paid → commerce confirms it, not paid by `payBy` (or the payment failed) → the seat is released.
+ */
+export interface BookingPaymentDueWire {
+  /** inv_… — pay it with the ordinary invoice payment flow. */
+  invoiceId: string;
+  /** The invoice total (VAT included), integer minor units. */
+  amountMinor: number;
+  currency: string;
+  /** The hold ends then: unpaid, the booking is cancelled and the seat goes back. */
+  payBy: string;
+}
+
+/** `POST /events/:id/bookings`: the booking, and the payment it waits for (D4), if any. */
+export interface BookedSessionWire extends SessionBookingWire {
+  paymentDue: BookingPaymentDueWire | null;
+}
+
 export interface SessionBookingsWire {
   seats: SessionSeatsWire;
   bookings: SessionBookingWire[];
@@ -105,15 +129,20 @@ const REFUSAL: Record<SessionBookingRefusal, string> = {
 /**
  * After commit: commerce applies the booking's locked policy to its units (spec 058 E.15).
  * `fundedNotice`: commerce's funded-booking notice tells the family, not the seat notice (one
- * notice per booking; see `SessionBookingChangedV1`).
+ * notice per booking; see `SessionBookingChangedV1`). A cancel carries the academy's billing pause
+ * at the cancel (D5 / D6), so a late cancel while paused raises no new charge.
  */
-const publishBookingChange = (
+const publishBookingChange = async (
   tenantId: string,
   b: SessionBooking,
   e: Event,
   fundedNotice: boolean,
-) =>
-  sessionBookingChanged.publish({
+) => {
+  const billingPaused =
+    b.status === "cancelled" && fundedNotice
+      ? await billingPausedNow((r) => tenancy.planState(r), tenantId)
+      : undefined;
+  return sessionBookingChanged.publish({
     version: 1,
     dedupeKey: `session-booking.${b.status}:${b.id}`,
     tenantId,
@@ -125,8 +154,10 @@ const publishBookingChange = (
     startsAt: e.startsAt.toISOString(),
     at: (b.cancelledAt ?? b.createdAt).toISOString(),
     fundedNotice,
+    ...(billingPaused !== undefined ? { billingPaused } : {}),
     occurredAt: new Date().toISOString(),
   });
+};
 
 export const seatsWire = (e: Event, booked: number): SessionSeatsWire => ({
   eventId: e.id,
@@ -291,7 +322,7 @@ interface BookSessionRequest extends Idem {
  */
 export const bookSession = api(
   { expose: true, auth: true, method: "POST", path: "/events/:id/bookings" },
-  async (req: BookSessionRequest): Promise<SessionBookingWire> =>
+  async (req: BookSessionRequest): Promise<BookedSessionWire> =>
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("event", req.id);
@@ -418,14 +449,21 @@ export const bookSession = api(
             const names = await rosterNames(em, e.teamId, [b.athleteId]);
             return { b, e, names, created: true, funded };
           });
+          // D4: an online pay-as-you-go booking stays held until it is paid; commerce answers the
+          // invoice to pay and the time the hold ends.
+          let paymentDue: BookingPaymentDueWire | null = null;
           if (out.funded)
-            await commerce.confirmFunding({ bookingId: out.b.id }).catch((err: unknown) =>
-              // The booked event below confirms the hold instead.
-              warn("funding confirm deferred to the booking event", {
-                booking: out.b.id,
-                error: err instanceof Error ? err.message : "unknown",
-              }),
-            );
+            paymentDue = await commerce
+              .confirmFunding({ bookingId: out.b.id })
+              .then((f) => f.paymentDue)
+              .catch((err: unknown) => {
+                // The booked event below confirms the hold instead.
+                warn("funding confirm deferred to the booking event", {
+                  booking: out.b.id,
+                  error: err instanceof Error ? err.message : "unknown",
+                });
+                return null;
+              });
           if (out.created) await publishBookingChange(a.tenantID, out.b, out.e, out.funded);
           if (out.created)
             await recordAudit(a, a.tenantID, {
@@ -442,7 +480,7 @@ export const bookSession = api(
               idempotencyKey: req.idempotencyKey,
               dedupeKey: `session_booking.created:${out.b.id}`,
             });
-          return bookingWire(out.b, out.names);
+          return { ...bookingWire(out.b, out.names), paymentDue };
         },
       );
     }),
@@ -491,6 +529,14 @@ export interface BookingFundingQuoteWire {
   parentOverride: boolean;
   /** The eligible sources, in the funding order; empty unless `parentOverride`. */
   options: BookingFundingOptionWire[];
+  /**
+   * The family may choose "Pay for this session": the academy's policy allows pay as you go
+   * (online at booking, or unpaid bookings permitted), a rate prices this session and, for online
+   * payment, the academy can take payments now. False: show no pay-as-you-go switch.
+   */
+  paygAvailable: boolean;
+  /** When pay as you go is paid: `online` before the booking is confirmed, else later. */
+  paygMode: "online" | "on_arrival" | "invoice_after";
 }
 
 export interface SessionBookingQuoteWire {
@@ -554,9 +600,21 @@ export const sessionBookingQuote = api(
  * `PUT /session-bookings/:id/cancel` — release the seat before the session starts (the same
  * people who book). Cancelling a cancelled booking is a no-op. `session-booking-changed`
  * carries the cancel time; commerce applies the late-cancel rule of the locked policy version.
+ *
+ * Owner decision D5 (2026-11-14): a family may cancel its own booking while the academy is
+ * read-only. The `family-release` tag lifts the read-only refusal for this endpoint only
+ * (`lib/read-only.ts`); here a manager's cancel is refused again while read-only, so the tag opens
+ * nothing but a family's own release. Commerce then only releases or credits: a late cancel while
+ * the academy's billing is paused raises no new charge (a pay-as-you-go session is held for staff).
  */
 export const cancelSessionBooking = api(
-  { expose: true, auth: true, method: "PUT", path: "/session-bookings/:id/cancel" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/session-bookings/:id/cancel",
+    tags: ["family-release"],
+  },
   async (req: Idem & { id: string; reason?: string }): Promise<SessionBookingWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -584,6 +642,8 @@ export const cancelSessionBooking = api(
               : null;
             if (!b || !e || !(await mayActFor(em, a, e, b.athleteId)))
               throw coded.notFound("scheduling_booking_not_found", "booking not found");
+            // D5: only a family's own cancel is open while read-only, never a manager's.
+            if (a.tenantReadOnly === true && manages(a, e)) throw readOnlyError();
             const names = await rosterNames(em, e.teamId, [b.athleteId]);
             if (b.status === "cancelled") return { b, e, names, changed: false };
             if (e.startsAt.getTime() <= Date.now())

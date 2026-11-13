@@ -50,6 +50,10 @@ import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-
  *     are unchanged. So a write-scoped academy API key (where the service admits keys: not safety,
  *     medical or messaging, which mount `humanOnly`) and a support session acting as a member reach
  *     these acts exactly as that person would.
+ *   - Endpoints tagged FAMILY_RELEASE stay open too (owner decision D5, 2026-11-14): a family's own
+ *     session-booking cancel, which only releases a seat and gives units or money back (commerce
+ *     raises no new charge while the academy's billing is paused). The endpoint refuses a manager's
+ *     cancel itself while read-only, so the tag opens nothing else. Suspended still refuses it.
  *   - A SUSPENDED academy (a platform operator's decision: tenancy `status = suspended`, read
  *     into `AuthData.tenantStatus`) has every call refused — reads too — with
  *     `failed_precondition` and `{ field: "tenant_status", message: "academy_suspended" }`.
@@ -68,6 +72,13 @@ export const READ_ONLY_EXEMPT = "read-only-exempt";
  * so endpoints spell it as the literal "safety-always".
  */
 export const SAFETY_ALWAYS = "safety-always";
+
+/**
+ * Tag for a family's own release while an academy is read-only (owner decision D5): cancelling
+ * their child's session booking. Read-only only; the endpoint refuses staff itself. Encore reads
+ * tags statically, so endpoints spell it as the literal "family-release".
+ */
+export const FAMILY_RELEASE = "family-release";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -109,7 +120,8 @@ export function refusedWhileReadOnly(call: {
     call.readOnly &&
     !SAFE_METHODS.has(call.method) &&
     !call.tags.includes(READ_ONLY_EXEMPT) &&
-    !call.tags.includes(SAFETY_ALWAYS)
+    !call.tags.includes(SAFETY_ALWAYS) &&
+    !call.tags.includes(FAMILY_RELEASE)
   );
 }
 

@@ -40,6 +40,7 @@ export {
   useAssistantRunMutation as useAssistantRun,
   useUpdateAiSettingsMutation as useUpdateAiSettings,
   useCheckAiProviderMutation as useCheckAiProvider,
+  useMyAssistantJobs,
 } from "../generated/hooks/assistant";
 
 export const assistantKeys = {

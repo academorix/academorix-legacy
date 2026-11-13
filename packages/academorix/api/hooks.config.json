@@ -372,6 +372,7 @@
         "ai.aiSettings": { "op": "get", "hooks": [{ "gate": true, "staleTime": 60000 }] },
         "ai.updateAiSettings": { "op": "update", "hooks": [{}] },
         "ai.checkAiProvider": { "op": "action", "hooks": [{}] },
+        "assistant.myAssistantJobs": { "op": "list", "hooks": [{ "retry": false }] },
         "assistant.assistantRun": { "op": "action", "hooks": [{}] }
       }
     },

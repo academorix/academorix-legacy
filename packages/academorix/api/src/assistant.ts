@@ -207,6 +207,18 @@ export interface AiSettings {
   } | null;
 }
 
+/**
+ * One item of the Activity panel's "Jobs" tab: the caller's own AI work (an assistant run, a video
+ * analysis, a highlight reel build, a skills attempt). `link` opens it; null when nothing does.
+ */
+export interface ActivityJob {
+  id: string;
+  kind: string;
+  status: string;
+  startedAt: Iso;
+  link: string | null;
+}
+
 /** "Check now" in Settings → AI: the model check for the academy's provider in effect. */
 export interface AiProviderCheck {
   result: {
@@ -371,6 +383,11 @@ export interface AssistantApi extends AiCreditsApi {
    * academy data, no credit). Refused while the platform switch is off; once a minute per academy.
    */
   checkAiProvider(input: { idempotencyKey: string }): Promise<AiProviderCheck>;
+  /**
+   * The caller's own scheduled AI runs (coach brief, family weekly, term reports), newest first,
+   * at most 50; empty while every workflow flag is off.
+   */
+  myAssistantJobs(): Promise<{ jobs: readonly ActivityJob[] }>;
   /** Saves a prompt to the caller's history (`notify` also joins the old launch list). */
   assistantInterest(input: AssistantInterestInput): Promise<AssistantInterest>;
   /** Whether the caller already asked to be told at launch. */

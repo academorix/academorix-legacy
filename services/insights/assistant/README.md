@@ -17,6 +17,7 @@ what each AI entry point may know, and the console chat. Model calls go to `serv
 | `PATCH /assistant/threads/:id` | `renameAssistantThread` | the owner (1–80 characters, no health / safeguarding words) |
 | `DELETE /assistant/threads/:id` | `deleteAssistantThread` | the owner (works whatever the flag says) |
 | `GET /assistant/workflows` | `assistantWorkflows` | the caller (each workflow: available here for them, opted in) |
+| `GET /assistant/jobs` | `myAssistantJobs` | the caller (their own runs, newest 50; empty while every workflow flag is off) — the Activity panel's Jobs tab |
 | `PUT /assistant/workflows/:kind` | `setAssistantWorkflow` | the caller (opt in only while available; opt out always) |
 | `GET /assistant/permissions` | `aiPermissions` | the caller (`ai.permissions`; the effective view: groups by role, counts, rows the academy locked) |
 | `PUT /assistant/permissions` | `setAiPermissions` | the caller (preset + Custom switches; `Idempotency-Key`; audited, ids + counts) |

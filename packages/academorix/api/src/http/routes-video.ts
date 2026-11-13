@@ -13,6 +13,7 @@ import type {
   VideoSummary,
   VideoUploadStart,
 } from "../video";
+import type { ActivityJob } from "../assistant";
 import type { HttpRoute } from "./routes";
 
 const wire = async <T>(p: unknown): Promise<T> => (await p) as T;
@@ -35,6 +36,11 @@ export const VIDEO_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {
     impl: (c) => async (fixtureId) =>
       (await wire<{ matches: VideoMatchView[] }>(c.enc.video_analysis.videoMatches({ fixtureId })))
         .matches,
+  },
+  myVideoJobs: {
+    service: "video-analysis",
+    endpoint: "GET /video/jobs",
+    impl: (c) => () => wire<{ jobs: ActivityJob[] }>(c.enc.video_analysis.myVideoJobs()),
   },
   videoMatch: {
     service: "video-analysis",

@@ -1,4 +1,5 @@
 import type { Id, Iso } from "@academorix/domain";
+import type { ActivityJob } from "./assistant";
 
 interface Idempotent {
   idempotencyKey: string;
@@ -178,6 +179,11 @@ export interface VideoMomentBoard {
 }
 
 export interface VideoAnalysisApi {
+  /**
+   * The video work the caller started (match analyses, highlight reel builds, skills attempts),
+   * newest first, at most 50 (the Activity panel's "Jobs" tab). not_found while video is off.
+   */
+  myVideoJobs(): Promise<{ jobs: readonly ActivityJob[] }>;
   /** The coach of the fixture's team starts the analysis (one per fixture and team). */
   createVideoMatch(input: Idempotent & { fixtureId: Id<"fixture"> }): Promise<VideoMatchView>;
   videoMatches(fixtureId: Id<"fixture">): Promise<readonly VideoMatchView[]>;

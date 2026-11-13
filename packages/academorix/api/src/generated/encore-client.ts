@@ -16939,6 +16939,21 @@ export namespace video_analysis {
         clips: TrialClipWire[]
     }
 
+    export interface VideoActivityJobWire {
+        id: string
+        /**
+         * match_analysis | highlight_reel | skills_attempt
+         */
+        kind: string
+
+        status: string
+        startedAt: string
+        /**
+         * The console page that shows it.
+         */
+        link: string | null
+    }
+
     export interface VideoCalibrationPointWire {
         landmark: string
         /**
@@ -17233,6 +17248,7 @@ export namespace video_analysis {
             this.matchIdentities = this.matchIdentities.bind(this)
             this.matchMoment = this.matchMoment.bind(this)
             this.matchUploaded = this.matchUploaded.bind(this)
+            this.myVideoJobs = this.myVideoJobs.bind(this)
             this.openMomentInStudio = this.openMomentInStudio.bind(this)
             this.playHighlight = this.playHighlight.bind(this)
             this.playTrialClipLink = this.playTrialClipLink.bind(this)
@@ -17549,6 +17565,16 @@ export namespace video_analysis {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/uploaded`, undefined, {headers})
             return await resp.json() as VideoMatchWire
+        }
+
+        public async myVideoJobs(): Promise<{
+    jobs: VideoActivityJobWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/jobs`)
+            return await resp.json() as {
+    jobs: VideoActivityJobWire[]
+}
         }
 
         /**
@@ -23619,6 +23645,7 @@ export namespace assistant {
             this.generateMatchReports = this.generateMatchReports.bind(this)
             this.matchReports = this.matchReports.bind(this)
             this.mcp = this.mcp.bind(this)
+            this.myAssistantJobs = this.myAssistantJobs.bind(this)
             this.publicHelp = this.publicHelp.bind(this)
             this.publicHelpStatus = this.publicHelpStatus.bind(this)
             this.renameAssistantThread = this.renameAssistantThread.bind(this)
@@ -24103,6 +24130,16 @@ export namespace assistant {
          */
         public async mcp(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/assistant/mcp`, body, options)
+        }
+
+        public async myAssistantJobs(): Promise<{
+    jobs: workflows.ActivityJobWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/jobs`)
+            return await resp.json() as {
+    jobs: workflows.ActivityJobWire[]
+}
         }
 
         public async publicHelp(params: {
@@ -48873,6 +48910,25 @@ export namespace trials {
 }
 
 export namespace workflows {
+    export interface ActivityJobWire {
+        id: string
+        /**
+         * coach_brief | family_weekly | term_report
+         */
+        kind: string
+
+        /**
+         * pending | sent | skipped | failed
+         */
+        status: string
+
+        startedAt: string
+        /**
+         * Where the result shows (the member's inbox); null when there is nothing to open.
+         */
+        link: string | null
+    }
+
     export interface AssistantWorkflowWire {
         /**
          * coach_brief | family_weekly | term_report

@@ -24,6 +24,13 @@
     "invalidates": ["assistant"],
     "idempotent": true
   },
+  "assistant.myAssistantJobs": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/jobs",
+    "resource": "assistant"
+  },
   "assistant.assistantRun": {
     "expose": true,
     "auth": true,

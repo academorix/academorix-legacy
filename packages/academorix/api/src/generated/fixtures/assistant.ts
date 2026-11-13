@@ -160,10 +160,24 @@ export const assistantRunFixture: Res<assistant.ServiceClient, "assistantRun"> =
   nearCap: false,
 };
 
+/** `GET /assistant/jobs` (assistant.myAssistantJobs) */
+export const myAssistantJobsFixture: Res<assistant.ServiceClient, "myAssistantJobs"> = {
+  jobs: [
+    {
+      id: "id",
+      kind: "kind",
+      status: "status",
+      startedAt: "startedAt",
+      link: null,
+    },
+  ],
+};
+
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const assistantFixtures = {
   "ai.aiSettings": { method: "GET", path: "/ai/settings", response: aiSettingsFixture },
   "ai.checkAiProvider": { method: "POST", path: "/ai/settings/check", response: checkAiProviderFixture },
   "ai.updateAiSettings": { method: "PUT", path: "/ai/settings", response: updateAiSettingsFixture },
   "assistant.assistantRun": { method: "POST", path: "/assistant/run", response: assistantRunFixture },
+  "assistant.myAssistantJobs": { method: "GET", path: "/assistant/jobs", response: myAssistantJobsFixture },
 } as const;

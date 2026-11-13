@@ -19,6 +19,18 @@ export const videoKeys = {
   summary: (fixtureId: string) => ["video", "summary", fixtureId] as const,
   calibration: (id: string) => ["video", "calibration", id] as const,
   moment: (id: string, tMs: number) => ["video", "moment", id, tMs] as const,
+  jobs: () => ["video", "jobs"] as const,
+};
+
+/** The video work the caller started (the Activity panel's "Jobs" tab); off → not_found. */
+export const useMyVideoJobs = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: videoKeys.jobs(),
+    queryFn: () => api.myVideoJobs(),
+    enabled,
+    retry: false,
+  });
 };
 
 const refresh = (qc: QueryClient, ...roots: string[]) =>

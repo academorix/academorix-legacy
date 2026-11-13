@@ -53,6 +53,12 @@ export const endpointSpecs = {
       idempotent: true,
       sensitive: true,
     },
+    /** `GET /assistant/jobs` (assistant.myAssistantJobs) */
+    myAssistantJobs: {
+      resource: "assistant",
+      op: "list",
+      method: "GET",
+    },
   },
   athletes: {
     /** `GET /people/athletes/:id/profile` (people.athleteProfile) */
@@ -1855,6 +1861,7 @@ export const endpointSpecs = {
 export const endpointKeys = {
   assistant: {
     aiSettings: () => endpointKey(endpointSpecs.assistant.aiSettings),
+    myAssistantJobs: () => endpointKey(endpointSpecs.assistant.myAssistantJobs),
   },
   athletes: {
     athlete: (id: unknown) => endpointKey(endpointSpecs.athletes.athlete, { id }),

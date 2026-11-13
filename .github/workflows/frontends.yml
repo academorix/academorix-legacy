@@ -1,14 +1,22 @@
 # frontends — console + landing + ops console + academy websites to Cloudflare Workers, with
 # tools/scripts/deploy-frontends.sh (the same script a human runs when Actions is down;
-# docs/staging.md "Manual deploy").
+# docs/staging.md "Manual deploy"). Which URL shows what: docs/runbooks/review-loop.md.
 #
-#   push to main      → staging (academorix-console-staging, academorix-web-staging,
-#                       academorix-operator-staging on staging.ops.academorix.com,
-#                       academorix-sites-staging)
-#   workflow_dispatch → staging or prod; prod runs in the GitHub Environment `production` (main only)
+#   push to main              → STAGING (staging-aws, UAE) on academorix.online: app. / auth. /
+#                               console. / <slug>. (academorix-console-staging), ops.
+#                               (academorix-operator-staging), the apex + www (academorix-web-staging),
+#                               *.sites. (academorix-sites-staging). Zone routes only: a deploy never
+#                               creates DNS (the owner adds the records by hand).
+#   push to integrate/launch  → DEV, once ci.yml "verify" passed on that commit: academorix-console-dev,
+#                               academorix-operator-dev and academorix-web-dev on workers.dev, against
+#                               the Encore Cloud dev env (vars.DEV_ENCORE_ENV, default `staging`)
+#   workflow_dispatch         → staging, dev or prod; prod runs in the GitHub Environment `production`
+#                               (main only)
+#   pull requests             → previews.yml (one version alias per PR)
 #
 # Academy websites (apps/sites, ADR-0021) are their own target: `all` includes them on staging
 # only; production is `target: sites` on purpose until the sites apex and routes exist (row 3.14).
+# Dev has none (workers.dev can't carry `<slug>.` hosts).
 #
 # Builds run on a GitHub-hosted runner (ubuntu-latest, or vars.CI_RUNNER). Secrets by NAME only, from the Infisical
 # GitHub Environment secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and the optional public keys
@@ -20,7 +28,7 @@ name: frontends
 
 on:
   push:
-    branches: [main]
+    branches: [main, integrate/launch]
     paths:
       - apps/console/**
       - apps/web/**
@@ -29,13 +37,14 @@ on:
       - packages/**
       - pnpm-lock.yaml
       - tools/scripts/deploy-frontends.sh
+      - tools/scripts/cf-cache-bindings.mjs
       - .github/workflows/frontends.yml
   workflow_dispatch:
     inputs:
       env:
-        description: Where to deploy
+        description: Where to deploy (staging = academorix.online; dev = workers.dev, integrate/launch)
         type: choice
-        options: [staging, prod]
+        options: [staging, dev, prod]
         default: staging
       target:
         description: What to deploy
@@ -44,19 +53,29 @@ on:
         default: all
 
 concurrency:
-  group: frontends-${{ inputs.env || 'staging' }}
+  group: frontends-${{ inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging') }}
   cancel-in-progress: false # never cancel a half-done deploy
 
 permissions:
   contents: read
-  
+
+env:
+  DEPLOY_TARGET: ${{ inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging') }}
+
 jobs:
   deploy:
-    name: deploy ${{ inputs.env || 'staging' }} (${{ inputs.target || 'all' }})
-    if: github.ref == 'refs/heads/main'
+    name: deploy ${{ inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging') }} (${{ inputs.target || 'all' }})
+    # Staging and production from main; dev from integrate/launch (the `dev` GitHub Environment's
+    # deployment-branch rule says the same).
+    if: >-
+      ((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && github.ref == 'refs/heads/integrate/launch') ||
+      ((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) != 'dev' && github.ref == 'refs/heads/main')
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 45
-    environment: ${{ inputs.env == 'prod' && 'production' || 'staging' }}
+    timeout-minutes: 75
+    environment: ${{ inputs.env == 'prod' && 'production' || (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) }}
+    permissions:
+      contents: read
+      checks: read
     env:
       # From this job's GitHub Environment secrets (values set by a human; names only here).
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -65,7 +84,27 @@ jobs:
       VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
       NEXT_PUBLIC_SENTRY_DSN: ${{ secrets.NEXT_PUBLIC_SENTRY_DSN }}
       NEXT_PUBLIC_GA_ID: ${{ secrets.NEXT_PUBLIC_GA_ID }}
+      # Dev only: the API of the Encore Cloud dev environment (no custom domain).
+      DEV_API_URL: https://${{ vars.DEV_ENCORE_ENV || 'staging' }}-academorix-xt52.encr.app
     steps:
+      # Dev follows integrate/launch only once CI passed: ci.yml's "verify" is another workflow, so
+      # wait for its check run on this commit (up to 40 minutes) and stop unless it passed.
+      - name: Wait for ci.yml verify on this commit
+        if: github.event_name == 'push' && env.DEPLOY_TARGET == 'dev'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for _ in $(seq 1 240); do
+            r=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=verify" \
+              --jq '[.check_runs[] | {status, conclusion}] | sort_by(.status) | last // {}')
+            status=$(jq -r '.status // "missing"' <<<"$r"); conclusion=$(jq -r '.conclusion // ""' <<<"$r")
+            if [ "$status" = completed ]; then
+              [ "$conclusion" = success ] && { echo "verify passed"; exit 0; }
+              echo "::error::ci.yml verify on $GITHUB_SHA: $conclusion"; exit 1
+            fi
+            sleep 10
+          done
+          echo "::error::ci.yml verify did not finish on $GITHUB_SHA within 40 minutes"; exit 1
       - uses: actions/checkout@v4
       - id: guard
         run: |
@@ -78,12 +117,24 @@ jobs:
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
       - if: steps.guard.outputs.ok == 'true' && inputs.target != 'sites'
         name: Build + deploy
-        run: bash tools/scripts/deploy-frontends.sh "${{ inputs.env || 'staging' }}" "${{ inputs.target || 'all' }}"
+        env:
+          TARGET_APPS: ${{ inputs.target || 'all' }}
+        run: bash tools/scripts/deploy-frontends.sh "$DEPLOY_TARGET" "$TARGET_APPS"
       # After the others, and still run when one of them failed (the landing stops when Google
       # Fonts is unreachable): the sites Worker shares nothing with them.
       - if: >-
           !cancelled() && steps.guard.outputs.ok == 'true' &&
           (inputs.target == 'sites' ||
-          ((inputs.target || 'all') == 'all' && (inputs.env || 'staging') == 'staging'))
+          ((inputs.target || 'all') == 'all' && env.DEPLOY_TARGET == 'staging'))
         name: Build + deploy academy websites
-        run: bash tools/scripts/deploy-frontends.sh "${{ inputs.env || 'staging' }}" sites
+        run: bash tools/scripts/deploy-frontends.sh "$DEPLOY_TARGET" sites
+      - if: steps.guard.outputs.ok == 'true' && env.DEPLOY_TARGET == 'dev'
+        name: Dev URLs
+        run: |
+          {
+            echo "### Dev (integrate/launch at ${GITHUB_SHA::9})"
+            echo "- Console: https://academorix-console-dev.academorix.workers.dev"
+            echo "- Ops console: https://academorix-operator-dev.academorix.workers.dev"
+            echo "- Website: https://academorix-web-dev.academorix.workers.dev"
+            echo "- API: $DEV_API_URL"
+          } >> "$GITHUB_STEP_SUMMARY"

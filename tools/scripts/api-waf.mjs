@@ -9,8 +9,9 @@
 // phase entrypoint, swaps our rules and keeps every other rule (landing, other hosts) untouched.
 // The token (CLOUDFLARE_API_TOKEN, Zone WAF edit) comes from the environment and is never printed.
 
-const ZONE = "academorix.com";
-const HOSTS = { staging: "staging.api.academorix.com", prod: "api.academorix.com" };
+// Staging is staging-aws on its own domain (owner direction 2026-11-13).
+const ZONES = { staging: "academorix.online", prod: "academorix.com" };
+const HOSTS = { staging: "api.academorix.online", prod: "api.academorix.com" };
 
 // Cloudflare's published managed ruleset ids (Pro plan and above).
 export const CLOUDFLARE_MANAGED = "efb7b8c949ac4650a09736fc376e9aee";
@@ -134,9 +135,10 @@ async function main(argv) {
   if (!token)
     throw new Error("CLOUDFLARE_API_TOKEN is not set (run under `infisical run --path=/ci`)");
 
-  const zones = await cf(token, `/zones?name=${ZONE}`);
+  const zone = ZONES[env];
+  const zones = await cf(token, `/zones?name=${zone}`);
   const zoneId = zones?.[0]?.id;
-  if (!zoneId) throw new Error(`zone ${ZONE} not visible to this token`);
+  if (!zoneId) throw new Error(`zone ${zone} not visible to this token`);
 
   for (const [phase, ours] of Object.entries(rules)) {
     const entry = await cf(token, `/zones/${zoneId}/rulesets/phases/${phase}/entrypoint`);

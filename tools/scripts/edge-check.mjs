@@ -2,7 +2,7 @@
 // Edge check (backlog 6.6): is `/config/bootstrap` served from the Cloudflare cache, and do
 // WebSocket upgrades pass through Cloudflare to the Encore gateway? Runbook: docs/runbooks/edge.md.
 //
-//   API_URL=https://staging.api.academorix.com node tools/scripts/edge-check.mjs
+//   API_URL=https://api.academorix.online node tools/scripts/edge-check.mjs
 //
 // Env: EDGE_TOKEN  optional bearer session token; with it the WebSocket probe expects 101,
 //                  without it a 401 from the gateway proves the upgrade reached Encore (never printed)
@@ -74,7 +74,7 @@ function upgrade(url, token) {
 }
 
 async function main() {
-  const base = (process.env.API_URL ?? "https://staging.api.academorix.com").replace(/\/$/, "");
+  const base = (process.env.API_URL ?? "https://api.academorix.online").replace(/\/$/, "");
   // Cache-busting query keeps this run's first GET a MISS without purging anything shared.
   const boot = `${base}/config/bootstrap?platform=web&version=1.0.0&edgecheck=${Date.now()}`;
   const first = await cacheStatus(boot);

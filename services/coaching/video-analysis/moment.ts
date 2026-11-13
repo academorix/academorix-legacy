@@ -27,9 +27,12 @@ import type { VideoMomentBoardWire, VideoMomentWire } from "./wire";
  * - Who: the coach of the fixture's team (competition's answer, as the caller) for the read; the
  *   board itself is created through Coach Studio's own `saveStudioBoard` AS THE CALLER, so Studio's
  *   permissions decide too (`studio.team.edit` on that team).
- * - Names: a token carries an athlete only for a coach-confirmed track whose athlete is on our
- *   roster and still has a video analysis consent (re-read now); everyone else is a shirt number.
- *   The opponents are never named.
+ * - Names: in the preview (`matchMoment`) a placement carries an athlete only for a coach-confirmed
+ *   track whose athlete is on our roster and still has a video analysis consent (re-read now);
+ *   everyone else is a shirt number. The opponents are never named. The Studio board is a copy
+ *   that lives on in Studio, where a later consent withdrawal can't reach it, so it names nobody:
+ *   every token is a shirt number (or blank) with no athlete id. A coach may assign athletes on
+ *   the board themself, as on any Studio board.
  * - Off: both endpoints answer not_found (and no paths were stored to begin with).
  */
 
@@ -140,7 +143,8 @@ export const openMomentInStudio = api(
       const board = videoMomentBoard({
         sportKey: m.sportKey,
         pitch: view.pitch,
-        placements: view.placements,
+        // Numbers only on the copy: no athlete id or name leaves video-analysis for Studio.
+        placements: view.placements.map((p) => ({ ...p, athleteId: null, label: "" })),
       });
       if (!board) throw APIError.failedPrecondition("This sport has no Coach Studio field board");
       return once(a, "openMomentInStudio", req.idempotencyKey, async () => {

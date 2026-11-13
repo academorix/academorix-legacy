@@ -30,7 +30,7 @@ Coach Studio moments (`video.studioMoment`) have their own flags, off everywhere
 | `PUT /video/matches/:id/calibration` | coach | save four or more landmarks for the venue (shares of the frame; checked) |
 | `GET /video/fixtures/:fixtureId/summary` | guardian (own child), adult athlete (self), coach | approved, confident numbers |
 | `GET /video/matches/:id/moment?tMs=` | coach | who is where at a moment: ours, theirs, the ball; names only for confirmed, consented players (`video.studioMoment`) |
-| `POST /video/matches/:id/moment/board` | coach | a new Coach Studio board for the team at that moment, through `studio.saveStudioBoard` as the coach (`video.studioMoment`) |
+| `POST /video/matches/:id/moment/board` | coach | a new Coach Studio board for the team at that moment, shirt numbers only (no athlete id or name), through `studio.saveStudioBoard` as the coach (`video.studioMoment`) |
 | `POST /internal/video/match-events` | coach (via the assistant) | the event list and stats for `video_match_events` (`ai.video.ask`) |
 | `POST /internal/video/jobs/:id/result` | internal | a job's `VideoResultV1` (validated against the shared schema) |
 | `POST /internal/video/match-stats` | internal | the assistant's `video.match_summary` read (same persona rules) |

@@ -20,8 +20,9 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   scope wave 2). Off: the job spec asks for no `paths`, a result's paths are dropped at ingest, and
   `GET /video/matches/:id/moment` / `POST /video/matches/:id/moment/board` are not_found. On: the
   board is created through `studio.saveStudioBoard` AS THE CALLER (never write Studio's tables);
-  a token names an athlete only for a coach-confirmed track of our roster with a current video
-  consent, re-read on every call; opponents are never named. No model is involved (`moment.ts`,
+  the preview names an athlete only for a coach-confirmed track of our roster with a current video
+  consent, re-read on every call; the board (a copy a later withdrawal can't reach) names nobody:
+  shirt numbers only, no athlete id; opponents are never named. No model is involved (`moment.ts`,
   the mapping is the domain's `videoMomentBoard`).
 - **"Ask about this match" reads here** (`ask.ts`, `POST /internal/video/match-events`, behind
   `ai.video.ask` + `video.analysis`): the event list and stats of the fixture's match for the

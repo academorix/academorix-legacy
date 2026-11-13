@@ -18,8 +18,9 @@ import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
  * - off (the default): the worker is not asked for positions, a result's paths are dropped at
  *   ingest, and both moment endpoints answer not_found;
  * - on: the paths are stored; the team's coach sees everyone at a moment and opens it as a new
- *   Coach Studio board through Studio's own endpoint (as the coach), names only for a
- *   coach-confirmed, consented athlete; nobody else (another team's coach, a guardian) gets in;
+ *   Coach Studio board through Studio's own endpoint (as the coach); the preview names only a
+ *   coach-confirmed, consented athlete, the board names nobody (shirt numbers only, so a later
+ *   withdrawal has nothing to chase); nobody else (another team's coach, a guardian) gets in;
  * - a withdrawal deletes the child's position path.
  */
 
@@ -160,9 +161,12 @@ describe("video.studioMoment", () => {
     expect(board.teamId).toBe(w.u10.id);
     expect(board.title).toBe("Match moment 02:05");
     expect(board.content.tokens).toHaveLength(made.placed);
-    expect(board.content.tokens.filter((x) => x.athleteId).map((x) => x.athleteId)).toEqual([
-      w.p[3],
-    ]);
+    // A board is a copy that a later consent withdrawal can't reach: no athlete id and no name on
+    // any token, even P3's (confirmed, consented); P3 is their shirt number, as on the pitch.
+    expect(board.content.tokens.filter((x) => x.athleteId)).toEqual([]);
+    expect(board.content.tokens.every((x) => x.label === "")).toBe(true);
+    expect(JSON.stringify(board.content)).not.toContain("P3");
+    expect(board.content.tokens.find((x) => x.id === `vm_${p3Track}`)?.number).toBe(4);
     expect(board.content.tokens.some((x) => x.kind === "ball")).toBe(true);
     // The same intent again: the same board, not a second one.
     expect((await open(w.coach, key)).boardId).toBe(made.boardId);

@@ -9,7 +9,7 @@ import {
   type CredentialKind,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
@@ -590,10 +590,14 @@ export const recordAiAccess = api(
   async (req: { athleteIds: string[]; source: string }): Promise<{ written: number }> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!isAiAccessSource(req.source)) throw APIError.invalidArgument("unknown source");
+      if (!isAiAccessSource(req.source))
+        throw coded.invalidArgument("safety_unknown_source", "unknown source");
       const ids = [...new Set(req.athleteIds ?? [])].filter((id) => tryFromPublicId("athlete", id));
       if (ids.length > AI_ACCESS_MAX)
-        throw APIError.invalidArgument(`${AI_ACCESS_MAX} athletes per call at most`);
+        throw coded.invalidArgument(
+          "safety_athletes_per_call_at_most",
+          `${AI_ACCESS_MAX} athletes per call at most`,
+        );
       if (!ids.length) return { written: 0 };
       const source = req.source;
       const reason = aiAccessLine(source, a.displayName);
@@ -703,7 +707,11 @@ export const leaderboardConsents = api(
     guard(async () => {
       const a = tenantCaller();
       const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
-      if (ids.length > 500) throw APIError.invalidArgument("500 athletes per call at most");
+      if (ids.length > 500)
+        throw coded.invalidArgument(
+          "safety_500_athletes_per_call_at_most",
+          "500 athletes per call at most",
+        );
       if (!ids.length) return { allowed: [] };
       return withTenant(await getOrm(), a, async (em) => {
         const entries = await consentEntries(em, ids);
@@ -725,7 +733,11 @@ export const skillsConsents = api(
     guard(async () => {
       const a = tenantCaller();
       const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
-      if (ids.length > 500) throw APIError.invalidArgument("500 athletes per call at most");
+      if (ids.length > 500)
+        throw coded.invalidArgument(
+          "safety_500_athletes_per_call_at_most",
+          "500 athletes per call at most",
+        );
       if (!ids.length) return { allowed: [] };
       return withTenant(await getOrm(), a, async (em) => {
         const entries = await consentEntries(em, ids);

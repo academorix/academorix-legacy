@@ -8,7 +8,7 @@ import {
   type ReleasePolicy,
 } from "@academorix/api";
 import { fromPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { error, info } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 import { community, tenancy } from "~encore/clients";
@@ -386,11 +386,17 @@ export const capabilityFlags = api(
   async (req: { keys: string[] }): Promise<{ on: Record<string, boolean> }> =>
     guard(async () => {
       if (!Array.isArray(req.keys) || req.keys.length > 40)
-        throw APIError.invalidArgument("keys: at most 40 capability flags");
+        throw coded.invalidArgument(
+          "config_keys_at_most_40_capability_flags",
+          "keys: at most 40 capability flags",
+        );
       for (const k of req.keys) {
         const def = FLAG_CATALOGUE[k as keyof typeof FLAG_CATALOGUE];
         if (def?.kind !== "capability" || def.type !== "boolean")
-          throw APIError.invalidArgument(`${k} is not a boolean capability flag`);
+          throw coded.invalidArgument(
+            "config_is_not_boolean_capability_flag",
+            `${k} is not a boolean capability flag`,
+          );
       }
       const a = getAuthData() as AuthData | null;
       if (!a) throw coded.unauthenticated("config_sign_in", "sign in");
@@ -434,9 +440,12 @@ export const capabilityNumber = api(
     guard(async () => {
       const def = FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE];
       if (def?.kind !== "capability" || def.type !== "number")
-        throw APIError.invalidArgument(`${req.key} is not a number capability flag`);
+        throw coded.invalidArgument(
+          "config_is_not_number_capability_flag",
+          `${req.key} is not a number capability flag`,
+        );
       const a = getAuthData() as AuthData | null;
-      if (!a) throw APIError.unauthenticated("sign in");
+      if (!a) throw coded.unauthenticated("config_sign_in", "sign in");
       const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
       const v = values[req.key as keyof typeof values];
       return { value: typeof v === "number" && Number.isFinite(v) ? v : 0 };

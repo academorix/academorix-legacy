@@ -10,13 +10,13 @@ import {
   type AiConnectorScope,
 } from "@academorix/domain";
 import type { InferEntity } from "@mikro-orm/core";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
 import { ai, config } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { profileOf } from "./agent/profile";
 import { recordAudit } from "./audit-publish";
@@ -97,7 +97,7 @@ export async function connectorsOn(a: AuthData): Promise<boolean> {
 /** not_found while the flag is off or AI is not for this member at all. */
 async function assertOpen(a: AuthData): Promise<void> {
   if (!(await connectorsOn(a)) || aiRoleExcluded(a.grants) || (await callerIsMinorAthlete()))
-    throw APIError.notFound("not found");
+    throw coded.notFound("assistant_not_found", "not found");
 }
 
 const scopePath = (a: AuthData) => a.grantedPaths[0]?.split(".")[0] ?? "academy";
@@ -105,7 +105,10 @@ const scopePath = (a: AuthData) => a.grantedPaths[0]?.split(".")[0] ?? "academy"
 function client(id: string | undefined, name: string | undefined) {
   const clientId = (id ?? "").trim().toLowerCase();
   if (!CONNECTOR_CLIENT_ID.test(clientId))
-    throw APIError.invalidArgument("client is 2–64 lower-case letters, digits, . _ or -");
+    throw coded.invalidArgument(
+      "assistant_client_is_2_64_lower_case_letters",
+      "client is 2–64 lower-case letters, digits, . _ or -",
+    );
   return { clientId, clientName: cleanConnectorClientName(name, clientId) };
 }
 
@@ -149,12 +152,19 @@ export const createConnectorGrant = api(
       await assertOpen(a);
       // The billing tools are a family's: only a guardian connects an assistant to them.
       if (!profileOf(a).family)
-        throw APIError.permissionDenied("only a family member can connect an outside assistant");
+        throw coded.permissionDenied(
+          "assistant_only_family_member_can_connect_outside_assistant",
+          "only a family member can connect an outside assistant",
+        );
       const bad = validateConnectorScopes(req.scopes);
-      if (bad) throw APIError.invalidArgument(bad);
+      if (bad) throw coded.invalidArgument("assistant_connector_invalid_input", bad);
       // DPIA C11: outside assistants are Academorix AI; the academy's switch must be on.
       const on = await ai.availability();
-      if (!on.on) throw APIError.failedPrecondition(on.message ?? "Academorix AI is turned off");
+      if (!on.on)
+        throw coded.failedPrecondition(
+          "assistant_ai_unavailable",
+          on.message ?? "Academorix AI is turned off",
+        );
       const c = client(req.clientId, req.clientName);
       const scopes = [...new Set(req.scopes as AiConnectorScope[])];
       return idempotent(
@@ -247,7 +257,7 @@ export const revokeConnectorGrant = api(
         }
         return { r, already };
       });
-      if (!out) throw APIError.notFound("not found");
+      if (!out) throw coded.notFound("assistant_not_found", "not found");
       if (!out.already)
         await recordAudit(a, a.tenantID, {
           action: "assistant.connector_revoked",

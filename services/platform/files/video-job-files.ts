@@ -1,7 +1,7 @@
 import { fromPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { careFiles } from "./bucket";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
@@ -75,7 +75,7 @@ export const videoJobInputUrls = api(
           status: "stored",
         }),
       );
-      if (!f) throw APIError.notFound("video not found");
+      if (!f) throw coded.notFound("files_video_not_found", "video not found");
       const sign = async (key: string) =>
         (await careFiles.signedDownloadUrl(key, { ttl: INPUT_URL_TTL_S })).url;
       const parts: VideoJobPartUrl[] = [];
@@ -107,7 +107,7 @@ export const videoJobOutputUrls = api(
       const prefix = jobPrefix(req.tenantId, req.jobId);
       const names = [...new Set(req.names)];
       if (!names.length || names.length > 20 || !names.every((n) => OUTPUT_NAME.test(n)))
-        throw APIError.invalidArgument("unknown output name");
+        throw coded.invalidArgument("files_unknown_output_name", "unknown output name");
       const urls = [];
       for (const name of names)
         urls.push({
@@ -129,14 +129,14 @@ export const readVideoJobResult = api(
       const key = `${jobPrefix(req.tenantId, req.jobId)}/result.json`;
       if (!(await careFiles.exists(key))) return { result: null };
       if ((await careFiles.attrs(key)).size > MAX_RESULT_BYTES)
-        throw APIError.invalidArgument("result too large");
+        throw coded.invalidArgument("files_result_too_large", "result too large");
       try {
         const parsed = JSON.parse((await careFiles.download(key)).toString("utf8")) as unknown;
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
           throw new Error("not an object");
         return { result: parsed as Record<string, unknown> };
       } catch {
-        throw APIError.invalidArgument("result is not JSON");
+        throw coded.invalidArgument("files_result_is_not_json", "result is not JSON");
       }
     }),
 );

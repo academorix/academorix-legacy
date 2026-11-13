@@ -1,8 +1,8 @@
 import { tryFromPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { DevAthleteRow, DevEnrollmentRow, DevTeamRow } from "./entities";
 import { getOrm } from "./orm";
 
@@ -29,16 +29,21 @@ export const storyTeamFacts = api(
   }): Promise<StoryTeamFactsWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!tryFromPublicId("team", req.teamId)) throw APIError.notFound("team not found");
+      if (!tryFromPublicId("team", req.teamId))
+        throw coded.notFound("development_team_not_found", "team not found");
       const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
-      if (ids.length > 60) throw APIError.invalidArgument("60 athletes per story at most");
+      if (ids.length > 60)
+        throw coded.invalidArgument(
+          "development_60_athletes_per_story_at_most",
+          "60 athletes per story at most",
+        );
       return withTenant(await getOrm(), a, async (em) => {
         const t = await em.findOne(
           DevTeamRow,
           { id: req.teamId as never },
           { filters: { scope: false } },
         );
-        if (!t) throw APIError.notFound("team not found");
+        if (!t) throw coded.notFound("development_team_not_found", "team not found");
         const on = req.allEnrolled
           ? await em.find(
               DevEnrollmentRow,

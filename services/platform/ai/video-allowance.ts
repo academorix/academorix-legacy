@@ -8,7 +8,7 @@ import {
 } from "@academorix/domain";
 import type { InferEntity } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error as logError, warn } from "encore.dev/log";
 import { randomUUID } from "node:crypto";
@@ -17,7 +17,7 @@ import { config, tenancy } from "~encore/clients";
 import type { AuditInput } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { resetDay } from "./credits";
@@ -80,7 +80,10 @@ const REF = /^[A-Za-z0-9_-]{1,64}$/;
 function refOf(ref: unknown): string {
   const r = typeof ref === "string" ? ref.trim() : "";
   if (!REF.test(r))
-    throw APIError.invalidArgument("refId is required (1–64 letters, digits, _ or -)");
+    throw coded.invalidArgument(
+      "ai_refid_is_required_1_64_letters_digits",
+      "refId is required (1–64 letters, digits, _ or -)",
+    );
   return r;
 }
 
@@ -322,7 +325,8 @@ export const reserveVideo = api(
       const a = tenantCaller();
       const refId = refOf(req.refId);
       if (!Number.isFinite(req.minutes) || req.minutes <= 0 || req.minutes > MAX_VIDEO_MINUTES)
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "ai_minutes_must_be_more_than_0_and",
           `minutes must be more than 0 and at most ${MAX_VIDEO_MINUTES}`,
         );
       const minutes = Math.ceil(req.minutes);
@@ -358,7 +362,8 @@ export const reserveVideo = api(
           packsLeft: left,
         });
         if (g.stop)
-          throw APIError.resourceExhausted(
+          throw coded.resourceExhausted(
+            "ai_video_allowance_paused",
             videoPauseMessage(g.stop, resetDay(aiCreditResetsAt(now))),
           );
         const row = em.create(AiVideoUsageRow, {
@@ -390,7 +395,8 @@ export const reserveVideo = api(
         if (spent.spent < row.topUpVideos) {
           await withTenant(orm, a, (em) => releaseRow(em, refId, "unpaid", new Date()));
           await refundPacks(refId);
-          throw APIError.resourceExhausted(
+          throw coded.resourceExhausted(
+            "ai_video_allowance_paused",
             videoPauseMessage("allowance", resetDay(aiCreditResetsAt(now))),
           );
         }
@@ -417,7 +423,8 @@ export const settleVideo = api(
       const r = await withTenant(orm, a, async (em) => {
         const row = await em.findOne(AiVideoUsageRow, { refId });
         if (!row) return null;
-        if (row.status === "released") throw APIError.failedPrecondition(VIDEO_RELEASED_ALREADY);
+        if (row.status === "released")
+          throw coded.failedPrecondition("ai_video_released_already", VIDEO_RELEASED_ALREADY);
         if (row.status === "settled") return { row, changed: false };
         row.status = "settled";
         row.settledAt = new Date();
@@ -426,7 +433,10 @@ export const settleVideo = api(
       });
       if (r) return wireOf(r.row, r.changed);
       if (!(await videoAllowanceOn())) return unmetered(refId);
-      throw APIError.notFound("no video reservation for this job");
+      throw coded.notFound(
+        "ai_no_video_reservation_for_this_job",
+        "no video reservation for this job",
+      );
     }),
 );
 
@@ -443,12 +453,16 @@ export const releaseVideo = api(
       const a = tenantCaller();
       const refId = refOf(req.refId);
       if (!(VIDEO_RELEASE_REASONS as readonly string[]).includes(req.reason))
-        throw APIError.invalidArgument("reason must be failed or cancelled");
+        throw coded.invalidArgument(
+          "ai_reason_must_be_failed_or_cancelled",
+          "reason must be failed or cancelled",
+        );
       const orm = await getOrm();
       const r = await withTenant(orm, a, async (em) => {
         const row = await em.findOne(AiVideoUsageRow, { refId });
         if (!row) return null;
-        if (row.status === "settled") throw APIError.failedPrecondition(VIDEO_SETTLED_ALREADY);
+        if (row.status === "settled")
+          throw coded.failedPrecondition("ai_video_settled_already", VIDEO_SETTLED_ALREADY);
         if (row.status === "released") return { row, changed: false };
         row.status = "released";
         row.releaseReason = req.reason;
@@ -458,7 +472,10 @@ export const releaseVideo = api(
       });
       if (!r) {
         if (!(await videoAllowanceOn())) return unmetered(refId);
-        throw APIError.notFound("no video reservation for this job");
+        throw coded.notFound(
+          "ai_no_video_reservation_for_this_job",
+          "no video reservation for this job",
+        );
       }
       // Pack videos go back to their packs (tenancy refunds each job once, so a retry is safe).
       if (r.row.topUpVideos > 0) await refundPacks(refId);

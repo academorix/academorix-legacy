@@ -1,5 +1,5 @@
 import { withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { info } from "encore.dev/log";
 import { ai, config, tenancy } from "~encore/clients";
 
@@ -47,7 +47,7 @@ async function assistOn(): Promise<void> {
     .capabilityFlag({ key: OPERATOR_ASSIST_FLAG })
     .then((r) => r.on)
     .catch(() => false);
-  if (!on) throw APIError.notFound("not found");
+  if (!on) throw coded.notFound("support_not_found", "not found");
 }
 
 export interface TicketTriageWire {

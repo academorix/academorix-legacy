@@ -1,5 +1,5 @@
 import { newPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
@@ -57,7 +57,7 @@ export const admitExternal = api(
     guard(async () => {
       const a = tenantCaller();
       if (!(ADMIT_CAPABILITIES as readonly string[]).includes(req.capability))
-        throw APIError.invalidArgument("unknown metered capability");
+        throw coded.invalidArgument("ai_unknown_metered_capability", "unknown metered capability");
       // Fails closed: an unreadable flag stops the job like an off one.
       if (!(await platformAiOn()))
         throw coded.failedPrecondition("ai_platform_off", AI_PLATFORM_OFF);
@@ -134,20 +134,24 @@ export const meterExternal = api(
     guard(async () => {
       const a = tenantCaller();
       if (!(EXTERNAL_CAPABILITIES as readonly string[]).includes(req.capability))
-        throw APIError.invalidArgument("unknown metered capability");
+        throw coded.invalidArgument("ai_unknown_metered_capability", "unknown metered capability");
       if (!(EXTERNAL_PROVIDERS as readonly string[]).includes(req.provider))
-        throw APIError.invalidArgument("unknown metered provider");
+        throw coded.invalidArgument("ai_unknown_metered_provider", "unknown metered provider");
       const refId = (req.refId ?? "").trim();
-      if (!refId || refId.length > 64) throw APIError.invalidArgument("refId is required");
+      if (!refId || refId.length > 64)
+        throw coded.invalidArgument("ai_refid_is_required", "refId is required");
       if (
         !Number.isInteger(req.gpuSeconds) ||
         req.gpuSeconds < 0 ||
         req.gpuSeconds > MAX_GPU_SECONDS
       )
-        throw APIError.invalidArgument("gpuSeconds must be a whole number from 0 to 86400");
+        throw coded.invalidArgument(
+          "ai_gpuseconds_must_be_whole_number_from_0",
+          "gpuSeconds must be a whole number from 0 to 86400",
+        );
       const at = new Date();
       const price = gpuCostMicros(req.gpuSeconds, at);
-      if (!price.priced) throw APIError.failedPrecondition(GPU_NOT_PRICED);
+      if (!price.priced) throw coded.failedPrecondition("ai_gpu_not_priced", GPU_NOT_PRICED);
       return withTenant(await getOrm(), a, async (em) => {
         const prior = await em.findOne(AiExternalUsageRow, {
           capability: req.capability,

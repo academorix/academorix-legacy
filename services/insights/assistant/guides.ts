@@ -8,11 +8,11 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { InferEntity } from "@mikro-orm/core";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import type { GuideWire } from "./blocks";
@@ -60,12 +60,15 @@ export interface SavedGuideWire {
 
 const appOf = (v: unknown): UiApp => {
   if (v === "console" || v === "mobile") return v;
-  throw APIError.invalidArgument("app must be console or mobile");
+  throw coded.invalidArgument(
+    "assistant_app_must_be_console_or_mobile",
+    "app must be console or mobile",
+  );
 };
 
 async function assertOpen(a: Caller): Promise<void> {
   if (!(await guidesOn(a)) || aiRoleExcluded(a.grants) || (await callerIsMinorAthlete()))
-    throw APIError.notFound("not found");
+    throw coded.notFound("assistant_not_found", "not found");
 }
 
 /**
@@ -101,16 +104,26 @@ export function checkSavedGuide(
   manifest: Readonly<Record<string, GuideManifestEntry>> = GUIDE_MANIFEST,
 ): GuidePlan {
   const r = GuidePlanWire.safeParse(raw);
-  if (!r.success) throw APIError.invalidArgument("not a guide: up to 8 steps from the guide map");
+  if (!r.success)
+    throw coded.invalidArgument(
+      "assistant_not_guide_up_to_8_steps_from",
+      "not a guide: up to 8 steps from the guide map",
+    );
   const plan = r.data as GuidePlan;
   const missing = missingAnchors(plan, manifest);
   if (missing.length)
-    throw APIError.invalidArgument(`unknown guide anchors: ${missing.slice(0, 5).join(", ")}`);
+    throw coded.invalidArgument(
+      "assistant_unknown_guide_anchors",
+      `unknown guide anchors: ${missing.slice(0, 5).join(", ")}`,
+    );
   if (plan.steps.some((s) => s.anchor && !manifest[s.anchor]!.apps.includes(app)))
-    throw APIError.invalidArgument(`a step is not in the ${app} app`);
+    throw coded.invalidArgument("assistant_step_is_not_in_app", `a step is not in the ${app} app`);
   const words = [plan.title, ...plan.steps.map((s) => s.text ?? "")].join("\n");
   if (specialTerms(words).length)
-    throw APIError.invalidArgument("leave health and safeguarding out of a guide");
+    throw coded.invalidArgument(
+      "assistant_leave_health_and_safeguarding_out_of_guide",
+      "leave health and safeguarding out of a guide",
+    );
   return plan;
 }
 
@@ -146,7 +159,10 @@ export const saveGuide = api(
       const a = tenantCaller() as Caller;
       await assertOpen(a);
       if (!can(a, GUIDE_CURATOR_PERMISSION, null))
-        throw APIError.permissionDenied("only the academy's owners and admins save guides");
+        throw coded.permissionDenied(
+          "assistant_only_academys_owners_and_admins_save_guides",
+          "only the academy's owners and admins save guides",
+        );
       const app = appOf(req.app);
       const plan = checkSavedGuide(req.guide, app);
       return idempotent(
@@ -156,7 +172,10 @@ export const saveGuide = api(
           const row = await withTenant(await getOrm(), { tenantID: a.tenantID }, async (em) => {
             const n = await em.count(AssistantSavedGuideRow, { archivedAt: null });
             if (n >= SAVED_GUIDES_MAX)
-              throw APIError.resourceExhausted(`at most ${SAVED_GUIDES_MAX} saved guides`);
+              throw coded.resourceExhausted(
+                "assistant_at_most_saved_guides",
+                `at most ${SAVED_GUIDES_MAX} saved guides`,
+              );
             // Member erasure visits every academy listed here (created_by is cleared there).
             await em.execute(
               "INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING",

@@ -1,5 +1,4 @@
 import { RecordHandle } from "@academorix/domain";
-import { APIError } from "encore.dev/api";
 import { development, people, scheduling } from "~encore/clients";
 import { z } from "zod";
 
@@ -18,6 +17,7 @@ import {
 } from "./athlete-rule";
 import { record } from "./read";
 import { auditToolWrite } from "./write-audit";
+import { coded } from "../../../../lib/errors";
 
 /*
  * The adult athlete's phase 4 tools (plan ai-full-scope §2, flag `ai.personas.athlete`, off
@@ -41,7 +41,8 @@ export const NO_ATHLETE_RECORD = "Your athlete profile wasn't found in this acad
 export function athleteTools(a: Caller): AgentTool[] {
   /** The caller's own athlete id, after the minors and consent checks. */
   async function self(): Promise<string> {
-    if (await callerIsMinorAthlete(a)) throw APIError.permissionDenied(MINOR_AI_OFF);
+    if (await callerIsMinorAthlete(a))
+      throw coded.permissionDenied("assistant_minor_ai_off", MINOR_AI_OFF);
     const { athleteId } = await people.relationships({ authData: a });
     if (!athleteId) throw new Error(NO_ATHLETE_RECORD);
     await assertAiConsent(athleteId, a);

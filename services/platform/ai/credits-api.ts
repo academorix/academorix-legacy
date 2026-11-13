@@ -9,14 +9,14 @@ import {
   MAX_AI_MEMBER_CAP,
 } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { randomUUID } from "node:crypto";
 import { getAuthData } from "~encore/auth";
 import { identity, tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
 import { legacyOf } from "./api";
@@ -278,7 +278,10 @@ export const academyAiCredits = api(
     guard(async () => {
       const a = tenantCaller();
       if (!canSeeAcademy(a))
-        throw APIError.permissionDenied("missing permission settings.tenant.edit");
+        throw coded.permissionDenied(
+          "ai_missing_permission_settings_tenant_edit",
+          "missing permission settings.tenant.edit",
+        );
       const l = await limitsOf(a);
       const memberCapDefault = l.tokenPriced ? await academyMemberCap(a.tenantID) : null;
       const since = aiCreditPeriodStart();
@@ -360,19 +363,28 @@ export const setMemberAiCap = api(
     guard(async () => {
       const a = tenantCaller();
       if (!can(a, "settings.tenant.edit", rootOf(a)))
-        throw APIError.permissionDenied("missing permission settings.tenant.edit");
+        throw coded.permissionDenied(
+          "ai_missing_permission_settings_tenant_edit",
+          "missing permission settings.tenant.edit",
+        );
       if (!(await tokenPricedOn()))
-        throw APIError.failedPrecondition(MEMBER_CAPS_NEED_TOKEN_PRICING);
+        throw coded.failedPrecondition(
+          "ai_member_caps_need_token_pricing",
+          MEMBER_CAPS_NEED_TOKEN_PRICING,
+        );
       if (typeof req.userId !== "string" || !/^usr_[A-Za-z0-9]+$/.test(req.userId))
-        throw APIError.invalidArgument("userId must be a member id");
+        throw coded.invalidArgument("ai_userid_must_be_member_id", "userId must be a member id");
       try {
         fromPublicId("user", req.userId);
       } catch {
-        throw APIError.invalidArgument("userId must be a member id");
+        throw coded.invalidArgument("ai_userid_must_be_member_id", "userId must be a member id");
       }
       const cap = req.cap;
       if (cap !== null && (!Number.isInteger(cap) || cap < 0 || cap > MAX_AI_MEMBER_CAP))
-        throw APIError.invalidArgument(`cap must be a whole number from 0 to ${MAX_AI_MEMBER_CAP}`);
+        throw coded.invalidArgument(
+          "ai_cap_must_be_whole_number_from_0",
+          `cap must be a whole number from 0 to ${MAX_AI_MEMBER_CAP}`,
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: `setMemberAiCap:${req.userId}`, key: req.idempotencyKey },
@@ -415,8 +427,10 @@ export const setMemberAiCap = api(
 
 function operatorOnly(): void {
   const a = getAuthData() as AuthData | null;
-  if (!a?.operator || a.actingFor) throw APIError.permissionDenied("platform operators only");
-  if (!operatorFactorSatisfied(a)) throw APIError.permissionDenied(OPERATOR_FACTOR_REQUIRED);
+  if (!a?.operator || a.actingFor)
+    throw coded.permissionDenied("ai_platform_operators_only", "platform operators only");
+  if (!operatorFactorSatisfied(a))
+    throw coded.permissionDenied("ai_operator_factor_required", OPERATOR_FACTOR_REQUIRED);
 }
 
 const monthsBack = (n: number, now = new Date()) =>

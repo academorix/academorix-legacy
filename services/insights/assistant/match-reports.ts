@@ -1,11 +1,11 @@
 import { matchReportFacts, matchReportReadyIntent, type MatchReportRole } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { ai, competition, config, notifications, people } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { authAs } from "../../lib/synthetic-auth";
 import { aiAllowedAthletes } from "./ai-consent";
@@ -48,7 +48,7 @@ const MAX_BODY = 4_000;
 
 const FAMILY_ROLES: ReadonlySet<string> = new Set(["guardian", "athlete"]);
 const flagOn = async (key: string) => (await config.capabilityFlag({ key })).on;
-const notFound = () => APIError.notFound("match report not found");
+const notFound = () => coded.notFound("assistant_match_report_not_found", "match report not found");
 
 const TASK: Record<MatchReportRole, string> = {
   coach:
@@ -124,7 +124,10 @@ const wireOf = (r: {
 const asLocale = (v: string | null | undefined): AssistantLocale => {
   const l = (v ?? "").slice(0, 2).toLowerCase();
   if (!ASSISTANT_LOCALES.some((x) => x === l))
-    throw APIError.invalidArgument("locale must be en, ar or ru");
+    throw coded.invalidArgument(
+      "assistant_locale_must_be_en_ar_or_ru",
+      "locale must be en, ar or ru",
+    );
   return l as AssistantLocale;
 };
 
@@ -157,8 +160,15 @@ export const generateMatchReports = api(
           const s = await staffOf(req.fixtureId);
           if (!s) throw notFound();
           if (!s.manage)
-            throw APIError.permissionDenied("Only this team's coaches draft match reports");
-          if (!s.confirmed) throw APIError.failedPrecondition("Confirm full time first");
+            throw coded.permissionDenied(
+              "assistant_only_this_teams_coaches_draft_match_reports",
+              "Only this team's coaches draft match reports",
+            );
+          if (!s.confirmed)
+            throw coded.failedPrecondition(
+              "assistant_confirm_full_time_first",
+              "Confirm full time first",
+            );
           const f = await competition.matchFacts({
             tenantId: a.tenantID,
             fixtureId: req.fixtureId,
@@ -392,12 +402,21 @@ async function decide(
       const s = await staffOf(row.fixtureId as string);
       if (!s) throw notFound();
       if (!s.manage)
-        throw APIError.permissionDenied("Only this team's coaches approve match reports");
+        throw coded.permissionDenied(
+          "assistant_only_this_teams_coaches_approve_match_reports",
+          "Only this team's coaches approve match reports",
+        );
       if (row.status !== "draft")
-        throw APIError.failedPrecondition(`This report was already ${row.status}`);
+        throw coded.failedPrecondition(
+          "assistant_this_report_was_already",
+          `This report was already ${row.status}`,
+        );
       const text = body?.trim();
       if (text !== undefined && text !== null && (!text || text.length > MAX_BODY))
-        throw APIError.invalidArgument(`Keep the report between 1 and ${MAX_BODY} characters`);
+        throw coded.invalidArgument(
+          "assistant_keep_report_between_1_and_characters",
+          `Keep the report between 1 and ${MAX_BODY} characters`,
+        );
       const saved = await withTenant(orm, a, async (em) => {
         const r = await em.findOneOrFail(MatchReportRow, { id: id as never });
         const at = new Date();

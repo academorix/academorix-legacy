@@ -155,7 +155,8 @@ async function providerFlags(): Promise<{
 async function bedrockRegion(): Promise<string> {
   const value = (await config.capabilityText({ key: "ai.bedrock.region" })).value;
   const region = bedrockRegionFrom(value);
-  if (!region) throw APIError.failedPrecondition(bedrockRegionRefused(value.trim()));
+  if (!region)
+    throw coded.failedPrecondition("ai_bedrock_region_refused", bedrockRegionRefused(value.trim()));
   return region;
 }
 
@@ -190,7 +191,7 @@ export async function routedModel(p: AiProvider, tier: ModelTier): Promise<strin
   }
   // Bedrock runs GLM-5 only (bedrock-policy.ts): any other id from a flag is refused, never run.
   if (p === "bedrock" && bedrockModelFrom(id) === null)
-    throw APIError.failedPrecondition(bedrockModelRefused(id));
+    throw coded.failedPrecondition("ai_bedrock_model_refused", bedrockModelRefused(id));
   return id;
 }
 
@@ -216,7 +217,7 @@ export async function pickProvider(
 ): Promise<ProviderPick> {
   const { provider } = resolveProvider({ stored, ...(await providerFlags()), capability });
   const missing = missingFeature(provider, needs);
-  if (missing) throw APIError.failedPrecondition(NOT_WITH_PROVIDER[missing]);
+  if (missing) throw coded.failedPrecondition("ai_not_with_provider", NOT_WITH_PROVIDER[missing]);
   const model = await routedModel(provider, tier);
   const region = provider === "bedrock" ? await bedrockRegion() : null;
   if (!providerConfigured(provider))
@@ -586,7 +587,7 @@ async function admitPriced(
   );
   const { model, region } = pick;
   if (!isPriced(model, new Date(), region))
-    throw APIError.failedPrecondition(modelNotConfigured(model));
+    throw coded.failedPrecondition("ai_model_not_configured", modelNotConfigured(model));
   // The plan's Sidekick credits (a trial its own 300; an operator's contract figure only raises
   // it). A tenancy failure reads as Pro's allowance (never "no limit").
   const allowance = await sidekickAllowance();

@@ -1,10 +1,10 @@
 import { halftimeFacts, type MatchLogKind, type MatchReportInput } from "@academorix/domain";
-import { APIError } from "encore.dev/api";
 import { competition } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { aiAllowedAthletes } from "./ai-consent";
 import type { BuiltContext } from "./context";
+import { coded } from "../../lib/errors";
 
 /*
  * Match Day (plan ai-full-scope §16): what the assistant may read about a match, from
@@ -50,7 +50,11 @@ export async function staffOf(fixtureId: string) {
 export async function halftimeContext(fixtureId: string): Promise<BuiltContext> {
   const a = tenantCaller();
   const s = await staffOf(fixtureId);
-  if (!s?.manage) throw APIError.permissionDenied("Half-time points are for this team's coaches");
+  if (!s?.manage)
+    throw coded.permissionDenied(
+      "assistant_half_time_points_are_for_this_teams",
+      "Half-time points are for this team's coaches",
+    );
   const f = await competition.matchFacts({ tenantId: a.tenantID, fixtureId, squadNames: true });
   const consented = await aiAllowedAthletes(f.squad);
   return { facts: halftimeFacts(reportInput(f, consented)), records: f.events.length };

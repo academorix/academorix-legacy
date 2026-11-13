@@ -4,11 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { appMeta } from "encore.dev";
-import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
 import { careFiles } from "./bucket";
 import { uploadSlots } from "./cache";
+import { coded } from "../../lib/errors";
 
 /*
  * Storage seam for the `match_video` file slot (video analysis phase 5a, ADR 0041; endpoints in
@@ -109,16 +109,28 @@ export class LocalFakeVideoStorage implements MatchVideoStorage {
 export class S3MultipartVideoStorage implements MatchVideoStorage {
   readonly name = "s3" as const;
   createUpload(): never {
-    throw APIError.failedPrecondition(VIDEO_STORAGE_NOT_CONFIGURED);
+    throw coded.failedPrecondition(
+      "files_video_storage_not_configured",
+      VIDEO_STORAGE_NOT_CONFIGURED,
+    );
   }
   completedSize(): never {
-    throw APIError.failedPrecondition(VIDEO_STORAGE_NOT_CONFIGURED);
+    throw coded.failedPrecondition(
+      "files_video_storage_not_configured",
+      VIDEO_STORAGE_NOT_CONFIGURED,
+    );
   }
   remove(): never {
-    throw APIError.failedPrecondition(VIDEO_STORAGE_NOT_CONFIGURED);
+    throw coded.failedPrecondition(
+      "files_video_storage_not_configured",
+      VIDEO_STORAGE_NOT_CONFIGURED,
+    );
   }
   stageLocal(): never {
-    throw APIError.failedPrecondition(VIDEO_STORAGE_NOT_CONFIGURED);
+    throw coded.failedPrecondition(
+      "files_video_storage_not_configured",
+      VIDEO_STORAGE_NOT_CONFIGURED,
+    );
   }
 }
 

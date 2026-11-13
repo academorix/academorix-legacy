@@ -1,4 +1,3 @@
-import { APIError } from "encore.dev/api";
 import { ai, config, tenancy, video_analysis } from "~encore/clients";
 
 import type { AuthData } from "../../../../lib/auth-data";
@@ -6,6 +5,7 @@ import { aiAllowedAthletes } from "../../ai-consent";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "../../minors";
 import type { ReadTool } from "../types";
 import { videoAskFacts, videoAskInput } from "../video-ask-facts";
+import { coded } from "../../../../lib/errors";
 
 /*
  * "Ask about this match" (AI scope wave 2, flag `ai.video.ask`, off everywhere). One read tool for
@@ -50,11 +50,16 @@ export async function videoAskOn(a: AuthData, deps: VideoAskDeps = {}): Promise<
 
 /** Every gate, before anything is read: refused with a reason, never a partial answer. */
 export async function assertVideoAskAllowed(a: AuthData, deps: VideoAskDeps = {}): Promise<void> {
-  if (!(await videoAskOn(a, deps))) throw APIError.failedPrecondition(VIDEO_ASK_OFF);
+  if (!(await videoAskOn(a, deps)))
+    throw coded.failedPrecondition("assistant_video_ask_off", VIDEO_ASK_OFF);
   const on = await ai.availability({ authData: a });
   if (!on.on)
-    throw APIError.failedPrecondition(on.message ?? "Academorix AI is not available right now");
-  if (await callerIsMinorAthlete(a)) throw APIError.permissionDenied(MINOR_AI_OFF);
+    throw coded.failedPrecondition(
+      "assistant_ai_unavailable",
+      on.message ?? "Academorix AI is not available right now",
+    );
+  if (await callerIsMinorAthlete(a))
+    throw coded.permissionDenied("assistant_minor_ai_off", MINOR_AI_OFF);
 }
 
 export function videoAskTools(a: Caller, deps: VideoAskDeps = {}): ReadTool[] {
@@ -70,7 +75,11 @@ export function videoAskTools(a: Caller, deps: VideoAskDeps = {}): ReadTool[] {
         await assertVideoAskAllowed(a, deps);
         const { match, ...filters } = videoAskInput.parse(i);
         const fixture = ctx.handles.get(match, "fixture");
-        if (!fixture) throw APIError.invalidArgument("Open the match first, then ask about it");
+        if (!fixture)
+          throw coded.invalidArgument(
+            "assistant_open_match_first_then_ask_about_it",
+            "Open the match first, then ask about it",
+          );
         const read = await video_analysis.videoMatchEvents(
           { fixtureId: fixture.id },
           { authData: a },

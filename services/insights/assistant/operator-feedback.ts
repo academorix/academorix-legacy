@@ -1,11 +1,11 @@
 import { toPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 import { ai } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
 import { recordAudit } from "./audit-publish";
 import type { FeedbackGroupWire, OperatorFeedbackWire } from "./operator-feedback-wire";
@@ -199,7 +199,8 @@ export const assistantOperatorFeedback = api(
       const a = getAuthData() as AuthData | null;
       const inSession =
         !!a?.actingFor && !!a.tenantID && new Date(a.actingFor.expiresAt).getTime() > Date.now();
-      if (!a || !inSession) throw APIError.permissionDenied("support sessions only");
+      if (!a || !inSession)
+        throw coded.permissionDenied("assistant_support_sessions_only", "support sessions only");
       return sessionFeedback(a, daysOf(req.days));
     }),
 );
@@ -213,8 +214,16 @@ export const operatorFeedback = api(
   async (req: { days?: number }): Promise<OperatorFeedbackWire> =>
     guard(async () => {
       const a = getAuthData() as AuthData | null;
-      if (!a?.operator || a.actingFor) throw APIError.permissionDenied("platform operators only");
-      if (!operatorFactorSatisfied(a)) throw APIError.permissionDenied(OPERATOR_FACTOR_REQUIRED);
+      if (!a?.operator || a.actingFor)
+        throw coded.permissionDenied(
+          "assistant_platform_operators_only",
+          "platform operators only",
+        );
+      if (!operatorFactorSatisfied(a))
+        throw coded.permissionDenied(
+          "assistant_operator_factor_required",
+          OPERATOR_FACTOR_REQUIRED,
+        );
       return operatorFeedbackCounts(daysOf(req.days));
     }),
 );

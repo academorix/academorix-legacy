@@ -1,7 +1,7 @@
 import { tryFromPublicId, withGlobal } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { readRollup } from "./rollups";
@@ -28,11 +28,12 @@ export const academyHealthCounts = api(
   { expose: false, method: "POST", path: "/internal/tenancy/academy-health-counts" },
   async (req: { tenantId: string }): Promise<AcademyHealthCountsWire> =>
     guard(async () => {
-      if (!tryFromPublicId("tenant", req.tenantId)) throw APIError.notFound("academy not found");
+      if (!tryFromPublicId("tenant", req.tenantId))
+        throw coded.notFound("tenancy_academy_not_found", "academy not found");
       const t = await withGlobal(await getOrm(), (em) =>
         em.findOne(TenantRow, { id: req.tenantId as never }),
       );
-      if (!t) throw APIError.notFound("academy not found");
+      if (!t) throw coded.notFound("tenancy_academy_not_found", "academy not found");
       const r = await readRollup(t);
       return {
         tenantId: req.tenantId,

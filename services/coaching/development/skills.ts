@@ -1,9 +1,9 @@
 import { ageOn, isSkillChallengeKind } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { DevEnrollmentRow, DevTeamRow, MetricReadingRow } from "./entities";
 import {
   activeEnrollments,
@@ -83,7 +83,8 @@ export const skillsTeam = api(
         const own = roster.map((r) => r.athlete.id as string).filter((id) => mine.has(id));
         const coach = canOnTeam(a, "development.tests.record", team);
         const staff = canReadTeam(a, team);
-        if (!coach && !staff && own.length === 0) throw APIError.notFound("team not found");
+        if (!coach && !staff && own.length === 0)
+          throw coded.notFound("development_team_not_found", "team not found");
         return {
           team: { id: team.id, name: team.name, sportKey: team.sportKey },
           coach,
@@ -163,18 +164,26 @@ export const recordSkillResult = api(
       fromPublicId("skillAttempt", req.attemptId);
       fromPublicId("athlete", req.athleteId);
       fromPublicId("team", req.teamId);
-      if (!isSkillChallengeKind(req.kind)) throw APIError.invalidArgument("Unknown challenge");
+      if (!isSkillChallengeKind(req.kind))
+        throw coded.invalidArgument("development_unknown_challenge", "Unknown challenge");
       if (!Number.isFinite(req.value) || req.value < 0)
-        throw APIError.invalidArgument("value must be zero or more");
+        throw coded.invalidArgument(
+          "development_value_must_be_zero_or_more",
+          "value must be zero or more",
+        );
       const at = new Date(req.measuredAt);
-      if (Number.isNaN(at.getTime())) throw APIError.invalidArgument("measuredAt is not a date");
+      if (Number.isNaN(at.getTime()))
+        throw coded.invalidArgument(
+          "development_measuredat_is_not_date",
+          "measuredAt is not a date",
+        );
       return inTenant(a.tenantID, async (em) => {
         const on = await em.findOne(
           DevEnrollmentRow,
           { athleteId: req.athleteId as never, teamId: req.teamId as never, endedOn: null },
           { filters: { scope: false } },
         );
-        if (!on) throw APIError.notFound("athlete not found");
+        if (!on) throw coded.notFound("development_athlete_not_found", "athlete not found");
         const key = skillMetricKey(req.kind);
         const have = await em.findOne(MetricReadingRow, {
           athleteId: req.athleteId as never,

@@ -11,7 +11,7 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { config } from "~encore/clients";
 
 import { can, tenantCaller } from "../../../lib/authz";
-import { guard } from "../../../lib/errors";
+import { guard, coded, withCode } from "../../../lib/errors";
 import { idempotent } from "../../../lib/idempotency";
 import type { Caller } from "../access";
 import { recordAudit } from "../audit-publish";
@@ -50,7 +50,7 @@ const NOT_FOUND = "not found";
 
 async function requireTrialDayOn(a: Caller): Promise<void> {
   const on = (await config.capabilityFlag({ key: "video.trialDay" }, { authData: a })).on;
-  if (!on) throw APIError.notFound(NOT_FOUND);
+  if (!on) throw coded.notFound("people_trial_video_not_found", NOT_FOUND);
 }
 
 interface RecordTrialVideoConsentRequest {
@@ -87,7 +87,10 @@ export const recordTrialVideoConsent = api(
       await requireTrialDayOn(a);
       const reach = trialReach(a);
       if (typeof req.granted !== "boolean")
-        throw APIError.invalidArgument("Say whether the consent was given");
+        throw coded.invalidArgument(
+          "people_say_whether_consent_was_given",
+          "Say whether the consent was given",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "recordTrialVideoConsent", key: req.idempotencyKey },
@@ -96,15 +99,22 @@ export const recordTrialVideoConsent = api(
           const out = await withTenant(orm, a, async (em) => {
             const { c, s, t } = await candidateOr404(em, reach, req.candidateId);
             if (!recordsVideoConsent(a, t))
-              throw APIError.permissionDenied("your role can't record the trial's video consent");
+              throw coded.permissionDenied(
+                "people_your_role_cant_record_trials_video_consent",
+                "your role can't record the trial's video consent",
+              );
             const now = new Date();
             const giver = trialVideoConsentGiverError(req.givenBy, ageOn(c.child.dateOfBirth, now));
             if (giver && (req.granted || !["guardian", "trialist"].includes(req.givenBy)))
-              throw APIError.invalidArgument(giver).withDetails({
-                fields: [{ field: "givenBy", message: giver }],
-              });
+              throw withCode(
+                APIError.invalidArgument(giver).withDetails({
+                  fields: [{ field: "givenBy", message: giver }],
+                }),
+                "people_consent_giver_invalid_input",
+              );
             if (req.granted && req.textVersion !== TRIAL_VIDEO_CONSENT_TEXT_VERSION)
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "people_consent_text_changed_reload_show_current_text",
                 "The consent text changed. Reload, show the current text and record the answer again",
               );
             const prior = c.videoConsent ?? null;
@@ -280,7 +290,7 @@ export const trialVideoContext = api(
       return withTenant(await getOrm(), a, async (em) => {
         const found = await slotFor(em, req);
         if (!found || !can(a, "registrations.review", found.t.scopePath))
-          throw APIError.notFound(NOT_FOUND);
+          throw coded.notFound("people_trial_video_not_found", NOT_FOUND);
         const { s, t } = found;
         const cs = await em.find(
           TrialCandidateRow,

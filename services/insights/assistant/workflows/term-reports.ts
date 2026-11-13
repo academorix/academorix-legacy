@@ -28,6 +28,7 @@ import {
   termIntents,
   termPeriod,
 } from "./term-reports-rule";
+import { coded } from "../../../lib/errors";
 
 /*
  * Term report drafts (plan ai-full-scope §11, phases plan item 9; pure rules in
@@ -318,9 +319,13 @@ export async function runTermReports(tenantId: string, termKey: string): Promise
 export const runAssistantTermReports = api(
   { expose: false, method: "POST", path: "/internal/assistant/workflows/term-reports" },
   async (req: { tenantId: string; termKey: string }): Promise<TermRunResult> => {
-    if (!tryFromPublicId("tenant", req.tenantId)) throw APIError.invalidArgument("unknown academy");
+    if (!tryFromPublicId("tenant", req.tenantId))
+      throw coded.invalidArgument("assistant_unknown_academy", "unknown academy");
     if (!isTermKey(req.termKey))
-      throw APIError.invalidArgument("termKey looks like 2026-T1 or 2026-autumn");
+      throw coded.invalidArgument(
+        "assistant_termkey_looks_like_2026_t1_or_2026",
+        "termKey looks like 2026-T1 or 2026-autumn",
+      );
     return runTermReports(req.tenantId, req.termKey);
   },
 );

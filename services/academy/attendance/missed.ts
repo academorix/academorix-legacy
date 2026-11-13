@@ -1,8 +1,8 @@
 import { tryFromPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { allowedOn } from "../../lib/relations";
 import { missedOf, type MissedAthleteWire } from "./missed-rule";
 import { MarkRow, RegisterRow } from "./entities";
@@ -33,7 +33,7 @@ export const missedSessions = api(
       const minStreak = Math.min(Math.max(1, Math.trunc(req.minStreak ?? 2)), 20);
       const teamIds = req.teamIds ? [...new Set(req.teamIds)] : null;
       if (teamIds && teamIds.some((id) => !tryFromPublicId("team", id)))
-        throw APIError.invalidArgument("unknown team");
+        throw coded.invalidArgument("attendance_unknown_team", "unknown team");
       return withTenant(await getOrm(), a, async (em) => {
         const regs = await em.find(
           RegisterRow,

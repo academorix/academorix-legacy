@@ -13,7 +13,6 @@ import {
   withContractAllowance,
 } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { randomUUID } from "node:crypto";
@@ -32,6 +31,7 @@ import { AiCreditAlertRow, AiMemberCapRow } from "./entities";
 import { aiCreditAlert } from "./events";
 import { getOrm } from "./orm";
 import { MEMBER_CAP_KEY, memberCapError } from "./settings-definitions";
+import { coded } from "../../lib/errors";
 
 /*
  * The credits ledger's Encore side (ADR 0038): the flags, the member cap, the gate under the
@@ -253,7 +253,8 @@ export async function holdCredit(a: Tenant, o: HoldInput): Promise<Hold> {
       allowance: o.allowance,
       topUpsLeft: o.topUpsLeft - held.topUp,
     });
-    if (g.stop) throw APIError.resourceExhausted(pause(g.stop, memberCap, o, now));
+    if (g.stop)
+      throw coded.resourceExhausted("ai_credits_paused", pause(g.stop, memberCap, o, now));
     const id = randomUUID();
     await em.execute(
       `INSERT INTO ai_credit_holds (id, tenant_id, user_id, turn_id, source, created_at, expires_at)

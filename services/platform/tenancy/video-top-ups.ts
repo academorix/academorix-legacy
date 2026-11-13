@@ -8,11 +8,11 @@ import {
 } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
 import type { AuditInput } from "../../lib/audit";
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { billingProvider } from "./billing-provider";
@@ -179,14 +179,16 @@ export const buyVideoTopUp = api(
       requirePermission(a, "settings.billing.manage", null);
       const offer = await packOffer();
       // Flag off: not on sale, nothing reaches the provider.
-      if (!offer.video) throw APIError.failedPrecondition(VIDEO_PACKS_OFF);
-      if (!isVideoPack(req.pack)) throw APIError.invalidArgument("unknown video pack");
+      if (!offer.video) throw coded.failedPrecondition("tenancy_video_packs_off", VIDEO_PACKS_OFF);
+      if (!isVideoPack(req.pack))
+        throw coded.invalidArgument("tenancy_unknown_video_pack", "unknown video pack");
       const pack = req.pack;
       const successUrl = checkUrl(req.successUrl, "successUrl");
       const cancelUrl = checkUrl(req.cancelUrl, "cancelUrl");
       const p = billingProvider();
       if (!p)
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "tenancy_subscription_billing_is_not_configured_for_this",
           "Subscription billing is not configured for this environment",
         );
       return idempotent(
@@ -200,9 +202,15 @@ export const buyVideoTopUp = api(
           });
           const amountMinor = videoPackPriceMinor(pack, currency);
           if (amountMinor === null)
-            throw APIError.failedPrecondition("Video packs aren't sold in your currency yet");
+            throw coded.failedPrecondition(
+              "tenancy_video_packs_arent_sold_in_your_currency",
+              "Video packs aren't sold in your currency yet",
+            );
           if (!row?.subscription_ref || !LIVE_SUB.has(row.status ?? ""))
-            throw APIError.failedPrecondition("Choose a paid plan before buying video packs");
+            throw coded.failedPrecondition(
+              "tenancy_choose_paid_plan_before_buying_video_packs",
+              "Choose a paid plan before buying video packs",
+            );
           const out = await p.topUpCheckout({
             customerRef: row.customer_ref,
             tenantId: a.tenantID,
@@ -242,7 +250,10 @@ const REF = /^[A-Za-z0-9_-]{1,64}$/;
 function refOf(ref: unknown): string {
   const r = typeof ref === "string" ? ref.trim() : "";
   if (!REF.test(r))
-    throw APIError.invalidArgument("refId is required (1–64 letters, digits, _ or -)");
+    throw coded.invalidArgument(
+      "tenancy_refid_is_required_1_64_letters_digits",
+      "refId is required (1–64 letters, digits, _ or -)",
+    );
   return r;
 }
 
@@ -271,7 +282,7 @@ export const spendVideoTopUp = api(
       const refId = refOf(req.refId);
       const count = Math.trunc(req.count);
       if (!Number.isInteger(count) || count < 1 || count > 100)
-        throw APIError.invalidArgument("count must be 1–100");
+        throw coded.invalidArgument("tenancy_count_must_be_1_100", "count must be 1–100");
       const spent = await withTenant(await getOrm(), a, async (em) => {
         const prior = await em.execute<{ n: string | number | null }[]>(
           `SELECT COALESCE(SUM(videos), 0) AS n FROM video_top_up_spends

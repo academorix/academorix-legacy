@@ -1,7 +1,7 @@
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { randomUUID } from "node:crypto";
 
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { hit } from "../../lib/rate-limit";
 import {
   AI_PLATFORM_OFF,
@@ -86,13 +86,16 @@ export const generatePlatform = api(
   async (req: PlatformGenerateRequest): Promise<PlatformGenerateResult> =>
     guard(async () => {
       const why = platformRefusal(req);
-      if (why) throw APIError.invalidArgument(why);
+      if (why) throw coded.invalidArgument("ai_platform_invalid_input", why);
       const bucket = req.bucket as PlatformBucket;
-      if (!(await platformAiOn())) throw APIError.failedPrecondition(AI_PLATFORM_OFF);
-      if (await capabilityOff(req.capability)) throw APIError.failedPrecondition(AI_PLATFORM_OFF);
+      if (!(await platformAiOn()))
+        throw coded.failedPrecondition("ai_platform_off", AI_PLATFORM_OFF);
+      if (await capabilityOff(req.capability))
+        throw coded.failedPrecondition("ai_platform_off", AI_PLATFORM_OFF);
       const provider = DEFAULT_PROVIDER;
       if (!providerConfigured(provider))
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "ai_provider_not_configured",
           `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
         );
       await hit(

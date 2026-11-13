@@ -12,12 +12,12 @@ import {
   type AiHintKind,
   type AiHintState,
 } from "@academorix/domain";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { ai, config, iam, safety, settings } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { profileOf } from "./agent/profile";
 import { callerIsMinorAthlete } from "./minors";
 import { aiRoleExcluded } from "./role-rule";
@@ -81,7 +81,7 @@ const hintsOn = async (authData?: AuthData) =>
 /** not_found while `ai.hints` is off, or AI is not for this member at all. */
 async function assertHints(a: AuthData): Promise<void> {
   if (!(await hintsOn()) || aiRoleExcluded(a.grants) || (await callerIsMinorAthlete()))
-    throw APIError.notFound("not found");
+    throw coded.notFound("assistant_not_found", "not found");
 }
 
 async function readHints(): Promise<{ suggest: boolean; state: AiHintState }> {
@@ -99,7 +99,7 @@ const writeState = (idempotencyKey: string, state: AiHintState) =>
   settings.putValue({ idempotencyKey, scope: "user", key: PREFERENCE_KEYS.hints, value: state });
 
 function kindOf(raw: string): AiHintKind {
-  if (!hintKindAllowed(raw)) throw APIError.notFound("not found");
+  if (!hintKindAllowed(raw)) throw coded.notFound("assistant_not_found", "not found");
   return raw;
 }
 

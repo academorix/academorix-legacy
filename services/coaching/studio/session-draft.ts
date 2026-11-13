@@ -9,11 +9,11 @@ import {
   type BoardContent,
 } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { ai, config, development, safety } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { specialTerms } from "../../insights/assistant/checks";
 import { boardFacts, type StudioAiOpWire } from "./ai";
@@ -124,23 +124,37 @@ export const draftStudioSession = api(
       const a = tenantCaller();
       // Flag off: the endpoint does not exist for this academy.
       if (!(await config.capabilityFlag({ key: "ai.studio.sessionDraft" })).on)
-        throw APIError.notFound("not found");
+        throw coded.notFound("studio_not_found", "not found");
       requireStaff(a);
       const team = await teamOr404(a, req.teamId);
       if (!canEditTeam(a, team))
-        throw APIError.permissionDenied("Session drafts are for the team's coaches");
+        throw coded.permissionDenied(
+          "studio_session_drafts_are_for_teams_coaches",
+          "Session drafts are for the team's coaches",
+        );
       const locale = (req.locale ?? "").slice(0, 2).toLowerCase();
-      if (!(locale in LANGUAGE)) throw APIError.invalidArgument("locale must be en, ar or ru");
+      if (!(locale in LANGUAGE))
+        throw coded.invalidArgument(
+          "studio_locale_must_be_en_ar_or_ru",
+          "locale must be en, ar or ru",
+        );
       const focus = (req.focus ?? "").trim();
       if (focus.length > MAX_FOCUS)
-        throw APIError.invalidArgument(`Describe the session in at most ${MAX_FOCUS} characters`);
+        throw coded.invalidArgument(
+          "studio_describe_session_in_at_most_characters",
+          `Describe the session in at most ${MAX_FOCUS} characters`,
+        );
       if (focus && !safe(focus))
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "studio_session_drafts_cant_use_health_injury_or",
           "Session drafts can't use health, injury or safeguarding details",
         );
       const minutes = Math.round(req.minutes ?? 60);
       if (minutes < 20 || minutes > 180)
-        throw APIError.invalidArgument("A session is 20–180 minutes");
+        throw coded.invalidArgument(
+          "studio_session_is_20_180_minutes",
+          "A session is 20–180 minutes",
+        );
 
       const studio = sport(team.sportKey).studio;
       let board: BoardContent | null = null;

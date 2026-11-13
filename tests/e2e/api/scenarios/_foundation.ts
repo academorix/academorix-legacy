@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { asRecord, type ApiClient, type ApiResponse } from "../support/api-client";
-import { record, type Severity } from "../support/findings";
+import { record, safeBody, safePath, scrub, type Severity } from "../support/findings";
 import { PERSONA_KEYS, type PersonaKey } from "../support/personas";
 
 /*
@@ -58,7 +58,9 @@ export function want(res: ApiResponse, m: Match, ctx: Ctx, why: string): ApiResp
     });
   expect(
     ok,
-    `${why}: ${res.method} ${res.path} expected ${label(m)}, got ${res.status} ${res.code ?? ""} ${res.message ?? res.text.slice(0, 160)}`,
+    scrub(
+      `${why}: ${res.method} ${safePath(res.path)} expected ${label(m)}, got ${res.status} ${res.code ?? ""} ${res.message ?? safeBody(res.text, 160)}`,
+    ),
   ).toBe(true);
   return res;
 }
@@ -84,7 +86,10 @@ export function expectThat(
       request: ctx.request ?? {},
       res,
     });
-  expect(condition, `${summary} (${res.method} ${res.path} -> ${res.status})`).toBe(true);
+  expect(
+    condition,
+    scrub(`${summary} (${res.method} ${safePath(res.path)} -> ${res.status})`),
+  ).toBe(true);
 }
 
 export const ALL_PERSONAS: readonly PersonaKey[] = PERSONA_KEYS;

@@ -39,31 +39,76 @@ export const BASELINE_PATH = fileURLToPath(
   new URL("../stable-code-baseline.json", import.meta.url),
 );
 
-const SECRET_KEY = /pass(word)?|secret|token|authorization|cookie|api[-_]?key|csrf|signature/i;
+/**
+ * Keys whose value is a credential wherever they appear: session / access / refresh tokens,
+ * passwords, the TOTP secret and its `otpauth://` URI, backup codes, one-time codes, keys.
+ */
+const SECRET_KEY =
+  /pass(word)?|secret|token|authorization|cookie|api[-_]?key|csrf|signature|totp|otp|backup|recovery|verifier|challenge/i;
+/** An error code (`not_found`, `identity_step_up_no_factor`, `INVALID_ORIGIN`) is kept; any other `code` is a credential. */
+const ERROR_CODE = /^(?:[a-z]+(?:_[a-z0-9]+)*|[A-Z]+(?:_[A-Z0-9]+)*)$/;
 
-/** Deep copy with secret-looking keys and bearer values blanked, strings capped. */
+/** A string with every credential-shaped part blanked: link tokens, bearers, JWTs, OTP URIs, cookies. */
+export function scrub(s: string): string {
+  return s
+    .replace(/otpauth:\/\/[^\s"'`]+/gi, "otpauth://[redacted]")
+    .replace(/\bBearer\s+[\w.~+/=-]+/gi, "Bearer [redacted]")
+    .replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]+/g, "[jwt]")
+    .replace(
+      /((?:^|[?&#\s;,])(?:token|code|secret|otp|key|password|access_token|refresh_token|id_token|state)=)[^&\s"'`#]+/gi,
+      "$1[redacted]",
+    )
+    .replace(
+      /((?:session_token|session_data|two_factor|trust_device)=)[^;\s"'`]+/gi,
+      "$1[redacted]",
+    );
+}
+
+/** A path with its query string and fragment dropped (a magic link's `?token=` is a credential). */
+export const safePath = (path: string): string => path.replace(/[?#].*$/, "");
+
+/** Deep copy with secret-looking keys and credential-shaped strings blanked, strings capped. */
 export function redact(v: unknown, depth = 0): unknown {
-  if (typeof v === "string") return v.length > 300 ? `${v.slice(0, 300)}…(${v.length} chars)` : v;
+  if (typeof v === "string") {
+    const s = scrub(v);
+    return s.length > 300 ? `${s.slice(0, 300)}…(${s.length} chars)` : s;
+  }
   if (v === null || typeof v !== "object" || depth > 6) return v;
   if (Array.isArray(v)) return v.slice(0, 10).map((x) => redact(x, depth + 1));
   return Object.fromEntries(
     Object.entries(v).map(([k, x]) => [
       k,
-      SECRET_KEY.test(k) ? "[redacted]" : redact(x, depth + 1),
+      SECRET_KEY.test(k) ||
+      (/^code$/i.test(k) && !(typeof x === "string" && ERROR_CODE.test(x)) && x !== undefined)
+        ? "[redacted]"
+        : redact(x, depth + 1),
     ]),
   );
+}
+
+/** A response body safe to write anywhere: parsed and redacted when JSON, scrubbed otherwise. */
+export function safeBody(text: string, max = 2000): string {
+  let out: string;
+  try {
+    out = JSON.stringify(redact(JSON.parse(text)));
+  } catch {
+    out = scrub(text);
+  }
+  return out.length > max ? `${out.slice(0, max)}…(${out.length} chars)` : out;
 }
 
 export function record(f: Omit<Finding, "response" | "traceId"> & { res: ApiResponse }): Finding {
   const { res, ...rest } = f;
   const finding: Finding = {
     ...rest,
+    path: safePath(rest.path),
+    summary: scrub(rest.summary),
     request: redact(rest.request) as Finding["request"],
     response: {
       status: res.status,
       ...(res.code ? { code: res.code } : {}),
       ...(res.errorCode ? { errorCode: res.errorCode } : {}),
-      body: String(redact(res.text.replace(/Bearer\s+[\w.~+/=-]+/g, "Bearer [redacted]"))),
+      body: safeBody(res.text, 300),
     },
     ...(res.traceId ? { traceId: res.traceId } : {}),
   };

@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 
 /*
  * Review F8: the app's AI consent texts (a guardian's and an adult athlete's own) say the same as
- * the domain text: everything sent, where, and that families read answers directly.
+ * the domain text: everything sent, where it is processed (the two providers, A9) and stored (the
+ * UAE), and that families read answers directly. The console notice names the same two places.
  */
 const en = JSON.parse(
   readFileSync(join(__dirname, "../../../packages/figentra/i18n/locales/en.json"), "utf8"),
@@ -26,10 +27,28 @@ describe("the AI consent text in the apps", () => {
       "shirt number",
       "register status",
       "invoice lines",
-      "United States",
+      "outside the UAE",
+      "Claude API in the United States",
+      "Amazon Bedrock in the EU (Sweden)",
+      "stays stored in the UAE",
       "directly in the app",
     ])
       expect(self).toContain(item);
     expect(self).not.toContain("child");
+  });
+});
+
+describe("the academy AI notice (A1, A9)", () => {
+  it("says where the data is stored and both places it can be processed", () => {
+    const to = en["console.assistant.notice.to"]!;
+    for (const item of [
+      "stored in the UAE",
+      "outside the UAE",
+      "Anthropic (the Claude API) in the United States",
+      "Amazon Bedrock",
+      "in the EU (Sweden)",
+      "not used to train AI models",
+    ])
+      expect(to).toContain(item);
   });
 });

@@ -118,4 +118,10 @@ export {
 } from "./import-drawer";
 export { SuccessState, type SuccessCounts, type SuccessStateProps } from "./success-state";
 export { TableLayoutSync } from "./table-layout-sync";
+export { AiAction, type AiActionProps } from "./ai-action";
+export { AiDraftLabel } from "./ai-draft-label";
+export { AiMark } from "./ai-mark";
+export { AiNotForRole } from "./ai-not-for-role";
+export { AiStatus, type AiState } from "./ai-status";
+export { AiThinking } from "./ai-thinking";
 export { LogoHandover } from "./logo-handover";

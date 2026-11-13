@@ -31,8 +31,11 @@ export function freeTextLabel(label: string | null | undefined): string | null {
   return specialTerms(t).length ? null : t;
 }
 
-/** The board facts for the prompt. `consented`: athlete ids with a current AI "yes". */
-export function boardFacts(b: BoardContent, consented: ReadonlySet<string> = new Set()) {
+/**
+ * The board facts for the prompt. `consented`: athlete ids with a current AI "yes" (required, so
+ * every caller asks safety.aiConsents for the linked athletes; an empty set withholds them all).
+ */
+export function boardFacts(b: BoardContent, consented: ReadonlySet<string>) {
   const s = surface(b.surfaceId);
   return {
     surface: { id: s.id, field: s.field },

@@ -3,6 +3,7 @@
 @import "@heroui/styles";
 @import "@heroui-pro/react/css";
 @import "@academorix/brand/tokens.css";
+@import "@academorix/brand/ai.css";
 @import "@academorix/theming/theme.css";
 
 @source "../node_modules/@heroui-pro/react/dist";

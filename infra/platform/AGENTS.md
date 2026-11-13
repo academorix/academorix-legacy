@@ -33,4 +33,4 @@ Read ADR 0044 and `docs/runbooks/infra-platform.md` first.
 - **The CI cache's write path is for push jobs only**: never hand `TURBO_TOKEN_WRITE` or the write host to a
   pull-request job.
 - Lean is the default profile (owner decision); don't change defaults without the owner.
-- Same CDK versions and conventions as `infra/video-analysis` (ADR 0043); keep them in step.
+- Same CDK versions and conventions as `infra/video-analysis` (ADR 0045); keep them in step.

@@ -70,11 +70,11 @@ describe("athletes under 18 get no AI (DPIA C10)", () => {
   });
 
   it("an adult athlete and staff are unaffected", async () => {
-    expect(await assistant.assistantAvailability({ authData: adult })).toEqual({
+    expect(await assistant.assistantAvailability({ authData: adult })).toMatchObject({
       available: true,
       reason: null,
     });
-    expect(await assistant.assistantAvailability({ authData: W.owner })).toEqual({
+    expect(await assistant.assistantAvailability({ authData: W.owner })).toMatchObject({
       available: true,
       reason: null,
     });

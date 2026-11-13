@@ -1,6 +1,7 @@
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 
+import { httpsHop, type Hop } from "../../lib/guarded-fetch";
 import { readAppSecret } from "../../lib/secrets";
 import { contextDevProvider, type BrandProvider } from "./brand-context-dev";
 import { fakeBrandProvider } from "./fake-brand";
@@ -40,4 +41,23 @@ export function brandProvider(): BrandProvider | null {
   if (isTestEnv()) return fakeBrandProvider();
   const key = readAppSecret(apiKey);
   return key ? contextDevProvider(key) : null;
+}
+
+let logoHop: Hop | null = null;
+
+/** The logo download's network test seam (a fake answer, never the real one). Tests only. */
+export function overrideBrandLogoHop(h: Hop | null) {
+  if (h && !isTestEnv()) throw new Error("overrideBrandLogoHop is for tests only");
+  logoHop = h;
+}
+
+/**
+ * The network the logo download uses: a test's fake, else (under `encore test`) a hop that
+ * refuses everything so no test reaches the network, else the real guarded https hop.
+ */
+export function brandLogoHop(): Hop {
+  if (logoHop) return logoHop;
+  if (isTestEnv())
+    return async () => ({ status: 599, location: null, contentType: "", body: Buffer.alloc(0) });
+  return httpsHop;
 }

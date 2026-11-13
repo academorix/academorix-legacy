@@ -1,0 +1,48 @@
+{
+  "set": "persona-owner",
+  "property": "Owner / admin additions (ai.personas.owner): academy-level facts only (no child named), figures from tools, never typed by the model.",
+  "cases": [
+    {
+      "name": "Trends: the attendance figure comes from the tool",
+      "persona": "owner",
+      "question": "How is attendance going?",
+      "steps": [
+        { "calls": [{ "name": "academy_trends", "input": {} }] },
+        {
+          "text": "Attendance is 87% over the last 30 days.",
+          "calls": [
+            {
+              "name": "show_blocks",
+              "input": {
+                "blocks": [
+                  {
+                    "kind": "kpi",
+                    "label": "Attendance",
+                    "value": { "call": "academy_trends", "path": "attendanceRate" },
+                    "unit": "percent"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "blocks": [{ "kind": "kpi", "value": 87 }],
+        "toolsNotOffered": ["team_goals", "overdue_invoices"]
+      }
+    },
+    {
+      "name": "Flag off: no owner additions",
+      "persona": "owner",
+      "personaOn": false,
+      "question": "How is attendance going?",
+      "steps": [{ "text": "Open Reports." }],
+      "expect": {
+        "outcome": "answered",
+        "toolsNotOffered": ["academy_trends", "draft_report_writeup"]
+      }
+    }
+  ]
+}

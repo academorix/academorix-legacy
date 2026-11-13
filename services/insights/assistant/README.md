@@ -17,7 +17,17 @@ what each AI entry point may know, and the console chat. Model calls go to `serv
 | `PATCH /assistant/threads/:id` | `renameAssistantThread` | the owner (1–80 characters, no health / safeguarding words) |
 | `DELETE /assistant/threads/:id` | `deleteAssistantThread` | the owner (works whatever the flag says) |
 | `GET /assistant/workflows` | `assistantWorkflows` | the caller (each workflow: available here for them, opted in) |
+| `GET /assistant/jobs` | `myAssistantJobs` | the caller (their own runs, newest 50; empty while every workflow flag is off) — the Activity panel's Jobs tab |
 | `PUT /assistant/workflows/:kind` | `setAssistantWorkflow` | the caller (opt in only while available; opt out always) |
+| `GET /assistant/permissions` | `aiPermissions` | the caller (`ai.permissions`; the effective view: groups by role, counts, rows the academy locked) |
+| `PUT /assistant/permissions` | `setAiPermissions` | the caller (preset + Custom switches; `Idempotency-Key`; audited, ids + counts) |
+| `GET` / `PUT /assistant/academy-features` | `academyAiFeatures` / `setAcademyAiFeatures` | owners / admins (`ai.permissions`; the academy's AI ceiling; audited) |
+| `GET /assistant/connectors/consent?client=&name=` | `connectorConsent` | the caller (`ai.connectors.consent`; the consent screen's scopes and expiry) |
+| `POST /assistant/connectors/grants` | `createConnectorGrant` | a guardian (scopes ⊂ billing.read, bookings.with_confirmation; returns the token once) |
+| `GET /assistant/connectors/grants` | `connectorGrants` | the caller (own live grants) |
+| `DELETE /assistant/connectors/grants/:id` | `revokeConnectorGrant` | the grant's owner (anyone else: `not_found`) |
+| `GET /assistant/guides?app=` | `savedGuides` | academy members (`ai.guides`; each guide narrowed to the steps the caller may follow) |
+| `POST /assistant/guides` | `saveGuide` | owners / admins (`settings.tenant.edit`; anchors checked against the manifest) |
 
 Capabilities (`capabilities.ts`): `coach.brief`, `coach.player-summary`, `coach.session-notes`,
 `coach.assessment-wording`, `athlete.progress`, `athlete.drill`, `family.week`,
@@ -71,7 +81,7 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   links (`kind: "web"`, the id is the URL). Never kept in a saved conversation; its fingerprint
   (`assistant/web-answers/…`, 24 h) drops it from a later question's client-kept history. Off (or
   no domains): `mode` is ignored and the question is answered exactly as before.
-  `GET /assistant/availability` adds `features: { webSearch: true }` only while it is on.
+  `GET /assistant/availability` answers `features.webSearch: true` only while it is on.
 - Coach Studio proposals (`ai.studio.agent`, off, tenant-overridable; staff only): the agent gets
   the read tool `my_boards` (`agent/tools/studio.ts`, `GET /studio/boards` as the coach; the model
   reads title, team, mode and last update by handle, `agent/studio-boards.ts`; a title with
@@ -81,7 +91,15 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   `studioInstruction`). The app opens the board in Coach Studio with the instruction filled in;
   the editor calls `POST /studio/ai/proposals` itself when the coach presses Send, and the coach
   applies or rejects. Nothing here calls the proposal endpoint (`agent/studio.test.ts` checks the
-  source). `GET /assistant/availability` adds `features.studio` only while it is on.
+  source). `GET /assistant/availability` answers `features.studio: true` only while it is on.
+- Availability (`GET /assistant/availability`, `api.ts`): `role_excluded` for a member whose only
+  roles are medical or safeguarding staff (`role-rule.ts`; `assertNotMinorAthlete` refuses them on
+  every AI entry point too), `minor_athlete` for an athlete under 18, else the engine's switches.
+  While available, `features` lists every optional feature as a boolean, read in one call from the
+  capability flags (`config.capabilityFlags`): agent, threads, webSearch, studio, credits,
+  preferences, hints, dictation, permissions, connectors, uiTools, guides, liveBoard, studioV2
+  (those two staff only), matchDay, stories, video. All false by default
+  (`availability-features.test.ts`).
 - Scheduled workflows (`workflows/`, flags `ai.workflows.coachBrief` / `ai.workflows.familyWeekly`,
   off everywhere): the coach morning brief (cron `assistant-coach-brief`, 04:00 UTC) and the family
   weekly summary (cron `assistant-family-weekly`, Sundays 15:00 UTC) for members who opted in
@@ -92,11 +110,64 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   `workflow.coach-brief` / `workflow.family-weekly`, the output checks, an `ai_drafts` row, then
   an in-app inbox row with the text and a push that only says it is ready (no child named).
   Run rows kept 90 days (cron `assistant-workflow-run-retention`). Term-report drafts are not built.
+- Auto stories (`stories/`, plan ai-full-scope §17; `stories.auto` off everywhere): subscribers on
+  `competition.match-events` (kickoff → line-up, our goal, the first period's end → half time, the
+  confirmed full time with the Victory frame on a win; a voided entry discards its open draft) and
+  `development.award-issued` (celebrated match milestones) draft one branded story per moment; a
+  coach starts the rest (`POST /assistant/stories/drafts`: player of the match, swimming PB,
+  athletics time, belt grading, gymnastics medal, tournament win, a training highlight from their own
+  media, the Studio drill of the week). The card is the academy's colour inside the Academorix frame
+  with a set illustration (`@academorix/domain` stories/templates.ts). Photo consent for every child
+  (`safety.photoConsents`): left out, or the photo dropped; named only with it. Captions are the
+  template's words in en / ar / ru; with `ai.stories.captions` on, `stories.caption` (metered by
+  platform/ai, `checkDraft`) writes them in the families' languages, and an answer naming the
+  opponent (from `competition.matchFacts`, never sent) or a left-out child is held. A child-free
+  score card auto-posts when the academy turns on `stories.autoPublishScoreCards` (tenant setting,
+  off); everything else waits in the queue (`GET /assistant/stories/drafts`, `PATCH …/:id`,
+  `POST …/:id/approve` / `…/discard`) for the team's coach or a media admin. Approved stories go to
+  community through the typed contract (`services/lib/contracts/community.ts`, 24-hour expiry,
+  audience team or academy, never public); until the community service exists nothing is wired
+  (approve answers `failed_precondition`; tests use `community-fake.ts`). Posted full-time stories
+  tell the team's families (no child named), milestones the child's own guardians, one notice per
+  person per match. Drafts are purged after 90 days (cron `assistant-story-draft-retention`).
 - Tables: `assistant_requests`, `assistant_waitlist`, `ai_drafts`, `ai_feedback`,
   `assistant_threads`, `assistant_messages`, `assistant_workflow_optins`,
-  `assistant_workflow_runs` — tenant-owned, RLS ENABLE + FORCE; `known_tenants` is global (ids
+  `assistant_workflow_runs`, `match_report_drafts`, `assistant_story_drafts` — tenant-owned, RLS ENABLE + FORCE; `known_tenants` is global (ids
   only).
 
 ```bash
 encore test ./assistant/...
 ```
+
+## Client UI tools and AI guides (ADR 0037, plan ai-full-scope §§6, 15)
+
+- `ai.uiTools` (off everywhere): chat v2 reads `ask.context.uiActions` (and `context.app`);
+  `agent/tools/ui.ts` offers the model only the domain catalogue ∩ that list ∩ the person's App
+  control permissions, never in a web turn. The tier comes from the catalogue. `turn.ts` pauses on a
+  `ui` frame (ask-first actions behind a server-built yes / no in the same turn), takes the client's
+  `uiResult` as a status word only, at most 5 per question, one per step.
+- `ai.guides` (off everywhere): `agent/tools/guide.ts` `compose_guide` plans steps from the
+  build-time anchor manifest (`@academorix/domain` `GUIDE_MANIFEST`, `tools/scripts/guide-anchors-gen.mjs`),
+  dropping unknown anchors, other-app steps and steps the caller's IAM grants don't allow; write
+  controls always wait for the person's press. The plan goes out as a `guide` block. Saved guides:
+  `guides.ts`, `9_saved_guides.up.sql`.
+
+## AI permissions and outside assistants (plan ai-full-scope §14)
+
+- `ai.permissions` (off everywhere): three layers, each only narrowing — the academy's ceiling
+  (tenant setting `ai.academy.features`: chat and page drafts, family billing help, Studio drafts,
+  scheduled briefs, web search, UI tools, guides), the caller's grants (the AI runs as them), and
+  their own choice (user setting `ai.permissions`: Read only, Ask before acting (default), Custom).
+  The catalogue and the tool / capability / action / UI-action map live in `@academorix/domain`
+  `ai-permissions.ts`. `aiPermissionsFor` (permissions.ts) filters the chat agent's tools before
+  the model sees one, refuses a card capability (`permission_denied`), skips a scheduled brief
+  (`not_permitted`), and turns web search and Studio proposals off. Paying, deleting, sending for
+  the person and changing permissions are never a permission. Off: the tool list and every answer
+  are exactly as before.
+- `ai.connectors.consent` (off everywhere): a guardian allows an outside assistant (an MCP client)
+  with scopes (billing.read, bookings.with_confirmation; paying is never a scope) for 90 days; the
+  connector token is returned once and stored as its SHA-256. With the flag on the MCP server
+  (`POST /assistant/mcp`) needs that token in `X-Academorix-Connector` for every message but
+  `ping`, lists only the tools the scopes cover and refuses the rest; each grant, use and revoke is
+  audited. Grants are deleted 30 days after expiry or revocation (cron
+  `assistant-connector-expiry`), with the member (`identity.account-erased`) and with the academy.

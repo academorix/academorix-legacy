@@ -31,7 +31,11 @@ export const ASSISTANT_MAX_PROMPT = 2000;
  * Turning AI on without accepting this version is refused; the acceptance (who, when, version)
  * is recorded in the `ai_settings.changed` audit event. Bump it when the notice text changes.
  */
-export const AI_NOTICE_VERSION = "2026-11-11.3"; // .3: the Claude API in the United States
+export const AI_NOTICE_VERSION = "2026-11-13.1"; // stored in the UAE; Claude API (US) or Bedrock (EU)
+// 2026-11-13.1 (docs/policies/ai-consent-texts.md A9): the data is stored in the UAE and processed
+// outside it by one of two sub-processors, Anthropic's Claude API in the United States or Amazon
+// Bedrock (GLM-5) in the EU (Sweden) if Academorix switches to it. An academy that accepted
+// 2026-11-11.3 reads as off until an owner or admin accepts this one (addendum decision D3).
 
 /** The assistants the console offers. */
 export const ASSISTANT_KINDS = ["coach", "academy", "athlete", "parent"] as const;

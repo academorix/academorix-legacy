@@ -169,7 +169,8 @@ export const STRINGS: Record<string, string> = {
   "AI assistants": "ИИ-ассистенты",
   // Academorix AI beta (row 5.11)
   "AI assistants (beta)": "ИИ-ассистенты (бета)",
-  "AI credits a month (beta)": "ИИ-кредиты в месяц (бета)",
+  "Sidekick AI credits a month (beta)": "ИИ-кредиты Sidekick в месяц (бета)",
+  "Video Analytics: match videos a month (beta)": "Видеоаналитика: видео матчей в месяц (бета)",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

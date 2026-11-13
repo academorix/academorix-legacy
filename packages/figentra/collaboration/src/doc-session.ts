@@ -1,7 +1,13 @@
 import * as Y from "yjs";
 
 import { fromBase64, toBase64 } from "./base64";
-import type { CursorWire, DocClientMessage, DocServerMessage, PeerWire } from "./protocol";
+import type {
+  AiAwareWire,
+  CursorWire,
+  DocClientMessage,
+  DocServerMessage,
+  PeerWire,
+} from "./protocol";
 import { HEARTBEAT_MS } from "./rules";
 import { Reconnector, type SocketOpener } from "./socket";
 
@@ -26,6 +32,8 @@ export type DocStatus = "connecting" | "live" | "reconnecting" | "unavailable";
 export interface PeerView extends PeerWire {
   cursor: CursorWire | null;
   selection: string[];
+  /** This peer's AI, while it works (ADR 0039): cursor + the ids it drafts on. */
+  ai: AiAwareWire | null;
   seenAt: number;
 }
 
@@ -70,8 +78,13 @@ export class LiveDocSession {
   private heartbeat: ReturnType<typeof setInterval> | null = null;
   private awareTimer: ReturnType<typeof setTimeout> | null = null;
   private awareLast = 0;
-  private aware: { cursor: CursorWire | null; selection: string[] } | null = null;
+  private aware: {
+    cursor: CursorWire | null;
+    selection: string[];
+    ai?: AiAwareWire | null;
+  } | null = null;
   private handshaken = false;
+  private applyingFrom: string | null = null;
 
   constructor(
     open: SocketOpener,
@@ -104,9 +117,27 @@ export class LiveDocSession {
     return this.state;
   }
 
-  /** Share the pointer (board metres) and selection; throttled to one frame per 50 ms. */
-  setAwareness(cursor: CursorWire | null, selection: string[]): void {
-    this.aware = { cursor, selection };
+  /**
+   * The peer key of the sender whose update is being applied right now (ADR 0039), or null.
+   * Read it synchronously inside a Y observer to name who changed an element; look the name
+   * up in `snapshot.peers` (no known peer → "someone else").
+   */
+  get remoteFrom(): string | null {
+    return this.applyingFrom;
+  }
+
+  /** The display name of a peer key, or null when that peer has not shared awareness. */
+  peerName(key: string | null | undefined): string | null {
+    return (key && this.peers.get(key)?.name) || null;
+  }
+
+  /**
+   * Share the pointer (board metres) and selection; throttled to one frame per 50 ms. `ai` is
+   * this member's AI while it works (ADR 0039); pass null when it stops. Omitted = unchanged.
+   */
+  setAwareness(cursor: CursorWire | null, selection: string[], ai?: AiAwareWire | null): void {
+    const keep = ai === undefined ? (this.aware?.ai ?? null) : ai;
+    this.aware = { cursor, selection, ...(keep ? { ai: keep } : {}) };
     if (this.awareTimer) return;
     const wait = Math.max(0, this.awareLast + AWARE_MIN_MS - this.now());
     this.awareTimer = setTimeout(() => {
@@ -167,7 +198,12 @@ export class LiveDocSession {
         return;
       }
       case "update":
-        Y.applyUpdate(this.doc, fromBase64(m.update), REMOTE);
+        this.applyingFrom = typeof m.from === "string" ? m.from : null;
+        try {
+          Y.applyUpdate(this.doc, fromBase64(m.update), REMOTE);
+        } finally {
+          this.applyingFrom = null;
+        }
         return;
       case "aware": {
         if (m.peer.key === this.self) return;
@@ -175,6 +211,7 @@ export class LiveDocSession {
           ...m.peer,
           cursor: m.cursor,
           selection: m.selection,
+          ai: m.ai ?? null,
           seenAt: this.now(),
         });
         this.set({ peers: [...this.peers.values()] });

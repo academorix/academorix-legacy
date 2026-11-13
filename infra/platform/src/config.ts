@@ -183,8 +183,18 @@ export const protectedBucketsParam = (s: StageName) =>
 export const uploadBucketsPinParam = (s: StageName) =>
   `/academorix/infra/${s}/encore-upload-buckets`;
 
-/** Component tags (cost allocation; the budgets stack filters on them). */
-export const COMPONENTS = ["ops-apps", "security", "upload-scan", "status", "ci-cache"] as const;
+/**
+ * Component tags (cost allocation; the budgets stack filters on them). "video-worker" is the video
+ * worker app's (`infra/video-analysis`, ADR 0045): its GPU stack tags every resource with it.
+ */
+export const COMPONENTS = [
+  "ops-apps",
+  "security",
+  "upload-scan",
+  "status",
+  "ci-cache",
+  "video-worker",
+] as const;
 export type Component = (typeof COMPONENTS)[number];
 
 // --- context ----------------------------------------------------------------------------------------
@@ -290,6 +300,8 @@ export const DEFAULT_COMPONENT_BUDGET_USD: Record<Component, number> = {
   "upload-scan": 40,
   status: 40,
   "ci-cache": 40,
+  // The video worker's GPU spot jobs (AWS Batch, ADR 0045); `-c budget.video-worker=<amount>`.
+  "video-worker": 150,
 };
 
 const S3_BUCKET = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/;

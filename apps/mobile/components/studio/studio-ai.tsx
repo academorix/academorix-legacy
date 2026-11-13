@@ -3,11 +3,12 @@ import { useProposeStudioBoardChanges } from "@academorix/api/react";
 import type { BoardContent, StudioAiOp } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { Button, Input, TextField } from "heroui-native";
-import { Send, Sparkles, X } from "lucide-react-native";
+import { Send, X } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 
 import { AiResult, type AiRunState } from "@/components/ai/ai-result";
+import { AiMark } from "@/components/ui/ai-mark";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Card } from "@/components/ui/section";
@@ -92,7 +93,7 @@ export function StudioAiPanel({
     <Card className="gap-3">
       <View className="flex-row items-center justify-between gap-2">
         <View className="flex-row items-center gap-1.5">
-          <Icon as={Sparkles} size={16} color="accent" />
+          <AiMark size={16} />
           <Text accessibilityRole="header" className="font-heading text-base text-foreground">
             {t("mobile.studio.ai.title")}
           </Text>

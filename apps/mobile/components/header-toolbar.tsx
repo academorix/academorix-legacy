@@ -1,7 +1,6 @@
 import * as Haptics from "@/lib/haptics";
 import { Stack } from "expo-router";
 import type { LucideIcon } from "lucide-react-native";
-import { Sparkles } from "lucide-react-native";
 import type { ComponentProps, ReactElement } from "react";
 import { Platform, Pressable, Text } from "react-native";
 
@@ -9,6 +8,7 @@ import { useI18n } from "@/lib/i18n";
 
 import { useAssistant } from "./ai/assistant";
 import { ProfileAvatarButton } from "./tab-stack";
+import { AiMark } from "./ui/ai-mark";
 import { Icon } from "./ui/icon";
 
 /*
@@ -100,20 +100,28 @@ export function headerTextAction({
   );
 }
 
-/** The ✨ Academorix AI action; hidden where the assistant isn't available. */
+/**
+ * The Academorix AI action: the brand AI mark (never a stock sparkle, so a custom toolbar view on
+ * both platforms rather than an SF Symbol); hidden where the assistant isn't available.
+ */
 export function useAssistantToolbarItem(): ReactElement {
   const { t } = useI18n();
   const { open, available } = useAssistant();
-  return headerAction({
-    sf: "sparkles",
-    icon: Sparkles,
-    label: t("mobile.ai.button.label"),
-    hidden: !available,
-    onPress: () => {
-      void Haptics.selectionAsync();
-      open();
-    },
-  });
+  return (
+    <Stack.Toolbar.View key="academorix-ai" hidden={!available}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("mobile.ai.button.label")}
+        hitSlop={10}
+        onPress={() => {
+          void Haptics.selectionAsync();
+          open();
+        }}
+      >
+        <AiMark size={22} />
+      </Pressable>
+    </Stack.Toolbar.View>
+  );
 }
 
 /** Right header toolbar of a pushed detail screen: the assistant only. */

@@ -146,6 +146,12 @@ export interface TopUpCheckoutInput {
   successUrl: string;
   cancelUrl: string;
   idempotencyKey: string;
+  /**
+   * Which allowance the pack tops up (owner decision 2026-11-12): absent / "ai_top_up" = Sidekick
+   * (AI credits; `credits` = credits or old answers), "video_top_up" = Video Analytics (`credits`
+   * = videos). Only the Checkout line's name and our metadata change; no provider setting does.
+   */
+  kind?: "ai_top_up" | "video_top_up";
 }
 
 const fakeId = (prefix: string, key: string) =>
@@ -313,6 +319,11 @@ export function checkoutSessionForm(p: CheckoutInput): Record<string, string | n
 export function topUpSessionForm(
   p: TopUpCheckoutInput,
 ): Record<string, string | number | undefined> {
+  const kind = p.kind ?? "ai_top_up";
+  const name =
+    kind === "video_top_up"
+      ? `Academorix Video Analytics · ${p.credits} ${p.credits === 1 ? "video" : "videos"}`
+      : `Academorix AI credits · ${p.credits}`;
   return {
     mode: "payment",
     customer: p.customerRef,
@@ -324,7 +335,7 @@ export function topUpSessionForm(
     // VAT on top. Without it an inline price's tax behaviour is unspecified and Checkout refuses
     // automatic tax for it, or counts the VAT inside the price.
     "line_items[0][price_data][tax_behavior]": "exclusive",
-    "line_items[0][price_data][product_data][name]": `Academorix AI credits · ${p.credits}`,
+    "line_items[0][price_data][product_data][name]": name,
     "line_items[0][price_data][product_data][metadata][pack]": p.pack,
     success_url: p.successUrl,
     cancel_url: p.cancelUrl,
@@ -333,11 +344,11 @@ export function topUpSessionForm(
     "customer_update[address]": "auto",
     "customer_update[name]": "auto",
     "metadata[tenant_id]": p.tenantId,
-    "metadata[kind]": "ai_top_up",
+    "metadata[kind]": kind,
     "metadata[pack]": p.pack,
     "metadata[purchased_by]": p.purchasedBy,
     "payment_intent_data[metadata][tenant_id]": p.tenantId,
-    "payment_intent_data[metadata][kind]": "ai_top_up",
+    "payment_intent_data[metadata][kind]": kind,
   };
 }
 

@@ -1,6 +1,9 @@
+import type { UiResult } from "@academorix/domain";
+
 import {
   aiFailure,
   type AiFailure,
+  type AssistantApprovalEdit,
   type AssistantApprovalPreview,
   type AssistantBlock,
   type AssistantCapability,
@@ -46,6 +49,8 @@ export interface ApprovalView {
   token: string;
   tool: string;
   preview: AssistantApprovalPreview;
+  /** Edit: deny the token, then open this flow to finish by hand (null = no Edit). */
+  edit?: AssistantApprovalEdit | null;
   expiresAt: string;
   error: string | null;
   /** The person's press on its way. */
@@ -55,7 +60,21 @@ export interface ApprovalView {
 /** What happened during the turn, shown above the answer. */
 export type TrailEntry =
   | { kind: "ask"; question: string; answer: string | null }
-  | { kind: "approval"; title: string; approved: boolean };
+  | { kind: "approval"; title: string; approved: boolean }
+  /**
+   * A UI action the app ran for the person (ADR 0037): listed in the reply as a step ("Opened
+   * Invoices"); an `undo`-tier one that is `done` offers Undo.
+   */
+  | {
+      kind: "ui";
+      uiId: string;
+      action: UiFrame["action"];
+      tier: UiFrame["tier"];
+      args: UiFrame["args"];
+      status: "running" | UiResult;
+    };
+
+type UiFrame = Extract<AssistantChatFrame, { t: "ui" }>;
 
 export interface Turn {
   id: number;
@@ -92,6 +111,14 @@ export interface Turn {
    * kept in a saved conversation and never goes back to the server as history.
    */
   web?: boolean;
+  /**
+   * The answer's credits and what the person has left, from the server's ledger (`done`, only
+   * while `ai.credits.tokenPriced` is on; ADR 0038). `nearCap`: at 80% of their own cap.
+   */
+  credits?: number | null;
+  remaining?: number | null;
+  allowance?: number | null;
+  nearCap?: boolean;
 }
 
 export function newTurn(
@@ -169,10 +196,23 @@ export function applyFrame(turn: Turn, f: AssistantChatFrame, now: number): Turn
           tool: f.tool,
           preview: f.preview,
           expiresAt: f.expiresAt,
+          edit: f.edit ?? null,
           error: null,
           pending: null,
         },
       };
+    case "ui": {
+      const t = commitPending(turn);
+      const entry: TrailEntry = {
+        kind: "ui",
+        uiId: f.uiId,
+        action: f.action,
+        tier: f.tier,
+        args: f.args,
+        status: "running",
+      };
+      return { ...t, agent: true, status: "streaming", trail: [...(t.trail ?? []), entry] };
+    }
     case "delta":
       return { ...commitPending(turn), text: turn.text + f.text };
     case "blocks":
@@ -185,6 +225,14 @@ export function applyFrame(turn: Turn, f: AssistantChatFrame, now: number): Turn
         text: t.text.trim(),
         agent: t.agent || !!f.turnId,
         draftId: f.draftId || null,
+        ...(typeof f.credits === "number"
+          ? {
+              credits: f.credits,
+              remaining: f.remaining ?? null,
+              allowance: f.allowance ?? null,
+              nearCap: f.nearCap === true,
+            }
+          : {}),
         workedMs: worked(t, now),
         ask: null,
         approval: null,
@@ -194,6 +242,16 @@ export function applyFrame(turn: Turn, f: AssistantChatFrame, now: number): Turn
     case "error":
       return turn;
   }
+}
+
+/** What the app did with a `ui` frame (or Undo later): the trail entry's status. */
+export function uiSettled(turn: Turn, uiId: string, status: UiResult): Turn {
+  return {
+    ...turn,
+    trail: (turn.trail ?? []).map((e) =>
+      e.kind === "ui" && e.uiId === uiId ? { ...e, status } : e,
+    ),
+  };
 }
 
 /** The turn ended without an answer (`cancelled` after Stop), or a refused answer / press. */

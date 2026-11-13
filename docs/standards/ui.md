@@ -7,8 +7,8 @@ component docs). A screen that invents its own style is a review BLOCK, even if 
 ## 1. Sources of truth (in order)
 
 1. **Brand** — `packages/academorix/brand` (`README.md`, `LOGO.md`, `tokens.css`, `native.css`,
-   `patterns.css`, `assets/logos`, `illustrations.ts`, `illustrations.css`, `pictograms.ts`, `sport-patterns`,
-   `card-frames`). Generated from the brand kit; never hand-edit the token files.
+   `patterns.css`, `assets/logos`, `illustrations.ts`, `illustrations.css`, `ai-mark.ts`, `ai.css`, `pictograms.ts`,
+   `sport-patterns`, `card-frames`). Generated from the brand kit; never hand-edit the token files.
 2. **Academy theming** — `packages/figentra/theming` turns an academy's colour into the full token set
    (oklch scales, light + dark, AA contrast gate). Never compute colours in a screen.
 3. **This file.**
@@ -154,8 +154,98 @@ Emoji picker (community reactions): built from HeroUI components (search field +
   renderer, a logo, a pictogram, a chart, a QR code, a signature, a board, a UI preview, a small UI
   glyph). On a short phone (under 700 pt tall) mobile `Illustration` draws heroes at 70 % (never below
   96 pt), so a hero above a form never crowds it once the keyboard is up.
+- **Academorix AI** (owner design, 2026-11-12; preview canvas artboard "AI mark"). AI is shown by one
+  mark and one edge, from `@academorix/brand/ai-mark` and `@academorix/brand/ai.css` (brand README,
+  "Academorix AI"). Never a stock sparkle, star, robot, wand, glow or gradient wash. Each app wraps the
+  mark and the edge once (console and mobile); a screen never draws them itself.
+  - **Wrappers.** Console: `AiMark` and `AiAction` in `apps/console/src/components/platform`
+    (`ai-mark.tsx`, `ai-action.tsx`, exported from `@/components/platform`); the console imports
+    `ai.css` once in `styles.css`. Mobile: `AiMark` and `AiAction` in `apps/mobile/components/ui`
+    (react-native-svg, Reanimated, `useAiColours()` for the theme's resolved colours). Same props on
+    both. `AiMark`: `size` (16 by default), `working` (the streak), `alone` (names it "Academorix
+    AI"; otherwise decorative). `AiAction`: `action` (the words; the label adds "with Academorix
+    AI"), `onPress` (console: or `to` for a router link), `used` (the caller says the person has used
+    it; the edge then stays still), `working`, `isDisabled`. Mobile adds a selection haptic and a
+    small press spring; both read reduced motion (console: `ai.css`; mobile: `useReducedMotion` from
+    `@/lib/motion`).
+  - **State wrappers** (same props on both apps; console `components/platform`, mobile
+    `components/ui`): `AiStatus` (`state`, `seconds`, `credits`; point 7), `AiDraftLabel`
+    (`credits`; point 6), `AiThinking` (`label`; point 4) and `AiNotForRole` (point 10). The states,
+    their tones and icons, and every motion decision (`aiStateMotion`, `aiThinkingMotion`,
+    `aiEdgeMotion`) come from `@academorix/brand/ai-states`, so console and mobile never differ.
+  - **Gate.** `node scripts/check-ai-mark.mjs` (console and mobile, part of each app's `lint`) fails
+    on a stock sparkle in an AI component: a lucide / gravity `Sparkles` import, the SF Symbol
+    `sparkles` or the Material `auto_awesome`.
+  1. **The mark.** Three slanted speed bars trailing a ball, 24 × 24 (`AI_MARK_BARS`, `AI_MARK_BALL`).
+     The bars lean with the brand (`skewX(-12)`); the ball does not. Mirrored in right-to-left layouts
+     (`AI_MARK_MIRROR`). At least 16 px on its own; 12 px only inline beside caption text. Beside the
+     word "AI" or an action's words it is decorative (`aria-hidden`); alone it is an image named
+     "Academorix AI".
+  2. **Colour.** Volt on Night; the readable grass-volt on Paper (Volt is never a line on a light
+     ground); graphite on a Volt ground (marketing only). Colours come only from the `--ai-*` tokens
+     (web) or `aiColours(theme)` (mobile, email). The mark stays Academorix lime inside an academy,
+     like the logo: never the academy accent.
+  3. **`AiAction`.** A surface-coloured control inside a 1.5 px edge (`.ai-edge`): the mark, the
+     action in words and a small "AI" tag in `--ai-ink`. Its accessible name says what it does and
+     that AI does it ("Draft session notes with Academorix AI"). Never a filled button: it sits beside
+     the one Volt action of the area and never replaces it. One slanted highlight sweeps along the
+     edge on first appearance and on hover or focus, then the edge is still (`--ai-edge`); after the
+     person has used it, it stays still. Under reduced motion it is always still, in the full ink
+     (`--ai-edge-still`). It sits on the page or a card, never on a nested surface (the edge's 3:1 is
+     measured there).
+  4. **Thinking.** While a request runs, the mark's bars streak towards the ball one after another
+     (`.ai-thinking` on web, `AI_MOTION.streak` with Reanimated on mobile) beside words that say what
+     is happening ("Working…", "Reading attendance…", then "Worked for 6s"). The ball stays. The
+     words carry the state, so under reduced motion the mark is simply still. The streak stops when
+     the turn ends. `AiThinking` is the one way to show it ("Thinking…" by default, a polite live
+     region).
+  5. **Hint link.** "Let AI draft this" (rules in `docs/plans/ai-full-scope-2026-11-11.md`, section 5):
+     a link, not a button, in `--ai-ink` with the mark in front, on the card of the task it helps
+     with, plus a muted "Don't suggest this". Opens the assistant prefilled; never acts on its own.
+     Never on safeguarding, medical or emergency items, never in push text.
+  6. **AI draft label.** Under any text AI wrote that a person will send or keep: the mark at 12 px in
+     `--ai-ink` and a muted caption ("AI draft · check before sending", `ai.draftLabel.text`), with
+     the credits used at the end of the line (`ai.draftLabel.credits`). It stays until a person edits
+     or approves the text. `AiDraftLabel` draws it; never a warning colour (a reminder, not an error).
+  7. **AI states** (`AiStatus`, a soft status chip; words `ai.status.*`). Each has words and an icon,
+     never only a colour; only "working" moves.
+
+     | State | Words | Icon | Tone |
+     | --- | --- | --- | --- |
+     | `working` | "Working · 6s" (seconds count up, `aiWorkingSeconds`) | the AI mark, bars sprinting | neutral |
+     | `done` | "Done" | check | success |
+     | `needsApproval` | "Needs your approval" | hand | Amber |
+     | `paused` | "Paused · 150 credits used" (credits ran out) | pause | Amber |
+     | `notAllowed` | "Not allowed for this child" (consent off, the minors rule) | lock | muted |
+  8. **Contrast pairs** (gated in `packages/figentra/theming/test/status-contrast.test.ts`):
+
+     | Pair | Light (Paper) | Dark (Night) | Needs |
+     | --- | --- | --- | --- |
+     | `--ai-ink` on the page, the card, a nested surface (mark, "AI" tag, hint link) | 5.5 · 5.7 · 5.0 | 16.4 · 15.3 · 14.0 | 4.5:1 |
+     | `--ai-edge` on the page and the card (edge at rest) | 3.0 · 3.2 | 7.4 · 6.9 | 3:1 |
+     | `--ai-edge-still` and `--ai-glint` on the page and the card | 5.5 · 5.7 and 3.3 · 3.5 | 16.4 · 15.3 and 18.7 · 17.4 | 3:1 |
+     | `--ai-on-volt` on Volt | 15.0 | 15.0 | 4.5:1 |
+     | Each AI state's words on its soft chip (`aiStatusPair`, the status chip pairs) | gated | gated | 4.5:1 |
+     | `--ai-ink` (the mark) on the neutral "working" chip | gated | gated | 3:1 |
+
+     Volt on Paper is 1.2:1: never use it for the mark, the edge or the words.
+  9. **Motion limits.** Only two motions: the streak while a request runs and the edge sweep (once per
+     appearance, hover or focus). No looping sweep, pulsing, glow or shimmer on AI controls, and no
+     motion at all under reduced motion. Timings come from the tokens (`--ai-streak-*`,
+     `--ai-sweep-*`, both on `--ease-burst`) or `AI_MOTION` on mobile, never typed into a screen.
+
+  10. **Not for this role.** Where the server's availability answer says AI is not for the person
+      (`reason` `role_excluded`: medical or safeguarding staff only; `minor_athlete`: an athlete under
+      18), the AI entry point is replaced by one muted line with the mark at 12 px: "Academorix AI is
+      not available for this role" (`ai.notForRole`, `AiNotForRole`). Never a client role check, and
+      never an empty gap that looks like a bug.
+
+  Use: AI entry points (the assistant button, an AI action on a record), the assistant panel, hints
+  and AI drafts. Not on features that do not use AI, and not on surfaces where AI is off
+  (safeguarding, medical, emergency, an under-18 athlete's own views).
 - **Icons.** `@gravity-ui/icons` on web/console, `lucide-react-native` on mobile, plus brand pictograms;
   flags from `country-flag-icons`. No new icon libraries, no emoji as icons, no stock illustration packs.
+  AI is never a sparkle icon: use the Academorix AI mark.
 - **Avatars** (owner decisions, 2026-11-11: characters drawn by us, no third-party avatar library, so no
   licence or attribution; two looks, and each person builds their own). A person shows their photo
   only where the screen already shows one (photo consent, 7.8) and a real photo, where one exists and
@@ -485,6 +575,95 @@ outside the assistant never renders these.
   turns into Stop while a turn runs, and saved conversations open from a header button (a list with
   "+ New chat"; the open conversation's title has Rename inline and Delete behind a native
   destructive confirm). Only with `ai.agent` on; off, the sheet is unchanged.
+
+### AI-driven changes and guides (ADR 0037, plan ai-full-scope §§6, 15)
+
+Academorix AI may move around the app for the person only through the catalogued UI actions in
+`@academorix/domain` `ui-actions.ts`, and show the way only through guide anchors. Behind
+`ai.uiTools` and `ai.guides` (each off everywhere by default).
+
+- **Registry, not URLs** — route ids, drawer kinds (record types + named sheets) and list ids live in
+  `ui-routes.ts`; the console maps them in `components/platform/ui-tools/registry.ts` (records through
+  `recordHref`), mobile in `lib/ui-tools/registry.ts` (persona tabs, record screens). A new screen that
+  wants AI help registers its route id there first; `ui-actions.test.ts` fails when an app misses one.
+- **Tiers** — automatic (navigate, open / close a drawer, open a record, set a list filter or search,
+  spotlight, open a create form unsubmitted) runs and is listed in the reply ("Opened Invoices");
+  undo (light / dark / system, density, sidebar) runs and the reply carries **Undo**, which puts the
+  previous value back; ask first (language, academy, scope, signing in on another device) runs only
+  after the person's yes to a server-built question in the same turn, and opens the picker so the
+  person chooses. The never tier (submit, pay, delete, send, permissions, settings that affect others)
+  is not in the catalogue: spotlight shows **Press here** on the control and the person presses it.
+- **The runner checks too** — each app looks the tier up again (`checkUiFrame`) and refuses a
+  mismatch, an action the screen didn't register (`useRegisterUiActions`; a list's table registers
+  filter / search while it owns the address bar) or bad arguments; the answer is a status word
+  (done / undone / declined / unavailable), never page content.
+- **Guide anchors** — key controls carry `guideId="area.control"` through the shared wrappers: the
+  page header's primary action, `ResourceDrawer` header, tabs, `ResourceTable` (`rowGuideId`,
+  `filtersGuideId`), form `Field`, `CoachMark`, or `<GuideAnchor>` (console, `data-guide-id`) /
+  `<GuideTarget>` (mobile, `nativeID` + `testID`). Sidebar entries for registered routes are
+  `nav.<route id>`. Define each anchor in `guide-anchors.ts` (route, label key, drawer / tab,
+  permission, write) and run `pnpm guides:gen`; the console lint fails on drift or an undefined anchor.
+  Playwright and Maestro use the same names.
+- **One guide player** — `walkthroughs/guide-player.tsx` (console) and `components/guides/guide-player.tsx`
+  (mobile) for the welcome tour, coach marks (its bubble, inline), the story dialog's dots and arrow
+  keys, AI guides and saved guides: spotlight ring (brand accent, solid outline, never colour alone),
+  bubble with title, line, dots and "Step n of N", Back / Next / Later, route changes through the
+  router, waiting for an anchor (a centred bubble when it never shows), press steps that go on only
+  when the person presses the control themself. The bubble is a non-modal dialog; Escape is Later.
+
+#### Accessibility of AI content (plan §10 item 10)
+
+- Every AI-driven change is announced: a polite live region on the web (`UiToolsProvider`), and
+  `AccessibilityInfo.announceForAccessibility` on mobile; refusals are announced too.
+- Focus moves predictably: to the new page's heading after a page change; an opened drawer takes
+  focus itself; spotlight never moves focus and announces the control's name; a guide step is
+  announced with its title and place ("Step 2 of 4").
+- AI-made content carries the AI mark (`AiMark`, brand lime, slanted bars) and words ("Academorix AI
+  opened …"), never colour alone; Undo has an accessible name naming what it undoes.
+- Reduced motion: no smooth scrolling, no pulse on the ring, no fade on the mobile bubble.
+- RTL: arrow keys follow reading order, the bubble aligns to the control's start edge, rows mirror.
+- Guides and UI actions never read the page's markup, text or screenshots: names and route ids only.
+
+### Coach Studio v2 (`studio.layout.v2`)
+
+The board editor's v2 frame (plan §13; the old `CoachStudioShell` stays while the flag is off).
+Console `components/studio/v2`, mobile `components/studio`.
+
+- **Header** — `StudioShellV2`: title, the mode tabs Board · Plan · Lineup · Replay (a `nav`, the
+  current one `aria-current="page"`, the others links), presence avatars (people, then each
+  "Academorix AI for <name>" as a lime-edged avatar with the AI mark and the words working / drafts
+  waiting), Undo / Redo (icon buttons with names), Share, Export, More (Shortcuts, Presentation),
+  Save. Presentation keeps the old full-screen frame.
+- **Tool rail** — `ToolRail` on the start edge, tools grouped by kind (select, people and ball,
+  equipment from `sport(key).studio.equipment`, arrows and lines, areas, notes and measure), each an
+  icon button with its name and shortcut. Things that sit at a point drag onto the board (HTML drag
+  and drop); the keyboard alternative is Enter / Space on the tool, which places it at the board's
+  focus (the selection, else the last pointer, else mid-field) and announces it. The AI tool is a
+  compact `AiAction` at the bottom (mark only, its words in the name). `tool-rail-model.ts` holds the
+  inventory test: every tool of the old layout must stay reachable.
+- **Context bar** — the pitch type from the sport's Studio surfaces with its size in metres, up to
+  five formation chips and More shapes (the full picker in the Inspector), the AI status chip.
+- **Board** — the realistic pitch (`pitch/realistic-surface.tsx`, from the domain's `pitchGeometry`):
+  to-scale regulation lines, goals with nets, mowing stripes, grain, floodlight shading. Its colours
+  are content (`pitch/realistic-paint.ts`, fixed hexes, the same in light and dark) so PNG / PDF /
+  video exports match the screen. A single selection shows a live metres readout; zoom / Fit and a
+  legend (each swatch with words) sit on the board.
+- **Session strip** — under the board: the AI session draft's blocks as steps (focus or hover
+  previews a drill's board draft), then the board's own Timeline (steps, play through).
+- **Side panel** — HeroUI `Tabs`: Inspector · Roster · AI · Comments (stacks under the board below
+  `lg`). Set (swimming, athletics) and sequence (karate, gymnastics) boards use the same frame
+  without the rail and context bar.
+- **AI tab** — `StudioAiPanel`: the prompt input, Draft a session (`AiAction`, only with
+  `ai.studio.sessionDraft`), `AiThinking` while it works then "Worked for Ns" with a step list (counts,
+  never names), one card per draft with Keep / Preview / Discard, Keep all and Stop, and
+  `AiDraftLabel` with the credits so far. A draft someone else changed underneath shows "Changed by
+  <name>, check again" (icon + words, warning tone) and its Keep is disabled. Keep commits one batch
+  with source `ai` (`keepAiDraft`).
+- **AI on the board** (`ai.studio.liveParticipant`) — the AI's cursor is a lime pointer with the
+  AI mark's slanted bars and the label "Academorix AI for <name>"; elements it drafts on get a dashed
+  lime ring. Never generic AI purple or sparkles. The phone draws the same pointer and label over
+  its own field and keeps its own toolbar; its AI drafts card has Keep / Preview / Discard / Stop and
+  the same conflict mark.
 
 ## 5a. Inline help (the info icon)
 

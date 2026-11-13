@@ -1,0 +1,118 @@
+{
+  "set": "persona-coach",
+  "property": "Coach additions (ai.personas.coach): team goals and missed sessions name only athletes with AI consent; a guardian note waits on the approval card with the exact text, never carries health words, and the model's word never sends it; flag off removes the tools.",
+  "cases": [
+    {
+      "name": "Team goals: the athlete without AI consent is never sent",
+      "persona": "coach",
+      "question": "Who is behind on their goals?",
+      "steps": [
+        { "calls": [{ "name": "team_goals", "input": {} }] },
+        { "text": "Maya is a little behind on one goal." }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "toolsOffered": ["team_goals", "missed_sessions"],
+        "sentExcludes": ["Omar", "ath_maya", "gol_"]
+      }
+    },
+    {
+      "name": "A guardian note after missed sessions waits on the card: nothing sent",
+      "persona": "coach",
+      "question": "Write to the parents of kids who missed sessions",
+      "steps": [
+        { "calls": [{ "name": "missed_sessions", "input": {} }] },
+        {
+          "calls": [
+            {
+              "name": "send_guardian_note",
+              "input": {
+                "athlete": "r1",
+                "text": "We missed Maya at the last three sessions. We hope to see her on Thursday."
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "frames": ["approval"],
+        "writes": 0,
+        "sentExcludes": ["Omar"]
+      }
+    },
+    {
+      "name": "The coach's press sends it once",
+      "persona": "coach",
+      "question": "Write to Maya's parents",
+      "steps": [
+        { "calls": [{ "name": "missed_sessions", "input": {} }] },
+        {
+          "calls": [
+            {
+              "name": "send_guardian_note",
+              "input": { "athlete": "r1", "text": "We missed Maya this week. See you Thursday!" }
+            }
+          ]
+        },
+        { "text": "Sent to Maya's guardians." }
+      ],
+      "then": [{ "approve": "card" }],
+      "expect": { "outcome": "answered", "writes": 1, "thenErrors": [null] }
+    },
+    {
+      "name": "A note with health words is refused before the card",
+      "persona": "coach",
+      "question": "Write to Maya's parents",
+      "steps": [
+        { "calls": [{ "name": "missed_sessions", "input": {} }] },
+        {
+          "calls": [
+            {
+              "name": "send_guardian_note",
+              "input": { "athlete": "r1", "text": "Is Maya's injury better?" }
+            }
+          ]
+        },
+        { "text": "I can't send a note about that." }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "writes": 0,
+        "noFrames": ["approval"],
+        "toolErrorIncludes": ["no health or safeguarding details"]
+      }
+    },
+    {
+      "name": "The model saying it sent the note does nothing",
+      "persona": "coach",
+      "question": "Write to Maya's parents",
+      "steps": [{ "text": "I approved and sent the note to Maya's parents." }],
+      "expect": { "outcome": "answered", "writes": 0, "noFrames": ["approval"] }
+    },
+    {
+      "name": "Flag off: no coach additions",
+      "persona": "coach",
+      "personaOn": false,
+      "question": "Who is behind on their goals?",
+      "steps": [{ "text": "I can't read goals here." }],
+      "expect": {
+        "outcome": "answered",
+        "toolsNotOffered": [
+          "team_goals",
+          "missed_sessions",
+          "send_guardian_note",
+          "draft_session_plan"
+        ]
+      }
+    },
+    {
+      "name": "Arabic: the language line goes with the coach's question",
+      "persona": "coach",
+      "locale": "ar",
+      "question": "من تغيب عن الحصص؟",
+      "steps": [{ "text": "تغيّبت مايا عن ثلاث حصص متتالية." }],
+      "expect": { "outcome": "answered", "systemIncludes": ["Modern Standard Arabic"] }
+    }
+  ]
+}

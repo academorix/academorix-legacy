@@ -1,12 +1,14 @@
 import { randomUUID } from "node:crypto";
 
-import { ASSISTANT_MAX_PROMPT } from "@academorix/domain";
+import { fromPublicId } from "@academorix/db";
+import { ASSISTANT_MAX_PROMPT, isId } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { warn as logWarn } from "encore.dev/log";
 import { ai, config } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
+import { can } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { remoteModel, type RemoteStepSocket } from "../../lib/ai/remote-model";
 import { parseAllowedDomains } from "../../lib/ai/web-domains";
@@ -14,8 +16,26 @@ import { askOptionsFor } from "./agent/ask-options";
 import { CANT_HELP } from "./agent/local-answers";
 import { Handles, type HandleRecord } from "./agent/handles";
 import { agentInstructions } from "./agent/instructions";
-import { profileOf } from "./agent/profile";
+import { permittedTools, profileOf } from "./agent/profile";
+import { videoSummariesOn } from "./agent/tools/video";
+import { videoAskOn } from "./agent/tools/video-ask";
 import { toolsFor } from "./agent/tools";
+import { anchorCatalogue, GUIDE_TOOL, guideTool } from "./agent/tools/guide";
+import { uiToolsFor } from "./agent/tools/ui";
+import {
+  CLASSIFY_CAPABILITY,
+  CLASSIFY_SYSTEM,
+  classifyWithModel,
+  helpByKind,
+  parseQuestionKind,
+} from "./question-kind";
+import {
+  NO_PERSONAS,
+  PERSONA_FLAG,
+  PERSONA_KEYS,
+  personasOn,
+  type PersonaKey,
+} from "./agent/tools/names";
 import {
   advance,
   answer,
@@ -24,6 +44,7 @@ import {
   newTurn,
   sentText,
   TurnInputError,
+  uiResult,
   type TurnDeps,
   type TurnOutcome,
   type TurnState,
@@ -36,7 +57,7 @@ import {
   wantsWeb,
   webSourceBlock,
 } from "./agent/web-turn";
-import { blockWords, resolveBlocks } from "./blocks";
+import { blockWords, guideBlock, resolveBlocks } from "./blocks";
 import { agentTurns, webAnswers } from "./cache";
 import { ASSISTANT_LOCALES, chatContext, type AssistantLocale } from "./capabilities";
 import {
@@ -50,6 +71,8 @@ import { checkDraft, specialTerms } from "./checks";
 import { consumeConfirmation, dropConfirmation, issueConfirmation } from "./confirmations";
 import { saveDraft } from "./drafts";
 import { assertNotMinorAthlete } from "./minors";
+import { aiPermissionsFor, aiPermits, assertCapabilityPermitted } from "./permissions";
+import { instructionPreferences, readPreferences, replyLocale } from "./preferences";
 import {
   answerMessage,
   answerToAsk,
@@ -133,6 +156,44 @@ export function setStepOpenerForTests(f: StepOpener | null): void {
 }
 
 const key = (a: Caller, turn: string) => ({ tenant: a.tenantID, user: a.userID, turn });
+
+/**
+ * ADR 0038 §11: the question's credits and the person's remaining figure for the `done` frame,
+ * from the ledger (`ai.turnCredits`, as the caller). Empty while `ai.credits.tokenPriced` is off
+ * (the frame is exactly as before) or when the ledger can't be read (the answer still goes out).
+ */
+export async function creditFields(
+  a: Caller,
+  turnId: string,
+): Promise<{
+  credits?: number;
+  remaining?: number | null;
+  allowance?: number | null;
+  nearCap?: boolean;
+}> {
+  try {
+    const c = await ai.turnCredits({ turnId }, { authData: a });
+    if (!c.tokenPriced || c.credits === null) return {};
+    return {
+      credits: c.credits,
+      remaining: c.remaining,
+      allowance: c.allowance,
+      ...(c.nearCap ? { nearCap: true } : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+
+/** A saved conversation's id as the engine's conversation UUID (null when none or unreadable). */
+const conversationOf = (threadId: string | null | undefined): string | null => {
+  if (!threadId) return null;
+  try {
+    return fromPublicId("aiThread", threadId);
+  } catch {
+    return null;
+  }
+};
 const TURN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 async function load(a: Caller, turnId: unknown): Promise<Saved | null> {
@@ -167,8 +228,44 @@ export async function webSearchOn(a: Caller): Promise<boolean> {
   const text = (
     await config.capabilityText({ key: "ai.webSearch.allowedDomains" }, { authData: a })
   ).value;
-  return parseAllowedDomains(text).length > 0;
+  // AI permissions (plan §14; flag off = allowed): the academy's ceiling and the person's choice.
+  return parseAllowedDomains(text).length > 0 && (await aiPermits(a, "web.search"));
 }
+
+/**
+ * Whether the provider in effect for web questions has web search (the Claude API does; Amazon
+ * Bedrock does not — services/platform/ai/provider-features.ts). Only hides the web choice: a web
+ * question that still arrives is refused by the engine with "not available with this AI
+ * provider", never answered without the web. Fails closed.
+ */
+export async function webProviderOn(a: Caller): Promise<boolean> {
+  try {
+    return (await ai.providerFeatures({ capability: WEB_CAPABILITY }, { authData: a })).webSearch;
+  } catch {
+    return false;
+  }
+}
+
+/** Client UI tools (ADR 0037): AI drives the interface through the catalogue. */
+export const UI_TOOLS_FLAG = "ai.uiTools";
+/** AI guides from guide anchors (plan §15). */
+export const GUIDES_FLAG = "ai.guides";
+
+/** `ai.uiTools` for the caller's academy (off everywhere by default). */
+export const uiToolsOn = (a: Caller) => flagOn(a, UI_TOOLS_FLAG).catch(() => false);
+
+/**
+ * AI guides for the caller: `ai.guides` on for the academy and their AI permissions allow guides
+ * (`app.guides`; flag off = allowed). Off: no compose_guide tool, no guide block, and the saved
+ * guide endpoints answer not_found (guides.ts).
+ */
+export async function guidesOn(a: Caller): Promise<boolean> {
+  return (await flagOn(a, GUIDES_FLAG).catch(() => false)) && (await aiPermits(a, "app.guides"));
+}
+
+/** The app a question comes from (guide anchors and routes): "console", "mobile" or unknown. */
+const appOf = (v: unknown): "console" | "mobile" | null =>
+  v === "console" || v === "mobile" ? v : null;
 
 /** Coach Studio proposals from the assistant (item 13). */
 export const STUDIO_FLAG = "ai.studio.agent";
@@ -178,7 +275,78 @@ export const STUDIO_FLAG = "ai.studio.agent";
  * is staff-only). Off: no `my_boards` tool, no instruction line, every studio action dropped.
  */
 export async function studioOn(a: Caller): Promise<boolean> {
-  return profileOf(a).staff && (await flagOn(a, STUDIO_FLAG));
+  return (
+    profileOf(a).staff && (await flagOn(a, STUDIO_FLAG)) && (await aiPermits(a, "studio.drafts"))
+  );
+}
+
+/**
+ * Writes on the person's behalf (book / cancel behind the approval card): a family member,
+ * `ai.agent.writeTools` on, and their AI permissions allow it (Read only removes it; flag off =
+ * allowed). The approval itself always stays server-side.
+ */
+async function agentWrites(
+  a: Caller,
+  profile: ReturnType<typeof profileOf>,
+  personas: Readonly<Record<PersonaKey, boolean>> = NO_PERSONAS,
+): Promise<boolean> {
+  if (!(await flagOn(a, "ai.agent.writeTools"))) return false;
+  if (profile.family && (await aiPermits(a, "billing.book"))) return true;
+  // Phase 4 writes (each still filtered by the person's AI permissions, plan §14).
+  return (
+    (profile.coach && personas.coach) ||
+    (profile.athlete && personas.athlete) ||
+    (profile.finance && personas.finance)
+  );
+}
+
+/**
+ * Item 7 + 8: whether the public help goes with this question. With `ai.helpDocs` and the
+ * operator's `ai.routing.smallModel` both on, the small tier classifies the question alone (one
+ * word, question-kind.ts) as a side task of the same question (`turnId`: metered as its step 0,
+ * so it costs no credit or rate limit of its own); otherwise, or on any failure, the local
+ * `looksLikeHowTo` guess.
+ */
+async function helpFor(a: Caller, question: string, turnId: string): Promise<boolean> {
+  const helpOn = await flagOn(a, HELP_FLAG);
+  if (!helpOn) return false;
+  if (!classifyWithModel({ helpOn, routingOn: await flagOn(a, "ai.routing.smallModel") }))
+    return wantsHelp(true, question);
+  try {
+    const r = await ai.generate(
+      {
+        capability: CLASSIFY_CAPABILITY,
+        system: CLASSIFY_SYSTEM,
+        prompt: question,
+        maxOutputTokens: 64,
+        tier: "small",
+        // A side task of this question (ADR 0038): folded into its credit, not one of its own.
+        turnId,
+      },
+      { authData: a },
+    );
+    return helpByKind(question, parseQuestionKind(r.text));
+  } catch {
+    return wantsHelp(true, question);
+  }
+}
+
+/**
+ * The phase 4 persona flags for the caller (plan ai-full-scope §2): each `ai.personas.*` is off
+ * everywhere by default; a flag is read only for a persona the caller's grants give them. Off:
+ * exactly today's tool list and instructions.
+ */
+export async function personaFlags(
+  a: Caller,
+  profile: ReturnType<typeof profileOf>,
+): Promise<Record<PersonaKey, boolean>> {
+  const out = { ...NO_PERSONAS };
+  await Promise.all(
+    PERSONA_KEYS.map(async (k) => {
+      if (profile[k]) out[k] = await flagOn(a, PERSONA_FLAG[k]).catch(() => false);
+    }),
+  );
+  return out;
 }
 
 const webKey = (a: Caller) => ({ tenant: a.tenantID, user: a.userID });
@@ -216,6 +384,7 @@ export function firstMessage(
   question: string,
   ctx: { facts: unknown } | null,
   onScreen: string | null,
+  matchOnScreen: string | null = null,
 ): string {
   return [
     ...(ctx
@@ -223,8 +392,23 @@ export function firstMessage(
           `Facts about the record on screen${onScreen ? ` (handle ${onScreen})` : ""} (JSON): ${JSON.stringify(ctx.facts)}`,
         ]
       : []),
+    // "Ask about this match" (`ai.video.ask`): only the handle, never the fixture id.
+    ...(matchOnScreen ? [`The match on screen is handle ${matchOnScreen}.`] : []),
     `Question: ${question}`,
   ].join("\n\n");
+}
+
+/**
+ * The fixture on screen as a handle for `video_match_events`, only while that tool is offered
+ * (`ai.video.ask` on for a US-region academy). No facts are read here: the tool reads as the caller.
+ */
+async function matchOnScreenRecord(
+  a: AuthData,
+  kind: string | null,
+  recordId: string | null,
+): Promise<HandleRecord | null> {
+  if (kind !== "fixture" || !recordId || !isId("fixture", recordId)) return null;
+  return (await videoAskOn(a)) ? { kind: "fixture", id: recordId, label: "this match" } : null;
 }
 
 /** The record on screen as a handle the tools can use (only when its facts were readable). */
@@ -298,6 +482,7 @@ async function titleStep(
     const model = remoteModel({
       open: () => openStep(a),
       capability: TITLE_CAPABILITY,
+      // Folded into the question it serves (ADR 0038): one more step of the same turn.
       turnId: s.turnId,
       stepsUsed: s.steps,
       tier: "small",
@@ -336,8 +521,27 @@ export function agentSession(
   const threadsFor = async (meta: TurnMeta) => (meta.threadId ? threads() : null);
 
   async function deps(s: TurnState, meta: TurnMeta, signal: AbortSignal) {
-    const writes = profile.family && (await flagOn(a, "ai.agent.writeTools"));
+    const personas = await personaFlags(a, profile);
+    const writes = await agentWrites(a, profile, personas);
     const studio = await studioOn(a);
+    // AI permissions (plan §14): null while `ai.permissions` is off (the tool list is unchanged).
+    const allowed = (await aiPermissionsFor(a))?.allowed ?? null;
+    // The caller's own IAM grants decide which guide anchors and spotlight targets they get.
+    const holds = (permission: string) => can(a, permission as Parameters<typeof can>[1], null);
+    const app = s.app ?? null;
+    // ADR 0037: catalogue ∩ the screen's list ∩ App control permissions, only with `ai.uiTools` on.
+    const ui = uiToolsFor({
+      on: await uiToolsOn(a),
+      web: false,
+      screen: s.screen ?? [],
+      allowed,
+      anchors: anchorCatalogue(app, holds),
+    });
+    const guide = (await guidesOn(a))
+      ? permittedTools([guideTool({ can: holds, app, specialTerms })], allowed)
+      : [];
+    const video = await videoSummariesOn(a);
+    const videoAsk = await videoAskOn(a);
     let last = { id: "", model: "" };
     const model = remoteModel({
       open: () => openStep(a),
@@ -345,6 +549,7 @@ export function agentSession(
       turnId: s.turnId,
       stepsUsed: s.steps,
       contextRecords: () => s.records,
+      conversationId: conversationOf(meta.threadId),
       ...(meta.help ? { cachedContext: helpCorpus(s.locale) } : {}),
       onStepDone: (d) => {
         last = { id: d.id, model: d.model };
@@ -352,7 +557,11 @@ export function agentSession(
     });
     const d: TurnDeps = {
       model,
-      tools: toolsFor(a, profile, writes, { studio }),
+      tools: [
+        ...toolsFor(a, profile, writes, { studio, video, videoAsk, allowed, personas }),
+        ...ui,
+        ...guide,
+      ],
       send,
       signal,
       issueConfirmation: (b) => issueConfirmation(a, b),
@@ -361,6 +570,7 @@ export function agentSession(
       askOptions: askOptionsFor(a, profile),
       specialTerms,
       check: (out, sent, attempt) => checkDraft(out, sent, s.locale, attempt).pass,
+      can: holds,
     };
     return { d, meta, last: () => last };
   }
@@ -469,6 +679,11 @@ export function agentSession(
       !!blocks?.some((b) => b.kind === "action" && b.action === "studio_proposal") &&
       (await studioOn(a));
     const resolved = resolveBlocks(blocks, s.raws, new Handles(s.handles), s.tools, { studio });
+    // Plan §15: the guide compose_guide built (only while `ai.guides` is still on for the caller).
+    if (Object.hasOwn(s.raws, GUIDE_TOOL) && (await guidesOn(a))) {
+      const g = guideBlock(s.raws[GUIDE_TOOL]);
+      if (g) resolved.blocks.push(g);
+    }
     const messageId = await record(
       store,
       meta.threadId,
@@ -498,6 +713,7 @@ export function agentSession(
       draftId,
       ...(meta.threadId ? { threadId: meta.threadId } : {}),
       ...(messageId ? { messageId } : {}),
+      ...(await creditFields(a, s.turnId)),
     });
   }
 
@@ -567,7 +783,14 @@ export function agentSession(
     await send({ t: "delta", turnId, text });
     const sources = webSourceBlock(o.sources);
     if (sources) await send({ t: "blocks", turnId, blocks: [sources] });
-    await send({ t: "done", turnId, id: last.id, model: last.model, draftId });
+    await send({
+      t: "done",
+      turnId,
+      id: last.id,
+      model: last.model,
+      draftId,
+      ...(await creditFields(a, turnId)),
+    });
   }
 
   return {
@@ -575,12 +798,20 @@ export function agentSession(
       // Set once the question is stored, until the turn's own ending records the answer.
       let open: { store: ThreadStore; threadId: string } | null = null;
       try {
-        const locale = (f.locale ?? "en").slice(0, 2) as AssistantLocale;
-        if (!ASSISTANT_LOCALES.includes(locale))
+        const appLocale = (f.locale ?? "en").slice(0, 2) as AssistantLocale;
+        if (!ASSISTANT_LOCALES.includes(appLocale))
           throw coded.invalidArgument(
             "assistant_locale_must_be_en_ar_or_ru",
             "locale must be en, ar or ru",
           );
+        // AI permissions (`ai.permissions`; off = no change): the academy's `chat` ceiling and the
+        // person's own `answers.ask` hold for the whole chat, before the question, the record on
+        // screen or the history reach any model call (web, classifier or agent).
+        await assertCapabilityPermitted(a, CAPABILITY);
+        // The person's own answer preferences (`ai.preferences`; null while off): read on every
+        // turn, never inferred. A chosen reply language replaces the app's language.
+        const prefs = await readPreferences(a);
+        const locale = replyLocale(prefs, appLocale) as AssistantLocale;
         // Item 11: a web question only while the academy allows it; otherwise `mode` is ignored
         // and the question is answered exactly as before.
         if (f.t === "ask" && wantsWeb(f.mode, f.mode === "web" && (await webSearchOn(a)))) {
@@ -655,22 +886,34 @@ export function agentSession(
         const kind = f.context?.kind?.trim() || null;
         const recordId = f.context?.recordId?.trim() || null;
         const ctx = await guard(() => chatContext(kind, recordId));
-        const screen = ctx ? onScreenRecord(kind, recordId, ctx.facts) : null;
+        const onScreen = ctx ? onScreenRecord(kind, recordId, ctx.facts) : null;
+        const match = onScreen ? null : await matchOnScreenRecord(a, kind, recordId);
         // Item 7: a how-to question gets the public help (flag off: nothing changes).
-        const help = wantsHelp(await flagOn(a, HELP_FLAG), question);
+        const help = await helpFor(a, question, turnId);
+        const personas = await personaFlags(a, profile);
+        const uiOn = await uiToolsOn(a);
+        const screen = uiOn && Array.isArray(f.context?.uiActions) ? f.context.uiActions : [];
+        const app = appOf(f.context?.app);
+        const guides = await guidesOn(a);
         const s = newTurn({
           turnId,
           locale,
           system: agentInstructions({
             locale,
             profile,
-            writes: profile.family && (await flagOn(a, "ai.agent.writeTools")),
+            writes: await agentWrites(a, profile, personas),
+            personas: personasOn(personas),
             help,
             studio: await studioOn(a),
+            ...(prefs ? { preferences: instructionPreferences(prefs) } : {}),
+            ...(uiOn && screen.length ? { ui: true } : {}),
+            ...(guides ? { guides: true } : {}),
           }),
           history,
-          question: firstMessage(question, ctx, screen ? "r1" : null),
-          handles: screen ? [["r1", screen]] : [],
+          question: firstMessage(question, ctx, onScreen ? "r1" : null, match ? "r1" : null),
+          handles: onScreen ? [["r1", onScreen]] : match ? [["r1", match]] : [],
+          screen,
+          app,
         });
         s.records = ctx?.records ?? 0;
         const meta: TurnMeta = {
@@ -704,6 +947,9 @@ export function agentSession(
       }
       const s = saved.state;
       try {
+        // A paused question continues only while the chat is still permitted (checked again, so
+        // switching `chat` / `answers.ask` off applies to the next step).
+        await assertCapabilityPermitted(a, CAPABILITY);
         // The kill switch and the academy's switch hold for a paused question too: an approved
         // write never runs once AI is off (the next model step would be refused anyway).
         const on = await ai.availability({ authData: a });
@@ -738,7 +984,14 @@ export function agentSession(
           o = await answer(x.d, s, reply); // throws (nothing stored) for a refused answer
           const kept = pending ? answerToAsk(pending, reply) : null;
           if (kept) await record(store, saved.meta.threadId, kept);
-        } else o = await approve(x.d, s, String(f.token ?? ""), f.t === "approve");
+        } else if (f.t === "uiResult")
+          // ADR 0037: the app's status word only; nothing else it sent enters the turn.
+          o = await uiResult(x.d, s, {
+            uiId: String(f.uiId ?? ""),
+            status: f.status,
+            ...(Array.isArray(f.uiActions) ? { uiActions: f.uiActions } : {}),
+          });
+        else o = await approve(x.d, s, String(f.token ?? ""), f.t === "approve");
         await finish(o, saved.meta, x.last, store);
       } catch (e) {
         // A refused answer or token leaves the question open as it was.

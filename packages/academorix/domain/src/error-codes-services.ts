@@ -746,6 +746,7 @@ export const SERVICE_ERROR_CODES = [
   "assistant_ai_consent_missing",
   "assistant_messages_off",
   "assistant_minor_ai_off",
+  "assistant_role_ai_off",
   "commerce_choose_between_1_and_exceptions",
   "commerce_exception_not_found",
   "commerce_exception_resolution_refused",

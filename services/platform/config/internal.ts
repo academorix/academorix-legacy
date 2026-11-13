@@ -8,7 +8,7 @@ import {
   type ReleasePolicy,
 } from "@academorix/api";
 import { fromPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
-import { api, type Header } from "encore.dev/api";
+import { api, APIError, type Header } from "encore.dev/api";
 import { error, info } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 import { community, tenancy } from "~encore/clients";
@@ -377,6 +377,31 @@ export const capabilityFlag = api(
 );
 
 /**
+ * Several boolean capability flags at once for the caller's own academy and user (one layering,
+ * one read): the assistant's availability answer reads its `features` this way. Same rules as
+ * `capabilityFlag`: every key must be a boolean capability (else invalid_argument), at most 40.
+ */
+export const capabilityFlags = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/capabilities" },
+  async (req: { keys: string[] }): Promise<{ on: Record<string, boolean> }> =>
+    guard(async () => {
+      if (!Array.isArray(req.keys) || req.keys.length > 40)
+        throw APIError.invalidArgument("keys: at most 40 capability flags");
+      for (const k of req.keys) {
+        const def = FLAG_CATALOGUE[k as keyof typeof FLAG_CATALOGUE];
+        if (def?.kind !== "capability" || def.type !== "boolean")
+          throw APIError.invalidArgument(`${k} is not a boolean capability flag`);
+      }
+      const a = getAuthData() as AuthData | null;
+      if (!a) throw coded.unauthenticated("config_sign_in", "sign in");
+      const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
+      const on: Record<string, boolean> = {};
+      for (const k of req.keys) on[k] = values[k as keyof typeof values] === true;
+      return { on };
+    }),
+);
+
+/**
  * The effective value of a string capability flag for the caller (e.g. the AI model id). Same
  * layering as `capabilityFlag`; a key that is not a string capability is invalid_argument.
  */
@@ -395,6 +420,26 @@ export const capabilityText = api(
       const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
       const v = values[req.key as keyof typeof values];
       return { value: typeof v === "string" ? v : "" };
+    }),
+);
+
+/**
+ * The effective value of a number capability flag for the caller (e.g. an academy's contracted
+ * AI allowance). Same layering as `capabilityFlag`; a key that is not a number capability is
+ * invalid_argument. A non-finite stored value reads as 0.
+ */
+export const capabilityNumber = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/capability-number" },
+  async (req: { key: string }): Promise<{ value: number }> =>
+    guard(async () => {
+      const def = FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE];
+      if (def?.kind !== "capability" || def.type !== "number")
+        throw APIError.invalidArgument(`${req.key} is not a number capability flag`);
+      const a = getAuthData() as AuthData | null;
+      if (!a) throw APIError.unauthenticated("sign in");
+      const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
+      const v = values[req.key as keyof typeof values];
+      return { value: typeof v === "number" && Number.isFinite(v) ? v : 0 };
     }),
 );
 

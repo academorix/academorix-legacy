@@ -7,6 +7,7 @@ import {
   type SignInMethod,
   type SignInOutcome,
 } from "@academorix/identity";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import * as SecureStore from "expo-secure-store";
@@ -33,6 +34,7 @@ import { clearToursStore } from "./tours-store";
 import { resetPerUserState } from "./session-reset";
 import { wipeDeskBoard } from "./desk-board-device";
 import { wipeOfflineQueue } from "./queue-device";
+import { wipeMatchQueues } from "./match-queue-store";
 import { clearBiometricUnlock } from "./biometric-keys";
 import { push } from "./push";
 import { personaStoreKey, resolvePersona } from "./persona";
@@ -132,6 +134,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         forgetMemberConfig,
         closeRealtime: () => backend?.realtime.close(),
         wipeOfflineQueue: opts?.signingOut ? wipeOfflineQueue : undefined,
+        wipeMatchQueues: opts?.signingOut ? () => wipeMatchQueues(AsyncStorage) : undefined,
         wipeDeskBoard,
       }),
     [qc],

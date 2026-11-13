@@ -1,11 +1,12 @@
 import { ChevronLeft, ChevronRight } from "@gravity-ui/icons";
 import { Button, Modal } from "@heroui/react";
-import { clsx } from "clsx";
 import { lazy, Suspense, useRef, useState } from "react";
 
 import { NAV } from "@/components/dashboard/nav";
 import { Pictogram } from "@/components/dashboard/pictogram";
 import { useI18n } from "@/lib/i18n";
+import { GuideProgress } from "@/walkthroughs/guide-player";
+import { arrowStep } from "@/walkthroughs/guide-player-model";
 import type { ConsoleStory } from "@/walkthroughs/model";
 
 /** How a story dialog ended; the host records it and runs the follow-up. */
@@ -78,26 +79,21 @@ export function StoryDialog({
             className="flex min-h-0 flex-col"
             onKeyDownCapture={(e) => {
               if (e.key === "Escape") method.current = "escape";
-              const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-              if (step) go(index + (dir === "rtl" ? -step : step), "key");
+              // The guide player's rule: arrows follow reading order (mirrored in RTL).
+              const step = arrowStep(e.key, dir === "rtl" ? "rtl" : "ltr");
+              if (step) go(index + step, "key");
             }}
           >
             <Modal.Header className="gap-3">
               <div className="flex w-full items-center gap-3">
-                <div aria-hidden className="flex flex-1 gap-1">
-                  {story.slides.map((s, i) => (
-                    <span
-                      key={s.title}
-                      className={clsx(
-                        "h-1 flex-1 rounded-full",
-                        i <= index ? "bg-mark" : "bg-separator",
-                      )}
-                    />
-                  ))}
+                {/* The guide player's dots (one look for stories, tours, coach marks, AI guides). */}
+                <div className="min-w-0 flex-1">
+                  <GuideProgress
+                    index={index}
+                    label={t("tours.progress", { n: index + 1, total })}
+                    total={total}
+                  />
                 </div>
-                <span className="type-small shrink-0 text-muted tabular-nums">
-                  {t("tours.progress", { n: index + 1, total })}
-                </span>
                 <Button
                   size="sm"
                   variant="ghost"

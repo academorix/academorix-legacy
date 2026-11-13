@@ -14,6 +14,8 @@ import { OpsI18n, useI18n } from "./lib/i18n";
 import { NAV_ITEMS } from "./lib/nav";
 import { SESSION_KEY } from "./lib/session";
 import { AccessScreen } from "./screens/access";
+import { AiFeedbackScreen } from "./screens/ai-feedback";
+import { AiSpendScreen } from "./screens/ai-spend";
 import { AnnouncementsScreen } from "./screens/announcements";
 import { DashboardScreen } from "./screens/dashboard";
 import { FlagsScreen } from "./screens/flags";
@@ -66,6 +68,8 @@ const SCREENS: Record<string, ReactNode> = {
   verification: <VerificationScreen />,
   operators: <OperatorsScreen />,
   trail: <TrailScreen />,
+  aiSpend: <AiSpendScreen />,
+  aiFeedback: <AiFeedbackScreen />,
 };
 
 const router = createBrowserRouter([

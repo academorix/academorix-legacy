@@ -1,3 +1,4 @@
+import type { AiHint, AiHintRequest } from "./ai-hints";
 import type { Iso } from "./ids";
 import { kindChannels, quietHoursGoverned, textRule } from "./notification-policy";
 
@@ -270,6 +271,32 @@ export interface NotificationPayloads {
     ai_brief_ready: { draftId: string; periodKey: string };
     /** Academorix AI (scheduled workflow, opt-in): a guardian's weekly summary is ready. */
     ai_weekly_ready: { draftId: string; periodKey: string };
+    /**
+     * Academorix AI (operator-triggered term reports, flag off by default): a coach's term report
+     * drafts are ready to review. For the coach only; the push names no child.
+     */
+    ai_term_drafts_ready: { termKey: string; count: number };
+    // --- Match Day (plan ai-full-scope §16): live alerts, in-app + push only ---
+    /** A goal in a live match, to the team's families who turned on live match alerts. No child name, no opponent. */
+    match_goal: {
+      fixtureId: string;
+      teamName: string;
+      side: "ours" | "theirs";
+      ours: number;
+      theirs: number;
+      minute: number;
+    };
+    /** Our goal, to the scorer's own guardians only: the one match alert that names a child. */
+    match_goal_own_child: {
+      fixtureId: string;
+      athleteId: string;
+      teamName: string;
+      ours: number;
+      theirs: number;
+      minute: number;
+    };
+    /** The final whistle, to the team's families who turned on live match alerts. */
+    match_full_time: { fixtureId: string; teamName: string; ours: number; theirs: number };
   };
   rsvp: {
     rsvp_reminder: { eventId: string; startsAt: Iso; title: string; respondBy?: Iso };
@@ -295,10 +322,27 @@ export interface NotificationPayloads {
     session_update: { eventId: string; athleteId: string; stage: string; at: Iso };
   };
   progress: {
+    /**
+     * Match Day: a player was flagged as possibly hurt in a match. To medical staff covering the
+     * team and the child's guardians only, never broadcast; no child name and no detail.
+     */
+    match_injury_flag: { fixtureId: string; athleteId: string; audience: "medical" | "guardian" };
+    /** Match Day: the coach approved a match report; the push names no child. */
+    match_report_ready: { fixtureId: string; reportId: string };
+    /**
+     * Auto stories: a full-time story (the team's families, no child named) or a milestone story
+     * (the child's own guardians) went up in the community feed.
+     */
+    story_posted: { draftId: string; fixtureId: string | null; athleteId: string | null };
     assessment_published: { assessmentId: string; athleteId: string };
     goal_updated: { goalId: string; athleteId: string };
     /** Development: a coach shared a note with the family. */
     note_shared: { noteId: string; athleteId: string };
+    /**
+     * Video (video.highlights): a coach approved the athlete's highlight reel. No child's name and
+     * nothing from the reel: the family opens the match to watch it.
+     */
+    highlight_reel_ready: { reelId: string; fixtureId: string };
     report_ready: { reportId: string; athleteId: string };
     /** Development: an award / certificate was issued to the athlete. */
     award_issued: { awardId: string; athleteId: string; level: string };
@@ -584,6 +628,21 @@ export interface NotificationPayloads {
     invite_expiring: { role: string; expiresAt: Iso };
     /** Someone was added to or removed from the organization. */
     organization_member_changed: { change: "added" | "removed"; role?: string };
+    /**
+     * Academorix AI (ADR 0038, `ai.credits.tokenPriced`): the academy used 80% of this month's AI
+     * credits. To owners / admins who can edit academy settings or billing; in-app and email,
+     * never push; numbers only (never a member, a question or a child). Once per month.
+     */
+    ai_credits_low: { month: string; used: number; limit: number; resetsAt: Iso };
+    /** Academorix AI: the academy used all of this month's AI credits; AI pauses (as above). */
+    ai_credits_used_up: { month: string; used: number; limit: number; resetsAt: Iso };
+    /**
+     * Video Analytics (owner decision 2026-11-12, `ai.video.allowance`): the academy used 80% of
+     * this month's videos. Same people, channels and rules as the credit alerts; numbers only.
+     */
+    ai_video_low: { month: string; used: number; limit: number; resetsAt: Iso };
+    /** Video Analytics: every video this month is used; new videos wait for the reset or a pack. */
+    ai_video_used_up: { month: string; used: number; limit: number; resetsAt: Iso };
   };
   marketing: {
     /** One campaign send (spec 048): `sendId` ties delivery results back to marketing. */
@@ -607,6 +666,12 @@ interface IntentFields {
   createdAt: Iso;
   /** Restrict to these channels (still subject to preferences). Omit for "all allowed". */
   channels?: NotificationChannel[];
+  /**
+   * Ask for a "Let AI draft this" hint (plan ai-full-scope §5, `ai.hints`). The notification
+   * service attaches it to the inbox item only when the assistant allows it for the recipient
+   * (`assistant.aiHintAllowed`); it is never copied into push, email, SMS or WhatsApp.
+   */
+  ai?: AiHintRequest | null;
 }
 
 /** A request to notify one person, emitted by any module. Discriminated on `category` + `kind`. */
@@ -1152,6 +1217,8 @@ export interface Notification {
   /** Set once an inline action has been taken (e.g. "rsvp_going"). */
   actedWith: InlineActionKind | null;
   data: Record<string, string | number | boolean | null | undefined>;
+  /** "Let AI draft this" (in-app only; present only while the server allows it). */
+  ai?: AiHint | null;
 }
 
 export type InboxFolder = "unread" | "read" | "archived" | "all";
@@ -1197,6 +1264,35 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: `/competition/${s(d.fixtureId)}`,
     console: `/competition/fixtures/${s(d.fixtureId)}`,
   }),
+  "schedule.match_goal": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/live`,
+    console: `/competition/match-live?fixture=${s(d.fixtureId)}`,
+  }),
+  "schedule.match_goal_own_child": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/live`,
+    console: `/competition/match-live?fixture=${s(d.fixtureId)}`,
+  }),
+  "schedule.match_full_time": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/live`,
+    console: `/competition/match-live?fixture=${s(d.fixtureId)}`,
+  }),
+  "progress.match_injury_flag": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/live`,
+    console: `/competition/match-live?fixture=${s(d.fixtureId)}`,
+  }),
+  "progress.match_report_ready": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/summary`,
+    console: `/competition/match-reports`,
+  }),
+  "progress.story_posted": (d) =>
+    d.athleteId
+      ? { mobile: `/players/${s(d.athleteId)}`, console: `/people/athletes/${s(d.athleteId)}` }
+      : d.fixtureId
+        ? {
+            mobile: `/match/${s(d.fixtureId)}/live`,
+            console: `/competition/match-live?fixture=${s(d.fixtureId)}`,
+          }
+        : null,
   "schedule.fixture_moved": (d) => ({
     mobile: `/competition/${s(d.fixtureId)}`,
     console: `/competition/fixtures/${s(d.fixtureId)}`,
@@ -1258,6 +1354,10 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "progress.note_shared": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,
     console: `/people/athletes/${s(d.athleteId)}`,
+  }),
+  "progress.highlight_reel_ready": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/highlights`,
+    console: `/competition/video/highlights`,
   }),
   "progress.report_ready": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,
@@ -1372,6 +1472,10 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "account.access_changed": () => ({ mobile: "/settings", console: "/settings/users" }),
   "account.trial_reminder": () => ({ mobile: "/settings", console: "/settings/plan" }),
   "account.subscription_unpaid": () => ({ mobile: "/settings", console: "/settings/plan" }),
+  "account.ai_credits_low": () => ({ mobile: "/settings", console: "/settings/ai" }),
+  "account.ai_credits_used_up": () => ({ mobile: "/settings", console: "/settings/ai" }),
+  "account.ai_video_low": () => ({ mobile: "/settings", console: "/settings/ai" }),
+  "account.ai_video_used_up": () => ({ mobile: "/settings", console: "/settings/ai" }),
   // Support access (spec 046): granted / entered / revoked / expired — the grants list.
   "account.support_access": () => ({ mobile: "/help", console: "/help/support-access" }),
   "account.support_ticket_replied": (d) => ({

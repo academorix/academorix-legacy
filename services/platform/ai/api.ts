@@ -1,9 +1,34 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION, aiCreditAllowance } from "@academorix/domain";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { config, tenancy } from "~encore/clients";
-import { effectiveProvider, flagOnFromStore, selectableProviders } from "./provider-policy";
+import {
+  byCapabilityFrom,
+  capabilityExceptions,
+  choiceOf,
+  defaultProviderFrom,
+  flagOnFromStore,
+  noticeNamesBedrock,
+  resolveProvider,
+  PROVIDER_CHOICES,
+  selectableChoices,
+  selectableProviders,
+} from "./provider-policy";
+import {
+  NOT_WITH_PROVIDER,
+  featureNotes,
+  missingFeature,
+  parseNeeds,
+  type RequirableFeature,
+} from "./provider-features";
+import {
+  bedrockModelFrom,
+  bedrockModelRefused,
+  bedrockRegionFrom,
+  bedrockRegionRefused,
+} from "./bedrock-policy";
 import { inferenceGeoFrom, type InferenceGeo } from "./inference-geo";
 import {
   AI_MODEL_UNAVAILABLE,
@@ -24,7 +49,6 @@ import { recordAudit } from "./audit-publish";
 import { callCounter, idempotencyStore, modelStatusStore } from "./cache";
 import {
   AI_PROVIDERS,
-  DEFAULT_PROVIDER,
   MODEL_ID,
   PROVIDER_SECRET,
   isTestEnv,
@@ -41,9 +65,22 @@ import {
 import { AiSettingsRow, AiUsageRow } from "./entities";
 import { getOrm } from "./orm";
 import { redactPii } from "./redact";
-import { pickModel, smallModelFlag, tierOf, type ModelTier } from "./routing";
+import { pickModel, tierOf, type ModelTier } from "./routing";
 import { CREDIT_ROWS, countsAsCredit } from "./usage-fold";
-import { aiConfig, aiRuns, saveAiConfig, type AiConfig } from "./settings-read";
+import { aiConfig, aiRuns, noticeOutdated, saveAiConfig, type AiConfig } from "./settings-read";
+import { paidFrom, rowCredits } from "./credits";
+import {
+  academyMemberCap,
+  capabilityOff,
+  creditsThisMonth,
+  holdCredit,
+  lockPeriod,
+  maybeAlert,
+  releaseHold,
+  sidekickAllowance,
+  tokenPricedOn,
+} from "./ledger";
+import { costMicros, isPriced, modelNotConfigured } from "./prices";
 
 /*
  * The engine's surface:
@@ -71,16 +108,55 @@ export const AI_PLATFORM_OFF = "Academorix AI is not available right now";
  * cannot be read (the config call fails, or the flag store is unreachable and only the catalogue
  * default is known), no call is made.
  */
-async function platformAiOn(): Promise<boolean> {
+export async function platformAiOn(): Promise<boolean> {
   return flagOnFromStore(await config.capabilityFlag({ key: "ai.engine" }));
 }
 
 /**
  * Owner decision 2026-11-11: Academorix AI launches on the Claude API (Anthropic). Amazon Bedrock
- * may be used or chosen only while the operator-only `ai.provider.bedrock` flag is on (off).
+ * may be used or chosen only while the operator-only `ai.provider.bedrock` flag is on (off) AND
+ * the current AI notice names Bedrock (provider-policy.ts `noticeNamesBedrock`): until the notice
+ * and the guardians' consent say Bedrock in the EU, the flag has no effect and saving "bedrock"
+ * is refused. Every provider decision (calls, Settings → AI, a save) goes through here.
  */
 async function bedrockAllowed(): Promise<boolean> {
+  return noticeNamesBedrock(AI_NOTICE_VERSION) && (await bedrockFlagOn());
+}
+
+/** The operator's `ai.provider.bedrock` flag alone (only to word a refusal; never to route). */
+async function bedrockFlagOn(): Promise<boolean> {
   return flagOnFromStore(await config.capabilityFlag({ key: "ai.provider.bedrock" }));
+}
+
+/**
+ * Everything the provider decision reads, per call (switchable without a deploy): Bedrock allowed,
+ * the platform default (`ai.provider.default`) and the per-capability overrides
+ * (`ai.provider.byCapability`). With Bedrock off the other two are not even read.
+ */
+async function providerFlags(): Promise<{
+  bedrockAllowed: boolean;
+  platformDefault: AiProvider;
+  byCapability: Record<string, AiProvider>;
+}> {
+  if (!(await bedrockAllowed()))
+    return { bedrockAllowed: false, platformDefault: "anthropic", byCapability: {} };
+  const [d, c] = await Promise.all([
+    config.capabilityText({ key: "ai.provider.default" }),
+    config.capabilityText({ key: "ai.provider.byCapability" }),
+  ]);
+  return {
+    bedrockAllowed: true,
+    platformDefault: defaultProviderFrom(d.value),
+    byCapability: byCapabilityFrom(c.value),
+  };
+}
+
+/** The Bedrock Region (`ai.bedrock.region`): eu-north-1 only; anything else is refused. */
+async function bedrockRegion(): Promise<string> {
+  const value = (await config.capabilityText({ key: "ai.bedrock.region" })).value;
+  const region = bedrockRegionFrom(value);
+  if (!region) throw APIError.failedPrecondition(bedrockRegionRefused(value.trim()));
+  return region;
 }
 
 /**
@@ -88,8 +164,11 @@ async function bedrockAllowed(): Promise<boolean> {
  * call (switchable without a deploy), else the code default (config.ts MODEL_ID).
  */
 async function modelIdFor(p: AiProvider): Promise<string> {
-  const key = p === "bedrock" ? "ai.bedrock.model" : "ai.anthropic.model";
-  return (await config.capabilityText({ key })).value.trim() || MODEL_ID[p];
+  const flag =
+    p === "bedrock"
+      ? await config.capabilityText({ key: "ai.bedrock.model" })
+      : await config.capabilityText({ key: "ai.anthropic.model" });
+  return flag.value.trim() || MODEL_ID[p];
 }
 
 /**
@@ -97,12 +176,55 @@ async function modelIdFor(p: AiProvider): Promise<string> {
  * the operator's `ai.routing.smallModel` flag is on AND a small model id is set (routing.ts).
  * With routing off the small-model flags are not even read.
  */
-async function routedModel(p: AiProvider, tier: ModelTier): Promise<string> {
+export async function routedModel(p: AiProvider, tier: ModelTier): Promise<string> {
   const mainId = await modelIdFor(p);
-  if (tier !== "small") return mainId;
-  if (!(await config.capabilityFlag({ key: "ai.routing.smallModel" })).on) return mainId;
-  const smallId = (await config.capabilityText({ key: smallModelFlag(p) })).value;
-  return pickModel({ tier, routingOn: true, mainId, smallId }).modelId;
+  let id = mainId;
+  if (tier === "small" && (await config.capabilityFlag({ key: "ai.routing.smallModel" })).on) {
+    // Literal keys (one per provider) so the flag catalogue check sees both reads.
+    const smallId = (
+      p === "bedrock"
+        ? await config.capabilityText({ key: "ai.bedrock.smallModel" })
+        : await config.capabilityText({ key: "ai.anthropic.smallModel" })
+    ).value;
+    id = pickModel({ tier, routingOn: true, mainId, smallId }).modelId;
+  }
+  // Bedrock runs GLM-5 only (bedrock-policy.ts): any other id from a flag is refused, never run.
+  if (p === "bedrock" && bedrockModelFrom(id) === null)
+    throw APIError.failedPrecondition(bedrockModelRefused(id));
+  return id;
+}
+
+/** Which provider, model, location and Region a call runs on, and that it can do what it needs. */
+export interface ProviderPick {
+  provider: AiProvider;
+  model: string;
+  inferenceGeo: InferenceGeo;
+  /** The Bedrock Region (eu-north-1); null for the Claude API (its location is `inferenceGeo`). */
+  region: string | null;
+}
+
+/**
+ * The provider decision for one call (provider-policy.ts `resolveProvider`), then the checks that
+ * hold whichever provider it is, before anything is spent or sent: what the product needs
+ * (web search, vision) is there, the model and Region are allowed, the secret is set.
+ */
+export async function pickProvider(
+  stored: string | null | undefined,
+  capability: string | null,
+  tier: ModelTier,
+  needs: readonly RequirableFeature[] = [],
+): Promise<ProviderPick> {
+  const { provider } = resolveProvider({ stored, ...(await providerFlags()), capability });
+  const missing = missingFeature(provider, needs);
+  if (missing) throw APIError.failedPrecondition(NOT_WITH_PROVIDER[missing]);
+  const model = await routedModel(provider, tier);
+  const region = provider === "bedrock" ? await bedrockRegion() : null;
+  if (!providerConfigured(provider))
+    throw coded.failedPrecondition(
+      "ai_provider_is_not_configured_set_secret",
+      `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
+    );
+  return { provider, model, inferenceGeo: await inferenceGeo(), region };
 }
 
 /**
@@ -110,7 +232,7 @@ async function routedModel(p: AiProvider, tier: ModelTier): Promise<string> {
  * "global" only while `ai.anthropic.globalAssessed` (read from the store) says the assessment
  * was revised for it.
  */
-async function inferenceGeo(): Promise<InferenceGeo> {
+export async function inferenceGeo(): Promise<InferenceGeo> {
   const [geo, assessed] = await Promise.all([
     config.capabilityText({ key: "ai.anthropic.inferenceGeo" }),
     config.capabilityFlag({ key: "ai.anthropic.globalAssessed" }),
@@ -138,6 +260,8 @@ async function modelStatusOf(provider: string, model: string): Promise<ModelStat
 
 export const BEDROCK_OFF =
   "Amazon Bedrock is not available as a provider: Academorix AI runs on the Claude API";
+export const BEDROCK_NOTICE_FIRST =
+  "Amazon Bedrock can't be chosen until the Academorix AI notice names it: Academorix AI runs on the Claude API";
 export const AI_CAP_REACHED = "This academy has used this month's AI allowance";
 
 const USER_RULE = { bucket: "ai-user", max: 20, windowMs: 60_000 };
@@ -171,17 +295,20 @@ export function creditSource(
   return allowance === null || used < allowance ? "plan" : "top_up";
 }
 
-/** Purchased AI credits left; a tenancy failure counts as none (the plan allowance holds). */
-async function topUpRemaining(): Promise<number> {
+/**
+ * Purchased AI credits left; a tenancy failure counts as none (the plan allowance holds). With
+ * token pricing on, tenancy first converts any old answer pack at 2.5 credits per answer.
+ */
+export async function topUpRemaining(tokenPriced = false): Promise<number> {
   try {
-    return (await tenancy.aiTopUpBalance()).remaining;
+    return (await tenancy.aiTopUpBalance(tokenPriced ? { tokenPriced } : {})).remaining;
   } catch {
     return 0;
   }
 }
 
 /** The caller's plan; a tenancy failure never blocks (as settings' plan gates do). */
-async function currentPlan(): Promise<string | null> {
+export async function currentPlan(): Promise<string | null> {
   try {
     return (await tenancy.planLimits()).plan;
   } catch {
@@ -191,6 +318,26 @@ async function currentPlan(): Promise<string | null> {
 
 const monthStart = (now = new Date()) =>
   new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+
+/**
+ * The academy's AI credits used this month (inside `withTenant`): one per question (one-shot
+ * calls and a tool loop's first step, C2) plus the credits metered for GPU work (video analysis
+ * jobs and skills attempts, `ai_external_usage`), so both count toward the same cap and allowance.
+ */
+export async function monthUsed(em: EntityManager, now = new Date()): Promise<number> {
+  const questions = await em.count(AiUsageRow, {
+    createdAt: { $gte: monthStart(now) },
+    outcome: "ok",
+    ...CREDIT_ROWS,
+  });
+  const [gpu] = await em.execute<{ n: string }[]>(
+    `SELECT COALESCE(SUM(credits), 0)::text AS n FROM ai_external_usage
+      WHERE created_at >= ?
+        AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+    [monthStart(now)],
+  );
+  return questions + Number(gpu?.n ?? 0);
+}
 
 export interface GenerateRequest {
   /** Which product capability asked ("coach.brief"); metered and audited. */
@@ -212,6 +359,20 @@ export interface GenerateRequest {
    * and shows it as a proposal before anything changes.
    */
   tools?: AiToolDefinition[];
+  /**
+   * The product tool loop's question this one-shot call serves (a UUID; generate only): a side
+   * task of that question such as the chat's help-or-records classifier. Metered as step 0 of the
+   * question, so it folds into the question's credit (ADR 0038: "a question is one turn_id plus
+   * the side tasks that serve it") instead of costing one of its own, and it spends no per-user
+   * rate limit (the question's first step does). The credit gate still runs.
+   */
+  turnId?: string;
+  /**
+   * Provider features the call can't do without ("webSearch", "vision"). When the provider in
+   * effect lacks one, the call is refused ("… is not available with this AI provider") before
+   * anything is spent or sent, never answered without it.
+   */
+  needs?: string[];
 }
 
 export interface AiToolDefinition {
@@ -240,9 +401,13 @@ export interface GenerateResult {
   redactions: number;
   /** The model's tool calls when `tools` were sent; [] otherwise. */
   toolCalls: AiToolCall[];
+  /** Credits this call was charged (ADR 0038; from the ledger, never the model's text). */
+  credits: number;
 }
 
 interface Prepared extends Admitted {
+  /** The question this call serves (GenerateRequest.turnId), metered as its step 0. */
+  turn?: { id: string; step: number };
   system: string;
   prompt: string;
   maxOutputTokens: number;
@@ -299,7 +464,7 @@ export function parseTools(
 }
 
 /** The former `ai_settings` row (read only; the Settings Service holds the values now). */
-const legacyOf = (
+export const legacyOf = (
   row: { enabled: boolean; provider: string; monthlyCap?: number | null } | null,
 ): AiConfig | null =>
   row ? { enabled: row.enabled, provider: row.provider, monthlyCap: row.monthlyCap ?? null } : null;
@@ -310,7 +475,20 @@ export interface Admitted {
   provider: AiProvider;
   model: string;
   inferenceGeo: InferenceGeo;
+  /** The Bedrock Region the call ran in; null on the Claude API. Stored on the ai_usage row. */
+  region: string | null;
   fromTopUp: boolean;
+  /**
+   * Token-priced credits (ADR 0038, `ai.credits.tokenPriced`) were on when the call was admitted:
+   * the ledger paid from the plan then top-ups, sends the alerts, and released the turn's hold.
+   * Off (the default): the legacy one-credit-per-question count was the gate.
+   */
+  tokenPriced?: boolean;
+  /** The 1-credit hold this call (or its question) took at the gate; null when none. */
+  holdId?: string | null;
+  /** The plan's token-priced allowance and the academy's own cap, for paying and alerts. */
+  allowance?: number | null;
+  academyCap?: number | null;
 }
 
 /** First of all: a tenant, the platform kill switch, a known capability name. */
@@ -319,6 +497,9 @@ export async function gate(capability: string): Promise<AuthData & { tenantID: s
   if (!(await platformAiOn())) throw coded.failedPrecondition("ai_platform_off", AI_PLATFORM_OFF);
   if (!CAPABILITY.test(capability ?? ""))
     throw coded.invalidArgument("ai_unknown_capability", "unknown capability");
+  // The operator's per-capability switch (`ai.capabilities.off`): the AI-off answer, nothing spent.
+  if (await capabilityOff(capability))
+    throw coded.failedPrecondition("ai_platform_off", AI_PLATFORM_OFF);
   return a;
 }
 
@@ -330,32 +511,37 @@ export async function gate(capability: string): Promise<AuthData & { tenantID: s
  */
 export async function admit(
   a: AuthData & { tenantID: string },
-  opts: { chargesCredit: boolean; userLimit: boolean; tier?: ModelTier } = {
+  opts: {
+    chargesCredit: boolean;
+    userLimit: boolean;
+    tier?: ModelTier;
+    /** The product tool loop's question (ai.step); the hold is released on its first meter. */
+    turnId?: string | null;
+    /** The product capability (for `ai.provider.byCapability`). */
+    capability?: string | null;
+    /** Provider features the call needs (refused before the credit when missing). */
+    needs?: readonly RequirableFeature[];
+  } = {
     chargesCredit: true,
     userLimit: true,
   },
 ): Promise<Admitted> {
+  if (await tokenPricedOn()) return admitPriced(a, opts);
   const { legacy, used } = await withTenant(await getOrm(), a, async (em) => ({
     legacy: legacyOf(await em.findOne(AiSettingsRow, {})),
-    // One credit per question: one-shot calls and the first step of a tool loop (C2).
-    used: await em.count(AiUsageRow, {
-      createdAt: { $gte: monthStart() },
-      outcome: "ok",
-      ...CREDIT_ROWS,
-    }),
+    // One credit per question (C2), plus the month's GPU credits (`monthUsed`).
+    used: await monthUsed(em),
   }));
   const cfg = await aiConfig(a.tenantID, legacy);
   // The switch on and the current notice accepted (a switch saved any other way reads as off).
   if (!aiRuns(cfg)) throw coded.failedPrecondition("ai_off", AI_OFF);
   // An academy stored as "bedrock" runs on the Claude API while Bedrock is not allowed.
-  const provider = effectiveProvider(cfg.provider, await bedrockAllowed());
-  const model = await routedModel(provider, opts.tier ?? "main");
-  const geo = await inferenceGeo();
-  if (!providerConfigured(provider))
-    throw coded.failedPrecondition(
-      "ai_provider_is_not_configured_set_secret",
-      `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
-    );
+  const pick = await pickProvider(
+    cfg.provider,
+    opts.capability ?? null,
+    opts.tier ?? "main",
+    opts.needs,
+  );
   let fromTopUp = false;
   if (opts.chargesCredit) {
     const source = creditSource(await currentPlan(), cfg.monthlyCap, used);
@@ -365,7 +551,79 @@ export async function admit(
   }
   if (opts.userLimit) await hit(callCounter, USER_RULE, `${a.tenantID}:${a.userID}`);
   await hit(callCounter, TENANT_RULE, a.tenantID);
-  return { a, provider, model, inferenceGeo: geo, fromTopUp };
+  return { a, ...pick, fromTopUp };
+}
+
+/**
+ * `admit` with token-priced credits on (ADR 0038 §6–§8): the same switches, provider and limits,
+ * plus a priced model (an unpriced one is "not configured"), then — for a question's first step
+ * or a one-shot call — the credit gate under the (tenant, month) lock: member cap → academy cap →
+ * plan allowance → top-ups, with a 1-credit hold until the step is metered. The limits run after
+ * the gate, so a paused member never spends their rate limit.
+ */
+async function admitPriced(
+  a: AuthData & { tenantID: string },
+  opts: {
+    chargesCredit: boolean;
+    userLimit: boolean;
+    tier?: ModelTier;
+    turnId?: string | null;
+    capability?: string | null;
+    needs?: readonly RequirableFeature[];
+  },
+): Promise<Admitted> {
+  const legacy = await withTenant(await getOrm(), a, async (em) =>
+    legacyOf(await em.findOne(AiSettingsRow, {})),
+  );
+  const cfg = await aiConfig(a.tenantID, legacy);
+  // The switch on and the current notice accepted (a switch saved any other way reads as off).
+  if (!aiRuns(cfg)) throw coded.failedPrecondition("ai_off", AI_OFF);
+  const pick = await pickProvider(
+    cfg.provider,
+    opts.capability ?? null,
+    opts.tier ?? "main",
+    opts.needs,
+  );
+  const { model, region } = pick;
+  if (!isPriced(model, new Date(), region))
+    throw APIError.failedPrecondition(modelNotConfigured(model));
+  // The plan's Sidekick credits (a trial its own 300; an operator's contract figure only raises
+  // it). A tenancy failure reads as Pro's allowance (never "no limit").
+  const allowance = await sidekickAllowance();
+  const academyCap = cfg.monthlyCap;
+  let fromTopUp = false;
+  let holdId: string | null = null;
+  if (opts.chargesCredit) {
+    const hold = await holdCredit(a, {
+      academyCap,
+      allowance,
+      topUpsLeft: await topUpRemaining(true),
+      academyMemberCap: await academyMemberCap(a.tenantID),
+      turnId: opts.turnId ?? null,
+    });
+    fromTopUp = hold.fromTopUp;
+    holdId = hold.id;
+  }
+  try {
+    if (opts.userLimit) await hit(callCounter, USER_RULE, `${a.tenantID}:${a.userID}`);
+    await hit(callCounter, TENANT_RULE, a.tenantID);
+  } catch (e) {
+    // A rate-limited call never runs: give its hold back at once (not after 10 minutes).
+    if (holdId) {
+      const id = holdId;
+      await withTenant(await getOrm(), a, (em) => releaseHold(em, { holdId: id, turnId: null }));
+    }
+    throw e;
+  }
+  return {
+    a,
+    ...pick,
+    fromTopUp,
+    tokenPriced: true,
+    holdId,
+    allowance,
+    academyCap,
+  };
 }
 
 async function prepare(req: GenerateRequest): Promise<Prepared> {
@@ -382,7 +640,30 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
       `prompt must be 1–${MAX_PROMPT} characters`,
     );
   const maxOutputTokens = Math.min(Math.max(64, Math.trunc(req.maxOutputTokens ?? 800)), 2000);
-  const x = await admit(a, { chargesCredit: true, userLimit: true, tier: tierOf(req.tier) });
+  let needs: RequirableFeature[];
+  try {
+    needs = parseNeeds(req.needs);
+  } catch {
+    throw coded.invalidArgument(
+      "ai_needs_lists_websearch_or_vision_only",
+      "needs lists webSearch or vision only",
+    );
+  }
+  // Web search runs only in ai.step's web mode (step.ts); a one-shot call can't ask for it.
+  if (needs.includes("webSearch"))
+    throw coded.invalidArgument(
+      "ai_web_search_runs_in_step_web_mode_only",
+      "web search runs in ai.step's web mode only",
+    );
+  const turn = sideTaskTurn(req.turnId);
+  const x = await admit(a, {
+    chargesCredit: true,
+    userLimit: !turn,
+    tier: tierOf(req.tier),
+    ...(turn ? { turnId: turn.id } : {}),
+    capability: req.capability,
+    needs,
+  });
 
   const s = redactPii(req.system);
   const p = redactPii(req.prompt);
@@ -393,8 +674,18 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     maxOutputTokens,
     redactions: s.count + p.count,
     ...(tools ? { tools } : {}),
+    ...(turn ? { turn } : {}),
   };
 }
+
+/** A side task's question (GenerateRequest.turnId): a UUID, metered as step 0; absent = none. */
+function sideTaskTurn(turnId: unknown): { id: string; step: number } | undefined {
+  if (turnId === undefined || turnId === null || turnId === "") return undefined;
+  if (typeof turnId !== "string" || !TURN_ID_RE.test(turnId))
+    throw coded.invalidArgument("ai_turn_id_invalid", "turnId must be a question id (UUID)");
+  return { id: turnId, step: 0 };
+}
+const TURN_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** One ai_usage row + one audit record. Counts only — never the prompt or the output. */
 export async function meter(
@@ -405,15 +696,77 @@ export async function meter(
   outcome: "ok" | "error" | "aborted",
   /** A product tool loop's question and step (ai.step); absent for a one-shot call. */
   turn?: { id: string; step: number },
+  /** The assistant conversation (a UUID) the question belongs to, when there is one. */
+  conversationId?: string | null,
 ): Promise<string> {
+  return (await meterRow(x, req, e, usage, outcome, turn, conversationId)).id;
+}
+
+/** What one metered row cost and was charged (ADR 0038). */
+export interface MeteredRow {
+  id: string;
+  costMicros: number;
+  credits: number;
+}
+
+/**
+ * One ai_usage row + one audit record. Counts only — never the prompt or the output. The row's
+ * provider cost (prices.ts: the model the engine picked; the test fake is priced as that model)
+ * and its credits (credits.ts: its share of the question's rounded charge, `ok` rows only) are
+ * written whatever `ai.credits.tokenPriced` says; with it on, the row is also paid from the plan
+ * then top-ups under the (tenant, month) lock, the turn's hold is released and alerts may follow.
+ */
+export async function meterRow(
+  x: Admitted & { redactions: number },
+  req: Pick<GenerateRequest, "capability" | "contextRecords">,
+  e: { provider: string; model: string },
+  usage: EngineUsage,
+  outcome: "ok" | "error" | "aborted",
+  turn?: { id: string; step: number },
+  conversationId?: string | null,
+): Promise<MeteredRow> {
   const id = newPublicId("aiCall");
   const contextRecords = Math.max(0, Math.trunc(req.contextRecords ?? 0));
+  const priced = isPriced(e.model, new Date(), x.region) ? e.model : x.model;
+  const cost = costMicros(priced, usage, {
+    provider: x.provider,
+    geo: x.inferenceGeo,
+    region: x.region,
+  });
+  const conversation =
+    conversationId && /^[0-9a-f-]{36}$/i.test(conversationId) ? conversationId : null;
+  let charged = { credits: 0, fromTopUp: 0, source: "plan" as "plan" | "top_up" };
   await withTenant(await getOrm(), x.a, async (em) => {
     // The usage retention job (retention.ts) visits every academy that has usage rows.
     await em.execute(
       "INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING",
       [fromPublicId("tenant", x.a.tenantID)],
     );
+    // The question's earlier answered rows: this row is charged its share of the rounded total.
+    const before = turn
+      ? (
+          await em.execute<{ cost: string | number; n: string | number }[]>(
+            `SELECT COALESCE(SUM(cost_micros), 0) AS cost, COUNT(*) AS n
+               FROM ai_usage WHERE turn_id = ? AND outcome = 'ok'`,
+            [turn.id],
+          )
+        )[0]
+      : undefined;
+    const credits = rowCredits(
+      { okCostMicros: Number(before?.cost ?? 0), answered: Number(before?.n ?? 0) > 0 },
+      { costMicros: cost.costMicros, outcome },
+    );
+    charged = { credits, fromTopUp: 0, source: "plan" };
+    if (x.tokenPriced) {
+      // Paid from the plan while any is left, then top-ups (decided under the period lock).
+      if (credits > 0 && x.allowance != null) {
+        await lockPeriod(em, x.a.tenantID);
+        const { academy } = await creditsThisMonth(em, null);
+        const p = paidFrom(academy, credits, x.allowance);
+        charged = { credits, fromTopUp: p.fromTopUp, source: p.source };
+      }
+      await releaseHold(em, { holdId: x.holdId ?? null, turnId: turn?.id ?? null });
+    }
     em.create(AiUsageRow, {
       id,
       tenantId: x.a.tenantID,
@@ -432,13 +785,29 @@ export async function meter(
       cacheReadTokens: usage.cacheReadTokens ?? 0,
       cacheWriteTokens: usage.cacheWriteTokens ?? 0,
       serverToolUses: usage.serverToolUses ?? 0,
+      costMicros: cost.costMicros,
+      credits: charged.credits,
+      priceVersion: cost.priceVersion,
+      conversationId: conversation,
+      source: charged.source,
+      region: x.region,
     });
     await em.flush();
   });
-  // A question costs one credit, spent on its first answered step (C2).
-  if (outcome === "ok" && x.fromTopUp && countsAsCredit(turn?.step)) {
+  if (x.tokenPriced) {
+    // ADR 0038 §8: the part past the plan allowance comes out of top-ups, oldest-expiring first.
+    if (charged.fromTopUp > 0) {
+      const spent = await tenancy
+        .consumeAiTopUp({ count: charged.fromTopUp, tokenPriced: true })
+        .catch(() => ({ consumed: false }));
+      if (!spent.consumed) warn("ai top-up credits not spent", { capability: req.capability });
+    }
+    if (charged.credits > 0)
+      await maybeAlert(x.a, { academyCap: x.academyCap ?? null, allowance: x.allowance ?? null });
+  } else if (outcome === "ok" && x.fromTopUp && countsAsCredit(turn?.step)) {
+    // Legacy (flag off): a question costs one credit, spent on its first answered step (C2).
     // A race may have spent the last credit meanwhile; the call already ran, so it is kept.
-    const spent = await tenancy.consumeAiTopUp().catch(() => ({ consumed: false }));
+    const spent = await tenancy.consumeAiTopUp({}).catch(() => ({ consumed: false }));
     if (!spent.consumed) warn("ai top-up credit not spent", { capability: req.capability });
   }
   await recordAudit(x.a, x.a.tenantID, {
@@ -459,9 +828,10 @@ export async function meter(
             { field: "step", after: turn.step, class: "internal" as const },
           ]
         : []),
+      { field: "credits", after: charged.credits, class: "internal" },
     ],
   });
-  return id;
+  return { id, costMicros: cost.costMicros, credits: charged.credits };
 }
 
 export const PROVIDER_FAILED = "The AI provider didn't answer; try again in a moment";
@@ -506,19 +876,20 @@ export const generate = api(
   async (req: GenerateRequest): Promise<GenerateResult> =>
     guard(async () => {
       const x = await prepare(req);
-      const engine = engineFor(x.provider, x.model, x.inferenceGeo);
+      const engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
       let res: Awaited<ReturnType<typeof engine.generate>>;
       try {
         res = await engine.generate(x);
       } catch (e) {
         const err = logFailure(e, engine, req.capability);
-        await meter(x, req, engine, { inputTokens: 0, outputTokens: 0 }, "error");
+        await meter(x, req, engine, { inputTokens: 0, outputTokens: 0 }, "error", x.turn);
         throw err;
       }
       void rememberModel(engine.provider, engine.model, "callable", 200);
-      const id = await meter(x, req, engine, res.usage, "ok");
+      const row = await meterRow(x, req, engine, res.usage, "ok", x.turn);
       return {
-        id,
+        id: row.id,
+        credits: row.credits,
         text: res.text.trim(),
         aiGenerated: true,
         provider: engine.provider,
@@ -554,6 +925,64 @@ export const availability = api(
     }),
 );
 
+/**
+ * Internal, service to service: whether one academy (`ten_…`) has Academorix AI on — its own switch
+ * with the current notice accepted. For platform calls ABOUT an academy's members that run for no
+ * academy session (the operator's ticket triage), so an academy that switched AI off, or never
+ * accepted the notice, keeps its members' text away from the model. Not metered; the platform
+ * kill switch is checked by `generatePlatform` itself.
+ */
+export const academyAiOn = api(
+  { expose: false, method: "POST", path: "/internal/ai/academy-on" },
+  async (req: { tenantId: string }): Promise<{ on: boolean }> =>
+    guard(async () => {
+      const legacy = await withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) =>
+        legacyOf(await em.findOne(AiSettingsRow, {})),
+      );
+      return { on: aiRuns(await aiConfig(req.tenantId, legacy)) };
+    }),
+);
+
+export interface ProviderFeaturesRequest {
+  /** The product capability asking ("assistant.web"), for `ai.provider.byCapability`. */
+  capability: string;
+}
+
+export interface ProviderFeaturesResult {
+  /** The provider a call for this capability would run on now. */
+  provider: string;
+  webSearch: boolean;
+  vision: boolean;
+  promptCaching: boolean;
+}
+
+/**
+ * Which provider a capability runs on for the caller's academy, and what it can do (the
+ * capability matrix, provider-features.ts), so a product can hide what would only be refused
+ * (the assistant's web choice with Bedrock in effect). Not metered; the engine still checks
+ * again on every call.
+ */
+export const providerFeatures = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/ai/provider-features" },
+  async (req: ProviderFeaturesRequest): Promise<ProviderFeaturesResult> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!CAPABILITY.test(req.capability ?? ""))
+        throw coded.invalidArgument("ai_unknown_capability", "unknown capability");
+      const legacy = await withTenant(await getOrm(), a, async (em) =>
+        legacyOf(await em.findOne(AiSettingsRow, {})),
+      );
+      const cfg = await aiConfig(a.tenantID, legacy);
+      const { provider } = resolveProvider({
+        stored: cfg.provider,
+        ...(await providerFlags()),
+        capability: req.capability,
+      });
+      const f = featureNotes(provider);
+      return { provider, webSearch: f.webSearch, vision: f.vision, promptCaching: f.promptCaching };
+    }),
+);
+
 /** Streamed generation: send one request frame, receive `delta`s then `done` (or `error`). */
 export interface StreamRequestFrame extends GenerateRequest {
   t: string;
@@ -582,8 +1011,13 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
             "ai_tools_are_for_ai_generate_only",
             "tools are for ai.generate only",
           );
+        if (req.turnId)
+          throw coded.invalidArgument(
+            "ai_turn_id_is_for_ai_generate_only",
+            "turnId is for ai.generate only",
+          );
         const x = await guard(() => prepare(req));
-        const engine = engineFor(x.provider, x.model, x.inferenceGeo);
+        const engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
         const out = engine.stream(x);
         try {
           for await (const d of out.deltas) await s.send({ t: "delta", text: d });
@@ -617,17 +1051,50 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
 
 export interface AiSettingsWire {
   enabled: boolean;
+  /**
+   * The academy's switch is on but the notice accepted is an older version (addendum D3): AI is
+   * paused until an owner or admin accepts the current `AI_NOTICE_VERSION` in Settings → AI.
+   */
+  noticeOutdated: boolean;
   /** The caller may change these settings (settings.tenant.edit). */
   canManage: boolean;
-  /** The rest is for staff with settings.tenant.view; null / [] for everyone else. */
+  /**
+   * The provider calls run on now (provider-policy.ts: Bedrock off → the Claude API). This and
+   * the rest are for staff with settings.tenant.view; null / [] / false for everyone else.
+   */
   provider: string | null;
+  /** What the academy saved: "default" (follow the platform), "anthropic" or "bedrock". */
+  providerChoice: string | null;
+  /**
+   * Capabilities the operator's `ai.provider.byCapability` runs on another provider than
+   * `provider` for this academy (provider-policy.ts `capabilityExceptions`), sorted by name.
+   */
+  capabilityProviders: { capability: string; provider: string }[];
+  /** The platform default (`ai.provider.default`, Claude API unless Bedrock is allowed). */
+  defaultProvider: string | null;
+  /**
+   * The academy may choose a provider (owners / admins, only while the operator's
+   * `ai.provider.bedrock` is on); otherwise the choice is hidden and a save keeps what is stored.
+   */
+  canChooseProvider: boolean;
+  /** The choices a save may send right now. */
+  choices: string[];
   monthlyCap: number | null;
   providers: {
     id: string;
     configured: boolean;
     secretName: string;
-    /** The model id calls use (operator flag, else the default). */
+    /** The model id calls use (operator flag, else the default). Shown read-only. */
     model: string;
+    /** Bedrock: the Region every call runs in (eu-north-1); null for the Claude API. */
+    region: string | null;
+    /** The capability matrix for this provider (provider-features.ts), shown as notes. */
+    features: {
+      webSearch: boolean;
+      vision: boolean;
+      promptCaching: boolean;
+      inferenceGeo: boolean;
+    };
     /**
      * From the last real call or the operator's check: "not_callable" when the account can't
      * use the model (Settings → AI then says so instead of "Ready"). "unknown" before any call.
@@ -659,8 +1126,14 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
   const root = rootOf(a);
   const canView = can(a, "settings.tenant.view", root);
   const since = monthStart();
-  const allowBedrock = canView ? await bedrockAllowed() : false;
   // Read outside the transaction (no service call while it is open).
+  const flags = canView
+    ? await providerFlags()
+    : { bedrockAllowed: false, platformDefault: "anthropic" as AiProvider, byCapability: {} };
+  const allowBedrock = flags.bedrockAllowed;
+  const region = allowBedrock
+    ? bedrockRegionFrom((await config.capabilityText({ key: "ai.bedrock.region" })).value)
+    : null;
   const providers = canView
     ? await Promise.all(
         selectableProviders(AI_PROVIDERS, allowBedrock).map(async (id) => {
@@ -670,7 +1143,13 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
             configured: providerConfigured(id),
             secretName: PROVIDER_SECRET[id],
             model,
-            modelStatus: await modelStatusOf(id, model),
+            region: id === "bedrock" ? region : null,
+            features: featureNotes(id),
+            // A refused Bedrock model or Region can't be called: say so instead of "Ready".
+            modelStatus:
+              id === "bedrock" && (bedrockModelFrom(model) === null || region === null)
+                ? ("not_callable" as const)
+                : await modelStatusOf(id, model),
           };
         }),
       )
@@ -680,15 +1159,37 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
   );
   const cfg = await aiConfig(a.tenantID, legacy);
   return withTenant(await getOrm(), a, async (em) => {
-    const base = { enabled: aiRuns(cfg), canManage: can(a, "settings.tenant.edit", root) };
-    if (!canView) return { ...base, provider: null, monthlyCap: null, providers: [], usage: null };
+    const canManage = can(a, "settings.tenant.edit", root);
+    const base = {
+      enabled: aiRuns(cfg),
+      noticeOutdated: noticeOutdated(cfg),
+      canManage,
+    };
+    if (!canView)
+      return {
+        ...base,
+        provider: null,
+        providerChoice: null,
+        capabilityProviders: [],
+        defaultProvider: null,
+        canChooseProvider: false,
+        choices: [],
+        monthlyCap: null,
+        providers: [],
+        usage: null,
+      };
     const rows = await em.find(AiUsageRow, { createdAt: { $gte: since }, outcome: "ok" });
     // Calls are credits (one per question); tokens are every step's (C2).
     const credits = rows.filter((r) => countsAsCredit(r.step));
     return {
       ...base,
       // What calls actually use: the Claude API while Bedrock is not allowed.
-      provider: effectiveProvider(cfg.provider || DEFAULT_PROVIDER, allowBedrock),
+      provider: resolveProvider({ stored: cfg.provider, ...flags }).provider,
+      providerChoice: choiceOf(cfg.provider),
+      capabilityProviders: capabilityExceptions({ stored: cfg.provider, ...flags }),
+      defaultProvider: flags.platformDefault,
+      canChooseProvider: canManage && allowBedrock,
+      choices: canManage && allowBedrock ? selectableChoices(true) : [],
       monthlyCap: cfg.monthlyCap,
       providers,
       usage: {
@@ -710,7 +1211,11 @@ export const aiSettings = api(
 interface UpdateAiSettingsRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   enabled: boolean;
-  provider: string;
+  /**
+   * "default" (follow the platform), "anthropic" or "bedrock" ("bedrock" only while the operator
+   * allows it). Absent: keep what is stored (the choice is hidden while Bedrock is off).
+   */
+  provider?: string | null;
   /** Calls per calendar month; null = no academy cap. */
   monthlyCap: number | null;
   /** Turning AI on: the version of the notice the admin accepted (AI_NOTICE_VERSION). */
@@ -730,13 +1235,16 @@ export const updateAiSettings = api(
           "ai_missing_permission_settings_tenant_edit",
           "missing permission settings.tenant.edit",
         );
-      if (!AI_PROVIDERS.some((p) => p === req.provider))
+      const asked = req.provider ?? null;
+      if (asked !== null && !PROVIDER_CHOICES.some((p) => p === asked))
         throw coded.invalidArgument(
-          "ai_provider_must_be_bedrock_or_anthropic",
-          "provider must be bedrock or anthropic",
+          "ai_provider_must_be_default_anthropic_or_bedrock",
+          "provider must be default, anthropic or bedrock",
         );
-      if (req.provider === "bedrock" && !(await bedrockAllowed()))
+      if (asked === "bedrock" && !(await bedrockFlagOn()))
         throw coded.failedPrecondition("ai_bedrock_off", BEDROCK_OFF);
+      if (asked === "bedrock" && !(await bedrockAllowed()))
+        throw coded.failedPrecondition("ai_bedrock_notice_first", BEDROCK_NOTICE_FIRST);
       const cap = req.monthlyCap;
       if (cap !== null && (!Number.isInteger(cap) || cap < 0 || cap > 1_000_000))
         throw coded.invalidArgument(
@@ -766,7 +1274,8 @@ export const updateAiSettings = api(
           }
           await saveAiConfig(a.tenantID, a.userID, {
             enabled: req.enabled,
-            provider: req.provider,
+            // No provider sent: keep the stored choice (a new academy follows the platform).
+            provider: asked ?? prev.provider,
             monthlyCap: cap,
             noticeAccepted: accepted,
           });
@@ -784,7 +1293,7 @@ export const updateAiSettings = api(
               {
                 field: "provider",
                 before: before?.provider ?? null,
-                after: req.provider,
+                after: asked ?? prev.provider,
                 class: "public",
               },
               {
@@ -814,27 +1323,140 @@ export const updateAiSettings = api(
 
 // --- operator: check the configured models ----------------------------------------------------
 
-export interface ModelCheckWire {
-  results: {
-    provider: string;
-    model: string;
-    /**
-     * callable · key_rejected (401 authentication_error) · no_credit (402 billing_error) ·
-     * not_callable (403 / 404: the model isn't available to this key) · not_configured (no
-     * secret) · failed (anything else, e.g. rate limit or overload: try again).
-     */
-    status:
-      | "callable"
-      | "key_rejected"
-      | "no_credit"
-      | "not_callable"
-      | "not_configured"
-      | "failed";
-    httpStatus: number;
-    /** The provider's error type (e.g. "billing_error"), never its message; null when none. */
-    errorType: string | null;
-  }[];
+/**
+ * callable · key_rejected (401 authentication_error) · no_credit (402 billing_error) · not_callable
+ * (403 / 404: the model isn't available to this key) · not_configured (no secret) · failed
+ * (anything else, e.g. rate limit or overload: try again).
+ */
+export type ModelCheckStatus =
+  | "callable"
+  | "key_rejected"
+  | "no_credit"
+  | "not_callable"
+  | "not_configured"
+  | "failed";
+
+export interface ModelCheckResult {
+  provider: string;
+  model: string;
+  status: ModelCheckStatus;
+  httpStatus: number;
+  /** The provider's error type (e.g. "billing_error"), never its message; null when none. */
+  errorType: string | null;
 }
+
+export interface ModelCheckWire {
+  results: ModelCheckResult[];
+}
+
+/**
+ * One provider's model check (the operator's checkModels and the academy's "Check now"): its model
+ * id from the flag, a refused Bedrock model or Region never called, a missing secret named, else
+ * one fixed one-word prompt with no academy data. The outcome is remembered for Settings → AI
+ * (`rememberModel`). Never metered: no `ai_usage` row, no credit. Under `encore test` the engine is
+ * the fake, so nothing reaches a provider.
+ */
+async function checkProviderModel(provider: AiProvider): Promise<ModelCheckResult> {
+  const model = await modelIdFor(provider);
+  // Bedrock: GLM-5 in eu-north-1 only; a refused flag value is never called.
+  const region =
+    provider === "bedrock"
+      ? bedrockRegionFrom((await config.capabilityText({ key: "ai.bedrock.region" })).value)
+      : null;
+  let out: ModelCheckResult;
+  if (provider === "bedrock" && (bedrockModelFrom(model) === null || region === null))
+    out = { provider, model, status: "not_callable", httpStatus: 0, errorType: null };
+  else if (!providerConfigured(provider))
+    out = { provider, model, status: "not_configured", httpStatus: 0, errorType: null };
+  else
+    try {
+      await engineFor(provider, model, await inferenceGeo(), region ?? undefined).generate({
+        system: "Reply with one word.",
+        prompt: "ping",
+        maxOutputTokens: 16,
+      });
+      await rememberModel(provider, model, "callable", 200);
+      out = { provider, model, status: "callable", httpStatus: 200, errorType: null };
+    } catch (e) {
+      // A refusal of "ping" still proves the key, credit and model work.
+      if (e instanceof ModelRefusedError) {
+        await rememberModel(provider, model, "callable", 200);
+        out = { provider, model, status: "callable", httpStatus: 200, errorType: null };
+      } else {
+        const f = providerFailure(e);
+        const lasting = statusAfter(classifyProviderFailure(f));
+        if (lasting) await rememberModel(provider, model, lasting, f.status);
+        out = {
+          provider,
+          model,
+          status: lasting ?? "failed",
+          httpStatus: f.status,
+          errorType: f.type,
+        };
+      }
+    }
+  // Provider / model / status / error type only: never a key or the provider's message.
+  warn("ai model check", {
+    provider,
+    model,
+    status: out.status,
+    httpStatus: out.httpStatus,
+    errorType: out.errorType,
+  });
+  return out;
+}
+
+/** "Check now" in Settings → AI: one per academy a minute. */
+const PROVIDER_CHECK_RULE = { bucket: "ai-provider-check", max: 1, windowMs: 60_000 };
+
+export interface AiProviderCheckWire {
+  /** The provider in effect for the academy, and what the check found (as checkModels says it). */
+  result: { provider: string; model: string; status: ModelCheckStatus };
+  /** Settings → AI after the check (its status line now reads the recorded outcome). */
+  settings: AiSettingsWire;
+}
+
+/**
+ * Owners / admins (settings.tenant.edit): run the operator's model check for the academy's provider
+ * in effect (the Claude API, or Bedrock GLM-5 in eu-north-1), so Settings → AI shows "Ready" only
+ * after a call that worked. Refused while the platform kill switch (`ai.engine`) is off; once a
+ * minute per academy (a retry with the same Idempotency-Key answers the first result); never
+ * metered or charged. The academy's own AI switch may be off: checking comes before turning on.
+ */
+export const checkAiProvider = api(
+  { expose: true, auth: true, method: "POST", path: "/ai/settings/check" },
+  async (req: { idempotencyKey: Header<"Idempotency-Key"> }): Promise<AiProviderCheckWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!can(a, "settings.tenant.edit", rootOf(a)))
+        throw coded.permissionDenied(
+          "ai_missing_permission_settings_tenant_edit",
+          "missing permission settings.tenant.edit",
+        );
+      if (!(await platformAiOn()))
+        throw coded.failedPrecondition("ai_platform_off", AI_PLATFORM_OFF);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "checkAiProvider", key: req.idempotencyKey },
+        async () => {
+          await hit(callCounter, PROVIDER_CHECK_RULE, a.tenantID);
+          const legacy = await withTenant(await getOrm(), a, async (em) =>
+            legacyOf(await em.findOne(AiSettingsRow, {})),
+          );
+          const cfg = await aiConfig(a.tenantID, legacy);
+          const { provider } = resolveProvider({
+            stored: cfg.provider,
+            ...(await providerFlags()),
+          });
+          const r = await checkProviderModel(provider);
+          return {
+            result: { provider: r.provider, model: r.model, status: r.status },
+            settings: await settingsWire(a),
+          };
+        },
+      );
+    }),
+);
 
 /**
  * Platform Operators only: make one tiny real call per provider whose secret is set (Bedrock only
@@ -869,56 +1491,10 @@ export const checkModels = api(
           "ai_model_check_never_runs_in_tests",
           "the model check never runs in tests",
         );
-      const results: ModelCheckWire["results"] = [];
+      const results: ModelCheckResult[] = [];
       // Bedrock is checked (called) only while its operator flag allows it.
-      for (const provider of selectableProviders(AI_PROVIDERS, await bedrockAllowed())) {
-        const model = await modelIdFor(provider);
-        if (!providerConfigured(provider)) {
-          results.push({
-            provider,
-            model,
-            status: "not_configured",
-            httpStatus: 0,
-            errorType: null,
-          });
-          continue;
-        }
-        try {
-          await engineFor(provider, model, await inferenceGeo()).generate({
-            system: "Reply with one word.",
-            prompt: "ping",
-            maxOutputTokens: 16,
-          });
-          await rememberModel(provider, model, "callable", 200);
-          results.push({ provider, model, status: "callable", httpStatus: 200, errorType: null });
-        } catch (e) {
-          // A refusal of "ping" still proves the key, credit and model work.
-          if (e instanceof ModelRefusedError) {
-            await rememberModel(provider, model, "callable", 200);
-            results.push({ provider, model, status: "callable", httpStatus: 200, errorType: null });
-          } else {
-            const f = providerFailure(e);
-            const lasting = statusAfter(classifyProviderFailure(f));
-            if (lasting) await rememberModel(provider, model, lasting, f.status);
-            results.push({
-              provider,
-              model,
-              status: lasting ?? "failed",
-              httpStatus: f.status,
-              errorType: f.type,
-            });
-          }
-        }
-        const last = results.at(-1)!;
-        // Provider / model / status / error type only: never a key or the provider's message.
-        warn("ai model check", {
-          provider,
-          model,
-          status: last.status,
-          httpStatus: last.httpStatus,
-          errorType: last.errorType,
-        });
-      }
+      for (const provider of selectableProviders(AI_PROVIDERS, await bedrockAllowed()))
+        results.push(await checkProviderModel(provider));
       return { results };
     }),
 );

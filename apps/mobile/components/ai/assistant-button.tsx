@@ -1,8 +1,7 @@
 import * as Haptics from "@/lib/haptics";
-import { Sparkles } from "lucide-react-native";
 import { Pressable } from "react-native";
 
-import { Icon } from "@/components/ui/icon";
+import { AiMark } from "@/components/ui/ai-mark";
 import { useI18n } from "@/lib/i18n";
 
 import { useAssistant } from "./assistant";
@@ -23,7 +22,7 @@ export function AssistantButton() {
         open();
       }}
     >
-      <Icon as={Sparkles} size={22} color="foreground" />
+      <AiMark size={22} />
     </Pressable>
   );
 }

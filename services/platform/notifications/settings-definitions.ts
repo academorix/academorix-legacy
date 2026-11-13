@@ -180,6 +180,25 @@ export default defineSettings("notifications", {
     },
     surfaces: ["console", "mobile"],
   },
+  // Match Day (plan ai-full-scope §16): the member's own opt-in to live goal and full-time
+  // alerts for their teams (off until they turn it on; read by match-notices.ts).
+  "notifications.match.liveAlerts": {
+    type: "boolean",
+    default: false,
+    scopes: ["user"],
+    permission: {},
+    perTenantUser: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.notifications.match.liveAlerts",
+      description: "setting.notifications.match.liveAlerts.description",
+    },
+    keywords: ["match", "goal", "live", "score", "alerts"],
+    page: "notifications",
+    group: "match",
+    order: 1,
+    surfaces: ["mobile"],
+  },
   "notifications.digestAt": {
     type: "time",
     default: "18:00",

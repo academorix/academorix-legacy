@@ -238,6 +238,22 @@ export const useBuyAiTopUp = () =>
     api.buyAiTopUp(input),
   );
 
+const buyVideoTopUp: EndpointSpec = {
+  resource: signupKeys.billing[0],
+  op: "create",
+  method: "POST",
+  invalidates: [signupKeys.billing[0]],
+};
+
+/**
+ * Buy a Video Analytics pack: the answer carries the Stripe Checkout link to open. The billing
+ * view is refetched (videos granted at once by the local fake show up).
+ */
+export const useBuyVideoTopUp = () =>
+  useEndpointMutation(buyVideoTopUp, (api, input: Parameters<typeof api.buyVideoTopUp>[0]) =>
+    api.buyVideoTopUp(input),
+  );
+
 /** A one-time link to Stripe's hosted billing portal (card, invoices, cancellation). */
 export const useAcademyBillingPortal = () => {
   const api = useApi();

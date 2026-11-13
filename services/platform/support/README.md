@@ -33,6 +33,7 @@ contact-support tickets) and the support chat identity (Chatwoot HMAC or Interco
 | `begin/endImpersonatedRequest`               | POST   | `/internal/support/requests/*`     | the Impersonation Middleware in every tenant service     |
 | `addOperator` / `removeOperator` / `listOperators` | POST | `/internal/support/roster/*`   | an operator with `roster`; the first one by a human      |
 | `resetOperatorFactor`                        | PUT    | `/support/operator/roster/:userId/reset-factor` | `roster`: clears another roster member's two-step + passkeys (never self, never a non-operator), reason required, operator trail |
+| `operatorAiSpend` / `operatorAiFeedback`     | GET    | `/support/operator/ai/spend`, `/support/operator/ai/feedback` | Operator Flag + second factor (else `not_found` / `permission_denied`): AI credits + provider cost per academy per month (`ai.aiOperatorSpend`), AI feedback counts per capability / model / price version (`assistant.operatorFeedback`); counts and money only (`ai-operator.ts`, ADR 0038) |
 | `expirySweep`                                | POST   | `/internal/support/expiry-sweep`   | cron `support-grant-expiry`, every 5 minutes             |
 
 ## How a session is enforced

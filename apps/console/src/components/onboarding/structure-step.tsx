@@ -27,7 +27,7 @@ import {
   type SportKey,
   type StructureDraft,
 } from "@academorix/domain";
-import { Plus, Sparkles, TrashBin } from "@gravity-ui/icons";
+import { Plus, TrashBin } from "@gravity-ui/icons";
 import { parseDate } from "@internationalized/date";
 import {
   Button,
@@ -47,6 +47,7 @@ import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
+import { AiMark } from "@/components/platform/ai-mark";
 import { InlineHelp } from "@/components/platform/inline-help";
 import { useI18n } from "@/lib/i18n";
 
@@ -567,7 +568,7 @@ export function StructureStep({ ctx }: { ctx: StepContext }) {
             variant="secondary"
             onPress={() => setDescribeOpen((o) => !o)}
           >
-            <Sparkles aria-hidden className="size-4" />
+            <AiMark size={16} />
             {t("console.onb.structure.describe.open")}
           </Button>
           {describeOpen ? (
@@ -583,7 +584,7 @@ export function StructureStep({ ctx }: { ctx: StepContext }) {
                 variant="secondary"
                 onPress={() => void draftFromDescription()}
               >
-                <Sparkles aria-hidden className="size-4" />
+                <AiMark size={16} />
                 {t("console.onb.structure.describe.draft")}
               </Button>
             </div>
@@ -598,7 +599,7 @@ export function StructureStep({ ctx }: { ctx: StepContext }) {
           )}
           role="status"
         >
-          <Sparkles aria-hidden className="size-3.5" />
+          <AiMark size={14} />
           {drafted === "ok"
             ? t("console.onb.structure.describe.drafted")
             : t("console.onb.structure.describe.failed")}

@@ -17,6 +17,7 @@ import {
   looksLikeHowTo,
   mdxToHelpLines,
 } from "./help-corpus-build";
+import { NO_PROFILE } from "./agent/profile";
 
 /*
  * The help corpus (docs/plans/ai-assistant-phases-2026-11-11.md item 7): public help only (the
@@ -214,7 +215,7 @@ describe("help answers in the chat agent (ai.helpDocs)", () => {
   });
 
   it("the instructions change only when the help goes with the question", () => {
-    const profile = { staff: true, family: false, athlete: false };
+    const profile = { ...NO_PROFILE, staff: true };
     const base = agentInstructions({ locale: "en", profile, writes: false });
     expect(agentInstructions({ locale: "en", profile, writes: false, help: false })).toBe(base);
     expect(agentInstructions({ locale: "en", profile, writes: false, help: true })).toContain(

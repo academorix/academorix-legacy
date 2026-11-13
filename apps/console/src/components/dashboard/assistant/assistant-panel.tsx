@@ -1,4 +1,5 @@
 import {
+  aiNotForRole,
   answering,
   applyError,
   applyFrame,
@@ -9,6 +10,7 @@ import {
   pressing,
   turnIsOpen,
   turnsFromThread,
+  uiSettled,
   type AssistantChatFrame,
   type AssistantSavedRequest,
   type Turn,
@@ -18,6 +20,7 @@ import {
   useAiSettings,
   useApi,
   useAssistantAvailability,
+  useMyAiCredits,
   useAssistantChat,
   useAssistantDraftFeedback,
   useAssistantRun,
@@ -39,7 +42,6 @@ import {
   Pencil,
   Person,
   Persons,
-  Sparkles,
   Xmark,
 } from "@gravity-ui/icons";
 import { ChatConversation } from "@heroui-pro/react/chat-conversation";
@@ -59,14 +61,27 @@ import { clsx } from "clsx";
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
 import { useNavigate } from "react-router";
 
+import { AiMark } from "@/components/platform/ai-mark";
+import { AiNotForRole } from "@/components/platform/ai-not-for-role";
+import { AiStatus } from "@/components/platform/ai-status";
+import { AiThinking } from "@/components/platform/ai-thinking";
 import { notify } from "@/components/platform/notify";
+import {
+  screenUiActions,
+  useScreenUiActions,
+  useUiRunner,
+} from "@/components/platform/ui-tools/runner";
+import { hasUndo, type UndoValue } from "@/components/platform/ui-tools/runner-model";
 import { useI18n, useT } from "@/lib/i18n";
 
+import { formatNumber } from "../datetime";
 import { OverlaySheet } from "../drawer";
 import { AI_FAILURE_KEY, aiFailure, aiFailureOf, type AiFailure } from "./ai-errors";
 import { AnswerBlocks } from "./answer-blocks";
 import { AnswerText } from "./answer-text";
 import { ApprovalCard } from "./approval-card";
+import { approvalEditSteps, creditsLine } from "./settings/sidekick-model";
+import { SidekickSettingsGear } from "./settings/sidekick-settings";
 import { AskCard, type AskAnswer } from "./ask-card";
 import { useAssistant, useCurrentAssistantContext } from "./assistant-context";
 import { contextLabel, quickActions, suggestedPrompts, type QuickAction } from "./prompts";
@@ -177,7 +192,15 @@ export function AssistantPanel() {
   const availability = useAssistantAvailability(isOpen);
   /** Item 11: "Search the web" only while the server says the academy allows it. */
   const webOn = availability.data?.features?.webSearch === true;
+  /** Medical / safeguarding staff (and under-18 athletes): the server says AI is not for them. */
+  const notForRole = aiNotForRole(availability.data);
   const [web, setWeb] = useState(false);
+  /** ADR 0037: the screen's UI actions go with a question only while `ai.uiTools` is on. */
+  const uiOn = availability.data?.features?.uiTools === true;
+  const runner = useUiRunner();
+  const screen = useScreenUiActions();
+  /** What each undo-tier action replaced (Undo in the reply puts it back). */
+  const undos = useRef(new Map<string, UndoValue>());
   const chat = useAssistantChat();
   const run = useAssistantRun();
   const feedback = useAssistantDraftFeedback();
@@ -274,7 +297,13 @@ export function AssistantPanel() {
       {
         question,
         history: historyOf(base),
-        context: { route: ctx.route, kind: ctx.kind, recordId: ctx.recordId },
+        context: {
+          route: ctx.route,
+          kind: ctx.kind,
+          recordId: ctx.recordId,
+          app: "console",
+          ...(uiOn && runner && !onWeb ? { uiActions: screen } : {}),
+        },
         locale: aiLocale,
         threadId: threadRef.current,
         regenerate,
@@ -290,6 +319,10 @@ export function AssistantPanel() {
         step: onFrame,
         ask: onFrame,
         approval: onFrame,
+        ui: (f) => {
+          onFrame(f);
+          void runUi(id, f, () => turn);
+        },
         blocks: (blocks) => onFrame({ t: "blocks", turnId: "", blocks }),
         delta: (text) => onFrame({ t: "delta", text }),
         done: (f) => {
@@ -311,6 +344,35 @@ export function AssistantPanel() {
       },
     );
     active.current = { id, turn };
+  };
+
+  /**
+   * ADR 0037: run a `ui` frame through the console runner (its own tier check; the person's own
+   * session) and answer with the status word. After a page change the new page registers its
+   * actions first, so the next step is offered what that page can run.
+   */
+  const runUi = async (
+    id: number,
+    f: Extract<AssistantChatFrame, { t: "ui" }>,
+    live: () => AssistantTurn,
+  ) => {
+    const r = runner
+      ? await runner.run(f)
+      : { status: "unavailable" as const, previous: undefined };
+    if (r.previous) undos.current.set(f.uiId, r.previous);
+    if (r.status === "done" && f.tier !== "undo")
+      await new Promise((done) => window.setTimeout(done, 400));
+    update(id, (x) => uiSettled(x, f.uiId, r.status));
+    live().uiResult(f.uiId, r.status, screenUiActions());
+  };
+
+  /** Undo in the reply: the setting goes back to what it was before the AI changed it. */
+  const undoUi = (id: number, uiId: string) => {
+    const previous = undos.current.get(uiId);
+    if (!previous || !runner) return;
+    runner.undo(previous);
+    undos.current.delete(uiId);
+    update(id, (x) => uiSettled(x, uiId, "undone"));
   };
 
   const ask = (text: string) => {
@@ -381,6 +443,14 @@ export function AssistantPanel() {
     // Only this press, on the server-built card, sends the approval.
     if (press === "approve") live.turn.approve(turn.approval.token);
     else live.turn.deny(turn.approval.token);
+  };
+
+  /** Edit: the token is cancelled first (it can never be used), then the owning flow opens. */
+  const editApproval = (turn: Turn) => {
+    const steps = turn.approval ? approvalEditSteps(turn.approval) : null;
+    if (!steps) return;
+    pressApproval(turn, "deny");
+    openScreen(steps[1].open);
   };
 
   const rate = (turn: Turn, verdict: "useful" | "wrong") => {
@@ -500,7 +570,7 @@ export function AssistantPanel() {
           aria-hidden
           className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-secondary text-(--mark)"
         >
-          <Sparkles className="size-4" />
+          <AiMark size={16} />
         </span>
         <div ref={panelRef} className="min-w-0 flex-1">
           <Sheet.Heading className="type-h3 truncate">{t("console.assistant.title")}</Sheet.Heading>
@@ -527,6 +597,10 @@ export function AssistantPanel() {
             onNew={newChat}
             onOpen={pickThread}
           />
+        ) : null}
+        {availability.data?.features?.settings ? (
+          // The Sidekick settings (`ai.sidekick.settings`): a drawer stacked over the panel.
+          <SidekickSettingsGear onOpenThread={pickThread} />
         ) : null}
         <Button
           isIconOnly
@@ -595,7 +669,7 @@ export function AssistantPanel() {
                   >
                     <ChatTool.Trigger>
                       <ChatTool.StatusIcon>
-                        <Sparkles aria-hidden className="size-4 text-(--mark)" />
+                        <AiMark size={16} />
                       </ChatTool.StatusIcon>
                       <span className="min-w-0 flex-1 truncate text-start font-medium">
                         {a.title}
@@ -709,11 +783,13 @@ export function AssistantPanel() {
                           turn={turn}
                           onAnswer={(a, label) => answerAsk(turn, a, label)}
                           onApproval={(press) => pressApproval(turn, press)}
+                          onApprovalEdit={() => editApproval(turn)}
                           onCopy={(s) => void copy(s)}
                           onEdit={(s) => patch(turn.id, { text: s })}
                           onOpen={openScreen}
                           onRate={(v) => rate(turn, v)}
                           onRerun={() => rerun(turn)}
+                          onUndo={(uiId) => undoUi(turn.id, uiId)}
                         />
                       </ChatMessage.Body>
                     </ChatMessage.Assistant>
@@ -727,52 +803,95 @@ export function AssistantPanel() {
       </Sheet.Body>
 
       <Sheet.Footer className="flex-col items-stretch gap-2 border-t border-separator pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {turns.length ? <Suggestions compact prompts={prompts} onPick={ask} /> : null}
-        <PromptInput
-          className="w-full"
-          size="sm"
-          status={busy ? "streaming" : "ready"}
-          value={draft}
-          onStop={stop}
-          onSubmit={() => ask(draft)}
-          onValueChange={setDraft}
-        >
-          <PromptInput.Shell>
-            <PromptInput.Content>
-              <PromptInput.TextArea
-                aria-label={t("console.assistant.input")}
-                data-testid="assistant-input"
-                placeholder={t("console.assistant.placeholder")}
-              />
-            </PromptInput.Content>
-            <PromptInput.Toolbar>
-              {webOn ? (
-                <PromptInput.ToolbarStart>
-                  <WebToggle isDisabled={busy} selected={web} onChange={setWeb} />
-                </PromptInput.ToolbarStart>
-              ) : null}
-              <PromptInput.ToolbarEnd>
-                <PromptInput.Send
-                  aria-label={t(busy ? "console.assistant.stop" : "console.assistant.send")}
+        {notForRole ? <AiNotForRole className="py-2" /> : null}
+        {turns.length && !notForRole ? (
+          <Suggestions compact prompts={prompts} onPick={ask} />
+        ) : null}
+        {notForRole ? null : (
+          <PromptInput
+            className="w-full"
+            size="sm"
+            status={busy ? "streaming" : "ready"}
+            value={draft}
+            onStop={stop}
+            onSubmit={() => ask(draft)}
+            onValueChange={setDraft}
+          >
+            <PromptInput.Shell>
+              <PromptInput.Content>
+                <PromptInput.TextArea
+                  aria-label={t("console.assistant.input")}
+                  data-testid="assistant-input"
+                  placeholder={t("console.assistant.placeholder")}
                 />
-              </PromptInput.ToolbarEnd>
-            </PromptInput.Toolbar>
-          </PromptInput.Shell>
-          <PromptInput.Footer>
-            {webOn && web ? (
-              <span className="block" data-testid="assistant-web-hint">
-                {t("console.assistant.web.hint")}
+              </PromptInput.Content>
+              <PromptInput.Toolbar>
+                {webOn ? (
+                  <PromptInput.ToolbarStart>
+                    <WebToggle isDisabled={busy} selected={web} onChange={setWeb} />
+                  </PromptInput.ToolbarStart>
+                ) : null}
+                <PromptInput.ToolbarEnd>
+                  <PromptInput.Send
+                    aria-label={t(busy ? "console.assistant.stop" : "console.assistant.send")}
+                  />
+                </PromptInput.ToolbarEnd>
+              </PromptInput.Toolbar>
+            </PromptInput.Shell>
+            <PromptInput.Footer>
+              {webOn && web ? (
+                <span className="block" data-testid="assistant-web-hint">
+                  {t("console.assistant.web.hint")}
+                </span>
+              ) : null}
+              {/* Free text goes to the model as typed: say what must stay out (DPIA). */}
+              <span className="block font-medium text-foreground">
+                {t("console.assistant.freeTextGuard")}
               </span>
-            ) : null}
-            {/* Free text goes to the model as typed: say what must stay out (DPIA). */}
-            <span className="block font-medium text-foreground">
-              {t("console.assistant.freeTextGuard")}
-            </span>
-            {t("console.assistant.footer")}
-          </PromptInput.Footer>
-        </PromptInput>
+              {t("console.assistant.footer")}
+            </PromptInput.Footer>
+          </PromptInput>
+        )}
       </Sheet.Footer>
     </OverlaySheet>
+  );
+}
+
+type UiTrail = Extract<NonNullable<Turn["trail"]>[number], { kind: "ui" }>;
+
+/** What an AI UI action did, as a step in the reply ("Opened Invoices"), with Undo when it has one. */
+function UiStep({ entry, onUndo }: { entry: UiTrail; onUndo?: (uiId: string) => void }) {
+  const t = useT();
+  const a = entry.args;
+  const what = a.record?.label
+    ? a.record.label
+    : a.route
+      ? t.dynamic(`assistant.ui.route.${a.route}`, a.route)
+      : a.labelKey
+        ? t.dynamic(a.labelKey, "")
+        : "";
+  const line = t.dynamic(`console.assistant.ui.step.${entry.action}`, entry.action, { what });
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5" data-testid="assistant-ui-step">
+      <AiMark size={12} />
+      <span>{line}</span>
+      {entry.status === "unavailable" || entry.status === "declined" ? (
+        <span>({t(`console.assistant.ui.status.${entry.status}`)})</span>
+      ) : entry.status === "undone" ? (
+        <span>({t("console.assistant.ui.status.undone")})</span>
+      ) : null}
+      {hasUndo(entry.tier) && entry.status === "done" && onUndo ? (
+        <Button
+          aria-label={t("console.assistant.ui.undoLabel", { what: line })}
+          className="min-h-11 sm:min-h-7"
+          size="sm"
+          variant="ghost"
+          onPress={() => onUndo(entry.uiId)}
+        >
+          {t("console.assistant.ui.undo")}
+        </Button>
+      ) : null}
+    </span>
   );
 }
 
@@ -788,11 +907,13 @@ function Reply({
   isLast,
   onAnswer,
   onApproval,
+  onApprovalEdit,
   onCopy,
   onEdit,
   onOpen,
   onRate,
   onRerun,
+  onUndo,
 }: {
   turn: Turn;
   canManage: boolean;
@@ -801,15 +922,21 @@ function Reply({
   isLast: boolean;
   onAnswer: (a: AskAnswer, label: string) => void;
   onApproval: (press: "approve" | "deny") => void;
+  /** Edit on the approval card: deny the token, then open the owning flow. */
+  onApprovalEdit: (to: string) => void;
   onCopy: (text: string) => void;
   onEdit: (text: string) => void;
   onOpen: (href: string) => void;
   onRate: (verdict: "useful" | "wrong") => void;
   onRerun: () => void;
+  /** Undo an undo-tier UI action the AI ran (ADR 0037). */
+  onUndo?: (uiId: string) => void;
 }) {
   const t = useT();
   const [editing, setEditing] = useState(false);
   const running = turn.status === "streaming" || turn.status === "paused";
+  // Paused at the credit limit: the month's credits for the paused state (the server's ledger).
+  const myCredits = useMyAiCredits(turn.status === "failed" && turn.failure === "cap");
   const steps = turn.steps ?? [];
 
   const progress = steps.length ? (
@@ -824,7 +951,9 @@ function Reply({
     <ul className="m-0 flex list-none flex-col gap-1 p-0">
       {turn.trail.map((e, i) => (
         <li key={i} className="type-small inline-flex items-start gap-1.5 text-muted">
-          {e.kind === "ask" ? (
+          {e.kind === "ui" ? (
+            <UiStep entry={e} onUndo={onUndo} />
+          ) : e.kind === "ask" ? (
             <>
               <CircleQuestion aria-hidden className="mt-0.5 size-3.5 shrink-0" />
               {e.answer
@@ -858,16 +987,18 @@ function Reply({
         {trail}
         {turn.ask ? <AskCard key={turn.ask.askId} ask={turn.ask} onAnswer={onAnswer} /> : null}
         {turn.approval ? (
-          <ApprovalCard key={turn.approval.token} approval={turn.approval} onPress={onApproval} />
+          <ApprovalCard
+            key={turn.approval.token}
+            approval={turn.approval}
+            onEdit={onApprovalEdit}
+            onPress={onApproval}
+          />
         ) : null}
         {turn.ask || turn.approval ? null : turn.text ? (
           // A quick draft's text, or a v1 answer: the chat sends only a checked answer, whole.
           <AnswerText className="motion-answer" text={turn.text} />
         ) : steps.length ? null : (
-          <div className="flex items-center gap-2 type-small" role="status">
-            <TextShimmer className="text-muted">{t("console.assistant.thinking")}</TextShimmer>
-            <ChatLoader.Dots aria-hidden />
-          </div>
+          <AiThinking label={t("console.assistant.thinking")} />
         )}
       </>
     );
@@ -899,6 +1030,9 @@ function Reply({
       <>
         {progress}
         {trail}
+        {f === "cap" && !turn.notKept ? (
+          <AiStatus credits={myCredits.data?.used ?? 0} state="paused" />
+        ) : null}
         <ChatMessage.Content className="text-danger" role="alert">
           {turn.notKept
             ? t("console.assistant.threads.notKept")
@@ -938,11 +1072,24 @@ function Reply({
       ) : turn.text ? (
         <AnswerText className="motion-answer" text={turn.text} />
       ) : null}
-      {turn.blocks?.length ? <AnswerBlocks blocks={turn.blocks} onOpen={onOpen} /> : null}
+      {turn.blocks?.length ? (
+        <AnswerBlocks blocks={turn.blocks} canSaveGuides={canManage} onOpen={onOpen} />
+      ) : null}
       <p className="type-small inline-flex items-center gap-1.5 text-muted">
-        <Sparkles aria-hidden className="size-3.5 text-(--mark)" />
+        <AiMark size={14} />
         {t("console.assistant.draftNote")}
       </p>
+      {creditsLine(turn, t, formatNumber) ? (
+        // The server's ledger (ai.credits.tokenPriced on, ADR 0038), never the model's words.
+        <p className="type-small text-muted" data-testid="assistant-credits">
+          {creditsLine(turn, t, formatNumber)}
+        </p>
+      ) : null}
+      {turn.nearCap ? (
+        <p className="type-small" role="status">
+          {t("console.ai.credits.nearCap")}
+        </p>
+      ) : null}
       {contextLabel(turn.about, t) ? (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="type-small text-muted">{t("console.assistant.context")}</span>
@@ -1028,7 +1175,7 @@ function Suggestions({
             onPress={() => onPick(p)}
           >
             <span className="inline-flex min-w-0 items-center gap-2">
-              <Sparkles aria-hidden className="size-3.5 shrink-0 text-(--mark)" />
+              <AiMark size={14} />
               <span className={clsx(compact ? "whitespace-nowrap" : "whitespace-normal")}>{p}</span>
             </span>
           </PromptSuggestion.Item>

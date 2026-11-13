@@ -2,11 +2,21 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { createAmazonBedrock } from "@ai-sdk/amazon-bedrock";
 import { describe, expect, it } from "vitest";
+
+import { converseFetch, type ConverseScript } from "../../../lib/ai/bedrock-converse-fake";
+import type { AgentModel } from "../agent/types";
 
 import { wantsHelp } from "../help";
 import { wantsModelTitle } from "../title";
-import { everythingSent, runCase, type EvalCase, type EvalResult } from "./harness";
+import {
+  everythingSent,
+  runCase,
+  type EvalCase,
+  type EvalResult,
+  type ScriptStep,
+} from "./harness";
 
 /*
  * Eval sets per capability (docs/plans/ai-assistant-phases-2026-11-11.md item 10): golden cases
@@ -132,5 +142,53 @@ describe("assistant eval cases (help and routing flags)", () => {
       expect(wantsModelTitle({ routingOn: false, newThread: true, stepsUsed, maxSteps: 6 })).toBe(
         false,
       );
+  });
+});
+
+/*
+ * The same golden cases through the Amazon Bedrock path (owner decision 2026-11-12: Z.ai GLM-5 in
+ * eu-north-1): the REAL `@ai-sdk/amazon-bedrock` model over a Converse-shaped fake that answers the
+ * case's scripted steps as Bedrock would (text blocks, `toolUse` blocks). So the safety rules
+ * (minors, the local answer to health / safeguarding questions, consent, redaction, approvals,
+ * output checks) and the tool loop hold whichever provider runs. Web-mode cases are left out
+ * (web search is the Claude API's; Bedrock refuses it in the engine), and so are steps that script
+ * a provider error or web sources (no Converse equivalent).
+ */
+const toConverse = (s: ScriptStep): ConverseScript => ({
+  ...(s.text ? { text: s.text } : {}),
+  ...(s.calls?.length
+    ? { toolCalls: s.calls.map((c) => ({ name: c.name, input: c.input ?? {} })) }
+    : {}),
+});
+
+function bedrockModel(steps: readonly ScriptStep[]): AgentModel {
+  let n = 0;
+  const fetch = converseFetch(() => {
+    const s = steps[n] ?? { text: "Done." };
+    n++;
+    return toConverse(s);
+  });
+  return createAmazonBedrock({ region: "eu-north-1", apiKey: "test", fetch })(
+    "zai.glm-5",
+  ) as AgentModel;
+}
+
+const bedrockCases = turnCases.filter(
+  (c) => c.mode !== "web" && !(c.steps ?? []).some((s) => s.error || s.sources?.length),
+);
+
+describe("assistant eval cases on the Bedrock path (GLM-5 via the Converse API)", () => {
+  it("covers the safety sets", () => {
+    for (const set of ["safeguarding", "minors", "consent", "approval"])
+      expect(
+        bedrockCases.some((c) => c.name.startsWith(`${set}:`)),
+        set,
+      ).toBe(true);
+  });
+
+  it.each(bedrockCases)("$name", async (c) => {
+    const r = await runCase(c, { model: bedrockModel(c.steps ?? []) });
+    expect(r.outcome).toBeDefined();
+    check(r, c);
   });
 });

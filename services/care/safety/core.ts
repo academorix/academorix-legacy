@@ -1,5 +1,6 @@
 import {
   DEFAULT_AUTONOMY_POLICY,
+  SELF_DECIDED_CONSENT_KINDS,
   ageOn,
   isWithin,
   type AutonomyPolicy,
@@ -152,7 +153,8 @@ export async function requireGuardian(em: Em, a: Caller, athleteId: string): Pro
 
 /**
  * Who may read and decide one athlete's consents: a guardian always; an adult athlete (18+) for
- * themself, only for the "ai" decision (C9: adult athletes decide for themselves). Anyone else
+ * themself, only for the "ai" (C9) and "video_analysis" (ADR 0041) decisions
+ * (SELF_DECIDED_CONSENT_KINDS: adult athletes decide those for themselves). Anyone else
  * gets not_found (another family's child is indistinguishable from none).
  */
 export const ADULT_DECIDES_AI =
@@ -174,7 +176,11 @@ export async function requireConsentDecider(
   }
   if ((await selfAthleteOf(em, a.userID)) === athleteId) {
     const athlete = await athleteOr404(em, athleteId);
-    if (ageOf(athlete) >= 18 && (kind === null || kind === "ai")) return { athlete, asSelf: true };
+    if (
+      ageOf(athlete) >= 18 &&
+      (kind === null || (SELF_DECIDED_CONSENT_KINDS as readonly string[]).includes(kind))
+    )
+      return { athlete, asSelf: true };
   }
   throw coded.notFound("safety_athlete_not_found", "athlete not found");
 }
@@ -420,7 +426,8 @@ export type AccessResource =
   | "photos"
   | "documents"
   | "incident"
-  | "safeguarding_case";
+  | "safeguarding_case"
+  | "ai_draft";
 
 const TARGET_BY_RESOURCE: Record<AccessResource, string> = {
   profile: "athlete",
@@ -429,6 +436,7 @@ const TARGET_BY_RESOURCE: Record<AccessResource, string> = {
   documents: "document",
   incident: "incident",
   safeguarding_case: "safeguarding_case",
+  ai_draft: "athlete",
 };
 
 /**

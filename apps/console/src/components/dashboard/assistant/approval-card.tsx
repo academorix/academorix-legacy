@@ -15,13 +15,20 @@ import { toolKey } from "./tool-names";
  * model, and the token it carries is checked inside the write itself (single use, bound to these
  * arguments and this turn, 15 minutes). Only the person's press on Approve sends the approval;
  * nothing else in the panel can. No haptics on the web.
+ *
+ * Approve / Edit / Cancel (plan ai-full-scope §4): Edit cancels the token (a deny, so it can never
+ * be used) and opens the owning flow the server named (`approval.edit.console`) for the person to
+ * finish and submit there themselves. No console flow = no Edit.
  */
 export function ApprovalCard({
   approval,
   onPress,
+  onEdit,
 }: {
   approval: ApprovalView;
   onPress: (press: "approve" | "deny") => void;
+  /** Deny the token, then open `approval.edit.console`. */
+  onEdit?: (to: string) => void;
 }) {
   const t = useT();
   const { format } = useI18n();
@@ -79,12 +86,24 @@ export function ApprovalCard({
         >
           {t("console.assistant.approval.approve")}
         </Button>
+        {approval.edit?.console && onEdit ? (
+          <Button
+            className="min-h-11 sm:min-h-9"
+            data-testid="assistant-approval-edit"
+            isDisabled={sending !== null}
+            size="sm"
+            variant="secondary"
+            onPress={() => onEdit(approval.edit!.console!)}
+          >
+            {t("console.assistant.approval.edit")}
+          </Button>
+        ) : null}
         <Button
           className="min-h-11 sm:min-h-9"
           isDisabled={sending !== null}
           isPending={sending === "deny"}
           size="sm"
-          variant="secondary"
+          variant="tertiary"
           onPress={() => onPress("deny")}
         >
           {t("console.assistant.approval.cancel")}

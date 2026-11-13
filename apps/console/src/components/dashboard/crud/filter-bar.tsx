@@ -7,6 +7,7 @@ import {
 } from "@/components/platform/command-center/shortcut-kbd";
 import { SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
+import { guideAttrs } from "@/components/platform/guide-anchor";
 import { useT } from "@/lib/i18n";
 
 import { ALL } from "../filters";
@@ -24,8 +25,11 @@ export function FilterBar<T>({
   onClearAll,
   isOpen,
   onOpenChange,
+  guideId,
 }: {
   filters: readonly ResourceFilter<T>[];
+  /** Guide anchor on the Add filter control (plan ai-full-scope §15). */
+  guideId?: string;
   valueOf: (f: ResourceFilter<T>) => string;
   onChange: (f: ResourceFilter<T>, value: string) => void;
   onClearAll: () => void;
@@ -42,7 +46,12 @@ export function FilterBar<T>({
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       <Dropdown isOpen={isOpen} onOpenChange={onOpenChange}>
-        <Button aria-keyshortcuts={addFilterKeys} size="sm" variant="secondary">
+        <Button
+          aria-keyshortcuts={addFilterKeys}
+          size="sm"
+          variant="secondary"
+          {...guideAttrs(guideId)}
+        >
           <Plus aria-hidden className="size-4" />
           {t("console.table.addFilter")}
           <ShortcutKbd className="ms-1 max-sm:hidden" shortcut={SHORTCUTS.addFilter} />

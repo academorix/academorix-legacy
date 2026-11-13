@@ -96,6 +96,104 @@ describe("match video slot", () => {
     expect((await files.purgeMatchVideo({ tenantId: w.tenantId, ownerId })).removed).toBe(0);
   });
 
+  it("asking again replaces a pending upload and removes the parts it already had", async () => {
+    const as = { authData: w.headCoach };
+    const ownerId = newPublicId("videoMatch");
+    const first = await files.requestVideoUpload(
+      { ownerId, name: "m.mp4", mime: "video/mp4", sizeBytes: 10 },
+      as,
+    );
+    const token = first.parts[0]!.url.split("/").pop()!;
+    expect((await storeUpload(token, "video/mp4", Buffer.alloc(10))).status).toBe(200);
+    const firstKey = await withTenant(
+      await getOrm(),
+      { tenantID: w.tenantId },
+      async (em) => (await em.findOneOrFail(FileRow, { id: first.file.id as never })).objectKey,
+    );
+    expect(await careFiles.exists(`${firstKey}/p/1`)).toBe(true);
+    // The app crashed before /uploaded; the coach starts again.
+    const second = await files.requestVideoUpload(
+      { ownerId, name: "m.mp4", mime: "video/mp4", sizeBytes: 10 },
+      as,
+    );
+    expect(second.file.id).not.toBe(first.file.id);
+    expect(await careFiles.exists(`${firstKey}/p/1`)).toBe(false);
+    const rows = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.find(FileRow, { ownerId }),
+    );
+    expect(rows.map((f) => f.id)).toEqual([second.file.id]);
+    await files.purgeMatchVideo({ tenantId: w.tenantId, ownerId });
+  });
+
+  it("a skill clip asked for again loses the parts of the pending one too", async () => {
+    const ownerId = newPublicId("skillAttempt");
+    const as = { authData: w.headCoach };
+    const first = await files.requestSkillClipUpload(
+      { ownerId, name: "k.mp4", mime: "video/mp4", sizeBytes: 10 },
+      as,
+    );
+    const token = first.parts[0]!.url.split("/").pop()!;
+    expect((await storeUpload(token, "video/mp4", Buffer.alloc(10))).status).toBe(200);
+    const firstKey = await withTenant(
+      await getOrm(),
+      { tenantID: w.tenantId },
+      async (em) => (await em.findOneOrFail(FileRow, { id: first.file.id as never })).objectKey,
+    );
+    expect(await careFiles.exists(`${firstKey}/p/1`)).toBe(true);
+    await files.requestSkillClipUpload(
+      { ownerId, name: "k.mp4", mime: "video/mp4", sizeBytes: 10 },
+      as,
+    );
+    expect(await careFiles.exists(`${firstKey}/p/1`)).toBe(false);
+    await files.purgeSkillClip({ tenantId: w.tenantId, ownerId });
+  });
+
+  it("an upload never completed is purged once it is older than the cut-off", async () => {
+    const as = { authData: w.headCoach };
+    const ownerId = newPublicId("videoMatch");
+    const up = await files.requestVideoUpload(
+      { ownerId, name: "m.mp4", mime: "video/mp4", sizeBytes: 10 },
+      as,
+    );
+    const token = up.parts[0]!.url.split("/").pop()!;
+    expect((await storeUpload(token, "video/mp4", Buffer.alloc(10))).status).toBe(200);
+    const key = await withTenant(
+      await getOrm(),
+      { tenantID: w.tenantId },
+      async (em) => (await em.findOneOrFail(FileRow, { id: up.file.id as never })).objectKey,
+    );
+    const past = new Date(Date.now() - 86_400_000).toISOString();
+    const later = new Date(Date.now() + 60_000).toISOString();
+    expect(
+      (await files.purgeMatchVideo({ tenantId: w.tenantId, ownerId, pendingBefore: past })).removed,
+    ).toBe(0);
+    expect(await careFiles.exists(`${key}/p/1`)).toBe(true);
+    expect(
+      (await files.purgeMatchVideo({ tenantId: w.tenantId, ownerId, pendingBefore: later }))
+        .removed,
+    ).toBe(1);
+    expect(await careFiles.exists(`${key}/p/1`)).toBe(false);
+    // A completed (stored) video is never taken by the pending cut-off.
+    const owner2 = newPublicId("videoMatch");
+    const up2 = await files.requestVideoUpload(
+      { ownerId: owner2, name: "m.mp4", mime: "video/mp4", sizeBytes: 10 },
+      as,
+    );
+    const t2 = up2.parts[0]!.url.split("/").pop()!;
+    expect((await storeUpload(t2, "video/mp4", Buffer.alloc(10))).status).toBe(200);
+    await files.completeVideoUpload({ ownerId: owner2, fileId: up2.file.id }, as);
+    expect(
+      (
+        await files.purgeMatchVideo({
+          tenantId: w.tenantId,
+          ownerId: owner2,
+          pendingBefore: later,
+        })
+      ).removed,
+    ).toBe(0);
+    await files.purgeMatchVideo({ tenantId: w.tenantId, ownerId: owner2 });
+  });
+
   it("refuses a non-video type, an oversize video and a malformed owner", async () => {
     const as = { authData: w.headCoach };
     const ownerId = newPublicId("videoMatch");

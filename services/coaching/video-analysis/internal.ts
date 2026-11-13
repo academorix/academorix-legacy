@@ -13,7 +13,7 @@ import { summaryFor } from "./api";
 import { recordSystemAudit } from "./audit-publish";
 import { VideoJobRow, VideoMatchRow } from "./entities";
 import { getOrm } from "./orm";
-import { inTenant, ingestResult, unlinkAthlete } from "./pipeline";
+import { inTenant, ingestResult, RAW_RETENTION_MS, unlinkAthlete } from "./pipeline";
 import type { VideoSummaryWire } from "./wire";
 
 /*
@@ -101,11 +101,40 @@ async function knownTenants(): Promise<string[]> {
   return rows.map((r) => toPublicId("tenant", r.tenant_id));
 }
 
-/** Purge every raw match video past its retention date (30 days after upload). */
+/**
+ * Purge every raw match video past its retention date (30 days after upload), and every upload
+ * that was started but never completed (the match still has no stored video) once its parts are
+ * 30 days old: an abandoned upload is raw video of children too.
+ */
 export async function runRetention(now: Date = new Date()): Promise<{ purged: number }> {
   let purged = 0;
+  const abandonedBefore = new Date(now.getTime() - RAW_RETENTION_MS).toISOString();
   for (const tenantId of await knownTenants())
     try {
+      const pending = await inTenant(tenantId, (em) =>
+        em.find(VideoMatchRow, { videoState: "none", fileId: { $ne: null } }),
+      );
+      for (const m of pending) {
+        const { removed } = await files.purgeMatchVideo({
+          tenantId,
+          ownerId: m.id,
+          pendingBefore: abandonedBefore,
+        });
+        if (!removed) continue;
+        await inTenant(tenantId, async (em) => {
+          const row = await em.findOne(VideoMatchRow, { id: m.id as never });
+          if (!row || row.videoState !== "none") return;
+          row.fileId = null;
+          await em.flush();
+        });
+        await recordSystemAudit(tenantId, "video-analysis", {
+          action: "video_match.video_purged",
+          scopePath: "",
+          target: { type: "video_match", id: m.id, label: "abandoned upload" },
+          dedupeKey: `video-purge-pending:${m.id}:${abandonedBefore.slice(0, 10)}`,
+        });
+        purged++;
+      }
       const due = await inTenant(tenantId, (em) =>
         em.find(VideoMatchRow, { videoState: "stored", retentionUntil: { $lte: now } }),
       );

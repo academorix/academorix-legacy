@@ -6,6 +6,9 @@ import { config, files, safety, video_analysis } from "~encore/clients";
 import { idem } from "../../lib/testing";
 import { MetricReadingRow } from "../development/entities";
 import { getOrm as devOrm } from "../development/orm";
+import { careFiles } from "../../platform/files/bucket";
+import { FileRow } from "../../platform/files/entities";
+import { getOrm as filesOrm } from "../../platform/files/orm";
 import { storeUpload } from "../../platform/files/upload";
 import {
   VideoEventRow,
@@ -418,5 +421,31 @@ describe("the runner seam", () => {
       (await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: m.id }, as())).ok,
     ).toBe(true);
     expect(await code(video_analysis.videoMatch({ id: m.id }, as()))).toBe("not_found");
+  });
+
+  it("an upload started and never completed is purged after 30 days, parts included", async () => {
+    const m = await video_analysis.createVideoMatch(
+      { idempotencyKey: idem(), fixtureId: w.fixture2Id },
+      as(),
+    );
+    await upload(m.id);
+    const row = async () =>
+      withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+        em.findOneOrFail(VideoMatchRow, { id: m.id as never }),
+      );
+    const fileId = (await row()).fileId!;
+    const key = await withTenant(
+      await filesOrm(),
+      { tenantID: w.tenantId },
+      async (em) => (await em.findOneOrFail(FileRow, { id: fileId as never })).objectKey,
+    );
+    expect(await careFiles.exists(`${key}/p/1`)).toBe(true);
+    await runRetention(new Date(Date.now() + 29 * 86_400_000));
+    expect((await row()).fileId).toBe(fileId);
+    expect(await careFiles.exists(`${key}/p/1`)).toBe(true);
+    await runRetention(new Date(Date.now() + 31 * 86_400_000));
+    expect((await row()).fileId).toBeNull();
+    expect(await careFiles.exists(`${key}/p/1`)).toBe(false);
+    await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: m.id }, as());
   });
 });

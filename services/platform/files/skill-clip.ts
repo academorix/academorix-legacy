@@ -11,6 +11,7 @@ import { fileWire, type StoredFileWire } from "./api";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
+import { removePending } from "./video-upload";
 import { FAKE_PART_BYTES, videoStorage, type VideoUploadPart } from "./video-storage";
 
 /*
@@ -74,11 +75,8 @@ export const requestSkillClipUpload = api(
       const id = newPublicId("file");
       const objectKey = `${fromPublicId("tenant", a.tenantID)}/skills/${fromPublicId("file", id)}`;
       const f = await withTenant(await getOrm(), a, async (em) => {
-        await em.nativeDelete(FileRow, {
-          ownerId: req.ownerId,
-          purpose: SKILL_CLIP_PURPOSE,
-          status: "pending",
-        });
+        // A pending clip for the same attempt is replaced, its uploaded parts with it.
+        await removePending(em, req.ownerId, SKILL_CLIP_PURPOSE);
         if (allowance !== null) assertStorageRoom(allowance, await storedBytes(em), req.sizeBytes);
         return em.create(FileRow, {
           id: id as never,

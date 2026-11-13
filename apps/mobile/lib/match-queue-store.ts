@@ -15,13 +15,13 @@ export const matchQueueKey = (fixtureId: string) => `${MATCH_QUEUE_PREFIX}${fixt
 
 /** The subset of AsyncStorage this needs. */
 export interface MatchQueueStorage {
-  getAllKeys(): Promise<readonly string[]>;
-  multiRemove(keys: readonly string[]): Promise<void>;
+  getAllKeys(): Promise<string[]>;
+  removeMany(keys: string[]): Promise<void>;
 }
 
 /** Drop every fixture's stored queue; answers how many were removed. */
 export async function wipeMatchQueues(storage: MatchQueueStorage): Promise<number> {
   const keys = (await storage.getAllKeys()).filter((k) => k.startsWith(MATCH_QUEUE_PREFIX));
-  if (keys.length) await storage.multiRemove(keys);
+  if (keys.length) await storage.removeMany(keys);
   return keys.length;
 }

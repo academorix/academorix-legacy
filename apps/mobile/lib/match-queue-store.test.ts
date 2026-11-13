@@ -9,7 +9,7 @@ const memory = (entries: Record<string, string>) => {
   return {
     store,
     getAllKeys: async () => [...store.keys()],
-    multiRemove: async (keys: readonly string[]) => {
+    removeMany: async (keys: string[]) => {
       for (const k of keys) store.delete(k);
     },
   };

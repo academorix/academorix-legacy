@@ -7,7 +7,8 @@
 #                        → diff (same-repo PRs): `cdk diff` of every stack against what is deployed,
 #                          posted as one sticky PR comment (read-only plan role)
 #   push to main       → test → deploy staging (Environment `staging`, automatic)
-#                        → approve-production → deploy production (Environment `production`)
+#                        → approve-production (reusable approve-production.yml: an issue, `/approve` by a
+#                          listed admin) → deploy production (Environment `production`)
 #   schedule (nightly) → drift: CloudFormation drift detection on every stack (an issue on drift)
 #                        and `cdk diff` against main; if main differs from what is deployed (a new
 #                        Encore bucket, the owner filled a secret, a missed deploy) it queues a deploy
@@ -60,8 +61,13 @@ on:
         type: boolean
         default: false
 
+# PRs: one run per PR, newer cancels older. Deploys: one run per commit (a second request for the same sha
+# waits, so it can't open a second approval issue alongside the first). Drift: its own group, so a nightly
+# run never displaces a deploy that is waiting for approval.
 concurrency:
-  group: infra-platform-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  group: >-
+    infra-platform-${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref)
+    || ((github.event_name == 'schedule' || inputs.action == 'drift') && 'drift' || format('deploy-{0}', github.sha)) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -208,22 +214,17 @@ jobs:
               || echo "::notice::$svc not present (lean profile) or not running"
           done
 
+  # The owner's explicit yes (docs/runbooks/ci.md "Production approval"): opens an issue and waits for
+  # `/approve` from a listed admin; /deny or no answer in 24 h fails, so deploy-production never starts.
+  # GitHub Environment required reviewers need GitHub Enterprise on this private repository.
   approve-production:
-    name: approve-production
     needs: [deploy-staging]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    uses: ./.github/workflows/approve-production.yml
     permissions:
       contents: read
-    steps:
-      # TODO(approval gate): another change defines this job as the shared, free approval step for every
-      # production job (GitHub Environment required reviewers need GitHub Enterprise on this private
-      # repository). Until that lands, this placeholder FAILS CLOSED: production never deploys
-      # without an explicit approval.
-      - name: Approval gate not wired yet
-        run: |
-          echo "::error::approve-production is a placeholder (TODO): the shared approval step has not been wired into infra-platform.yml yet. Production was not deployed."
-          exit 1
+      issues: write
+    with:
+      what: infra-platform → AWS production and account-wide stacks
 
   deploy-production:
     name: deploy production
@@ -381,4 +382,16 @@ jobs:
         if: steps.pending.outputs.pending == 'true' && github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run infra-platform.yml --ref main -f action=deploy
+        run: |
+          set -euo pipefail
+          # One deploy (and so one approval issue) per commit: skip while a deploy run for this sha is
+          # still queued / waiting / running, or its approval issue is open.
+          active="$(gh run list --workflow infra-platform.yml --commit "$GITHUB_SHA" --limit 50 --json status,event \
+            --jq '[.[] | select(.event != "schedule" and .event != "pull_request" and .status != "completed")] | length')"
+          open="$(gh issue list --label production-approval --state open --search "${GITHUB_SHA::7} in:title" \
+            --json title --jq '[.[] | select(.title | contains("infra-platform"))] | length')"
+          if [ "$active" -gt 0 ] || [ "$open" -gt 0 ]; then
+            echo "::notice::a deploy of ${GITHUB_SHA::7} is already pending ($active run(s), $open open approval issue(s)); not queuing another"
+            exit 0
+          fi
+          gh workflow run infra-platform.yml --ref main -f action=deploy

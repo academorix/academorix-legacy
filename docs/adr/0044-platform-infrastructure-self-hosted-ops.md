@@ -191,9 +191,11 @@ URL with a password in it, the container's shell builds it from those variables.
   `cdk diff` posted as a sticky comment (read-only plan role; it can't assume the CDK roles, read objects or
   secret values, or describe Encore's task definitions). A merge to `main` deploys the staging stacks
   automatically, then every production and account-wide stack after `approve-production` — the only human click.
-  GitHub Environment required reviewers need GitHub Enterprise for this private repository, so that job is a
-  shared, free approval step defined elsewhere; until it is wired in, the placeholder fails closed and production
-  doesn't deploy. Stacks deploy one by one; a failure doesn't stop the rest and the summary reports all.
+  GitHub Environment required reviewers need GitHub Enterprise for this private repository, so that job calls the
+  shared, free gate `.github/workflows/approve-production.yml` (an issue answered with `/approve` by a listed
+  admin; `/deny` or 24 h of silence is a no). Deploy runs are grouped per commit and the nightly job never queues
+  a second deploy for a commit whose approval is pending, so one commit gets one approval issue. Stacks deploy
+  one by one; a failure doesn't stop the rest and the summary reports all.
   Nightly: CloudFormation drift detection on every stack (opens or updates an `infra-drift` issue) and a `cdk diff`
   of `main` against what is deployed; a difference queues a deploy (which waits for approval), an error fails
   the job and queues nothing. A failed role assumption fails the job (never a silent pass). AWS jobs run on

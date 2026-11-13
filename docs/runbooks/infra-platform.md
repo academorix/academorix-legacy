@@ -102,9 +102,13 @@ condition. The plan role accepts both forms, so PR diffs keep working either way
 ("OIDC subject" step) when an assume fails.
 
 **Approvals.** GitHub Environment *required reviewers* need GitHub Enterprise for this private repository, so
-production waits on the `approve-production` job instead (a shared, free approval step another change wires in).
-**Until that lands, `approve-production` fails on purpose and production never deploys**; staging deploys
-normally.
+production waits on the `approve-production` job (the shared gate, `.github/workflows/approve-production.yml`;
+`docs/runbooks/ci.md` "Production approval"). After staging deploys it opens an issue **"Approve production:
+infra-platform `<sha>` …"** (label `production-approval`, assigned to you) with the commits since the last
+approved deploy. Comment exactly `/approve` (or `/deny`); no answer in 24 hours is a no and nothing changes.
+Only logins in the repository variable `PRODUCTION_APPROVERS` that are repository admins count; if the variable
+is empty, production never deploys. One commit gets one approval issue: the nightly job doesn't queue another
+deploy while one for the same commit is waiting.
 
 **Optional repository variables** (**Settings** → **Secrets and variables** → **Actions** → **Variables**):
 `OPS_APPS_STAGING=true` runs a staging copy of the ops apps (~US$200 a month); `INFRA_PROFILE=enterprise`
@@ -290,7 +294,7 @@ token it carries. The `ci/affected-tests` branch wires these into `ci.yml`. Arti
 
 ## 11. Every day after
 
-- **Releases:** every merge touching `infra/platform` deploys staging, then waits at `approve-production`.
+- **Releases:** every merge touching `infra/platform` deploys staging, then opens an approval issue; `/approve` deploys production.
 - **Nightly** (05:23 UAE): drift detection on every stack. Drift opens (or comments on) an issue labelled
   `infra-drift`: someone changed a resource by hand. Undo it in the console, or ask for the change in code and
   approve the deploy. If `main` differs from what is deployed, the job queues a deploy for your approval; if
@@ -317,7 +321,7 @@ token it carries. The `ci/affected-tests` branch wires these into `ci.yml`. Arti
 | Symptom | Cause / fix |
 | --- | --- |
 | A job fails at "Configure AWS credentials" | §2 not done, or the OIDC subject doesn't match: compare the job's "OIDC subject" step with §3 |
-| `approve-production` fails | expected until the shared approval step lands (§3); staging still deploys |
+| `approve-production` fails | `/deny`, no answer within 24 h, or `PRODUCTION_APPROVERS` empty / you're not an admin (§3); re-run the workflow to ask again |
 | First production deploy: "already exists" | §1.4 leftovers |
 | Services stay at 0 tasks | an owner secret is still a placeholder (§4) or `access-ready` isn't `true` (§5); the run's context shows `ops.production.run=false` |
 | Production fails in discovery | §6: pin the bucket names, or `none` |

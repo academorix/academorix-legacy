@@ -21,6 +21,8 @@ export const PLATFORM_SUFFIXES: readonly string[] = [
   "academorix.com",
   "academorix.app",
   "academorix.dev",
+  // Staging's host map (owner direction 2026-11-13): app., auth., <slug>. on academorix.online.
+  "academorix.online",
   "workers.dev",
   "localhost",
 ];

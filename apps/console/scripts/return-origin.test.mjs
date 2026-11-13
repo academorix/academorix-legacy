@@ -26,7 +26,7 @@ test("the desktop app returns to the web console, marked so the page offers the 
 
 test("each environment has its web console, and a build can name its own", () => {
   assert.equal(webConsoleOrigin("production", undefined), "https://app.academorix.com");
-  assert.equal(webConsoleOrigin("staging", undefined), "https://staging.console.academorix.com");
+  assert.equal(webConsoleOrigin("staging", undefined), "https://app.academorix.online");
   assert.equal(webConsoleOrigin("development", undefined), null);
   assert.equal(
     webConsoleOrigin("staging", "https://preview.example.com/"),

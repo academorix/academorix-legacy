@@ -13,24 +13,26 @@ import { afterSignInOrigin, authHost } from "../../worker/hosts";
  * of Elite simply can't pick it.
  *
  * The apex (ADR 0014 §1–3): one label under the registrable domain — `<slug>.academorix.com` —
- * so the free `*.academorix.com` certificate covers it. Staging gets no tenant hosts until it
- * has its own domain (`academorix.dev`); it uses `?workspace=`. `VITE_CONSOLE_APEX` overrides
- * the apex per build.
+ * so the free `*.academorix.com` certificate covers it. Staging has the same map on its own
+ * domain, `<slug>.academorix.online` (owner direction 2026-11-13). `VITE_CONSOLE_APEX` overrides
+ * the apex per build; set but empty means no workspace hosts (dev and previews on workers.dev,
+ * which use `?workspace=`).
  */
 
 const DEFAULT_APEX: Record<string, string> = {
   production: "academorix.com",
-  staging: "",
+  staging: "academorix.online",
   development: "academorix.com",
 };
 
 /** The apex workspaces live under; "" = this environment offers no workspace hosts. */
-export const CONSOLE_APEX: string = (
-  (import.meta.env?.VITE_CONSOLE_APEX as string | undefined) ||
-  // `??`, not `||`: staging's "" means "no workspace hosts", not "use the default".
-  (DEFAULT_APEX[(import.meta.env?.VITE_APP_ENV as string | undefined) ?? "development"] ??
-    DEFAULT_APEX.development!)
-).toLowerCase();
+export const CONSOLE_APEX: string =
+  // `??`, not `||`: an empty VITE_CONSOLE_APEX (workers.dev builds) means "no workspace hosts".
+  (
+    (import.meta.env?.VITE_CONSOLE_APEX as string | undefined)?.trim() ??
+    DEFAULT_APEX[(import.meta.env?.VITE_APP_ENV as string | undefined) ?? "development"] ??
+    DEFAULT_APEX.development!
+  ).toLowerCase();
 
 /** The workspace address for a slug (`elite.academorix.com`), or null without workspace hosts. */
 export const workspaceHost = (slug: string): string | null =>
@@ -38,8 +40,8 @@ export const workspaceHost = (slug: string): string | null =>
 
 /**
  * The address an academy is reached at, from sign-up on: its workspace host where this
- * environment has one, else this console with `?workspace=<slug>` (staging until it has its own
- * domain, ADR 0014 §3). `label` drops the scheme for display.
+ * environment has one, else this console with `?workspace=<slug>` (dev and previews on
+ * workers.dev). `label` drops the scheme for display.
  */
 export function workspaceAddress(
   slug: string,

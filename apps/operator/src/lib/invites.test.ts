@@ -84,8 +84,12 @@ test("only an open invite can be revoked", () => {
 test("the sign-up link is the console of the same environment, at the academy step", () => {
   assert.equal(signUpLink("ops.academorix.com"), "https://app.academorix.com/sign-up?step=academy");
   assert.equal(
-    signUpLink("staging.ops.academorix.com"),
-    "https://staging.console.academorix.com/sign-up?step=academy",
+    signUpLink("ops.academorix.online"),
+    "https://app.academorix.online/sign-up?step=academy",
+  );
+  assert.equal(
+    signUpLink("academorix-operator-dev.academorix.workers.dev"),
+    "https://academorix-console-dev.academorix.workers.dev/sign-up?step=academy",
   );
   assert.equal(signUpLink("localhost"), "http://localhost:3200/sign-up?step=academy");
   assert.equal(consoleOrigin("OPS.academorix.com"), "https://app.academorix.com");
@@ -94,7 +98,7 @@ test("the sign-up link is the console of the same environment, at the academy st
 test("an unknown ops host gets no link, and a link never carries a code", () => {
   assert.equal(signUpLink("ops.example.com"), null);
   assert.equal(signUpLink("constructor"), null);
-  for (const host of ["ops.academorix.com", "staging.ops.academorix.com", "localhost"])
+  for (const host of ["ops.academorix.com", "ops.academorix.online", "localhost"])
     assert.equal(new URL(signUpLink(host)!).search, "?step=academy");
 });
 

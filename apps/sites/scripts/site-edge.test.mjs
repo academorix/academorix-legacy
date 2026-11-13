@@ -266,7 +266,7 @@ test("the API lookup forwards the host and the visitor IP only", () => {
   );
 });
 
-test("slug hosts under academorix.com reach this Worker, not the console's wildcard", () => {
+test("slug hosts (academorix.com; staging academorix.online) reach this Worker, not the console's wildcard", () => {
   const wrangler = code(read("wrangler.jsonc"));
   assert.match(
     wrangler,
@@ -274,7 +274,7 @@ test("slug hosts under academorix.com reach this Worker, not the console's wildc
   );
   assert.match(
     wrangler,
-    /\{\s*"pattern":\s*"\*\.sites-staging\.academorix\.com\/\*",\s*"zone_name":\s*"academorix\.com"\s*\}/,
+    /\{\s*"pattern":\s*"\*\.sites\.academorix\.online\/\*",\s*"zone_name":\s*"academorix\.online"\s*\}/,
   );
   const staging = wrangler.slice(wrangler.indexOf('"staging"'));
   assert.equal(

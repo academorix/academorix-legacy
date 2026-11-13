@@ -49,11 +49,14 @@
       // wrangler does not inherit bindings: the staging page cache (off, see above).
       // "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV" }],
       // "d1_databases": [{ "binding": "NEXT_TAG_CACHE_D1", "database_name": "academorix-sites-staging-tags" }],
-      // Staging slug hosts: `<slug>.sites-staging.academorix.com` (same zone, own wildcard).
-      "routes": [{ "pattern": "*.sites-staging.academorix.com/*", "zone_name": "academorix.com" }],
+      // Staging slug hosts (staging-aws, owner direction 2026-11-13): `<slug>.sites.academorix.online`,
+      // more specific than the console's `*.academorix.online/*`. Needs a proxied `*.sites` DNS
+      // record and a certificate covering `*.sites.academorix.online` (owner,
+      // docs/runbooks/review-loop.md §DNS).
+      "routes": [{ "pattern": "*.sites.academorix.online/*", "zone_name": "academorix.online" }],
       "vars": {
         "ACADEMORIX_APP_ENV": "staging",
-        "ACADEMORIX_API_URL": "https://staging.api.academorix.com",
+        "ACADEMORIX_API_URL": "https://api.academorix.online",
       },
     },
   },

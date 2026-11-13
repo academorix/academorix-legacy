@@ -55,7 +55,8 @@ const NOT_CONSOLE = new Set(["sites", "sites-staging", "api", "auth", "staging",
 /**
  * True when `origin` is exactly one of this environment's console origins (plan §10): production
  * `https://app.academorix.com`, `https://console.academorix.com` or a workspace host
- * `https://<slug>.academorix.com`; staging `https://staging.console.academorix.com`; development
+ * `https://<slug>.academorix.com`; staging the same on `academorix.online` (owner direction
+ * 2026-11-13: `app.`, `console.`, `<slug>.academorix.online`); development
  * `http://localhost:<port>` (= previewConsoleOrigin in services/comms/marketing/site-preview.ts,
  * which is the authority). Never a wildcard, a path or a site host.
  */
@@ -76,11 +77,11 @@ export function isConsoleOrigin(
   if (env === "development")
     return url.protocol === "http:" && url.hostname === "localhost" && url.port !== "";
   if (url.protocol !== "https:" || url.port !== "") return false;
-  if (env === "staging") return url.hostname === "staging.console.academorix.com";
-  if (url.hostname === "app.academorix.com" || url.hostname === "console.academorix.com")
-    return true;
-  const label = /^([a-z0-9-]+)\.academorix\.com$/.exec(url.hostname)?.[1];
-  return !!label && WORKSPACE_SLUG.test(label) && !NOT_CONSOLE.has(label);
+  const apex = env === "staging" ? "academorix.online" : "academorix.com";
+  if (url.hostname === `app.${apex}` || url.hostname === `console.${apex}`) return true;
+  if (!url.hostname.endsWith(`.${apex}`)) return false;
+  const label = url.hostname.slice(0, -(apex.length + 1));
+  return /^[a-z0-9-]+$/.test(label) && WORKSPACE_SLUG.test(label) && !NOT_CONSOLE.has(label);
 }
 
 /**

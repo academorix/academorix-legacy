@@ -1,5 +1,6 @@
 // Cloudflare Workers static assets + the `/api/*` proxy for the ops console (ADR-0015).
-// Build: `pnpm --filter @academorix/operator build`, then `wrangler deploy [--env staging]` (CI later).
+// Build: `pnpm --filter @academorix/operator build`, then `wrangler deploy [--env staging|dev]`
+// (CI: .github/workflows/frontends.yml through tools/scripts/deploy-frontends.sh).
 // No secrets: the Worker holds no credential; the operator session lives in host-only cookies.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
@@ -15,11 +16,22 @@
   "vars": { "API_ORIGIN": "https://api.academorix.com" },
   "routes": [{ "pattern": "ops.academorix.com", "custom_domain": true }],
   "env": {
+    // Staging (staging-aws, UAE): ops.academorix.online. A ZONE route, never `custom_domain`: the
+    // owner makes the proxied DNS record by hand (docs/runbooks/review-loop.md §DNS).
     "staging": {
       "name": "academorix-operator-staging",
       "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
-      "vars": { "API_ORIGIN": "https://staging.api.academorix.com" },
-      "routes": [{ "pattern": "staging.ops.academorix.com", "custom_domain": true }],
+      "vars": { "API_ORIGIN": "https://api.academorix.online" },
+      "routes": [{ "pattern": "ops.academorix.online/*", "zone_name": "academorix.online" }],
+    },
+    // Dev (tracks integrate/launch): https://academorix-operator-dev.academorix.workers.dev only.
+    // The deploy passes the API origin of DEV_ENCORE_ENV with `--var API_ORIGIN:…`.
+    "dev": {
+      "name": "academorix-operator-dev",
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "workers_dev": true,
+      "vars": { "API_ORIGIN": "https://staging-academorix-xt52.encr.app" },
+      "routes": [],
     },
   },
 }

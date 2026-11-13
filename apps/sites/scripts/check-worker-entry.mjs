@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Build gate (review S3 / R3): the sites Worker must be deployed with the credential-stripping
 // entry in EVERY environment. Production's session cookie is `Domain=academorix.com` and reaches
-// both `*.sites.academorix.com` and `*.sites-staging.academorix.com`; a deploy whose entry is
+// both `*.sites.academorix.com` and `*.sites.academorix.online` (staging); a deploy whose entry is
 // OpenNext's bare worker, or whose edge helpers no longer strip, would hand that cookie to app
 // code. `build:cf` runs this first, so such a deploy fails before anything is uploaded.
 //

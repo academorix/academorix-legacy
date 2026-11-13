@@ -33,7 +33,7 @@ const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
 const require = createRequire(import.meta.url);
 const code = (src) => src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
 
-const STAGING_CONSOLE = "https://staging.console.academorix.com";
+const STAGING_CONSOLE = "https://app.academorix.online";
 const TOKEN = "Zm9vYmFyLXByZXZpZXctaGFuZGxlMTIz";
 
 /** A page as the app renders it: the preview layout writes the console origin on <html>. */
@@ -125,11 +125,16 @@ test("console origins: exactly this environment's consoles, never a site, a path
   ])
     assert.equal(isConsoleOrigin(o, "production"), false, String(o));
   assert.equal(isConsoleOrigin("https://app.academorix.com", "prod"), true);
-  // Staging: its one console host.
+  // Staging: the production host map on academorix.online.
   assert.equal(isConsoleOrigin(STAGING_CONSOLE, "staging"), true);
+  assert.equal(isConsoleOrigin("https://falcons.academorix.online", "staging"), true);
   for (const o of [
     "https://app.academorix.com",
     "https://falcons.academorix.com",
+    "https://falcons.sites.academorix.online",
+    "https://sites.academorix.online",
+    "https://api.academorix.online",
+    "https://staging.console.academorix.com",
     "http://localhost:3200",
   ])
     assert.equal(isConsoleOrigin(o, "staging"), false, o);

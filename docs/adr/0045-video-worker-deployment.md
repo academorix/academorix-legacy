@@ -1,12 +1,14 @@
 # 0045 — Video worker deployment: AWS Batch on GPU spot in me-central-1, presigned URLs only, keyless submit
 
 - Status: Proposed
-- Date: 2026-11-12
+- Date: 2026-11-12 (revised 2026-11-13: safety review fixes, aligned with the platform app; renumbered
+  from 0043, which `backlog/ai-phase4` uses for AI model routing, after the platform's 0044)
 - Deciders: the owner (pending); drafted by Claude
 - Builds on: ADR 0041 (video analysis pipeline), ADR 0042 (detector licence), ADR 0004 / 0024 (AWS
   calls over SigV4 `fetch`, no SDK), owner decisions 2026-11-12 (every AI feature on from day 1; AI
   processing may run in the EU or the US; storage stays in the UAE), AI-OWNER-DECISIONS item 4 (GPU
-  budget US$150) and item 7 (Video Analytics allowance)
+  budget US$150) and item 7 (Video Analytics allowance), ADR 0044 (platform infrastructure: the
+  account bootstrap, the shared CDK conventions, the budgets stack and the production approval gate)
 - Runbook: `docs/runbooks/video-worker.md`
 
 ## Context
@@ -74,9 +76,11 @@
    lifecycle: untagged after 7 days, last 20 kept); a 6-hour default attempt, set per job to about 3x
    the video's length (at least 15 minutes); 2 retries, only when a spot host is reclaimed
    (`Host EC2*`). Our deadline is the queue allowance (2 hours) plus two attempts. Model weights live
-   in a private, versioned S3 bucket in the GPU region; the job role may read `models/*` only, only
-   through the VPC's S3 endpoint; the worker checks the sha256 from the job definition
-   (`884bb351…c600` for the current football model) before it reads any video.
+   in a private, versioned S3 bucket in the GPU region (the platform's `SecureBucket`, with server
+   access logs); the job role may read `models/*` only, only through the VPC's S3 endpoint; the worker
+   checks the sha256 from the job definition (`884bb351…c600` for the current football model) before
+   it reads any video. `maxVcpus` is per compute environment, so the stack's hard ceiling is
+   2 × `maxVcpus` (32 vCPU, eight single-GPU `g6.xlarge` at once, by default).
 5. **Keyless submit.** The Encore service takes its own runtime role's credentials (ECS task
    credentials, EKS Pod Identity or IRSA, whichever the platform gives) and assumes the stack's
    submit role (`academorix-video-submit-<env>`) with STS. That role's trust policy names exactly the
@@ -104,9 +108,9 @@
    account that runs only production never holds a staging role. Each role trusts exactly one subject:
    the repository's immutable OIDC subject, the GitHub Environment and `job_workflow_ref` =
    `video-worker.yml` on `main` (no other workflow, branch or fork). It may assume only the CDK
-   `deploy-role` and `file-publishing-role` of the GPU region and us-east-1 (never `cdk-hnb659fds-*`:
-   not the lookup role, which is ReadOnlyAccess on the account, nor the image-publishing role), reads
-   its own stage's two stacks for `cdk diff`, and pushes the worker image straight to its own ECR
+   `deploy-role` and `file-publishing-role` of the GPU region (never `cdk-hnb659fds-*`: not the
+   lookup role, which is ReadOnlyAccess on the account, nor the image-publishing role), reads its own
+   stage's worker stack for `cdk diff`, and pushes the worker image straight to its own ECR
    repository (production reads staging's to promote the same digest). **Account rules (platform
    bootstrap, `infra/platform`, ADR 0044):** the account is bootstrapped with a bounded CloudFormation
    execution policy and the permissions boundary `academorix-cdk-boundary`, not the default
@@ -115,15 +119,33 @@
    `cdk.json`, so every role it creates carries it; its roles are named `Academorix*` /
    `academorix-*`; its policies are inline (no customer-managed policy, IAM user or secret). The
    account has one GitHub OIDC provider: the platform stack creates it and this stack takes its ARN
-   (`githubOidcProviderArn`). The submit role may stop only jobs tagged `component=video-worker`.
-   No IAM user or access key exists in any stack (tested). Buckets: SSE-S3, all public access blocked, TLS only. Logs:
-   CloudWatch, 30 days; the worker logs step names and error codes only.
-8. **Cost guard.** An AWS Budget per environment on resources tagged `component=video-worker`, in
-   its own stack in us-east-1 (`AcademorixVideoBudget-<stage>`: `AWS::Budgets::Budget` is not a
-   CloudFormation resource in me-central-1, found by cfn validation during synth),
-   (US$150 a month by default, a parameter), alerts at 50 / 80 / 100% to an email passed at deploy
-   time from Infisical `/ci` (`BUDGET_ALERT_EMAIL`), never committed. Every resource is tagged
-   (`app`, `component`, `env`, `managed-by`). The budget alerts; `maxVcpus` is the hard ceiling.
+   (`githubOidcProviderArn`, found by `scripts/ci-context.sh ci`). The submit role may stop only jobs
+   tagged `component=video-worker`. No IAM user or access key exists in any stack, and nothing here
+   creates a Bedrock user or role (the platform's `AcademorixBedrockAccess` owns `academorix-bedrock`);
+   tested. Buckets: SSE-S3, all public access blocked, TLS only. Logs: CloudWatch, 30 days; the worker
+   logs step names and error codes only. **Production approval:** `video-worker.yml`'s production
+   deploy `needs:` the shared gate `approve-production.yml` exactly as `infra-platform.yml` does (an
+   issue answered `/approve` by a listed admin; `/deny` or 24 h of silence is a no), because GitHub
+   Environment required reviewers need GitHub Enterprise on this private repository.
+   **Same standard as the platform app (ADR 0044):** the same `cdk.json` feature flags and boundary,
+   the same aws-cdk-lib 2.274.0 / constructs 10.8.1 / aws-cdk 2.1146.1, every stack pinned to the KS
+   account and its region with fixed AZ names (synth needs no AWS) and termination protection, the
+   platform's tags (`tagAll`) and `SecureBucket` (mirrored in `src/constructs/`, not imported: the
+   platform package isn't a dependency of this app and each app deploys on its own), and the CDK
+   context printed by `scripts/ci-context.sh` (one argument per line, as the platform's) with
+   `scripts/oidc-subject.sh` before every role assumption.
+8. **Cost guard.** The video worker's AWS Budget lives in the platform's `AcademorixBudgets` stack
+   (us-east-1, ADR 0044 §8), not in this app: one budgets stack per account, one budget per
+   `component` tag, alerts at 50 / 80 / 100% of actual spend and 100% of the forecast to the
+   platform's alert email, and the custom resource that activates the cost allocation tags. (This
+   app's earlier `AcademorixVideoBudget-<stage>` filtered on the component tag only, so with both
+   stages in one account each budget counted both, and it needed its own email value.) The platform
+   registers the component with one entry in `infra/platform/src/config.ts`:
+   `"video-worker"` appended to `COMPONENTS` and `"video-worker": 150` in
+   `DEFAULT_COMPONENT_BUDGET_USD` (budget `academorix-video-worker`, US$150 a month, `-c
+   budget.video-worker=` to change it); this app exports the same pair as `PLATFORM_BUDGET`. Every
+   resource is tagged (`app`, `component`, `env`, `managed-by`). A budget only alerts; spending is
+   stopped on the service side (9) and `maxVcpus` is the hard ceiling.
 9. **Encore side.** `video.analysis.runner` accepts `"batch"` where the environment has its GPU
    stack (`batch-config.ts`: region, queue, definition and role names per environment, matching the
    CDK names), `VideoWorkerCallbackSecret` and a runtime identity; otherwise "batch" is refused
@@ -162,6 +184,8 @@
   backend change deploys (an empty value is fine and keeps batch off).
 - "batch" can't be chosen anywhere until the allowances lane is wired (decision 9). That is the
   point: no GPU spend without metering.
+- Until the platform adds the `video-worker` component (decision 8), the video worker is covered by
+  the account budget only. Nothing spends meanwhile: "batch" is refused.
 
 ## Alternatives considered
 

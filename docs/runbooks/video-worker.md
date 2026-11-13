@@ -22,14 +22,14 @@ No `encore secret set` by hand and no `.env` file: values live in Infisical and 
 | 1 | Pick the AWS account and check the GPU region | AWS console | 10 min |
 | 2 | Raise the GPU instance quotas | AWS Service Quotas | 5 min + AWS review (hours to 2 days) |
 | 3 | Find the IAM role Encore runs video-analysis under | Encore Cloud + AWS IAM | 10 min |
-| 4 | Check the platform bootstrap covers the GPU region and us-east-1 | your Mac | 5 min |
+| 4 | Check the platform bootstrap covers the GPU region | AWS console | 5 min |
 | 5 | Deploy the GitHub OIDC roles (once per account), taking the platform's OIDC provider | your Mac | 5 min |
 | 6 | Put the CI values in Infisical `/ci` | Infisical | 5 min |
 | 7 | Put the callback secret in Infisical `/services/backend` and sync to Encore | Infisical + your Mac | 10 min |
 | 8 | First deploy (staging) | GitHub Actions | 30–60 min (image build) |
 | 9 | Upload the model weights | your Mac | 5 min |
-| 10 | Activate the cost allocation tag (budget alerts depend on it) | AWS Billing | 2 min |
-| 11 | Check the budget email | AWS Budgets | 2 min |
+| 10 | The platform budgets the `video-worker` component | infra/platform (a PR) | 5 min |
+| 11 | Check the budget | AWS Budgets | 2 min |
 | 12 | Turn the runner to `batch` (staging), smoke test | Operator console | 15 min |
 | 13 | Production | GitHub Actions + Operator console | 30 min |
 
@@ -47,7 +47,8 @@ No `encore secret set` by hand and no `.env` file: values live in Infisical and 
   greyed out: account menu (top right) → **Account** → **AWS Regions** → `me-central-1` → **Enable**.
   It is already enabled when Encore's `staging-aws` runs there.
 - Fallback region (only if UAE GPUs are unavailable): `eu-west-1`. Then pass `-c region=eu-west-1`
-  everywhere below, change `AWS_REGION` in `.github/workflows/video-worker.yml` and
+  (`AWS_REGION=eu-west-1` for `scripts/ci-context.sh`) everywhere below, change `AWS_REGION` in
+  `.github/workflows/video-worker.yml` and
   `VIDEO_GPU_REGION` in `services/coaching/video-analysis/batch-config.ts`, and update the DPIA
   first (the video would then be processed in Ireland; see "For the DPIA").
 
@@ -60,7 +61,8 @@ New accounts often have a GPU quota of 0, and Batch then waits forever.
 2. Search **Running On-Demand G and VT instances** → **Request increase at account level** →
    **16** (vCPUs: four `g6.xlarge`) → Request.
 3. Search **All G and VT Spot Instance Requests** → request **16**.
-4. Wait for the "approved" email. The stack's `maxVcpus` (16) matches; raise both together later.
+4. Wait for the "approved" email. The stack's `maxVcpus` (16) is per compute environment (spot and
+   on-demand each), and the quotas above cap them together; raise both together later.
 
 ## 3. The Encore service role (the submit role's only trusted principal)
 
@@ -76,7 +78,7 @@ The video-analysis service runs under an IAM role that Encore creates in the acc
 If Encore later recreates that role (a new ARN), re-run the deploy (step 8) after updating
 `VIDEO_ENCORE_ROLE_ARN`; until then "batch" jobs fail to submit with `AccessDenied`.
 
-## 4. CDK bootstrap: the platform's (once per account, GPU region and us-east-1)
+## 4. CDK bootstrap: the platform's (once per account, GPU region)
 
 This app does **not** run its own `cdk bootstrap`. The platform bootstrap
 (`infra/platform/scripts/bootstrap.sh`, `docs/runbooks/infra-platform.md` §2) bootstraps the account
@@ -89,34 +91,39 @@ app follows those rules: `cdk.json` sets `"@aws-cdk/core:permissionsBoundary": {
 boundary, every role is named `Academorix*` / `academorix-*`, and its policies are inline (no
 customer-managed policy, no user, no secret). The template tests check all three.
 
-The platform bootstrap runs in me-central-1, eu-west-1 and us-east-1. Check that it covered **both
-regions this app uses**: me-central-1 (the worker)
-and us-east-1 (the budget stack: `AWS::Budgets::Budget` is not a CloudFormation resource in
-me-central-1, so the budget lives in AWS Budgets' home region; it holds no data). AWS console →
-**CloudFormation** → each region → a stack named **CDKToolkit** exists. If one is missing, run the
-platform bootstrap for that region (its runbook), never a plain `cdk bootstrap` (which would give the
-execution role AdministratorAccess and no boundary).
+The platform bootstrap runs in me-central-1, eu-west-1 and us-east-1. This app uses **only the GPU
+region** (me-central-1, or eu-west-1 as the fallback): its budget is the platform's (step 10), so it
+deploys nothing to us-east-1. AWS console → **CloudFormation** → the GPU region → a stack named
+**CDKToolkit** exists. If it is missing, run the platform bootstrap for that region (its runbook),
+never a plain `cdk bootstrap` (which would give the execution role AdministratorAccess and no
+boundary).
+
+The app follows the platform app's other conventions too (ADR 0045 §7): the same `cdk.json` feature
+flags and CDK versions, every stack pinned to account 393764321955 (`-c account=` overrides it; a
+profile for another account can't deploy by mistake) with termination protection, the platform's
+tags and `SecureBucket`, and `scripts/ci-context.sh` for the CDK context.
 
 ## 5. GitHub OIDC roles (once per account)
 
 The account has **one** GitHub OIDC provider (one per URL). The platform stack (`AcademorixInfraCi`,
-PR #887) creates it first, so this stack takes its ARN. IAM → **Identity providers** →
-`token.actions.githubusercontent.com` → copy the **ARN**. Then, on your Mac in a checkout of `main`:
+PR #887) creates it first, so this stack takes its ARN; `scripts/ci-context.sh ci` finds it (the
+SSM record the platform's `bootstrap.sh` writes, else the account's provider) with read-only calls,
+and refuses credentials for another account. On your Mac in a checkout of `main`:
 
 ```bash
 cd infra/video-analysis
 pnpm install --frozen-lockfile
+export AWS_PROFILE=academorix-admin
 # staging and production share account 393764321955 today:
-AWS_PROFILE=academorix-admin pnpm exec cdk deploy AcademorixVideoCi -c stack=ci -c region=me-central-1 \
-  -c stages=staging,production \
-  -c githubOidcProviderArn=arn:aws:iam::393764321955:oidc-provider/token.actions.githubusercontent.com
+mapfile -t CTX < <(scripts/ci-context.sh ci staging,production)
+pnpm exec cdk deploy AcademorixVideoCi "${CTX[@]}"
 ```
 
-- `-c stages=` is required. In an account that runs only one stage pass only that stage
-  (`-c stages=production`), so a production account never holds a staging role.
-- Only if the account has no provider yet (the platform stack not deployed there), leave out
-  `githubOidcProviderArn`: this stack then creates it, and the platform's `bootstrap.sh` finds it and
-  passes its ARN instead. Never two providers.
+- The stages argument is required. In an account that runs only one stage pass only that stage
+  (`ci-context.sh ci production`), so a production account never holds a staging role.
+- If the account has no provider yet (the platform stack not deployed there), the script passes
+  none: this stack then creates it, and the platform's `bootstrap.sh` finds it and passes its ARN
+  instead. Never two providers.
 - The outputs `CiRoleArn-staging` / `CiRoleArn-production` are the role ARNs for step 6.
 - **Who can use a role.** `academorix-video-ci-<stage>` trusts exactly one OIDC subject, the
   repository's immutable subject plus the Environment and this workflow on `main`:
@@ -126,9 +133,9 @@ AWS_PROFILE=academorix-admin pnpm exec cdk deploy AcademorixVideoCi -c stack=ci 
   (`docs/runbooks/infra-platform.md` §3: `use_immutable_subject=true` with the `repo`, `context` and
   `job_workflow_ref` claim keys). Do that step first, or the video deploy jobs get "Not authorized to
   perform sts:AssumeRoleWithWebIdentity".
-- **What a role can do.** Assume only the CDK `deploy-role` and `file-publishing-role` of me-central-1
-  and us-east-1 (never the lookup role, which reads the whole account, nor the image-publishing role,
-  which writes any repository); read its own stage's two stacks for `cdk diff`; push the worker image
+- **What a role can do.** Assume only the CDK `deploy-role` and `file-publishing-role` of the GPU
+  region (never the lookup role, which reads the whole account, nor the image-publishing role,
+  which writes any repository); read its own stage's worker stack for `cdk diff`; push the worker image
   to its own ECR repository (production may also read staging's, to promote the same digest). No
   keys exist anywhere.
 
@@ -141,10 +148,11 @@ Infisical → project **academorix-legacy** → **Secrets** → environment **St
 | --- | --- | --- |
 | `VIDEO_CI_ROLE_ARN` | output `CiRoleArn-staging` (step 5) | output `CiRoleArn-production` |
 | `VIDEO_ENCORE_ROLE_ARN` | the `staging-aws` role ARN (step 3) | the `prod-aws` role ARN |
-| `BUDGET_ALERT_EMAIL` | the address for cost alerts | the same, or another |
 
 Infisical's GitHub sync copies them to the GitHub Environments `staging` and `production`. Check:
-GitHub → repo → **Settings** → **Environments** → `staging` → the three names are listed.
+GitHub → repo → **Settings** → **Environments** → `staging` → both names are listed. (An earlier
+version also used `BUDGET_ALERT_EMAIL`; the budget is the platform's now, which uses its own alert
+email. Delete it from `/ci` if you added it.)
 
 ## 7. Callback secret (Encore)
 
@@ -185,8 +193,8 @@ workflow** → branch `main`, env `staging`.
 The deploy creates: the VPC (public subnets, no NAT), the S3 gateway endpoint, the Batch compute
 environments (spot, then on-demand; 0 vCPU when idle), the queue `academorix-video-staging`, the job
 definition `academorix-video-worker-staging`, the submit role `academorix-video-submit-staging`, the
-weights bucket and the log group `/academorix/video-worker/staging` (30 days); the budget stack
-`AcademorixVideoBudget-staging` (us-east-1) creates the budget.
+weights bucket (and its access-log bucket) and the log group `/academorix/video-worker/staging` (30
+days). No budget here: step 10.
 
 ## 9. Upload the model weights
 
@@ -211,21 +219,35 @@ AWS_PROFILE=academorix-admin aws s3 cp \
 A new model later: upload under a new key, then deploy with `-c weightsKey=<key>
 -c weightsSha256=<digest>` (and record it in `docs/policies/third-party-models.md`, ADR 0042 rule 4).
 
-## 10. Cost allocation tag
+## 10. The budget: the platform's AcademorixBudgets
 
-The budget counts only resources tagged `component=video-worker`, and AWS only bills by a tag once
-it is activated.
+The video worker's budget is one more component of the platform's budgets stack (`AcademorixBudgets`,
+us-east-1, ADR 0044 §8 / ADR 0045 §8): one budget per `component` tag, alerts at 50 / 80 / 100% and on
+the forecast to the platform's alert email, and the platform already activates the `component`, `env`
+and `app` cost allocation tags. Every resource here is tagged `component=video-worker`.
 
-AWS console → **Billing and Cost Management** → **Cost allocation tags** → **User-defined cost
-allocation tags** → tick **component** → **Activate**. The tag shows up about 24 hours after the
-first deploy; come back if it isn't listed yet. Until it is active the budget reads US$0.
+The platform needs one entry in `infra/platform/src/config.ts` (a reviewed PR to that app; ask an
+agent):
 
-## 11. Budget email
+```ts
+export const COMPONENTS = ["ops-apps", "security", "upload-scan", "status", "ci-cache", "video-worker"] as const;
+export const DEFAULT_COMPONENT_BUDGET_USD: Record<Component, number> = {
+  // …the existing five…
+  "video-worker": 150,
+};
+```
 
-AWS console → **Billing and Cost Management** → **Budgets** → `academorix-video-staging`: limit
-US$150 / month, alerts at 50%, 80% and 100% to `BUDGET_ALERT_EMAIL`. Another amount: add
-`-c budgetUsd=<amount>` to the deploy step in `video-worker.yml` (or ask an agent to). The budget
-alerts; it does not stop anything. The hard ceiling is `maxVcpus` (16 vCPUs = four GPUs at once).
+Its next deploy (after `/approve`) creates the budget `academorix-video-worker` (US$150 a month; `-c
+budget.video-worker=<amount>` changes it). Until then the account budget covers the video worker;
+nothing spends meanwhile, because "batch" is refused until the allowance is wired.
+
+## 11. Check the budget
+
+AWS console → **Billing and Cost Management** → **Budgets** → `academorix-video-worker`: limit US$150 /
+month, alerts at 50%, 80% and 100% (and the forecast) to the platform's alert email. A budget alerts;
+it does not stop anything. What stops spending is the service: "batch" needs the allowance, an
+academy has at most two GPU jobs open, and `maxVcpus` (16 per compute environment, two
+environments) is the hard ceiling.
 
 ## 12. Turn the runner to `batch` (staging) and smoke test
 
@@ -251,12 +273,15 @@ alerts; it does not stop anything. The hard ceiling is `maxVcpus` (16 vCPUs = fo
 ## 13. Production
 
 1. Steps 3, 6 and 7 for production (if not done), and step 2 if production is another account.
-2. GitHub → **Actions** → **video-worker** → **Run workflow** → branch `main`, env **prod** →
-   approve the `production` environment (note: GitHub Environment required reviewers need GitHub
-   Enterprise on this private repository, so until the workflow uses the shared `approve-production`
-   gate as `infra-platform.yml` does, the approval is the owner-only `workflow_dispatch` itself). It promotes the image staging built for that commit (same
-   digest, never rebuilt) and deploys `AcademorixVideoWorker-production`.
-3. Step 9 with the production stack's bucket, steps 10–11 for `academorix-video-production`.
+2. GitHub → **Actions** → **video-worker** → **Run workflow** → branch `main`, env **prod**. The run
+   opens the issue **Approve production: video-worker `<sha>` video-worker → AWS production** (the
+   shared gate `.github/workflows/approve-production.yml`, as `infra-platform.yml` and `backend.yml`
+   use; `docs/runbooks/ci.md` "Production approval"). Read it and comment exactly `/approve` (or
+   `/deny`). Then the job promotes the image staging built for that commit (same digest, never
+   rebuilt) and deploys `AcademorixVideoWorker-production`. No answer in 24 hours is a no.
+   (`docs/runbooks/ci.md` "What is gated" gets the row: `video-worker.yml` | Run workflow, `env` =
+   `prod` | `deploy-production`.)
+3. Step 9 with the production stack's bucket.
 4. Operator console (`ops.academorix.com`) → **Flags** → `video.analysis.runner` → `batch`, only
    after the video DPIA is signed.
 
@@ -271,7 +296,7 @@ alerts; it does not stop anything. The hard ceiling is `maxVcpus` (16 vCPUs = fo
 | EBS 100 GB gp3 + public IPv4 while running | — | ~US$0.02 |
 | S3 → GPU transfer (same region) | — | US$0 |
 | ECR (two repositories, ≤ 20 images each, shared layers) | ~US$1–3 / month | — |
-| Weights bucket, logs, VPC, S3 gateway endpoint, two budgets | < US$0.50 / month | — |
+| Weights bucket (+ its access-log bucket), logs, VPC, S3 gateway endpoint | < US$0.50 / month | — |
 | **Total** | **~US$1.5–3.5 / month** | **~US$0.25–0.70 spot, ~US$0.55–1.60 on demand** |
 
 GPU hours per video hour: 1.5 is the planning figure (`docs/plans/video-phase-research-2026-11-12.md`

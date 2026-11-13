@@ -49,6 +49,8 @@ export interface BatchJobView {
   status: BatchJobStatus;
   /** AWS's reason (e.g. "Host EC2 … terminated", "Job attempt duration exceeded timeout"). */
   statusReason?: string;
+  /** Attempts that have ended (AWS's `attempts` list); the one running now is this + 1. */
+  attemptsEnded?: number;
 }
 
 export interface BatchClient {
@@ -296,13 +298,14 @@ export class SigV4BatchClient implements BatchClient {
 
   async describeJobs(jobIds: string[]): Promise<BatchJobView[]> {
     if (!jobIds.length) return [];
-    const r = await this.call<{ jobs?: BatchJobView[] }>("DescribeJobs", "/v1/describejobs", {
-      jobs: jobIds.slice(0, 100),
-    });
+    const r = await this.call<{
+      jobs?: (Omit<BatchJobView, "attemptsEnded"> & { attempts?: unknown[] })[];
+    }>("DescribeJobs", "/v1/describejobs", { jobs: jobIds.slice(0, 100) });
     return (r.jobs ?? []).map((j) => ({
       jobId: j.jobId,
       status: j.status,
       statusReason: j.statusReason,
+      attemptsEnded: Array.isArray(j.attempts) ? j.attempts.length : 0,
     }));
   }
 
@@ -341,7 +344,12 @@ export class FakeBatchClient implements BatchClient {
     return Promise.resolve();
   }
 
-  /** The submitted job's environment as a map (tests read the job id / key from it). */
+  /** Batch moved the job on (RUNNING, a spot retry's next attempt, …). */
+  setStatus(jobId: string, status: BatchJobStatus, attemptsEnded = 0, statusReason?: string) {
+    this.statuses.set(jobId, { jobId, status, attemptsEnded, statusReason });
+  }
+
+  /** The submitted job's environment as a map (tests read the job id / token from it). */
   envOf(i: number): Record<string, string> {
     return Object.fromEntries((this.submitted[i]?.environment ?? []).map((e) => [e.name, e.value]));
   }

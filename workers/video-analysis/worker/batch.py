@@ -4,14 +4,17 @@
     academorix-video-batch --self-check [--gpu]
 
 The container gets no bucket credentials and no academy data in its environment. It knows only its
-job id, its academy's public id, the Encore callback URL and a per-job key (derived by the Encore
-service from ``VideoWorkerCallbackSecret``; it signs this job's calls and nothing else). The flow:
+job id, its academy's public id, the Encore callback URL and the job's enrol token (derived by the
+Encore service from ``VideoWorkerCallbackSecret``). The environment is visible to anyone who can
+describe the Batch job, so the token signs ``start`` only, and the service accepts ``start`` once per
+Batch attempt; ``start`` answers this attempt's own key, which signs every later call and lives only
+in this process's memory. The flow:
 
-1. Fetch the model weights from the private weights bucket in the GPU region (job role, read only)
+1. ``start`` (signed with the enrol token): the Encore service answers the attempt key, the job spec
+   and short-lived presigned GET URLs for the video's parts (in the UAE bucket).
+2. Fetch the model weights from the private weights bucket in the GPU region (job role, read only)
    and check their sha256 against ``WEIGHTS_SHA256``. A mismatch stops the job before any video is
-   read (ADR 0042 rule 3).
-2. ``start``: the Encore service answers the job spec and short-lived presigned GET URLs for the
-   video's parts (in the UAE bucket). The parts are streamed into one temporary file.
+   read (ADR 0042 rule 3). Then the parts are streamed into one temporary file.
 3. The analysis runs as ``python -I -m worker.main --job … --out …`` (the worker's own CLI).
 4. ``outputs``: presigned PUT URLs for the result; the result is uploaded.
 5. ``complete``: success with the measured GPU seconds, or failure with a stable error code.
@@ -19,7 +22,7 @@ service from ``VideoWorkerCallbackSecret``; it signs this job's calls and nothin
    kept on the instance, and nothing about the video is logged: log lines name a step and a code,
    never a URL, a spec field or a number from the result.
 
-Every call is signed: ``X-Video-Signature`` = hex HMAC-SHA256(job key, ``<ts>\\n<nonce>\\n<sha256
+Every call is signed: ``X-Video-Signature`` = hex HMAC-SHA256(key, ``<ts>\\n<nonce>\\n<sha256
 of the body>``). The service refuses a stale timestamp (5 minutes) and a nonce it has seen, so a
 call can't be replayed; a retry re-signs with a fresh nonce.
 """
@@ -70,7 +73,7 @@ class Settings:
     job_id: str
     tenant_id: str
     callback_url: str
-    job_key_hex: str
+    enrol_token_hex: str
     weights_bucket: str
     weights_key: str
     weights_sha256: str
@@ -83,7 +86,7 @@ class Settings:
             "VIDEO_JOB_ID",
             "VIDEO_TENANT_ID",
             "VIDEO_CALLBACK_URL",
-            "VIDEO_JOB_KEY",
+            "VIDEO_ENROL_TOKEN",
             "WEIGHTS_BUCKET",
             "WEIGHTS_KEY",
             "WEIGHTS_SHA256",
@@ -97,7 +100,7 @@ class Settings:
             job_id=env["VIDEO_JOB_ID"],
             tenant_id=env["VIDEO_TENANT_ID"],
             callback_url=env["VIDEO_CALLBACK_URL"],
-            job_key_hex=env["VIDEO_JOB_KEY"],
+            enrol_token_hex=env["VIDEO_ENROL_TOKEN"],
             weights_bucket=env["WEIGHTS_BUCKET"],
             weights_key=env["WEIGHTS_KEY"],
             weights_sha256=env["WEIGHTS_SHA256"].lower(),
@@ -202,15 +205,31 @@ class IO:
 
 
 class Callback:
-    """Signed calls to the Encore worker endpoint; retries re-sign with a fresh nonce."""
+    """Signed calls to the Encore worker endpoint; retries re-sign with a fresh nonce.
+
+    ``start`` is signed with the enrol token and its answer carries this attempt's key; every later
+    call is signed with that key (held in memory only, never logged or written)."""
 
     def __init__(self, s: Settings, io: IO, attempts: int = 5):
         self.s, self.io, self.attempts = s, io, attempts
+        self.key_hex: Optional[str] = None
+
+    def start(self) -> dict:
+        started = self.call("start")
+        key = started.pop("key", None)
+        if not isinstance(key, str) or len(key) != 64:
+            self.io.log("video-batch: start answered no attempt key")
+            raise JobError("worker_failed")
+        self.key_hex = key
+        return started
 
     def call(self, action: str, **fields: Any) -> dict:
         payload = {"v": 1, "tenantId": self.s.tenant_id, "jobId": self.s.job_id, "action": action}
         payload.update(fields)
         body = json.dumps(payload, separators=(",", ":")).encode()
+        key = self.s.enrol_token_hex if action == "start" else self.key_hex
+        if key is None:
+            raise JobError("worker_failed")  # no accepted start: nothing else can be signed
         last = 0
         for attempt in range(self.attempts):
             ts = str(int(self.io.clock()))
@@ -219,7 +238,7 @@ class Callback:
                 "Content-Type": "application/json",
                 "X-Video-Timestamp": ts,
                 "X-Video-Nonce": nonce,
-                "X-Video-Signature": sign(self.s.job_key_hex, ts, nonce, body),
+                "X-Video-Signature": sign(key, ts, nonce, body),
             }
             try:
                 status, raw = self.io.post(self.s.callback_url, body, headers)
@@ -267,10 +286,10 @@ def run(s: Settings, io: IO) -> int:
     work = tempfile.mkdtemp(prefix="vjob-", dir=s.work_root)
     os.chmod(work, 0o700)
     try:
+        io.log("video-batch: start")
+        started = cb.start()
         io.log("video-batch: weights")
         weights = _fetch_weights(s, io, work)
-        io.log("video-batch: start")
-        started = cb.call("start")
         video = os.path.join(work, "input.video")
         _stream_input(io, list(started.get("input") or []), video)
         spec = dict(started.get("spec") or {})

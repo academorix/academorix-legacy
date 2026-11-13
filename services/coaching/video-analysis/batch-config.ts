@@ -47,7 +47,7 @@ export const BATCH_UNAVAILABLE =
 export interface BatchRuntime {
   client: BatchClient;
   target: BatchTarget;
-  /** The callback secret (per-job keys derive from it). */
+  /** The callback secret (each job's enrol and attempt keys derive from it). */
   secret: string;
   /** Where the worker calls back: this environment's public API origin + the worker route. */
   callbackUrl: string;

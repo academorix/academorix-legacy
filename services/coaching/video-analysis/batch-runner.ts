@@ -6,24 +6,34 @@ import { files } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs } from "../../lib/synthetic-auth";
 import { videoAllowance, type VideoReleaseReason } from "./allowance";
-import type { BatchJobView } from "./batch-client";
+import type { BatchClient, BatchJobView } from "./batch-client";
 import { batchRuntime, type BatchRuntime } from "./batch-config";
 import { workerNonces } from "./cache";
 import { VideoJobRow, VideoMatchRow, type VideoJob } from "./entities";
 import { inTenant, ingestResult } from "./pipeline";
 import { attemptSeconds } from "./batch-plan";
 import type { RunOutcome, VideoJobRunner, VideoJobSpec } from "./runner";
-import { deriveJobKey, verifyWorkerCall, type WorkerCallHeaders } from "./worker-auth";
+import {
+  deriveAttemptKey,
+  deriveEnrolKey,
+  verifyWorkerCall,
+  type WorkerCallHeaders,
+} from "./worker-auth";
 
 /*
  * The AWS Batch runner (ADR 0045): GPU work in the GPU stack's region, academy data never stored
  * there. The flow, all of it re-checked on the server:
  *
  *   submit    startWorkflow → BatchRunner.run: SubmitJob with the job id, the academy's public id,
- *             the callback URL and a per-job key (worker-auth.ts); nothing else. The job is
+ *             the callback URL and the job's enrol token (worker-auth.ts); nothing else. The job is
  *             `queued` with a deadline (queue allowance + 2 attempts of ~3x the video's length).
- *   start     the worker's signed call: `running`, attempts + 1, and in return the job spec and
- *             fresh presigned GET URLs (1 hour) for the video's parts in the UAE bucket.
+ *             The enrol token is visible to anyone who can describe the Batch job, so it signs
+ *             `start` only, and
+ *   start     is accepted ONCE per AWS Batch attempt, only while Batch itself reports that attempt
+ *             starting or running: `running`, attempts = Batch's attempt number, and in return the
+ *             attempt's own key (signs `outputs` / `complete`), the job spec and fresh presigned GET
+ *             URLs (1 hour) for the video's parts in the UAE bucket. A second start in the same
+ *             attempt (a copied token) is refused; a spot retry's next attempt may start again.
  *   outputs   presigned PUT URLs (15 minutes) for `result.json` (and clips, the clips lane).
  *   complete  succeeded → the result is read back, validated and loaded exactly like the fake's
  *             (pipeline.ts `ingestResult`, as the coach who started it: a server-built caller with
@@ -54,11 +64,16 @@ export class BatchRunner implements VideoJobRunner {
 
   async run(spec: VideoJobSpec): Promise<RunOutcome> {
     if (!spec.tenantId) throw APIError.internal("batch runner needs the job's academy");
+    // No key that can read video goes here: DescribeJobs, the ECS console, task metadata and
+    // CloudTrail show this environment. The enrol token only starts one attempt (module comment).
     const env = [
       { name: "VIDEO_JOB_ID", value: spec.jobId },
       { name: "VIDEO_TENANT_ID", value: spec.tenantId },
       { name: "VIDEO_CALLBACK_URL", value: this.rt.callbackUrl },
-      { name: "VIDEO_JOB_KEY", value: deriveJobKey(this.rt.secret, spec.tenantId, spec.jobId) },
+      {
+        name: "VIDEO_ENROL_TOKEN",
+        value: deriveEnrolKey(this.rt.secret, spec.tenantId, spec.jobId),
+      },
     ];
     const r = await this.rt.client.submitJob({
       // Batch names allow letters, digits, - and _ only; the job's uuid keeps it unique.
@@ -174,7 +189,7 @@ const MAX_BODY = 64 * 1024;
 export async function handleWorkerCall(
   rawBody: string,
   headers: WorkerCallHeaders,
-  rt: { secret: string | null },
+  rt: { secret: string | null; client?: BatchClient | null },
   nowS = Math.floor(Date.now() / 1000),
 ): Promise<WorkerReply> {
   if (!rt.secret) return reply(503, { error: "not configured" });
@@ -189,10 +204,22 @@ export async function handleWorkerCall(
   const jobId = typeof msg.jobId === "string" ? msg.jobId : "";
   if (msg.v !== 1 || !tryFromPublicId("tenant", tenantId) || !tryFromPublicId("videoJob", jobId))
     return reply(400, { error: "malformed" });
+  // `start` is signed with the enrol key; everything else with the current attempt's key, which
+  // exists only once a start was accepted (attempts ≥ 1). An unknown job verifies against a key
+  // nobody holds, so it reads as a bad signature (no existence leak).
+  let keyHex: string;
+  if (msg.action === "start") keyHex = deriveEnrolKey(rt.secret, tenantId, jobId);
+  else {
+    const row = await inTenant(tenantId, (em) => em.findOne(VideoJobRow, { id: jobId as never }));
+    keyHex = deriveAttemptKey(
+      rt.secret,
+      tenantId,
+      jobId,
+      row && row.attempts > 0 ? row.attempts : -1,
+    );
+  }
   const auth = await verifyWorkerCall({
-    secret: rt.secret,
-    tenantId,
-    jobId,
+    keyHex,
     headers,
     body: rawBody,
     nowS,
@@ -208,7 +235,7 @@ export async function handleWorkerCall(
   if (!auth.ok) return reply(auth.reason === "replayed" ? 409 : 401, { error: auth.reason });
 
   try {
-    return await dispatchWorkerCall(tenantId, jobId, msg, nowS);
+    return await dispatchWorkerCall(tenantId, jobId, msg, nowS, rt.secret, rt.client ?? null);
   } catch (e) {
     // A refusal from a service we call is the worker's 4xx (it stops); anything else is a 5xx
     // (it retries with a fresh signature).
@@ -232,6 +259,8 @@ async function dispatchWorkerCall(
   jobId: string,
   msg: Record<string, unknown>,
   nowS: number,
+  secret: string,
+  client: BatchClient | null,
 ): Promise<WorkerReply> {
   const job = await inTenant(tenantId, (em) => em.findOne(VideoJobRow, { id: jobId as never }));
   if (!job || job.runner !== "batch") return reply(404, { error: "not found" });
@@ -242,21 +271,37 @@ async function dispatchWorkerCall(
       if (settled) return reply(409, { error: "job settled", status: job.status });
       if (job.deadlineAt && job.deadlineAt.getTime() < nowS * 1000)
         return reply(409, { error: "deadline passed" });
-      const m = await inTenant(tenantId, async (em) => {
-        const j = await em.findOneOrFail(VideoJobRow, { id: jobId as never });
-        // `running` again is a Batch retry after a spot interruption: one more attempt.
-        j.status = "running";
-        j.attempts += 1;
-        j.startedAt = new Date(nowS * 1000);
-        await em.flush();
-        return em.findOneOrFail(VideoMatchRow, { id: j.matchId as never });
-      });
+      // Batch's own view decides which attempt this is (5xx: the worker retries shortly).
+      if (!client || !job.externalId) return reply(503, { error: "not ready" });
+      const [view] = await client.describeJobs([job.externalId]);
+      if (!view) return reply(503, { error: "not ready" });
+      if (view.status !== "STARTING" && view.status !== "RUNNING")
+        return reply(409, { error: "attempt not running" });
+      const attempt = (view.attemptsEnded ?? 0) + 1;
+      // Once per attempt, atomically: a copied enrol token can't start the same attempt again.
+      const won = await inTenant(tenantId, (em) =>
+        em.nativeUpdate(
+          VideoJobRow,
+          {
+            id: jobId as never,
+            attempts: { $lt: attempt },
+            status: { $in: ["queued", "running"] },
+          },
+          { status: "running", attempts: attempt, startedAt: new Date(nowS * 1000) },
+        ),
+      );
+      if (won !== 1) return reply(409, { error: "attempt already started" });
+      const m = await inTenant(tenantId, (em) =>
+        em.findOneOrFail(VideoMatchRow, { id: job.matchId as never }),
+      );
       if (!m.fileId || m.videoState !== "stored") {
         await failBatchJob(tenantId, jobId, "input_unavailable");
         return reply(409, { error: "video not stored" });
       }
       const input = await files.videoJobInputUrls({ tenantId, ownerId: m.id, fileId: m.fileId });
       return reply(200, {
+        // This attempt's key: in this HTTPS answer only, never stored, logged or in Batch.
+        key: deriveAttemptKey(secret, tenantId, jobId, attempt),
         spec: job.workerSpec ?? {},
         input: input.parts,
         expiresAt: input.expiresAt,

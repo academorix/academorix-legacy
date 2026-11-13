@@ -1,7 +1,8 @@
 """The AWS Batch entrypoint (worker/batch.py, ADR 0045) with every network call faked.
 
 Checks: weights hash gate before any video is read, signed calls (the shared test vector the
-Encore side checks too), input parts streamed in order with their sizes, the measured GPU seconds,
+Encore side checks too; ``start`` with the enrol token only, everything after with the attempt key
+``start`` answered), input parts streamed in order with their sizes, the measured GPU seconds,
 the result uploaded only through the presigned PUT, failure reported with a stable code, and the
 temporary directory gone afterwards whatever happened.
 """
@@ -18,7 +19,8 @@ from worker import batch
 
 WEIGHTS = b"fake-weights-bytes"
 WEIGHTS_SHA = hashlib.sha256(WEIGHTS).hexdigest()
-KEY = "11" * 32
+ENROL = "11" * 32
+ATTEMPT_KEY = "22" * 32
 
 # Shared with services/coaching/video-analysis/worker-auth.test.ts: same inputs, same signature.
 VECTOR = {
@@ -40,7 +42,7 @@ def settings(tmp_path, **kw) -> batch.Settings:
         job_id="vjb_1",
         tenant_id="ten_1",
         callback_url="https://api.example.test/video/worker/callback",
-        job_key_hex=KEY,
+        enrol_token_hex=ENROL,
         weights_bucket="weights",
         weights_key="football/v2/weights.pt",
         weights_sha256=WEIGHTS_SHA,
@@ -53,7 +55,10 @@ def settings(tmp_path, **kw) -> batch.Settings:
 class FakeService:
     """The Encore endpoint: verifies every signature and records the calls."""
 
-    def __init__(self, parts=((1, b"abc"), (2, b"defg")), refuse: set[str] = frozenset()):
+    def __init__(
+        self, parts=((1, b"abc"), (2, b"defg")), refuse: set[str] = frozenset(), key=ATTEMPT_KEY
+    ):
+        self.key = key
         self.parts = dict(parts)
         self.calls: list[dict] = []
         self.nonces: set[str] = set()
@@ -62,16 +67,19 @@ class FakeService:
 
     def post(self, url, body, headers):
         ts, nonce = headers["X-Video-Timestamp"], headers["X-Video-Nonce"]
-        assert headers["X-Video-Signature"] == batch.sign(KEY, ts, nonce, body)
+        msg = json.loads(body)
+        # The enrol token signs start and nothing else; the attempt key signs everything after.
+        want = ENROL if msg["action"] == "start" else ATTEMPT_KEY
+        assert headers["X-Video-Signature"] == batch.sign(want, ts, nonce, body)
         assert nonce not in self.nonces, "a nonce is never reused"
         self.nonces.add(nonce)
-        msg = json.loads(body)
         self.calls.append(msg)
         if msg["action"] in self.refuse:
             return 409, b'{"error":"refused"}'
         if msg["action"] == "start":
             return 200, json.dumps(
                 {
+                    **({"key": self.key} if self.key else {}),
                     "spec": {"jobId": "vjb_1", "durationS": 600, "analysisFps": 5},
                     "input": [
                         {"partNumber": n, "url": f"https://s3.test/part/{n}", "sizeBytes": len(b)}
@@ -147,9 +155,21 @@ def test_happy_path(tmp_path):
 
 def test_weights_mismatch_stops_before_any_video(tmp_path):
     svc = FakeService()
-    assert batch.run(settings(tmp_path), make_io(svc, weights=b"tampered")) == 4
-    assert [c["action"] for c in svc.calls] == ["complete"]
-    assert svc.calls[0]["errorCode"] == "weights_mismatch"
+    io = make_io(svc, weights=b"tampered")
+    io.download = lambda *a: pytest.fail("no video is read with the wrong weights")
+    assert batch.run(settings(tmp_path), io) == 4
+    assert [c["action"] for c in svc.calls] == ["start", "complete"]
+    assert svc.calls[-1]["errorCode"] == "weights_mismatch"
+    assert os.listdir(tmp_path) == []
+
+
+def test_a_start_without_an_attempt_key_stops_and_signs_nothing_else(tmp_path):
+    svc = FakeService(key=None)
+    io = make_io(svc)
+    io.download = lambda *a: pytest.fail("no download without an attempt key")
+    assert batch.run(settings(tmp_path), io) == 4
+    # Not even complete: the enrol token never signs anything but start.
+    assert [c["action"] for c in svc.calls] == ["start"]
     assert os.listdir(tmp_path) == []
 
 
@@ -182,7 +202,8 @@ def test_refused_start_does_not_retry_and_nothing_is_downloaded(tmp_path):
     io = make_io(svc)
     io.download = lambda *a: pytest.fail("no download after a refused start")
     assert batch.run(settings(tmp_path), io) == 4
-    assert [c["action"] for c in svc.calls] == ["start", "complete"]
+    # No attempt key: the job can't report (the service's poll settles it from Batch's view).
+    assert [c["action"] for c in svc.calls] == ["start"]
 
 
 def test_server_errors_retry_with_fresh_nonces(tmp_path):
@@ -208,14 +229,14 @@ def test_settings_need_https_and_every_value():
         "VIDEO_JOB_ID": "vjb_1",
         "VIDEO_TENANT_ID": "ten_1",
         "VIDEO_CALLBACK_URL": "http://insecure.test/cb",
-        "VIDEO_JOB_KEY": KEY,
+        "VIDEO_ENROL_TOKEN": ENROL,
         "WEIGHTS_BUCKET": "b",
         "WEIGHTS_KEY": "k",
         "WEIGHTS_SHA256": WEIGHTS_SHA,
     }
     with pytest.raises(SystemExit, match="https"):
         batch.Settings.from_env(env)
-    with pytest.raises(SystemExit, match="VIDEO_JOB_KEY"):
-        batch.Settings.from_env({**env, "VIDEO_JOB_KEY": ""})
+    with pytest.raises(SystemExit, match="VIDEO_ENROL_TOKEN"):
+        batch.Settings.from_env({**env, "VIDEO_ENROL_TOKEN": ""})
     ok = batch.Settings.from_env({**env, "VIDEO_CALLBACK_URL": "https://api.test/cb"})
     assert ok.detector == "rf-detr" and ok.weights_sha256 == WEIGHTS_SHA

@@ -13,7 +13,7 @@ import { getOrm } from "./orm";
  * The GPU worker's endpoint and the Batch poll (ADR 0045).
  *
  * `POST /video/worker/callback` is public (the worker runs in AWS, outside Encore) but accepts only
- * calls signed with the job's own key (worker-auth.ts): no session, no tenant from a header — the
+ * calls signed with the job's own keys (worker-auth.ts): no session, no tenant from a header — the
  * academy and job come from the signed body and are checked against our own rows. It answers JSON
  * with a status code the worker acts on (2xx done, 409 / 401 refused, 5xx retry). Nothing about the
  * video is logged; refusals log the reason code only.
@@ -49,7 +49,7 @@ export const videoWorkerCallback = api.raw(
           nonce: h("x-video-nonce"),
           signature: h("x-video-signature"),
         },
-        { secret: workerSecret() },
+        { secret: workerSecret(), client: batchRuntime()?.client ?? null },
       );
       status = r.status;
       body = r.body;

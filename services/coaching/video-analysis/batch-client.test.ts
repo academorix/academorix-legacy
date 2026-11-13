@@ -51,7 +51,17 @@ function fakeAws() {
     if (url.endsWith("/v1/submitjob")) return Promise.resolve(Response.json({ jobId: "aws-1" }));
     if (url.endsWith("/v1/describejobs"))
       return Promise.resolve(
-        Response.json({ jobs: [{ jobId: "aws-1", status: "RUNNING", jobQueue: "q", extra: 1 }] }),
+        Response.json({
+          jobs: [
+            {
+              jobId: "aws-1",
+              status: "RUNNING",
+              jobQueue: "q",
+              extra: 1,
+              attempts: [{ statusReason: "Host EC2 (instance i-1) terminated." }],
+            },
+          ],
+        }),
       );
     if (url.endsWith("/v1/terminatejob")) return Promise.resolve(Response.json({}));
     return Promise.resolve(new Response("{}", { status: 404 }));
@@ -110,7 +120,7 @@ describe("SigV4BatchClient", () => {
     });
     // The assumed session is cached: two more calls, no more STS.
     expect(await c.describeJobs(["aws-1"])).toEqual([
-      { jobId: "aws-1", status: "RUNNING", statusReason: undefined },
+      { jobId: "aws-1", status: "RUNNING", statusReason: undefined, attemptsEnded: 1 },
     ]);
     await c.terminateJob("aws-1", "Academorix: deadline passed");
     expect(aws.calls.filter((x) => x.url.startsWith("https://sts.")).length).toBe(2);

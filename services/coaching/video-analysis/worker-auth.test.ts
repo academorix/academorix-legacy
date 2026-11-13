@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { deriveJobKey, signWorkerCall, verifyWorkerCall } from "./worker-auth";
+import { deriveAttemptKey, deriveEnrolKey, signWorkerCall, verifyWorkerCall } from "./worker-auth";
 
 /*
  * Signed worker calls (ADR 0045), pure: the shared vector (the Python worker's test_batch.py checks
@@ -21,7 +21,7 @@ const J = "vjb_a";
 
 function signed(body: string, ts: number, opts: { tenant?: string; nonce?: string } = {}) {
   const nonce = opts.nonce ?? "a".repeat(32);
-  const key = deriveJobKey(SECRET, opts.tenant ?? T, J);
+  const key = deriveAttemptKey(SECRET, opts.tenant ?? T, J, 1);
   return { timestamp: String(ts), nonce, signature: signWorkerCall(key, String(ts), nonce, body) };
 }
 
@@ -30,19 +30,40 @@ const verify = (
   body: string,
   nowS: number,
   seen: (n: string) => Promise<boolean> = () => Promise.resolve(false),
-) => verifyWorkerCall({ secret: SECRET, tenantId: T, jobId: J, headers, body, nowS, seen });
+) =>
+  verifyWorkerCall({
+    keyHex: deriveAttemptKey(SECRET, T, J, 1),
+    headers,
+    body,
+    nowS,
+    seen,
+  });
 
 describe("worker call signatures", () => {
   it("matches the shared vector", () => {
     expect(signWorkerCall(VECTOR.key, VECTOR.ts, VECTOR.nonce, VECTOR.body)).toBe(VECTOR.signature);
   });
 
-  it("keys differ per academy and per job", () => {
-    const k = deriveJobKey(SECRET, T, J);
+  it("keys differ per academy, per job and per attempt; the enrol key is none of them", () => {
+    const k = deriveAttemptKey(SECRET, T, J, 1);
     expect(k).toMatch(/^[0-9a-f]{64}$/);
-    expect(deriveJobKey(SECRET, "ten_b", J)).not.toBe(k);
-    expect(deriveJobKey(SECRET, T, "vjb_b")).not.toBe(k);
-    expect(deriveJobKey("other-secret", T, J)).not.toBe(k);
+    expect(deriveAttemptKey(SECRET, "ten_b", J, 1)).not.toBe(k);
+    expect(deriveAttemptKey(SECRET, T, "vjb_b", 1)).not.toBe(k);
+    expect(deriveAttemptKey("other-secret", T, J, 1)).not.toBe(k);
+    expect(deriveAttemptKey(SECRET, T, J, 2)).not.toBe(k);
+    const enrol = deriveEnrolKey(SECRET, T, J);
+    expect(enrol).toMatch(/^[0-9a-f]{64}$/);
+    expect([1, 2, 3].map((n) => deriveAttemptKey(SECRET, T, J, n))).not.toContain(enrol);
+  });
+
+  it("the enrol key (the only one in the job's environment) can't sign an attempt's calls", async () => {
+    const body = '{"v":1}';
+    const nonce = "c".repeat(32);
+    const byEnrol = signWorkerCall(deriveEnrolKey(SECRET, T, J), "1000", nonce, body);
+    expect(await verify({ timestamp: "1000", nonce, signature: byEnrol }, body, 1000)).toEqual({
+      ok: false,
+      reason: "bad_signature",
+    });
   });
 
   it("accepts a fresh, correctly signed call", async () => {

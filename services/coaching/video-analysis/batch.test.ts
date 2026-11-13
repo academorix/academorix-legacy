@@ -19,8 +19,9 @@ import { signWorkerCall } from "./worker-auth";
 
 /*
  * The AWS Batch runner end to end with a fake Batch client (ADR 0045): submit (job queued, only
- * ids, the callback URL and a per-job key go to Batch), the worker's signed start / outputs /
- * complete (valid, expired, forged, replayed), the result loaded exactly like the fake's and the
+ * ids, the callback URL and an enrol token go to Batch), the worker's signed start / outputs /
+ * complete (valid, expired, forged, replayed; start once per Batch attempt, only while Batch runs
+ * it, and the enrol token signing nothing else), the result loaded exactly like the fake's and the
  * allowance settled, a worker-reported failure and a Batch failure released, the poll's timeout
  * terminating the job, deletion cancelling it, a submit error, a refused reservation, and the flag
  * left at "fake" never touching Batch.
@@ -90,6 +91,13 @@ async function uploadedMatch(fixtureId: string) {
 }
 
 let nonceN = 0;
+/** The attempt key each job's last accepted start answered (the worker keeps it in memory). */
+const attemptKeys = new Map<string, string>();
+const enrolToken = (jobId: string) =>
+  fake.envOf(fake.submitted.findIndex((s) => envHas(s, jobId))).VIDEO_ENROL_TOKEN!;
+/** Batch reports the job's attempt running (what the worker's start needs). */
+const running = async (jobId: string, attemptsEnded = 0) =>
+  fake.setStatus((await job(jobId)).externalId!, "RUNNING", attemptsEnded);
 /** One signed worker call, as the Python worker makes it. */
 function call(
   jobId: string,
@@ -101,11 +109,17 @@ function call(
   const tenantId = opts.tenantId ?? w.tenantId;
   const body = JSON.stringify({ v: 1, tenantId, jobId, action, ...fields });
   const key =
-    opts.key ?? fake.envOf(fake.submitted.findIndex((s) => envHas(s, jobId))).VIDEO_JOB_KEY!;
+    opts.key ??
+    (action === "start" ? enrolToken(jobId) : (attemptKeys.get(jobId) ?? "00".repeat(32)));
   const ts = String(opts.ts ?? nowS);
   const nonce = opts.nonce ?? (++nonceN).toString(16).padStart(32, "0");
   const headers = { timestamp: ts, nonce, signature: signWorkerCall(key, ts, nonce, body) };
-  return { run: () => handleWorkerCall(body, headers, { secret: SECRET }, nowS), headers, body };
+  const run = async () => {
+    const r = await handleWorkerCall(body, headers, { secret: SECRET, client: fake }, nowS);
+    if (action === "start" && r.status === 200) attemptKeys.set(jobId, String(r.body.key));
+    return r;
+  };
+  return { run, headers, body };
 }
 const envHas = (s: FakeBatchClient["submitted"][number], jobId: string) =>
   s.environment.some((e) => e.name === "VIDEO_JOB_ID" && e.value === jobId);
@@ -146,7 +160,7 @@ describe("batch runner", () => {
   let matchId = "";
   let jobId = "";
 
-  it("submits: queued, a deadline, only ids, the callback and a per-job key go to Batch", async () => {
+  it("submits: queued, a deadline, only ids, the callback and an enrol token go to Batch", async () => {
     await setRunner("batch");
     const r = await uploadedMatch(w.fixtureId);
     matchId = r.matchId;
@@ -164,13 +178,13 @@ describe("batch runner", () => {
     const env = fake.envOf(0);
     expect(Object.keys(env).sort()).toEqual([
       "VIDEO_CALLBACK_URL",
+      "VIDEO_ENROL_TOKEN",
       "VIDEO_JOB_ID",
-      "VIDEO_JOB_KEY",
       "VIDEO_TENANT_ID",
     ]);
     expect(env.VIDEO_CALLBACK_URL).toBe("https://api.example.test/video/worker/callback");
-    expect(env.VIDEO_JOB_KEY).toMatch(/^[0-9a-f]{64}$/);
-    expect(env.VIDEO_JOB_KEY).not.toContain(SECRET);
+    expect(env.VIDEO_ENROL_TOKEN).toMatch(/^[0-9a-f]{64}$/);
+    expect(env.VIDEO_ENROL_TOKEN).not.toContain(SECRET);
     const j = await job(jobId);
     expect(j.externalId).toBe("aws-job-1");
     expect(j.deadlineAt!.getTime()).toBeGreaterThan(Date.now());
@@ -181,6 +195,13 @@ describe("batch runner", () => {
   });
 
   it("start: signed calls only; expired, forged and replayed calls are refused", async () => {
+    // Batch hasn't started the container yet: the token (visible in DescribeJobs) starts nothing.
+    expect(await call(jobId, "start").run()).toEqual({
+      status: 409,
+      body: { error: "attempt not running" },
+    });
+    expect(await job(jobId)).toMatchObject({ status: "queued", attempts: 0 });
+    await running(jobId);
     const now = Math.floor(Date.now() / 1000);
     expect((await call(jobId, "start", {}, { ts: now - 301, nowS: now }).run()).body).toEqual({
       error: "expired",
@@ -200,10 +221,42 @@ describe("batch runner", () => {
     expect(input.reduce((n, p) => n + p.sizeBytes, 0)).toBe(4096);
     expect(await job(jobId)).toMatchObject({ status: "running", attempts: 1 });
 
-    const replay = await handleWorkerCall(ok.body, ok.headers, { secret: SECRET });
+    expect(r.body.key).toMatch(/^[0-9a-f]{64}$/);
+    expect(r.body.key).not.toBe(enrolToken(jobId));
+
+    const replay = await handleWorkerCall(ok.body, ok.headers, { secret: SECRET, client: fake });
     expect(replay).toEqual({ status: 409, body: { error: "replayed" } });
     // No callback secret: the endpoint is closed.
     expect((await handleWorkerCall(ok.body, ok.headers, { secret: null })).status).toBe(503);
+  });
+
+  it("a copied enrol token can't start the attempt again, sign outputs, or reuse a retired key", async () => {
+    // Anyone who read the Batch job's environment holds the token: a second start is refused.
+    expect(await call(jobId, "start").run()).toEqual({
+      status: 409,
+      body: { error: "attempt already started" },
+    });
+    expect((await job(jobId)).attempts).toBe(1);
+    // The token never signs anything but start.
+    const byToken = await call(
+      jobId,
+      "outputs",
+      { outputs: [{ name: "result.json" }] },
+      {
+        key: enrolToken(jobId),
+      },
+    ).run();
+    expect(byToken).toEqual({ status: 401, body: { error: "bad_signature" } });
+    const done = await call(
+      jobId,
+      "complete",
+      { status: "failed", errorCode: "worker_failed" },
+      {
+        key: enrolToken(jobId),
+      },
+    ).run();
+    expect(done).toEqual({ status: 401, body: { error: "bad_signature" } });
+    expect((await job(jobId)).status).toBe("running");
   });
 
   it("outputs: presigned PUT URLs for the allowed names only", async () => {
@@ -249,6 +302,8 @@ describe("batch runner", () => {
 
   it("a failure the worker reports fails the job and releases the videos", async () => {
     const r = await uploadedMatch(w.fixture2Id);
+    await running(r.jobId);
+    expect((await call(r.jobId, "start").run()).status).toBe(200);
     const res = await call(r.jobId, "complete", {
       status: "failed",
       errorCode: "weights_mismatch",
@@ -275,6 +330,7 @@ describe("batch runner", () => {
   it("the poll: a Batch failure fails the job; a success without a result is no_result", async () => {
     const r = await uploadedMatch(w.fixture2Id);
     const ext = (await job(r.jobId)).externalId!;
+    await running(r.jobId);
     expect((await call(r.jobId, "start").run()).status).toBe(200);
     fake.statuses.set(ext, { jobId: ext, status: "SUCCEEDED" });
     expect(await pollTenant(w.tenantId, rt)).toMatchObject({ failed: 1, loaded: 0 });
@@ -292,6 +348,33 @@ describe("batch runner", () => {
     expect(await job(r2.jobId)).toMatchObject({ status: "failed", errorCode: "worker_failed" });
     expect(allowance).toContainEqual({ op: "release", refId: r2.jobId, extra: "failed" });
     await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: r2.matchId }, as());
+  });
+
+  it("a spot retry's next attempt starts again with a new key; the old attempt's key is retired", async () => {
+    const r = await uploadedMatch(w.fixture2Id);
+    await running(r.jobId);
+    expect((await call(r.jobId, "start").run()).status).toBe(200);
+    const first = attemptKeys.get(r.jobId)!;
+    // The host was reclaimed: Batch's first attempt ended, the second runs.
+    await running(r.jobId, 1);
+    expect((await call(r.jobId, "start").run()).status).toBe(200);
+    expect(await job(r.jobId)).toMatchObject({ status: "running", attempts: 2 });
+    const second = attemptKeys.get(r.jobId)!;
+    expect(second).not.toBe(first);
+    const stale = await call(
+      r.jobId,
+      "outputs",
+      { outputs: [{ name: "result.json" }] },
+      {
+        key: first,
+      },
+    ).run();
+    expect(stale.status).toBe(401);
+    const fresh = await call(r.jobId, "outputs", { outputs: [{ name: "result.json" }] }).run();
+    expect(fresh.status).toBe(200);
+    // And the second attempt's start is single-use too.
+    expect((await call(r.jobId, "start").run()).status).toBe(409);
+    await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: r.matchId }, as());
   });
 
   it("deleting the match stops its Batch job and gives the videos back", async () => {

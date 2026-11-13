@@ -148,7 +148,7 @@ export function BrandImportCard({
       </div>
       {proposal && choices ? (
         <div aria-live="polite" className="mt-4 space-y-3" data-testid="brand-import-proposal">
-          <p className="text-sm">
+          <p className="type-small">
             {t("console.branding.import.found", { name: proposal.name ?? proposal.domain })}
           </p>
           {offered.length ? (
@@ -180,14 +180,14 @@ export function BrandImportCard({
                       style={{ background: valueOf(f) }}
                     />
                   ) : null}
-                  <code className="text-xs text-muted" dir="ltr">
+                  <code className="type-caption font-mono text-muted" dir="ltr">
                     {valueOf(f)}
                   </code>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted">{t("console.branding.import.nothing")}</p>
+            <p className="type-small text-muted">{t("console.branding.import.nothing")}</p>
           )}
           <div className="flex gap-2">
             <Button

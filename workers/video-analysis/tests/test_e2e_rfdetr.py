@@ -75,6 +75,14 @@ def test_real_pipeline_on_the_sample():
     result = run_job(spec, report=report, weights_path=str(WEIGHTS))
     VideoResultV1.model_validate(result)
     rep = report.as_dict()
+    # How many tracks carry a number confident enough for development (FAMILY_CONFIDENCE, 0.7):
+    # only those can become a reading, and from there a PlayerCard suggestion.
+    top = [m for m in result["metrics"] if m["metric"] == "top_speed_mps"]
+    rep["metricConfidence"] = {
+        "tracks": len(top),
+        "atLeast07": sum(1 for m in top if m["confidence"] >= 0.7),
+        "max": max((m["confidence"] for m in top), default=0.0),
+    }
     (SAMPLE.parent / "last-run-report.json").write_text(json.dumps(rep, indent=2) + "\n", encoding="utf-8")
     assert result["runner"] == "rfdetr"
     assert rep["frames"] >= 5 * 15

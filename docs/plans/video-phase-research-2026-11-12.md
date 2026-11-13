@@ -232,11 +232,12 @@ which needs the owner's decision and a DPIA line.
 | Language (report and summaries, spread over the match) | 0.0020 | 0.0040 | 0.0060 |
 | **Total** | **≈ 0.03** | **≈ 0.05** | **≈ 0.09** |
 
-**First measurement (AI scope wave 2, 2026-11-12; ADR 0042 "Components and licences").** The real
-pipeline (RF-DETR Small, ByteTrack, PaddleOCR on the shirt area, 5 fps) on an Apple M5 laptop (MPS
-for the detector, CPU for OCR, unoptimised PyTorch) took **1.49 s per video second**, about **89
-minutes of machine time per video hour**; the detector alone ran at 11.9 frames/s (≈ 25 minutes per
-video hour at 5 fps), OCR was 54 % of the run. Projection for `g6.xlarge` (NVIDIA L4, not yet
+**Measured (AI scope wave 2, 2026-11-12 and 2026-11-13; ADR 0042 "Components and licences").** The
+real pipeline (RF-DETR Small, ByteTrack, PaddleOCR on the shirt area, 5 fps) on an Apple M5 laptop
+(MPS for the detector, CPU for OCR, unoptimised PyTorch), three runs on a 16.9 s 1080p clip: **3.4-4.4
+frames/s end to end, 1.15-1.49 s per video second**, so about **70-90 minutes of machine time per
+video hour**; the detector alone ran at 11.9-14.8 frames/s (≈ 20-25 minutes per video hour at 5
+fps), and OCR was about half of every run. Projection for `g6.xlarge` (NVIDIA L4, not yet
 measured): RF-DETR Small is a few milliseconds a frame there and OCR moves to the GPU, so **about 10
 GPU-minutes per video hour at 5 fps, about 20 at 10 fps** (0.17-0.33 GPU-minutes per match minute),
 well under the 1.5 planning figure. Until a g6 run is measured, plan on **0.5 GPU-minutes per match

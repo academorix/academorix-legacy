@@ -114,15 +114,15 @@ the owner ever allows it, happens on our own GPUs in me-central-1. Counsel confi
 `roboflow-jvuqo/football-players-detection-3zvbc` (adult professional broadcast frames; classes
 ball, goalkeeper, player, referee). Its Universe copies list **CC BY 4.0** (attribution: Roboflow,
 "football-players-detection" dataset). The original project page refused the automated check
-(HTTP 403) and the Roboflow connector was not connected during this slice, so the owner confirms
-the licence field in the Roboflow app (`figentras-workspace` → the project → Overview → License).
+(HTTP 403, again on 2026-11-13) and the Roboflow connector answered "needs to be connected" on
+2026-11-12 and again on 2026-11-13, so the owner confirms the licence field in the Roboflow app (`figentras-workspace` → the project → Overview → License).
 The frames are widely reported to come from the DFL Bundesliga Data Shootout competition videos;
 if so, that source's terms also apply — owner and counsel to check before production use.
 
 **The dropped class.** The owner's export dropped a class named like Roboflow's export notice
 ("This dataset was exported…", 4,610 boxes). Whether those boxes were real players needs the
-dataset's annotations, which this slice could not open (connector disconnected); left for the
-owner (Roboflow → the project → Classes → that class → view its images). What the weights show:
+dataset's annotations, which this slice could not open (connector still disconnected on
+2026-11-13, no local copy of the export on this machine); left for the owner (Roboflow → the project → Classes → that class → view its images). What the weights show:
 the checkpoint has five class logits (id 0 plus ball, goalkeeper,
 player, referee as ids 1-4). Over 17 frames of the sample at a 0.01 threshold, id 0 produced **no
 detection at all**, while players (id 3) gave 1,371 candidates (331 above 0.3). So the dropped class
@@ -132,22 +132,35 @@ add a wrong class). The pipeline ignores id 0 either way.
 
 **Measured on this Mac (Apple M5, 16 GB; RF-DETR Small on MPS).** One CC BY-SA 4.0 clip of an adult
 international match (France v Germany, 2018, 1080p, 16.9 s; near stands blacked out; kept under
-`~/.cache/academorix/video-samples/`, never committed), analysed at 5 frames per second:
+`~/.cache/academorix/video-samples/`, never committed), analysed at 5 frames per second. Three runs
+(2026-11-12 and 2026-11-13, other agents' work sharing the machine); the table gives the last run
+and the range:
 
-| Measure | Value |
-| --- | --- |
-| Frames analysed | 85 (5 fps over 16.9 s, 1920 x 1080) |
-| Whole run, wall clock (model load, decode, detect, track, OCR, stats) | 25.2 s = **3.4 frames/s**, **1.49 s per video second** |
-| Detector alone (RF-DETR Small, MPS, unoptimised PyTorch) | 7.1 s = **11.9 frames/s** (about 84 ms a frame) |
-| ByteTrack | 0.18 s |
-| Shirt-number OCR (PaddleOCR on CPU, about once a second per track) | 13.5 s for 135 reads, 44 numbers read (the biggest stage) |
-| Detections per class (total / per frame) | player 1,779 / 20.9; goalkeeper 10 / 0.12; ball 12 / 0.14; referee 3 / 0.04 |
-| Tracking stability | 70 tracks started, 39 kept (seen 1 s or more), mean kept track 4.8 s, median 21 people a frame: **1.86 tracks per person** (a hand-held, panning camera breaks tracks; fragments with the same shirt number are joined) |
+| Measure | Last run (2026-11-13) | Range over 3 runs |
+| --- | --- | --- |
+| Frames analysed | 85 (5 fps over 16.9 s, 1920 x 1080) | same |
+| Whole run, wall clock (model load, decode, detect, track, OCR, stats) | 23.8 s = **3.6 frames/s**, **1.40 s per video second** | 3.4-4.4 frames/s; 1.15-1.49 s per video second |
+| Detector alone (RF-DETR Small, MPS, unoptimised PyTorch) | 6.5 s = **13.0 frames/s** (about 77 ms a frame) | 11.9-14.8 frames/s |
+| ByteTrack | 0.10 s | 0.08-0.18 s |
+| Shirt-number OCR (PaddleOCR on CPU, about once a second per track) | 11.0 s for 135 reads, 44 numbers read (the biggest stage, 46 % of the run) | 9.6-13.5 s |
+| Detections per class (total / per frame) | player 1,779 / 20.9; goalkeeper 10 / 0.12; ball 12 / 0.14; referee 3 / 0.04 | identical every run (deterministic) |
+| Tracking stability | 70 tracks started, 39 kept (seen 1 s or more), mean kept track 4.8 s, median 21 people a frame: **1.86 tracks per person** (a hand-held, panning camera breaks tracks; fragments with the same shirt number are joined) | identical every run |
+| Numbers confident enough for development (0.7) | 3 of 39 tracks (best top-speed confidence 0.79): only tracks seen most of the clip get there | identical |
 
 Reading: players are found reliably on a wide shot; the ball (a few pixels at this distance) is
 found on about one frame in seven at the 0.33 threshold, so ball events and involvements are weak
-on a far camera (the research plan's tiled ball pass is the follow-up). Re-measure with
-`workers/video-analysis/tests/test_e2e_rfdetr.py` (it writes `last-run-report.json`).
+on a far camera (the research plan's tiled ball pass is the follow-up). Confidence follows how much
+of the video a track covers, so on a panning broadcast clip most tracks stay below the family
+threshold and become coach-only numbers; a fixed academy camera should keep tracks far longer.
+Re-measure with `workers/video-analysis/tests/test_e2e_rfdetr.py` (it writes `last-run-report.json`).
+
+**Cost from these numbers.** At 5 fps a video hour is 18,000 frames: on this Mac about 70-90 minutes
+of machine time (1.15-1.49 s per video second), of which the detector is about 20-25 minutes and OCR
+about half. On `g6.xlarge` (NVIDIA L4, not yet measured) RF-DETR Small runs in a few milliseconds a
+frame and OCR moves to the GPU, so the projection stays **about 10 GPU-minutes per video hour at 5
+fps, about 20 at 10 fps**; the planning figure is **30 GPU-minutes per video hour (0.5 per match
+minute)** until a g6 run is measured. Details and the credit mapping:
+`docs/plans/video-phase-research-2026-11-12.md` section 7.
 
 ## Alternatives considered
 

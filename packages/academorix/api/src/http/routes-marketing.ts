@@ -1,6 +1,6 @@
 import type { SitePreviewToken, SitePreviewView } from "../marketing";
 import type { ThemeDraftView } from "../theming";
-import type { HttpRoutes, RouteContext } from "./routes";
+import type { HttpRoutes } from "./routes";
 
 /*
  * Marketing (`MarketingApi`, spec 048) over the `marketing` service, plus the SMS provider
@@ -15,26 +15,6 @@ import type { HttpRoutes, RouteContext } from "./routes";
 const wire = async <T>(p: unknown): Promise<T> => (await p) as T;
 /** Contract inputs use readonly arrays and branded ids; the generated params are plain. */
 const w = <T>(v: T) => v as never;
-
-/**
- * The Website editor's preview endpoints (sites-builder §10) are newer than the generated
- * client: they are called by path through the same base client (same fetcher, auth, tenant
- * hint and error mapping) until it is regenerated; then these become
- * `c.enc.marketing.<function>()` like the rest.
- */
-interface PathCaller {
-  callTypedAPI(
-    method: string,
-    path: string,
-    body?: string,
-    params?: { headers?: Record<string, string>; query?: Record<string, string> },
-  ): Promise<Response>;
-}
-const byPath = (c: RouteContext): PathCaller =>
-  (c.enc.marketing as unknown as { baseClient: PathCaller }).baseClient;
-/** A by-path call's JSON answer (errors are mapped by the base client before this). */
-const json = async <T>(r: Promise<Response>): Promise<T> => (await (await r).json()) as T;
-const key = (idempotencyKey: string) => ({ headers: { "idempotency-key": idempotencyKey } });
 
 export const MARKETING_ROUTES: HttpRoutes = {
   marketingOverview: {
@@ -256,73 +236,49 @@ export const MARKETING_ROUTES: HttpRoutes = {
   mintSitePreview: {
     service: "marketing",
     endpoint: "POST /marketing/site/v2/preview",
-    // To renew, the current token goes in `X-Preview-Token`: the same grant is extended.
-    impl: (c) => async (renewToken) =>
-      json<SitePreviewToken>(
-        byPath(c).callTypedAPI(
-          "POST",
-          "/marketing/site/v2/preview",
-          "{}",
-          renewToken ? { headers: { "x-preview-token": renewToken } } : undefined,
-        ),
-      ),
+    // To renew, the current token goes in `X-Preview-Token`: the same grant is extended. The
+    // browser sets `Origin` itself.
+    impl: (c) => (renewToken) =>
+      wire<SitePreviewToken>(c.enc.marketing.mintSitePreview({ current: renewToken ?? undefined })),
   },
   mintSitePreviewView: {
     service: "marketing",
     endpoint: "POST /marketing/site/v2/preview/view",
-    impl: (c) => (token) =>
-      json<SitePreviewView>(
-        byPath(c).callTypedAPI("POST", "/marketing/site/v2/preview/view", "{}", {
-          headers: { "x-preview-token": token },
-        }),
-      ),
+    impl: (c) => (token) => wire<SitePreviewView>(c.enc.marketing.mintPreviewView({ token })),
   },
   endSitePreview: {
     service: "marketing",
     endpoint: "DELETE /marketing/site/v2/preview",
-    impl: (c) => async () => {
-      await byPath(c).callTypedAPI("DELETE", "/marketing/site/v2/preview");
-    },
+    impl: (c) => () => c.enc.marketing.endSitePreview(),
   },
   siteReferences: {
     service: "marketing",
     endpoint: "GET /marketing/site/references",
-    impl: (c) => (kind) =>
-      json<{ ids: string[] }>(
-        byPath(c).callTypedAPI("GET", "/marketing/site/references", undefined, {
-          query: { kind },
-        }),
-      ),
+    impl: (c) => (kind) => c.enc.marketing.siteReferences({ kind }),
   },
-  // The Website editor's staged brand (tenancy, sites-builder §7.2): by path for the same reason.
+  // The Website editor's staged brand (tenancy, sites-builder §7.2).
   themeDraft: {
     service: "tenancy",
     endpoint: "GET /tenancy/theme/draft",
-    impl: (c) => () => json<ThemeDraftView>(byPath(c).callTypedAPI("GET", "/tenancy/theme/draft")),
+    impl: (c) => () => wire<ThemeDraftView>(c.enc.tenancy.themeDraft()),
   },
   stageThemeDraft: {
     service: "tenancy",
     endpoint: "PATCH /tenancy/theme/draft",
     impl: (c) => (i) =>
-      json<ThemeDraftView>(
-        byPath(c).callTypedAPI(
-          "PATCH",
-          "/tenancy/theme/draft",
-          JSON.stringify({
-            theme: { ...i.theme, logo: { ...i.theme.logo } },
-            baseVersion: i.baseVersion,
-          }),
-          key(i.idempotencyKey),
-        ),
+      wire<ThemeDraftView>(
+        c.enc.tenancy.stageThemeDraft({
+          idempotencyKey: i.idempotencyKey,
+          theme: w({ ...i.theme, logo: { ...i.theme.logo } }),
+          baseVersion: i.baseVersion,
+        }),
       ),
   },
   discardThemeDraft: {
     service: "tenancy",
     endpoint: "DELETE /tenancy/theme/draft",
     impl: (c) => (i) =>
-      json<ThemeDraftView>(
-        byPath(c).callTypedAPI("DELETE", "/tenancy/theme/draft", undefined, key(i.idempotencyKey)),
-      ),
+      wire<ThemeDraftView>(c.enc.tenancy.discardThemeDraft({ idempotencyKey: i.idempotencyKey })),
   },
   personMarketingConsent: {
     service: "marketing",

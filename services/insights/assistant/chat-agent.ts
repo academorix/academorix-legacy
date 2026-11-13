@@ -288,9 +288,11 @@ async function agentWrites(
 /**
  * Item 7 + 8: whether the public help goes with this question. With `ai.helpDocs` and the
  * operator's `ai.routing.smallModel` both on, the small tier classifies the question alone (one
- * word, question-kind.ts); otherwise, or on any failure, the local `looksLikeHowTo` guess.
+ * word, question-kind.ts) as a side task of the same question (`turnId`: metered as its step 0,
+ * so it costs no credit or rate limit of its own); otherwise, or on any failure, the local
+ * `looksLikeHowTo` guess.
  */
-async function helpFor(a: Caller, question: string): Promise<boolean> {
+async function helpFor(a: Caller, question: string, turnId: string): Promise<boolean> {
   const helpOn = await flagOn(a, HELP_FLAG);
   if (!helpOn) return false;
   if (!classifyWithModel({ helpOn, routingOn: await flagOn(a, "ai.routing.smallModel") }))
@@ -303,6 +305,8 @@ async function helpFor(a: Caller, question: string): Promise<boolean> {
         prompt: question,
         maxOutputTokens: 64,
         tier: "small",
+        // A side task of this question (ADR 0038): folded into its credit, not one of its own.
+        turnId,
       },
       { authData: a },
     );
@@ -852,7 +856,7 @@ export function agentSession(
         const ctx = await guard(() => chatContext(kind, recordId));
         const onScreen = ctx ? onScreenRecord(kind, recordId, ctx.facts) : null;
         // Item 7: a how-to question gets the public help (flag off: nothing changes).
-        const help = await helpFor(a, question);
+        const help = await helpFor(a, question, turnId);
         const personas = await personaFlags(a, profile);
         const uiOn = await uiToolsOn(a);
         const screen = uiOn && Array.isArray(f.context?.uiActions) ? f.context.uiActions : [];

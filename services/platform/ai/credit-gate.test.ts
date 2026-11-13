@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { ai, config, support, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
+import { bufferedStepSocket, remoteModel } from "../../lib/ai/remote-model";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { AI_CAP_REACHED, AI_PLATFORM_OFF } from "./api";
 import { resetDay } from "./credits";
@@ -317,6 +318,76 @@ describe("ai.credits.tokenPriced off (the default)", () => {
       ),
     );
     expect(leftovers[0]).toEqual({ holds: "0", alerts: "0" });
+  });
+});
+
+describe("a side task folds into its question (GenerateRequest.turnId)", () => {
+  /** One records step of a question, through the real step endpoint. */
+  const step = async (who: AuthData, turnId: string) => {
+    const model = remoteModel({
+      open: async () => bufferedStepSocket((req) => ai.stepOnce(req, { authData: who })),
+      capability: "assistant.chat",
+      turnId,
+    });
+    const res = await model.doStream({
+      prompt: [{ role: "user", content: [{ type: "text", text: "What is on this week?" }] }],
+    } as never);
+    const reader = res.stream.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value.type === "error") throw value.error;
+    }
+  };
+  const classify = (who: AuthData, turnId?: string) =>
+    ai.generate(
+      {
+        capability: "assistant.classify",
+        system: "One word.",
+        prompt: "How do I add a coach?",
+        maxOutputTokens: 64,
+        ...(turnId ? { turnId } : {}),
+      },
+      { authData: who },
+    );
+  const turnRows = async (A: Academy, turnId: string) =>
+    withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.find(AiUsageRow, { turnId }, { orderBy: { step: "asc" } }),
+    );
+
+  it("token-priced: a classified question costs what an unclassified one costs", async () => {
+    const T = await academy("aicgk");
+    const plain = randomUUID();
+    await step(T.coach, plain);
+    const classified = randomUUID();
+    const c = await classify(T.coach, classified);
+    await step(T.coach, classified);
+    const sum = (rows: readonly { credits?: number | null }[]) =>
+      rows.reduce((n, r) => n + (r.credits ?? 0), 0);
+    const p = await turnRows(T, plain);
+    const k = await turnRows(T, classified);
+    expect(k.map((r) => r.step)).toEqual([0, 1]);
+    expect(k[0]!.id).toBe(c.id);
+    expect(sum(k)).toBe(sum(p));
+  });
+
+  it("legacy count: the classifier is no credit of its own", async () => {
+    const F = await academy("aicgl", { tokenPriced: false });
+    const turnId = randomUUID();
+    await classify(F.coach, turnId);
+    await step(F.coach, turnId);
+    const credits = await withTenant(await getOrm(), { tenantID: F.tenantId }, (em) =>
+      em.execute<{ n: string }[]>(
+        "SELECT COUNT(*)::text AS n FROM ai_usage WHERE outcome = 'ok' AND (step IS NULL OR step = 1)",
+      ),
+    );
+    expect(credits[0]!.n).toBe("1");
+  });
+
+  it("refuses a turnId that is not a question id", async () => {
+    await expect(classify((await academy("aicgx")).coach, "nope")).rejects.toMatchObject({
+      code: "invalid_argument",
+    });
   });
 });
 

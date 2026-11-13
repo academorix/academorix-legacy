@@ -1,5 +1,6 @@
 import { pinClock } from "../support/clock";
 import { expect, test } from "../support/console-test";
+import { horizontalOverflow, pick } from "../support/live/ui";
 import { picker } from "../support/ui";
 
 /*
@@ -121,22 +122,46 @@ test("375px: the navigation opens from a menu button", async ({ page }) => {
   await expect(page.getByRole("treegrid", { name: "Console sections" })).toBeVisible();
 });
 
-test("375px: the language switcher sits in the nav sheet header (row 12.35)", async ({ page }) => {
+test("375px: language is changed in the account sheet's Preferences, right-to-left without overflow", async ({
+  page,
+}) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
-  // Not in the top bar (no room beside the title at 375px)…
-  await expect(page.locator("header").first().getByTestId("language-menu")).toHaveCount(0);
+  // The header language switch left (UX backlog B1-B6): not in the top bar, not in the nav sheet…
+  await expect(page.getByTestId("language-menu")).toHaveCount(0);
   await page
     .getByRole("button", { name: /open navigation|menu/i })
     .first()
     .click();
+  const sections = page.getByRole("treegrid", { name: "Console sections" });
+  await expect(sections).toBeVisible();
+  await expect(page.getByRole("dialog").last().getByTestId("language-menu")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(sections).toBeHidden();
+
+  // …but in Preferences, inside the account sheet the avatar opens.
+  await page
+    .locator("header")
+    .first()
+    .getByRole("button", { name: /^Account/ })
+    .click();
   const sheet = page.getByRole("dialog").last();
-  const language = sheet.getByTestId("language-menu");
-  await expect(language).toBeVisible();
-  const box = (await language.boundingBox())!;
-  expect(box.width).toBeGreaterThanOrEqual(43.5);
-  await language.click();
-  await expect(page.getByRole("listbox", { name: "Language" })).toBeVisible();
+  const preferences = sheet.getByTestId("account-row-preferences");
+  await expect(preferences).toBeVisible();
+  const box = (await preferences.boundingBox())!;
+  expect(box.height, "Preferences tap target").toBeGreaterThanOrEqual(43.5);
+  await preferences.click();
+  await expect(sheet.getByTestId("preferences-view")).toBeVisible();
+
+  const language = picker(sheet, /(Language|اللغة)$/);
+  await pick(page, language, /العربية/);
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  expect(await horizontalOverflow(page), "no horizontal page scroll in Arabic").toBeLessThanOrEqual(
+    0,
+  );
+
+  await pick(page, language, /^English/);
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
 });
 
 test("375px: the account sheet opens with the academy's brand banner (row 12.35)", async ({

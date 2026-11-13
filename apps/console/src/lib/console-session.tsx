@@ -41,6 +41,7 @@ import { holdsConsoleSession, roleless, sessionStatus } from "./session-status";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 import { clearMemberCaches, setLiveMember } from "./remote-config";
 import { dropSupportToken, endSupportSession, readSupportToken } from "./support-session";
+import { clearAcademyBrand } from "./theme";
 import { takeUaePassLogout } from "./uae-pass-session";
 import { APP_ENV } from "./config";
 import { unsubscribeWebPush } from "./web-push";
@@ -190,7 +191,12 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       peers: browserPeers(),
       sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
       random: Math.random,
-    }).then((v) => live && setSignedIn(v));
+    }).then((v) => {
+      if (!live) return;
+      // A session that ended while the browser was closed leaves the last academy's stored theme.
+      if (!v) clearAcademyBrand({ keepLive: false });
+      setSignedIn(v);
+    });
     return () => {
       live = false;
     };
@@ -241,6 +247,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       rememberExpiredEmail(lastEmail);
       setEnded("expired");
     }
+    // The academy's brand does not outlive its session: the sign-in page that follows is neutral.
+    clearAcademyBrand();
     clear();
   }, [signedIn, onSignup, unauthenticated, notConsole, clear, lastEmail]);
 
@@ -276,6 +284,9 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         return { ok: false, reason: "no_console", name: who.user.firstName };
       }
       setEnded(null);
+      // A new session never inherits the last academy's stored brand (A then B: no flash of A).
+      // Storage only: the page's own (workspace) brand stays as the person sees it now.
+      clearAcademyBrand({ keepLive: true });
       await qc.cancelQueries().catch(() => undefined);
       qc.clear();
       qc.setQueryData(queryKeys.me, who);
@@ -378,6 +389,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       await endSession();
     } finally {
       setEnded("signed_out");
+      clearAcademyBrand();
       clear();
       // Remote config (spec 042): the academies' Member Configs go; the Bootstrap Config stays.
       clearMemberCaches();

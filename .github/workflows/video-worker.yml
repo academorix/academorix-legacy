@@ -3,10 +3,11 @@
 #
 #   pull_request      → test (pytest, CDK typecheck + template tests, cdk synth with placeholders)
 #   push to main      → test → image (build, push to ECR staging, scan) → deploy staging (cdk diff + deploy
-#                       of AcademorixVideoWorker-staging and its budget stack AcademorixVideoBudget-staging)
-#   workflow_dispatch → env=staging: the same as a push; env=prod: promote the staging image (same
-#                       digest) and deploy production in the GitHub Environment `production` (main only,
-#                       the owner approves — the same gate as backend.yml)
+#                       of AcademorixVideoWorker-staging)
+#   workflow_dispatch → env=staging: the same as a push; env=prod: approve-production (the shared gate,
+#                       approve-production.yml: an issue answered `/approve` by a listed admin, as in
+#                       infra-platform.yml and backend.yml), then promote the staging image (same digest)
+#                       and deploy production in the GitHub Environment `production` (main only)
 #
 # AWS access is GitHub OIDC only (roles from `cdk deploy AcademorixVideoCi`); no AWS keys exist. The
 # roles trust only THIS file on main (immutable subject + job_workflow_ref) and assume only the CDK
@@ -15,7 +16,8 @@
 # Values by NAME only, per GitHub Environment (staging / production), synced from Infisical `/ci`:
 #   VIDEO_CI_ROLE_ARN       the environment's CI role (academorix-video-ci-<stage>)
 #   VIDEO_ENCORE_ROLE_ARN   the IAM role Encore runs video-analysis under (the submit role trusts it)
-#   BUDGET_ALERT_EMAIL      where the AWS Budget alerts go
+# The CDK context comes from infra/video-analysis/scripts/ci-context.sh (as infra/platform's). The cost
+# guard is the platform's AcademorixBudgets stack (component video-worker), not deployed here.
 # Without VIDEO_CI_ROLE_ARN the image / deploy jobs skip with a notice, like backend.yml.
 # Nothing here switches the runner on: `video.analysis.runner` stays "fake" until an operator sets it.
 name: video-worker
@@ -74,10 +76,9 @@ jobs:
           pnpm --filter @academorix/infra-video-analysis test
       - name: cdk synth (placeholders, no AWS access)
         run: >-
-          $CDK synth AcademorixVideoWorker-staging AcademorixVideoBudget-staging --quiet
+          $CDK synth AcademorixVideoWorker-staging --quiet
           -c stage=staging -c region=$AWS_REGION -c imageTag=synth-check
           -c encoreServiceRoleArn=arn:aws:iam::000000000000:role/placeholder
-          -c budgetEmail=alerts@example.invalid
 
   image:
     name: image (build + push to ECR staging)
@@ -105,6 +106,9 @@ jobs:
       - if: steps.guard.outputs.ok == 'true'
         name: Free disk space (the CUDA image needs ~15 GB)
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - if: steps.guard.outputs.ok == 'true'
+        name: OIDC subject (diagnostic; the claims only, never the token)
+        run: infra/video-analysis/scripts/oidc-subject.sh
       - if: steps.guard.outputs.ok == 'true'
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -150,11 +154,12 @@ jobs:
       id-token: write
     env:
       ROLE_ARN: ${{ secrets.VIDEO_CI_ROLE_ARN }}
-      ENCORE_ROLE_ARN: ${{ secrets.VIDEO_ENCORE_ROLE_ARN }}
-      BUDGET_EMAIL: ${{ secrets.BUDGET_ALERT_EMAIL }}
+      VIDEO_ENCORE_ROLE_ARN: ${{ secrets.VIDEO_ENCORE_ROLE_ARN }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
+      - name: OIDC subject (diagnostic; the claims only, never the token)
+        run: infra/video-analysis/scripts/oidc-subject.sh
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ env.ROLE_ARN }}
@@ -163,17 +168,29 @@ jobs:
       - name: cdk diff + deploy
         run: |
           set -euo pipefail
-          [ -n "${ENCORE_ROLE_ARN:-}" ] && [ -n "${BUDGET_EMAIL:-}" ] || { echo "::error::VIDEO_ENCORE_ROLE_ARN / BUDGET_ALERT_EMAIL missing in the staging environment"; exit 1; }
-          # The worker stack (GPU region) and its budget stack (us-east-1, AWS Budgets' home region).
-          args=(AcademorixVideoWorker-staging AcademorixVideoBudget-staging -c stage=staging -c region="$AWS_REGION"
-                -c imageTag="$GITHUB_SHA" -c encoreServiceRoleArn="$ENCORE_ROLE_ARN" -c budgetEmail="$BUDGET_EMAIL")
-          $CDK diff "${args[@]}"
-          $CDK deploy "${args[@]}" --require-approval never
+          infra/video-analysis/scripts/ci-context.sh worker staging > ctx.txt # fails on a missing value
+          mapfile -t CTX < ctx.txt
+          $CDK diff AcademorixVideoWorker-staging "${CTX[@]}"
+          $CDK deploy AcademorixVideoWorker-staging "${CTX[@]}" --require-approval never
+
+  # The owner's explicit yes (docs/runbooks/ci.md "Production approval"): opens an issue and waits for
+  # `/approve` from a listed admin; /deny or no answer in 24 h fails, so deploy-production never starts.
+  # GitHub Environment required reviewers need GitHub Enterprise on this private repository.
+  approve-production:
+    name: approve production
+    needs: [test]
+    if: github.event_name == 'workflow_dispatch' && inputs.env == 'prod' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/approve-production.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      what: video-worker → AWS production (AcademorixVideoWorker-production)
 
   deploy-production:
     name: deploy production (promote image, cdk diff + deploy)
-    needs: [test]
-    if: github.event_name == 'workflow_dispatch' && inputs.env == 'prod' && github.ref == 'refs/heads/main'
+    needs: [approve-production]
+    if: needs.approve-production.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.env == 'prod' && github.ref == 'refs/heads/main'
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 60
     environment: production
@@ -185,8 +202,7 @@ jobs:
       id-token: write # GitHub OIDC → academorix-video-ci-production
     env:
       ROLE_ARN: ${{ secrets.VIDEO_CI_ROLE_ARN }}
-      ENCORE_ROLE_ARN: ${{ secrets.VIDEO_ENCORE_ROLE_ARN }}
-      BUDGET_EMAIL: ${{ secrets.BUDGET_ALERT_EMAIL }}
+      VIDEO_ENCORE_ROLE_ARN: ${{ secrets.VIDEO_ENCORE_ROLE_ARN }}
     steps:
       - id: guard
         run: |
@@ -196,6 +212,9 @@ jobs:
         uses: actions/checkout@v4
       - if: steps.guard.outputs.ok == 'true'
         uses: ./.github/actions/setup
+      - if: steps.guard.outputs.ok == 'true'
+        name: OIDC subject (diagnostic; the claims only, never the token)
+        run: infra/video-analysis/scripts/oidc-subject.sh
       - if: steps.guard.outputs.ok == 'true'
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -223,9 +242,7 @@ jobs:
         name: cdk diff + deploy
         run: |
           set -euo pipefail
-          [ -n "${ENCORE_ROLE_ARN:-}" ] && [ -n "${BUDGET_EMAIL:-}" ] || { echo "::error::VIDEO_ENCORE_ROLE_ARN / BUDGET_ALERT_EMAIL missing in the production environment"; exit 1; }
-          # The worker stack (GPU region) and its budget stack (us-east-1, AWS Budgets' home region).
-          args=(AcademorixVideoWorker-production AcademorixVideoBudget-production -c stage=production -c region="$AWS_REGION"
-                -c imageTag="$GITHUB_SHA" -c encoreServiceRoleArn="$ENCORE_ROLE_ARN" -c budgetEmail="$BUDGET_EMAIL")
-          $CDK diff "${args[@]}"
-          $CDK deploy "${args[@]}" --require-approval never
+          infra/video-analysis/scripts/ci-context.sh worker production > ctx.txt # fails on a missing value
+          mapfile -t CTX < ctx.txt
+          $CDK diff AcademorixVideoWorker-production "${CTX[@]}"
+          $CDK deploy AcademorixVideoWorker-production "${CTX[@]}" --require-approval never

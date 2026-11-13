@@ -1,15 +1,15 @@
-import { CfnOutput, Duration, Stack, Tags, type StackProps } from "aws-cdk-lib";
+import { CfnOutput, Duration, Stack, type StackProps } from "aws-cdk-lib";
 import * as iam from "aws-cdk-lib/aws-iam";
 import type { Construct } from "constructs";
 
-import { BUDGET_REGION } from "./budget-stack.ts";
 import { names, VIDEO_WORKFLOW, type CiStackConfig, type StageName } from "./config.ts";
+import { tagAll } from "./constructs/common.ts";
 
 /*
  * GitHub OIDC for the video worker's CI (ADR 0045): no long-lived AWS keys anywhere. Deployed
  * ONCE per account by the owner from their own machine (`cdk deploy AcademorixVideoCi -c stack=ci
- * -c stages=<stage> -c githubOidcProviderArn=<arn>`), after the platform bootstrap
- * (infra/platform, docs/runbooks/infra-platform.md §2); from then on
+ * $(scripts/ci-context.sh ci <stages>)`, which finds the platform's GitHub OIDC provider), after
+ * the platform bootstrap (infra/platform, docs/runbooks/infra-platform.md §2); from then on
  * `.github/workflows/video-worker.yml` uses these roles.
  *
  * Under the platform bootstrap every role in the account carries `academorix-cdk-boundary`
@@ -22,11 +22,11 @@ import { names, VIDEO_WORKFLOW, type CiStackConfig, type StageName } from "./con
  *   subject, the GitHub Environment `<stage>` and `job_workflow_ref` = video-worker.yml on `main`
  *   (`repo:<owner>@<id>/<repo>@<id>:environment:<stage>:job_workflow_ref:<owner>/<repo>/.github/workflows/video-worker.yml@refs/heads/main`).
  *   No other workflow file, branch, fork or Environment can use it.
- * - It may assume ONLY the CDK `deploy-role` and `file-publishing-role` of the GPU region and
- *   us-east-1 (the budget stack). Never `cdk-hnb659fds-*`: not the lookup role (ReadOnlyAccess on
- *   the whole account) and not the image-publishing role (any ECR repository).
+ * - It may assume ONLY the CDK `deploy-role` and `file-publishing-role` of the GPU region (no
+ *   other region: the budget is the platform's). Never `cdk-hnb659fds-*`: not the lookup role
+ *   (ReadOnlyAccess on the whole account) and not the image-publishing role (any ECR repository).
  * - `cdk diff` reads the deployed templates with the role's own credentials: CloudFormation reads
- *   on its stage's two stacks only.
+ *   on its stage's worker stack only.
  * - It pushes the worker image straight to its own ECR repository (no image-publishing role);
  *   production may also read the staging repository, to promote the digest staging built.
  */
@@ -52,9 +52,7 @@ export class VideoCiStack extends Stack {
     super(scope, id, props);
     const c = props.config;
     if (!c.stages.length) throw new Error("the CI stack needs at least one stage");
-    Tags.of(this).add("app", "academorix");
-    Tags.of(this).add("component", "video-worker-ci");
-    Tags.of(this).add("managed-by", "cdk");
+    tagAll(this, "ci", "account");
 
     const host = "token.actions.githubusercontent.com";
     // One provider per URL per account: the platform stack creates it first and this stack takes its
@@ -67,7 +65,7 @@ export class VideoCiStack extends Stack {
       }).oidcProviderArn;
 
     const account = this.account;
-    const regions = [...new Set([c.region, BUDGET_REGION])];
+    const regions = [c.region];
 
     for (const stage of c.stages) {
       const n = names(stage);
@@ -104,10 +102,8 @@ export class VideoCiStack extends Stack {
             "cloudformation:GetTemplate",
             "cloudformation:GetTemplateSummary",
           ],
-          resources: regions.flatMap((region) =>
-            [n.workerStack, n.budgetStack].map(
-              (s) => `arn:aws:cloudformation:${region}:${account}:stack/${s}/*`,
-            ),
+          resources: regions.map(
+            (region) => `arn:aws:cloudformation:${region}:${account}:stack/${n.workerStack}/*`,
           ),
         }),
       );

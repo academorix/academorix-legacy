@@ -1,13 +1,37 @@
 /*
  * The video worker stack's parameters (ADR 0045). Everything the owner or CI may change is here,
- * read from CDK context (`-c name=value`); nothing secret lives in this package. The budget email
- * is passed at deploy time (CI reads it from Infisical `/ci` → `BUDGET_ALERT_EMAIL`) and never
- * committed.
+ * read from CDK context (`-c name=value`, `scripts/ci-context.sh` prints them for CI); nothing
+ * secret lives in this package. Same conventions as the platform app (infra/platform, ADR 0044):
+ * every stack is pinned to the KS account and a region, and the cost guard is the platform's
+ * AcademorixBudgets stack (one budget per `component` tag; this app's tag is `video-worker`).
  */
 
 export type StageName = "staging" | "production";
 
+/** The KS AWS account (as infra/platform); stacks are pinned to it so a wrong profile can't deploy. */
+export const DEFAULT_ACCOUNT = "393764321955";
+
+/** Resource tags (as infra/platform `TAGS`); `component` is the cost-allocation key. */
+export const TAGS = {
+  app: "academorix",
+  managedBy: "cdk",
+} as const;
+
+/** This app's `component` tag. The CI stack uses the platform's `ci`. */
+export const COMPONENT = "video-worker";
+export type Component = typeof COMPONENT | "ci";
+
+/**
+ * The video worker's monthly cost guard, kept in the platform's AcademorixBudgets stack (us-east-1),
+ * not here: one budgets stack per account, which also activates the cost allocation tags. The
+ * platform registers it as one more component (infra/platform/src/config.ts: `"video-worker"` in
+ * `COMPONENTS`, `"video-worker": 150` in `DEFAULT_COMPONENT_BUDGET_USD`; ADR 0045 §8).
+ */
+export const PLATFORM_BUDGET = { component: COMPONENT, monthlyUsd: 150 } as const;
+
 export interface WorkerStackConfig {
+  /** The AWS account every stack is pinned to (`-c account=`, default the KS account). */
+  account: string;
   /** `staging` or `production`: matches the Encore side's names (batch-config.ts). */
   stage: StageName;
   /**
@@ -22,15 +46,14 @@ export interface WorkerStackConfig {
   imageTag: string;
   /** GPU instance types, one GPU each (the job asks for exactly one). */
   instanceTypes: string[];
-  /** Upper bound on vCPUs per compute environment (4 vCPUs per g6.xlarge = 4 jobs at once). */
+  /**
+   * Upper bound on vCPUs per compute environment (4 vCPUs per g6.xlarge = 4 jobs at once). There are
+   * two (spot, on-demand), so the stack's ceiling is 2 x maxVcpus.
+   */
   maxVcpus: number;
   /** Weights object key in the weights bucket, and its sha256 (checked by the worker). */
   weightsKey: string;
   weightsSha256: string;
-  /** Monthly cost alert in US$ (alerts at 50 / 80 / 100%). */
-  budgetUsd: number;
-  /** Where the budget alerts go. Passed at deploy time, never committed. */
-  budgetEmail: string;
 }
 
 /** The current football model (rfdetr-small-football-v2, ADR 0042 register). */
@@ -43,7 +66,6 @@ export const DEFAULTS = {
   maxVcpus: 16,
   weightsKey: "models/rfdetr-small-football-v2/weights.pt",
   weightsSha256: FOOTBALL_WEIGHTS_SHA256,
-  budgetUsd: 150,
 } as const;
 
 /** Names shared with the Encore service; changing one breaks the submit path. */
@@ -53,17 +75,25 @@ export const names = (stage: StageName) => ({
   submitRole: `academorix-video-submit-${stage}`,
   repository: `academorix-video-worker-${stage}`,
   logGroup: `/academorix/video-worker/${stage}`,
-  budget: `academorix-video-${stage}`,
   workerStack: `AcademorixVideoWorker-${stage}`,
-  budgetStack: `AcademorixVideoBudget-${stage}`,
   ciRole: `academorix-video-ci-${stage}`,
 });
+
+/** The CI stack's id (deployed once per account by the owner). */
+export const CI_STACK = "AcademorixVideoCi";
 
 type Ctx = (key: string) => unknown;
 
 const str = (ctx: Ctx, key: string): string | undefined => {
   const v = ctx(key);
+  if (typeof v === "boolean" || typeof v === "number") return String(v);
   return typeof v === "string" && v.trim() ? v.trim() : undefined;
+};
+
+const accountOf = (ctx: Ctx): string => {
+  const account = str(ctx, "account") ?? DEFAULT_ACCOUNT;
+  if (!/^\d{12}$/.test(account)) throw new Error("account must be 12 digits");
+  return account;
 };
 
 /** The config from CDK context; throws with the missing names (synth stops before anything). */
@@ -78,6 +108,7 @@ export function configFromContext(ctx: Ctx): WorkerStackConfig {
     return v ?? "";
   };
   const cfg: WorkerStackConfig = {
+    account: accountOf(ctx),
     stage,
     region: str(ctx, "region") ?? DEFAULTS.region,
     encoreServiceRoleArn: need("encoreServiceRoleArn"),
@@ -89,8 +120,6 @@ export function configFromContext(ctx: Ctx): WorkerStackConfig {
     maxVcpus: Number(str(ctx, "maxVcpus") ?? DEFAULTS.maxVcpus),
     weightsKey: str(ctx, "weightsKey") ?? DEFAULTS.weightsKey,
     weightsSha256: (str(ctx, "weightsSha256") ?? DEFAULTS.weightsSha256).toLowerCase(),
-    budgetUsd: Number(str(ctx, "budgetUsd") ?? DEFAULTS.budgetUsd),
-    budgetEmail: need("budgetEmail"),
   };
   if (missing.length) throw new Error(`missing CDK context: ${missing.join(", ")} (-c name=value)`);
   if (!/^arn:aws:iam::\d{12}:role\/.+/.test(cfg.encoreServiceRoleArn))
@@ -98,9 +127,6 @@ export function configFromContext(ctx: Ctx): WorkerStackConfig {
   if (!/^[0-9a-f]{64}$/.test(cfg.weightsSha256)) throw new Error("weightsSha256 must be 64 hex");
   if (!Number.isInteger(cfg.maxVcpus) || cfg.maxVcpus < 4 || cfg.maxVcpus > 256)
     throw new Error("maxVcpus must be a whole number from 4 to 256");
-  if (!(cfg.budgetUsd > 0)) throw new Error("budgetUsd must be positive");
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cfg.budgetEmail))
-    throw new Error("budgetEmail is not an email");
   if (!cfg.instanceTypes.every((t) => /^(g4dn|g5|g6|g6e)\.[a-z0-9]+$/.test(t)))
     throw new Error("instanceTypes must be single-family NVIDIA GPU types (g4dn, g5, g6, g6e)");
   return cfg;
@@ -119,17 +145,20 @@ export const VIDEO_WORKFLOW = ".github/workflows/video-worker.yml";
 export const CDK_BOUNDARY = "academorix-cdk-boundary";
 
 export interface CiStackConfig {
+  /** The AWS account the stack is pinned to (`-c account=`, default the KS account). */
+  account: string;
   /** `owner/repo` of the GitHub repository whose workflows may deploy. */
   githubRepo: string;
   /** The OIDC `sub` prefix (immutable form by default). */
   githubSubPrefix: string;
   /**
    * The account's existing GitHub OIDC provider. An account has one provider per URL: the platform
-   * stack (infra/platform, `AcademorixInfraCi`) creates it first, so this stack passes its ARN.
-   * Undefined creates one (native CloudFormation, no custom-resource Lambda).
+   * stack (infra/platform, `AcademorixInfraCi`) creates it first, so this stack passes its ARN
+   * (`scripts/ci-context.sh ci` finds it). Undefined creates one (native CloudFormation, no
+   * custom-resource Lambda).
    */
   githubOidcProviderArn?: string;
-  /** The GPU region (the worker stack's region; the budget stack is in us-east-1). */
+  /** The GPU region (the worker stack's region). */
   region: string;
   /**
    * The stages whose CI roles this account gets (`-c stages=staging`). Required, no default: an
@@ -161,6 +190,7 @@ export function ciConfigFromContext(ctx: Ctx): CiStackConfig {
   )
     throw new Error("githubOidcProviderArn must be an IAM OIDC provider ARN");
   return {
+    account: accountOf(ctx),
     githubRepo,
     githubSubPrefix,
     githubOidcProviderArn,

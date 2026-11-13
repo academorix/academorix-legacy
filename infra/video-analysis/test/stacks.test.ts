@@ -4,15 +4,21 @@ import { App } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
 
-import { BUDGET_REGION, VideoBudgetStack } from "../src/budget-stack.ts";
-import { VideoCiStack } from "../src/ci-stack.ts";
-import { ciConfigFromContext, configFromContext, FOOTBALL_WEIGHTS_SHA256 } from "../src/config.ts";
-import { VideoWorkerStack } from "../src/worker-stack.ts";
+import { buildApp } from "../src/app.ts";
+import {
+  ciConfigFromContext,
+  configFromContext,
+  DEFAULT_ACCOUNT,
+  FOOTBALL_WEIGHTS_SHA256,
+  PLATFORM_BUDGET,
+} from "../src/config.ts";
 
 /*
  * Template assertions for the video worker stacks (ADR 0045): no NAT, scale to zero, spot then
- * on-demand, encryption and blocked public access, 30-day logs, a budget with three alerts, the
- * least-privilege submit role, and OIDC-only CI roles.
+ * on-demand, encryption and blocked public access, 30-day logs, the least-privilege submit role,
+ * OIDC-only CI roles, and the platform app's standard (infra/platform, ADR 0044): the same cdk.json
+ * feature flags and CDK versions, stacks pinned to the account, its tags and SecureBucket, its
+ * budgets stack instead of one here, and no Bedrock identity.
  */
 
 /** Every App gets cdk.json's context, as `cdk synth` does (the permissions boundary among it). */
@@ -23,7 +29,7 @@ const CDK_CONTEXT = (
 ).context;
 const newApp = () => new App({ context: CDK_CONTEXT });
 
-const ENCORE_ROLE = "arn:aws:iam::123456789012:role/encore-staging-video-analysis";
+const ENCORE_ROLE = `arn:aws:iam::${DEFAULT_ACCOUNT}:role/encore-staging-video-analysis`;
 const ctx =
   (over: Record<string, string> = {}) =>
   (k: string) =>
@@ -31,30 +37,17 @@ const ctx =
       stage: "staging",
       imageTag: "abc1234",
       encoreServiceRoleArn: ENCORE_ROLE,
-      budgetEmail: "alerts@example.test",
       ...over,
     })[k];
 
-function synth(over: Record<string, string> = {}) {
-  const app = newApp();
-  const config = configFromContext(ctx(over));
-  const stack = new VideoWorkerStack(app, `AcademorixVideoWorker-${config.stage}`, {
-    env: { region: config.region },
-    config,
-  });
-  return Template.fromStack(stack);
+/** The worker stack exactly as `cdk synth` builds it (bin/app.ts → buildApp). */
+function workerStack(over: Record<string, string> = {}) {
+  return buildApp(newApp(), ctx(over)).worker!;
 }
+const synth = (over: Record<string, string> = {}) => Template.fromStack(workerStack(over));
 
 const t = synth();
 
-function synthBudget(over: Record<string, string> = {}) {
-  const config = configFromContext(ctx(over));
-  const stack = new VideoBudgetStack(newApp(), `AcademorixVideoBudget-${config.stage}`, {
-    env: { region: BUDGET_REGION },
-    config,
-  });
-  return Template.fromStack(stack);
-}
 type Res = { Properties: Record<string, unknown> };
 const resources = (type: string) => Object.values(t.findResources(type)) as Res[];
 
@@ -101,16 +94,6 @@ describe("network", () => {
       }),
     ).not.toThrow();
   });
-
-  it("a stopped container's writable layer goes after 1 minute, not 3 hours (worker killed mid-job)", () => {
-    const [lt] = resources("AWS::EC2::LaunchTemplate");
-    const userData = JSON.stringify(
-      (lt!.Properties.LaunchTemplateData as { UserData: unknown }).UserData,
-    );
-    // Batch takes MIME multi-part user data only.
-    expect(userData).toContain("multipart/mixed");
-    expect(userData).toContain("ECS_ENGINE_TASK_CLEANUP_WAIT_DURATION=1m");
-  });
 });
 
 describe("AWS Batch", () => {
@@ -121,7 +104,7 @@ describe("AWS Batch", () => {
       const r = ce.Properties.ComputeResources as Record<string, unknown>;
       expect(ce.Properties.Type).toBe("managed");
       expect(r.MinvCpus).toBe(0);
-      expect(r.MaxvCpus).toBe(16);
+      expect(r.MaxvCpus).toBe(16); // per environment: the stack's ceiling is 2 x maxVcpus
       expect(r.InstanceTypes).toEqual(["g6.xlarge", "g6.2xlarge", "g5.xlarge"]);
       expect(r.Ec2Configuration).toEqual([{ ImageType: "ECS_AL2023_NVIDIA" }]);
     }
@@ -285,30 +268,36 @@ describe("IAM", () => {
 });
 
 describe("cost guard and tags", () => {
-  it("a monthly budget (US$150 by default) with alerts at 50, 80 and 100%", () => {
-    // Not in the worker stack (AWS::Budgets::Budget isn't in me-central-1's CloudFormation).
-    expect(() => t.resourceCountIs("AWS::Budgets::Budget", 0)).not.toThrow();
-    expect(BUDGET_REGION).toBe("us-east-1");
-    const [b] = Object.values(synthBudget().findResources("AWS::Budgets::Budget")) as Res[];
-    const budget = b!.Properties.Budget as Record<string, unknown>;
-    expect(budget).toMatchObject({
-      BudgetType: "COST",
-      TimeUnit: "MONTHLY",
-      BudgetLimit: { Amount: 150, Unit: "USD" },
-      CostFilters: { TagKeyValue: ["user:component$video-worker"] },
-    });
-    const n = b!.Properties.NotificationsWithSubscribers as {
-      Notification: { Threshold: number };
-      Subscribers: { Address: string }[];
-    }[];
-    expect(n.map((x) => x.Notification.Threshold)).toEqual([50, 80, 100]);
-    for (const x of n)
-      expect(x.Subscribers).toEqual([
-        { SubscriptionType: "EMAIL", Address: "alerts@example.test" },
+  it("no budget here: the platform's AcademorixBudgets holds the video-worker component's", () => {
+    // One budgets stack per account (infra/platform, us-east-1), which also activates the cost
+    // allocation tags; this app neither makes a budget nor activates tags itself.
+    for (const { name, tpl } of all()) {
+      expect([name, Object.keys(tpl.findResources("AWS::Budgets::Budget")).length]).toEqual([
+        name,
+        0,
       ]);
-    expect(synthBudget({ budgetUsd: "300" }).findResources("AWS::Budgets::Budget")).toSatisfy(
-      (r: object) => JSON.stringify(r).includes('"Amount":300'),
+      expect([name, JSON.stringify(tpl.toJSON())]).not.toEqual([
+        name,
+        expect.stringContaining("updateCostAllocationTagsStatus"),
+      ]);
+    }
+    // The entry the platform's budgets config needs filters on the tag this stack sets.
+    expect(PLATFORM_BUDGET).toEqual({ component: "video-worker", monthlyUsd: 150 });
+    expect(JSON.stringify(t.toJSON())).toContain(
+      `{"Key":"component","Value":"${PLATFORM_BUDGET.component}"}`,
     );
+  });
+
+  it("every taggable resource carries the platform's four tags", () => {
+    const want = [
+      { Key: "app", Value: "academorix" },
+      { Key: "component", Value: "video-worker" },
+      { Key: "env", Value: "staging" },
+      { Key: "managed-by", Value: "cdk" },
+    ];
+    for (const type of ["AWS::EC2::VPC", "AWS::S3::Bucket", "AWS::ECR::Repository"])
+      for (const r of resources(type))
+        expect([type, r.Properties.Tags]).toEqual([type, expect.arrayContaining(want)]);
   });
 
   it("every taggable resource carries the component tag", () => {
@@ -339,8 +328,9 @@ describe("parameters", () => {
 
   it("refuses to synth without the deploy-time values, or with bad ones", () => {
     expect(() => configFromContext((k) => ({ stage: "staging" })[k])).toThrow(
-      /encoreServiceRoleArn, imageTag, budgetEmail/,
+      /encoreServiceRoleArn, imageTag \(/,
     );
+    expect(() => configFromContext(ctx({ account: "12345" }))).toThrow(/account/);
     expect(() => configFromContext(ctx({ stage: "dev" }))).toThrow(/stage/);
     expect(() => configFromContext(ctx({ weightsSha256: "abc" }))).toThrow(/64 hex/);
     expect(() => configFromContext(ctx({ instanceTypes: "p5.48xlarge" }))).toThrow(/GPU types/);
@@ -350,12 +340,7 @@ describe("parameters", () => {
 
 describe("CI stack (GitHub OIDC)", () => {
   const synthCi = (stages: string, over: Record<string, string> = {}) =>
-    Template.fromStack(
-      new VideoCiStack(newApp(), "AcademorixVideoCi", {
-        env: { region: "me-central-1" },
-        config: ciConfigFromContext((k) => ({ stages, ...over })[k]),
-      }),
-    );
+    Template.fromStack(buildApp(newApp(), (k) => ({ stack: "ci", stages, ...over })[k]).ci!);
   const c = synthCi("staging,production");
   type Statement = { Sid?: string; Action: string | string[]; Resource: unknown };
   const statementsOf = (tpl: Template, roleName: string) => {
@@ -405,7 +390,7 @@ describe("CI stack (GitHub OIDC)", () => {
     expect(roleNames(synthCi("staging"))).toEqual(["academorix-video-ci-staging"]);
   });
 
-  it("assumes only the CDK deploy and file-publishing roles, never cdk-hnb659fds-*", () => {
+  it("assumes only the CDK deploy and file-publishing roles of the GPU region, never cdk-hnb659fds-*", () => {
     for (const stage of ["staging", "production"]) {
       const st = statementsOf(c, `academorix-video-ci-${stage}`);
       const assume = st.filter((s) => [s.Action].flat().includes("sts:AssumeRole"));
@@ -415,18 +400,19 @@ describe("CI stack (GitHub OIDC)", () => {
         expect(arns).toContain(`cdk-hnb659fds-${kind}-`);
       expect(arns).not.toMatch(/cdk-hnb659fds-(lookup-role|image-publishing-role|cfn-exec-role)/);
       expect(arns).not.toContain("cdk-hnb659fds-*");
-      expect(arns).toContain("us-east-1");
-      expect(arns).toContain("me-central-1");
+      // No budget stack in us-east-1 any more: the GPU region's roles only.
+      expect(arns).not.toContain("us-east-1");
+      expect(arns).toContain(`-${DEFAULT_ACCOUNT}-me-central-1`);
       for (const a of st.flatMap((s) => [s.Action].flat()))
         expect(a).not.toMatch(/^(\*|[a-z0-9]+:\*)$/);
     }
   });
 
-  it("cdk diff reads only its own stage's two stacks; image push only to its own repository", () => {
+  it("cdk diff reads only its own stage's worker stack; image push only to its own repository", () => {
     const st = statementsOf(c, "academorix-video-ci-staging");
     const read = JSON.stringify(st.find((s) => s.Sid === "ReadTheStageStacksForDiff")!.Resource);
     expect(read).toContain("stack/AcademorixVideoWorker-staging/*");
-    expect(read).toContain("stack/AcademorixVideoBudget-staging/*");
+    expect(read).not.toContain("Budget");
     expect(read).not.toContain("production");
     expect(read).not.toContain('"*"');
     const push = JSON.stringify(st.find((s) => s.Sid === "PushTheWorkerImage")!.Resource);
@@ -456,26 +442,6 @@ describe("CI stack (GitHub OIDC)", () => {
 });
 
 describe("the platform account rules (infra/platform bootstrap, PR #887)", () => {
-  const all = () => {
-    const app = newApp();
-    const config = configFromContext(ctx());
-    const stacks = [
-      new VideoWorkerStack(app, "AcademorixVideoWorker-staging", {
-        env: { region: config.region },
-        config,
-      }),
-      new VideoBudgetStack(app, "AcademorixVideoBudget-staging", {
-        env: { region: BUDGET_REGION },
-        config,
-      }),
-      new VideoCiStack(app, "AcademorixVideoCi", {
-        env: { region: "me-central-1" },
-        config: ciConfigFromContext((k) => ({ stages: "staging,production" })[k]),
-      }),
-    ];
-    return stacks.map((s) => ({ name: s.stackName, tpl: Template.fromStack(s) }));
-  };
-
   it("cdk.json names the account's boundary", () => {
     expect(CDK_CONTEXT["@aws-cdk/core:permissionsBoundary"]).toEqual({
       name: "academorix-cdk-boundary",
@@ -515,4 +481,145 @@ describe("the platform account rules (infra/platform bootstrap, PR #887)", () =>
       ])
         expect([name, type, Object.keys(tpl.findResources(type)).length]).toEqual([name, type, 0]);
   });
+
+  it("no Bedrock identity: the platform's AcademorixBedrockAccess owns the academorix-bedrock user", () => {
+    for (const { name, tpl } of all()) {
+      const json = JSON.stringify(tpl.toJSON()).toLowerCase();
+      expect([name, json.includes("bedrock")]).toEqual([name, false]);
+    }
+  });
 });
+
+describe("the platform app's standard (infra/platform, ADR 0044)", () => {
+  /** infra/platform/cdk.json's context at origin/feat/infra-platform cd772b26f (#887). */
+  const PLATFORM_CONTEXT = {
+    "@aws-cdk/aws-iam:minimizePolicies": true,
+    "@aws-cdk/core:checkSecretUsage": true,
+    "@aws-cdk/aws-s3:createDefaultLoggingPolicy": true,
+    "@aws-cdk/aws-ec2:restrictDefaultSecurityGroup": true,
+    "@aws-cdk/aws-kms:aliasNameRef": true,
+    "@aws-cdk/aws-ecs:disableEcsImdsBlocking": true,
+    "@aws-cdk/aws-ecs:enableImdsBlockingDeprecatedFeature": false,
+    "@aws-cdk/aws-s3:serverAccessLogsUseBucketPolicy": true,
+    "@aws-cdk/aws-rds:preventRenderingDeprecatedCredentials": true,
+    "@aws-cdk/aws-ec2:ebsDefaultGp3Volume": true,
+    "@aws-cdk/aws-ecs:removeDefaultDeploymentAlarm": true,
+    "@aws-cdk/core:defaultCrossStackReferences": "strong",
+    "@aws-cdk/core:permissionsBoundary": { name: "academorix-cdk-boundary" },
+  };
+
+  it("cdk.json carries exactly the platform's feature flags and boundary", () => {
+    expect(CDK_CONTEXT).toEqual(PLATFORM_CONTEXT);
+  });
+
+  it("the same aws-cdk-lib, constructs and aws-cdk versions as the platform", () => {
+    const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
+      dependencies: Record<string, string>;
+      devDependencies: Record<string, string>;
+    };
+    expect(pkg.dependencies).toEqual({ "aws-cdk-lib": "2.274.0", constructs: "10.8.1" });
+    expect(pkg.devDependencies["aws-cdk"]).toBe("2.1146.1");
+  });
+
+  it("every stack is pinned to the KS account and its region, with termination protection", () => {
+    const worker = workerStack();
+    const ci = buildApp(newApp(), (k) => ({ stack: "ci", stages: "staging" })[k]).ci!;
+    for (const s of [worker, ci]) {
+      expect([s.stackName, s.account, s.region]).toEqual([
+        s.stackName,
+        DEFAULT_ACCOUNT,
+        "me-central-1",
+      ]);
+      expect(s.terminationProtection).toBe(true);
+    }
+    expect(workerStack({ region: "eu-west-1" }).region).toBe("eu-west-1");
+    expect(workerStack({ account: "123456789012" }).account).toBe("123456789012");
+    // The AZs come from context, never a lookup: synth needs no AWS credentials.
+    expect(worker.availabilityZones).toEqual(["me-central-1a", "me-central-1b", "me-central-1c"]);
+  });
+
+  it("the weights bucket is the platform's SecureBucket: ACLs off, TLS 1.2+, tidy lifecycle, access logs", () => {
+    const buckets = t.findResources("AWS::S3::Bucket");
+    const [weightsId, weights] = Object.entries(buckets).find(([id]) =>
+      id.startsWith("Weights"),
+    ) as [string, Res];
+    expect(weights.Properties).toMatchObject({
+      OwnershipControls: { Rules: [{ ObjectOwnership: "BucketOwnerEnforced" }] },
+      LoggingConfiguration: expect.anything(),
+      LifecycleConfiguration: {
+        Rules: expect.arrayContaining([
+          expect.objectContaining({
+            Id: "tidy",
+            AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 },
+            NoncurrentVersionExpiration: { NoncurrentDays: 90 },
+          }),
+        ]),
+      },
+    });
+    expect(
+      (weights.Properties.LoggingConfiguration as { DestinationBucketName: { Ref: string } })
+        .DestinationBucketName.Ref,
+    ).toMatch(/^AccessLogs/);
+    const policy = Object.values(t.findResources("AWS::S3::BucketPolicy")).find((p) =>
+      JSON.stringify((p as Res).Properties.Bucket).includes(weightsId),
+    ) as Res;
+    expect(JSON.stringify(policy.Properties.PolicyDocument)).toContain(
+      '"NumericLessThan":{"s3:TlsVersion":1.2}',
+    );
+  });
+
+  it("a stopped container's writable layer goes after 1 minute, not 3 hours (worker killed mid-job)", () => {
+    const [lt] = resources("AWS::EC2::LaunchTemplate");
+    const userData = JSON.stringify(
+      (lt!.Properties.LaunchTemplateData as { UserData: unknown }).UserData,
+    );
+    // Batch takes MIME multi-part user data only.
+    expect(userData).toContain("multipart/mixed");
+    expect(userData).toContain("ECS_ENGINE_TASK_CLEANUP_WAIT_DURATION=1m");
+  });
+});
+
+describe("CI wiring (.github/workflows/video-worker.yml)", () => {
+  const wf = readFileSync(
+    new URL("../../../.github/workflows/video-worker.yml", import.meta.url),
+    "utf8",
+  );
+  /** One job's block: from its `  <name>:` line to the next job. */
+  const job = (name: string) => {
+    const m = new RegExp(`\\n  ${name}:\\n([\\s\\S]*?)(?=\\n  [a-z][a-z0-9-]*:\\n|$)`).exec(wf);
+    if (!m) throw new Error(`no job ${name}`);
+    return m[1]!;
+  };
+
+  it("production waits for the shared approval gate, as infra-platform.yml does", () => {
+    const gate = job("approve-production");
+    expect(gate).toContain("uses: ./.github/workflows/approve-production.yml");
+    expect(gate).toMatch(/permissions:\s+contents: read\s+issues: write/);
+    expect(gate).toMatch(/what: video-worker/);
+    const deploy = job("deploy-production");
+    expect(deploy).toMatch(/needs: \[approve-production\]/);
+    expect(deploy).toContain("environment: production");
+    // Staging never waits.
+    expect(job("deploy-staging")).not.toContain("approve-production");
+  });
+
+  it("every job that assumes a role prints its OIDC claims first and takes its context from ci-context.sh", () => {
+    for (const name of ["image", "deploy-staging", "deploy-production"]) {
+      const j = job(name);
+      const subject = j.indexOf("infra/video-analysis/scripts/oidc-subject.sh");
+      const login = j.indexOf("aws-actions/configure-aws-credentials");
+      expect([name, subject > 0 && subject < login]).toEqual([name, true]);
+    }
+    for (const name of ["deploy-staging", "deploy-production"])
+      expect(job(name)).toContain("infra/video-analysis/scripts/ci-context.sh worker");
+  });
+
+  it("deploys only the worker stack: no budget stack, no budget email", () => {
+    expect(wf).not.toMatch(/AcademorixVideoBudget|BUDGET_ALERT_EMAIL|budgetEmail/);
+  });
+});
+
+const all = () => {
+  const ci = buildApp(newApp(), (k) => ({ stack: "ci", stages: "staging,production" })[k]).ci!;
+  return [workerStack(), ci].map((s) => ({ name: s.stackName, tpl: Template.fromStack(s) }));
+};

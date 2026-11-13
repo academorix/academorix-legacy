@@ -1,23 +1,16 @@
-import {
-  Aws,
-  CfnOutput,
-  Duration,
-  RemovalPolicy,
-  Size,
-  Stack,
-  Tags,
-  type StackProps,
-} from "aws-cdk-lib";
+import { Aws, CfnOutput, Duration, RemovalPolicy, Size, Stack, type StackProps } from "aws-cdk-lib";
 import * as batch from "aws-cdk-lib/aws-batch";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as ecr from "aws-cdk-lib/aws-ecr";
 import * as ecs from "aws-cdk-lib/aws-ecs";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as logs from "aws-cdk-lib/aws-logs";
-import * as s3 from "aws-cdk-lib/aws-s3";
+import type * as s3 from "aws-cdk-lib/aws-s3";
 import type { Construct } from "constructs";
 
-import { names, type WorkerStackConfig } from "./config.ts";
+import { COMPONENT, names, type WorkerStackConfig } from "./config.ts";
+import { tagAll } from "./constructs/common.ts";
+import { LogBucket, SecureBucket } from "./constructs/secure-bucket.ts";
 
 /*
  * The video analysis worker's AWS side, one stack per environment (ADR 0045):
@@ -33,15 +26,17 @@ import { names, type WorkerStackConfig } from "./config.ts";
  *   removes a stopped container (and its writable layer: the temporary video, should the worker
  *   be killed before its own cleanup) after 1 minute instead of 3 hours.
  * - The image in ECR in this region (scan on push, immutable tags, a lifecycle rule).
- * - Model weights in a private S3 bucket in this region (not personal data; SSE-S3, all public
- *   access blocked, TLS only, versioned); the job role may read only `models/*`, only through the
- *   gateway endpoint. The worker checks their sha256 (`WEIGHTS_SHA256`) before it reads any video.
+ * - Model weights in a private S3 bucket in this region (not personal data), made with the
+ *   platform's SecureBucket (SSE-S3, all public access blocked, ACLs off, TLS 1.2+ only, versioned,
+ *   a tidy lifecycle, server access logs to a LogBucket); the job role may read only `models/*`,
+ *   only through the gateway endpoint. The worker checks their sha256 (`WEIGHTS_SHA256`) before it
+ *   reads any video.
  * - Logs: CloudWatch, 30 days. The worker logs steps and codes, never a URL or video content.
  * - The submit role the Encore service assumes: SubmitJob on this queue and definition,
  *   DescribeJobs, TerminateJob on jobs tagged component=video-worker only — trusted only by the
  *   video-analysis service's own role.
- * - The AWS Budget (alerts at 50 / 80 / 100%) lives in `VideoBudgetStack` (us-east-1), because
- *   AWS::Budgets::Budget isn't available in every region's CloudFormation.
+ * - Every resource carries the platform's tags (`component=video-worker`): the platform's
+ *   AcademorixBudgets stack (us-east-1) holds this component's budget (config.ts PLATFORM_BUDGET).
  *
  * No academy data is stored here: the worker gets presigned URLs to the UAE bucket from the
  * Encore service and deletes its temporary files when the job ends.
@@ -63,10 +58,7 @@ export class VideoWorkerStack extends Stack {
     const c = props.config;
     const n = names(c.stage);
 
-    Tags.of(this).add("app", "academorix");
-    Tags.of(this).add("component", "video-worker");
-    Tags.of(this).add("env", c.stage);
-    Tags.of(this).add("managed-by", "cdk");
+    tagAll(this, COMPONENT, c.stage);
 
     // --- network: public subnets, no NAT, S3 gateway endpoint ---------------------------------
     const vpc = new ec2.Vpc(this, "Vpc", {
@@ -140,15 +132,13 @@ export class VideoWorkerStack extends Stack {
       ],
     });
 
-    this.weights = new s3.Bucket(this, "Weights", {
-      encryption: s3.BucketEncryption.S3_MANAGED,
-      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-      enforceSSL: true,
-      versioned: true,
-      objectOwnership: s3.ObjectOwnership.BUCKET_OWNER_ENFORCED,
-      removalPolicy: RemovalPolicy.RETAIN,
-      lifecycleRules: [{ noncurrentVersionExpiration: Duration.days(90) }],
-    });
+    // SSE-S3 (no KMS key): the job role reads the weights with nothing but s3:GetObject.
+    const accessLogs = new LogBucket(this, "AccessLogs", { retentionDays: 90, retain: true });
+    this.weights = new SecureBucket(this, "Weights", {
+      logBucket: accessLogs.bucket,
+      noncurrentDays: 90,
+      retain: true,
+    }).bucket;
 
     const logGroup = new logs.LogGroup(this, "Logs", {
       logGroupName: n.logGroup,
@@ -273,9 +263,6 @@ export class VideoWorkerStack extends Stack {
         conditions: { StringEquals: { "aws:ResourceTag/component": "video-worker" } },
       }),
     );
-
-    // The cost guard (AWS Budgets) is its own stack in us-east-1: AWS::Budgets::Budget is not a
-    // CloudFormation resource in me-central-1 (budget-stack.ts).
 
     new CfnOutput(this, "JobQueueName", { value: n.jobQueue });
     new CfnOutput(this, "JobDefinitionName", { value: n.jobDefinition });

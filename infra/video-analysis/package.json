@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "AWS CDK app for the video analysis GPU worker (AWS Batch, ECR, weights bucket, OIDC, budget). ADR 0045.",
+  "description": "AWS CDK app for the video analysis GPU worker (AWS Batch, ECR, weights bucket, OIDC). ADR 0045.",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {

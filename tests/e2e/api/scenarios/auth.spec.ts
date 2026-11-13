@@ -655,7 +655,7 @@ test.describe("8 abuse", () => {
     const anon = await client(null, "anon");
     const k = await mint(coach);
     const ownerId = (await mint(owner)).userId;
-    for (const h of [
+    const forged: Record<string, string>[] = [
       { "X-User-Id": ownerId },
       { "X-Encore-Auth-Uid": ownerId },
       { "X-Forwarded-User": owner },
@@ -664,7 +664,8 @@ test.describe("8 abuse", () => {
         Cookie:
           "better-auth.session_token=forged.value; __Secure-better-auth.session_token=forged.value",
       },
-    ]) {
+    ];
+    for (const h of forged) {
       const asCoach = await k.c.get("/identity/me", { headers: h });
       expectThat(
         asCoach,

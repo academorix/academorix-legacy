@@ -743,6 +743,15 @@ notifications, apps. "Academy settings" appears only for owners and admins. Both
 page, never a section on the rail, with a switch at the top of the list. Your settings save as you go, with
 Undo in the toast. Academy settings wait for Save, because they change things for other people.
 
+**Accent and sport.** The accent colour follows the academy's brand, or Academorix lime when the academy has
+set none. It never follows the sport. A sport shows only through the programme colours, and only on tags,
+stripes, dots, calendar blocks and chart series: never on a button, a link, a focus ring or the current page.
+
+**Navigation style.** The rail has three styles with the same sections and pages: Grouped (the default: three
+labels, Today, People and teams, Business, with pages on a hairline guide), Two-level and Workspace. The choice
+is the personal setting "Navigation" in Your settings, Appearance (`ChoiceCards`), stored per person like theme
+and row height. A page never depends on the style.
+
 **Keyboard keys.** A key cap (`ShortcutKbd`) is shown in menus, tooltips, the search field and the
 shortcuts sheet. It is never printed on a button face. Every accent button has a shortcut, shown in its
 tooltip.

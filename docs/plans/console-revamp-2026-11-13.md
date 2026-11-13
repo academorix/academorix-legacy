@@ -28,6 +28,9 @@
 | 12 | Row swipe on phones only |
 | 13 | Glass in exactly three places (sticky top bar, floating bulk bar, backdrop behind search and dialogs), an explicit exception to the kit's "no glass" |
 | 14 | One radius scale (marks 2, controls 4, surfaces 6, pills full) and one field look, set once in the theme |
+| 16 | The rail is option A, "Grouped and calmer": three labels (Today, People and teams, Business), pages on a hairline guide, a search field, an icon-only New, a set-up line in the footer |
+| 17 | All three rail styles ship in release 1, on day 1, as a personal preference "Navigation" under Your settings, Appearance: Grouped (the default), Two-level, Workspace. Same sections and pages in all three. Stored per person, like theme and row height |
+| 18 | The accent colour follows the academy's brand (Academorix lime when none is set), never the sport. Sport uses the programme colours only on tags, stripes, dots, calendar blocks and chart series |
 | 15 | The standards of owner review 3: spacing scale, notice placement, tabs versus segments, the new-tab mark, danger actions, avatar groups, flags, the timeline on every record, the Assistant's fixed place per page type |
 
 ## 2. Goals and non-goals
@@ -158,8 +161,29 @@ Details a builder needs:
 - Pinned pages are a personal setting (`appearance.pinned`, user scope, in `services/platform/identity/settings.ts`,
   then `pnpm settings:gen`). If that is not wanted in release 1, keep pins in the console's local preference
   cache and say so in the PR.
+- Accent (decision 18): the academy's brand accent, or Academorix lime when none is set. Never the sport. A
+  sport shows only through programme colours on tags, stripes, dots, calendar blocks and chart series.
 - The academy's own look in the rail (`Tenant`): its crest, the band colour behind its name, the keyline and
   one accent. Nothing else of the theme changes with the academy.
+
+### R1-04a Three rail styles as a personal preference
+
+Decisions 16 and 17. R1-04 builds the Grouped rail as the default. This PR adds the other two and the setting.
+
+| | |
+| --- | --- |
+| Scope | One rail model, three renderers. **Grouped**: three labels (Today, People and teams, Business), pages on a hairline guide, a search field, an icon-only New, a two-line footer (set-up progress, then the account; "Powered by Academorix" returns when set-up is done). **Two-level**: a 56 px strip of the nine sections and a 208 px panel of the current section's pages; folding hides the panel. **Workspace**: the switcher as a card, a Today card, pinned items with their programme colour and a reorder handle, a what's-new card. The setting "Navigation" in Your settings, Appearance, as `ChoiceCards` with a drawn preview |
+| Boards | `RailOptions`, `RailNext` |
+| Touches | `components/platform/shell/rail/` (model, three renderers); `platform/preferences-model.ts`, `preferences-view.tsx`, `choice-previews-model.ts`; `services/platform/identity/settings.ts` (user key `appearance.navigation`: `grouped`, `two-level`, `workspace`; default `grouped`), then `pnpm settings:gen` |
+| Components | Pro `Sidebar`; HeroUI `SearchField`, `Tooltip`, `Card`; `ChoiceCards` |
+| Flag | `console.shell.v2` |
+| Tests | `nav.test.ts`: all three styles list the same sections and pages from one model. e2e in `shell-v2.spec.ts`, each style in English and Arabic, light and dark, full and folded: 3 styles by 8 states, 24 screenshots, plus the keyboard path per style. The setting survives a reload and a second device |
+| Risk | normal (one new user setting; no permission change) |
+| Size | L. Estimate: Grouped is inside R1-04; Two-level adds about 2 days; Workspace about 3, because its Today card needs live data on every page; the setting and tests about 1. About 6 agent days in all, on top of R1-04 |
+| Depends on | R1-04 |
+
+The Workspace style's Today card reads the same data as Home's "on now" and "needs you". If that costs a request
+on every page, it loads after the page and never blocks it.
 
 ### R1-05 Top bar, glass and the panel slot
 
@@ -499,6 +523,15 @@ release 2 item, one section per PR.
 | Foundations | `FoundIcons`, `FoundIllustrations`, `FoundAvatars` | `@academorix/brand` (`pictograms.ts`, `illustrations.ts`, `avatars.ts`), `dashboard/pictogram.tsx`, `spot-illustration.tsx`, `role-avatar.tsx`; already built | none |
 | Foundations | `FoundMap` | `dashboard/nav.ts`, section 6 | R1-04, R1-06 |
 | Shell | `Main`, `MainLight`, `ShellMenus`, `Tenant` | `components/platform/shell/` | R1-04 |
+| Shell | `RailOptions`, `RailNext` | `components/platform/shell/rail/`, the Navigation setting | R1-04, R1-04a |
+| Foundations | `FoundFields`, `FoundSpacing`, `FoundNotices`, `FoundChoices` | the rules of `docs/standards/ui.md` section 5e; theming `roles.css`; `platform/notice.tsx`; `platform/choice-cards.tsx` | R1-01, R1-10 |
+| Home and dashboards | `HomeRoles`, `HomeFrontDesk`, `HomeCoach`, `HomeFinance` | `dashboard/analytics/*-dashboard.tsx`, `coach-dashboard.tsx`; owner, coach and front desk in release 1, finance if it fits | R1-04; release 2 for the rest |
+| Lists and records | `MoneyBalance`, `MoneyPayout`, `MoneyPaySetup`, `MoneyRefunds`, `MoneyWallet` | `dashboard/finance-view.tsx`, `commerce/*`, `settings/pay-page.tsx`; in the new frame, redesign after the pilot unless a pilot bug needs it | release 2 |
+| Settings and integrations | `SettingsPayments`, `SettingsInvoicing` | `dashboard/settings/pay-page.tsx`, `sales-billing-page.tsx`, inside Academy settings, Money | R1-06 (frame); content release 2 |
+| Lists and records | `Timeline`, `RecordAthleteAi` | `platform/activity-timeline.tsx`, `platform/records/*`; `dashboard/athletes/athlete-profile.tsx` | after R1-12, per page |
+| Assistant | `AssistantEverywhere` | the fixed places of section 5e; `dashboard/assistant/summarise-chip.tsx` | R1-09, R1-12, then per page |
+| Ops | `OpsPipeline`, `OpsProposal`, `OpsDemos`, `OpsDemoBuild`, `OpsSalesMap` | `apps/operator/src/screens/leads.tsx` and new screens | release 2, after the pilot |
+| Onboarding, white label | boards being drawn on 2026-11-13 | `components/onboarding/*`, `settings/branding-editor/*` | not planned yet |
 | Shell | `Glass`, `Panels`, `Desktop` | shell top bar and panel slot; `lib/desktop-feel.ts` | R1-05, R1-13 |
 | Shell | `Account` | account menu; settings window | R1-06 |
 | Shell | `Drawers` | `dashboard/drawer/*` | R1-15 |
@@ -555,6 +588,7 @@ was not.
 | Two shells behind a flag (R1-04 to R1-15) | the new shell must be a lazy chunk chosen in `root.tsx`, so only one shell loads | 0 on the initial load if lazy; about 40 to 60 KiB if not |
 | Settings window, Activity, Assistant panel, Search | each lazy, loaded on first open, as the Assistant is today | 0 initial; 60 to 120 KiB total |
 | Action registry | in the shell chunk | 5 to 10 KiB |
+| Three rail styles (R1-04a) | each style is its own lazy chunk, so a person loads only the one they chose | 0 extra on the initial load beyond one rail; 15 to 30 KiB total for the other two |
 | Pro `DataGrid`, if chosen in R1-12 | a list chunk | unknown; measure before choosing |
 | Removing the old shell (R1-16) | gives back its size | minus 30 to 60 KiB total |
 | Dev tools drawer | never in a production build | 0 |
@@ -602,7 +636,8 @@ Not ordered. Each needs its own plan before work starts.
 | App tabs in the desktop app | `Desktop` | |
 | Board and Calendar layouts for every list | `ListLayouts` | |
 | Demo generator | none | |
-| Sales pipeline | `OpsLeads`, `OpsCalculator` | beyond today's Ops pages |
+| Sales pipeline | `OpsLeads`, `OpsCalculator`, `OpsPipeline`, `OpsProposal`, `OpsDemos`, `OpsDemoBuild`, `OpsSalesMap` | beyond today's Ops pages |
+| Money pages redrawn | `MoneyBalance`, `MoneyPayout`, `MoneyPaySetup`, `MoneyRefunds`, `MoneyWallet`, `SettingsPayments`, `SettingsInvoicing` | |
 | Role homes beyond owner, coach, front desk | `HomeHero` | finance and medical dashboards exist and keep working |
 | Declared pages (`defineResource`) | `BuilderConsole`, `BuilderPage` | ideas from `@stackra/panel`; see the recommendation |
 | Form, automation and report builders | `BuilderForm`, `BuilderAutomation`, `BuilderReport` | spec 056 D2 decides the form builder |
@@ -616,7 +651,7 @@ Not ordered. Each needs its own plan before work starts.
 ## 12. Open work
 
 The rows belong in `REMAINING-TASKS.md`, as a new section after section 20, one row per PR id above (R1-01 to
-R1-16), priority P0 because the owner placed the revamp before the pilot, and one row for the questions in
+R1-16, with R1-04a), priority P0 because the owner placed the revamp before the pilot, and one row for the questions in
 section 10. They were not added with this plan, so the task list is still missing them.
 
 ## 13. Not verified
@@ -626,5 +661,7 @@ section 10. They were not added with this plan, so the task list is still missin
 - The Pro selector list for the component layer (R1-01).
 - Every bundle estimate in section 9.
 - How any board looks when rendered. The canvas was read as text.
+- The boards added on 2026-11-13 after the first read, apart from `RailOptions`. They are placed in section 7 by
+  their names only.
 - Whether GitHub CI is running. The session notes say it was blocked by billing on 2026-11-12. If it still
   is, the local gate (`pnpm ci:local`) stands in for "green CI" until it returns.

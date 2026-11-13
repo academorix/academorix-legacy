@@ -47,6 +47,7 @@ import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
 import { ConsoleTenancy } from "@/lib/tenancy";
 import { useAppActivityPing } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
+import { clearAcademyBrand, storedBrandTenant } from "@/lib/theme";
 import { ThemeSync } from "@/lib/theme-sync";
 
 declare module "react-aria-components" {
@@ -196,6 +197,15 @@ export function ConsoleGate() {
   useEffect(() => {
     if (status === "ready") clearDeviceStationSignOutNote();
   }, [status]);
+
+  // A stored brand that is not this session's academy (B signed in on the sign-in host and landed
+  // here with A's record) is dropped; ThemeSync stores the right one.
+  const activeTenant = me?.activeTenantId ?? null;
+  useEffect(() => {
+    if (status !== "ready" || !activeTenant) return;
+    const stored = storedBrandTenant();
+    if (stored && stored !== activeTenant) clearAcademyBrand();
+  }, [status, activeTenant]);
 
   // Before any table mounts: saved views are keyed by user and academy (idempotent).
   setMemoryScope(me?.user.id ?? null, me?.activeTenantId ?? null);

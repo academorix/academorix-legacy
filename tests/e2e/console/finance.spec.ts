@@ -1,6 +1,6 @@
 import { pinClock } from "../support/clock";
 import { expect, openConsole, test } from "../support/console-test";
-import { choose, commitFlow, fillDate, toast } from "../support/ui";
+import { choose, commitFlow, fillDate, setFilter, toast } from "../support/ui";
 
 test.describe("commerce (owner)", () => {
   test.beforeEach(async ({ page }) => {
@@ -42,7 +42,7 @@ test.describe("commerce (owner)", () => {
     });
 
     // The approval queue no longer lists it; the "All" status view shows it refunded.
-    await choose(page, page.getByRole("button", { name: /Status$/ }), /^All/);
+    await setFilter(page, "Status", /^All/);
     await expect(grid.getByRole("row").filter({ hasText: "Jad Aziz" }).first()).toContainText(
       "ProcessedReem Aziz",
     ); // decided by the approver, credit note issued

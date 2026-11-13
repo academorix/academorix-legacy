@@ -10,17 +10,43 @@
  *                           was submitted. It is never forfeited silently: staff release it (the
  *                           family keeps the units) or forfeit it (a no-show).
  *
- * One exception per fact: the key is `conflict:<event>:<athlete>` or `unresolved:<booking>`, so a
- * second device, a replay or a rerun of the sweep finds the open one and adds nothing.
+ *   payg_held               (owner decision D6, 2026-11-14) a pay-as-you-go session was used or
+ *                           forfeited while the academy was paused (read-only, unpaid, suspended).
+ *                           Nothing is billed by itself: staff invoice it or waive it (with a
+ *                           reason) once billing resumes.
+ *   pack_reversed           a session pack's money went back (refund, lost or accepted dispute)
+ *                           after some of its credits were used or booked. The unused credits were
+ *                           taken back; staff look at the ones that couldn't be and keep the result.
+ *
+ * One exception per fact: the key is `conflict:<event>:<athlete>`, `unresolved:<booking>`,
+ * `payg_held:<booking>` or `pack_reversed:<grant>`, so a second device, a replay or a rerun of the
+ * sweep finds the existing one and adds nothing.
  */
 
-export type EntitlementExceptionKind = "attendance_conflict" | "unresolved_reservation";
+export type EntitlementExceptionKind =
+  | "attendance_conflict"
+  | "unresolved_reservation"
+  | "payg_held"
+  | "pack_reversed";
 export const ENTITLEMENT_EXCEPTION_KINDS: readonly EntitlementExceptionKind[] = [
   "attendance_conflict",
   "unresolved_reservation",
+  "payg_held",
+  "pack_reversed",
 ];
 
-export type EntitlementExceptionResolution = "keep" | "corrected" | "release" | "forfeit";
+/**
+ * `withdrawn` is the system's own: the fact went away (a correction released a held session), so
+ * no staff member decided it. Staff never choose it.
+ */
+export type EntitlementExceptionResolution =
+  | "keep"
+  | "corrected"
+  | "release"
+  | "forfeit"
+  | "invoice"
+  | "waive"
+  | "withdrawn";
 
 /** What staff may answer to each kind. */
 export const EXCEPTION_RESOLUTIONS: Readonly<
@@ -28,12 +54,32 @@ export const EXCEPTION_RESOLUTIONS: Readonly<
 > = {
   attendance_conflict: ["keep", "corrected"],
   unresolved_reservation: ["release", "forfeit"],
+  payg_held: ["invoice", "waive"],
+  pack_reversed: ["keep"],
 };
 
 export const entitlementExceptionKeys = {
   conflict: (eventId: string, athleteId: string) => `conflict:${eventId}:${athleteId}`,
   unresolved: (bookingId: string) => `unresolved:${bookingId}`,
+  paygHeld: (bookingId: string) => `payg_held:${bookingId}`,
+  packReversed: (grantId: string) => `pack_reversed:${grantId}`,
 } as const;
+
+/**
+ * Credits to take back from a pack lot whose money went back: the lot's share of the money
+ * returned, rounded UP (a part refund never leaves a free session behind), never more than the
+ * lot. `returnedMinor` / `paidMinor` are the whole invoice's; the lot's units are its own.
+ */
+export function packUnitsOwedBack(input: {
+  lotUnits: number;
+  returnedMinor: number;
+  paidMinor: number;
+}): number {
+  const { lotUnits, returnedMinor, paidMinor } = input;
+  if (lotUnits <= 0 || returnedMinor <= 0 || paidMinor <= 0) return 0;
+  if (returnedMinor >= paidMinor) return lotUnits;
+  return Math.min(lotUnits, Math.ceil((lotUnits * returnedMinor) / paidMinor));
+}
 
 /** Hours after a session's end before a reservation with no register goes to the queue. */
 export const UNRESOLVED_AFTER_HOURS = 24;

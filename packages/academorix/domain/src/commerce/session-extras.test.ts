@@ -6,8 +6,14 @@ import {
   checkUnitException,
   extraDecisionBlocker,
   extraTreatment,
+  parentApprovalBlocker,
   type ExtraAuthorization,
 } from "./session-extras";
+import {
+  EXCEPTION_RESOLUTIONS,
+  exceptionResolutionBlocker,
+  packUnitsOwedBack,
+} from "./entitlement-exceptions";
 import {
   DEFAULT_BOOKING_POLICY,
   paygBookingAllowed,
@@ -204,5 +210,58 @@ describe("PAYG modes (E.22)", () => {
     expect(paygMoneyOnCancel("family", "release")).toBe("refund");
     expect(paygMoneyOnCancel("family", "forfeit")).toBe("keep");
     expect(paygMoneyOnCancel("academy", "release")).toBe("refund");
+  });
+});
+
+describe("owner decisions 2026-11-14 (billing day 1)", () => {
+  it("D7: a parent approves an extra only before its session starts", () => {
+    const start = "2026-11-20T16:00:00.000Z";
+    expect(
+      parentApprovalBlocker({
+        sessionStartsAt: start,
+        attendedOn: "2026-11-20",
+        now: "2026-11-20T15:59:00.000Z",
+      }),
+    ).toBeNull();
+    expect(
+      parentApprovalBlocker({ sessionStartsAt: start, attendedOn: "2026-11-20", now: start }),
+    ).toMatch(/already started/);
+    // An older extra without a start: a previous day has started; the same day is unknown.
+    expect(
+      parentApprovalBlocker({
+        sessionStartsAt: null,
+        attendedOn: "2026-11-19",
+        now: "2026-11-20T08:00:00.000Z",
+      }),
+    ).toMatch(/already started/);
+    expect(
+      parentApprovalBlocker({
+        sessionStartsAt: null,
+        attendedOn: "2026-11-20",
+        now: "2026-11-20T08:00:00.000Z",
+      }),
+    ).toBeNull();
+  });
+
+  it("a refunded pack owes back its share of credits, rounded up, never more than the lot", () => {
+    expect(packUnitsOwedBack({ lotUnits: 10, returnedMinor: 90_000, paidMinor: 90_000 })).toBe(10);
+    expect(packUnitsOwedBack({ lotUnits: 10, returnedMinor: 45_000, paidMinor: 90_000 })).toBe(5);
+    expect(packUnitsOwedBack({ lotUnits: 3, returnedMinor: 10_000, paidMinor: 40_000 })).toBe(1);
+    expect(packUnitsOwedBack({ lotUnits: 3, returnedMinor: 99_999, paidMinor: 40_000 })).toBe(3);
+    expect(packUnitsOwedBack({ lotUnits: 3, returnedMinor: 0, paidMinor: 40_000 })).toBe(0);
+  });
+
+  it("D6: a held pay-as-you-go session is invoiced or waived with a reason; withdrawn is the system's", () => {
+    expect(EXCEPTION_RESOLUTIONS.payg_held).toEqual(["invoice", "waive"]);
+    expect(
+      exceptionResolutionBlocker("payg_held", "open", "waive", "Paused period, goodwill"),
+    ).toBeNull();
+    expect(exceptionResolutionBlocker("payg_held", "open", "withdrawn", "system")).toMatch(
+      /Choose one of/,
+    );
+    expect(exceptionResolutionBlocker("payg_held", "open", "invoice", "")).toMatch(/reason/);
+    expect(
+      exceptionResolutionBlocker("pack_reversed", "open", "keep", "Checked with family"),
+    ).toBeNull();
   });
 });

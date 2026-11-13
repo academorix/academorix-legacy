@@ -20,8 +20,16 @@ Read ADR 0044 and `docs/runbooks/infra-platform.md` first.
 - **OIDC trust is built from `githubSubPrefix`** (the repository's immutable subject) and the deploy roles pin
   `job_workflow_ref` to `infra-platform.yml` on main; never widen them to a plain `repo:<owner>/<repo>:*`.
 - **Every role and user carries the permissions boundary** `academorix-cdk-boundary` (`cdk.json`
-  `@aws-cdk/core:permissionsBoundary`; tested). CloudFormation can't create one without it, and can only pass
-  roles named `Academorix*` / `academorix-*`: name any new role `academorix-…` or leave it unnamed.
+  `@aws-cdk/core:permissionsBoundary`; tested). CloudFormation can't create one without it, and can only pass,
+  re-trust and assume roles named `Academorix*` / `academorix-*`: name any new role `academorix-…` or leave it
+  unnamed. No role may be granted `sts:AssumeRole` to another role (tested); a new customer-managed policy or
+  a secret outside `academorix/*` must be added to both files in `bootstrap/` first (tested).
+- **Every CDK app in this account** deploys through the same bootstrap roles, so it must set the same
+  boundary in its `cdk.json`, use the same role-name prefixes and pin its CI roles to the immutable OIDC
+  subject plus its own workflow's `job_workflow_ref` (runbook §2, §3). Don't edit another app's branch; tell
+  its owner.
+- **Never comment on a `production-approval` issue** (no `/approve`, no `/deny`, nothing): the owner's answer
+  there is the production gate (`docs/runbooks/ci.md` "Production approval").
 - **The CI cache's write path is for push jobs only**: never hand `TURBO_TOKEN_WRITE` or the write host to a
   pull-request job.
 - Lean is the default profile (owner decision); don't change defaults without the owner.

@@ -32,31 +32,30 @@
       ]
     },
     {
-      "Sid": "NoSecretValuesExceptTheTwoCloudFormationResolves",
+      "Sid": "OnlyOurOwnSecrets",
       "Effect": "Deny",
       "Action": "secretsmanager:GetSecretValue",
       "NotResource": [
-        "arn:aws:secretsmanager:me-central-1:ACCOUNT_ID:secret:academorix/ops/*/rds-master-*",
-        "arn:aws:secretsmanager:me-central-1:ACCOUNT_ID:secret:academorix/ops/*/redis-auth-*"
+        "arn:aws:secretsmanager:*:ACCOUNT_ID:secret:academorix/*",
+        "arn:aws:secretsmanager:me-central-1:ACCOUNT_ID:secret:ecr-pullthroughcache/docker-hub-*"
       ]
     },
     {
-      "Sid": "NoEscapingTheBoundary",
+      "Sid": "NoRemovingABoundary",
+      "Effect": "Deny",
+      "Action": ["iam:DeleteRolePermissionsBoundary", "iam:DeleteUserPermissionsBoundary"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "NoRewritingManagedPolicies",
       "Effect": "Deny",
       "Action": [
-        "iam:DeleteRolePermissionsBoundary",
-        "iam:DeleteUserPermissionsBoundary",
         "iam:CreatePolicyVersion",
         "iam:DeletePolicy",
         "iam:DeletePolicyVersion",
         "iam:SetDefaultPolicyVersion"
       ],
-      "Resource": [
-        "arn:aws:iam::ACCOUNT_ID:role/*",
-        "arn:aws:iam::ACCOUNT_ID:user/*",
-        "arn:aws:iam::ACCOUNT_ID:policy/academorix-cdk-boundary",
-        "arn:aws:iam::ACCOUNT_ID:policy/academorix-cdk-execution"
-      ]
+      "NotResource": ["arn:aws:iam::ACCOUNT_ID:policy/academorix-bedrock-glm"]
     },
     {
       "Sid": "NoTouchingTheCdkBootstrapRoles",
@@ -102,9 +101,67 @@
       ]
     },
     {
+      "Sid": "RetrustOnlyOurRoles",
+      "Effect": "Deny",
+      "Action": "iam:UpdateAssumeRolePolicy",
+      "NotResource": [
+        "arn:aws:iam::ACCOUNT_ID:role/Academorix*",
+        "arn:aws:iam::ACCOUNT_ID:role/academorix-*"
+      ]
+    },
+    {
+      "Sid": "AssumeOnlyOurRolesAndTheCdkDeployRoles",
+      "Effect": "Deny",
+      "Action": "sts:AssumeRole",
+      "NotResource": [
+        "arn:aws:iam::ACCOUNT_ID:role/cdk-hnb659fds-deploy-role-*",
+        "arn:aws:iam::ACCOUNT_ID:role/cdk-hnb659fds-file-publishing-role-*",
+        "arn:aws:iam::ACCOUNT_ID:role/Academorix*",
+        "arn:aws:iam::ACCOUNT_ID:role/academorix-*"
+      ]
+    },
+    {
       "Sid": "NoAccountOrOrganizationChanges",
       "Effect": "Deny",
-      "Action": ["organizations:*", "account:*", "billing:*", "iam:CreateSAMLProvider"],
+      "Action": [
+        "organizations:Accept*",
+        "organizations:Attach*",
+        "organizations:Cancel*",
+        "organizations:Close*",
+        "organizations:Create*",
+        "organizations:Decline*",
+        "organizations:Delete*",
+        "organizations:Deregister*",
+        "organizations:Detach*",
+        "organizations:Disable*",
+        "organizations:Enable*",
+        "organizations:Invite*",
+        "organizations:Leave*",
+        "organizations:Move*",
+        "organizations:Put*",
+        "organizations:Register*",
+        "organizations:Remove*",
+        "organizations:Tag*",
+        "organizations:Untag*",
+        "organizations:Update*",
+        "account:Accept*",
+        "account:Close*",
+        "account:Delete*",
+        "account:Disable*",
+        "account:Enable*",
+        "account:Put*",
+        "account:Start*",
+        "account:Update*",
+        "billing:Associate*",
+        "billing:Create*",
+        "billing:Delete*",
+        "billing:Disassociate*",
+        "billing:Put*",
+        "billing:Redeem*",
+        "billing:Update*",
+        "iam:CreateSAMLProvider",
+        "iam:UpdateSAMLProvider"
+      ],
       "Resource": "*"
     }
   ]

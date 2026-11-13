@@ -52,7 +52,9 @@ definitions.
 - **Images:** the official images, pinned by version and multi-arch digest (`src/constructs/images.ts`;
   chatwoot v4.19.1, twenty v2.57.1, glitchtip 6.2.6, cloudflared 2026.10.7). Upgrades are PRs. They are pulled
   through an **ECR pull-through cache** in me-central-1 (`AcademorixRegistry`) once its Docker Hub credential is
-  filled: the same digests, without Docker Hub's rate limits or outages in a deploy.
+  filled (the rule is created) and the owner has pulled one image through it and set
+  `/academorix/infra/registry-verified` (the apps switch): the same digests, without Docker Hub's rate limits or
+  outages in a deploy.
 
 ### 3. Compute: ECS Fargate (Graviton), not one EC2 Docker host; the Lean profile
 
@@ -180,18 +182,31 @@ URL with a password in it, the container's shell builds it from those variables.
   AdministratorAccess, the alert email into SSM, flags for pre-existing account services, reuse of an existing
   GitHub OIDC provider, and `AcademorixInfraCi`.
   - **CloudFormation execution policy** (`bootstrap/cdk-execution-policy.json`): no access keys, passwords or
-    other long-lived credentials; no IAM user but the three named ones; no secret value but the two
-    CloudFormation resolves; a new role or user, or a policy put on / attached to one, **only with the
-    permissions boundary**; no other boundary and no removing it; `iam:PassRole` only on our roles
-    (`Academorix*`, `academorix-*`); the CDK bootstrap roles can't be edited, re-trusted or deleted; neither
-    policy can be changed; no Organizations, account or billing changes.
+    other long-lived credentials; no IAM user but the three named ones; secret values only of our own
+    `academorix/*` entries and the ECR pull-through credential (its handlers read a secret's value to resolve
+    the database and cache logins, to create the pull-through rule and on any update of a secret); a new role or
+    user, or a policy put on / attached to one, **only with the permissions boundary**; no other boundary and no
+    removing one; **pass, re-trust (`iam:UpdateAssumeRolePolicy`) and assume (`sts:AssumeRole`) only our own
+    roles** (`Academorix*`, `academorix-*`; assume also the CDK deploy and file-publishing roles), so an existing
+    unbounded role such as Encore's can't be handed to a service or made to trust one of ours; no new version or
+    deletion of any customer-managed policy but `academorix-bedrock-glm`; the CDK bootstrap roles can't be
+    edited, re-trusted or deleted; no Organizations, account or billing changes (reads allowed).
   - **Permissions boundary** (`bootstrap/permissions-boundary.json`, `cdk.json`
     `@aws-cdk/core:permissionsBoundary`) on every role and user the stacks create, custom-resource Lambdas
-    included (tested): the same denies, with secret reads limited to `academorix/*`. A deployed role can't exceed
-    it, whatever policy it is given.
-  - **What remains:** inside the boundary a reviewed, approved change can still give a task or Lambda role
-    broad rights over this account's other resources, and service-linked roles sit outside any boundary by AWS
-    design. Review, the `/approve` step, the IAM-change alarm and the drift issue are the controls.
+    included (tested): the same denies, with secret reads limited to `academorix/*`. No role in the stacks is
+    granted `sts:AssumeRole` except the CI deploy roles, to the CDK deploy and file-publishing roles (tested).
+  - **What it does not do:** inside the boundary a reviewed, approved change can still give a task or Lambda
+    role broad rights over this account's other resources; a role may trust an outside account or identity
+    provider, and a bucket, key, secret or topic may get a resource policy that admits an outside principal
+    (the boundary limits what a role can do, not who can use it) — **IAM Access Analyzer is the detective
+    control** for both; a secret someone else names `academorix/…` is readable by a role granted it;
+    service-linked roles sit outside any boundary by AWS design; and an existing role that uses our name
+    prefixes without the boundary is a way round it until its app adopts the boundary (`bootstrap.sh` lists
+    them). Review, the `/approve` step, the IAM-change alarm, Access Analyzer and the drift issue are the controls.
+  - **Shared by every CDK app in the account.** The bootstrap roles are per account and region, so the video
+    worker's app (`infra/video-analysis`, ADR 0043) deploys under the same execution policy: it must set the
+    same boundary in its `cdk.json` and pin its CI roles to the immutable subject and its own workflow's
+    `job_workflow_ref`.
 - **OIDC trust.** The repository uses GitHub's immutable subject (`repo:figentra@314302700/academorix-legacy@1394036842`,
   context `githubSubPrefix`). The deploy roles trust only
   `…:environment:<staging|production>:job_workflow_ref:figentra/academorix-legacy/.github/workflows/infra-platform.yml@refs/heads/main`

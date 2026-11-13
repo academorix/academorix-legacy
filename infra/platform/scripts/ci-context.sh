@@ -13,7 +13,10 @@
 #   ops.<stage>.run        the owner filled the tunnel token and SMTP key (scripts/secrets-ready.sh,
 #                          metadata only) AND set SSM /academorix/infra/<stage>/access-ready to "true"
 #                          (Cloudflare Access protects the admin hosts, runbook §5)
-#   status.run / .slack, ciCache.run, registry.ready   the same secret check for their secrets
+#   status.run / .slack, ciCache.run   the same secret check for their secrets
+#   registry.rule          the Docker Hub credential is filled (the pull-through rule is created)
+#   registry.ready         … AND the owner set SSM /academorix/infra/registry-verified to "true" after
+#                          pulling one image through the cache (runbook §4): the apps switch to it
 # Environment: OPS_APPS_STAGING=true also runs the staging ops apps; INFRA_PROFILE=enterprise|lean
 # overrides the cost profile (default lean).
 # Any AWS error fails the script: it never turns a running service off because a call failed.
@@ -72,4 +75,6 @@ registry="$(ready "$uae" "${registry_secrets[@]}")"
 ctx "status.run=$status_run"
 ctx "status.slack=$slack"
 ctx "ciCache.run=$cache_run"
-ctx "registry.ready=$registry"
+verified="$(param /academorix/infra/registry-verified)"
+ctx "registry.rule=$registry"
+if [ "$registry" = "true" ] && [ "$verified" = "true" ]; then ctx "registry.ready=true"; else ctx "registry.ready=false"; fi

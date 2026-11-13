@@ -65,25 +65,49 @@ What it does:
 2. Creates two IAM policies and runs `cdk bootstrap` in me-central-1, eu-west-1 and us-east-1 with the first
    **instead of AdministratorAccess**:
    - **`academorix-cdk-execution`** (`infra/platform/bootstrap/cdk-execution-policy.json`), what CloudFormation
-     may do. It may do what the stacks describe, except: create or change access keys, console passwords,
-     service-specific credentials, SSH keys or signing certificates; create any IAM user other than
-     `academorix-bedrock` and the two `academorix-files-scanner-*-aws`; read any secret value other than the two it
-     resolves (the ops database master password and the cache AUTH token); **create a role or user, or add or
-     attach a policy to one, unless it carries the boundary below**; set any other boundary or remove one;
-     **pass any role other than ours** (`Academorix*` / `academorix-*`) to a service; edit, re-trust or delete the
-     CDK bootstrap roles (`cdk-hnb659fds-*`); change either of these two policies; touch Organizations, account
-     or billing settings.
+     may do. It may do what the stacks describe, except:
+     - create or change access keys, console passwords, service-specific credentials, SSH keys or signing
+       certificates;
+     - create any IAM user other than `academorix-bedrock` and the two `academorix-files-scanner-*-aws`;
+     - read a secret value outside our own `academorix/*` entries and the ECR pull-through credential
+       (`ecr-pullthroughcache/docker-hub`). CloudFormation needs those values to resolve the database and cache
+       logins, to create the pull-through rule, and whenever it updates a secret (even a description or a tag);
+     - create a role or user, or put or attach a policy on one, **unless it carries the boundary below**; set
+       another boundary or remove one;
+     - **pass, re-trust or assume a role that isn't ours** (`Academorix*` / `academorix-*`; it may also assume
+       the CDK deploy and file-publishing roles). This is what stops a deploy from handing an existing
+       unbounded role (Encore's, for example) to a service, or re-trusting such a role to one of ours;
+     - create a new version of, or delete, any customer-managed policy other than `academorix-bedrock-glm`
+       (the one policy the stacks own), so it can't widen a policy attached to someone else's role;
+     - edit, re-trust or delete the CDK bootstrap roles (`cdk-hnb659fds-*`);
+     - change Organizations, account or billing settings (reads are allowed).
    - **`academorix-cdk-boundary`** (`infra/platform/bootstrap/permissions-boundary.json`), the permissions boundary
      on **every role and user the stacks create**, including the custom-resource Lambdas (`cdk.json`
      `@aws-cdk/core:permissionsBoundary`; a test checks every role and user in every template). It carries the
-     same denies, with secrets limited to our own `academorix/*` (task execution roles need theirs; Encore's and
-     anything else stay unreadable). So a role a deploy creates can never do more than that either, whatever
-     policy it is given.
+     same denies; its secret reads are limited to `academorix/*` (task execution roles need theirs).
 
-   **What remains (stated plainly):** inside the boundary, a reviewed and approved change can still grant a
-   task or Lambda role broad rights over this account's other resources (S3, KMS, EC2, …), and AWS service-linked
-   roles (made by ECS, RDS, GuardDuty …) sit outside any boundary by design. The controls on that are review of
-   every PR, the `/approve` step before production, the IAM-change alarm (§11) and the nightly drift issue.
+   The script then **lists every existing role named `Academorix*` or `academorix-*` that doesn't carry the
+   boundary**. Those names are passable, re-trustable and assumable under the two policies, so an unbounded
+   one is a way round them: it belongs to another CDK app, which must adopt the boundary (below).
+
+   **What the boundary does not do (stated plainly):**
+   - Inside it, a reviewed and approved change can still give a task or Lambda role broad rights over this
+     account's other resources (S3 objects, KMS keys, EC2, another app's Lambda code or ECS Exec …).
+   - A role created by a deploy may **trust an outside account or identity provider**, and a bucket, key,
+     secret or topic may get a **resource policy** that lets an outside principal in. The boundary limits
+     what the role can do, not who can use it. **IAM Access Analyzer** (security stack) is the detective
+     control: it reports every resource shared outside the account to the alert email.
+   - A secret someone else names `academorix/…` would be readable by a role that is granted it.
+   - AWS service-linked roles (made by ECS, RDS, GuardDuty …) sit outside any boundary by design.
+
+   The controls on all of that are review of every PR, the `/approve` step before production, the
+   IAM-change alarm (§11), Access Analyzer and the nightly drift issue.
+
+   **Every CDK app in this account is under the same rules.** The CDK bootstrap roles are shared, so any other
+   app deploying here (today: the video worker, `infra/video-analysis`, ADR 0043) must set
+   `"@aws-cdk/core:permissionsBoundary": { "name": "academorix-cdk-boundary" }` in its `cdk.json`, name its
+   roles `Academorix*` / `academorix-*`, and trust GitHub with the immutable subject plus `job_workflow_ref` of
+   its own workflow on `main` (§3). Without the boundary its role creation is refused after this bootstrap.
 3. Stores the alert email in SSM (`/academorix/infra/alert-email`, read by CI).
 4. Records account-wide services that already exist (`/academorix/infra/security/<flag>` = `false`) so the
    security stack doesn't create a second one.
@@ -109,7 +133,11 @@ subject of **every** workflow in the repository. Do it in this order:
      check to a bound claim (`repository` = `figentra/academorix-legacy`) and leave the subject as that pattern.
    - Save. A CI run that reads the vault must still pass afterwards.
 2. **Any other AWS role trusting this repository** (the video worker's `academorix-video-ci-*`, ADR 0043): its
-   trust needs the new subject too; ask for that change in the same sitting.
+   trust must use the immutable prefix and pin its own workflow, e.g.
+   `repo:figentra@314302700/academorix-legacy@1394036842:environment:production:job_workflow_ref:figentra/academorix-legacy/.github/workflows/video-worker.yml@refs/heads/main`.
+   A trust on the old form (`repo:figentra/academorix-legacy:environment:…`) matches nothing today, and an
+   unpinned one would let any workflow file in the repository use the role. Ask for that change in the same
+   sitting; every CDK app's CI roles in this account follow this rule.
 3. **The repository setting:**
 
    ```bash
@@ -166,7 +194,8 @@ the cache token, the CI cache tokens). These hold a random placeholder until you
   The SMTP user is `resend` (already in the stacks).
 - **Docker Hub token:** <https://app.docker.com/settings/personal-access-tokens> → **Generate new token** →
   description `academorix-ecr-pull-through` → Access permissions **Public Repo Read-only** → Generate → put the
-  JSON above in Infisical. Until it exists, tasks pull straight from Docker Hub (same digests).
+  JSON above in Infisical. Until the cache is verified (below), tasks pull straight from Docker Hub (same
+  digests).
 
 **Copy to AWS** (after the first production deploy created the entries):
 
@@ -177,6 +206,25 @@ bash infra/platform/scripts/sync-secrets.sh          # every name above that exi
 Values go Infisical → stdin → AWS; nothing is printed or written. Console alternative: AWS console → the
 region → **Secrets Manager** → the secret → **Retrieve secret value** → **Edit** → **Plaintext** → paste →
 **Save**. The pipeline sees only that a second version exists, never the value.
+
+**Verify the image cache before the apps use it.** Once `DOCKERHUB_PULL_CREDENTIALS` is synced, the next
+deploy of `AcademorixRegistry` creates the pull-through rule (it is never created against the placeholder).
+The apps keep pulling from Docker Hub until you have pulled one image through the cache yourself:
+
+```bash
+aws ecr validate-pull-through-cache-rule --region me-central-1 --ecr-repository-prefix docker-hub \
+  --query isValid                                   # true = ECR can sign in to Docker Hub
+aws ecr get-login-password --region me-central-1 | docker login --username AWS --password-stdin \
+  393764321955.dkr.ecr.me-central-1.amazonaws.com
+docker pull 393764321955.dkr.ecr.me-central-1.amazonaws.com/docker-hub/library/busybox:1.37.0-musl
+```
+
+The pull must succeed, and AWS console → me-central-1 → **ECR** → **Private repositories** must now show
+`docker-hub/library/busybox` with the tags `app` and `component` (that proves ECR could assume the repository
+creation role). Then: **Systems Manager** → **Parameter Store** → **Create parameter** → name
+`/academorix/infra/registry-verified` → *String* → value `true` → **Create**. The next deploy switches the
+apps and the CI cache to the cache. If the pull fails, leave the flag unset (nothing changes for the apps) and
+send the error.
 
 ## 5. Cloudflare tunnels, Access, rate limit; then the access-ready flag
 

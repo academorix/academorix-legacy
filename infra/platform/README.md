@@ -25,7 +25,7 @@ pnpm --filter @academorix/infra-platform exec cdk synth -c alertEmail=alerts@exa
 Context (`-c name=value`, all in `src/config.ts`): `alertEmail` (required), `profile` (`lean`, the default, or
 `enterprise`), `uploadBuckets.<stage>`, `ops.<stage>.run|multiAz|cacheNodes|glitchtipAllInOne|workerSize|
 tunnelReplicas|containerInsights|natGateways|rdsInstanceType|rdsAllocatedGb|cacheNodeType`, `status.run`,
-`status.slack`, `ciCache.run`, `registry.ready`, `security.awsConfig|guardDutyDetector|cloudTrail|accessAnalyzer`,
+`status.slack`, `ciCache.run`, `registry.rule`, `registry.ready`, `security.awsConfig|guardDutyDetector|cloudTrail|accessAnalyzer`,
 `budget.<name>`, `githubSubPrefix`, `githubOidcProviderArn`. In CI they come from `scripts/ci-context.sh`.
 
 Scripts: `bootstrap.sh` (owner, once; creates `bootstrap/cdk-execution-policy.json` and the permissions

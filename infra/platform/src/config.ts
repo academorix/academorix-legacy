@@ -153,6 +153,11 @@ export const ownerFilledSecrets = (s: StageName) => ({
  * whoever arrives first).
  */
 export const accessReadyParam = (s: StageName) => `/academorix/infra/${s}/access-ready`;
+/**
+ * SSM flag the owner sets to "true" after pulling one image through the ECR pull-through cache
+ * (runbook §4); only then do the apps switch from Docker Hub to the cache.
+ */
+export const registryVerifiedParam = "/academorix/infra/registry-verified";
 /** SSM parameters bootstrap.sh writes ("false") when an account-wide service already existed. */
 export const securityFlagParam = (flag: string) => `/academorix/infra/security/${flag}`;
 
@@ -269,7 +274,12 @@ export interface PlatformConfig {
   };
   status: { run: boolean; slack: boolean };
   ciCache: { run: boolean; cpu: number; memoryMiB: number; useRegistry: boolean };
-  registry: { ready: boolean };
+  /**
+   * `rule`: the owner filled the Docker Hub credential, so the pull-through rule and its repository
+   * template exist. `ready`: the owner also pulled one image through it and set the verified flag
+   * (runbook §4), so the apps pull through the cache.
+   */
+  registry: { rule: boolean; ready: boolean };
   /** Monthly US$ limits: the whole account, each component tag, and Bedrock usage (not taggable). */
   budgets: { accountUsd: number; componentUsd: Record<Component, number>; bedrockUsd: number };
 }
@@ -391,7 +401,7 @@ export function configFromContext(ctx: Ctx): PlatformConfig {
       memoryMiB: lean ? 512 : 1024,
       useRegistry: registryReady,
     },
-    registry: { ready: registryReady },
+    registry: { rule: bool(ctx, "registry.rule", false) || registryReady, ready: registryReady },
     budgets: { accountUsd, componentUsd, bedrockUsd },
   };
 }

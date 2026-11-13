@@ -26,8 +26,8 @@ import { CACHE_DB, type OpsApp, type OpsDataStack } from "./ops-data-stack.ts";
  *   → origins are set on the tunnel in Cloudflare (runbook §5). Its only security group is the
  *   tunnel's: it reaches the apps' ports and the internet, never the database or cache.
  *
- * Images come through the ECR pull-through cache (AcademorixRegistry) once its Docker Hub
- * credentials exist, with the same pinned digests.
+ * Images come through the ECR pull-through cache (AcademorixRegistry) once the owner has verified
+ * it (`registry.ready`), with the same pinned digests.
  *
  * Each app's web task starts with `db-init` (psql, idempotent, under an advisory lock): it creates the
  * app's role and database on the shared instance with the generated password and the extensions

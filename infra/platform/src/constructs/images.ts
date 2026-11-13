@@ -41,8 +41,8 @@ export const dockerHubPath = (ref: string) => {
 };
 
 /**
- * The image for a container: through the account's ECR pull-through cache (me-central-1) once its
- * Docker Hub credentials are filled, else straight from Docker Hub. The tag and digest are the same
+ * The image for a container: through the account's ECR pull-through cache (me-central-1) once the
+ * owner has verified it (`registry.ready`), else straight from Docker Hub. The tag and digest are the same
  * either way, so the bytes are the same; the cache only removes Docker Hub's rate limits and outages
  * from a deploy.
  */

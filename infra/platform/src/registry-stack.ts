@@ -4,7 +4,7 @@ import * as iam from "aws-cdk-lib/aws-iam";
 import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
 import type { Construct } from "constructs";
 
-import { secretNames } from "./config.ts";
+import { secretNames, type PlatformConfig } from "./config.ts";
 import { tagAll } from "./constructs/common.ts";
 import { PULL_THROUGH_PREFIX } from "./constructs/images.ts";
 
@@ -18,12 +18,22 @@ import { PULL_THROUGH_PREFIX } from "./constructs/images.ts";
  * Docker Hub requires authentication for pull-through caching: the owner fills
  * `ecr-pullthroughcache/docker-hub` with `{"username":"…","accessToken":"…"}` (a read-only Docker Hub
  * access token, runbook §4). ECR reads that secret itself, so it uses the AWS-managed key (a pull-
- * through credential can't sit behind a customer key without extra grants). Until it is filled, the
- * stacks keep pulling straight from Docker Hub (`registry.ready=false`).
+ * through credential can't sit behind a customer key without extra grants).
+ *
+ * Three steps, each waiting for the owner (scripts/ci-context.sh):
+ *   1. always: the credential secret (random placeholder);
+ *   2. `registry.rule` (the secret has the owner's value): the pull-through rule, the repository
+ *      creation template and the role ECR assumes to apply it — never created against a placeholder;
+ *   3. `registry.ready` (the owner pulled one image through the cache and set
+ *      /academorix/infra/registry-verified): the apps switch from Docker Hub to the cache.
  */
 
+export interface RegistryStackProps extends StackProps {
+  config: PlatformConfig;
+}
+
 export class RegistryStack extends Stack {
-  constructor(scope: Construct, id: string, props: StackProps) {
+  constructor(scope: Construct, id: string, props: RegistryStackProps) {
     super(scope, id, props);
     tagAll(this, "ops-apps", "account");
 
@@ -40,6 +50,8 @@ export class RegistryStack extends Stack {
       removalPolicy: RemovalPolicy.DESTROY,
     });
 
+    if (!props.config.registry.rule) return;
+
     new ecr.CfnPullThroughCacheRule(this, "DockerHub", {
       ecrRepositoryPrefix: PULL_THROUGH_PREFIX,
       upstreamRegistry: "docker-hub",
@@ -53,9 +65,10 @@ export class RegistryStack extends Stack {
     const templateRole = new iam.Role(this, "RepositoryCreationRole", {
       description:
         "ECR: create, tag and set the lifecycle of pull-through repositories (docker-hub/*)",
-      assumedBy: new iam.ServicePrincipal("ecr.amazonaws.com", {
-        conditions: { StringEquals: { "aws:SourceAccount": this.account } },
-      }),
+      // AWS's documented trust for a repository creation template role: the ECR service principal,
+      // no condition (ECR may not send aws:SourceAccount here, and a trust it can't satisfy would
+      // fail the first pull). The role can only create, tag and set the lifecycle of docker-hub/*.
+      assumedBy: new iam.ServicePrincipal("ecr.amazonaws.com"),
     });
     templateRole.addToPolicy(
       new iam.PolicyStatement({

@@ -30,7 +30,14 @@ import { allResources, BASE_CTX, resources, synth } from "./helpers.ts";
  * GuardDuty on every discovered upload bucket, pinned images, least-privilege IAM.
  */
 
-const app = synth({ "ops.production.run": "true", "status.run": "true", "ciCache.run": "true" });
+// The base app: services running, the pull-through rule created (credential filled) but the apps not
+// yet switched to it (registry.ready is its own test).
+const app = synth({
+  "ops.production.run": "true",
+  "status.run": "true",
+  "ciCache.run": "true",
+  "registry.rule": "true",
+});
 const { t } = app;
 const templates = app.all.map((s) => ({ name: s.stackName, stack: s, tpl: t(s) }));
 const json = (s: (typeof templates)[number]) => JSON.stringify(s.tpl.toJSON());
@@ -987,6 +994,7 @@ describe("review fixes (#887)", () => {
         (td.Properties.ContainerDefinitions as any[]).map((c) => JSON.stringify(c.Image)),
       );
     };
+    // The rule exists (credential filled) but isn't verified yet: still Docker Hub directly.
     for (const img of images(app, "opsApps")) expect(img).not.toContain("dkr.ecr");
     const on = synth({ "registry.ready": "true" });
     for (const stack of ["opsApps", "ciCache"] as const)
@@ -1037,9 +1045,7 @@ describe("review fixes (#887)", () => {
     );
     const deny = (sid: string) => policy.Statement.find((s: any) => s.Sid === sid);
     expect(deny("NoLongLivedCredentials").Action).toContain("iam:CreateAccessKey");
-    expect(deny("NoSecretValuesExceptTheTwoCloudFormationResolves").Action).toBe(
-      "secretsmanager:GetSecretValue",
-    );
+    expect(deny("OnlyOurOwnSecrets").Action).toBe("secretsmanager:GetSecretValue");
     const allowedUsers = (deny("OnlyTheNamedUsers").NotResource as string[])
       .map((a) => a.split("user/")[1])
       .sort();
@@ -1048,10 +1054,21 @@ describe("review fixes (#887)", () => {
       .sort();
     expect(allowedUsers).toEqual(templateUsers);
     expect(allowedUsers.length).toBe(3);
-    // The only secrets CloudFormation itself must read are the ones it resolves.
-    const notRes = deny("NoSecretValuesExceptTheTwoCloudFormationResolves").NotResource.join(" ");
-    expect(notRes).toContain("/rds-master-");
-    expect(notRes).toContain("/redis-auth-");
+    // CloudFormation's handlers read a secret's value to create the pull-through rule, to resolve the
+    // database and cache logins, and on ANY later update of a secret (description, tags). So every
+    // secret these stacks own must be readable by the execution role, and nothing else is.
+    expect(deny("OnlyOurOwnSecrets").NotResource).toEqual([
+      "arn:aws:secretsmanager:*:ACCOUNT_ID:secret:academorix/*",
+      "arn:aws:secretsmanager:me-central-1:ACCOUNT_ID:secret:ecr-pullthroughcache/docker-hub-*",
+    ]);
+    const secretNamesInTemplates = templates.flatMap((s) =>
+      resources(s.tpl, "AWS::SecretsManager::Secret").map(([, x]) => x.Properties.Name as string),
+    );
+    expect(secretNamesInTemplates.length).toBeGreaterThan(20);
+    for (const n of secretNamesInTemplates)
+      expect(n.startsWith("academorix/") || n === "ecr-pullthroughcache/docker-hub", n).toBe(true);
+    expect(secretNames.dockerHub).toBe("ecr-pullthroughcache/docker-hub");
+    expect(app.registry.region).toBe("me-central-1");
   });
 
   it("lows: Twenty has its APP_SECRET, Chatwoot rate-limits sign-in, db-init keeps the password out of the log", () => {
@@ -1120,11 +1137,16 @@ describe("permissions boundary and the CloudFormation execution policy (#887 re-
     expect(sid(boundary, "OnlyOurOwnSecrets")).toMatchObject({
       Effect: "Deny",
       Action: "secretsmanager:GetSecretValue",
-      NotResource: "arn:aws:secretsmanager:*:ACCOUNT_ID:secret:academorix/*",
+      NotResource: ["arn:aws:secretsmanager:*:ACCOUNT_ID:secret:academorix/*"],
     });
-    expect(sid(boundary, "NoAccountOrOrganizationChanges").Action).toEqual(
-      expect.arrayContaining(["organizations:*", "account:*"]),
-    );
+    // Mutating Organizations / account / billing calls only: the handlers' read calls stay allowed.
+    for (const p of [exec, boundary]) {
+      const actions = sid(p, "NoAccountOrOrganizationChanges").Action as string[];
+      expect(actions).toEqual(
+        expect.arrayContaining(["organizations:Create*", "organizations:Leave*", "account:Put*"]),
+      );
+      for (const a of actions) expect(a, a).not.toMatch(/:(\*|Describe\*|List\*|Get\*)$/);
+    }
   });
 
   it("CloudFormation may create roles / users and attach policies only with the boundary, and can't remove it", () => {
@@ -1144,17 +1166,105 @@ describe("permissions boundary and the CloudFormation execution policy (#887 re-
           "iam:PermissionsBoundary": `arn:aws:iam::ACCOUNT_ID:policy/${BOUNDARY}`,
         },
       });
-      const esc = sid(p, "NoEscapingTheBoundary");
-      expect(esc.Action).toEqual(
-        expect.arrayContaining(["iam:DeleteRolePermissionsBoundary", "iam:CreatePolicyVersion"]),
-      );
-      expect(esc.Resource).toEqual(
-        expect.arrayContaining([
-          `arn:aws:iam::ACCOUNT_ID:policy/${BOUNDARY}`,
-          "arn:aws:iam::ACCOUNT_ID:policy/academorix-cdk-execution",
-        ]),
-      );
+      expect(sid(p, "NoRemovingABoundary")).toEqual({
+        Sid: "NoRemovingABoundary",
+        Effect: "Deny",
+        Action: ["iam:DeleteRolePermissionsBoundary", "iam:DeleteUserPermissionsBoundary"],
+        Resource: "*",
+      });
     }
+  });
+
+  const OURS = [
+    "arn:aws:iam::ACCOUNT_ID:role/Academorix*",
+    "arn:aws:iam::ACCOUNT_ID:role/academorix-*",
+  ];
+
+  it("B1: only our own roles can be re-trusted (an existing unbounded role can't be made to trust a bounded one)", () => {
+    for (const p of [exec, boundary])
+      expect(sid(p, "RetrustOnlyOurRoles")).toEqual({
+        Sid: "RetrustOnlyOurRoles",
+        Effect: "Deny",
+        Action: "iam:UpdateAssumeRolePolicy",
+        NotResource: OURS,
+      });
+  });
+
+  it("B1: only our own roles and the CDK deploy / file-publishing roles can be assumed", () => {
+    for (const p of [exec, boundary])
+      expect(sid(p, "AssumeOnlyOurRolesAndTheCdkDeployRoles")).toEqual({
+        Sid: "AssumeOnlyOurRolesAndTheCdkDeployRoles",
+        Effect: "Deny",
+        Action: "sts:AssumeRole",
+        NotResource: [
+          "arn:aws:iam::ACCOUNT_ID:role/cdk-hnb659fds-deploy-role-*",
+          "arn:aws:iam::ACCOUNT_ID:role/cdk-hnb659fds-file-publishing-role-*",
+          ...OURS,
+        ],
+      });
+  });
+
+  it("B1: no managed policy can be re-versioned or deleted except the one the stacks own", () => {
+    for (const p of [exec, boundary])
+      expect(sid(p, "NoRewritingManagedPolicies")).toEqual({
+        Sid: "NoRewritingManagedPolicies",
+        Effect: "Deny",
+        Action: [
+          "iam:CreatePolicyVersion",
+          "iam:DeletePolicy",
+          "iam:DeletePolicyVersion",
+          "iam:SetDefaultPolicyVersion",
+        ],
+        NotResource: ["arn:aws:iam::ACCOUNT_ID:policy/academorix-bedrock-glm"],
+      });
+    // The exception is exactly the customer-managed policies the stacks create (a new one must be added
+    // to both policy files, or CloudFormation can't update it).
+    const managed = templates.flatMap((s) =>
+      resources(s.tpl, "AWS::IAM::ManagedPolicy").map(([, m]) => m.Properties.ManagedPolicyName),
+    );
+    expect(managed).toEqual(["academorix-bedrock-glm"]);
+  });
+
+  it("B1: nothing in the stacks relies on a role-to-role assume the boundary would refuse", () => {
+    // Service principals assuming task / Lambda / Backup roles aren't affected by an identity deny;
+    // a role in our templates that is ALLOWED sts:AssumeRole would be. Only the CI deploy roles are,
+    // and only to the CDK deploy and file-publishing roles of the three regions.
+    const assumeGrants = templates.flatMap((s) =>
+      [
+        ...resources(s.tpl, "AWS::IAM::Policy"),
+        ...resources(s.tpl, "AWS::IAM::ManagedPolicy"),
+      ].flatMap(([id, p]) =>
+        (p.Properties.PolicyDocument.Statement as any[])
+          .filter(
+            (st) => st.Effect === "Allow" && JSON.stringify(st.Action).includes("sts:AssumeRole"),
+          )
+          .map((st) => ({
+            where: `${s.name}/${id}`,
+            resources: [].concat(st.Resource) as unknown[],
+          })),
+      ),
+    );
+    expect(assumeGrants.map((g) => g.where.split("/")[0])).toEqual([
+      "AcademorixInfraCi",
+      "AcademorixInfraCi",
+    ]);
+    for (const g of assumeGrants) {
+      expect(g.resources.length).toBe(6); // 3 regions × (deploy, file-publishing)
+      for (const r of g.resources)
+        expect(JSON.stringify(r)).toMatch(
+          /role\/cdk-hnb659fds-(deploy-role|file-publishing-role)-393764321955-(me-central-1|eu-west-1|us-east-1)/,
+        );
+    }
+    // Inline role policies (Policies on the role itself) hold none either.
+    for (const s of templates)
+      for (const [id, r] of resources(s.tpl, "AWS::IAM::Role"))
+        expect(JSON.stringify(r.Properties.Policies ?? []), `${s.name}/${id}`).not.toContain(
+          "sts:AssumeRole",
+        );
+    // Low (c): never the lookup role (ReadOnlyAccess) or a wildcard over the bootstrap roles.
+    const ci = JSON.stringify(t(app.ci).toJSON());
+    expect(ci).not.toContain("lookup-role");
+    expect(ci).not.toContain("cdk-hnb659fds-*");
   });
 
   it("the CDK bootstrap roles can't be edited, and only our roles can be passed", () => {
@@ -1204,15 +1314,24 @@ describe("ECR repository creation template (#887 re-review blocker)", () => {
         if (needsRole) expect(tpl.Properties.CustomRoleArn, `${s.name}/${id}`).toBeDefined();
       }
     expect(templatesSeen).toBe(1);
+    // Before the owner fills the Docker Hub credential there is no rule, template or role: only the secret.
+    const bare = synth();
+    const bareReg = bare.t(bare.registry);
+    expect(Object.keys(bareReg.findResources("AWS::ECR::PullThroughCacheRule"))).toEqual([]);
+    expect(Object.keys(bareReg.findResources("AWS::ECR::RepositoryCreationTemplate"))).toEqual([]);
+    expect(Object.keys(bareReg.findResources("AWS::IAM::Role"))).toEqual([]);
+    expect(resources(bareReg, "AWS::SecretsManager::Secret").length).toBe(1);
     const reg = t(app.registry);
     const [roleId, role] = resources(reg, "AWS::IAM::Role").find(([, r]) =>
       JSON.stringify(r.Properties.AssumeRolePolicyDocument).includes("ecr.amazonaws.com"),
     )!;
     const [, tpl] = resources(reg, "AWS::ECR::RepositoryCreationTemplate")[0]!;
     expect(JSON.stringify(tpl.Properties.CustomRoleArn)).toContain(roleId);
-    expect(role.Properties.AssumeRolePolicyDocument.Statement[0].Condition).toEqual({
-      StringEquals: { "aws:SourceAccount": DEFAULT_ACCOUNT },
-    });
+    // AWS's documented trust for this role: the ECR service principal and nothing else (a condition
+    // ECR doesn't satisfy would fail the first pull through the cache).
+    expect(role.Properties.AssumeRolePolicyDocument.Statement).toEqual([
+      { Action: "sts:AssumeRole", Effect: "Allow", Principal: { Service: "ecr.amazonaws.com" } },
+    ]);
     const [, policy] = resources(reg, "AWS::IAM::Policy").find(([, p]) =>
       JSON.stringify(p.Properties.Roles).includes(roleId),
     )!;

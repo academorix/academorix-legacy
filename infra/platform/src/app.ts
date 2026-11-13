@@ -86,6 +86,7 @@ export function buildApp(app: App, ctx: (key: string) => unknown): PlatformStack
 
   const registry = new RegistryStack(app, stackIds.registry, {
     env: env(UAE_REGION),
+    config,
     description: "Academorix infra: ECR pull-through cache for Docker Hub (ADR 0044)",
   });
 

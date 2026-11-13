@@ -259,7 +259,7 @@ jobs:
           infra/platform/scripts/ci-context.sh > ctx.txt
           mapfile -t CTX < ctx.txt
           # Security first: it owns the alerts topic every other stack in the UAE region points at.
-          # Registry before the apps: they pull through it once its credentials exist.
+          # Registry before the apps: they pull through it once the owner has verified it (runbook §4).
           infra/platform/scripts/deploy-stacks.sh \
             AcademorixInfraCi AcademorixSecurity AcademorixBudgets AcademorixBedrockAccess AcademorixRegistry \
             AcademorixUploadScan-production AcademorixOpsData-production AcademorixOpsApps-production \

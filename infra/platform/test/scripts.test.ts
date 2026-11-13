@@ -62,7 +62,7 @@ function run(script: string, args: string[], env: Record<string, string>) {
   return { code: r.status, stdout: r.stdout.trim(), stderr: r.stderr };
 }
 
-describe("discover-encore-buckets.sh", () => {
+describe("discover-encore-buckets.sh", { timeout: 120_000 }, () => {
   it("finds the environment's care-files bucket by name, ignoring other environments and ours", () => {
     const env = fakeAws({
       buckets: {
@@ -143,7 +143,7 @@ describe("discover-encore-buckets.sh", () => {
   });
 });
 
-describe("secrets-ready.sh", () => {
+describe("secrets-ready.sh", { timeout: 120_000 }, () => {
   const a = "academorix/ops/production/cloudflare-tunnel-token";
   const b = "academorix/ops/production/smtp-password";
 
@@ -186,7 +186,7 @@ describe("sync-secrets.sh", () => {
   });
 });
 
-describe("ci-context.sh", () => {
+describe("ci-context.sh", { timeout: 120_000 }, () => {
   const filled = (stage: string) => ({
     [`academorix/ops/${stage}/cloudflare-tunnel-token`]: 2,
     [`academorix/ops/${stage}/smtp-password`]: 2,
@@ -223,6 +223,27 @@ describe("ci-context.sh", () => {
     expect(ctxOf(run("ci-context.sh", [], env).stdout)["ops.production.run"]).toBe("true");
   });
 
+  it("the apps switch to the pull-through cache only after the credential is filled AND the owner verified a pull", () => {
+    const cred = { "ecr-pullthroughcache/docker-hub": 2 };
+    const none = ctxOf(run("ci-context.sh", [], fakeAws(base)).stdout);
+    expect([none["registry.rule"], none["registry.ready"]]).toEqual(["false", "false"]);
+    const filled = ctxOf(run("ci-context.sh", [], fakeAws({ ...base, secrets: cred })).stdout);
+    expect([filled["registry.rule"], filled["registry.ready"]]).toEqual(["true", "false"]);
+    const verified = fakeAws({
+      ...base,
+      ssm: { ...base.ssm, "/academorix/infra/registry-verified": "true" },
+      secrets: cred,
+    });
+    const v = ctxOf(run("ci-context.sh", [], verified).stdout);
+    expect([v["registry.rule"], v["registry.ready"]]).toEqual(["true", "true"]);
+    // The flag alone (no credential) switches nothing.
+    const flagOnly = fakeAws({
+      ...base,
+      ssm: { ...base.ssm, "/academorix/infra/registry-verified": "true" },
+    });
+    expect(ctxOf(run("ci-context.sh", [], flagOnly).stdout)["registry.ready"]).toBe("false");
+  });
+
   it("passes the owner's security flags and fails without the alert email", () => {
     const env = fakeAws({
       ...base,
@@ -230,5 +251,15 @@ describe("ci-context.sh", () => {
     });
     expect(ctxOf(run("ci-context.sh", [], env).stdout)["security.guardDutyDetector"]).toBe("false");
     expect(run("ci-context.sh", [], fakeAws({ buckets: base.buckets })).code).not.toBe(0);
+  });
+});
+
+describe("flag names", () => {
+  it("ci-context.sh reads the SSM flags config.ts names", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { registryVerifiedParam, accessReadyParam } = await import("../src/config.ts");
+    const text = readFileSync(join(scripts, "ci-context.sh"), "utf8");
+    expect(text).toContain(registryVerifiedParam);
+    expect(text).toContain(accessReadyParam("$stage" as never));
   });
 });

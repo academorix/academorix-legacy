@@ -19,8 +19,8 @@ import { tagAll } from "./constructs/common.ts";
  *   (`job_workflow_ref` figentra/academorix-legacy/.github/workflows/infra-platform.yml@refs/heads/main)
  *   in the GitHub Environment `staging` / `production`; production also waits for `approve-production`
  *   (the shared approval gate, .github/workflows/approve-production.yml).
- *   They assume the CDK bootstrap roles in the three regions, plus the same discovery and readiness
- *   reads. Another workflow, a branch or a fork can't use them.
+ *   They assume the CDK deploy and file-publishing roles in the three regions (not the lookup role,
+ *   which is ReadOnlyAccess), plus the same discovery and readiness reads. Another workflow, a branch or a fork can't use them.
  *
  * Subjects: the repository uses GitHub's immutable OIDC subject (`githubSubPrefix`, owner and repo
  * ids). Pinning `job_workflow_ref` needs the repository's sub customisation to include it (runbook
@@ -28,6 +28,9 @@ import { tagAll } from "./constructs/common.ts";
  * `<prefix>:environment:production:job_workflow_ref:figentra/academorix-legacy/.github/workflows/infra-platform.yml@refs/heads/main`
  * (matched literally; only a pull request's ref keeps a wildcard, for its number).
  */
+
+/** The CDK bootstrap roles a deploy assumes (the permissions boundary allows exactly these). */
+export const CDK_ASSUMABLE_ROLES = ["deploy-role", "file-publishing-role"] as const;
 
 export const roleNames = {
   plan: "academorix-infra-plan",
@@ -227,9 +230,15 @@ export class CiStack extends Stack {
         new iam.PolicyStatement({
           sid: "UseTheCdkBootstrapRoles",
           actions: ["sts:AssumeRole", "sts:TagSession"],
-          resources: DEPLOY_REGIONS.map(
-            (region) =>
-              `arn:aws:iam::${this.account}:role/cdk-hnb659fds-*-${this.account}-${region}`,
+          // Only the two roles a deploy needs. Not the lookup role: it is ReadOnlyAccess (it could
+          // read SSE-S3 objects, which the NeverData deny below forbids this role itself), and the
+          // app does no context lookups; `cdk diff` falls back to this role's own CloudFormation
+          // reads. Not the image-publishing role either: there are no Docker image assets.
+          resources: DEPLOY_REGIONS.flatMap((region) =>
+            CDK_ASSUMABLE_ROLES.map(
+              (kind) =>
+                `arn:aws:iam::${this.account}:role/cdk-hnb659fds-${kind}-${this.account}-${region}`,
+            ),
           ),
         }),
       );

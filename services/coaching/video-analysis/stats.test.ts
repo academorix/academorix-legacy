@@ -152,6 +152,11 @@ describe("video.analysis.playerStats", () => {
       as(),
     );
     await video_analysis.approveMatch({ idempotencyKey: idem(), id: matchId }, as());
+    // After review only the linked, consented track keeps a heat map (finding #27).
+    const maps = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.find(VideoTrackHeatmapRow, { matchId: matchId as never }),
+    );
+    expect(maps.map((h) => h.trackId)).toEqual([t!.trackId]);
     const keys = await withTenant(await devOrm(), { tenantID: w.tenantId }, async (em) =>
       (await em.find(MetricReadingRow, { athleteId: w.p[3] as never, source: "video" })).map(
         (r) => r.metricKey,

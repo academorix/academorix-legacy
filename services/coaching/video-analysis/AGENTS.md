@@ -40,7 +40,8 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   board is created through `studio.saveStudioBoard` AS THE CALLER (never write Studio's tables);
   the preview names an athlete only for a coach-confirmed track of our roster with a current video
   consent, re-read on every call; the board (a copy a later withdrawal can't reach) names nobody:
-  shirt numbers only, no athlete id; opponents are never named. No model is involved (`moment.ts`,
+  shirt numbers only, no athlete id. Paths are kept for our side's tracks and the ball only, and
+  after review only for linked, consented tracks (`excludeUnlinked`, finding #27). No model is involved (`moment.ts`,
   the mapping is the domain's `videoMomentBoard`).
 - **"Ask about this match" reads here** (`ask.ts`, `POST /internal/video/match-events`, behind
   `ai.video.ask` + `video.analysis`): the event list and stats of the fixture's match for the

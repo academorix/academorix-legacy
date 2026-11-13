@@ -212,6 +212,9 @@ export const isOurs = (
   t: { teamSide: string; role: string },
 ): boolean => t.teamSide === m.teamSide && t.role !== "referee";
 
+/** The ball's sampled positions (`video_track_paths.track_id`): no person, always kept. */
+export const BALL_TRACK = "ball";
+
 const trackOrder = (a: string, b: string) => Number(a.slice(1)) - Number(b.slice(1));
 
 // --- the workflow -----------------------------------------------------------------------------
@@ -528,7 +531,10 @@ export async function ingestResult(
         rows: h.rows,
         cells: h.cells,
       });
-    for (const p of paths)
+    // Position paths are per-player numbers too (finding #27): our side's tracks and the ball
+    // only; an opponent or a referee keeps no path. After review, an unlinked track of ours loses
+    // its path as well (`excludeUnlinked`).
+    for (const p of paths.filter((y) => y.trackId === BALL_TRACK || oursIds.has(y.trackId)))
       em.create(VideoTrackPathRow, {
         id: newPublicId("videoTrackPath"),
         tenantId: a.tenantID as never,
@@ -605,8 +611,9 @@ export async function linkTrack(
 
 /**
  * Review is over (approval): every track of our side that is not linked to a consented athlete is
- * kept only as "excluded" — no shirt number, no suggestion, no per-player numbers and no event tied
- * to it (DPIA section 6: a non-consented child's track lives only for the length of the job).
+ * kept only as "excluded" — no shirt number, no suggestion, no per-player numbers, heat map or
+ * position path, and no event tied to it (DPIA section 6, finding #27: a non-consented child's
+ * track lives only for the length of the job). The ball's path stays (no person).
  * Run after the approval's consent check has unlinked anyone whose consent ended. Returns how many
  * tracks were excluded.
  */
@@ -616,6 +623,8 @@ export async function excludeUnlinked(em: Em, m: VideoMatch): Promise<number> {
   if (!excluded.length) return 0;
   const ids = excluded.map((t) => t.trackId);
   await em.nativeDelete(VideoPlayerMetricRow, { matchId: m.id as never, trackId: { $in: ids } });
+  await em.nativeDelete(VideoTrackHeatmapRow, { matchId: m.id as never, trackId: { $in: ids } });
+  await em.nativeDelete(VideoTrackPathRow, { matchId: m.id as never, trackId: { $in: ids } });
   await em.nativeUpdate(
     VideoEventRow,
     { matchId: m.id as never, trackId: { $in: ids } },

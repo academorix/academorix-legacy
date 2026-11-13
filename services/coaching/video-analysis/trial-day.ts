@@ -516,6 +516,8 @@ export async function ingestTrialResult(a: Caller, sessionId: string, raw: unkno
     const row = await em.findOneOrFail(TrialVideoSessionRow, { id: sessionId as never });
     await em.nativeDelete(TrialVideoTrackRow, { sessionId: sessionId as never });
     await em.nativeDelete(TrialVideoMetricRow, { sessionId: sessionId as never });
+    // A referee is never a trialist: no bib number and no numbers are kept for one (finding #27).
+    const referees = new Set(r.tracks.filter((t) => t.role === "referee").map((t) => t.trackId));
     for (const t of r.tracks)
       em.create(TrialVideoTrackRow, {
         id: newPublicId("videoTrialTrack"),
@@ -523,13 +525,13 @@ export async function ingestTrialResult(a: Caller, sessionId: string, raw: unkno
         sessionId: sessionId as never,
         trackId: t.trackId,
         role: t.role,
-        bibNumber: t.shirtNumber,
-        numberConfidence: t.shirtNumberConfidence,
+        bibNumber: referees.has(t.trackId) ? null : t.shirtNumber,
+        numberConfidence: referees.has(t.trackId) ? 0 : t.shirtNumberConfidence,
         candidateId: null,
         linkedBy: null,
         linkedAt: null,
       });
-    for (const m of r.metrics)
+    for (const m of r.metrics.filter((x) => !referees.has(x.trackId)))
       em.create(TrialVideoMetricRow, {
         id: newPublicId("videoTrialMetric"),
         tenantId: a.tenantID as never,
@@ -552,6 +554,34 @@ export async function ingestTrialResult(a: Caller, sessionId: string, raw: unkno
     row.errorCode = null;
     await em.flush();
   });
+}
+
+/**
+ * The review window is over (the raw video is gone, so no trialist can be linked and cut any
+ * more): every track not linked to a consented trialist keeps no bib number, no numbers and no
+ * moment tied to it (finding #27, as `excludeUnlinked` for a match). A linked track keeps its own
+ * until the trialist's purge. Returns how many tracks were excluded.
+ */
+export async function excludeUnlinkedTrialTracks(em: Em, sessionId: string): Promise<number> {
+  const tracks = await em.find(TrialVideoTrackRow, { sessionId: sessionId as never });
+  const excluded = tracks.filter((t) => !t.candidateId);
+  if (!excluded.length) return 0;
+  const ids = excluded.map((t) => t.trackId);
+  await em.nativeDelete(TrialVideoMetricRow, {
+    sessionId: sessionId as never,
+    trackId: { $in: ids },
+  });
+  for (const t of excluded) {
+    t.bibNumber = null;
+    t.numberConfidence = 0;
+  }
+  const s = await em.findOne(TrialVideoSessionRow, { id: sessionId as never });
+  if (s?.moments?.length)
+    s.moments = s.moments.map((m) =>
+      m.trackId !== null && ids.includes(m.trackId) ? { ...m, trackId: null } : m,
+    );
+  await em.flush();
+  return excluded.length;
 }
 
 // --- linking a trialist to a track ---------------------------------------------------------------
@@ -1025,13 +1055,14 @@ export async function runTrialRetention(
       for (const s of all) {
         if (s.videoState === "stored" && s.retentionUntil && s.retentionUntil <= now) {
           await files.purgeMatchVideo({ tenantId, ownerId: s.id });
-          await inTenant(tenantId, (em) =>
-            em.nativeUpdate(
+          await inTenant(tenantId, async (em) => {
+            await em.nativeUpdate(
               TrialVideoSessionRow,
               { id: s.id as never },
               { videoState: "purged", objectKey: null, fileId: null },
-            ),
-          );
+            );
+            await excludeUnlinkedTrialTracks(em, s.id);
+          });
           s.videoState = "purged";
         }
         const stillLinked = await inTenant(tenantId, (em) =>

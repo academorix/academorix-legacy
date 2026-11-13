@@ -122,13 +122,18 @@ describe("video.studioMoment", () => {
     );
     expect(spec.paths).toEqual({ stepMs: VIDEO_MOMENT_STEP_MS });
     await rerun();
-    expect(await stored()).toBe(VIDEO_FAKE_RESULT_V1.tracks.length + 1);
+    // Our side's tracks and the ball only (finding #27): an opponent or a referee keeps no path.
+    const ours = VIDEO_FAKE_RESULT_V1.tracks.filter(
+      (t) => t.teamSide === "home" && t.role !== "referee",
+    ).length;
+    expect(ours).toBeLessThan(VIDEO_FAKE_RESULT_V1.tracks.length);
+    expect(await stored()).toBe(ours + 1);
   });
 
-  it("everyone at a moment: ours as players, theirs as opponents, the ball; a name only once confirmed", async () => {
+  it("a moment: our players and the ball (no opponent is kept); a name only once confirmed", async () => {
     const before = await moment(125_000);
     expect(before.placements.some((p) => p.kind === "player")).toBe(true);
-    expect(before.placements.some((p) => p.kind === "opponent")).toBe(true);
+    expect(before.placements.some((p) => p.kind === "opponent")).toBe(false);
     expect(before.placements.filter((p) => p.kind === "ball")).toHaveLength(1);
     expect(before.placements.every((p) => p.athleteId === null && p.label === "")).toBe(true);
     expect(before.surfaceId).toBe("football-7");
@@ -217,5 +222,14 @@ describe("video.studioMoment", () => {
     expect([t.athleteId, t.suggestedAthleteId, t.shirtNumber]).toEqual([null, null, null]);
     const now = await moment(125_000);
     expect(now.placements.find((p) => p.trackId === p3Track)).toBeUndefined();
+  });
+
+  it("after review, only consented, linked tracks keep a path; the ball's stays", async () => {
+    // P3 was unlinked by the withdrawal above: no track of ours is linked any more.
+    await video_analysis.approveMatch({ idempotencyKey: idem(), id: matchId }, as());
+    const left = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.find(VideoTrackPathRow, { matchId: matchId as never }),
+    );
+    expect(left.map((p) => p.trackId)).toEqual(["ball"]);
   });
 });

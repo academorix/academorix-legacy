@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { TRIAL_VIDEO_CONSENT_TEXT_VERSION, type HighlightJobSpecV1 } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { people, video_analysis } from "~encore/clients";
@@ -12,7 +12,7 @@ import { getOrm as filesOrm } from "../../platform/files/orm";
 import { storeUpload } from "../../platform/files/upload";
 import { _setClipRunner, LocalFakeClipRunner, type HighlightClipRunner } from "./highlight-runner";
 import { getOrm } from "./orm";
-import { runTrialRetention } from "./trial-day";
+import { excludeUnlinkedTrialTracks, runTrialRetention } from "./trial-day";
 import { onTrialVideoConsentChanged } from "./trial-day-api";
 import {
   TrialAssessmentRow,
@@ -392,6 +392,37 @@ describe("with video.trialDay on", () => {
     expect(after.metrics.some((m) => m.trackId === "t2")).toBe(false);
     expect(await trackOf(kid)).toBeNull();
     expect(await clipFiles([x.id])).toHaveLength(0);
+  });
+
+  it("once the raw video is gone, a track not linked to a consented trialist keeps no numbers", async () => {
+    // A linked track keeps its own (set by hand: both trialists were purged above).
+    const linkedTrack = await withTenant(await getOrm(), { tenantID: A.tenantId }, async (em) => {
+      const t = await em.findOneOrFail(TrialVideoTrackRow, {
+        sessionId: sessionId as never,
+        trackId: "t1",
+      });
+      t.candidateId = newPublicId("trialCandidate") as never;
+      await em.flush();
+      return t.trackId;
+    });
+    const before = await rows();
+    expect(before.metrics.some((m) => m.trackId !== linkedTrack)).toBe(true);
+    const excluded = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      excludeUnlinkedTrialTracks(em, sessionId),
+    );
+    expect(excluded).toBeGreaterThan(0);
+    const after = await rows();
+    expect([...new Set(after.metrics.map((m) => m.trackId))]).toEqual([linkedTrack]);
+    for (const t of after.tracks.filter((x) => x.trackId !== linkedTrack))
+      expect([t.bibNumber, t.numberConfidence]).toEqual([null, 0]);
+    expect(after.tracks.find((x) => x.trackId === linkedTrack)!.bibNumber).not.toBeNull();
+    expect(
+      after.sessions[0]!.moments.every((m) => m.trackId === null || m.trackId === linkedTrack),
+    ).toBe(true);
+    // Back as it was for the next test (the retention job calls this when it purges the video).
+    await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.nativeUpdate(TrialVideoTrackRow, { trackId: linkedTrack }, { candidateId: null }),
+    );
   });
 
   it("deleting the session removes the raw video and every row", async () => {

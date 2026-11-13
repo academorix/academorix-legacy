@@ -26,19 +26,30 @@ describe("module flags", () => {
     expect(isStrictEnv("production")).toBe(true);
   });
 
-  it("shows everything in development and staging, only the pilot set in production", () => {
+  it("shows everything in development, all but the staging-held in staging, the pilot set in production", () => {
     for (const k of MODULE_KEYS) {
+      const m = MODULE_FLAGS[k] as { staging?: boolean };
       expect(moduleEnabled(k, "development")).toBe(true);
-      expect(moduleEnabled(k, "staging")).toBe(true);
+      expect(moduleEnabled(k, "staging")).toBe(m.staging ?? true);
       expect(moduleEnabled(k, "production")).toBe(MODULE_FLAGS[k].pilot);
     }
   });
 
   it("holds back only the modules waiting on an owner decision and those P-2 keeps off", () => {
     // globalIds: data-residency decision; marketing: consent-text legal review + SMS sender;
+    // community: spec 055 release gate (store answers, moderation process, DPIA, video provider);
     // the rest: owner decision P-2 (2026-11-10), modules for pilot academies.
     const held = MODULE_KEYS.filter((k) => !MODULE_FLAGS[k].pilot);
-    expect([...held].sort()).toEqual(["globalIds", "marketing", ...PILOT_OFF_MODULES].sort());
+    expect([...held].sort()).toEqual(
+      ["community", "globalIds", "marketing", ...PILOT_OFF_MODULES].sort(),
+    );
+    expect(defaultFlags("production").community).toBe(false);
+    // community is held in staging too until findings 1-8 of the PR 874 review are fixed.
+    expect(defaultFlags("staging").community).toBe(false);
+    expect(moduleEnabled("community", "staging")).toBe(false);
+    expect(
+      MODULE_KEYS.filter((k) => (MODULE_FLAGS[k] as { staging?: boolean }).staging === false),
+    ).toEqual(["community"]);
     // safeguarding and raiseConcern switch together (a concern needs a queue to land in).
     expect(MODULE_FLAGS.raiseConcern.pilot).toBe(MODULE_FLAGS.safeguarding.pilot);
   });

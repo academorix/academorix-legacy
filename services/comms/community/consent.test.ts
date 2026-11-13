@@ -1,0 +1,318 @@
+import { withTenant } from "@academorix/db";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { community, people, safety } from "~encore/clients";
+
+import { idem } from "../../lib/testing";
+import { ConsentRow } from "../../care/safety/entities";
+import { getOrm as safetyOrm } from "../../care/safety/orm";
+import { newPublicId } from "@academorix/db";
+import { PostRow } from "./entities";
+import { onConsentChanged, reconcileConsents } from "./lifecycle";
+import { getOrm } from "./orm";
+
+import { code } from "../../care/safety/test-world";
+import { communityWorld, feedIds, post, setFacts, type CommunityWorld } from "./test-world";
+
+/*
+ * Photo consent from `people.athlete-updated` (one guardian refusing wins — people publishes the
+ * effective answer): an athlete this service has never heard of has no consent, an archived
+ * athlete has none, an out-of-order older message changes nothing, and a share is gated like the
+ * original.
+ */
+
+let W: CommunityWorld;
+const as = (authData: CommunityWorld["owner"]) => ({ authData });
+
+/** A Consent Centre photo decision written straight into safety (as if its event was lost). */
+async function grantInSafety(athleteId: string, granted: boolean) {
+  await withTenant(await safetyOrm(), { tenantID: W.tenantId }, async (em) => {
+    em.create(ConsentRow, {
+      id: newPublicId("consentEntry") as never,
+      tenantId: W.tenantId as never,
+      athleteId: athleteId as never,
+      kind: "photo",
+      granted,
+      byUser: W.guardian.userID as never,
+      byName: "Sara Parent",
+      at: new Date(),
+      note: null,
+    });
+    await em.flush();
+  });
+}
+
+beforeAll(async () => {
+  W = await communityWorld("cmconsent");
+});
+
+describe("photo consent", () => {
+  it("an athlete with no facts on file can't be tagged", async () => {
+    const unknown = W.u10.athletes[3]!;
+    expect(await code(post(W.headCoach, W.u10.path, { taggedAthleteIds: [unknown] }))).toBe(
+      "not_found",
+    );
+  });
+
+  it("an archived athlete has no consent", async () => {
+    const id = W.u10.athletes[2]!;
+    await setFacts(W, id, { photoConsent: true, status: "archived", firstName: "Kid2" });
+    await expect(post(W.headCoach, W.u10.path, { taggedAthleteIds: [id] })).rejects.toThrow(
+      /no photo consent/,
+    );
+  });
+
+  it("withdrawal holds every post and share tagging the athlete, and tells no one else's names", async () => {
+    const original = await post(W.owner, W.rootPath, { taggedAthleteIds: [W.adam], body: "News" });
+    const share = await post(W.headCoach, W.u10.path, { sharedPostId: original.id, body: "" });
+    const other = await post(W.headCoach, W.u10.path, { taggedAthleteIds: [W.kid1] });
+    const r = await setFacts(W, W.adam, { photoConsent: false });
+    expect(r.held).toBe(2);
+    const seen = await feedIds(W.otherGuardian);
+    expect(seen).not.toContain(original.id);
+    expect(seen).not.toContain(share.id);
+    expect(seen).toContain(other.id);
+    // A new share of the held original is refused.
+    expect(await code(post(W.headCoach, W.u10.path, { sharedPostId: original.id, body: "" }))).toBe(
+      "failed_precondition",
+    );
+    // The poster is told through the queue-independent path: the post is theirs, held, with the reason.
+    const mine = await community.communityPost({ postId: original.id }, as(W.owner));
+    expect(mine.holdReason).toBe("consent_withdrawn");
+  });
+});
+
+/*
+ * PR 874 review, finding 1: the Consent Centre is a source of truth too. A guardian switching
+ * Photo or Video off in the Consent Centre (`safety.setConsent`) reaches the community through
+ * the real `safety.consent-changed` event; the strictest answer wins.
+ */
+describe("the Consent Centre (safety.setConsent → safety.consent-changed)", () => {
+  const stateOf = async (id: string) =>
+    (
+      await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+        em.findOneOrFail(PostRow, { id: id as never }),
+      )
+    ).state;
+  const setCentre = (
+    g: CommunityWorld["owner"],
+    athleteId: string,
+    kind: string,
+    granted: boolean,
+  ) => safety.setConsent({ idempotencyKey: idem(), athleteId, kind, granted }, as(g));
+  const clip = async (taggedAthleteIds: string[]) => {
+    const up = await community.requestClipUpload({ idempotencyKey: idem() }, as(W.headCoach));
+    return community.createPost(
+      {
+        idempotencyKey: idem(),
+        scopePath: W.u10.path,
+        body: "Clip",
+        clipAssetRef: up.assetRef,
+        taggedAthleteIds,
+      },
+      as(W.headCoach),
+    );
+  };
+
+  it("Photo off holds every post tagging the child, and tagging is refused until it is back on", async () => {
+    await setFacts(W, W.adam, { photoConsent: true });
+    const p = await post(W.headCoach, W.u10.path, {
+      taggedAthleteIds: [W.adam],
+      body: "Photo day",
+    });
+    await setCentre(W.guardian, W.adam, "photo", false);
+    await vi.waitFor(async () => expect(await stateOf(p.id)).toBe("held"), { timeout: 8000 });
+    await expect(post(W.headCoach, W.u10.path, { taggedAthleteIds: [W.adam] })).rejects.toThrow(
+      /no photo consent/,
+    );
+    await setCentre(W.guardian, W.adam, "photo", true);
+    await vi.waitFor(
+      async () =>
+        expect((await post(W.headCoach, W.u10.path, { taggedAthleteIds: [W.adam] })).state).toBe(
+          "published",
+        ),
+      { timeout: 8000 },
+    );
+    // A held post is not republished by itself: its author edits it or a moderator decides.
+    expect(await stateOf(p.id)).toBe("held");
+  });
+
+  it("Video off holds clips tagging the child but not photo posts, and blocks new clips", async () => {
+    const photo = await post(W.headCoach, W.u10.path, { taggedAthleteIds: [W.kid1], body: "Team" });
+    const video = await clip([W.kid1]);
+    expect(video.state).toBe("published");
+    const before = (await community.livePreflight({ scopePath: W.u10.path }, as(W.headCoach)))
+      .athletesWithoutConsent;
+    await setCentre(W.otherGuardian, W.kid1, "video", false);
+    await vi.waitFor(async () => expect(await stateOf(video.id)).toBe("held"), { timeout: 8000 });
+    expect(await stateOf(photo.id)).toBe("published");
+    await expect(clip([W.kid1])).rejects.toThrow(/no video consent/);
+    // Live is video: the go-live count now includes the child.
+    const after = (await community.livePreflight({ scopePath: W.u10.path }, as(W.headCoach)))
+      .athletesWithoutConsent;
+    expect(after).toBe(before + 1);
+    await setCentre(W.otherGuardian, W.kid1, "video", true);
+  });
+});
+
+/*
+ * PR 874 re-review, finding A: a lost or late `consent-changed` can't leave a withdrawn child's
+ * posts up.
+ */
+describe("a lost or out-of-order Consent Centre event", () => {
+  const stateOf = async (id: string) =>
+    (
+      await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+        em.findOneOrFail(PostRow, { id: id as never }),
+      )
+    ).state;
+
+  it("the periodic re-read holds the posts when the event never arrived", async () => {
+    const child = W.u10.athletes[3]!;
+    await setFacts(W, child, { photoConsent: true, firstName: "Kid3" });
+    const p = await post(W.headCoach, W.u10.path, { taggedAthleteIds: [child], body: "Kid3" });
+    // The decision is saved in safety, but its event never reaches the community.
+    await grantInSafety(child, false);
+    expect(await stateOf(p.id)).toBe("published");
+    const r = await reconcileConsents(W.tenantId);
+    expect(r.held).toBeGreaterThanOrEqual(1);
+    expect(await stateOf(p.id)).toBe("held");
+    // A second run finds nothing left to do.
+    expect((await reconcileConsents(W.tenantId)).applied).toBe(0);
+  });
+
+  it("an older yes arriving after a newer no changes nothing", async () => {
+    const child = W.u10.athletes[5]!;
+    await setFacts(W, child, { photoConsent: true, firstName: "Kid5b" });
+    const p = await post(W.headCoach, W.u10.path, { taggedAthleteIds: [child], body: "Kid5b" });
+    const now = Date.now();
+    const msg = (granted: boolean, at: number) => ({
+      version: 1 as const,
+      dedupeKey: `t:${child}:${at}`,
+      tenantId: W.tenantId,
+      athleteId: child,
+      kind: "photo",
+      granted,
+      occurredAt: new Date(at).toISOString(),
+    });
+    await onConsentChanged(msg(false, now));
+    expect(await stateOf(p.id)).toBe("held");
+    await onConsentChanged(msg(true, now - 60_000));
+    await expect(post(W.headCoach, W.u10.path, { taggedAthleteIds: [child] })).rejects.toThrow(
+      /no photo consent/,
+    );
+  });
+});
+
+/*
+ * Gate item N8: people's photo consent reaches the community through `people.athlete-updated`;
+ * a lost message must not leave a withdrawn child's posts up. The 15-minute job re-reads
+ * `people.athleteFacts` and applies what differs, holding posts as the event would have.
+ */
+describe("a lost people.athlete-updated", () => {
+  const stateOf = async (id: string) =>
+    withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.findOneOrFail(PostRow, { id: id as never }),
+    );
+  const wire = (athleteId: string, photoConsent: boolean, status = "active") => ({
+    athleteId,
+    scopePath: W.branch.path,
+    firstName: "Kid8",
+    lastName: "Haddad",
+    dateOfBirth: `${new Date().getUTCFullYear() - 9}-01-15`,
+    photoConsent,
+    selfUserId: null,
+    status,
+    updatedAt: new Date(Date.now() - 86_400_000).toISOString(),
+    teamPaths: [W.u10.path],
+    enrolments: [{ id: "enr_test", path: W.u10.path }],
+  });
+
+  it("the periodic re-read applies a photo-consent withdrawal whose event never arrived", async () => {
+    const child = newPublicId("athlete");
+    await setFacts(W, child, { photoConsent: true, firstName: "Kid8" });
+    const p = await post(W.headCoach, W.u10.path, { taggedAthleteIds: [child], body: "Kid8" });
+    // A guardian withdrew photo consent in people; its event never reached the community.
+    const read = vi
+      .spyOn(people, "athleteFacts")
+      .mockResolvedValue({ athletes: [wire(child, false)] });
+    try {
+      expect((await stateOf(p.id)).state).toBe("published");
+      const r = await reconcileConsents(W.tenantId);
+      expect(read).toHaveBeenCalled();
+      expect(r.held).toBeGreaterThanOrEqual(1);
+      const held = await stateOf(p.id);
+      expect(held.state).toBe("held");
+      expect(held.holdReason).toBe("consent_withdrawn");
+      await expect(post(W.headCoach, W.u10.path, { taggedAthleteIds: [child] })).rejects.toThrow(
+        /no photo consent/,
+      );
+      // A second run finds nothing left to do.
+      expect((await reconcileConsents(W.tenantId)).applied).toBe(0);
+    } finally {
+      read.mockRestore();
+    }
+  });
+
+  it("an athlete people no longer lists, or one whose facts already match, is left alone", async () => {
+    const child = newPublicId("athlete");
+    await setFacts(W, child, { photoConsent: true, firstName: "Kid9" });
+    const p = await post(W.headCoach, W.u10.path, { taggedAthleteIds: [child], body: "Kid9" });
+    const read = vi.spyOn(people, "athleteFacts").mockResolvedValue({ athletes: [] });
+    try {
+      expect((await reconcileConsents(W.tenantId)).applied).toBe(0);
+      read.mockResolvedValue({ athletes: [wire(child, true)] });
+      expect((await reconcileConsents(W.tenantId)).applied).toBe(0);
+      expect((await stateOf(p.id)).state).toBe("published");
+    } finally {
+      read.mockRestore();
+    }
+  });
+});
+
+/*
+ * PR 874 re-review, finding B (decisions.md CD-20): a clip or a live stream needs an explicit
+ * Video "yes" in the Consent Centre. No decision counts as no; photos keep their rule.
+ */
+describe("video needs an explicit yes", () => {
+  it("with no Video decision a child can be in a photo but not tagged in a clip", async () => {
+    const child = newPublicId("athlete");
+    await setFacts(W, child, { photoConsent: true, videoConsent: null, firstName: "Kid6" });
+    const t = await community.communityTaggable({ scopePath: W.u10.path }, as(W.headCoach));
+    expect(t.athletes.find((x) => x.athleteId === child)).toMatchObject({
+      photoConsent: true,
+      videoConsent: false,
+    });
+    expect(
+      (await post(W.headCoach, W.u10.path, { taggedAthleteIds: [child], body: "Photo" })).state,
+    ).toBe("published");
+    const up = await community.requestClipUpload({ idempotencyKey: idem() }, as(W.headCoach));
+    await expect(
+      community.createPost(
+        {
+          idempotencyKey: idem(),
+          scopePath: W.u10.path,
+          body: "Clip",
+          clipAssetRef: up.assetRef,
+          taggedAthleteIds: [child],
+        },
+        as(W.headCoach),
+      ),
+    ).rejects.toThrow(/no video consent/);
+  });
+
+  it("with no Video decision the child counts for the go-live camera confirmation", async () => {
+    const before = (await community.livePreflight({ scopePath: W.u10.path }, as(W.headCoach)))
+      .athletesWithoutConsent;
+    const child = newPublicId("athlete");
+    await setFacts(W, child, { photoConsent: true, videoConsent: null, firstName: "Kid7" });
+    const after = (await community.livePreflight({ scopePath: W.u10.path }, as(W.headCoach)))
+      .athletesWithoutConsent;
+    expect(after).toBe(before + 1);
+    // An explicit yes takes them off the list.
+    await setFacts(W, child, { photoConsent: true, videoConsent: true, firstName: "Kid7" });
+    expect(
+      (await community.livePreflight({ scopePath: W.u10.path }, as(W.headCoach)))
+        .athletesWithoutConsent,
+    ).toBe(before);
+  });
+});

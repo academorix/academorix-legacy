@@ -344,7 +344,8 @@ export interface SafeguardingNoteWire {
 export interface SafeguardingCaseRowWire {
   id: string;
   reference: string;
-  athleteId: string;
+  /** Null: a community report on an item with no tagged athlete. */
+  athleteId: string | null;
   athleteName: string;
   category: string;
   severity: string;
@@ -363,6 +364,12 @@ export interface SafeguardingCaseDetailWire extends SafeguardingCaseRowWire {
   allowedTransitions: string[];
   /** Evidence files; each is read through `caseEvidenceUrl`. */
   evidenceFileIds: string[];
+  /**
+   * A case from the academy community: the name of the member who reported it. Sent only to the
+   * safeguarding lead rota (never to a reader the lead added), each time audited as
+   * `record.viewed` (CD-26). Absent otherwise; null when the account no longer exists.
+   */
+  reportedByName?: string | null;
 }
 
 export interface SafeguardingQueueWire {

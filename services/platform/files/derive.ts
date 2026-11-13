@@ -48,6 +48,8 @@ const DERIVED_PURPOSES: ReadonlySet<string> = new Set([
   "link_preview",
   // A goal check-in photo (row 2.33): often a child, so the shown copy carries no EXIF / GPS.
   "goal_photo",
+  // community (spec 055): members only ever get the derived copy, so EXIF / GPS never leaves.
+  "community_media",
 ]);
 
 export const isDerivable = (f: Pick<FileEntity, "purpose" | "mime">): boolean =>

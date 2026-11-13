@@ -48,6 +48,18 @@ export function pruneCatalog(
   return Object.fromEntries(Object.entries(catalog).filter(([k]) => keep(k)));
 }
 
+/**
+ * A translation without the messages that are word for word the English one (product names,
+ * placeholders, "SMS"): the translator falls back to English per key (`translator.ts`), so the
+ * console shows the same text and the lazily loaded ar / ru files are smaller.
+ */
+export function dropSameAsSource(
+  catalog: Record<string, string>,
+  source: Record<string, string>,
+): Record<string, string> {
+  return Object.fromEntries(Object.entries(catalog).filter(([k, v]) => source[k] !== v));
+}
+
 /** Every .ts / .tsx / .js / .mjs source under `dirs` (node_modules, locales and tests skipped). */
 export function readSources(dirs: readonly string[]): string[] {
   const out: string[] = [];

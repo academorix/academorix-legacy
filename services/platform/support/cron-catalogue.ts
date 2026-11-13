@@ -130,6 +130,20 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "money/commerce",
   },
   {
+    name: "community-consent-reconcile",
+    title:
+      "Community: re-read people's photo consent and the Consent Centre's answers (a lost event)",
+    schedule: "every 15m",
+    service: "comms/community",
+  },
+  {
+    name: "community-purge",
+    title:
+      "Community: expire stories, drop removed media, purge past retention, delete old replays",
+    schedule: "10 * * * *",
+    service: "comms/community",
+  },
+  {
     name: "development-goals-daily",
     title: "Goals: auto-achieve, mark missed, due-soon notices",
     schedule: "30 3 * * *",

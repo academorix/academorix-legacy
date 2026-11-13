@@ -147,13 +147,15 @@ describe("assistant run", () => {
     );
     await aiConsent(false);
     // The subscription's handler (delivered at least once; run here directly, twice).
+    const occurredAt = new Date().toISOString();
     const msg = {
       version: 1 as const,
+      dedupeKey: `consent:${athlete}:ai:${occurredAt}`,
       tenantId: A.tenantId,
       athleteId: athlete,
       kind: "ai",
       granted: false,
-      occurredAt: new Date().toISOString(),
+      occurredAt,
     };
     await onConsentChanged(msg);
     expect(await onConsentChanged(msg)).toEqual({ drafts: 0 });

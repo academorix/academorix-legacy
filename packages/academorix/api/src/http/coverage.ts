@@ -1,4 +1,3 @@
-import type { AcademorixClient } from "../client";
 import { SESSION_METHODS } from "../generated/academorix-client";
 import { DEFAULT_HTTP_SERVICES, HTTP_ROUTES, type HttpRoutes } from "./routes";
 
@@ -46,7 +45,13 @@ export function apiCoverage(
   const services = opts.services ?? DEFAULT_HTTP_SERVICES;
   const names = [...new Set([...Object.keys(routes), ...SESSION_ONLY])].sort();
   const rows = names.map((method): CoverageRow => {
-    const route = SESSION_ONLY.has(method) ? undefined : routes[method as keyof AcademorixClient];
+    // Read through a plain record: indexing by `keyof AcademorixClient` builds a union of every
+    // route's type, which TypeScript refuses past ~1,000 methods (TS2590).
+    const table = routes as unknown as Record<
+      string,
+      { service: string; endpoint: string } | undefined
+    >;
+    const route = SESSION_ONLY.has(method) ? undefined : table[method];
     if (!route) return { method, backing: "none", endpoint: null, service: null };
     const on = services === "all" || services.includes(route.service);
     return {

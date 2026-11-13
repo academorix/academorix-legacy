@@ -15,7 +15,7 @@
 | # | Decision |
 | --- | --- |
 | 1 | A full shell revamp before the pilot, built with HeroUI Pro. This overrides the feature freeze of 2026-11-11 for this work only |
-| 2 | Two releases. Pilot: the new shell, sign-in, Activity, the docked Assistant, quiet pages, the list page. After the pilot: dashboard sharing and kiosk, Integrations Discover, in-place cell editing, app tabs, the demo generator, the sales pipeline, and role homes beyond owner, coach and front desk if they do not fit |
+| 2 | Two releases. Pilot: the new shell, sign-in, Activity, the docked Assistant, quiet pages, the list page, and (decision 19) the Money pages and the finance Home. After the pilot: dashboard sharing and kiosk, Integrations Discover, in-place cell editing, app tabs, the demo generator, the sales pipeline, and role homes beyond owner, coach, front desk and finance if they do not fit |
 | 3 | One name: "Integrations" |
 | 4 | The bell becomes "Activity": Needs you, Jobs, Updates |
 | 5 | Back, forward and history only in the desktop app header. Recent in both the app and the browser |
@@ -28,10 +28,11 @@
 | 12 | Row swipe on phones only |
 | 13 | Glass in exactly three places (sticky top bar, floating bulk bar, backdrop behind search and dialogs), an explicit exception to the kit's "no glass" |
 | 14 | One radius scale (marks 2, controls 4, surfaces 6, pills full) and one field look, set once in the theme |
+| 15 | The standards of owner review 3: spacing scale, notice placement, tabs versus segments, the new-tab mark, danger actions, avatar groups, flags, the timeline on every record, the Assistant's fixed place per page type |
 | 16 | The rail is option A, "Grouped and calmer": three labels (Today, People and teams, Business), pages on a hairline guide, a search field, an icon-only New, a set-up line in the footer |
 | 17 | All three rail styles ship in release 1, on day 1, as a personal preference "Navigation" under Your settings, Appearance: Grouped (the default), Two-level, Workspace. Same sections and pages in all three. Stored per person, like theme and row height |
 | 18 | The accent colour follows the academy's brand (Academorix lime when none is set), never the sport. Sport uses the programme colours only on tags, stripes, dots, calendar blocks and chart series |
-| 15 | The standards of owner review 3: spacing scale, notice placement, tabs versus segments, the new-tab mark, danger actions, avatar groups, flags, the timeline on every record, the Assistant's fixed place per page type |
+| 19 | The Money pages and the finance Home move to the pilot ("move money pages and finance home to the pilot too"): balance and payouts, payout detail, Academorix Pay set-up, refunds and disputes, wallets, Settings Money (Payments and Invoicing), and the Home for finance |
 
 ## 2. Goals and non-goals
 
@@ -46,7 +47,7 @@
 
 ### Non-goals for release 1
 
-- No new server features beyond the two small changes named in R1-07 and R1-08.
+- No new server features beyond the small changes named in R1-07, R1-08, R1-09, R1-14 and R1-17.
 - No change to the landing, the mobile app, the academy public website, email or PDF.
 - No page address is renamed (section 6).
 - No move to `@stackra/ui` or `@stackra/panel`.
@@ -62,11 +63,13 @@
 | Settings as two windows | In-place cell editing in lists |
 | Sign-in form, Ops sign-in, Dev tools drawer | App tabs in the desktop app |
 | Activity | Demo generator, sales pipeline (Ops leads beyond today's page) |
-| Docked Assistant with consent | Role homes beyond owner, coach and front desk |
+| Docked Assistant with consent | Role homes beyond owner, coach, front desk and finance |
 | Quiet pages: notices, page info card, page states | Declared pages (`defineResource`), the Builders |
 | The action system and the list page | Board and Calendar layouts for every list |
 | Search, Recent, the desktop header | Address renames (`/finance` to `/money` and so on), if wanted |
 | Ops shell | The landing and the mobile app on the radius scale |
+| Money pages: balance and payouts, set-up, refunds and disputes, wallets, Settings Money (decision 19) | From the Money boards: the balance chart, the payments inside a payout, the bank reference (section 5, R1-17) |
+| Role homes: owner, coach, front desk, finance | |
 
 Bugs on the pilot's path (sign-up, onboarding, imports, invites, payments, emails) keep their priority over
 every PR here.
@@ -94,7 +97,7 @@ every PR here.
 ## 5. Release 1: the PRs, in order
 
 Dependencies in short: R1-01 before everything visual. R1-04 before R1-05 to R1-13. R1-11 before R1-12.
-R1-16 last.
+R1-17 to R1-20 need R1-06, R1-11 and R1-12, and come before R1-15. R1-16 last.
 
 ### R1-01 Theme: radius roles and the one field look
 
@@ -400,6 +403,103 @@ full page. That change is in this PR.
 | Size | S for the switch, M for the removal |
 | Depends on | all of the above |
 
+### R1-17 Money: balance and payouts, payout detail, set-up
+
+Decision 19.
+
+| | |
+| --- | --- |
+| Scope | A page "Balance and payouts" under Money: four figures (Available, On the way to your bank, Held, Next payout), this month's statement, the payout list, a payout's detail in a drawer, a page notice when Stripe needs information. "Set up Academorix Pay" as a four-step page with the status in words (Not active, In review, Needs information, Active). Every link to Stripe carries the new-tab mark |
+| Boards | `MoneyBalance`, `MoneyPayout`, `MoneyPaySetup` |
+| Touches | `settings/pay-page.tsx`, `pay-parts.tsx` (`PayoutRows`), `pay-model.ts`, `connect-card.tsx`, `connect-oauth.ts`; `finance-ops/overview-view.tsx`, `money-alerts.tsx`; `nav.ts` (a "Balance and payouts" tab under Money, Payments; address `/finance/payouts`, new); `packages/academorix/api/src/commerce.ts` and `http/routes-money.ts` for the server change below |
+| Components | Pro `KPI`, `KPIGroup`, `Stepper`; `ResourceTable`, `ResourceDrawer`, `Notice`, `LifecycleChip`; `formatMoney` |
+| Replaces | the balance and payout cards inside Settings, Payments |
+| Flag | `console.shell.v2`; the page also needs the `payments` module |
+| Tests | unit tests of the status words and of each figure from fixtures; e2e in `finance.spec.ts`; money as integer minor units; an operator in a support session is still refused (`services/lib/support-access.ts`); nothing cached that holds a bank detail |
+| Risk | high (money) |
+| Size | L. Two PRs: the server read, then the pages |
+| Depends on | R1-06, R1-12 |
+
+What the boards draw against what the product has. Read from `ConnectStatus`, `ConnectPayout` and
+`MerchantBalance` in `packages/academorix/api/src/commerce.ts`.
+
+| On the board | Today | Needs | Recommendation |
+| --- | --- | --- | --- |
+| Available, On the way, Held as three figures | one net `balanceMinor` from the ledger | server: read the connected account's Stripe balance (available, pending) and sum open disputes for Held | **Pilot.** Server change M1 |
+| Next payout date and amount | payouts list only | none new: the earliest payout not yet paid, from the same list | **Pilot**, in M1 |
+| This month's statement (carried over, collected, fees, refunded, held, paid out) | lifetime totals, no period | server: the same ledger sums for a period, with an opening balance | **Pilot.** In M1 |
+| "Matches Stripe" | `lastReconciledAt`, `driftMinor` | none | **Pilot** |
+| Masked payout bank account (`AE07 •••• 3456`) | not returned | server: the external account's last 4 and bank name from Stripe, read on demand, never stored | **Pilot**, as "•••• 3456" with the bank name. Stripe gives the last 4 only, so the IBAN's first characters as drawn cannot be shown. Server change M2 |
+| Payout schedule ("every [n] working days") | not returned | server: the account's payout schedule from Stripe, in M2 | **Pilot**, read only, with "Change on Stripe" |
+| Why a payout failed | `status` only | server: Stripe's failure reason as a fixed code the console words, in M2 | **Pilot** |
+| What Stripe still needs, in words | `currentlyDue` keys | none: the console maps keys to sentences | **Pilot** |
+| Balance over time (chart, 30 days, 90 days, term) | nothing | server: a daily balance series from the ledger | **Cut from the pilot.** The statement answers the same question. Release 2 |
+| The payments inside a payout, and their count | nothing | server: Stripe balance transactions per payout, matched to invoices | **Cut from the pilot.** It is the largest item and has a second call per payout. The payout drawer shows amount, dates and status. Release 2 |
+| Bank reference per payout | nothing | server: Stripe's trace id, where the bank returns one. Whether UAE banks do was not checked | **Cut from the pilot.** Add the column when a real payout shows a value |
+| The four set-up steps with "Done", "Now", "Next" | one state: not started, onboarding, restricted, active | none: steps 1 and 2 read `detailsSubmitted` and `currentlyDue`; the bank step reads `external_account` in `currentlyDue` | **Pilot** |
+
+Server changes, both in `services/money/commerce` (`api-connect.ts`, `stripe.ts`), each its own PR by
+`service-builder`, reviewed as high, with tests that never call Stripe:
+
+- **M1** `GET /commerce/admin/connect/balance`: available, on the way, held, next payout, and the period
+  statement. Needs `finance.manage`. Amounts in minor units.
+- **M2** adds to `connectStatus` and `connectPayouts`: bank last 4 and bank name, payout schedule, failure
+  code. Read from Stripe per request and never stored or logged. One new row in the PII table of `AGENTS.md`
+  (masked bank account, shown to `finance.manage` only).
+
+### R1-18 Money: refunds, disputes and wallets
+
+| | |
+| --- | --- |
+| Scope | The refund drawer opened from a paid invoice: full or part, reason, note, back to the card or to wallet credit, who can approve, what the family will see. The dispute record: the deadline as a strip, the facts, evidence, the text for the bank. Wallets as a list page with four figures, Balances and Activity tabs, "Adjust a wallet" |
+| Boards | `MoneyRefunds`, `MoneyWallet` |
+| Touches | `commerce/refund-flow.tsx`, `refund-destinations.ts`, `refunds-view.tsx`, `disputes-view.tsx`, `wallets-view.tsx`, `invoice-actions.tsx`, `invoice-money.tsx`, `kit.tsx` |
+| Components | `ResourceDrawer`, `ResourceTable`, `ViewSegment` (Full, Part), `ChoiceCards` (destination), `Notice`, `FileDropzone`, `ActivityTimeline`, Pro `KPI` |
+| Replaces | the present refund flow's layout and the three list pages' toolbars. The rules do not change |
+| Flag | `console.shell.v2` |
+| Server | none expected. Second approval above a threshold and "never the person who asked" already live in `services/money/commerce/refunds.ts`. Dispute deadlines and evidence, wallet expiry and the wallet ledger exist. To confirm in the PR: that the family preview text and the working-day estimate come from the server |
+| Tests | `finance.spec.ts`; unit tests that the requester cannot approve in the UI and that the server's refusal shows as a toast; the confirm level is "money" (a dialog naming amount and person) |
+| Risk | high (money, and it reaches families) |
+| Size | L |
+| Depends on | R1-11, R1-12 |
+
+Cut from the pilot: the "Assistant brief" on a dispute. It needs the Assistant to read registers and messages
+for one family, which is an AI permission question, not a layout. The slot stays empty until that is decided.
+
+### R1-19 Settings, Money: two tabs
+
+| | |
+| --- | --- |
+| Scope | Academy settings, Money becomes two tabs. **Payments**: Academorix Pay status, payouts (masked bank account and schedule from M2), ways families can pay, fees and currency. **Invoicing**: VAT, invoice numbers and due dates, late fees and reminders, refunds (policy, the second-approval amount, who may refund) |
+| Boards | `SettingsPayments`, `SettingsInvoicing` |
+| Touches | `settings/pay-page.tsx`, `sales-billing-page.tsx`, `vat-status.tsx`, `id-formats-card.tsx`, `policies-page.tsx`; `commerce/settings-invoicing.tsx`, `settings-memberships.tsx`, `pricing-settings.tsx`; `settings/registry.ts` |
+| Components | `PageTabs`, the settings registry rows, `Switch`, `ContextualSaveBar`, `LockedReason` (VAT rate, currency) |
+| Replaces | nine separate Money items of today (`sales-billing`, `payments`, `wallets`, `referrals`, `invoicing`, `memberships`, `pricing`, `booking-policies`, `policies`). Pricing, memberships, booking policies and referrals keep their own pages under Money in release 1; only what the two boards draw moves into the tabs |
+| Flag | `console.shell.v2` |
+| Server | to confirm in the PR. Late fees, due days and reminders exist in `services/money/commerce`, and the console has no screen for late fees or due days today. If any is not a settings key, the key is added first |
+| Tests | `settings.spec.ts`; a change applies to new invoices only; branch overrides still show their badge |
+| Risk | high (money rules) |
+| Size | M |
+| Depends on | R1-06, R1-17 |
+
+### R1-20 Role homes: owner, coach, front desk, finance
+
+| | |
+| --- | --- |
+| Scope | Home in the new frame for four roles, each a starting layout of the dashboard studio that the person can change: a greeting, an Assistant prompt, "Needs you", then that role's widgets. Finance: collected today and this month, overdue by age, next payout, the worst overdue invoices |
+| Boards | `HomeRoles`, `HomeFrontDesk`, `HomeCoach`, `HomeFinance`, `HomeHero` |
+| Touches | `dashboard/studio/dashboard-studio.tsx`; `dashboard/analytics/academy-dashboard.tsx`, `finance-dashboard.tsx`, `front-desk-dashboard.tsx`; `dashboard/coach-dashboard.tsx`; `overview-view.tsx` |
+| Components | `DashboardStudio`, Pro `KPI`, `Widget`, charts; `AttentionChip` |
+| Replaces | the fixed per-role dashboards as the default layouts |
+| Flag | `console.shell.v2` |
+| Server | the "Next payout" widget reads M1. The rest uses reads the finance dashboard has today; the overdue age bands are to confirm |
+| Tests | each role lands on its Home (the server says the role); a widget the role may not see says so; `coach-console.spec.ts`, `front-desk-access.spec.ts` |
+| Risk | normal; the finance widgets are reviewed as high |
+| Size | L |
+| Depends on | R1-04, R1-08, R1-17 |
+
+The medical dashboard keeps working as it is. Other role homes stay in release 2.
+
 ## 6. Migration
 
 ### 6.1 Addresses do not change in release 1
@@ -452,7 +552,7 @@ plan places it. Proposed rows need the owner's yes (question 1).
 | Enrolment | Registrations, Waitlist, Offers, Leads | `/enrollment/*` | | Board |
 | Money | Overview | `/finance/overview` | | Board |
 | Money | Invoices | `/finance/invoices` | Instalment plans `/commerce/payment-plans` | Board; tab proposed |
-| Money | Payments | `/finance/payments` | Wallets `/commerce/wallets`; Exceptions `/finance/exceptions` | Board; tabs proposed |
+| Money | Payments | `/finance/payments` | Balance and payouts `/finance/payouts` (new, R1-17); Wallets `/commerce/wallets`; Exceptions `/finance/exceptions` | Board; tabs proposed |
 | Money | Memberships and plans | `/finance/memberships` | Plans `/finance/memberships/plans`; Entitlements `/finance/entitlements` | Board; entitlements proposed |
 | Money | Pricing | `/finance/pricing` | Discounts `/commerce/discounts`; Booking policies `/finance/booking-policies` | Board; tabs proposed |
 | Money | Orders and refunds | `/commerce/orders` | Refunds, Returns, Disputes, Resolution cases (`/commerce/*`) | Board; last three proposed |
@@ -525,9 +625,10 @@ release 2 item, one section per PR.
 | Shell | `Main`, `MainLight`, `ShellMenus`, `Tenant` | `components/platform/shell/` | R1-04 |
 | Shell | `RailOptions`, `RailNext` | `components/platform/shell/rail/`, the Navigation setting | R1-04, R1-04a |
 | Foundations | `FoundFields`, `FoundSpacing`, `FoundNotices`, `FoundChoices` | the rules of `docs/standards/ui.md` section 5e; theming `roles.css`; `platform/notice.tsx`; `platform/choice-cards.tsx` | R1-01, R1-10 |
-| Home and dashboards | `HomeRoles`, `HomeFrontDesk`, `HomeCoach`, `HomeFinance` | `dashboard/analytics/*-dashboard.tsx`, `coach-dashboard.tsx`; owner, coach and front desk in release 1, finance if it fits | R1-04; release 2 for the rest |
-| Lists and records | `MoneyBalance`, `MoneyPayout`, `MoneyPaySetup`, `MoneyRefunds`, `MoneyWallet` | `dashboard/finance-view.tsx`, `commerce/*`, `settings/pay-page.tsx`; in the new frame, redesign after the pilot unless a pilot bug needs it | release 2 |
-| Settings and integrations | `SettingsPayments`, `SettingsInvoicing` | `dashboard/settings/pay-page.tsx`, `sales-billing-page.tsx`, inside Academy settings, Money | R1-06 (frame); content release 2 |
+| Home and dashboards | `HomeRoles`, `HomeFrontDesk`, `HomeCoach`, `HomeFinance` | `dashboard/studio/dashboard-studio.tsx`, `dashboard/analytics/*-dashboard.tsx`, `coach-dashboard.tsx` | R1-20 |
+| Lists and records | `MoneyBalance`, `MoneyPayout`, `MoneyPaySetup` | `settings/pay-page.tsx`, `pay-parts.tsx`, `connect-card.tsx`, `finance-ops/overview-view.tsx`; `services/money/commerce/api-connect.ts` | R1-17 |
+| Lists and records | `MoneyRefunds`, `MoneyWallet` | `commerce/refund-flow.tsx`, `refunds-view.tsx`, `disputes-view.tsx`, `wallets-view.tsx` | R1-18 |
+| Settings and integrations | `SettingsPayments`, `SettingsInvoicing` | `dashboard/settings/pay-page.tsx`, `sales-billing-page.tsx`, `commerce/settings-invoicing.tsx`, inside Academy settings, Money | R1-19 |
 | Lists and records | `Timeline`, `RecordAthleteAi` | `platform/activity-timeline.tsx`, `platform/records/*`; `dashboard/athletes/athlete-profile.tsx` | after R1-12, per page |
 | Assistant | `AssistantEverywhere` | the fixed places of section 5e; `dashboard/assistant/summarise-chip.tsx` | R1-09, R1-12, then per page |
 | Ops | `OpsPipeline`, `OpsProposal`, `OpsDemos`, `OpsDemoBuild`, `OpsSalesMap` | `apps/operator/src/screens/leads.tsx` and new screens | release 2, after the pilot |
@@ -590,6 +691,7 @@ was not.
 | Action registry | in the shell chunk | 5 to 10 KiB |
 | Three rail styles (R1-04a) | each style is its own lazy chunk, so a person loads only the one they chose | 0 extra on the initial load beyond one rail; 15 to 30 KiB total for the other two |
 | Pro `DataGrid`, if chosen in R1-12 | a list chunk | unknown; measure before choosing |
+| Money pages and role homes (R1-17 to R1-20) | lazy route chunks; the pages mostly exist today | 0 initial; 30 to 60 KiB total |
 | Removing the old shell (R1-16) | gives back its size | minus 30 to 60 KiB total |
 | Dev tools drawer | never in a production build | 0 |
 
@@ -637,8 +739,8 @@ Not ordered. Each needs its own plan before work starts.
 | Board and Calendar layouts for every list | `ListLayouts` | |
 | Demo generator | none | |
 | Sales pipeline | `OpsLeads`, `OpsCalculator`, `OpsPipeline`, `OpsProposal`, `OpsDemos`, `OpsDemoBuild`, `OpsSalesMap` | beyond today's Ops pages |
-| Money pages redrawn | `MoneyBalance`, `MoneyPayout`, `MoneyPaySetup`, `MoneyRefunds`, `MoneyWallet`, `SettingsPayments`, `SettingsInvoicing` | |
-| Role homes beyond owner, coach, front desk | `HomeHero` | finance and medical dashboards exist and keep working |
+| Money: balance chart, the payments inside a payout, bank reference, the Assistant brief on a dispute | `MoneyBalance`, `MoneyPayout`, `MoneyRefunds` | cut from the pilot in R1-17 and R1-18; each needs a server change |
+| Role homes beyond owner, coach, front desk, finance | `HomeRoles` | the medical dashboard exists and keeps working |
 | Declared pages (`defineResource`) | `BuilderConsole`, `BuilderPage` | ideas from `@stackra/panel`; see the recommendation |
 | Form, automation and report builders | `BuilderForm`, `BuilderAutomation`, `BuilderReport` | spec 056 D2 decides the form builder |
 | The Assistant's fixed places on every record and widget | `AiKit` | |
@@ -651,7 +753,7 @@ Not ordered. Each needs its own plan before work starts.
 ## 12. Open work
 
 The rows belong in `REMAINING-TASKS.md`, as a new section after section 20, one row per PR id above (R1-01 to
-R1-16, with R1-04a), priority P0 because the owner placed the revamp before the pilot, and one row for the questions in
+R1-20, with R1-04a, and the server changes M1 and M2), priority P0 because the owner placed the revamp before the pilot, and one row for the questions in
 section 10. They were not added with this plan, so the task list is still missing them.
 
 ## 13. Not verified
@@ -660,6 +762,8 @@ section 10. They were not added with this plan, so the task list is still missin
 - Whether a per-person Assistant choice is already stored on the server (R1-09).
 - The Pro selector list for the component layer (R1-01).
 - Every bundle estimate in section 9.
+- For the Money PRs: whether Stripe returns a bank reference for UAE payouts; whether late fees, due days and
+  reminders are settings keys today; whether the family's refund preview text comes from the server.
 - How any board looks when rendered. The canvas was read as text.
 - The boards added on 2026-11-13 after the first read, apart from `RailOptions`. They are placed in section 7 by
   their names only.

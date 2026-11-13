@@ -79,7 +79,7 @@ export async function latestJob(em: Em, matchId: string): Promise<VideoJob | nul
 export async function matchWire(em: Em, m: VideoMatch): Promise<VideoMatchWire> {
   const job = await latestJob(em, m.id);
   const ids = await em.find(VideoTrackIdentityRow, { matchId: m.id as never });
-  const ours = ids.filter((t) => t.teamSide === m.teamSide && t.role !== "referee");
+  const ours = ids.filter((t) => isOurs(m, t));
   const perMinute =
     job && job.status === "succeeded" && m.durationS
       ? Math.round((job.credits / (m.durationS / 60)) * 10) / 10
@@ -133,7 +133,7 @@ export async function identitiesWire(
       numberConfidence: t.numberConfidence,
       avgXM: t.avgXM,
       avgYM: t.avgYM,
-      ours: t.teamSide === m.teamSide && t.role !== "referee",
+      ours: isOurs(m, t),
       athleteId: t.athleteId ?? null,
       athleteName: t.athleteId ? (names.get(t.athleteId) ?? null) : null,
       suggestedAthleteId: t.suggestedAthleteId ?? null,
@@ -158,6 +158,12 @@ export async function identitiesWire(
     notConsented: roster.filter((r) => !r.consented).length,
   };
 }
+
+/** A player of our side (not the opponents, a referee or a track with no side). */
+export const isOurs = (
+  m: Pick<VideoMatch, "teamSide">,
+  t: { teamSide: string; role: string },
+): boolean => t.teamSide === m.teamSide && t.role !== "referee";
 
 const trackOrder = (a: string, b: string) => Number(a.slice(1)) - Number(b.slice(1));
 
@@ -274,8 +280,12 @@ export async function ingestResult(
     await em.nativeDelete(VideoTrackIdentityRow, { matchId: m.id as never });
     await em.nativeDelete(VideoEventRow, { matchId: m.id as never });
     await em.nativeDelete(VideoPlayerMetricRow, { matchId: m.id as never });
+    // DPIA section 6: opponents, referees and unsided tracks are not academy members and gave no
+    // consent. They stay anonymous tracks: no shirt number, no per-player numbers, and no event
+    // tied to them (team-level shape only). Only our side's tracks keep a number and metrics.
+    const oursIds = new Set(r.tracks.filter((t) => isOurs(m, t)).map((t) => t.trackId));
     for (const t of r.tracks) {
-      const ours = t.teamSide === m.teamSide && t.role !== "referee";
+      const ours = oursIds.has(t.trackId);
       em.create(VideoTrackIdentityRow, {
         id: newPublicId("videoTrackIdentity"),
         tenantId: a.tenantID as never,
@@ -283,8 +293,8 @@ export async function ingestResult(
         trackId: t.trackId,
         teamSide: t.teamSide,
         role: t.role,
-        shirtNumber: t.shirtNumber,
-        numberConfidence: t.shirtNumberConfidence,
+        shirtNumber: ours ? t.shirtNumber : null,
+        numberConfidence: ours ? t.shirtNumberConfidence : 0,
         avgXM: t.avgXM,
         avgYM: t.avgYM,
         athleteId: null,
@@ -302,12 +312,12 @@ export async function ingestResult(
         jobId: jobId as never,
         kind: e.kind,
         tMs: e.tMs,
-        trackId: e.trackId,
+        trackId: e.trackId !== null && oursIds.has(e.trackId) ? e.trackId : null,
         xM: e.xM,
         yM: e.yM,
         confidence: e.confidence,
       });
-    for (const x of r.metrics)
+    for (const x of r.metrics.filter((y) => oursIds.has(y.trackId)))
       em.create(VideoPlayerMetricRow, {
         id: newPublicId("videoMetric"),
         tenantId: a.tenantID as never,
@@ -350,6 +360,33 @@ export async function linkTrack(
     { matchId: t.matchId as never, trackId: t.trackId },
     { athleteId: athleteId as never },
   );
+}
+
+/**
+ * Review is over (approval): every track of our side that is not linked to a consented athlete is
+ * kept only as "excluded" — no shirt number, no suggestion, no per-player numbers and no event tied
+ * to it (DPIA section 6: a non-consented child's track lives only for the length of the job).
+ * Run after the approval's consent check has unlinked anyone whose consent ended. Returns how many
+ * tracks were excluded.
+ */
+export async function excludeUnlinked(em: Em, m: VideoMatch): Promise<number> {
+  const tracks = await em.find(VideoTrackIdentityRow, { matchId: m.id as never });
+  const excluded = tracks.filter((t) => !t.athleteId);
+  if (!excluded.length) return 0;
+  const ids = excluded.map((t) => t.trackId);
+  await em.nativeDelete(VideoPlayerMetricRow, { matchId: m.id as never, trackId: { $in: ids } });
+  await em.nativeUpdate(
+    VideoEventRow,
+    { matchId: m.id as never, trackId: { $in: ids } },
+    { trackId: null },
+  );
+  for (const t of excluded) {
+    t.shirtNumber = null;
+    t.numberConfidence = 0;
+    t.suggestedAthleteId = null;
+  }
+  await em.flush();
+  return excluded.length;
 }
 
 /**

@@ -165,6 +165,28 @@ describe("coach review", () => {
     expect(r.metrics.every((x) => x.athleteId === null)).toBe(true);
   });
 
+  it("opponents, referees and unsided tracks stay anonymous: no shirt number, no numbers", async () => {
+    const r = await rows();
+    const theirs = r.identities.filter((x) => x.teamSide !== "home" || x.role === "referee");
+    expect(theirs.length).toBeGreaterThan(0);
+    expect(theirs.every((x) => x.shirtNumber === null)).toBe(true);
+    const theirIds = new Set(theirs.map((x) => x.trackId));
+    expect(r.metrics.filter((x) => theirIds.has(x.trackId))).toHaveLength(0);
+    const events = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.find(VideoEventRow, { trackId: { $in: [...theirIds] } }),
+    );
+    expect(events).toHaveLength(0);
+    // Our side keeps its shirt numbers and metrics for the review.
+    const ours = r.identities.filter((x) => x.teamSide === "home" && x.role !== "referee");
+    expect(ours.every((x) => x.shirtNumber !== null)).toBe(true);
+    expect(r.metrics.some((x) => x.trackId === "t1")).toBe(true);
+    const wire = await video_analysis.matchIdentities({ id: matchId }, as());
+    for (const x of wire.identities.filter((y) => !y.ours)) {
+      expect(x.shirtNumber).toBeNull();
+      expect(x.metrics).toEqual([]);
+    }
+  });
+
   it("an athlete without video consent stays unidentified and can't be assigned", async () => {
     const ids = await video_analysis.matchIdentities({ id: matchId }, as());
     const t1 = ids.identities.find((x) => x.trackId === "t1")!; // #1 = P0, no consent
@@ -200,9 +222,36 @@ describe("coach review", () => {
     expect(
       (await video_analysis.videoSummary({ fixtureId: w.fixtureId }, { authData: w.g3 })).matches,
     ).toEqual([]);
+    // P4's guardian withdraws before the approval (the subscriber has not run): the approval's
+    // own consent check unlinks t3.
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: w.p[4]!, kind: "video_analysis", granted: false },
+      { authData: w.g4 },
+    );
 
     const m = await video_analysis.approveMatch({ idempotencyKey: idem(), id: matchId }, as());
     expect(m.status).toBe("approved");
+    // Review is over: every track of ours not linked to a consented athlete is only "excluded" —
+    // no shirt number, no suggestion, no metrics, no event tied to it.
+    const after = await rows();
+    const excluded = after.identities.filter(
+      (x) => x.teamSide === "home" && x.role !== "referee" && !x.athleteId,
+    );
+    expect(excluded.map((x) => x.trackId).sort()).toEqual(["t1", "t3", "t5", "t6"]);
+    for (const x of excluded) {
+      expect(x.shirtNumber).toBeNull();
+      expect(x.suggestedAthleteId).toBeNull();
+    }
+    const excludedIds = new Set(excluded.map((x) => x.trackId));
+    expect(after.metrics.filter((x) => excludedIds.has(x.trackId))).toHaveLength(0);
+    expect(
+      await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+        em.count(VideoEventRow, { trackId: { $in: [...excludedIds] } }),
+      ),
+    ).toBe(0);
+    // Linked, consented athletes keep their numbers.
+    expect(after.metrics.some((x) => x.trackId === "t2")).toBe(true);
+    expect(after.metrics.some((x) => x.trackId === "t4")).toBe(true);
     const confidentT2 = VIDEO_FAKE_RESULT_V1.metrics.filter(
       (x) => x.trackId === "t2" && x.confidence >= 0.7,
     ).length;

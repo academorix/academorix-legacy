@@ -1,18 +1,29 @@
-# backend — test the Encore backend ONCE in GitHub, then roll it out to Encore staging WITHOUT
-# re-running the suite in Encore's build (`skip_tests: true`). Encore's own push-to-deploy for
-# staging is turned OFF (Encore → app → Settings → Git: no auto-deploy), so this is the only path:
+# backend — test the Encore backend ONCE in GitHub, then roll it out WITHOUT re-running the suite
+# in Encore's build (`skip_tests: true`). Encore's own push-to-deploy is turned OFF for these
+# environments (Encore → app → Settings → Git: no auto-deploy), so this is the only path. Which URL
+# shows what: docs/runbooks/review-loop.md.
 #
-#   pull_request         → test → "encore tests"   (gate for merging; required check)
-#   push to integrate/** → test → "encore tests"   (every commit that lands; never cancelled)
-#   push to main         → test → "encore tests" + ci.yml "verify" → deploy staging (by SHA)
-#   manual run   → test → deploy staging    (or deploy only: skip-tests input, for a redeploy of a
-#                                            commit that already passed)
+#   pull_request              → test → "encore tests"   (gate for merging; required check). The PR's
+#                               own Encore preview environment (pr<N>) is Encore's, not this file's.
+#   push to integrate/**      → test → "encore tests"   (every commit that lands; never cancelled)
+#   push to integrate/launch  → … + ci.yml "verify" → deploy DEV: the Encore environment named
+#                               by the repository variable DEV_ENCORE_ENV (a separate environment,
+#                               `dev`; UNSET = the dev job skips with a notice, and `staging` is
+#                               refused), GitHub Environment `dev`, then queue the demo-world seed
+#   push to main              → test → "encore tests" + ci.yml "verify" → deploy STAGING: the Encore
+#                               environment `staging`, as before, until the owner sets the repository
+#                               variable STAGING_ENCORE_ENV=staging-aws (review-loop.md §4.7)
+#   manual run   → test → deploy staging / dev (or deploy only: skip-tests input, for a redeploy of
+#                                            a commit that already passed)
 #   rollback     → deploy only `sha`         (tools/scripts/rollback-backend.sh: a commit on main that
 #                                            already passed; docs/runbooks/incident.md §3)
 #
 # Production: workflow_dispatch with env=prod only, in the GitHub Environment `production` (main only),
 # and only after the owner comments /approve on the approval issue (approve-production.yml;
 # docs/runbooks/ci.md "Production approval"). A prod rollback waits for the same approval.
+# Dev: GitHub Environment `dev` (secrets ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET, SEED_KEY; no
+# approval); dev rolls out from integrate/launch only (the job's `if`, and the environment's
+# deployment-branch rule).
 # `encore test` runs on a GitHub-hosted runner (ubuntu-latest, or vars.CI_RUNNER); the rollout job is API calls only.
 #
 # Secrets by NAME only — ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET: an Encore OAuth client
@@ -43,9 +54,9 @@ on:
         type: boolean
         default: false
       env:
-        description: Encore environment to roll out to (prod waits for the owner's /approve on the approval issue)
+        description: Where to roll out (staging; dev = the integrate/launch env, from integrate/launch only; prod waits for the owner's /approve on the approval issue)
         type: choice
-        options: [staging, prod]
+        options: [staging, dev, prod]
         default: staging
       sha:
         description: Roll out this full commit SHA from main instead of the branch HEAD (rollback; tests are skipped)
@@ -66,7 +77,16 @@ permissions:
 env:
   # ENCORE_APP is set on the deploy job only: on the test job it makes the Encore CLI fetch the linked
   # app's dev secrets, and the box is not logged in (tests run unlinked).
-  ENCORE_ENV: ${{ inputs.env || 'staging' }}
+  # DEPLOY_TARGET: which of our environments (staging / dev / prod); ENCORE_ENV: its Encore environment.
+  DEPLOY_TARGET: ${{ inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging') }}
+  # Staging stays the Encore environment `staging` until the owner sets STAGING_ENCORE_ENV. Dev has
+  # NO default: without DEV_ENCORE_ENV the dev job skips (it must never land on `staging`).
+  ENCORE_ENV: >-
+    ${{ inputs.env == 'prod' && 'prod' ||
+    (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && (vars.DEV_ENCORE_ENV || 'dev-not-set') ||
+    (vars.STAGING_ENCORE_ENV || 'staging') }}
+  # The variable itself: the dev guard reads it, never the fallback above.
+  DEV_ENCORE_ENV: ${{ vars.DEV_ENCORE_ENV }}
 
 jobs:
   # Does this pull request touch anything the backend depends on? (Pushes are filtered by `paths`
@@ -133,6 +153,7 @@ jobs:
         run: |
           shim="$RUNNER_TEMP/pnpm-shim"; mkdir -p "$shim"
           real="$(command -v pnpm)"
+          # shellcheck disable=SC2016 # the shim's own $* / $PWD expand when it runs, not here
           printf '#!/usr/bin/env bash\necho "pnpm $* (cwd: $PWD)" >> "%s/encore-pnpm.log"\n"%s" "$@" 2>&1 | tee -a "%s/encore-pnpm.log"\nexit ${PIPESTATUS[0]}\n' "$RUNNER_TEMP" "$real" "$RUNNER_TEMP" > "$shim/pnpm"
           chmod +x "$shim/pnpm"; echo "$shim" >> "$GITHUB_PATH"
       - name: encore test (all services)
@@ -232,26 +253,31 @@ jobs:
       sha: ${{ inputs.sha || github.sha }}
 
   deploy:
-    name: deploy ${{ inputs.env || 'staging' }} (Encore, skip_tests)
+    name: deploy ${{ inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging') }} (Encore, skip_tests)
     needs: [encore-tests, approve-production]
-    # Deploy a push to main once "encore tests" passed here and "verify" passed in ci.yml (waited for
-    # below), or a manual run (tests passed, or deliberately skipped for a redeploy / rollback).
+    # Deploy a push to main (staging) or to integrate/launch (dev) once "encore tests" passed here and
+    # "verify" passed in ci.yml (waited for below), or a manual run (tests passed, or deliberately
+    # skipped for a redeploy / rollback).
     # Production additionally needs approve-production to have SUCCEEDED (always() would run past it).
     if: >-
       always() &&
       (needs.encore-tests.result == 'success' || (github.event_name == 'workflow_dispatch' && (inputs.skip-tests || inputs.sha != ''))) &&
-      (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integrate/launch'))) &&
+      ((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) != 'dev' || github.ref == 'refs/heads/integrate/launch') &&
       (inputs.env != 'prod' || needs.approve-production.result == 'success')
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 45
-    environment: ${{ inputs.env == 'prod' && 'production' || 'staging' }}
+    environment: ${{ inputs.env == 'prod' && 'production' || (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && 'dev' || 'staging' }}
     env:
       ENCORE_APP: academorix-xt52
       # From this job's GitHub Environment secrets (values set by a human; names only here).
       ENCORE_CLIENT_ID: ${{ secrets.ENCORE_CLIENT_ID }}
       ENCORE_CLIENT_SECRET: ${{ secrets.ENCORE_CLIENT_SECRET }}
+    # One rollout per environment at a time; a newer pending one replaces an older pending one, so dev
+    # ends on the latest green commit of integrate/launch.
     concurrency:
-      group: encore-rollout-${{ inputs.env || 'staging' }}
+      group: encore-rollout-${{ inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging') }}
       cancel-in-progress: false # never cancel a half-done rollout
     permissions:
       contents: read
@@ -260,7 +286,7 @@ jobs:
       # ci.yml's "verify" is another workflow, so it can't be a `needs`: wait for its check run on
       # this commit (up to 40 minutes) and stop unless it passed.
       - name: Wait for ci.yml verify on this commit
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && (env.DEPLOY_TARGET != 'dev' || vars.DEV_ENCORE_ENV != '')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -287,6 +313,16 @@ jobs:
           git merge-base --is-ancestor "$TARGET" origin/main || { echo "::error::$TARGET is not on main"; exit 1; }
       - id: guard
         run: |
+          # Dev is a separate Encore environment the owner names in DEV_ENCORE_ENV; it is never
+          # staging or production, whatever the variable says.
+          if [ "$DEPLOY_TARGET" = dev ]; then
+            case "${DEV_ENCORE_ENV:-}" in
+              "") echo "::notice::DEV_ENCORE_ENV is not set (repository variable) — dev deploy skipped. See docs/runbooks/review-loop.md §4."
+                  echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
+              staging|staging-aws|prod|prod-aws|production)
+                  echo "::error::DEV_ENCORE_ENV=$DEV_ENCORE_ENV: dev must be its own Encore environment."; exit 1 ;;
+            esac
+          fi
           if [ -n "${ENCORE_CLIENT_ID:-}" ] && [ -n "${ENCORE_CLIENT_SECRET:-}" ]; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
           else
@@ -297,7 +333,12 @@ jobs:
         name: Roll out ${{ inputs.sha || github.sha }} to Encore ${{ env.ENCORE_ENV }}
         env:
           SHA: ${{ inputs.sha || github.sha }}
-          HEALTH_URL: ${{ inputs.env == 'prod' && 'https://api.academorix.com/health' || 'https://staging.api.academorix.com/health' }}
+          # `staging` and production answer on their custom domains, as before; staging-aws and dev
+          # on Encore's own URL of the environment (it answers before any custom domain exists).
+          HEALTH_URL: >-
+            ${{ inputs.env == 'prod' && 'https://api.academorix.com/health' ||
+            env.ENCORE_ENV == 'staging' && 'https://staging.api.academorix.com/health' ||
+            format('https://{0}-academorix-xt52.encr.app/health', env.ENCORE_ENV) }}
         run: |
           set -euo pipefail
           api=https://api.encore.dev
@@ -333,9 +374,33 @@ jobs:
           echo "::error::Encore rollout $rollout still running after 40 minutes"; exit 1
       # Provider smoke test (row 15.39): the API answers and the sign-in providers listed in the
       # SMOKE_PROVIDERS repo variable (e.g. google,apple) are enabled, i.e. their secrets are set.
-      - if: steps.guard.outputs.ok == 'true' && env.ENCORE_ENV == 'staging'
+      - if: steps.guard.outputs.ok == 'true' && env.DEPLOY_TARGET == 'staging'
         name: Provider smoke test (staging)
         env:
-          API_URL: https://staging.api.academorix.com
           SMOKE_PROVIDERS: ${{ vars.SMOKE_PROVIDERS }}
-        run: node tools/scripts/provider-smoke.mjs
+        # `staging`: its custom domain, as before. staging-aws: api.academorix.online once the
+        # owner has attached it (review-loop.md §4.2), else Encore's own URL of the environment.
+        run: |
+          API_URL=https://staging.api.academorix.com
+          if [ "$ENCORE_ENV" != staging ]; then
+            API_URL=https://api.academorix.online
+            if [ "$(curl -s -o /dev/null -m 10 -w '%{http_code}' "$API_URL/health" || true)" != 200 ]; then
+              echo "::notice::api.academorix.online does not answer yet; smoke test on Encore's own URL."
+              API_URL="https://$ENCORE_ENV-academorix-xt52.encr.app"
+            fi
+          fi
+          API_URL="$API_URL" node tools/scripts/provider-smoke.mjs
+      # Dev always has data: queue the demo-world seed after every dev rollout (idempotent; the
+      # server runs one at a time and answers a run already in flight). Not waited for: it takes
+      # about half an hour; follow it with `seed-env.sh dev` by hand. Never fails the rollout.
+      - if: steps.guard.outputs.ok == 'true' && env.DEPLOY_TARGET == 'dev'
+        name: Seed the demo world (dev)
+        continue-on-error: true
+        env:
+          SEED_KEY: ${{ secrets.SEED_KEY }}
+          DEV_ENCORE_ENV: ${{ vars.DEV_ENCORE_ENV }}
+        run: |
+          if [ -z "${SEED_KEY:-}" ]; then
+            echo "::notice::SEED_KEY not set in the dev GitHub Environment — demo seed skipped."; exit 0
+          fi
+          bash tools/scripts/seed-env.sh dev --no-wait

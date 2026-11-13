@@ -253,6 +253,10 @@ describe("IAM", () => {
     expect(res).not.toContain('"*"');
     const terminate = statements.find((s) => s.Action === "batch:TerminateJob")!;
     expect(JSON.stringify(terminate.Resource)).toContain(":job/*");
+    // Only video jobs: TerminateJob honours the job's tags (BatchRunner tags component=video-worker).
+    expect(terminate.Condition).toEqual({
+      StringEquals: { "aws:ResourceTag/component": "video-worker" },
+    });
     for (const s of statements) expect(s.Effect).toBe("Allow");
   });
 

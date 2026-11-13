@@ -36,7 +36,8 @@ import { names, type WorkerStackConfig } from "./config.ts";
  *   gateway endpoint. The worker checks their sha256 (`WEIGHTS_SHA256`) before it reads any video.
  * - Logs: CloudWatch, 30 days. The worker logs steps and codes, never a URL or video content.
  * - The submit role the Encore service assumes: SubmitJob on this queue and definition,
- *   DescribeJobs, TerminateJob — trusted only by the video-analysis service's own role.
+ *   DescribeJobs, TerminateJob on jobs tagged component=video-worker only — trusted only by the
+ *   video-analysis service's own role.
  * - The AWS Budget (alerts at 50 / 80 / 100%) lives in `VideoBudgetStack` (us-east-1), because
  *   AWS::Budgets::Budget isn't available in every region's CloudFormation.
  *
@@ -258,6 +259,9 @@ export class VideoWorkerStack extends Stack {
         resources: [
           Stack.of(this).formatArn({ service: "batch", resource: "job", resourceName: "*" }),
         ],
+        // Only video jobs (BatchRunner submits them with this tag), never another Batch workload
+        // sharing the account and region.
+        conditions: { StringEquals: { "aws:ResourceTag/component": "video-worker" } },
       }),
     );
 

@@ -10,6 +10,8 @@ import { getOrm as devOrm } from "../development/orm";
 import { storeUpload } from "../../platform/files/upload";
 import { FileRow } from "../../platform/files/entities";
 import { getOrm as filesOrm } from "../../platform/files/orm";
+import { ConsentRow } from "../../care/safety/entities";
+import { getOrm as safetyOrm } from "../../care/safety/orm";
 import { getOrm } from "./orm";
 import { countShortVideo } from "./skills-allowance";
 import { SkillAttemptRow, SkillChallengeRow } from "./skills-entities";
@@ -418,11 +420,26 @@ describe("the leaderboard privacy rule", () => {
 
 describe("consent is re-checked on every read", () => {
   it("a withdrawal takes the athlete off every board at once, before the subscriber runs", async () => {
-    // P2 withdraws; encore test delivers no Pub/Sub, so their attempts are still stored.
-    await safety.setConsent(
-      { idempotencyKey: idem(), athleteId: w.p[2]!, kind: "skills_challenges", granted: false },
-      as(w.adult),
-    );
+    // P2's withdrawal is written straight into safety's ledger, so no `consent-changed` message is
+    // published: encore test delivers Pub/Sub asynchronously, and the subscriber would otherwise
+    // delete the attempts while this test reads them. What is tested is the read-time re-check.
+    const decide = async (granted: boolean) =>
+      withTenant(await safetyOrm(), { tenantID: w.tenantId }, async (em) => {
+        em.create(ConsentRow, {
+          id: newPublicId("consentEntry") as never,
+          tenantId: w.tenantId as never,
+          athleteId: w.p[2]! as never,
+          kind: "skills_challenges",
+          granted,
+          byUser: w.adult.userID as never,
+          byName: "P2",
+          at: new Date(),
+          note: null,
+          textVersion: null,
+        });
+        await em.flush();
+      });
+    await decide(false);
     try {
       expect((await rows()).attempts.some((y) => y.athleteId === w.p[2])).toBe(true);
       const coach = await video_analysis.skillChallenge({ id: challengeId }, as(w.coach));
@@ -438,10 +455,9 @@ describe("consent is re-checked on every read", () => {
       expect(self.leaderboard.some((r) => r.own)).toBe(false);
       expect(self.attempts).toEqual([]);
     } finally {
-      await safety.setConsent(
-        { idempotencyKey: idem(), athleteId: w.p[2]!, kind: "skills_challenges", granted: true },
-        as(w.adult),
-      );
+      // A later decision, so it is the one that stands.
+      await new Promise((r) => setTimeout(r, 5));
+      await decide(true);
     }
     expect(
       (await video_analysis.skillChallenge({ id: challengeId }, as(w.coach))).leaderboard,

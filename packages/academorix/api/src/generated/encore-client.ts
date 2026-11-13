@@ -5733,8 +5733,11 @@ export namespace people {
 
         /**
          * `recordTrialVideoConsent` — the trial registration's video consent (granted, refused or
-         * withdrawn). Granting checks the giver against the trialist's age today; a refusal is always
-         * accepted. Audited as `trial_booking.saved` (`videoConsent`, the decision and who gave it).
+         * withdrawn). Granting checks the giver against the trialist's age today and needs the request
+         * to name the current consent text (`TRIAL_VIDEO_CONSENT_TEXT_VERSION`, the words the console
+         * showed), so every stored consent traces to a text; another or no version answers
+         * failed_precondition. A refusal is always accepted. Audited as `trial_booking.saved`
+         * (`videoConsent`, the decision, who gave it and the text version).
          */
         public async recordTrialVideoConsent(candidateId: string, params: trials.RecordTrialVideoConsentRequest): Promise<TrialCandidateViewWire> {
             // Convert our params into the objects we need for the request
@@ -5744,8 +5747,9 @@ export namespace people {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                givenBy: params.givenBy,
-                granted: params.granted,
+                givenBy:     params.givenBy,
+                granted:     params.granted,
+                textVersion: params.textVersion,
             }
 
             // Now make the actual call to the API
@@ -39038,6 +39042,12 @@ export namespace trials {
          * guardian | trialist
          */
         givenBy: string
+
+        /**
+         * The consent text version the staff showed (`docs/policies/ai-consent-texts.md` B10). A grant
+         * needs the current one; a refusal or withdrawal never does.
+         */
+        textVersion?: string
     }
 }
 

@@ -89,11 +89,13 @@ describe("trial video routes", () => {
       candidateId: "tcd_1",
       granted: true,
       givenBy: "guardian",
+      textVersion: "trial-video-v1",
     });
     expect(p.recordTrialVideoConsent).toHaveBeenCalledWith("tcd_1", {
       idempotencyKey: "k8",
       granted: true,
       givenBy: "guardian",
+      textVersion: "trial-video-v1",
     });
   });
 

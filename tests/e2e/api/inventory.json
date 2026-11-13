@@ -142314,7 +142314,7 @@
     ],
     "name": "TrialVideoContextWire"
    },
-   "source": "services/academy/people/trials/trial-video.ts:254"
+   "source": "services/academy/people/trials/trial-video.ts:270"
   },
   {
    "service": "people",
@@ -142395,7 +142395,7 @@
      "missing"
     ]
    },
-   "source": "services/academy/people/trials/trial-video.ts:297"
+   "source": "services/academy/people/trials/trial-video.ts:313"
   },
   {
    "service": "people",
@@ -162604,6 +162604,15 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "textVersion",
+     "wireName": "textVersion",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -162760,7 +162769,7 @@
     ],
     "name": "TrialCandidateViewWire"
    },
-   "source": "services/academy/people/trials/trial-video.ts:69"
+   "source": "services/academy/people/trials/trial-video.ts:77"
   },
   {
    "service": "people",

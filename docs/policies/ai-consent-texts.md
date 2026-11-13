@@ -413,6 +413,88 @@ count.
   могут попасть в закрытый набор, который используется только для проверки точности видеоанализа. Они
   не используются для обучения ИИ. Вы можете убрать их в любой момент.
 
+### B10. Trial-day video (trial registration, text version `trial-video-v1`)
+
+Status: **built behind `video.trialDay` (off everywhere); the English is final for the owner's
+sign-off, Arabic and Russian are DRAFTS for the native read.** DPIA video section 13. Trialists are
+not yet members, so this consent is not a Consent Centre kind: the front desk or a registration
+reviewer records it on the trial registration, in Teams › Trials, after reading this text to the
+guardian (or the trialist from 18) or letting them read it. The console shows the text above the
+two buttons, and the server stores a granted consent only when the request names this version
+(`TRIAL_VIDEO_CONSENT_TEXT_VERSION`); any other version is refused, so a consent can always be
+traced to the words shown. Change a word here and in the catalog together, and raise the version
+(`trial-video-v2`): every consent recorded against `trial-video-v1` then stops counting until it is
+asked again. A refusal or withdrawal never needs the text and is always accepted. Catalog keys:
+`console.trialVideo.consent.text.guardian`, `console.trialVideo.consent.text.trialist`,
+`console.trialVideo.consent.instruction.*`, `console.trialVideo.consent.textVersion`.
+
+**English**
+
+- Guardian (trialist under 18): The academy may film this trial session to help decide on your
+  child's place. Only the staff who decide on registrations at this team see your child's short
+  clips and movement numbers, such as distance and speed, next to the coach's decision. Everyone
+  else in your child's clips is blurred, and your child is blurred in everyone else's. Players are
+  matched by the number they wear and confirmed by staff, never by face. Video stays in the UAE, and
+  raw video is deleted 30 days after upload. Your child's clips and numbers are deleted 30 days after
+  the trial closes without joining (the academy may set 1 to 90 days), at the latest 180 days after
+  the trial if no decision is made, or a year after the trial if your child joins. Saying no does
+  not change the trial. You can withdraw at any time, and the clips are deleted at once.
+- Trialist (18 and over): The academy may film this trial session to help decide on your place.
+  Only the staff who decide on registrations at this team see your short clips and movement
+  numbers, such as distance and speed, next to the coach's decision. Everyone else in your clips is
+  blurred, and you are blurred in everyone else's. Players are matched by the number they wear and
+  confirmed by staff, never by face. Video stays in the UAE, and raw video is deleted 30 days after
+  upload. Your clips and numbers are deleted 30 days after the trial closes without joining (the
+  academy may set 1 to 90 days), at the latest 180 days after the trial if no decision is made, or a
+  year after the trial if you join. Saying no does not change the trial. You can withdraw at any
+  time, and the clips are deleted at once.
+- Staff instruction: Read this to the guardian, or let them read it, then record their answer. (For
+  an adult: … to the trialist …)
+
+**Arabic (DRAFT for native read)**
+
+- وليّ الأمر: قد تصوّر الأكاديمية جلسة التجربة هذه للمساعدة في القرار بشأن مكان طفلك. لا يرى مقاطع
+  طفلك القصيرة وأرقام حركته، مثل المسافة والسرعة، إلا الموظفون الذين يقرّرون طلبات التسجيل في هذا
+  الفريق، بجانب قرار المدرّب. يُموَّه كل شخص آخر في مقاطع طفلك، ويُموَّه طفلك في مقاطع الآخرين.
+  يُتعرَّف على اللاعبين من الرقم الذي يرتدونه ويؤكّد الموظفون هويتهم، ولا يُستخدم الوجه أبداً. يبقى
+  الفيديو في الإمارات، ويُحذف الفيديو الخام بعد ٣٠ يوماً من رفعه. تُحذف مقاطع طفلك وأرقامه بعد ٣٠
+  يوماً من إغلاق التجربة دون انضمام (ويمكن للأكاديمية أن تحدّد من ١ إلى ٩٠ يوماً)، وبعد ١٨٠ يوماً من
+  التجربة على الأكثر إذا لم يُتّخذ قرار، أو بعد سنة من التجربة إذا انضمّ طفلك. الرفض لا يغيّر شيئاً
+  في التجربة. يمكنك سحب الموافقة في أي وقت، وتُحذف المقاطع فوراً.
+- المتقدّم (١٨ عاماً فأكثر): قد تصوّر الأكاديمية جلسة التجربة هذه للمساعدة في القرار بشأن مكانك. لا
+  يرى مقاطعك القصيرة وأرقام حركتك، مثل المسافة والسرعة، إلا الموظفون الذين يقرّرون طلبات التسجيل في
+  هذا الفريق، بجانب قرار المدرّب. يُموَّه كل شخص آخر في مقاطعك، وتُموَّه صورتك في مقاطع الآخرين.
+  يُتعرَّف على اللاعبين من الرقم الذي يرتدونه ويؤكّد الموظفون هويتهم، ولا يُستخدم الوجه أبداً. يبقى
+  الفيديو في الإمارات، ويُحذف الفيديو الخام بعد ٣٠ يوماً من رفعه. تُحذف مقاطعك وأرقامك بعد ٣٠ يوماً
+  من إغلاق التجربة دون انضمام (ويمكن للأكاديمية أن تحدّد من ١ إلى ٩٠ يوماً)، وبعد ١٨٠ يوماً من
+  التجربة على الأكثر إذا لم يُتّخذ قرار، أو بعد سنة من التجربة إذا انضممت. الرفض لا يغيّر شيئاً في
+  التجربة. يمكنك سحب الموافقة في أي وقت، وتُحذف المقاطع فوراً.
+- تعليمات للموظفين: اقرأ هذا النص لوليّ الأمر أو اعرضه عليه، ثم سجّل إجابته. (للبالغ: … للمتقدّم …)
+
+**Russian (DRAFT for native read)**
+
+- Родитель (кандидат до 18 лет): Академия может снимать это пробное занятие, чтобы помочь решить
+  вопрос о месте вашего ребёнка. Короткие клипы ребёнка и показатели его движения — дистанцию,
+  скорость — видят только сотрудники, которые решают по заявкам на запись в эту команду, рядом с
+  решением тренера. Все остальные в клипах ребёнка размыты, а ваш ребёнок размыт в клипах других.
+  Игроков определяют по игровому номеру, а сотрудники подтверждают, кто есть кто; по лицу — никогда.
+  Видео хранится в ОАЭ, исходное видео удаляется через 30 дней после загрузки. Клипы и показатели
+  ребёнка удаляются через 30 дней после того, как проба закрыта без зачисления (академия может задать
+  от 1 до 90 дней), не позднее чем через 180 дней после пробы, если решения нет, или через год после
+  пробы, если ребёнок зачислен. Отказ ничего не меняет в пробе. Согласие можно отозвать в любой
+  момент — клипы удалятся сразу.
+- Кандидат (18 лет и старше): Академия может снимать это пробное занятие, чтобы помочь решить вопрос
+  о вашем месте. Ваши короткие клипы и показатели вашего движения — дистанцию, скорость — видят
+  только сотрудники, которые решают по заявкам на запись в эту команду, рядом с решением тренера.
+  Все остальные в ваших клипах размыты, а вы размыты в клипах других. Игроков определяют по игровому
+  номеру, а сотрудники подтверждают, кто есть кто; по лицу — никогда. Видео хранится в ОАЭ, исходное
+  видео удаляется через 30 дней после загрузки. Ваши клипы и показатели удаляются через 30 дней после
+  того, как проба закрыта без зачисления (академия может задать от 1 до 90 дней), не позднее чем
+  через 180 дней после пробы, если решения нет, или через год после пробы, если вас зачислили. Отказ
+  ничего не меняет в пробе. Согласие можно отозвать в любой момент — клипы удалятся сразу.
+- Инструкция для сотрудников: Прочитайте этот текст родителю или дайте его прочитать, затем запишите
+  ответ. (Для взрослого: … кандидату …)
+
 ---
 
 ## Part C. On-device dictation (new, not built)
@@ -496,3 +578,5 @@ Work starts on the recommended default in brackets.
 6. Dictation with no cloud fallback [yes; hide dictation where the device can't do it].
 7. Native read of every Arabic and Russian text in this file, live ones included [before phase 4
    ships the consent and notice changes].
+8. Sign-off of the trial-day video consent (B10, `trial-video-v1`) together with DPIA video section 13
+   [`video.trialDay` stays off for every academy until both are signed].

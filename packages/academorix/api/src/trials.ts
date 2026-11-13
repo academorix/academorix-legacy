@@ -142,13 +142,16 @@ export interface TrialsApi {
   /**
    * Trial-day video (video.trialDay; not_found while off): the guardian's (or adult trialist's)
    * video consent on the trial registration, granted or refused. A refusal deletes the
-   * trialist's clips and stats.
+   * trialist's clips and stats. A grant names the consent text version the staff showed
+   * (`TRIAL_VIDEO_CONSENT_TEXT_VERSION`); any other answers `failed_precondition` (reload and show
+   * the current text). A refusal never needs it.
    */
   recordTrialVideoConsent(
     input: Idempotent & {
       candidateId: TrialCandidateId;
       granted: boolean;
       givenBy: "guardian" | "trialist";
+      textVersion?: string;
     },
   ): Promise<TrialCandidateView>;
 }

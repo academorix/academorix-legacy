@@ -72,6 +72,7 @@ export const TRIALS_ROUTES: HttpRoutes = {
           idempotencyKey: i.idempotencyKey,
           granted: i.granted,
           givenBy: i.givenBy,
+          textVersion: i.textVersion,
         }),
       ),
   },

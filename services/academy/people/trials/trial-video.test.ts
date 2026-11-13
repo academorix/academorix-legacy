@@ -1,4 +1,5 @@
 import { newPublicId } from "@academorix/db";
+import { TRIAL_VIDEO_CONSENT_TEXT_VERSION } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { config, people } from "~encore/clients";
 
@@ -10,7 +11,8 @@ import { buildTestWorld, idem, letters, type TestWorld } from "../testing";
  * Trial-day video consent (video.trialDay): flag off → every endpoint not_found and nothing
  * recorded; the giver must fit the trialist's age (guardian for a child, the trialist from 18); a
  * coach can't record it; the context video-analysis reads is for `registrations.review` at the
- * team only (a coach gets not_found); outcomes and consent validity follow the board.
+ * team only (a coach gets not_found); outcomes and consent validity follow the board. Granting
+ * names the consent text the staff showed (consent text B10); a missing or stale text is refused.
  */
 
 const HOUR = 3_600_000;
@@ -90,9 +92,22 @@ describe("trial-day video consent (video.trialDay)", () => {
     adult = await invite(19);
   });
 
-  const record = (who: AuthData, candidateId: string, granted: boolean, givenBy: string) =>
+  const record = (
+    who: AuthData,
+    candidateId: string,
+    granted: boolean,
+    givenBy: string,
+    // null: the request names no text version at all.
+    textVersion: string | null = TRIAL_VIDEO_CONSENT_TEXT_VERSION,
+  ) =>
     people.recordTrialVideoConsent(
-      { idempotencyKey: idem(), candidateId, granted, givenBy },
+      {
+        idempotencyKey: idem(),
+        candidateId,
+        granted,
+        givenBy,
+        textVersion: textVersion ?? undefined,
+      },
       { authData: who },
     );
 
@@ -115,6 +130,48 @@ describe("trial-day video consent (video.trialDay)", () => {
     expect(c.videoConsent).toMatchObject({ granted: true, givenBy: "guardian", valid: true });
     const ad = await record(A.frontDesk, adult, true, "trialist");
     expect(ad.videoConsent).toMatchObject({ granted: true, givenBy: "trialist", valid: true });
+  });
+
+  it("granting names the consent text shown: missing or stale is refused, a refusal never needs it", async () => {
+    await setFlag(A.tenantId, true);
+    const fresh = async () =>
+      (
+        await people.inviteTrialCandidate(
+          {
+            idempotencyKey: idem(),
+            slotId,
+            child: {
+              firstName: "Lina",
+              lastName: `Trial${letters()}`,
+              dateOfBirth: dob(10),
+              gender: "female",
+            },
+            guardian: {
+              firstName: "Huda",
+              lastName: "Trial",
+              email: `huda.${letters()}@example.com`,
+              phone: null,
+            },
+          },
+          { authData: A.frontDesk },
+        )
+      ).id;
+    const kid = await fresh();
+    expect(await code(record(A.frontDesk, kid, true, "guardian", null))).toBe(
+      "failed_precondition",
+    );
+    expect(await code(record(A.frontDesk, kid, true, "guardian", "trial-video-v0"))).toBe(
+      "failed_precondition",
+    );
+    let board = await people.trialBoard({ authData: A.frontDesk });
+    expect(board.candidates.find((c) => c.id === kid)!.videoConsent ?? null).toBeNull();
+    // A refusal or withdrawal is never blocked by the text.
+    const no = await record(A.frontDesk, kid, false, "guardian", null);
+    expect(no.videoConsent).toMatchObject({ granted: false, valid: false });
+    const yes = await record(A.frontDesk, kid, true, "guardian");
+    expect(yes.videoConsent).toMatchObject({ granted: true, valid: true });
+    board = await people.trialBoard({ authData: A.frontDesk });
+    expect(board.candidates.find((c) => c.id === kid)!.videoConsent?.valid).toBe(true);
   });
 
   it("a coach sees the consent but can't record it", async () => {

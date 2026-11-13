@@ -1,5 +1,5 @@
 import { withTenant } from "@academorix/db";
-import type { HighlightJobSpecV1 } from "@academorix/domain";
+import { TRIAL_VIDEO_CONSENT_TEXT_VERSION, type HighlightJobSpecV1 } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { people, video_analysis } from "~encore/clients";
 
@@ -102,7 +102,16 @@ async function invite(age: number): Promise<string> {
 }
 
 const consent = (candidateId: string, granted: boolean, givenBy: string) =>
-  people.recordTrialVideoConsent({ idempotencyKey: idem(), candidateId, granted, givenBy }, desk());
+  people.recordTrialVideoConsent(
+    {
+      idempotencyKey: idem(),
+      candidateId,
+      granted,
+      givenBy,
+      textVersion: TRIAL_VIDEO_CONSENT_TEXT_VERSION,
+    },
+    desk(),
+  );
 
 /** A runner that records the spec it was given (the fake's own answer otherwise). */
 function spyRunner(seen: HighlightJobSpecV1[]): HighlightClipRunner {

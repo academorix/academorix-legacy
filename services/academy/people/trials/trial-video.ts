@@ -59,12 +59,20 @@ interface RecordTrialVideoConsentRequest {
   granted: boolean;
   /** guardian | trialist */
   givenBy: string;
+  /**
+   * The consent text version the staff showed (`docs/policies/ai-consent-texts.md` B10). A grant
+   * needs the current one; a refusal or withdrawal never does.
+   */
+  textVersion?: string;
 }
 
 /**
  * `recordTrialVideoConsent` — the trial registration's video consent (granted, refused or
- * withdrawn). Granting checks the giver against the trialist's age today; a refusal is always
- * accepted. Audited as `trial_booking.saved` (`videoConsent`, the decision and who gave it).
+ * withdrawn). Granting checks the giver against the trialist's age today and needs the request
+ * to name the current consent text (`TRIAL_VIDEO_CONSENT_TEXT_VERSION`, the words the console
+ * showed), so every stored consent traces to a text; another or no version answers
+ * failed_precondition. A refusal is always accepted. Audited as `trial_booking.saved`
+ * (`videoConsent`, the decision, who gave it and the text version).
  */
 export const recordTrialVideoConsent = api(
   {
@@ -95,6 +103,10 @@ export const recordTrialVideoConsent = api(
               throw APIError.invalidArgument(giver).withDetails({
                 fields: [{ field: "givenBy", message: giver }],
               });
+            if (req.granted && req.textVersion !== TRIAL_VIDEO_CONSENT_TEXT_VERSION)
+              throw APIError.failedPrecondition(
+                "The consent text changed. Reload, show the current text and record the answer again",
+              );
             const prior = c.videoConsent ?? null;
             c.videoConsent = {
               granted: req.granted,
@@ -116,7 +128,11 @@ export const recordTrialVideoConsent = api(
               {
                 field: "videoConsent",
                 before: before ? { granted: before.granted, givenBy: before.givenBy } : null,
-                after: { granted: req.granted, givenBy: req.givenBy },
+                after: {
+                  granted: req.granted,
+                  givenBy: req.givenBy,
+                  textVersion: TRIAL_VIDEO_CONSENT_TEXT_VERSION,
+                },
                 class: "pii",
               },
             ],

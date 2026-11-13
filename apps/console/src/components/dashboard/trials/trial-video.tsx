@@ -22,6 +22,7 @@ import {
   useUploadTrialVideo,
 } from "@academorix/api/react";
 import {
+  TRIAL_VIDEO_CONSENT_TEXT_VERSION,
   VIDEO_UPLOAD_MIMES,
   videoMetricDisplay,
   type RegistrationId,
@@ -47,7 +48,8 @@ import { ErrorNote, RowsSkeleton } from "../ui";
  *
  * - `TrialVideoConsentSection` (the trialist drawer): the video consent recorded on the trial
  *   registration (the guardian's for a child, the trialist's own from 18). Recording follows the
- *   server's `canRecordVideoConsent`.
+ *   server's `canRecordVideoConsent`; the consent text (`docs/policies/ai-consent-texts.md` B10)
+ *   is shown above the buttons and a grant names its version, which the server checks.
  * - `TrialistVideoSection` (the trialist drawer and the registration review): the trialist's clips
  *   and video stats next to the coach's outcome. The server answers not_found to anyone who
  *   doesn't review registrations at the team, and this section then shows nothing.
@@ -80,7 +82,12 @@ export function TrialVideoConsentSection({ c }: { c: TrialCandidateView }) {
   const giver = adult ? "trialist" : "guardian";
   const save = async (granted: boolean) => {
     try {
-      await record.mutateAsync({ candidateId: c.id, granted, givenBy: giver });
+      await record.mutateAsync({
+        candidateId: c.id,
+        granted,
+        givenBy: giver,
+        textVersion: TRIAL_VIDEO_CONSENT_TEXT_VERSION,
+      });
       notify.success(
         granted
           ? t("console.trialVideo.consent.saved")
@@ -110,6 +117,25 @@ export function TrialVideoConsentSection({ c }: { c: TrialCandidateView }) {
             ? t("console.trialVideo.consent.validHelp")
             : t("console.trialVideo.consent.blurredHelp")}
         </p>
+        {c.canRecordVideoConsent ? (
+          <figure className="space-y-2 rounded-xl border border-separator bg-surface-secondary p-3">
+            <figcaption className="type-small font-medium">
+              {adult
+                ? t("console.trialVideo.consent.instruction.trialist")
+                : t("console.trialVideo.consent.instruction.guardian")}
+            </figcaption>
+            <blockquote className="type-small whitespace-pre-line">
+              {adult
+                ? t("console.trialVideo.consent.text.trialist")
+                : t("console.trialVideo.consent.text.guardian")}
+            </blockquote>
+            <p className="type-small text-muted">
+              {t("console.trialVideo.consent.textVersion", {
+                version: TRIAL_VIDEO_CONSENT_TEXT_VERSION,
+              })}
+            </p>
+          </figure>
+        ) : null}
         {c.canRecordVideoConsent ? (
           <div className="flex flex-wrap gap-2">
             <Button

@@ -1653,7 +1653,7 @@
   "console.branding.import.helper": "Возьмите логотип, цвета и шрифт с публичного сайта академии как предложение. Ничего не изменится, пока вы не выберете, что оставить, и не сохраните.",
   "console.branding.import.logoNotCopied": "Не удалось скопировать логотип, поэтому он не добавлен. Загрузите его ниже.",
   "console.branding.import.nothing": "На этом сайте нет ничего, что подходит для настроек оформления.",
-  "console.branding.import.placeholder": "youracademy.com",
+  "console.branding.import.placeholder": "вашаакадемия.рф",
   "console.branding.import.read": "Прочитать сайт",
   "console.branding.import.save": "Сохранить выбранное",
   "console.branding.import.saved": "Оформление обновлено с вашего сайта.",

@@ -12,7 +12,7 @@
 | `/ai/connect` | — | — | ConnectorConsent, CreateConnectorGrant |
 | `/ai/connected-apps` | — | — | ConnectorGrants, RevokeConnectorGrant |
 | `/ai/permissions` | AiPermissions | — | SetAiPermissions |
-| `/ai/settings` | AiSettings, AssistantAvailability, AssistantThreads, ConsentCenter, FamilySafety, ResetAiHints, SidekickSettings | — | SetAiPreferences, UpdateAiSettings |
+| `/ai/settings` | AiSettings, AssistantAvailability, AssistantThreads, CheckAiProvider, ConsentCenter, FamilySafety, ResetAiHints, SidekickSettings | — | SetAiPreferences, UpdateAiSettings |
 | `/ai/usage` | AcademyAiCredits, AcademyBilling, AiAllowances, MyAiCredits, SidekickSettings | — | — |
 | `/announcements` | Announcements | announcements | ReportAnnouncementsSeen |
 | `/app-icon-offer` | EffectiveSettings | — | — |

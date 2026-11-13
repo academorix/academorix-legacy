@@ -191,12 +191,15 @@ describe("video-analysis isolation", () => {
     expect(
       await withTenant(orm, { tenantID: A.tenantId }, (em) => em.count(VideoTrackIdentityRow, {})),
     ).toBeGreaterThan(0);
-    for (const row of [VideoTrackHeatmapRow, VideoTrackPathRow, VideoVenueCalibrationRow]) {
-      expect(await withTenant(orm, { tenantID: B.tenantId }, (em) => em.count(row, {}))).toBe(0);
-      expect(
-        await withTenant(orm, { tenantID: A.tenantId }, (em) => em.count(row, {})),
-      ).toBeGreaterThan(0);
-    }
+    // The wave 2 tables: heat maps, position paths, venue calibrations.
+    const counts = (tenantID: string) =>
+      withTenant(orm, { tenantID }, async (em) => [
+        await em.count(VideoTrackHeatmapRow, {}),
+        await em.count(VideoTrackPathRow, {}),
+        await em.count(VideoVenueCalibrationRow, {}),
+      ]);
+    expect(await counts(B.tenantId)).toEqual([0, 0, 0]);
+    expect((await counts(A.tenantId)).every((n) => n > 0)).toBe(true);
   });
 
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {

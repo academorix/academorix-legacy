@@ -1,0 +1,185 @@
+import { fromPublicId, withTenant } from "@academorix/db";
+import { beforeAll, describe, expect, it } from "vitest";
+import { commerce, scheduling, settings, tenancy } from "~encore/clients";
+
+import { idem } from "../../lib/testing";
+import { expireHolds } from "../../money/commerce/entitlements/funding";
+import { getOrm as commerceOrm } from "../../money/commerce/orm";
+import { oneOff, opsWorld, type OpsWorld } from "./test-world";
+
+/*
+ * Billing day 1 (owner decisions 2026-11-14) through the booking endpoints:
+ *   D4  an academy taking pay as you go "online at booking": the quote offers it (and only then),
+ *       the booking answers the invoice to pay and stays unconfirmed until it is paid; an unpaid
+ *       booking gives its seat back when the hold ends.
+ *   D5  while the academy is read-only a family may still cancel its own booking; a manager's
+ *       cancel and every other booking write stay refused.
+ */
+
+const T = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
+
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e as { code?: string }).code ?? String(e);
+  }
+};
+
+let w: OpsWorld;
+
+const fundingOf = async (bookingId: string) =>
+  (
+    await withTenant(await commerceOrm(), { tenantID: w.tenantId }, (em) =>
+      em.execute<{ status: string }[]>(
+        `SELECT status FROM booking_fundings WHERE tenant_id = ${T} AND booking_id = ?`,
+        [fromPublicId("sessionBooking", bookingId)],
+      ),
+    )
+  )[0]?.status;
+
+const put = (key: string, value: unknown) =>
+  settings.putValue({ idempotencyKey: idem(), scope: "tenant", key, value }, { authData: w.owner });
+
+beforeAll(async () => {
+  w = await opsWorld("sbb");
+  // Settings are read through commerce's cached client: set before the first read. (The default,
+  // invoice after + block, offering no switch is covered in commerce's charge-safety test.)
+  await put("booking.funding", "entitlements");
+  await put("payg.mode", "online");
+  const rate = await commerce.createPaygRate(
+    { idempotencyKey: idem(), name: "Drop-in" },
+    { authData: w.owner },
+  );
+  await commerce.publishPriceVersion(
+    {
+      idempotencyKey: idem(),
+      offerId: rate.id,
+      effectiveFrom: new Date().toISOString().slice(0, 10),
+      priceMinor: 10_000,
+      currency: "AED",
+    },
+    { authData: w.owner },
+  );
+});
+
+async function bookableSession(days: number) {
+  const id = await oneOff(w, days, "17:00");
+  await scheduling.setSessionBooking(
+    { idempotencyKey: idem(), id, bookable: true, capacity: 2 },
+    { authData: w.owner },
+  );
+  return id;
+}
+
+describe("D4: pay as you go online at booking", () => {
+  it("online: offered; the booking waits for its payment, which confirms it", async () => {
+    const session = await bookableSession(7);
+    const q = await scheduling.sessionBookingQuote(
+      { id: session, athleteId: w.u10.athletes[0]! },
+      { authData: w.guardian },
+    );
+    expect(q.quote).toMatchObject({ paygAvailable: true, paygMode: "online" });
+
+    const b = await scheduling.bookSession(
+      { idempotencyKey: idem(), id: session, athleteId: w.u10.athletes[0]!, paygAuthorized: true },
+      { authData: w.guardian },
+    );
+    expect(b.paymentDue).not.toBeNull();
+    expect(b.paymentDue!.amountMinor).toBeGreaterThan(0);
+    expect(await fundingOf(b.id)).toBe("held");
+
+    await commerce.recordInvoicePayment(
+      {
+        id: b.paymentDue!.invoiceId,
+        idempotencyKey: idem(),
+        method: "cash",
+        amountMinor: b.paymentDue!.amountMinor,
+        reference: "RCPT-D4",
+      },
+      { authData: w.owner },
+    );
+    expect(await fundingOf(b.id)).toBe("reserved");
+  });
+
+  it("online, never paid: the hold ends, the invoice is void and the seat goes back", async () => {
+    const session = await bookableSession(8);
+    const b = await scheduling.bookSession(
+      {
+        idempotencyKey: idem(),
+        id: session,
+        athleteId: w.u10.athletes[1]!,
+        paygAuthorized: true,
+      },
+      { authData: w.otherGuardian },
+    );
+    expect(b.paymentDue).not.toBeNull();
+    expect(
+      (await scheduling.sessionBookings({ id: session }, { authData: w.owner })).seats.booked,
+    ).toBe(1);
+    await expireHolds(w.tenantId, new Date(Date.now() + 11 * 60_000));
+    expect(await fundingOf(b.id)).toBe("expired");
+    const after = await scheduling.sessionBookings({ id: session }, { authData: w.owner });
+    expect(after.seats.booked).toBe(0);
+    const inv = await withTenant(await commerceOrm(), { tenantID: w.tenantId }, (em) =>
+      em.execute<{ status: string }[]>(
+        `SELECT status FROM invoices WHERE tenant_id = ${T} AND id = ?`,
+        [fromPublicId("invoice", b.paymentDue!.invoiceId)],
+      ),
+    );
+    expect(inv[0]!.status).toBe("void");
+  });
+});
+
+describe("D5: a family cancels its own booking while the academy is read-only", () => {
+  it("the family's cancel goes through; a manager's cancel and a new booking stay refused", async () => {
+    await put("booking.funding", "off");
+    const session = await bookableSession(9);
+    const mine = await scheduling.bookSession(
+      { idempotencyKey: idem(), id: session, athleteId: w.u10.athletes[0]! },
+      { authData: w.guardian },
+    );
+    const theirs = await scheduling.bookSession(
+      { idempotencyKey: idem(), id: session, athleteId: w.u10.athletes[1]! },
+      { authData: w.otherGuardian },
+    );
+    await tenancy.setAcademyPlan({ plan: "pro", status: "trialing" }, { authData: w.owner });
+    await tenancy.devExpireTrial({ authData: w.owner });
+    const ro = <A extends object>(a: A) => ({ ...a, tenantReadOnly: true });
+
+    const cancelled = await scheduling.cancelSessionBooking(
+      { idempotencyKey: idem(), id: mine.id },
+      { authData: ro(w.guardian) },
+    );
+    expect(cancelled.status).toBe("cancelled");
+    expect(
+      await code(
+        scheduling.cancelSessionBooking(
+          { idempotencyKey: idem(), id: theirs.id },
+          { authData: ro(w.owner) },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    expect(
+      await code(
+        scheduling.bookSession(
+          { idempotencyKey: idem(), id: session, athleteId: w.u10.athletes[0]! },
+          { authData: ro(w.guardian) },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    // A suspended academy refuses even the family.
+    expect(
+      await code(
+        scheduling.cancelSessionBooking(
+          { idempotencyKey: idem(), id: theirs.id },
+          { authData: { ...ro(w.otherGuardian), tenantStatus: "suspended" } },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    const left = await scheduling.sessionBookings({ id: session }, { authData: w.owner });
+    expect(left.bookings.map((b) => b.id)).toEqual([theirs.id]);
+    await tenancy.setAcademyPlan({ plan: "pro" }, { authData: w.owner });
+  });
+});

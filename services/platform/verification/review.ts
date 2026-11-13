@@ -2,12 +2,14 @@ import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/d
 import { LockMode } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
+import { error as logError } from "encore.dev/log";
 import { support } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { requireOperatorStepUp } from "../../lib/operator-authority";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -311,6 +313,10 @@ export const decideCase = api(
   async (req: DecisionRequest): Promise<ReviewCaseWire> =>
     guard(async () => {
       const a = await reviewer();
+      // A decision changes someone's verified status: a second factor proved in the last few
+      // minutes (`operator_step_up_required`; the Ops app confirms and sends the same request
+      // again with the same Idempotency-Key). Asked after the capability, before anything is read.
+      requireOperatorStepUp(a);
       const id = caseId(req.id);
       if (!isReviewAction(req.action))
         throw coded.invalidArgument("verification_unknown_review_action", "unknown review action");
@@ -390,6 +396,27 @@ export const decideCase = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          // The operator trail too (ids, statuses and the reason code; never the notes). The
+          // decision and its audit record are committed, so a trail failure is logged, not thrown.
+          await support
+            .recordOperatorAction(
+              {
+                tenantId,
+                action: `verification_case.review_${action}`,
+                body: `Case ${id}: ${done.from} → ${done.to} (${req.reasonCode})`,
+                key: "verification_case.status",
+                before: done.from,
+                after: done.to,
+              },
+              { authData: a },
+            )
+            .catch((e: unknown) =>
+              logError("verification: review decision not in the operator trail", {
+                case: id,
+                operator: a.userID,
+                error: e instanceof Error ? e.name : "unknown",
+              }),
+            );
           await publishChanges(
             tenantId,
             done.parents,

@@ -571,6 +571,10 @@ export const OPERATOR_CAPABILITIES = [
   "roster",
   "verification_review",
   "releases",
+  // Flags (global, per academy, per user), platform-scope settings, the platform banner.
+  "platform_config",
+  // An academy's plan, trial, credit, founding offer, unpaid hold, billing-country review.
+  "billing",
 ] as const;
 export type OperatorCapability = (typeof OPERATOR_CAPABILITIES)[number];
 

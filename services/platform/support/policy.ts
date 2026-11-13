@@ -8,7 +8,11 @@ import type { AuthData } from "../../lib/auth-data";
 import {
   OPERATOR_FACTOR_REQUIRED,
   OPERATOR_FACTORS,
+  OPERATOR_SESSION_EXPIRED,
+  OPERATOR_SESSION_LOCKED,
+  operatorFactorPresent,
   operatorFactorSatisfied,
+  operatorSessionBlock,
 } from "../../lib/support-access";
 import { coded } from "../../lib/errors";
 
@@ -36,7 +40,9 @@ export type GrantStatus = "active" | "revoked" | "expired";
  * Operator capabilities on the roster: `support` enters sessions and acts on academies, `roster`
  * changes the roster and reads the operator trail, `verification_review` decides
  * identity-verification cases (backlog 17.5), `releases` sets the apps' minimum / force-update
- * versions (ACA-505). Least privilege: none implies another.
+ * versions (ACA-505), `platform_config` writes flags, platform settings and the platform banner,
+ * `billing` changes an academy's plan, trial, credit and offer. Least privilege: none implies
+ * another (authority.ts lists what each carries).
  */
 export { OPERATOR_CAPABILITIES, type OperatorCapability } from "@academorix/api";
 
@@ -97,13 +103,24 @@ export function refuseInsideSession(a: Pick<AuthData, "actingFor">): void {
     );
 }
 
-/** The caller must be an Operator outside any session; anyone else gets `not_found`. */
+/**
+ * The caller must be an Operator outside any session; anyone else gets `not_found`. Then the
+ * second factor on this sign-in, and the operator session policy (identity/operator-session.ts):
+ * an idle-locked session answers `operator_session_locked` (the Ops app shows its lock screen
+ * and asks for the factor), one past the operator maximum age `operator_session_expired` (it
+ * signs out).
+ */
 export function requireOperatorFlag(
-  a: Pick<AuthData, "operator" | "actingFor" | "secondFactor">,
+  a: Pick<AuthData, "operator" | "actingFor" | "secondFactor" | "operatorSession">,
 ): void {
   if (a.operator !== true || a.actingFor) throw coded.notFound("support_not_found", "not found");
-  if (!operatorFactorSatisfied(a))
+  if (!operatorFactorPresent(a))
     throw coded.permissionDenied("support_operator_factor_required", OPERATOR_FACTOR_REQUIRED);
+  const block = operatorSessionBlock(a);
+  if (block === "idle")
+    throw coded.permissionDenied("operator_session_locked", OPERATOR_SESSION_LOCKED);
+  if (block === "expired")
+    throw coded.permissionDenied("operator_session_expired", OPERATOR_SESSION_EXPIRED);
 }
 
 // Criterion 5.3 lives in lib/support-access.ts so settings and config apply the same rule.

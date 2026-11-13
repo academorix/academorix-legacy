@@ -179,6 +179,11 @@ export const OperatorTenantLogRow = defineEntity({
     kind: p.text(),
     action: p.text().nullable(),
     body: p.text(),
+    /** What the action was about: a flag key, a setting key, `release.<platform>`, `platform.status`. */
+    subjectKey: p.text().nullable(),
+    /** The value before / after (masked by the owning service where the key is sensitive). */
+    before: p.json().nullable(),
+    after: p.json().nullable(),
     createdAt: ts(),
   },
 });

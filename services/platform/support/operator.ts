@@ -15,6 +15,7 @@ import {
   OperatorRosterRow,
   SupportGrantRow,
 } from "./entities";
+import { operatorWith } from "./authority";
 import { auditTarget } from "./lifecycle";
 import { notifyGrantor } from "./notify";
 import { getOrm } from "./orm";
@@ -273,11 +274,7 @@ async function changeTenantStatus(
   req: TenantStatusRequest,
   suspend: boolean,
 ): Promise<{ status: string }> {
-  const a = caller();
-  requireOperatorFlag(a);
-  const roster = await rosterOf(a.userID);
-  if (!roster?.capabilities.includes("support"))
-    throw coded.notFound("support_not_found", "not found");
+  const a = await operatorWith("support", { stepUp: true });
   const reason = req.reason?.trim();
   if (!reason) throw coded.invalidArgument("support_reason_is_required", "a reason is required");
   return idempotent(
@@ -314,6 +311,11 @@ async function changeTenantStatus(
           req.id,
           suspend ? "tenant.suspended" : "tenant.reinstated",
           reason,
+          {
+            key: "status",
+            before: suspend ? "active" : "suspended",
+            after: suspend ? "suspended" : "active",
+          },
         );
         info("support: operator changed academy status", {
           operator: a.userID,
@@ -352,11 +354,7 @@ export const holdDunning = api(
   { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/dunning-hold" },
   async (req: DunningHoldRequest): Promise<{ holdUntil: string | null; stage: string | null }> =>
     guard(async () => {
-      const a = caller();
-      requireOperatorFlag(a);
-      const roster = await rosterOf(a.userID);
-      if (!roster?.capabilities.includes("support"))
-        throw coded.notFound("support_not_found", "not found");
+      const a = await operatorWith("billing", { stepUp: true });
       const reason = req.reason?.trim();
       if (!reason)
         throw coded.invalidArgument("support_reason_is_required", "a reason is required");
@@ -379,6 +377,11 @@ export const holdDunning = api(
             ],
             reason,
             idempotencyKey: req.idempotencyKey,
+          });
+          // The operator trail too (it was only in the academy's audit log before).
+          await logOperatorAction(a, req.id, "billing.dunning_hold_changed", reason, {
+            key: "dunning_hold_until",
+            after: r.holdUntil ?? "none",
           });
           info("support: operator changed dunning hold", {
             operator: a.userID,
@@ -413,11 +416,7 @@ export const resolveCountryReview = api(
   },
   async (req: BillingReviewRequest): Promise<{ priceBook: string | null }> =>
     guard(async () => {
-      const a = caller();
-      requireOperatorFlag(a);
-      const roster = await rosterOf(a.userID);
-      if (!roster?.capabilities.includes("support"))
-        throw coded.notFound("support_not_found", "not found");
+      const a = await operatorWith("billing", { stepUp: true });
       const reason = req.reason?.trim();
       if (!reason)
         throw coded.invalidArgument("support_reason_is_required", "a reason is required");
@@ -451,6 +450,11 @@ export const resolveCountryReview = api(
             reason,
             idempotencyKey: req.idempotencyKey,
           });
+          // The operator trail too (it was only in the academy's audit log before).
+          await logOperatorAction(a, req.id, `billing.country_review.${req.action}`, reason, {
+            key: "price_book",
+            after: r.priceBook,
+          });
           info("support: operator resolved a billing country review", {
             operator: a.userID,
             tenant: req.id,
@@ -471,11 +475,8 @@ export const enterGrant = api(
   { expose: true, auth: true, method: "POST", path: "/support/grants/:id/enter", sensitive: true },
   async (req: EnterRequest): Promise<EnteredSessionWire> =>
     guard(async () => {
-      const a = caller();
-      requireOperatorFlag(a);
-      const roster = await rosterOf(a.userID);
-      if (!roster?.capabilities.includes("support"))
-        throw coded.notFound("support_not_found", "not found");
+      // Starting an Impersonation Session: `support` and a fresh second factor.
+      const a = await operatorWith("support", { stepUp: true });
       return idempotent(
         idempotencyStore,
         { tenant: null, op: `enterGrant:${a.userID}:${req.id}`, key: req.idempotencyKey },
@@ -532,6 +533,14 @@ export const enterGrant = api(
             sessionId,
             at: now,
           });
+          // The operator trail: every session start, academy or account grant (ids only — the
+          // member's name stays in the grant and the academy's audit log).
+          await logOperatorAction(
+            a,
+            g.scope === "academy" ? g.tenantId : null,
+            "support_session.entered",
+            `Entered ${g.scope} grant ${g.id} (session ${sessionId})`,
+          );
           const target = auditTarget(g);
           if (target)
             await recordAudit(a, target.tenantId, {
@@ -580,6 +589,12 @@ export const exitSession = api(
         ),
       );
       await identity.endImpersonation({ impersonationIds: [req.id] });
+      await logOperatorAction(
+        { userID: s.operatorUserId as string, displayName: s.operatorName },
+        (s.tenantId as string | null) ?? null,
+        "support_session.ended",
+        `Left session ${req.id} (grant ${s.grantId as string})`,
+      );
       if (s.tenantId && s.rootPath)
         await recordAudit(a, s.tenantId as string, {
           action: "support_session.ended",

@@ -23,11 +23,13 @@ import {
   OPERATOR_FACTOR_REQUIRED,
   effectiveStatus,
   operatorFactorSatisfied,
+  requireOperatorFlag,
   rootPathOf,
   selfLockout,
   validReason,
 } from "./policy";
 import { academyGrant, accountGrant, fromAcademy, fromAccount, withPrivileged } from "./store";
+import { logOperatorAction } from "./trail";
 
 /*
  * Internal endpoints (expose: false). Callers: identity's authHandler (isOperator,
@@ -272,7 +274,7 @@ function validCapabilities(caps: string[] | undefined): string[] {
   )
     throw coded.invalidArgument(
       "support_capabilities_must_be_support_roster_verification",
-      "capabilities must be support, roster, verification_review and / or releases",
+      `capabilities must be one or more of ${OPERATOR_CAPABILITIES.join(", ")}`,
     );
   return list;
 }
@@ -383,6 +385,42 @@ export const operatorCapabilities = api(
         em.findOne(OperatorRosterRow, { userId: req.userId as never }),
       );
       return { capabilities: row?.capabilities ?? [] };
+    }),
+);
+
+/*
+ * The operator trail, for the other services that hold operator writes: settings (platform-scope
+ * values) and verification (review decisions) record theirs here, so every operator write is in
+ * one trail. The caller's own AuthData is the actor and must carry operator authority (Operator
+ * Flag, second factor, live operator session): nothing else can write a trail row. `tenantId`
+ * is the academy the owning service already resolved, never client input.
+ */
+export interface RecordOperatorActionRequest {
+  tenantId: string | null;
+  action: string;
+  body: string;
+  key?: string;
+  /** Already masked by the owning service where the key is sensitive. */
+  before?: unknown;
+  after?: unknown;
+}
+
+export const recordOperatorAction = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/support/trail/record" },
+  async (req: RecordOperatorActionRequest): Promise<{ recorded: boolean }> =>
+    guard(async () => {
+      const a = caller();
+      requireOperatorFlag(a);
+      if (!/^[a-z][a-z0-9_.]{2,80}$/.test(req.action) || !req.body.trim() || req.body.length > 2000)
+        throw coded.invalidArgument("support_trail_entry_invalid", "not a trail entry");
+      await logOperatorAction(
+        a,
+        req.tenantId,
+        req.action,
+        req.body.trim(),
+        req.key ? { key: req.key, before: req.before, after: req.after } : undefined,
+      );
+      return { recorded: true };
     }),
 );
 

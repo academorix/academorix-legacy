@@ -5,6 +5,7 @@ import { caller, can, requirePermission } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { buildChain, nodesUnder, parseSelector } from "./chain";
 import { isOperator } from "./operator";
+import { platformHistory } from "./history";
 import { getOrm } from "./orm";
 import { effectiveSet } from "./read";
 import { definitionOf } from "./registry";
@@ -93,9 +94,19 @@ interface PutValueRequest {
   enforced?: boolean;
   /** The `rowVersion` the client last saw; a mismatch answers `aborted`. */
   expectedVersion?: number;
+  /**
+   * Why — required (10–500 characters) for an operator write: the platform scope, or an
+   * operator-only key. Kept with the history and the operator trail; ignored otherwise.
+   */
+  reason?: string;
 }
 
-/** Write one key at one scope. Idempotent; audited (masked); publishes `settings-changed`. */
+/**
+ * Write one key at one scope. Idempotent; audited (masked); publishes `settings-changed`.
+ * An operator write (platform scope / operator-only key) also needs the roster's
+ * `platform_config`, a fresh second factor (`operator_step_up_required`: confirm, then send the
+ * same request with the same Idempotency-Key) and a `reason`; it lands in the operator trail.
+ */
 export const putValue = api(
   { expose: true, auth: true, method: "PUT", path: "/settings/values", sensitive: true },
   async (req: PutValueRequest): Promise<EffectiveEntryWire> =>
@@ -108,6 +119,7 @@ export const putValue = api(
         expectedVersion: req.expectedVersion,
         idempotencyKey: req.idempotencyKey,
         reset: false,
+        reason: req.reason,
       }),
     ),
 );
@@ -117,6 +129,8 @@ interface ResetValueRequest {
   scope: Query<"scope">;
   key: Query<"key">;
   expectedVersion?: Query<number, "expectedVersion">;
+  /** As for PUT: required for an operator write. */
+  reason?: Query<"reason">;
 }
 
 /** "Reset to inherited": remove the value stored at `scope` (a secret: clear it). Audited. */
@@ -130,6 +144,7 @@ export const resetValue = api(
         expectedVersion: req.expectedVersion,
         idempotencyKey: req.idempotencyKey,
         reset: true,
+        reason: req.reason,
       }),
     ),
 );
@@ -200,9 +215,15 @@ export interface HistoryEntryWire {
   /** usr_… */
   actor: string;
   at: string;
+  /** The operator's reason (platform scope only; null on rows older than the rule). */
+  reason?: string | null;
 }
 
-/** A key's change history at a tenant or node scope (newest first, 100). `settings.tenant.view`. */
+/**
+ * A key's change history (newest first, 100): at a tenant or node scope for
+ * `settings.tenant.view`; at the platform scope for operators (Operator Flag, second factor, a
+ * live operator session), with each change's reason. Values are stored masked by sensitivity.
+ */
 export const history = api(
   { expose: true, auth: true, method: "GET", path: "/settings/history/:key" },
   async (req: { key: string; scope?: Query<"scope"> }): Promise<{ items: HistoryEntryWire[] }> =>
@@ -210,6 +231,14 @@ export const history = api(
       const a = caller();
       const def = definitionOf(req.key);
       const sel = parseSelector(req.scope);
+      if (sel.scope === "platform") {
+        if (!isOperator(a))
+          throw coded.permissionDenied(
+            "settings_platform_settings_are_for_operators",
+            "platform settings are for operators",
+          );
+        return { items: await platformHistory({ key: def.key, limit: 100 }) };
+      }
       if (sel.scope !== "tenant" && sel.scope !== "node")
         throw coded.invalidArgument(
           "settings_history_is_kept_per_academy",

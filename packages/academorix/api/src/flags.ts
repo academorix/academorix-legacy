@@ -280,7 +280,86 @@ export interface FlagDefinition<T extends FlagType = FlagType> {
    * plan record (sales-provisioned). Listing plans here is how a capability becomes gated.
    */
   plans?: readonly FlagPlanId[];
+  /**
+   * For a text flag that is really a value (a model id, a number, a list): the shape an override
+   * must have. config refuses anything else with a field error (`flagValueProblem`), so a typo
+   * can't reach the code that reads the flag. Absent = any text.
+   */
+  format?: FlagFormat;
   note?: string;
+}
+
+/** The shape of a text flag's value (see `FlagDefinition.format`). */
+export type FlagFormat =
+  /** An id matching an allow-list pattern (a provider's model id). `allowEmpty`: "" = unset. */
+  | { kind: "pattern"; pattern: string; example: string; allowEmpty?: boolean }
+  /** A whole number written as text, inside the bounds. */
+  | { kind: "integer"; min: number; max: number }
+  /** One of a few words. */
+  | { kind: "enum"; values: readonly string[] }
+  /** A comma list of plain public hostnames ("" = none), at most `max`. */
+  | { kind: "domains"; max: number };
+
+/** Model ids on the Claude API: `claude-…`, lower case, digits, dots and dashes. */
+export const ANTHROPIC_MODEL_ID = "^claude-[a-z0-9]+(?:[.-][a-z0-9]+){0,11}$";
+/** Model ids on Bedrock: an optional geography prefix, `anthropic.claude-…`, an optional `:n`. */
+export const BEDROCK_MODEL_ID =
+  "^(?:(?:eu|us|apac|me|global)\\.)?anthropic\\.claude-[a-z0-9]+(?:[.-][a-z0-9]+){0,11}(?::[0-9]+)?$";
+
+const HOST_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const PRIVATE_TLDS = [
+  "localhost",
+  "local",
+  "internal",
+  "localdomain",
+  "lan",
+  "home",
+  "corp",
+  "test",
+];
+
+/** A plain public hostname, lower case: two or more labels, no scheme, path, port or IP. */
+export function isPlainPublicHostname(host: string): boolean {
+  if (!host || host.length > 253 || host !== host.toLowerCase()) return false;
+  const labels = host.split(".");
+  if (labels.length < 2 || !labels.every((l) => HOST_LABEL.test(l))) return false;
+  const tld = labels.at(-1)!;
+  return !/^\d+$/.test(tld) && !PRIVATE_TLDS.includes(tld);
+}
+
+/**
+ * Why `value` does not fit a flag's `format`, as a sentence for the field, or null when it fits
+ * (also null for a flag without a format, a removal, or a non-text value — the type check is
+ * `overrideRefusal`'s). Pure, shared by config (which refuses) and the Ops app (which says why
+ * before sending).
+ */
+export function flagValueProblem(def: FlagDefinition, value: unknown): string | null {
+  const f = def.format;
+  if (!f || typeof value !== "string") return null;
+  const v = value.trim();
+  if (v !== value) return "remove the spaces around the value";
+  switch (f.kind) {
+    case "pattern":
+      if (v === "") return f.allowEmpty ? null : `enter a value such as ${f.example}`;
+      return v.length <= 120 && new RegExp(f.pattern).test(v)
+        ? null
+        : `not a recognised id; it looks like ${f.example}`;
+    case "integer":
+      return /^[0-9]{1,9}$/.test(v) && Number(v) >= f.min && Number(v) <= f.max
+        ? null
+        : `enter a whole number from ${f.min} to ${f.max}`;
+    case "enum":
+      return f.values.includes(v) ? null : `must be one of: ${f.values.join(", ")}`;
+    case "domains": {
+      if (v === "") return null;
+      const hosts = v.split(",").map((h) => h.trim());
+      const bad = hosts.find((h) => !isPlainPublicHostname(h));
+      if (bad !== undefined)
+        return `"${bad.slice(0, 60)}" is not a plain domain; write names like example.com, separated by commas`;
+      if (new Set(hosts).size !== hosts.length) return "a domain is listed twice";
+      return hosts.length <= f.max ? null : `at most ${f.max} domains`;
+    }
+  }
 }
 
 export type FlagCatalogue = Readonly<Record<string, FlagDefinition>>;
@@ -463,6 +542,11 @@ export const CAPABILITY_FLAGS = {
       staging: "eu.anthropic.claude-sonnet-5-5",
       production: "eu.anthropic.claude-sonnet-5-5",
     },
+    format: {
+      kind: "pattern",
+      pattern: BEDROCK_MODEL_ID,
+      example: "eu.anthropic.claude-sonnet-5-5",
+    },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -476,6 +560,7 @@ export const CAPABILITY_FLAGS = {
     kind: "capability",
     type: "string",
     default: { development: "us", staging: "us", production: "us" },
+    format: { kind: "enum", values: ["us", "global"] },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -503,6 +588,7 @@ export const CAPABILITY_FLAGS = {
       staging: "claude-sonnet-5-5",
       production: "claude-sonnet-5-5",
     },
+    format: { kind: "pattern", pattern: ANTHROPIC_MODEL_ID, example: "claude-sonnet-5-5" },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -529,6 +615,7 @@ export const CAPABILITY_FLAGS = {
     kind: "capability",
     type: "string",
     default: { development: "60000", staging: "60000", production: "60000" },
+    format: { kind: "integer", min: 1_000, max: 1_000_000 },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -626,6 +713,12 @@ export const CAPABILITY_FLAGS = {
       staging: "claude-haiku-5-5",
       production: "claude-haiku-5-5",
     },
+    format: {
+      kind: "pattern",
+      pattern: ANTHROPIC_MODEL_ID,
+      example: "claude-haiku-5-5",
+      allowEmpty: true,
+    },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -638,6 +731,12 @@ export const CAPABILITY_FLAGS = {
     kind: "capability",
     type: "string",
     default: { development: "", staging: "", production: "" },
+    format: {
+      kind: "pattern",
+      pattern: BEDROCK_MODEL_ID,
+      example: "eu.anthropic.claude-haiku-5-5",
+      allowEmpty: true,
+    },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -681,6 +780,7 @@ export const CAPABILITY_FLAGS = {
     kind: "capability",
     type: "string",
     default: { development: "", staging: "", production: "" },
+    format: { kind: "domains", max: 20 },
     tenantOverridable: false,
     userOverridable: false,
   },

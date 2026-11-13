@@ -8,7 +8,10 @@
 #                       digest) and deploy production in the GitHub Environment `production` (main only,
 #                       the owner approves — the same gate as backend.yml)
 #
-# AWS access is GitHub OIDC only (roles from `cdk deploy AcademorixVideoCi`); no AWS keys exist.
+# AWS access is GitHub OIDC only (roles from `cdk deploy AcademorixVideoCi`); no AWS keys exist. The
+# roles trust only THIS file on main (immutable subject + job_workflow_ref) and assume only the CDK
+# deploy and file-publishing roles (platform bootstrap; every role carries academorix-cdk-boundary).
+# Renaming or moving this file breaks the trust: change infra/video-analysis/src/config.ts too.
 # Values by NAME only, per GitHub Environment (staging / production), synced from Infisical `/ci`:
 #   VIDEO_CI_ROLE_ARN       the environment's CI role (academorix-video-ci-<stage>)
 #   VIDEO_ENCORE_ROLE_ARN   the IAM role Encore runs video-analysis under (the submit role trusts it)

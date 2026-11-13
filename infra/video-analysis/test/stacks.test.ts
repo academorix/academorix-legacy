@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { App } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
@@ -13,6 +15,14 @@ import { VideoWorkerStack } from "../src/worker-stack.ts";
  * least-privilege submit role, and OIDC-only CI roles.
  */
 
+/** Every App gets cdk.json's context, as `cdk synth` does (the permissions boundary among it). */
+const CDK_CONTEXT = (
+  JSON.parse(readFileSync(new URL("../cdk.json", import.meta.url), "utf8")) as {
+    context: Record<string, unknown>;
+  }
+).context;
+const newApp = () => new App({ context: CDK_CONTEXT });
+
 const ENCORE_ROLE = "arn:aws:iam::123456789012:role/encore-staging-video-analysis";
 const ctx =
   (over: Record<string, string> = {}) =>
@@ -26,7 +36,7 @@ const ctx =
     })[k];
 
 function synth(over: Record<string, string> = {}) {
-  const app = new App();
+  const app = newApp();
   const config = configFromContext(ctx(over));
   const stack = new VideoWorkerStack(app, `AcademorixVideoWorker-${config.stage}`, {
     env: { region: config.region },
@@ -39,7 +49,7 @@ const t = synth();
 
 function synthBudget(over: Record<string, string> = {}) {
   const config = configFromContext(ctx(over));
-  const stack = new VideoBudgetStack(new App(), `AcademorixVideoBudget-${config.stage}`, {
+  const stack = new VideoBudgetStack(newApp(), `AcademorixVideoBudget-${config.stage}`, {
     env: { region: BUDGET_REGION },
     config,
   });
@@ -325,14 +335,26 @@ describe("parameters", () => {
 });
 
 describe("CI stack (GitHub OIDC)", () => {
-  const app = new App();
-  const ci = new VideoCiStack(app, "AcademorixVideoCi", {
-    env: { region: "me-central-1" },
-    config: ciConfigFromContext(() => undefined),
-  });
-  const c = Template.fromStack(ci);
+  const synthCi = (stages: string, over: Record<string, string> = {}) =>
+    Template.fromStack(
+      new VideoCiStack(newApp(), "AcademorixVideoCi", {
+        env: { region: "me-central-1" },
+        config: ciConfigFromContext((k) => ({ stages, ...over })[k]),
+      }),
+    );
+  const c = synthCi("staging,production");
+  type Statement = { Sid?: string; Action: string | string[]; Resource: unknown };
+  const statementsOf = (tpl: Template, roleName: string) => {
+    const roles = tpl.findResources("AWS::IAM::Role", { Properties: { RoleName: roleName } });
+    const id = Object.keys(roles)[0]!;
+    return (Object.values(tpl.findResources("AWS::IAM::Policy")) as Res[])
+      .filter((p) => JSON.stringify(p.Properties.Roles).includes(id))
+      .flatMap((p) => (p.Properties.PolicyDocument as { Statement: Statement[] }).Statement);
+  };
+  const roleNames = (tpl: Template) =>
+    (Object.values(tpl.findResources("AWS::IAM::Role")) as Res[]).map((r) => r.Properties.RoleName);
 
-  it("no IAM users or access keys; roles trust only this repo's GitHub Environments", () => {
+  it("no IAM users or access keys; each role trusts exactly video-worker.yml on main in its Environment", () => {
     expect(() => c.resourceCountIs("AWS::IAM::User", 0)).not.toThrow();
     expect(() => c.resourceCountIs("AWS::IAM::AccessKey", 0)).not.toThrow();
     for (const stage of ["staging", "production"])
@@ -346,7 +368,7 @@ describe("CI stack (GitHub OIDC)", () => {
                 Condition: {
                   StringEquals: {
                     "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-                    "token.actions.githubusercontent.com:sub": `repo:figentra/academorix-legacy:environment:${stage}`,
+                    "token.actions.githubusercontent.com:sub": `repo:figentra@314302700/academorix-legacy@1394036842:environment:${stage}:job_workflow_ref:figentra/academorix-legacy/.github/workflows/video-worker.yml@refs/heads/main`,
                   },
                 },
               }),
@@ -354,10 +376,129 @@ describe("CI stack (GitHub OIDC)", () => {
           }),
         }),
       ).not.toThrow();
+    // No wildcard subject, and never the old mutable form (it matches nothing in this repository).
+    expect(JSON.stringify(c.toJSON())).not.toContain("StringLike");
+    expect(JSON.stringify(c.toJSON())).not.toContain("repo:figentra/academorix-legacy:");
+  });
+
+  it("creates only the stages it is told to: a production-only account never gets a staging role", () => {
+    expect(() => ciConfigFromContext(() => undefined)).toThrow(/stages/);
+    expect(() => ciConfigFromContext((k) => ({ stages: "dev" })[k])).toThrow(/stages/);
+    expect(() =>
+      ciConfigFromContext((k) => ({ stages: "staging", githubSubPrefix: "repo:*" })[k]),
+    ).toThrow(/githubSubPrefix/);
+    expect(roleNames(synthCi("production"))).toEqual(["academorix-video-ci-production"]);
+    expect(roleNames(synthCi("staging"))).toEqual(["academorix-video-ci-staging"]);
+  });
+
+  it("assumes only the CDK deploy and file-publishing roles, never cdk-hnb659fds-*", () => {
+    for (const stage of ["staging", "production"]) {
+      const st = statementsOf(c, `academorix-video-ci-${stage}`);
+      const assume = st.filter((s) => [s.Action].flat().includes("sts:AssumeRole"));
+      expect(assume).toHaveLength(1);
+      const arns = JSON.stringify(assume[0]!.Resource);
+      for (const kind of ["deploy-role", "file-publishing-role"])
+        expect(arns).toContain(`cdk-hnb659fds-${kind}-`);
+      expect(arns).not.toMatch(/cdk-hnb659fds-(lookup-role|image-publishing-role|cfn-exec-role)/);
+      expect(arns).not.toContain("cdk-hnb659fds-*");
+      expect(arns).toContain("us-east-1");
+      expect(arns).toContain("me-central-1");
+      for (const a of st.flatMap((s) => [s.Action].flat()))
+        expect(a).not.toMatch(/^(\*|[a-z0-9]+:\*)$/);
+    }
+  });
+
+  it("cdk diff reads only its own stage's two stacks; image push only to its own repository", () => {
+    const st = statementsOf(c, "academorix-video-ci-staging");
+    const read = JSON.stringify(st.find((s) => s.Sid === "ReadTheStageStacksForDiff")!.Resource);
+    expect(read).toContain("stack/AcademorixVideoWorker-staging/*");
+    expect(read).toContain("stack/AcademorixVideoBudget-staging/*");
+    expect(read).not.toContain("production");
+    expect(read).not.toContain('"*"');
+    const push = JSON.stringify(st.find((s) => s.Sid === "PushTheWorkerImage")!.Resource);
+    expect(push).toContain("repository/academorix-video-worker-staging");
+    expect(push).not.toContain("production");
+    const prodPull = JSON.stringify(
+      statementsOf(c, "academorix-video-ci-production").find((s) => s.Sid === "PullWorkerImages")!
+        .Resource,
+    );
+    expect(prodPull).toContain("academorix-video-worker-staging");
+  });
+
+  it("one GitHub OIDC provider per account: takes the existing ARN, else a native one (no Lambda)", () => {
+    const arn = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com";
+    const taken = synthCi("staging", { githubOidcProviderArn: arn });
+    expect(() => taken.resourceCountIs("AWS::IAM::OIDCProvider", 0)).not.toThrow();
+    expect(() => taken.resourceCountIs("Custom::AWSCDKOpenIdConnectProvider", 0)).not.toThrow();
+    expect(JSON.stringify(taken.toJSON())).toContain(arn);
+    expect(() => c.resourceCountIs("AWS::IAM::OIDCProvider", 1)).not.toThrow();
+    expect(() => c.resourceCountIs("AWS::Lambda::Function", 0)).not.toThrow();
   });
 
   it("the worker stack has no IAM user or access key either", () => {
     expect(() => t.resourceCountIs("AWS::IAM::User", 0)).not.toThrow();
     expect(() => t.resourceCountIs("AWS::IAM::AccessKey", 0)).not.toThrow();
+  });
+});
+
+describe("the platform account rules (infra/platform bootstrap, PR #887)", () => {
+  const all = () => {
+    const app = newApp();
+    const config = configFromContext(ctx());
+    const stacks = [
+      new VideoWorkerStack(app, "AcademorixVideoWorker-staging", {
+        env: { region: config.region },
+        config,
+      }),
+      new VideoBudgetStack(app, "AcademorixVideoBudget-staging", {
+        env: { region: BUDGET_REGION },
+        config,
+      }),
+      new VideoCiStack(app, "AcademorixVideoCi", {
+        env: { region: "me-central-1" },
+        config: ciConfigFromContext((k) => ({ stages: "staging,production" })[k]),
+      }),
+    ];
+    return stacks.map((s) => ({ name: s.stackName, tpl: Template.fromStack(s) }));
+  };
+
+  it("cdk.json names the account's boundary", () => {
+    expect(CDK_CONTEXT["@aws-cdk/core:permissionsBoundary"]).toEqual({
+      name: "academorix-cdk-boundary",
+    });
+  });
+
+  it("every role in every stack carries academorix-cdk-boundary and an Academorix name", () => {
+    let roles = 0;
+    const named: string[] = [];
+    for (const { name, tpl } of all()) {
+      expect(name).toMatch(/^Academorix/);
+      for (const [id, r] of Object.entries(tpl.findResources("AWS::IAM::Role")) as [
+        string,
+        Res,
+      ][]) {
+        roles++;
+        expect([name, id, JSON.stringify(r.Properties.PermissionsBoundary ?? null)]).toEqual([
+          name,
+          id,
+          expect.stringContaining(":policy/academorix-cdk-boundary"),
+        ]);
+        // An explicit name starts with academorix-; an unnamed role gets `<stack name>-…`.
+        if (r.Properties.RoleName !== undefined) named.push(String(r.Properties.RoleName));
+      }
+    }
+    expect(roles).toBeGreaterThanOrEqual(5);
+    expect(named.filter((n) => !/^(academorix-|Academorix)/.test(n))).toEqual([]);
+  });
+
+  it("inline policies only: no customer-managed policy, IAM user or secret", () => {
+    for (const { name, tpl } of all())
+      for (const type of [
+        "AWS::IAM::ManagedPolicy",
+        "AWS::IAM::User",
+        "AWS::IAM::AccessKey",
+        "AWS::SecretsManager::Secret",
+      ])
+        expect([name, type, Object.keys(tpl.findResources(type)).length]).toEqual([name, type, 0]);
   });
 });

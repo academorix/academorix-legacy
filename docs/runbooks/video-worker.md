@@ -20,8 +20,8 @@ No `encore secret set` by hand and no `.env` file: values live in Infisical and 
 | 1 | Pick the AWS account and check the GPU region | AWS console | 10 min |
 | 2 | Raise the GPU instance quotas | AWS Service Quotas | 5 min + AWS review (hours to 2 days) |
 | 3 | Find the IAM role Encore runs video-analysis under | Encore Cloud + AWS IAM | 10 min |
-| 4 | Bootstrap CDK in the GPU region and us-east-1 | your Mac | 5 min |
-| 5 | Deploy the GitHub OIDC roles (once) | your Mac | 5 min |
+| 4 | Check the platform bootstrap covers the GPU region and us-east-1 | your Mac | 5 min |
+| 5 | Deploy the GitHub OIDC roles (once per account), taking the platform's OIDC provider | your Mac | 5 min |
 | 6 | Put the CI values in Infisical `/ci` | Infisical | 5 min |
 | 7 | Put the callback secret in Infisical `/services/backend` and sync to Encore | Infisical + your Mac | 10 min |
 | 8 | First deploy (staging) | GitHub Actions | 30–60 min (image build) |
@@ -36,7 +36,9 @@ No `encore secret set` by hand and no `.env` file: values live in Infisical and 
 - **Account: the same AWS account as the Encore environment** (`staging-aws` for staging, `prod-aws`
   for production). The Encore service assumes the GPU stack's submit role without any key, and that
   only works inside one account (ADR 0043 §5). If staging and production share one account, both
-  stacks go there.
+  stacks go there. Today that is account **393764321955**, which the platform infrastructure
+  (`infra/platform`, PR #887, `docs/runbooks/infra-platform.md`) also uses: its bootstrap sets the
+  account rules every CDK app here follows (steps 4 and 5).
 - **Region: Middle East (UAE) `me-central-1`.** It offers the GPU types the stack uses (`g6.xlarge`:
   1× NVIDIA L4; `g5.xlarge`: 1× A10G). Sources in ADR 0043 §1.
 - Click path: AWS console → top-right region menu → **Middle East (UAE) me-central-1**. If it is
@@ -72,36 +74,61 @@ The video-analysis service runs under an IAM role that Encore creates in the acc
 If Encore later recreates that role (a new ARN), re-run the deploy (step 8) after updating
 `VIDEO_ENCORE_ROLE_ARN`; until then "batch" jobs fail to submit with `AccessDenied`.
 
-## 4. CDK bootstrap (once per account, in the GPU region and us-east-1)
+## 4. CDK bootstrap: the platform's (once per account, GPU region and us-east-1)
 
-On your Mac, in a checkout of the repo on `main`, signed in to AWS as an administrator
-(`aws sso login --profile academorix-admin` or your usual profile):
+This app does **not** run its own `cdk bootstrap`. The platform bootstrap
+(`infra/platform/scripts/bootstrap.sh`, `docs/runbooks/infra-platform.md` §2) bootstraps the account
+with a bounded CloudFormation execution policy and the permissions boundary
+**`academorix-cdk-boundary`**. After it, the account refuses any role created without that boundary,
+any role passed, re-trusted or assumed that isn't named `Academorix*` / `academorix-*` (or the CDK
+deploy and file-publishing roles), any new IAM user, and any secret read outside `academorix/*`. This
+app follows those rules: `cdk.json` sets `"@aws-cdk/core:permissionsBoundary": { "name":
+"academorix-cdk-boundary" }` so every role it creates (custom-resource roles included) carries the
+boundary, every role is named `Academorix*` / `academorix-*`, and its policies are inline (no
+customer-managed policy, no user, no secret). The template tests check all three.
+
+The platform bootstrap runs in me-central-1, eu-west-1 and us-east-1. Check that it covered **both
+regions this app uses**: me-central-1 (the worker)
+and us-east-1 (the budget stack: `AWS::Budgets::Budget` is not a CloudFormation resource in
+me-central-1, so the budget lives in AWS Budgets' home region; it holds no data). AWS console →
+**CloudFormation** → each region → a stack named **CDKToolkit** exists. If one is missing, run the
+platform bootstrap for that region (its runbook), never a plain `cdk bootstrap` (which would give the
+execution role AdministratorAccess and no boundary).
+
+## 5. GitHub OIDC roles (once per account)
+
+The account has **one** GitHub OIDC provider (one per URL). The platform stack (`AcademorixInfraCi`,
+PR #887) creates it first, so this stack takes its ARN. IAM → **Identity providers** →
+`token.actions.githubusercontent.com` → copy the **ARN**. Then, on your Mac in a checkout of `main`:
 
 ```bash
 cd infra/video-analysis
 pnpm install --frozen-lockfile
-AWS_PROFILE=academorix-admin pnpm exec cdk bootstrap aws://<ACCOUNT_ID>/me-central-1 aws://<ACCOUNT_ID>/us-east-1
+# staging and production share account 393764321955 today:
+AWS_PROFILE=academorix-admin pnpm exec cdk deploy AcademorixVideoCi -c stack=ci -c region=me-central-1 \
+  -c stages=staging,production \
+  -c githubOidcProviderArn=arn:aws:iam::393764321955:oidc-provider/token.actions.githubusercontent.com
 ```
 
-us-east-1 is for the budget stack only: `AWS::Budgets::Budget` is not a CloudFormation resource in
-me-central-1, so the budget lives in its own small stack (`AcademorixVideoBudget-<stage>`) in AWS
-Budgets' home region. It holds no data.
-
-`<ACCOUNT_ID>`: AWS console → account menu (top right) → the 12-digit **Account ID**.
-
-## 5. GitHub OIDC roles (once per account)
-
-```bash
-cd infra/video-analysis
-AWS_PROFILE=academorix-admin pnpm exec cdk deploy AcademorixVideoCi -c stack=ci -c region=me-central-1
-```
-
-- If the account already has a GitHub OIDC provider (IAM → **Identity providers** lists
-  `token.actions.githubusercontent.com`), add
-  `-c githubOidcProviderArn=arn:aws:iam::<ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com`.
-- The outputs `CiRoleArn-staging` and `CiRoleArn-production` are the two role ARNs for step 6. The
-  roles trust only workflow runs of `figentra/academorix-legacy` in the GitHub Environments
-  `staging` / `production` (no keys exist anywhere).
+- `-c stages=` is required. In an account that runs only one stage pass only that stage
+  (`-c stages=production`), so a production account never holds a staging role.
+- Only if the account has no provider yet (the platform stack not deployed there), leave out
+  `githubOidcProviderArn`: this stack then creates it, and the platform's `bootstrap.sh` finds it and
+  passes its ARN instead. Never two providers.
+- The outputs `CiRoleArn-staging` / `CiRoleArn-production` are the role ARNs for step 6.
+- **Who can use a role.** `academorix-video-ci-<stage>` trusts exactly one OIDC subject, the
+  repository's immutable subject plus the Environment and this workflow on `main`:
+  `repo:figentra@314302700/academorix-legacy@1394036842:environment:<stage>:job_workflow_ref:figentra/academorix-legacy/.github/workflows/video-worker.yml@refs/heads/main`.
+  Another workflow file, a branch, a fork or a pull request can't use it. GitHub only puts
+  `job_workflow_ref` in the subject after the repository's OIDC subject customisation
+  (`docs/runbooks/infra-platform.md` §3: `use_immutable_subject=true` with the `repo`, `context` and
+  `job_workflow_ref` claim keys). Do that step first, or the video deploy jobs get "Not authorized to
+  perform sts:AssumeRoleWithWebIdentity".
+- **What a role can do.** Assume only the CDK `deploy-role` and `file-publishing-role` of me-central-1
+  and us-east-1 (never the lookup role, which reads the whole account, nor the image-publishing role,
+  which writes any repository); read its own stage's two stacks for `cdk diff`; push the worker image
+  to its own ECR repository (production may also read staging's, to promote the same digest). No
+  keys exist anywhere.
 
 ## 6. CI values in Infisical `/ci`
 
@@ -140,6 +167,9 @@ provision an environment while a declared secret is undefined (an empty value is
 value keeps the batch runner unavailable (fail closed).
 
 ## 8. First deploy (staging)
+
+GitHub CI is down repo-wide at the time of writing (2026-11-13): wait until it is back before
+running or re-running the workflow.
 
 Once the change is on `main`, the push runs `video-worker.yml`: tests → image (built and pushed to
 ECR `academorix-video-worker-staging`, scanned on push) → `cdk diff` → `cdk deploy
@@ -213,7 +243,9 @@ alerts; it does not stop anything. The hard ceiling is `maxVcpus` (16 vCPUs = fo
 
 1. Steps 3, 6 and 7 for production (if not done), and step 2 if production is another account.
 2. GitHub → **Actions** → **video-worker** → **Run workflow** → branch `main`, env **prod** →
-   approve the `production` environment. It promotes the image staging built for that commit (same
+   approve the `production` environment (note: GitHub Environment required reviewers need GitHub
+   Enterprise on this private repository, so until the workflow uses the shared `approve-production`
+   gate as `infra-platform.yml` does, the approval is the owner-only `workflow_dispatch` itself). It promotes the image staging built for that commit (same
    digest, never rebuilt) and deploys `AcademorixVideoWorker-production`.
 3. Step 9 with the production stack's bucket, steps 10–11 for `academorix-video-production`.
 4. Operator console (`ops.academorix.com`) → **Flags** → `video.analysis.runner` → `batch`, only
@@ -264,7 +296,9 @@ owner; this section is the source):
   days after upload (ADR 0041); derived numbers per the academy's retention.
 - **Model weights:** stored in a private S3 bucket in the GPU region; not personal data (trained on
   footage without children, ADR 0042).
-- **Access:** the Encore service may only submit, describe and stop jobs on this queue (role assumed
-  from its own runtime role; no keys). CI deploys through GitHub OIDC (no keys). The job role reads
+- **Access:** the Encore service may only submit, describe and stop jobs on this queue, and stop only
+  jobs tagged `component=video-worker` (role assumed from its own runtime role; no keys). CI deploys
+  through GitHub OIDC (no keys), only from `video-worker.yml` on `main`, through the account's bounded
+  CDK deploy role (platform bootstrap, `academorix-cdk-boundary` on every role). The job role reads
   the weights only, through the VPC's S3 endpoint.
 - **Sub-processor:** Amazon Web Services (EC2, AWS Batch, ECR, S3, CloudWatch) in the region above.

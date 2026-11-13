@@ -54,6 +54,9 @@ export const names = (stage: StageName) => ({
   repository: `academorix-video-worker-${stage}`,
   logGroup: `/academorix/video-worker/${stage}`,
   budget: `academorix-video-${stage}`,
+  workerStack: `AcademorixVideoWorker-${stage}`,
+  budgetStack: `AcademorixVideoBudget-${stage}`,
+  ciRole: `academorix-video-ci-${stage}`,
 });
 
 type Ctx = (key: string) => unknown;
@@ -103,19 +106,65 @@ export function configFromContext(ctx: Ctx): WorkerStackConfig {
   return cfg;
 }
 
+/**
+ * The repository's GitHub OIDC `sub` prefix. The repository uses GitHub's IMMUTABLE subject (owner
+ * and repository ids: `use_immutable_subject: true`); `gh api
+ * repos/figentra/academorix-legacy/actions/oidc/customization/sub` shows it. The old
+ * `repo:figentra/academorix-legacy` form matches nothing.
+ */
+export const DEFAULT_GITHUB_SUB_PREFIX = "repo:figentra@314302700/academorix-legacy@1394036842";
+/** The only workflow that may use the video CI roles (pinned on `main` in their trust). */
+export const VIDEO_WORKFLOW = ".github/workflows/video-worker.yml";
+/** The permissions boundary the platform bootstrap requires on every role (cdk.json context). */
+export const CDK_BOUNDARY = "academorix-cdk-boundary";
+
 export interface CiStackConfig {
   /** `owner/repo` of the GitHub repository whose workflows may deploy. */
   githubRepo: string;
-  /** An existing GitHub OIDC provider ARN in the account, or undefined to create one. */
+  /** The OIDC `sub` prefix (immutable form by default). */
+  githubSubPrefix: string;
+  /**
+   * The account's existing GitHub OIDC provider. An account has one provider per URL: the platform
+   * stack (infra/platform, `AcademorixInfraCi`) creates it first, so this stack passes its ARN.
+   * Undefined creates one (native CloudFormation, no custom-resource Lambda).
+   */
   githubOidcProviderArn?: string;
-  /** The GPU region (the CDK bootstrap roles the CI roles may assume live there). */
+  /** The GPU region (the worker stack's region; the budget stack is in us-east-1). */
   region: string;
+  /**
+   * The stages whose CI roles this account gets (`-c stages=staging`). Required, no default: an
+   * account where only production runs must never get a staging role. Both only when staging and
+   * production share one account (each role still reaches only its own stage's stacks).
+   */
+  stages: StageName[];
 }
 
 export function ciConfigFromContext(ctx: Ctx): CiStackConfig {
+  const raw = str(ctx, "stages");
+  if (!raw)
+    throw new Error(
+      "missing CDK context: stages (-c stages=staging, -c stages=production, or both when they share the account)",
+    );
+  const stages = [...new Set(raw.split(",").map((s) => s.trim()))].filter(Boolean);
+  for (const s of stages)
+    if (s !== "staging" && s !== "production")
+      throw new Error(`stages must be staging and/or production, not ${s}`);
+  const githubRepo = str(ctx, "githubRepo") ?? "figentra/academorix-legacy";
+  if (!/^[\w.-]+\/[\w.-]+$/.test(githubRepo)) throw new Error("githubRepo must be owner/repo");
+  const githubSubPrefix = str(ctx, "githubSubPrefix") ?? DEFAULT_GITHUB_SUB_PREFIX;
+  if (!/^repo:[^:*]+$/.test(githubSubPrefix))
+    throw new Error("githubSubPrefix must look like repo:<owner>/<repo> (no wildcard, no ':')");
+  const githubOidcProviderArn = str(ctx, "githubOidcProviderArn");
+  if (
+    githubOidcProviderArn &&
+    !/^arn:aws:iam::\d{12}:oidc-provider\/.+/.test(githubOidcProviderArn)
+  )
+    throw new Error("githubOidcProviderArn must be an IAM OIDC provider ARN");
   return {
-    githubRepo: str(ctx, "githubRepo") ?? "figentra/academorix-legacy",
-    githubOidcProviderArn: str(ctx, "githubOidcProviderArn"),
+    githubRepo,
+    githubSubPrefix,
+    githubOidcProviderArn,
     region: str(ctx, "region") ?? DEFAULTS.region,
+    stages: stages as StageName[],
   };
 }

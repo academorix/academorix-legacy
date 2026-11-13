@@ -79,12 +79,24 @@
    | Private subnets + interface endpoints | about US$110–125 a month (ECR api, ECR dkr, ECS, ECS agent, ECS telemetry, CloudWatch Logs, STS: 7 endpoints × 2 AZs × ~US$0.011/h) | still needs a NAT gateway (~US$35 a month each) or PrivateLink to reach the Encore callback |
    | Private subnets + NAT gateway | about US$35 a month per NAT, plus data processing per GB | rejected by the brief |
 
-7. **Security.** CI uses GitHub OIDC: `cdk deploy AcademorixVideoCi` (once, by the owner) creates
-   `academorix-video-ci-staging` / `-production`, trusted only by this repository's runs in the GitHub
-   Environments `staging` / `production`, allowed to assume the CDK bootstrap roles and push to their
-   own ECR repository (production reads staging's to promote the same digest); the bootstrap roles
-   of the GPU region and us-east-1 (the budget stack). No IAM user or access
-   key exists in either stack (tested). Buckets: SSE-S3, all public access blocked, TLS only. Logs:
+7. **Security.** CI uses GitHub OIDC. `cdk deploy AcademorixVideoCi -c stages=<stage>` (once per
+   account, by the owner) creates `academorix-video-ci-<stage>` for the listed stages only, so an
+   account that runs only production never holds a staging role. Each role trusts exactly one subject:
+   the repository's immutable OIDC subject, the GitHub Environment and `job_workflow_ref` =
+   `video-worker.yml` on `main` (no other workflow, branch or fork). It may assume only the CDK
+   `deploy-role` and `file-publishing-role` of the GPU region and us-east-1 (never `cdk-hnb659fds-*`:
+   not the lookup role, which is ReadOnlyAccess on the account, nor the image-publishing role), reads
+   its own stage's two stacks for `cdk diff`, and pushes the worker image straight to its own ECR
+   repository (production reads staging's to promote the same digest). **Account rules (platform
+   bootstrap, `infra/platform`, ADR 0044):** the account is bootstrapped with a bounded CloudFormation
+   execution policy and the permissions boundary `academorix-cdk-boundary`, not the default
+   AdministratorAccess (safety review 2026-11-13: under the default bootstrap each CI role was
+   effectively account admin). This app sets `@aws-cdk/core:permissionsBoundary` to that boundary in
+   `cdk.json`, so every role it creates carries it; its roles are named `Academorix*` /
+   `academorix-*`; its policies are inline (no customer-managed policy, IAM user or secret). The
+   account has one GitHub OIDC provider: the platform stack creates it and this stack takes its ARN
+   (`githubOidcProviderArn`). The submit role may stop only jobs tagged `component=video-worker`.
+   No IAM user or access key exists in any stack (tested). Buckets: SSE-S3, all public access blocked, TLS only. Logs:
    CloudWatch, 30 days; the worker logs step names and error codes only.
 8. **Cost guard.** An AWS Budget per environment on resources tagged `component=video-worker`, in
    its own stack in us-east-1 (`AcademorixVideoBudget-<stage>`: `AWS::Budgets::Budget` is not a

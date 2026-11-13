@@ -11,5 +11,10 @@ Read ADR 0043 and `docs/runbooks/video-worker.md` first.
 - **No academy data here.** Nothing in this stack stores video, results or personal data; the worker
   uses presigned URLs to the app's UAE bucket. A change that adds storage of academy data needs a
   DPIA update first.
+- **Platform account rules** (infra/platform bootstrap): keep `cdk.json`'s
+  `"@aws-cdk/core:permissionsBoundary": { "name": "academorix-cdk-boundary" }` exactly; name every
+  role `Academorix*` / `academorix-*`; inline policies only (no `ManagedPolicy`, IAM user or secret).
+  CI roles assume only `cdk-hnb659fds-deploy-role-*` and `cdk-hnb659fds-file-publishing-role-*`, and
+  trust only the immutable OIDC subject with `job_workflow_ref` = video-worker.yml on `main`.
 - Keep the template tests in `test/stacks.test.ts` green: no NAT, scale to zero, spot then on-demand,
   encryption, public access blocked, 30-day logs, budget with three alerts, least-privilege submit.

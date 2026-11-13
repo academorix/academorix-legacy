@@ -16,16 +16,17 @@ import { tagAll } from "./constructs/common.ts";
  *   bucket discovery (names, tags, regions; never object reads) and secret METADATA (never a value).
  *   It cannot assume the CDK bootstrap roles, so a pull request can never deploy.
  * - `academorix-infra-deploy-staging` / `-production`: only jobs of THIS workflow file on `main`
- *   (`job_workflow_ref` …/.github/workflows/infra-platform.yml@refs/heads/main) in the GitHub
- *   Environment `staging` / `production`; production also waits for the `approve-production` gate.
+ *   (`job_workflow_ref` figentra/academorix-legacy/.github/workflows/infra-platform.yml@refs/heads/main)
+ *   in the GitHub Environment `staging` / `production`; production also waits for `approve-production`
+ *   (the shared approval gate, .github/workflows/approve-production.yml).
  *   They assume the CDK bootstrap roles in the three regions, plus the same discovery and readiness
  *   reads. Another workflow, a branch or a fork can't use them.
  *
  * Subjects: the repository uses GitHub's immutable OIDC subject (`githubSubPrefix`, owner and repo
  * ids). Pinning `job_workflow_ref` needs the repository's sub customisation to include it (runbook
  * §3: `gh api -X PUT …/actions/oidc/customization/sub`); the sub then reads
- * `<prefix>:environment:production:job_workflow_ref:<owner>/<repo>/.github/workflows/infra-platform.yml@refs/heads/main`.
- * The `*` before the workflow path accepts the repository in either name or id form.
+ * `<prefix>:environment:production:job_workflow_ref:figentra/academorix-legacy/.github/workflows/infra-platform.yml@refs/heads/main`
+ * (matched literally; only a pull request's ref keeps a wildcard, for its number).
  */
 
 export const roleNames = {
@@ -54,7 +55,8 @@ export class CiStack extends Stack {
         }).oidcProviderArn;
 
     const P = c.githubSubPrefix;
-    const wf = (ref: string) => `job_workflow_ref:*/${DEPLOY_WORKFLOW}@${ref}`;
+    // job_workflow_ref names the repository literally (owner/repo); no wildcard before the path.
+    const wf = (ref: string) => `job_workflow_ref:${c.githubRepo}/${DEPLOY_WORKFLOW}@${ref}`;
     const principal = (subjects: string[]) =>
       new iam.WebIdentityPrincipal(providerArn, {
         StringEquals: { [`${host}:aud`]: "sts.amazonaws.com" },

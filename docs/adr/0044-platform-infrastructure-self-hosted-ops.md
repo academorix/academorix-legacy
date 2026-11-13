@@ -176,17 +176,28 @@ URL with a password in it, the container's shell builds it from those variables.
 ### 10. Zero manual deploys
 
 - **One manual step:** `infra/platform/scripts/bootstrap.sh`, run once by the owner with admin credentials:
-  `cdk bootstrap` in me-central-1, eu-west-1 and us-east-1 with a **narrowed CloudFormation execution policy**
-  (`bootstrap/cdk-execution-policy.json`: no access keys, passwords or other long-lived credentials, no IAM user
-  but the three named ones, no secret value but the two CloudFormation resolves, no change to that policy, the
-  account or Organizations), the alert email into SSM, flags for pre-existing account services, reuse of an
-  existing GitHub OIDC provider, and `AcademorixInfraCi`. **Residual admin:** the pipeline can still create
-  roles and policies (task roles need it), so an approved change could create a broad role; review, the approval
-  step, the IAM-change alarm and the drift issue are the controls.
+  two IAM policies, `cdk bootstrap` in me-central-1, eu-west-1 and us-east-1 with the first instead of
+  AdministratorAccess, the alert email into SSM, flags for pre-existing account services, reuse of an existing
+  GitHub OIDC provider, and `AcademorixInfraCi`.
+  - **CloudFormation execution policy** (`bootstrap/cdk-execution-policy.json`): no access keys, passwords or
+    other long-lived credentials; no IAM user but the three named ones; no secret value but the two
+    CloudFormation resolves; a new role or user, or a policy put on / attached to one, **only with the
+    permissions boundary**; no other boundary and no removing it; `iam:PassRole` only on our roles
+    (`Academorix*`, `academorix-*`); the CDK bootstrap roles can't be edited, re-trusted or deleted; neither
+    policy can be changed; no Organizations, account or billing changes.
+  - **Permissions boundary** (`bootstrap/permissions-boundary.json`, `cdk.json`
+    `@aws-cdk/core:permissionsBoundary`) on every role and user the stacks create, custom-resource Lambdas
+    included (tested): the same denies, with secret reads limited to `academorix/*`. A deployed role can't exceed
+    it, whatever policy it is given.
+  - **What remains:** inside the boundary a reviewed, approved change can still give a task or Lambda role
+    broad rights over this account's other resources, and service-linked roles sit outside any boundary by AWS
+    design. Review, the `/approve` step, the IAM-change alarm and the drift issue are the controls.
 - **OIDC trust.** The repository uses GitHub's immutable subject (`repo:figentra@314302700/academorix-legacy@1394036842`,
-  context `githubSubPrefix`). The deploy roles trust only `…:environment:<staging|production>:job_workflow_ref:*/.github/workflows/infra-platform.yml@refs/heads/main`,
-  which needs the one-time sub customisation in the runbook (§3; it changes the subject for every workflow of the
-  repository, so other OIDC trusts are updated with it). The plan role also accepts the uncustomised subject.
+  context `githubSubPrefix`). The deploy roles trust only
+  `…:environment:<staging|production>:job_workflow_ref:figentra/academorix-legacy/.github/workflows/infra-platform.yml@refs/heads/main`
+  (literal), which needs the one-time sub customisation in the runbook (§3; it changes the subject for every
+  workflow of the repository, so the Infisical OIDC identity and other trusts are updated first). The plan role
+  also accepts the uncustomised subject.
 - **`.github/workflows/infra-platform.yml`:** PRs get typecheck, template tests, a placeholder synth and a real
   `cdk diff` posted as a sticky comment (read-only plan role; it can't assume the CDK roles, read objects or
   secret values, or describe Encore's task definitions). A merge to `main` deploys the staging stacks

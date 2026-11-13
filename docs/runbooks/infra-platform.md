@@ -62,17 +62,28 @@ ALERT_EMAIL=<the address for infra alerts> bash infra/platform/scripts/bootstrap
 What it does:
 
 1. Checks the account and region.
-2. Creates the IAM policy `academorix-cdk-execution` (`infra/platform/bootstrap/cdk-execution-policy.json`) and
-   runs `cdk bootstrap` in me-central-1, eu-west-1 and us-east-1 with it **instead of AdministratorAccess**.
-   CloudFormation may do everything the stacks describe, except: create or update access keys, console
-   passwords, service-specific credentials, SSH keys or signing certificates; create any IAM user other than
-   `academorix-bedrock` and the two `academorix-files-scanner-*-aws` users; read any secret value other than the
-   two CloudFormation itself resolves (the ops database master password and the cache AUTH token); change
-   that policy; touch Organizations, account or billing settings.
-   **Residual admin, stated plainly:** within those limits the deploy pipeline can still create roles and
-   policies (it must, to make task roles), so a reviewed-and-approved change could create a role with broad
-   rights. The controls on that are review of every PR, the approval click before production, the IAM
-   policy-change alarm (§11) and the nightly drift issue.
+2. Creates two IAM policies and runs `cdk bootstrap` in me-central-1, eu-west-1 and us-east-1 with the first
+   **instead of AdministratorAccess**:
+   - **`academorix-cdk-execution`** (`infra/platform/bootstrap/cdk-execution-policy.json`), what CloudFormation
+     may do. It may do what the stacks describe, except: create or change access keys, console passwords,
+     service-specific credentials, SSH keys or signing certificates; create any IAM user other than
+     `academorix-bedrock` and the two `academorix-files-scanner-*-aws`; read any secret value other than the two it
+     resolves (the ops database master password and the cache AUTH token); **create a role or user, or add or
+     attach a policy to one, unless it carries the boundary below**; set any other boundary or remove one;
+     **pass any role other than ours** (`Academorix*` / `academorix-*`) to a service; edit, re-trust or delete the
+     CDK bootstrap roles (`cdk-hnb659fds-*`); change either of these two policies; touch Organizations, account
+     or billing settings.
+   - **`academorix-cdk-boundary`** (`infra/platform/bootstrap/permissions-boundary.json`), the permissions boundary
+     on **every role and user the stacks create**, including the custom-resource Lambdas (`cdk.json`
+     `@aws-cdk/core:permissionsBoundary`; a test checks every role and user in every template). It carries the
+     same denies, with secrets limited to our own `academorix/*` (task execution roles need theirs; Encore's and
+     anything else stay unreadable). So a role a deploy creates can never do more than that either, whatever
+     policy it is given.
+
+   **What remains (stated plainly):** inside the boundary, a reviewed and approved change can still grant a
+   task or Lambda role broad rights over this account's other resources (S3, KMS, EC2, …), and AWS service-linked
+   roles (made by ECS, RDS, GuardDuty …) sit outside any boundary by design. The controls on that are review of
+   every PR, the `/approve` step before production, the IAM-change alarm (§11) and the nightly drift issue.
 3. Stores the alert email in SSM (`/academorix/infra/alert-email`, read by CI).
 4. Records account-wide services that already exist (`/academorix/infra/security/<flag>` = `false`) so the
    security stack doesn't create a second one.
@@ -85,21 +96,33 @@ Confirmation" to the alert email: click **Confirm subscription**.
 ## 3. OIDC subject, approvals and the first deploy
 
 **OIDC subject (once).** The deploy roles only trust jobs of `.github/workflows/infra-platform.yml` on
-`main`; GitHub puts the workflow in the token's subject only after this repository setting:
+`main`; GitHub puts the workflow in the token's subject only after a repository setting that changes the
+subject of **every** workflow in the repository. Do it in this order:
 
-```bash
-gh api -X PUT repos/figentra/academorix-legacy/actions/oidc/customization/sub \
-  -F use_default=false -F use_immutable_subject=true \
-  -f 'include_claim_keys[]=repo' -f 'include_claim_keys[]=context' -f 'include_claim_keys[]=job_workflow_ref'
-gh api repos/figentra/academorix-legacy/actions/oidc/customization/sub   # check: the three keys are listed
-```
+1. **Infisical first.** The Infisical machine identity behind `vars.INFISICAL_IDENTITY_ID` logs in with GitHub
+   OIDC and is used by `.github/actions/vault-secrets` (CI, backend, frontends), `release.yml` and
+   `desktop-release.yml`. <https://eu.infisical.com> → your organization → **Access Control** → **Identities** →
+   that identity → **Authentication** → **OIDC Auth** → **Edit**. Look at **Subject** (and any *Claims*):
+   - If it is an exact subject such as `repo:figentra@314302700/academorix-legacy@1394036842:ref:refs/heads/main`,
+     change it to a pattern that also matches the new form, e.g.
+     `repo:figentra@314302700/academorix-legacy@1394036842:*` (Infisical accepts `*` in the subject); or move the
+     check to a bound claim (`repository` = `figentra/academorix-legacy`) and leave the subject as that pattern.
+   - Save. A CI run that reads the vault must still pass afterwards.
+2. **Any other AWS role trusting this repository** (the video worker's `academorix-video-ci-*`, ADR 0043): its
+   trust needs the new subject too; ask for that change in the same sitting.
+3. **The repository setting:**
 
-Subjects then read `repo:figentra@314302700/academorix-legacy@1394036842:environment:production:job_workflow_ref:…/.github/workflows/infra-platform.yml@refs/heads/main`.
-**This changes the subject for every workflow in the repository.** Before running it, list what else trusts
-this repository's OIDC subject and update those trusts in the same sitting: the video worker's CI roles
-(`academorix-video-ci-*`, ADR 0043) and any Infisical machine identity using GitHub OIDC with a subject
-condition. The plan role accepts both forms, so PR diffs keep working either way; each job prints its claims
-("OIDC subject" step) when an assume fails.
+   ```bash
+   gh api -X PUT repos/figentra/academorix-legacy/actions/oidc/customization/sub \
+     -F use_default=false -F use_immutable_subject=true \
+     -f 'include_claim_keys[]=repo' -f 'include_claim_keys[]=context' -f 'include_claim_keys[]=job_workflow_ref'
+   gh api repos/figentra/academorix-legacy/actions/oidc/customization/sub   # check: the three keys are listed
+   ```
+
+   Subjects then read `repo:figentra@314302700/academorix-legacy@1394036842:environment:production:job_workflow_ref:figentra/academorix-legacy/.github/workflows/infra-platform.yml@refs/heads/main`,
+   matched literally by the deploy roles. The plan role accepts both forms, so PR diffs keep working; each AWS job
+   prints its claims ("OIDC subject" step), so a mismatch is visible at once. To undo: the same command with
+   `-F use_default=true`.
 
 **Approvals.** GitHub Environment *required reviewers* need GitHub Enterprise for this private repository, so
 production waits on the `approve-production` job (the shared gate, `.github/workflows/approve-production.yml`;

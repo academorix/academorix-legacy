@@ -19,6 +19,9 @@ Read ADR 0044 and `docs/runbooks/infra-platform.md` first.
   `ENCORE_NON_UPLOAD_BUCKETS` in `src/config.ts`; the test fails until it is.
 - **OIDC trust is built from `githubSubPrefix`** (the repository's immutable subject) and the deploy roles pin
   `job_workflow_ref` to `infra-platform.yml` on main; never widen them to a plain `repo:<owner>/<repo>:*`.
+- **Every role and user carries the permissions boundary** `academorix-cdk-boundary` (`cdk.json`
+  `@aws-cdk/core:permissionsBoundary`; tested). CloudFormation can't create one without it, and can only pass
+  roles named `Academorix*` / `academorix-*`: name any new role `academorix-…` or leave it unnamed.
 - **The CI cache's write path is for push jobs only**: never hand `TURBO_TOKEN_WRITE` or the write host to a
   pull-request job.
 - Lean is the default profile (owner decision); don't change defaults without the owner.

@@ -28,6 +28,7 @@ tunnelReplicas|containerInsights|natGateways|rdsInstanceType|rdsAllocatedGb|cach
 `status.slack`, `ciCache.run`, `registry.ready`, `security.awsConfig|guardDutyDetector|cloudTrail|accessAnalyzer`,
 `budget.<name>`, `githubSubPrefix`, `githubOidcProviderArn`. In CI they come from `scripts/ci-context.sh`.
 
-Scripts: `bootstrap.sh` (owner, once; uses `bootstrap/cdk-execution-policy.json`), `sync-secrets.sh` (owner,
+Scripts: `bootstrap.sh` (owner, once; creates `bootstrap/cdk-execution-policy.json` and the permissions
+boundary `bootstrap/permissions-boundary.json`, which `cdk.json` puts on every role and user), `sync-secrets.sh` (owner,
 Infisical → Secrets Manager), `ci-context.sh`, `discover-encore-buckets.sh`, `secrets-ready.sh`,
 `deploy-stacks.sh`, `oidc-subject.sh` (CI).

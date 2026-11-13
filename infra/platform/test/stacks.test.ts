@@ -767,7 +767,7 @@ describe("CI roles (bootstrap stack)", () => {
       ];
     const P = "repo:figentra@314302700/academorix-legacy@1394036842"; // the immutable subject
     expect(DEFAULT_GITHUB_SUB_PREFIX).toBe(P);
-    const wf = "job_workflow_ref:*/.github/workflows/infra-platform.yml@";
+    const wf = "job_workflow_ref:figentra/academorix-legacy/.github/workflows/infra-platform.yml@";
     expect(sub("academorix-infra-plan")).toEqual([
       `${P}:pull_request`,
       `${P}:ref:refs/heads/main`,
@@ -1047,6 +1047,7 @@ describe("review fixes (#887)", () => {
       .flatMap((s) => resources(s.tpl, "AWS::IAM::User").map(([, u]) => u.Properties.UserName))
       .sort();
     expect(allowedUsers).toEqual(templateUsers);
+    expect(allowedUsers.length).toBe(3);
     // The only secrets CloudFormation itself must read are the ones it resolves.
     const notRes = deny("NoSecretValuesExceptTheTwoCloudFormationResolves").NotResource.join(" ");
     expect(notRes).toContain("/rds-master-");
@@ -1066,5 +1067,161 @@ describe("review fixes (#887)", () => {
     expect(DB_INIT_SCRIPT.indexOf("log_statement")).toBeLessThan(
       DB_INIT_SCRIPT.indexOf("LOGIN PASSWORD"),
     );
+  });
+});
+
+describe("permissions boundary and the CloudFormation execution policy (#887 re-review)", () => {
+  const BOUNDARY = "academorix-cdk-boundary";
+  const load = (f: string) =>
+    JSON.parse(readFileSync(join(import.meta.dirname, "..", "bootstrap", f), "utf8")) as {
+      Statement: any[];
+    };
+  const exec = load("cdk-execution-policy.json");
+  const boundary = load("permissions-boundary.json");
+  const sid = (p: { Statement: any[] }, id: string) => p.Statement.find((s) => s.Sid === id);
+
+  it("every role and user every stack creates carries the boundary (custom-resource Lambdas included)", () => {
+    let roles = 0;
+    for (const s of templates)
+      for (const type of ["AWS::IAM::Role", "AWS::IAM::User"])
+        for (const [id, r] of resources(s.tpl, type)) {
+          if (type === "AWS::IAM::Role") roles++;
+          expect(JSON.stringify(r.Properties.PermissionsBoundary), `${s.name}/${id}`).toContain(
+            `:policy/${BOUNDARY}`,
+          );
+        }
+    expect(roles).toBeGreaterThan(40);
+    // The custom-resource providers specifically (Budgets' AwsCustomResource, the VPC default-SG one).
+    const lambdaRoles = templates.flatMap((s) =>
+      resources(s.tpl, "AWS::IAM::Role").filter(([, r]) =>
+        JSON.stringify(r.Properties.AssumeRolePolicyDocument).includes("lambda.amazonaws.com"),
+      ),
+    );
+    expect(lambdaRoles.length).toBeGreaterThan(2);
+    for (const [id, r] of lambdaRoles)
+      expect(JSON.stringify(r.Properties.PermissionsBoundary), id).toContain(BOUNDARY);
+  });
+
+  it("the boundary carries the same denies: no credentials, named users only, only our secrets, no account changes", () => {
+    expect(sid(boundary, "WhatTheRolePolicyGrants")).toMatchObject({
+      Effect: "Allow",
+      Action: "*",
+    });
+    expect(sid(boundary, "NoLongLivedCredentials").Action).toEqual(
+      expect.arrayContaining([
+        "iam:CreateAccessKey",
+        "iam:CreateLoginProfile",
+        "iam:CreateServiceSpecificCredential",
+      ]),
+    );
+    expect(sid(boundary, "OnlyTheNamedUsers").NotResource).toEqual(
+      sid(exec, "OnlyTheNamedUsers").NotResource,
+    );
+    expect(sid(boundary, "OnlyOurOwnSecrets")).toMatchObject({
+      Effect: "Deny",
+      Action: "secretsmanager:GetSecretValue",
+      NotResource: "arn:aws:secretsmanager:*:ACCOUNT_ID:secret:academorix/*",
+    });
+    expect(sid(boundary, "NoAccountOrOrganizationChanges").Action).toEqual(
+      expect.arrayContaining(["organizations:*", "account:*"]),
+    );
+  });
+
+  it("CloudFormation may create roles / users and attach policies only with the boundary, and can't remove it", () => {
+    for (const p of [exec, boundary]) {
+      const s = sid(p, "NewRolesAndUsersCarryThisBoundary");
+      expect(s.Effect).toBe("Deny");
+      expect(s.Action).toEqual(
+        expect.arrayContaining([
+          "iam:CreateRole",
+          "iam:PutRolePolicy",
+          "iam:AttachRolePolicy",
+          "iam:CreateUser",
+        ]),
+      );
+      expect(s.Condition).toEqual({
+        StringNotEquals: {
+          "iam:PermissionsBoundary": `arn:aws:iam::ACCOUNT_ID:policy/${BOUNDARY}`,
+        },
+      });
+      const esc = sid(p, "NoEscapingTheBoundary");
+      expect(esc.Action).toEqual(
+        expect.arrayContaining(["iam:DeleteRolePermissionsBoundary", "iam:CreatePolicyVersion"]),
+      );
+      expect(esc.Resource).toEqual(
+        expect.arrayContaining([
+          `arn:aws:iam::ACCOUNT_ID:policy/${BOUNDARY}`,
+          "arn:aws:iam::ACCOUNT_ID:policy/academorix-cdk-execution",
+        ]),
+      );
+    }
+  });
+
+  it("the CDK bootstrap roles can't be edited, and only our roles can be passed", () => {
+    const cdk = sid(exec, "NoTouchingTheCdkBootstrapRoles");
+    expect(cdk.Resource).toBe("arn:aws:iam::ACCOUNT_ID:role/cdk-hnb659fds-*");
+    expect(cdk.Action).toEqual(
+      expect.arrayContaining([
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy",
+        "iam:UpdateAssumeRolePolicy",
+      ]),
+    );
+    const pass = sid(exec, "PassOnlyOurRoles");
+    expect(pass).toMatchObject({ Effect: "Deny", Action: "iam:PassRole" });
+    // Every role the stacks name falls inside the passable set; unnamed roles get "<StackName>-…" names,
+    // and every stack name starts with "Academorix".
+    for (const s of templates) {
+      expect(s.name.startsWith("Academorix")).toBe(true);
+      for (const [id, r] of resources(s.tpl, "AWS::IAM::Role")) {
+        const name = r.Properties.RoleName as string | undefined;
+        if (name) expect(name, `${s.name}/${id}`).toMatch(/^academorix-/);
+      }
+    }
+    expect(pass.NotResource).toEqual([
+      "arn:aws:iam::ACCOUNT_ID:role/Academorix*",
+      "arn:aws:iam::ACCOUNT_ID:role/academorix-*",
+    ]);
+  });
+
+  it("cdk.json sets the boundary for every CDK-made role", () => {
+    const cdkJson = JSON.parse(readFileSync(join(import.meta.dirname, "..", "cdk.json"), "utf8"));
+    expect(cdkJson.context["@aws-cdk/core:permissionsBoundary"]).toEqual({ name: BOUNDARY });
+  });
+});
+
+describe("ECR repository creation template (#887 re-review blocker)", () => {
+  it("a template that tags or encrypts with KMS always names a role ECR can assume, scoped to docker-hub/*", () => {
+    let templatesSeen = 0;
+    for (const s of templates)
+      for (const [id, tpl] of resources(s.tpl, "AWS::ECR::RepositoryCreationTemplate")) {
+        templatesSeen++;
+        const needsRole =
+          (tpl.Properties.ResourceTags?.length ?? 0) > 0 ||
+          tpl.Properties.EncryptionConfiguration?.EncryptionType === "KMS";
+        if (needsRole) expect(tpl.Properties.CustomRoleArn, `${s.name}/${id}`).toBeDefined();
+      }
+    expect(templatesSeen).toBe(1);
+    const reg = t(app.registry);
+    const [roleId, role] = resources(reg, "AWS::IAM::Role").find(([, r]) =>
+      JSON.stringify(r.Properties.AssumeRolePolicyDocument).includes("ecr.amazonaws.com"),
+    )!;
+    const [, tpl] = resources(reg, "AWS::ECR::RepositoryCreationTemplate")[0]!;
+    expect(JSON.stringify(tpl.Properties.CustomRoleArn)).toContain(roleId);
+    expect(role.Properties.AssumeRolePolicyDocument.Statement[0].Condition).toEqual({
+      StringEquals: { "aws:SourceAccount": DEFAULT_ACCOUNT },
+    });
+    const [, policy] = resources(reg, "AWS::IAM::Policy").find(([, p]) =>
+      JSON.stringify(p.Properties.Roles).includes(roleId),
+    )!;
+    const st = policy.Properties.PolicyDocument.Statement as any[];
+    expect(st.flatMap((x) => [].concat(x.Action)).sort()).toEqual([
+      "ecr:CreateRepository",
+      "ecr:PutLifecyclePolicy",
+      "ecr:TagResource",
+    ]);
+    expect(JSON.stringify(st[0].Resource)).toContain(":repository/docker-hub/*");
   });
 });

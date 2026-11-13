@@ -1,5 +1,6 @@
 import { RemovalPolicy, Stack, type StackProps } from "aws-cdk-lib";
 import * as ecr from "aws-cdk-lib/aws-ecr";
+import * as iam from "aws-cdk-lib/aws-iam";
 import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
 import type { Construct } from "constructs";
 
@@ -46,7 +47,26 @@ export class RegistryStack extends Stack {
       credentialArn: credential.secretArn,
     });
 
-    new ecr.CfnRepositoryCreationTemplate(this, "DockerHubRepos", {
+    // ECR applies a template's tags (and lifecycle policy) to the repositories it creates only through a
+    // role it can assume; without one, repository creation fails once a template sets resource tags.
+    const repoPrefixArn = `arn:aws:ecr:${this.region}:${this.account}:repository/${PULL_THROUGH_PREFIX}/*`;
+    const templateRole = new iam.Role(this, "RepositoryCreationRole", {
+      description:
+        "ECR: create, tag and set the lifecycle of pull-through repositories (docker-hub/*)",
+      assumedBy: new iam.ServicePrincipal("ecr.amazonaws.com", {
+        conditions: { StringEquals: { "aws:SourceAccount": this.account } },
+      }),
+    });
+    templateRole.addToPolicy(
+      new iam.PolicyStatement({
+        sid: "CreatePullThroughRepositories",
+        actions: ["ecr:CreateRepository", "ecr:TagResource", "ecr:PutLifecyclePolicy"],
+        resources: [repoPrefixArn],
+      }),
+    );
+
+    const template = new ecr.CfnRepositoryCreationTemplate(this, "DockerHubRepos", {
+      customRoleArn: templateRole.roleArn,
       prefix: PULL_THROUGH_PREFIX,
       appliedFor: ["PULL_THROUGH_CACHE"],
       description: "Repositories ECR creates when it first caches a Docker Hub image",
@@ -67,5 +87,6 @@ export class RegistryStack extends Stack {
         { key: "component", value: "ops-apps" },
       ],
     });
+    template.node.addDependency(templateRole); // the role's policy exists before ECR validates it
   }
 }

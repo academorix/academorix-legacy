@@ -6,11 +6,15 @@
 #
 # It:
 #   1. checks the account and that the UAE region is enabled;
-#   2. creates / updates the CloudFormation execution policy `academorix-cdk-execution`
-#      (bootstrap/cdk-execution-policy.json: everything except long-lived credentials, users other
-#      than the three named ones, secret values other than the two CloudFormation must resolve, and
-#      changes to this policy or the account) and runs `cdk bootstrap` in me-central-1, eu-west-1 and
-#      us-east-1 with it instead of AdministratorAccess;
+#   2. creates / updates two IAM policies and runs `cdk bootstrap` in me-central-1, eu-west-1 and
+#      us-east-1 with the first instead of AdministratorAccess:
+#      - `academorix-cdk-execution` (bootstrap/cdk-execution-policy.json), what CloudFormation may do:
+#        no long-lived credentials, no users but the three named ones, no secret values but the two it
+#        resolves, every new role / user only WITH the boundary below, iam:PassRole only on our roles, the
+#        CDK bootstrap roles and both policies untouchable, no account / Organizations changes;
+#      - `academorix-cdk-boundary` (bootstrap/permissions-boundary.json), the permissions boundary every
+#        role and user the stacks create carries (cdk.json `@aws-cdk/core:permissionsBoundary`), with the
+#        same denies (secrets: only `academorix/*`), so a role made by a deploy can't do more either;
 #   3. records the alert email (SSM, read by CI) and, if a GitHub OIDC provider already exists (e.g.
 #      the video worker's CI stack), its ARN;
 #   4. finds account-wide services that already exist and must not be created twice (a GuardDuty
@@ -26,6 +30,7 @@ UAE=me-central-1
 REPO="${REPO:-figentra/academorix-legacy}"
 POLICY_NAME=academorix-cdk-execution
 POLICY_ARN="arn:aws:iam::$ACCOUNT:policy/$POLICY_NAME"
+BOUNDARY_NAME=academorix-cdk-boundary
 cd "$(dirname "$0")/.."
 
 caller="$(aws sts get-caller-identity --query Account --output text)"
@@ -33,21 +38,27 @@ caller="$(aws sts get-caller-identity --query Account --output text)"
 status="$(aws account get-region-opt-status --region-name "$UAE" --query RegionOptStatus --output text)"
 case "$status" in ENABLED | ENABLED_BY_DEFAULT) ;; *) echo "Enable $UAE first (Account → AWS Regions); it is $status." >&2; exit 1 ;; esac
 
-echo "== CloudFormation execution policy $POLICY_NAME"
-doc="$(sed "s/ACCOUNT_ID/$ACCOUNT/g" bootstrap/cdk-execution-policy.json)"
-if aws iam get-policy --policy-arn "$POLICY_ARN" >/dev/null 2>&1; then
-  # Keep at most five versions: drop the oldest non-default one first.
-  old="$(aws iam list-policy-versions --policy-arn "$POLICY_ARN" \
-    --query 'Versions[?IsDefaultVersion==`false`] | sort_by(@, &CreateDate)[0].VersionId' --output text)"
-  count="$(aws iam list-policy-versions --policy-arn "$POLICY_ARN" --query 'length(Versions)' --output text)"
-  if [ "$count" -ge 5 ] && [ "$old" != "None" ]; then
-    aws iam delete-policy-version --policy-arn "$POLICY_ARN" --version-id "$old"
+upsert_policy() { # name file description
+  local name="$1" file="$2" description="$3" arn="arn:aws:iam::$ACCOUNT:policy/$1" doc old count
+  echo "== IAM policy $name"
+  doc="$(sed "s/ACCOUNT_ID/$ACCOUNT/g" "$file")"
+  if aws iam get-policy --policy-arn "$arn" >/dev/null 2>&1; then
+    # Keep at most five versions: drop the oldest non-default one first.
+    old="$(aws iam list-policy-versions --policy-arn "$arn" \
+      --query 'Versions[?IsDefaultVersion==`false`] | sort_by(@, &CreateDate)[0].VersionId' --output text)"
+    count="$(aws iam list-policy-versions --policy-arn "$arn" --query 'length(Versions)' --output text)"
+    if [ "$count" -ge 5 ] && [ "$old" != "None" ]; then
+      aws iam delete-policy-version --policy-arn "$arn" --version-id "$old"
+    fi
+    aws iam create-policy-version --policy-arn "$arn" --policy-document "$doc" --set-as-default >/dev/null
+  else
+    aws iam create-policy --policy-name "$name" --policy-document "$doc" --description "$description" >/dev/null
   fi
-  aws iam create-policy-version --policy-arn "$POLICY_ARN" --policy-document "$doc" --set-as-default >/dev/null
-else
-  aws iam create-policy --policy-name "$POLICY_NAME" --policy-document "$doc" \
-    --description "Academorix CDK CloudFormation execution: admin minus credentials, extra users, secret values" >/dev/null
-fi
+}
+upsert_policy "$BOUNDARY_NAME" bootstrap/permissions-boundary.json \
+  "Academorix: permissions boundary on every role and user the CDK stacks create"
+upsert_policy "$POLICY_NAME" bootstrap/cdk-execution-policy.json \
+  "Academorix CDK CloudFormation execution: no credentials, boundary on every new role, our roles only"
 
 for region in "$UAE" eu-west-1 us-east-1; do
   echo "== cdk bootstrap $region"

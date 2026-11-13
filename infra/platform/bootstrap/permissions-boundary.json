@@ -1,0 +1,108 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "WhatTheRolePolicyGrants",
+      "Effect": "Allow",
+      "Action": "*",
+      "Resource": "*"
+    },
+    {
+      "Sid": "NoLongLivedCredentials",
+      "Effect": "Deny",
+      "Action": [
+        "iam:CreateAccessKey",
+        "iam:UpdateAccessKey",
+        "iam:CreateLoginProfile",
+        "iam:UpdateLoginProfile",
+        "iam:CreateServiceSpecificCredential",
+        "iam:UploadSSHPublicKey",
+        "iam:UploadSigningCertificate"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "OnlyTheNamedUsers",
+      "Effect": "Deny",
+      "Action": "iam:CreateUser",
+      "NotResource": [
+        "arn:aws:iam::ACCOUNT_ID:user/academorix-bedrock",
+        "arn:aws:iam::ACCOUNT_ID:user/academorix-files-scanner-staging-aws",
+        "arn:aws:iam::ACCOUNT_ID:user/academorix-files-scanner-prod-aws"
+      ]
+    },
+    {
+      "Sid": "OnlyOurOwnSecrets",
+      "Effect": "Deny",
+      "Action": "secretsmanager:GetSecretValue",
+      "NotResource": "arn:aws:secretsmanager:*:ACCOUNT_ID:secret:academorix/*"
+    },
+    {
+      "Sid": "NoEscapingTheBoundary",
+      "Effect": "Deny",
+      "Action": [
+        "iam:DeleteRolePermissionsBoundary",
+        "iam:DeleteUserPermissionsBoundary",
+        "iam:CreatePolicyVersion",
+        "iam:DeletePolicy",
+        "iam:DeletePolicyVersion",
+        "iam:SetDefaultPolicyVersion"
+      ],
+      "Resource": [
+        "arn:aws:iam::ACCOUNT_ID:role/*",
+        "arn:aws:iam::ACCOUNT_ID:user/*",
+        "arn:aws:iam::ACCOUNT_ID:policy/academorix-cdk-boundary",
+        "arn:aws:iam::ACCOUNT_ID:policy/academorix-cdk-execution"
+      ]
+    },
+    {
+      "Sid": "NoTouchingTheCdkBootstrapRoles",
+      "Effect": "Deny",
+      "Action": [
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:PutRolePermissionsBoundary",
+        "iam:DeleteRole"
+      ],
+      "Resource": "arn:aws:iam::ACCOUNT_ID:role/cdk-hnb659fds-*"
+    },
+    {
+      "Sid": "NewRolesAndUsersCarryThisBoundary",
+      "Effect": "Deny",
+      "Action": [
+        "iam:CreateRole",
+        "iam:PutRolePolicy",
+        "iam:AttachRolePolicy",
+        "iam:PutRolePermissionsBoundary",
+        "iam:CreateUser",
+        "iam:PutUserPolicy",
+        "iam:AttachUserPolicy",
+        "iam:PutUserPermissionsBoundary"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::ACCOUNT_ID:policy/academorix-cdk-boundary"
+        }
+      }
+    },
+    {
+      "Sid": "PassOnlyOurRoles",
+      "Effect": "Deny",
+      "Action": "iam:PassRole",
+      "NotResource": [
+        "arn:aws:iam::ACCOUNT_ID:role/Academorix*",
+        "arn:aws:iam::ACCOUNT_ID:role/academorix-*"
+      ]
+    },
+    {
+      "Sid": "NoAccountOrOrganizationChanges",
+      "Effect": "Deny",
+      "Action": ["organizations:*", "account:*", "billing:*", "iam:CreateSAMLProvider"],
+      "Resource": "*"
+    }
+  ]
+}

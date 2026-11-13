@@ -41,15 +41,65 @@
       ]
     },
     {
-      "Sid": "KeepThisPolicy",
+      "Sid": "NoEscapingTheBoundary",
       "Effect": "Deny",
       "Action": [
-        "iam:DeletePolicy",
+        "iam:DeleteRolePermissionsBoundary",
+        "iam:DeleteUserPermissionsBoundary",
         "iam:CreatePolicyVersion",
+        "iam:DeletePolicy",
         "iam:DeletePolicyVersion",
         "iam:SetDefaultPolicyVersion"
       ],
-      "Resource": "arn:aws:iam::ACCOUNT_ID:policy/academorix-cdk-execution"
+      "Resource": [
+        "arn:aws:iam::ACCOUNT_ID:role/*",
+        "arn:aws:iam::ACCOUNT_ID:user/*",
+        "arn:aws:iam::ACCOUNT_ID:policy/academorix-cdk-boundary",
+        "arn:aws:iam::ACCOUNT_ID:policy/academorix-cdk-execution"
+      ]
+    },
+    {
+      "Sid": "NoTouchingTheCdkBootstrapRoles",
+      "Effect": "Deny",
+      "Action": [
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:PutRolePermissionsBoundary",
+        "iam:DeleteRole"
+      ],
+      "Resource": "arn:aws:iam::ACCOUNT_ID:role/cdk-hnb659fds-*"
+    },
+    {
+      "Sid": "NewRolesAndUsersCarryThisBoundary",
+      "Effect": "Deny",
+      "Action": [
+        "iam:CreateRole",
+        "iam:PutRolePolicy",
+        "iam:AttachRolePolicy",
+        "iam:PutRolePermissionsBoundary",
+        "iam:CreateUser",
+        "iam:PutUserPolicy",
+        "iam:AttachUserPolicy",
+        "iam:PutUserPermissionsBoundary"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::ACCOUNT_ID:policy/academorix-cdk-boundary"
+        }
+      }
+    },
+    {
+      "Sid": "PassOnlyOurRoles",
+      "Effect": "Deny",
+      "Action": "iam:PassRole",
+      "NotResource": [
+        "arn:aws:iam::ACCOUNT_ID:role/Academorix*",
+        "arn:aws:iam::ACCOUNT_ID:role/academorix-*"
+      ]
     },
     {
       "Sid": "NoAccountOrOrganizationChanges",

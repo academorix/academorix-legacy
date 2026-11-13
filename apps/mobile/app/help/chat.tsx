@@ -1,14 +1,19 @@
-import type { DomWebViewProps, DomWebViewRef } from "@expo/dom-webview";
-import { requireOptionalNativeModule } from "expo";
 import { router } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { useEffect, useRef, useState, type ComponentType, type RefAttributes } from "react";
-import { View } from "react-native";
+import { TurboModuleRegistry, View } from "react-native";
+import type { WebView as WebViewType, WebViewProps } from "react-native-webview";
 import { useUniwind } from "uniwind";
 
 import { Empty } from "@/components/ui/empty";
 import { SheetHeader } from "@/components/ui/sheet-header";
 import { useI18n } from "@/lib/i18n";
-import { chatwootEvent, chatwootIdentityScript, chatwootWidgetUrl } from "@/lib/support-chat";
+import {
+  chatwootEvent,
+  chatwootIdentityScript,
+  chatwootNavigation,
+  chatwootWidgetUrl,
+} from "@/lib/support-chat";
 import { useMobileSupportChat } from "@/lib/use-support-chat";
 
 /*
@@ -16,14 +21,21 @@ import { useMobileSupportChat } from "@/lib/use-support-chat";
  * "Chat with support" while the provider is Chatwoot and the whole gate holds (operator flag,
  * guardian, recorded consent, the server's identity; lib/use-support-chat.ts).
  *
- * The widget page loads from the Chatwoot server in `@expo/dom-webview`. When it says it has
- * loaded, the server-signed identity (identifier + HMAC), the allow-listed attributes, the
- * language and the colour scheme are handed to it — nothing else. If the gate stops holding
- * (consent withdrawn, flag off) the sheet closes. A binary built before the WebView module was
- * added shows "update the app" instead of failing.
+ * The widget page loads in `react-native-webview`, locked to the pinned Chatwoot origin:
+ *   - `originWhitelist` is that origin only: the library hands any other top-level URL to the
+ *     operating system (browser / mail / phone) without loading it here; behind it,
+ *     `onShouldStartLoadWithRequest` loads only that origin, opens anything else it still sees
+ *     in expo-web-browser and refuses other origins inside frames;
+ *   - no extra windows (`setSupportMultipleWindows={false}`), an incognito session (nothing
+ *     kept on the device after the sheet closes), no file access;
+ *   - the server-signed identity (identifier + HMAC), the allow-listed attributes, the language
+ *     and the colour scheme are handed over when the widget says it has loaded, by a script that
+ *     does nothing unless the page's own origin is the Chatwoot origin.
+ * If the gate stops holding (consent withdrawn, flag off) the sheet closes. A binary built before
+ * the WebView module was added shows "update the app" instead of failing (it needs a store build).
  */
 
-type WebViewComponent = ComponentType<DomWebViewProps & RefAttributes<DomWebViewRef>>;
+type WebViewComponent = ComponentType<WebViewProps & RefAttributes<WebViewType>>;
 
 let webView: WebViewComponent | null | undefined;
 
@@ -31,9 +43,9 @@ let webView: WebViewComponent | null | undefined;
 function loadWebView(): WebViewComponent | null {
   if (webView !== undefined) return webView;
   try {
-    webView = requireOptionalNativeModule("ExpoDomWebViewModule")
-      ? // Required lazily: the native view must exist before its JS module is evaluated.
-        (require("@expo/dom-webview") as { WebView: WebViewComponent }).WebView
+    webView = TurboModuleRegistry.get("RNCWebViewModule")
+      ? // Required lazily: the native module must exist before its JS module is evaluated.
+        (require("react-native-webview") as { WebView: WebViewComponent }).WebView
       : null;
   } catch {
     webView = null;
@@ -45,7 +57,7 @@ export default function SupportChat() {
   const { t, locale } = useI18n();
   const { theme } = useUniwind();
   const chat = useMobileSupportChat();
-  const ref = useRef<DomWebViewRef>(null);
+  const ref = useRef<WebViewType>(null);
   const identified = useRef(false);
   const cw = chat.chatwoot;
   const WebView = cw ? loadWebView() : null;
@@ -60,7 +72,9 @@ export default function SupportChat() {
   const identify = () => {
     if (!cw || identified.current) return;
     identified.current = true;
-    ref.current?.injectJavaScript(chatwootIdentityScript(cw.identity, locale, theme === "dark"));
+    ref.current?.injectJavaScript(
+      chatwootIdentityScript(cw.identity, locale, theme === "dark", cw.config.baseUrl),
+    );
   };
 
   // A widget that never says "loaded" (older Chatwoot) still gets the identity.
@@ -79,10 +93,23 @@ export default function SupportChat() {
           <WebView
             ref={ref}
             source={{ uri: chatwootWidgetUrl(cw.config, locale) }}
-            style={{ flex: 1 }}
-            containerStyle={{ flex: 1 }}
+            originWhitelist={[cw.config.baseUrl]}
+            onShouldStartLoadWithRequest={(req) => {
+              const where = chatwootNavigation(req.url, cw.config.baseUrl, req.isTopFrame ?? true);
+              if (where === "external")
+                void WebBrowser.openBrowserAsync(req.url).catch(() => undefined);
+              return where === "load";
+            }}
+            setSupportMultipleWindows={false}
+            incognito
+            allowFileAccess={false}
+            allowsLinkPreview={false}
+            javaScriptCanOpenWindowsAutomatically={false}
             hideKeyboardAccessoryView
+            style={{ flex: 1 }}
             onMessage={(e) => {
+              // Only the Chatwoot page may talk to the app.
+              if (chatwootNavigation(e.nativeEvent.url, cw.config.baseUrl, true) !== "load") return;
               const event = chatwootEvent(e.nativeEvent.data);
               if (event === "loaded") identify();
               if (event === "toggle" || event === "closeWindow") router.back();

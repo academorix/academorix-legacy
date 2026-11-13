@@ -101,9 +101,10 @@ const sentryPlugin: NonNullable<ExpoConfig["plugins"]> = process.env.SENTRY_AUTH
 
 /*
  * Chatwoot support chat (self-hosted, support.academorix.com): no plugin and no native key. The
- * WebView module (`@expo/dom-webview`) is autolinked; the inbox comes from the public build
- * values `EXPO_PUBLIC_CHATWOOT_BASE_URL` / `EXPO_PUBLIC_CHATWOOT_WEBSITE_TOKEN` (or the server's
- * settings), and the chat opens only behind flag + guardian + consent (lib/use-support-chat.ts).
+ * WebView (`react-native-webview`) is autolinked and needs a store build; the inbox comes from the
+ * public build values `EXPO_PUBLIC_CHATWOOT_BASE_URL` / `EXPO_PUBLIC_CHATWOOT_WEBSITE_TOKEN` (or the
+ * server's settings), pinned to support.academorix.com or a support host under academorix.online,
+ * and the chat opens only behind flag + guardian + consent (lib/use-support-chat.ts).
  */
 
 /**

@@ -1,5 +1,6 @@
 import {
   CHATWOOT_ATTRIBUTE_KEYS,
+  pinnedChatwootOrigin,
   INTERCOM_ATTRIBUTE_KEYS,
   type ChatwootIdentity,
   type IntercomAttributeKey,
@@ -84,9 +85,9 @@ export function mobileChatAttributes(
 /*
  * Chatwoot on mobile (support.academorix.com, self-hosted in the UAE): the same gate as the
  * Intercom Messenger (flag + guardian + recorded consent + the server's answer, no impersonation,
- * no sensitive route), shown in a WebView (`app/help/chat.tsx`, `@expo/dom-webview`) that opens
- * the Chatwoot widget page and hands it the server-signed identity. Nothing loads before the
- * guardian opens "Chat with support".
+ * no sensitive route), shown in `react-native-webview` (`app/help/chat.tsx`) that opens the
+ * Chatwoot widget page on the PINNED origin only and hands it the server-signed identity — never
+ * to another page. Nothing loads before the guardian opens "Chat with support".
  */
 
 export interface MobileChatwootConfig {
@@ -95,7 +96,6 @@ export interface MobileChatwootConfig {
   websiteToken: string;
 }
 
-const ORIGIN = /^https:\/\/[a-z0-9.-]+(:\d{2,5})?$/i;
 const TOKEN = /^[A-Za-z0-9_-]{8,64}$/;
 
 /**
@@ -108,11 +108,10 @@ export function mobileChatwootConfig(
   server: Pick<ChatwootIdentity, "baseUrl" | "websiteToken"> | null | undefined,
 ): MobileChatwootConfig | null {
   const pick = (baseUrl?: string, websiteToken?: string) => {
-    const origin = baseUrl?.trim().replace(/\/+$/, "") ?? "";
+    // Only the pinned origin: the WebView hands this host the member's identity.
+    const origin = pinnedChatwootOrigin(baseUrl);
     const token = websiteToken?.trim() ?? "";
-    return ORIGIN.test(origin) && TOKEN.test(token)
-      ? { baseUrl: origin, websiteToken: token }
-      : null;
+    return origin && TOKEN.test(token) ? { baseUrl: origin, websiteToken: token } : null;
   };
   return pick(env.baseUrl, env.websiteToken) ?? pick(server?.baseUrl, server?.websiteToken);
 }
@@ -181,6 +180,8 @@ export function chatwootIdentityScript(
   identity: Pick<ChatwootIdentity, "identifier" | "identifierHash" | "attributes">,
   locale: string,
   dark: boolean,
+  /** The pinned Chatwoot origin: the script does nothing on any other page. */
+  origin: string,
 ): string {
   const messages = [
     {
@@ -198,10 +199,36 @@ export function chatwootIdentityScript(
     { event: "set-locale", locale },
     { event: "set-color-scheme", darkMode: dark ? "dark" : "light" },
   ];
+  // Posted to the page's own origin only, and only when the page IS the Chatwoot widget.
+  const target = JSON.stringify(origin);
   const lines = messages.map(
-    (m) => `window.postMessage(${JSON.stringify(`chatwoot-widget:${JSON.stringify(m)}`)}, "*");`,
+    (m) =>
+      `window.postMessage(${JSON.stringify(`chatwoot-widget:${JSON.stringify(m)}`)}, ${target});`,
   );
-  return `(function(){${lines.join("")}})();true;`;
+  return `(function(){if(window.location.origin!==${target})return;${lines.join("")}})();true;`;
+}
+
+/**
+ * What the WebView does with a navigation (pure): pages on the pinned Chatwoot origin load in it;
+ * a link the person taps to anywhere else (`http(s)`, `mailto:`, `tel:`) opens outside the app
+ * (the system browser / mail / phone); everything else, including other origins inside a frame,
+ * is refused.
+ */
+export function chatwootNavigation(
+  url: string,
+  origin: string,
+  isTopFrame: boolean,
+): "load" | "external" | "block" {
+  if (url === "about:blank") return "load";
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return "block";
+  }
+  if (parsed.origin === origin) return "load";
+  if (!isTopFrame) return "block";
+  return ["https:", "http:", "mailto:", "tel:"].includes(parsed.protocol) ? "external" : "block";
 }
 
 /** A message from the widget page: `{ event }` (with or without the `chatwoot-widget:` prefix). */

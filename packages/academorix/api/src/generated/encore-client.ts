@@ -41936,6 +41936,11 @@ export namespace contracts {
         name: string
         slug: string
         status: string
+        /**
+         * The academy's home data region (ADR 0033): a registry id, e.g. `uae`.
+         */
+        dataRegion: string
+
         currency: string
         activeAthletes: number
         overdueInvoices: number
@@ -41960,6 +41965,10 @@ export namespace contracts {
         businessTypeLabel: string
         status: string
         brandColor: string
+        /**
+         * The academy's home data region (ADR 0033): a registry id, e.g. `uae`.
+         */
+        dataRegion: string
     }
 
     export interface AccountWire {
@@ -42029,6 +42038,10 @@ export namespace contracts {
         businessTypeLabel: string
         status: string
         brandColor: string
+        /**
+         * The academy's home data region (ADR 0033): a registry id, e.g. `uae`.
+         */
+        dataRegion: string
     }
 
     /**

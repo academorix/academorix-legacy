@@ -32,6 +32,7 @@ export const switchTenantFixture: Res<identity.ServiceClient, "switchTenant"> = 
         activeAttributeKeys: ["activeAttributeKeys"],
       },
     ],
+    dataRegion: "dataRegion",
   },
   memberships: [
     {
@@ -41,6 +42,7 @@ export const switchTenantFixture: Res<identity.ServiceClient, "switchTenant"> = 
         slug: "slug",
         logoUrl: null,
         brandColor: "brandColor",
+        dataRegion: "dataRegion",
       },
       personas: ["personas"],
     },
@@ -106,6 +108,7 @@ export const contextFixture: Res<tenancy.ServiceClient, "context"> = {
         activeAttributeKeys: ["activeAttributeKeys"],
       },
     ],
+    dataRegion: "dataRegion",
   },
   memberships: [
     {
@@ -115,6 +118,7 @@ export const contextFixture: Res<tenancy.ServiceClient, "context"> = {
         slug: "slug",
         logoUrl: null,
         brandColor: "brandColor",
+        dataRegion: "dataRegion",
       },
       personas: ["personas"],
     },
@@ -222,6 +226,7 @@ export const setScopeLevelsFixture: Res<tenancy.ServiceClient, "setScopeLevels">
           activeAttributeKeys: ["activeAttributeKeys"],
         },
       ],
+      dataRegion: "dataRegion",
     },
     memberships: [
       {
@@ -231,6 +236,7 @@ export const setScopeLevelsFixture: Res<tenancy.ServiceClient, "setScopeLevels">
           slug: "slug",
           logoUrl: null,
           brandColor: "brandColor",
+          dataRegion: "dataRegion",
         },
         personas: ["personas"],
       },

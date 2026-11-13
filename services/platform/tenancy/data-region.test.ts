@@ -59,15 +59,12 @@ describe("tenant data region", () => {
       .provisionTenant({ ...base("region-ksa"), dataRegion: "ksa" })
       .catch((e: unknown) => e);
     expect(codeOf(ksa)).toContain("tenancy_data_region_not_served");
-    const unknown = await tenancy
-      .provisionTenant({ ...base("region-unknown"), dataRegion: "eu-west" as never })
-      .catch((e: unknown) => e);
-    expect(codeOf(unknown)).toContain("tenancy_unknown_data_region");
-    // The retired placeholder is no longer a region.
-    const primary = await tenancy
-      .provisionTenant({ ...base("region-primary"), dataRegion: "primary" as never })
-      .catch((e: unknown) => e);
-    expect(codeOf(primary)).toContain("tenancy_unknown_data_region");
+    // An id outside the registry never reaches the handler: the wire type is the registry's
+    // ids, so Encore refuses the request. The retired placeholder `primary` goes the same way.
+    for (const id of ["eu-west", "primary"])
+      await expect(
+        tenancy.provisionTenant({ ...base(`region-${id}`), dataRegion: id as never }),
+      ).rejects.toThrow();
   });
 
   it("the column's CHECK refuses anything outside the registry", async () => {

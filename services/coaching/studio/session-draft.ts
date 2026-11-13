@@ -17,6 +17,8 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { specialTerms } from "../../insights/assistant/checks";
 import { boardFacts, type StudioAiOpWire } from "./ai";
+import { linkedAthleteIds } from "./ai-facts";
+import { checkedSessionDraft } from "./session-draft-checks";
 import { idempotencyStore } from "./cache";
 import { PlanRow } from "./entities";
 import { getOrm } from "./orm";
@@ -29,9 +31,12 @@ import type { BoardContentWire } from "./wire";
  * the sport's Studio (mode, surfaces, formations — never a sport branch here), the team's age
  * group, how many athletes may be included, the goals of athletes whose guardians allowed
  * Academorix AI (titles only, no names; anything with health / safeguarding words left out), and
- * the team's last three session plans (block phases, titles, minutes). Never a child's name,
- * medical or safeguarding data. It answers ONLY through `draft_session_plan`: blocks (warm-up,
- * drills, game, cool-down) and, for a field sport, ops per drill on the board on screen, each
+ * the team's last three session plans (block phases, titles, minutes), and the board on screen
+ * (boardFacts: a token linked to an athlete carries that child's name and shirt number only with
+ * the child's own current AI "yes", asked for every linked athlete — on or off this team's roster;
+ * otherwise its position role only). Never medical or safeguarding data. It answers ONLY through
+ * `draft_session_plan`: blocks (warm-up, drills, game, cool-down) and, for a field sport, ops per
+ * drill on the board on screen, each
  * checked by `applyAiOps` and returned as a proposal with source `ai`. Nothing is saved: the
  * coach keeps a drill in the editor (`acceptProposal`, one batch, the normal versioned save).
  * Idempotent; metered once as `studio.session-draft` (the engine's capability grammar has no
@@ -151,12 +156,16 @@ export const draftStudioSession = api(
         idempotencyStore,
         { tenant: a.tenantID, op: "draftStudioSession", key: req.idempotencyKey },
         async () => {
-          // Per-child AI consent: only consented athletes' goals reach the model.
+          // Per-child AI consent (C9), one call for the roster and every athlete linked on the
+          // board: only consented athletes' goals, and only a consented child's token label and
+          // shirt number, reach the model.
           const roster = team.roster.map((r) => r.athleteId);
-          const { allowed } = roster.length
-            ? await safety.aiConsents({ athleteIds: roster })
+          const asked = [...new Set([...roster, ...(board ? linkedAthleteIds(board) : [])])];
+          const { allowed } = asked.length
+            ? await safety.aiConsents({ athleteIds: asked })
             : { allowed: [] as string[] };
-          const ok = new Set(allowed);
+          const consented = new Set(allowed);
+          const ok = new Set(roster.filter((id) => consented.has(id)));
           const goals = ok.size ? await teamGoalTitles(team.id, ok) : [];
           const recent = await lastPlans(a, team.id);
 
@@ -166,16 +175,17 @@ export const draftStudioSession = api(
             minutes,
             goals,
             recentSessions: recent,
-            ...(board ? { board: boardFacts(board) } : {}),
+            ...(board ? { board: boardFacts(board, consented) } : {}),
           };
+          const prompt = [
+            `Session facts (JSON): ${JSON.stringify(facts)}`,
+            "The coach asks:",
+            focus || "Draft the next session.",
+          ].join("\n\n");
           const res = await ai.generate({
             capability: SESSION_DRAFT_CAPABILITY,
             system: sessionDraftSystemPrompt(locale, studio.mode),
-            prompt: [
-              `Session facts (JSON): ${JSON.stringify(facts)}`,
-              "The coach asks:",
-              focus || "Draft the next session.",
-            ].join("\n\n"),
+            prompt,
             maxOutputTokens: 4000,
             contextRecords: ok.size + recent.length,
             tools: [
@@ -189,12 +199,12 @@ export const draftStudioSession = api(
           });
           const call = res.toolCalls.find((c) => c.name === SESSION_DRAFT_TOOL_NAME);
           const d = readSessionDraft(call?.input, board);
-          // The model's free text is checked like an answer: a block that introduces health /
-          // safeguarding words is dropped, never shown.
-          const blocks = d.blocks.filter((b) => safe(b.title) && (!b.notes || safe(b.notes)));
+          // The model's free text is checked like an answer (session-draft-checks.ts): a block
+          // that fails is dropped, a failing op label or note drops the block's board proposal.
+          const { objectives, blocks } = checkedSessionDraft(d, prompt, locale);
           return {
             id: res.id,
-            objectives: safe(d.objectives) ? d.objectives : "",
+            objectives,
             minutes,
             blocks: blocks.map((b, i) => ({
               id: `blk_${i + 1}`,
@@ -204,7 +214,7 @@ export const draftStudioSession = api(
               intensity: b.intensity,
               notes: b.notes,
               proposal:
-                b.preview && b.ops.length
+                b.opsOk && b.preview && b.ops.length
                   ? {
                       id: `${res.id}:${i + 1}`,
                       name: "ai.proposal",

@@ -357,6 +357,18 @@ tags: [tour, athlete]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-athlete-help-access
+- openLink: academorix://help/chat
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-help-chat
 - openLink: academorix://help/contact
 - runFlow:
     when:

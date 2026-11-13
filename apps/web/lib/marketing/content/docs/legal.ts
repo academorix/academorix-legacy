@@ -128,7 +128,7 @@ const SUB_PROCESSORS = [
   "Better Stack — our status page (status.academorix.com).",
   "Anthropic — Academorix AI (the Claude API), only when an academy turns it on. Processed in the United States; not used to train AI models.",
   "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).",
-  "Intercom — in-app support chat for academy staff. Hosted in the EU.",
+  "Intercom — in-app support chat for academy staff, only if we use it instead of our own support chat, which runs on our servers in the UAE. Hosted in the EU.",
 ];
 
 const SUB_PROCESSORS_NOTE =

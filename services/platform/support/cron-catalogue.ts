@@ -223,6 +223,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/identity",
   },
   {
+    name: "marketing-crm-leads-sync",
+    title: "Send website leads to the Twenty CRM (retry with backoff + 30-day purge)",
+    schedule: "every 5m",
+    service: "comms/marketing",
+  },
+  {
     name: "marketing-dispatch",
     title: "Send due marketing campaigns (quiet hours, caps, per-tenant batches)",
     schedule: "every 1m",

@@ -6,6 +6,7 @@ import { authAs, grant, idem } from "../../lib/testing";
 import settingsService from "./encore.service";
 import { noStore } from "./no-store";
 import { etagOf } from "./read";
+import type { ChainNode } from "./chain";
 import { asOperator, installTestDefinitions, provisionAcademy } from "./test-fixtures";
 
 /*
@@ -27,6 +28,13 @@ const code = async (p: Promise<unknown>) => {
 type Academy = Awaited<ReturnType<typeof provisionAcademy>>;
 let A: Academy;
 let B: Academy;
+
+/** The parts of a chain the ETag reads. */
+const chainOf = (nodes: ChainNode[]) => ({
+  nodes,
+  scopePath: null,
+  plan: { plan: null as string | null, status: null as string | null },
+});
 
 const entry = async (authData: Academy["owner"], key: string, scope = "tenant") =>
   (await settings.effective({ scope }, { authData })).entries.find((e) => e.key === key)!;
@@ -166,9 +174,74 @@ describe("resolution and writes", () => {
     expect(again.notModified).toBe(true);
 
     const sel = { scope: "user" } as const;
-    expect(etagOf(A.owner, sel, 7, "starter")).not.toBe(etagOf(A.owner, sel, 7, "pro"));
-    expect(etagOf(A.owner, sel, 7, null)).not.toBe(etagOf(A.owner, sel, 7, "pro"));
-    expect(etagOf(A.owner, sel, 7, "pro")).toBe(etagOf(A.owner, sel, 7, "pro"));
+    const on = (plan: string | null) => ({ ...chainOf([]), plan: { plan, status: null } });
+    expect(etagOf(A.owner, sel, 7, on("starter"))).not.toBe(etagOf(A.owner, sel, 7, on("pro")));
+    expect(etagOf(A.owner, sel, 7, on(null))).not.toBe(etagOf(A.owner, sel, 7, on("pro")));
+    expect(etagOf(A.owner, sel, 7, on("pro"))).toBe(etagOf(A.owner, sel, 7, on("pro")));
+  });
+
+  it("tags the set by the permissions the read resolves, not grantsVersion alone", async () => {
+    const sel = { scope: "tenant" } as const;
+    const chain = chainOf([]);
+    // Same grantsVersion, different resolved permissions: a due factor enrolment empties the
+    // grants, a narrower grant (an API key, an impersonation) resolves fewer permissions.
+    const enrolmentDue = { ...A.owner, grants: [], grantedPaths: [], factorEnrolmentDue: true };
+    const asCoach = { ...A.owner, grants: A.coach.grants, grantedPaths: A.coach.grantedPaths };
+    expect(enrolmentDue.grantsVersion).toBe(A.owner.grantsVersion);
+    const owner = etagOf(A.owner, sel, 7, chain);
+    expect(etagOf(enrolmentDue, sel, 7, chain)).not.toBe(owner);
+    expect(etagOf(asCoach, sel, 7, chain)).not.toBe(owner);
+    // An operator who stepped up (second factor proved) reads as an operator.
+    const operator = { ...A.owner, operator: true };
+    const steppedUp = { ...operator, secondFactor: "totp" as const };
+    expect(etagOf(steppedUp, sel, 7, chain)).not.toBe(etagOf(operator, sel, 7, chain));
+    // The same operator inside an Impersonation Session is not an operator.
+    const acting = {
+      ...steppedUp,
+      actingFor: {
+        operatorUserID: "usr_op",
+        operatorName: "Op",
+        grantID: "sag_1",
+        grantScope: "academy",
+        sessionID: "ims_1",
+        special: false,
+        expiresAt: "2099-01-01T00:00:00.000Z",
+      },
+    };
+    expect(etagOf(acting, sel, 7, chain)).not.toBe(etagOf(steppedUp, sel, 7, chain));
+    // Same inputs, same tag.
+    expect(etagOf({ ...A.owner }, sel, 7, chainOf([]))).toBe(owner);
+
+    // End to end: the owner's tag is not notModified for the same member with emptied grants.
+    const full = await settings.effective({ scope: "tenant" }, { authData: A.owner });
+    const narrowed = await settings.effective(
+      { scope: "tenant", ifNoneMatch: full.etag },
+      { authData: enrolmentDue },
+    );
+    expect(narrowed.notModified).toBe(false);
+    expect(narrowed.etag).not.toBe(full.etag);
+  });
+
+  it("moves the tag when a scope node in the chain is archived", async () => {
+    const as = { authData: A.owner };
+    const branch = await tenancy.saveScopeNode(
+      { idempotencyKey: idem(), type: "branch", parentId: A.rootScopeId, name: "Archived soon" },
+      as,
+    );
+    const atBranch = { ...A.owner, activeScopePath: branch.path };
+    const before = await settings.effective({ scope: "user" }, { authData: atBranch });
+    const r = await tenancy.archiveStructure(
+      { idempotencyKey: idem(), resource: "branches", ids: [branch.id] },
+      as,
+    );
+    expect(r.archived).toEqual([branch.id]);
+    const after = await settings.effective(
+      { scope: "user", ifNoneMatch: before.etag },
+      { authData: atBranch },
+    );
+    expect(after.notModified).toBe(false);
+    expect(after.etag).not.toBe(before.etag);
+    expect(after.entries.length).toBeGreaterThan(0);
   });
 
   it("answers every other exposed call with Cache-Control: no-store too", async () => {

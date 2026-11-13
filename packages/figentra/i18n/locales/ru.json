@@ -16635,7 +16635,7 @@
   "setting.security.staff.requireVerifiedIdentity": "Сотрудникам нужна подтверждённая личность",
   "setting.security.staff.requireVerifiedIdentity.description": "Новые сотрудники должны войти с подтверждённым аккаунтом UAE PASS, прежде чем принять приглашение.",
   "setting.support.chat.enabled": "Чат поддержки",
-  "setting.support.chat.enabled.description": "Показывать сотрудникам чат поддержки Academorix в консоли.",
+  "setting.support.chat.enabled.description": "Показывать чат поддержки Academorix вашим сотрудникам в консоли и вашим семьям в приложении. Семьи сначала должны дать согласие в приложении.",
   "setting.support.chat.mobile": "Чат поддержки в мобильном приложении",
   "setting.support.helpCentre.url": "Адрес справочного центра",
   "setting.support.intercom.appId": "ID приложения Intercom",
@@ -22532,5 +22532,18 @@
   "ops.module.override": "Только эта академия",
   "ops.module.inherit": "Следовать настройке платформы",
   "ops.module.dialogBody": "Меняет только эту академию. Причина сохраняется в журнале оператора и журнале академии.",
-  "error.code.read_only_auth": "Этот вход работает только на чтение."
+  "error.code.read_only_auth": "Этот вход работает только на чтение.",
+  "setting.support.chat.provider": "Сервис чата поддержки",
+  "setting.support.chat.provider.description": "Какой чат поддержки открывают консоль и приложение. «Нет» — чата нигде нет.",
+  "setting.option.chatProvider.none": "Нет",
+  "setting.option.chatProvider.intercom": "Intercom (внешний сервис)",
+  "setting.option.chatProvider.chatwoot": "Chatwoot (Academorix, ОАЭ)",
+  "setting.support.chatwoot.baseUrl": "Адрес Chatwoot",
+  "setting.support.chatwoot.baseUrl.description": "Собственный сервер Chatwoot, например https://support.academorix.com.",
+  "setting.support.chatwoot.websiteToken": "Токен сайта Chatwoot",
+  "setting.support.chatwoot.websiteToken.description": "Публичный токен входящего канала сайта: Chatwoot › Настройки › Входящие › Конфигурация.",
+  "support.chat.privacy.chatwoot": "Чат работает на собственных серверах Academorix в ОАЭ. Он получает ваш id пользователя, роль, академию и её тариф, язык и переписку, а также сведения о браузере и IP-адресе, которые получает любой сайт. Никогда — вашу почту, телефон или данные чьего-либо ребёнка.",
+  "support.mobile.chat.title": "Чат поддержки",
+  "support.mobile.chat.updateApp": "Обновите приложение в магазине, чтобы пользоваться чатом поддержки.",
+  "support.mobile.chat.unavailable": "Чат поддержки сейчас недоступен."
 }

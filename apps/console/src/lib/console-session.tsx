@@ -33,6 +33,7 @@ import { pendingInvite } from "./invite-flow";
 import { clearConsoleJourneys } from "@/components/onboarding/local-cache";
 import { browserDraftStorage, clearUserDrafts } from "@/components/dashboard/flows/flow-draft";
 
+import { resetChatwoot } from "./chatwoot";
 import { identity } from "./identity";
 import { isNetworkFailure } from "./network-error";
 import { browserPeers, startupSession } from "./session-check";
@@ -215,6 +216,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
    * In-flight reads are cancelled first so a late answer can't land in the emptied cache.
    */
   const clear = useCallback(() => {
+    // The support chat forgets this person on this browser too.
+    resetChatwoot();
     dropSupportToken();
     void endSession().catch(() => undefined);
     void api.signOut().catch(() => undefined);

@@ -25,9 +25,16 @@ before(async () => {
     logLevel: "error",
     appType: "custom",
     server: { middlewareMode: true, hmr: false, ws: false },
-    resolve: { alias: { "@": `${root}src` } },
+    resolve: {
+      alias: { "@": `${root}src` },
+      conditions: ["academorix-source", "module", "browser", "development|production"],
+    },
     optimizeDeps: { noDiscovery: true, include: [] },
-    ssr: { noExternal: ["@gravity-ui/icons"] },
+    // Workspace packages resolve to src/ through the `academorix-source` condition, as in the app.
+    ssr: {
+      noExternal: ["@gravity-ui/icons"],
+      resolve: { conditions: ["academorix-source", "node", "development|production"] },
+    },
   });
   guard = await server.ssrLoadModule("/src/lib/kiosk-guard.ts");
   signout = await server.ssrLoadModule("/src/lib/kiosk-signout.ts");

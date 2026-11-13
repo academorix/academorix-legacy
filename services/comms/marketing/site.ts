@@ -159,7 +159,10 @@ export const saveSite = api(
             const t = tid(em);
             const user = fromPublicId("user", a.userID);
             if (req.version !== 0 && isSiteV2((await readRow(em))?.draft))
-              throw APIError.failedPrecondition(V2_OWNS);
+              throw coded.failedPrecondition(
+                "marketing_website_is_edited_in_website_editor",
+                V2_OWNS,
+              );
             // Optimistic: the row moves only from the version the editor loaded.
             const rows =
               req.version === 0
@@ -214,7 +217,11 @@ export const publishSite = api(
                 "marketing_save_website_before_publishing_it",
                 "Save the website before publishing it",
               );
-            if (isSiteV2(cur.draft)) throw APIError.failedPrecondition(V2_OWNS);
+            if (isSiteV2(cur.draft))
+              throw coded.failedPrecondition(
+                "marketing_website_is_edited_in_website_editor",
+                V2_OWNS,
+              );
             if (cur.version !== req.version)
               throw coded.aborted(
                 "marketing_website_changed_reload_and_try_again",

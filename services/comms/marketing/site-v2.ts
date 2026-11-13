@@ -22,7 +22,7 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { commerce, config, scheduling, tenancy } from "~encore/clients";
 
 import { can, requirePermission } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hit, hitIp } from "../../lib/rate-limit";
 import { recordAudit } from "./audit-publish";
@@ -61,7 +61,10 @@ const editor = (): Caller => {
 
 async function requireBuilder(): Promise<void> {
   if (!(await config.capabilityFlag({ key: "sites.builder" })).on)
-    throw APIError.failedPrecondition("The Website editor isn't available for this academy");
+    throw coded.failedPrecondition(
+      "marketing_website_editor_is_not_available",
+      "The Website editor isn't available for this academy",
+    );
 }
 
 interface Row {
@@ -168,16 +171,25 @@ export async function recheckChoices(doc: SiteDocumentV2): Promise<void> {
     wantsFees ? commerce.siteChoicesAllowed({ refs: plans }) : { allowed: [], fees: true },
   ]);
   if (!com.fees)
-    throw APIError.permissionDenied("Only staff who price plans or run finance can show fees");
+    throw coded.permissionDenied(
+      "marketing_only_pricing_or_finance_staff_show_fees",
+      "Only staff who price plans or run finance can show fees",
+    );
   const ok = new Set([...t.allowed, ...sch.allowed, ...com.allowed]);
   for (const x of sections)
     for (const [k, c] of (x.s.items as SiteChoice[]).entries())
       if (!ok.has(c.ref))
-        throw APIError.permissionDenied(`${x.where}.items[${k}]: you can't choose that record`);
+        throw coded.permissionDenied(
+          "marketing_you_cannot_choose_that_record",
+          `${x.where}.items[${k}]: you can't choose that record`,
+        );
 }
 
 const problem = (problems: string[]) =>
-  APIError.invalidArgument(problems[0]!).withDetails({ problems: problems.slice(0, 20) });
+  withCode(
+    APIError.invalidArgument(problems[0]!).withDetails({ problems: problems.slice(0, 20) }),
+    "marketing_site_invalid_input",
+  );
 
 // --- editor endpoints ----------------------------------------------------------------------------
 
@@ -213,7 +225,8 @@ export const saveSiteV2 = api(
     guard(async () => {
       const a = editor();
       await requireBuilder();
-      if (!isSiteV2(req.draft)) throw APIError.invalidArgument("schema: must be 2");
+      if (!isSiteV2(req.draft))
+        throw coded.invalidArgument("marketing_site_schema_unsupported", "schema: must be 2");
       const problems = siteSafetyProblems(req.draft);
       if (problems.length) throw problem(problems);
       await recheckChoices(req.draft);
@@ -226,7 +239,10 @@ export const saveSiteV2 = api(
             const user = fromPublicId("user", a.userID);
             const prev = await readRow(em);
             if ((prev?.version ?? 0) !== req.version)
-              throw APIError.aborted("The website changed — reload and try again");
+              throw coded.aborted(
+                "marketing_website_changed_reload_and_try_again",
+                "The website changed — reload and try again",
+              );
             const [row] = prev
               ? await em.execute<Row[]>(
                   // The first v2 save keeps the last v1 draft for the old editor (read-only, F4).
@@ -244,7 +260,11 @@ export const saveSiteV2 = api(
                    RETURNING ${COLUMNS}`,
                   [t, json(req.draft), user],
                 );
-            if (!row) throw APIError.aborted("The website changed — reload and try again");
+            if (!row)
+              throw coded.aborted(
+                "marketing_website_changed_reload_and_try_again",
+                "The website changed — reload and try again",
+              );
             // No audit per autosave (F9): one per editing session.
             const last = prev ? new Date(prev.updated_at).getTime() : 0;
             const publishedSince =
@@ -275,7 +295,11 @@ export interface SitePublishV2Wire extends SiteEditorV2Wire {
   result: SitePublishResultWire;
 }
 
-const changed = () => APIError.aborted("The website changed — reload and try again");
+const changed = () =>
+  coded.aborted(
+    "marketing_website_changed_reload_and_try_again",
+    "The website changed — reload and try again",
+  );
 
 /**
  * Step 1, read only: everything the site side can refuse (saved, version, safety and
@@ -285,14 +309,19 @@ const changed = () => APIError.aborted("The website changed — reload and try a
 async function preflight(a: Caller, version: number): Promise<SiteDocumentV2> {
   return inTenant(a, async (em) => {
     const cur = await readRow(em);
-    if (!cur) throw APIError.failedPrecondition("Save the website before publishing it");
+    if (!cur)
+      throw coded.failedPrecondition(
+        "marketing_save_website_before_publishing_it",
+        "Save the website before publishing it",
+      );
     if (cur.version !== version) throw changed();
     const doc = upgradeSite(cur.draft);
     const problems = sitePublishProblems(doc);
     if (problems.length)
-      throw APIError.failedPrecondition(problems[0]!).withDetails({
-        problems: problems.slice(0, 20),
-      });
+      throw withCode(
+        APIError.failedPrecondition(problems[0]!).withDetails({ problems: problems.slice(0, 20) }),
+        "marketing_site_not_allowed_now",
+      );
     await recheckChoices(doc);
     return doc;
   });
@@ -430,7 +459,10 @@ export const revertSite = api(
           inTenant(a, async (em) => {
             const cur = await readRow(em);
             if (!cur?.classic_published)
-              throw APIError.failedPrecondition("There is no classic website to go back to");
+              throw coded.failedPrecondition(
+                "marketing_no_classic_website_to_go_back_to",
+                "There is no classic website to go back to",
+              );
             const [r] = await em.execute<Row[]>(
               `UPDATE site_documents
                   SET published = classic_published, published_renderer = NULL,
@@ -679,7 +711,7 @@ export const siteData = api(
       await hitIp(sendLimits, DATA_IP);
       const host = (req.host ?? "").slice(0, 253);
       const live = host ? await publishedV2(host) : null;
-      if (!live) throw APIError.notFound("site not found");
+      if (!live) throw coded.notFound("marketing_site_not_found", "site not found");
       const k = { tenant: live.tenantId, version: live.version };
       const cached = await siteDataCache.get(k).catch(() => undefined);
       if (cached) return cached;

@@ -6,7 +6,7 @@ import { config, files } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { recordAudit } from "./audit-publish";
@@ -120,7 +120,10 @@ const same = (a: unknown, b: unknown) => canonicalJson(a) === canonicalJson(b);
 
 async function requireBuilder(): Promise<void> {
   if (!(await config.capabilityFlag({ key: "sites.builder" })).on)
-    throw APIError.failedPrecondition("The Website editor isn't available for this academy");
+    throw coded.failedPrecondition(
+      "tenancy_website_editor_is_not_available",
+      "The Website editor isn't available for this academy",
+    );
 }
 
 /** The published brand (wire), its version and the staged draft of the caller's academy. */
@@ -172,10 +175,13 @@ async function checkLogos(next: TenantThemeInput | null, prev: TenantThemeInputW
   if (!fresh.length) return;
   const { files: info } = await files.fileInfo({ fileIds: fresh });
   if (info.length !== fresh.length || info.some((f) => f.purpose !== "brand_logo"))
-    throw APIError.invalidArgument("logo must be an uploaded academy logo").withDetails({
-      findings: [{ code: "BRAND_TENANT_LOGO_INVALID", subject: "logo", expected: null }],
-      fields: [{ field: "logo", message: "BRAND_TENANT_LOGO_INVALID" }],
-    });
+    throw withCode(
+      APIError.invalidArgument("logo must be an uploaded academy logo").withDetails({
+        findings: [{ code: "BRAND_TENANT_LOGO_INVALID", subject: "logo", expected: null }],
+        fields: [{ field: "logo", message: "BRAND_TENANT_LOGO_INVALID" }],
+      }),
+      "tenancy_logo_must_be_uploaded_academy_logo",
+    );
 }
 
 /** Who may see the staged brand: the website's editors and the brand's editors. */
@@ -214,8 +220,10 @@ export const stageThemeDraft = api(
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.edit", null);
       await requireBuilder();
-      if (!(await entitled(a))) throw APIError.failedPrecondition(BRANDING_NOT_IN_PLAN);
-      if (!isObject(req.theme)) throw APIError.invalidArgument("theme is not an object");
+      if (!(await entitled(a)))
+        throw coded.failedPrecondition("tenancy_branding_not_in_plan", BRANDING_NOT_IN_PLAN);
+      if (!isObject(req.theme))
+        throw coded.invalidArgument("tenancy_theme_is_not_object", "theme is not an object");
       // The PATCH /tenancy/theme rules; a staged baseline is kept as the values sent (the apply
       // checks again and stores the baseline as null, as that endpoint does).
       const input = checkedTheme(req.theme);
@@ -226,7 +234,10 @@ export const stageThemeDraft = api(
         async () => {
           const s = await state(a);
           if (req.baseVersion !== s.version)
-            throw APIError.aborted("The brand changed on the Branding page — reload and try again");
+            throw coded.aborted(
+              "tenancy_brand_changed_reload_and_try_again",
+              "The brand changed on the Branding page — reload and try again",
+            );
           await checkLogos(input, s.draft?.theme ?? s.published);
           const draft: StoredDraft = {
             version: 1,
@@ -320,13 +331,14 @@ export const applyThemeDraft = api(
           const s = await state(a);
           if (!s.draft) return { applied: false };
           if (s.draft.baseVersion !== s.version || !same(s.draft.base, s.published))
-            throw APIError.aborted(
+            throw coded.aborted(
+              "tenancy_brand_changed_after_staged",
               "The brand changed on the Branding page after it was staged — review it and publish again",
             );
           // Checked again: the font list or the rules may have changed since it was staged.
           const input = checkedTheme(s.draft.theme);
           if (input && !(await entitled(a)))
-            throw APIError.failedPrecondition(BRANDING_NOT_IN_PLAN);
+            throw coded.failedPrecondition("tenancy_branding_not_in_plan", BRANDING_NOT_IN_PLAN);
           await writeTheme(a, input, req.idempotencyKey);
           // The brand is live now: say so even if the clear fails. A leftover draft then reads
           // as stale (its base moved) and is discarded or restaged; it can never apply twice.

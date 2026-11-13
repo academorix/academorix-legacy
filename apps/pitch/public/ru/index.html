@@ -1185,6 +1185,20 @@ p{margin:0}
 .points li::before{content:"";position:absolute;inset-inline-start:0;top:.62em;width:12px;height:2px;background:var(--d-muted)}
 .points--small{font-size:21px;gap:10px}
 .points--row{grid-auto-flow:column;grid-auto-columns:1fr;max-width:none;gap:40px}
+/* a row of points is a numbered strip: hairline above, hairline between columns, a signature-colour index */
+.points--row{gap:0;border-block-start:1px solid var(--d-hair);counter-reset:pt}
+.points--row li{counter-increment:pt;padding-block-start:22px;padding-inline:0 28px}
+.points--row li+li{border-inline-start:1px solid var(--d-hair);padding-inline-start:28px}
+.points--row li:last-child{padding-inline-end:0}
+.points--row li:not(:only-child)::before{content:counter(pt,decimal-leading-zero);position:static;display:block;width:auto;height:auto;background:none;color:var(--d-sig);font-family:var(--d-font-mono);font-size:15px;line-height:1.2;letter-spacing:.08em;margin-block-end:8px}
+/* under a table the last row's rule already closes the block: no second hairline, tighter */
+.slide--table .points--row{border-block-start:0}
+.slide--table .points--row li{padding-block-start:4px}
+.slide--table .points--row li:not(:only-child)::before{margin-block-end:4px}
+/* a lone point takes the signature slash, not a "01" */
+.points--row li:only-child{padding-inline-start:26px}
+.points--row li:only-child::before{top:calc(22px + .3em);width:.2em;height:.78em;background:var(--d-sig);transform:skewX(var(--lean,0deg))}
+[dir="rtl"] .points--row li:only-child::before{transform:skewX(calc(var(--lean,0deg) * -1))}
 :lang(ar) .points{line-height:1.7}
 .dim{color:var(--d-muted)}
 .src{color:var(--d-muted);font-size:17px;margin-block-start:12px}
@@ -1460,6 +1474,11 @@ figcaption{font-size:17px;color:var(--d-muted);line-height:1.35}
 .mode-reader .lead,.mode-reader .lead--tight,.mode-reader :lang(ar) .lead{font-size:clamp(17px,4.2vw,22px);max-width:none}
 .mode-reader .points,.mode-reader .points--small{font-size:clamp(15px,3.9vw,18px);gap:10px;max-width:none}
 .mode-reader .points--row{grid-auto-flow:row;grid-auto-columns:auto;gap:10px}
+.mode-reader .points--row{padding-block-start:14px}
+.mode-reader .points--row li,.mode-reader .points--row li+li{border:0;padding-block-start:0;padding-inline:0;display:grid;grid-template-columns:2.2em 1fr;align-items:baseline}
+.mode-reader .points--row li:not(:only-child)::before{font-size:.78em;margin:0}
+.mode-reader .points--row li:only-child{display:block;padding-inline-start:22px}
+.mode-reader .points--row li:only-child::before{top:.3em}
 .mode-reader .divider-num{font-size:clamp(20px,5vw,32px)}
 .mode-reader .divider-lead{font-size:clamp(17px,4.2vw,22px)}
 .mode-reader .statement{margin:0}
@@ -2303,7 +2322,7 @@ figcaption{font-size:17px;color:var(--d-muted);line-height:1.35}
   <div class="body">
   <h2 id="t-founding-pilot" class="title title--quiet">Станьте академией-основателем</h2>
   <blockquote class="statement"><p>90 дней бесплатно, без карты. Затем Pro за AED 249 в месяц на 12 месяцев. Только чтение, если остановитесь, ничего не удаляется.</p><footer>Не более 3 академий-основателей в ноябре · academorix.com</footer></blockquote>
-  <ul class="points points--row"><li>hello@academorix.com</li><li>Figentra Technologies FZ-LLC · лицензия RAKEZ 47034892</li></ul></div>
+  <ul class="points points--row"><li>hello@academorix.com</li><li>Figentra Technologies FZ-LLC</li></ul></div>
   <div class="art" aria-hidden="true"><svg focusable="false" xmlns="http://www.w3.org/2000/svg" width="560" height="320" viewBox="0 0 560 320">
 <path d="M110 290V170h60v120M390 290V170h60v120M210 290V140h140v150" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/>
 <circle cx="140" cy="130" r="22" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="420" cy="130" r="22" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="280" cy="96" r="26" fill="none" stroke="currentColor" stroke-width="3"/>
@@ -2322,7 +2341,7 @@ figcaption{font-size:17px;color:var(--d-muted);line-height:1.35}
 </nav>
 <aside id="notes" aria-label="Заметки докладчика" hidden><h2>Заметки докладчика</h2><div id="notes-body"></div></aside>
 <p id="live" class="vh" aria-live="polite"></p>
-<footer class="vh"><p>Стрелки или пробел — переход · N — заметки · Home / End</p><p>Built 2026-11-12</p></footer>
+<footer class="vh"><p>Стрелки или пробел — переход · N — заметки · Home / End</p><p>Built 2026-11-13</p></footer>
 <script>
 (() => {
   const slides = [...document.querySelectorAll(".slide")];

@@ -1,0 +1,165 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "WhatTheRolePolicyGrants",
+      "Effect": "Allow",
+      "Action": "*",
+      "Resource": "*"
+    },
+    {
+      "Sid": "NoLongLivedCredentials",
+      "Effect": "Deny",
+      "Action": [
+        "iam:CreateAccessKey",
+        "iam:UpdateAccessKey",
+        "iam:CreateLoginProfile",
+        "iam:UpdateLoginProfile",
+        "iam:CreateServiceSpecificCredential",
+        "iam:UploadSSHPublicKey",
+        "iam:UploadSigningCertificate"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "OnlyTheNamedUsers",
+      "Effect": "Deny",
+      "Action": "iam:CreateUser",
+      "NotResource": [
+        "arn:aws:iam::ACCOUNT_ID:user/academorix-bedrock",
+        "arn:aws:iam::ACCOUNT_ID:user/academorix-files-scanner-staging-aws",
+        "arn:aws:iam::ACCOUNT_ID:user/academorix-files-scanner-prod-aws"
+      ]
+    },
+    {
+      "Sid": "OnlyOurOwnSecrets",
+      "Effect": "Deny",
+      "Action": "secretsmanager:GetSecretValue",
+      "NotResource": ["arn:aws:secretsmanager:*:ACCOUNT_ID:secret:academorix/*"]
+    },
+    {
+      "Sid": "NoRemovingABoundary",
+      "Effect": "Deny",
+      "Action": ["iam:DeleteRolePermissionsBoundary", "iam:DeleteUserPermissionsBoundary"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "NoRewritingManagedPolicies",
+      "Effect": "Deny",
+      "Action": [
+        "iam:CreatePolicyVersion",
+        "iam:DeletePolicy",
+        "iam:DeletePolicyVersion",
+        "iam:SetDefaultPolicyVersion"
+      ],
+      "NotResource": ["arn:aws:iam::ACCOUNT_ID:policy/academorix-bedrock-glm"]
+    },
+    {
+      "Sid": "NoTouchingTheCdkBootstrapRoles",
+      "Effect": "Deny",
+      "Action": [
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:PutRolePermissionsBoundary",
+        "iam:DeleteRole"
+      ],
+      "Resource": "arn:aws:iam::ACCOUNT_ID:role/cdk-hnb659fds-*"
+    },
+    {
+      "Sid": "NewRolesAndUsersCarryThisBoundary",
+      "Effect": "Deny",
+      "Action": [
+        "iam:CreateRole",
+        "iam:PutRolePolicy",
+        "iam:AttachRolePolicy",
+        "iam:PutRolePermissionsBoundary",
+        "iam:CreateUser",
+        "iam:PutUserPolicy",
+        "iam:AttachUserPolicy",
+        "iam:PutUserPermissionsBoundary"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::ACCOUNT_ID:policy/academorix-cdk-boundary"
+        }
+      }
+    },
+    {
+      "Sid": "PassOnlyOurRoles",
+      "Effect": "Deny",
+      "Action": "iam:PassRole",
+      "NotResource": [
+        "arn:aws:iam::ACCOUNT_ID:role/Academorix*",
+        "arn:aws:iam::ACCOUNT_ID:role/academorix-*"
+      ]
+    },
+    {
+      "Sid": "RetrustOnlyOurRoles",
+      "Effect": "Deny",
+      "Action": "iam:UpdateAssumeRolePolicy",
+      "NotResource": [
+        "arn:aws:iam::ACCOUNT_ID:role/Academorix*",
+        "arn:aws:iam::ACCOUNT_ID:role/academorix-*"
+      ]
+    },
+    {
+      "Sid": "AssumeOnlyOurRolesAndTheCdkDeployRoles",
+      "Effect": "Deny",
+      "Action": "sts:AssumeRole",
+      "NotResource": [
+        "arn:aws:iam::ACCOUNT_ID:role/cdk-hnb659fds-deploy-role-*",
+        "arn:aws:iam::ACCOUNT_ID:role/cdk-hnb659fds-file-publishing-role-*",
+        "arn:aws:iam::ACCOUNT_ID:role/Academorix*",
+        "arn:aws:iam::ACCOUNT_ID:role/academorix-*"
+      ]
+    },
+    {
+      "Sid": "NoAccountOrOrganizationChanges",
+      "Effect": "Deny",
+      "Action": [
+        "organizations:Accept*",
+        "organizations:Attach*",
+        "organizations:Cancel*",
+        "organizations:Close*",
+        "organizations:Create*",
+        "organizations:Decline*",
+        "organizations:Delete*",
+        "organizations:Deregister*",
+        "organizations:Detach*",
+        "organizations:Disable*",
+        "organizations:Enable*",
+        "organizations:Invite*",
+        "organizations:Leave*",
+        "organizations:Move*",
+        "organizations:Put*",
+        "organizations:Register*",
+        "organizations:Remove*",
+        "organizations:Tag*",
+        "organizations:Untag*",
+        "organizations:Update*",
+        "account:Accept*",
+        "account:Close*",
+        "account:Delete*",
+        "account:Disable*",
+        "account:Enable*",
+        "account:Put*",
+        "account:Start*",
+        "account:Update*",
+        "billing:Associate*",
+        "billing:Create*",
+        "billing:Delete*",
+        "billing:Disassociate*",
+        "billing:Put*",
+        "billing:Redeem*",
+        "billing:Update*",
+        "iam:CreateSAMLProvider",
+        "iam:UpdateSAMLProvider"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

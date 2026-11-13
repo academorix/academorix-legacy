@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { grant } from "../../lib/testing";
+import { pinnedChatwootOrigin } from "@academorix/api";
+
 import { CHATWOOT_ATTRIBUTE_KEYS, chatwootAttributes, chatwootIdentifierHash } from "./chatwoot";
+import supportSettingDefs from "./settings";
 import { articlesFor } from "./help-articles";
 import { chatAudience, INTERCOM_ATTRIBUTE_KEYS, intercomAttributes, intercomJwt } from "./intercom";
 import jwt from "jsonwebtoken";
@@ -158,6 +161,35 @@ describe("Chatwoot identity (HMAC identity validation, server half)", () => {
     expect(h).toMatch(/^[0-9a-f]{64}$/);
     expect(chatwootIdentifierHash("other-token", "usr_123")).not.toBe(h);
     expect(chatwootIdentifierHash("inbox-token", "usr_124")).not.toBe(h);
+  });
+
+  it("only the pinned Chatwoot origins pass, in the setting and in the server check alike", () => {
+    const check = supportSettingDefs["support.chatwoot.baseUrl"].validate!;
+    const validate = (v: string) => check(v, { parent: null });
+    const ok = [
+      "https://support.academorix.com",
+      "https://support.academorix.com/",
+      "https://support.academorix.online",
+      "https://support.staging.academorix.online",
+    ];
+    const bad = [
+      "https://evil.example",
+      "http://support.academorix.com",
+      "https://support.academorix.com.evil.example",
+      "https://support.academorix.com/packs",
+      "https://crm.academorix.com",
+      "https://support.academorix.com:8443",
+      "https://x.support.academorix.com",
+    ];
+    for (const u of ok) {
+      expect(validate(u), u).toBeNull();
+      expect(pinnedChatwootOrigin(u), u).not.toBeNull();
+    }
+    for (const u of bad) {
+      expect(validate(u), u).not.toBeNull();
+      expect(pinnedChatwootOrigin(u), u).toBeNull();
+    }
+    expect(validate("")).toBeNull();
   });
 
   it("custom attributes are exactly the allow-list (Intercom's data, the user id is the identifier)", () => {

@@ -22,8 +22,14 @@ import { defineSettings } from "@academorix/settings";
 
 const URL_RE = /^https:\/\/[^\s/$.?#].[^\s]*$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-/** An https origin only (no path, query or credentials): it becomes a script and frame source. */
-const CHATWOOT_URL_RE = /^https:\/\/[a-z0-9.-]+(:\d{2,5})?\/?$/i;
+/**
+ * The pinned Chatwoot origins only (production, or a `support` host under the staging domain
+ * academorix.online): the console loads a script from it and the app hands it the member's
+ * identity, so an operator can never point it at another host. Same rule as
+ * `CHATWOOT_ORIGIN_PATTERN` in @academorix/api (policy.test.ts checks they agree).
+ */
+const CHATWOOT_URL_RE =
+  /^https:\/\/(?:support\.academorix\.com|support(?:\.[a-z0-9-]+)?\.academorix\.online)\/?$/;
 /** Chatwoot website tokens are short alphanumeric strings (the inbox's public id). */
 const CHATWOOT_TOKEN_RE = /^[A-Za-z0-9_-]{8,64}$/;
 
@@ -147,7 +153,7 @@ export default defineSettings("support", {
     validate: (v) =>
       v === "" || CHATWOOT_URL_RE.test(String(v))
         ? null
-        : "must be an https:// address with no path, like https://support.academorix.com",
+        : "must be https://support.academorix.com (or a support host under academorix.online)",
     sensitivity: "public",
     i18n: {
       label: "setting.support.chatwoot.baseUrl",

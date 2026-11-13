@@ -88,6 +88,10 @@ test("only an https origin, a token-shaped token and a hex HMAC reach the SDK", 
   assert.equal(with_({ baseUrl: "http://support.academorix.com" }), false);
   assert.equal(with_({ baseUrl: "https://support.academorix.com/x?y" }), false);
   assert.equal(with_({ baseUrl: "javascript:alert(1)" }), false);
+  // Pinned: an operator-chosen host never becomes a script source.
+  assert.equal(with_({ baseUrl: "https://chat.example.com" }), false);
+  assert.equal(with_({ baseUrl: "https://support.academorix.com.evil.example" }), false);
+  assert.equal(with_({ baseUrl: "https://support.staging.academorix.online" }), true);
   assert.equal(with_({ websiteToken: "bad token<script>" }), false);
   assert.equal(with_({ identifierHash: "not-a-hash" }), false);
   assert.equal(chatwootOrigin("https://support.academorix.com/"), "https://support.academorix.com");

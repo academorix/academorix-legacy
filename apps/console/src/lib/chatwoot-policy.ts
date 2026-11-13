@@ -6,19 +6,20 @@
  *     already checked the provider, the academy setting, the token and the session), never on a
  *     sensitive route (`isSensitiveRoute`, shared with Intercom) and never while impersonating.
  *   - The script comes from the Chatwoot server itself (`<baseUrl>/packs/js/sdk.js`), loaded at
- *     run time: nothing of Chatwoot is in the console bundle.
+ *     run time: nothing of Chatwoot is in the console bundle. Only the PINNED origin
+ *     (`pinnedChatwootOrigin`: support.academorix.com, or a support host under academorix.online
+ *     for staging) is ever loaded, whatever the server answers.
  *   - Identity is the server's: `identifier` (user id) + `identifier_hash` (HMAC). The display
  *     name is built from allow-listed attributes only (role and academy name, never a person's
  *     name); custom attributes keep only `CHATWOOT_ATTRIBUTE_KEYS`.
  */
+import { pinnedChatwootOrigin } from "@academorix/api";
+
 import { isSensitiveRoute } from "./intercom-policy";
 
-/** An https origin (no path, query or credentials): it becomes a script source. */
-export function chatwootOrigin(url: string | null | undefined): string | null {
-  if (typeof url !== "string") return null;
-  const trimmed = url.trim().replace(/\/+$/, "");
-  return /^https:\/\/[a-z0-9.-]+(:\d{2,5})?$/i.test(trimmed) ? trimmed : null;
-}
+/** The pinned Chatwoot origin, or null: it becomes a script source, so nothing else passes. */
+export const chatwootOrigin = (url: string | null | undefined): string | null =>
+  pinnedChatwootOrigin(url);
 
 /** Website tokens are short and URL-safe; anything else never reaches the SDK. */
 export const isChatwootToken = (t: string | null | undefined): t is string =>

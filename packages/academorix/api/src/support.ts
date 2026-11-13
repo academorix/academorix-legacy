@@ -647,6 +647,25 @@ export const CHATWOOT_ATTRIBUTE_KEYS = [
 ] as const;
 export type ChatwootAttributeKey = (typeof CHATWOOT_ATTRIBUTE_KEYS)[number];
 
+/** The self-hosted Chatwoot in production (UAE). */
+export const CHATWOOT_PRODUCTION_ORIGIN = "https://support.academorix.com";
+
+/**
+ * The only Chatwoot origins the apps and the server accept: production, or a `support` host under
+ * Academorix's own staging domain `academorix.online`. Never an operator-chosen host: the console
+ * loads a script from it and the app hands it the member's identity. Keep in step with the
+ * `support.chatwoot.baseUrl` validator (services/platform/support/settings.ts).
+ */
+export const CHATWOOT_ORIGIN_PATTERN =
+  /^https:\/\/(?:support\.academorix\.com|support(?:\.[a-z0-9-]+)?\.academorix\.online)$/;
+
+/** The pinned Chatwoot origin (lower case, no trailing slash), or null for anything else. */
+export function pinnedChatwootOrigin(url: string | null | undefined): string | null {
+  if (typeof url !== "string") return null;
+  const origin = url.trim().replace(/\/+$/, "").toLowerCase();
+  return CHATWOOT_ORIGIN_PATTERN.test(origin) ? origin : null;
+}
+
 /** Chatwoot widget identity, computed on the server (HMAC identity validation). */
 export interface ChatwootIdentity {
   /** The self-hosted Chatwoot origin; the widget script loads from `${baseUrl}/packs/js/sdk.js`. */

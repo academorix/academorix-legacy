@@ -45,6 +45,10 @@
   key is a privacy change: DPO sign-off first. `IntercomIdentitySecret` and
   `ChatwootIdentityValidationToken` are set by a human; never read them except through
   `secrets.ts` (`readAppSecret`), never log them.
+- Chatwoot's origin is pinned (`pinnedChatwootOrigin` in @academorix/api, and the
+  `support.chatwoot.baseUrl` validator): support.academorix.com or a staging `support` host under
+  academorix.online, never an operator-chosen host. The identity hash never expires: the only
+  revocation is rotating the inbox token (docs/runbooks/ops-integrations-uae.md, "Rotation").
 - `support.*` settings are declared in `settings.ts` (spec 049) and read through
   `settings-read.ts` (Effective Values for the caller's academy, cached, dropped on
   `settings-changed`). The console reads the Intercom app id from `GET /support/intercom/identity`

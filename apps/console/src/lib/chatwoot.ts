@@ -15,10 +15,12 @@ import {
  *
  *   - Loaded only while `shouldLoadChatwoot` holds (server says enabled, not a sensitive route, no
  *     impersonation). The SDK script is fetched from the Chatwoot server at run time, once.
- *   - On `chatwoot:ready` the server-signed identity is set (`setUser` with `identifier_hash`),
- *     then the allow-listed custom attributes and the console's language.
+ *   - The bubble stays hidden (`hideMessageBubble`) until the server-signed identity is set on
+ *     `chatwoot:ready` (`setUser` with `identifier_hash`), then the allow-listed custom attributes
+ *     and the console's language: nobody can start an anonymous conversation first.
  *   - Hidden and reset (Chatwoot forgets the contact on this browser) on a sensitive route, on
- *     impersonation and on sign-out (the shell unmounts).
+ *     impersonation and on sign-out (the shell unmounts, and console-session's `clear()` calls
+ *     `resetChatwoot`).
  */
 
 interface ChatwootApi {
@@ -44,13 +46,15 @@ let pending: { identity: ChatwootIdentityLike; locale: string } | null = null;
 function identify(identity: ChatwootIdentityLike, locale: string): void {
   const cw = (window as ChatwootWindow).$chatwoot;
   if (!cw) return;
+  if (identified !== identity.identifierHash) {
+    cw.setUser(identity.identifier, chatwootUser(identity));
+    const attrs = pickChatwootAttributes(identity.attributes, CHATWOOT_ATTRIBUTE_KEYS);
+    if (Object.keys(attrs).length > 0) cw.setCustomAttributes(attrs);
+    cw.setLocale(locale);
+    identified = identity.identifierHash;
+  }
+  // Only now, with the verified identity set.
   cw.toggleBubbleVisibility("show");
-  if (identified === identity.identifierHash) return;
-  cw.setUser(identity.identifier, chatwootUser(identity));
-  const attrs = pickChatwootAttributes(identity.attributes, CHATWOOT_ATTRIBUTE_KEYS);
-  if (Object.keys(attrs).length > 0) cw.setCustomAttributes(attrs);
-  cw.setLocale(locale);
-  identified = identity.identifierHash;
 }
 
 function onReady(): void {
@@ -69,6 +73,8 @@ function load(identity: ChatwootIdentityLike, locale: string, rtl: boolean): voi
   }
   const w = window as ChatwootWindow;
   w.chatwootSettings = {
+    // Shown by `identify` once the verified identity is set.
+    hideMessageBubble: true,
     position: rtl ? "left" : "right",
     type: "standard",
     locale,
@@ -88,11 +94,21 @@ function load(identity: ChatwootIdentityLike, locale: string, rtl: boolean): voi
 function shutdown(): void {
   pending = null;
   const cw = (window as ChatwootWindow).$chatwoot;
-  if (!cw || identified === null) return;
+  if (!cw) return;
   cw.toggle("close");
   cw.toggleBubbleVisibility("hide");
+  if (identified === null) return;
   cw.reset();
   identified = null;
+}
+
+/**
+ * Sign-out (console-session `clear()`): forget the Chatwoot contact on this browser at once, so
+ * the next person on this computer never sees the last one's conversation. A no-op when the
+ * widget never loaded.
+ */
+export function resetChatwoot(): void {
+  shutdown();
 }
 
 /** Mount once inside the signed-in shell (through `useSupportChat`). */

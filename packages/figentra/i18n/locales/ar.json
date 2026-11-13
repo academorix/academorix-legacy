@@ -21919,7 +21919,7 @@
   "setting.support.chatwoot.baseUrl.description": "خادم Chatwoot المستضاف ذاتيًا، مثل https://support.academorix.com.",
   "setting.support.chatwoot.websiteToken": "رمز موقع Chatwoot",
   "setting.support.chatwoot.websiteToken.description": "الرمز العام لصندوق الموقع، من Chatwoot › الإعدادات › صناديق الوارد › الإعداد.",
-  "support.chat.privacy.chatwoot": "تعمل المحادثة على خوادم أكاديموريكس في الإمارات. لا ترى إلا معرّف المستخدم والدور والأكاديمية واللغة.",
+  "support.chat.privacy.chatwoot": "تعمل المحادثة على خوادم أكاديموريكس في الإمارات. تتلقّى معرّف المستخدم ودورك والأكاديمية وخطتها ولغتك والمحادثة، إضافةً إلى بيانات المتصفح وعنوان IP التي يتلقاها أي موقع. ولا تتلقّى أبداً بريدك الإلكتروني أو هاتفك أو بيانات أي طفل.",
   "support.mobile.chat.title": "محادثة الدعم",
   "support.mobile.chat.updateApp": "حدّث التطبيق من المتجر لاستخدام محادثة الدعم.",
   "support.mobile.chat.unavailable": "محادثة الدعم غير متاحة الآن."

@@ -1,3 +1,4 @@
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { ArrowUturnCcwLeft, ArrowUturnCwRight } from "@gravity-ui/icons";
 import { Button, Tabs, Tooltip } from "@heroui/react";
 import { clsx } from "clsx";
@@ -42,7 +43,7 @@ export interface StudioShellV2Props {
   onPanelTab(tab: V2PanelTab): void;
 }
 
-const TAB_LABEL: Readonly<Record<V2PanelTab, string>> = {
+const TAB_LABEL: Readonly<Record<V2PanelTab, AcademorixMessageKey>> = {
   inspector: "console.studio.v2.panel.inspector",
   roster: "console.studio.v2.panel.roster",
   ai: "console.studio.v2.panel.ai",

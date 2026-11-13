@@ -6,6 +6,7 @@
  *
  * Plain data with type-only imports, so `scripts/studio-v2.test.mjs` runs it directly.
  */
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import type { EquipmentKind } from "@academorix/domain";
 
 /** A board tool (the canvas `Tool` union, repeated here as data). */
@@ -34,7 +35,7 @@ export type RailGroupId = "select" | "people" | "equipment" | "lines" | "areas" 
 export interface RailItem {
   tool: RailTool;
   /** i18n key of the tool's name. */
-  label: string;
+  label: AcademorixMessageKey;
   /** Keyboard shortcut (same as the old toolbar). */
   key: string | null;
   /** Can be dragged onto the board (a thing that sits at a point). */
@@ -43,11 +44,16 @@ export interface RailItem {
 
 export interface RailGroup {
   id: RailGroupId;
-  label: string;
+  label: AcademorixMessageKey;
   items: RailItem[];
 }
 
-const item = (tool: RailTool, label: string, key: string | null, draggable = false): RailItem => ({
+const item = (
+  tool: RailTool,
+  label: AcademorixMessageKey,
+  key: string | null,
+  draggable = false,
+): RailItem => ({
   tool,
   label,
   key,

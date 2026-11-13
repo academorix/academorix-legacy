@@ -8,7 +8,7 @@ import {
   type ReleasePolicy,
 } from "@academorix/api";
 import { fromPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
-import { api, type Header } from "encore.dev/api";
+import { api, APIError, type Header } from "encore.dev/api";
 import { error, info } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 import { tenancy } from "~encore/clients";
@@ -372,7 +372,7 @@ export const capabilityFlags = api(
           throw APIError.invalidArgument(`${k} is not a boolean capability flag`);
       }
       const a = getAuthData() as AuthData | null;
-      if (!a) throw APIError.unauthenticated("sign in");
+      if (!a) throw coded.unauthenticated("config_sign_in", "sign in");
       const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
       const on: Record<string, boolean> = {};
       for (const k of req.keys) on[k] = values[k as keyof typeof values] === true;

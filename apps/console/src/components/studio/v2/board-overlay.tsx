@@ -1,3 +1,4 @@
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import type { ArrowType } from "@academorix/domain";
 import { MagnifierMinus, MagnifierPlus } from "@gravity-ui/icons";
 import { Button, Tooltip } from "@heroui/react";
@@ -12,7 +13,7 @@ import { FIXTURE_PAINT } from "../pitch/realistic-paint";
  * legend at its bottom start — what each token colour and arrow style means, in words beside
  * each swatch (colour is never the only signal). The swatches use the board's own content paint.
  */
-const ARROWS: readonly [ArrowType, string][] = [
+const ARROWS: readonly [ArrowType, AcademorixMessageKey][] = [
   ["pass", "console.studio.board.tool.passArrow"],
   ["run", "console.studio.board.tool.runArrow"],
   ["dribble", "console.studio.board.tool.dribbleArrow"],

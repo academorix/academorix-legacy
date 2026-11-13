@@ -1,4 +1,3 @@
-import type { AcademorixClient } from "../client";
 import { SESSION_METHODS } from "../generated/academorix-client";
 import { DEFAULT_HTTP_SERVICES, HTTP_ROUTES, type HttpRoutes } from "./routes";
 
@@ -46,7 +45,13 @@ export function apiCoverage(
   const services = opts.services ?? DEFAULT_HTTP_SERVICES;
   const names = [...new Set([...Object.keys(routes), ...SESSION_ONLY])].sort();
   const rows = names.map((method): CoverageRow => {
-    const route = SESSION_ONLY.has(method) ? undefined : routes[method as keyof AcademorixClient];
+    // Read as service + endpoint only: indexing the mapped type by every contract key is a union
+    // too large for the checker once the contract passes ~1000 methods.
+    const route = SESSION_ONLY.has(method)
+      ? undefined
+      : (routes as Readonly<Record<string, { service: string; endpoint: string } | undefined>>)[
+          method
+        ];
     if (!route) return { method, backing: "none", endpoint: null, service: null };
     const on = services === "all" || services.includes(route.service);
     return {

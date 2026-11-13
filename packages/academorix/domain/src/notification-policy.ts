@@ -150,6 +150,11 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   // it is ready, so never a text (the coach's brief is staff; the weekly summary is AI content).
   "schedule.ai_brief_ready": NONE,
   "schedule.ai_weekly_ready": NONE,
+  "schedule.ai_term_drafts_ready": NONE, // staff (the coach's term report drafts)
+  // Match Day live alerts: in-app + push only, never a text.
+  "schedule.match_goal": NONE,
+  "schedule.match_goal_own_child": NONE,
+  "schedule.match_full_time": NONE,
   "rsvp.rsvp_reminder": OPT_IN,
   "rsvp.rsvp_summary": NONE, // staff
   "attendance.marked_absent": OPT_IN,
@@ -166,6 +171,9 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "progress.wearable_reconnect": OPT_IN,
   "progress.return_to_play_update": NONE, // special category
   "progress.injury_status": NONE, // special category
+  "progress.match_injury_flag": NONE, // special category: a flag, never broadcast
+  "progress.match_report_ready": NONE, // in-app + push only
+  "progress.story_posted": NONE, // in-app + push only
   "payments.invoice_issued": OPT_IN,
   "payments.payment_due": OPT_IN,
   "payments.payment_received": OPT_IN,
@@ -237,6 +245,9 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "account.invite_accepted": NONE,
   "account.invite_expiring": NONE,
   "account.organization_member_changed": NONE,
+  // Academorix AI credits (ADR 0038): owners / admins, in-app and email only.
+  "account.ai_credits_low": NONE,
+  "account.ai_credits_used_up": NONE,
   "marketing.promotion": CONSENT,
 };
 

@@ -7,7 +7,7 @@ import {
   type CredentialKind,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
-import { api } from "encore.dev/api";
+import { api, APIError } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
@@ -629,7 +629,11 @@ export const photoConsents = api(
     guard(async () => {
       const a = tenantCaller();
       const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
-      if (ids.length > 500) throw APIError.invalidArgument("500 athletes per call at most");
+      if (ids.length > 500)
+        throw coded.invalidArgument(
+          "safety_500_athletes_per_call_at_most",
+          "500 athletes per call at most",
+        );
       if (!ids.length) return { allowed: [] };
       return withTenant(await getOrm(), a, async (em) => {
         const entries = await consentEntries(em, ids);
@@ -651,7 +655,11 @@ export const videoConsents = api(
     guard(async () => {
       const a = tenantCaller();
       const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
-      if (ids.length > 500) throw APIError.invalidArgument("500 athletes per call at most");
+      if (ids.length > 500)
+        throw coded.invalidArgument(
+          "safety_500_athletes_per_call_at_most",
+          "500 athletes per call at most",
+        );
       if (!ids.length) return { allowed: [] };
       return withTenant(await getOrm(), a, async (em) => {
         const entries = await consentEntries(em, ids);

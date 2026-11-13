@@ -2,6 +2,7 @@
  * Coach Studio v2 (plan §13, ADR 0039) as plain data: the mode tabs and panel tabs, where the AI
  * cursor sits while it drafts, the AI tab's step list ("Worked for 6s"). Type-only imports, so `scripts/studio-v2.test.mjs` runs it directly.
  */
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 /** Header mode tabs, in order. */
 export const V2_MODES = ["board", "plan", "lineup", "replay"] as const;
@@ -44,7 +45,7 @@ export function aiCursorAt(
 export interface AiStep {
   key: string;
   /** i18n key + values. */
-  label: string;
+  label: AcademorixMessageKey;
   values?: Record<string, string | number>;
   state: "done" | "working";
 }

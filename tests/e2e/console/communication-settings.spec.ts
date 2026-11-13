@@ -1,6 +1,46 @@
+import type { Page } from "@playwright/test";
+
 import { pinClock } from "../support/clock";
 import { expect, openConsole, test } from "../support/console-test";
 import { commitFlow, pickMany, picker, setChecked, toast } from "../support/ui";
+
+interface AudienceWire {
+  scopeIds: string[];
+  teamIds: string[];
+  personas: string[];
+}
+
+const audienceOf = (body: string | null): AudienceWire => {
+  try {
+    return JSON.parse(body ?? "") as AudienceWire;
+  } catch {
+    return { scopeIds: [], teamIds: [], personas: [] };
+  }
+};
+
+/** The next audience preview the page asks for whose audience matches `which`. */
+async function audiencePreview(
+  page: Page,
+  which: (audience: AudienceWire) => boolean,
+): Promise<{ recipients: number; guardians: number }> {
+  const response = await page.waitForResponse(
+    (r) =>
+      r.url().includes("/notifications/admin/audience/preview") &&
+      r.request().method() === "POST" &&
+      r.ok() &&
+      which(audienceOf(r.request().postData())),
+  );
+  const body = (await response.json()) as {
+    recipients: number;
+    byPersona: Record<string, number>;
+  };
+  return { recipients: body.recipients, guardians: body.byPersona.guardian ?? 0 };
+}
+
+/** The headline count ("42 people", "1 person"). */
+const peopleLine = (n: number) => new RegExp(`^${n} (people|person)$`);
+/** The per-persona line under it ("42 guardians", "1 guardian"); guardians come first. */
+const guardiansLine = (n: number) => new RegExp(`^${n} guardians?\\b`);
 
 test.describe("communication & settings (owner)", () => {
   test.beforeEach(async ({ page }) => {
@@ -9,16 +49,30 @@ test.describe("communication & settings (owner)", () => {
 
   test("send an announcement to one team's guardians", async ({ page }) => {
     await openConsole(page, "/communication/announcements");
+    // The live count is the page's own audience preview (useAudiencePreview →
+    // POST /notifications/admin/audience/preview); the seed's numbers drift, so read them there.
+    const wholeAcademy = audiencePreview(page, (a) => a.teamIds.length === 0);
     await page
       .getByRole("button", { name: /Send announcement|New announcement/ })
       .first()
       .click();
     const flow = page.getByRole("dialog", { name: "Send announcement" });
 
-    // Audience — narrowing to a team updates the live count.
-    await expect(flow.getByText("41 guardians")).toBeVisible();
+    // Audience — guardians of the whole academy, then narrowing to a team updates the live count.
+    const all = await wholeAcademy;
+    expect(all.guardians, "the academy has guardians to reach").toBeGreaterThan(0);
+    await expect(flow.getByText(peopleLine(all.recipients))).toBeVisible();
+    await expect(flow.getByText(guardiansLine(all.guardians))).toBeVisible();
+
+    const oneTeam = audiencePreview(page, (a) => a.teamIds.length === 1);
     await pickMany(page, picker(flow, /Teams\*?$/), ["U10 Boys · Downtown Sports Park"]);
-    await expect(flow.getByText("41 guardians")).toBeHidden();
+    const team = await oneTeam;
+    expect(team.guardians, "the team has guardians").toBeGreaterThan(0);
+    expect(team.guardians, "one team is fewer guardians than the academy").toBeLessThan(
+      all.guardians,
+    );
+    await expect(flow.getByText(guardiansLine(team.guardians))).toBeVisible();
+    await expect(flow.getByText(guardiansLine(all.guardians))).toBeHidden();
     await flow.getByRole("button", { name: "Continue" }).click();
 
     // Channels — in-app always; keep push, drop email.

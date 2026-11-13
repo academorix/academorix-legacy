@@ -10,7 +10,7 @@ import { getOrm } from "./orm";
 /*
  * Website leads → Twenty CRM (self-hosted at crm.academorix.com, in the UAE).
  *
- * The landing's demo / DPA / beta / waitlist leads reach `submitWebsiteLead` (website-leads.ts):
+ * The landing's demo / DPA leads reach `submitWebsiteLead` (website-leads.ts):
  * either as the email fallback, or — after the landing emailed the team itself — as a CRM-only
  * hand-off (`emailed: true`). While the platform flag `marketing.crm.twenty` is on AND Twenty is
  * configured (secrets `TwentyBaseUrl` + `TwentyApiKey`), the lead is queued in `crm_leads`; this
@@ -20,10 +20,12 @@ import { getOrm } from "./orm";
  *   - Only the lead's business contact fields (`CRM_LEAD_FIELDS`): name, work email, phone,
  *     academy / organisation, role, size, country, plan. Never the free-text message, and never
  *     academy member, athlete, guardian or family data (a website visitor is not a member).
- *   - Idempotent: the Person is found by email before it is created (and an existing Person is
- *     only filled in, never overwritten); the Opportunity name carries the lead's short reference
- *     and is looked up before it is created; both Twenty ids are checkpointed on the row, so a
- *     retry after a lost response never makes a second record.
+ *   - Only demo and DPA requests (`CRM_KINDS`), only from our own landing (the edge proof is
+ *     checked in website-leads.ts), only with a UUID reference.
+ *   - Idempotent: the Person is found by email before it is created, and an existing Person is
+ *     never changed (a form is unverified); the Opportunity name carries the lead's full
+ *     reference and is looked up by it before it is created; both Twenty ids are checkpointed on
+ *     the row, so a retry after a lost response never makes a second record.
  *   - Retries: the website-leads pattern — the cron retries due rows with backoff (5 min,
  *     10, 20 … capped at 6 h, 12 attempts), and anything older than 30 days is purged.
  *   - Logs carry the kind, short reference, step and HTTP status only — never a field, a URL
@@ -144,6 +146,13 @@ const field = (lead: CrmLead, name: string) =>
 
 export const shortRef = (ref: string) => ref.slice(0, 8);
 
+/** Only these forms reach the CRM: sales leads. Beta sign-ups and the AI waitlist never do. */
+export const CRM_KINDS: readonly CrmLeadKind[] = ["demo", "dpa"];
+
+/** The landing's lead reference is a v4 UUID (`randomUUID()`); anything else is never queued. */
+export const isLeadRef = (ref: string) =>
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ref);
+
 /** "Ada Lovelace" → { firstName: "Ada", lastName: "Lovelace" } (pure). */
 export function splitName(full: string): { firstName: string; lastName: string } {
   const parts = full.trim().split(/\s+/).filter(Boolean);
@@ -198,26 +207,7 @@ export function personBody(lead: CrmLead, withPhone = true): Record<string, unkn
   };
 }
 
-/**
- * The fields an existing Person lacks, from the lead (pure): a lead never overwrites what the
- * team already has (a corrected name, a known title or number).
- */
-export function personFill(
-  existing: Record<string, unknown>,
-  lead: CrmLead,
-  withPhone = true,
-): Record<string, unknown> {
-  const want = personBody(lead, withPhone);
-  const out: Record<string, unknown> = {};
-  const name = existing.name as { firstName?: string; lastName?: string } | undefined;
-  if (!name?.firstName && !name?.lastName && field(lead, "name")) out.name = want.name;
-  if (!existing.jobTitle && want.jobTitle) out.jobTitle = want.jobTitle;
-  const phones = existing.phones as { primaryPhoneNumber?: string } | undefined;
-  if (!phones?.primaryPhoneNumber && want.phones) out.phones = want.phones;
-  return out;
-}
-
-/** The Opportunity's name: what, who, how big, where, and the reference that dedupes it (pure). */
+/** The Opportunity's name: what, who, how big, where, and the full reference that dedupes it (pure). */
 export function opportunityName(lead: CrmLead): string {
   const org = field(lead, "academy") || field(lead, "organisation") || field(lead, "name");
   const size = SIZE_LABEL[field(lead, "size")] ?? "";
@@ -225,7 +215,8 @@ export function opportunityName(lead: CrmLead): string {
   const detail = [org, size, field(lead, "country"), plan ? `${plan} plan` : ""]
     .filter(Boolean)
     .join(", ");
-  return `${KIND_LABEL[lead.kind]}: ${detail} [ref ${shortRef(lead.ref)}]`.slice(0, 250);
+  // The full reference, last, so a long detail never cuts it (it is what dedupes the Opportunity).
+  return `${KIND_LABEL[lead.kind]}: ${detail}`.slice(0, 200) + ` [ref ${lead.ref.toLowerCase()}]`;
 }
 
 // --- Twenty REST client --------------------------------------------------------------------------
@@ -296,14 +287,11 @@ export function twentyClient(cfg: TwentyConfig, fetchImpl: FetchLike) {
     async createPerson(person: Record<string, unknown>) {
       return idOf(await call("create person", "POST", "/people", person), "create person");
     },
-    async updatePerson(id: string, patch: Record<string, unknown>) {
-      await call("update person", "PATCH", `/people/${encodeURIComponent(id)}`, patch);
-    },
     async findOpportunityByRef(ref: string) {
       const body = await call(
         "find opportunity",
         "GET",
-        `/opportunities?${filter(`name[ilike]:${quoted(`%[ref ${shortRef(ref)}]%`)}`)}`,
+        `/opportunities?${filter(`name[ilike]:${quoted(`%[ref ${ref.toLowerCase()}]`)}`)}`,
       );
       return listOf(body)[0] ?? null;
     },
@@ -344,18 +332,10 @@ export async function syncLeadToTwenty(
     const email = lead.email.trim().toLowerCase();
     const existing = await twenty.findPersonByEmail(email);
     if (existing && typeof existing.id === "string") {
+      // An existing Person is never changed: a website form is unverified, so it may not rename,
+      // retitle or renumber a contact the team already has. The lead's details are on the
+      // Opportunity's name.
       state.personId = existing.id;
-      const fill = personFill(existing, lead);
-      if (Object.keys(fill).length > 0) {
-        try {
-          await twenty.updatePerson(existing.id, fill);
-        } catch (e) {
-          // A phone Twenty refuses must not hold the lead back: try once without it.
-          if (!(e instanceof TwentyError) || e.status !== 400 || !fill.phones) throw e;
-          const rest = personFill(existing, lead, false);
-          if (Object.keys(rest).length > 0) await twenty.updatePerson(existing.id, rest);
-        }
-      }
     } else {
       try {
         state.personId = await twenty.createPerson(personBody(lead));
@@ -408,14 +388,17 @@ export async function crmFlagOn(): Promise<boolean> {
 }
 
 /**
- * Queue a website lead for the CRM when the flag is on and Twenty is configured; otherwise store
- * nothing. Idempotent on `ref`. Never throws: the CRM must never fail a lead.
+ * Queue a website lead for the CRM: a demo or DPA request with a UUID reference, while the flag
+ * is on and Twenty is configured; otherwise store nothing. The caller has already checked that
+ * the request came from our own landing (the edge proof, website-leads.ts). Idempotent on `ref`.
+ * Never throws: the CRM must never fail a lead.
  */
 export async function queueCrmLead(
   lead: CrmLead,
   ready: () => Promise<boolean> = async () => twentyConfig() !== null && (await crmFlagOn()),
 ): Promise<boolean> {
   try {
+    if (!CRM_KINDS.includes(lead.kind) || !isLeadRef(lead.ref)) return false;
     if (!(await ready())) return false;
     const fields = crmLeadFields(lead.fields);
     const db = await conn();

@@ -8,7 +8,6 @@ import {
   crmLeadFields,
   opportunityName,
   personBody,
-  personFill,
   queueCrmLead,
   splitName,
   syncDueCrmLeads,
@@ -20,6 +19,7 @@ import {
   type TwentyConfig,
 } from "./crm-twenty";
 import { getOrm } from "./orm";
+import { leadPolicy } from "./website-leads";
 
 /*
  * Website leads → Twenty CRM. Twenty is never called: every sync here runs against an in-memory
@@ -145,39 +145,33 @@ describe("CRM lead shaping (pure)", () => {
     expect(twentyPhone("12", "Bahrain")).toBeNull();
   });
 
-  it("an existing Person is only filled in, never overwritten", () => {
-    const lead = demo();
-    expect(
-      personFill(
-        { name: { firstName: "Sarah", lastName: "H." }, jobTitle: "Founder", phones: {} },
-        lead,
-      ),
-    ).toEqual({ phones: personBody(lead).phones });
-    expect(
-      personFill(
-        {
-          name: { firstName: "Sarah", lastName: "" },
-          jobTitle: "Founder",
-          phones: { primaryPhoneNumber: "1" },
-        },
-        lead,
-      ),
-    ).toEqual({});
+  it("the Opportunity name says what and who, and ends with the full reference", () => {
+    const ref = "abcd1234-0000-4000-8000-000000000000";
+    expect(opportunityName(demo({ ref }))).toBe(
+      `Demo request: Falcons Academy, 50-150 athletes, United Arab Emirates [ref ${ref}]`,
+    );
+    const long = opportunityName({
+      kind: "dpa",
+      ref: "FFFF0000-1111-4222-8333-444455556666",
+      email: "a@b.example",
+      fields: [{ name: "organisation", value: "O".repeat(400) }],
+    });
+    expect(long.endsWith("[ref ffff0000-1111-4222-8333-444455556666]")).toBe(true);
   });
 
-  it("the Opportunity name says what and who, and carries the visitor's short reference", () => {
-    const lead = demo({ ref: "abcd1234-0000-4000-8000-000000000000" });
-    expect(opportunityName(lead)).toBe(
-      "Demo request: Falcons Academy, 50-150 athletes, United Arab Emirates [ref abcd1234]",
-    );
-    expect(
-      opportunityName({
-        kind: "dpa",
-        ref: "ffff0000-x",
-        email: "a@b.example",
-        fields: [{ name: "organisation", value: "Org" }],
-      }),
-    ).toBe("DPA request: Org [ref ffff0000]");
+  it("only our own landing's hand-off and fallback reach the CRM (the edge proof)", () => {
+    expect(leadPolicy({ emailed: true, trusted: false })).toEqual({
+      keepForEmail: false,
+      crm: false,
+    });
+    expect(leadPolicy({ emailed: true, trusted: true })).toEqual({
+      keepForEmail: false,
+      crm: true,
+    });
+    expect(leadPolicy({ emailed: false, trusted: false })).toEqual({
+      keepForEmail: true,
+      crm: false,
+    });
   });
 
   it("config needs an https origin and a key", () => {
@@ -221,6 +215,23 @@ describe("syncLeadToTwenty (fake Twenty)", () => {
     });
     expect(t.people).toHaveLength(1);
     expect(t.opportunities).toHaveLength(2);
+  });
+
+  it("an existing Person is never changed by a lead (a form is unverified)", async () => {
+    const t = fakeTwenty();
+    const known = {
+      id: "people-known",
+      name: { firstName: "Sarah", lastName: "H." },
+      emails: { primaryEmail: "coach@falcons.example" },
+      jobTitle: "Founder",
+    };
+    t.people.push({ ...known });
+    const r = await syncLeadToTwenty(demo(), { config: CFG, fetch: t.fetch });
+    expect(r.personId).toBe("people-known");
+    expect(t.people).toEqual([known]);
+    expect(t.calls.filter((c) => c.method !== "GET").map((c) => c.path)).toEqual([
+      "/opportunities",
+    ]);
   });
 
   it("resumes from its checkpoint: a failed Opportunity step never repeats the Person", async () => {
@@ -275,6 +286,21 @@ describe("CRM queue and job", () => {
     expect(await crmRows(lead.ref)).toHaveLength(0);
   });
 
+  it("never queues a beta sign-up, an AI waitlist entry or a reference that is not a UUID", async () => {
+    const yes = async () => true;
+    for (const lead of [
+      demo({ kind: "beta" }),
+      demo({ kind: "waitlist" }),
+      demo({ ref: "not-a-uuid-at-all" }),
+    ]) {
+      expect(await queueCrmLead(lead, yes)).toBe(false);
+      expect(await crmRows(lead.ref)).toHaveLength(0);
+    }
+    const dpa = demo({ kind: "dpa" });
+    expect(await queueCrmLead(dpa, yes)).toBe(true);
+    await (await conn()).execute(`DELETE FROM crm_leads WHERE ref = ?`, [dpa.ref]);
+  });
+
   it("queues allow-listed fields once per ref; the job syncs and deletes the row", async () => {
     const lead = demo();
     expect(await queueCrmLead(lead, async () => true)).toBe(true);
@@ -315,7 +341,7 @@ describe("CRM queue and job", () => {
     expect(up.calls.some((c) => c.method === "POST" && c.path === "/people")).toBe(false);
   });
 
-  it("an `emailed` hand-off is not kept for email (and the CRM is off by default)", async () => {
+  it("an `emailed` hand-off without the edge proof is dropped: not kept for email, not queued", async () => {
     const ref = randomUUID();
     const res = await marketing.submitWebsiteLead({
       kind: "demo",

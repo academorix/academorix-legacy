@@ -11,11 +11,14 @@
   child's name, date of birth or any medical / safeguarding detail as a field.
 - No address, number, IP address or message body per recipient is stored here; results are
   counts and statuses.
-- Website leads reach the Twenty CRM only through `crm-twenty.ts`: behind the global flag
-  `marketing.crm.twenty` (read with `config.platformCapabilityFlag`, trusted only from the store)
-  AND the secrets `TwentyBaseUrl` + `TwentyApiKey` (through `readAppSecret`). Only
-  `CRM_LEAD_FIELDS` go (never the free-text message); never send an academy member, athlete,
-  guardian or family to the CRM. Tests use the fake in `crm-twenty.test.ts`, never Twenty.
+- Website leads reach the Twenty CRM only through `crm-twenty.ts`: demo and DPA requests only
+  (`CRM_KINDS`), with a UUID reference, carrying the landing's edge proof (`leadPolicy` in
+  website-leads.ts; `edgeClient().trusted`), behind the global flag `marketing.crm.twenty` (read
+  with `config.platformCapabilityFlag`, trusted only from the store) AND the secrets
+  `TwentyBaseUrl` + `TwentyApiKey` (through `readAppSecret`). Only `CRM_LEAD_FIELDS` go (never the
+  free-text message); an existing Twenty Person is never changed (a form is unverified); never
+  send an academy member, athlete, guardian or family to the CRM. The `emailed` hand-off has its
+  own rate buckets. Tests use the fake in `crm-twenty.test.ts`, never Twenty.
 - Settings are `marketing.*` keys (`settings-definitions.ts`), stored by the Settings Service and
   read / written through `settings.ts`; credentials are never
   marketing's (notifications owns the SMS port and its encrypted credentials).
@@ -32,7 +35,7 @@
 | Automation content + enrolments (user id, state, due time) | `automations`, `automation_enrolments` | internal | user ids only; content is the academy's own words (allow-listed placeholders) |
 | Recipient first name, language, team    | —                       | pii      | read from people at send time to personalise, never stored                    |
 | Website form fallback (form kind, visitor name / email / answers, attempts) | `website_leads` | pii | global by design (no tenant, no RLS): written only by the public `submitWebsiteLead`, read only by the retry job; deleted once emailed to the team inbox, purged after 30 days; logs carry only kind + short ref |
-| Website leads for the CRM (form kind, short ref, work email, name / phone / academy / role / size / country / plan, Twenty ids, attempts) | `crm_leads` | pii | global by design (no tenant, no RLS): written only by `submitWebsiteLead` while `marketing.crm.twenty` is on and Twenty is configured, read only by the sync job; never the free-text message; deleted once in Twenty, purged after 30 days; logs carry kind + short ref + step / status only |
+| Website leads for the CRM (demo / DPA only: form kind, ref, work email, name / phone / academy / role / size / country / plan, Twenty ids, attempts) | `crm_leads` | pii | global by design (no tenant, no RLS): written only by `submitWebsiteLead`, with the landing's edge proof, while `marketing.crm.twenty` is on and Twenty is configured, read only by the sync job; never the free-text message; deleted once in Twenty, purged after 30 days; logs carry kind + short ref + step / status only |
 | Short links (label, target URL with UTM, expiry, revocation, creator user id) and scan counts per UTC day | `short_links`, `short_link_scans`, `short_link_codes` | internal | a scan records only (link, day) +1: no IP, user agent, device or user id; `short_link_codes` is a global code -> tenant index for the public resolver (no personal data, no RLS); codes are HMAC-signed with `secret("ShortLinkSigningKey")` |
 | Conversions (user id, campaign / send id, kind, source id, amount) | `campaign_conversions` | internal | signup (athlete id) or paid invoice (id + amount) within 14 days of a send, last touch; one row per source event; ids and amounts only, never names; shown only as counts in results |
 | Academy website (draft + published `SiteDocument`, editor / publisher ids) | `site_documents` | public | the academy's own public words, contact details (address, social profiles) and advertised events (`events` sections: name, time, venue, price, booking link — row 11.4) (ADR-0021); no child data by UI rule, events never carry a person, roster or head count; edited with `site.content.edit`; the published copy is served by the PUBLIC `GET /sites/resolve` (v2: only `publicSiteView`, which drops the chosen record refs); v2 also keeps `classic_published` / `classic_draft` (the last v1 copies) and `data_salt` (random; keys the public live data) |

@@ -3,10 +3,12 @@
  * submission goes to the backend (`POST /public/marketing/website-leads`), which keeps it and
  * retries the email until the team inbox has it — so a visitor's request is never lost.
  *
- * CRM hand-off (`handOffLead`): a lead the landing DID email goes to the same endpoint after the
- * response, marked `emailed: true`, so the backend can pass it to the Twenty CRM (flag
- * `marketing.crm.twenty`, off by default: the backend then stores and sends nothing). It is never
- * emailed or acknowledged twice.
+ * CRM hand-off (`handOffLead`): only while the landing's own switch `CRM_HANDOFF` is `on` (default
+ * off), a demo or DPA lead the landing DID email goes to the same endpoint after the response,
+ * marked `emailed: true`, with the edge proof, so the backend can pass it to the Twenty CRM (flag
+ * `marketing.crm.twenty`, off by default). It is never emailed or acknowledged twice. Turn it on
+ * only for an environment whose API runs in the UAE (after the AWS cutover): until then the
+ * hand-off would send every lead to the API's current region for nothing.
  *
  * The API origin is `ACADEMORIX_API_URL` (as for share links). Only what the visitor typed, the
  * form kind, a reference, the page's language and their IP (for the backend's rate limit) leave
@@ -59,11 +61,12 @@ export async function persistLead<K extends FormKind>(
         "Content-Type": "application/json",
         // Forwarded only with our Worker's proof (the EDGE_WORKER_SHARED_SECRET binding the owner
         // sets; the API's `EdgeWorkerSharedSecret`); without it the API limits by this Worker's address.
+        // The proof also lets the API accept the CRM hand-off at all (it drops one without it).
+        ...(process.env.EDGE_WORKER_SHARED_SECRET
+          ? { "X-Academorix-Edge-Proof": process.env.EDGE_WORKER_SHARED_SECRET }
+          : {}),
         ...(clientIp !== "unknown" && process.env.EDGE_WORKER_SHARED_SECRET
-          ? {
-              "X-Forwarded-For": clientIp,
-              "X-Academorix-Edge-Proof": process.env.EDGE_WORKER_SHARED_SECRET,
-            }
+          ? { "X-Forwarded-For": clientIp }
           : {}),
       },
       body: JSON.stringify({
@@ -90,9 +93,17 @@ export async function persistLead<K extends FormKind>(
   }
 }
 
+/** The forms whose leads may go to the CRM: sales requests only (never the beta sign-up). */
+export const CRM_FORMS: readonly FormKind[] = ["demo", "dpa"];
+
+/** The landing's switch for the CRM hand-off (`CRM_HANDOFF=on`); off when unset. */
+export const crmHandoffOn = (env: Record<string, string | undefined> = process.env): boolean =>
+  ["on", "1", "true"].includes((env.CRM_HANDOFF ?? "").trim().toLowerCase());
+
 /**
  * After a lead was emailed: hand it to the backend for the CRM (best effort, after the response;
- * never throws, never delays or fails the visitor's submission).
+ * never throws, never delays or fails the visitor's submission). Nothing is sent unless
+ * `CRM_HANDOFF` is on and the form is a demo or DPA request.
  */
 export async function handOffLead<K extends FormKind>(
   kind: K,
@@ -101,6 +112,7 @@ export async function handOffLead<K extends FormKind>(
   clientIp: string,
   locale: Locale,
 ): Promise<void> {
+  if (!crmHandoffOn() || !CRM_FORMS.includes(kind)) return;
   try {
     await persistLead(kind, values, id, clientIp, locale, true);
   } catch {

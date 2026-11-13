@@ -239,11 +239,9 @@ export const submitWebsiteLead = api(
     const policy = leadPolicy({ emailed: req.emailed === true, trusted });
     const email = req.email.trim().toLowerCase();
     if (req.emailed === true) {
-      // The CRM hand-off: its own buckets; dropped (with the same answer) without the proof.
-      if (!skipIp(ip)) await hit(sendLimits, HANDOFF_IP_LIMIT, ip);
-      await hit(sendLimits, HANDOFF_ALL_LIMIT, "all");
-      if ((req.website ?? "") !== "") return { ok: true, delivered: true };
-      await hit(sendLimits, HANDOFF_EMAIL_LIMIT, email);
+      // The CRM hand-off. Without our landing's edge proof it is dropped (with the same answer)
+      // BEFORE anything is counted: a stranger must not be able to spend the hand-off buckets
+      // (overall, or one email's) and so block the landing's real hand-offs.
       if (!policy.crm) {
         warn("website lead hand-off without the edge proof: dropped", {
           kind: req.kind,
@@ -251,6 +249,11 @@ export const submitWebsiteLead = api(
         });
         return { ok: true, delivered: true };
       }
+      // Proven to be our landing: its own buckets, per visitor IP, per email and overall.
+      if (!skipIp(ip)) await hit(sendLimits, HANDOFF_IP_LIMIT, ip);
+      await hit(sendLimits, HANDOFF_ALL_LIMIT, "all");
+      if ((req.website ?? "") !== "") return { ok: true, delivered: true };
+      await hit(sendLimits, HANDOFF_EMAIL_LIMIT, email);
       // Never throws; stores nothing while the CRM is off; idempotent on ref.
       await queueCrmLead({ kind: req.kind, ref: req.ref, email: req.email, fields: req.fields });
       return { ok: true, delivered: true };

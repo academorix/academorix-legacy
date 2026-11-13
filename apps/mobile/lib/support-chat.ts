@@ -235,3 +235,18 @@ export function chatwootEvent(data: string): string | null {
     return null;
   }
 }
+
+/**
+ * When the chat sheet hands the identity to the widget (pure). The widget says "loaded" when it
+ * can take it; a timer is the fallback for a widget that never says so. Only "loaded" confirms
+ * it: a timer that fires before the page has loaded (a slow connection) injects a script that
+ * does nothing there, so it must not stop the later "loaded" from identifying. `set-user` is
+ * idempotent, so a second hand-over after a successful timer is harmless.
+ */
+export function chatwootIdentify(
+  trigger: "loaded" | "timer",
+  confirmed: boolean,
+): { inject: boolean; confirmed: boolean } {
+  if (confirmed) return { inject: false, confirmed: true };
+  return { inject: true, confirmed: trigger === "loaded" };
+}

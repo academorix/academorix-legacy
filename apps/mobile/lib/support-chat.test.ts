@@ -6,6 +6,7 @@ import { FLAG_CATALOGUE } from "@academorix/api";
 
 import {
   chatwootEvent,
+  chatwootIdentify,
   chatwootIdentityScript,
   chatwootNavigation,
   chatwootWidgetUrl,
@@ -225,6 +226,17 @@ describe("Chatwoot on mobile (same gate, server-signed identity)", () => {
     expect(chatwootNavigation("https://support.academorix.com.evil.example/", o, true)).toBe(
       "external",
     );
+  });
+
+  it('a timer that fires before the page loads never stops "loaded" from identifying', () => {
+    // Slow connection: the timer injects first (a no-op on the unloaded page), then "loaded".
+    const afterTimer = chatwootIdentify("timer", false);
+    expect(afterTimer).toEqual({ inject: true, confirmed: false });
+    const afterLoaded = chatwootIdentify("loaded", afterTimer.confirmed);
+    expect(afterLoaded).toEqual({ inject: true, confirmed: true });
+    // Once the widget confirmed it, nothing is injected again.
+    expect(chatwootIdentify("timer", true)).toEqual({ inject: false, confirmed: true });
+    expect(chatwootIdentify("loaded", true)).toEqual({ inject: false, confirmed: true });
   });
 
   it("reads the widget's events with or without the prefix", () => {

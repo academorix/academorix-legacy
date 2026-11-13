@@ -10,6 +10,7 @@ import { SheetHeader } from "@/components/ui/sheet-header";
 import { useI18n } from "@/lib/i18n";
 import {
   chatwootEvent,
+  chatwootIdentify,
   chatwootIdentityScript,
   chatwootNavigation,
   chatwootWidgetUrl,
@@ -69,18 +70,22 @@ export default function SupportChat() {
     else if (opened && router.canGoBack()) router.back();
   }, [cw, opened]);
 
-  const identify = () => {
-    if (!cw || identified.current) return;
-    identified.current = true;
-    ref.current?.injectJavaScript(
-      chatwootIdentityScript(cw.identity, locale, theme === "dark", cw.config.baseUrl),
-    );
+  const identify = (trigger: "loaded" | "timer") => {
+    if (!cw) return;
+    const next = chatwootIdentify(trigger, identified.current);
+    identified.current = next.confirmed;
+    if (next.inject)
+      ref.current?.injectJavaScript(
+        chatwootIdentityScript(cw.identity, locale, theme === "dark", cw.config.baseUrl),
+      );
   };
 
-  // A widget that never says "loaded" (older Chatwoot) still gets the identity.
+  // A widget that never says "loaded" (older Chatwoot) still gets the identity. The timer never
+  // marks it done: on a slow connection the page may not be there yet, and "loaded" must still
+  // identify when it arrives.
   useEffect(() => {
     if (!cw) return;
-    const timer = setTimeout(identify, 3000);
+    const timer = setTimeout(() => identify("timer"), 3000);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cw]);
@@ -94,6 +99,9 @@ export default function SupportChat() {
             ref={ref}
             source={{ uri: chatwootWidgetUrl(cw.config, locale) }}
             originWhitelist={[cw.config.baseUrl]}
+            // Keep this exact-origin check: the library's `originWhitelist` is a PREFIX match, so
+            // "https://support.academorix.com.evil.example" would pass it. `chatwootNavigation`
+            // compares the parsed origin (tested in lib/support-chat.test.ts).
             onShouldStartLoadWithRequest={(req) => {
               const where = chatwootNavigation(req.url, cw.config.baseUrl, req.isTopFrame ?? true);
               if (where === "external")
@@ -111,7 +119,7 @@ export default function SupportChat() {
               // Only the Chatwoot page may talk to the app.
               if (chatwootNavigation(e.nativeEvent.url, cw.config.baseUrl, true) !== "load") return;
               const event = chatwootEvent(e.nativeEvent.data);
-              if (event === "loaded") identify();
+              if (event === "loaded") identify("loaded");
               if (event === "toggle" || event === "closeWindow") router.back();
             }}
           />

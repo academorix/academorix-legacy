@@ -19,7 +19,7 @@ import {
   type TwentyConfig,
 } from "./crm-twenty";
 import { getOrm } from "./orm";
-import { leadPolicy } from "./website-leads";
+import { HANDOFF_EMAIL_LIMIT, leadPolicy } from "./website-leads";
 
 /*
  * Website leads → Twenty CRM. Twenty is never called: every sync here runs against an in-memory
@@ -351,6 +351,18 @@ describe("CRM queue and job", () => {
       emailed: true,
     });
     expect(res).toEqual({ ok: true, delivered: true });
+    // Dropped before any counting: more unproven hand-offs for one email than its bucket allows
+    // (HANDOFF_EMAIL_LIMIT) are all answered the same, so they cannot block the landing's own.
+    for (let i = 0; i <= HANDOFF_EMAIL_LIMIT.max + 1; i++)
+      expect(
+        await marketing.submitWebsiteLead({
+          kind: "demo",
+          ref: randomUUID(),
+          email: `lead-${ref.slice(0, 8)}@example.com`,
+          fields: [{ name: "name", value: "Lead" }],
+          emailed: true,
+        }),
+      ).toEqual({ ok: true, delivered: true });
     const db = await conn();
     expect(await db.execute(`SELECT 1 FROM website_leads WHERE ref = ?`, [ref])).toHaveLength(0);
     expect(await crmRows(ref)).toHaveLength(0);

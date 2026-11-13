@@ -9,7 +9,11 @@ import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
 import { profileOf } from "./agent/profile";
 import { toolsFor } from "./agent/tools";
-import { aiPermissionsFor, assertCapabilityPermitted } from "./permissions";
+import { aiPermissionsFor, assertCapabilityPermitted, NOT_PERMITTED } from "./permissions";
+import { agentSession } from "./chat-agent";
+import type { ChatOutFrame } from "./chat-dispatch";
+import { handleMcp } from "./mcp";
+import { fakeAi } from "../../platform/ai/fake-ai";
 
 /*
  * AI permissions (plan ai-full-scope §14): `ai.permissions` off = every endpoint not_found and the
@@ -155,6 +159,50 @@ describe("AI permissions (on)", () => {
     expect(await toolNames(mona)).toContain("book_session");
   });
 
+  it("chat switched off (academy ceiling or the person's answers.ask): no chat turn reaches a model", async () => {
+    const llm = fakeAi();
+    const turn = async () => {
+      const frames: ChatOutFrame[] = [];
+      const s = agentSession(mona, async (f) => {
+        frames.push(f);
+      });
+      await s.startTurn(
+        { t: "ask", v: 2, question: "How is my child doing?", locale: "en" },
+        new AbortController().signal,
+      );
+      return frames;
+    };
+    try {
+      await assistant.setAcademyAiFeatures(
+        { idempotencyKey: idem(), features: { chat: false } },
+        { authData: A.owner },
+      );
+      await expect(assertCapabilityPermitted(mona, "assistant.chat")).rejects.toMatchObject({
+        code: "permission_denied",
+      });
+      expect(await turn()).toEqual([
+        expect.objectContaining({ t: "error", code: "permission_denied" }),
+      ]);
+      await assistant.setAcademyAiFeatures(
+        { idempotencyKey: idem(), features: { chat: true } },
+        { authData: A.owner },
+      );
+      await setPerms(mona, { preset: "custom", custom: { "answers.ask": false } });
+      expect(await turn()).toEqual([
+        expect.objectContaining({ t: "error", code: "permission_denied" }),
+      ]);
+      expect(llm.sent()).toEqual([]);
+      expect(llm.stepCalls()).toEqual([]);
+    } finally {
+      llm.restore();
+      await assistant.setAcademyAiFeatures(
+        { idempotencyKey: idem(), features: { chat: true } },
+        { authData: A.owner },
+      );
+      await setPerms(mona, { preset: "ask_first" });
+    }
+  });
+
   it("the academy's ceiling is for owners / admins only; switching an area off locks it for everyone", async () => {
     await expect(assistant.academyAiFeatures({ authData: A.coach })).rejects.toMatchObject({
       code: "permission_denied",
@@ -185,6 +233,19 @@ describe("AI permissions (on)", () => {
         locked: "academy",
       });
       expect((await toolNames(mona)).filter((n) => /billing|book/.test(n))).toEqual([]);
+      // The billing MCP connector obeys the same ceiling: nothing listed, a call refused.
+      const list = (await handleMcp(mona, { jsonrpc: "2.0", id: 1, method: "tools/list" })) as {
+        result: { tools: unknown[] };
+      };
+      expect(list.result.tools).toEqual([]);
+      const called = (await handleMcp(mona, {
+        jsonrpc: "2.0",
+        id: 2,
+        method: "tools/call",
+        params: { name: "child_balances", arguments: {} },
+      })) as { result: { isError?: boolean; content: { text: string }[] } };
+      expect(called.result.isError).toBe(true);
+      expect(called.result.content[0]!.text).toBe(NOT_PERMITTED);
       expect(
         (await assistant.academyAiFeatures({ authData: A.owner })).features.familyBilling,
       ).toBe(false);

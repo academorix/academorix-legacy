@@ -7,6 +7,7 @@ import { agentFlag, agentSession } from "./chat-agent";
 import { CHAT_HELD, dispatchChat, type ChatInFrame, type ChatOutFrame } from "./chat-dispatch";
 import { checkDraft } from "./checks";
 import { assertNotMinorAthlete } from "./minors";
+import { assertCapabilityPermitted } from "./permissions";
 import { guard, coded } from "../../lib/errors";
 import {
   ASK_TASK,
@@ -115,6 +116,8 @@ export type ChatGenerate = (req: {
 export interface ChatDeps {
   /** DPIA C10: throws for an athlete under 18. */
   notMinor: () => Promise<void>;
+  /** AI permissions: throws when the academy's `chat` ceiling or the person's `answers.ask` is off. */
+  permitted: () => Promise<void>;
   /** The page's record through the allow-listed builders (C9 inside). */
   context: (kind: string | null, recordId: string | null) => Promise<BuiltContext | null>;
   generate: ChatGenerate;
@@ -163,6 +166,7 @@ const streamGenerate: ChatGenerate = async ({ system, prompt, contextRecords }) 
 
 const LIVE: ChatDeps = {
   notMinor: () => assertNotMinorAthlete(),
+  permitted: () => assertCapabilityPermitted(tenantCaller(), "assistant.chat"),
   context: (kind, recordId) => guard(() => chatContext(kind, recordId)),
   generate: streamGenerate,
 };
@@ -183,6 +187,7 @@ export async function answerAsk(f: ChatInFrame, deps: ChatDeps = LIVE): Promise<
       );
     transcript(f); // validate the question before anything is read
     await deps.notMinor(); // DPIA C10: no AI for athletes under 18
+    await deps.permitted(); // AI permissions: before the record is read or anything is sent
     const ctx = await deps.context(
       f.context?.kind?.trim() || null,
       f.context?.recordId?.trim() || null,

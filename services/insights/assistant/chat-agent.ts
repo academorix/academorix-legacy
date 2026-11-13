@@ -70,7 +70,7 @@ import { checkDraft, specialTerms } from "./checks";
 import { consumeConfirmation, dropConfirmation, issueConfirmation } from "./confirmations";
 import { saveDraft } from "./drafts";
 import { assertNotMinorAthlete } from "./minors";
-import { aiPermissionsFor, aiPermits } from "./permissions";
+import { aiPermissionsFor, aiPermits, assertCapabilityPermitted } from "./permissions";
 import { instructionPreferences, readPreferences, replyLocale } from "./preferences";
 import {
   answerMessage,
@@ -768,6 +768,10 @@ export function agentSession(
             "assistant_locale_must_be_en_ar_or_ru",
             "locale must be en, ar or ru",
           );
+        // AI permissions (`ai.permissions`; off = no change): the academy's `chat` ceiling and the
+        // person's own `answers.ask` hold for the whole chat, before the question, the record on
+        // screen or the history reach any model call (web, classifier or agent).
+        await assertCapabilityPermitted(a, CAPABILITY);
         // The person's own answer preferences (`ai.preferences`; null while off): read on every
         // turn, never inferred. A chosen reply language replaces the app's language.
         const prefs = await readPreferences(a);
@@ -906,6 +910,9 @@ export function agentSession(
       }
       const s = saved.state;
       try {
+        // A paused question continues only while the chat is still permitted (checked again, so
+        // switching `chat` / `answers.ask` off applies to the next step).
+        await assertCapabilityPermitted(a, CAPABILITY);
         // The kill switch and the academy's switch hold for a paused question too: an approved
         // write never runs once AI is off (the next model step would be refused anyway).
         const on = await ai.availability({ authData: a });

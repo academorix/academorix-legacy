@@ -24,6 +24,7 @@ import {
   overdueFacts,
   remindable,
   reminderSubject,
+  unusualFacts,
   unusualInvoices,
   type AdminInvoiceLike,
 } from "./finance-rule";
@@ -362,6 +363,7 @@ describe("finance rules", () => {
       ],
       "2026-11-12",
       add(h),
+      new Set(["ath_maya"]),
     );
     expect(f.model.invoices.map((i) => i.number)).toEqual(["INV-2", "INV-1"]);
     expect(f.model.byAge).toEqual({ upTo30Days: 1, from31To60Days: 0, over60Days: 1 });
@@ -370,6 +372,72 @@ describe("finance rules", () => {
     const text = JSON.stringify(f.model);
     expect(text).not.toMatch(ID);
     expect(text).not.toContain("Haddad");
+  });
+
+  it("overdue (C9): a child without AI consent is counted, never named; no access-log id", () => {
+    const h = new Handles();
+    const f = overdueFacts(
+      [
+        inv({ id: "inv_1", number: "INV-1", dueOn: "2026-11-01" }),
+        inv({
+          id: "inv_2",
+          number: "INV-2",
+          dueOn: "2026-10-01",
+          athleteId: "ath_omar",
+          athleteName: "Omar Saleh",
+          payerName: "Huda Saleh",
+          teamName: "U10 Red",
+          amountDue: AED(10_000),
+        }),
+        inv({ id: "inv_3", number: "INV-3", athleteId: null, athleteName: "", teamName: null }),
+      ],
+      "2026-11-12",
+      add(h),
+      new Set(["ath_maya"]),
+    );
+    // still counted in the totals and buckets
+    expect(f.model.count).toBe(3);
+    expect(f.raw.totalDue).toEqual(AED(52_500 + 10_000 + 52_500));
+    const text = JSON.stringify(f.model);
+    expect(text).not.toContain("Omar");
+    expect(text).not.toContain("Huda");
+    expect(text).not.toContain("U10 Red");
+    expect(text).toContain("Maya");
+    expect(f.model.invoicesOfAthletesWithoutAiConsent).toBe(1);
+    const omar = f.model.invoices.find((i) => i.number === "INV-2")!;
+    expect(omar).toMatchObject({ athlete: null, team: null, payer: null });
+    // an invoice about no child is unchanged
+    expect(f.model.invoices.find((i) => i.number === "INV-3")!.payer).toBe("Sara");
+    expect(f.athleteIds).toEqual(["ath_maya"]);
+  });
+
+  it("unusual (C9): a non-consented child's invoice carries no payer name or access-log id", () => {
+    const h = new Handles();
+    const found = unusualInvoices(
+      [
+        inv({
+          id: "inv_c",
+          athleteId: "ath_omar",
+          payerName: "Huda Saleh",
+          issuedOn: "2026-11-03",
+        }),
+        inv({
+          id: "inv_d",
+          athleteId: "ath_omar",
+          payerName: "Huda Saleh",
+          issuedOn: "2026-11-05",
+        }),
+        inv({ id: "inv_e", issuedOn: "2026-11-03", membershipId: "mem_1", subtotal: AED(70_000) }),
+      ],
+      [{ membershipId: "mem_1", planName: "Monthly", price: AED(50_000) }],
+    );
+    const f = unusualFacts(found, add(h), new Set(["ath_maya"]));
+    expect(f.model.count).toBe(3);
+    const text = JSON.stringify(f.model);
+    expect(text).not.toContain("Huda");
+    expect(text).toContain("Sara");
+    expect(f.model.invoicesOfAthletesWithoutAiConsent).toBe(2);
+    expect(f.athleteIds).toEqual(["ath_maya"]);
   });
 
   it("unusual: a membership invoice off its plan price, and duplicates within 7 days", () => {

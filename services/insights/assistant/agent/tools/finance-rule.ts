@@ -9,6 +9,11 @@ import type { HandleRecord } from "../handles";
  *
  * Invoices are named by number and handle; the payer and athlete by first name only (a payer's
  * contact details are never read). Amounts are pre-formatted from integer minor units.
+ *
+ * Per-child AI consent (C9): an invoice about a child without an AI "yes" stays in the counts,
+ * totals and age buckets and is listed by number, amount and age only — no athlete, team or payer
+ * name (the payer names the child's family) — and its child is never in `athleteIds` (the
+ * access-log line). An invoice about no child (athleteId null) is unchanged.
  */
 
 type AddHandle = (r: HandleRecord) => string;
@@ -39,18 +44,33 @@ const firstName = (full: string) => full.trim().split(/\s+/)[0] ?? "";
 export const daysOverdue = (dueOn: string, today: string): number =>
   Math.max(0, Math.floor((Date.parse(today) - Date.parse(dueOn)) / DAY));
 
-const invoiceHandle = (i: AdminInvoiceLike, add: AddHandle) =>
+/** May this invoice's names reach the model? (no child, or a child with an AI "yes") */
+const nameable = (i: AdminInvoiceLike, allowed: ReadonlySet<string>) =>
+  i.athleteId === null || allowed.has(i.athleteId);
+
+const consentedIds = (list: readonly AdminInvoiceLike[], allowed: ReadonlySet<string>) =>
+  list.map((i) => i.athleteId).filter((x): x is string => !!x && allowed.has(x));
+
+const invoiceHandle = (i: AdminInvoiceLike, add: AddHandle, named: boolean) =>
   add({
     kind: "invoice",
     id: i.id,
     label: i.number,
-    sub: firstName(i.payerName) || null,
+    sub: named ? firstName(i.payerName) || null : null,
     at: i.dueOn,
     data: { number: i.number, amountDue: i.amountDue, status: i.status },
   });
 
-/** Open invoices past their due date, most overdue first (at most 25). */
-export function overdueFacts(invoices: readonly AdminInvoiceLike[], today: string, add: AddHandle) {
+/**
+ * Open invoices past their due date, most overdue first (at most 25). `allowed`: the athletes with
+ * an AI "yes" (aiAllowedAthletes over the invoices' athletes).
+ */
+export function overdueFacts(
+  invoices: readonly AdminInvoiceLike[],
+  today: string,
+  add: AddHandle,
+  allowed: ReadonlySet<string>,
+) {
   const late = invoices
     .filter((i) => OPEN.has(i.status) && i.amountDue.amountMinor > 0 && i.dueOn < today)
     .sort((a, b) => a.dueOn.localeCompare(b.dueOn));
@@ -65,28 +85,33 @@ export function overdueFacts(invoices: readonly AdminInvoiceLike[], today: strin
     else buckets.upTo30Days++;
   }
   const mixed = late.some((i) => i.amountDue.currency !== currency);
+  const withheld = shown.filter((i) => !nameable(i, allowed)).length;
   return {
     model: {
       count: late.length,
       ...(currency && !mixed ? { totalDue: formatMoney({ amountMinor: total, currency }) } : {}),
       byAge: buckets,
-      invoices: shown.map((i) => ({
-        handle: invoiceHandle(i, add),
-        number: i.number,
-        payer: firstName(i.payerName) || null,
-        athlete: firstName(i.athleteName) || null,
-        team: i.teamName,
-        amountDue: formatMoney(i.amountDue),
-        daysOverdue: daysOverdue(i.dueOn, today),
-        remindedOn: i.remindedAt ? i.remindedAt.slice(0, 10) : null,
-      })),
+      ...(withheld ? { invoicesOfAthletesWithoutAiConsent: withheld } : {}),
+      invoices: shown.map((i) => {
+        const named = nameable(i, allowed);
+        return {
+          handle: invoiceHandle(i, add, named),
+          number: i.number,
+          payer: named ? firstName(i.payerName) || null : null,
+          athlete: named ? firstName(i.athleteName) || null : null,
+          team: named ? i.teamName : null,
+          amountDue: formatMoney(i.amountDue),
+          daysOverdue: daysOverdue(i.dueOn, today),
+          remindedOn: i.remindedAt ? i.remindedAt.slice(0, 10) : null,
+        };
+      }),
     },
     raw: {
       count: late.length,
       totalDue: currency && !mixed ? { amountMinor: total, currency } : null,
       invoices: shown.map((i) => ({ number: i.number, amountDue: i.amountDue })),
     },
-    athleteIds: shown.map((i) => i.athleteId).filter((x): x is string => !!x),
+    athleteIds: consentedIds(shown, allowed),
   };
 }
 
@@ -153,16 +178,22 @@ export function unusualInvoices(
   }));
 }
 
-/** Unusual invoices for the model (at most 20), each with its reasons. */
-export function unusualFacts(found: ReturnType<typeof unusualInvoices>, add: AddHandle) {
+/** Unusual invoices for the model (at most 20), each with its reasons. `allowed` as overdueFacts. */
+export function unusualFacts(
+  found: ReturnType<typeof unusualInvoices>,
+  add: AddHandle,
+  allowed: ReadonlySet<string>,
+) {
   const shown = found.slice(0, 20);
+  const withheld = shown.filter((u) => !nameable(u.invoice, allowed)).length;
   return {
     model: {
       count: found.length,
+      ...(withheld ? { invoicesOfAthletesWithoutAiConsent: withheld } : {}),
       invoices: shown.map((u) => ({
-        handle: invoiceHandle(u.invoice, add),
+        handle: invoiceHandle(u.invoice, add, nameable(u.invoice, allowed)),
         number: u.invoice.number,
-        payer: firstName(u.invoice.payerName) || null,
+        payer: nameable(u.invoice, allowed) ? firstName(u.invoice.payerName) || null : null,
         issuedOn: u.invoice.issuedOn,
         status: u.invoice.status,
         subtotal: formatMoney(u.invoice.subtotal),
@@ -175,7 +206,10 @@ export function unusualFacts(found: ReturnType<typeof unusualInvoices>, add: Add
       count: found.length,
       invoices: shown.map((u) => ({ number: u.invoice.number, total: u.invoice.total })),
     },
-    athleteIds: shown.map((u) => u.invoice.athleteId).filter((x): x is string => !!x),
+    athleteIds: consentedIds(
+      shown.map((u) => u.invoice),
+      allowed,
+    ),
   };
 }
 

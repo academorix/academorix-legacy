@@ -1,0 +1,4 @@
+{
+  "title": "Платежи и счета",
+  "pages": ["invoices", "taking-payments", "refunds", "memberships-and-pricing"]
+}

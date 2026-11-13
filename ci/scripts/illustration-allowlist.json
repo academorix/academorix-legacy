@@ -20,6 +20,7 @@
   "apps/console/src/components/studio/surface-svg.tsx": "Coach Studio surface from the sport registry",
   "apps/console/src/components/studio/video-export.ts": "Coach Studio video export",
   "apps/console/src/components/website/design-tab.tsx": "website style preset thumbnails (a schematic of each layout, drawn in theme tokens)",
+  "apps/docs/components/brand-illustration.tsx": "renderer of the brand illustration set",
   "apps/mobile/app/documents/sign/[id].tsx": "a drawn signature (input)",
   "apps/mobile/components/auth/social-buttons.tsx": "sign-in provider logos",
   "apps/mobile/components/brand/crest.tsx": "the academy crest slot",

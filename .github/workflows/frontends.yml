@@ -1,8 +1,9 @@
-# frontends — console + landing + ops console + academy websites to Cloudflare Workers, with
+# frontends — console + landing + help centre + ops console + academy websites to Cloudflare Workers, with
 # tools/scripts/deploy-frontends.sh (the same script a human runs when Actions is down;
 # docs/staging.md "Manual deploy").
 #
 #   push to main      → staging (academorix-console-staging, academorix-web-staging,
+#                       academorix-docs-staging on staging.help.academorix.com,
 #                       academorix-operator-staging on staging.ops.academorix.com,
 #                       academorix-sites-staging)
 #   workflow_dispatch → staging or prod; prod runs in the GitHub Environment `production` (main only)
@@ -24,6 +25,7 @@ on:
     paths:
       - apps/console/**
       - apps/web/**
+      - apps/docs/**
       - apps/operator/**
       - apps/sites/**
       - packages/**
@@ -40,7 +42,7 @@ on:
       target:
         description: What to deploy
         type: choice
-        options: [all, console, web, operator, sites]
+        options: [all, console, web, docs, operator, sites]
         default: all
 
 concurrency:

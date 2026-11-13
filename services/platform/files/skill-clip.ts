@@ -1,11 +1,11 @@
 import { SKILL_CLIP_MAX_BYTES, storageAllowance, VIDEO_UPLOAD_MIMES } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { assertStorageRoom } from "../../lib/plan-limits";
 import { fileWire, type StoredFileWire } from "./api";
 import { FileRow } from "./entities";
@@ -64,11 +64,17 @@ export const requestSkillClipUpload = api(
       const a = tenantCaller();
       fromPublicId("skillAttempt", req.ownerId);
       if (!(VIDEO_UPLOAD_MIMES as readonly string[]).includes(req.mime))
-        throw APIError.invalidArgument("Upload an MP4 or MOV video");
+        throw coded.invalidArgument("files_upload_mp4_or_mov_video", "Upload an MP4 or MOV video");
       if (!Number.isInteger(req.sizeBytes) || req.sizeBytes <= 0)
-        throw APIError.invalidArgument("sizeBytes must be a positive whole number");
+        throw coded.invalidArgument(
+          "files_sizebytes_must_be_positive_whole_number",
+          "sizeBytes must be a positive whole number",
+        );
       if (req.sizeBytes > SKILL_CLIP_MAX_BYTES)
-        throw APIError.invalidArgument("The clip is too large: record up to 60 seconds");
+        throw coded.invalidArgument(
+          "files_clip_is_too_large_record_up_to",
+          "The clip is too large: record up to 60 seconds",
+        );
       const name = (req.name ?? "").trim().slice(0, 200) || "skills clip";
       const storage = videoStorage();
       const allowance = storageAllowance((await tenancy.planLimits()).plan);
@@ -136,12 +142,19 @@ export const completeSkillClipUpload = api(
           ownerId: req.ownerId,
           purpose: SKILL_CLIP_PURPOSE,
         });
-        if (!f) throw APIError.notFound("file not found");
+        if (!f) throw coded.notFound("files_file_not_found", "file not found");
         if (f.status === "pending") {
           const size = await storage.completedSize(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
-          if (size === null) throw APIError.failedPrecondition("The clip hasn't been uploaded yet");
+          if (size === null)
+            throw coded.failedPrecondition(
+              "files_clip_hasnt_been_uploaded_yet",
+              "The clip hasn't been uploaded yet",
+            );
           if (size !== f.sizeBytes)
-            throw APIError.invalidArgument("The uploaded clip doesn't match what was declared");
+            throw coded.invalidArgument(
+              "files_uploaded_clip_doesnt_match_what_was_declared",
+              "The uploaded clip doesn't match what was declared",
+            );
           f.status = "stored";
           f.uploadedAt = new Date();
         }

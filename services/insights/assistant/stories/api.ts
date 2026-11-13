@@ -14,13 +14,13 @@ import {
   type StoryTrigger,
 } from "@academorix/domain";
 import { tryFromPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { competition, development, files, safety, studio } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { can, tenantCaller } from "../../../lib/authz";
 import { COACH_ROLES } from "../../../lib/coach-scope";
-import { guard } from "../../../lib/errors";
+import { guard, coded } from "../../../lib/errors";
 import { idempotent } from "../../../lib/idempotency";
 import { recordAudit } from "../audit-publish";
 import { idempotencyStore } from "../cache";
@@ -55,7 +55,7 @@ import {
  * media admin); families see nothing here. Tenant from AuthData only.
  */
 
-const notFound = () => APIError.notFound("story draft not found");
+const notFound = () => coded.notFound("assistant_story_draft_not_found", "story draft not found");
 const MAX_MEDIA = 4;
 /** The files purpose a story's photo or clip is uploaded as (platform/files). */
 export const STORY_MEDIA_PURPOSE = "story_media";
@@ -82,7 +82,7 @@ async function assertOwnStoryMedia(a: AuthData, fileIds: readonly string[]): Pro
         f.status !== "infected" &&
         f.status !== "unscannable",
     );
-  if (!ok) throw APIError.invalidArgument(STORY_MEDIA_REFUSED);
+  if (!ok) throw coded.invalidArgument("assistant_story_media_refused", STORY_MEDIA_REFUSED);
 }
 
 // --- wire -------------------------------------------------------------------------------------------
@@ -206,9 +206,15 @@ async function loadDecidable(a: AuthData & { tenantID: string }, id: string): Pr
   );
   if (!row) throw notFound();
   if (!canApproveOn(a, row.scopePath))
-    throw APIError.permissionDenied("Only the team's coach or a media admin decides this story");
+    throw coded.permissionDenied(
+      "assistant_only_teams_coach_or_media_admin_decides",
+      "Only the team's coach or a media admin decides this story",
+    );
   if (!isOpenStory(row.status))
-    throw APIError.failedPrecondition(`This story was already ${row.status.replace("_", " ")}`);
+    throw coded.failedPrecondition(
+      "assistant_this_story_was_already",
+      `This story was already ${row.status.replace("_", " ")}`,
+    );
   return row;
 }
 
@@ -286,10 +292,16 @@ export const createStoryDraft = api(
       await openFlag(a);
       const trigger = req.trigger as StoryTrigger;
       if (!isStoryTrigger(req.trigger) || !COACH_STARTED_TRIGGERS.includes(trigger))
-        throw APIError.invalidArgument("This kind of story is drafted from the match log");
+        throw coded.invalidArgument(
+          "assistant_this_kind_of_story_is_drafted_from",
+          "This kind of story is drafted from the match log",
+        );
       const audience = (req.audience ?? "team") as StoryAudience;
       if (!(STORY_AUDIENCES as readonly string[]).includes(audience))
-        throw APIError.invalidArgument("The audience is the team or the academy");
+        throw coded.invalidArgument(
+          "assistant_audience_is_team_or_academy",
+          "The audience is the team or the academy",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "createStoryDraft", key: req.idempotencyKey },
@@ -299,23 +311,35 @@ export const createStoryDraft = api(
             athleteIds: [...new Set(m.athleteIds)],
           }));
           if (media.length > MAX_MEDIA)
-            throw APIError.invalidArgument(`At most ${MAX_MEDIA} photos or clips`);
+            throw coded.invalidArgument(
+              "assistant_at_most_photos_or_clips",
+              `At most ${MAX_MEDIA} photos or clips`,
+            );
           if (media.some((m) => !tryFromPublicId("file", m.fileId)))
-            throw APIError.invalidArgument("Media are files uploaded to the academy");
+            throw coded.invalidArgument(
+              "assistant_media_are_files_uploaded_to_academy",
+              "Media are files uploaded to the academy",
+            );
           await assertOwnStoryMedia(
             a,
             media.map((m) => m.fileId),
           );
           if (trigger === "training_highlight" && !media.length)
-            throw APIError.invalidArgument("Add the photo or clip");
+            throw coded.invalidArgument("assistant_add_photo_or_clip", "Add the photo or clip");
           const tagged = [...new Set(req.athleteIds ?? [])];
           if (isAthleteStory(trigger) && !tagged.length)
-            throw APIError.invalidArgument("Choose the athlete this story is about");
+            throw coded.invalidArgument(
+              "assistant_choose_athlete_this_story_is_about",
+              "Choose the athlete this story is about",
+            );
           const result = req.result?.trim() || null;
           if (STORY_KIND[trigger] === "result" && !result)
-            throw APIError.invalidArgument("Add the result");
+            throw coded.invalidArgument("assistant_add_result", "Add the result");
           if ((result?.length ?? 0) > 60 || (req.label?.trim().length ?? 0) > 80)
-            throw APIError.invalidArgument("Keep the result and title short");
+            throw coded.invalidArgument(
+              "assistant_keep_result_and_title_short",
+              "Keep the result and title short",
+            );
           const everyone = [...new Set([...tagged, ...media.flatMap((m) => m.athleteIds)])];
           const facts = await development
             .storyTeamFacts({ teamId: req.teamId, athleteIds: everyone })
@@ -324,18 +348,26 @@ export const createStoryDraft = api(
               throw e;
             });
           if (!canApproveOn(a, facts.team.scopePath))
-            throw APIError.permissionDenied(
+            throw coded.permissionDenied(
+              "assistant_only_teams_coach_or_media_admin_starts",
               "Only the team's coach or a media admin starts a story",
             );
           await assertNotMinorAthlete(a);
           const names = new Map(facts.athletes.map((x) => [x.athleteId, x.firstName]));
           if (everyone.some((id) => !names.has(id)))
-            throw APIError.invalidArgument("Tag only athletes on this team");
+            throw coded.invalidArgument(
+              "assistant_tag_only_athletes_on_this_team",
+              "Tag only athletes on this team",
+            );
           let label = req.label?.trim() || null;
           if (trigger === "drill_of_week") {
             const { drills } = await studio.studioDrills({});
             const d = drills.find((x) => x.id === req.drillId);
-            if (!d) throw APIError.invalidArgument("Choose a drill from Studio");
+            if (!d)
+              throw coded.invalidArgument(
+                "assistant_choose_drill_from_studio",
+                "Choose a drill from Studio",
+              );
             label = d.title;
           }
           let score: { ours: number; theirs: number } | null = null;
@@ -346,7 +378,10 @@ export const createStoryDraft = api(
               .matchFacts({ tenantId: a.tenantID, fixtureId })
               .catch(() => null);
             if (!f || f.teamId !== facts.team.id)
-              throw APIError.invalidArgument("That match is not this team's");
+              throw coded.invalidArgument(
+                "assistant_that_match_is_not_this_teams",
+                "That match is not this team's",
+              );
             score = { ours: f.state.ours, theirs: f.state.theirs };
             opponent = f.opponent;
           }
@@ -450,26 +485,38 @@ export const editStoryDraft = api(
               if (v === undefined || v === null) continue;
               const text = v.trim();
               if (text.length > STORY_CAPTION_MAX)
-                throw APIError.invalidArgument(
+                throw coded.invalidArgument(
+                  "assistant_keep_captions_under_characters",
                   `Keep captions under ${STORY_CAPTION_MAX} characters`,
                 );
               if (text && specialTerms(text).length)
-                throw APIError.invalidArgument(CAPTION_SPECIAL);
+                throw coded.invalidArgument("assistant_caption_special", CAPTION_SPECIAL);
               const problem = text ? captionProblem(text, rules) : null;
               if (problem === "opponent_named")
-                throw APIError.invalidArgument("Stories never name the other team");
+                throw coded.invalidArgument(
+                  "assistant_stories_never_name_other_team",
+                  "Stories never name the other team",
+                );
               if (problem)
-                throw APIError.invalidArgument(
+                throw coded.invalidArgument(
+                  "assistant_child_without_photo_consent_cant_be_named",
                   "A child without photo consent can't be named in a story",
                 );
-              if (l === "en" && !text) throw APIError.invalidArgument("Keep the English caption");
+              if (l === "en" && !text)
+                throw coded.invalidArgument(
+                  "assistant_keep_english_caption",
+                  "Keep the English caption",
+                );
               next[l] = text;
               changed.push(`caption.${l}`);
             }
           }
           if (req.audience != null) {
             if (!(STORY_AUDIENCES as readonly string[]).includes(req.audience))
-              throw APIError.invalidArgument("The audience is the team or the academy");
+              throw coded.invalidArgument(
+                "assistant_audience_is_team_or_academy",
+                "The audience is the team or the academy",
+              );
             changed.push("audience");
           }
           if (req.saveToHighlights != null) changed.push("saveToHighlights");

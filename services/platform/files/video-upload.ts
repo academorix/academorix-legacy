@@ -2,11 +2,11 @@ import { storageAllowance, VIDEO_MAX_UPLOAD_BYTES, VIDEO_UPLOAD_MIMES } from "@a
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { assertStorageRoom } from "../../lib/plan-limits";
 import { fileWire, type StoredFileWire } from "./api";
 import { FileRow } from "./entities";
@@ -102,11 +102,17 @@ export const requestVideoUpload = api(
       const a = tenantCaller();
       checkVideoOwner(req.ownerId);
       if (!(VIDEO_UPLOAD_MIMES as readonly string[]).includes(req.mime))
-        throw APIError.invalidArgument("Upload an MP4 or MOV video");
+        throw coded.invalidArgument("files_upload_mp4_or_mov_video", "Upload an MP4 or MOV video");
       if (!Number.isInteger(req.sizeBytes) || req.sizeBytes <= 0)
-        throw APIError.invalidArgument("sizeBytes must be a positive whole number");
+        throw coded.invalidArgument(
+          "files_sizebytes_must_be_positive_whole_number",
+          "sizeBytes must be a positive whole number",
+        );
       if (req.sizeBytes > VIDEO_MAX_UPLOAD_BYTES)
-        throw APIError.invalidArgument("The video is larger than 8 GB");
+        throw coded.invalidArgument(
+          "files_video_is_larger_than_8_gb",
+          "The video is larger than 8 GB",
+        );
       const name = (req.name ?? "").trim().slice(0, 200) || "match video";
       const storage = videoStorage();
       const allowance = storageAllowance((await tenancy.planLimits()).plan);
@@ -178,13 +184,19 @@ export const completeVideoUpload = api(
           ownerId: req.ownerId,
           purpose: MATCH_VIDEO_PURPOSE,
         });
-        if (!f) throw APIError.notFound("file not found");
+        if (!f) throw coded.notFound("files_file_not_found", "file not found");
         if (f.status === "pending") {
           const size = await storage.completedSize(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
           if (size === null)
-            throw APIError.failedPrecondition("The video hasn't been uploaded yet");
+            throw coded.failedPrecondition(
+              "files_video_hasnt_been_uploaded_yet",
+              "The video hasn't been uploaded yet",
+            );
           if (size !== f.sizeBytes)
-            throw APIError.invalidArgument("The uploaded video doesn't match what was declared");
+            throw coded.invalidArgument(
+              "files_uploaded_video_doesnt_match_what_was_declared",
+              "The uploaded video doesn't match what was declared",
+            );
           f.status = "stored";
           f.uploadedAt = new Date();
         }
@@ -212,7 +224,10 @@ export const purgeMatchVideo = api(
       checkVideoOwner(req.ownerId);
       const before = req.pendingBefore ? new Date(req.pendingBefore) : null;
       if (before && Number.isNaN(before.getTime()))
-        throw APIError.invalidArgument("pendingBefore must be a date");
+        throw coded.invalidArgument(
+          "files_pendingbefore_must_be_date",
+          "pendingBefore must be a date",
+        );
       return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
         if (before)
           return { removed: await removePending(em, req.ownerId, MATCH_VIDEO_PURPOSE, before) };
@@ -245,7 +260,10 @@ export const stageMatchVideo = api(
       fromPublicId("videoMatch", req.ownerId);
       const env = appMeta().environment;
       if (!(env.cloud === "local" || env.type === "test"))
-        throw APIError.failedPrecondition("Local video staging runs on a developer machine only");
+        throw coded.failedPrecondition(
+          "files_local_video_staging_runs_on_developer_machine",
+          "Local video staging runs on a developer machine only",
+        );
       const storage = videoStorage();
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, {
@@ -255,7 +273,7 @@ export const stageMatchVideo = api(
           status: "stored",
         }),
       );
-      if (!f) throw APIError.notFound("file not found");
+      if (!f) throw coded.notFound("files_file_not_found", "file not found");
       const ext = f.mime === "video/quicktime" ? "mov" : "mp4";
       return { path: await storage.stageLocal(f.objectKey, f.sizeBytes, FAKE_PART_BYTES, ext) };
     }),

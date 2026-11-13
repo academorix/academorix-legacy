@@ -1,4 +1,3 @@
-import { APIError } from "encore.dev/api";
 import { config, video_analysis } from "~encore/clients";
 import { z } from "zod";
 
@@ -6,6 +5,7 @@ import type { AuthData } from "../../../../lib/auth-data";
 import { aiAllowedAthletes } from "../../ai-consent";
 import type { BuiltContext } from "../../context";
 import type { ReadTool } from "../types";
+import { coded } from "../../../../lib/errors";
 
 /*
  * Video match summaries (phase 5a, ADR 0041 "Language"; flag `ai.video.summaries`, off). One read:
@@ -60,7 +60,8 @@ export async function videoMatchFacts(a: AuthData, fixtureId: string): Promise<B
 
 /** The capability's context builder: refused while `ai.video.summaries` is off. */
 export async function videoSummaryContext(a: AuthData, fixtureId: string): Promise<BuiltContext> {
-  if (!(await videoSummariesOn(a))) throw APIError.failedPrecondition(VIDEO_SUMMARIES_OFF);
+  if (!(await videoSummariesOn(a)))
+    throw coded.failedPrecondition("assistant_video_summaries_off", VIDEO_SUMMARIES_OFF);
   return videoMatchFacts(a, fixtureId);
 }
 

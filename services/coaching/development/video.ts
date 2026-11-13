@@ -8,10 +8,10 @@ import {
   type VideoMetricKey,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import {
   CardRow,
   DevAthleteRow,
@@ -160,9 +160,16 @@ export const recordVideoMeasurements = api(
       fromPublicId("videoMatch", req.matchId);
       fromPublicId("team", req.teamId);
       const at = new Date(req.measuredAt);
-      if (Number.isNaN(at.getTime())) throw APIError.invalidArgument("measuredAt is not a date");
+      if (Number.isNaN(at.getTime()))
+        throw coded.invalidArgument(
+          "development_measuredat_is_not_date",
+          "measuredAt is not a date",
+        );
       if (!Array.isArray(req.athletes) || req.athletes.length > 60)
-        throw APIError.invalidArgument("at most 60 athletes per match");
+        throw coded.invalidArgument(
+          "development_at_most_60_athletes_per_match",
+          "at most 60 athletes per match",
+        );
       for (const x of req.athletes) fromPublicId("athlete", x.athleteId);
       return withTenant(await getOrm(), { tenantID: a.tenantID }, async (em) => {
         let readings = 0;

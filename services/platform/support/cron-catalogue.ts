@@ -375,16 +375,16 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/scheduling",
   },
   {
-    name: "studio-event-map-retention",
-    title: "Shot & event maps: delete events past each academy's retention window",
-    schedule: "20 3 * * *",
-    service: "coaching/studio",
-  },
-  {
     name: "skills-clip-retention",
     title: "Skills challenges: purge raw clips after the academy's retention (30 days at most)",
     schedule: "25 3 * * *",
     service: "coaching/video-analysis",
+  },
+  {
+    name: "studio-event-map-retention",
+    title: "Shot & event maps: delete events past each academy's retention window",
+    schedule: "20 3 * * *",
+    service: "coaching/studio",
   },
   {
     name: "support-grant-expiry",
@@ -457,6 +457,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title: "Identity checks: delete provider-held evidence past its retention deadline",
     schedule: "30 3 * * *",
     service: "platform/verification",
+  },
+  {
+    name: "video-batch-poll",
+    title: "Video analysis: reconcile AWS Batch jobs (timeouts, lost callbacks, leftover outputs)",
+    schedule: "every 10m",
+    service: "coaching/video-analysis",
   },
   {
     name: "video-highlights-retention",

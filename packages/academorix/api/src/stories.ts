@@ -8,9 +8,7 @@
  * Who may decide is the server's answer (`canApprove`), never recomputed here.
  */
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 export type StoryTrigger =
   | "lineup_confirmed"

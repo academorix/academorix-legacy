@@ -1,7 +1,7 @@
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { ai, config } from "~encore/clients";
 
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
 import { clientIp, hit } from "../../lib/rate-limit";
 import { publicHelpCounter } from "./cache";
@@ -58,11 +58,14 @@ export const publicHelp = api(
   { expose: true, auth: false, method: "POST", path: "/assistant/public/help" },
   async (req: { question: string; locale?: string }): Promise<PublicHelpWire> =>
     guard(async () => {
-      if (!(await publicHelpOn())) throw APIError.notFound("not found");
+      if (!(await publicHelpOn())) throw coded.notFound("assistant_not_found", "not found");
       const locale = asPublicLocale(req.locale);
       const question = cleanQuestion(req.question);
       if (!question)
-        throw APIError.invalidArgument(`Ask a question under ${PUBLIC_QUESTION_MAX} characters`);
+        throw coded.invalidArgument(
+          "assistant_ask_question_under_characters",
+          `Ask a question under ${PUBLIC_QUESTION_MAX} characters`,
+        );
       await hit(
         publicHelpCounter,
         { bucket: "public-help", max: PUBLIC_HELP_PER_VISITOR, windowMs: 3_600_000 },

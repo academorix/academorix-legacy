@@ -1,9 +1,9 @@
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { ai, config, settings } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import type { AgentPreferences } from "./agent/instructions";
 import { callerIsMinorAthlete } from "./minors";
 import { aiRoleExcluded } from "./role-rule";
@@ -153,7 +153,7 @@ async function sidekickAnswer(
 async function drawerFlags(a: AuthData): Promise<Record<string, boolean>> {
   const on = await flags();
   if (!on["ai.sidekick.settings"] || (await aiNotForCaller(a)))
-    throw APIError.notFound("not found");
+    throw coded.notFound("assistant_not_found", "not found");
   return on;
 }
 
@@ -184,15 +184,21 @@ export const setAiPreferences = api(
       const writes: [string, unknown][] = [];
       const answer =
         req.tone !== undefined || req.length !== undefined || req.language !== undefined;
-      if (answer && !on["ai.preferences"]) throw APIError.notFound("not found");
-      if (req.dictation !== undefined && !on["ai.dictation"]) throw APIError.notFound("not found");
-      if (req.suggestHints !== undefined && !on["ai.hints"]) throw APIError.notFound("not found");
+      if (answer && !on["ai.preferences"]) throw coded.notFound("assistant_not_found", "not found");
+      if (req.dictation !== undefined && !on["ai.dictation"])
+        throw coded.notFound("assistant_not_found", "not found");
+      if (req.suggestHints !== undefined && !on["ai.hints"])
+        throw coded.notFound("assistant_not_found", "not found");
       if (req.tone !== undefined) writes.push([PREFERENCE_KEYS.tone, req.tone]);
       if (req.length !== undefined) writes.push([PREFERENCE_KEYS.length, req.length]);
       if (req.language !== undefined) writes.push([PREFERENCE_KEYS.language, req.language]);
       if (req.dictation !== undefined) writes.push([PREFERENCE_KEYS.dictation, req.dictation]);
       if (req.suggestHints !== undefined) writes.push([PREFERENCE_KEYS.suggest, req.suggestHints]);
-      if (!writes.length) throw APIError.invalidArgument("Choose something to change");
+      if (!writes.length)
+        throw coded.invalidArgument(
+          "assistant_choose_something_to_change",
+          "Choose something to change",
+        );
       // The settings service validates each value (settings.ts) and audits the write.
       for (const [i, [key, value]] of writes.entries())
         await settings.putValue({

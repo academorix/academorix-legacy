@@ -3,9 +3,7 @@ import type { Iso, RegistrationId } from "@academorix/domain";
 import type { TrialCandidateId, TrialSlotId } from "./trials";
 import type { VideoUploadStart } from "./video";
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 /*
  * Trial-day assessment from video (AI scope wave 2; services/coaching/video-analysis trial-day*.ts).

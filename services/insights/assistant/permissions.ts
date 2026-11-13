@@ -17,12 +17,12 @@ import {
   type AiPermissionsResolution,
   type AiPermissionsSetting,
 } from "@academorix/domain";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { ai, config, settings } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { profileOf, type AgentProfile } from "./agent/profile";
 import { recordAudit } from "./audit-publish";
@@ -104,7 +104,8 @@ export async function assertCapabilityPermitted(a: Caller, capability: string): 
   const r = await aiPermissionsFor(a);
   if (!r) return;
   const p = AI_CAPABILITY_PERMISSION[capability];
-  if (!p || !r.allowed.has(p)) throw APIError.permissionDenied(NOT_PERMITTED);
+  if (!p || !r.allowed.has(p))
+    throw coded.permissionDenied("assistant_not_permitted", NOT_PERMITTED);
 }
 
 // --- wire ----------------------------------------------------------------------------------------
@@ -180,7 +181,8 @@ async function aiNotForCaller(a: AuthData): Promise<boolean> {
 
 /** not_found while the flag is off or AI is not for this member. */
 async function assertOpen(a: AuthData): Promise<void> {
-  if (!(await permissionsOn(a)) || (await aiNotForCaller(a))) throw APIError.notFound("not found");
+  if (!(await permissionsOn(a)) || (await aiNotForCaller(a)))
+    throw coded.notFound("assistant_not_found", "not found");
 }
 
 async function view(
@@ -218,10 +220,16 @@ export const setAiPermissions = api(
       const a = tenantCaller();
       await assertOpen(a);
       if (!AI_PERMISSION_PRESETS.includes(req.preset as AiPermissionPreset))
-        throw APIError.invalidArgument(`preset is ${AI_PERMISSION_PRESETS.join(" | ")}`);
+        throw coded.invalidArgument(
+          "assistant_unknown_permission_preset",
+          `preset is ${AI_PERMISSION_PRESETS.join(" | ")}`,
+        );
       for (const [k, v] of Object.entries(req.custom ?? {}))
         if (!isAiPermissionId(k) || typeof v !== "boolean")
-          throw APIError.invalidArgument("unknown permission or value");
+          throw coded.invalidArgument(
+            "assistant_unknown_permission_or_value",
+            "unknown permission or value",
+          );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: `assistantPermissions:${a.userID}`, key: req.idempotencyKey },
@@ -273,7 +281,10 @@ export const setAiPermissions = api(
 async function assertAcademyManager(a: AuthData): Promise<void> {
   await assertOpen(a);
   if (!(await ai.aiSettings()).canManage)
-    throw APIError.permissionDenied("only the academy's owners and admins can change this");
+    throw coded.permissionDenied(
+      "assistant_only_academys_owners_and_admins_can_change",
+      "only the academy's owners and admins can change this",
+    );
 }
 
 const featuresWire = (f: AiAcademyFeatures): AcademyFeaturesWire => ({ ...f });
@@ -311,10 +322,17 @@ export const setAcademyAiFeatures = api(
       const a = tenantCaller();
       await assertAcademyManager(a);
       const changes = Object.entries(req.features ?? {}).filter(([, v]) => v !== undefined);
-      if (!changes.length) throw APIError.invalidArgument("Choose something to change");
+      if (!changes.length)
+        throw coded.invalidArgument(
+          "assistant_choose_something_to_change",
+          "Choose something to change",
+        );
       for (const [k, v] of changes)
         if (!AI_ACADEMY_FEATURES.includes(k as keyof AiAcademyFeatures) || typeof v !== "boolean")
-          throw APIError.invalidArgument("unknown feature or value");
+          throw coded.invalidArgument(
+            "assistant_unknown_feature_or_value",
+            "unknown feature or value",
+          );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "assistantAcademyFeatures", key: req.idempotencyKey },

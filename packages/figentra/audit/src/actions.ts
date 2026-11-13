@@ -63,6 +63,9 @@ export type AuditTargetType =
   | "ai_settings"
   // a member's own opt-in to a scheduled AI workflow (id = the workflow kind)
   | "ai_workflow"
+  // an outside AI app's consent to read the member's data; a guide the assistant saved
+  | "ai_connector_grant"
+  | "ai_saved_guide"
   // a member account (services/platform/identity): the id only, never the name or email
   | "user"
   | "setting"
@@ -234,6 +237,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   ai_call: "AI draft",
   ai_settings: "AI settings",
   ai_workflow: "AI workflow",
+  ai_connector_grant: "AI app connection",
+  ai_saved_guide: "Saved guide",
   user: "Member",
   medical_card: "Medical card",
   pickup_person: "Pickup person",
@@ -996,6 +1001,32 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "ai_workflow",
     "transition",
   ),
+  // A member chose what the assistant may do (preset + switches) and an owner set the academy's AI
+  // ceiling: field names and values of the choice only (services/insights/assistant/permissions.ts)
+  "assistant.permissions_changed": a(
+    "AI assistant permissions changed",
+    "settings",
+    "ai_settings",
+    "update",
+  ),
+  "assistant.academy_features_changed": a(
+    "Academy AI features changed",
+    "settings",
+    "ai_settings",
+    "update",
+  ),
+  // An outside AI app was connected, disconnected or used a tool with the member's consent: client
+  // name, scopes, expiry and tool name only (services/insights/assistant/connectors.ts)
+  "assistant.connector_granted": a("AI app connected", "settings", "ai_connector_grant", "create"),
+  "assistant.connector_revoked": a(
+    "AI app disconnected",
+    "settings",
+    "ai_connector_grant",
+    "transition",
+  ),
+  "assistant.connector_used": a("AI app used a tool", "settings", "ai_connector_grant", "view"),
+  // The assistant saved an app guide for the member: app and step count only (guides.ts)
+  "assistant.guide_saved": a("AI guide saved", "settings", "ai_saved_guide", "create"),
   // settings framework (spec 049): one key at one scope; values masked by sensitivity
   "setting.changed": a("Setting changed", "settings", "setting", "update"),
   "setting.reset": a("Setting reset to inherited", "settings", "setting", "update"),
@@ -1727,6 +1758,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "development",
     "video_match",
     "update",
+  ),
+  // A coach opened a moment of the match in Coach Studio: ids and time only (moment.ts).
+  "video_match.moment_opened": a(
+    "Match video moment opened in Coach Studio",
+    "development",
+    "video_match",
+    "view",
   ),
   // player highlight reels (video.highlights): ids and counts only — never a clip, a frame or a name.
   "video_highlight.cut": a("Highlight reels cut", "development", "video_highlight", "create"),

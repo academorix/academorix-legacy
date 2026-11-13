@@ -20,7 +20,6 @@ import {
   type StoryTrigger,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
-import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import {
   ai,
@@ -49,6 +48,7 @@ import { saveDraft } from "../drafts";
 import { StoryDraftRow, type StoryDraft, type StorySourceRefs } from "../entities";
 import { getOrm } from "../orm";
 import { COMMUNITY_UNAVAILABLE, communityStories } from "./community";
+import { coded } from "../../../lib/errors";
 
 /*
  * Auto stories (plan ai-full-scope §17): one moment → one branded story draft.
@@ -431,7 +431,8 @@ async function recheckConsent(row: StoryDraft): Promise<StoryDraft> {
   // A child withdrawn just now whose name can't be read any more (left the team) can't be
   // checked for: hold this once, so the coach reads the captions before approving again.
   const unread = withdrawn.filter((id) => !gone.athletes.some((x) => x.athleteId === id));
-  if (named || unread.length) throw APIError.failedPrecondition(STORY_CONSENT_WITHDRAWN);
+  if (named || unread.length)
+    throw coded.failedPrecondition("assistant_story_consent_withdrawn", STORY_CONSENT_WITHDRAWN);
   return saved;
 }
 
@@ -442,7 +443,7 @@ export async function postStory(
   by: Caller | null,
 ): Promise<StoryDraft> {
   const c = communityStories();
-  if (!c) throw APIError.failedPrecondition(COMMUNITY_UNAVAILABLE);
+  if (!c) throw coded.failedPrecondition("assistant_community_unavailable", COMMUNITY_UNAVAILABLE);
   const orm = await getOrm();
   const t = { tenantID: tenantId };
   const row = await recheckConsent(

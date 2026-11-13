@@ -1,9 +1,7 @@
 import type { Id, Iso } from "@academorix/domain";
 import type { ActivityJob } from "./assistant";
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 /*
  * Video analysis (phase 5a, ADR 0041; services/coaching/video-analysis). Every endpoint answers

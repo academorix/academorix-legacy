@@ -1,9 +1,9 @@
 import { withTenant } from "@academorix/db";
 import { aiCreditMonth, aiCreditResetsAt, VIDEO_MINUTES_PER_UNIT } from "@academorix/domain";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { academyRemaining, canSeeAcademy, limitsOf } from "./credits-api";
 import { creditsThisMonth } from "./ledger";
 import { getOrm } from "./orm";
@@ -80,7 +80,10 @@ export const aiAllowances = api(
     guard(async () => {
       const a = tenantCaller();
       if (!canSeeAcademy(a))
-        throw APIError.permissionDenied("missing permission settings.tenant.edit");
+        throw coded.permissionDenied(
+          "ai_missing_permission_settings_tenant_edit",
+          "missing permission settings.tenant.edit",
+        );
       const l = await limitsOf(a);
       let sidekick: SidekickMeterWire | null = null;
       if (l.tokenPriced) {

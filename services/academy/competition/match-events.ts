@@ -13,12 +13,12 @@ import {
   type Scorer,
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { config } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { allowedOn } from "../../lib/relations";
@@ -83,7 +83,7 @@ export async function matchFlag(key: string, tenantId?: string): Promise<boolean
   return (await config.capabilityFlag({ key }, opts)).on;
 }
 
-const off = () => APIError.notFound("fixture not found");
+const off = () => coded.notFound("competition_fixture_not_found", "fixture not found");
 
 interface Access {
   f: FixtureRec;
@@ -267,27 +267,44 @@ export const syncMatchEvents = api(
       const a = tenantCaller();
       if (!(await matchFlag(EVENT_LOG_FLAG))) throw off();
       if (!Array.isArray(req.events) || req.events.length > MAX_BATCH)
-        throw APIError.invalidArgument(`Send at most ${MAX_BATCH} events at a time`);
+        throw coded.invalidArgument(
+          "competition_send_at_most_events_at_time",
+          `Send at most ${MAX_BATCH} events at a time`,
+        );
       const orm = await getOrm();
       const out = await withTenant(orm, a, async (em) => {
         const x = await access(em, a, req.fixtureId);
         if (!x.record)
-          throw APIError.permissionDenied(
+          throw coded.permissionDenied(
+            "competition_only_this_teams_coaches_or_scorers_record",
             "Only this team's coaches or scorers record match events",
           );
         if (x.f.status === "cancelled")
-          throw APIError.failedPrecondition("This fixture was cancelled");
+          throw coded.failedPrecondition(
+            "competition_this_fixture_was_cancelled",
+            "This fixture was cancelled",
+          );
         if (x.f.startsAt.getTime() - Date.now() > EARLY_MS)
-          throw APIError.failedPrecondition("The match log opens on match day");
+          throw coded.failedPrecondition(
+            "competition_match_log_opens_on_match_day",
+            "The match log opens on match day",
+          );
         const rows = await logOf(em, x.f.id as string);
-        if (confirmedOf(x.f, rows)) throw APIError.failedPrecondition("Full time was confirmed");
+        if (confirmedOf(x.f, rows))
+          throw coded.failedPrecondition(
+            "competition_full_time_was_confirmed",
+            "Full time was confirmed",
+          );
         const have = new Set(rows.map((r) => r.clientEventId));
         const squad = new Set(x.squad);
         const fresh: MatchEventRec[] = [];
         for (const e of req.events) {
           const cid = typeof e.clientEventId === "string" ? e.clientEventId.trim() : "";
           if (!cid || cid.length > 80)
-            throw APIError.invalidArgument("Each event needs a clientEventId");
+            throw coded.invalidArgument(
+              "competition_each_event_needs_clienteventid",
+              "Each event needs a clientEventId",
+            );
           if (have.has(cid)) continue;
           const ev = {
             kind: e.kind as MatchLogKind,
@@ -303,7 +320,7 @@ export const syncMatchEvents = api(
             onPitch: e.kind === "kickoff" ? [...(e.onPitch ?? [])] : [],
           };
           const why = validateMatchLogEvent(ev);
-          if (why) throw APIError.invalidArgument(why);
+          if (why) throw coded.invalidArgument("competition_event_invalid_input", why);
           const named = [
             ev.athleteId,
             ev.assistAthleteId,
@@ -312,7 +329,10 @@ export const syncMatchEvents = api(
             ...ev.onPitch,
           ];
           if (named.some((id) => id && !squad.has(id)))
-            throw APIError.invalidArgument("Players must be in the squad");
+            throw coded.invalidArgument(
+              "competition_players_must_be_in_squad",
+              "Players must be in the squad",
+            );
           const at = e.recordedAt ? new Date(e.recordedAt) : new Date();
           const recordedAt =
             Number.isNaN(at.getTime()) || at.getTime() > Date.now() + 60_000 ? new Date() : at;
@@ -380,7 +400,10 @@ export const matchEventLog = api(
       return withTenant(orm, a, async (em) => {
         const x = await access(em, a, fixtureId);
         if (!x.staff && !x.record)
-          throw APIError.permissionDenied("The match log is for the team's staff");
+          throw coded.permissionDenied(
+            "competition_match_log_is_for_teams_staff",
+            "The match log is for the team's staff",
+          );
         return logWire(em, x, await logOf(em, x.f.id as string));
       });
     }),
@@ -405,13 +428,18 @@ export const voidMatchEvent = api(
       const out = await withTenant(orm, a, async (em) => {
         const x = await access(em, a, req.fixtureId);
         if (!x.record && !x.confirm)
-          throw APIError.permissionDenied(
+          throw coded.permissionDenied(
+            "competition_only_this_teams_coaches_or_scorers_change",
             "Only this team's coaches or scorers change the match log",
           );
         const rows = await logOf(em, x.f.id as string);
-        if (confirmedOf(x.f, rows)) throw APIError.failedPrecondition("Full time was confirmed");
+        if (confirmedOf(x.f, rows))
+          throw coded.failedPrecondition(
+            "competition_full_time_was_confirmed",
+            "Full time was confirmed",
+          );
         const r = rows.find((e) => e.id === req.eventId);
-        if (!r) throw APIError.notFound("match event not found");
+        if (!r) throw coded.notFound("competition_match_event_not_found", "match event not found");
         const changed = !r.voidedAt;
         if (changed) {
           r.voidedAt = new Date();
@@ -472,23 +500,37 @@ export const confirmFullTime = api(
           const out = await withTenant(orm, a, async (em) => {
             const x = await access(em, a, req.fixtureId);
             if (!x.confirm)
-              throw APIError.permissionDenied(
+              throw coded.permissionDenied(
+                "competition_only_this_teams_coaches_or_academy_staff",
                 "Only this team's coaches or academy staff confirm full time",
               );
             const rows = await logOf(em, x.f.id as string);
             if (x.f.status === "completed")
-              throw APIError.failedPrecondition("The result is already entered");
+              throw coded.failedPrecondition(
+                "competition_result_is_already_entered",
+                "The result is already entered",
+              );
             if (x.f.status === "cancelled")
-              throw APIError.failedPrecondition("This fixture was cancelled");
+              throw coded.failedPrecondition(
+                "competition_this_fixture_was_cancelled",
+                "This fixture was cancelled",
+              );
             if (x.f.version !== req.version)
-              throw APIError.aborted("Someone else entered this result — reload and check it");
+              throw coded.aborted(
+                "competition_someone_else_entered_this_result_reload_and",
+                "Someone else entered this result — reload and check it",
+              );
             const events = rows.map(toLogEvent);
             const state = matchState(events);
             if (state.phase !== "full_time")
-              throw APIError.failedPrecondition("Record full time first");
+              throw coded.failedPrecondition(
+                "competition_record_full_time_first",
+                "Record full time first",
+              );
             const cfg = sport(x.b.c.sportKey).competition;
             if (cfg.result !== "score")
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "competition_this_sports_result_is_entered_on_result",
                 "This sport's result is entered on the result screen",
               );
             const home = x.b.entries.find((e) => e.id === x.f.homeEntryId)!;
@@ -504,13 +546,13 @@ export const confirmFullTime = api(
               x.b.c.format as CompetitionFormat,
               result,
             );
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("competition_result_invalid_input", why);
             const { goals } = scorersFromLog(liveMatchEvents(events));
             const scorers: Scorer[] = cfg.scorerLabel
               ? [...goals].map(([athleteId, count]) => ({ athleteId: athleteId as never, count }))
               : [];
             const why2 = validateScorers(scorers, state.ours);
-            if (why2) throw APIError.failedPrecondition(why2);
+            if (why2) throw coded.failedPrecondition("competition_result_invalid_input", why2);
             const ctx = await context(em, a);
             const f = x.b.fixtures.find((y) => y.id === x.f.id)!;
             f.result = result;

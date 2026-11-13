@@ -1,8 +1,6 @@
 import type { Id, Iso } from "@academorix/domain";
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 /*
  * Player highlight reels (AI scope wave 2; services/coaching/video-analysis highlights*.ts). Every

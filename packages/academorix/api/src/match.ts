@@ -5,9 +5,7 @@
  * Tenant and scope come from the session; the server shapes every answer for the caller's role.
  */
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 /** kickoff | goal | shot | substitution | card | injury_flag | period_end | full_time | note */
 export type MatchEventKind =

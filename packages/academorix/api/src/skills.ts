@@ -1,8 +1,6 @@
 import type { Id, Iso, SkillAttemptStatus, SkillResultFlag } from "@academorix/domain";
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 /*
  * Skills challenges counted from a phone video (AI scope wave 2; services/coaching/video-analysis

@@ -31,12 +31,20 @@ import {
   VideoTrackIdentityRow,
   VideoTrackPathRow,
   VideoVenueCalibrationRow,
+  type RosterSnapshot,
   type VideoJob,
   type VideoMatch,
   type VideoPlayerMetric,
   type VideoTrackIdentity,
 } from "./entities";
 import { getOrm } from "./orm";
+import {
+  allowanceMinutes,
+  VIDEO_ALLOWANCE_MISSING,
+  videoAllowance,
+  videoAllowanceRegistered,
+} from "./allowance";
+import { deadlineFor, workerSpecOf } from "./batch-plan";
 import type { VideoJobRunner, VideoJobSpec } from "./runner";
 import type {
   VideoIdentitiesWire,
@@ -60,6 +68,14 @@ type Em = EntityManager;
 export const RAW_RETENTION_MS = 30 * 86_400_000;
 /** Sampled positions for Coach Studio moments: one a second (`video.studioMoment`). */
 export const VIDEO_MOMENT_STEP_MS = 1000;
+/** GPU jobs one academy may have queued or running at once (the batch runner's cost cap). */
+export const MAX_OPEN_BATCH_JOBS = 2;
+const openBatchJobs = (em: Em) =>
+  em.count(VideoJobRow, { runner: "batch", status: { $in: ["queued", "running"] } });
+const tooManyOpenJobs = () =>
+  APIError.resourceExhausted(
+    `This academy already has ${MAX_OPEN_BATCH_JOBS} analyses waiting for a GPU; try again when one finishes`,
+  );
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 
 export const inTenant = async <T>(tenantId: string, fn: (em: Em) => Promise<T>) =>
@@ -267,9 +283,12 @@ export async function jobSpecFor(
 /**
  * Create the job and run it. The local fake answers at once; the local worker runs in the
  * background and hands its result back through the same `ingestResult` (or fails the job). The
- * runner was chosen before. The AI budget is asked first (`ai.admitExternal`: the kill switch, the
- * academy's AI switch, the month's credits): refused, no job is created and the match keeps
- * waiting with its stored video.
+ * runner was chosen before; the batch runner submits and its result arrives through the worker's
+ * signed callback or the poll (batch-runner.ts). The GPU gate runs first: `ai.admitExternal` (the
+ * kill switch, the academy's AI switch with the current notice, the month's budget), then the Video
+ * Analytics allowance is reserved (allowance.ts). Refused, nothing is created and the match keeps
+ * waiting with its stored video; a runner error or a failed job releases the reservation; a loaded
+ * result settles it.
  */
 export async function startWorkflow(
   a: Caller,
@@ -278,22 +297,48 @@ export async function startWorkflow(
   runner: VideoJobRunner,
 ): Promise<string> {
   await ai.admitExternal({ capability: "video.analysis" }, { authData: a });
+  const batch = runner.name === "batch";
+  if (batch) {
+    // Fail closed twice over (runnerFor checks too): GPU time is real money.
+    if (!videoAllowanceRegistered()) throw APIError.failedPrecondition(VIDEO_ALLOWANCE_MISSING);
+    // A quick refusal before anything is reserved; the count that holds is the locked one below.
+    if ((await inTenant(a.tenantID, openBatchJobs)) >= MAX_OPEN_BATCH_JOBS) throw tooManyOpenJobs();
+  }
+  const match = await inTenant(a.tenantID, (em) =>
+    em.findOneOrFail(VideoMatchRow, { id: matchId as never }),
+  );
+  const jobId = newPublicId("videoJob");
+  await videoAllowance().reserve(a, jobId, allowanceMinutes(match.durationS));
   const job = await inTenant(a.tenantID, async (em) => {
+    if (batch) {
+      // Two starts at once can't both pass the cap: one academy's batch inserts are serialised.
+      await em.execute("select pg_advisory_xact_lock(hashtext(?))", [
+        `video-batch-open:${a.tenantID}`,
+      ]);
+      if ((await openBatchJobs(em)) >= MAX_OPEN_BATCH_JOBS) return null;
+    }
     const m = await em.findOneOrFail(VideoMatchRow, { id: matchId as never });
     const j = em.create(VideoJobRow, {
-      id: newPublicId("videoJob"),
+      id: jobId,
       tenantId: a.tenantID as never,
       matchId: m.id,
       stage: "frames",
-      status: "running",
-      attempts: 1,
+      // A batch job waits for a GPU until the worker's signed `start`.
+      status: batch ? "queued" : "running",
+      attempts: batch ? 0 : 1,
       runner: runner.name,
       gpuSeconds: 0,
       credits: 0,
       errorCode: null,
       createdAt: new Date(),
-      startedAt: new Date(),
+      startedAt: batch ? null : new Date(),
       finishedAt: null,
+      externalId: null,
+      startedBy: a.userID as never,
+      deadlineAt: null,
+      workerSpec: null,
+      rosterSnapshot: null,
+      outputsClearedAt: null,
     });
     m.status = "processing";
     await em.flush();
@@ -309,9 +354,16 @@ export async function startWorkflow(
       },
     };
   });
+  if (!job) {
+    await videoAllowance()
+      .release(a, jobId, "cancelled")
+      .catch(() => undefined);
+    throw tooManyOpenJobs();
+  }
+  let spec: VideoJobSpec | null = null;
   let outcome: Awaited<ReturnType<VideoJobRunner["run"]>>;
   try {
-    const spec = await jobSpecFor(a, job.id, job.match, fixture, runner);
+    spec = await jobSpecFor(a, job.id, job.match, fixture, runner);
     if (runner.needsLocalVideo) {
       if (!job.match.fileId) throw APIError.failedPrecondition("Upload the video first");
       const staged = await files.stageMatchVideo(
@@ -320,15 +372,55 @@ export async function startWorkflow(
       );
       spec.videoPath = staged.path;
     }
-    outcome = await runner.run(spec, {
-      done: (result) => ingestResult(a, job.id, result, fixture),
-      failed: (errorCode) => failJob(a.tenantID, job.id, errorCode),
+    // A runner that answers later in-process (the local worker) settles or releases here; the
+    // batch runner's result comes through batch-runner.ts, which does the same.
+    outcome = await runner.run(batch ? { ...spec, tenantId: a.tenantID } : spec, {
+      done: async (result) => {
+        try {
+          await ingestResult(a, job.id, result, fixture);
+        } catch (e) {
+          await videoAllowance()
+            .release(a, job.id, "failed")
+            .catch(() => undefined);
+          throw e;
+        }
+        await videoAllowance().settle(a, job.id);
+      },
+      failed: async (errorCode) => {
+        await failJob(a.tenantID, job.id, errorCode);
+        await videoAllowance()
+          .release(a, job.id, "failed")
+          .catch(() => undefined);
+      },
     });
   } catch (e) {
     await failJob(a.tenantID, job.id, "runner_failed");
+    await videoAllowance()
+      .release(a, job.id, "failed")
+      .catch(() => undefined);
     throw e;
   }
-  if (outcome.kind === "done") await ingestResult(a, job.id, outcome.result, fixture);
+  if (outcome.kind === "done") {
+    try {
+      await ingestResult(a, job.id, outcome.result, fixture);
+    } catch (e) {
+      await videoAllowance()
+        .release(a, job.id, "failed")
+        .catch(() => undefined);
+      throw e;
+    }
+    await videoAllowance().settle(a, job.id);
+  } else if (batch && spec) {
+    // The worker gets this spec at its signed `start` (worker_spec): the sport's thresholds, the
+    // calibration in metres, the squad's numbers; never an athlete id, a name or the academy.
+    await recordSubmission(
+      a.tenantID,
+      job.id,
+      outcome.externalId,
+      spec,
+      fixture.roster.map((r) => ({ athleteId: r.athleteId, jersey: r.jersey })),
+    );
+  }
   return job.id;
 }
 
@@ -490,6 +582,25 @@ export async function ingestResult(
     j.gpuSeconds = r.gpuSeconds;
     j.credits = credits;
     j.finishedAt = new Date();
+    await em.flush();
+  });
+}
+
+/** Record a submitted batch job (external id, deadline, spec, roster snapshot). */
+export async function recordSubmission(
+  tenantId: string,
+  jobId: string,
+  externalId: string,
+  spec: VideoJobSpec,
+  roster: RosterSnapshot,
+  now = new Date(),
+): Promise<void> {
+  await inTenant(tenantId, async (em) => {
+    const j = await em.findOneOrFail(VideoJobRow, { id: jobId as never });
+    j.externalId = externalId;
+    j.deadlineAt = deadlineFor(now, spec.durationS);
+    j.workerSpec = workerSpecOf(spec);
+    j.rosterSnapshot = roster;
     await em.flush();
   });
 }

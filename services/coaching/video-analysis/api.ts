@@ -24,6 +24,7 @@ import {
   NOT_FOUND,
 } from "./access";
 import { recordAudit } from "./audit-publish";
+import { cancelOpenBatchJobs, purgeMatchJobOutputs } from "./batch-runner";
 import { idempotencyStore } from "./cache";
 import {
   VideoMatchRow,
@@ -447,6 +448,10 @@ export const deleteVideoMatch = api(
       const a = await caller();
       const { m } = await coachedMatch(a, req.id);
       return once(a, "deleteVideoMatch", req.idempotencyKey, async () => {
+        // A job still out on AWS Batch is stopped and its videos given back (batch-runner.ts).
+        await cancelOpenBatchJobs(a.tenantID, m.id);
+        // Job outputs have no files row and the job rows go with the match: remove them first.
+        await purgeMatchJobOutputs(a.tenantID, m.id);
         await files.purgeMatchVideo({ tenantId: a.tenantID, ownerId: m.id });
         await removeMatchHighlights(a, m.id);
         await withTenant(await getOrm(), a, async (em) => {

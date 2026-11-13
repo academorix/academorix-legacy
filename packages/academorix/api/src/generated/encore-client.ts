@@ -17238,6 +17238,7 @@ export namespace video_analysis {
             this.videoMatch = this.videoMatch.bind(this)
             this.videoMatches = this.videoMatches.bind(this)
             this.videoSummary = this.videoSummary.bind(this)
+            this.videoWorkerCallback = this.videoWorkerCallback.bind(this)
         }
 
         /**
@@ -17940,6 +17941,10 @@ export namespace video_analysis {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/video/fixtures/${encodeURIComponent(fixtureId)}/summary`)
             return await resp.json() as VideoSummaryWire
+        }
+
+        public async videoWorkerCallback(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/video/worker/callback`, body, options)
         }
     }
 }

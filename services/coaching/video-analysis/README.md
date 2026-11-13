@@ -53,6 +53,8 @@ Coach Studio moments (`video.studioMoment`) have their own flags, off everywhere
 | `GET /video/trials/trialist` | registration reviewer | one trialist by trial candidate or registration id (next to the coach's outcome) |
 | `POST /video/trials/clips/:id/play` | registration reviewer | a five-minute signed link (consent re-checked) |
 | `GET` / `PUT /video/trials/settings` | reviewer reads, owner / admin edits | days a closed trial's clips and stats are kept (default 30) |
+| `POST /video/worker/callback` | the GPU worker (signed per job, no session) | `start` (spec + presigned GET URLs), `outputs` (presigned PUT URLs), `complete` (ADR 0045) |
+| `POST /internal/video/batch/poll` | internal (cron `video-batch-poll`, every 10 min) | AWS Batch reconcile: timeouts, Batch failures, lost callbacks; sweep of settled jobs' outputs |
 
 Cron `video-highlights-retention` (daily) deletes approved reels at the season's end; subscriber
 `video-highlights-consent` deletes the reels of an athlete whose video consent ends.
@@ -67,9 +69,9 @@ deletes them at once on a refusal or withdrawal.
 
 ## Pipeline
 
-`runner.ts` (`LocalFakeRunner`, `LocalWorkerRunner` for "rfdetr" on a developer machine, `BatchRunner`
-stub) → `pipeline.ts` (`jobSpecFor`: the sport's thresholds, the venue calibration in metres, the
-squad's shirt numbers) (`startWorkflow`,
+`runner.ts` (`LocalFakeRunner`, `LocalWorkerRunner` for "rfdetr" on a developer machine,
+`BatchRunner` in batch-runner.ts) → `pipeline.ts` (`jobSpecFor`: the sport's thresholds, the venue
+calibration in metres, the squad's shirt numbers) (`startWorkflow`,
 `ingestResult`: schema check, GPU metering via `ai.meterExternal`, tracks / events / metrics,
 identity suggestions among consented roster athletes) → coach review (`api.ts`). The Python worker
 skeleton lives in `workers/video-analysis`; its fake pipeline produced the shared fixture result.

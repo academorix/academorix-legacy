@@ -4,14 +4,32 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 `docs/policies/dpia-video-analysis.md` (DRAFT) before changing anything here.
 
 - **Behind flags, off everywhere.** `video.analysis` (tenant): off → every endpoint is `not_found`
-  and no workflow starts. `video.analysis.runner` (global text): only `"fake"` runs; `runnerFor`
-  refuses `"batch"` (the stub) and anything else before a job is created. Keep both off / fake until
-  the owner signs the video DPIA and the detector licence (ADR 0042).
-- **No outside provider.** `runner.ts`: `LocalFakeRunner` (the shared fixture result, the default);
-  `LocalWorkerRunner` ("rfdetr") runs `workers/video-analysis` as a subprocess of
+  and no workflow starts. `video.analysis.runner` (global text): `"fake"` everywhere; `"rfdetr"`
+  only on a developer machine; `"batch"` runs only where its GPU stack and secret exist (below);
+  anything else is refused before a job is created. Switching to `"batch"` is an operator step
+  (`docs/runbooks/video-worker.md`), after the owner signs the video DPIA and the detector licence
+  (ADR 0042).
+- **No outside provider.** `runner.ts`: `LocalFakeRunner` (the shared fixture result, the default
+  everywhere); `LocalWorkerRunner` ("rfdetr") runs `workers/video-analysis` as a subprocess of
   `~/.cache/academorix/video-venv` with the weights under `~/.cache/academorix/video-models/` — local
   and test environments only, refused on any cloud or without the venv / weights, nothing leaves the
-  machine; `BatchRunner` throws "not configured until the video DPIA is signed".
+  machine; `BatchRunner` (`batch-runner.ts`, ADR 0045): AWS Batch in the GPU stack's region
+  (`infra/video-analysis`). "batch" is refused unless the environment has its GPU stack
+  (`batch-config.ts`), `VideoWorkerCallbackSecret` (read through `readAppSecret`), an AWS runtime
+  identity AND a registered Video Analytics allowance; no static AWS keys exist. The worker gets
+  presigned URLs only (`platform/files` `video-job-files.ts`), calls back to
+  `POST /video/worker/callback` with HMAC signatures (`worker-auth.ts`: timestamp ±5 min, single-use
+  nonce). **No key that can read video goes into the Batch job's environment** (DescribeJobs and
+  CloudTrail show it): the job gets an enrol token that signs `start` only, `start` is accepted once
+  per Batch attempt while Batch reports it running, and answers that attempt's key. Clip outputs are
+  refused until the clips lane brings retention. Whatever a job writes is removed when it settles,
+  by the poll's sweep, before its match is deleted, and with the academy. An academy has at most
+  two GPU jobs open. The `video-batch-poll` cron handles timeouts, lost callbacks and the outputs
+  sweep. Tests use `FakeBatchClient` via `setBatchRuntimeForTests`.
+- **Video Analytics allowance.** Reserved before a job exists, settled on a loaded result, released
+  on failure / timeout / deletion, through `allowance.ts`. **Fail closed:** "batch" is refused until
+  an allowance is registered (`registerVideoAllowance`, wired to the allowances lane's
+  `ai.reserveVideo` / `settleVideo` / `releaseVideo`). The fake runner stays unmetered.
 - **Calibration and player stats have their own flags** (`video.analysis.calibration`,
   `video.analysis.playerStats`, tenant, off everywhere). Calibration off: its endpoints are
   not_found and the job spec has none (numbers stay below the family threshold). Stats off:
@@ -127,7 +145,8 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 | Tracked identities (track id, team side, shirt number, average position, the linked athlete id) | `video_track_identities` | pii | the team's coaches; the athlete's guardians / the adult athlete see only their own child's numbers | only video-consented athletes are linked or suggested; a withdrawal unlinks and clears the shirt number; no face data |
 | Events (kind, time, track, pitch position, confidence) | `video_events` | internal | the team's coaches | track ids only, no athlete id |
 | Per-player metrics (metric, value, confidence, athlete id while linked) | `video_player_metrics` | pii | coaches; families after approval, own child, confident numbers only | deleted for an athlete whose consent is withdrawn; never sent to a model unless `ai.video.summaries` and the child's AI consent allow it |
-| Job record (stage, runner, attempts, GPU seconds, credits, error code) | `video_jobs` | internal | the team's coaches | no frames, no logs with content |
+| Job record (stage, runner, attempts, GPU seconds, credits, error code, AWS job id, deadline, worker spec) | `video_jobs` | internal | the team's coaches | no frames, no logs with content; the worker spec holds sizes, rates and shirt numbers only |
+| Squad snapshot of a batch job (athlete ids + shirt numbers) | `video_jobs.roster_snapshot` | pii | the service only (identity suggestions at ingest) | cleared when the job settles; consent re-checked at ingest |
 | Known tenants | `known_tenants` | internal | the retention cron | global by design: tenant uuid only; deleted on tenant erasure |
 | Heat maps (track id, grid of per-mille shares of time; migration 30) | `video_track_heatmaps` | pii (while the track is linked) | the team's coaches (`video.analysis.playerStats` on) | positions only, never an image; deleted with the match and on the linked (or suggested) athlete's consent withdrawal; dropped at ingest while the flag is off |
 | Sampled positions (track id or "ball", step, flat x / y metres with nulls; migration 31) | `video_track_paths` | internal | the team's coach through the moment endpoints (`video.studioMoment` on) | no athlete id, never an image; deleted with the match and, for a track, on its linked (or suggested) athlete's consent withdrawal; replaced on re-analysis; dropped at ingest while the flag is off |

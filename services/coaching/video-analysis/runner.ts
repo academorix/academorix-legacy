@@ -9,6 +9,12 @@ import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
+import { VIDEO_ALLOWANCE_MISSING, videoAllowanceRegistered } from "./allowance";
+import { BATCH_UNAVAILABLE, batchRuntime } from "./batch-config";
+import { BatchRunner } from "./batch-runner";
+
+export { BatchRunner };
+
 /*
  * The video job runner seam (ADR 0041 rule 1): GPU work runs outside Encore. The service hands a
  * job spec to a runner and later loads a `VideoResultV1` (validated against the shared schema in
@@ -24,11 +30,15 @@ import { warn } from "encore.dev/log";
  *   `~/.cache/academorix/video-models/` (never in the repo). Local and test environments only: on
  *   any cloud it refuses before a job is created. The staged video, the job spec and the result
  *   live in a private temp directory deleted when the job ends. Nothing leaves the machine.
- * - `BatchRunner`: the seam for AWS Batch on g6 GPUs in me-central-1 (the worker container in
- *   ECR, credentials through `readAppSecret`). It refuses: not configured until the video DPIA is
- *   signed.
+ * - `BatchRunner` (batch-runner.ts, ADR 0045): AWS Batch on GPU instances in the GPU stack's
+ *   region (`infra/video-analysis`). It submits the job; the worker calls back (signed) for its
+ *   presigned URLs and with its outcome, and a cron polls Batch as the fallback. Available only when
+ *   the environment has its GPU stack, `VideoWorkerCallbackSecret` and an AWS runtime identity
+ *   (batch-config.ts) AND a Video Analytics allowance is registered (allowance.ts, fail closed);
+ *   otherwise "batch" is refused before a job is created.
  *
- * `video.analysis.runner` (a global text flag, "fake" everywhere) picks the runner.
+ * `video.analysis.runner` (a global text flag, "fake" everywhere) picks the runner. Switching an
+ * environment to "batch" is an operator step (docs/runbooks/video-worker.md).
  */
 
 export const RUNNER_NOT_CONFIGURED = "not configured until the video DPIA is signed";
@@ -65,6 +75,8 @@ export interface VideoJobSpec {
   ourSide?: "home" | "away";
   /** Sampled positions per track and the ball (only while `video.studioMoment` is on). */
   paths?: { stepMs: number } | null;
+  /** The batch runner only: the job's academy (signs the worker's calls; never sent to it). */
+  tenantId?: string;
   /** The local runner only: the staged file (set by the runner, deleted when the job ends). */
   videoPath?: string;
 }
@@ -176,25 +188,15 @@ export class LocalWorkerRunner implements VideoJobRunner {
   }
 }
 
-export class BatchRunner implements VideoJobRunner {
-  readonly name = "batch" as const;
-  readonly needsLocalVideo = false;
-  run(_spec: VideoJobSpec): Promise<RunOutcome> {
-    return Promise.reject(
-      APIError.failedPrecondition(`Video analysis runner ${RUNNER_NOT_CONFIGURED}`),
-    );
-  }
-}
-
 /** Whether this environment may run the local worker (encore run / encore test only). */
 export function localWorkerAllowed(env = appMeta().environment): boolean {
   return env.cloud === "local" || env.type === "test";
 }
 
 /**
- * The runner for the flag's value: "fake", or "rfdetr" on a developer machine that has the venv
- * and the weights. "batch" names the stub (which refuses); anything else is refused here. Either
- * way no job is created.
+ * The runner for the flag's value: "fake"; "rfdetr" on a developer machine that has the venv and
+ * the weights; "batch" where the environment has everything the batch runner needs (else refused).
+ * Anything else is refused. Either way no job is created.
  */
 export function runnerFor(
   value: string,
@@ -212,9 +214,14 @@ export function runnerFor(
       );
     return new LocalWorkerRunner(files, opts.spawner);
   }
-  if (v === "batch")
-    throw APIError.failedPrecondition(`Video analysis runner "batch" is ${RUNNER_NOT_CONFIGURED}`);
+  if (v === "batch") {
+    const rt = batchRuntime();
+    if (!rt) throw APIError.failedPrecondition(BATCH_UNAVAILABLE);
+    // GPU time costs money: no allowance wired, no batch (allowance.ts, fail closed).
+    if (!videoAllowanceRegistered()) throw APIError.failedPrecondition(VIDEO_ALLOWANCE_MISSING);
+    return new BatchRunner(rt);
+  }
   throw APIError.failedPrecondition(
-    `Video analysis runner "${v.slice(0, 20)}" is not a runner: "fake" or, on a developer machine, "rfdetr"`,
+    `Video analysis runner "${v.slice(0, 20)}" is not a runner: "fake", "batch" or, on a developer machine, "rfdetr"`,
   );
 }

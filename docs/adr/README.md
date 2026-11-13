@@ -43,3 +43,4 @@ Decision, Consequences, Revival trigger.
 | [0041](0041-video-analysis-pipeline.md) | Video analysis pipeline: deterministic computer vision first, language only over structured stats | Proposed |
 | [0042](0042-object-detector-licence.md) | Object detector licence: an Apache-2.0 detector (RF-DETR first), not Ultralytics YOLO, unless an enterprise licence is bought | Proposed |
 | [0043](0043-ai-model-routing-and-prompt-caching.md) | Model routing and prompt caching: the small model for short tasks, the main model for chat, operator flags | Proposed |
+| [0045](0045-video-worker-deployment.md) | Video worker deployment: AWS Batch on GPU spot in me-central-1, presigned URLs only, keyless submit, CDK in `infra/video-analysis` | Proposed |

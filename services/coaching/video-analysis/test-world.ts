@@ -18,6 +18,8 @@ export interface VideoWorld extends World {
   fixtureId: string;
   /** A second home fixture of the same team (runner refusal, deletion). */
   fixture2Id: string;
+  /** Every fixture of our team, home and away (one match each; tests that need several at once). */
+  fixtureIds: string[];
   g3: AuthData;
   g4: AuthData;
   adult: AuthData;
@@ -114,6 +116,7 @@ export async function videoWorld(label: string): Promise<VideoWorld> {
     ...w,
     fixtureId: home[0]!.id,
     fixture2Id: home[1]!.id,
+    fixtureIds: fx.map((f) => f.id),
     g3,
     g4,
     adult,

@@ -14,6 +14,7 @@ import {
   AssistantWaitlistRow,
   AssistantWorkflowOptInRow,
   AssistantWorkflowRunRow,
+  MatchReportRow,
 } from "./entities";
 import { getOrm } from "./orm";
 
@@ -22,7 +23,10 @@ import { getOrm } from "./orm";
  * asked for in every academy — saved chat prompts, the assistant waitlist entry, their saved
  * conversations (threads and their messages), their AI drafts and the feedback on them,
  * feedback they gave, their scheduled-workflow opt-ins and run records, and the consents they
- * gave outside assistants (connector grants). Idempotent (a redelivery deletes nothing).
+ * gave outside assistants (connector grants), and the match report drafts they made that no coach
+ * approved (an approved report is the academy's record families read; it keeps ids only for who
+ * made and approved it, and goes with its own retention). Idempotent (a redelivery deletes
+ * nothing).
  */
 export async function onAccountErased(msg: AccountErasedV1): Promise<{
   prompts: number;
@@ -70,6 +74,11 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
         );
         // Their drafts go with the feedback on them (ON DELETE CASCADE).
         out.drafts += await em.nativeDelete(AiDraftRow, { askerId: msg.userId });
+        // The match report copies of their drafts that were never approved.
+        out.drafts += await em.nativeDelete(MatchReportRow, {
+          createdBy: msg.userId,
+          status: { $in: ["draft", "discarded"] },
+        });
       });
     } catch (e) {
       logError("assistant member erasure failed for a tenant", {

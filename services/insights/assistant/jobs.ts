@@ -1,6 +1,7 @@
 import { CronJob } from "encore.dev/cron";
 
 import { purgeConnectorGrantsDaily } from "./connectors";
+import { purgeOldMatchReportsDaily } from "./match-report-retention";
 import { purgeOldDraftsDaily } from "./drafts";
 import { purgeOldPromptsDaily } from "./retention";
 import { purgeOldStoryDraftsDaily } from "./stories/retention";
@@ -67,4 +68,14 @@ export const _storyDraftRetention = new CronJob("assistant-story-draft-retention
   title: "Purge auto story drafts older than 90 days",
   schedule: "59 3 * * *",
   endpoint: purgeOldStoryDraftsDaily,
+});
+
+/**
+ * Match reports (match-report-retention.ts): drafts and discarded reports 90 days after they were
+ * made, approved reports 365 days after approval.
+ */
+export const _matchReportRetention = new CronJob("assistant-match-report-retention", {
+  title: "Purge match report drafts after 90 days and approved reports after a year",
+  schedule: "57 3 * * *",
+  endpoint: purgeOldMatchReportsDaily,
 });

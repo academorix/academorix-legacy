@@ -39,6 +39,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "insights/assistant",
   },
   {
+    name: "assistant-match-report-retention",
+    title: "Purge match report drafts after 90 days and approved reports after a year",
+    schedule: "57 3 * * *",
+    service: "insights/assistant",
+  },
+  {
     name: "assistant-prompt-retention",
     title: "Purge saved AI chat prompts older than 90 days",
     schedule: "50 3 * * *",

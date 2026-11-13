@@ -230,3 +230,78 @@ describe("match reports", () => {
     expect(r.injuryFollowUp.map((x) => x.athleteId)).toEqual([w.u10.athletes[2]]);
   });
 });
+
+describe("tenant isolation (another academy, same flags)", () => {
+  it("academy B can't list, generate, approve or discard academy A's reports", async () => {
+    const b = await world("mreportsx");
+    await config.setFlagOverride(
+      {
+        idempotencyKey: idem(),
+        layer: "tenant",
+        tenantId: b.tenantId,
+        key: "ai.match.reports",
+        value: true,
+        reason: "test",
+      },
+      { authData: operator },
+    );
+    const mine = await assistant.matchReports({ fixtureId }, { authData: w.coach });
+    expect(mine.reports.length).toBeGreaterThan(0);
+    const draft = mine.reports.find((x) => x.status === "draft")!;
+    for (const who of [b.owner, b.coach]) {
+      const listed = await code(assistant.matchReports({ fixtureId }, { authData: who }));
+      if (listed === "ok")
+        expect((await assistant.matchReports({ fixtureId }, { authData: who })).reports).toEqual(
+          [],
+        );
+      else expect(listed).toBe("not_found");
+      expect(await code(generate(who))).toBe("not_found");
+      for (const r of mine.reports) {
+        expect(
+          await code(
+            assistant.approveMatchReport({ idempotencyKey: idem(), id: r.id }, { authData: who }),
+          ),
+        ).toBe("not_found");
+        expect(
+          await code(
+            assistant.discardMatchReport({ idempotencyKey: idem(), id: r.id }, { authData: who }),
+          ),
+        ).toBe("not_found");
+      }
+    }
+    // A's draft is untouched.
+    const again = await assistant.matchReports({ fixtureId }, { authData: w.coach });
+    expect(again.reports.find((x) => x.id === draft.id)?.status).toBe("draft");
+    await config.setFlagOverride(
+      {
+        idempotencyKey: idem(),
+        layer: "tenant",
+        tenantId: b.tenantId,
+        key: "ai.match.reports",
+        value: null,
+        reason: "test",
+      },
+      { authData: operator },
+    );
+  });
+});
+
+describe("retention", () => {
+  it("drafts go 90 days after they were made; an approved report a year after approval", async () => {
+    const day = 86_400_000;
+    const at = (days: number) => new Date(Date.now() + days * day).toISOString();
+    const staff = async () =>
+      (await assistant.matchReports({ fixtureId }, { authData: w.coach })).reports;
+    const before = await staff();
+    expect(before.some((x) => x.status === "draft")).toBe(true);
+    expect(before.some((x) => x.status === "approved")).toBe(true);
+    await assistant.purgeOldMatchReports({ at: at(89) });
+    expect(await staff()).toHaveLength(before.length);
+    await assistant.purgeOldMatchReports({ at: at(91) });
+    const left = await staff();
+    expect(left.length).toBeGreaterThan(0);
+    expect(left.every((x) => x.status === "approved")).toBe(true);
+    await assistant.purgeOldMatchReports({ at: at(366) });
+    expect(await staff()).toEqual([]);
+  });
+});

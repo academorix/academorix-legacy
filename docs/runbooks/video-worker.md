@@ -7,7 +7,9 @@ detector licence: ADR 0042.
 
 Nothing here turns analysis on. The runner flag `video.analysis.runner` stays `"fake"` in every
 environment until step 12, and the tenant flag `video.analysis` stays off until the video privacy
-assessment is signed.
+assessment is signed. Even then "batch" is refused until the Video Analytics allowance is wired in
+the service (`services/coaching/video-analysis/allowance.ts`, fail closed: no GPU spend without
+metering); that is a code change from the allowances lane, not an owner step.
 
 **Who does what.** The owner does every step below once per AWS account (and the per-environment
 ones for staging, then production). Agents never see or set a value: they only use names.
@@ -146,7 +148,11 @@ GitHub → repo → **Settings** → **Environments** → `staging` → the thre
 
 ## 7. Callback secret (Encore)
 
-The worker's calls are signed with per-job keys derived from `VideoWorkerCallbackSecret`.
+The worker's calls are signed with keys derived from `VideoWorkerCallbackSecret`. The Batch job's
+environment (visible to anyone who can describe the job, and in CloudTrail) holds only the job's
+enrol token: it signs `start` and nothing else, the service accepts `start` once per Batch attempt
+while Batch reports that attempt running, and answers the attempt's own key (in memory only) for the
+rest. Nothing to set for this beyond the secret below.
 
 1. Generate one value **per environment** on your Mac (`openssl rand -base64 32`), and paste it
    straight into Infisical (never into a file or chat).
@@ -233,7 +239,10 @@ alerts; it does not stop anything. The hard ceiling is `maxVcpus` (16 vCPUs = fo
    only).
 4. The match moves to "review" in the console. The job's GPU seconds and credits show on the match.
 5. If the upload answers "The batch video runner isn't set up…": the callback secret is empty, or
-   the environment isn't `staging`/`production`, or the service has no AWS runtime identity. If the
+   the environment isn't `staging`/`production`, or the service has no AWS runtime identity. If it
+   answers "The batch video runner needs the Video Analytics allowance…": the allowance isn't wired
+   in this build (the allowances lane; see the top of this runbook). If it answers "This academy
+   already has 2 analyses waiting for a GPU": the per-academy cap; wait for one to finish. If the
    job fails at submit with `AccessDenied`: step 3's ARN doesn't match the role the service runs
    under. Set the flag back to `fake` while you look.
 6. To switch off at any time: set `video.analysis.runner` back to `fake` (jobs already submitted
@@ -285,15 +294,23 @@ owner; this section is the source):
 - **Transient processing:** the worker gets presigned GET URLs (1 hour) for the video and presigned
   PUT URLs (15 minutes) for the result, never bucket credentials. It streams the video to an
   encrypted EBS volume, analyses it, uploads the result, and deletes its temporary directory (video,
-  frames, spec, result) when the job ends, success or failure. The instance itself is terminated when
-  the queue is empty (scale to zero).
+  frames, spec, result) when the job ends, success or failure, also when AWS Batch stops the
+  container (timeout, a deleted match, a spot reclaim: the SIGTERM handler under `tini` cleans up
+  before the SIGKILL). If the worker is killed outright, the ECS agent removes the stopped container
+  after 1 minute (launch template). The instance itself is terminated when the queue is empty (scale
+  to zero).
 - **What the worker never gets:** an athlete id, a name, a face crop, a photo or a URL anyone could
-  open later. Its job environment has the job id, the academy's public id, the callback URL and a
-  per-job signing key.
+  open later. Its job environment has the job id, the academy's public id, the callback URL and the
+  job's enrol token, which can only start the job once per Batch attempt (while Batch runs it); the
+  key for the rest of the attempt comes back over HTTPS and is held in memory only.
 - **Logs:** CloudWatch `/academorix/video-worker/<env>`, kept 30 days, step names and error codes
   only (no URL, no spec field, no result number, no video content).
-- **Retention of outputs:** the result object is deleted once loaded into the database; raw video 30
-  days after upload (ADR 0041); derived numbers per the academy's retention.
+- **Retention of outputs:** everything a job writes (only `result.json` is allowed; clips are refused
+  until the clips lane brings its own retention) is deleted when the job settles, whatever the
+  outcome; the poll's sweep deletes it again 20 minutes later (after the last upload URL expired) and
+  records it; deleting a match deletes its jobs' outputs; erasing an academy deletes its whole
+  `video-jobs/` prefix. Raw video 30 days after upload (ADR 0041); derived numbers per the academy's
+  retention.
 - **Model weights:** stored in a private S3 bucket in the GPU region; not personal data (trained on
   footage without children, ADR 0042).
 - **Access:** the Encore service may only submit, describe and stop jobs on this queue, and stop only

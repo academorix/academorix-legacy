@@ -11,14 +11,23 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 - **Runners.** `runner.ts`: `LocalFakeRunner` (the shared fixture result, the default everywhere)
   and `BatchRunner` (`batch-runner.ts`, ADR 0045): AWS Batch in the GPU stack's region
   (`infra/video-analysis`). "batch" is refused unless the environment has its GPU stack
-  (`batch-config.ts`), `VideoWorkerCallbackSecret` (read through `readAppSecret`) and an AWS runtime
-  identity; no static AWS keys exist. The worker gets presigned URLs only (`platform/files`
-  `video-job-files.ts`), calls back to `POST /video/worker/callback` with per-job HMAC signatures
-  (`worker-auth.ts`: timestamp ±5 min, single-use nonce), and the `video-batch-poll` cron handles
-  timeouts and lost callbacks. Tests use `FakeBatchClient` via `setBatchRuntimeForTests`.
+  (`batch-config.ts`), `VideoWorkerCallbackSecret` (read through `readAppSecret`), an AWS runtime
+  identity AND a registered Video Analytics allowance; no static AWS keys exist. The worker gets
+  presigned URLs only (`platform/files` `video-job-files.ts`), calls back to
+  `POST /video/worker/callback` with HMAC signatures (`worker-auth.ts`: timestamp ±5 min, single-use
+  nonce). **No key that can read video goes into the Batch job's environment** (DescribeJobs and
+  CloudTrail show it): the job gets an enrol token that signs `start` only, `start` is accepted once
+  per Batch attempt while Batch reports it running, and answers that attempt's key. Clip outputs are
+  refused until the clips lane brings retention. Whatever a job writes is removed when it settles,
+  by the poll's sweep, before its match is deleted, and with the academy. An academy has at most
+  two GPU jobs open; credits follow at least the wall time since the accepted start. The
+  `video-batch-poll` cron handles timeouts, lost callbacks and the outputs sweep. Tests use
+  `FakeBatchClient` via `setBatchRuntimeForTests`.
 - **Video Analytics allowance.** Reserved before a job exists, settled on a loaded result, released
-  on failure / timeout / deletion, through `allowance.ts` (unmetered until the allowances lane's
-  `ai.reserveVideo` / `settleVideo` / `releaseVideo` are wired there).
+  on failure / timeout / deletion, through `allowance.ts`. **Fail closed:** "batch" is refused until
+  an allowance is registered (`registerVideoAllowance`; the one-line wiring for the allowances
+  lane's `ai.reserveVideo` / `settleVideo` / `releaseVideo` is in that file). The fake runner stays
+  unmetered.
 - **No faces, no frames.** Identity is a shirt number read by OCR plus a coach's confirmation. No
   face recognition, crops, embeddings or images anywhere; the result schema (`VideoResultV1`) is
   strict, so a result with any extra field is refused (`invalid_result`). No video or frame in the

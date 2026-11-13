@@ -39,10 +39,30 @@
    `platform/files` on the app's private `care-files` bucket. It streams the video to an encrypted
    volume, analyses it, uploads the result, deletes its temporary directory and keeps nothing. The
    service reads the result back, validates it against the shared schema and deletes it.
+   - **Temporary files go also when Batch stops the container** (an attempt timeout, a
+     `TerminateJob` from the poll or a deleted match, a spot reclaim): the image runs under `tini`,
+     which hands Batch's SIGTERM to the worker; its handler stops the analysis and leaves through the
+     same cleanup before the SIGKILL 30 s later, and a second signal can't interrupt it. Should the
+     worker be killed outright, the launch template tells the ECS agent to remove the stopped
+     container (its writable layer) after 1 minute instead of 3 hours.
+   - **Outputs never outlive the job** (safety review 2026-11-13). Objects a job writes under
+     `<tenant>/video-jobs/<job>/` have no `files` row, so the job's whole prefix is removed whenever
+     it settles (succeeded, failed, timed out, cancelled); the poll's sweep removes it again once the
+     job's last PUT URL has expired (a late upload) and records `outputs_cleared_at`; deleting a match
+     removes every job's outputs first; tenant erasure (`platform/files` `erasure.ts`) removes the
+     academy's whole `video-jobs/` prefix. Only `result.json` may be written: clip names are refused
+     until the clips lane brings its own retention and consent-withdrawal deletion.
 3. **Signed callbacks, a poll as the fallback.** The worker calls one endpoint,
-   `POST /video/worker/callback` (`start`, `outputs`, `complete`). Each call is signed with a per-job
-   key, HMAC-SHA256(`VideoWorkerCallbackSecret`, academy id + job id), handed to the job at submit;
-   the secret itself never leaves Encore. Calls carry a timestamp (±5 minutes) and a single-use nonce
+   `POST /video/worker/callback` (`start`, `outputs`, `complete`). The secret itself never leaves
+   Encore, and no key that can read video sits in the Batch job's environment, which DescribeJobs,
+   the ECS console, task metadata and CloudTrail all show (safety review 2026-11-13). Two keys per
+   job, both HMAC-SHA256 of `VideoWorkerCallbackSecret`: the **enrol token** (academy id + job id) is
+   the only one in the environment (`VIDEO_ENROL_TOKEN`) and signs `start` and nothing else; `start`
+   is accepted **once per AWS Batch attempt**, only while Batch itself reports that attempt starting
+   or running (the service asks DescribeJobs, atomically records the attempt number, refuses a second
+   start in the same attempt), and answers the **attempt key** (academy id + job id + attempt) in its
+   HTTPS reply only; that key signs `outputs` and `complete` for that attempt, lives only in the
+   worker's memory, and a spot retry's next start retires it. Calls carry a timestamp (±5 minutes) and a single-use nonce
    (kept on the no-eviction cache); a replay is refused, a retried `complete` on a settled job answers
    the settled state (idempotent). A cron (`video-batch-poll`, every 10 minutes) asks Batch about open
    jobs: past the deadline it terminates the Batch job and fails ours (`timeout`), a Batch failure
@@ -114,11 +134,19 @@
    (tenant from our own row). The Video Analytics allowance is reserved before the job exists,
    settled when the result loads, released on failure, timeout or deletion, through a seam
    (`allowance.ts`) until the allowances lane's `ai.reserveVideo` / `settleVideo` / `releaseVideo`
-   merge. The flag stays `"fake"` everywhere; switching is an operator step.
+   merge. **Fail closed** (safety review 2026-11-13): GPU time is real money, so "batch" is refused
+   (before any job or reservation exists) until an allowance implementation is registered
+   (`registerVideoAllowance`, a one-line wiring once the allowances lane merges); only the local fake
+   runner runs on the unmetered default. An academy may have at most **two** batch jobs queued or
+   running at once (`MAX_OPEN_BATCH_JOBS`; the count is taken under a per-academy advisory lock, so
+   starts that race can't both pass, and a refused start gives its reservation back). Credits follow
+   at least the wall time since the attempt's accepted `start`, so a worker (or a leaked key) can't
+   under-report its GPU seconds. The flag stays `"fake"` everywhere; switching is an operator step.
 10. **Container.** A multi-stage Dockerfile on the CUDA 13.2 runtime (Ubuntu 24.04), pinned by
     digest: a build stage with a virtualenv of `requirements-gpu.txt`, a runtime stage with ffmpeg,
-    a non-root user and a health check (`academorix-video-batch --self-check`), and a small CPU `test`
-    stage. Never weights in the image; CI builds it (too heavy for a laptop).
+    `tini` as PID 1 (signals reach the worker), a non-root user and a health check
+    (`academorix-video-batch --self-check`), and a small CPU `test` stage. Never weights in the
+    image; CI builds it (too heavy for a laptop).
 
 ## Consequences
 
@@ -132,6 +160,8 @@
   needs one redeploy with the new ARN.
 - A new `secret()` (`VideoWorkerCallbackSecret`) must exist in every Encore environment before the
   backend change deploys (an empty value is fine and keeps batch off).
+- "batch" can't be chosen anywhere until the allowances lane is wired (decision 9). That is the
+  point: no GPU spend without metering.
 
 ## Alternatives considered
 

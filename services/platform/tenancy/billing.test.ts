@@ -229,6 +229,18 @@ describe("subscription billing", () => {
     ).toMatchObject({ status: 400 });
   });
 
+  it("refuses a live-mode event outside production (nothing is applied)", async () => {
+    const body = JSON.stringify({
+      id: "evt_livemode_x",
+      type: "customer.subscription.updated",
+      livemode: true,
+      data: { object: { id: "sub_x" } },
+    });
+    expect(await handleBillingWebhook(body, signStripePayload(body, SECRET), SECRET)).toMatchObject(
+      { status: 400, error: "event livemode does not match this environment" },
+    );
+  });
+
   it("is tenant-isolated: B sees nothing, and A's customer can't be moved under B's id", async () => {
     expect((await tenancy.academyBilling({ authData: B.owner })).subscription).toBeNull();
     const { customer_ref: customer, subscription_ref: id } = await row(A.tenantId);

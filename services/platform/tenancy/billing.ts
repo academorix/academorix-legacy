@@ -27,6 +27,7 @@ import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { verifyStripeSignature } from "@academorix/backend-kit/stripe-signature";
+import { checkEventLivemode, logLivemodeRefusal } from "../../lib/stripe-mode";
 import { systemAuditMessage } from "../../lib/system-audit";
 import { aiTopUpsView, grantTopUp, topUpAudit, type AiTopUpsWire } from "./ai-top-ups";
 import { recordAudit } from "./audit-publish";
@@ -595,7 +596,13 @@ export async function handleBillingWebhook(
   if (!secretValue) return { status: 503, error: "webhook not configured" };
   const bad = verifyStripeSignature(rawBody, signature, secretValue, now);
   if (bad) return { status: 400, error: bad };
-  let event: { id?: string; type?: string; created?: number; data?: { object?: BillingObject } };
+  let event: {
+    id?: string;
+    type?: string;
+    created?: number;
+    livemode?: boolean;
+    data?: { object?: BillingObject };
+  };
   try {
     event = JSON.parse(rawBody);
   } catch {
@@ -603,6 +610,15 @@ export async function handleBillingWebhook(
   }
   const obj = event.data?.object;
   if (!event.id || !event.type || !obj?.id) return { status: 400, error: "not an event" };
+  const mode = checkEventLivemode(event.livemode);
+  if (!mode.ok) {
+    logLivemodeRefusal(
+      "billing webhook event",
+      { eventId: event.id, type: event.type },
+      mode.reason,
+    );
+    return { status: 400, error: "event livemode does not match this environment" };
+  }
   if (
     (event.type === "checkout.session.completed" ||
       event.type === "checkout.session.async_payment_succeeded") &&

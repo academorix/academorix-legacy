@@ -345,7 +345,16 @@ function Choice<V extends string>({
 const briefLocale = (l: string): "en" | "ar" | "ru" =>
   l.startsWith("ar") ? "ar" : l.startsWith("ru") ? "ru" : "en";
 
-/** Scheduled briefs: only the workflows the server says are available here (plan §11). */
+const BRIEF_LABEL = {
+  coach_brief: "console.assistant.settings.brief.coach_brief",
+  family_weekly: "console.assistant.settings.brief.family_weekly",
+  term_report: "console.assistant.settings.brief.term_report",
+} as const satisfies Record<AssistantWorkflowKind, AcademorixMessageKey>;
+
+/**
+ * Scheduled briefs and term report drafts: only the workflows the server says are available here
+ * (plan §11); each runs only for a member who switched it on here.
+ */
 function Briefs() {
   const t = useT();
   const { locale } = useI18n();
@@ -355,7 +364,8 @@ function Briefs() {
   // Only the workflows this app knows by name, and only where the server says available.
   const available = (list.data?.workflows ?? []).filter(
     (w): w is typeof w & { kind: AssistantWorkflowKind } =>
-      w.available && (w.kind === "coach_brief" || w.kind === "family_weekly"),
+      w.available &&
+      (w.kind === "coach_brief" || w.kind === "family_weekly" || w.kind === "term_report"),
   );
   if (!available.length) return null;
   return (
@@ -388,11 +398,7 @@ function Briefs() {
             <Switch.Control>
               <Switch.Thumb />
             </Switch.Control>
-            <Label>
-              {w.kind === "coach_brief"
-                ? t("console.assistant.settings.brief.coach_brief")
-                : t("console.assistant.settings.brief.family_weekly")}
-            </Label>
+            <Label>{t(BRIEF_LABEL[w.kind])}</Label>
           </Switch.Content>
         </Switch>
       ))}

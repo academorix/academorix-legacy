@@ -13,7 +13,7 @@ import { runTermReports, termReportsForCoach } from "./term-reports";
 
 /*
  * Term report drafts (plan ai-full-scope §11), Encore test. Off (the default): the run reads
- * nothing and calls no model. On: one draft per consented athlete, kept as the coach's own draft
+ * nothing and calls no model. On, a coach who never opted in gets nothing (DPIA row 6). On: one draft per consented athlete, kept as the coach's own draft
  * (a guardian can't open it), a family access-log line, and a re-run for the same term writes
  * nothing.
  */
@@ -79,6 +79,27 @@ describe("term report drafts", () => {
     const before = llm.sent().length;
     expect((await runTermReports(w.tenantId, "2026-T1")).status).toBe("off");
     expect(llm.sent().length).toBe(before);
+  });
+
+  it("on: a coach who never opted in gets nothing (no read, no model call); opting in is for staff", async () => {
+    await tenantFlag(true);
+    const before = llm.sent().length;
+    const r = await runTermReports(w.tenantId, "2026-T9");
+    expect(r.status).toBe("ran");
+    expect(r.coaches).toBeGreaterThan(0);
+    expect(r.skipped).toBe(r.coaches);
+    expect(r.drafted + r.held + r.failed + r.already).toBe(0);
+    expect(llm.sent().length).toBe(before);
+    // The opt-in itself: the coach's own choice, refused for a guardian.
+    const set = (who: AuthData) =>
+      assistant.setAssistantWorkflow(
+        { idempotencyKey: idem(), kind: "term_report", optedIn: true, locale: "en" },
+        { authData: who },
+      );
+    await expect(set(w.guardian)).rejects.toMatchObject({ code: "failed_precondition" });
+    expect(await set(w.headCoach)).toMatchObject({ kind: "term_report", optedIn: true });
+    const list = await assistant.assistantWorkflows({ authData: w.headCoach });
+    expect(list.workflows.find((x) => x.kind === "term_report")).toMatchObject({ optedIn: true });
   });
 
   it("on: one draft per consented athlete, kept for the coach only, with the access-log line", async () => {

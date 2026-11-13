@@ -13,7 +13,7 @@ import { systemPrompt, userPrompt, type AssistantLocale } from "../capabilities"
 import { checkDraft } from "../checks";
 import { athleteContext, type BuiltContext } from "../context";
 import { saveDraft } from "../drafts";
-import { AssistantWorkflowRunRow } from "../entities";
+import { AssistantWorkflowOptInRow, AssistantWorkflowRunRow } from "../entities";
 import { callerIsMinorAthlete } from "../minors";
 import { getOrm } from "../orm";
 import { aiPermits } from "../permissions";
@@ -35,7 +35,9 @@ import {
  * the academy's `ai.workflows.termReports` flag is on (off everywhere: the run reads nothing and
  * calls no model).
  *
- * For each coach of an active team (team snapshots from tenancy):
+ * For each coach of an active team (team snapshots from tenancy) who opted in to term report
+ * drafts (an `assistant_workflow_optins` row of kind `term_report`, default off — DPIA addendum
+ * row 6; a coach without one gets nothing: no read, no model call, no credit):
  *   1. the coach's real AuthData from identity (C10, purpose `ai.workflow.term_report`, read-only);
  *      still staff, not an athlete under 18, AI on for the academy, their AI permissions allow
  *      athlete drafts;
@@ -250,19 +252,31 @@ export async function termReportsForCoach(
   return out;
 }
 
-/** One academy and term: every coach of an active team (flag checked first). */
-export async function runTermReports(
-  tenantId: string,
-  termKey: string,
-  locale: AssistantLocale = "en",
-): Promise<TermRunResult> {
+/**
+ * One academy and term: every coach of an active team who opted in (flag checked first); each
+ * coach's drafts are written in the language of their own opt-in.
+ */
+export async function runTermReports(tenantId: string, termKey: string): Promise<TermRunResult> {
   if (!(await flagOn(tenantId))) return empty("off");
   const { teams } = await tenancy.structureTeams({
     authData: authAs({ tenantID: tenantId, name: SYSTEM }),
   });
   const result = empty("ran");
+  // The coaches who asked for term report drafts here (their own opt-in, with their language).
+  const optIns = new Map(
+    (
+      await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+        em.find(AssistantWorkflowOptInRow, { kind: TERM_REPORT_KIND }),
+      )
+    ).map((o) => [o.userId, asLocale(o.locale)] as const),
+  );
   for (const [userId, teamIds] of coachesOf(teams)) {
     result.coaches++;
+    const optedIn = optIns.get(userId);
+    if (!optedIn) {
+      result.skipped++; // no opt-in: nothing read, no model call
+      continue;
+    }
     try {
       const { authData } = await identity.memberAuthData({
         tenantId,
@@ -273,7 +287,7 @@ export async function runTermReports(
         result.skipped++;
         continue;
       }
-      const r = await termReportsForCoach(authData as Caller, teamIds, termKey, locale);
+      const r = await termReportsForCoach(authData as Caller, teamIds, termKey, optedIn);
       result.drafted += r.drafted;
       result.held += r.held;
       result.skipped += r.skipped;
@@ -289,14 +303,14 @@ export async function runTermReports(
 
 /**
  * Internal, operator-triggered (no cron): draft one academy's term reports for its coaches.
- * Off unless the academy's `ai.workflows.termReports` flag is on.
+ * Off unless the academy's `ai.workflows.termReports` flag is on; only coaches who opted in.
  */
 export const runAssistantTermReports = api(
   { expose: false, method: "POST", path: "/internal/assistant/workflows/term-reports" },
-  async (req: { tenantId: string; termKey: string; locale?: string }): Promise<TermRunResult> => {
+  async (req: { tenantId: string; termKey: string }): Promise<TermRunResult> => {
     if (!tryFromPublicId("tenant", req.tenantId)) throw APIError.invalidArgument("unknown academy");
     if (!isTermKey(req.termKey))
       throw APIError.invalidArgument("termKey looks like 2026-T1 or 2026-autumn");
-    return runTermReports(req.tenantId, req.termKey, asLocale(req.locale));
+    return runTermReports(req.tenantId, req.termKey);
   },
 );

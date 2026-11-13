@@ -173589,6 +173589,9 @@
         "used": {
          "type": "number"
         },
+        "notCounted": {
+         "type": "number"
+        },
         "limit": {
          "type": "number",
          "nullable": true
@@ -173597,6 +173600,7 @@
        "required": [
         "channel",
         "used",
+        "notCounted",
         "limit"
        ],
        "name": "ManagedUsage"
@@ -174393,7 +174397,7 @@
     ],
     "name": "TemplateCopyWire"
    },
-   "source": "services/platform/notifications/copy-api.ts:161"
+   "source": "services/platform/notifications/copy-api.ts:169"
   },
   {
    "service": "notifications",
@@ -174635,7 +174639,7 @@
     ],
     "name": "TemplateCopyWire"
    },
-   "source": "services/platform/notifications/copy-api.ts:180"
+   "source": "services/platform/notifications/copy-api.ts:188"
   },
   {
    "service": "notifications",

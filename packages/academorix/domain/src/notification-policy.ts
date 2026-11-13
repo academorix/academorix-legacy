@@ -116,7 +116,8 @@ export function kindChannels(i: Pick<NotificationIntent, "category" | "kind">): 
  *
  * Whatever the rule, every text send still needs the channel configured (`channelAvailable`),
  * honours the setup-mode hold, quiet hours (mandatory rules as built), the managed-send quota
- * (never for a child-safety kind, `isChildSafetyNotice`: not metered, not blocked) and
+ * (never for the owner's never-metered list, `isBillingExemptNotice`: not metered, not blocked,
+ * fixed text wording) and
  * STOP, goes only to a verified or academy-entered number, and carries kind-only words (never a
  * child's name or any special-category detail; the notifications service renders them).
  */

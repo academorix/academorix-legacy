@@ -733,6 +733,32 @@ export function isChildSafetyNotice(
   return intent.category === "safeguarding" || isIncidentNotice(intent);
 }
 
+/** The family's attendance and check-in notices (registers, check-in, the live session tracker). */
+const ATTENDANCE_SAFETY_KINDS: readonly string[] = [
+  "session_update", // live session tracker: arrived / running / ended
+  "checked_in",
+  "marked_absent",
+  "marked_late",
+];
+
+/**
+ * Never metered and never blocked by a plan allowance (the managed SMS / WhatsApp quota). Owner:
+ * "registers, check-in, pickup, safeguarding, medical, incidents, emergency alerts and their
+ * messages": the child-safety notices plus the family's attendance / check-in notices. Billing
+ * only: it changes nothing about quiet hours, digests, mutes or opt-in (`isUrgent` is built on
+ * `isChildSafetyNotice`, not on this), so an attendance text still needs the member's opt-in.
+ * The medical / injury / clearance status kinds never go by text (`TEXT_POLICY`), so no
+ * allowance applies to them.
+ */
+export function isBillingExemptNotice(
+  intent: Pick<NotificationIntent, "category" | "kind">,
+): boolean {
+  return (
+    isChildSafetyNotice(intent) ||
+    (intent.category === "attendance" && ATTENDANCE_SAFETY_KINDS.includes(intent.kind))
+  );
+}
+
 const isIncidentNotice = (intent: Pick<NotificationIntent, "category" | "kind">) =>
   (intent.category === "staff" && intent.kind === "incident_reported_staff") ||
   // A child-safety report in the community reaches the safeguarding lead like an incident does.

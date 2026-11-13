@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { TEXT_POLICY } from "./notification-policy";
+
 import {
   CATEGORY_INFO,
   batchDigests,
@@ -12,6 +14,7 @@ import {
   inFolder,
   inQuietHours,
   inlineActionsFor,
+  isBillingExemptNotice,
   isChildSafetyNotice,
   isLockedCell,
   isMandatory,
@@ -532,5 +535,49 @@ describe("child-safety notices (never metered, never blocked by a plan allowance
       "account.new_sign_in",
     ])
       expect(isUrgent(k(key))).toBe(isChildSafetyNotice(k(key)) || key.startsWith("account."));
+  });
+});
+
+describe("billing-exempt notices (the owner's never-metered list)", () => {
+  const keys = Object.keys(TEXT_POLICY);
+  const k = (key: string) => {
+    const [category, kind] = key.split(".");
+    return { category, kind } as Pick<NotificationIntent, "category" | "kind">;
+  };
+
+  it("pins, over every typed kind, exactly which are never metered or blocked", () => {
+    const exempt = keys.filter((key) => isBillingExemptNotice(k(key))).sort();
+    expect(exempt).toEqual(
+      [
+        "attendance.checked_in",
+        "attendance.marked_absent",
+        "attendance.marked_late",
+        "attendance.session_update",
+        "community.safety_review",
+        "safeguarding.concern_raised",
+        "safeguarding.concern_update",
+        "safeguarding.emergency_alert",
+        "safeguarding.incident_reported",
+        "safeguarding.late_pickup",
+        "safeguarding.pickup_blocked",
+        "safeguarding.pickup_notice",
+        "safeguarding.welfare_check",
+        "staff.incident_reported_staff",
+      ].sort(),
+    );
+    // Every child-safety notice is exempt; the attendance ones are exempt without being urgent.
+    const safety = keys.filter((key) => isChildSafetyNotice(k(key)));
+    expect(safety.filter((key) => !isBillingExemptNotice(k(key)))).toEqual([]);
+  });
+
+  it("leaves isUrgent exactly as it was for every typed kind (attendance stays non-urgent)", () => {
+    const incident = new Set(["staff.incident_reported_staff", "community.safety_review"]);
+    for (const key of keys) {
+      const was =
+        key.startsWith("safeguarding.") || key.startsWith("account.") || incident.has(key);
+      expect(isUrgent(k(key)), key).toBe(was);
+    }
+    expect(isUrgent(k("attendance.session_update"))).toBe(false);
+    expect(isMandatory(k("attendance.checked_in"))).toBe(false);
   });
 });

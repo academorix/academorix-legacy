@@ -1,7 +1,8 @@
 // Cloudflare Workers config for the landing site via OpenNext.
 // Build: `pnpm --filter @academorix/web build:cf`. Local Workers preview: `preview:cf`.
-// Deploys run from CI: staging on push to main (deploy-staging.yml, `--env staging`), production
-// from release.yml behind the `production` GitHub environment (a human approves).
+// Deploys run from CI (frontends.yml through tools/scripts/deploy-frontends.sh): staging on push
+// to main (`--env staging`), dev on a green push to integrate/launch (`--env dev`), production
+// behind the `production` GitHub environment (a human approves); previews.yml per pull request.
 // NEXT_PUBLIC_* values are inlined at build time, so each environment needs its own build.
 // Runtime values (Sanity read token, revalidate secret) are Worker secrets a human sets with
 // `wrangler secret put <NAME>`; never put a value in this file.
@@ -90,6 +91,89 @@
         {
           "name": "FORMS_RATE_LIMITER",
           "namespace_id": "2002",
+          "simple": { "limit": 10, "period": 60 },
+        },
+      ],
+    },
+    // staging-aws (UAE): the production host map on academorix.online (owner direction
+    // 2026-11-13; docs/runbooks/review-loop.md). Deployed only once the repository variable
+    // STAGING_ENCORE_ENV=staging-aws is set. ZONE routes only, never `custom_domain`.
+    "staging-aws": {
+      "name": "academorix-web-staging-aws",
+      "keep_names": false,
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      // The apex and www of academorix.online; the owner makes the proxied DNS records by hand.
+      "routes": [
+        { "pattern": "academorix.online/*", "zone_name": "academorix.online" },
+        { "pattern": "www.academorix.online/*", "zone_name": "academorix.online" },
+      ],
+      "services": [
+        {
+          "binding": "WORKER_SELF_REFERENCE",
+          "service": "academorix-web-staging-aws",
+        },
+      ],
+      "images": {
+        "binding": "IMAGES",
+      },
+      // Its own page cache: no ids here (tools/scripts/cf-cache-bindings.mjs finds or creates
+      // them at deploy, as for dev).
+      "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV" }],
+      "d1_databases": [
+        { "binding": "NEXT_TAG_CACHE_D1", "database_name": "academorix-web-staging-aws-tags" },
+      ],
+      "ratelimits": [
+        {
+          "name": "FORMS_RATE_LIMITER",
+          "namespace_id": "2005",
+          "simple": { "limit": 10, "period": 60 },
+        },
+      ],
+    },
+    // Dev (tracks integrate/launch): https://academorix-web-dev.academorix.workers.dev only.
+    // Page cache: no ids here. tools/scripts/cf-cache-bindings.mjs (run by deploy-frontends.sh)
+    // finds or creates `academorix-web-dev-cache` and the D1 database below and writes their ids
+    // into the deploy checkout only.
+    "dev": {
+      "name": "academorix-web-dev",
+      "keep_names": false,
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "workers_dev": true,
+      "routes": [],
+      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "academorix-web-dev" }],
+      "images": { "binding": "IMAGES" },
+      "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV" }],
+      "d1_databases": [
+        { "binding": "NEXT_TAG_CACHE_D1", "database_name": "academorix-web-dev-tags" },
+      ],
+      "ratelimits": [
+        {
+          "name": "FORMS_RATE_LIMITER",
+          "namespace_id": "2003",
+          "simple": { "limit": 10, "period": 60 },
+        },
+      ],
+    },
+    // Pull-request previews (previews.yml): never on a route; each PR uploads a version with the
+    // alias `pr-<N>` (https://pr-<N>-academorix-web-preview.academorix.workers.dev). Versions
+    // share this Worker's page cache (OpenNext keys it by build id).
+    "preview": {
+      "name": "academorix-web-preview",
+      "keep_names": false,
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "workers_dev": false,
+      "preview_urls": true,
+      "routes": [],
+      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "academorix-web-preview" }],
+      "images": { "binding": "IMAGES" },
+      "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV" }],
+      "d1_databases": [
+        { "binding": "NEXT_TAG_CACHE_D1", "database_name": "academorix-web-preview-tags" },
+      ],
+      "ratelimits": [
+        {
+          "name": "FORMS_RATE_LIMITER",
+          "namespace_id": "2004",
           "simple": { "limit": 10, "period": 60 },
         },
       ],

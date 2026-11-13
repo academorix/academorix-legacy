@@ -46,7 +46,7 @@ describe("data-region registry", () => {
 
   it("keeps today's API origins for the UAE (the single-region invariant)", () => {
     expect(dataRegion("uae")!.apiOrigin).toEqual({
-      staging: "https://staging.api.academorix.com",
+      staging: "https://api.academorix.online",
       production: "https://api.academorix.com",
     });
   });

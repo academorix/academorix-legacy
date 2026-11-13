@@ -41,3 +41,4 @@ Decision, Consequences, Revival trigger.
 | [0035](0035-community-client-dependencies.md) | Community clients: an in-app emoji picker (no dependency) and `expo-video` | Proposed |
 | [0036](0036-kiosk-pin-lock-in-the-webview.md) | The check-in station's PIN lock lives in the webview: a salted PBKDF2 hash per member and academy, one implementation for the desktop app and the browser | Accepted |
 | [0040](0040-background-job-resume-and-locks.md) | Background jobs resume from a checkpoint after a lost worker; duplicate jobs refused; same-kind jobs on one scope hold an exclusive lock | Accepted |
+| [0044](0044-platform-infrastructure-self-hosted-ops.md) | Platform infrastructure as code: self-hosted Chatwoot, Twenty and GlitchTip in the UAE, security baseline, upload scanning, status page, CI cache; zero manual deploys | Proposed |

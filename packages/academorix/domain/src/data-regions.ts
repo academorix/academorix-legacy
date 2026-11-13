@@ -131,8 +131,10 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
       { name: "staging", stage: "staging", role: "demo" },
       { name: "prod", stage: "production", role: "legacy" },
     ],
+    // The origins of the primary environments: `staging-aws` lives on academorix.online; the
+    // demo environment `staging` keeps `staging.api.academorix.com` (services/lib/env-config.ts).
     apiOrigin: {
-      staging: "https://staging.api.academorix.com",
+      staging: "https://api.academorix.online",
       production: "https://api.academorix.com",
     },
     processors: {

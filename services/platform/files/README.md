@@ -47,15 +47,13 @@ photo) is decoded to raw pixels first (`heic-decode`, a libheif WASM) so Android
 no metadata can carry over; an image no decoder reads keeps serving its original. Clients ask for one
 with `useFileDownloadUrl(fileId, "256")` (`@academorix/api/react`); avatars and `useLogoUrl` do.
 
-Owner setup (buckets, GuardDuty, IAM user, secrets): `REMAINING-TASKS.md` 18.5. For each of
-`academorix-scan-staging-aws` and `academorix-scan-prod-aws`, in the KS AWS account (393764321955), region me-central-1
-(me-central-1 is an opt-in region: enable it first):
-1. S3 → create the bucket with Block all public access on and a lifecycle rule that expires objects after 1 day.
-2. GuardDuty → Malware Protection for S3 → protect that bucket, with "Tag objects" on.
-3. IAM → one user per environment with a policy allowing `s3:ListBucket` on the bucket and `s3:PutObject`,
-   `s3:GetObjectTagging`, `s3:DeleteObject` on `bucket/*`; create an access key.
-4. Set `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` on the environment itself, `--env staging-aws` / `--env prod-aws` (never `--type production`, which would also hit other
-   environments of that type); a human sets the values, never in a file. Check afterwards:
+Owner setup: the scan-staging buckets `academorix-scan-staging-aws` / `academorix-scan-prod-aws`, GuardDuty
+Malware Protection for S3 (tagging on) on them and on Encore's `care-files` bucket, threat alerts and the scan IAM
+users are code now (`infra/platform`, stack `AcademorixUploadScan-<stage>`, ADR 0044), deployed by CI. The owner
+only creates each scan user's access key and syncs `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` from Infisical
+to the environment itself (`--env staging-aws` / `--env prod-aws`, never `--type production`):
+`docs/runbooks/infra-platform.md` §7. The Ireland environments (`staging` / `prod`) keep the manual steps of
+`REMAINING-TASKS.md` 18.5. Check afterwards:
 upload the EICAR test file in the console on staging → the row shows "Failed the virus scan" within two
 minutes and an "An upload was blocked" notification arrives.
 

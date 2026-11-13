@@ -83,8 +83,10 @@ env:
   # NO default: without DEV_ENCORE_ENV the dev job skips (it must never land on `staging`).
   ENCORE_ENV: >-
     ${{ inputs.env == 'prod' && 'prod' ||
-    (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && vars.DEV_ENCORE_ENV ||
+    (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && (vars.DEV_ENCORE_ENV || 'dev-not-set') ||
     (vars.STAGING_ENCORE_ENV || 'staging') }}
+  # The variable itself: the dev guard reads it, never the fallback above.
+  DEV_ENCORE_ENV: ${{ vars.DEV_ENCORE_ENV }}
 
 jobs:
   # Does this pull request touch anything the backend depends on? (Pushes are filtered by `paths`
@@ -314,11 +316,11 @@ jobs:
           # Dev is a separate Encore environment the owner names in DEV_ENCORE_ENV; it is never
           # staging or production, whatever the variable says.
           if [ "$DEPLOY_TARGET" = dev ]; then
-            case "${ENCORE_ENV:-}" in
+            case "${DEV_ENCORE_ENV:-}" in
               "") echo "::notice::DEV_ENCORE_ENV is not set (repository variable) — dev deploy skipped. See docs/runbooks/review-loop.md §4."
                   echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
               staging|staging-aws|prod|prod-aws|production)
-                  echo "::error::DEV_ENCORE_ENV=$ENCORE_ENV: dev must be its own Encore environment."; exit 1 ;;
+                  echo "::error::DEV_ENCORE_ENV=$DEV_ENCORE_ENV: dev must be its own Encore environment."; exit 1 ;;
             esac
           fi
           if [ -n "${ENCORE_CLIENT_ID:-}" ] && [ -n "${ENCORE_CLIENT_SECRET:-}" ]; then

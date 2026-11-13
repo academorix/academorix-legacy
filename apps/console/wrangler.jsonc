@@ -51,13 +51,9 @@
     { "pattern": "*/*", "zone_name": "academorix.com" },
   ],
 
-  // Staging (staging-aws, UAE; test data only): `wrangler deploy --env staging` after a
-  // VITE_APP_ENV=staging build. The production host map on its own domain (owner direction
-  // 2026-11-13): app. / auth. / console. / `<slug>.academorix.online`, API on api.academorix.online.
-  // ZONE routes only, never `custom_domain`: a deploy must not create DNS. The owner makes the
-  // proxied records by hand (docs/runbooks/review-loop.md §DNS). `api.` is a DNS-only CNAME to
-  // Encore, so the wildcard never sees it; `ops.`, `www.`, the apex and `*.sites.` have more
-  // specific routes of their own Workers.
+  // Staging (test data only): `wrangler deploy --env staging` after a VITE_APP_ENV=staging build;
+  // today's hosts, unchanged. `env.staging-aws` below is the production host map on
+  // academorix.online, deployed only after the owner's cutover (docs/runbooks/review-loop.md §4.7).
   // `routes` is inherited by every env: each block below names its own (dev / preview: none).
   "env": {
     "staging": {

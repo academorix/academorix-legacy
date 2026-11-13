@@ -230,4 +230,6 @@ Staging smoke runs (`docs/standards/release-smoke-checklist.md`) take their host
   (`services/encore.app`), so it names exact `academorix.online` hosts only, never a wildcard
   (academy websites live under `<slug>.sites.academorix.online`). The two demo academies' hosts
   (`elite.`, `ace.`) are listed; any other `<slug>.academorix.online` needs its own line there, or
-  uses `https://app.academorix.online/?workspace=<slug>`.
+  uses `https://app.academorix.online/?workspace=<slug>`. So a new academy created in a
+  sign-up rehearsal at `<newslug>.academorix.online` cannot call the API from its own host until
+  that host is added to `services/encore.app`; rehearse on `app.academorix.online/?workspace=<slug>`.

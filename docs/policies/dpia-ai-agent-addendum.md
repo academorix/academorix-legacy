@@ -152,8 +152,9 @@ row. Scale: Low, Medium, High.
 
 **Notice and public text.** Update the AI notice for what is new: saved conversations (90 days), web
 questions sent to a search, scheduled briefs, and the AI acting in the app with the person's approval.
-Then bump `AI_NOTICE_VERSION`. Today a bump does not ask academies that already have AI on to accept
-again. Update the public AI page (`apps/web/lib/marketing/content/docs/ai.ts`) in the same change.
+Then bump `AI_NOTICE_VERSION`. A bump asks academies that already have AI on to accept again (D3,
+applied 2026-11-13 with `2026-11-13.1`): AI reads as off until an owner or admin accepts the new
+version, and Settings → AI says the notice changed. Update the public AI page (`apps/web/lib/marketing/content/docs/ai.ts`) in the same change.
 New Arabic and Russian text is a DRAFT for the owner's native read. The local refusal lines
 `CANT_HELP.ar` and `CANT_HELP.ru` in `chat-agent.ts` are already listed as DRAFT.
 

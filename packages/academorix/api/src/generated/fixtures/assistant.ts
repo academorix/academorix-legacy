@@ -15,6 +15,7 @@ type Res<C, M extends keyof C> = C[M] extends (...args: never[]) => Promise<infe
 /** `GET /ai/settings` (ai.aiSettings) */
 export const aiSettingsFixture: Res<ai.ServiceClient, "aiSettings"> = {
   enabled: false,
+  noticeOutdated: false,
   canManage: false,
   provider: null,
   monthlyCap: null,
@@ -33,6 +34,7 @@ export const aiSettingsFixture: Res<ai.ServiceClient, "aiSettings"> = {
 /** `PUT /ai/settings` (ai.updateAiSettings) */
 export const updateAiSettingsFixture: Res<ai.ServiceClient, "updateAiSettings"> = {
   enabled: false,
+  noticeOutdated: false,
   canManage: false,
   provider: null,
   monthlyCap: null,

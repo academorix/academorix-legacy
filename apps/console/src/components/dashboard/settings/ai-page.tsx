@@ -28,7 +28,8 @@ import { ReadOnlyNote, SettingsPage } from "./kit";
  * owners / admins (settings.tenant.edit, the server's `canManage`) turn it on or off, choose the
  * provider and set the limit. A provider whose secret isn't set says which secret — the value
  * is set by a person in the secret manager, never here. The form is keyed by the saved values,
- * so a save elsewhere resets it.
+ * so a save elsewhere resets it. When the notice changed since an admin accepted it
+ * (`noticeOutdated`, addendum D3) AI is paused, and the page says so and offers the new notice.
  */
 
 export function AiSettingsPage() {
@@ -46,7 +47,9 @@ export function AiSettingsPage() {
         <ReadOnlyNote>
           {q.data.enabled
             ? t("console.assistant.settings.title")
-            : `${t("console.assistant.settings.off")}. ${t("console.assistant.error.askAdmin")}`}
+            : q.data.noticeOutdated
+              ? t("console.assistant.settings.noticeChanged")
+              : `${t("console.assistant.settings.off")}. ${t("console.assistant.error.askAdmin")}`}
         </ReadOnlyNote>
       )}
       {q.data?.enabled ? <AiCreditsCards canManage={q.data.canManage} /> : null}
@@ -101,6 +104,19 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
         </h2>
         <p className="type-small text-muted">{t("console.assistant.settings.offBody")}</p>
       </div>
+
+      {/* The notice changed since an admin accepted it (addendum D3): AI is paused until the new
+          version is accepted. Icon + text, never colour alone. */}
+      {!settings.enabled && settings.noticeOutdated ? (
+        <p
+          className="type-small inline-flex items-start gap-1.5 text-warning"
+          data-testid="ai-notice-outdated"
+          role="note"
+        >
+          <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
+          {t("console.assistant.settings.noticeChanged")}
+        </p>
+      ) : null}
 
       <RadioGroup value={provider} onChange={(v) => setProvider(v as Provider)}>
         <Label>{t("console.assistant.settings.provider")}</Label>
@@ -196,7 +212,9 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
             size="sm"
             onPress={() => setNoticeOpen(true)}
           >
-            {t("console.assistant.settings.turnOn")}
+            {settings.noticeOutdated
+              ? t("console.assistant.settings.reviewNotice")
+              : t("console.assistant.settings.turnOn")}
           </Button>
         )}
       </div>

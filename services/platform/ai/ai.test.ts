@@ -592,23 +592,48 @@ describe("the academy switch lives in the Settings Service, behind the notice (r
     ).rejects.toMatchObject({ message: AI_NOTICE_REQUIRED });
   });
 
-  it("a new notice version needs a new acceptance", async () => {
+  it("a new notice version needs a new acceptance (addendum D3)", async () => {
     const V = await academy("aibump");
-    expect((await set(V.owner)).enabled).toBe(true);
+    const on = await set(V.owner);
+    expect(on).toMatchObject({ enabled: true, noticeOutdated: false });
     expect((await ai.availability({ authData: V.coach })).on).toBe(true);
-    // The notice changed since the admin accepted it (an older version is stored).
-    await saveDirect(V.tenantId, { "ai.noticeAccepted": "2020-01-01.1" });
+    // The notice changed since the admin accepted it: the version before the A9 wording
+    // (two providers, stored in the UAE) is what academies accepted until 2026-11-13.
+    expect(AI_NOTICE_VERSION).not.toBe("2026-11-11.3");
+    await saveDirect(V.tenantId, { "ai.noticeAccepted": "2026-11-11.3" });
     expect(await ai.availability({ authData: V.coach })).toEqual(off);
     await expect(gen(V.coach)).rejects.toMatchObject({ message: AI_OFF });
-    // Saving without accepting the current notice is refused; accepting it turns AI back on.
-    await expect(
-      ai.updateAiSettings(
-        { idempotencyKey: idem(), enabled: true, provider: "anthropic", monthlyCap: null },
-        { authData: V.owner },
-      ),
-    ).rejects.toMatchObject({ message: AI_NOTICE_REQUIRED });
-    expect((await set(V.owner)).enabled).toBe(true);
+    // Settings → AI tells owners and staff why: the switch is on, the notice is outdated.
+    expect(await ai.aiSettings({ authData: V.owner })).toMatchObject({
+      enabled: false,
+      noticeOutdated: true,
+      canManage: true,
+    });
+    expect((await ai.aiSettings({ authData: V.coach })).noticeOutdated).toBe(true);
+    // Saving without accepting the current notice is refused, so is accepting the old one;
+    // accepting the current one turns AI back on.
+    for (const acceptedNotice of [undefined, "2026-11-11.3"])
+      await expect(
+        ai.updateAiSettings(
+          {
+            idempotencyKey: idem(),
+            enabled: true,
+            provider: "anthropic",
+            monthlyCap: null,
+            ...(acceptedNotice ? { acceptedNotice } : {}),
+          },
+          { authData: V.owner },
+        ),
+      ).rejects.toMatchObject({ message: AI_NOTICE_REQUIRED });
+    expect(await set(V.owner)).toMatchObject({ enabled: true, noticeOutdated: false });
     expect((await gen(V.coach)).aiGenerated).toBe(true);
+    // An academy that turned AI off is off, not outdated: nothing to re-accept.
+    await set(V.owner, { enabled: false });
+    await saveDirect(V.tenantId, { "ai.noticeAccepted": "2026-11-11.3" });
+    expect(await ai.aiSettings({ authData: V.owner })).toMatchObject({
+      enabled: false,
+      noticeOutdated: false,
+    });
   });
 
   it("an academy that had AI on in the former table and turns it off after the move is off", async () => {

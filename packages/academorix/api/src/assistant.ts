@@ -160,6 +160,8 @@ export interface AssistantAction {
 
 export interface AiSettings {
   enabled: boolean;
+  /** The switch is on but an older AI notice was accepted: paused until the new one is accepted. */
+  noticeOutdated: boolean;
   canManage: boolean;
   /** Staff with settings.tenant.view only (null / [] for everyone else). */
   provider: string | null;

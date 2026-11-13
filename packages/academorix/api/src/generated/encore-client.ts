@@ -10880,6 +10880,10 @@ export namespace safety {
         byName: string
         at: string
         note: string | null
+        /**
+         * The wording version the decision was given against (A9); null if unversioned or older.
+         */
+        textVersion: string | null
     }
 
     export interface ConsentReportRowWire {
@@ -29281,6 +29285,12 @@ export namespace ai {
 
     export interface AiSettingsWire {
         enabled: boolean
+        /**
+         * The academy's switch is on but the notice accepted is an older version (addendum D3): AI is
+         * paused until an owner or admin accepts the current `AI_NOTICE_VERSION` in Settings → AI.
+         */
+        noticeOutdated: boolean
+
         /**
          * The caller may change these settings (settings.tenant.edit).
          */

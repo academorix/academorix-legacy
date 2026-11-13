@@ -20,6 +20,7 @@ const entry = (kind: ConsentCenterKind, granted: boolean): ConsentEntry => ({
   byName: "Guardian",
   at: new Date(Date.UTC(2026, 10, 1, 0, n++)).toISOString() as Iso,
   note: null,
+  textVersion: null,
 });
 
 describe("video analysis consent (ADR 0041)", () => {

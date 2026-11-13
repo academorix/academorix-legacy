@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { CONSENT_CENTER_LABELS } from "./consent";
+import {
+  AI_CONSENT_TEXT_VERSION,
+  CONSENT_CENTER_KINDS,
+  CONSENT_CENTER_LABELS,
+  consentTextVersion,
+} from "./consent";
 
 /*
  * Review F8: the AI consent is opt-in, so its text must name everything a capability sends about
@@ -19,7 +24,10 @@ const AI_CONSENT_ITEMS = [
   "assessment results",
   "session balances",
   "invoice lines",
-  "United States",
+  "outside the UAE",
+  "Claude API in the United States",
+  "Amazon Bedrock in the EU (Sweden)",
+  "stays stored in the UAE",
   "directly in the app",
 ] as const;
 
@@ -28,5 +36,14 @@ describe("the AI consent text", () => {
     const t = CONSENT_CENTER_LABELS.ai.description;
     for (const item of AI_CONSENT_ITEMS) expect(t).toContain(item);
     expect(t).not.toContain("a coach checks");
+  });
+});
+
+describe("the AI consent text version (A9)", () => {
+  it("only the AI kind is versioned, at the current version", () => {
+    expect(consentTextVersion("ai")).toBe(AI_CONSENT_TEXT_VERSION);
+    expect(AI_CONSENT_TEXT_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.\d+$/);
+    for (const k of CONSENT_CENTER_KINDS.filter((x) => x !== "ai"))
+      expect(consentTextVersion(k)).toBeNull();
   });
 });

@@ -144,6 +144,8 @@ export interface ConsentEntryWire {
   byName: string;
   at: string;
   note: string | null;
+  /** The wording version the decision was given against (A9); null if unversioned or older. */
+  textVersion: string | null;
 }
 
 export interface ConsentCenterWire {

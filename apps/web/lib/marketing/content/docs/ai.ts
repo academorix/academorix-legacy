@@ -150,7 +150,7 @@ export const AI_PAGES: PageDoc[] = [
               { code: "7.1", text: "Child data minimised: only what a request needs" },
               {
                 code: "7.2",
-                text: "AI requests go to Anthropic (the Claude API), listed as a sub-processor, and are processed in the United States",
+                text: "Stored in the UAE. AI requests are processed outside the UAE by a listed sub-processor: Anthropic (the Claude API) in the United States, or Amazon Bedrock in the EU (Sweden) if Academorix switches to it",
               },
               { code: "7.3", text: "Not used to train AI models" },
               {
@@ -187,7 +187,7 @@ export const AI_PAGES: PageDoc[] = [
           },
           {
             q: "Is our data used to train AI models?",
-            a: "No. Requests go to Anthropic's Claude API and are processed in the United States, email addresses and ID numbers are removed before they are sent, a child's data is included only with their family's AI consent, and nothing is used to train AI models.",
+            a: "No. Your data is stored in the UAE. Requests are processed outside the UAE by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Email addresses and ID numbers are removed before they are sent, a child's data is included only with their family's AI consent, and nothing is used to train AI models.",
           },
           {
             q: "Which languages does it write in?",
@@ -246,7 +246,7 @@ export const AI_PAGES: PageDoc[] = [
             badge: "Everyone",
           },
         ],
-        note: "Academorix AI is in beta. Every output is a draft labelled as AI-generated, and requests are processed by Anthropic's Claude API in the United States.",
+        note: "Academorix AI is in beta. Every output is a draft labelled as AI-generated. Data is stored in the UAE; requests are processed by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it.",
       },
     ],
   },

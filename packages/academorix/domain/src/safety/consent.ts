@@ -59,7 +59,7 @@ export const CONSENT_CENTER_LABELS: Record<
   ai: {
     label: "Academorix AI",
     description:
-      "Your child's first name, age, teams, squad role and shirt number, attendance and register status, assessment results, and your session balances and invoice lines may be sent to Academorix AI (Anthropic's Claude API, in the United States). It drafts briefs and suggestions for coaches, and answers you read directly in the app. Never medical, safeguarding or message records, and never used to train AI.",
+      "Your child's first name, age, teams, squad role and shirt number, attendance and register status, assessment results, and your session balances and invoice lines may be sent to Academorix AI, outside the UAE: Anthropic's Claude API in the United States, or Amazon Bedrock in the EU (Sweden) if Academorix switches to it. The data itself stays stored in the UAE. It drafts briefs and suggestions for coaches, and answers you read directly in the app. Never medical, safeguarding or message records, and never used to train AI.",
   },
   // Phase 5a (ADR 0041, docs/policies/ai-consent-texts.md part B1): opt-in, apart from photo,
   // video and AI; a guardian decides it per child, an adult athlete for themselves. No decision
@@ -88,6 +88,26 @@ export function videoAnalysisGranted(
   return c.video_analysis.granted && (adult || c.video.granted);
 }
 
+/**
+ * The version of the AI consent wording (the guardian's text above and the adult athlete's own,
+ * `mobile.safety.consentKind.ai.description` / `.descriptionSelf`). Every new "ai" decision records
+ * it, so a yes can be matched to the words the person read. Bump it whenever either text changes.
+ * 2026-11-13.1 (docs/policies/ai-consent-texts.md A9): stored in the UAE, processed outside it by
+ * the Claude API (United States) or Amazon Bedrock (EU, Sweden). Decisions made before versions
+ * were recorded carry none.
+ */
+export const AI_CONSENT_TEXT_VERSION = "2026-11-13.1";
+
+/** The wording version per consent kind; a kind not listed has no versioned text yet. */
+export const CONSENT_TEXT_VERSIONS: Readonly<Partial<Record<ConsentCenterKind, string>>> = {
+  ai: AI_CONSENT_TEXT_VERSION,
+};
+
+/** The wording version a new decision of this kind is given against; null when unversioned. */
+export function consentTextVersion(kind: ConsentCenterKind): string | null {
+  return CONSENT_TEXT_VERSIONS[kind] ?? null;
+}
+
 /** Consent kinds an adult athlete (18+) decides for themselves; a guardian decides every kind. */
 export const SELF_DECIDED_CONSENT_KINDS: readonly ConsentCenterKind[] = ["ai", "video_analysis"];
 
@@ -106,6 +126,11 @@ export interface ConsentEntry {
   byName: string;
   at: Iso;
   note: string | null;
+  /**
+   * The wording version the decision was given against (`consentTextVersion`); null for a kind
+   * without a versioned text and for decisions recorded before versions were kept.
+   */
+  textVersion: string | null;
 }
 
 export interface ConsentState {

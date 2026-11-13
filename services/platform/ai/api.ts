@@ -43,7 +43,7 @@ import { getOrm } from "./orm";
 import { redactPii } from "./redact";
 import { pickModel, smallModelFlag, tierOf, type ModelTier } from "./routing";
 import { CREDIT_ROWS, countsAsCredit } from "./usage-fold";
-import { aiConfig, aiRuns, saveAiConfig, type AiConfig } from "./settings-read";
+import { aiConfig, aiRuns, noticeOutdated, saveAiConfig, type AiConfig } from "./settings-read";
 import { paidFrom, rowCredits } from "./credits";
 import {
   academyMemberCap,
@@ -793,6 +793,11 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
 
 export interface AiSettingsWire {
   enabled: boolean;
+  /**
+   * The academy's switch is on but the notice accepted is an older version (addendum D3): AI is
+   * paused until an owner or admin accepts the current `AI_NOTICE_VERSION` in Settings → AI.
+   */
+  noticeOutdated: boolean;
   /** The caller may change these settings (settings.tenant.edit). */
   canManage: boolean;
   /** The rest is for staff with settings.tenant.view; null / [] for everyone else. */
@@ -856,7 +861,11 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
   );
   const cfg = await aiConfig(a.tenantID, legacy);
   return withTenant(await getOrm(), a, async (em) => {
-    const base = { enabled: aiRuns(cfg), canManage: can(a, "settings.tenant.edit", root) };
+    const base = {
+      enabled: aiRuns(cfg),
+      noticeOutdated: noticeOutdated(cfg),
+      canManage: can(a, "settings.tenant.edit", root),
+    };
     if (!canView) return { ...base, provider: null, monthlyCap: null, providers: [], usage: null };
     const rows = await em.find(AiUsageRow, { createdAt: { $gte: since }, outcome: "ok" });
     // Calls are credits (one per question); tokens are every step's (C2).

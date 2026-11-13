@@ -26,8 +26,11 @@ Everything is behind `video.analysis` (off everywhere) and only the local fake r
 | `POST /internal/video/jobs/:id/result` | internal | a job's `VideoResultV1` (validated against the shared schema) |
 | `POST /internal/video/match-stats` | internal | the assistant's `video.match_summary` read (same persona rules) |
 
-Cron `video-raw-retention` (daily) purges raw video 30 days after upload. Subscriber
-`video-analysis-consent` (on `safety.consent-changed`) unlinks and deletes on a withdrawal.
+Cron `video-raw-retention` (daily) purges raw video 30 days after upload, and the parts of an
+upload never completed once they are 30 days old. Subscriber `video-analysis-consent` (on
+`safety.consent-changed`) unlinks and deletes on a withdrawal. Subscriber
+`video-analysis-tenant-erasure` (on `tenancy.tenant-erasure-requested` `due`) deletes the academy's
+rows here and its `known_tenants` row.
 
 ## Pipeline
 
@@ -54,7 +57,7 @@ everywhere); only the local fake runner runs. DPIA: `docs/policies/dpia-video-an
 | `POST /video/skills/challenges` | the team's coach | set a challenge (a kind the sport offers) |
 | `POST /video/skills/challenges/:id/close` | the team's coach | no new attempts; the leaderboard stays |
 | `GET /video/skills/challenges/:id` | coach, family | leaderboard (privacy rule applied), attempts the caller may see, who they may record for |
-| `POST /video/skills/challenges/:id/attempts` | guardian (own child), adult athlete (self) | start an attempt (open challenge, `video_analysis` consent) |
+| `POST /video/skills/challenges/:id/attempts` | guardian (own child), adult athlete (self) | start an attempt (open challenge, `skills_challenges` consent) |
 | `POST /video/skills/attempts/:id/upload` | the recorder's family | signed multipart upload into the private `skill_clip` slot (≤ 60 s) |
 | `POST /video/skills/attempts/:id/uploaded` | the recorder's family | completes the upload and scores it (runner must be `"fake"`) |
 | `POST /video/skills/attempts/:id/review` | the team's coach | accept an uncertain attempt or reject one |

@@ -20,7 +20,7 @@ import {
 import { onConsentChanged, runRetention } from "./internal";
 import { getOrm } from "./orm";
 import { BatchRunner, LocalFakeRunner, RUNNER_NOT_CONFIGURED, runnerFor } from "./runner";
-import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
+import { setAi, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 
 /*
  * Video analysis (phase 5a, ADR 0041), Encore test: flag off does nothing; only the coach of the
@@ -421,6 +421,34 @@ describe("the runner seam", () => {
       (await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: m.id }, as())).ok,
     ).toBe(true);
     expect(await code(video_analysis.videoMatch({ id: m.id }, as()))).toBe("not_found");
+  });
+
+  it("with the academy's AI off or its monthly credits used, no job starts", async () => {
+    const m = await video_analysis.createVideoMatch(
+      { idempotencyKey: idem(), fixtureId: w.fixture2Id },
+      as(),
+    );
+    await upload(m.id);
+    const before = (await rows()).jobs.length;
+    try {
+      // The first match already used 27 credits this month.
+      await setAi(w, true, 20);
+      expect(
+        await code(video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as())),
+      ).toBe("resource_exhausted");
+      await setAi(w, false, null);
+      expect(
+        await code(video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as())),
+      ).toBe("failed_precondition");
+      expect((await rows()).jobs.length).toBe(before);
+      expect((await video_analysis.videoMatch({ id: m.id }, as())).status).toBe("awaiting_upload");
+    } finally {
+      await setAi(w, true, null);
+    }
+    // With room again, the waiting match starts.
+    const done = await video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as());
+    expect(done.status).toBe("review");
+    await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: m.id }, as());
   });
 
   it("an upload started and never completed is purged after 30 days, parts included", async () => {

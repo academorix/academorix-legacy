@@ -57,6 +57,10 @@ import type {
 
 type Caller = ReturnType<typeof tenantCaller>;
 
+/** Attempts one player may start in any 24 hours (each one scored is a GPU job). */
+export const MAX_ATTEMPTS_PER_DAY = 10;
+const DAY_MS = 86_400_000;
+
 const scopeOf = (a: Caller) => a.grantedPaths[0] ?? "";
 
 async function caller(): Promise<Caller> {
@@ -321,11 +325,18 @@ export const startSkillAttempt = api(
       if (!team.own.includes(req.athleteId)) throw APIError.notFound(NOT_FOUND);
       if (!challengeOpen(c)) throw APIError.failedPrecondition("This challenge is closed");
       if (!(await recordable(a, [req.athleteId])).has(req.athleteId))
-        throw APIError.failedPrecondition(
-          "Turn on video analysis in the Consent Centre to record a challenge",
-        );
+        throw APIError.failedPrecondition(NEEDS_SKILLS_CONSENT);
       return once(a, "startSkillAttempt", req.idempotencyKey, async () =>
         withTenant(await getOrm(), a, async (em) => {
+          // Each scored attempt is a GPU job: a player gets a bounded number a day.
+          const today = await em.count(SkillAttemptRow, {
+            athleteId: req.athleteId as never,
+            createdAt: { $gte: new Date(Date.now() - DAY_MS) },
+          });
+          if (today >= MAX_ATTEMPTS_PER_DAY)
+            throw APIError.resourceExhausted(
+              `Up to ${MAX_ATTEMPTS_PER_DAY} attempts a day for each player: try again tomorrow`,
+            );
           const x = em.create(SkillAttemptRow, {
             id: newPublicId("skillAttempt"),
             tenantId: a.tenantID as never,

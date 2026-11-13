@@ -1,5 +1,6 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION, aiCreditAllowance } from "@academorix/domain";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { randomUUID } from "node:crypto";
@@ -70,7 +71,7 @@ export const AI_PLATFORM_OFF = "Academorix AI is not available right now";
  * the academy's own switch and before any provider is contacted. Fails closed: if the flag
  * cannot be read, no call is made.
  */
-async function platformAiOn(): Promise<boolean> {
+export async function platformAiOn(): Promise<boolean> {
   return (await config.capabilityFlag({ key: "ai.engine" })).on;
 }
 
@@ -165,7 +166,7 @@ export function creditSource(
 }
 
 /** Purchased AI credits left; a tenancy failure counts as none (the plan allowance holds). */
-async function topUpRemaining(): Promise<number> {
+export async function topUpRemaining(): Promise<number> {
   try {
     return (await tenancy.aiTopUpBalance()).remaining;
   } catch {
@@ -174,7 +175,7 @@ async function topUpRemaining(): Promise<number> {
 }
 
 /** The caller's plan; a tenancy failure never blocks (as settings' plan gates do). */
-async function currentPlan(): Promise<string | null> {
+export async function currentPlan(): Promise<string | null> {
   try {
     return (await tenancy.planLimits()).plan;
   } catch {
@@ -184,6 +185,26 @@ async function currentPlan(): Promise<string | null> {
 
 const monthStart = (now = new Date()) =>
   new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+
+/**
+ * The academy's AI credits used this month (inside `withTenant`): one per question (one-shot
+ * calls and a tool loop's first step, C2) plus the credits metered for GPU work (video analysis
+ * jobs and skills attempts, `ai_external_usage`), so both count toward the same cap and allowance.
+ */
+export async function monthUsed(em: EntityManager, now = new Date()): Promise<number> {
+  const questions = await em.count(AiUsageRow, {
+    createdAt: { $gte: monthStart(now) },
+    outcome: "ok",
+    ...CREDIT_ROWS,
+  });
+  const [gpu] = await em.execute<{ n: string }[]>(
+    `SELECT COALESCE(SUM(credits), 0)::text AS n FROM ai_external_usage
+      WHERE created_at >= ?
+        AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+    [monthStart(now)],
+  );
+  return questions + Number(gpu?.n ?? 0);
+}
 
 export interface GenerateRequest {
   /** Which product capability asked ("coach.brief"); metered and audited. */
@@ -310,12 +331,8 @@ export async function admit(
 ): Promise<Admitted> {
   const { settings, used } = await withTenant(await getOrm(), a, async (em) => ({
     settings: await em.findOne(AiSettingsRow, {}),
-    // One credit per question: one-shot calls and the first step of a tool loop (C2).
-    used: await em.count(AiUsageRow, {
-      createdAt: { $gte: monthStart() },
-      outcome: "ok",
-      ...CREDIT_ROWS,
-    }),
+    // One credit per question (C2), plus the month's GPU credits (`monthUsed`).
+    used: await monthUsed(em),
   }));
   if (!settings?.enabled) throw APIError.failedPrecondition(AI_OFF);
   // An academy stored as "bedrock" runs on the Claude API while Bedrock is not allowed.

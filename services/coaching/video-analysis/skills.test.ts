@@ -14,10 +14,11 @@ import { getOrm } from "./orm";
 import { countShortVideo } from "./skills-allowance";
 import { SkillAttemptRow, SkillChallengeRow } from "./skills-entities";
 import { onSkillsConsentChanged, runSkillsRetention } from "./skills-internal";
+import { MAX_ATTEMPTS_PER_DAY } from "./skills-api";
 import { ingestSkillResult } from "./skills-pipeline";
 import { BatchSkillRunner, LocalFakeSkillRunner, skillRunnerFor } from "./skills-runner";
 import { forgetSkillsSettings } from "./skills-settings";
-import { setTenantFlag, skillsWorld, type SkillsWorld } from "./test-world";
+import { setAi, setTenantFlag, skillsWorld, type SkillsWorld } from "./test-world";
 
 /*
  * Skills challenges (AI scope wave 2), Encore test: flag off does nothing; only the team's coach
@@ -292,6 +293,56 @@ describe("attempts", () => {
       as(w.adult),
     );
     expect(done.status).toBe("scored");
+  });
+
+  it("a player starts at most ten attempts a day", async () => {
+    const started: string[] = [];
+    try {
+      const start = () =>
+        code(
+          video_analysis
+            .startSkillAttempt(
+              { idempotencyKey: idem(), id: challengeId, athleteId: w.p[2]! },
+              as(w.adult),
+            )
+            .then((x) => started.push(x.id)),
+        );
+      // P2 already recorded one attempt today: nine more start, the eleventh is refused.
+      const outcomes: string[] = [];
+      for (let i = 0; i < MAX_ATTEMPTS_PER_DAY; i++) outcomes.push(await start());
+      expect(outcomes).toEqual([
+        ...Array(MAX_ATTEMPTS_PER_DAY - 1).fill("ok"),
+        "resource_exhausted",
+      ]);
+      const today = (await rows()).attempts.filter((y) => y.athleteId === w.p[2]);
+      expect(today).toHaveLength(MAX_ATTEMPTS_PER_DAY);
+    } finally {
+      for (const id of started)
+        await video_analysis.deleteSkillAttempt({ idempotencyKey: idem(), id }, as(w.adult));
+    }
+  });
+
+  it("with the academy's AI off or its credits used, a clip waits and is not scored", async () => {
+    const { attempt } = await record(w.g3, w.p[3]!);
+    try {
+      await setAi(w, true, 0);
+      expect(
+        await code(
+          video_analysis.skillUploaded({ idempotencyKey: idem(), id: attempt.id }, as(w.g3)),
+        ),
+      ).toBe("resource_exhausted");
+      await setAi(w, false, null);
+      expect(
+        await code(
+          video_analysis.skillUploaded({ idempotencyKey: idem(), id: attempt.id }, as(w.g3)),
+        ),
+      ).toBe("failed_precondition");
+      const x = (await rows()).attempts.find((y) => y.id === attempt.id)!;
+      expect([x.status, x.value, x.runner]).toEqual(["awaiting_upload", null, null]);
+    } finally {
+      await setAi(w, true, null);
+      await video_analysis.deleteSkillAttempt({ idempotencyKey: idem(), id: attempt.id }, as(w.g3));
+    }
   });
 
   it("the allowance hook counts nothing until the Video Analytics pool exists", async () => {

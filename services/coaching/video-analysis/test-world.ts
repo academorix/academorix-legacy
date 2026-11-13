@@ -1,4 +1,5 @@
-import { competition, config, development, safety } from "~encore/clients";
+import { AI_NOTICE_VERSION } from "@academorix/domain";
+import { ai, competition, config, development, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
@@ -42,9 +43,25 @@ export async function setTenantFlag(
 
 const dob = (age: number) => `${new Date().getUTCFullYear() - age}-01-15`;
 
+/** The academy's AI switch and monthly cap (GPU jobs are admitted against them). */
+export async function setAi(w: World, enabled: boolean, monthlyCap: number | null): Promise<void> {
+  await ai.updateAiSettings(
+    {
+      idempotencyKey: idem(),
+      acceptedNotice: AI_NOTICE_VERSION,
+      enabled,
+      provider: "anthropic",
+      monthlyCap,
+    },
+    { authData: w.owner },
+  );
+}
+
 export async function videoWorld(label: string): Promise<VideoWorld> {
   const w = await world(label);
   const o = { authData: w.owner };
+  // GPU jobs need the academy's AI on (ai.admitExternal); no cap.
+  await setAi(w, true, null);
   const p = w.u10.athletes;
   // The competition world builds its teams with their scope path; its `World` type leaves it out.
   const u10 = w.u10 as World["u10"] & { path: string };

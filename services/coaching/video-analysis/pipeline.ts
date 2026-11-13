@@ -169,13 +169,18 @@ const trackOrder = (a: string, b: string) => Number(a.slice(1)) - Number(b.slice
 
 // --- the workflow -----------------------------------------------------------------------------
 
-/** Create the job and run it (the local fake answers at once). The runner was chosen before. */
+/**
+ * Create the job and run it (the local fake answers at once). The runner was chosen before. The
+ * AI budget is asked first (`ai.admitExternal`: the kill switch, the academy's AI switch, the
+ * month's credits): refused, no job is created and the match keeps waiting with its stored video.
+ */
 export async function startWorkflow(
   a: Caller,
   matchId: string,
   fixture: CoachedFixture,
   runner: VideoJobRunner,
 ): Promise<string> {
+  await ai.admitExternal({ capability: "video.analysis" }, { authData: a });
   const job = await inTenant(a.tenantID, async (em) => {
     const m = await em.findOneOrFail(VideoMatchRow, { id: matchId as never });
     const j = em.create(VideoJobRow, {

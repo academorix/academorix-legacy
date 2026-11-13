@@ -189,13 +189,17 @@ async function failAttempt(tenantId: string, id: string, errorCode: string) {
   });
 }
 
-/** Hand the clip to the runner (the local fake answers at once). The runner was chosen before. */
+/**
+ * Hand the clip to the runner (the local fake answers at once). The runner was chosen before. The
+ * AI budget is asked first (`ai.admitExternal`): refused, the attempt keeps waiting with its clip.
+ */
 export async function scoreAttempt(
   a: Caller,
   attemptId: string,
   c: SkillChallenge,
   runner: SkillJobRunner,
 ): Promise<void> {
+  await ai.admitExternal({ capability: "video.analysis" }, { authData: a });
   const def = defOf(c);
   const objectKey = await inTenant(a.tenantID, async (em) => {
     const x = await em.findOneOrFail(SkillAttemptRow, { id: attemptId as never });

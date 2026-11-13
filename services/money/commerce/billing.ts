@@ -41,6 +41,7 @@ import { numberingAt, takeNumber } from "./numbering";
 import { salesPolicyAt } from "./tax-policy";
 import { loadSettings, type Settings } from "./settings";
 import { stamp } from "./zatca/einvoice";
+import { confirmPaidPaygBooking } from "./entitlements/payg-confirm";
 import { grantPacksForInvoice } from "./entitlements/units";
 import type { InvoiceChangedV1, ReportingFxV1 } from "./events";
 import type { InvoiceWire, Money } from "./wire";
@@ -548,6 +549,8 @@ async function settleDependents(tx: Tx, inv: Invoice) {
   }
   // Spec 058 E.9: a paid session pack becomes a credit lot, once per order line.
   await grantPacksForInvoice(tx, inv);
+  // D4 (billing day 1): a paid online pay-as-you-go session confirms its held booking.
+  await confirmPaidPaygBooking(tx, inv);
 }
 
 /** Move an order row through the domain state machine (throws a precondition error if illegal). */

@@ -30,10 +30,11 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
-import { people } from "~encore/clients";
+import { people, scheduling } from "~encore/clients";
 
 import { tenantCaller } from "../../../lib/authz";
 import { guard, coded } from "../../../lib/errors";
+import { mayIssueNewInvoices } from "../billing-pause";
 import { systemActor, tenantRoot, userActor, writeOp, type Tx } from "../op";
 import { getOrm } from "../orm";
 import { DiscountRow } from "../entities";
@@ -43,8 +44,8 @@ import { loadSettings } from "../settings";
 import { bookingPolicySettings, siblingOnPayg } from "../settings-read";
 import { recogniseDraws } from "./deferred";
 import { noticeLowUnits, stageNotice } from "./notices";
-import { paygOrderRef, raisePaygInvoice, settlePaygOnCancel } from "./payg";
-import { voidExternalOrder } from "../external-orders";
+import { ensurePaygCharge } from "./held";
+import { paygInvoiceDue, paygPaid, raisePaygInvoice, settlePaygOnCancel } from "./payg";
 import { asEligibility, athleteGrants, policyInEffect, postUnits, priceInEffect } from "./units";
 
 /*
@@ -64,8 +65,15 @@ import { asEligibility, athleteGrants, policyInEffect, postUnits, priceInEffect 
  * Tenant comes from the caller's AuthData; scheduling has already checked the athlete and seat.
  *
  * PAYG (spec 058 E.22) funds a booking when the family authorised it and the policy allows it:
- * `payg.mode = online` raises the invoice with the funding (the family pays it in the booking
- * sheet), the other modes need `payg.unpaid = permit` and invoice at attendance (`payg.ts`).
+ * `payg.mode = online` raises the invoice with the funding and takes the payment BEFORE the
+ * booking is confirmed (owner decision D4, 2026-11-14): `confirm` keeps the funding `held` until
+ * the invoice is paid (the answer names the invoice to pay and when the hold ends), the payment
+ * confirms it (`confirmPaidPaygBooking`, inside the payment's transaction, so a replayed webhook
+ * confirms once), a failed payment or the hold's end releases it — units, invoice (voided, or
+ * credited when something was paid) and scheduling's seat. The other modes need
+ * `payg.unpaid = permit` and invoice at attendance (`payg.ts`). While the academy's billing is
+ * paused no online PAYG invoice is raised: the quote offers no PAYG and a reserve refuses it; a
+ * waitlist offer's hold never raises one (the family's acceptance does).
  * shortcut: an allowance always reserves (plan `reserveOnBooking = false` → consume on attendance
  * comes with E.14).
  */
@@ -149,6 +157,25 @@ export interface FundingQuote {
   parentOverride: boolean;
   /** Every eligible source in the funding order; empty unless `parentOverride` (E.24). */
   options: FundingOptionWire[];
+  /**
+   * The family may choose pay as you go for this session: the policy allows it (online, or unpaid
+   * bookings permitted), a rate prices it, a family books it (not the desk) and, for online
+   * payment, the academy's billing is not paused. False: the app shows no "Pay for this session".
+   */
+  paygAvailable: boolean;
+  /** When pay as you go is paid (the policy in effect). */
+  paygMode: "online" | "on_arrival" | "invoice_after";
+}
+
+/** D4: what an online pay-as-you-go booking waits for before it is confirmed. */
+export interface FundingPaymentDueWire {
+  /** inv_… — paid through the ordinary invoice payment flow (wallet and / or card). */
+  invoiceId: string;
+  /** The invoice total (VAT included), integer minor units. */
+  amountMinor: number;
+  currency: string;
+  /** When the hold ends: unpaid by then, the booking is released. */
+  payBy: string;
 }
 
 export interface FundingWire {
@@ -163,6 +190,8 @@ export interface FundingWire {
   cancelDeadline: string;
   holdExpiresAt: string | null;
   override: boolean;
+  /** D4: the funding is held until this invoice is paid; null when nothing waits for payment. */
+  paymentDue: FundingPaymentDueWire | null;
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -279,6 +308,8 @@ export async function sessionPaygRate(
 }
 
 interface Quoted {
+  /** Pay as you go can fund this booking at all (`paygAvailable`). */
+  paygOpen: boolean;
   choice: FundingChoice;
   units: number;
   grants: FundingGrant[];
@@ -370,18 +401,32 @@ async function paygPrice(
   return { price, message };
 }
 
+/**
+ * Pay as you go is open for this booking: the policy allows it (online, or unpaid permitted), a
+ * family books it (the payer agrees; the desk can't yet) and, online, the academy can take a
+ * payment now (billing not paused).
+ */
+const paygOpenFor = (policy: BookingPolicy, req: FundingQuoteRequest, billing: boolean) =>
+  paygBookingAllowed(policy) &&
+  req.payerUserId != null &&
+  (policy.paygMode !== "online" || billing);
+
 async function quoteWith(
   em: EntityManager,
   tenantId: string,
   req: FundingQuoteRequest,
   policy: BookingPolicy,
   lock: boolean,
+  billing: boolean,
 ): Promise<Quoted> {
   const f = facts(req);
   const athleteUuid = fromPublicId("athlete", req.athleteId);
   const grants = await athleteGrants(em, athleteUuid, lock);
   const creditUnits = await sessionCreditCost(em, f);
-  const payg = await sessionPaygRate(em, f);
+  const paygOpen = paygOpenFor(policy, req, billing);
+  // A closed PAYG is no source at all: the quote then says `no_eligible_source`, never
+  // `payg_not_allowed`, so the app shows no switch that could never enable the booking.
+  const payg = paygOpen ? await sessionPaygRate(em, f) : null;
   const prefer =
     req.prefer && req.prefer !== "payg"
       ? (tryFromPublicId("entitlementGrant", req.prefer) ?? "")
@@ -391,7 +436,7 @@ async function quoteWith(
     grants,
     creditUnits,
     payg,
-    paygAllowed: req.paygAuthorized === true && paygBookingAllowed(policy),
+    paygAllowed: req.paygAuthorized === true && paygOpen,
     parentOverride: policy.parentOverride,
     prefer,
   };
@@ -402,6 +447,7 @@ async function quoteWith(
       : 0;
   const priced = choice.source === "payg" ? await paygPrice(em, tenantId, req, f, choice) : null;
   return {
+    paygOpen: paygOpen && payg !== null,
     choice,
     units,
     grants,
@@ -441,6 +487,8 @@ function quoteWire(q: Quoted, startsAt: string, policy: BookingPolicy): FundingQ
       ...o,
       prefer: o.prefer === "payg" ? "payg" : toPublicId("entitlementGrant", o.prefer),
     })),
+    paygAvailable: q.paygOpen,
+    paygMode: policy.paygMode,
   };
 }
 
@@ -514,7 +562,10 @@ async function fundingOf(em: EntityManager, bookingUuid: string, lock = false) {
 
 const iso = (v: string | Date | null) => (v === null ? null : new Date(v).toISOString());
 
-const fundingWire = (r: FundingRow): FundingWire => ({
+const fundingWire = (
+  r: FundingRow,
+  paymentDue: FundingPaymentDueWire | null = null,
+): FundingWire => ({
   id: toPublicId("bookingFunding", r.id),
   bookingId: toPublicId("sessionBooking", r.booking_id),
   status: r.status,
@@ -529,7 +580,23 @@ const fundingWire = (r: FundingRow): FundingWire => ({
   cancelDeadline: iso(r.cancel_deadline)!,
   holdExpiresAt: iso(r.hold_expires_at),
   override: r.parent_override,
+  paymentDue,
 });
+
+/** D4: an online pay-as-you-go funding confirms only once its invoice is paid. */
+const waitsForPayment = (r: Pick<FundingRow, "source" | "policy_terms">) =>
+  r.source === "payg" && paygInvoiceMoment(bookingPolicy(r.policy_terms)) === "booking";
+
+/** The invoice a held online-PAYG funding waits for, as the booking sheet shows it. */
+async function paymentDueOf(
+  tx: Pick<Tx, "em">,
+  r: FundingRow,
+): Promise<FundingPaymentDueWire | null> {
+  if (r.status !== "held" || !waitsForPayment(r)) return null;
+  const due = await paygInvoiceDue(tx, r.booking_id);
+  if (!due) return null;
+  return { ...due, payBy: iso(r.hold_expires_at) ?? new Date().toISOString() };
+}
 
 const moveDraws = (
   r: Pick<FundingRow, "draws">,
@@ -628,10 +695,11 @@ export const quoteFunding = api(
   async (req: FundingQuoteRequest): Promise<FundingQuote> =>
     guard(async () => {
       const a = tenantCaller();
+      const billing = await mayIssueNewInvoices(a.tenantID);
       return withTenant(await getOrm(), a, async (em) => {
         const policy = await currentPolicy(em, a.tenantID);
         return quoteWire(
-          await quoteWith(em, a.tenantID, req, policy, false),
+          await quoteWith(em, a.tenantID, req, policy, false, billing),
           req.session.startsAt,
           policy,
         );
@@ -679,6 +747,9 @@ export const reserveFunding = api(
           "commerce_holduntil_must_be_within_next_48",
           "holdUntil must be within the next 48 hours",
         );
+      // Read before the transaction (no service call while a connection is held): may a NEW
+      // charge be raised now (waitlist gate, item 6; D6)?
+      const billing = await mayIssueNewInvoices(a.tenantID);
       return writeOp(
         userActor(a),
         {
@@ -695,7 +766,35 @@ export const reserveFunding = api(
               "commerce_this_offer_has_expired_join_waitlist",
               "This offer has expired; join the waitlist again",
             );
-          if (existing) return fundingWire(existing);
+          if (existing) {
+            // A waitlist offer's hold accepted by the booking (D4): an online PAYG offer raised no
+            // invoice while it was only an offer; the family's booking raises it now and the hold
+            // becomes the payment window.
+            if (holdUntil === null && existing.status === "held" && waitsForPayment(existing)) {
+              if (!billing)
+                throw coded.failedPrecondition(
+                  "commerce_payg_unavailable_while_paused",
+                  "This academy can't take payments for sessions right now; book with plan sessions or credits",
+                );
+              const policy = bookingPolicy(existing.policy_terms);
+              await raisePaygInvoice(tx, {
+                bookingId: existing.booking_id,
+                athleteId: existing.athlete_id,
+                payerUserId: existing.payer_user_id,
+                amountMinor: existing.amount_minor === null ? null : Number(existing.amount_minor),
+                currency: existing.currency,
+                sessionScopePath: existing.session_scope_path,
+              });
+              await tx.em.execute(
+                `UPDATE booking_fundings SET hold_expires_at = ?, updated_at = ?
+                  WHERE tenant_id = ${T} AND id = ?`,
+                [holdExpiresAt(tx.now.toISOString(), policy), tx.now.toISOString(), existing.id],
+              );
+              const again = (await fundingOf(tx.em, bookingUuid))!;
+              return fundingWire(again, await paymentDueOf(tx, again));
+            }
+            return fundingWire(existing);
+          }
           await tx.em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
             `${tx.tenantID}|athlete-units|${athleteUuid}`,
           ]);
@@ -705,7 +804,7 @@ export const reserveFunding = api(
               `${tx.tenantID}|promo|${normalizePromoCode(req.promoCode)}`,
             ]);
           const { id: policyId, policy } = await lockedPolicy(tx);
-          const q = await quoteWith(tx.em, tx.tenantID, req, policy, true);
+          const q = await quoteWith(tx.em, tx.tenantID, req, policy, true, billing);
           const c = q.choice;
           if (c.source === "none")
             throw coded.failedPrecondition(
@@ -800,8 +899,10 @@ export const reserveFunding = api(
           // E.29: this booking may have taken the family down to the academy's low mark.
           if (draws.length)
             await noticeLowUnits(tx, athleteUuid, payerUuid, q.units, `reserve:${bookingUuid}`);
-          // E.22 online: the invoice exists with the funding, for the family to pay now.
-          if (c.source === "payg" && paygInvoiceMoment(policy) === "booking")
+          // E.22 online: the invoice exists with the funding, for the family to pay before the
+          // booking is confirmed (D4). A waitlist offer's hold raises none: the offer is not a
+          // booking yet (and no charge is raised by a job while the academy is paused, item 6).
+          if (c.source === "payg" && paygInvoiceMoment(policy) === "booking" && holdUntil === null)
             await raisePaygInvoice(tx, {
               bookingId: bookingUuid,
               athleteId: athleteUuid,
@@ -810,7 +911,8 @@ export const reserveFunding = api(
               currency: c.currency,
               sessionScopePath: q.facts.scopePath,
             });
-          return fundingWire((await fundingOf(tx.em, bookingUuid))!);
+          const row = (await fundingOf(tx.em, bookingUuid))!;
+          return fundingWire(row, await paymentDueOf(tx, row));
         },
       );
     }),
@@ -846,6 +948,9 @@ export const confirmFunding = api(
               "commerce_funding_is",
               `The funding is ${r.status}; book again`,
             );
+          // D4: online pay as you go is confirmed by its payment, never before it.
+          if (waitsForPayment(r) && !(await paygPaid(tx, r.booking_id)))
+            return fundingWire(r, await paymentDueOf(tx, r));
           const reserved = await setStatus(tx, r, "reserved");
           await noticeBooking(tx, reserved, "confirmed");
           return fundingWire(reserved);
@@ -881,6 +986,9 @@ export const releaseFunding = api(
     guard(async () => {
       const a = tenantCaller();
       const bookingUuid = fromPublicId("sessionBooking", req.bookingId);
+      // The pause state at the cancel (R10, D5 / D6): a late cancel while paused raises no new
+      // charge (a pay-as-you-go session is held for staff). Read before the transaction.
+      const billing = await mayIssueNewInvoices(a.tenantID);
       return writeOp(
         userActor(a),
         { op: "releaseFunding", key: `release:${bookingUuid}`, request: req },
@@ -911,14 +1019,20 @@ export const releaseFunding = api(
           if (r.draws.length) await recogniseDraws(tx, r.draws, `recognise:forfeit:${bookingUuid}`);
           if (r.source === "payg") {
             if (paygInvoiceMoment(policy) === "attendance")
-              await raisePaygInvoice(tx, {
-                bookingId: r.booking_id,
-                athleteId: r.athlete_id,
-                payerUserId: r.payer_user_id,
-                amountMinor: r.amount_minor === null ? null : Number(r.amount_minor),
-                currency: r.currency,
-                sessionScopePath: r.session_scope_path,
-              });
+              await ensurePaygCharge(
+                tx,
+                {
+                  bookingId: r.booking_id,
+                  sessionId: await sessionUuidOf(tx, r.id),
+                  athleteId: r.athlete_id,
+                  payerUserId: r.payer_user_id,
+                  amountMinor: r.amount_minor === null ? null : Number(r.amount_minor),
+                  currency: r.currency,
+                  sessionScopePath: r.session_scope_path,
+                },
+                { billing },
+                null,
+              );
             await settlePaygOnCancel(tx, r.booking_id, "family", "forfeit");
           }
           if (r.draws.length)
@@ -938,7 +1052,11 @@ export const releaseFunding = api(
 
 // ─── hold sweeper ────────────────────────────────────────────────────────────────────────────
 
-/** Expire one tenant's holds past `hold_expires_at` and release their units. */
+/**
+ * Expire one tenant's holds past `hold_expires_at` and release their units. An online
+ * pay-as-you-go hold that was never paid (D4) also gives its invoice back (voided, or credited when
+ * part was paid — R5) and has scheduling cancel the booking, so its seat goes back.
+ */
 export async function expireHolds(tenantId: string, now = new Date()): Promise<number> {
   const due = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
     em.execute<{ booking_id: string }[]>(
@@ -948,6 +1066,7 @@ export async function expireHolds(tenantId: string, now = new Date()): Promise<n
     ),
   );
   let n = 0;
+  const unpaid: string[] = [];
   for (const { booking_id } of due)
     await writeOp(
       systemActor(tenantId, "Booking hold expiry"),
@@ -957,14 +1076,37 @@ export async function expireHolds(tenantId: string, now = new Date()): Promise<n
         // Confirmed (or settled) since the scan: nothing to do.
         if (!r || r.status !== "held") return;
         await releaseUnits(tx, r);
-        // An unpaid online PAYG invoice dies with its hold.
-        if (r.source === "payg")
-          await voidExternalOrder(tx, paygOrderRef(booking_id), "booking hold expired");
+        // An unpaid online PAYG invoice dies with its hold; anything paid on it comes back.
+        if (r.source === "payg") await settlePaygOnCancel(tx, booking_id, "family", "release");
+        if (waitsForPayment(r)) unpaid.push(toPublicId("sessionBooking", booking_id));
         await setStatus(tx, r, "expired");
         n++;
       },
     );
+  // D4: the seat of an unpaid online booking goes back (no-op for a booking that never committed
+  // or a waitlist offer, which has no booking row). Its cancel event finds the funding settled.
+  if (unpaid.length)
+    await scheduling
+      .cancelBookingsInternal({
+        tenantId,
+        bookingIds: unpaid,
+        reason: "Payment wasn't completed in time",
+      })
+      .catch((e: unknown) =>
+        warn("unpaid booking release deferred", {
+          tenant: tenantId,
+          error: e instanceof Error ? e.message : "unknown",
+        }),
+      );
   return n;
+}
+
+async function sessionUuidOf(tx: Tx, fundingUuid: string): Promise<string> {
+  const rows = await tx.em.execute<{ s: string }[]>(
+    `SELECT session_id::text AS s FROM booking_fundings WHERE tenant_id = ${T} AND id = ?`,
+    [fundingUuid],
+  );
+  return rows[0]!.s;
 }
 
 /** Cron target: expire unconfirmed holds for every tenant. */

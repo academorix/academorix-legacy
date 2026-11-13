@@ -123,6 +123,7 @@ import {
 } from "./present";
 import { files, iam, settings, tenancy } from "~encore/clients";
 import { attachNoteFiles, noteFiles } from "./case-files";
+import { reversePackCredits } from "./entitlements/pack-reversal";
 import { caseWire, disputeWire, planWire, productWire, returnWire } from "./views";
 import { checkRegionPrices, type RegionPriceJson } from "./region-price";
 import type {
@@ -1198,6 +1199,12 @@ export const acceptDisputes = api(
             });
             d.status = "accepted";
             d.closedAt = tx.now;
+            // Billing day 1 (R3): conceding a pack's payment takes back its credits.
+            if (d.invoiceId) {
+              await tx.em.flush();
+              const inv = await tx.em.findOne(InvoiceRow, { id: d.invoiceId as never });
+              if (inv) await reversePackCredits(tx, inv);
+            }
             await tx.audit({
               action: "dispute.accepted",
               scopePath: await tenantRoot(tx),

@@ -7,6 +7,7 @@ import {
   entitlementKeys,
   extraDecisionBlocker,
   extraTreatment,
+  parentApprovalBlocker,
   type ExtraAuthorization,
   type ExtraDecision,
   type ExtraFlag,
@@ -19,7 +20,6 @@ import { warn } from "encore.dev/log";
 import { people } from "~encore/clients";
 
 import { coded, guard } from "../../../lib/errors";
-import { OrderRow } from "../entities";
 import { resolveIssuer } from "../issuer";
 import { loadNames } from "../names";
 import { actorUserId, tenantRoot, userActor, writeOp, type Tx } from "../op";
@@ -27,7 +27,7 @@ import { createOrder } from "../orders";
 import { loadSettings } from "../settings";
 import { bookingPolicySettings } from "../settings-read";
 import { holds, me, read, staff } from "../shared";
-import { voidExternalOrder } from "../external-orders";
+import { liveChargeOrder, nextChargeRef, voidExternalOrder } from "../external-orders";
 import { sessionPaygRate } from "./funding";
 import { stageNotice } from "./notices";
 import { policyInEffect } from "./units";
@@ -55,6 +55,13 @@ import { policyInEffect } from "./units";
  * An unreserved mark first draws on units the athlete still has (`applyDirectDraw` in
  * `consumption.ts`); only a mark no unit covers reaches this file. A mark corrected after its
  * extra was invoiced and paid leaves the extra flagged `corrected` for a refund by hand.
+ *
+ * Billing day 1 (owner decisions 2026-11-14): a mark corrected away voids the extra's unpaid
+ * invoice, and one corrected back raises a NEW invoice (`<extra key>:r<n>`) — one live charge,
+ * never an extra shown `invoiced` against a void invoice (R1). An extra that would be invoiced while
+ * the academy's billing was paused at the mark waits in `pending_review` flagged `academy_paused`
+ * (D6). A parent approves an extra only before its session starts; after the start their answer is
+ * refused and the extra goes to staff review (D7).
  */
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
@@ -81,6 +88,7 @@ interface ExtraRow {
   decided_at: string | Date | null;
   decision_reason: string | null;
   created_at: string | Date;
+  session_starts_at: string | Date | null;
 }
 
 const SELECT_EXTRA = `SELECT id::text AS id, extra_key, athlete_id::text AS athlete_id,
@@ -88,7 +96,7 @@ const SELECT_EXTRA = `SELECT id::text AS id, extra_key, athlete_id::text AS athl
        payer_user_id::text AS payer_user_id, status, flag, mode,
        authorization_id::text AS authorization_id, amount_minor::text AS amount_minor, currency,
        order_id::text AS order_id, invoice_id::text AS invoice_id, decided_by::text AS decided_by,
-       decided_at, decision_reason, created_at
+       decided_at, decision_reason, created_at, session_starts_at
   FROM extra_sessions WHERE tenant_id = ${T}`;
 
 /**
@@ -231,18 +239,18 @@ async function extraPrice(
   }
 }
 
-/** One order + invoice for an extra (`externalRef` = its key); the invoice is the charge. */
+/**
+ * One order + invoice for an extra (`externalRef` = its key, or `<key>:r<n>` once an earlier charge
+ * was voided by a correction); the invoice is the charge. The live one is answered when it exists.
+ */
 async function invoiceExtra(
   tx: Tx,
   x: { key: string; athleteUuid: string; payerUuid: string; amountMinor: number; currency: string },
   scopePath: string | null,
 ): Promise<{ orderId: string; invoiceId: string | null }> {
-  const found = await tx.em.findOne(
-    OrderRow,
-    { externalRef: x.key },
-    { filters: { scope: false } },
-  );
+  const found = await liveChargeOrder(tx, x.key);
   if (found) return { orderId: found.id, invoiceId: found.invoiceId ?? null };
+  const ref = await nextChargeRef(tx, x.key);
   const s = await loadSettings(tx.em);
   const issuer = await resolveIssuer(
     tx.actor,
@@ -265,12 +273,19 @@ async function invoiceExtra(
       ],
       submit: true,
       note: x.key,
-      externalRef: x.key,
+      externalRef: ref,
     },
     issuer,
     s,
   );
   return { orderId: o.id, invoiceId: o.invoiceId ?? null };
+}
+
+/** Void the extra's live charge when nothing was paid on it; false when a paid one stands. */
+async function voidExtraCharge(tx: Tx, key: string, reason: string): Promise<boolean> {
+  const live = await liveChargeOrder(tx, key);
+  if (!live?.externalRef) return true;
+  return voidExternalOrder(tx, live.externalRef, reason);
 }
 
 export interface ExtraMark {
@@ -282,6 +297,8 @@ export interface ExtraMark {
   scopePath: string;
   status: string;
   occurredAt: string;
+  /** The session's start, when attendance sent it (D7). */
+  sessionStartsAt?: string;
 }
 
 const CHARGEABLE = new Set(["present", "late"]);
@@ -332,18 +349,25 @@ export async function applyExtraMark(
     authorizations,
   });
   // A paused academy (read-only, unpaid past the threshold, suspended) raises no new invoice: an
-  // extra that would be invoiced at once waits for staff review instead (`consumption.ts`).
+  // extra that would be invoiced at once waits for staff review instead, flagged so staff see why
+  // (`consumption.ts`, D6).
   const t =
     !gate.billing && treated.status === "invoiced"
-      ? { ...treated, status: "pending_review" as const }
+      ? { ...treated, status: "pending_review" as const, flag: "academy_paused" as const }
       : treated;
+  const startsAt =
+    m.sessionStartsAt && !Number.isNaN(Date.parse(m.sessionStartsAt))
+      ? new Date(m.sessionStartsAt).toISOString()
+      : null;
   const id = row?.id ?? fromPublicId("extraSession", newPublicId("extraSession"));
   const now = tx.now.toISOString();
   if (row)
     await tx.em.execute(
       `UPDATE extra_sessions SET status = ?, flag = ?, mode = ?, authorization_id = ?,
               amount_minor = ?, currency = ?, payer_user_id = ?, attendance_event_id = ?,
-              decided_by = NULL, decided_at = NULL, decision_reason = NULL, updated_at = ?
+              decided_by = NULL, decided_at = NULL, decision_reason = NULL,
+              order_id = NULL, invoice_id = NULL,
+              session_starts_at = COALESCE(?::timestamptz, session_starts_at), updated_at = ?
         WHERE tenant_id = ${T} AND id = ?`,
       [
         t.status,
@@ -354,6 +378,7 @@ export async function applyExtraMark(
         price?.currency ?? null,
         payer,
         m.attendanceEventId,
+        startsAt,
         now,
         id,
       ],
@@ -362,8 +387,8 @@ export async function applyExtraMark(
     await tx.em.execute(
       `INSERT INTO extra_sessions (id, tenant_id, extra_key, athlete_id, session_id,
          attendance_event_id, attended_on, payer_user_id, status, flag, mode, authorization_id,
-         amount_minor, currency, created_at, updated_at)
-       VALUES (?, ${T}, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         amount_minor, currency, session_starts_at, created_at, updated_at)
+       VALUES (?, ${T}, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         key,
@@ -378,6 +403,7 @@ export async function applyExtraMark(
         t.authorizationId,
         price?.amountMinor ?? null,
         price?.currency ?? null,
+        startsAt,
         now,
         now,
       ],
@@ -425,7 +451,7 @@ async function retractExtra(tx: Tx, row: ExtraRow): Promise<ExtraStatus> {
   const now = tx.now.toISOString();
   if (row.status === "voided" || row.status === "waived") return row.status;
   if (row.status === "invoiced" || row.status === "charged") {
-    const voided = await voidExternalOrder(tx, row.extra_key, "attendance corrected");
+    const voided = await voidExtraCharge(tx, row.extra_key, "attendance corrected");
     if (!voided) {
       await tx.em.execute(
         `UPDATE extra_sessions SET flag = 'corrected', updated_at = ? WHERE tenant_id = ${T} AND id = ?`,
@@ -653,7 +679,7 @@ export async function decideExtra(
     status = "invoiced";
   } else {
     if (decision === "void" && row.status === "invoiced")
-      if (!(await voidExternalOrder(tx, row.extra_key, reason!.trim())))
+      if (!(await voidExtraCharge(tx, row.extra_key, reason!.trim())))
         throw coded.failedPrecondition(
           "commerce_invoice_is_paid_refund_it_from_invoice",
           "The invoice is paid; refund it from the invoice instead",
@@ -1000,9 +1026,72 @@ export interface GiveAuthorizationRequest extends Idem {
 }
 
 /**
+ * Owner decision D7: a parent answering an extra (`extraId`) after its session started. The extra
+ * goes to staff review (once, in its own write, so it stands although the answer is refused) and
+ * the caller gets the refusal message; null when the answer may go ahead.
+ */
+async function refuseLateApproval(
+  a: ReturnType<typeof me>,
+  extraId: string,
+  payerUuid: string,
+  athleteUuid: string,
+): Promise<string | null> {
+  const uuid = fromPublicId("extraSession", extraId);
+  const [row] = await read(a, (em) => em.execute<ExtraRow[]>(`${SELECT_EXTRA} AND id = ?`, [uuid]));
+  if (!row || row.payer_user_id !== payerUuid || row.athlete_id !== athleteUuid)
+    throw coded.notFound("commerce_extra_session_not_found", "extra session not found");
+  const blocker = parentApprovalBlocker({
+    sessionStartsAt: row.session_starts_at ? new Date(row.session_starts_at).toISOString() : null,
+    attendedOn: row.attended_on,
+    now: new Date().toISOString(),
+  });
+  if (!blocker) return null;
+  await writeOp(
+    userActor(a),
+    {
+      op: "extraApprovalAfterStart",
+      key: `extra-approval-after-start:${uuid}`,
+      request: { extraId },
+    },
+    async (tx) => {
+      const moved = await tx.em.execute<{ id: string }[]>(
+        `UPDATE extra_sessions SET status = 'pending_review', updated_at = ?
+          WHERE tenant_id = ${T} AND id = ? AND status = 'pending_authorization'
+          RETURNING id::text AS id`,
+        [tx.now.toISOString(), uuid],
+      );
+      if (!moved.length) return;
+      await announceExtra(tx, uuid);
+      await tx.audit({
+        action: "extra_session.sent_to_review",
+        scopePath: await tenantRoot(tx),
+        target: {
+          type: "extra_session",
+          id: extraId,
+          athleteId: toPublicId("athlete", row.athlete_id),
+          eventId: toPublicId("event", row.session_id),
+        },
+        changes: [
+          {
+            field: "status",
+            before: "pending_authorization",
+            after: "pending_review",
+            class: "public",
+          },
+        ],
+        reason: "parent answered after the session started",
+      });
+    },
+  );
+  return blocker;
+}
+
+/**
  * `POST /commerce/extras/authorizations` — a guardian agrees to pay for extra sessions of their
  * child (channel `app`), or desk staff with `extras.decide` records it for the family (`desk`).
- * Recorded before the attendance, never after: it only covers sessions marked later.
+ * Recorded before the attendance, never after: it only covers sessions marked later. Answering
+ * an extra (`extraId`) is accepted only before its session starts (D7): after it the answer is
+ * refused (`failed_precondition`) and the extra goes to staff review.
  */
 export const giveExtraAuthorization = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/extras/authorizations" },
@@ -1026,6 +1115,10 @@ export const giveExtraAuthorization = api(
         throw coded.notFound("commerce_athlete_not_found", "athlete not found");
       }
       const eventUuid = req.eventId ? fromPublicId("event", req.eventId) : null;
+      if (req.extraId) {
+        const late = await refuseLateApproval(a, req.extraId, fromPublicId("user", payer), athlete);
+        if (late) throw coded.failedPrecondition("commerce_extra_session_already_started", late);
+      }
       const id = await writeOp(
         userActor(a),
         { op: "giveExtraAuthorization", key: req.idempotencyKey, request: req },

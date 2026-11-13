@@ -362,7 +362,7 @@ export interface ExtraSessionChangedV1 {
     | "waived"
     | "blocked"
     | "voided";
-  flag: "policy_breach" | "no_payer" | "no_price" | "corrected" | null;
+  flag: "policy_breach" | "no_payer" | "no_price" | "corrected" | "academy_paused" | null;
   amount: MoneyV1 | null;
   occurredAt: string;
 }

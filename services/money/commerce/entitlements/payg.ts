@@ -1,29 +1,39 @@
 import { paygMoneyOnCancel } from "@academorix/domain";
 import { toPublicId } from "@academorix/db";
+import { warn } from "encore.dev/log";
 
-import { OrderRow } from "../entities";
+import { applyTransition } from "../billing";
+import { InvoiceRow, OrderRow, type Order } from "../entities";
+import { liveChargeOrder, nextChargeRef, voidExternalOrder } from "../external-orders";
 import { resolveIssuer } from "../issuer";
+import { invoicePayments } from "../ledger";
 import { tenantRoot, type Tx } from "../op";
+import { bookingOfPaygRef } from "./payg-confirm";
 import { createOrder } from "../orders";
 import { loadSettings } from "../settings";
-import { voidExternalOrder } from "../external-orders";
-import { createRefund, refundable, targetOf } from "../refunds";
+import { creditInvoiceBalance, createRefund, refundable, targetOf } from "../refunds";
 
 /*
  * Spec 058 E.22 — pay-as-you-go money. A PAYG funding locks its price (`amount_minor`, sibling rule
  * and promotion applied) but moves no money by itself. The academy's `payg.mode` (locked on the
  * booking's policy version) says when it is invoiced:
  *
- *   online          at booking: the invoice exists as soon as the funding does, for the family to
- *                   pay in the booking sheet (pay-split). `payg.unpaid` need not be `permit`.
+ *   online          at booking, and PAID before the booking is confirmed (owner decision D4,
+ *                   2026-11-14): the funding stays `held` while the family pays the invoice in the
+ *                   app's payment sheet; the payment confirms it (`confirmPaidPaygBooking`), a
+ *                   failure or the hold's end releases it and voids (or credits) the invoice.
  *   on_arrival      when the register marks the athlete present or late: the invoice is raised for
  *                   the desk to take at the door.
  *   invoice_after   the same moment, an ordinary invoice the family pays later.
  *
- * The order is keyed `payg:<booking>` (its `externalRef`), so a retry, a replayed attendance event
- * or a corrected mark raises one invoice. Cancelling follows the units: a release gives the money
- * back (an unpaid invoice is voided with a reversing posting; a paid one becomes wallet credit),
- * a forfeit keeps it. An academy cancel always gives it back (`paygMoneyOnCancel`).
+ * One LIVE charge per booking (billing day 1, risk R1): the first order is keyed `payg:<booking>`
+ * (its `externalRef`); when a correction gave it back (voided, or credited to the wallet) and a later
+ * correction makes the session chargeable again, a new order is raised under `payg:<booking>:r<n>`.
+ * A retry, a replayed attendance event or a second path finds the live one and raises nothing.
+ * Cancelling follows the units: a release gives the money back (an unpaid invoice is voided with a
+ * reversing posting; a paid one becomes wallet credit; a part-paid one is both — what was paid
+ * comes back to the wallet and the unpaid rest is credited, so nobody chases it), a forfeit keeps
+ * it. An academy cancel always gives it back (`paygMoneyOnCancel`).
  *
  * A paid invoice is given back through the ordinary refund path (`createRefund`, destination
  * wallet, pre-approved, raised by the system rule): it issues a credit note that reverses revenue
@@ -44,16 +54,18 @@ export interface PaygFunding {
 
 const PAID = new Set(["paid", "fulfilled", "completed", "partially_refunded"]);
 
-/** Invoice the session once; returns false when there is nothing to charge or it was done. */
+/** The order that charges this booking now, if any. */
+export const livePaygOrder = (tx: Pick<Tx, "em">, bookingUuid: string): Promise<Order | null> =>
+  liveChargeOrder(tx, paygOrderRef(bookingUuid));
+
+/**
+ * Invoice the session unless a live charge exists; returns false when there is nothing to charge
+ * or it is charged already.
+ */
 export async function raisePaygInvoice(tx: Tx, f: PaygFunding): Promise<boolean> {
   if (f.amountMinor === null || f.amountMinor <= 0 || !f.currency) return false;
-  const ref = paygOrderRef(f.bookingId);
-  const existing = await tx.em.findOne(
-    OrderRow,
-    { externalRef: ref },
-    { filters: { scope: false } },
-  );
-  if (existing) return false;
+  if (await livePaygOrder(tx, f.bookingId)) return false;
+  const ref = await nextChargeRef(tx, paygOrderRef(f.bookingId));
   const s = await loadSettings(tx.em);
   const root = await tenantRoot(tx);
   const issuer = await resolveIssuer(tx.actor, { path: f.sessionScopePath ?? root }, f.currency);
@@ -82,6 +94,65 @@ export async function raisePaygInvoice(tx: Tx, f: PaygFunding): Promise<boolean>
 }
 
 /**
+ * Give a live PAYG charge back (a release): nothing paid → the order is cancelled and its invoice
+ * voided; paid in full → wallet credit (refund by the system rule); paid in part → the unpaid rest
+ * is credited (a credit note for the balance, so dunning stops) and what was paid comes back to the
+ * wallet, then the order is cancelled. Returns what happened.
+ */
+async function giveBack(
+  tx: Tx,
+  order: Order,
+  reason: string,
+): Promise<"voided" | "credited" | "none"> {
+  if (order.externalRef && (await voidExternalOrder(tx, order.externalRef, reason)))
+    return "voided";
+  const { o, inv } = await targetOf(tx.em, order.id, null);
+  if (!inv) return "none";
+  let credited = false;
+  if (
+    order.status === "pending_payment" &&
+    ["issued", "partially_paid", "overdue"].includes(inv.status)
+  ) {
+    // Part-paid: the rest is no longer owed. A KSA (ZATCA) invoice can't be credited here (its
+    // credit note is a cleared e-document): staff settle its balance through a refund.
+    if (inv.zatca)
+      warn("part-paid pay-as-you-go invoice on a ZATCA issuer left open for staff", {
+        invoice: inv.id,
+      });
+    else {
+      await creditInvoiceBalance(tx, inv, reason);
+      credited = true;
+    }
+  }
+  const { left } = await refundable(tx.em, o, inv);
+  if (left > 0) {
+    await createRefund(tx, await loadSettings(tx.em), {
+      orderId: order.id,
+      invoiceId: null,
+      amountMinor: left,
+      destination: "wallet",
+      reason: "session_cancelled",
+      note: "Pay-as-you-go session cancelled",
+      requestedBy: "staff",
+      preApproved: true,
+      bySystemRule: true,
+    });
+    credited = true;
+  }
+  // A part-paid order stays `pending_payment` through the refund (it was never paid in full):
+  // nothing is owed on it any more, so it is cancelled — no longer a live charge. (A ZATCA one
+  // whose balance is still open stays for staff.)
+  const now = await tx.em.findOne(OrderRow, { id: order.id }, { filters: { scope: false } });
+  if (now?.status === "pending_payment" && !inv.zatca)
+    applyTransition(now, "cancelled", {
+      at: tx.now.toISOString(),
+      byUserId: tx.actor.auth?.userID ?? null,
+      note: `cancelled: ${reason}`,
+    });
+  return credited ? "credited" : "none";
+}
+
+/**
  * The booking was cancelled (`kind: family`) or the academy cancelled the session. Money follows
  * the units' outcome; returns what happened to the money.
  */
@@ -91,26 +162,57 @@ export async function settlePaygOnCancel(
   kind: "family" | "academy",
   unitsOutcome: "release" | "forfeit",
 ): Promise<"none" | "kept" | "voided" | "credited"> {
-  const ref = paygOrderRef(bookingUuid);
-  const order = await tx.em.findOne(OrderRow, { externalRef: ref }, { filters: { scope: false } });
-  if (!order || order.status === "cancelled" || order.status === "refunded") return "none";
+  const order = await livePaygOrder(tx, bookingUuid);
+  if (!order) return "none";
   if (paygMoneyOnCancel(kind, unitsOutcome) === "keep") return "kept";
-  if (await voidExternalOrder(tx, ref, "session cancelled")) return "voided";
-  if (!PAID.has(order.status)) return "none";
-  const { o, inv } = await targetOf(tx.em, order.id, null);
-  if (!inv) return "none";
-  const { left } = await refundable(tx.em, o, inv);
-  if (left <= 0) return "none";
-  await createRefund(tx, await loadSettings(tx.em), {
-    orderId: order.id,
-    invoiceId: null,
-    amountMinor: left,
-    destination: "wallet",
-    reason: "session_cancelled",
-    note: "Pay-as-you-go session cancelled",
-    requestedBy: "staff",
-    preApproved: true,
-    bySystemRule: true,
-  });
-  return "credited";
+  if (order.status !== "pending_payment" && !PAID.has(order.status)) return "none";
+  return giveBack(tx, order, "session cancelled");
+}
+
+/** Is the booking's live PAYG invoice paid in full? (online mode: confirm only then, D4). */
+export async function paygPaid(tx: Pick<Tx, "em">, bookingUuid: string): Promise<boolean> {
+  const order = await livePaygOrder(tx, bookingUuid);
+  if (!order) return false;
+  if (PAID.has(order.status)) return true;
+  if (!order.invoiceId) return false;
+  const inv = await tx.em.findOne(
+    InvoiceRow,
+    { id: order.invoiceId },
+    { filters: { scope: false } },
+  );
+  if (!inv) return false;
+  return inv.status === "paid" && (await invoicePayments(tx.em, inv.id)).settled >= inv.totalMinor;
+}
+
+/** The live PAYG invoice of a booking (for the payment sheet): id + total; null when none. */
+export async function paygInvoiceDue(
+  tx: Pick<Tx, "em">,
+  bookingUuid: string,
+): Promise<{ invoiceId: string; amountMinor: number; currency: string } | null> {
+  const order = await livePaygOrder(tx, bookingUuid);
+  if (!order?.invoiceId || order.status !== "pending_payment") return null;
+  return { invoiceId: order.invoiceId, amountMinor: order.totalMinor, currency: order.currency };
+}
+
+/**
+ * D4: a payment of an online PAYG booking's invoice failed. Its hold ends now (the hold sweeper
+ * releases it within the minute: units, invoice, seat), so a failed payment never leaves a
+ * confirmed booking. Any other invoice: nothing.
+ */
+export async function endHoldOnFailedPayment(tx: Tx, invoiceId: string): Promise<boolean> {
+  const order = await tx.em.findOne(
+    OrderRow,
+    { invoiceId: invoiceId as never },
+    { filters: { scope: false } },
+  );
+  const booking = bookingOfPaygRef(order?.externalRef);
+  if (!booking) return false;
+  const rows = await tx.em.execute<{ id: string }[]>(
+    `UPDATE booking_fundings SET hold_expires_at = ?, updated_at = ?
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND booking_id = ? AND status = 'held' AND source = 'payg'
+      RETURNING id::text AS id`,
+    [tx.now.toISOString(), tx.now.toISOString(), booking],
+  );
+  return rows.length > 0;
 }

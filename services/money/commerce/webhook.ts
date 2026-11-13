@@ -28,6 +28,7 @@ import { systemActor, tenantRoot, writeOp, type Tx } from "./op";
 import { getOrm } from "./orm";
 import { connectRow, saveAccountState } from "./api-connect";
 import { applyProviderRefund, type ProviderRefund } from "./refunds";
+import { reversePackCredits } from "./entitlements/pack-reversal";
 import {
   accountState,
   connectWebhookSecret,
@@ -651,6 +652,12 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
           if (!d) return "ignored";
           d.status = obj.status === "won" ? "won" : obj.status === "lost" ? "lost" : d.status;
           d.closedAt = tx.now;
+          // Billing day 1 (R3): a pack paid by a charge lost in a dispute takes back its credits.
+          if (d.status === "lost" && d.invoiceId) {
+            await em.flush();
+            const inv = await em.findOne(InvoiceRow, { id: d.invoiceId as never });
+            if (inv) await reversePackCredits(tx, inv);
+          }
           return "applied";
         }
         default:

@@ -3,6 +3,7 @@ import { api } from "encore.dev/api";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
+import { endHoldOnFailedPayment } from "./entitlements/payg";
 import { PaymentAttemptRow, type PaymentIntentE } from "./entities";
 import type { PaymentAttemptRecordedV1 } from "./events";
 import type { Tx } from "./op";
@@ -40,6 +41,8 @@ export async function recordPaymentAttempt(
     currency: pi.currency,
     attemptedAt: tx.now,
   });
+  // D4: a failed payment of an online pay-as-you-go booking releases the booking's hold.
+  if (outcome === "failed" && pi.invoiceId) await endHoldOnFailedPayment(tx, pi.invoiceId);
   const message: PaymentAttemptRecordedV1 = {
     version: 1,
     dedupeKey: `payment-attempt:${providerEvent}`,

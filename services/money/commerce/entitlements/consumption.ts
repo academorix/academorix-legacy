@@ -33,14 +33,15 @@ import {
   type SessionBookingChangedV1,
   type SessionChangedV1,
 } from "../../../academy/scheduling/events";
-import { mayIssueNewInvoices } from "../billing-pause";
+import { billingAtAct } from "../billing-pause";
 import { systemActor, writeOp, type Tx } from "../op";
 import { recogniseDraws, reverseRecognitions } from "./deferred";
 import { applyExtraMark } from "./extras";
 import { noticeBooking, sessionCreditCost } from "./funding";
 import { stageNotice } from "./notices";
 import { athleteGrants } from "./units";
-import { raisePaygInvoice, settlePaygOnCancel } from "./payg";
+import { ensurePaygCharge, withdrawHeldPayg, type ChargeableFunding } from "./held";
+import { paygPaid, settlePaygOnCancel } from "./payg";
 
 /*
  * Spec 058 E.14 + E.15 — what attendance and cancellations do to a booking's units, by the policy
@@ -69,6 +70,12 @@ import { raisePaygInvoice, settlePaygOnCancel } from "./payg";
  * (`deferred.ts`); a correction reverses it first. Spec 058 E.22: PAYG money follows the units —
  * invoiced at attendance in the `on_arrival` / `invoice_after` modes, given back on a release and
  * on an academy cancel, kept on a forfeit (`payg.ts`).
+ *
+ * Billing day 1 (owner decisions 2026-11-14): a correction ends with exactly ONE live charge — a
+ * mark corrected away gives the charge back (voided, credited), one corrected back raises a new one
+ * (`payg:<booking>:r<n>`, in every PAYG mode), never two. Whether a NEW charge may be raised is the
+ * academy's billing pause AT THE MARK (`billingPaused` on the message, D6): a PAYG session owed
+ * while paused goes to the exceptions queue as `payg_held` (`held.ts`), never billed by itself.
  */
 
 const TENANT = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
@@ -76,6 +83,7 @@ const TENANT = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
 interface FundingRow {
   id: string;
   booking_id: string;
+  session_id: string;
   athlete_id: string;
   payer_user_id: string;
   status: "held" | "reserved" | "consumed" | "released" | "forfeited" | "expired";
@@ -148,7 +156,7 @@ export async function postUnits(
 }
 
 const SELECT_FUNDING = `SELECT f.id::text AS id, f.booking_id::text AS booking_id,
-       f.athlete_id::text AS athlete_id, f.payer_user_id::text AS payer_user_id, f.status, f.draws,
+       f.session_id::text AS session_id, f.athlete_id::text AS athlete_id, f.payer_user_id::text AS payer_user_id, f.status, f.draws,
        f.units, f.source, f.amount_minor, f.currency, f.session_scope_path::text AS session_scope_path,
        f.cancel_deadline, f.attendance_event_id, f.attendance_revision,
        f.applied_txn_id::text AS applied_txn_id, p.terms
@@ -283,10 +291,12 @@ type AttendanceMessage = Pick<
   | "revision"
   | "scopePath"
   | "occurredAt"
->;
+> &
+  Partial<Pick<AttendanceRecordedV1, "billingPaused" | "sessionStartsAt">>;
 
-const paygOf = (f: FundingRow) => ({
+const paygOf = (f: FundingRow): ChargeableFunding => ({
   bookingId: f.booking_id,
+  sessionId: f.session_id,
   athleteId: f.athlete_id,
   payerUserId: f.payer_user_id,
   amountMinor: f.amount_minor === null ? null : Number(f.amount_minor),
@@ -296,13 +306,14 @@ const paygOf = (f: FundingRow) => ({
 
 /**
  * Whether this message may raise NEW charges (an extra's invoice, a pay-as-you-go invoice). False
- * while the academy is read-only, unpaid past the threshold or suspended (`mayIssueNewInvoices`):
- * a register marked then (child safety, `safety-always`) still consumes units exactly as today, but
- * the family is not billed by a paused academy. What is held:
- *   - an extra that would be invoiced at once waits in `pending_review` (the Finance > Exceptions
- *     queue) for staff to approve, waive or void once the academy can write again;
- *   - a pay-as-you-go session stays `consumed` / `forfeited` with no `payg:<booking>` order (the
- *     order's absence is the record; see `raisePaygInvoice`, which raises it once when called).
+ * while the academy was read-only, unpaid past the threshold or suspended AT THE MARK
+ * (`billingPaused` on the message, else `mayIssueNewInvoices` when handled): a register marked then
+ * (child safety, `safety-always`) still consumes units exactly as today, but the family is not
+ * billed by a paused academy. What is held:
+ *   - an extra that would be invoiced at once waits in `pending_review` with the flag
+ *     `academy_paused` (Finance > Exceptions) for staff to approve, waive or void;
+ *   - a pay-as-you-go session stays `consumed` / `forfeited` with no order, and ONE `payg_held`
+ *     exception (per booking) waits for staff to invoice or waive it once billing resumes (D6).
  */
 export interface BillingGate {
   billing: boolean;
@@ -397,14 +408,19 @@ export async function applyAttendance(
   if ((move === "consume" || move === "forfeit") && f.draws.length)
     await recogniseDraws(tx, f.draws, `recognise:${msg.attendanceEventId}`);
   // E.22: pay-as-you-go money. Used (or forfeited) sessions are invoiced in the modes that bill at
-  // attendance; a release gives an invoiced session back.
+  // attendance; a release gives an invoiced session back. A correction back to chargeable re-raises
+  // the charge in every mode when the earlier one was given back (one live charge, R1); while the
+  // academy's billing was paused at the mark it is held for staff instead (D6).
   if (f.source === "payg") {
     if (
       (move === "consume" || move === "forfeit") &&
-      paygInvoiceMoment(policyOf(f)) === "attendance"
-    ) {
-      if (gate.billing) await raisePaygInvoice(tx, paygOf(f));
-    } else if (move === "release") await settlePaygOnCancel(tx, f.booking_id, "family", "release");
+      (paygInvoiceMoment(policyOf(f)) === "attendance" || f.attendance_revision !== null)
+    )
+      await ensurePaygCharge(tx, paygOf(f), gate, msg.status);
+    else if (move === "release") {
+      await settlePaygOnCancel(tx, f.booking_id, "family", "release");
+      await withdrawHeldPayg(tx, f.booking_id);
+    }
   }
   // E.36: an excused absence that gave the units back may also earn a make-up lot; a correction
   // to another mark takes an unused one back. Keyed per athlete and session, so replays post once.
@@ -519,8 +535,9 @@ async function applyDirectDraw(
 const AFTER = { consume: "consumed", forfeit: "forfeited", release: "released" } as const;
 
 const attendanceOp = async (msg: AttendanceMessage, op: string) => {
-  // Read before the transaction: no service call while a connection is held.
-  const gate = { billing: await mayIssueNewInvoices(msg.tenantId) };
+  // The pause state at the mark (carried by the message), else read now — before the
+  // transaction: no service call while a connection is held.
+  const gate = { billing: await billingAtAct(msg) };
   return writeOp(
     systemActor(msg.tenantId, "Attendance"),
     { op, key: `att:${msg.attendanceEventId}`, request: msg },
@@ -589,9 +606,9 @@ export async function applyBookingCancelled(
     await recogniseDraws(tx, f.draws, `recognise:forfeit:${booking}`);
   if (f.source === "payg") {
     // A forfeited PAYG session is still owed: invoice it now if the mode waits for attendance
-    // (held while the academy is paused, as at attendance).
-    if (gate.billing && units === "forfeit" && paygInvoiceMoment(policyOf(f)) === "attendance")
-      await raisePaygInvoice(tx, paygOf(f));
+    // (held for staff while the academy's billing was paused at the cancel, D5 / D6).
+    if (units === "forfeit" && paygInvoiceMoment(policyOf(f)) === "attendance")
+      await ensurePaygCharge(tx, paygOf(f), gate, null);
     await settlePaygOnCancel(tx, f.booking_id, "family", units);
   }
   return status;
@@ -606,6 +623,7 @@ export async function settleUnresolvedReservation(
   tx: Tx,
   bookingUuid: string,
   outcome: "release" | "forfeit",
+  gate: BillingGate = { billing: true },
 ): Promise<"released" | "forfeited" | "noop"> {
   const found = await tx.em.execute<{ id: string; athlete_id: string }[]>(
     `SELECT id::text AS id, athlete_id::text AS athlete_id FROM booking_fundings
@@ -633,7 +651,7 @@ export async function settleUnresolvedReservation(
     await recogniseDraws(tx, f.draws, `recognise:forfeit:${bookingUuid}`);
   if (f.source === "payg") {
     if (outcome === "forfeit" && paygInvoiceMoment(policyOf(f)) === "attendance")
-      await raisePaygInvoice(tx, paygOf(f));
+      await ensurePaygCharge(tx, paygOf(f), gate, null);
     await settlePaygOnCancel(tx, f.booking_id, "family", outcome);
   }
   return status;
@@ -649,6 +667,18 @@ export async function applyBookingBooked(
 ): Promise<"confirmed" | "noop"> {
   const booking = tryFromPublicId("sessionBooking", msg.bookingId);
   if (!booking) return "noop";
+  // D4: an online pay-as-you-go hold is confirmed by its payment, never by the seat committing.
+  const [held] = await tx.em.execute<FundingRow[]>(
+    `${SELECT_FUNDING} AND f.booking_id = ? AND f.status = 'held' FOR UPDATE OF f`,
+    [booking],
+  );
+  if (!held) return "noop";
+  if (
+    held.source === "payg" &&
+    paygInvoiceMoment(policyOf(held)) === "booking" &&
+    !(await paygPaid(tx, booking))
+  )
+    return "noop";
   const rows = await tx.em.execute<{ id: string }[]>(
     `UPDATE booking_fundings SET status = 'reserved', hold_expires_at = NULL, updated_at = ?
       WHERE tenant_id = ${TENANT} AND booking_id = ? AND status = 'held'
@@ -673,7 +703,8 @@ export async function onSessionBookingChanged(msg: SessionBookingChangedV1): Pro
     return;
   }
   if (msg.kind !== "cancelled") return;
-  const gate = { billing: await mayIssueNewInvoices(msg.tenantId) };
+  // The pause state at the cancel (carried by the message, D5), else read now.
+  const gate = { billing: await billingAtAct(msg) };
   await writeOp(
     systemActor(msg.tenantId, "Session booking"),
     { op: "cancelBookingUnits", key: msg.dedupeKey, request: msg },

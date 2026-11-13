@@ -126,15 +126,15 @@ describe("ops auth hardening (support)", () => {
         },
         { authData: a },
       ),
+  };
+
+  /** Sensitive writes whose success needs state this world lacks: the refusal is what is tested. */
+  const refusedOnly: Record<string, (a: AuthData, key: string) => Promise<unknown>> = {
     "unpaid hold": (a, k) =>
       support.holdDunning(
         { id: W.tenantId, idempotencyKey: k, reason: REASON, until: null },
         { authData: a },
       ),
-  };
-
-  /** Sensitive writes whose success needs state this world lacks: the refusal is what is tested. */
-  const refusedOnly: Record<string, (a: AuthData, key: string) => Promise<unknown>> = {
     credit: (a, k) =>
       support.applyTenantCredit(
         { id: W.tenantId, idempotencyKey: k, reason: REASON, amountMinor: 500 },
@@ -299,9 +299,9 @@ describe("ops auth hardening (support)", () => {
     const NOT_FOUND = "not_found/support_not_found";
     for (const name of ["global flag", "academy flag", "user flag", "platform status"])
       expect(await outcome(sensitive[name]!(supportOnly, idem())), name).toBe(NOT_FOUND);
-    for (const name of ["plan", "trial", "unpaid hold"])
+    for (const name of ["plan", "trial"])
       expect(await outcome(sensitive[name]!(supportOnly, idem())), name).toBe(NOT_FOUND);
-    for (const name of ["credit", "founding offer", "billing review"])
+    for (const name of ["credit", "founding offer", "billing review", "unpaid hold"])
       expect(await outcome(refusedOnly[name]!(supportOnly, idem())), name).toBe(NOT_FOUND);
     // What `support` still carries.
     await support.addOperatorNote(
@@ -321,12 +321,18 @@ describe("ops auth hardening (support)", () => {
       expect(await outcome(sensitive[name]!(cfg, idem())), `${name} as platform_config`).toBe("ok");
       expect(await outcome(sensitive[name]!(bil, idem())), `${name} as billing`).toBe(NOT_FOUND);
     }
-    for (const name of ["plan", "trial", "unpaid hold"]) {
+    for (const name of ["plan", "trial"]) {
       expect(await outcome(sensitive[name]!(bil, idem())), `${name} as billing`).toBe("ok");
       expect(await outcome(sensitive[name]!(cfg, idem())), `${name} as platform_config`).toBe(
         NOT_FOUND,
       );
     }
+    // The unpaid hold passes the billing gate (this academy has no subscription to hold) and is
+    // not_found for anyone else.
+    expect(await outcome(refusedOnly["unpaid hold"]!(bil, idem()))).toBe(
+      "failed_precondition/tenancy_this_academy_has_no_subscription",
+    );
+    expect(await outcome(refusedOnly["unpaid hold"]!(cfg, idem()))).toBe(NOT_FOUND);
     // Neither changes the roster, the releases, or writes a support note.
     for (const who of [cfg, bil]) {
       expect(await outcome(sensitive["roster"]!(who, idem()))).toBe(NOT_FOUND);
@@ -586,15 +592,6 @@ describe("ops auth hardening (support)", () => {
 
   it("every operator write is in the trail, filterable by key, academy and actor", async () => {
     const as = { authData: W.operator };
-    await support.holdDunning(
-      {
-        id: W.tenantId,
-        idempotencyKey: idem(),
-        reason: "Hold while the bank transfer clears",
-        until: null,
-      },
-      as,
-    );
     await support.changeTenantPlan(
       { id: W.tenantId, idempotencyKey: idem(), reason: "Sales agreed the Pro plan", plan: "pro" },
       as,
@@ -609,7 +606,6 @@ describe("ops auth hardening (support)", () => {
       support.operatorChangeHistory({ source: "trail", ...q }, as).then((r) => r.entries);
     const all = (await trail()).map((e) => e.action);
     for (const action of [
-      "billing.dunning_hold_changed",
       "plan.changed",
       "academy_invite.issued",
       "academy_invite.revoked",

@@ -23,7 +23,7 @@ const REASON = "config history test change";
 
 describe("release policy and platform status history", () => {
   const op = operatorAuth();
-  const release = (minimumVersion: string, reason: string | undefined = REASON) =>
+  const release = (minimumVersion: string, reason: string = REASON) =>
     config.setReleasePolicy(
       {
         idempotencyKey: idem(),
@@ -31,11 +31,11 @@ describe("release policy and platform status history", () => {
         minimumVersion,
         forceUpdateBelow: "0.0.0",
         updateUrl: null,
-        reason: reason as string,
+        reason,
       },
       { authData: op },
     );
-  const status = (message: string | null, reason: string | undefined = REASON) =>
+  const status = (message: string | null, reason: string = REASON) =>
     config.setPlatformStatus(
       {
         idempotencyKey: idem(),
@@ -52,10 +52,18 @@ describe("release policy and platform status history", () => {
       (await config.configHistory({ source: "platform", actorId: op.userID }, { authData: op }))
         .entries.length;
     const before = await count();
-    for (const bad of [undefined, "", "too short", "x".repeat(501)]) {
+    for (const bad of ["", "too short", "x".repeat(501)]) {
       await expect(release("9.9.9", bad)).rejects.toMatchObject({ code: "invalid_argument" });
       await expect(status("nope", bad)).rejects.toMatchObject({ code: "invalid_argument" });
     }
+    // And a request that carries no reason at all.
+    const noReason = { idempotencyKey: idem() } as { idempotencyKey: string; reason: string };
+    await expect(
+      config.setPlatformStatus(
+        { ...noReason, state: "operational", message: "nope", until: null },
+        { authData: op },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
     expect(await count()).toBe(before);
   });
 

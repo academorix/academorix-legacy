@@ -102,7 +102,7 @@ function AvatarBuilder({
         <legend className="type-small font-semibold">{label}</legend>
         <ChoiceCards
           ariaLabel={label}
-          className="grid-cols-3 sm:grid-cols-4 xl:grid-cols-6"
+          className="grid-cols-3 sm:grid-cols-4"
           isDisabled={save.isPending}
           options={c.options.map((o) => ({
             id: o.id,
@@ -111,7 +111,7 @@ function AvatarBuilder({
               <RoleAvatar
                 decorative
                 avatar={applyAvatarOption(draft, c, o.id)}
-                className="block h-auto w-full"
+                className="block aspect-square h-auto w-full"
                 name={name}
                 role={role}
                 season={null}

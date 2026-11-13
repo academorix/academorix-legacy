@@ -62,7 +62,10 @@ export function ChoiceCards<T extends string>({
       {options.map((o) => (
         <Radio key={o.id} className="mt-0! min-w-0" isDisabled={o.isDisabled} value={o.id}>
           <Radio.Content className="group flex w-full cursor-pointer flex-col gap-2 rounded-lg border border-separator p-2 transition-colors data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-60 data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40">
-            <span aria-hidden className="block overflow-hidden rounded-md border border-separator">
+            <span
+              aria-hidden
+              className="block w-full overflow-hidden rounded-md border border-separator"
+            >
               {o.preview}
             </span>
             <span className="flex min-w-0 items-center gap-2">

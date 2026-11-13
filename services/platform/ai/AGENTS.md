@@ -12,7 +12,7 @@
   never read the former `ai_settings` table alone. The operator model check obeys the same switch.
 - A provider failure reaches the caller as a stable code or one fixed sentence, and the log as
   status / error type / kind: never the provider's own text.
-- Keys are `secret("BedrockApiKey")` / `secret("AnthropicApiKey")`; a human sets the values. Never
+- Keys are `secret("BedrockApiKey")` (Z.ai GLM-5 on Bedrock, eu-north-1 only) / `secret("AnthropicApiKey")` (the Claude API); a human sets the values. Never
   read or print them; never add a `.env`.
 - The fake engine is selected only by the test environment — never by a request field.
 - Redaction (`redact.ts`) runs on everything sent; extend it with a test, never weaken it.
@@ -89,6 +89,7 @@
 | A question's turn id + step, cache / server-tool counts (migration 3) | `ai_usage` | internal | counts only; never a prompt, output or tool argument |
 | Who changed the AI settings | Settings Service (`ai.*` keys; `ai_settings` is the read-only former store, drop after `moveAiToRegistry`) | internal | history records the member; the change is audited |
 | A row's provider cost, credits, price version, conversation id, pool (migration 4) | `ai_usage` | internal | numbers + ids only; the monthly fold keeps credits + cost without the user id |
+| The Bedrock Region a call ran in (migration 50) | `ai_usage.region` | internal | a Region name (`eu-north-1`) or null; never a prompt or output |
 | A member's own monthly credit cap and who set it | `ai_member_caps` | internal | owners / admins; audited (`ai_member_cap.changed`, ids + numbers) |
 | A turn's 1-credit hold (user id, turn id) | `ai_credit_holds` | internal | deleted when the step is metered; expires after 10 minutes |
 | Which 80% / 100% alerts were sent (tenant, month, pool, threshold; `pool` migration 30) | `ai_credit_alerts` | internal | no person; recipients are resolved per send and never stored here |

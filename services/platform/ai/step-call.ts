@@ -2,6 +2,7 @@ import type { LanguageModel } from "ai";
 
 import type { AiProvider } from "./config";
 import type { InferenceGeo } from "./inference-geo";
+import { NOT_WITH_PROVIDER } from "./provider-features";
 import { redactPii } from "./redact";
 
 /*
@@ -472,7 +473,8 @@ export const WEB_SEARCH_MAX_USES = 3;
 export const WEB_FETCH_MAX_USES = 2;
 
 export const WEB_OFF = "Web search is not available";
-export const WEB_NOT_ON_BEDROCK = "Web search runs on the Claude API only";
+/** Web mode with a provider that has no web search (provider-features.ts: Bedrock). */
+export const WEB_NOT_WITH_PROVIDER = NOT_WITH_PROVIDER.webSearch;
 
 type ProviderTool = Extract<NonNullable<StepCallOptions["tools"]>[number], { type: "provider" }>;
 

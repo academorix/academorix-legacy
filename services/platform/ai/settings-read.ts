@@ -54,7 +54,8 @@ export function resolveAiConfig(
     return e && e.rowVersion > 0 ? e : null;
   };
   const enabled = saved(KEYS.enabled)?.value ?? legacy?.enabled ?? false;
-  const provider = saved(KEYS.provider)?.value ?? legacy?.provider ?? "bedrock";
+  // "default" = follow the platform (`ai.provider.default`); an explicit choice is kept as saved.
+  const provider = saved(KEYS.provider)?.value ?? legacy?.provider ?? "default";
   const cap = saved(KEYS.cap);
   const notice = saved(KEYS.notice)?.value;
   return {
@@ -62,7 +63,7 @@ export function resolveAiConfig(
     noticeAccepted: typeof notice === "string" && notice ? notice : null,
     provider: (AI_PROVIDER_IDS as readonly unknown[]).includes(provider)
       ? (provider as string)
-      : "bedrock",
+      : "default",
     monthlyCap: cap ? capFromSetting(cap.value) : (legacy?.monthlyCap ?? null),
   };
 }

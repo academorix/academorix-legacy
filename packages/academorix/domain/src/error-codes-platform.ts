@@ -608,6 +608,10 @@ export const PLATFORM_ERROR_CODES = [
   "verification_identity_checks_are_not_set_up_on",
   // added with the integrate/launch merge (third launch merge)
   "ai_bedrock_off",
+  "ai_needs_lists_websearch_or_vision_only",
+  "ai_web_search_runs_in_step_web_mode_only",
+  "ai_provider_must_be_default_anthropic_or_bedrock",
+  "ai_bedrock_notice_first",
   "ai_model_check_never_runs_in_tests",
   "ai_model_unavailable",
   "ai_notice_required",

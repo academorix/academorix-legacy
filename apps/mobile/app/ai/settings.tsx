@@ -1,6 +1,13 @@
 import { useTrack } from "@academorix/analytics/native";
-import type { AiLength, AiReplyLanguage, AiTone, SidekickSettings } from "@academorix/api";
+import type {
+  AiLength,
+  AiReplyLanguage,
+  AiSettings,
+  AiTone,
+  SidekickSettings,
+} from "@academorix/api";
 import {
+  useAiSettings,
   useAssistantAvailability,
   useAssistantThreads,
   useConsentCenter,
@@ -8,6 +15,7 @@ import {
   useResetAiHints,
   useSetAiPreferences,
   useSidekickSettings,
+  useUpdateAiSettings,
 } from "@academorix/api/react";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { router } from "expo-router";
@@ -40,7 +48,10 @@ const errorMessage = (e: unknown): string | undefined =>
  * (`GET /assistant/sidekick`, `ai.sidekick.settings`): reply tone / length / language
  * (`ai.preferences`), dictation (`ai.dictation`), "Suggest AI on tasks" + Reset (`ai.hints`), a
  * guardian's children's AI consent summary (read from safety, changed only in the Consent Centre)
- * and the conversations (`ai.threads`). Never a client role check.
+ * and the conversations (`ai.threads`). For staff who may view the academy's AI settings, the
+ * provider in effect, its model and Region (read-only) and what it can't do (web search, image
+ * understanding and prompt caching are the Claude API's); owners / admins choose the provider here
+ * only while the server says `canChooseProvider`. Never a client role check.
  */
 export default function SidekickSettingsSheet() {
   const { t } = useI18n();
@@ -184,6 +195,8 @@ function Body({ settings }: { settings: SidekickSettings }) {
       ) : null}
 
       {settings.guardian ? <ChildrenConsent /> : null}
+
+      <ProviderSection />
 
       <View className="gap-2">
         <Eyebrow>{t("mobile.ai.settings.more")}</Eyebrow>
@@ -355,6 +368,129 @@ function Conversations() {
           {t("mobile.ai.settings.noConversations")}
         </Text>
       )}
+    </View>
+  );
+}
+
+type ProviderChoice = "default" | "anthropic" | "bedrock";
+
+const providerKey = (id: string | null | undefined): AcademorixMessageKey =>
+  id === "bedrock"
+    ? "mobile.ai.settings.provider.bedrock"
+    : "mobile.ai.settings.provider.anthropic";
+
+/**
+ * The academy's AI provider (staff with settings.tenant.view: the server returns `provider` only
+ * to them). Model and Region are read-only; the choice shows only with `canChooseProvider`.
+ */
+function ProviderSection() {
+  const { t } = useI18n();
+  const q = useAiSettings();
+  const data = q.data;
+  if (!data?.provider) return null;
+  const runsOn = data.providers.find((p) => p.id === data.provider);
+  return (
+    <View className="gap-3">
+      <Eyebrow>{t("mobile.ai.settings.provider.title")}</Eyebrow>
+      {data.canChooseProvider ? (
+        <ProviderChoiceRow settings={data} />
+      ) : (
+        <Text className="font-body text-sm text-foreground">
+          {t("mobile.ai.settings.provider.runsOn", { provider: t(providerKey(data.provider)) })}
+        </Text>
+      )}
+      {data.capabilityProviders.map((c) => (
+        <Text key={c.capability} className="font-body text-sm text-muted">
+          {t("mobile.ai.settings.provider.exception", {
+            capability: c.capability,
+            provider: t(providerKey(c.provider)),
+          })}
+        </Text>
+      ))}
+      {runsOn ? <ProviderFacts info={runsOn} /> : null}
+    </View>
+  );
+}
+
+function ProviderChoiceRow({ settings }: { settings: AiSettings }) {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const update = useUpdateAiSettings();
+  const value = (settings.providerChoice ?? "default") as ProviderChoice;
+  const label = (c: string): string =>
+    c === "default"
+      ? t("mobile.ai.settings.provider.default", {
+          provider: t(providerKey(settings.defaultProvider)),
+        })
+      : t(providerKey(c));
+  return (
+    <View className="gap-2">
+      <Text className="font-body-medium text-sm text-foreground">
+        {t("mobile.ai.settings.provider.choose")}
+      </Text>
+      <Segment
+        value={value}
+        onValueChange={(v: string) => {
+          void Haptics.selectionAsync();
+          update.mutate(
+            {
+              enabled: settings.enabled,
+              monthlyCap: settings.monthlyCap,
+              provider: v as ProviderChoice,
+            },
+            {
+              onSuccess: () => {
+                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                toast.show({ variant: "success", label: t("mobile.ai.settings.provider.saved") });
+              },
+              onError: (e) =>
+                toast.show({
+                  variant: "danger",
+                  label: t("mobile.ai.settings.saveFailed"),
+                  ...(errorMessage(e) ? { description: errorMessage(e) } : {}),
+                }),
+            },
+          );
+        }}
+      >
+        <Segment.Group>
+          <Segment.ScrollView>
+            <Segment.Indicator />
+            {settings.choices.map((c) => (
+              <Segment.Item key={c} value={c} accessibilityLabel={label(c)}>
+                <Segment.Label className="font-body-semibold">{label(c)}</Segment.Label>
+              </Segment.Item>
+            ))}
+          </Segment.ScrollView>
+        </Segment.Group>
+      </Segment>
+    </View>
+  );
+}
+
+function ProviderFacts({ info }: { info: AiSettings["providers"][number] }) {
+  const { t } = useI18n();
+  const missing: AcademorixMessageKey[] = [
+    ...(info.features.webSearch ? [] : ["mobile.ai.settings.provider.noWebSearch" as const]),
+    ...(info.features.vision ? [] : ["mobile.ai.settings.provider.noVision" as const]),
+    ...(info.features.promptCaching ? [] : ["mobile.ai.settings.provider.noCaching" as const]),
+  ];
+  return (
+    <View className="gap-1 rounded-2xl bg-surface px-4 py-3">
+      <Text className="font-body text-sm text-foreground">
+        {t("mobile.ai.settings.provider.model", { model: info.model })}
+      </Text>
+      {info.region ? (
+        <Text className="font-body text-sm text-foreground">
+          {t("mobile.ai.settings.provider.region", { region: info.region })}
+        </Text>
+      ) : null}
+      {missing.map((k) => (
+        <Text key={k} className="font-body text-xs text-muted">
+          {t(k)}
+        </Text>
+      ))}
+      <Text className="font-body text-xs text-muted">{t("mobile.ai.settings.provider.text")}</Text>
     </View>
   );
 }

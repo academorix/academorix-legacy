@@ -15,6 +15,12 @@
  * Owner item: the figures are the Claude API list cached 2026-11-03 (Haiku 5.5 cache prices at
  * the standard 0.1x / 1.25x multipliers, to confirm). Bedrock's EU profile is priced as the
  * Claude API model it serves.
+ *
+ * Bedrock prices depend on the Region (`regional`). Z.ai GLM-5 (`zai.glm-5`) in eu-north-1, the
+ * only Bedrock model and Region Academorix runs (owner decision 2026-11-12), is priced from the
+ * Amazon Bedrock pricing page (https://aws.amazon.com/bedrock/pricing/, Z AI › GLM 5, On-Demand,
+ * "Europe (Stockholm)", read 2026-11-12). The 2026-11-03 table keeps its EU Claude-on-Bedrock
+ * rows only because old tables are never edited; no call can use them any more.
  */
 
 export interface ModelPrice {
@@ -36,6 +42,11 @@ export interface PriceTable {
   /** In force from this instant (UTC); the newest table whose start has passed applies. */
   effectiveFrom: string;
   models: Readonly<Record<string, ModelPrice>>;
+  /**
+   * Prices that depend on the Bedrock Region: model id → Region → price. Looked up first for a
+   * Bedrock call; a model only listed here has no price without a Region.
+   */
+  regional?: Readonly<Record<string, Readonly<Record<string, ModelPrice>>>>;
   /** micro-US$ per server tool use (web search: US$10 per 1,000). Not geo-multiplied. */
   serverToolUse: number;
   /**
@@ -66,6 +77,24 @@ const OPUS_5_5: ModelPrice = {
 
 /** micro-US$ per GPU second for one L4 (US$1.08 / hour): the 2026-11-12.1 table's figure. */
 export const GPU_SECOND_MICROS_L4 = 300;
+/**
+ * Z.ai GLM-5 on Bedrock in eu-north-1 (Stockholm), On-Demand: US$1.20 input / US$3.84 output per
+ * MTok. No cache prices: Bedrock gets no cache markers, so its cache tokens are always 0; the
+ * cache rates equal the input rate only so a stray count is never free.
+ */
+const GLM_5_EU_NORTH_1: ModelPrice = {
+  input: 1_200_000,
+  output: 3_840_000,
+  cacheRead: 1_200_000,
+  cacheWrite: 1_200_000,
+};
+
+/** The Claude API models (list cached 2026-11-03). */
+const CLAUDE_API: Readonly<Record<string, ModelPrice>> = {
+  "claude-sonnet-5-5": SONNET_5_5,
+  "claude-haiku-5-5": HAIKU_5_5,
+  "claude-opus-5-5": OPUS_5_5,
+};
 
 /** Every table, oldest first. Append a new one for a price change; never edit an old one. */
 export const PRICE_TABLES: readonly PriceTable[] = [
@@ -74,9 +103,7 @@ export const PRICE_TABLES: readonly PriceTable[] = [
     sourceDate: "2026-11-03",
     effectiveFrom: "2026-11-01T00:00:00.000Z",
     models: {
-      "claude-sonnet-5-5": SONNET_5_5,
-      "claude-haiku-5-5": HAIKU_5_5,
-      "claude-opus-5-5": OPUS_5_5,
+      ...CLAUDE_API,
       "eu.anthropic.claude-sonnet-5-5": SONNET_5_5,
       "eu.anthropic.claude-haiku-5-5": HAIKU_5_5,
     },
@@ -88,16 +115,13 @@ export const PRICE_TABLES: readonly PriceTable[] = [
   // me-central-1, to confirm against the region's price list before the video DPIA sign-off);
   // only the local fake runs before then, so nothing real is charged at it.
   {
+    // The owner's provider set (2026-11-12): the Claude API (prices unchanged) and Z.ai GLM-5 on
+    // Amazon Bedrock in eu-north-1. Claude on Bedrock is no longer a path, so its ids are gone.
     version: "2026-11-12.1",
     sourceDate: "2026-11-12",
     effectiveFrom: "2026-11-12T00:00:00.000Z",
-    models: {
-      "claude-sonnet-5-5": SONNET_5_5,
-      "claude-haiku-5-5": HAIKU_5_5,
-      "claude-opus-5-5": OPUS_5_5,
-      "eu.anthropic.claude-sonnet-5-5": SONNET_5_5,
-      "eu.anthropic.claude-haiku-5-5": HAIKU_5_5,
-    },
+    models: CLAUDE_API,
+    regional: { "zai.glm-5": { "eu-north-1": GLM_5_EU_NORTH_1 } },
     serverToolUse: 10_000,
     gpuSecondMicros: GPU_SECOND_MICROS_L4,
   },
@@ -113,13 +137,22 @@ export function priceTableAt(at: Date = new Date()): PriceTable {
 /** The price version a row written at `at` was charged at. */
 export const priceVersionAt = (at: Date = new Date()): string => priceTableAt(at).version;
 
-/** A model's price in the table in force at `at`, or null when the model is not priced. */
-export function priceOf(modelId: string, at: Date = new Date()): ModelPrice | null {
-  return priceTableAt(at).models[modelId] ?? null;
+/**
+ * A model's price in the table in force at `at`, or null when the model is not priced. With a
+ * Bedrock Region the Region's price comes first (GLM-5 has no price without one).
+ */
+export function priceOf(
+  modelId: string,
+  at: Date = new Date(),
+  region?: string | null,
+): ModelPrice | null {
+  const t = priceTableAt(at);
+  const regional = region ? t.regional?.[modelId]?.[region] : undefined;
+  return regional ?? t.models[modelId] ?? null;
 }
 
-export const isPriced = (modelId: string, at: Date = new Date()): boolean =>
-  priceOf(modelId, at) !== null;
+export const isPriced = (modelId: string, at: Date = new Date(), region?: string | null): boolean =>
+  priceOf(modelId, at, region) !== null;
 
 /** What the engine says when a model has no price (`failed_precondition`). */
 export const modelNotConfigured = (modelId: string) =>
@@ -151,10 +184,10 @@ const whole = (n: number | undefined) => Math.max(0, Math.trunc(n ?? 0));
 export function costMicros(
   modelId: string,
   usage: MeteredTokens,
-  o: { provider: string; geo: string; at?: Date },
+  o: { provider: string; geo: string; at?: Date; region?: string | null },
 ): { costMicros: number; priceVersion: string; priced: boolean } {
   const table = priceTableAt(o.at);
-  const p = table.models[modelId];
+  const p = priceOf(modelId, o.at, o.region);
   if (!p) return { costMicros: 0, priceVersion: table.version, priced: false };
   const scaled =
     whole(usage.inputTokens) * p.input +

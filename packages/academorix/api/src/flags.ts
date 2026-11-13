@@ -443,19 +443,58 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * The model id Academorix AI calls on Amazon Bedrock (the Anthropic Messages API on
-   * `bedrock-runtime`), read per call so a Platform Operator can switch it without a deploy when
-   * an account cannot call the default. Global only. Must be a model that endpoint serves.
+   * The model id Academorix AI calls on Amazon Bedrock (the Converse API on `bedrock-runtime`).
+   * Owner decision 2026-11-12: Z.ai GLM-5 ONLY. Locked to the allow-list ["zai.glm-5"]
+   * (services/platform/ai/bedrock-policy.ts): empty means GLM-5, and any other value makes every
+   * Bedrock call answer failed_precondition before Bedrock is contacted. Global only.
    */
   "ai.bedrock.model": {
-    label: "Academorix AI: Bedrock model id",
+    label: "Academorix AI: Bedrock model id (zai.glm-5 only)",
     kind: "capability",
     type: "string",
-    default: {
-      development: "eu.anthropic.claude-sonnet-5-5",
-      staging: "eu.anthropic.claude-sonnet-5-5",
-      production: "eu.anthropic.claude-sonnet-5-5",
-    },
+    default: { development: "zai.glm-5", staging: "zai.glm-5", production: "zai.glm-5" },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The Amazon Bedrock Region (owner decision 2026-11-12: eu-north-1, Stockholm, ONLY). GLM-5 is
+   * In-Region only (no geo or global profile), so this is where every Bedrock request is
+   * processed. Locked to ["eu-north-1"]: any other value is refused on the server. Recorded on
+   * each `ai_usage` row. Global only.
+   */
+  "ai.bedrock.region": {
+    label: "Academorix AI: Bedrock Region (eu-north-1 only)",
+    kind: "capability",
+    type: "string",
+    default: { development: "eu-north-1", staging: "eu-north-1", production: "eu-north-1" },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The platform's AI provider: "anthropic" (the Claude API) or "bedrock" (Z.ai GLM-5 on Amazon
+   * Bedrock). Used by academies whose Settings → AI says "Platform default". "bedrock" applies
+   * only while `ai.provider.bedrock` is on; anything else reads as "anthropic". Read per call, so
+   * switching needs no deploy. Global only.
+   */
+  "ai.provider.default": {
+    label: "Academorix AI: platform provider (anthropic | bedrock)",
+    kind: "capability",
+    type: "string",
+    default: { development: "anthropic", staging: "anthropic", production: "anthropic" },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Per-capability provider overrides, a JSON object of AI capability → provider, e.g.
+   * {"assistant.web":"anthropic","coach.brief":"bedrock"}. Beats the academy's choice and the
+   * platform default; ignored entirely while `ai.provider.bedrock` is off. Bad JSON or an unknown
+   * provider is ignored entry by entry. Empty = none. Global only.
+   */
+  "ai.provider.byCapability": {
+    label: "Academorix AI: provider per capability (JSON)",
+    kind: "capability",
+    type: "string",
+    default: { development: "", staging: "", production: "" },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -623,8 +662,8 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * The Bedrock model id for the small tier; empty = the main model (set it only once the small
-   * model is confirmed on the EU profile). Global only.
+   * The Bedrock model id for the small tier. Owner decision 2026-11-12: GLM-5 itself, so empty
+   * (= the main model, GLM-5) or "zai.glm-5"; any other value is refused on the server. Global only.
    */
   "ai.bedrock.smallModel": {
     label: "Academorix AI: Bedrock small model id",
@@ -654,7 +693,8 @@ export const CAPABILITY_FLAGS = {
    * goes to the model (no academy records, no earlier messages, no tools that read or change
    * anything), the Claude API's web search / fetch open only the domains below, and the answer
    * shows its sources. Off: the web choice is ignored (the question is answered as usual) and the
-   * engine refuses a web step. Tenant-overridable for a pilot. Claude API only (not Bedrock).
+   * engine refuses a web step. Tenant-overridable for a pilot. Claude API only: with Bedrock in
+   * effect the web choice is hidden and a web step answers "not available with this AI provider".
    */
   "ai.webSearch": {
     label: "Academorix AI: web search (no academy records)",
@@ -838,11 +878,12 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Amazon Bedrock as an AI provider. Owner decision 2026-11-11: Academorix AI launches on the
-   * Claude API (Anthropic), because Claude on Bedrock is not available to the owner's AWS
-   * accounts. Off everywhere: Settings → AI lists the Claude API only, saving "bedrock" is
-   * refused, and an academy stored as "bedrock" runs on the Claude API. A Platform Operator turns
-   * it on globally. Academies can't override it.
+   * Amazon Bedrock (Z.ai GLM-5 in eu-north-1, the Converse API) as the second AI provider. Owner
+   * decisions 2026-11-11 / 2026-11-12: Academorix AI launches on the Claude API (Anthropic);
+   * Bedrock runs GLM-5 only. Off everywhere: Bedrock is hidden and refused (Settings → AI offers
+   * no choice, saving "bedrock" is refused, `ai.provider.default` and `ai.provider.byCapability`
+   * are ignored, and an academy stored as "bedrock" runs on the Claude API). A Platform Operator
+   * turns it on globally. Academies can't override it.
    */
   "ai.provider.bedrock": {
     label: "Academorix AI: Amazon Bedrock provider",

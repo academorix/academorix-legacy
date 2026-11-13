@@ -18,6 +18,16 @@ export const aiSettingsFixture: Res<ai.ServiceClient, "aiSettings"> = {
   noticeOutdated: false,
   canManage: false,
   provider: null,
+  providerChoice: null,
+  capabilityProviders: [
+    {
+      capability: "capability",
+      provider: "provider",
+    },
+  ],
+  defaultProvider: null,
+  canChooseProvider: false,
+  choices: ["choices"],
   monthlyCap: null,
   providers: [
     {
@@ -25,6 +35,13 @@ export const aiSettingsFixture: Res<ai.ServiceClient, "aiSettings"> = {
       configured: false,
       secretName: "secretName",
       model: "model",
+      region: null,
+      features: {
+        webSearch: false,
+        vision: false,
+        promptCaching: false,
+        inferenceGeo: false,
+      },
       modelStatus: "callable",
     },
   ],
@@ -37,6 +54,16 @@ export const updateAiSettingsFixture: Res<ai.ServiceClient, "updateAiSettings"> 
   noticeOutdated: false,
   canManage: false,
   provider: null,
+  providerChoice: null,
+  capabilityProviders: [
+    {
+      capability: "capability",
+      provider: "provider",
+    },
+  ],
+  defaultProvider: null,
+  canChooseProvider: false,
+  choices: ["choices"],
   monthlyCap: null,
   providers: [
     {
@@ -44,6 +71,13 @@ export const updateAiSettingsFixture: Res<ai.ServiceClient, "updateAiSettings"> 
       configured: false,
       secretName: "secretName",
       model: "model",
+      region: null,
+      features: {
+        webSearch: false,
+        vision: false,
+        promptCaching: false,
+        inferenceGeo: false,
+      },
       modelStatus: "callable",
     },
   ],

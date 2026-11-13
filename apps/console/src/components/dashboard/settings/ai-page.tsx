@@ -26,10 +26,14 @@ import { ReadOnlyNote, SettingsPage } from "./kit";
 /*
  * Settings → AI (row 20.23): the academy's AI switch, provider and monthly limit — moved out of
  * the Assistant drawer, which now only chats. Everyone can open it and see whether AI is on;
- * owners / admins (settings.tenant.edit, the server's `canManage`) turn it on or off, choose the
- * provider and set the limit. A provider whose secret isn't set says which secret — the value
- * is set by a person in the secret manager, never here. The form is keyed by the saved values,
- * so a save elsewhere resets it. When the notice changed since an admin accepted it
+ * owners / admins (settings.tenant.edit, the server's `canManage`) turn it on or off and set the
+ * limit. The provider choice (Platform default · Claude API · Amazon Bedrock) shows only when the
+ * server says so (`canChooseProvider`: the operator allows Bedrock); otherwise the provider in
+ * effect is shown read-only and a save keeps what is stored. The model, the Bedrock Region and the
+ * capability notes (web search, image understanding and prompt caching are the Claude API's) come
+ * from the server, read-only. A provider whose secret isn't set says which secret — the value is
+ * set by a person in the secret manager, never here. The form is keyed by the saved values, so a
+ * save elsewhere resets it. When the notice changed since an admin accepted it
  * (`noticeOutdated`, addendum D3) AI is paused, and the page says so and offers the new notice.
  */
 
@@ -43,7 +47,7 @@ export function AiSettingsPage() {
       ) : q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : q.data.canManage ? (
-        <AiSettingsCard key={`${q.data.provider}:${q.data.monthlyCap}`} settings={q.data} />
+        <AiSettingsCard key={`${q.data.providerChoice}:${q.data.monthlyCap}`} settings={q.data} />
       ) : (
         <ReadOnlyNote>
           {q.data.enabled
@@ -61,14 +65,65 @@ export function AiSettingsPage() {
   );
 }
 
-type Provider = "bedrock" | "anthropic";
+type Choice = "default" | "anthropic" | "bedrock";
+type ProviderInfo = AiSettings["providers"][number];
+
+const asChoice = (v: string | null | undefined): Choice =>
+  v === "anthropic" || v === "bedrock" ? v : "default";
+
+function useProviderName() {
+  const t = useT();
+  return (id: string | null | undefined) =>
+    id === "bedrock"
+      ? t("console.assistant.settings.bedrock")
+      : t("console.assistant.settings.anthropic");
+}
+
+/** The provider's status line (secret set, key, credit, model) — the server's answer only. */
+function statusText(t: ReturnType<typeof useT>, p: ProviderInfo): string {
+  if (!p.configured) return t("console.assistant.settings.notConfigured", { secret: p.secretName });
+  if (p.modelStatus === "key_rejected")
+    return t("console.assistant.settings.keyRejected", { secret: p.secretName });
+  if (p.modelStatus === "no_credit") return t("console.assistant.settings.noCredit");
+  if (p.modelStatus === "not_callable")
+    return t("console.assistant.settings.modelUnavailable", { model: p.model });
+  return t("console.assistant.settings.ready");
+}
+
+/** Model and Region (read-only) and what the provider can't do (the capability matrix). */
+function ProviderDetails({ info }: { info: ProviderInfo }) {
+  const t = useT();
+  const missing = [
+    info.features.webSearch ? null : t("console.assistant.settings.note.webSearch"),
+    info.features.vision ? null : t("console.assistant.settings.note.vision"),
+    info.features.promptCaching ? null : t("console.assistant.settings.note.caching"),
+  ].filter((x): x is string => x !== null);
+  return (
+    <div
+      className="type-small space-y-1 rounded-md bg-surface-secondary px-3 py-2"
+      data-testid="ai-provider-details"
+    >
+      <p>{t("console.assistant.settings.model", { model: info.model })}</p>
+      {info.region ? (
+        <p>{t("console.assistant.settings.region", { region: info.region })}</p>
+      ) : null}
+      {missing.length ? (
+        <ul className="list-disc space-y-0.5 ps-5 text-muted">
+          {missing.map((m) => (
+            <li key={m}>{m}</li>
+          ))}
+        </ul>
+      ) : null}
+      <p className="text-muted">{t("console.assistant.settings.note.text")}</p>
+    </div>
+  );
+}
 
 function AiSettingsCard({ settings }: { settings: AiSettings }) {
   const t = useT();
+  const name = useProviderName();
   const update = useUpdateAiSettings();
-  const [provider, setProvider] = useState<Provider>(
-    settings.provider === "bedrock" ? "bedrock" : "anthropic",
-  );
+  const [choice, setChoice] = useState<Choice>(asChoice(settings.providerChoice));
   const [cap, setCap] = useState(settings.monthlyCap === null ? "" : String(settings.monthlyCap));
 
   // Turning AI on: the notice is shown and must be accepted (recorded server-side).
@@ -82,7 +137,8 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
     update.mutate(
       {
         enabled,
-        provider,
+        // Only while the choice is offered; otherwise the server keeps what is stored.
+        ...(settings.canChooseProvider ? { provider: choice } : {}),
         monthlyCap: capInvalid ? settings.monthlyCap : capValue,
         ...(acceptedNotice ? { acceptedNotice } : {}),
       },
@@ -92,7 +148,13 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
       },
     );
 
-  const chosen = settings.providers.find((p) => p.id === provider);
+  // The provider a save would run on: the chosen one, or the platform default for "default".
+  const runsOn = settings.canChooseProvider
+    ? choice === "default"
+      ? settings.defaultProvider
+      : choice
+    : settings.provider;
+  const chosen = settings.providers.find((p) => p.id === runsOn);
   return (
     <section
       aria-labelledby="ai-settings-title"
@@ -122,34 +184,57 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
         </p>
       ) : null}
 
-      <RadioGroup value={provider} onChange={(v) => setProvider(v as Provider)}>
-        <Label>{t("console.assistant.settings.provider")}</Label>
-        {settings.providers.map((p) => (
-          <Radio key={p.id} value={p.id}>
-            <Radio.Content>
-              <Radio.Control>
-                <Radio.Indicator />
-              </Radio.Control>
-              <Label>
-                {p.id === "anthropic"
-                  ? t("console.assistant.settings.anthropic")
-                  : t("console.assistant.settings.bedrock")}
-              </Label>
-              <Description>
-                {!p.configured
-                  ? t("console.assistant.settings.notConfigured", { secret: p.secretName })
-                  : p.modelStatus === "key_rejected"
-                    ? t("console.assistant.settings.keyRejected", { secret: p.secretName })
-                    : p.modelStatus === "no_credit"
-                      ? t("console.assistant.settings.noCredit")
-                      : p.modelStatus === "not_callable"
-                        ? t("console.assistant.settings.modelUnavailable", { model: p.model })
-                        : t("console.assistant.settings.ready")}
-              </Description>
-            </Radio.Content>
-          </Radio>
-        ))}
-      </RadioGroup>
+      {settings.canChooseProvider ? (
+        <RadioGroup value={choice} onChange={(v) => setChoice(asChoice(v))}>
+          <Label>{t("console.assistant.settings.provider")}</Label>
+          {settings.choices.map((c) => {
+            const info = settings.providers.find(
+              (p) => p.id === (c === "default" ? settings.defaultProvider : c),
+            );
+            return (
+              <Radio key={c} value={c}>
+                <Radio.Content>
+                  <Radio.Control>
+                    <Radio.Indicator />
+                  </Radio.Control>
+                  <Label>
+                    {c === "default"
+                      ? t("console.assistant.settings.default", {
+                          provider: name(settings.defaultProvider),
+                        })
+                      : name(c)}
+                  </Label>
+                  {info ? <Description>{statusText(t, info)}</Description> : null}
+                </Radio.Content>
+              </Radio>
+            );
+          })}
+        </RadioGroup>
+      ) : (
+        <div className="space-y-0.5">
+          <p className="font-medium">{t("console.assistant.settings.provider")}</p>
+          <p className="type-small">
+            {t("console.assistant.settings.providerFixed", { provider: name(settings.provider) })}
+          </p>
+          {chosen ? <p className="type-small text-muted">{statusText(t, chosen)}</p> : null}
+        </div>
+      )}
+
+      {settings.capabilityProviders.length > 0 ? (
+        <div className="space-y-0.5" data-testid="ai-provider-exceptions">
+          <p className="type-small">{t("console.assistant.settings.exceptions")}</p>
+          <ul className="type-small space-y-0.5">
+            {settings.capabilityProviders.map((c) => (
+              <li key={c.capability} className="flex justify-between gap-2">
+                <code dir="ltr">{c.capability}</code>
+                <span>{name(c.provider)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {chosen ? <ProviderDetails info={chosen} /> : null}
 
       <TextField isInvalid={capInvalid} value={cap} onChange={setCap}>
         <Label>{t("console.assistant.settings.cap")}</Label>

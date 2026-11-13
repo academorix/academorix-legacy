@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1y15j5s";
+export const SETTINGS_REGISTRY_FINGERPRINT = "d3ylgb";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -306,7 +306,7 @@ export interface SettingValues {
   "ai.preferences.language": "auto" | "en" | "ar" | "ru";
   "ai.preferences.length": "short" | "detailed";
   "ai.preferences.tone": "friendly" | "formal";
-  "ai.provider": "bedrock" | "anthropic";
+  "ai.provider": "default" | "anthropic" | "bedrock";
   "appearance.appIcon": "default" | "paper" | "night" | "mono";
   "appearance.density": "comfortable" | "compact" | "dense";
   "appearance.digits": "latn" | "arab";
@@ -1090,7 +1090,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "key": "ai.provider",
     "module": "ai",
     "type": "enum",
-    "default": "bedrock",
+    "default": "default",
     "scopes": [
       "tenant"
     ],
@@ -1109,12 +1109,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "customPage": "ai",
     "options": [
       {
-        "id": "bedrock",
-        "i18n": "setting.option.aiProvider.bedrock"
+        "id": "default",
+        "i18n": "setting.option.aiProvider.default"
       },
       {
         "id": "anthropic",
         "i18n": "setting.option.aiProvider.anthropic"
+      },
+      {
+        "id": "bedrock",
+        "i18n": "setting.option.aiProvider.bedrock"
       }
     ],
     "min": null,
@@ -12639,6 +12643,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.aiLength.short",
   "setting.option.aiProvider.anthropic",
   "setting.option.aiProvider.bedrock",
+  "setting.option.aiProvider.default",
   "setting.option.aiTone.formal",
   "setting.option.aiTone.friendly",
   "setting.option.analytics.denied",

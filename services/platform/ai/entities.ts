@@ -14,6 +14,7 @@ export const AiSettingsRow = defineEntity({
     id: p.uuid().primary(),
     ...tenantColumns(),
     enabled: p.boolean(),
+    /** default (follow `ai.provider.default`) | anthropic | bedrock (migration 50). */
     provider: p.text(),
     monthlyCap: p.integer().nullable(),
     updatedBy: publicIdRef("user"),
@@ -56,6 +57,8 @@ export const AiUsageRow = defineEntity({
     conversationId: p.uuid().nullable(),
     /** Which pool paid: plan | top_up. */
     source: p.text().default("plan"),
+    /** The Bedrock Region the call ran in (migration 50); null on the Claude API. */
+    region: p.text().nullable(),
   },
 });
 

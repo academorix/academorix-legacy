@@ -9,6 +9,7 @@ import { admit, gate, logFailure, meterRow, rememberModel } from "./api";
 import { isTestEnv } from "./config";
 import { ModelRefusedError, stepModelFor, stepProviderOptions } from "./engine";
 import { getOrm } from "./orm";
+import { supports } from "./provider-features";
 import { tierOf } from "./routing";
 import {
   admitStep,
@@ -23,7 +24,6 @@ import {
   stepModeOf,
   stepUsage,
   turnTokenCapFrom,
-  WEB_NOT_ON_BEDROCK,
   WEB_OFF,
   webTools,
   type StepStreamPart,
@@ -76,7 +76,8 @@ export interface StepRequestFrame {
   /**
    * "records" (default) or "web" (item 11, the no-record mode): the engine adds the provider's
    * web search + fetch limited to the operator's `ai.webSearch.allowedDomains`, and refuses the
-   * step unless `ai.webSearch` is on for the academy, the provider is the Claude API, and the
+   * step unless `ai.webSearch` is on for the academy, the provider in effect has web search (the
+   * Claude API only; otherwise "not available with this AI provider"), and the
    * call carries only instructions and one question (no function tools, history or tool results).
    */
   mode?: string;
@@ -191,12 +192,17 @@ async function runStep(
         turnId,
         // Web mode always runs on the main model (the web tools need it, C13).
         tier: mode === "web" ? "main" : tierOf(req.tier),
+        capability: req.capability,
+        // Web search is the Claude API's (provider-features.ts): with Bedrock in effect the step
+        // is refused here, before the credit and before any provider is called, with a clear
+        // "not available with this AI provider" — never answered without the web.
+        needs: mode === "web" ? ["webSearch"] : [],
       }),
     );
-    if (domains && x.provider !== "anthropic")
-      throw coded.failedPrecondition("ai_web_not_on_bedrock", WEB_NOT_ON_BEDROCK);
     const metered = { ...x, redactions: call.redactions + reference.redactions };
-    const sent = assembleStep(call, reference.text, await promptCaching());
+    // Prompt caching is the Claude API's: on Bedrock no cache marker is sent.
+    const caching = supports(x.provider, "promptCaching") && (await promptCaching());
+    const sent = assembleStep(call, reference.text, caching);
     const tools = domains ? webTools(domains) : sent.tools;
     const what = {
       capability: req.capability,
@@ -219,7 +225,7 @@ async function runStep(
       serverToolUses: 0,
     };
     try {
-      const model = stepModelFor(x.provider, x.model);
+      const model = stepModelFor(x.provider, x.model, x.region ?? undefined);
       engine.provider = model.provider === "test" ? "test" : x.provider;
       engine.model = model.modelId;
       const res = await model.doStream({

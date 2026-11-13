@@ -21,7 +21,8 @@ export const memberCapError = (v: unknown): string | null =>
 
 const EDIT = { tenant: "settings.tenant.edit" } as const;
 
-export const AI_PROVIDER_IDS = ["bedrock", "anthropic"] as const;
+/** "default" follows the platform's `ai.provider.default` (provider-policy.ts PROVIDER_CHOICES). */
+export const AI_PROVIDER_IDS = ["default", "anthropic", "bedrock"] as const;
 
 /** The cap as the console and API see it: null = no cap (stored as -1). */
 export const capFromSetting = (v: unknown): number | null =>
@@ -72,7 +73,7 @@ export default defineSettings("ai", {
   },
   "ai.provider": {
     type: "enum",
-    default: "bedrock",
+    default: "default",
     scopes: ["tenant"],
     permission: EDIT,
     sensitivity: "public",

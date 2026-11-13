@@ -29319,9 +29319,40 @@ export namespace ai {
         canManage: boolean
 
         /**
-         * The rest is for staff with settings.tenant.view; null / [] for everyone else.
+         * The provider calls run on now (provider-policy.ts: Bedrock off → the Claude API). This and
+         * the rest are for staff with settings.tenant.view; null / [] / false for everyone else.
          */
         provider: string | null
+
+        /**
+         * What the academy saved: "default" (follow the platform), "anthropic" or "bedrock".
+         */
+        providerChoice: string | null
+
+        /**
+         * Capabilities the operator's `ai.provider.byCapability` runs on another provider than
+         * `provider` for this academy (provider-policy.ts `capabilityExceptions`), sorted by name.
+         */
+        capabilityProviders: {
+            capability: string
+            provider: string
+        }[]
+
+        /**
+         * The platform default (`ai.provider.default`, Claude API unless Bedrock is allowed).
+         */
+        defaultProvider: string | null
+
+        /**
+         * The academy may choose a provider (owners / admins, only while the operator's
+         * `ai.provider.bedrock` is on); otherwise the choice is hidden and a save keeps what is stored.
+         */
+        canChooseProvider: boolean
+
+        /**
+         * The choices a save may send right now.
+         */
+        choices: string[]
 
         monthlyCap: number | null
         providers: {
@@ -29329,9 +29360,24 @@ export namespace ai {
             configured: boolean
             secretName: string
             /**
-             * The model id calls use (operator flag, else the default).
+             * The model id calls use (operator flag, else the default). Shown read-only.
              */
             model: string
+
+            /**
+             * Bedrock: the Region every call runs in (eu-north-1); null for the Claude API.
+             */
+            region: string | null
+
+            /**
+             * The capability matrix for this provider (provider-features.ts), shown as notes.
+             */
+            features: {
+                webSearch: boolean
+                vision: boolean
+                promptCaching: boolean
+                inferenceGeo: boolean
+            }
 
             /**
              * From the last real call or the operator's check: "not_callable" when the account can't
@@ -29494,7 +29540,12 @@ export namespace ai {
     export interface UpdateAiSettingsRequest {
         idempotencyKey: string
         enabled: boolean
-        provider: string
+        /**
+         * "default" (follow the platform), "anthropic" or "bedrock" ("bedrock" only while the operator
+         * allows it). Absent: keep what is stored (the choice is hidden while Bedrock is off).
+         */
+        provider?: string | null
+
         /**
          * Calls per calendar month; null = no academy cap.
          */

@@ -3,12 +3,21 @@
 # dev, preview and staging all hold the same full demo world. Production is refused in code
 # (services/lib/seed/policy.ts); this script refuses it too.
 #
-#   bash tools/scripts/seed-env.sh <local|dev|preview|staging> [--reset] [--pr <n>]
+#   bash tools/scripts/seed-env.sh <local|dev|preview|staging|staging-aws> [--reset] [--pr <n>] [--no-wait]
 #
 #   (no flag)   seed: idempotent, a rerun creates no duplicates
 #   --reset     FULL wipe first: EVERY row of EVERY app table in every service — real sign-ups
 #               included — then the demo world. You are asked to type the environment's name.
 #   --pr <n>    preview only: the pull request number (or set SEED_API_URL)
+#   --no-wait   queue the run and stop (CI after every dev deploy: backend.yml); the server runs
+#               one at a time, so a run already in flight is answered instead of doubled
+#
+# Environments (docs/runbooks/review-loop.md):
+#   staging       Encore `staging`, https://staging.api.academorix.com (unchanged)
+#   staging-aws   Encore `staging-aws` (UAE), https://api.academorix.online
+#   dev           the Encore env that tracks integrate/launch: DEV_ENCORE_ENV (default `dev`; never
+#                 `staging`), https://<DEV_ENCORE_ENV>-academorix-xt52.encr.app
+#   preview       Encore `pr<N>`, https://pr<N>-academorix-xt52.encr.app (it also seeds itself at start)
 #
 # local    needs `encore run` (services/). --reset runs `encore db reset --all` (every service
 #          database, migrations re-applied), then POST /dev/seed-world. The demo accounts get
@@ -16,19 +25,21 @@
 # cloud    POST /ops/seed-demo | /ops/reset-demo with that environment's SeedKey, read from
 #          Infisical (/services/backend; dev and previews use the `dev` values, staging `staging`)
 #          into a shell variable and handed to curl on stdin — never echoed, never on a command
-#          line, never in a file. The run is queued; the script follows it and prints the coverage.
+#          line, never in a file. In CI the key comes from the job's SEED_KEY secret instead (same
+#          rules). The run is queued; the script follows it and prints the coverage.
 #
 # Demo accounts and what to test: docs/DEMO-ACCOUNTS.md. Their password is the
 # DemoAccountPassword secret in Infisical — this script never reads it.
 set -euo pipefail
 set +x
 
-usage() { echo "usage: $0 <local|dev|preview|staging> [--reset] [--pr <n>]" >&2; exit 2; }
+usage() { echo "usage: $0 <local|dev|preview|staging|staging-aws> [--reset] [--pr <n>]" >&2; exit 2; }
 env_name="${1:-}"; shift || true
-reset=0; pr=""
+reset=0; pr=""; wait_run=1
 while (($#)); do
   case "$1" in
     --reset) reset=1 ;;
+    --no-wait) wait_run=0 ;;
     --pr) pr="${2:-}"; shift ;;
     *) usage ;;
   esac
@@ -36,7 +47,7 @@ while (($#)); do
 done
 
 case "$env_name" in
-  local|dev|preview|staging) ;;
+  local|dev|preview|staging|staging-aws) ;;
   prod|production) echo "production is never seeded or wiped." >&2; exit 1 ;;
   *) usage ;;
 esac
@@ -67,7 +78,12 @@ fi
 app_id="academorix-xt52"
 case "$env_name" in
   staging) infisical_env="staging"; encore_env="staging"; default_url="https://staging.api.academorix.com" ;;
-  dev) infisical_env="dev"; encore_env="dev"; default_url="https://dev-$app_id.encr.app" ;;
+  staging-aws) infisical_env="staging"; encore_env="staging-aws"; default_url="https://api.academorix.online" ;;
+  dev)
+    encore_env="${DEV_ENCORE_ENV:-dev}"
+    [[ "$encore_env" != staging && "$encore_env" != staging-aws && "$encore_env" != prod* ]] ||
+      { echo "dev is never the Encore environment '$encore_env'." >&2; exit 1; }
+    infisical_env="dev"; default_url="https://$encore_env-$app_id.encr.app" ;;
   preview)
     infisical_env="dev"
     [[ -n "$pr" || -n "${SEED_API_URL:-}" ]] || { echo "preview needs --pr <n> or SEED_API_URL" >&2; exit 2; }
@@ -75,13 +91,15 @@ case "$env_name" in
 esac
 api="${SEED_API_URL:-$default_url}"
 
-command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1; }
+[[ -n "${SEED_KEY:-}" ]] || command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1; }
 command -v curl >/dev/null || { echo "curl not found" >&2; exit 1; }
 command -v node >/dev/null || { echo "node not found (reads the JSON answers)" >&2; exit 1; }
 
 ((reset)) && confirm_reset "$encore_env"
 
-if ! key="$(infisical secrets get SeedKey --env="$infisical_env" --path=/services/backend --plain --silent 2>/dev/null)" \
+if [[ -n "${SEED_KEY:-}" ]]; then
+  key="$SEED_KEY"; unset SEED_KEY
+elif ! key="$(infisical secrets get SeedKey --env="$infisical_env" --path=/services/backend --plain --silent 2>/dev/null)" \
   || [[ -z "$key" ]]; then
   echo "SeedKey is missing in Infisical ($infisical_env, /services/backend)." >&2
   exit 1
@@ -120,6 +138,10 @@ fi
 run_id="$(printf '%s' "$resp" | json 'v=>v.runId')"
 status_path="$(printf '%s' "$resp" | json 'v=>v.statusPath')"
 echo "queued run $run_id ($(printf '%s' "$resp" | json 'v=>v.status'))"
+if ((!wait_run)); then
+  echo "not waiting (--no-wait); follow it with: GET $api$status_path (X-Seed-Key)"
+  exit 0
+fi
 
 # The run is a chain of short steps; it may take 30+ minutes. Poll every 60 s (the status
 # endpoint shares the per-IP rate limit with the trigger, 20 calls per 15 minutes: 15 s and

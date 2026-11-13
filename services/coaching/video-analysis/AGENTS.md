@@ -39,8 +39,9 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 - **Consent decides who exists.** Only an athlete with `safety.videoConsents` (guardian's
   `video_analysis` + `video` yes; an adult's own `video_analysis` yes) can be suggested, assigned or
   shown — re-checked at assignment, approval and every family read. Everyone else stays an
-  unidentified track with no numbers. `safety.consent-changed` (a withdrawal) unlinks the tracks,
-  deletes their metrics and has development forget the video readings.
+  unidentified track with no numbers. `safety.consent-changed` (a withdrawal) unlinks the tracks
+  (linked or suggested), deletes their metrics, heat maps and position paths, detaches their
+  events, clears their shirt numbers and has development forget the video readings.
 - **People review before families see anything.** Numbers reach development
   (`development.recordVideoMeasurements`) only on `approveMatch`, only for coach-confirmed,
   consented athletes, only at or above `VIDEO_FAMILY_CONFIDENCE` (0.7). Families read through
@@ -58,11 +59,11 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 | Data | Table | Class | Who | Notes |
 | --- | --- | --- | --- | --- |
 | Match video reference (file id + private object key, never a URL) | `video_matches` | internal | the team's coaches | the raw video itself is a `match_video` file slot (platform/files), never downloadable, purged after 30 days |
-| Tracked identities (track id, team side, shirt number, average position, the linked athlete id) | `video_track_identities` | pii | the team's coaches; the athlete's guardians / the adult athlete see only their own child's numbers | only video-consented athletes are linked or suggested; a withdrawal unlinks; no face data |
+| Tracked identities (track id, team side, shirt number, average position, the linked athlete id) | `video_track_identities` | pii | the team's coaches; the athlete's guardians / the adult athlete see only their own child's numbers | only video-consented athletes are linked or suggested; a withdrawal unlinks and clears the shirt number; no face data |
 | Events (kind, time, track, pitch position, confidence) | `video_events` | internal | the team's coaches | track ids only, no athlete id |
 | Per-player metrics (metric, value, confidence, athlete id while linked) | `video_player_metrics` | pii | coaches; families after approval, own child, confident numbers only | deleted for an athlete whose consent is withdrawn; never sent to a model unless `ai.video.summaries` and the child's AI consent allow it |
 | Job record (stage, runner, attempts, GPU seconds, credits, error code) | `video_jobs` | internal | the team's coaches | no frames, no logs with content |
 | Known tenants | `known_tenants` | internal | the retention cron | global by design: tenant uuid only |
-| Heat maps (track id, grid of per-mille shares of time; migration 30) | `video_track_heatmaps` | pii (while the track is linked) | the team's coaches (`video.analysis.playerStats` on) | positions only, never an image; deleted with the match; dropped at ingest while the flag is off |
-| Sampled positions (track id or "ball", step, flat x / y metres with nulls; migration 31) | `video_track_paths` | internal | the team's coach through the moment endpoints (`video.studioMoment` on) | no athlete id, never an image; deleted with the match; replaced on re-analysis; dropped at ingest while the flag is off |
+| Heat maps (track id, grid of per-mille shares of time; migration 30) | `video_track_heatmaps` | pii (while the track is linked) | the team's coaches (`video.analysis.playerStats` on) | positions only, never an image; deleted with the match and on the linked (or suggested) athlete's consent withdrawal; dropped at ingest while the flag is off |
+| Sampled positions (track id or "ball", step, flat x / y metres with nulls; migration 31) | `video_track_paths` | internal | the team's coach through the moment endpoints (`video.studioMoment` on) | no athlete id, never an image; deleted with the match and, for a track, on its linked (or suggested) athlete's consent withdrawal; replaced on re-analysis; dropped at ingest while the flag is off |
 | Venue calibrations (venue name, sport, landmark keys with u / v shares of the frame, pitch size, who set it; migration 30) | `video_venue_calibrations` | internal | the academy's coaches of that venue's fixtures | never a frame; set by a coach in their own browser; replaced on re-marking |

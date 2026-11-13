@@ -6,7 +6,8 @@ import { safety, scheduling, studio, video_analysis } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
 import { coachedFixture } from "./access";
-import { VideoTrackPathRow } from "./entities";
+import { VideoTrackIdentityRow, VideoTrackPathRow } from "./entities";
+import { onConsentChanged } from "./internal";
 import { getOrm } from "./orm";
 import { jobSpecFor, startWorkflow, VIDEO_MOMENT_STEP_MS } from "./pipeline";
 import { LocalFakeRunner, type VideoJobRunner } from "./runner";
@@ -18,7 +19,8 @@ import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
  *   ingest, and both moment endpoints answer not_found;
  * - on: the paths are stored; the team's coach sees everyone at a moment and opens it as a new
  *   Coach Studio board through Studio's own endpoint (as the coach), names only for a
- *   coach-confirmed, consented athlete; nobody else (another team's coach, a guardian) gets in.
+ *   coach-confirmed, consented athlete; nobody else (another team's coach, a guardian) gets in;
+ * - a withdrawal deletes the child's position path.
  */
 
 const code = async (p: Promise<unknown>) => {
@@ -32,6 +34,8 @@ const code = async (p: Promise<unknown>) => {
 
 let w: VideoWorld;
 let matchId = "";
+/** P3's track, confirmed by the coach below. */
+let p3Track = "";
 const as = () => ({ authData: w.coach });
 const coach = () => ({ ...w.coach, tenantID: w.tenantId }) as AuthData & { tenantID: string };
 const rfdetrStub: VideoJobRunner = {
@@ -136,6 +140,7 @@ describe("video.studioMoment", () => {
       { idempotencyKey: idem(), id: matchId, trackId: t!.trackId, athleteId: w.p[3]! },
       as(),
     );
+    p3Track = t!.trackId;
     const after = await moment(125_000);
     const named = after.placements.filter((p) => p.athleteId);
     expect(named).toEqual([expect.objectContaining({ trackId: t!.trackId, athleteId: w.p[3] })]);
@@ -177,5 +182,35 @@ describe("video.studioMoment", () => {
     );
     const now = await moment(125_000);
     expect(now.placements.every((p) => p.athleteId === null)).toBe(true);
+  });
+
+  it("the withdrawal deletes the child's position path: they are no longer on a moment", async () => {
+    expect(p3Track).toMatch(/^t\d+$/);
+    const paths = async (mine: boolean) =>
+      withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+        em.count(VideoTrackPathRow, {
+          matchId: matchId as never,
+          trackId: mine ? p3Track : { $ne: p3Track },
+        }),
+      );
+    const others = await paths(false);
+    // (The subscriber may already have run for the previous test's withdrawal; a redelivery is
+    // harmless.)
+    await onConsentChanged({
+      version: 1,
+      tenantId: w.tenantId,
+      athleteId: w.p[3]!,
+      kind: "video_analysis",
+      granted: false,
+      occurredAt: new Date().toISOString(),
+    });
+    expect(await paths(true)).toBe(0);
+    expect(await paths(false)).toBe(others);
+    const t = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.findOneOrFail(VideoTrackIdentityRow, { matchId: matchId as never, trackId: p3Track }),
+    );
+    expect([t.athleteId, t.suggestedAthleteId, t.shirtNumber]).toEqual([null, null, null]);
+    const now = await moment(125_000);
+    expect(now.placements.find((p) => p.trackId === p3Track)).toBeUndefined();
   });
 });

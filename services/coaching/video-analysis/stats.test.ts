@@ -13,7 +13,14 @@ import { MetricReadingRow } from "../development/entities";
 import { getOrm as devOrm } from "../development/orm";
 import { storeUpload } from "../../platform/files/upload";
 import { coachedFixture } from "./access";
-import { VideoPlayerMetricRow, VideoTrackHeatmapRow, VideoVenueCalibrationRow } from "./entities";
+import {
+  VideoEventRow,
+  VideoPlayerMetricRow,
+  VideoTrackHeatmapRow,
+  VideoTrackIdentityRow,
+  VideoVenueCalibrationRow,
+} from "./entities";
+import { onConsentChanged } from "./internal";
 import { getOrm } from "./orm";
 import { jobSpecFor, startWorkflow } from "./pipeline";
 import {
@@ -159,6 +166,69 @@ describe("video.analysis.playerStats", () => {
     );
     const mine = summary.matches[0]?.athletes.find((a) => a.athleteId === w.p[3]);
     expect(mine?.metrics.some((m) => m.metric === "minutes_on_pitch")).toBe(confident);
+  });
+
+  it("a consent withdrawal deletes the child's numbers and heat map and clears their shirt number", async () => {
+    const tracksOf = async () =>
+      withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) => {
+        const ids = await em.find(VideoTrackIdentityRow, { matchId: matchId as never });
+        // P3's track: linked by the coach, or (for a re-run) still only suggested.
+        const mine = ids
+          .filter((t) => t.athleteId === w.p[3] || t.suggestedAthleteId === w.p[3])
+          .map((t) => t.trackId);
+        return mine;
+      });
+    const mine = await tracksOf();
+    expect(mine.length).toBeGreaterThan(0);
+    const left = async () =>
+      withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) => ({
+        heatmaps: await em.count(VideoTrackHeatmapRow, {
+          matchId: matchId as never,
+          trackId: { $in: mine },
+        }),
+        metrics: await em.count(VideoPlayerMetricRow, {
+          matchId: matchId as never,
+          trackId: { $in: mine },
+        }),
+        events: await em.count(VideoEventRow, {
+          matchId: matchId as never,
+          trackId: { $in: mine },
+        }),
+        numbers: (
+          await em.find(VideoTrackIdentityRow, {
+            matchId: matchId as never,
+            trackId: { $in: mine },
+          })
+        ).map((t) => t.shirtNumber),
+        otherHeatmaps: await em.count(VideoTrackHeatmapRow, {
+          matchId: matchId as never,
+          trackId: { $nin: mine },
+        }),
+      }));
+    const before = await left();
+    expect(before.heatmaps).toBeGreaterThan(0);
+    await onConsentChanged({
+      version: 1,
+      tenantId: w.tenantId,
+      athleteId: w.p[3]!,
+      kind: "video_analysis",
+      granted: false,
+      occurredAt: new Date().toISOString(),
+    });
+    const after = await left();
+    expect(after).toEqual({
+      heatmaps: 0,
+      metrics: 0,
+      events: 0,
+      numbers: mine.map(() => null),
+      otherHeatmaps: before.otherHeatmaps,
+    });
+    const ids = await video_analysis.matchIdentities({ id: matchId }, as());
+    for (const t of ids.identities.filter((x) => mine.includes(x.trackId))) {
+      expect(t.heatmap).toBeNull();
+      expect(t.metrics).toEqual([]);
+      expect(t.shirtNumber).toBeNull();
+    }
   });
 
   it("turned off again, stored stats are hidden from the coach and the family", async () => {

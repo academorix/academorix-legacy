@@ -500,20 +500,32 @@ export async function linkTrack(
 }
 
 /**
- * A consent withdrawal: every track linked (or suggested) to the athlete is unlinked and the
- * linked tracks' derived metrics are deleted. Returns how many tracks were unlinked.
+ * A consent withdrawal: every track linked (or suggested) to the athlete is unlinked and becomes
+ * an anonymous track (DPIA section 6 and 12): its per-player numbers, heat map and position path
+ * are deleted, its events are no longer tied to it, and its shirt number is cleared (the number
+ * is what tells a coach who it was). Returns how many linked tracks were unlinked; a redelivery
+ * finds nothing and returns 0.
  */
 export async function unlinkAthlete(em: Em, athleteId: string): Promise<number> {
   const linked = await em.find(VideoTrackIdentityRow, { athleteId: athleteId as never });
-  for (const t of linked) {
-    await em.nativeDelete(VideoPlayerMetricRow, {
-      matchId: t.matchId as never,
-      trackId: t.trackId,
-    });
+  const suggested = await em.find(VideoTrackIdentityRow, {
+    suggestedAthleteId: athleteId as never,
+    athleteId: null,
+  });
+  for (const t of [...linked, ...suggested]) {
+    const track = { matchId: t.matchId as never, trackId: t.trackId };
+    await em.nativeDelete(VideoPlayerMetricRow, track);
+    await em.nativeDelete(VideoTrackHeatmapRow, track);
+    await em.nativeDelete(VideoTrackPathRow, track);
+    await em.nativeUpdate(VideoEventRow, track, { trackId: null });
     t.athleteId = null;
     t.confirmedBy = null;
     t.confirmedAt = null;
+    t.suggestedAthleteId = null;
+    t.shirtNumber = null;
+    t.numberConfidence = 0;
   }
+  // A linked track may carry someone else's suggestion of this athlete; none is left behind.
   await em.nativeUpdate(
     VideoTrackIdentityRow,
     { suggestedAthleteId: athleteId as never },

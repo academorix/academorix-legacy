@@ -265,22 +265,29 @@ test.describe("audit log (owner)", () => {
     const mine = log.getByRole("row").filter({ hasText: "Reem Aziz" });
     await expect(mine.filter({ hasText: "Wallet adjusted" }).first()).toBeVisible();
     // A settings save is one "Setting changed" event on the page's key; its details list the
-    // values (newest first, so the first row is this test's save).
-    await mine
+    // values. Another test may save the same page in parallel, so look through the newest few.
+    const saves = mine
       .filter({ hasText: "Setting changed" })
-      .filter({ hasText: "Setting · pages.general" })
-      .first()
-      .getByRole("rowheader")
-      .click();
+      .filter({ hasText: "Setting · pages.general" });
+    await expect(saves.first()).toBeVisible();
     const event = page.getByRole("dialog", { name: "Audit event" });
-    await expect(event.getByText("Reem Aziz · Owner")).toBeVisible();
-    await expect(
-      event
-        .getByRole("region", { name: /^Changes/ })
-        .getByRole("listitem")
-        .filter({ hasText: /Added\s*phone = / })
-        .filter({ hasText: phone }),
-    ).toBeVisible();
+    const added = event
+      .getByRole("region", { name: /^Changes/ })
+      .getByRole("listitem")
+      .filter({ hasText: /Added\s*phone = / })
+      .filter({ hasText: phone });
+    let found = false;
+    const n = Math.min(await saves.count(), 4);
+    for (let i = 0; i < n && !found; i++) {
+      await saves.nth(i).getByRole("rowheader").click();
+      await expect(event.getByText("Reem Aziz · Owner")).toBeVisible();
+      // The before / after view loads lazily inside the Changes region.
+      await expect(event.getByRole("tablist", { name: "Change view" })).toBeVisible();
+      found = (await added.count()) > 0;
+      await event.getByRole("button", { name: "Close" }).click();
+      await expect(event).toBeHidden();
+    }
+    expect(found, `an audit event records the phone ${phone}`).toBe(true);
   });
 
   test("a new access grant is audited", async ({ page, go }) => {

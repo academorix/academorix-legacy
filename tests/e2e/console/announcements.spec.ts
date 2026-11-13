@@ -20,6 +20,12 @@ const openFlow = async (page: Page) => {
 
 const next = (flow: Locator) => flow.getByRole("button", { name: "Continue" }).click();
 
+/**
+ * The send answers once it has fanned out to every recipient (notifications.sendAnnouncement:
+ * 1–22 s on a busy machine), so its toast gets more than the default 10 s.
+ */
+const SEND = { timeout: 45_000 };
+
 /** Content step: the required title and message. */
 async function compose(flow: Locator, title: string, body: string) {
   await flow.getByRole("textbox", { name: /Title/ }).fill(title);
@@ -63,7 +69,7 @@ test.describe("announcements (owner)", () => {
       await commitFlow(flow);
     });
 
-    await expect(toast(page, "Announcement sent")).toBeVisible();
+    await expect(toast(page, "Announcement sent")).toBeVisible(SEND);
     await expect(flow).toBeHidden();
     // The announcements list shows it.
     await expect(
@@ -84,7 +90,7 @@ test.describe("announcements (owner)", () => {
     await expect(flow.getByRole("region", { name: "Audience" })).toContainText("U10 Boys");
     await commitFlow(flow);
 
-    await expect(toast(page, "Announcement sent")).toBeVisible();
+    await expect(toast(page, "Announcement sent")).toBeVisible(SEND);
   });
 
   test("schedule for later (demo mode sends immediately)", async ({ page }) => {
@@ -102,6 +108,6 @@ test.describe("announcements (owner)", () => {
     await next(flow);
 
     await commitFlow(flow);
-    await expect(toast(page, /sent|scheduled/)).toBeVisible();
+    await expect(toast(page, /sent|scheduled/)).toBeVisible(SEND);
   });
 });

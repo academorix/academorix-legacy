@@ -90,6 +90,7 @@ function Body({ settings }: { settings: SidekickSettings }) {
   const p = settings.preferences;
   const failed = (e: unknown) => {
     const description = errorMessage(e);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     toast.show({
       variant: "danger",
       label: t("mobile.ai.settings.saveFailed"),
@@ -445,12 +446,14 @@ function ProviderChoiceRow({ settings }: { settings: AiSettings }) {
                 void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                 toast.show({ variant: "success", label: t("mobile.ai.settings.provider.saved") });
               },
-              onError: (e) =>
+              onError: (e) => {
+                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
                 toast.show({
                   variant: "danger",
                   label: t("mobile.ai.settings.saveFailed"),
                   ...(errorMessage(e) ? { description: errorMessage(e) } : {}),
-                }),
+                });
+              },
             },
           );
         }}
@@ -544,12 +547,14 @@ function ProviderFacts({
                     ),
                   });
                 },
-                onError: (e) =>
+                onError: (e) => {
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
                   toast.show({
                     variant: "danger",
                     label: t("mobile.ai.settings.provider.checkFailed"),
                     ...(errorMessage(e) ? { description: errorMessage(e) } : {}),
-                  }),
+                  });
+                },
               },
             )
           }

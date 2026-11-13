@@ -85,12 +85,14 @@ function Body({ view }: { view: AiPermissionsView }) {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         toast.show({ variant: "success", label: t(key("saved")) });
       },
-      onError: (e) =>
+      onError: (e) => {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         toast.show({
           variant: "danger",
           label: t("mobile.ai.settings.saveFailed"),
           ...(e instanceof Error ? { description: e.message } : {}),
-        }),
+        });
+      },
     });
   };
 

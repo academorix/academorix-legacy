@@ -101,6 +101,16 @@ describe("network", () => {
       }),
     ).not.toThrow();
   });
+
+  it("a stopped container's writable layer goes after 1 minute, not 3 hours (worker killed mid-job)", () => {
+    const [lt] = resources("AWS::EC2::LaunchTemplate");
+    const userData = JSON.stringify(
+      (lt!.Properties.LaunchTemplateData as { UserData: unknown }).UserData,
+    );
+    // Batch takes MIME multi-part user data only.
+    expect(userData).toContain("multipart/mixed");
+    expect(userData).toContain("ECS_ENGINE_TASK_CLEANUP_WAIT_DURATION=1m");
+  });
 });
 
 describe("AWS Batch", () => {

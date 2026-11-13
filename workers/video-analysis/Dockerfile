@@ -49,8 +49,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 # ffmpeg decodes the video into temporary frames (Ubuntu's build; the binary runs as a separate
 # process on our own servers and is never distributed). Check its licence flags before a release.
+# tini is PID 1: it hands Batch's SIGTERM to the worker, whose handler deletes the temporary video
+# and frames before the SIGKILL (worker/batch.py). Without an init, PID 1 ignores SIGTERM.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends python3.12 ffmpeg ca-certificates \
+ && apt-get install -y --no-install-recommends python3.12 ffmpeg ca-certificates tini \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --system --uid 10001 --home-dir /nonexistent --shell /usr/sbin/nologin worker \
  && mkdir -p /work \
@@ -66,7 +68,7 @@ WORKDIR /work
 HEALTHCHECK --interval=5m --timeout=20s --start-period=1m --retries=2 \
   CMD ["academorix-video-batch", "--self-check"]
 
-ENTRYPOINT ["academorix-video-batch"]
+ENTRYPOINT ["/usr/bin/tini", "--", "academorix-video-batch"]
 
 # ---- test: the worker's unit tests on a small CPU image (no torch, no CUDA) ---------------------
 FROM python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df AS test

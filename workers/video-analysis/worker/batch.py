@@ -18,8 +18,11 @@ in this process's memory. The flow:
 3. The analysis runs as ``python -I -m worker.main --job … --out …`` (the worker's own CLI).
 4. ``outputs``: presigned PUT URLs for the result; the result is uploaded.
 5. ``complete``: success with the measured GPU seconds, or failure with a stable error code.
-6. The temporary directory (video, frames, spec, result) is deleted whatever happened. Nothing is
-   kept on the instance, and nothing about the video is logged: log lines name a step and a code,
+6. The temporary directory (video, frames, spec, result) is deleted whatever happened, also when
+   AWS Batch stops the container (an attempt timeout, a TerminateJob, a spot reclaim): the image
+   runs under tini, which hands SIGTERM to this process, and the handler stops the analysis and
+   exits through the same cleanup before Batch's SIGKILL (30 s later). Nothing is kept on the
+   instance, and nothing about the video is logged: log lines name a step and a code,
    never a URL, a spec field or a number from the result.
 
 Every call is signed: ``X-Video-Signature`` = hex HMAC-SHA256(key, ``<ts>\\n<nonce>\\n<sha256
@@ -37,6 +40,7 @@ import math
 import os
 import secrets
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -170,6 +174,39 @@ def default_fetch_weights(bucket: str, key: str, dest: str) -> None:
     boto3.client("s3").download_file(bucket, key, dest)
 
 
+#: Analysis processes still running (the SIGTERM handler stops them before the cleanup).
+_children: set[subprocess.Popen] = set()
+
+
+def _stop_children(timeout: float = 10.0) -> None:
+    for p in list(_children):
+        if p.poll() is None:
+            p.terminate()
+    for p in list(_children):
+        try:
+            p.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+        _children.discard(p)
+
+
+def _on_stop(signum, _frame) -> None:
+    """SIGTERM / SIGINT: stop the analysis, then leave through ``run``'s cleanup (``finally``).
+
+    Later signals are ignored, so a second SIGTERM can't interrupt the cleanup itself."""
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    _stop_children()
+    raise SystemExit(128 + signum)
+
+
+def install_stop_handlers() -> None:
+    """Batch stops a container with SIGTERM, then SIGKILL ~30 s later: clean up in between."""
+    signal.signal(signal.SIGTERM, _on_stop)
+    signal.signal(signal.SIGINT, _on_stop)
+
+
 def default_analyse(job_path: str, out_path: str, weights_path: str) -> int:
     env = {
         "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
@@ -181,11 +218,16 @@ def default_analyse(job_path: str, out_path: str, weights_path: str) -> int:
         if os.environ.get(k):
             env[k] = os.environ[k]
     # The worker's stdout carries nothing; its stderr may name a stage, never content.
-    return subprocess.call(
+    p = subprocess.Popen(
         [sys.executable, "-I", "-m", "worker.main", "--job", job_path, "--out", out_path],
         env=env,
         stdout=subprocess.DEVNULL,
     )
+    _children.add(p)
+    try:
+        return p.wait()
+    finally:
+        _children.discard(p)
 
 
 @dataclass
@@ -370,6 +412,7 @@ def cli(argv: Optional[list[str]] = None) -> int:
     args = ap.parse_args(argv)
     if args.self_check:
         return self_check(args.gpu)
+    install_stop_handlers()
     return run(Settings.from_env(dict(os.environ)), IO())
 
 

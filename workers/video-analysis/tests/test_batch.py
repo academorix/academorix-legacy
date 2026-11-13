@@ -12,6 +12,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import signal
+import subprocess
+import sys
 
 import pytest
 
@@ -240,3 +243,41 @@ def test_settings_need_https_and_every_value():
         batch.Settings.from_env({**env, "VIDEO_ENROL_TOKEN": ""})
     ok = batch.Settings.from_env({**env, "VIDEO_CALLBACK_URL": "https://api.test/cb"})
     assert ok.detector == "rf-detr" and ok.weights_sha256 == WEIGHTS_SHA
+
+
+def test_sigterm_stops_the_analysis_and_deletes_the_work_dir(tmp_path):
+    """Batch stops a container with SIGTERM (timeout, TerminateJob, spot): nothing stays behind."""
+    svc, started = FakeService(), {}
+
+    def analyse(job, out, w):
+        # A real child process, as in production, then Batch's SIGTERM arrives mid-analysis.
+        p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+        batch._children.add(p)
+        started["p"] = p
+        started["dir"] = os.listdir(tmp_path)
+        os.kill(os.getpid(), signal.SIGTERM)
+        p.wait()  # interrupted by the handler
+        return 0
+
+    old = {s: signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGINT)}
+    batch.install_stop_handlers()
+    try:
+        with pytest.raises(SystemExit) as e:
+            batch.run(settings(tmp_path), make_io(svc, analyse=analyse))
+        # A second SIGTERM can't interrupt the cleanup.
+        assert signal.getsignal(signal.SIGTERM) == signal.SIG_IGN
+    finally:
+        for s, h in old.items():
+            signal.signal(s, h)
+    assert e.value.code == 128 + signal.SIGTERM
+    assert len(started["dir"]) == 1, "the work dir existed while the analysis ran"
+    assert started["p"].poll() is not None, "the analysis process was stopped"
+    assert os.listdir(tmp_path) == [], "the temporary video and frames are deleted"
+    assert not batch._children
+
+
+def test_the_image_runs_under_an_init_that_forwards_sigterm():
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    dockerfile = open(os.path.join(here, "Dockerfile"), encoding="utf-8").read()
+    assert 'ENTRYPOINT ["/usr/bin/tini", "--", "academorix-video-batch"]' in dockerfile
+    assert " tini " in dockerfile.split("AS runtime", 1)[1].split("COPY --from=build", 1)[0]

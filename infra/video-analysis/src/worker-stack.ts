@@ -29,7 +29,9 @@ import { names, type WorkerStackConfig } from "./config.ts";
  * - AWS Batch on EC2 GPUs: a spot compute environment (SPOT_CAPACITY_OPTIMIZED) first, an
  *   on-demand one second, both from 0 vCPU (nothing runs, nothing is billed, while no video waits)
  *   to a bounded maximum. One job definition: 1 GPU, a default 6-hour attempt (the service sets
- *   ~3x the video's length per job), retried only when a spot host is reclaimed.
+ *   ~3x the video's length per job), retried only when a spot host is reclaimed. The ECS agent
+ *   removes a stopped container (and its writable layer: the temporary video, should the worker
+ *   be killed before its own cleanup) after 1 minute instead of 3 hours.
  * - The image in ECR in this region (scan on push, immutable tags, a lifecycle rule).
  * - Model weights in a private S3 bucket in this region (not personal data; SSE-S3, all public
  *   access blocked, TLS only, versioned); the job role may read only `models/*`, only through the
@@ -92,8 +94,15 @@ export class VideoWorkerStack extends Stack {
     sg.addEgressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(443), "HTTPS (ECR, ECS, logs, S3, callback)");
 
     // Encrypted root volume for the temporary video and frames; containers can't reach IMDS
-    // (hop limit 1), so a job can only use its own job role, never the instance's.
+    // (hop limit 1), so a job can only use its own job role, never the instance's. Batch needs
+    // MIME multi-part user data; ours shortens how long the ECS agent keeps a stopped container
+    // (default 3 h): the worker deletes its files on SIGTERM, this covers a SIGKILL.
+    const userData = new ec2.MultipartUserData();
+    const ecsConfig = ec2.UserData.forLinux();
+    ecsConfig.addCommands("echo ECS_ENGINE_TASK_CLEANUP_WAIT_DURATION=1m >> /etc/ecs/ecs.config");
+    userData.addUserDataPart(ecsConfig, ec2.MultipartBody.SHELL_SCRIPT, true);
     const launchTemplate = new ec2.LaunchTemplate(this, "WorkerLaunchTemplate", {
+      userData,
       requireImdsv2: true,
       httpPutResponseHopLimit: 1,
       blockDevices: [

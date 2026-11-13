@@ -69,14 +69,16 @@ node ../../packages/academorix/domain/src/video/fixtures/mirror.mjs
 
 ## AWS Batch (ADR 0045)
 
-`worker/batch.py` (`academorix-video-batch`) is the container's entrypoint on AWS Batch: it checks
-the model weights' sha256, asks the Encore service (signed calls) for presigned URLs to the video in
-the UAE bucket, runs `worker.main`, uploads the result through a presigned PUT, reports the outcome
-and deletes its temporary directory. It never holds bucket credentials. `tests/test_batch.py` covers
-it with the network faked.
+`worker/batch.py` (`academorix-video-batch`) is the container's entrypoint on AWS Batch: its `start`
+call (signed with the job's enrol token, the only key in its environment, accepted once per Batch
+attempt) returns this attempt's key, the spec and presigned URLs to the video in the UAE bucket; it
+checks the model weights' sha256, runs `worker.main`, uploads the result through a presigned PUT,
+reports the outcome (signed with the attempt key, held in memory only) and deletes its temporary
+directory, also on Batch's SIGTERM (timeout, cancel, spot reclaim). It never holds bucket
+credentials. `tests/test_batch.py` covers it with the network faked.
 
 The `Dockerfile` is multi-stage: `runtime` (CUDA 13.2, the pinned `requirements-gpu.txt`, ffmpeg,
-non-root, health check) is built and pushed by `.github/workflows/video-worker.yml`, never on a
+`tini` as PID 1 so SIGTERM reaches the worker, non-root, health check) is built and pushed by `.github/workflows/video-worker.yml`, never on a
 laptop; `test` is a small CPU image for the unit tests. No weights in any image. Infrastructure:
 `infra/video-analysis`; owner steps: `docs/runbooks/video-worker.md`.
 

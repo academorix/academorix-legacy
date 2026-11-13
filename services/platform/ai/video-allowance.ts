@@ -1,4 +1,4 @@
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import {
   aiCreditMonth,
   aiCreditPeriodStart,
@@ -9,14 +9,17 @@ import {
 import type { InferEntity } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError } from "encore.dev/api";
-import { warn } from "encore.dev/log";
+import { CronJob } from "encore.dev/cron";
+import { error as logError, warn } from "encore.dev/log";
 import { randomUUID } from "node:crypto";
 import { config, tenancy } from "~encore/clients";
 
+import type { AuditInput } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
-import { recordAudit } from "./audit-publish";
+import { authAs } from "../../lib/synthetic-auth";
+import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { resetDay } from "./credits";
 import { AiVideoUsageRow } from "./entities";
 import { academyVideoCap, alertPool, videoAllowance } from "./ledger";
@@ -40,7 +43,9 @@ import { videoAlertLimit, videoGate, videoPauseMessage } from "./video-pool";
  * While `ai.video.allowance` is off (the default everywhere) a reserve writes nothing and answers
  * `metered: false`, so the caller keeps its previous behaviour; a settle or release of a job that
  * was never reserved answers the same. A reservation made while the flag was on is still settled
- * or given back after it is switched off. 80% / 100% alerts go to owners and admins for this pool
+ * or given back after it is switched off. A reservation neither settled nor released within
+ * `VIDEO_RESERVATION_TTL_MS` (the video service lost the job) is given back as `failed` by the
+ * hourly `ai-video-reservation-expiry` job, pack videos included. 80% / 100% alerts go to owners and admins for this pool
  * on its own (`ai_credit_alerts.pool = 'video'`), numbers only.
  */
 
@@ -142,16 +147,25 @@ async function packsLeft(): Promise<number> {
 
 const rootOf = (a: AuthData) => a.grantedPaths[0]?.split(".")[0] ?? "academy";
 
-async function audit(
-  a: Tenant,
+type VideoAuditRow = {
+  refId: string;
+  minutes: number;
+  videos: number;
+  planVideos: number;
+  topUpVideos: number;
+};
+
+function videoAudit(
+  tenantId: string,
+  scopePath: string,
   action: "video_allowance.reserved" | "video_allowance.released",
-  r: { refId: string; minutes: number; videos: number; planVideos: number; topUpVideos: number },
+  r: VideoAuditRow,
   reason?: string,
-) {
-  await recordAudit(a, a.tenantID, {
+): AuditInput {
+  return {
     action,
-    scopePath: rootOf(a),
-    target: { type: "settings", id: `${a.tenantID}:video_allowance`, label: "Video Analytics" },
+    scopePath,
+    target: { type: "settings", id: `${tenantId}:video_allowance`, label: "Video Analytics" },
     changes: [
       { field: "refId", after: r.refId, class: "internal" },
       { field: "minutes", after: r.minutes, class: "internal" },
@@ -160,8 +174,17 @@ async function audit(
       { field: "topUpVideos", after: r.topUpVideos, class: "internal" },
       ...(reason ? [{ field: "reason", after: reason, class: "internal" as const }] : []),
     ],
-    dedupeKey: `${action}:${a.tenantID}:${r.refId}`,
-  });
+    dedupeKey: `${action}:${tenantId}:${r.refId}`,
+  };
+}
+
+async function audit(
+  a: Tenant,
+  action: "video_allowance.reserved" | "video_allowance.released",
+  r: VideoAuditRow,
+  reason?: string,
+) {
+  await recordAudit(a, a.tenantID, videoAudit(a.tenantID, rootOf(a), action, r, reason));
 }
 
 /** After a reservation: the 80% / 100% alerts for this pool (best effort, numbers only). */
@@ -192,6 +215,99 @@ async function releaseRow(em: EntityManager, refId: string, reason: string, at: 
   );
   return rows.length > 0;
 }
+
+/**
+ * How long a reservation may stay `reserved`. A job is accepted, run and settled or released
+ * well inside this; one still reserved after it was lost by the video service, so it is given
+ * back (`failed`) instead of holding the month's videos and the academy's paid pack videos.
+ */
+export const VIDEO_RESERVATION_TTL_MS = 48 * 60 * 60 * 1000;
+
+/**
+ * Give back one academy's reservations older than the TTL: released as `failed`, pack videos
+ * refunded (tenancy refunds each job once), audited. Returns how many were given back.
+ */
+export async function expireVideoReservations(tenantID: string, now = new Date()) {
+  const cutoff = new Date(now.getTime() - VIDEO_RESERVATION_TTL_MS);
+  const expired = await withTenant(await getOrm(), { tenantID }, (em) =>
+    em.execute<
+      {
+        ref_id: string;
+        minutes: number | string;
+        videos: number | string;
+        plan_videos: number | string;
+        top_up_videos: number | string;
+      }[]
+    >(
+      `UPDATE ai_video_usage SET status = 'released', release_reason = 'failed', released_at = ?
+        WHERE status = 'reserved' AND created_at < ?
+        RETURNING ref_id, minutes, videos, plan_videos, top_up_videos`,
+      [now, cutoff],
+    ),
+  );
+  if (!expired.length) return 0;
+  // Tenancy refunds as this academy (AuthData the server builds from the row's tenant).
+  const a = authAs({ tenantID, name: "Video Analytics" });
+  for (const r of expired) {
+    const row = {
+      refId: r.ref_id,
+      minutes: Number(r.minutes),
+      videos: Number(r.videos),
+      planVideos: Number(r.plan_videos),
+      topUpVideos: Number(r.top_up_videos),
+    };
+    if (row.topUpVideos > 0) {
+      try {
+        await tenancy.refundVideoTopUp({ refId: row.refId }, { authData: a });
+      } catch (e) {
+        warn("video pack videos not given back", {
+          ref: row.refId,
+          error: e instanceof Error ? e.message : "unknown",
+        });
+      }
+    }
+    await recordSystemAudit(
+      tenantID,
+      "Video Analytics",
+      videoAudit(tenantID, "academy", "video_allowance.released", row, "expired"),
+    ).catch(() => undefined);
+  }
+  return expired.length;
+}
+
+/** Internal (cron): give back every academy's reservations older than the TTL. */
+export const expireVideoReservationsAll = api(
+  { expose: false, method: "POST", path: "/internal/ai/video/expire-reservations" },
+  async (): Promise<{ tenants: number; released: number }> => {
+    const orm = await getOrm();
+    const ids = (
+      await orm.em
+        .fork()
+        .getConnection()
+        .execute<{ tenant_id: string }[]>("SELECT tenant_id::text AS tenant_id FROM known_tenants")
+    ).map((r) => toPublicId("tenant", r.tenant_id));
+    const out = { tenants: 0, released: 0 };
+    for (const tenantID of ids) {
+      try {
+        const n = await expireVideoReservations(tenantID);
+        if (n) out.tenants++;
+        out.released += n;
+      } catch (e) {
+        logError("video reservations could not be expired for a tenant", {
+          tenant: tenantID,
+          error: e instanceof Error ? e.message : "unknown",
+        });
+      }
+    }
+    return out;
+  },
+);
+
+export const _videoReservationExpiry = new CronJob("ai-video-reservation-expiry", {
+  title: "Give back Video Analytics reservations a lost job never settled or released",
+  every: "1h",
+  endpoint: expireVideoReservationsAll,
+});
 
 export const reserveVideo = api(
   {

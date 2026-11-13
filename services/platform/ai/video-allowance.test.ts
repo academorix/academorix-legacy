@@ -11,7 +11,12 @@ import { ERASED_USER, onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
 import { purgeVideoUsage } from "./retention";
 import { usageCutoff } from "./usage-fold";
-import { VIDEO_RELEASED_ALREADY, VIDEO_SETTLED_ALREADY } from "./video-allowance";
+import {
+  expireVideoReservations,
+  VIDEO_RELEASED_ALREADY,
+  VIDEO_RESERVATION_TTL_MS,
+  VIDEO_SETTLED_ALREADY,
+} from "./video-allowance";
 
 /*
  * The Video Analytics allowance (owner decision 2026-11-12, AI-OWNER-DECISIONS item 7): a second
@@ -334,6 +339,41 @@ describe("packs after the plan, the academy cap first", () => {
     });
     expect((await meters(C.owner)).video).toMatchObject({ academyCap: 2, remaining: 0 });
     expect(await packs(C)).toBe(4);
+  });
+});
+
+describe("a reservation nobody settles or releases (the video service lost the job)", () => {
+  it("is given back as failed after the TTL, pack videos included; settled and fresh jobs stay", async () => {
+    const X = await academy("avax");
+    await buyVideos(X, "video_5");
+    const done = job();
+    await reserve(X.coach, done); // the plan's 1
+    await settle(X.coach, done);
+    const lost = job();
+    expect(await reserve(X.coach, lost, 200)).toMatchObject({ planVideos: 0, topUpVideos: 2 });
+    expect(await packs(X)).toBe(3);
+    expect((await meters(X.owner)).video).toMatchObject({ used: 3 });
+    // The hourly job's per-academy step, called for this academy only (no other test's rows).
+    const hour = 3_600_000;
+    const at = (ms: number) => new Date(Date.now() + VIDEO_RESERVATION_TTL_MS + ms);
+    expect(await expireVideoReservations(X.tenantId, at(-hour))).toBe(0);
+    expect(await expireVideoReservations(X.tenantId, at(hour))).toBe(1);
+    const all = await rows(X);
+    expect(all.find((r) => r.refId === lost)).toMatchObject({
+      status: "released",
+      releaseReason: "failed",
+    });
+    expect(all.find((r) => r.refId === done)?.status).toBe("settled");
+    expect(await packs(X)).toBe(5);
+    expect((await meters(X.owner)).video).toMatchObject({ used: 1 });
+    // The video service reporting late changes nothing and gives nothing back twice.
+    await expect(settle(X.coach, lost)).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: VIDEO_RELEASED_ALREADY,
+    });
+    expect((await release(X.coach, lost)).changed).toBe(false);
+    expect(await expireVideoReservations(X.tenantId, at(hour))).toBe(0);
+    expect(await packs(X)).toBe(5);
   });
 });
 

@@ -49,7 +49,9 @@
   idempotent per job id) under a (tenant, month, video) lock: the academy's own
   `billing.credits.video.academyCap` → the plan's videos (`videoAnalysisAllowance`, raised only by
   `ai.video.contractAllowance`) → tenancy's video packs, oldest first; a failed / cancelled job's
-  videos stop counting and pack videos go back to their packs. `ai.video.allowance` off = a
+  videos stop counting and pack videos go back to their packs; a reservation still `reserved`
+  after 48 hours (a lost job) is given back the same way (`failed`, audited by the `system` actor)
+  by the hourly `ai-video-reservation-expiry` cron. `ai.video.allowance` off = a
   reserve writes nothing (`metered: false`). Alerts per pool (`alertPool`); `GET /ai/allowances`
   is the two meters for owners / admins.
 - Per-capability switch: `ai.capabilities.off` (comma list, parents cover children) is read in

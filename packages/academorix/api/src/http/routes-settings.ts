@@ -24,15 +24,21 @@ export const SETTINGS_ROUTES: Routes = {
        * it holds for that tag: a notModified answer resolves to that set, never to `[]` (which
        * would read as every key at its default). A notModified this adapter didn't ask for — a
        * browser or URL cache re-validating on its own — is read again without a tag.
+       *
+       * Sets are held per selector and active scope (the server's tag covers both too) and are
+       * dropped on sign-out and on a tenant switch. Callers get a copy, never the held object.
        */
       const held = new Map<string, EffectiveSettings>();
+      c.onSessionReset?.(() => held.clear());
+      const copy = (s: EffectiveSettings) => JSON.parse(JSON.stringify(s)) as EffectiveSettings;
       const read = (scope: string, ifNoneMatch?: string) =>
         c.enc.settings.effective(ifNoneMatch ? { scope, ifNoneMatch } : { scope });
       return async (scope) => {
-        const last = held.get(scope);
+        const key = `${scope}@${c.scopePath?.() ?? "-"}`;
+        const last = held.get(key);
         let r = await read(scope, last?.etag);
         if (r.notModified) {
-          if (last && r.etag === last.etag) return last;
+          if (last && r.etag === last.etag) return copy(last);
           r = await read(scope);
           // Still notModified without a tag: never hand `[]` on as the set.
           if (r.notModified)
@@ -44,7 +50,7 @@ export const SETTINGS_ROUTES: Routes = {
           etag: r.etag,
           entries: r.entries,
         });
-        held.set(scope, set);
+        held.set(key, copy(set));
         return set;
       };
     },

@@ -18,6 +18,7 @@ function server(opts: { unaskedNotModified?: number } = {}) {
   let entries = [entry("tours.autoplay", false), entry("tours.seen", { seen: { r1: true } })];
   let version = 1;
   let unasked = opts.unaskedNotModified ?? 0;
+  let tenant = "ten_a";
   const etag = () => `"fp-${version}-me"`;
   const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const headers = Object.fromEntries(
@@ -26,8 +27,14 @@ function server(opts: { unaskedNotModified?: number } = {}) {
         v,
       ]),
     );
+    const url = new URL(String(input));
+    if (url.pathname === "/tenancy/context")
+      return new Response(JSON.stringify({ tenant: { id: tenant } }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
     const ifNoneMatch = headers["if-none-match"];
-    const scope = new URL(String(input)).searchParams.get("scope");
+    const scope = url.searchParams.get("scope");
     calls.push({ scope, ifNoneMatch });
     // What Chrome did: re-validate with the tag it cached, though the caller sent none.
     const browserTag = !ifNoneMatch && unasked > 0 ? (unasked--, etag()) : undefined;
@@ -47,6 +54,9 @@ function server(opts: { unaskedNotModified?: number } = {}) {
   return {
     fetch,
     calls,
+    switchTenant(id: string) {
+      tenant = id;
+    },
     write(next: typeof entries) {
       entries = next;
       version += 1;
@@ -54,8 +64,14 @@ function server(opts: { unaskedNotModified?: number } = {}) {
   };
 }
 
-const client = (s: ReturnType<typeof server>) =>
-  createHttpClient({ baseURL: BASE, auth: { kind: "cookie" }, fetch: s.fetch, services: "all" });
+const client = (s: ReturnType<typeof server>, scopePath: () => string | null = () => null) =>
+  createHttpClient({
+    baseURL: BASE,
+    auth: { kind: "cookie" },
+    fetch: s.fetch,
+    services: "all",
+    scopePath,
+  });
 
 describe("effectiveSettings over http", () => {
   it("re-validates with the held set's tag and resolves notModified to the held entries", async () => {
@@ -97,5 +113,53 @@ describe("effectiveSettings over http", () => {
     const s = server({ unaskedNotModified: 5 });
     const api = client(s);
     await expect(api.effectiveSettings("user")).rejects.toMatchObject({ code: "unavailable" });
+  });
+
+  it("holds a set per active scope: a branch switch never re-validates the other branch's tag", async () => {
+    const s = server();
+    let active: string | null = "acme.north";
+    const api = client(s, () => active);
+    await api.effectiveSettings("user");
+    active = "acme.south";
+    await api.effectiveSettings("user");
+    expect(s.calls[1]!.ifNoneMatch).toBeUndefined();
+    active = "acme.north";
+    await api.effectiveSettings("user");
+    expect(s.calls[2]!.ifNoneMatch).toBe('"fp-1-me"');
+  });
+
+  it("forgets every held set on sign-out", async () => {
+    const s = server();
+    const api = client(s);
+    await api.effectiveSettings("user");
+    await api.signOut();
+    await api.effectiveSettings("user");
+    expect(s.calls.map((c) => c.ifNoneMatch)).toEqual([undefined, undefined]);
+  });
+
+  it("forgets every held set when the active tenant changes", async () => {
+    const s = server();
+    const api = client(s);
+    await api.tenancy();
+    await api.effectiveSettings("user");
+    await api.tenancy(); // same tenant: the held set stays
+    await api.effectiveSettings("user");
+    expect(s.calls[1]!.ifNoneMatch).toBe('"fp-1-me"');
+    s.switchTenant("ten_b");
+    await api.tenancy();
+    await api.effectiveSettings("user");
+    expect(s.calls[2]!.ifNoneMatch).toBeUndefined();
+  });
+
+  it("hands out copies: a caller changing its set can't change the held one", async () => {
+    const s = server();
+    const api = client(s);
+    const first = await api.effectiveSettings("user");
+    (first.entries[0] as { value: unknown }).value = "tampered";
+    const second = await api.effectiveSettings("user");
+    expect(s.calls[1]!.ifNoneMatch).toBe('"fp-1-me"');
+    expect(second.entries[0]!.value).toBe(false);
+    (second.entries[0] as { value: unknown }).value = "again";
+    expect((await api.effectiveSettings("user")).entries[0]!.value).toBe(false);
   });
 });

@@ -782,6 +782,10 @@ const GENERATED: Record<string, readonly string[]> = {
   // permission bypass), and removed after a day (`exports.ts`).
   export: ["text/csv", "text/plain"],
   link_preview: ["image/jpeg", "image/png", "image/webp"],
+  // Brand import (safety finding #26): the website's logo, downloaded by tenancy under its SSRF
+  // guard. Stored UNATTACHED (ownerId null) for its uploader, exactly like a member's upload:
+  // the theme save attaches it, and only then does it go public. Never SVG.
+  brand_logo: ["image/png", "image/jpeg", "image/webp"],
   // Player highlight reels (video.highlights): blurred clips and the joined reel, owned by the
   // reel (video-analysis); removed on rejection, consent withdrawal and the season's end.
   highlight_clip: ["video/mp4"],
@@ -818,6 +822,7 @@ export const storeGenerated = api(
         );
       const bytes = Buffer.from(req.base64, "base64");
       const isExport = req.purpose === EXPORT_PURPOSE;
+      const unattached = req.purpose === "brand_logo";
       const max = isExport
         ? EXPORT_MAX_BYTES
         : HIGHLIGHT_PURPOSES.has(req.purpose)
@@ -840,7 +845,7 @@ export const storeGenerated = api(
           id: id as never,
           tenantId: a.tenantID as never,
           purpose: req.purpose,
-          ownerId: req.ownerId,
+          ownerId: unattached ? null : req.ownerId,
           name: req.name.trim(),
           mime: req.mime,
           sizeBytes: bytes.length,
@@ -863,7 +868,7 @@ export const storeGenerated = api(
           tenantId: a.tenantID,
           fileId: id,
           purpose: req.purpose,
-          ownerId: req.ownerId,
+          ownerId: unattached ? null : req.ownerId,
           mime: req.mime,
           sizeBytes: bytes.length,
           occurredAt: now.toISOString(),

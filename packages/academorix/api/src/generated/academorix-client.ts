@@ -344,6 +344,7 @@ export const CONTRACT_METHODS = {
   bookTrial: { part: "EnrollmentApi", service: "people", endpoint: "POST /people/leads/:id/trial", encore: ["people.bookTrial"], idempotent: true, resource: null, sensitive: false },
   bootstrap: { part: "ConfigApi", service: "config", endpoint: "GET /config/bootstrap", encore: ["config.bootstrap"], idempotent: false, resource: null, sensitive: false },
   branchStaff: { part: "StaffApi", service: "tenancy", endpoint: "GET /tenancy/branches/:branchId/staff", encore: ["tenancy.branchStaff"], idempotent: false, resource: null, sensitive: false },
+  brandImportLogo: { part: "ThemingApi", service: "tenancy", endpoint: "POST /tenancy/branding/import-logo", encore: ["tenancy.brandImportLogo"], idempotent: true, resource: null, sensitive: false },
   brandImportPreview: { part: "ThemingApi", service: "tenancy", endpoint: "POST /tenancy/branding/import-preview", encore: ["tenancy.brandImportPreview"], idempotent: true, resource: null, sensitive: false },
   budgets: { part: "FinanceApi", service: "finance", endpoint: "GET /finance/budgets", encore: ["finance.budgets"], idempotent: false, resource: null, sensitive: false },
   bulkEditTeams: { part: "HistoryImportApi", service: "tenancy", endpoint: "PUT /tenancy/teams/bulk-edit", encore: ["tenancy.bulkEditTeams"], idempotent: true, resource: null, sensitive: false },

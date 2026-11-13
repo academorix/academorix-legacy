@@ -42015,6 +42015,7 @@ export namespace tenancy {
             this.assignStaff = this.assignStaff.bind(this)
             this.billingPortal = this.billingPortal.bind(this)
             this.branchStaff = this.branchStaff.bind(this)
+            this.brandImportLogo = this.brandImportLogo.bind(this)
             this.brandImportPreview = this.brandImportPreview.bind(this)
             this.bulkEditTeams = this.bulkEditTeams.bind(this)
             this.businessEntities = this.businessEntities.bind(this)
@@ -42688,6 +42689,43 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/branches/${encodeURIComponent(branchId)}/staff`)
             return await resp.json() as BranchStaffWire
+        }
+
+        /**
+         * `POST /tenancy/branding/import-logo` (safety finding #26): copy the website's logo into the
+         * academy's own files, from the server. The member's browser never opens the provider's logo
+         * address (it would hand a third party their IP and browser, and that address may serve
+         * anything). Same gates as the preview (flag + `ai.engine`, `settings.tenant.edit`, a public
+         * domain, the rate limit); the server asks the provider again for the domain's logo — it never
+         * fetches an address the client sends — and downloads it under `brand-logo.ts`'s rules (https,
+         * public addresses on every hop, ≤ 2 MB, PNG / JPEG / WebP by their bytes). The copy is a
+         * `brand_logo` file of the caller's, unattached, exactly like an upload: it is attached (and goes
+         * public) only when the theme is saved with it. Answers the stored file id.
+         */
+        public async brandImportLogo(params: {
+    idempotencyKey: string
+    /**
+     * The academy's public website, as given to the preview.
+     */
+    website: string
+}): Promise<{
+    fileId: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                website: params.website,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/branding/import-logo`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    fileId: string
+}
         }
 
         public async brandImportPreview(params: {

@@ -647,6 +647,7 @@ export const PLATFORM_ERROR_CODES = [
   "identity_tenantid_and_userid_must_be_public_ids",
   "tenancy_brand_import_bad_site",
   "tenancy_brand_import_not_configured",
+  "tenancy_brand_import_logo_refused",
   "tenancy_website_editor_is_not_available",
   "tenancy_brand_changed_reload_and_try_again",
   "tenancy_brand_changed_after_staged",

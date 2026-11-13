@@ -518,6 +518,17 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  brandImportLogo: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/branding/import-logo",
+    impl: (c) => (input) =>
+      wire(
+        c.enc.tenancy.brandImportLogo({
+          idempotencyKey: input.idempotencyKey,
+          website: input.website,
+        }),
+      ),
+  },
   myAppearance: {
     service: "identity",
     endpoint: "GET /identity/me/appearance",

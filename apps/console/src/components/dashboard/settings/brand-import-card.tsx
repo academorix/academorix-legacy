@@ -5,8 +5,8 @@ import {
   type TenantThemeInputWire,
 } from "@academorix/api";
 import {
+  useBrandImportLogo,
   useBrandImportPreview,
-  useFileUpload,
   useFlag,
   useSaveTenantTheme,
 } from "@academorix/api/react";
@@ -29,8 +29,10 @@ import { SettingsCard } from "./kit";
  * "Import from your website" on Settings → Branding (plan ai-full-scope §11, phases plan item 12;
  * flag `branding.import.contextDev`, off everywhere — off, the card is not shown). The academy's
  * public website is read as a PROPOSAL (`useBrandImportPreview`; nothing saved); the person ticks
- * what to keep and presses Save: a kept logo is first copied into the academy's own files (the
- * provider's address is never stored), then the theme is saved with `useSaveTenantTheme`. Not an
+ * what to keep and presses Save: a kept logo is first copied into the academy's own files BY THE
+ * SERVER (`useBrandImportLogo`; safety finding #26: the browser never opens the provider's logo
+ * address, which would hand a third party the member's IP and browser, and the address is never
+ * stored), then the theme is saved with `useSaveTenantTheme`. Not an
  * AI feature (a brand lookup), so it carries no AI mark. Every choice has words; colours are
  * shown with their hex value, never colour alone.
  */
@@ -49,7 +51,7 @@ export function BrandImportCard({
   const on = useFlag("branding.import.contextDev");
   const preview = useBrandImportPreview();
   const save = useSaveTenantTheme();
-  const files = useFileUpload({ purpose: "brand_logo" });
+  const copyLogo = useBrandImportLogo();
   const [website, setWebsite] = useState("");
   const [proposal, setProposal] = useState<BrandImportProposalWire | null>(null);
   const [keep, setKeep] = useState<Set<BrandImportField>>(new Set(FIELDS));
@@ -79,15 +81,11 @@ export function BrandImportCard({
     );
   };
 
-  /** Copy the provider's logo into the academy's own files; null when it can't be fetched. */
-  const copyLogo = async (url: string): Promise<string | null> => {
+  /** The server copies the website's logo into the academy's files; null when it couldn't. */
+  const copiedLogo = async (domain: string): Promise<string | null> => {
     try {
-      const res = await fetch(url, { mode: "cors", credentials: "omit" });
-      if (!res.ok) return null;
-      const blob = await res.blob();
-      const ext = blob.type.split("/")[1]?.replace("svg+xml", "svg") ?? "png";
-      const file = Object.assign(blob, { name: `website-logo.${ext}` });
-      return (await files.upload(file)).id;
+      return (await copyLogo.mutateAsync({ website: domain, idempotencyKey: newIdempotencyKey() }))
+        .fileId;
     } catch {
       return null;
     }
@@ -97,7 +95,8 @@ export function BrandImportCard({
     if (!choices) return;
     setSaving(true);
     try {
-      const logoFileId = keep.has("logo") && choices.logo ? await copyLogo(choices.logo) : null;
+      const logoFileId =
+        keep.has("logo") && choices.logo && proposal ? await copiedLogo(proposal.domain) : null;
       if (keep.has("logo") && choices.logo && !logoFileId)
         notify.warning(t("console.branding.import.logoNotCopied"));
       const p = brandImportPatch(choices, keep, logoFileId);

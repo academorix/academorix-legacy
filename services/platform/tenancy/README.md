@@ -142,6 +142,12 @@ branding page's owner and is not built yet; hook `useBrandImportPreview`).
   `failed_precondition` "isn't set up yet". Under `encore test` the only provider is
   `fake-brand.ts`.
 - 10 previews per academy per hour; audited as `branding.import_previewed` with the domain only.
+- A kept logo: `POST /tenancy/branding/import-logo` (`{ website }`, same gates and rate limit,
+  hook `useBrandImportLogo`) asks the provider again and the SERVER downloads the logo
+  (`brand-logo.ts`, `lib/guarded-fetch.ts`: https only, public addresses on every hop and redirect,
+  at most 2 MB, PNG / JPEG / WebP by their bytes, never SVG) into an unattached `brand_logo` file of
+  the caller's; the theme save attaches it. The browser never opens the provider's logo address
+  (safety finding #26). Audited as `branding.import_logo_copied` with the domain only.
 - Not live until the owner signs `docs/policies/dpia-brand-import-context-dev.md` (DRAFT; not in
   the public sub-processor list).
 

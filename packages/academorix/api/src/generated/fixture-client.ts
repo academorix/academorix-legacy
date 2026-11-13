@@ -226,6 +226,7 @@ export function createFixtureClient(
     bookTrial: (...args) => run("bookTrial", args),
     bootstrap: (...args) => run("bootstrap", args),
     branchStaff: (...args) => run("branchStaff", args),
+    brandImportLogo: (...args) => run("brandImportLogo", args),
     brandImportPreview: (...args) => run("brandImportPreview", args),
     budgets: (...args) => run("budgets", args),
     bulkEditTeams: (...args) => run("bulkEditTeams", args),

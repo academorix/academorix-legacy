@@ -944,6 +944,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "settings",
     "view",
   ),
+  // The website's logo copied into the academy's files by the server (safety finding #26):
+  // the domain only, never the provider's logo address.
+  "branding.import_logo_copied": a("Logo copied from website", "settings", "settings", "create"),
   // Settings → Domains: the workspace address (<slug>.) changed; the old one redirects 90 days
   "workspace.slug_changed": a("Workspace address changed", "settings", "settings", "update"),
   // Settings → Branding: the Reply-To address is proved by a mailed code (spec 057 V.7)

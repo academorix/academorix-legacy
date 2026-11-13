@@ -201,28 +201,27 @@ test.describe("library preview playback", () => {
     // A drill card with a diagram says "· Diagram"
     const drills = page.getByRole("list", { name: t("console.studio.plan.drills"), exact: true });
     await expect(drills.getByRole("listitem").first()).toBeVisible();
-    const withDiagram = drills.getByRole("listitem").filter({
-      has: page.getByText(`· ${t("console.studio.drills.diagram")}`, { exact: true }),
-    });
-    if ((await withDiagram.count()) === 0) {
-      test.skip(true, "no seeded drill with a diagram");
-      return;
-    }
+    // The demo world draws the academy rondo's diagram with two steps (tenancy
+    // demo-world-development.ts, block "studio diagram").
+    const rondo = drills
+      .getByRole("listitem")
+      .filter({ hasText: "Rondo 4v2" })
+      .filter({
+        has: page.getByText(`· ${t("console.studio.drills.diagram")}`, { exact: true }),
+      });
+    await expect(rondo).toHaveCount(1);
 
     // Open the drill: the detail shows its diagram ("Diagram: <title>")
-    await withDiagram.first().getByRole("button").click();
+    await rondo.getByRole("button").click();
     const detail = page.getByRole("complementary", { name: t("console.studio.drills.detail") });
     const labelStart = t("console.studio.drills.diagramLabel", { title: "" });
     await expect(
       detail.getByRole("img", { name: new RegExp(`^${escape(labelStart)}`) }),
     ).toBeVisible();
 
-    // Playback controls exist only for a diagram with steps
+    // Playback controls (a diagram with steps)
     const controls = detail.getByRole("group", { name: t("console.studio.player.controls") });
-    if (!(await controls.isVisible())) {
-      test.skip(true, "the seeded diagram has no steps to play");
-      return;
-    }
+    await expect(controls).toBeVisible();
 
     const play = controls.getByRole("button", { name: t("console.studio.timeline.play") });
     const pause = controls.getByRole("button", { name: t("console.studio.timeline.pause") });

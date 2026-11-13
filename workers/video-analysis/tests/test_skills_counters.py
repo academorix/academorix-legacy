@@ -21,7 +21,7 @@ from worker.skills.schema import (
     KeypointClip,
     validate_skill_result,
 )
-from worker.skills.sources import RTMPOSE_NOT_CONFIGURED, source_for
+from worker.skills.sources import RTMPOSE_NOT_CONFIGURED, skills_decode_command, source_for
 from worker.stages.frames import NotConfigured
 
 FIXTURES = Path(__file__).parent / "fixtures" / "skills"
@@ -187,3 +187,17 @@ def test_rtmpose_refuses_before_the_dpia(tmp_path):
         encoding="utf-8",
     )
     assert cli(["--job", str(jf)]) == 2
+
+
+def test_skills_decode_drops_the_sound():
+    """A phone clip's sound is never decoded: frames only, audio, subtitles and data dropped."""
+    cmd = skills_decode_command("/tmp/job/clip.mp4", "/tmp/job/frames")
+    assert cmd[0] == "ffmpeg"
+    for flag in ("-an", "-sn", "-dn"):
+        assert flag in cmd
+    # The audio flag applies to the output (after the input), and the output is still images.
+    assert cmd.index("-an") > cmd.index("-i")
+    assert cmd[cmd.index("-f") + 1] == "image2"
+    assert cmd[-1].endswith(".png")
+    assert not any(a in cmd for a in ("-acodec", "-c:a", "-map"))
+

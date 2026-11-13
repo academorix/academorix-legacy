@@ -91,7 +91,7 @@ export const CONSENT_CENTER_LABELS: Record<
   skills_challenges: {
     label: "Skills challenges",
     description:
-      "You may film your child doing a skills challenge their coach sets, such as keep-ups, on your own phone, up to 60 seconds each. The clip may pick up sound and your home in the background. Only a count or time is measured, from your child's movement and the ball, never by face or voice. Your child's coaches see every result. Teammates' families see your child's score only as an anonymous rank on the team leaderboard, with a first name only if you also allow \"Name on skills leaderboards\". Clips are stored only in the UAE; if they are processed in Ireland (EU), nothing is kept there. Clips are deleted within 30 days.",
+      "You may film your child doing a skills challenge their coach sets, such as keep-ups, on your own phone, up to 60 seconds each. The clip may show your home in the background. Its sound is removed before it is measured and is never listened to. Only a count or time is measured, from your child's movement and the ball, never by face or voice. Your child's coaches see every result. Teammates' families see your child's score only as an anonymous rank on the team leaderboard, with a first name only if you also allow \"Name on skills leaderboards\". Clips are stored only in the UAE; if they are processed in Ireland (EU), nothing is kept there. Clips are deleted within 30 days.",
   },
 };
 
@@ -132,8 +132,12 @@ export const AI_CONSENT_TEXT_VERSION = "2026-11-13.1";
  */
 export const VIDEO_ANALYSIS_CONSENT_TEXT_VERSION = "2026-11-13.1";
 
-/** The version of the skills challenges consent wording (texts B11). Bump it with the text. */
-export const SKILLS_CHALLENGES_CONSENT_TEXT_VERSION = "2026-11-13.1";
+/**
+ * The version of the skills challenges consent wording (texts B11). Bump it with the text.
+ * 2026-11-13.2: "may pick up sound" became "its sound is removed before it is measured" (the
+ * worker decodes frames only, `-an`).
+ */
+export const SKILLS_CHALLENGES_CONSENT_TEXT_VERSION = "2026-11-13.2";
 
 /** The wording version per consent kind; a kind not listed has no versioned text yet. */
 export const CONSENT_TEXT_VERSIONS: Readonly<Partial<Record<ConsentCenterKind, string>>> = {

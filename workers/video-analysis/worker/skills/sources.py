@@ -11,7 +11,9 @@
   real clip. Never Ultralytics / YOLO (AGPL-3.0).
 
 No source returns a face, a crop or an image: only keypoints, the ball and a count of other people
-in view. Frames are deleted with the temporary directory when the job ends.
+in view. Frames are deleted with the temporary directory when the job ends. A phone clip may carry
+sound: the decode drops it (``-an``, see ``skills_decode_command``), so no audio is ever decoded,
+written or measured.
 """
 
 from __future__ import annotations
@@ -25,6 +27,37 @@ from .schema import KeypointClip
 
 MODEL_DIR = Path.home() / ".cache" / "academorix" / "video-models"
 RTMPOSE_NOT_CONFIGURED = "RTMPose is not configured until the video DPIA is signed"
+
+
+SKILLS_DECODE_FPS = 15
+
+
+def skills_decode_command(
+    clip_path: str, out_dir: str, fps: int = SKILLS_DECODE_FPS, ffmpeg: str = "ffmpeg"
+) -> list[str]:
+    """The ffmpeg argument list that turns a skills clip into still frames for the pose model.
+
+    ``-an`` drops the audio stream (and ``-sn`` / ``-dn`` subtitles and data): nothing of the
+    clip's sound is decoded or written. The output is numbered PNG frames only, in ``out_dir``
+    (a private temporary directory removed when the job ends). Never a shell: the list is passed
+    to ``subprocess`` as is.
+    """
+    return [
+        ffmpeg,
+        "-v",
+        "error",
+        "-nostdin",
+        "-i",
+        clip_path,
+        "-an",
+        "-sn",
+        "-dn",
+        "-vf",
+        f"fps={fps}",
+        "-f",
+        "image2",
+        str(Path(out_dir) / "f%05d.png"),
+    ]
 
 
 class PoseBallSource(Protocol):

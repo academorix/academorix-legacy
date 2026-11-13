@@ -81,12 +81,12 @@ describe("skills challenges consent (DPIA section 16, texts B11)", () => {
     ).toBe(false);
   });
 
-  it("its text says what the field-camera text does not: home phone clips, sound, ranks", () => {
+  it("its text says what the field-camera text does not: home phone clips, sound removed, ranks", () => {
     const d = CONSENT_CENTER_LABELS.skills_challenges.description;
     for (const item of [
       "your own phone",
       "60 seconds",
-      "sound",
+      "Its sound is removed before it is measured",
       "never by face or voice",
       "anonymous rank",
       "Name on skills leaderboards",

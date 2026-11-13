@@ -1,7 +1,10 @@
+import { HandlerResponse } from "encore.dev/api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { settings, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
+import settingsService from "./encore.service";
+import { noStore } from "./no-store";
 import { asOperator, installTestDefinitions, provisionAcademy } from "./test-fixtures";
 
 /*
@@ -111,6 +114,44 @@ describe("resolution and writes", () => {
     // Never kept by a browser: its own re-validation would empty the console's settings pages.
     expect(after.cacheControl).toBe("no-store");
     expect(cached.cacheControl).toBe("no-store");
+  });
+
+  it("is notModified only for the caller's own matching tag", async () => {
+    const full = await settings.effective({ scope: "user" }, { authData: A.owner });
+    expect(full.etagHeader).toBe(full.etag);
+    expect(full.notModified).toBe(false);
+    expect(full.entries.length).toBeGreaterThan(0);
+
+    const same = await settings.effective(
+      { scope: "user", ifNoneMatch: full.etag },
+      { authData: A.owner },
+    );
+    expect(same).toMatchObject({ notModified: true, entries: [] });
+
+    // No tag, a stale tag, another scope's tag or another member's tag reads the whole set.
+    for (const [ifNoneMatch, scope, authData] of [
+      [undefined, "user", A.owner],
+      ['"stale"', "user", A.owner],
+      [full.etag, "tenant", A.owner],
+      [full.etag, "user", B.owner],
+    ] as const) {
+      const r = await settings.effective(ifNoneMatch ? { scope, ifNoneMatch } : { scope }, {
+        authData,
+      });
+      expect(r.notModified).toBe(false);
+      expect(r.entries.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("answers every exposed call with Cache-Control: no-store (no browser re-validation)", async () => {
+    // A browser left to re-validate the ETag on its own would take the empty notModified body
+    // as the whole set; with no-store it keeps nothing to re-validate.
+    expect(settingsService.cfg.middlewares).toContain(noStore);
+    expect(noStore.options).toEqual({ target: { expose: true } });
+    const payload = { notModified: false, entries: [] };
+    const resp = await noStore({} as never, async () => new HandlerResponse(payload));
+    expect(resp.header.headers["Cache-Control"]).toBe("no-store");
+    expect(resp.payload).toBe(payload);
   });
 
   it("checks expectedVersion (aborted) and replays an Idempotency-Key without a second write", async () => {

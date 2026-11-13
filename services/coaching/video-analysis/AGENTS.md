@@ -78,8 +78,11 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   `ai.engine` kill switch, the academy's AI switch, the month's credits incl. GPU credits against
   the cap, plan allowance and top-ups); refused, no job starts. A player starts at most
   `MAX_ATTEMPTS_PER_DAY` skills attempts in 24 hours.
-- **Credits.** Each job's GPU seconds are metered once (`ai.meterExternal`, capability
-  `video.analysis`, ref = the job id) and shown as credits per match minute.
+- **Paid in videos.** A match analysis job is paid from the Video Analytics allowance (allowance.ts,
+  `AiVideoAllowance` → `ai.reserveVideo` / `settleVideo` / `releaseVideo`, ref = the job id):
+  reserved after `ai.admitExternal` (switches only for `video.analysis`), settled when the result
+  loads, released on failure, timeout or deletion. The fake runner is never metered. Its GPU seconds
+  stay on the job for cost tracking; they are never metered into Sidekick credits.
 - Tenant and scope come from the session; the coach check is competition's answer
   (`competition.fixture` as the caller → `canEnterResult`). Never recompute it here.
 - **Player highlight reels** (`highlights*.ts`, `highlight-*.ts`, migration `30_highlights`; flag
@@ -134,8 +137,9 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   `skills-clip-retention` cron (`files.purgeSkillClip`); results stay. Settings in
   `settings-definitions.ts`, read through `skills-settings.ts`.
 - **Allowance.** `skills-allowance.ts` is the Video Analytics allowance hook (one short video per
-  attempt): a no-op until the allowances pool exists. GPU seconds are metered through
-  `ai.meterExternal` (ref = the attempt) meanwhile.
+  attempt): a no-op, because the pool has no short-video unit yet (owner item). GPU seconds are
+  metered into credits through `ai.meterExternal` (capability `video.skills`, ref = the attempt)
+  meanwhile, admitted by `ai.admitExternal` against the month's credits.
 
 ## PII
 

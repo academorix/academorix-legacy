@@ -167,8 +167,9 @@ export async function loadBatchResult(tenantId: string, job: VideoJob): Promise<
   if (!result) return false;
   const a = starterCaller(tenantId, job);
   const roster = (job.rosterSnapshot ?? []).map((r) => ({ ...r, name: "" }));
-  // Credits follow the time the GPU was held, not only the worker's own figure: at least the wall
-  // time since this attempt's accepted start (a worker, or a leaked key, can't under-report).
+  // The recorded GPU seconds follow the time the GPU was held, not only the worker's own figure: at
+  // least the wall time since this attempt's accepted start (a worker, or a leaked key, can't
+  // under-report the cost the job's Video Analytics reservation stands for).
   const held = job.startedAt ? Math.ceil((Date.now() - job.startedAt.getTime()) / 1000) : 0;
   if (typeof result.gpuSeconds === "number")
     result.gpuSeconds = Math.min(MAX_GPU_SECONDS, Math.max(result.gpuSeconds, held));

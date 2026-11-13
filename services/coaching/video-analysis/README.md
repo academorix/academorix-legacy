@@ -72,7 +72,8 @@ deletes them at once on a refusal or withdrawal.
 `runner.ts` (`LocalFakeRunner`, `LocalWorkerRunner` for "rfdetr" on a developer machine,
 `BatchRunner` in batch-runner.ts) → `pipeline.ts` (`jobSpecFor`: the sport's thresholds, the venue
 calibration in metres, the squad's shirt numbers) (`startWorkflow`,
-`ingestResult`: schema check, GPU metering via `ai.meterExternal`, tracks / events / metrics,
+`ingestResult`: schema check, tracks / events / metrics (the job is paid by its Video Analytics
+reservation, allowance.ts),
 identity suggestions among consented roster athletes) → coach review (`api.ts`). The Python worker
 skeleton lives in `workers/video-analysis`; its fake pipeline produced the shared fixture result.
 The durable workflow library (ADR 0016) replaces the inline run when the batch runner lands.

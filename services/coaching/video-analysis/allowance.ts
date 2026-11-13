@@ -1,32 +1,24 @@
 import { appMeta } from "encore.dev";
+import { APIError, ErrCode } from "encore.dev/api";
+import { ai } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 
 /*
- * The Video Analytics allowance seam (AI-OWNER-DECISIONS item 7; ADR 0045).
+ * The Video Analytics allowance (AI-OWNER-DECISIONS item 7; ADR 0045).
  *
- * A job reserves its videos when it is accepted, settles them when its result is loaded, and
- * releases them when it fails, times out or is cancelled. The ledger itself is the allowances lane's
- * (branch backlog/ai-w2-allowances: `ai.reserveVideo` / `ai.settleVideo` / `ai.releaseVideo`,
- * idempotent per `refId`, metered in videos of up to 120 minutes, called as the person who started
- * the job). That API is not on this branch's base.
+ * A match analysis job reserves its videos when it is accepted, settles them when its result is
+ * loaded, and releases them when it fails, times out or is deleted. The ledger is platform/ai's
+ * (`ai.reserveVideo` / `ai.settleVideo` / `ai.releaseVideo`, idempotent per `refId`, metered in
+ * videos of up to 120 minutes, called as the person who started the job). `AiVideoAllowance`
+ * below is that wiring, registered at module load. The match job's GPU seconds are no longer
+ * turned into Sidekick credits (`ai.meterExternal`): the videos are what an academy pays with.
  *
  * FAIL CLOSED (safety review 2026-11-13): the GPU runner ("batch") spends real money per job, so it
- * is refused unless an allowance implementation has been REGISTERED (`registerVideoAllowance`).
- * Nothing registers one on this branch, so "batch" stays unavailable even with the GPU stack, the
- * callback secret and the flag in place. Only the local fake runner (no GPU, no cost) runs on the
- * unmetered default.
- *
- * WIRING WHEN THE ALLOWANCES LANE MERGES (one line, at the bottom of this file):
- *
- *   registerVideoAllowance(new AiVideoAllowance());
- *
- * where `AiVideoAllowance implements VideoAllowanceHook` calls
- * `ai.reserveVideo({ refId, minutes }, { authData: a })`, `ai.settleVideo({ refId }, { authData: a })`
- * and `ai.releaseVideo({ refId, reason }, { authData: a })` (from `~encore/clients`). Callers already
- * pass the job id as `refId` and the starter's AuthData (a server-built one for the callback and the
- * poll). While `ai.video.allowance` is off those endpoints answer `metered: false`; the registered
- * hook is still the one gate that must exist before "batch" can be chosen.
+ * is refused unless an allowance implementation is registered (`videoAllowanceRegistered`). The
+ * local fake runner (no GPU, no cost) is never metered (`allowanceFor`), so turning
+ * `ai.video.allowance` on never charges an academy for the fake's fixture result. While
+ * `ai.video.allowance` is off the ledger answers `metered: false` and writes nothing.
  */
 
 export type VideoReleaseReason = "failed" | "cancelled";
@@ -70,10 +62,14 @@ export const videoAllowanceRegistered = (): boolean => registered !== null;
 export const VIDEO_ALLOWANCE_MISSING =
   "The batch video runner needs the Video Analytics allowance, which isn't wired in this build";
 
-/** The allowances lane's wiring (see the module comment). Once, at module load. */
+/** The ledger's wiring (see the module comment). Once, at module load. */
 export function registerVideoAllowance(h: VideoAllowanceHook): void {
   registered = h;
 }
+
+/** The allowance a runner's jobs use: the fake runner (no GPU, no cost) is never metered. */
+export const allowanceFor = (runner: "fake" | "rfdetr" | "batch"): VideoAllowanceHook =>
+  runner === "fake" ? unmetered : videoAllowance();
 
 /** Tests only: record or refuse reservations (null: back to nothing registered). */
 export function setVideoAllowanceForTests(h: VideoAllowanceHook | null): void {
@@ -85,3 +81,43 @@ export function setVideoAllowanceForTests(h: VideoAllowanceHook | null): void {
 /** Minutes of footage for the allowance (unknown length counts as one full video, 120 min). */
 export const allowanceMinutes = (durationS: number | null | undefined) =>
   durationS && durationS > 0 ? Math.ceil(durationS / 60) : 120;
+
+/** A settle or release for a job that has no reservation (reserved while the switch was off). */
+const noReservation = (e: unknown) => e instanceof APIError && e.code === ErrCode.NotFound;
+
+/**
+ * platform/ai's Video Analytics ledger, as the person who started the job (their AuthData, or the
+ * server-built starter for the callback and the poll). A refused reservation surfaces as the
+ * ledger's `resource_exhausted` (who can add videos); a job that never had a reservation settles
+ * and releases as unmetered.
+ */
+export class AiVideoAllowance implements VideoAllowanceHook {
+  async reserve(a: AuthData, refId: string, minutes: number): Promise<VideoAllowanceOutcome> {
+    const r = await ai.reserveVideo({ refId, minutes }, { authData: a });
+    return { metered: r.metered, refId };
+  }
+  async settle(a: AuthData, refId: string): Promise<VideoAllowanceOutcome> {
+    try {
+      const r = await ai.settleVideo({ refId }, { authData: a });
+      return { metered: r.metered, refId };
+    } catch (e) {
+      if (noReservation(e)) return { metered: false, refId };
+      throw e;
+    }
+  }
+  async release(
+    a: AuthData,
+    refId: string,
+    reason: VideoReleaseReason,
+  ): Promise<VideoAllowanceOutcome> {
+    try {
+      const r = await ai.releaseVideo({ refId, reason }, { authData: a });
+      return { metered: r.metered, refId };
+    } catch (e) {
+      if (noReservation(e)) return { metered: false, refId };
+      throw e;
+    }
+  }
+}
+
+registerVideoAllowance(new AiVideoAllowance());

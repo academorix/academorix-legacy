@@ -41,7 +41,7 @@ import { getOrm } from "./orm";
 import {
   allowanceMinutes,
   VIDEO_ALLOWANCE_MISSING,
-  videoAllowance,
+  allowanceFor,
   videoAllowanceRegistered,
 } from "./allowance";
 import { deadlineFor, workerSpecOf } from "./batch-plan";
@@ -111,8 +111,9 @@ export async function matchWire(em: Em, m: VideoMatch): Promise<VideoMatchWire> 
   const job = await latestJob(em, m.id);
   const ids = await em.find(VideoTrackIdentityRow, { matchId: m.id as never });
   const ours = ids.filter((t) => isOurs(m, t));
+  // Only for jobs from before the Video Analytics allowance, which still carry credits.
   const perMinute =
-    job && job.status === "succeeded" && m.durationS
+    job && job.status === "succeeded" && m.durationS && job.credits > 0
       ? Math.round((job.credits / (m.durationS / 60)) * 10) / 10
       : null;
   return {
@@ -285,10 +286,10 @@ export async function jobSpecFor(
  * background and hands its result back through the same `ingestResult` (or fails the job). The
  * runner was chosen before; the batch runner submits and its result arrives through the worker's
  * signed callback or the poll (batch-runner.ts). The GPU gate runs first: `ai.admitExternal` (the
- * kill switch, the academy's AI switch with the current notice, the month's budget), then the Video
- * Analytics allowance is reserved (allowance.ts). Refused, nothing is created and the match keeps
- * waiting with its stored video; a runner error or a failed job releases the reservation; a loaded
- * result settles it.
+ * kill switch and the academy's AI switch with the current notice), then the Video Analytics
+ * allowance is reserved (allowance.ts: the academy's cap, the plan's videos, packs). Refused,
+ * nothing is created and the match keeps waiting with its stored video; a runner error or a failed
+ * job releases the reservation; a loaded result settles it.
  */
 export async function startWorkflow(
   a: Caller,
@@ -308,7 +309,9 @@ export async function startWorkflow(
     em.findOneOrFail(VideoMatchRow, { id: matchId as never }),
   );
   const jobId = newPublicId("videoJob");
-  await videoAllowance().reserve(a, jobId, allowanceMinutes(match.durationS));
+  // The fake runner is never metered (allowance.ts `allowanceFor`); every other runner reserves.
+  const allowance = allowanceFor(runner.name);
+  await allowance.reserve(a, jobId, allowanceMinutes(match.durationS));
   const job = await inTenant(a.tenantID, async (em) => {
     if (batch) {
       // Two starts at once can't both pass the cap: one academy's batch inserts are serialised.
@@ -355,9 +358,7 @@ export async function startWorkflow(
     };
   });
   if (!job) {
-    await videoAllowance()
-      .release(a, jobId, "cancelled")
-      .catch(() => undefined);
+    await allowance.release(a, jobId, "cancelled").catch(() => undefined);
     throw tooManyOpenJobs();
   }
   let spec: VideoJobSpec | null = null;
@@ -379,37 +380,29 @@ export async function startWorkflow(
         try {
           await ingestResult(a, job.id, result, fixture);
         } catch (e) {
-          await videoAllowance()
-            .release(a, job.id, "failed")
-            .catch(() => undefined);
+          await allowance.release(a, job.id, "failed").catch(() => undefined);
           throw e;
         }
-        await videoAllowance().settle(a, job.id);
+        await allowance.settle(a, job.id);
       },
       failed: async (errorCode) => {
         await failJob(a.tenantID, job.id, errorCode);
-        await videoAllowance()
-          .release(a, job.id, "failed")
-          .catch(() => undefined);
+        await allowance.release(a, job.id, "failed").catch(() => undefined);
       },
     });
   } catch (e) {
     await failJob(a.tenantID, job.id, "runner_failed");
-    await videoAllowance()
-      .release(a, job.id, "failed")
-      .catch(() => undefined);
+    await allowance.release(a, job.id, "failed").catch(() => undefined);
     throw e;
   }
   if (outcome.kind === "done") {
     try {
       await ingestResult(a, job.id, outcome.result, fixture);
     } catch (e) {
-      await videoAllowance()
-        .release(a, job.id, "failed")
-        .catch(() => undefined);
+      await allowance.release(a, job.id, "failed").catch(() => undefined);
       throw e;
     }
-    await videoAllowance().settle(a, job.id);
+    await allowance.settle(a, job.id);
   } else if (batch && spec) {
     // The worker gets this spec at its signed `start` (worker_spec): the sport's thresholds, the
     // calibration in metres, the squad's numbers; never an athlete id, a name or the academy.
@@ -439,8 +432,10 @@ async function failJob(tenantId: string, jobId: string, errorCode: string) {
 
 /**
  * Load one job's result: validate against the shared schema (a field outside it — a face, an
- * athlete id — makes it invalid), meter its GPU seconds (once per job), then replace the match's
- * tracks, events and metrics and suggest identities among consented roster athletes.
+ * athlete id — makes it invalid), then replace the match's tracks, events and metrics and suggest
+ * identities among consented roster athletes. The job is paid for by its Video Analytics
+ * reservation (allowance.ts), settled by the caller once this returns; its GPU seconds are kept on
+ * the job for cost tracking, never turned into Sidekick credits.
  */
 export async function ingestResult(
   a: Caller,
@@ -468,23 +463,6 @@ export async function ingestResult(
   const heatmaps = statsOn ? (r.heatmaps ?? []) : [];
   // Sampled positions only while `video.studioMoment` is on: otherwise dropped here, never stored.
   const paths = (await studioMomentOn(a)) ? (r.paths ?? []) : [];
-  let credits = 0;
-  try {
-    const metered = await ai.meterExternal(
-      {
-        capability: "video.analysis",
-        provider:
-          job.runner === "fake" ? "gpu-fake" : job.runner === "rfdetr" ? "gpu-local" : "gpu-batch",
-        refId: jobId,
-        gpuSeconds: r.gpuSeconds,
-      },
-      { authData: a },
-    );
-    credits = metered.credits;
-  } catch (e) {
-    await failJob(a.tenantID, jobId, "not_metered");
-    throw e;
-  }
   // Suggestions only among consented roster athletes, by the shirt number our side wears.
   const consented = await consentedAthletes(
     a,
@@ -580,7 +558,8 @@ export async function ingestResult(
     j.status = "succeeded";
     j.stage = "metrics";
     j.gpuSeconds = r.gpuSeconds;
-    j.credits = credits;
+    // Paid in videos (the reservation), not credits: 0 for every job since the allowance wiring.
+    j.credits = 0;
     j.finishedAt = new Date();
     await em.flush();
   });

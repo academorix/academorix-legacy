@@ -1116,8 +1116,12 @@ client, a graph database driver, vLLM, Ultralytics or BoxMOT (both AGPL-3.0).
   consent (`safety.videoConsents`); a withdrawal unlinks tracks and deletes their numbers.
 - Families see numbers only after the coach approves, only at or above 0.7 confidence; approved
   numbers become `video.*` metric readings and coach-approved card suggestions in development.
-- GPU seconds are metered as `video.analysis` through `ai.meterExternal` (`ai_external_usage`,
-  credits from cost at the 2026-11-12.1 GPU price, an owner item) and shown per match minute.
+- A match analysis is paid from the Video Analytics allowance (videos of up to 120 minutes:
+  reserved when the job is accepted, settled when the result loads, released on failure, timeout
+  or deletion; `ai.reserveVideo` / `settleVideo` / `releaseVideo`). Its GPU seconds are kept on the
+  job for cost tracking only. The clip step, trial-day analysis and skills attempts are still
+  metered into credits through `ai.meterExternal` (`ai_external_usage`) until the owner sets their
+  unit in the pool.
 - Language: `video.match-summary` (flag `ai.video.summaries`) reads the approved numbers per
   persona through video-analysis; a child without AI consent is only counted; numbers come from the
   read, never from model text; no frame or image reaches a model.

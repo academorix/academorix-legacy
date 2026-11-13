@@ -13,8 +13,10 @@ import { getOrm } from "./orm";
 import { GPU_SECOND_MICROS_L4 } from "./prices";
 
 /*
- * ai.meterExternal (video analysis, slice 10): GPU seconds become credits from cost, once per job,
- * in the academy's own rows, never as a question against the call cap.
+ * ai.meterExternal (video analysis, slice 10): GPU seconds of the credit-metered GPU work (skills,
+ * highlight clips, trial day) become credits from cost, once per job, in the academy's own rows,
+ * never as a question against the call cap. A match analysis (`video.analysis`) is paid in Video
+ * Analytics videos instead: never metered into credits, admitted on the switches alone.
  */
 
 const code = async (p: Promise<unknown>) => {
@@ -44,14 +46,14 @@ describe("GPU metering into credits", () => {
     const refId = newPublicId("videoJob");
     const as = { authData: w.headCoach };
     const r = await ai.meterExternal(
-      { capability: "video.analysis", provider: "gpu-fake", refId, gpuSeconds: 900 },
+      { capability: "video.skills", provider: "gpu-fake", refId, gpuSeconds: 900 },
       as,
     );
     expect(r.costMicros).toBe(900 * GPU_SECOND_MICROS_L4);
     expect(r.credits).toBe(27); // 270,000 µ$ ÷ 10,000
     expect(r.charged).toBe(true);
     const again = await ai.meterExternal(
-      { capability: "video.analysis", provider: "gpu-fake", refId, gpuSeconds: 900 },
+      { capability: "video.skills", provider: "gpu-fake", refId, gpuSeconds: 900 },
       as,
     );
     expect(again).toMatchObject({ id: r.id, credits: 27, charged: false });
@@ -65,8 +67,12 @@ describe("GPU metering into credits", () => {
 
   it("refuses an unknown capability or provider and an out-of-range count", async () => {
     const as = { authData: w.headCoach };
-    const base = { capability: "video.analysis", provider: "gpu-fake", refId: "x", gpuSeconds: 1 };
+    const base = { capability: "video.skills", provider: "gpu-fake", refId: "x", gpuSeconds: 1 };
     expect(await code(ai.meterExternal({ ...base, capability: "coach.brief" }, as))).toBe(
+      "invalid_argument",
+    );
+    // A match analysis is paid in videos (the allowances pool): never metered into credits.
+    expect(await code(ai.meterExternal({ ...base, capability: "video.analysis" }, as))).toBe(
       "invalid_argument",
     );
     expect(await code(ai.meterExternal({ ...base, provider: "openai" }, as))).toBe(
@@ -106,6 +112,8 @@ describe("GPU work is admitted before it starts (switches, cap, allowance)", () 
       { authData: who },
     );
   const admit = (who: AuthData) =>
+    ai.admitExternal({ capability: "video.skills" }, { authData: who });
+  const admitMatch = (who: AuthData) =>
     ai.admitExternal({ capability: "video.analysis" }, { authData: who });
   const reason = async (p: Promise<unknown>) => {
     try {
@@ -120,6 +128,8 @@ describe("GPU work is admitted before it starts (switches, cap, allowance)", () 
   it("refuses while the academy's AI is off, and an unknown capability", async () => {
     const X = await opsWorld("aiextoff");
     expect(await reason(admit(X.headCoach))).toBe(`failed_precondition: ${AI_OFF}`);
+    // The switches hold for a match analysis too, though its budget is the videos.
+    expect(await reason(admitMatch(X.headCoach))).toBe(`failed_precondition: ${AI_OFF}`);
     await settings(X.owner, true, null);
     expect(await admit(X.headCoach)).toEqual({ ok: true, fromTopUp: false });
     expect(
@@ -133,7 +143,7 @@ describe("GPU work is admitted before it starts (switches, cap, allowance)", () 
     const meter = () =>
       ai.meterExternal(
         {
-          capability: "video.analysis",
+          capability: "video.skills",
           provider: "gpu-fake",
           refId: newPublicId("videoJob"),
           gpuSeconds: 900,
@@ -144,6 +154,8 @@ describe("GPU work is admitted before it starts (switches, cap, allowance)", () 
     expect((await admit(X.headCoach)).ok).toBe(true);
     await meter(); // 54 of 30
     expect(await reason(admit(X.headCoach))).toBe(`resource_exhausted: ${AI_CAP_REACHED}`);
+    // A match analysis is not paid in credits: its Video Analytics reservation is its budget.
+    expect(await admitMatch(X.headCoach)).toEqual({ ok: true, fromTopUp: false });
     // A question is refused as well: the GPU credits used the month's cap.
     expect(
       await reason(
@@ -163,6 +175,7 @@ describe("GPU work is admitted before it starts (switches, cap, allowance)", () 
     await killSwitch(false);
     try {
       expect(await reason(admit(X.headCoach))).toBe(`failed_precondition: ${AI_PLATFORM_OFF}`);
+      expect(await reason(admitMatch(X.headCoach))).toBe(`failed_precondition: ${AI_PLATFORM_OFF}`);
     } finally {
       await killSwitch(null);
     }

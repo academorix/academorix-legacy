@@ -199,7 +199,7 @@ export async function scoreAttempt(
   c: SkillChallenge,
   runner: SkillJobRunner,
 ): Promise<void> {
-  await ai.admitExternal({ capability: "video.analysis" }, { authData: a });
+  await ai.admitExternal({ capability: "video.skills" }, { authData: a });
   const def = defOf(c);
   const objectKey = await inTenant(a.tenantID, async (em) => {
     const x = await em.findOneOrFail(SkillAttemptRow, { id: attemptId as never });
@@ -251,7 +251,7 @@ export async function ingestSkillResult(
   try {
     const metered = await ai.meterExternal(
       {
-        capability: "video.analysis",
+        capability: "video.skills",
         provider: x.runner === "batch" ? "gpu-batch" : "gpu-fake",
         refId: attemptId,
         gpuSeconds: r.gpuSeconds,

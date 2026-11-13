@@ -26,7 +26,8 @@ import { setAi, setTenantFlag, videoWorld, type VideoWorld } from "./test-world"
 /*
  * Video analysis (phase 5a, ADR 0041), Encore test: flag off does nothing; only the coach of the
  * fixture's team starts and reviews; the upload is private and signed; the local fake runs the job
- * end to end (GPU seconds metered into credits); athletes without video consent stay unidentified
+ * end to end (never metered: the fake costs nothing; a real runner reserves Video Analytics videos,
+ * allowance.test.ts and batch.test.ts); athletes without video consent stay unidentified
  * and get no numbers; numbers reach development only after approval and above the confidence
  * threshold; families see their own child only; a withdrawal unlinks and deletes; raw video is
  * purged after 30 days; "batch" without its GPU stack, and any unknown runner, is refused.
@@ -160,9 +161,10 @@ describe("coach review", () => {
     expect(m.videoState).toBe("stored");
     expect(Date.parse(m.retentionUntil!) - Date.parse(m.uploadedAt!)).toBe(30 * 86_400_000);
     expect(m.job).toMatchObject({ runner: "fake", status: "succeeded", gpuSeconds: 900 });
-    // 900 GPU seconds at the planning price = 27 credits; a 10-minute match = 2.7 per minute.
-    expect(m.job!.credits).toBe(27);
-    expect(m.creditsPerMatchMinute).toBe(2.7);
+    // Paid in Video Analytics videos, never in credits (and the fake is never metered): the GPU
+    // seconds stay on the job for cost tracking only.
+    expect(m.job!.credits).toBe(0);
+    expect(m.creditsPerMatchMinute).toBeNull();
     const r = await rows();
     expect(r.identities).toHaveLength(VIDEO_FAKE_RESULT_V1.tracks.length);
     expect(r.events).toBe(VIDEO_FAKE_RESULT_V1.events.length);
@@ -417,7 +419,7 @@ describe("the runner seam", () => {
     expect(await code(video_analysis.videoMatch({ id: m.id }, as()))).toBe("not_found");
   });
 
-  it("with the academy's AI off or its monthly credits used, no job starts", async () => {
+  it("with the academy's AI off no job starts; the Sidekick credit cap doesn't hold a match back", async () => {
     const m = await video_analysis.createVideoMatch(
       { idempotencyKey: idem(), fixtureId: w.fixture2Id },
       as(),
@@ -425,11 +427,6 @@ describe("the runner seam", () => {
     await upload(m.id);
     const before = (await rows()).jobs.length;
     try {
-      // The first match already used 27 credits this month.
-      await setAi(w, true, 20);
-      expect(
-        await code(video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as())),
-      ).toBe("resource_exhausted");
       await setAi(w, false, null);
       expect(
         await code(video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as())),
@@ -437,11 +434,13 @@ describe("the runner seam", () => {
       expect((await rows()).jobs.length).toBe(before);
       expect((await video_analysis.videoMatch({ id: m.id }, as())).status).toBe("awaiting_upload");
     } finally {
-      await setAi(w, true, null);
+      // AI back on with no Sidekick credits left at all (cap 0): a match is paid in videos.
+      await setAi(w, true, 0);
     }
-    // With room again, the waiting match starts.
+    // The waiting match starts.
     const done = await video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as());
     expect(done.status).toBe("review");
+    await setAi(w, true, null);
     await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: m.id }, as());
   });
 

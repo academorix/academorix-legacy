@@ -308,7 +308,8 @@ describe("batch runner", () => {
     expect(r).toEqual({ status: 200, body: { ok: true, status: "succeeded" } });
     const j = await job(jobId);
     expect(j).toMatchObject({ status: "succeeded", gpuSeconds: 1234, rosterSnapshot: null });
-    expect(j.credits).toBeGreaterThan(0);
+    // Paid in videos (the settled reservation below), never metered into credits.
+    expect(j.credits).toBe(0);
     const m = await video_analysis.videoMatch({ id: matchId }, as());
     expect(m.status).toBe("review");
     const ids = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
@@ -451,7 +452,7 @@ describe("batch runner", () => {
     await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: r2.matchId }, as());
   });
 
-  it("credits follow the time the GPU was held: an under-reported figure is raised to it", async () => {
+  it("the recorded GPU seconds follow the time the GPU was held: an under-reported figure is raised", async () => {
     const r = await uploadedMatch(w.fixture2Id);
     await running(r.jobId);
     expect((await call(r.jobId, "start").run()).status).toBe(200);
@@ -513,6 +514,30 @@ describe("batch runner", () => {
       const before = fake.submitted.length;
       expect(await code(video_analysis.matchUploaded({ idempotencyKey: idem(), id }, as()))).toBe(
         "failed_precondition",
+      );
+      expect(fake.submitted.length).toBe(before);
+      expect((await video_analysis.videoMatch({ id }, as())).job).toBeNull();
+      await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id }, as());
+    } finally {
+      setVideoAllowanceForTests(recording);
+    }
+  });
+
+  it("a used-up Video Analytics allowance refuses the job: nothing is created or submitted", async () => {
+    const usedUp: VideoAllowanceHook = {
+      reserve: () =>
+        Promise.reject(
+          APIError.resourceExhausted("This academy's Video Analytics videos are used up"),
+        ),
+      settle: (_a, refId) => Promise.resolve({ metered: true, refId }),
+      release: (_a, refId) => Promise.resolve({ metered: true, refId }),
+    };
+    setVideoAllowanceForTests(usedUp);
+    try {
+      const id = await storedMatch(w.fixture2Id);
+      const before = fake.submitted.length;
+      expect(await code(video_analysis.matchUploaded({ idempotencyKey: idem(), id }, as()))).toBe(
+        "resource_exhausted",
       );
       expect(fake.submitted.length).toBe(before);
       expect((await video_analysis.videoMatch({ id }, as())).job).toBeNull();

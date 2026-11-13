@@ -21,21 +21,28 @@ import { aiConfig, aiRuns } from "./settings-read";
 import { gpuCostMicros } from "./prices";
 
 /*
- * ai.meterExternal (video analysis, slice 10; ADR 0041 rule 7, ADR 0038): meter work that is not a
- * model call into the academy's AI credits — today the GPU seconds of one video analysis job.
- * Internal only, called by the owning service as the person who started the work. One row per
- * job (`refId`): a retried result returns the first row and is never charged twice.
+ * GPU work outside a model call (video analysis, slice 10; ADR 0041 rule 7, ADR 0038).
  *
- * Credits come from cost like a question's (credits.ts `creditsOf`: cost ÷ 10,000 micro-US$,
- * rounded, at least 1 once any GPU second ran). GPU work needs a GPU price in the table in force
- * (prices.ts): without one it is refused, so nothing GPU-metered runs unpriced. Its credits are
- * not questions, but they count toward the academy's monthly credits (`monthUsed`): the cap and
- * the plan allowance hold for GPU work and model calls alike.
+ * ai.admitExternal is asked BEFORE any GPU job starts: the platform kill switch (`ai.engine`, read
+ * from the store, fails closed) and the academy's AI switch with the current AI notice accepted.
+ * Then the budget, which depends on how the work is paid for:
  *
- * ai.admitExternal is asked BEFORE any GPU job starts (a match analysis, a skills attempt): the
- * platform kill switch (`ai.engine`), the academy's AI switch, then the month's credits against the
- * academy's own cap, the plan allowance and purchased top-ups (video DPIA section 7: "when the
- * month's budget is used, new jobs wait for the next month or an owner top-up").
+ *   video.analysis   a match analysis job: paid in Video Analytics videos (the allowances pool,
+ *                    `ai.reserveVideo` / `ai.settleVideo` / `ai.releaseVideo`, video-allowance.ts),
+ *                    reserved by the video service right after this admit. Its GPU seconds are not
+ *                    turned into Sidekick credits; meterExternal refuses this capability.
+ *   video.highlights, video.trialDay, video.skills
+ *                    the clip step, trial-day analysis and skills attempts, still metered into the
+ *                    academy's AI credits (an owner item: the pool has no unit for them yet). The
+ *                    admit checks the month's credits against the academy's own cap, the plan
+ *                    allowance and purchased top-ups (video DPIA section 7), and their credits count
+ *                    toward the monthly credits (`monthUsed`).
+ *
+ * ai.meterExternal: internal only, called by the owning service as the person who started the
+ * work. One row per job (`refId`): a retried result returns the first row and is never charged
+ * twice. Credits come from cost like a question's (credits.ts `creditsOf`: cost ÷ 10,000
+ * micro-US$, rounded, at least 1 once any GPU second ran). GPU work needs a GPU price in the table
+ * in force (prices.ts): without one it is refused, so nothing GPU-metered runs unpriced.
  */
 
 export interface ExternalAdmitWire {
@@ -49,7 +56,7 @@ export const admitExternal = api(
   async (req: { capability: string }): Promise<ExternalAdmitWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!(EXTERNAL_CAPABILITIES as readonly string[]).includes(req.capability))
+      if (!(ADMIT_CAPABILITIES as readonly string[]).includes(req.capability))
         throw APIError.invalidArgument("unknown metered capability");
       // Fails closed: an unreadable flag stops the job like an off one.
       if (!(await platformAiOn()))
@@ -61,6 +68,8 @@ export const admitExternal = api(
       // The academy's switch with the current AI notice accepted (as every model call).
       const cfg = await aiConfig(a.tenantID, legacy);
       if (!aiRuns(cfg)) throw coded.failedPrecondition("ai_off", AI_OFF);
+      // A match analysis is paid in videos: its reservation (ai.reserveVideo) is the budget check.
+      if (POOL_CAPABILITIES.includes(req.capability)) return { ok: true, fromTopUp: false };
       const source = creditSource(await currentPlan(), cfg.monthlyCap, used);
       if (source === "stop" || (source === "top_up" && (await topUpRemaining()) <= 0))
         throw coded.resourceExhausted("ai_cap_reached", AI_CAP_REACHED);
@@ -68,9 +77,12 @@ export const admitExternal = api(
     }),
 );
 
-/** Capabilities that may be metered here (a closed list). */
+/** GPU work paid from the Video Analytics allowance (videos), never metered into credits. */
+export const POOL_CAPABILITIES: readonly string[] = ["video.analysis"];
+/** Capabilities that may be metered into credits here (a closed list). */
 export const EXTERNAL_CAPABILITIES = [
-  "video.analysis",
+  // Skills challenges (video.skillsChallenges): one attempt's scoring, ref = the attempt id.
+  "video.skills",
   // Player highlight reels (video.highlights): the clip step's GPU seconds, ref = the cut's id.
   "video.highlights",
   // Trial-day assessment (video.trialDay): the trial session's analysis (ref = the session id)
@@ -82,6 +94,11 @@ export const EXTERNAL_CAPABILITIES = [
  * "gpu-local" is the real worker on a developer machine (runner "rfdetr", w2).
  */
 export const EXTERNAL_PROVIDERS = ["gpu-fake", "gpu-local", "gpu-batch"] as const;
+/** What ai.admitExternal accepts: the pool-paid work and the credit-metered work. */
+export const ADMIT_CAPABILITIES: readonly string[] = [
+  ...POOL_CAPABILITIES,
+  ...EXTERNAL_CAPABILITIES,
+];
 export const GPU_NOT_PRICED = "GPU work is not priced yet: it can't run until a GPU price is set";
 const MAX_GPU_SECONDS = 24 * 3600;
 

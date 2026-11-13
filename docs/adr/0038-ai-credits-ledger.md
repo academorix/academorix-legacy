@@ -131,6 +131,21 @@ until credits are added; credits shown under every reply.
 - **Stripe metered billing directly.** There is no platform billing service for usage yet, and
   allowances are included in plans. Deferred until AI pricing moves beyond included allowances.
 
+## Amendment 2026-11-12: two allowances
+
+The owner accepted the credit prices and split AI into two allowances (AI-OWNER-DECISIONS items 3
+and 7). Decision 5's flat 1,000 becomes per plan — trial 300, Starter 500, Pro 1,000, Business
+3,000, Enterprise 10,000 — and an operator can raise one academy's figure
+(`ai.credits.contractAllowance`, never lowers it). A second pool, **Video Analytics**, is metered in
+videos, not credits: one video = up to 120 minutes of footage; a job's videos are reserved when it
+is accepted, settled when it finishes and given back when it fails or is cancelled (`ai_video_usage`,
+migration 30), with the same order of checks (academy cap → plan allowance → purchased packs, oldest
+first) and its own 80% / 100% alerts (`ai_credit_alerts.pool`). Decision 12's packs are priced
+(Sidekick 500 / 2,000 / 10,000 credits at AED 49 / 169 / 699; video 1 / 5 / 20 at AED 29 / 119 /
+399) and stay off sale behind `billing.packs.sidekick` / `billing.packs.video`; old answer packs
+convert at 2.5 credits per answer. The video pool replaces "GPU seconds into credits" for what the
+academy is charged; GPU cost stays an operator figure.
+
 ## Revival trigger
 
 - The owner sets per-plan allowances or top-up prices: update the plan table and this ADR.

@@ -394,6 +394,8 @@ export default defineSettings("tenancy", {
   ...creditCap("ai", 1),
   ...creditCap("sms", 2),
   ...creditCap("whatsapp", 3),
+  // Video Analytics (owner decision 2026-11-12): videos a month, pooled like the others.
+  ...creditCap("video", 4),
   // Tenant erasure (row 7.10, docs/policies/tenant-erasure.md): how long the statutory carve-outs
   // are kept after the academy is erased. The platform defaults are floors — an academy may
   // lengthen a period, never shorten it below the minimum (owner decision P-7: financial
@@ -509,7 +511,7 @@ export default defineSettings("tenancy", {
   },
 });
 
-function creditCap(channel: "ai" | "sms" | "whatsapp", order: number) {
+function creditCap(channel: "ai" | "sms" | "whatsapp" | "video", order: number) {
   return {
     [`billing.credits.${channel}.academyCap`]: {
       type: "integer",

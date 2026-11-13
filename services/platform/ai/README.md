@@ -76,6 +76,21 @@ threshold); notifications tells owners / admins who can edit academy settings or
 and by email (`account.ai_credits_low` / `account.ai_credits_used_up`), never by push. A member at
 80% of their own cap gets `nearCap` in the chat `done` frame instead (no notification).
 
+Two allowances (owner decision 2026-11-12, AI-OWNER-DECISIONS items 3 and 7): **Sidekick**
+credits a month (trial 300, Starter 500, Pro 1,000, Business 3,000, Enterprise 10,000; an operator
+raises one academy's figure with `ai.credits.contractAllowance`) and **Video Analytics** videos a
+month (trial 1, Starter 1, Pro 2, Business 6, Enterprise 20; `ai.video.contractAllowance`). One
+video is up to 120 minutes of footage; longer counts `ceil(minutes / 120)`. The video service calls
+`POST /internal/ai/video/reserve` when a job is accepted (academy cap
+`billing.credits.video.academyCap` → plan videos → video packs from tenancy, oldest first; refused
+with `resource_exhausted` and who can add videos), `/settle` when it finishes and `/release`
+(`failed` | `cancelled`) when it doesn't: the videos stop counting and pack videos go back to the
+packs they came from. Every call is idempotent per job id and the tenant comes from AuthData.
+`ai.video.allowance` off (the default) = a reserve writes nothing and answers `metered: false`.
+80% / 100% alerts are per pool (`ai_credit_alerts.pool`; `account.ai_video_low` /
+`account.ai_video_used_up`). `GET /ai/allowances` is Settings → AI's two meters (owners / admins;
+a pool switched off is null). Nothing rolls over.
+
 Operator switch: `ai.capabilities.off` (comma list; `coach` covers `coach.brief`) refuses a
 capability in `gate()` with the AI-off message. Runbook: `docs/runbooks/ai-operator.md`.
 

@@ -1,4 +1,11 @@
-import { useAcademyAiCredits, useMyAiCredits, useSidekickSettings } from "@academorix/api/react";
+import {
+  useAcademyAiCredits,
+  useAcademyBilling,
+  useAiAllowances,
+  useMyAiCredits,
+  useSidekickSettings,
+} from "@academorix/api/react";
+import { ProgressBar } from "heroui-native-pro";
 import { ScrollView, Text, View } from "react-native";
 
 import { AiMark } from "@/components/ui/ai-mark";
@@ -12,6 +19,11 @@ import { verticalScrollProps } from "@/lib/scroll";
  * academy's month by feature and by member for whoever the server gave the Academy tab (owners /
  * admins). Limits are changed in the console. Every figure is the server's ledger (ADR 0038):
  * whole credits, never money, never a question or a child.
+ *
+ * The two allowances (owner decision 2026-11-12): a "Sidekick" meter (credits) and a "Video
+ * Analytics" meter (videos) with used / allowance / packs left, and each kind's pack sizes. Packs
+ * are bought in the console (no prices or purchase in the app, App Store rule 3.1.1); a pool
+ * switched off is null on the server and shows nothing here.
  */
 export default function AiUsageSheet() {
   const { t } = useI18n();
@@ -56,6 +68,7 @@ export default function AiUsageSheet() {
           {t("mobile.ai.usage.loading")}
         </Text>
       )}
+      {academy ? <Allowances /> : null}
       {academy ? <Academy /> : null}
     </ScrollView>
   );
@@ -117,6 +130,150 @@ function Academy() {
           {t("mobile.ai.usage.limitsInConsole")}
         </Text>
       </View>
+    </View>
+  );
+}
+
+/** 80% / 100% of an allowance: said in words, the bar's colour only repeats it. */
+function toneOf(used: number, limit: number | null): "default" | "warning" | "danger" {
+  if (limit === null || limit <= 0) return "default";
+  if (used >= limit) return "danger";
+  return used * 100 >= limit * 80 ? "warning" : "default";
+}
+
+function Allowances() {
+  const { t } = useI18n();
+  const q = useAiAllowances();
+  const billing = useAcademyBilling();
+  const a = q.data;
+  if (!a || (!a.sidekick && !a.video)) return null;
+  const b = billing.data;
+  return (
+    <View className="gap-4" testID="ai-usage-allowances">
+      <View className="gap-1">
+        <Eyebrow>{t("mobile.ai.allowances.title")}</Eyebrow>
+        <Text className="font-body text-xs text-muted">
+          {t("mobile.ai.allowances.resets", { date: longDate(a.resetsAt) })}
+        </Text>
+      </View>
+      {a.sidekick ? (
+        <Meter
+          label={t("mobile.ai.allowances.sidekick")}
+          limit={a.sidekick.allowance}
+          lines={[
+            a.sidekick.packsLeft > 0
+              ? t("mobile.ai.allowances.sidekick.packsLeft", { count: a.sidekick.packsLeft })
+              : null,
+          ]}
+          testID="ai-allowance-sidekick"
+          used={a.sidekick.used}
+          usedLine={
+            a.sidekick.allowance === null
+              ? t("mobile.ai.allowances.sidekick.usedNoLimit", {
+                  used: formatNumber(a.sidekick.used),
+                })
+              : t("mobile.ai.allowances.sidekick.used", {
+                  used: formatNumber(a.sidekick.used),
+                  allowance: formatNumber(a.sidekick.allowance),
+                })
+          }
+        />
+      ) : null}
+      {a.sidekick && b && b.aiTopUps.packs.length > 0 ? (
+        <Packs
+          title={t("mobile.ai.allowances.sidekick.packs")}
+          sizes={b.aiTopUps.packs.map((p) => ({
+            id: p.id,
+            label: t("mobile.ai.allowances.sidekick.pack", { count: p.credits }),
+          }))}
+        />
+      ) : null}
+      {a.video ? (
+        <Meter
+          label={t("mobile.ai.allowances.video")}
+          limit={a.video.allowance}
+          lines={[
+            a.video.reserved > 0
+              ? t("mobile.ai.allowances.video.running", { count: a.video.reserved })
+              : null,
+            a.video.packsLeft > 0
+              ? t("mobile.ai.allowances.video.packsLeft", { count: a.video.packsLeft })
+              : null,
+            t("mobile.ai.allowances.video.unit", { minutes: a.video.minutesPerVideo }),
+          ]}
+          testID="ai-allowance-video"
+          used={a.video.used}
+          usedLine={t("mobile.ai.allowances.video.used", {
+            used: formatNumber(a.video.used),
+            count: a.video.allowance,
+          })}
+        />
+      ) : null}
+      {a.video && b && b.videoTopUps.packs.length > 0 ? (
+        <Packs
+          title={t("mobile.ai.allowances.video.packs")}
+          sizes={b.videoTopUps.packs.map((p) => ({
+            id: p.id,
+            label: t("mobile.ai.allowances.video.pack", { count: p.videos }),
+          }))}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+function Meter(p: {
+  label: string;
+  used: number;
+  limit: number | null;
+  usedLine: string;
+  lines: (string | null)[];
+  testID: string;
+}) {
+  const { t } = useI18n();
+  const tone = toneOf(p.used, p.limit);
+  const pct = p.limit && p.limit > 0 ? Math.min(100, Math.round((p.used / p.limit) * 100)) : 0;
+  const extra = p.lines.filter((l): l is string => !!l);
+  return (
+    <View className="gap-2 rounded-md border border-border bg-surface p-4" testID={p.testID}>
+      <Text className="font-body-semibold text-base text-foreground">{p.label}</Text>
+      {p.limit !== null && p.limit > 0 ? (
+        <ProgressBar value={pct} size="sm" accessibilityLabel={`${p.label}: ${p.usedLine}`}>
+          <ProgressBar.Track>
+            <ProgressBar.Fill
+              className={
+                tone === "danger" ? "bg-danger" : tone === "warning" ? "bg-warning" : "bg-mark"
+              }
+            />
+          </ProgressBar.Track>
+        </ProgressBar>
+      ) : null}
+      <DataNum className="text-sm">
+        {p.usedLine}
+        {tone === "danger" ? ` · ${t("mobile.ai.allowances.usedUp")}` : ""}
+        {tone === "warning" ? ` · ${t("mobile.ai.allowances.nearLimit")}` : ""}
+      </DataNum>
+      {extra.length ? (
+        <Text className="font-body text-xs text-muted">{extra.join(" · ")}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** A pack list (sizes only): packs are bought in the console. */
+function Packs({ title, sizes }: { title: string; sizes: { id: string; label: string }[] }) {
+  const { t } = useI18n();
+  return (
+    <View className="gap-1">
+      <Text className="font-body-semibold text-sm text-foreground">{title}</Text>
+      {sizes.map((s) => (
+        <Text key={s.id} className="font-body text-sm text-foreground">
+          {s.label}
+        </Text>
+      ))}
+      <Text className="pt-1 font-body text-xs text-muted">
+        {t("mobile.ai.allowances.buyInConsole")}
+      </Text>
     </View>
   );
 }

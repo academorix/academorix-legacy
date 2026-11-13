@@ -85,6 +85,8 @@ describe("subscription billing", () => {
           { id: "ai_2000", credits: 2_000, price: { amountMinor: 89_900, currency: "AED" } },
         ],
       },
+      // Video Analytics packs: none on sale while billing.packs.video is off (the default).
+      videoTopUps: { remaining: 0, nextExpiresAt: null, packs: [] },
     });
     expect((await tenancy.academyBilling({ authData: A.coach })).canManage).toBe(false);
     await expect(

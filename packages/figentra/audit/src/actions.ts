@@ -984,6 +984,26 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "academy.went_live": a("Academy went live", "settings", "settings", "transition"),
   // AI top-up pack paid (row 20.32): pack, credits and amount only
   "ai_credits.purchased": a("AI credits purchased", "settings", "settings", "create"),
+  // Video Analytics allowance (owner decision 2026-11-12): a pack paid; a job's videos reserved,
+  // given back (failed / cancelled). Ids, videos and minutes only — never footage or a name.
+  "video_allowance.purchased": a(
+    "Video Analytics videos purchased",
+    "settings",
+    "settings",
+    "create",
+  ),
+  "video_allowance.reserved": a(
+    "Video Analytics videos reserved",
+    "settings",
+    "settings",
+    "create",
+  ),
+  "video_allowance.released": a(
+    "Video Analytics videos given back",
+    "settings",
+    "settings",
+    "update",
+  ),
   // sandbox academy (row 20.28): created on demand; its settings copied to the live academy
   "sandbox.created": a("Sandbox academy created", "settings", "settings", "create"),
   "sandbox.copied_to_live": a("Sandbox settings copied to live", "settings", "settings", "update"),

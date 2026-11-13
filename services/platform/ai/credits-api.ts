@@ -6,7 +6,6 @@ import {
   aiCreditResetsAt,
   aiMemberNearCap,
   aiRemainingOf,
-  aiTokenCreditAllowance,
   MAX_AI_MEMBER_CAP,
 } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -24,7 +23,13 @@ import { legacyOf } from "./api";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { AiMemberCapRow, AiSettingsRow, AiUsageRow } from "./entities";
-import { academyMemberCap, creditsThisMonth, memberCapOf, tokenPricedOn } from "./ledger";
+import {
+  academyMemberCap,
+  creditsThisMonth,
+  memberCapOf,
+  sidekickAllowance,
+  tokenPricedOn,
+} from "./ledger";
 import { getOrm } from "./orm";
 import type { AiSpendRowWire, AiSpendWire } from "./credits-wire";
 import { aiConfig } from "./settings-read";
@@ -58,9 +63,9 @@ const rootOf = (a: AuthData) => a.grantedPaths[0]?.split(".")[0] ?? "academy";
 export const MEMBER_CAPS_NEED_TOKEN_PRICING =
   "Member AI credit caps are not available yet: credits are still counted per answer";
 
-async function topUpsLeft(): Promise<number> {
+async function topUpsLeft(tokenPriced: boolean): Promise<number> {
   try {
-    return (await tenancy.aiTopUpBalance()).remaining;
+    return (await tenancy.aiTopUpBalance(tokenPriced ? { tokenPriced } : {})).remaining;
   } catch {
     return 0;
   }
@@ -75,30 +80,31 @@ async function planOf(): Promise<string | null> {
 }
 
 /** The academy's limits this month, in the unit that applies. */
-interface Limits {
+export interface Limits {
   tokenPriced: boolean;
   allowance: number | null;
   academyCap: number | null;
   topUpsLeft: number;
 }
 
-async function limitsOf(a: Tenant): Promise<Limits> {
+export async function limitsOf(a: Tenant): Promise<Limits> {
   const tokenPriced = await tokenPricedOn();
-  const plan = await planOf();
   // The academy's cap from the Settings Service (`ai.monthlyCap`; the former row as a fallback).
   const legacy = await withTenant(await getOrm(), a, async (em) =>
     legacyOf(await em.findOne(AiSettingsRow, {})),
   );
   const cfg = await aiConfig(a.tenantID, legacy);
+  let allowance: number | null;
+  if (tokenPriced) allowance = await sidekickAllowance();
+  else {
+    const plan = await planOf();
+    allowance = plan === null ? null : aiCreditAllowance(plan);
+  }
   return {
     tokenPriced,
-    allowance: tokenPriced
-      ? aiTokenCreditAllowance(plan)
-      : plan === null
-        ? null
-        : aiCreditAllowance(plan),
+    allowance,
     academyCap: cfg.monthlyCap,
-    topUpsLeft: await topUpsLeft(),
+    topUpsLeft: await topUpsLeft(tokenPriced),
   };
 }
 
@@ -261,7 +267,7 @@ export interface AcademyAiCreditsWire {
   }[];
 }
 
-function canSeeAcademy(a: Tenant): boolean {
+export function canSeeAcademy(a: Tenant): boolean {
   const root = rootOf(a);
   return can(a, "settings.tenant.edit", root) || can(a, "settings.billing.manage", root);
 }

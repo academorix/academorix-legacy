@@ -29283,6 +29283,28 @@ export namespace ai {
         }[]
     }
 
+    export interface AiAllowancesWire {
+        /**
+         * YYYY-MM (UTC).
+         */
+        month: string
+
+        /**
+         * When both allowances reset (00:00 UTC on the 1st); nothing rolls over.
+         */
+        resetsAt: string
+
+        /**
+         * Null while `ai.credits.tokenPriced` is off.
+         */
+        sidekick: SidekickMeterWire | null
+
+        /**
+         * Null while `ai.video.allowance` is off.
+         */
+        video: VideoMeterWire | null
+    }
+
     export interface AiSettingsWire {
         enabled: boolean
         /**
@@ -29442,6 +29464,33 @@ export namespace ai {
         cap: number | null
     }
 
+    export interface SidekickMeterWire {
+        /**
+         * Credits used this month.
+         */
+        used: number
+
+        /**
+         * The plan's credits a month (after any contract figure); null = no plan limit.
+         */
+        allowance: number | null
+
+        /**
+         * The academy's own monthly cap (null = none).
+         */
+        academyCap: number | null
+
+        /**
+         * Purchased credits left.
+         */
+        packsLeft: number
+
+        /**
+         * Plan left + packs, never above the academy cap's room (null = no limit).
+         */
+        remaining: number | null
+    }
+
     export interface UpdateAiSettingsRequest {
         idempotencyKey: string
         enabled: boolean
@@ -29457,12 +29506,50 @@ export namespace ai {
         acceptedNotice?: string | null
     }
 
+    export interface VideoMeterWire {
+        /**
+         * Videos counted this month (reserved or finished).
+         */
+        used: number
+
+        /**
+         * Of `used`, videos of jobs still running.
+         */
+        reserved: number
+
+        /**
+         * The plan's videos a month (after any contract figure).
+         */
+        allowance: number
+
+        /**
+         * The academy's own cap (`billing.credits.video.academyCap`; null = none).
+         */
+        academyCap: number | null
+
+        /**
+         * Purchased videos left.
+         */
+        packsLeft: number
+
+        /**
+         * Plan left + packs, never above the academy cap's room.
+         */
+        remaining: number
+
+        /**
+         * Footage minutes one video covers (longer footage counts as more).
+         */
+        minutesPerVideo: number
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.academyAiCredits = this.academyAiCredits.bind(this)
+            this.aiAllowances = this.aiAllowances.bind(this)
             this.aiSettings = this.aiSettings.bind(this)
             this.checkModels = this.checkModels.bind(this)
             this.myAiCredits = this.myAiCredits.bind(this)
@@ -29474,6 +29561,12 @@ export namespace ai {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/ai/credits/academy`)
             return await resp.json() as AcademyAiCreditsWire
+        }
+
+        public async aiAllowances(): Promise<AiAllowancesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/allowances`)
+            return await resp.json() as AiAllowancesWire
         }
 
         public async aiSettings(): Promise<AiSettingsWire> {
@@ -36948,6 +37041,12 @@ export namespace tenancy {
          * AI top-up packs (row 20.32): purchased credits left and the packs on sale here.
          */
         aiTopUps: AiTopUpsWire
+
+        /**
+         * Video Analytics packs (owner decision 2026-11-12): purchased videos left and the packs on
+         * sale (none with `billing.packs.video` off).
+         */
+        videoTopUps: VideoTopUpsWire
     }
 
     /**
@@ -37382,6 +37481,27 @@ export namespace tenancy {
         granted: boolean
 
         aiTopUps: AiTopUpsWire
+    }
+
+    export interface BuyVideoTopUpRequest {
+        idempotencyKey: string
+        pack: string
+        successUrl: string
+        cancelUrl: string
+    }
+
+    export interface BuyVideoTopUpResponse {
+        /**
+         * Open this (Stripe Checkout) to pay; the videos arrive once Stripe confirms.
+         */
+        checkoutUrl: string
+
+        /**
+         * True when the videos were granted already (local / test fake provider).
+         */
+        granted: boolean
+
+        videoTopUps: VideoTopUpsWire
     }
 
     export interface CancelWorkflowRunRequest {
@@ -38570,6 +38690,32 @@ export namespace tenancy {
         idempotencyKey: string
     }
 
+    export interface VideoTopUpPackOffer {
+        id: string
+        videos: number
+        price: {
+            amountMinor: number
+            currency: string
+        }
+    }
+
+    export interface VideoTopUpsWire {
+        /**
+         * Purchased videos not yet spent and not expired.
+         */
+        remaining: number
+
+        /**
+         * When the next unspent videos expire; null with none left.
+         */
+        nextExpiresAt: string | null
+
+        /**
+         * Packs on sale in the academy's billing currency ([] with `billing.packs.video` off).
+         */
+        packs: VideoTopUpPackOffer[]
+    }
+
     export type WindowScopeWire = {
         kind: "season"
     } | {
@@ -38638,6 +38784,7 @@ export namespace tenancy {
             this.bulkEditTeams = this.bulkEditTeams.bind(this)
             this.businessEntities = this.businessEntities.bind(this)
             this.buyAiTopUp = this.buyAiTopUp.bind(this)
+            this.buyVideoTopUp = this.buyVideoTopUp.bind(this)
             this.cancelClosing = this.cancelClosing.bind(this)
             this.cancelWorkflowRun = this.cancelWorkflowRun.bind(this)
             this.changeWorkspaceSlug = this.changeWorkspaceSlug.bind(this)
@@ -39380,6 +39527,27 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/billing/ai-top-up`, JSON.stringify(body), {headers})
             return await resp.json() as BuyTopUpResponse
+        }
+
+        /**
+         * `POST /tenancy/billing/video-top-up` — buy a Video Analytics pack (one-time Stripe Checkout).
+         */
+        public async buyVideoTopUp(params: BuyVideoTopUpRequest): Promise<BuyVideoTopUpResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                cancelUrl:  params.cancelUrl,
+                pack:       params.pack,
+                successUrl: params.successUrl,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/billing/video-top-up`, JSON.stringify(body), {headers})
+            return await resp.json() as BuyVideoTopUpResponse
         }
 
         public async cancelClosing(params: {
@@ -44820,7 +44988,7 @@ export namespace trials {
 export namespace workflows {
     export interface AssistantWorkflowWire {
         /**
-         * coach_brief | family_weekly
+         * coach_brief | family_weekly | term_report
          */
         kind: string
 

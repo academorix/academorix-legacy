@@ -4,16 +4,20 @@ import {
   aiCreditPeriodStart,
   aiCreditResetsAt,
   aiCreditThresholdReached,
+  aiTokenCreditAllowance,
   capabilitySwitchedOff,
+  CREDIT_CAP_SETTING,
   DEFAULT_AI_MEMBER_CAP,
   parseCapabilitySwitches,
+  videoAnalysisAllowance,
+  withContractAllowance,
 } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { randomUUID } from "node:crypto";
-import { config, iam, settings } from "~encore/clients";
+import { config, iam, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs } from "../../lib/synthetic-auth";
@@ -44,6 +48,56 @@ type Tenant = AuthData & { tenantID: string };
 /** Token-priced credits (ADR 0038 §12): the operator's global `ai.credits.tokenPriced`. */
 export async function tokenPricedOn(): Promise<boolean> {
   return (await config.capabilityFlag({ key: "ai.credits.tokenPriced" })).on;
+}
+
+// --- allowances (owner decision 2026-11-12) ------------------------------------------------------
+
+/** The caller's plan and its status; a tenancy failure reads as no plan record (Pro's figures). */
+export async function planState(): Promise<{ plan: string | null; status: string | null }> {
+  try {
+    return await tenancy.planLimits();
+  } catch {
+    return { plan: null, status: null };
+  }
+}
+
+/** An operator's contract figure for the caller's academy (a number flag; 0 or unreadable = none). */
+async function contractFigure(
+  key: "ai.credits.contractAllowance" | "ai.video.contractAllowance",
+): Promise<number> {
+  try {
+    return key === "ai.credits.contractAllowance"
+      ? (await config.capabilityNumber({ key: "ai.credits.contractAllowance" })).value
+      : (await config.capabilityNumber({ key: "ai.video.contractAllowance" })).value;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * The academy's Sidekick credits this month (token-priced): the plan's (a trial 300, Starter 500,
+ * Pro 1,000, Business 3,000, Enterprise 10,000), raised by an operator's contract figure.
+ */
+export async function sidekickAllowance(): Promise<number | null> {
+  const p = await planState();
+  return withContractAllowance(
+    aiTokenCreditAllowance(p.plan, p.status),
+    await contractFigure("ai.credits.contractAllowance"),
+  );
+}
+
+/**
+ * The academy's Video Analytics videos this month: the plan's (a trial 1, Starter 1, Pro 2,
+ * Business 6, Enterprise 20), raised by an operator's contract figure.
+ */
+export async function videoAllowance(): Promise<number> {
+  const p = await planState();
+  return (
+    withContractAllowance(
+      videoAnalysisAllowance(p.plan, p.status),
+      await contractFigure("ai.video.contractAllowance"),
+    ) ?? 0
+  );
 }
 
 /**
@@ -77,6 +131,19 @@ export const _aiSettingsCache = new Subscription(settingsChanged, "ai-settings-c
 export async function academyMemberCap(tenantId: string): Promise<number> {
   const v = await (await getSettings()).value(tenantId, MEMBER_CAP_KEY);
   return memberCapError(v) === null ? (v as number) : DEFAULT_AI_MEMBER_CAP;
+}
+
+/**
+ * The academy's own cap on the Video Analytics pool (`billing.credits.video.academyCap`, set by a
+ * billing manager; organization pools share like credits). 0, unset or a bad value = no cap.
+ */
+export async function academyVideoCap(tenantId: string): Promise<number | null> {
+  try {
+    const v = await (await getSettings()).value(tenantId, CREDIT_CAP_SETTING.video);
+    return typeof v === "number" && Number.isInteger(v) && v > 0 ? v : null;
+  } catch {
+    return null;
+  }
 }
 
 /** A member's cap: the owner's override for them, else the academy's (0 = no cap → null). */
@@ -233,40 +300,63 @@ export async function releaseHold(
  * After a charged row (token pricing on): when the academy crosses 80% or 100% of its credits
  * this month — the smaller of its own cap and the plan allowance — owners / admins who can edit
  * academy settings or billing get one in-app notification and one email. The key (tenant, month,
- * threshold) makes each alert go out once (`ai_credit_alerts`, unique). Numbers only. Best effort:
- * never fails the call that triggered it.
+ * pool, threshold) makes each alert go out once (`ai_credit_alerts`, unique). Numbers only. Best
+ * effort: never fails the call that triggered it.
  */
 export async function maybeAlert(
   a: Tenant,
   limits: { academyCap: number | null; allowance: number | null },
 ): Promise<void> {
+  const limit =
+    limits.academyCap === null
+      ? limits.allowance
+      : limits.allowance === null
+        ? limits.academyCap
+        : Math.min(limits.academyCap, limits.allowance);
+  await alertPool(
+    a,
+    "credits",
+    limit,
+    async (em, now) => (await creditsThisMonth(em, null, now)).academy,
+  );
+}
+
+/** Which allowance an alert is about: the Sidekick credits or the Video Analytics videos. */
+export type AlertPool = "credits" | "video";
+
+/**
+ * The 80% / 100% alerts for one pool (each allowance alerts on its own): `usedNow` reads this
+ * month's use inside the tenant transaction. Every threshold reached and not yet sent this month
+ * is sent once, in order. Best effort: a failure is logged, never thrown.
+ */
+export async function alertPool(
+  a: Tenant,
+  pool: AlertPool,
+  limit: number | null,
+  usedNow: (em: EntityManager, now: Date) => Promise<number>,
+): Promise<void> {
   try {
-    const limit =
-      limits.academyCap === null
-        ? limits.allowance
-        : limits.allowance === null
-          ? limits.academyCap
-          : Math.min(limits.academyCap, limits.allowance);
     if (limit === null || limit <= 0) return;
     const now = new Date();
     const month = aiCreditMonth(now);
     const due = await withTenant(await getOrm(), a, async (em) => {
-      const { academy } = await creditsThisMonth(em, null, now);
-      const reached = aiCreditThresholdReached(academy, limit);
+      const used = await usedNow(em, now);
+      const reached = aiCreditThresholdReached(used, limit);
       if (reached === null) return null;
       // Every threshold reached and not yet sent (a jump from 70% to 100% sends both, in order).
       const sent = new Set(
-        (await em.find(AiCreditAlertRow, { month })).map((r) => r.threshold as number),
+        (await em.find(AiCreditAlertRow, { month, pool })).map((r) => r.threshold as number),
       );
       const out: { threshold: 80 | 100; used: number }[] = [];
       for (const t of [80, 100] as const) {
         if (t > reached || sent.has(t)) continue;
         const ins = await em.execute<{ id: string }[]>(
-          `INSERT INTO ai_credit_alerts (id, tenant_id, month, threshold, sent_at)
-           VALUES (?, ?, ?, ?, ?) ON CONFLICT (tenant_id, month, threshold) DO NOTHING RETURNING id`,
-          [randomUUID(), fromPublicId("tenant", a.tenantID), month, t, now],
+          `INSERT INTO ai_credit_alerts (id, tenant_id, month, pool, threshold, sent_at)
+           VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT (tenant_id, month, pool, threshold) DO NOTHING RETURNING id`,
+          [randomUUID(), fromPublicId("tenant", a.tenantID), month, pool, t, now],
         );
-        if (ins.length) out.push({ threshold: t, used: academy });
+        if (ins.length) out.push({ threshold: t, used });
       }
       return out;
     });
@@ -283,9 +373,13 @@ export async function maybeAlert(
         resetsAt: aiCreditResetsAt(now).toISOString(),
         recipientUserIds: recipients,
         occurredAt: now.toISOString(),
+        ...(pool === "video" ? { pool } : {}),
       });
   } catch (e) {
-    warn("ai credit alert not sent", { error: e instanceof Error ? e.message : "unknown" });
+    warn("ai allowance alert not sent", {
+      pool,
+      error: e instanceof Error ? e.message : "unknown",
+    });
   }
 }
 

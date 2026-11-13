@@ -207,7 +207,7 @@ describe("AI credits gate (row 20.32)", () => {
       { authData: S.owner },
     );
     await expect(gen(S.coach)).resolves.toMatchObject({ aiGenerated: true });
-    expect((await tenancy.aiTopUpBalance({ authData: S.owner })).remaining).toBe(99);
+    expect((await tenancy.aiTopUpBalance({}, { authData: S.owner })).remaining).toBe(99);
 
     // The admin's own cap still stops it, top-ups or not.
     await set(S.owner, { monthlyCap: 101 });

@@ -5,6 +5,7 @@
  *   myAiCredits                 the caller's month: used, remaining, cap, allowance, reset date
  *   academyAiCredits            owners / admins: by capability, by member, allowance, limits
  *   setMemberAiCap              an owner sets one member's monthly cap (0 = none, null = academy's)
+ *   aiAllowances                owners / admins: the Sidekick and Video Analytics meters
  *   aiOperatorSpend             platform operators: credits + provider cost per academy per month
  *   assistantOperatorFeedback   platform operators: thumbs and "wrong" reasons per capability /
  *                               model / price version; draft text only inside a support session
@@ -182,7 +183,52 @@ export interface OperatorAcademyAiHealth {
   aiGenerated: boolean;
 }
 
+/**
+ * Settings → AI's Sidekick meter (owner decision 2026-11-12): the academy's token-priced credits
+ * this month. Whole credits, never money.
+ */
+export interface SidekickMeter {
+  used: number;
+  /** The plan's credits a month (trial 300, Starter 500, Pro 1,000, Business 3,000, Enterprise 10,000+); null = no plan limit. */
+  allowance: number | null;
+  /** The academy's own monthly cap (null = none). */
+  academyCap: number | null;
+  /** Purchased credits left. */
+  packsLeft: number;
+  /** Plan left + packs, never above the academy cap's room (null = no limit). */
+  remaining: number | null;
+}
+
+/** Settings → AI's Video Analytics meter: the academy's videos this month. */
+export interface VideoMeter {
+  /** Videos counted this month (running or finished jobs). */
+  used: number;
+  /** Of `used`, videos of jobs still running. */
+  reserved: number;
+  /** The plan's videos a month (trial 1, Starter 1, Pro 2, Business 6, Enterprise 20+). */
+  allowance: number;
+  /** The academy's own cap (null = none). */
+  academyCap: number | null;
+  /** Purchased videos left. */
+  packsLeft: number;
+  remaining: number;
+  /** Footage minutes one video covers (longer footage counts as more videos). */
+  minutesPerVideo: number;
+}
+
+/** The two AI allowances this month (owners / admins). A pool switched off is null. */
+export interface AiAllowances {
+  /** YYYY-MM (UTC). */
+  month: string;
+  /** When both reset (00:00 UTC on the 1st); nothing rolls over. */
+  resetsAt: Iso;
+  sidekick: SidekickMeter | null;
+  video: VideoMeter | null;
+}
+
 export interface AiCreditsApi {
+  /** The academy's two AI allowances this month: Sidekick credits and Video Analytics videos. */
+  aiAllowances(): Promise<AiAllowances>;
   /** The caller's AI credits this month (every member). */
   myAiCredits(): Promise<MyAiCredits>;
   /** The academy's AI credits: by feature, by member, limits (owners / admins). */

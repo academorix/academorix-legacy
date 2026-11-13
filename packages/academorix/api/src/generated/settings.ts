@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1v1apzm";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1y15j5s";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -42,6 +42,7 @@ export type SettingKey =
   | "avatars.seasonal.themes"
   | "billing.credits.ai.academyCap"
   | "billing.credits.sms.academyCap"
+  | "billing.credits.video.academyCap"
   | "billing.credits.whatsapp.academyCap"
   | "billing.dunning.readOnlyDays"
   | "billing.dunning.suspendDays"
@@ -326,6 +327,7 @@ export interface SettingValues {
   "avatars.seasonal.themes": ("new-year" | "national-day" | "season-kickoff" | "anniversary" | "ramadan" | "eid" | "halloween" | "winter-holidays")[];
   "billing.credits.ai.academyCap": number;
   "billing.credits.sms.academyCap": number;
+  "billing.credits.video.academyCap": number;
   "billing.credits.whatsapp.academyCap": number;
   "billing.dunning.readOnlyDays": number;
   "billing.dunning.suspendDays": number;
@@ -1946,6 +1948,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "billing",
     "group": "credits",
     "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "billing.credits.video.academyCap": {
+    "key": "billing.credits.video.academyCap",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 0,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.billing.credits.video.academyCap",
+    "description": "setting.billing.credits.academyCap.description",
+    "keywords": [
+      "credits",
+      "cap",
+      "limit",
+      "organization",
+      "video"
+    ],
+    "page": "billing",
+    "group": "credits",
+    "order": 4,
     "control": "number",
     "customPage": null,
     "options": [],
@@ -11484,7 +11522,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "billing.credits.ai.academyCap",
           "billing.credits.sms.academyCap",
           "billing.credits.whatsapp.academyCap",
-          "ai.credits.memberCap"
+          "ai.credits.memberCap",
+          "billing.credits.video.academyCap"
         ]
       }
     ]
@@ -12346,6 +12385,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.billing.credits.academyCap.description",
   "setting.billing.credits.ai.academyCap",
   "setting.billing.credits.sms.academyCap",
+  "setting.billing.credits.video.academyCap",
   "setting.billing.credits.whatsapp.academyCap",
   "setting.billing.dunning.readOnlyDays",
   "setting.billing.dunning.readOnlyDays.description",

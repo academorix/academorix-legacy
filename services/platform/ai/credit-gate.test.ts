@@ -42,7 +42,10 @@ const urls = {
   cancelUrl: "https://app.academorix.test/settings/billing?done=0",
 };
 
-async function academy(tag: string, opts: { tokenPriced?: boolean } = { tokenPriced: true }) {
+async function academy(
+  tag: string,
+  opts: { tokenPriced?: boolean; plan?: "starter" | "pro" } = { tokenPriced: true },
+) {
   const t = await tenancy.provisionTenant({
     accountId: null,
     accountName: `${tag} group`,
@@ -62,7 +65,8 @@ async function academy(tag: string, opts: { tokenPriced?: boolean } = { tokenPri
       grants: [grant(role, t.rootPath)],
     });
   const owner = as("owner");
-  await tenancy.setAcademyPlan({ plan: "starter", status: "active" }, { authData: owner });
+  // Pro: 1,000 Sidekick credits a month (owner decision 2026-11-12), the figure these tests seed to.
+  await tenancy.setAcademyPlan({ plan: opts.plan ?? "pro", status: "active" }, { authData: owner });
   await settings(owner);
   if (opts.tokenPriced) await tenantFlag(t.tenantId, "ai.credits.tokenPriced", true);
   return { ...t, owner, coach: as("coach"), as };
@@ -172,7 +176,12 @@ describe("plan allowance, then top-ups, then pause", () => {
     await buyTopUp(P);
     const r = await gen(P.coach);
     expect(r.credits).toBe(1);
-    expect((await tenancy.aiTopUpBalance({ authData: P.owner })).remaining).toBe(99);
+    // The old 100-answer pack became 250 credits (2.5 per answer) when token pricing read it.
+    // Read in credits: a read without token pricing counts answer packs only (none left here).
+    expect(
+      (await tenancy.aiTopUpBalance({ tokenPriced: true }, { authData: P.owner })).remaining,
+    ).toBe(249);
+    expect((await tenancy.aiTopUpBalance({}, { authData: P.owner })).remaining).toBe(0);
     const row = await withTenant(await getOrm(), { tenantID: P.tenantId }, (em) =>
       em.findOneOrFail(AiUsageRow, { id: r.id }),
     );
@@ -268,7 +277,7 @@ describe("member caps route (owner-only, idempotent, audited)", () => {
 
 describe("ai.credits.tokenPriced off (the default)", () => {
   it("the legacy one-credit-per-answer count stays the gate; cost and credits are still recorded", async () => {
-    const F = await academy("aicgf", { tokenPriced: false });
+    const F = await academy("aicgf", { tokenPriced: false, plan: "starter" });
     const r = await gen(F.coach);
     const row = await withTenant(await getOrm(), { tenantID: F.tenantId }, (em) =>
       em.findOneOrFail(AiUsageRow, { id: r.id }),

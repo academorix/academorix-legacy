@@ -46,7 +46,7 @@ const buy = (who: ReturnType<typeof authAs>, pack = "ai_100", key = idem()) =>
   tenancy.buyAiTopUp({ idempotencyKey: key, pack, ...urls }, { authData: who });
 
 const balance = async (who: ReturnType<typeof authAs>) =>
-  (await tenancy.aiTopUpBalance({ authData: who })).remaining;
+  (await tenancy.aiTopUpBalance({}, { authData: who })).remaining;
 
 async function customerOf(tenantId: string) {
   const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>

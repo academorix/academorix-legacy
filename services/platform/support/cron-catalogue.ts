@@ -15,6 +15,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/ai",
   },
   {
+    name: "ai-video-reservation-expiry",
+    title: "Give back Video Analytics reservations a lost job never settled or released",
+    schedule: "every 1h",
+    service: "platform/ai",
+  },
+  {
     name: "assistant-coach-brief",
     title: "Academorix AI: coach morning brief (opted-in coaches, flag off by default)",
     schedule: "0 4 * * *",

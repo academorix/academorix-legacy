@@ -299,8 +299,8 @@ export const STRINGS: Record<string, string> = {
   "Yes. An owner or admin can turn it off at any time, and every other part of Academorix keeps working as before.":
     "Да. Владелец или администратор может выключить его в любой момент, и все остальные части Academorix продолжат работать как раньше.",
   "Which plans include it?": "Какие тарифы его включают?",
-  "Every plan, with monthly AI credits: Starter 100, Pro 500, Business 2,000 and Enterprise unlimited. The free trial gets Pro's credits. One credit is one answer, and an academy can set a lower monthly cap.":
-    "Все тарифы, с ежемесячными ИИ-кредитами: Starter 100, Pro 500, Business 2,000 и Enterprise без ограничений. В пробном периоде действуют кредиты тарифа Pro. Один кредит — один ответ, и академия может установить более низкий месячный лимит.",
+  "Every plan includes two monthly AI allowances. Sidekick credits: Starter 500, Pro 1,000, Business 3,000 and Enterprise 10,000 or more, and 300 during the free trial; a typical answer uses 2 or 3 credits. Video Analytics: Starter 1, Pro 2, Business 6 and Enterprise 20 or more match videos a month, each up to 2 hours of footage, and 1 during the trial. Unused allowance doesn't roll over, extra packs can be bought, and an academy can set a lower monthly cap.":
+    "В каждый план входят два ежемесячных лимита ИИ. Кредиты Sidekick: Starter 500, Pro 1 000, Business 3 000 и Enterprise от 10 000, а во время бесплатного пробного периода — 300; обычный ответ стоит 2–3 кредита. Видеоаналитика: Starter 1, Pro 2, Business 6 и Enterprise от 20 видео матчей в месяц, каждое до 2 часов записи, и 1 во время пробного периода. Неиспользованный лимит не переносится, можно докупить пакеты, а академия может установить более низкий месячный лимит.",
   "Seven kinds of output, each an editable draft that shows its source and that a person checks.":
     "Семь видов вывода, каждый — редактируемый черновик, который показывает источник и который проверяет человек.",
   "Before the day's sessions: what's on, where, which replies are still pending and one thing to plan for this week.":

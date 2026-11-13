@@ -49,6 +49,7 @@ export const assistantKeys = {
   /** AI credits (ADR 0038): the caller's month, the academy's view, operator spend / feedback. */
   myCredits: ["assistant", "ai-credits", "me"] as const,
   academyCredits: ["assistant", "ai-credits", "academy"] as const,
+  allowances: ["assistant", "ai-credits", "allowances"] as const,
   operatorSpend: (months: number) => ["assistant", "ai-operator", "spend", months] as const,
   operatorFeedback: (days: number) => ["assistant", "ai-operator", "feedback", days] as const,
   /** The Sidekick settings drawer's answer and the caller's own hint counters (plan §4, §5). */
@@ -97,6 +98,21 @@ export function useAcademyAiCredits(enabled = true) {
   return useQuery({
     queryKey: assistantKeys.academyCredits,
     queryFn: () => api.academyAiCredits(),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * The academy's two AI allowances this month (owners / admins): the Sidekick meter (credits) and
+ * the Video Analytics meter (videos), each with used / allowance / packs. A pool switched off is
+ * null. Every figure is the server's ledger.
+ */
+export function useAiAllowances(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.allowances,
+    queryFn: () => api.aiAllowances(),
     enabled,
     staleTime: 60_000,
   });

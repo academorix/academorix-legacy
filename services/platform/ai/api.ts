@@ -1,5 +1,5 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { AI_NOTICE_VERSION, aiCreditAllowance, aiTokenCreditAllowance } from "@academorix/domain";
+import { AI_NOTICE_VERSION, aiCreditAllowance } from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { config, tenancy } from "~encore/clients";
@@ -53,6 +53,7 @@ import {
   lockPeriod,
   maybeAlert,
   releaseHold,
+  sidekickAllowance,
   tokenPricedOn,
 } from "./ledger";
 import { costMicros, isPriced, modelNotConfigured } from "./prices";
@@ -183,10 +184,13 @@ export function creditSource(
   return allowance === null || used < allowance ? "plan" : "top_up";
 }
 
-/** Purchased AI credits left; a tenancy failure counts as none (the plan allowance holds). */
-async function topUpRemaining(): Promise<number> {
+/**
+ * Purchased AI credits left; a tenancy failure counts as none (the plan allowance holds). With
+ * token pricing on, tenancy first converts any old answer pack at 2.5 credits per answer.
+ */
+async function topUpRemaining(tokenPriced = false): Promise<number> {
   try {
-    return (await tenancy.aiTopUpBalance()).remaining;
+    return (await tenancy.aiTopUpBalance(tokenPriced ? { tokenPriced } : {})).remaining;
   } catch {
     return 0;
   }
@@ -439,8 +443,9 @@ async function admitPriced(
       `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
     );
   if (!isPriced(model)) throw APIError.failedPrecondition(modelNotConfigured(model));
-  // A tenancy failure reads as the trial's allowance (never "no limit").
-  const allowance = aiTokenCreditAllowance(await currentPlan());
+  // The plan's Sidekick credits (a trial its own 300; an operator's contract figure only raises
+  // it). A tenancy failure reads as Pro's allowance (never "no limit").
+  const allowance = await sidekickAllowance();
   const academyCap = cfg.monthlyCap;
   let fromTopUp = false;
   let holdId: string | null = null;
@@ -448,7 +453,7 @@ async function admitPriced(
     const hold = await holdCredit(a, {
       academyCap,
       allowance,
-      topUpsLeft: await topUpRemaining(),
+      topUpsLeft: await topUpRemaining(true),
       academyMemberCap: await academyMemberCap(a.tenantID),
       turnId: opts.turnId ?? null,
     });
@@ -629,7 +634,7 @@ export async function meterRow(
     // ADR 0038 §8: the part past the plan allowance comes out of top-ups, oldest-expiring first.
     if (charged.fromTopUp > 0) {
       const spent = await tenancy
-        .consumeAiTopUp({ count: charged.fromTopUp })
+        .consumeAiTopUp({ count: charged.fromTopUp, tokenPriced: true })
         .catch(() => ({ consumed: false }));
       if (!spent.consumed) warn("ai top-up credits not spent", { capability: req.capability });
     }

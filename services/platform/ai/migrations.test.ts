@@ -11,6 +11,7 @@ const TENANT_TABLES = [
   "ai_credit_alerts",
   "ai_credit_holds",
   "ai_external_usage",
+  "ai_video_usage",
 ];
 
 describe("ai migrations", () => {

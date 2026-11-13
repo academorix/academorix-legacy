@@ -5,7 +5,7 @@ import { Topic } from "encore.dev/pubsub";
  * credits (the smaller of its own cap and the plan allowance; `ai.credits.tokenPriced` on).
  * notifications tells each recipient (owners / admins who can edit academy settings or billing)
  * in-app and by email, never by push. Numbers only: never a member, a question or a child.
- * Published at most once per (tenant, month, threshold): `ai_credit_alerts` holds the key.
+ * Published at most once per (tenant, month, pool, threshold): `ai_credit_alerts` holds the key.
  */
 export interface AiCreditAlertV1 {
   version: 1;
@@ -22,6 +22,11 @@ export interface AiCreditAlertV1 {
   resetsAt: string;
   recipientUserIds: string[];
   occurredAt: string;
+  /**
+   * Which allowance (owner decision 2026-11-12): absent = the Sidekick credits (every message
+   * before the video pool); "video" = Video Analytics, where `used` / `limit` are videos.
+   */
+  pool?: "credits" | "video";
 }
 
 export const aiCreditAlert = new Topic<AiCreditAlertV1>("ai-credit-alert", {

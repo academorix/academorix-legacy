@@ -23,6 +23,8 @@ import { VIDEO_ASK_OFF, videoAskOn, videoAskTools } from "./agent/tools/video-as
  *   anything is read, whatever the flag says.
  * - Gate off (the academy's AI switch): refused before anything is read (no read, no model call).
  * - Per-child AI consent: a confirmed player without it is never named; with it, their first name.
+ * - Unnamed tracks (unconfirmed, opponents): no shirt number and no stats, in the read and in the
+ *   facts (C9, DPIA §6).
  * - Another academy's match, another team's coach: not_found.
  * The US-region path is driven with a stand-in region (no US region exists yet: tenancy's
  * DATA_REGIONS is `primary` only), everything else is real.
@@ -136,7 +138,8 @@ describe("ask about this match (ai.video.ask)", () => {
     expect(before).not.toContain("P3");
     expect(before).toContain('"playersWithoutAiConsent":1');
     expect(before).toMatch(/"clip":"\d\d:\d\d–\d\d:\d\d"/);
-    expect(before).toContain("(opponent)");
+    expect(before).toContain('"player":"an opponent"');
+    expect(before).not.toMatch(/#\d|\(opponent\)/);
     expect(before).not.toMatch(/ath_|fxt_|vmt_/);
     await safety.setConsent(
       { idempotencyKey: idem(), athleteId: A.p[3]!, kind: "ai", granted: true },
@@ -153,6 +156,22 @@ describe("ask about this match (ai.video.ask)", () => {
       events: { kind: string; side: string }[];
     };
     expect(shots.events.every((e) => e.kind === "shot" && e.side === "ours")).toBe(true);
+  });
+
+  it("the read carries a shirt number and stats only for a named track", async () => {
+    const r = await video_analysis.videoMatchEvents(
+      { fixtureId: A.fixtureId },
+      { authData: A.coach },
+    );
+    const tracks = r.match!.tracks;
+    const named = new Set(tracks.filter((t) => t.athleteId).map((t) => t.trackId));
+    // Only #4 (P3) is confirmed; the fake result measured every track, both teams.
+    expect(named.size).toBe(1);
+    expect(r.match!.metrics.length).toBeGreaterThan(0);
+    expect(r.match!.metrics.filter((x) => !named.has(x.trackId))).toEqual([]);
+    expect(tracks.filter((t) => !t.athleteId && t.shirtNumber !== null)).toEqual([]);
+    const model = JSON.stringify((await ask(caller(A), A.fixtureId)).model) as string;
+    expect(model).not.toMatch(/#\d|\(opponent\)/);
   });
 
   it("another academy's match and another team's coach: not_found", async () => {

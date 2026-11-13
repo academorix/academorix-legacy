@@ -10,8 +10,8 @@ import {
 
 /*
  * "Ask about this match" (`ai.video.ask`): the model's view of a match, pure. Names only with AI
- * consent, numbers for everyone else, opponents never named, no record id, clip ranges in the
- * facts. The gates (flag, US region, AI switch, minors) are proven in video-ask.test.ts (Encore).
+ * consent; everyone else (unconfirmed tracks, opponents) is "a player of ours" / "an opponent"
+ * with no shirt number and no stats; no record id; clip ranges in the facts. The gates (flag, US region, AI switch, minors) are proven in video-ask.test.ts (Encore).
  */
 
 const read: VideoAskRead = {
@@ -71,6 +71,10 @@ const read: VideoAskRead = {
       { trackId: "t2", metric: "distance_m", value: 1234.567, confidence: 0.9 },
       { trackId: "t3", metric: "distance_m", value: 999, confidence: 0.9 },
       { trackId: "t7", metric: "sprints", value: 3, confidence: 0.8 },
+      // An unconfirmed track of ours (a child whose guardian may have said no) and the opponent
+      // both have numbers measured: neither may reach the model (C9, DPIA §6).
+      { trackId: "t1", metric: "distance_m", value: 4321, confidence: 0.9 },
+      { trackId: "t1", metric: "sprints", value: 7, confidence: 0.9 },
     ],
     eventsLeftOut: 0,
   },
@@ -91,19 +95,38 @@ const facts = (allowed: string[], input = {}) =>
   };
 
 describe("videoAskFacts", () => {
-  it("names a confirmed player only with AI consent; others are numbers; opponents never named", () => {
+  it("names a confirmed player only with AI consent; nobody else has a number or stats", () => {
     const f = facts(["ath_p3"]);
     expect(f.events.map((e) => e.player)).toEqual([
       "Omar",
-      "#9 (opponent)",
+      "an opponent",
       "Omar",
       "a player of ours",
     ]);
     expect(JSON.stringify(f)).not.toContain("Sami");
     expect(JSON.stringify(f)).not.toMatch(/ath_|t\d/);
     expect(f.playersWithoutAiConsent).toBe(1);
-    expect(f.players.map((p) => p.player)).toEqual(["Omar", "#9 (opponent)"]);
+    expect(f.players.map((p) => p.player)).toEqual(["Omar"]);
     expect(f.players[0]!.stats.distance_m!.value).toBe(1234.57);
+  });
+
+  it("an unconfirmed track and an opponent: no shirt number, no stats, even when measured", () => {
+    for (const allowed of [[], ["ath_p3"], ["ath_p3", "ath_p4"]]) {
+      const f = facts(allowed);
+      const text = JSON.stringify(f);
+      expect(text).not.toMatch(/#\d/);
+      expect(text).not.toContain("opponent)");
+      // t1's 4321 m / 7 sprints and t7's 3 sprints are never in the facts.
+      expect(text).not.toContain("4321");
+      expect(f.players.every((p) => p.side === "ours" && !p.player.includes("player of"))).toBe(
+        true,
+      );
+      expect(f.players.map((p) => Object.keys(p.stats).includes("sprints"))).not.toContain(true);
+    }
+    // Asking by the number of an unnamed track finds nothing (ours or theirs).
+    expect(facts([], { shirtNumber: 1 }).eventsMatching).toBe(0);
+    expect(facts([], { shirtNumber: 9 }).eventsMatching).toBe(0);
+    expect(facts(["ath_p3"], { shirtNumber: 9, side: "theirs" }).players).toEqual([]);
   });
 
   it("each event carries its clip range, 5 s either side inside the video", () => {
@@ -114,7 +137,7 @@ describe("videoAskFacts", () => {
 
   it("filters by kind, side, shirt number and minutes", () => {
     expect(facts([], { kinds: ["shot"] }).events.map((e) => e.at)).toEqual(["05:00", "10:00"]);
-    expect(facts([], { side: "theirs" }).events.map((e) => e.player)).toEqual(["#9 (opponent)"]);
+    expect(facts([], { side: "theirs" }).events.map((e) => e.player)).toEqual(["an opponent"]);
     expect(facts(["ath_p3"], { shirtNumber: 4 }).events.map((e) => e.kind)).toEqual([
       "pass",
       "sprint",

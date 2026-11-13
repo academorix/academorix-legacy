@@ -10,9 +10,12 @@ import { z } from "zod";
  *
  * Who is named: a player of ours is a first name only when the coach confirmed the track, the
  * athlete still has a video analysis consent (video-analysis decides) AND their AI consent is a
- * yes (C9; for a child that is the guardian's). A confirmed player without AI consent is "a player
- * of ours" with no number and no stats, and only counted. Unconfirmed tracks are their shirt
- * number; the opponents are a number and "opponent", never a name. No record id reaches the model.
+ * yes (C9; for a child that is the guardian's). Only a named player has a shirt number and stats.
+ * Everyone else carries neither (C9, DPIA §6 and §3 step 12): a confirmed player without AI
+ * consent is "a player of ours" and only counted; an unconfirmed track (possibly a child whose
+ * guardian said no, whom a coach could tell from the roster by number) is "a player of ours"; an
+ * opponent (another club's child, no consent here) is "an opponent". No record id reaches the
+ * model.
  */
 
 /** The most events one answer reads (after the tool's filters), earliest first. */
@@ -55,7 +58,7 @@ export interface VideoAskRead {
 interface Who {
   label: string;
   side: string;
-  /** Stats may be shown (a named consented player, a numbered track, an opponent). */
+  /** A named player (confirmed, video-consented, AI-allowed): shirt number and stats may be shown. */
   stats: boolean;
 }
 
@@ -74,7 +77,6 @@ export function videoAskFacts(
       who.set(t.trackId, { label: "referee", side: "none", stats: false });
       continue;
     }
-    const num = t.shirtNumber !== null ? `#${t.shirtNumber}` : null;
     if (t.side === "ours" && t.athleteId) {
       if (allowed.has(t.athleteId) && t.firstName) {
         who.set(t.trackId, { label: t.firstName, side: "ours", stats: true });
@@ -84,14 +86,11 @@ export function videoAskFacts(
       }
       continue;
     }
+    // Not named: no shirt number and no stats, whoever it is.
     if (t.side === "ours")
-      who.set(t.trackId, { label: num ?? "a player of ours", side: "ours", stats: num !== null });
+      who.set(t.trackId, { label: "a player of ours", side: "ours", stats: false });
     else if (t.side === "theirs")
-      who.set(t.trackId, {
-        label: num ? `${num} (opponent)` : "an opponent",
-        side: "theirs",
-        stats: num !== null,
-      });
+      who.set(t.trackId, { label: "an opponent", side: "theirs", stats: false });
     else who.set(t.trackId, { label: "unknown player", side: "unknown", stats: false });
   }
   const from = input.fromMinute !== undefined ? input.fromMinute * 60_000 : 0;

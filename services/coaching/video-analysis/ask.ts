@@ -28,7 +28,9 @@ import type { VideoMatchEventsWire } from "./wire";
  * video. The coach of the fixture's team only (competition's answer, as the caller; anyone else,
  * in this academy or another, gets not_found). A track carries an athlete only when a coach
  * confirmed it and the athlete still has a video analysis consent; the assistant then applies the
- * child's AI consent before anything reaches a model. Off: not_found.
+ * child's AI consent before anything reaches a model. Only such a track keeps its shirt number and
+ * its metrics in the answer: an unconfirmed track (maybe a child whose guardian said no) and the
+ * opponents (no consent here) come back as a side and a role only (DPIA §6). Off: not_found.
  */
 
 const MAX_EVENTS = 2000;
@@ -74,6 +76,14 @@ export const videoMatchEvents = api(
         a,
         ids.filter((t) => t.athleteId).map((t) => t.athleteId as string),
       );
+      // Named: confirmed, ours, video-consented, on the roster. Only these keep a number or stats.
+      const isNamed = (t: (typeof ids)[number]) =>
+        !!t.athleteId &&
+        !!t.confirmedAt &&
+        t.teamSide === m.teamSide &&
+        consented.has(t.athleteId as string) &&
+        firstNames.has(t.athleteId as string);
+      const namedTracks = new Set(ids.filter(isNamed).map((t) => t.trackId));
       return {
         fixtureId: f.fixtureId,
         match: {
@@ -83,12 +93,7 @@ export const videoMatchEvents = api(
           durationS: m.durationS ?? 0,
           tracks: ids.map((t) => {
             const ath = (t.athleteId as string | null) ?? null;
-            const named =
-              ath !== null &&
-              !!t.confirmedAt &&
-              t.teamSide === m.teamSide &&
-              consented.has(ath) &&
-              firstNames.has(ath);
+            const named = namedTracks.has(t.trackId);
             return {
               trackId: t.trackId,
               side:
@@ -98,9 +103,9 @@ export const videoMatchEvents = api(
                     ? "theirs"
                     : "unknown",
               role: t.role,
-              shirtNumber: t.shirtNumber ?? null,
+              shirtNumber: named ? (t.shirtNumber ?? null) : null,
               athleteId: named ? ath : null,
-              firstName: named ? firstNames.get(ath)! : null,
+              firstName: named ? firstNames.get(ath!)! : null,
             };
           }),
           events: events.map((e) => ({
@@ -112,6 +117,7 @@ export const videoMatchEvents = api(
             confidence: e.confidence,
           })),
           metrics: metrics
+            .filter((x) => namedTracks.has(x.trackId))
             .filter((x) => statsOn || !VIDEO_PLAYER_STATS_METRICS.includes(x.metric as never))
             .map((x) => ({
               trackId: x.trackId,

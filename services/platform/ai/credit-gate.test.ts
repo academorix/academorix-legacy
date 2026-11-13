@@ -176,7 +176,11 @@ describe("plan allowance, then top-ups, then pause", () => {
     const r = await gen(P.coach);
     expect(r.credits).toBe(1);
     // The old 100-answer pack became 250 credits (2.5 per answer) when token pricing read it.
-    expect((await tenancy.aiTopUpBalance({}, { authData: P.owner })).remaining).toBe(249);
+    // Read in credits: a read without token pricing counts answer packs only (none left here).
+    expect(
+      (await tenancy.aiTopUpBalance({ tokenPriced: true }, { authData: P.owner })).remaining,
+    ).toBe(249);
+    expect((await tenancy.aiTopUpBalance({}, { authData: P.owner })).remaining).toBe(0);
     const row = await withTenant(await getOrm(), { tenantID: P.tenantId }, (em) =>
       em.findOneOrFail(AiUsageRow, { id: r.id }),
     );

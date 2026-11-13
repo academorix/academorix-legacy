@@ -193,6 +193,62 @@ describe("Sidekick packs (billing.packs.sidekick + ai.credits.tokenPriced)", () 
   });
 });
 
+describe("token pricing switched off again after a conversion (a pilot rolled back)", () => {
+  let R: Academy;
+  const left = async (tokenPriced: boolean) =>
+    (await tenancy.aiTopUpBalance(tokenPriced ? { tokenPriced } : {}, { authData: R.owner }))
+      .remaining;
+  const packs = async () =>
+    withTenant(await getOrm(), { tenantID: R.tenantId }, (em) =>
+      em.execute<{ pack: string; credits: number; used: number }[]>(
+        `SELECT pack, credits, used FROM ai_credit_top_ups ORDER BY pack, credits`,
+      ),
+    );
+  beforeAll(async () => {
+    R = await academy("apr");
+    await flag(R.tenantId, "ai.credits.tokenPriced", true);
+    await flag(R.tenantId, "billing.packs.sidekick", true);
+    await answerPack(R, 60); // 40 answers → 100 credits, converted by this token-priced read
+    await left(true);
+    await buyCredits(R, "sidekick_500");
+    await flag(R.tenantId, "ai.credits.tokenPriced", false);
+    await flag(R.tenantId, "billing.packs.sidekick", false);
+  });
+
+  it("credits are never counted or spent as answers; they wait untouched", async () => {
+    expect(await left(false)).toBe(0);
+    expect((await billing(R)).aiTopUps.remaining).toBe(0);
+    expect(await tenancy.consumeAiTopUp({ count: 1 }, { authData: R.coach })).toEqual({
+      consumed: false,
+      spent: 0,
+    });
+    expect(await packs()).toEqual([
+      { pack: "ai_100", credits: 100, used: 0 },
+      { pack: "sidekick_500", credits: 500, used: 0 },
+    ]);
+  });
+
+  it("an answer pack bought after the rollback is spent in answers; the credits stay as they were", async () => {
+    await answerPack(R, 90); // 10 answers, never converted
+    expect(await left(false)).toBe(10);
+    expect(await tenancy.consumeAiTopUp({ count: 1 }, { authData: R.coach })).toEqual({
+      consumed: true,
+      spent: 1,
+    });
+    expect(await left(false)).toBe(9);
+    expect(await packs()).toEqual([
+      { pack: "ai_100", credits: 100, used: 0 },
+      { pack: "ai_100", credits: 100, used: 91 },
+      { pack: "sidekick_500", credits: 500, used: 0 },
+    ]);
+  });
+
+  it("token pricing back on: the waiting credits count again, and the new pack converts once", async () => {
+    await flag(R.tenantId, "ai.credits.tokenPriced", true);
+    expect(await left(true)).toBe(100 + 500 + 22); // 9 answers left → 22 credits (rounded down)
+  });
+});
+
 describe("Video Analytics packs (billing.packs.video)", () => {
   let V: Academy;
   let W: Academy;

@@ -38,7 +38,10 @@ import { subscriptionRow } from "./subscription-row";
  * (sidekick_500 / _2000 / _10000, on sale only with `billing.packs.sidekick` and
  * `ai.credits.tokenPriced` on). With token pricing on, the AI gate asks with `tokenPriced: true`
  * and every answer pack left converts once at 2.5 credits per answer (`convertAnswerPacks`).
- * With it off nothing converts and every read is exactly as before.
+ * With it off nothing converts, and only packs still counted in ANSWERS are read or spent
+ * (`unitFilter`): an answer pack never converted. A converted pack and a Sidekick pack are
+ * counted in CREDITS, so if token pricing is switched off again for an academy (a pilot rolled
+ * back) they wait, untouched, until it is back on; they are never spent one per answer.
  *
  * A pack is granted once per paid Checkout Session (`source_ref` unique): at once by the fake
  * provider, by the signed `checkout.session.completed` webhook on Stripe (billing.ts).
@@ -77,6 +80,16 @@ export async function convertAnswerPacks(em: EntityManager): Promise<number> {
   return rows.length;
 }
 
+const ANSWER_PACKS_IN = `pack IN (${AI_TOP_UP_PACK_IDS.map((id) => `'${id}'`).join(", ")})`;
+
+/**
+ * The packs a read or a spend may use, by unit. Token pricing on: every pack (old answer packs
+ * are converted to credits first). Off: answer packs never converted only, so a credit is never
+ * spent or counted as an answer.
+ */
+export const unitFilter = (tokenPriced: boolean): string =>
+  tokenPriced ? "" : ` AND converted_at IS NULL AND ${ANSWER_PACKS_IN}`;
+
 export async function topUpBalance(
   em: EntityManager,
   now = new Date(),
@@ -86,7 +99,7 @@ export async function topUpBalance(
   const rows = await em.execute<{ remaining: string | number | null; next: Date | null }[]>(
     `SELECT COALESCE(SUM(credits - used), 0) AS remaining, MIN(expires_at) AS next
        FROM ai_credit_top_ups
-      WHERE used < credits AND expires_at > ?`,
+      WHERE used < credits AND expires_at > ?${unitFilter(opts.tokenPriced === true)}`,
     [now.toISOString()],
   );
   const r = rows[0];
@@ -300,14 +313,16 @@ export const consumeAiTopUp = api(
       const count = Math.min(10_000, Math.max(1, Math.trunc(req.count ?? 1)));
       const spent = await withTenant(await getOrm(), a, async (em) => {
         // Token pricing on: old answer packs are credits by now (2.5 per answer), never answers.
-        if (req.tokenPriced === true) await convertAnswerPacks(em);
+        // Off: answer packs only (`unitFilter`); credits are never spent one per answer.
+        const tokenPriced = req.tokenPriced === true;
+        if (tokenPriced) await convertAnswerPacks(em);
         let left = count;
         // Oldest-expiring pack first; each pack gives what it has, under a row lock.
         while (left > 0) {
           const rows = await em.execute<{ taken: number | string }[]>(
             `WITH pack AS (
                SELECT id, LEAST(credits - used, ?) AS take FROM ai_credit_top_ups
-                WHERE used < credits AND expires_at > now()
+                WHERE used < credits AND expires_at > now()${unitFilter(tokenPriced)}
                 ORDER BY expires_at, purchased_at
                 LIMIT 1 FOR UPDATE SKIP LOCKED)
              UPDATE ai_credit_top_ups t SET used = t.used + pack.take

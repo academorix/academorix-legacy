@@ -7,7 +7,7 @@
  *   and `siteSettings-en` (import with `--missing`);
  * - `seed/landing-en-replace.ndjson` — the English documents changed since the first import
  *   (`REPLACE_EN`; import with `--replace`);
- * - one file per entry of `CHANGE_SETS` (`seed/change-*.ndjson`) — a small change set: named
+ * - one file per entry of `CHANGE_SETS` (`seed/change-*.ndjson`, `seed/cutover-*.ndjson`) — a change set: named
  *   English documents with their Arabic twins and metadata, to import one change alone;
  * - `seed/landing-ar-full.ndjson` — the Arabic draft of **every** English document (built from the
  *   dictionaries in `content/ar/*`; `<type>-<slug>-ar`, `navigation-ar`, `siteSettings-ar`) plus a
@@ -136,7 +136,7 @@ const REPLACE_EN = new Set([
 
 /**
  * Small change sets, each written to its own file: the English documents named here, their
- * Arabic twins (`<id>-ar`) and their `translation.metadata`. Import one with `--replace` to ship
+ * Arabic twins (`arabicIdOf`) and their `translation.metadata`. Import one with `--replace` to ship
  * that change alone; `landing-en-replace.ndjson` and `landing-ar-full.ndjson` carry far more
  * (safety, trust, legal, AI, pricing, site settings) and must not be imported for a small change.
  */
@@ -147,7 +147,28 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // residency, hosting or legal text. Diff the live page-home / page-home-ar first: `--replace`
   // discards Studio edits made since the last import.
   "change-2026-11-14-home.ndjson": ["page-home"],
+  // NOT BEFORE PRODUCTION RUNS IN me-central-1 (owner rule: personal data stays in the UAE;
+  // docs/HANDOVER.md 5.1: production is on Encore Cloud until the cutover). Hosting stated as the
+  // UAE (AWS me-central-1) on /safety, /trust (residency, backups, sub-processors: AWS, Encore
+  // Cloud for deployment and tracing only, Amazon Bedrock), the residency labels in site settings
+  // and the legal drafts (terms, privacy, DPA: counsel review first); /ai as in the repo (stored
+  // in the UAE; AI processed by the Claude API in the US, or Amazon Bedrock in the EU). On the
+  // same day: regenerate and deploy the public help corpus (it is built from these pages); the
+  // flag `ai.publicHelp` stays off until production runs in me-central-1; and send academies the
+  // sub-processor change notice the DPA promises before the change.
+  "cutover-uae-residency.ndjson": [
+    "page-safety",
+    "page-trust",
+    "siteSettings-en",
+    "legal-terms",
+    "legal-privacy",
+    "legal-dpa",
+    "page-ai",
+  ],
 };
+
+/** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */
+const arabicIdOf = (id: string) => (id.endsWith("-en") ? `${id.slice(0, -3)}-ar` : `${id}-ar`);
 /**
  * Documents that were imported before and no longer exist in the snapshot. A human deletes
  * them after the imports (the seed prints the command); an import never deletes anything.
@@ -559,8 +580,8 @@ for (const b of all) {
 for (const [file, ids] of Object.entries(CHANGE_SETS))
   for (const id of ids) {
     if (!english.some((b) => b.doc._id === id)) errors.push(`${file}: no English document ${id}`);
-    if (!arabic.some((b) => b.doc._id === `${id}-ar`))
-      errors.push(`${file}: no Arabic twin ${id}-ar`);
+    if (!arabic.some((b) => b.doc._id === arabicIdOf(id)))
+      errors.push(`${file}: no Arabic twin ${arabicIdOf(id)}`);
   }
 
 for (const w of warnings) console.warn(`  warning: ${w}`);
@@ -577,7 +598,7 @@ function changeSet(ids: readonly string[]): Json[] {
   const idOf = (d: unknown) => (d as { _id: string })._id;
   return [
     ...english.filter((b) => ids.includes(b.doc._id)).map((b) => b.doc),
-    ...arabic.filter((b) => ids.some((id) => b.doc._id === `${id}-ar`)).map((b) => b.doc),
+    ...arabic.filter((b) => ids.some((id) => b.doc._id === arabicIdOf(id))).map((b) => b.doc),
     ...metadata.filter((m) => ids.some((id) => idOf(m) === `translation-metadata-${id}`)),
   ];
 }

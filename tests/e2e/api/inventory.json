@@ -104165,8 +104165,8 @@
       "additionalProperties": {
        "type": "string",
        "enum": [
-        "read",
-        "full"
+        "full",
+        "read"
        ]
       },
       "nullable": true
@@ -104275,8 +104275,8 @@
         "additionalProperties": {
          "type": "string",
          "enum": [
-          "read",
-          "full"
+          "full",
+          "read"
          ]
         },
         "nullable": true
@@ -104346,8 +104346,8 @@
         "additionalProperties": {
          "type": "string",
          "enum": [
-          "read",
-          "full"
+          "full",
+          "read"
          ]
         },
         "nullable": true
@@ -104443,8 +104443,8 @@
          "additionalProperties": {
           "type": "string",
           "enum": [
-           "read",
-           "full"
+           "full",
+           "read"
           ]
          },
          "nullable": true
@@ -104550,8 +104550,8 @@
       "additionalProperties": {
        "type": "string",
        "enum": [
-        "read",
-        "full"
+        "full",
+        "read"
        ]
       }
      }
@@ -104598,8 +104598,8 @@
         "additionalProperties": {
          "type": "string",
          "enum": [
-          "read",
-          "full"
+          "full",
+          "read"
          ]
         },
         "nullable": true
@@ -130661,8 +130661,8 @@
      "renderer": {
       "type": "string",
       "enum": [
-       "v2",
-       "classic"
+       "classic",
+       "v2"
       ],
       "nullable": true
      },
@@ -131609,8 +131609,8 @@
      "renderer": {
       "type": "string",
       "enum": [
-       "v2",
-       "classic"
+       "classic",
+       "v2"
       ],
       "nullable": true
      },
@@ -132546,8 +132546,8 @@
      "renderer": {
       "type": "string",
       "enum": [
-       "v2",
-       "classic"
+       "classic",
+       "v2"
       ],
       "nullable": true
      },
@@ -133943,8 +133943,8 @@
      "renderer": {
       "type": "string",
       "enum": [
-       "v2",
-       "classic"
+       "classic",
+       "v2"
       ],
       "nullable": true
      },
@@ -142274,8 +142274,8 @@
             "type": "string",
             "enum": [
              "open",
-             "full",
-             "few"
+             "few",
+             "full"
             ],
             "nullable": true
            },
@@ -143003,8 +143003,8 @@
               "type": "string",
               "enum": [
                "open",
-               "full",
-               "few"
+               "few",
+               "full"
               ],
               "nullable": true
              },
@@ -243424,8 +243424,8 @@
          "type": "string",
          "enum": [
           "open",
-          "full",
-          "few"
+          "few",
+          "full"
          ],
          "nullable": true
         }

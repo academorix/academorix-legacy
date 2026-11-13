@@ -30,6 +30,17 @@ import {
 
 const UPLOAD_TTL_S = 15 * 60;
 
+/**
+ * The slot's owner: a match under analysis (`vmt_`) or, for trial-day assessment
+ * (video.trialDay), a trial session's video (`vts_`). Both are video-analysis records; anything
+ * else is refused.
+ */
+function checkVideoOwner(ownerId: string): void {
+  if (typeof ownerId === "string" && ownerId.startsWith("vts_"))
+    fromPublicId("videoTrialSession", ownerId);
+  else fromPublicId("videoMatch", ownerId);
+}
+
 /** Bytes the academy keeps (inside `withTenant`); quarantined files were removed from the bucket. */
 async function storedBytes(em: EntityManager): Promise<number> {
   const [r] = await em.execute<{ used: string }[]>(
@@ -68,7 +79,7 @@ export const requestVideoUpload = api(
   }): Promise<VideoUploadWire> =>
     guard(async () => {
       const a = tenantCaller();
-      fromPublicId("videoMatch", req.ownerId);
+      checkVideoOwner(req.ownerId);
       if (!(VIDEO_UPLOAD_MIMES as readonly string[]).includes(req.mime))
         throw APIError.invalidArgument("Upload an MP4 or MOV video");
       if (!Number.isInteger(req.sizeBytes) || req.sizeBytes <= 0)
@@ -174,7 +185,7 @@ export const purgeMatchVideo = api(
   async (req: { tenantId: string; ownerId: string }): Promise<{ removed: number }> =>
     guard(async () => {
       fromPublicId("tenant", req.tenantId);
-      fromPublicId("videoMatch", req.ownerId);
+      checkVideoOwner(req.ownerId);
       return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
         const rows = await em.find(FileRow, { ownerId: req.ownerId, purpose: MATCH_VIDEO_PURPOSE });
         for (const f of rows)

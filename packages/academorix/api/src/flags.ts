@@ -899,6 +899,20 @@ export const CAPABILITY_FLAGS = {
    */
   "ai.video.ask": offEverywhere("Academorix AI: ask about a match video", true),
   /**
+   * Player highlight reels (AI scope wave 2): after a coach approves a match analysis, clips of
+   * each confirmed, video-consented player (everyone else blurred), joined into a reel a coach
+   * approves before that player's family sees it. Off: every highlight endpoint is not_found and
+   * nothing is cut.
+   */
+  "video.highlights": offEverywhere("Video: player highlight reels", true),
+  /**
+   * Trial-day assessment from video (AI scope wave 2): an academy films a trial session; trialists
+   * whose guardian (or who, as adults) recorded a video consent on the trial get clips and stats
+   * next to the coach's outcome, for registrations.review staff only; everyone else is blurred.
+   * Needs video.analysis. Off: every trial video endpoint is not_found and nothing is stored.
+   */
+  "video.trialDay": offEverywhere("Video: trial-day assessment", true),
+  /**
    * Brand import from the academy's public website (docs/plans/ai-assistant-phases-2026-11-11.md
    * item 12): `POST /tenancy/branding/import-preview` asks context.dev (formerly Brand.dev) for the
    * site's public brand and answers a proposal that nothing saves. Off everywhere: the endpoint

@@ -477,6 +477,18 @@ tags: [tour, coach]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-coach-invite-friend
+- openLink: academorix://match/highlights-queue
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-match-highlights-queue
 - openLink: academorix://medical/team
 - runFlow:
     when:

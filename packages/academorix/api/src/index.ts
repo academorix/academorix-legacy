@@ -34,6 +34,8 @@ export * from "./commerce";
 export * from "./session-units";
 export * from "./wearables";
 export * from "./video";
+export * from "./highlights";
+export * from "./trial-video";
 export * from "./studio";
 export * from "./audit";
 export * from "./front-desk";

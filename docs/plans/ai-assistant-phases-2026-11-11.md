@@ -932,6 +932,10 @@ Then: one test pass over everything, one independent safety review (the workflow
   - AI scope wave 2, video core (w2-studio-moment-ask, 2026-11-13), ar + ru DRAFT for native read:
     `console.video.moment.*` (22 keys), `console.video.ask.{action,prompt}`,
     `mobile.video.moment.*` (17 keys), `mobile.video.ask.action`.
+  - AI scope wave 2, player highlight reels (2026-11-12), ar + ru DRAFT for native read: every
+    `console.video.highlights.*` and `mobile.video.highlights.*` key.
+  - AI scope wave 2, trial-day assessment from video (2026-11-13), ar + ru DRAFT for native read:
+    every `console.trialVideo.*` key.
 - Item 12 brand import UI: built on Settings → Branding in phase 4 s5 (`brand-import-card.tsx`); onboarding entry still left for the onboarding owner. Was: a "Import from website" entry point
   shown only while the operator flag is on, calling `useBrandImportPreview`, showing the proposal
   and saving kept fields through `useSaveTenantTheme` (copy a kept logo into the academy's own

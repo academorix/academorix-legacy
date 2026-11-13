@@ -27,6 +27,17 @@ import { isSanitizedSvg, MAX_SVG_BYTES, SVG_MIME } from "./svg-sanitize";
 import { issueUploadUrl } from "./upload";
 import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
 
+/** Highlight clips and reels (video.highlights): private, signed only through their owner. */
+export const HIGHLIGHT_PURPOSES: ReadonlySet<string> = new Set([
+  "highlight_clip",
+  "highlight_reel",
+  // Trial-day assessment (video.trialDay): a trialist's blurred clip, owned by the assessment;
+  // signed only through video-analysis after it checked registrations.review and the consent.
+  "trial_clip",
+]);
+/** A reel is at most 90 s; 40 MB covers it at the clip step's bitrate. */
+const HIGHLIGHT_MAX_BYTES = 40 * 1024 * 1024;
+
 /*
  * Uploads: `requestUpload` checks type (PDF / images) and size (≤ 10 MB) against the domain rule,
  * records a pending row and returns a single-use PUT URL on our own API (15 minutes, `upload.ts`;
@@ -492,7 +503,12 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     (f.purpose === "safeguarding_evidence" &&
       f.ownerId !== null &&
       !f.readers.includes(a.userID)) ||
-    f.purpose === MATCH_VIDEO_PURPOSE;
+    f.purpose === MATCH_VIDEO_PURPOSE ||
+    // A highlight clip / reel (video.highlights) or a trial clip is signed only through its
+    // owner, video-analysis (`ownedFileUrl`), which checks the coach, the family and the consent
+    // of everyone left visible on every read; never by the generic route, not even for its
+    // uploader.
+    HIGHLIGHT_PURPOSES.has(f.purpose);
   return allowed && !sealed;
 }
 
@@ -731,6 +747,13 @@ const GENERATED: Record<string, readonly string[]> = {
   // permission bypass), and removed after a day (`exports.ts`).
   export: ["text/csv", "text/plain"],
   link_preview: ["image/jpeg", "image/png", "image/webp"],
+  // Player highlight reels (video.highlights): blurred clips and the joined reel, owned by the
+  // reel (video-analysis); removed on rejection, consent withdrawal and the season's end.
+  highlight_clip: ["video/mp4"],
+  highlight_reel: ["video/mp4"],
+  // Trial-day assessment (video.trialDay): one trialist's blurred clip, owned by the assessment
+  // (video-analysis); removed on consent withdrawal and when the trial's retention ends.
+  trial_clip: ["video/mp4"],
 };
 const GENERATED_MAX_BYTES = 10 * 1024 * 1024;
 /** An export is a day's temporary file, not kept storage: a larger cap and no plan allowance. */
@@ -760,7 +783,12 @@ export const storeGenerated = api(
         );
       const bytes = Buffer.from(req.base64, "base64");
       const isExport = req.purpose === EXPORT_PURPOSE;
-      if (bytes.length === 0 || bytes.length > (isExport ? EXPORT_MAX_BYTES : GENERATED_MAX_BYTES))
+      const max = isExport
+        ? EXPORT_MAX_BYTES
+        : HIGHLIGHT_PURPOSES.has(req.purpose)
+          ? HIGHLIGHT_MAX_BYTES
+          : GENERATED_MAX_BYTES;
+      if (bytes.length === 0 || bytes.length > max)
         throw coded.invalidArgument(
           "files_generated_file_is_empty_or_too",
           "generated file is empty or too large",

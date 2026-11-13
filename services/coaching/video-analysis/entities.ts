@@ -1,6 +1,9 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
+import { HIGHLIGHT_ENTITIES } from "./highlight-entities";
+import { TRIAL_ENTITIES } from "./trial-entities";
+
 /*
  * video-analysis' tables (migration 1_video.up.sql), all tenant-owned (RLS ENABLE + FORCE).
  * Structured numbers only: no frames, images, crops, face data or video. The raw video is a
@@ -200,4 +203,6 @@ export const ENTITIES = [
   VideoTrackHeatmapRow,
   VideoVenueCalibrationRow,
   VideoTrackPathRow,
+  ...HIGHLIGHT_ENTITIES,
+  ...TRIAL_ENTITIES,
 ];

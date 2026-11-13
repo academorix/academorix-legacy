@@ -167,6 +167,8 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "progress.goal_updated": OPT_IN,
   "progress.note_shared": OPT_IN,
   "progress.report_ready": OPT_IN,
+  // "A new highlight reel is ready": no child's name, opt-in like the other progress notices.
+  "progress.highlight_reel_ready": OPT_IN,
   "progress.award_issued": OPT_IN,
   "progress.wearable_reconnect": OPT_IN,
   "progress.return_to_play_update": NONE, // special category

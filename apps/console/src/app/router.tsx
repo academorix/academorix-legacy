@@ -109,6 +109,10 @@ const Trials = named(trialsPage, "TrialsView");
 const TrialInviteFlow = named(trialsPage, "TrialInviteRoute");
 const TrialSlotCreate = named(trialsPage, "TrialSlotCreateRoute");
 const TrialCandidate = named(trialsPage, "TrialCandidateRoute");
+const TrialVideo = named(
+  () => import("@/components/dashboard/trials/trial-video"),
+  "TrialVideoRoute",
+);
 const privateSessionsPage = () =>
   import("@/components/dashboard/private-sessions/private-sessions-view");
 const PrivateSessions = named(privateSessionsPage, "PrivateSessionsView");
@@ -430,6 +434,8 @@ const MatchVideoReview = named(() => import("@/components/dashboard/video"), "Ma
 const Ladders = named(competition, "LaddersView");
 const LadderCreate = named(competition, "LadderCreateRoute");
 const LadderDetail = named(competition, "LadderDetailRoute");
+// Player highlight reels (behind `video.highlights`): the coach's approval queue.
+const HighlightQueue = named(() => import("@/components/dashboard/video"), "HighlightQueueRoute");
 const StudioLineup = named(
   () => import("@/components/studio/lineup-builder"),
   "LineupBuilderRoute",
@@ -871,6 +877,10 @@ export const routes: RouteObject[] = [
           },
           { path: "competition/standings", element: page("nav.item.standings", <Standings />) },
           {
+            path: "competition/video/highlights",
+            element: page("console.video.highlights.title", <HighlightQueue />),
+          },
+          {
             path: "competition/video/:fixtureId",
             element: page("console.video.title", <MatchVideoReview />),
           },
@@ -950,6 +960,8 @@ export const routes: RouteObject[] = [
             children: [
               { path: "invite", element: <TrialInviteFlow /> },
               { path: "sessions/new", element: <TrialSlotCreate /> },
+              // Trial-day video (video.trialDay): the session's footage, reviewers only.
+              { path: "sessions/:slotId/video", element: <TrialVideo /> },
               { path: ":candidateId", element: <TrialCandidate /> },
             ],
           },

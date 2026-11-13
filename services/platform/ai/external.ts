@@ -21,7 +21,14 @@ import { gpuCostMicros } from "./prices";
  */
 
 /** Capabilities that may be metered here (a closed list). */
-export const EXTERNAL_CAPABILITIES = ["video.analysis"] as const;
+export const EXTERNAL_CAPABILITIES = [
+  "video.analysis",
+  // Player highlight reels (video.highlights): the clip step's GPU seconds, ref = the cut's id.
+  "video.highlights",
+  // Trial-day assessment (video.trialDay): the trial session's analysis (ref = the session id)
+  // and the clip step (ref = the first assessment's id).
+  "video.trialDay",
+] as const;
 /**
  * The local fake runner's GPU seconds are metered like real ones, under their own provider;
  * "gpu-local" is the real worker on a developer machine (runner "rfdetr", w2).

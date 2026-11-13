@@ -56,6 +56,7 @@ import { TrialStageBoard } from "./trial-board";
 import { fieldHelp } from "../help/registry";
 import { useEnrollmentLabels } from "../enrollment/kit";
 import { useAllOfLevel } from "@academorix/tenancy";
+import { TrialistVideoSection, TrialVideoConsentSection, TrialVideoLink } from "./trial-video";
 
 // Trial chips: tone + icon + word, never colour alone (S7).
 type ChipStyle = { tone: ChipTone; icon: typeof CircleInfo };
@@ -336,6 +337,7 @@ function Sessions({
                   })}
                   {s.past ? ` · ${t("console.enrollment.trials.came", { count: s.attended })}` : ""}
                 </span>
+                <TrialVideoLink slotId={s.id} />
                 {board.can.invite && !s.past && !full ? (
                   <Button
                     className="min-h-11 sm:min-h-9"
@@ -620,6 +622,8 @@ export function TrialCandidateRoute() {
                 </p>
               )}
             </DrawerSection>
+            <TrialVideoConsentSection c={c} />
+            <TrialistVideoSection candidateId={c.id} />
             {c.registrationId ? (
               <DrawerSection title={t("console.enrollment.trials.registration")}>
                 {teamScoped ? (

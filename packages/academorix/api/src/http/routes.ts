@@ -39,6 +39,8 @@ import { INVITES_ROUTES } from "./routes-invites";
 import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
 import { VIDEO_ROUTES } from "./routes-video";
+import { HIGHLIGHT_ROUTES } from "./routes-highlights";
+import { TRIAL_VIDEO_ROUTES } from "./routes-trial-video";
 import { VERIFICATION_ROUTES } from "./routes-verification";
 import { WORKFLOW_ROUTES } from "./routes-workflows";
 import { OCR_ROUTES } from "./routes-ocr";
@@ -1700,6 +1702,12 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Video analysis (phase 5a, ADR 0041): matches, signed upload, identities, approval, summary.
   ...VIDEO_ROUTES,
+  // Player highlight reels (video.highlights): cut, coach queue / review / single-use approval,
+  // the family's reels and five-minute playback links (routes-highlights.ts).
+  ...HIGHLIGHT_ROUTES,
+  // Trial-day assessment (video.trialDay): trial session video, consented trialists' clips and
+  // stats for registration reviewers, five-minute clip links, retention (routes-trial-video.ts).
+  ...TRIAL_VIDEO_ROUTES,
 
   // Finance: expenses (setup, list, submit, categories, recurring) and payroll (profiles,
   // preview, runs, adjustments, approve, export, paid). saveVendor / decide / pay stay above.

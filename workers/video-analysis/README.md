@@ -54,6 +54,29 @@ The real pipeline adds `requirements-ml.txt` (pinned; installed only into the lo
 | ffmpeg / ffprobe (subprocess, not a Python dependency) | LGPL build in the image |
 | Fine-tuned weights (`rfdetr-small-football-v2`) | ours, from the Apache-2.0 RF-DETR Small base; see ADR 0042 "Components and licences" |
 
+## Highlight clip step (`video.highlights`)
+
+`worker/clips.py` + `worker/highlights_main.py`: a `HighlightJobSpecV1` (mirror of
+`packages/academorix/domain/src/video/highlights.ts`: reels, clip windows, the track ids to keep;
+never an athlete id or a name), the raw video inside the job and the tracking stage's person boxes
+(`TrackBoxes`, built with `boxes_from_tracks` from the analysis' numbered tracks plus the detections
+no track took) in; blurred MP4 clips, one joined reel per player and a `HighlightResultV1` out.
+
+- Everyone not on the keep list is blurred (box blur over the padded box, joined per track over
+  one-second buckets); people matched to no track are blurred; a moment with no box data is blurred
+  as a whole picture; audio is dropped.
+- `check_result` refuses a result that left anyone visible who was not kept, or blurred the featured
+  player (the backend checks the same with `checkHighlightResult` and stores nothing of a refused
+  result).
+- ffmpeg runs as a subprocess (LGPL build). Encoders: `libopenh264` (BSD), `h264_nvenc`, else
+  `mpeg4`; never `libx264` / `libx265` (GPL).
+- The backend's `BatchClipRunner` refuses until the video DPIA (section 14) is signed; locally the
+  tests cut synthetic `testsrc2` video only, never academy footage.
+
+```bash
+.venv/bin/python -m worker.highlights_main --job spec.json --video match.mp4 --boxes boxes.json --out-dir out/
+```
+
 ## Contract
 
 - Input: a job spec (`tests/job-spec-v1.json` is the fixture): job id, private object key, duration,

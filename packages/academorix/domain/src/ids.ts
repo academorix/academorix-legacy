@@ -420,6 +420,24 @@ export const ID_PREFIX = {
   videoTrackPath: "vtk",
   /** AI: one externally metered unit of work (GPU seconds for a video job), priced in credits. */
   aiExternalUsage: "aex",
+  // --- player highlight reels (AI scope wave 2, video.highlights) ---
+  /** Video: one player's highlight reel from an analysed match (coach-approved before families see it). */
+  highlightReel: "vhr",
+  /** Video: one clip of a highlight reel (a window around one moment, others blurred). */
+  highlightClip: "vhc",
+  /** Video: one athlete featured in or left visible in a highlight reel (consent re-checked). */
+  highlightPerson: "vhp",
+  // --- trial-day assessment from video (AI scope wave 2, video.trialDay) ---
+  /** Video: one trial session's footage (a trial slot's video, its status and raw retention). */
+  videoTrialSession: "vts",
+  /** Video: one tracked person in trial footage (bib number, the trialist staff linked). */
+  videoTrialTrack: "vtk",
+  /** Video: one per-track metric from a trial session's analysis, with its confidence. */
+  videoTrialMetric: "vtm",
+  /** Video: one trialist's assessment from a trial session (their clips; purged per retention). */
+  videoTrialAssessment: "vta",
+  /** Video: one clip of a trialist's assessment (a window around one moment, everyone else blurred). */
+  videoTrialClip: "vtc",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

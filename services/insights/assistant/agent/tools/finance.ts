@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import type { AuthData } from "../../../../lib/auth-data";
 import { logAiAccess } from "../../ai-access-log";
+import { aiAllowedAthletes } from "../../ai-consent";
 import { assertConfirmed, writeKey } from "../../confirmations";
 import type { AgentTool, ToolContext } from "../types";
 import {
@@ -38,6 +39,13 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 export const NOT_REMINDABLE = "Only an open invoice with something due can be reminded.";
 
+/** C9: the invoices' athletes with an AI "yes", read per call (a withdrawal applies at once). */
+const allowedFor = (a: Caller, invoices: readonly { athleteId: string | null }[]) =>
+  aiAllowedAthletes(
+    invoices.map((i) => i.athleteId).filter((x): x is string => !!x),
+    a,
+  );
+
 async function planPrices(a: Caller): Promise<PlanPriceLike[]> {
   try {
     const b = await commerce.adminMemberships({}, { authData: a });
@@ -67,12 +75,17 @@ export function financeTools(a: Caller): AgentTool[] {
       kind: "read",
       name: "overdue_invoices",
       description:
-        "Open invoices past their due date, oldest first: number, payer and athlete first names, team, amount due, days overdue and the last reminder date, each with a handle; with the total due and how many are overdue by up to 30, 31–60 and over 60 days. Amounts are pre-formatted: quote them, never calculate.",
+        "Open invoices past their due date, oldest first: number, payer and athlete first names, team, amount due, days overdue and the last reminder date, each with a handle; with the total due and how many are overdue by up to 30, 31–60 and over 60 days. An invoice about a child without AI consent is listed by number, amount and age only (no names): say so, never guess who. Amounts are pre-formatted: quote them, never calculate.",
       audiences: ["finance"],
       input: z.object({}).strict(),
       run: async (_i, ctx) => {
         const { invoices } = await commerce.adminInvoices({}, { authData: a });
-        const f = overdueFacts(invoices, today(), (r) => ctx.handles.add(r));
+        const f = overdueFacts(
+          invoices,
+          today(),
+          (r) => ctx.handles.add(r),
+          await allowedFor(a, invoices),
+        );
         await logAiAccess(a, f.athleteIds, "billing");
         return { model: f.model, raw: f.raw, records: f.model.invoices.length };
       },
@@ -89,7 +102,15 @@ export function financeTools(a: Caller): AgentTool[] {
           commerce.adminInvoices({}, { authData: a }),
           planPrices(a),
         ]);
-        const f = unusualFacts(unusualInvoices(invoices, plans), (r) => ctx.handles.add(r));
+        const found = unusualInvoices(invoices, plans);
+        const f = unusualFacts(
+          found,
+          (r) => ctx.handles.add(r),
+          await allowedFor(
+            a,
+            found.map((u) => u.invoice),
+          ),
+        );
         await logAiAccess(a, f.athleteIds, "billing");
         return { model: f.model, raw: f.raw, records: f.model.invoices.length };
       },

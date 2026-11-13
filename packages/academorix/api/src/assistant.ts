@@ -546,7 +546,7 @@ export interface AssistantApprovalEdit {
   console: string | null;
 }
 
-export type AssistantWorkflowKind = "coach_brief" | "family_weekly";
+export type AssistantWorkflowKind = "coach_brief" | "family_weekly" | "term_report";
 
 export interface AssistantWorkflow {
   kind: AssistantWorkflowKind | (string & {});

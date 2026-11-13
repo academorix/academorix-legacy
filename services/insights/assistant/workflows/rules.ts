@@ -24,6 +24,27 @@ export const WORKFLOW_FLAG: Record<WorkflowKind, string> = {
   family_weekly: "ai.workflows.familyWeekly",
 };
 
+/**
+ * What a member can opt in to (PUT /assistant/workflows/:kind): the scheduled workflows above
+ * plus the operator-run term report drafts (term-reports.ts). Nothing runs for a member without
+ * an opt-in row of that kind (DPIA addendum row 6: each recipient opts in, default off).
+ */
+export const OPT_IN_KINDS = [...WORKFLOW_KINDS, "term_report"] as const;
+export type OptInKind = (typeof OPT_IN_KINDS)[number];
+
+export const isOptInKind = (v: unknown): v is OptInKind =>
+  (OPT_IN_KINDS as readonly unknown[]).includes(v);
+
+/** Each opt-in's flag (term reports: `ai.workflows.termReports`), off everywhere. */
+export const OPT_IN_FLAG: Record<OptInKind, string> = {
+  ...WORKFLOW_FLAG,
+  term_report: "ai.workflows.termReports",
+};
+
+/** Who may opt in, from the member's own grants: term reports are for staff (coaches). */
+export const optInEligible = (kind: OptInKind, profile: { staff: boolean; family: boolean }) =>
+  kind === "term_report" ? profile.staff : eligible(kind, profile);
+
 /** The capability the engine meters and audits each run as. */
 export const WORKFLOW_CAPABILITY: Record<WorkflowKind, string> = {
   coach_brief: "workflow.coach-brief",

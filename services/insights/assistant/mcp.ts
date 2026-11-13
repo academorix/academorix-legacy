@@ -1,6 +1,6 @@
 import type { IncomingMessage } from "node:http";
 
-import { AI_CONNECTOR_TOOL_SCOPE } from "@academorix/domain";
+import { AI_CONNECTOR_TOOL_SCOPE, type AiPermissionId } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import { ai, commerce, people } from "~encore/clients";
 
@@ -34,6 +34,7 @@ import {
   type LiveConnectorGrant,
 } from "./connectors";
 import { billingFacts, familyNames } from "./context";
+import { aiPermissionsFor, NOT_PERMITTED } from "./permissions";
 
 /*
  * Spec 058 E.42 — the billing assistant's MCP tool server: `POST /assistant/mcp`, JSON-RPC 2.0
@@ -61,9 +62,23 @@ import { billingFacts, familyNames } from "./context";
  * above): every message but ping also needs the connector token of a live, unexpired, unrevoked
  * grant the person gave this app (connectors.ts), sent as `X-Academorix-Connector`. tools/list
  * shows only the tools its scopes cover; a call outside them is refused; each call is audited.
+ *
+ * AI permissions (`ai.permissions`, plan §14; off = no change): each tool needs its permission
+ * (MCP_TOOL_PERMISSION: reads `billing.read`, writes `billing.book`), resolved like the chat's —
+ * the academy's `familyBilling` ceiling, the caller's grants, their own choice. tools/list leaves
+ * out what is not allowed and a call to it is refused, on every message.
  */
 
 export const MCP_PROTOCOL_VERSION = "2025-06-18";
+
+/** Each tool's AI permission (the chat agent's billing tools use the same two); every tool has one. */
+export const MCP_TOOL_PERMISSION: Readonly<Record<ToolName, AiPermissionId>> = {
+  child_balances: "billing.read",
+  explain_charges: "billing.read",
+  booking_quote: "billing.read",
+  book_session: "billing.book",
+  cancel_booking: "billing.book",
+};
 /** JSON-RPC error code when Academorix AI is off (platform or academy switch). */
 export const MCP_AI_OFF = -32003;
 /** JSON-RPC error code when consent is required and no live grant matches (`ai.connectors.consent`). */
@@ -375,6 +390,15 @@ export async function handleMcp(
         if (!grant) throw new RpcError(MCP_CONSENT_REQUIRED, CONSENT_REQUIRED);
       }
     }
+    /** What the AI may do for this person (null while `ai.permissions` is off: no change). */
+    const allowed =
+      msg.method === "tools/list" || msg.method === "tools/call"
+        ? ((await aiPermissionsFor(caller))?.allowed ?? null)
+        : null;
+    const permitted = (tool: string) => {
+      const p = (MCP_TOOL_PERMISSION as Readonly<Record<string, AiPermissionId | undefined>>)[tool];
+      return !allowed || (!!p && allowed.has(p));
+    };
     let result: unknown;
     switch (msg.method) {
       case "initialize":
@@ -392,9 +416,10 @@ export async function handleMcp(
       case "tools/list": {
         const g = grant;
         result = {
-          tools: g
+          tools: (g
             ? MCP_TOOLS.filter((t) => g.scopes.includes(AI_CONNECTOR_TOOL_SCOPE[t.name]!))
-            : MCP_TOOLS,
+            : MCP_TOOLS
+          ).filter((t) => permitted(t.name)),
         };
         break;
       }
@@ -404,6 +429,10 @@ export async function handleMcp(
         const args = (msg.params?.arguments ?? {}) as Record<string, unknown>;
         if (typeof args !== "object" || Array.isArray(args))
           throw new RpcError(-32602, "params.arguments must be an object");
+        if (!permitted(name)) {
+          result = toolError(NOT_PERMITTED);
+          break;
+        }
         if (grant) {
           const scope = AI_CONNECTOR_TOOL_SCOPE[name];
           if (!scope) throw new RpcError(-32602, `Unknown tool: ${name}`);

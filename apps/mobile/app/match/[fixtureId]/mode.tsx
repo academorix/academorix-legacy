@@ -39,6 +39,7 @@ import { Card, Section } from "@/components/ui/section";
 import { DataNum } from "@/components/ui/typography";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { matchQueueKey } from "@/lib/match-queue-store";
 import { useToast } from "@/lib/toast";
 
 /**
@@ -62,7 +63,6 @@ type Pick =
   | { kind: "injury" }
   | { kind: "note" };
 
-const queueKey = (fixtureId: string) => `academorix.match.queue.${fixtureId}`;
 const newClientId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 const toLogEvent = (e: MatchEvent): MatchLogEvent => ({
@@ -119,9 +119,10 @@ function MatchMode({ f, fixtureId }: { f: FixtureDetail; fixtureId: string }) {
   const lastReminder = useRef<number | null>(null);
   const syncing = useRef(false);
 
-  // Restore and persist the queue (ids only: persistableMatchQueue drops note text).
+  // Restore and persist the queue (ids only: persistableMatchQueue drops note text; sign-out
+  // drops it: lib/match-queue-store.ts).
   useEffect(() => {
-    AsyncStorage.getItem(queueKey(fixtureId))
+    AsyncStorage.getItem(matchQueueKey(fixtureId))
       .then((raw) => {
         if (raw) setQueue(JSON.parse(raw) as MatchQueue);
       })
@@ -131,7 +132,7 @@ function MatchMode({ f, fixtureId }: { f: FixtureDetail; fixtureId: string }) {
   useEffect(() => {
     if (!loaded) return;
     void AsyncStorage.setItem(
-      queueKey(fixtureId),
+      matchQueueKey(fixtureId),
       JSON.stringify(persistableMatchQueue(queue)),
     ).catch(() => undefined);
   }, [queue, loaded, fixtureId]);

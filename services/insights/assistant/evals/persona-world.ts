@@ -273,7 +273,12 @@ export function personaTools(runs: unknown[]): AgentTool[] {
       audiences: ["finance"],
       input: none,
       run: async (_i, ctx) => {
-        const f = overdueFacts([invoice({})], "2026-11-12", (r) => ctx.handles.add(r));
+        const f = overdueFacts(
+          [invoice({})],
+          "2026-11-12",
+          (r) => ctx.handles.add(r),
+          new Set(["ath_maya"]),
+        );
         return { model: f.model, raw: f.raw, records: f.model.invoices.length };
       },
     },

@@ -9,6 +9,7 @@ import { ai, config, safety, studio } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
+import { fakeAi } from "../../platform/ai/fake-ai";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { sessionDraftSystemPrompt } from "./session-draft";
 import type { BoardContentWire } from "./wire";
@@ -40,6 +41,19 @@ const code = async (p: Promise<unknown>) => {
 let w: OpsWorld;
 beforeAll(async () => {
   w = await opsWorld("sessdraft");
+  // Safety holds the athletes the Consent Centre decides for (the ops world keeps them elsewhere).
+  await safety.syncAthlete(
+    {
+      athleteId: w.u10.athletes[0]!,
+      scopePath: w.owner.grants[0]!.scopePath,
+      firstName: "Adam",
+      lastName: "U10",
+      dateOfBirth: "2015-01-01",
+      guardians: [{ userId: w.guardian.userID, name: "Guardian", isPrimary: true }],
+      teams: [],
+    },
+    { authData: w.owner },
+  );
   await ai.updateAiSettings(
     {
       idempotencyKey: idem(),
@@ -142,6 +156,43 @@ describe("draftStudioSession", () => {
         (await studio.studioPlans({ teamId: w.u10.id }, { authData: w.headCoach })).plans.length,
       ).toBe(before.plans);
     } finally {
+      await flag(null);
+    }
+  });
+});
+
+describe("board consent (C9)", () => {
+  it("a linked child's name reaches the model only with that child's AI yes", async () => {
+    await flag(true);
+    const llm = fakeAi();
+    try {
+      const [adam, sara] = w.u10.athletes as [string, string];
+      // Adam's guardian said yes in the test above; Sara's never did.
+      await safety.setConsent(
+        { idempotencyKey: idem(), athleteId: adam, kind: "ai", granted: true },
+        { authData: w.guardian },
+      );
+      const b = field();
+      b.tokens[0] = { ...b.tokens[0]!, athleteId: adam, label: "Adamtoken Name", number: 7 };
+      b.tokens[1] = { ...b.tokens[1]!, athleteId: sara, label: "Saratoken Name", number: 11 };
+      const before = llm.sent().length;
+      await studio.draftStudioSession(
+        {
+          idempotencyKey: idem(),
+          teamId: w.u10.id,
+          content: wire(b),
+          focus: "Pressing",
+          minutes: 60,
+          locale: "en",
+        },
+        { authData: w.headCoach },
+      );
+      const sent = llm.sent().slice(before);
+      expect(sent).toHaveLength(1);
+      expect(sent[0]!.prompt).not.toContain("Saratoken");
+      expect(sent[0]!.prompt).toContain("Adamtoken Name");
+    } finally {
+      llm.restore();
       await flag(null);
     }
   });

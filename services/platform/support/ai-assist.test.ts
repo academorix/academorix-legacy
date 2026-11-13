@@ -1,5 +1,6 @@
+import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { config, support } from "~encore/clients";
+import { ai, config, support } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
@@ -10,15 +11,29 @@ import { supportWorld, type SupportWorld } from "./test-world";
  * Operator assist (phase 4), Encore test: `ai.operator.assist` off (the default) → not_found and
  * no model call; on → triage for platform operators only, one platform call with no tools whose
  * only content is the ticket text (quoted as data); academy health from roll-up counts only.
+ * Triage is refused with no model call when the thread holds a special-category word or the
+ * ticket's academy has Academorix AI off.
  */
 
 let w: SupportWorld;
 let ticketId: string;
+let injuryTicketId: string;
 const llm = fakeAi();
 const flag = (key: string, value: boolean | null) =>
   config.setFlagOverride(
     { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
     { authData: w.operator as AuthData },
+  );
+const aiSwitch = (enabled: boolean) =>
+  ai.updateAiSettings(
+    {
+      idempotencyKey: idem(),
+      acceptedNotice: enabled ? AI_NOTICE_VERSION : null,
+      enabled,
+      provider: "anthropic",
+      monthlyCap: null,
+    },
+    { authData: w.owner },
   );
 const code = async (p: Promise<unknown>) => {
   try {
@@ -44,6 +59,20 @@ beforeAll(async () => {
     { authData: w.coach },
   );
   ticketId = t.id;
+  const inj = await support.createTicket(
+    {
+      idempotencyKey: idem(),
+      surface: "console",
+      route: "/athletes",
+      category: "other",
+      message: "Omar (U10) was injured at training and his record needs updating.",
+      appVersion: "1.0.0",
+      locale: "en",
+    },
+    { authData: w.coach },
+  );
+  injuryTicketId = inj.id;
+  await aiSwitch(true);
 });
 afterAll(async () => {
   llm.restore();
@@ -82,6 +111,27 @@ describe("operator assist", () => {
     );
     expect(["low", "normal", "high", "urgent"]).toContain(r.priority);
     expect(r.aiGenerated).toBe(true);
+  });
+
+  it("on: a ticket naming an injury is refused locally, with no model call", async () => {
+    const before = llm.sent().length;
+    expect(
+      await code(support.operatorTicketAiTriage({ id: injuryTicketId }, { authData: w.operator })),
+    ).toBe("failed_precondition");
+    expect(llm.sent().length).toBe(before);
+  });
+
+  it("on: an academy with Academorix AI off keeps its tickets away from the model", async () => {
+    await aiSwitch(false);
+    try {
+      const before = llm.sent().length;
+      expect(
+        await code(support.operatorTicketAiTriage({ id: ticketId }, { authData: w.operator })),
+      ).toBe("failed_precondition");
+      expect(llm.sent().length).toBe(before);
+    } finally {
+      await aiSwitch(true);
+    }
   });
 
   it("on: academy health is written from roll-up counts only", async () => {

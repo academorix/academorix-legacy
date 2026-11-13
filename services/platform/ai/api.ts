@@ -224,6 +224,14 @@ export interface GenerateRequest {
    * and shows it as a proposal before anything changes.
    */
   tools?: AiToolDefinition[];
+  /**
+   * The product tool loop's question this one-shot call serves (a UUID; generate only): a side
+   * task of that question such as the chat's help-or-records classifier. Metered as step 0 of the
+   * question, so it folds into the question's credit (ADR 0038: "a question is one turn_id plus
+   * the side tasks that serve it") instead of costing one of its own, and it spends no per-user
+   * rate limit (the question's first step does). The credit gate still runs.
+   */
+  turnId?: string;
 }
 
 export interface AiToolDefinition {
@@ -257,6 +265,8 @@ export interface GenerateResult {
 }
 
 interface Prepared extends Admitted {
+  /** The question this call serves (GenerateRequest.turnId), metered as its step 0. */
+  turn?: { id: string; step: number };
   system: string;
   prompt: string;
   maxOutputTokens: number;
@@ -483,7 +493,13 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
       `prompt must be 1–${MAX_PROMPT} characters`,
     );
   const maxOutputTokens = Math.min(Math.max(64, Math.trunc(req.maxOutputTokens ?? 800)), 2000);
-  const x = await admit(a, { chargesCredit: true, userLimit: true, tier: tierOf(req.tier) });
+  const turn = sideTaskTurn(req.turnId);
+  const x = await admit(a, {
+    chargesCredit: true,
+    userLimit: !turn,
+    tier: tierOf(req.tier),
+    ...(turn ? { turnId: turn.id } : {}),
+  });
 
   const s = redactPii(req.system);
   const p = redactPii(req.prompt);
@@ -494,8 +510,18 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     maxOutputTokens,
     redactions: s.count + p.count,
     ...(tools ? { tools } : {}),
+    ...(turn ? { turn } : {}),
   };
 }
+
+/** A side task's question (GenerateRequest.turnId): a UUID, metered as step 0; absent = none. */
+function sideTaskTurn(turnId: unknown): { id: string; step: number } | undefined {
+  if (turnId === undefined || turnId === null || turnId === "") return undefined;
+  if (typeof turnId !== "string" || !TURN_ID_RE.test(turnId))
+    throw coded.invalidArgument("ai_turn_id_invalid", "turnId must be a question id (UUID)");
+  return { id: turnId, step: 0 };
+}
+const TURN_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** One ai_usage row + one audit record. Counts only — never the prompt or the output. */
 export async function meter(
@@ -687,11 +713,11 @@ export const generate = api(
         res = await engine.generate(x);
       } catch (e) {
         const err = logFailure(e, engine, req.capability);
-        await meter(x, req, engine, { inputTokens: 0, outputTokens: 0 }, "error");
+        await meter(x, req, engine, { inputTokens: 0, outputTokens: 0 }, "error", x.turn);
         throw err;
       }
       void rememberModel(engine.provider, engine.model, "callable", 200);
-      const row = await meterRow(x, req, engine, res.usage, "ok");
+      const row = await meterRow(x, req, engine, res.usage, "ok", x.turn);
       return {
         id: row.id,
         credits: row.credits,
@@ -730,6 +756,24 @@ export const availability = api(
     }),
 );
 
+/**
+ * Internal, service to service: whether one academy (`ten_…`) has Academorix AI on — its own switch
+ * with the current notice accepted. For platform calls ABOUT an academy's members that run for no
+ * academy session (the operator's ticket triage), so an academy that switched AI off, or never
+ * accepted the notice, keeps its members' text away from the model. Not metered; the platform
+ * kill switch is checked by `generatePlatform` itself.
+ */
+export const academyAiOn = api(
+  { expose: false, method: "POST", path: "/internal/ai/academy-on" },
+  async (req: { tenantId: string }): Promise<{ on: boolean }> =>
+    guard(async () => {
+      const legacy = await withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) =>
+        legacyOf(await em.findOne(AiSettingsRow, {})),
+      );
+      return { on: aiRuns(await aiConfig(req.tenantId, legacy)) };
+    }),
+);
+
 /** Streamed generation: send one request frame, receive `delta`s then `done` (or `error`). */
 export interface StreamRequestFrame extends GenerateRequest {
   t: string;
@@ -757,6 +801,11 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
           throw coded.invalidArgument(
             "ai_tools_are_for_ai_generate_only",
             "tools are for ai.generate only",
+          );
+        if (req.turnId)
+          throw coded.invalidArgument(
+            "ai_turn_id_is_for_ai_generate_only",
+            "turnId is for ai.generate only",
           );
         const x = await guard(() => prepare(req));
         const engine = engineFor(x.provider, x.model, x.inferenceGeo);

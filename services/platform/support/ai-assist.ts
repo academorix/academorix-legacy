@@ -3,13 +3,14 @@ import { api, APIError } from "encore.dev/api";
 import { info } from "encore.dev/log";
 import { ai, config, tenancy } from "~encore/clients";
 
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import {
   HEALTH_SYSTEM,
   healthFacts,
   parseTriage,
   TRIAGE_SYSTEM,
   triagePrompt,
+  triageRefusal,
   type TriageCategory,
   type TriagePriority,
 } from "./ai-assist-rule";
@@ -27,7 +28,10 @@ import { privilegedTicket, requireSupportOperator, thread } from "./tickets";
  *
  *   POST /support/operator/tickets/:id/ai-triage   category, priority, draft reply; the ticket
  *                                                  text is untrusted and shares the call with
- *                                                  no record data
+ *                                                  no record data. Refused with no model call
+ *                                                  when the thread holds a health / injury /
+ *                                                  safeguarding word, or the ticket's academy
+ *                                                  has Academorix AI off (failed_precondition)
  *   GET  /support/operator/tenants/:id/ai-health   a short summary from the academy's roll-up
  *                                                  counts only
  *
@@ -67,6 +71,15 @@ export const operatorTicketAiTriage = api(
       const messages = await withTenant(await getOrm(), { tenantID: t.tenantId }, (em) =>
         thread(em, t),
       );
+      const academyOn = await ai
+        .academyAiOn({ tenantId: t.tenantId })
+        .then((x) => x.on)
+        .catch(() => false);
+      const refused = triageRefusal(messages, academyOn);
+      if (refused) {
+        info("support: operator ai triage refused", { operator: a.userID, reason: refused.code });
+        throw coded.failedPrecondition(refused.code, refused.message);
+      }
       const r = await ai.generatePlatform({
         bucket: "operator",
         capability: "operator.ticket-triage",

@@ -313,6 +313,25 @@ says "processed in the United States" in three places and changes in the same re
 
 These texts carry no digits, so the Arabic-Indic digit rule has nothing to apply to here.
 
+### A10. What the phase 4 features add to A2 (DRAFT for the owner, not in code)
+
+The 2026-11-13 safety review found that phase 4 sends children's data that A2 does not name yet:
+match facts for the half-time talk points and match reports (minutes played, goals, assists,
+substitutions), story captions (a first name in a caption written by AI, only with photo consent as
+well), coaches' Studio session drafts (a child's name on a board token) and the finance tools
+(invoice lines with the child's first name and team, already in A2 as "invoice lines"). Each feature
+already sends a child's data only with that child's AI yes, and its flag is off everywhere. **No live
+string changes here**: A2 stays as `backlog/ai-w2-notice` leaves it. Before any of those flags turns
+on in production, the owner decides whether A2 names them. Proposed English addition, after
+"assessment results,":
+
+- English (proposed): "match minutes, goals and assists, their first name in a team story caption
+  (only with photo consent too),"
+- Arabic and Russian: written after the owner approves the English, then a native read (Qossai).
+
+If the wording changes, the consent ledger should record a text version with each decision first
+(A9), so a guardian's earlier yes can be matched to the words they saw.
+
 ---
 
 ## Part B. Video analysis (new, not built)

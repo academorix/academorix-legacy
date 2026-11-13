@@ -73,6 +73,8 @@ export const PLATFORM_ERROR_CODES = [
   "ai_tool_schema_must_be_json",
   "ai_tool_schema_must_be_json_schema",
   "ai_tools_are_for_ai_generate_only",
+  "ai_turn_id_invalid",
+  "ai_turn_id_is_for_ai_generate_only",
   "ai_unknown_capability",
   // config
   "config_flag_cannot_be_overridden_at_layer",
@@ -331,6 +333,8 @@ export const PLATFORM_ERROR_CODES = [
   "support_academy_has_no_root_scope",
   "support_academy_not_found",
   "support_access_is_not_active",
+  "support_ai_triage_academy_ai_off",
+  "support_ai_triage_special_category",
   "support_at_most_attachments",
   "support_attachments_must_be_uploaded_files",
   "support_capabilities_must_be_support_roster_verification",

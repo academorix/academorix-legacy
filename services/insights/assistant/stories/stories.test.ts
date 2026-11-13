@@ -1,11 +1,12 @@
 import { AI_NOTICE_VERSION } from "@academorix/domain";
-import { newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   ai,
   assistant,
   competition,
   config,
+  files,
   notifications,
   safety,
   settings,
@@ -18,6 +19,7 @@ import { communityFake } from "../../../lib/contracts/community-fake";
 import { createStoryDraftProblem } from "../../../lib/contracts/community";
 import { authAs, grant, idem } from "../../../lib/testing";
 import { fakeEngine, overrideEngine } from "../../../platform/ai/engine";
+import { careFiles } from "../../../platform/files/bucket";
 import { AiDraftRow, StoryDraftRow } from "../entities";
 import { getOrm } from "../orm";
 import { wireCommunityStories } from "./community";
@@ -95,6 +97,17 @@ const autoPublish = (value: boolean) =>
     { idempotencyKey: idem(), scope: "tenant", key: "stories.autoPublishScoreCards", value },
     { authData: w.owner },
   );
+/** A real upload by `by` (default: a story photo) — the story accepts only its own `story_media`. */
+async function uploaded(by: AuthData, purpose = "story_media"): Promise<string> {
+  const up = await files.requestUpload(
+    { idempotencyKey: idem(), purpose, name: "moment.png", mime: "image/png", sizeBytes: 5 },
+    { authData: by },
+  );
+  const key = `${fromPublicId("tenant", w.tenantId)}/${fromPublicId("file", up.file.id)}`;
+  await careFiles.upload(key, Buffer.from("12345"), { contentType: "image/png" });
+  await files.completeUpload({ idempotencyKey: idem(), fileId: up.file.id }, { authData: by });
+  return up.file.id;
+}
 /** Log entries by kind, from competition. */
 const logIds = async () => {
   const f = await competition.matchFacts({ tenantId: w.tenantId, fixtureId });
@@ -277,7 +290,7 @@ describe("drafts and the consent check", () => {
 
   it("a photo showing a child without consent is dropped; the coach's highlight keeps the rest", async () => {
     const [p0, p1] = w.u10.athletes;
-    const ok = newPublicId("file");
+    const ok = await uploaded(w.coach);
     const d = await assistant.createStoryDraft(
       {
         idempotencyKey: idem(),
@@ -285,7 +298,7 @@ describe("drafts and the consent check", () => {
         teamId: w.u10.id,
         media: [
           { fileId: ok, athleteIds: [p0!] },
-          { fileId: newPublicId("file"), athleteIds: [p0!, p1!] },
+          { fileId: await uploaded(w.coach), athleteIds: [p0!, p1!] },
         ],
       },
       { authData: w.coach },
@@ -323,6 +336,25 @@ describe("drafts and the consent check", () => {
         ),
       ),
     ).toBe("permission_denied");
+  });
+
+  it("media are the coach's own story uploads: another slot's file, someone else's or none is refused", async () => {
+    const [p0] = w.u10.athletes;
+    const highlight = (fileId: string) =>
+      assistant.createStoryDraft(
+        {
+          idempotencyKey: idem(),
+          trigger: "training_highlight",
+          teamId: w.u10.id,
+          media: [{ fileId, athleteIds: [p0!] }],
+        },
+        { authData: w.coach },
+      );
+    // A file id that exists nowhere, a document upload, and the owner's own story photo.
+    expect(await code(highlight(newPublicId("file")))).toBe("invalid_argument");
+    expect(await code(highlight(await uploaded(w.coach, "document")))).toBe("invalid_argument");
+    expect(await code(highlight(await uploaded(w.owner)))).toBe("invalid_argument");
+    expect(await code(highlight(await uploaded(w.coach)))).toBe("ok");
   });
 
   it("a voided goal discards its open draft", async () => {
@@ -447,6 +479,9 @@ describe("approval", () => {
       );
     expect(await code(edit(`Beat ${opponent}!`))).toBe("invalid_argument");
     expect(await code(edit("Great goal, P1!"))).toBe("invalid_argument");
+    // Any teammate without photo consent, tagged or not; and no health or safeguarding word.
+    expect(await code(edit("Nice run by P2 too!"))).toBe("invalid_argument");
+    expect(await code(edit("Great goal, back after his knee injury!"))).toBe("invalid_argument");
     const ok = await edit("Great goal, team!");
     expect(ok).toMatchObject({ captionSource: "edited", captions: { en: "Great goal, team!" } });
     const moved = await assistant.editStoryDraft(
@@ -524,6 +559,89 @@ describe("notices", () => {
     );
     const notice = inbox.items.find((x) => x.kind === "story_posted");
     expect(notice?.title).toBe("A story for P0");
+  });
+});
+
+describe("consent at posting", () => {
+  // Template captions (they name the child), so the re-check has a caption to catch.
+  beforeAll(() => flag("ai.stories.captions", false));
+  const award = (key: string) =>
+    onStoryAward({
+      version: 1,
+      dedupeKey: key,
+      tenantId: w.tenantId,
+      kind: "issued",
+      awardId: newPublicId("award"),
+      athleteId: w.u10.athletes[0]!,
+      templateName: "Hat-trick",
+      level: null,
+      occurredAt: new Date().toISOString(),
+      celebration: true,
+      milestone: "first_goal",
+      fixtureId,
+      teamId: w.u10.id,
+      scopePath: w.owner.grants[0]!.scopePath,
+    });
+  const photoConsent = (granted: boolean) =>
+    safety.setConsent(
+      { idempotencyKey: idem(), athleteId: w.u10.athletes[0]!, kind: "photo", granted },
+      { authData: w.guardian },
+    );
+
+  it("a child whose photo consent was withdrawn after the draft is never posted or named", async () => {
+    const id = await award("award-issued:withdrawn");
+    expect((await row(id)).taggedAthleteIds).toEqual([w.u10.athletes[0]]);
+    await photoConsent(false);
+    try {
+      fake.reset();
+      expect(await code(approve(w.coach, id!))).toBe("failed_precondition");
+      expect(fake.calls).toHaveLength(0);
+      const r = await row(id);
+      expect(r.status).toBe("needs_approval");
+      expect(r.taggedAthleteIds).toEqual([]);
+      expect(r.card.names).toEqual([]);
+      expect(r.consentCheck.leftOut).toContain(w.u10.athletes[0]);
+      // The caption that named the child can't be kept: the edit refuses the name too.
+      expect(
+        await code(
+          assistant.editStoryDraft(
+            { idempotencyKey: idem(), id: id!, captions: { en: "Well done, P0!" } },
+            { authData: w.coach },
+          ),
+        ),
+      ).toBe("invalid_argument");
+      // Every language counts: the Arabic and Russian template captions still name the child.
+      await assistant.editStoryDraft(
+        { idempotencyKey: idem(), id: id!, captions: { en: "A hat-trick for the team!" } },
+        { authData: w.coach },
+      );
+      expect(await code(approve(w.coach, id!))).toBe("failed_precondition");
+      expect(fake.calls).toHaveLength(0);
+      await assistant.editStoryDraft(
+        { idempotencyKey: idem(), id: id!, captions: { ar: "", ru: "" } },
+        { authData: w.coach },
+      );
+      const posted = await approve(w.coach, id!);
+      expect(posted.status).toBe("approved");
+      expect(fake.calls).toHaveLength(1);
+      expect(fake.calls[0]!.taggedAthleteIds).toEqual([]);
+      expect(fake.calls[0]!.card.names).toEqual([]);
+      expect(JSON.stringify(fake.calls[0]!.captions)).not.toContain("P0");
+    } finally {
+      await photoConsent(true);
+    }
+  });
+
+  it("community refuses a child its own consent re-check says no to (the fake simulates it)", async () => {
+    const id = await award("award-issued:community-check");
+    fake.reset();
+    fake.noPhotoConsent.add(w.u10.athletes[0]!);
+    try {
+      expect(await code(approve(w.coach, id!))).not.toBe("ok");
+      expect((await row(id)).status).toBe("needs_approval");
+    } finally {
+      fake.noPhotoConsent.clear();
+    }
   });
 });
 

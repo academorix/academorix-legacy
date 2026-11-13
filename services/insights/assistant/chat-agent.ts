@@ -70,7 +70,7 @@ import { checkDraft, specialTerms } from "./checks";
 import { consumeConfirmation, dropConfirmation, issueConfirmation } from "./confirmations";
 import { saveDraft } from "./drafts";
 import { assertNotMinorAthlete } from "./minors";
-import { aiPermissionsFor, aiPermits } from "./permissions";
+import { aiPermissionsFor, aiPermits, assertCapabilityPermitted } from "./permissions";
 import { instructionPreferences, readPreferences, replyLocale } from "./preferences";
 import {
   answerMessage,
@@ -288,9 +288,11 @@ async function agentWrites(
 /**
  * Item 7 + 8: whether the public help goes with this question. With `ai.helpDocs` and the
  * operator's `ai.routing.smallModel` both on, the small tier classifies the question alone (one
- * word, question-kind.ts); otherwise, or on any failure, the local `looksLikeHowTo` guess.
+ * word, question-kind.ts) as a side task of the same question (`turnId`: metered as its step 0,
+ * so it costs no credit or rate limit of its own); otherwise, or on any failure, the local
+ * `looksLikeHowTo` guess.
  */
-async function helpFor(a: Caller, question: string): Promise<boolean> {
+async function helpFor(a: Caller, question: string, turnId: string): Promise<boolean> {
   const helpOn = await flagOn(a, HELP_FLAG);
   if (!helpOn) return false;
   if (!classifyWithModel({ helpOn, routingOn: await flagOn(a, "ai.routing.smallModel") }))
@@ -303,6 +305,8 @@ async function helpFor(a: Caller, question: string): Promise<boolean> {
         prompt: question,
         maxOutputTokens: 64,
         tier: "small",
+        // A side task of this question (ADR 0038): folded into its credit, not one of its own.
+        turnId,
       },
       { authData: a },
     );
@@ -768,6 +772,10 @@ export function agentSession(
             "assistant_locale_must_be_en_ar_or_ru",
             "locale must be en, ar or ru",
           );
+        // AI permissions (`ai.permissions`; off = no change): the academy's `chat` ceiling and the
+        // person's own `answers.ask` hold for the whole chat, before the question, the record on
+        // screen or the history reach any model call (web, classifier or agent).
+        await assertCapabilityPermitted(a, CAPABILITY);
         // The person's own answer preferences (`ai.preferences`; null while off): read on every
         // turn, never inferred. A chosen reply language replaces the app's language.
         const prefs = await readPreferences(a);
@@ -848,7 +856,7 @@ export function agentSession(
         const ctx = await guard(() => chatContext(kind, recordId));
         const onScreen = ctx ? onScreenRecord(kind, recordId, ctx.facts) : null;
         // Item 7: a how-to question gets the public help (flag off: nothing changes).
-        const help = await helpFor(a, question);
+        const help = await helpFor(a, question, turnId);
         const personas = await personaFlags(a, profile);
         const uiOn = await uiToolsOn(a);
         const screen = uiOn && Array.isArray(f.context?.uiActions) ? f.context.uiActions : [];
@@ -906,6 +914,9 @@ export function agentSession(
       }
       const s = saved.state;
       try {
+        // A paused question continues only while the chat is still permitted (checked again, so
+        // switching `chat` / `answers.ask` off applies to the next step).
+        await assertCapabilityPermitted(a, CAPABILITY);
         // The kill switch and the academy's switch hold for a paused question too: an approved
         // write never runs once AI is off (the next model step would be refused anyway).
         const on = await ai.availability({ authData: a });

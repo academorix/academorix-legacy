@@ -15,7 +15,7 @@ import {
 } from "@academorix/domain";
 import { tryFromPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { competition, development, studio } from "~encore/clients";
+import { competition, development, files, safety, studio } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { can, tenantCaller } from "../../../lib/authz";
@@ -25,6 +25,7 @@ import { idempotent } from "../../../lib/idempotency";
 import { recordAudit } from "../audit-publish";
 import { idempotencyStore } from "../cache";
 import { StoryDraftRow, type StoryDraft } from "../entities";
+import { specialTerms } from "../checks";
 import { assertNotMinorAthlete } from "../minors";
 import { getOrm } from "../orm";
 import { communityStories } from "./community";
@@ -36,6 +37,7 @@ import {
   isAthleteStory,
   postStory,
   STORIES_FLAG,
+  storiesSystem,
 } from "./generator";
 
 /*
@@ -55,6 +57,33 @@ import {
 
 const notFound = () => APIError.notFound("story draft not found");
 const MAX_MEDIA = 4;
+/** The files purpose a story's photo or clip is uploaded as (platform/files). */
+export const STORY_MEDIA_PURPOSE = "story_media";
+export const STORY_MEDIA_REFUSED =
+  "A story's photo or clip must be your own upload for a story (an image or a video)";
+export const CAPTION_SPECIAL = "Stories never carry health, injury or safeguarding details";
+
+/**
+ * A story's media are the caller's own `story_media` image or video uploads in this academy that
+ * finished uploading and were not quarantined (files answers in the caller's tenant only). Any
+ * other file — another slot's document, a message attachment, someone else's upload — is refused.
+ */
+async function assertOwnStoryMedia(a: AuthData, fileIds: readonly string[]): Promise<void> {
+  if (!fileIds.length) return;
+  const { files: found } = await files.fileInfo({ fileIds: [...new Set(fileIds)] });
+  const ok =
+    found.length === new Set(fileIds).size &&
+    found.every(
+      (f) =>
+        f.purpose === STORY_MEDIA_PURPOSE &&
+        f.uploadedBy === a.userID &&
+        (f.mime.startsWith("image/") || f.mime.startsWith("video/")) &&
+        f.status !== "pending" &&
+        f.status !== "infected" &&
+        f.status !== "unscannable",
+    );
+  if (!ok) throw APIError.invalidArgument(STORY_MEDIA_REFUSED);
+}
 
 // --- wire -------------------------------------------------------------------------------------------
 
@@ -273,6 +302,10 @@ export const createStoryDraft = api(
             throw APIError.invalidArgument(`At most ${MAX_MEDIA} photos or clips`);
           if (media.some((m) => !tryFromPublicId("file", m.fileId)))
             throw APIError.invalidArgument("Media are files uploaded to the academy");
+          await assertOwnStoryMedia(
+            a,
+            media.map((m) => m.fileId),
+          );
           if (trigger === "training_highlight" && !media.length)
             throw APIError.invalidArgument("Add the photo or clip");
           const tagged = [...new Set(req.athleteIds ?? [])];
@@ -349,16 +382,40 @@ export const createStoryDraft = api(
 
 // --- edit -------------------------------------------------------------------------------------------
 
-/** Names a caption may not carry: the left-out children's, and the other team's. */
+/**
+ * Names a caption may not carry: every child on the team without photo consent now (read from
+ * safety on every edit, so a withdrawal counts at once), the children this story left out, and
+ * the other team's. A first name a tagged child with consent shares stays usable.
+ */
 async function forbidden(a: AuthData & { tenantID: string }, row: StoryDraft) {
+  const teamId = row.teamId as string;
   const leftOut = row.consentCheck.leftOut;
-  const names = leftOut.length
-    ? (
-        await development
-          .storyTeamFacts({ teamId: row.teamId as string, athleteIds: leftOut })
+  const [squad, gone] = await Promise.all([
+    development.storyTeamFacts({ teamId, athleteIds: [], allEnrolled: true }),
+    leftOut.length
+      ? development
+          .storyTeamFacts({ teamId, athleteIds: leftOut })
           .catch(() => ({ athletes: [] as { athleteId: string; firstName: string }[] }))
-      ).athletes.map((x) => x.firstName)
-    : [];
+      : Promise.resolve({ athletes: [] as { athleteId: string; firstName: string }[] }),
+  ]);
+  const ids = squad.athletes.map((x) => x.athleteId);
+  // Fail closed: a consent read that fails refuses the edit.
+  const photo = new Set(
+    ids.length
+      ? (await safety.photoConsents({ athleteIds: ids }, { authData: storiesSystem(a.tenantID) }))
+          .allowed
+      : [],
+  );
+  const tagged = new Set(row.taggedAthleteIds);
+  const usable = new Set(
+    squad.athletes
+      .filter((x) => tagged.has(x.athleteId) && photo.has(x.athleteId))
+      .map((x) => x.firstName),
+  );
+  const names = [
+    ...squad.athletes.filter((x) => !photo.has(x.athleteId)).map((x) => x.firstName),
+    ...gone.athletes.map((x) => x.firstName),
+  ].filter((n) => !usable.has(n));
   const fixtureId = (row.fixtureId as string | null) ?? null;
   const opponent = fixtureId
     ? ((await competition.matchFacts({ tenantId: a.tenantID, fixtureId }).catch(() => null))
@@ -396,6 +453,8 @@ export const editStoryDraft = api(
                 throw APIError.invalidArgument(
                   `Keep captions under ${STORY_CAPTION_MAX} characters`,
                 );
+              if (text && specialTerms(text).length)
+                throw APIError.invalidArgument(CAPTION_SPECIAL);
               const problem = text ? captionProblem(text, rules) : null;
               if (problem === "opponent_named")
                 throw APIError.invalidArgument("Stories never name the other team");

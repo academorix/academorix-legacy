@@ -9,8 +9,9 @@ import { getOrm } from "./orm";
 /*
  * Auto stories (plan ai-full-scope §17): the facts a coach-started story needs about one team —
  * its name, scope path and sport (the card, the audience, the sport's own words) and the first names
- * of the athletes the coach tagged, only those actively enrolled on that team. No surname, no date
- * of birth, nothing else. Tenant from AuthData; the assistant decides who may ask.
+ * of the athletes the coach tagged, only those actively enrolled on that team (or, with
+ * `allEnrolled`, of everyone enrolled: a story caption is checked against the whole squad's photo
+ * consent). No surname, no date of birth, nothing else. Tenant from AuthData; the assistant decides who may ask.
  */
 
 export interface StoryTeamFactsWire {
@@ -20,7 +21,12 @@ export interface StoryTeamFactsWire {
 
 export const storyTeamFacts = api(
   { expose: false, auth: true, method: "POST", path: "/internal/development/story-team-facts" },
-  async (req: { teamId: string; athleteIds: string[] }): Promise<StoryTeamFactsWire> =>
+  async (req: {
+    teamId: string;
+    athleteIds: string[];
+    /** Every athlete actively enrolled on the team instead (a caption's names check). */
+    allEnrolled?: boolean;
+  }): Promise<StoryTeamFactsWire> =>
     guard(async () => {
       const a = tenantCaller();
       if (!tryFromPublicId("team", req.teamId)) throw APIError.notFound("team not found");
@@ -33,13 +39,19 @@ export const storyTeamFacts = api(
           { filters: { scope: false } },
         );
         if (!t) throw APIError.notFound("team not found");
-        const on = ids.length
+        const on = req.allEnrolled
           ? await em.find(
               DevEnrollmentRow,
-              { teamId: t.id as never, athleteId: { $in: ids as never[] }, endedOn: null },
-              { filters: { scope: false } },
+              { teamId: t.id as never, endedOn: null },
+              { filters: { scope: false }, limit: 500 },
             )
-          : [];
+          : ids.length
+            ? await em.find(
+                DevEnrollmentRow,
+                { teamId: t.id as never, athleteId: { $in: ids as never[] }, endedOn: null },
+                { filters: { scope: false } },
+              )
+            : [];
         const enrolled = new Set(on.map((e) => e.athleteId as string));
         const rows = enrolled.size
           ? await em.find(

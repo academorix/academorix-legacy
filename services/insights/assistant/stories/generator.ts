@@ -26,6 +26,7 @@ import {
   ai,
   competition,
   config,
+  development,
   notifications,
   people,
   safety,
@@ -356,6 +357,84 @@ export async function createStory(i: StoryInput): Promise<StoryDraft | null> {
   }
 }
 
+export const STORY_CONSENT_WITHDRAWN =
+  "A child in this story can't be named: their photo consent was withdrawn or never given. Edit every caption that names them, then approve again.";
+
+type FirstNames = { athletes: { athleteId: string; firstName: string }[] };
+const noNames: FirstNames = { athletes: [] };
+
+/**
+ * Photo consent again, at the moment of posting (a draft waits up to 90 days, and a guardian may
+ * withdraw in between): every tagged or pictured child is checked against safety now. A child
+ * who lost consent is taken out of the stored draft — tag, card name and every photo they are in
+ * — and added to the left-out list. Then no caption in any language may name a left-out child
+ * (withdrawn now, or left out when the draft was made): if one does, nothing is posted and the
+ * coach edits it (the edit's own check refuses their name). Fails closed: a consent or name read
+ * that fails posts nothing.
+ */
+async function recheckConsent(row: StoryDraft): Promise<StoryDraft> {
+  const tenantId = row.tenantId as string;
+  const sys = storiesSystem(tenantId);
+  const teamId = row.teamId as string;
+  const everyone = [
+    ...new Set([...row.taggedAthleteIds, ...row.mediaRefs.flatMap((m) => m.athleteIds)]),
+  ];
+  const photo = new Set(
+    everyone.length
+      ? (await safety.photoConsents({ athleteIds: everyone }, { authData: sys })).allowed
+      : [],
+  );
+  const withdrawn = everyone.filter((id) => !photo.has(id));
+  let saved = row;
+  if (withdrawn.length) {
+    const check = storyConsentCheck({
+      tagged: row.taggedAthleteIds,
+      media: row.mediaRefs,
+      photoConsented: photo,
+      at: new Date().toISOString(),
+    });
+    const kept = check.tagged.length
+      ? await development.storyTeamFacts({ teamId, athleteIds: check.tagged }, { authData: sys })
+      : noNames;
+    const keptNames = new Set(kept.athletes.map((x) => x.firstName));
+    saved = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+      const r = await em.findOneOrFail(StoryDraftRow, { id: row.id });
+      r.taggedAthleteIds = check.tagged;
+      r.mediaRefs = check.media;
+      r.card = { ...r.card, names: r.card.names.filter((n) => keptNames.has(n)) };
+      r.consentCheck = {
+        ...check,
+        leftOut: [...new Set([...r.consentCheck.leftOut, ...check.leftOut])],
+        droppedMedia: r.consentCheck.droppedMedia + check.droppedMedia,
+      };
+      r.updatedAt = new Date();
+      await em.flush();
+      return r;
+    });
+  }
+  const leftOut = saved.consentCheck.leftOut;
+  if (!leftOut.length) return saved;
+  const [kept, gone] = await Promise.all([
+    saved.taggedAthleteIds.length
+      ? development.storyTeamFacts(
+          { teamId, athleteIds: [...saved.taggedAthleteIds] },
+          { authData: sys },
+        )
+      : Promise.resolve(noNames),
+    development.storyTeamFacts({ teamId, athleteIds: [...leftOut] }, { authData: sys }),
+  ]);
+  const keptNames = new Set(kept.athletes.map((x) => x.firstName));
+  const goneNames = gone.athletes.map((x) => x.firstName).filter((n) => !keptNames.has(n));
+  const named = Object.values(saved.captions).some(
+    (c) => !!c && captionProblem(c, { opponents: [], leftOutNames: goneNames }) !== null,
+  );
+  // A child withdrawn just now whose name can't be read any more (left the team) can't be
+  // checked for: hold this once, so the coach reads the captions before approving again.
+  const unread = withdrawn.filter((id) => !gone.athletes.some((x) => x.athleteId === id));
+  if (named || unread.length) throw APIError.failedPrecondition(STORY_CONSENT_WITHDRAWN);
+  return saved;
+}
+
 /** Hand an open draft to community (approved by `by`, or auto-posted when null). */
 export async function postStory(
   id: string,
@@ -366,8 +445,8 @@ export async function postStory(
   if (!c) throw APIError.failedPrecondition(COMMUNITY_UNAVAILABLE);
   const orm = await getOrm();
   const t = { tenantID: tenantId };
-  const row = await withTenant(orm, t, (em) =>
-    em.findOneOrFail(StoryDraftRow, { id: id as never }),
+  const row = await recheckConsent(
+    await withTenant(orm, t, (em) => em.findOneOrFail(StoryDraftRow, { id: id as never })),
   );
   const req: CreateStoryDraftRequest = {
     version: 1,

@@ -13,7 +13,7 @@ import { runTermReports, termReportsForCoach } from "./term-reports";
 
 /*
  * Term report drafts (plan ai-full-scope §11), Encore test. Off (the default): the run reads
- * nothing and calls no model. On: one draft per consented athlete, kept as the coach's own draft
+ * nothing and calls no model. On, a coach who never opted in gets nothing (DPIA row 6). On: one draft per consented athlete, kept as the coach's own draft
  * (a guardian can't open it), a family access-log line, and a re-run for the same term writes
  * nothing.
  */
@@ -81,9 +81,44 @@ describe("term report drafts", () => {
     expect(llm.sent().length).toBe(before);
   });
 
+  it("on: a coach who never opted in gets nothing (no read, no model call); opting in is for staff", async () => {
+    await tenantFlag(true);
+    const before = llm.sent().length;
+    let read = 0;
+    const counting = {
+      roster: async () => {
+        read++;
+        return sources.roster();
+      },
+      facts: sources.facts,
+    };
+    expect(await termReportsForCoach(coach(), [w.u10.id], "2026-T1", counting)).toMatchObject({
+      drafted: 0,
+      held: 0,
+      skipped: 1,
+    });
+    expect(read).toBe(0);
+    expect(llm.sent().length).toBe(before);
+    // The academy run looks up no coach who hasn't opted in either.
+    const run = await runTermReports(w.tenantId, "2026-T9");
+    expect(run.status).toBe("ran");
+    expect(run.drafted + run.held + run.failed + run.already).toBe(0);
+    expect(llm.sent().length).toBe(before);
+    // The opt-in itself: the coach's own choice, refused for a guardian.
+    const set = (who: AuthData) =>
+      assistant.setAssistantWorkflow(
+        { idempotencyKey: idem(), kind: "term_report", optedIn: true, locale: "en" },
+        { authData: who },
+      );
+    await expect(set(w.guardian)).rejects.toMatchObject({ code: "failed_precondition" });
+    expect(await set(w.headCoach)).toMatchObject({ kind: "term_report", optedIn: true });
+    const list = await assistant.assistantWorkflows({ authData: w.headCoach });
+    expect(list.workflows.find((x) => x.kind === "term_report")).toMatchObject({ optedIn: true });
+  });
+
   it("on: one draft per consented athlete, kept for the coach only, with the access-log line", async () => {
     await tenantFlag(true);
-    const r = await termReportsForCoach(coach(), [w.u10.id], "2026-T1", "en", sources);
+    const r = await termReportsForCoach(coach(), [w.u10.id], "2026-T1", sources);
     expect(r.drafted + r.held).toBe(1); // only Adam has AI consent
     const drafts = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
       em.find(AiDraftRow, { capability: "workflow.term-report" }),
@@ -101,7 +136,7 @@ describe("term report drafts", () => {
 
   it("a re-run for the same term writes nothing and calls no model", async () => {
     const before = llm.sent().length;
-    const r = await termReportsForCoach(coach(), [w.u10.id], "2026-T1", "en", sources);
+    const r = await termReportsForCoach(coach(), [w.u10.id], "2026-T1", sources);
     expect(r).toMatchObject({ drafted: 0, held: 0, already: 1 });
     expect(llm.sent().length).toBe(before);
   });

@@ -43,9 +43,24 @@ function mayReadPii(a: AuthData, def: SettingDefinition, chain: Chain): boolean 
   return !!def.viewPermission && can(a, def.viewPermission as never, chain.scopePath);
 }
 
-export function etagOf(a: AuthData, sel: Selector, version: number): string {
+/**
+ * The Effective Set's ETag: everything the answer depends on besides the stored values (whose
+ * change sequence is `version`). The active scope builds the `user` chain (chain.ts) and the plan
+ * decides `planBlocked` / `editable`, and neither moves `version`: without them a member who
+ * switched branch (or whose plan changed) would be told notModified and keep the old set.
+ */
+export function etagOf(a: AuthData, sel: Selector, version: number, plan: string | null): string {
   const who = createHash("sha256")
-    .update(`${a.userID}:${a.tenantID ?? "-"}:${a.grantsVersion}:${selectorString(sel)}`)
+    .update(
+      [
+        a.userID,
+        a.tenantID ?? "-",
+        a.grantsVersion,
+        selectorString(sel),
+        a.activeScopePath ?? "-",
+        plan ?? "-",
+      ].join(":"),
+    )
     .digest("base64url")
     .slice(0, 12);
   return `"${REGISTRY_FINGERPRINT}-${version}-${who}"`;
@@ -107,7 +122,7 @@ export async function effectiveSet(a: AuthData, sel: Selector): Promise<Effectiv
   return {
     scope: selectorString(sel),
     version: set.version,
-    etag: etagOf(a, sel, set.version),
+    etag: etagOf(a, sel, set.version, chain.plan.plan),
     entries,
   };
 }

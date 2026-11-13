@@ -118,7 +118,7 @@ const SUB_PROCESSORS = [
   "Stripe — payment processing and payouts for academies (Stripe Connect).",
   "Resend — delivery of transactional email.",
   "Sanity — content management for our website. No academy data.",
-  "Cloudflare — website hosting, content delivery and protection against attacks.",
+  "Cloudflare — website hosting, content delivery and protection against attacks; and, only when an academy turns on video in its community, storage and delivery of video clips and live streams (Cloudflare Stream).",
   "Encore Cloud — application hosting, deployment and file storage, in its Ireland region (EU).",
   "Neon — the application's databases and their backups, provisioned through Encore Cloud.",
   "PostHog — product analytics and masked session replay, only with consent. Hosted in the EU.",

@@ -47,8 +47,10 @@ export default class Client {
     public readonly studio: studio.ServiceClient
     public readonly studio_sync: studio_sync.ServiceClient
     public readonly wearables: wearables.ServiceClient
+    public readonly community: community.ServiceClient
     public readonly marketing: marketing.ServiceClient
     public readonly messaging: messaging.ServiceClient
+    public readonly site_sync: site_sync.ServiceClient
     public readonly assistant: assistant.ServiceClient
     public readonly reports: reports.ServiceClient
     public readonly commerce: commerce.ServiceClient
@@ -102,8 +104,10 @@ export default class Client {
         this.studio = new studio.ServiceClient(base)
         this.studio_sync = new studio_sync.ServiceClient(base)
         this.wearables = new wearables.ServiceClient(base)
+        this.community = new community.ServiceClient(base)
         this.marketing = new marketing.ServiceClient(base)
         this.messaging = new messaging.ServiceClient(base)
+        this.site_sync = new site_sync.ServiceClient(base)
         this.assistant = new assistant.ServiceClient(base)
         this.reports = new reports.ServiceClient(base)
         this.commerce = new commerce.ServiceClient(base)
@@ -10936,9 +10940,20 @@ export namespace safety {
          */
         evidenceFileIds: string[]
 
+        /**
+         * A case from the academy community: the name of the member who reported it. Sent only to the
+         * safeguarding lead rota (never to a reader the lead added), each time audited as
+         * `record.viewed` (CD-26). Absent otherwise; null when the account no longer exists.
+         */
+        reportedByName?: string | null
+
         id: string
         reference: string
-        athleteId: string
+        /**
+         * Null: a community report on an item with no tagged athlete.
+         */
+        athleteId: string | null
+
         athleteName: string
         category: string
         severity: string
@@ -10953,7 +10968,11 @@ export namespace safety {
     export interface SafeguardingCaseRowWire {
         id: string
         reference: string
-        athleteId: string
+        /**
+         * Null: a community report on an item with no tagged athlete.
+         */
+        athleteId: string | null
+
         athleteName: string
         category: string
         severity: string
@@ -16555,6 +16574,1332 @@ export namespace wearables {
 }
 
 /**
+ * community (spec 055) — the academy's members-only space: a feed (posts, status posts, shares
+ * inside the academy), 24-hour stories, comments with one level of replies, emoji reactions,
+ * follows, report / block / moderation, and live sessions behind a video-provider interface
+ * (Cloudflare Stream, ADR 0034; a fake in tests and local work). Children use it, so the safeguards are the design: nothing public or
+ * cross-academy, a child in media only with photo consent, no private reply, under-18 posts
+ * held for approval, DSL oversight with logged reads. Off unless the `community` module flag is
+ * on for the academy (off by default in staging and production); rules live in `@academorix/domain` (`community/`).
+ */
+export namespace community {
+    export interface AudienceWire {
+        kind: string
+        scopePath: string
+        label: string
+        /**
+         * The team's sport (for its pictogram), when the audience is a team with one.
+         */
+        sportKey: string | null
+    }
+
+    export interface AuthorWire {
+        userId: string
+        name: string
+        kind: string
+    }
+
+    export interface CommentWire {
+        id: string
+        targetType: string
+        targetId: string
+        author: AuthorWire
+        mine: boolean
+        body: string
+        state: string
+        holdReason: string | null
+        createdAt: string
+        reactions: ReactionWire[]
+        replies: ReplyWire[]
+        canReply: boolean
+        canReport: boolean
+        canDelete: boolean
+        canModerate: boolean
+    }
+
+    export interface CommunityFrame {
+        /**
+         * `hello` on connect, one of the notice kinds per event, `ping` as a keep-alive.
+         */
+        t: "hello" | CommunityNoticeKind | "ping"
+
+        targetType?: "post" | "live"
+        targetId?: string
+        at?: string
+    }
+
+    export interface CommunityHomeWire {
+        /**
+         * The caller's part: staff, guardian or athlete.
+         */
+        actorKind: string
+
+        /**
+         * An athlete under 18: posts and comments may be held, or off.
+         */
+        minor: boolean
+
+        rulesVersion: number
+        rulesAccepted: boolean
+        /**
+         * Who to ask about moderation; empty until the academy sets it.
+         */
+        moderationContact: string
+
+        /**
+         * Scope paths the caller may post to now (empty = can't post).
+         */
+        postPaths: string[]
+
+        /**
+         * Scope paths the caller may go live on (empty unless video is on and their role allows).
+         */
+        livePaths: string[]
+
+        canComment: boolean
+        canModerate: boolean
+        canOversee: boolean
+        /**
+         * A video provider is configured: clips and live are available.
+         */
+        video: boolean
+
+        quickReactions: string[]
+        /**
+         * Posts by this caller wait for approval (under-18 hold, or the academy's pre-moderation).
+         */
+        postsHeld: boolean
+
+        /**
+         * What the academy still has to name before members can post, comment or go live
+         * (`moderationContact`, `safeguardingLead`); empty = open.
+         */
+        paused: string[]
+
+        /**
+         * The caller may send a post to the academy's public social channels: the academy switched it
+         * on and the caller holds `community.publish_external` (CD-22).
+         */
+        externalPublishing: boolean
+
+        limits: {
+            postChars: number
+            commentChars: number
+            images: number
+            clipSeconds: number
+        }
+    }
+
+    export type CommunityNoticeKind = "comment" | "reaction" | "live" | "post"
+
+    /**
+     * What an academy still needs before its community can take new content (release gate).
+     */
+    export type CommunityReadinessGap = "moderationContact" | "safeguardingLead"
+
+    export interface ExternalChannelWire {
+        id: string
+        name: string
+        service: string
+        /**
+         * False when Buffer says it can't post there now (disconnected or locked).
+         */
+        usable: boolean
+    }
+
+    export interface ExternalPublicationWire {
+        id: string
+        postId: string
+        provider: string
+        channelId: string
+        channelName: string
+        channelService: string
+        /**
+         * draft | queue
+         */
+        mode: string
+
+        /**
+         * sending | sent | unconfirmed (never answered: it may be there) | failed (refused: nothing
+         * left) | consent_withdrawn | take_down (removed or under review inside): the last two must be
+         * removed on the channel.
+         */
+        state: string
+
+        /**
+         * The post had photos or a clip: they were not sent.
+         */
+        mediaOmitted: boolean
+
+        publishedByName: string
+        createdAt: string
+        withdrawnAt: string | null
+    }
+
+    export interface ExternalStatusWire {
+        /**
+         * The academy's `community.externalPublishing` setting.
+         */
+        enabled: boolean
+
+        /**
+         * The caller holds `community.publish_external`.
+         */
+        canPublish: boolean
+
+        /**
+         * A Buffer token is stored (never its value).
+         */
+        connected: boolean
+
+        connectedAt: string | null
+        provider: string
+        /**
+         * The account's channels: only for a caller who can publish, while on and connected.
+         */
+        channels: ExternalChannelWire[]
+
+        /**
+         * Why the channels couldn't be read (a fixed sentence), or null.
+         */
+        problem: string | null
+    }
+
+    export interface FeedWire {
+        items: PostWire[]
+        nextCursor: string | null
+    }
+
+    export interface LiveDetailWire {
+        /**
+         * The stream while live, the replay once ended; null when neither is available.
+         */
+        playback: {
+            url: string
+            expiresAt: string
+        } | null
+
+        id: string
+        title: string
+        /**
+         * scheduled | live | ended
+         */
+        state: string
+
+        audience: AudienceWire
+        eventId: string | null
+        startedByName: string
+        startedAt: string | null
+        endedAt: string | null
+        /**
+         * Until when the replay can be watched; null when there is none.
+         */
+        replayUntil: string | null
+
+        mine: boolean
+        /**
+         * Paused for review after a child-safety report: viewers get no video until the safeguarding
+         * lead resumes or ends it. The broadcaster sees "paused for review".
+         */
+        paused: boolean
+
+        canEnd: boolean
+        canReport: boolean
+        canComment: boolean
+        reactions: ReactionWire[]
+    }
+
+    export interface LiveStartWire {
+        /**
+         * For the broadcaster's device, shown once. Never stored or logged.
+         */
+        ingest: {
+            url: string
+            streamKey: string
+        } | null
+
+        id: string
+        title: string
+        /**
+         * scheduled | live | ended
+         */
+        state: string
+
+        audience: AudienceWire
+        eventId: string | null
+        startedByName: string
+        startedAt: string | null
+        endedAt: string | null
+        /**
+         * Until when the replay can be watched; null when there is none.
+         */
+        replayUntil: string | null
+
+        mine: boolean
+        /**
+         * Paused for review after a child-safety report: viewers get no video until the safeguarding
+         * lead resumes or ends it. The broadcaster sees "paused for review".
+         */
+        paused: boolean
+
+        canEnd: boolean
+        canReport: boolean
+        canComment: boolean
+        reactions: ReactionWire[]
+    }
+
+    export interface LiveWire {
+        id: string
+        title: string
+        /**
+         * scheduled | live | ended
+         */
+        state: string
+
+        audience: AudienceWire
+        eventId: string | null
+        startedByName: string
+        startedAt: string | null
+        endedAt: string | null
+        /**
+         * Until when the replay can be watched; null when there is none.
+         */
+        replayUntil: string | null
+
+        mine: boolean
+        /**
+         * Paused for review after a child-safety report: viewers get no video until the safeguarding
+         * lead resumes or ends it. The broadcaster sees "paused for review".
+         */
+        paused: boolean
+
+        canEnd: boolean
+        canReport: boolean
+        canComment: boolean
+        reactions: ReactionWire[]
+    }
+
+    export interface MediaWire {
+        kind: string
+        /**
+         * Signed and short-lived; null while the file is still being checked or prepared.
+         */
+        url: string | null
+
+        expiresAt: string | null
+        ready: boolean
+        durationSeconds: number | null
+    }
+
+    export interface ModerationItemWire {
+        targetType: string
+        targetId: string
+        state: string
+        holdReason: string | null
+        audience: AudienceWire
+        author: AuthorWire
+        /**
+         * The text under review (a moderator's and the DSL's eyes only).
+         */
+        body: string
+
+        createdAt: string
+        /**
+         * Open reports per reason; reporters are never named here.
+         */
+        reports: {
+            reason: string
+            count: number
+            notes: string[]
+        }[]
+
+        reportCount: number
+        /**
+         * A child-safety report or a moderator escalated it to the safeguarding lead.
+         */
+        escalated: boolean
+
+        /**
+         * The decisions this caller can make on it now (the server's answer; show only these).
+         */
+        actions: string[]
+
+        /**
+         * Open reports raised again by members after an earlier one was dismissed (N3): the lead sees
+         * how often; the reporters are never named.
+         */
+        repeatReports: number
+
+        /**
+         * Posts and stories: the post as the moderator sees it.
+         */
+        post: PostWire | null
+
+        /**
+         * Comments: the post or live session they sit on.
+         */
+        parent: {
+            targetType: string
+            targetId: string
+        } | null
+    }
+
+    export interface OversightPostWire {
+        post: PostWire
+        comments: CommentWire[]
+        actions: {
+            action: string
+            reason: string
+            actorName: string
+            at: string
+        }[]
+        /**
+         * What the post said before each edit, oldest first (the safeguarding lead only).
+         */
+        versions: {
+            body: string
+            taggedAthletes: number
+            state: string
+            replacedAt: string
+        }[]
+    }
+
+    export interface PostWire {
+        id: string
+        kind: string
+        state: string
+        holdReason: string | null
+        author: AuthorWire
+        mine: boolean
+        body: string
+        media: MediaWire[]
+        audience: AudienceWire
+        /**
+         * Staff on the audience see every tagged athlete; a family sees only its own.
+         */
+        taggedAthletes: {
+            id: string
+            name: string
+        }[]
+
+        noAthletesConfirmed: boolean
+        sharedPost: SharedPostWire | null
+        commentsOff: boolean
+        commentCount: number
+        reactions: ReactionWire[]
+        createdAt: string
+        editedAt: string | null
+        /**
+         * Stories only.
+         */
+        expiresAt: string | null
+
+        seen: boolean
+        /**
+         * Stories, the author only: how many members saw it (never who).
+         */
+        viewCount: number | null
+
+        canComment: boolean
+        /**
+         * Why the caller can't comment, when they can't.
+         */
+        commentBlocked: string | null
+
+        canReact: boolean
+        canShare: boolean
+        canReport: boolean
+        canEdit: boolean
+        canDelete: boolean
+        canModerate: boolean
+        removedReason: string | null
+    }
+
+    export interface ReactionWire {
+        emoji: string
+        count: number
+        mine: boolean
+    }
+
+    export interface ReplyWire {
+        id: string
+        parentCommentId: string
+        author: AuthorWire
+        mine: boolean
+        body: string
+        state: string
+        holdReason: string | null
+        createdAt: string
+        reactions: ReactionWire[]
+        canReport: boolean
+        canDelete: boolean
+        canModerate: boolean
+    }
+
+    export interface SharedPostWire {
+        id: string
+        /**
+         * False when the original was removed, is waiting, or isn't shown to this member.
+         */
+        available: boolean
+
+        author: AuthorWire | null
+        body: string
+        media: MediaWire[]
+        audience: AudienceWire | null
+        createdAt: string | null
+    }
+
+    export interface StoryGroupWire {
+        audience: AudienceWire
+        /**
+         * Oldest first, the order a viewer plays them.
+         */
+        stories: PostWire[]
+
+        unseen: number
+    }
+
+    export interface TaggableWire {
+        athleteId: string
+        name: string
+        /**
+         * Photo consent on file (every linked guardian said yes). Without it the athlete can't be tagged.
+         */
+        photoConsent: boolean
+
+        /**
+         * An explicit Video "yes" in the Consent Centre too: needed to be tagged in a clip.
+         */
+        videoConsent: boolean
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.acceptRules = this.acceptRules.bind(this)
+            this.addComment = this.addComment.bind(this)
+            this.communityBlocks = this.communityBlocks.bind(this)
+            this.communityComments = this.communityComments.bind(this)
+            this.communityExternalCheck = this.communityExternalCheck.bind(this)
+            this.communityExternalPublications = this.communityExternalPublications.bind(this)
+            this.communityExternalStatus = this.communityExternalStatus.bind(this)
+            this.communityFeed = this.communityFeed.bind(this)
+            this.communityFollows = this.communityFollows.bind(this)
+            this.communityHome = this.communityHome.bind(this)
+            this.communityOversight = this.communityOversight.bind(this)
+            this.communityOversightPost = this.communityOversightPost.bind(this)
+            this.communityPost = this.communityPost.bind(this)
+            this.communityReadiness = this.communityReadiness.bind(this)
+            this.communityStories = this.communityStories.bind(this)
+            this.communityTaggable = this.communityTaggable.bind(this)
+            this.createPost = this.createPost.bind(this)
+            this.decideModeration = this.decideModeration.bind(this)
+            this.deleteComment = this.deleteComment.bind(this)
+            this.deletePost = this.deletePost.bind(this)
+            this.endLiveSession = this.endLiveSession.bind(this)
+            this.livePreflight = this.livePreflight.bind(this)
+            this.liveSession = this.liveSession.bind(this)
+            this.liveSessions = this.liveSessions.bind(this)
+            this.moderationQueue = this.moderationQueue.bind(this)
+            this.publishPostExternal = this.publishPostExternal.bind(this)
+            this.reportContent = this.reportContent.bind(this)
+            this.requestClipUpload = this.requestClipUpload.bind(this)
+            this.setBlock = this.setBlock.bind(this)
+            this.setFollow = this.setFollow.bind(this)
+            this.setReaction = this.setReaction.bind(this)
+            this.startLiveSession = this.startLiveSession.bind(this)
+            this.stream = this.stream.bind(this)
+            this.updatePost = this.updatePost.bind(this)
+            this.viewStory = this.viewStory.bind(this)
+        }
+
+        /**
+         * Accept the community rules (once per version) before the first post or comment.
+         */
+        public async acceptRules(params: {
+    idempotencyKey: string
+    version: number
+}): Promise<{
+    rulesAccepted: true
+    version: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/community/rules/accept`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    rulesAccepted: true
+    version: number
+}
+        }
+
+        /**
+         * Comment on a post or a live session, or reply to a top-level comment (`parentCommentId`).
+         */
+        public async addComment(params: {
+    idempotencyKey: string
+    targetType: string
+    targetId: string
+    body: string
+    parentCommentId?: string
+}): Promise<CommentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body:            params.body,
+                parentCommentId: params.parentCommentId,
+                targetId:        params.targetId,
+                targetType:      params.targetType,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/community/comments`, JSON.stringify(body), {headers})
+            return await resp.json() as CommentWire
+        }
+
+        /**
+         * The members the caller blocked (ids only: names come from the posts the caller already saw).
+         */
+        public async communityBlocks(): Promise<{
+    blocked: {
+        userId: string
+        at: string
+    }[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/blocks`)
+            return await resp.json() as {
+    blocked: {
+        userId: string
+        at: string
+    }[]
+}
+        }
+
+        /**
+         * Comments on a post or a live session, oldest first, replies nested one level.
+         */
+        public async communityComments(targetType: string, targetId: string): Promise<{
+    comments: CommentWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/comments/${encodeURIComponent(targetType)}/${encodeURIComponent(targetId)}`)
+            return await resp.json() as {
+    comments: CommentWire[]
+}
+        }
+
+        /**
+         * Whether one post can go out, every reason it can't, and where it already went.
+         */
+        public async communityExternalCheck(postId: string): Promise<{
+    allowed: boolean
+    reasons: {
+        code: string
+        message: string
+    }[]
+    /**
+     * The post has photos or a clip: only its text is sent.
+     */
+    mediaOmitted: boolean
+
+    publications: ExternalPublicationWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/posts/${encodeURIComponent(postId)}/external`)
+            return await resp.json() as {
+    allowed: boolean
+    reasons: {
+        code: string
+        message: string
+    }[]
+    /**
+     * The post has photos or a clip: only its text is sent.
+     */
+    mediaOmitted: boolean
+
+    publications: ExternalPublicationWire[]
+}
+        }
+
+        /**
+         * What was shared to social channels, newest first (ids, channels, who and when; no text).
+         */
+        public async communityExternalPublications(): Promise<{
+    items: ExternalPublicationWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/external/publications`)
+            return await resp.json() as {
+    items: ExternalPublicationWire[]
+}
+        }
+
+        /**
+         * Is sharing to social channels on, is Buffer connected, and which channels does it reach?
+         */
+        public async communityExternalStatus(): Promise<ExternalStatusWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/external`)
+            return await resp.json() as ExternalStatusWire
+        }
+
+        /**
+         * The feed, newest first. `filter=following` keeps the nodes the caller follows; `scopePath`
+         * keeps one node and everything under it (a team's page).
+         */
+        public async communityFeed(params: {
+    cursor?: string
+    limit?: number
+    filter?: string
+    scopePath?: string
+}): Promise<FeedWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor:    params.cursor,
+                filter:    params.filter,
+                limit:     params.limit === undefined ? undefined : String(params.limit),
+                scopePath: params.scopePath,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/feed`, undefined, {query})
+            return await resp.json() as FeedWire
+        }
+
+        /**
+         * The nodes the caller follows: their posts, stories and live sessions notify the caller.
+         */
+        public async communityFollows(): Promise<{
+    scopePaths: string[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/follows`)
+            return await resp.json() as {
+    scopePaths: string[]
+}
+        }
+
+        public async communityHome(): Promise<CommunityHomeWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/home`)
+            return await resp.json() as CommunityHomeWire
+        }
+
+        /**
+         * Safeguarding oversight (restricted `community.oversee`, the DSL rota): every post and story of
+         * the academy in any state, newest first. Each read is written to the audit log.
+         */
+        public async communityOversight(params: {
+    cursor?: string
+    /**
+     * published | held | removed; absent = all.
+     */
+    state?: string
+}): Promise<{
+    items: PostWire[]
+    nextCursor: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor: params.cursor,
+                state:  params.state,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/oversight`, undefined, {query})
+            return await resp.json() as {
+    items: PostWire[]
+    nextCursor: string | null
+}
+        }
+
+        /**
+         * One post through oversight, with every comment (any state) and the moderation trail. Logged.
+         */
+        public async communityOversightPost(postId: string): Promise<OversightPostWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/oversight/${encodeURIComponent(postId)}`)
+            return await resp.json() as OversightPostWire
+        }
+
+        public async communityPost(postId: string): Promise<PostWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/posts/${encodeURIComponent(postId)}`)
+            return await resp.json() as PostWire
+        }
+
+        /**
+         * What the academy still needs before its community can take new content — for the console's
+         * community settings, which an owner or admin prepares before the community is switched on. The
+         * one community endpoint that answers while the module is off: it reveals no community content,
+         * only whether two settings exist.
+         */
+        public async communityReadiness(): Promise<{
+    ready: boolean
+    missing: CommunityReadinessGap[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/readiness`)
+            return await resp.json() as {
+    ready: boolean
+    missing: CommunityReadinessGap[]
+}
+        }
+
+        /**
+         * The story rail: live stories grouped by audience node; groups with unseen stories first.
+         */
+        public async communityStories(): Promise<{
+    groups: StoryGroupWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/stories`)
+            return await resp.json() as {
+    groups: StoryGroupWire[]
+}
+        }
+
+        /**
+         * The athletes the caller may tag for one audience, each with their photo-consent state — the
+         * server's answer, shown in the composer before publishing. Staff: athletes of that node.
+         * Guardians and athletes: their own only.
+         */
+        public async communityTaggable(params: {
+    scopePath: string
+}): Promise<{
+    athletes: TaggableWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                scopePath: params.scopePath,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/taggable`, undefined, {query})
+            return await resp.json() as {
+    athletes: TaggableWire[]
+}
+        }
+
+        public async createPost(params: {
+    idempotencyKey: string
+    /**
+     * `post` (default) or `story` (one photo or clip, gone after 24 hours).
+     */
+    kind?: string
+
+    /**
+     * The audience node: a team, a branch or the academy. Checked against the caller's reach.
+     */
+    scopePath: string
+
+    body?: string
+    /**
+     * Photos already uploaded to the files service with purpose `community_media`.
+     */
+    fileIds?: string[]
+
+    /**
+     * A clip uploaded through `requestClipUpload`.
+     */
+    clipAssetRef?: string
+
+    /**
+     * The athletes shown. Each needs photo consent on file.
+     */
+    taggedAthleteIds?: string[]
+
+    /**
+     * "No athletes are shown" — required for media with no tagged athlete.
+     */
+    noAthletesConfirmed?: boolean
+
+    /**
+     * Share this post (inside the academy, never to a wider audience than the original).
+     */
+    sharedPostId?: string
+
+    commentsOff?: boolean
+}): Promise<PostWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body:                params.body,
+                clipAssetRef:        params.clipAssetRef,
+                commentsOff:         params.commentsOff,
+                fileIds:             params.fileIds,
+                kind:                params.kind,
+                noAthletesConfirmed: params.noAthletesConfirmed,
+                scopePath:           params.scopePath,
+                sharedPostId:        params.sharedPostId,
+                taggedAthleteIds:    params.taggedAthleteIds,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/community/posts`, JSON.stringify(body), {headers})
+            return await resp.json() as PostWire
+        }
+
+        public async decideModeration(params: {
+    idempotencyKey: string
+    targetType: string
+    targetId: string
+    /**
+     * approve | remove | restore | escalate
+     */
+    action: string
+
+    reason?: string
+}): Promise<{
+    state: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                action:     params.action,
+                reason:     params.reason,
+                targetId:   params.targetId,
+                targetType: params.targetType,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/community/moderation/decisions`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    state: string
+}
+        }
+
+        /**
+         * The author deletes their comment; its record is kept for the retention period.
+         */
+        public async deleteComment(commentId: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    removed: true
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/community/comments/${encodeURIComponent(commentId)}`, undefined, {headers})
+            return await resp.json() as {
+    removed: true
+}
+        }
+
+        /**
+         * The author deletes their post: it disappears for everyone; the record is kept for retention.
+         */
+        public async deletePost(postId: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    removed: true
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/community/posts/${encodeURIComponent(postId)}`, undefined, {headers})
+            return await resp.json() as {
+    removed: true
+}
+        }
+
+        /**
+         * End a live stream (its starter, or a moderator). The replay stays for the academy's window.
+         */
+        public async endLiveSession(liveId: string, params: {
+    idempotencyKey: string
+}): Promise<LiveWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/community/live/${encodeURIComponent(liveId)}/end`, undefined, {headers})
+            return await resp.json() as LiveWire
+        }
+
+        /**
+         * How many athletes of an audience have no video consent (photo consent and an explicit Video
+         * "yes" in the Consent Centre; finding B) — what the "Go live" screen shows
+         * before the starter confirms the camera will not show them.
+         */
+        public async livePreflight(params: {
+    scopePath: string
+}): Promise<{
+    athletesWithoutConsent: number
+    video: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/community/live/preflight`, JSON.stringify(params))
+            return await resp.json() as {
+    athletesWithoutConsent: number
+    video: boolean
+}
+        }
+
+        /**
+         * One session with a 15-minute playback token: the stream, or the replay (the lead only while under review).
+         */
+        public async liveSession(liveId: string): Promise<LiveDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/live/${encodeURIComponent(liveId)}`)
+            return await resp.json() as LiveDetailWire
+        }
+
+        /**
+         * Live now, scheduled, and ended sessions whose replay is still available — newest first.
+         */
+        public async liveSessions(): Promise<{
+    sessions: LiveWire[]
+    video: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/live`)
+            return await resp.json() as {
+    sessions: LiveWire[]
+    video: boolean
+}
+        }
+
+        /**
+         * Held items and items with open reports, on the nodes the caller moderates.
+         */
+        public async moderationQueue(): Promise<{
+    items: ModerationItemWire[]
+    contact: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/moderation`)
+            return await resp.json() as {
+    items: ModerationItemWire[]
+    contact: string
+}
+        }
+
+        /**
+         * Send one published post's text to the chosen channels: as a draft in Buffer (the default) or
+         * into each channel's queue. Refused with every reason while any rule says no.
+         * 
+         * `textConfirmed`: the sender read the text and confirms it names no athlete who isn't tagged
+         * (required, recorded on each row). `resend`: the sender checked Buffer and sends again to a
+         * channel whose earlier send was never answered (`unconfirmed`); without it that is refused.
+         */
+        public async publishPostExternal(postId: string, params: {
+    idempotencyKey: string
+    channelIds: string[]
+    mode?: string
+    textConfirmed?: boolean
+    resend?: boolean
+}): Promise<{
+    publications: ExternalPublicationWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                channelIds:    params.channelIds,
+                mode:          params.mode,
+                resend:        params.resend,
+                textConfirmed: params.textConfirmed,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/community/posts/${encodeURIComponent(postId)}/external`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    publications: ExternalPublicationWire[]
+}
+        }
+
+        public async reportContent(params: {
+    idempotencyKey: string
+    /**
+     * `post` (a post or story), `comment` or `live`.
+     */
+    targetType: string
+
+    targetId: string
+    /**
+     * inappropriate | child_safety | bullying | spam | other
+     */
+    reason: string
+
+    note?: string
+}): Promise<{
+    reported: true
+    held: boolean
+    message: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                note:       params.note,
+                reason:     params.reason,
+                targetId:   params.targetId,
+                targetType: params.targetType,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/community/reports`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    reported: true
+    held: boolean
+    message: string
+}
+        }
+
+        /**
+         * Where the device uploads a clip (direct to the video provider). Refused while no provider is
+         * configured (ADR 0034) and for anyone who can't post.
+         */
+        public async requestClipUpload(params: {
+    idempotencyKey: string
+}): Promise<{
+    assetRef: string
+    uploadUrl: string
+    expiresAt: string
+    maxSeconds: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/community/clips`, undefined, {headers})
+            return await resp.json() as {
+    assetRef: string
+    uploadUrl: string
+    expiresAt: string
+    maxSeconds: number
+}
+        }
+
+        /**
+         * Block or unblock a member: their posts and comments disappear from the caller's lists and
+         * live sessions, and they can no longer comment on the caller's posts. Moderation is unaffected.
+         */
+        public async setBlock(params: {
+    idempotencyKey: string
+    userId: string
+    on: boolean
+}): Promise<{
+    blocked: {
+        userId: string
+        at: string
+    }[]
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                on:     params.on,
+                userId: params.userId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/community/blocks`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    blocked: {
+        userId: string
+        at: string
+    }[]
+}
+        }
+
+        /**
+         * Follow or unfollow a team, a branch or the academy the caller can see.
+         */
+        public async setFollow(params: {
+    idempotencyKey: string
+    scopePath: string
+    on: boolean
+}): Promise<{
+    scopePaths: string[]
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                on:        params.on,
+                scopePath: params.scopePath,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/community/follows`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    scopePaths: string[]
+}
+        }
+
+        /**
+         * React to a post, a comment or a live session with one emoji; a second reaction replaces the
+         * first; `emoji: null` removes it.
+         */
+        public async setReaction(params: {
+    idempotencyKey: string
+    targetType: string
+    targetId: string
+    emoji: string | null
+}): Promise<{
+    reactions: ReactionWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                emoji:      params.emoji,
+                targetId:   params.targetId,
+                targetType: params.targetType,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/community/reactions`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    reactions: ReactionWire[]
+}
+        }
+
+        /**
+         * Start a live stream now for a team, a branch or the academy.
+         */
+        public async startLiveSession(params: {
+    idempotencyKey: string
+    scopePath: string
+    title: string
+    /**
+     * The scheduled match this stream belongs to (id only).
+     */
+    eventId?: string
+
+    /**
+     * Required when athletes of the audience have no video consent.
+     */
+    cameraExcludesConfirmed?: boolean
+}): Promise<LiveStartWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                cameraExcludesConfirmed: params.cameraExcludesConfirmed,
+                eventId:                 params.eventId,
+                scopePath:               params.scopePath,
+                title:                   params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/community/live`, JSON.stringify(body), {headers})
+            return await resp.json() as LiveStartWire
+        }
+
+        /**
+         * The community stream: `hello`, then a `comment`, `reaction`, `live` or `post` frame (ids only:
+         * the kind, the post or live session it concerns, the time) for each committed change in the
+         * caller's tenant to an item the caller may see, and `ping` every 25 s. Who hears what is
+         * decided per connection by `hub.ts` with the same visibility rule as the lists. Auth is the
+         * session (cookie on the console's same-site WebSocket, bearer on mobile); the tenant and user
+         * are AuthData's — the client sends nothing. A caller who may not use the community (module off,
+         * no permission, no family link) is refused here as everywhere else.
+         */
+        public async stream(): Promise<StreamIn<CommunityFrame>> {
+            return await this.baseClient.createStreamIn(`/community/stream`)
+        }
+
+        /**
+         * The author edits the caption, the tagged athletes or the comments switch. The consent gate
+         * and the text filter run again; a post held for withdrawn consent goes back out once every
+         * remaining tagged athlete has consent.
+         */
+        public async updatePost(postId: string, params: {
+    idempotencyKey: string
+    body?: string
+    taggedAthleteIds?: string[]
+    noAthletesConfirmed?: boolean
+    commentsOff?: boolean
+}): Promise<PostWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body:                params.body,
+                commentsOff:         params.commentsOff,
+                noAthletesConfirmed: params.noAthletesConfirmed,
+                taggedAthleteIds:    params.taggedAthleteIds,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/community/posts/${encodeURIComponent(postId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as PostWire
+        }
+
+        /**
+         * Mark a story seen. Counted for the poster; who saw it is never shown.
+         */
+        public async viewStory(postId: string): Promise<{
+    seen: true
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/community/stories/${encodeURIComponent(postId)}/view`)
+            return await resp.json() as {
+    seen: true
+}
+        }
+    }
+}
+
+/**
  * marketing (spec 048) — promotional messages, kept apart from operational communication:
  * campaigns and single sends, saved audiences (guardians and adult athletes only), templates
  * with allow-listed personalisation, the append-only consent ledger and unsubscribe, results
@@ -16815,6 +18160,14 @@ export namespace marketing {
         idempotencyKey: string
     }
 
+    export interface Idem {
+        idempotencyKey: string
+    }
+
+    export interface Idem {
+        idempotencyKey: string
+    }
+
     export type LeadKind = "demo" | "waitlist" | "dpa" | "beta"
 
     /**
@@ -16911,7 +18264,18 @@ export namespace marketing {
 
             theme: contracts.TenantThemeInputWire | null
         }
-        site: src.SiteDocument
+        /**
+         * The classic (v1) document, or the v2 public view when `renderer` is `v2`.
+         */
+        site: src.SiteDocument | src.PublicSiteDocument
+
+        /**
+         * Present (`v2`) only when the redesigned renderer must draw `site`, which then is v2's public
+         * view (`safePublicSiteView`). Only for a caller that said it can (`accept=v2`); absent for
+         * every classic answer, which is exactly as before.
+         */
+        renderer?: "v2"
+
         /**
          * The one canonical host of this site (SEO audit C1): the academy's verified website custom
          * domain when it has one, else its slug host. `apps/sites` builds canonical, og:url, sitemap,
@@ -17027,6 +18391,16 @@ export namespace marketing {
         idempotencyKey: string
     }
 
+    export interface SaveV2Request {
+        /**
+         * The version the editor loaded (0 for a site never saved).
+         */
+        version: number
+
+        draft: src.SiteDocumentV2
+        idempotencyKey: string
+    }
+
     export interface ScheduleWire {
         version: number
         schedule: src.CampaignSchedule
@@ -17102,6 +18476,31 @@ export namespace marketing {
         scans: number
     }
 
+    export interface SiteEditorV2Wire {
+        draft: src.SiteDocumentV2
+        /**
+         * What visitors see now as v2 (a classic copy upgraded), or null when the site isn't live.
+         */
+        published: src.SiteDocumentV2 | null
+
+        renderer: "classic" | "v2" | null
+        unpublishedChanges: boolean
+        version: number
+        updatedAt: string | null
+        publishedAt: string | null
+        /**
+         * A classic copy exists to go back to.
+         */
+        canRevert: boolean
+
+        /**
+         * The caller may choose fee plans and show fees (commerce decides, F6).
+         */
+        canShowFees: boolean
+
+        canEdit: boolean
+    }
+
     export interface SiteEditorWire {
         draft: src.SiteDocument
         /**
@@ -17121,6 +18520,112 @@ export namespace marketing {
 
         updatedAt: string | null
         publishedAt: string | null
+        canEdit: boolean
+    }
+
+    export interface SitePreviewTokenWire {
+        token: string
+        /**
+         * ISO time the token ends unless renewed.
+         */
+        expiresAt: string
+    }
+
+    export interface SitePreviewViewWire {
+        /**
+         * The one segment of the framed URL `/~preview/<handle>/…`; works for 60 s.
+         */
+        handle: string
+
+        /**
+         * ISO time the handle ends.
+         */
+        expiresAt: string
+    }
+
+    /**
+     * The draft as the sites Worker draws it on `/~preview/<handle>/…`.
+     */
+    export interface SitePreviewWire {
+        /**
+         * The academy fields `/sites/resolve` sends with a v2 site: the live brand, with the member's staged brand laid over it.
+         */
+        academy: {
+            slug: string
+            name: string
+            logoUrl: string | null
+            brandColor: string
+            defaultLocale: src.SiteLocale
+            country: string | null
+            theme: contracts.TenantThemeInputWire | null
+        }
+
+        /**
+         * The draft through `upgradeSite` → the public view (hidden parts and every ref dropped).
+         */
+        site: src.PublicSiteDocument
+
+        renderer: "v2"
+        primaryHost: string
+        /**
+         * Always null: a draft has not been published.
+         */
+        publishedAt: string | null
+
+        /**
+         * Always false: a preview is never redirected.
+         */
+        moved: boolean
+
+        /**
+         * Live data for the draft's choices, limited to what the token's member may choose.
+         */
+        live: src.SiteLiveData
+
+        /**
+         * The one origin allowed to frame the preview (`frame-ancestors`, the bridge's postMessage).
+         */
+        consoleOrigin: string
+    }
+
+    /**
+     * How each half of a Publish went. The only half state possible is brand new, site old.
+     */
+    export interface SitePublishResultWire {
+        site: "ok" | {
+            error: string
+        }
+        /**
+         * "skipped": nothing staged, or the publisher can't change the brand.
+         */
+        brand: "ok" | "skipped" | {
+            error: string
+        }
+    }
+
+    export interface SitePublishV2Wire {
+        result: SitePublishResultWire
+        draft: src.SiteDocumentV2
+        /**
+         * What visitors see now as v2 (a classic copy upgraded), or null when the site isn't live.
+         */
+        published: src.SiteDocumentV2 | null
+
+        renderer: "classic" | "v2" | null
+        unpublishedChanges: boolean
+        version: number
+        updatedAt: string | null
+        publishedAt: string | null
+        /**
+         * A classic copy exists to go back to.
+         */
+        canRevert: boolean
+
+        /**
+         * The caller may choose fee plans and show fees (commerce decides, F6).
+         */
+        canShowFees: boolean
+
         canEdit: boolean
     }
 
@@ -17235,34 +18740,45 @@ export namespace marketing {
             this.createCampaign = this.createCampaign.bind(this)
             this.createMarketingTemplate = this.createMarketingTemplate.bind(this)
             this.createShortLink = this.createShortLink.bind(this)
+            this.endSitePreview = this.endSitePreview.bind(this)
             this.marketingOverview = this.marketingOverview.bind(this)
             this.marketingReport = this.marketingReport.bind(this)
             this.marketingReportCsv = this.marketingReportCsv.bind(this)
             this.marketingSettings = this.marketingSettings.bind(this)
             this.marketingTemplates = this.marketingTemplates.bind(this)
+            this.mintPreviewView = this.mintPreviewView.bind(this)
+            this.mintSitePreview = this.mintSitePreview.bind(this)
             this.myMarketingConsent = this.myMarketingConsent.bind(this)
             this.myReferral = this.myReferral.bind(this)
             this.personMarketingConsent = this.personMarketingConsent.bind(this)
             this.previewMarketingAudience = this.previewMarketingAudience.bind(this)
             this.previewTemplate = this.previewTemplate.bind(this)
             this.publishSite = this.publishSite.bind(this)
+            this.publishSiteV2 = this.publishSiteV2.bind(this)
             this.recordMarketingConsent = this.recordMarketingConsent.bind(this)
             this.referrals = this.referrals.bind(this)
             this.resolveShortLink = this.resolveShortLink.bind(this)
             this.resolveShortLinkGo = this.resolveShortLinkGo.bind(this)
             this.resolveSite = this.resolveSite.bind(this)
             this.restoreTemplateVersion = this.restoreTemplateVersion.bind(this)
+            this.revertSite = this.revertSite.bind(this)
             this.revokeShortLink = this.revokeShortLink.bind(this)
             this.saveSite = this.saveSite.bind(this)
+            this.saveSiteV2 = this.saveSiteV2.bind(this)
             this.scheduleCampaign = this.scheduleCampaign.bind(this)
             this.setAutomationStatus = this.setAutomationStatus.bind(this)
             this.setMyMarketingConsent = this.setMyMarketingConsent.bind(this)
             this.shortLinkScans = this.shortLinkScans.bind(this)
             this.shortLinks = this.shortLinks.bind(this)
+            this.siteData = this.siteData.bind(this)
             this.siteEditor = this.siteEditor.bind(this)
+            this.siteEditorV2 = this.siteEditorV2.bind(this)
+            this.sitePreview = this.sitePreview.bind(this)
+            this.siteReferences = this.siteReferences.bind(this)
             this.submitWebsiteLead = this.submitWebsiteLead.bind(this)
             this.templateVersions = this.templateVersions.bind(this)
             this.testSendCampaign = this.testSendCampaign.bind(this)
+            this.unpublishSite = this.unpublishSite.bind(this)
             this.unsubscribe = this.unsubscribe.bind(this)
             this.updateAudience = this.updateAudience.bind(this)
             this.updateAutomation = this.updateAutomation.bind(this)
@@ -17518,6 +19034,14 @@ export namespace marketing {
         }
 
         /**
+         * `DELETE /marketing/site/v2/preview` — end the caller's preview grant now (sign-out, closing the
+         * editor); the view handles minted from it stop resolving. Needs no permission or flag: ending your own access must always work.
+         */
+        public async endSitePreview(): Promise<void> {
+            await this.baseClient.callTypedAPI("DELETE", `/marketing/site/v2/preview`)
+        }
+
+        /**
          * `GET /marketing/overview` — counts, the latest three campaigns, consented people, channels.
          */
         public async marketingOverview(): Promise<OverviewWire> {
@@ -17591,6 +19115,51 @@ export namespace marketing {
         }
 
         /**
+         * `POST /marketing/site/v2/preview/view` — trade the member's preview token (`X-Preview-Token`)
+         * for a view handle. The token is checked as `sitePreview` checks it: its grant exists and is not
+         * expired, it is this member's, and they may still edit the site with `sites.builder` on. Every
+         * miss is `not_found`. Several handles may live at once.
+         */
+        public async mintPreviewView(params: {
+    token?: string
+}): Promise<SitePreviewViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "x-preview-token": params.token,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/preview/view`, undefined, {headers})
+            return await resp.json() as SitePreviewViewWire
+        }
+
+        /**
+         * `POST /marketing/site/v2/preview` — the caller's preview token: the same one renewed while the
+         * request presents it (`X-Preview-Token`) and it is still good for this console origin and this
+         * publish, else a new one (the old one ends). Only the token's hash is kept, so a renewal
+         * without the current token mints a new one.
+         * `site.content.edit` and `sites.builder`; the `Origin` must be one of this environment's console
+         * origins.
+         */
+        public async mintSitePreview(params: {
+    origin?: string
+    /**
+     * The member's current token: present, it is renewed; absent or stale, a new one is minted.
+     */
+    current?: string
+}): Promise<SitePreviewTokenWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                origin:            params.origin,
+                "x-preview-token": params.current,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/preview`, undefined, {headers})
+            return await resp.json() as SitePreviewTokenWire
+        }
+
+        /**
          * `GET /me/marketing-consent` — the caller's own consent per channel with dates (6.6).
          */
         public async myMarketingConsent(): Promise<MyConsentWire> {
@@ -17658,6 +19227,33 @@ export namespace marketing {
         }
 
         /**
+         * `PUT /marketing/site/v2/publish` — the saved draft goes live with the redesigned renderer, and
+         * a brand staged in the editor with it. Order (F7): the site is preflighted first, so a site that
+         * can't go live never changes the brand; then the brand; then the site. A refused brand keeps the
+         * site as it is (site new over brand old is never produced); a site that fails after the brand
+         * went live answers brand ok, site error (brand new, site old: accepted, the site reads the brand
+         * live). Refusals before anything changed are thrown as before.
+         */
+        public async publishSiteV2(params: {
+    idempotencyKey: string
+    version: number
+}): Promise<SitePublishV2Wire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/v2/publish`, JSON.stringify(body), {headers})
+            return await resp.json() as SitePublishV2Wire
+        }
+
+        /**
          * `POST /marketing/consent` — staff capture (6.6): the person agreed (or declined) to the
          * shown consent text version, at registration or later. Recipients only — never a minor.
          */
@@ -17722,10 +19318,15 @@ export namespace marketing {
          */
         public async resolveSite(params: {
     host: string
+    /**
+     * `v2` from a sites Worker that can draw the redesigned site (plan §5.2); else classic.
+     */
+    accept?: string
 }): Promise<PublicSiteWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                host: params.host,
+                accept: params.accept,
+                host:   params.host,
             })
 
             // Now make the actual call to the API
@@ -17750,6 +19351,20 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/templates/${encodeURIComponent(templateId)}/restore`, JSON.stringify(body), {headers})
             return await resp.json() as TemplateViewWire
+        }
+
+        /**
+         * `PUT /marketing/site/v2/revert` — back to the last classic site, live and as the draft.
+         */
+        public async revertSite(params: Idem): Promise<SiteEditorV2Wire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/v2/revert`, undefined, {headers})
+            return await resp.json() as SiteEditorV2Wire
         }
 
         /**
@@ -17786,6 +19401,26 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site`, JSON.stringify(body), {headers})
             return await resp.json() as SiteEditorWire
+        }
+
+        /**
+         * `PUT /marketing/site/v2` — save the draft (autosave). Nothing changes for visitors.
+         */
+        public async saveSiteV2(params: SaveV2Request): Promise<SiteEditorV2Wire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                draft:   params.draft,
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/v2`, JSON.stringify(body), {headers})
+            return await resp.json() as SiteEditorV2Wire
         }
 
         /**
@@ -17885,12 +19520,88 @@ export namespace marketing {
         }
 
         /**
+         * `GET /sites/data?host=` — PUBLIC on purpose: what the academy chose to show from its records.
+         * `not_found` (the same for every miss) for an unknown host, an unpublished or suspended
+         * academy, a classic site, or a site with no live section. Rate-limited per IP and per academy.
+         * Cached per academy and published version for at most 120 s (no stale answer, F5).
+         */
+        public async siteData(params: {
+    host: string
+}): Promise<src.SiteLiveData> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                host: params.host,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/sites/data`, undefined, {query})
+            return await resp.json() as src.SiteLiveData
+        }
+
+        /**
          * `GET /marketing/site`
          */
         public async siteEditor(): Promise<SiteEditorWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site`)
             return await resp.json() as SiteEditorWire
+        }
+
+        /**
+         * `GET /marketing/site/v2`
+         */
+        public async siteEditorV2(): Promise<SiteEditorV2Wire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2`)
+            return await resp.json() as SiteEditorV2Wire
+        }
+
+        /**
+         * `GET /sites/preview?host=` — PUBLIC on purpose, for the sites Worker only in practice: the view
+         * handle in `X-Preview-Token` (a header, never the query) is the whole authorisation; a raw token
+         * there is `not_found`, so the long-lived token can't be used through a URL. Every miss answers
+         * the same `not_found` BEFORE any draft is read: no or malformed token, unknown or expired token,
+         * a host of another academy, a member who lost `site.content.edit`, an academy without
+         * `sites.builder`, and a publish since mint. Rate-limited per IP and per academy; never cached.
+         */
+        public async sitePreview(params: {
+    host: string
+    token?: string
+}): Promise<SitePreviewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "x-preview-token": params.token,
+            })
+
+            const query = makeRecord<string, string | string[]>({
+                host: params.host,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/sites/preview`, undefined, {headers, query})
+            return await resp.json() as SitePreviewWire
+        }
+
+        /**
+         * `GET /marketing/site/references?kind=` — the public ids of the records of that kind the
+         * academy's published website names, limited to those the caller may read. Empty while
+         * `sites.builder` is off, so the owning screens show no chip and need no flag of their own.
+         */
+        public async siteReferences(params: {
+    kind: string
+}): Promise<{
+    ids: string[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                kind: params.kind,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/references`, undefined, {query})
+            return await resp.json() as {
+    ids: string[]
+}
         }
 
         /**
@@ -17946,6 +19657,26 @@ export namespace marketing {
         status: "sent" | "skipped" | "failed"
         note: string | null
     }[]
+}
+        }
+
+        /**
+         * `PUT /marketing/site/unpublish` — take the website offline now: visitors get the same
+         * `not_found` as for a site that never existed. The draft and the classic copies stay.
+         * Works for either editor (no `sites.builder` needed: taking a site down must always be possible).
+         */
+        public async unpublishSite(params: Idem): Promise<{
+    unpublished: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/unpublish`, undefined, {headers})
+            return await resp.json() as {
+    unpublished: boolean
 }
         }
 
@@ -18853,6 +20584,67 @@ export namespace messaging {
          */
         public async stream(): Promise<StreamIn<MessagingFrame>> {
             return await this.baseClient.createStreamIn(`/messaging/stream`)
+        }
+    }
+}
+
+/**
+ * site-sync — the academy website's shared live draft (plan sites-builder-2026-11-12 §18, Stage
+ * 3b, behind `sites.coedit`): members with `site.content.edit` edit one Yjs document of the draft
+ * together over `/website/sync` (`streamInOut`). Marketing owns the site and stores the merged
+ * state (`site_live_documents`, RLS) and the snapshot into the draft; this service holds the live
+ * copy per instance, fans updates out through `site-sync-fanout`, re-admits every member once a
+ * minute, and persists through marketing's internal endpoints as the member. Online only.
+ */
+export namespace site_sync {
+    /**
+     * Inbound frame (flat; narrowed by `parseDocClientMessage`).
+     */
+    export interface SiteInFrame {
+        t: string
+        sv?: string
+        update?: string
+        cursor?: src.CursorWire | null
+        selection?: string[]
+    }
+
+    /**
+     * One outbound frame (flat, as the Encore endpoint declares it).
+     */
+    export interface SiteOutFrame {
+        t: string
+        self?: string
+        canEdit?: boolean
+        colour?: number
+        update?: string
+        sv?: string
+        peer?: src.PeerWire
+        cursor?: src.CursorWire | null
+        selection?: string[]
+        key?: string
+        mode?: string
+        code?: string
+        version?: number
+        problem?: string | null
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.websiteSync = this.websiteSync.bind(this)
+        }
+
+        /**
+         * The website's shared live draft (plan sites-builder-2026-11-12 §18): Yjs sync and the selected
+         * section for the caller's own academy. No parameter: the tenant is AuthData's, never a frame's.
+         * Admission and the minute-by-minute re-admission are marketing's, called as the member; a member
+         * who is not admitted (no `site.content.edit`, `sites.builder` or `sites.coedit` off) gets
+         * `not_found` and the stream closes.
+         */
+        public async websiteSync(): Promise<StreamInOut<SiteInFrame, SiteOutFrame>> {
+            return await this.baseClient.createStreamInOut(`/website/sync`)
         }
     }
 }
@@ -32318,6 +34110,13 @@ export namespace settings {
     export interface EffectiveResponse {
         etagHeader: string
         /**
+         * `no-store`: a browser (or iOS's URL cache) that kept this response would re-validate it on
+         * its own with `If-None-Match`, get the 200 `notModified` answer with no entries and show an
+         * empty settings page after a reload. Only a client that holds the set sends the header.
+         */
+        cacheControl: string
+
+        /**
          * True when `If-None-Match` matched: `entries` is empty and the cached set still applies.
          */
         notModified: boolean
@@ -32462,6 +34261,7 @@ export namespace settings {
             //Populate the return object from the JSON body and received headers
             const rtn = await resp.json() as EffectiveResponse
             rtn.etagHeader = mustBeSet("Header `etag`", resp.headers.get("etag"))
+            rtn.cacheControl = mustBeSet("Header `cache-control`", resp.headers.get("cache-control"))
             return rtn
         }
 
@@ -36329,6 +38129,15 @@ export namespace tenancy {
         sports: string[]
     }
 
+    export interface StageThemeRequest {
+        idempotencyKey: string
+        theme: contracts.TenantThemeInputWire
+        /**
+         * The `baseVersion` the editor read.
+         */
+        baseVersion: number
+    }
+
     export type StepId = "companyInfo" | "profile" | "plan" | "team" | "coach" | "athletes" | "families" | "payments" | "payouts" | "sampleData" | "domain"
 
     export type StepState = "not_started" | "in_progress" | "done" | "blocked"
@@ -36471,6 +38280,28 @@ export namespace tenancy {
         position: string
     }
 
+    export interface ThemeDraftWire {
+        /**
+         * The staged theme, or null when nothing is staged.
+         */
+        draft: contracts.TenantThemeInputWire | null
+
+        /**
+         * The published brand's version: send it back with the next PATCH.
+         */
+        baseVersion: number
+
+        /**
+         * The caller may stage and publish brand changes (`settings.tenant.edit` + `academyBranding`).
+         */
+        canEdit: boolean
+
+        /**
+         * A draft exists and the published brand changed after it was staged (Publish would refuse it).
+         */
+        stale: boolean
+    }
+
     export interface UpdateEntityRequest {
         idempotencyKey: string
         patch: {
@@ -36601,6 +38432,7 @@ export namespace tenancy {
             this.devExpireTrial = this.devExpireTrial.bind(this)
             this.devReplyToCode = this.devReplyToCode.bind(this)
             this.discardPolicyDraft = this.discardPolicyDraft.bind(this)
+            this.discardThemeDraft = this.discardThemeDraft.bind(this)
             this.domainConnectOffer = this.domainConnectOffer.bind(this)
             this.entityDocumentUrl = this.entityDocumentUrl.bind(this)
             this.getReadiness = this.getReadiness.bind(this)
@@ -36648,12 +38480,14 @@ export namespace tenancy {
             this.setStaffPhoto = this.setStaffPhoto.bind(this)
             this.setTeamsSeason = this.setTeamsSeason.bind(this)
             this.staffAssignments = this.staffAssignments.bind(this)
+            this.stageThemeDraft = this.stageThemeDraft.bind(this)
             this.startPolicyFromStarter = this.startPolicyFromStarter.bind(this)
             this.stripeBillingWebhook = this.stripeBillingWebhook.bind(this)
             this.subscribeAcademyPlan = this.subscribeAcademyPlan.bind(this)
             this.teamDetail = this.teamDetail.bind(this)
             this.tenantContext = this.tenantContext.bind(this)
             this.tenantTheme = this.tenantTheme.bind(this)
+            this.themeDraft = this.themeDraft.bind(this)
             this.updateBusinessEntity = this.updateBusinessEntity.bind(this)
             this.updateOrganizationMember = this.updateOrganizationMember.bind(this)
             this.updateRegion = this.updateRegion.bind(this)
@@ -37726,6 +39560,22 @@ export namespace tenancy {
         }
 
         /**
+         * `DELETE /tenancy/theme/draft` — discard the staged theme (always allowed to brand editors).
+         */
+        public async discardThemeDraft(params: {
+    idempotencyKey: string
+}): Promise<ThemeDraftWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/tenancy/theme/draft`, undefined, {headers})
+            return await resp.json() as ThemeDraftWire
+        }
+
+        /**
          * `GET /tenancy/domains/:domainId/connect` — can this domain's records be set up at its DNS
          * provider in one click? Never an error for "no": the manual records are always shown.
          */
@@ -38570,6 +40420,26 @@ export namespace tenancy {
         }
 
         /**
+         * `PATCH /tenancy/theme/draft` — stage a theme for the next website Publish.
+         */
+        public async stageThemeDraft(params: StageThemeRequest): Promise<ThemeDraftWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                baseVersion: params.baseVersion,
+                theme:       params.theme,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/tenancy/theme/draft`, JSON.stringify(body), {headers})
+            return await resp.json() as ThemeDraftWire
+        }
+
+        /**
          * `POST /policies/:kind/starter` — settings.tenant.edit; only while the platform flag is on.
          */
         public async startPolicyFromStarter(kind: string, params: {
@@ -38680,6 +40550,15 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/theme`)
             return await resp.json() as contracts.TenantThemeWire
+        }
+
+        /**
+         * `GET /tenancy/theme/draft`
+         */
+        public async themeDraft(): Promise<ThemeDraftWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/theme/draft`)
+            return await resp.json() as ThemeDraftWire
         }
 
         /**
@@ -42183,6 +44062,145 @@ export namespace src {
 
     export type PriceBookId = "high" | "low"
 
+    export interface PublicBranchesSection {
+        kind: "branches"
+        title?: SiteText
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    export interface PublicFeesSection {
+        kind: "fees"
+        title?: SiteText
+        /**
+         * The academy's own note ("Prices exclude VAT").
+         */
+        note?: SiteText
+
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    /**
+     * A programmes section as the public sees it (the academy's choice of teams removed).
+     */
+    export interface PublicProgrammesSection {
+        kind: "programmes"
+        title?: SiteText
+        intro?: SiteText
+        /**
+         * Show each programme's fee (the saver must be allowed to read plans).
+         */
+        showFee?: boolean
+
+        /**
+         * Where "Register" goes (a page, https://); none = no button.
+         */
+        register?: SiteLink | null
+
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    export interface PublicScheduleSection {
+        kind: "schedule"
+        title?: SiteText
+        weekStart?: SiteWeekStart
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    /**
+     * What leaves the API for a v2 site: `publicSiteView`.
+     */
+    export interface PublicSiteDocument {
+        schema: 2
+        defaultLocale: SiteLocale
+        locales: SiteLocale[]
+        design: SiteDesign
+        announcement: SiteAnnouncement | null
+        header: {
+            links: SiteLink[]
+            button: SiteLink | null
+        }
+        footer: {
+            links: SiteLink[]
+            tagline?: SiteText
+        }
+        pages: PublicSitePage[]
+        seo: SiteSeo
+    }
+
+    export interface PublicSitePage {
+        id: string
+        path: string
+        title: SiteText
+        sections: PublicSiteSection[]
+        seo?: SiteSeo
+    }
+
+    /**
+     * A live section as the public sees it: the academy's choice of records removed.
+     */
+    export type PublicSiteSection = SiteHeroSectionV2 | SiteTextSectionV2 | SiteFeaturesSectionV2 | SiteNumbersSection | SiteFaqSection | SiteCtaSectionV2 | SiteContactSectionV2 | SiteEventsSectionV2 | PublicProgrammesSection | PublicScheduleSection | PublicTrialsSection | PublicFeesSection | PublicBranchesSection
+
+    export interface PublicTrialsSection {
+        kind: "trials"
+        title?: SiteText
+        /**
+         * Where "Book a place" goes (a page, https://); none = no button.
+         */
+        booking?: SiteLink | null
+
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
     /**
      * What an import or export endpoint answers when the work was queued: the job to follow in the
      * notification centre's "Running" group.
@@ -42201,6 +44219,69 @@ export namespace src {
     export type SampleStatus = "none" | "loading" | "loaded" | "failed" | "removed"
 
     export type ShortLinkStatus = "active" | "expired" | "revoked"
+
+    export interface SiteAnnouncement {
+        text: SiteText
+        link: SiteLink | null
+        hidden?: boolean
+    }
+
+    /**
+     * Spelled out: Encore's schema parser reads wire types.
+     */
+    export type SiteAvailability = "open" | "few" | "full"
+
+    export interface SiteBranchesSection {
+        items: SiteChoice[]
+        kind: "branches"
+        title?: SiteText
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    export type SiteCadence = "monthly" | "termly" | "annual"
+
+    /**
+     * One record the academy chose to show in a live section, with the words the public sees. Nothing
+     * is public until chosen, one by one: there is no "all". The internal name of the record (a team,
+     * plan, branch or session title, written for staff) is never sent; `label` is. `ref` is internal
+     * and never leaves the API (`publicSiteView`); the public sees an opaque per-site key instead.
+     */
+    export interface SiteChoice {
+        /**
+         * `tea_…` (programmes, schedule), `evt_…` (trials), `pln_…` (fees), `scp_…` (branches).
+         */
+        ref: string
+
+        /**
+         * The public name, per language.
+         */
+        label: SiteText
+
+        /**
+         * Programmes and fees: the academy's own line.
+         */
+        description?: SiteText
+
+        /**
+         * Trials: where, in the academy's words.
+         */
+        place?: SiteText
+
+        /**
+         * Branches: the public address, in the academy's words.
+         */
+        address?: SiteText
+    }
 
     export interface SiteContactSection {
         kind: "contact"
@@ -42226,10 +44307,68 @@ export namespace src {
         social?: string[]
     }
 
+    /**
+     * v1's contact section (`SiteContactSection`) with the common section fields.
+     */
+    export interface SiteContactSectionV2 {
+        kind: "contact"
+        title?: SiteText
+        email?: string | null
+        phone?: string | null
+        address?: SiteText
+        city?: SiteText
+        region?: SiteText
+        postalCode?: string | null
+        country?: string | null
+        social?: string[]
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
     export interface SiteCtaSection {
         kind: "cta"
         title: SiteText
         link: SiteLink
+    }
+
+    export interface SiteCtaSectionV2 {
+        kind: "cta"
+        title: SiteText
+        body?: SiteText
+        link: SiteLink
+        secondary?: SiteLink | null
+        tone?: SiteTone
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    /**
+     * The site-only look (brand colours, logo and name are the academy's branding, never here).
+     */
+    export interface SiteDesign {
+        preset: SitePreset
+        /**
+         * Light or dark: follow the visitor (`system`), or always one.
+         */
+        mode: "system" | "light" | "dark"
     }
 
     export interface SiteDocument {
@@ -42239,6 +44378,28 @@ export namespace src {
             footer: SiteLink[]
         }
         pages: SitePage[]
+        seo: SiteSeo
+    }
+
+    export interface SiteDocumentV2 {
+        schema: 2
+        defaultLocale: SiteLocale
+        /**
+         * The languages the site is published in; includes `defaultLocale`.
+         */
+        locales: SiteLocale[]
+
+        design: SiteDesign
+        announcement: SiteAnnouncement | null
+        header: {
+            links: SiteLink[]
+            button: SiteLink | null
+        }
+        footer: {
+            links: SiteLink[]
+            tagline?: SiteText
+        }
+        pages: SitePageV2[]
         seo: SiteSeo
     }
 
@@ -42310,6 +44471,48 @@ export namespace src {
         items: SiteEventItem[]
     }
 
+    /**
+     * v1's typed events section (`SiteEventsSection`) with the common section fields.
+     */
+    export interface SiteEventsSectionV2 {
+        kind: "events"
+        title?: SiteText
+        items: SiteEventItem[]
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    export interface SiteFaqItem {
+        question: SiteText
+        answer: SiteText
+    }
+
+    export interface SiteFaqSection {
+        kind: "faq"
+        title?: SiteText
+        items: SiteFaqItem[]
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
     export interface SiteFeatureItem {
         title: SiteText
         body: SiteText
@@ -42321,11 +44524,78 @@ export namespace src {
         items: SiteFeatureItem[]
     }
 
+    export interface SiteFeaturesSectionV2 {
+        kind: "features"
+        title?: SiteText
+        intro?: SiteText
+        items: SiteFeatureItem[]
+        tone?: SiteTone
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    export interface SiteFeesSection {
+        items: SiteChoice[]
+        kind: "fees"
+        title?: SiteText
+        /**
+         * The academy's own note ("Prices exclude VAT").
+         */
+        note?: SiteText
+
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    export type SiteHeroBackground = "brand" | "pattern" | "plain"
+
+    export type SiteHeroLayout = "start" | "center" | "split"
+
     export interface SiteHeroSection {
         kind: "hero"
         title: SiteText
         subtitle?: SiteText
         cta?: SiteLink
+    }
+
+    export interface SiteHeroSectionV2 {
+        kind: "hero"
+        eyebrow?: SiteText
+        title: SiteText
+        subtitle?: SiteText
+        background?: SiteHeroBackground
+        layout?: SiteHeroLayout
+        cta?: SiteLink | null
+        secondary?: SiteLink | null
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
     }
 
     /**
@@ -42336,10 +44606,129 @@ export namespace src {
         href: string
     }
 
+    export interface SiteLiveData {
+        /**
+         * IANA zone the times are in.
+         */
+        timeZone: string
+
+        sections: SiteLiveSection[]
+    }
+
+    /**
+     * The fee of a programme or a plan: a price per period.
+     */
+    export interface SiteLiveFee {
+        amountMinor: number
+        currency: string
+        /**
+         * Null when the period isn't known.
+         */
+        cadence: SiteCadence | null
+    }
+
+    /**
+     * One chosen record in the public live payload. `key` is an opaque per-site key (works nowhere
+     * else); the words are the academy's own from the published document; the rest are numbers,
+     * times, prices and enums read from the owning service. Never a name, title or venue written in
+     * tenancy, scheduling or commerce.
+     */
+    export interface SiteLiveItem {
+        key: string
+        label: SiteText
+        description: SiteText | null
+        place: SiteText | null
+        address: SiteText | null
+        /**
+         * Programmes.
+         */
+        minAge?: number | null
+
+        maxAge?: number | null
+        /**
+         * Programmes, schedule.
+         */
+        slots?: SiteWeeklySlot[]
+
+        /**
+         * Programmes (when shown), fees.
+         */
+        fee?: SiteLiveFee | null
+
+        /**
+         * Programmes: only for groups of at least `SITE_GROUP_FLOOR`.
+         */
+        availability?: SiteAvailability | null
+
+        /**
+         * Trials: venue wall-clock times `YYYY-MM-DDTHH:mm` in `timeZone`.
+         */
+        startsAt?: string
+
+        endsAt?: string
+        /**
+         * Trials: true = can be booked now (never a count).
+         */
+        bookable?: boolean
+
+        /**
+         * Branches: sport keys.
+         */
+        sports?: string[]
+
+        /**
+         * Branches: rounded to 4 decimal places, or null.
+         */
+        location?: {
+            lat: number
+            lng: number
+        } | null
+    }
+
+    /**
+     * The sections whose content is read from the academy's records at render time.
+     */
+    export type SiteLiveKind = "programmes" | "schedule" | "trials" | "fees" | "branches"
+
+    export interface SiteLiveSection {
+        /**
+         * The section's id in the published document.
+         */
+        sectionId: string
+
+        kind: SiteLiveKind
+        items: SiteLiveItem[]
+    }
+
     /**
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
      */
     export type SiteLocale = "en" | "ar" | "ru"
+
+    export interface SiteNumberItem {
+        /**
+         * What the academy states ("1:10", "2", "300+"): its own words, never a live count.
+         */
+        value: SiteText
+
+        label: SiteText
+    }
+
+    export interface SiteNumbersSection {
+        kind: "numbers"
+        items: SiteNumberItem[]
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
 
     export interface SitePage {
         /**
@@ -42352,7 +44741,66 @@ export namespace src {
         seo?: SiteSeo
     }
 
+    export interface SitePageV2 {
+        id: string
+        path: string
+        title: SiteText
+        hidden?: boolean
+        sections: SiteSectionV2[]
+        seo?: SiteSeo
+    }
+
+    export type SitePreset = "bold" | "clean" | "night"
+
+    export interface SiteProgrammesSection {
+        items: SiteChoice[]
+        kind: "programmes"
+        title?: SiteText
+        intro?: SiteText
+        /**
+         * Show each programme's fee (the saver must be allowed to read plans).
+         */
+        showFee?: boolean
+
+        /**
+         * Where "Register" goes (a page, https://); none = no button.
+         */
+        register?: SiteLink | null
+
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    export interface SiteScheduleSection {
+        items: SiteChoice[]
+        kind: "schedule"
+        title?: SiteText
+        weekStart?: SiteWeekStart
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
     export type SiteSection = SiteHeroSection | SiteTextSection | SiteFeaturesSection | SiteCtaSection | SiteContactSection | SiteEventsSection
+
+    export type SiteSectionV2 = SiteHeroSectionV2 | SiteTextSectionV2 | SiteFeaturesSectionV2 | SiteNumbersSection | SiteFaqSection | SiteCtaSectionV2 | SiteContactSectionV2 | SiteEventsSectionV2 | SiteProgrammesSection | SiteScheduleSection | SiteTrialsSection | SiteFeesSection | SiteBranchesSection
 
     export interface SiteSeo {
         title?: SiteText
@@ -42367,6 +44815,11 @@ export namespace src {
          */
         noIndex?: boolean
     }
+
+    /**
+     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type SiteSpacing = "compact" | "regular" | "roomy"
 
     /**
      * Text per language; the site's `defaultLocale` is the one every required text must have.
@@ -42384,6 +44837,58 @@ export namespace src {
          * Plain text; blank lines separate paragraphs.
          */
         body: SiteText
+    }
+
+    export interface SiteTextSectionV2 {
+        kind: "text"
+        title?: SiteText
+        body: SiteText
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    export type SiteTone = "plain" | "dark" | "brand"
+
+    export interface SiteTrialsSection {
+        items: SiteChoice[]
+        kind: "trials"
+        title?: SiteText
+        /**
+         * Where "Book a place" goes (a page, https://); none = no button.
+         */
+        booking?: SiteLink | null
+
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    export type SiteWeekStart = "sat" | "sun" | "mon"
+
+    /**
+     * A wall-clock weekly slot: 0 = Sunday … 6 = Saturday; times `HH:mm` in the academy's zone.
+     */
+    export interface SiteWeeklySlot {
+        weekday: number
+        start: string
+        end: string
     }
 
     /**

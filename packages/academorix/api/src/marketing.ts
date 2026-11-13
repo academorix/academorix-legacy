@@ -31,6 +31,7 @@ import type {
   ReferralStatus,
   ShortLinkStatus,
   SiteDocument,
+  SiteDocumentV2,
   SmsProviderId,
   UtmParams,
 } from "@academorix/domain";
@@ -505,6 +506,62 @@ export interface SaveSiteInput extends Idempotent {
   draft: SiteDocument;
 }
 
+// ───────────────── the Website editor (v2, plan sites-builder-2026-11-12 §3) ─────────────────
+
+/** `GET /marketing/site/v2` (and every v2 write's answer): the draft as v2, what is live. */
+export interface SiteEditorV2View {
+  draft: SiteDocumentV2;
+  /** What visitors see now as v2 (a classic copy upgraded); null = the site isn't live. */
+  published: SiteDocumentV2 | null;
+  /** Which renderer the live copy uses; null = not live. */
+  renderer: "classic" | "v2" | null;
+  unpublishedChanges: boolean;
+  /** 0 = never saved. Send it back on save / publish; a stale one answers `aborted`. */
+  version: number;
+  updatedAt: Iso | null;
+  publishedAt: Iso | null;
+  /** A classic copy exists to go back to ("Back to classic"). */
+  canRevert: boolean;
+  /** The caller may choose fee plans and show fees (commerce decides). */
+  canShowFees: boolean;
+  canEdit: boolean;
+}
+
+export interface SaveSiteV2Input extends Idempotent {
+  version: number;
+  draft: SiteDocumentV2;
+}
+
+/** How each half of a Publish went. The only half state possible is brand new, site old. */
+export interface SitePublishResult {
+  site: "ok" | { error: string };
+  /** "skipped": nothing staged, or the publisher can't change the brand. */
+  brand: "ok" | "skipped" | { error: string };
+}
+
+/** `PUT /marketing/site/v2/publish`: the editor view plus each half's outcome (F7). */
+export interface SitePublishV2View extends SiteEditorV2View {
+  result: SitePublishResult;
+}
+
+/** `POST /marketing/site/v2/preview`: a short-lived preview token, bound server-side to the caller. */
+export interface SitePreviewToken {
+  token: string;
+  expiresAt: Iso;
+}
+
+/**
+ * `POST /marketing/site/v2/preview/view` (header `X-Preview-Token`): a one-minute handle for the
+ * framed address `/~preview/<handle>/<path>`. The token itself never appears in a URL.
+ */
+export interface SitePreviewView {
+  handle: string;
+  expiresAt: Iso;
+}
+
+/** The kinds of record a published website can name (`GET /marketing/site/references`). */
+export type SiteReferenceKind = "team" | "plan" | "trial" | "branch";
+
 // ───────────────────────────── referrals (row 15.25) ─────────────────────────────
 
 export interface ReferralView {
@@ -645,6 +702,24 @@ export interface MarketingApi {
   siteEditor(): Promise<SiteEditorView>;
   saveSite(input: SaveSiteInput): Promise<SiteEditorView>;
   publishSite(input: Idempotent & { version: number }): Promise<SiteEditorView>;
+  // the Website editor (v2, behind `sites.builder`; the server refuses with it off)
+  siteEditorV2(): Promise<SiteEditorV2View>;
+  saveSiteV2(input: SaveSiteV2Input): Promise<SiteEditorV2View>;
+  publishSiteV2(input: Idempotent & { version: number }): Promise<SitePublishV2View>;
+  revertSiteV2(input: Idempotent): Promise<SiteEditorV2View>;
+  /** Take the website offline (either editor; no flag needed to take a site down). */
+  unpublishSite(input: Idempotent): Promise<{ unpublished: boolean }>;
+  /** Mint (or renew) the caller's preview token; the server checks the request's Origin. */
+  mintSitePreview(renewToken?: string): Promise<SitePreviewToken>;
+  /** A fresh one-minute frame handle for the held preview token (several may exist at once). */
+  mintSitePreviewView(token: string): Promise<SitePreviewView>;
+  endSitePreview(): Promise<void>;
+  /**
+   * `GET /marketing/site/references?kind=` — the public ids of the records of that kind the
+   * PUBLISHED website names, limited to those the caller may read (each owner decides). Empty
+   * while `sites.builder` is off. Drives the "Shown on the website" chips.
+   */
+  siteReferences(kind: SiteReferenceKind): Promise<{ ids: string[] }>;
   // SMS provider (notifications)
   smsProvider(): Promise<SmsProviderView>;
   updateSmsProvider(input: SmsProviderInput): Promise<SmsProviderView>;

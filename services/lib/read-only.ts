@@ -76,8 +76,8 @@ export function refusedWhileReadOnly(call: {
 
 /**
  * For services that are a person's own (identity: sessions, switching academies, the account,
- * API keys themselves) or realtime collaboration (presence, live, studio-sync): an academy API
- * key may not call them at all.
+ * API keys themselves) or realtime collaboration (presence, live, studio-sync, site-sync): an
+ * academy API key may not call them at all.
  */
 export const humanOnly = middleware({ target: { expose: true, auth: true } }, async (req, next) => {
   if (getAuthData()?.method === "api_key")

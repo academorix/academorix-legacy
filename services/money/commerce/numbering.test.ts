@@ -1,4 +1,5 @@
 import { newPublicId } from "@academorix/db";
+import { localDateIn, timezoneForCountry } from "@academorix/domain";
 import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, settings } from "~encore/clients";
@@ -18,8 +19,12 @@ let planId: string;
 const put = (key: string, value: unknown, scope = "tenant") =>
   settings.putValue({ idempotencyKey: idem(), scope, key, value }, { authData: W.owner });
 
+// Due dates count from the issuer's local day (the AE issuer: Asia/Dubai), not UTC's: from 20:00
+// UTC the two differ, which made this test fail every evening.
 const plusDays = (n: number) =>
-  new Date(Date.parse(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`) + n * 86_400_000)
+  new Date(
+    Date.parse(`${localDateIn(new Date(), timezoneForCountry("AE"))}T00:00:00Z`) + n * 86_400_000,
+  )
     .toISOString()
     .slice(0, 10);
 

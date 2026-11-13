@@ -202,6 +202,7 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | nav      | approvals               | /front-desk/approvals                  | ✓     | ✓     | ✓          | ·     | ·       | ✓       |
 | nav      | announcements           | /communication/announcements           | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | nav      | messages                | /communication/messages                | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| nav      | community               | /communication/community               | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | nav      | templates               | /settings/notifications                | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | nav      | notification-templates  | /communication/notifications/templates | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | nav      | delivery-log            | /communication/notifications/log       | ✓     | ✓     | ·          | ·     | ·       | ·       |
@@ -262,4 +263,5 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | route    | apps                    | /apps                                  | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | route    | me/notifications        | /me/notifications                      | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | route    | studio/event-map        | /studio/event-map                      | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| route    | website                 | /website                               | ✓     | ✓     | ·          | ·     | ·       | ·       |
 ACCESS TABLE */

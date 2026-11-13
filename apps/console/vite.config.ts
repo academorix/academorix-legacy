@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
@@ -5,7 +6,18 @@ import react from "@vitejs/plugin-react";
 import { defaultClientConditions, defineConfig, loadEnv, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
-import { pruneCatalog, reachableForeign, readSources } from "./build/catalog-prune.ts";
+import { isAriaModule, keepLocales } from "./build/aria-locales.ts";
+import { catalogParts } from "./build/catalog-parts.ts";
+import {
+  dropSameAsSource,
+  onlyDeferred,
+  pruneCatalog,
+  reachableForeign,
+  readSources,
+  withoutDeferred,
+  type DeferredNamespace,
+} from "./build/catalog-prune.ts";
+import { isEncoreClient, stripServiceBinds } from "./build/encore-binds.ts";
 
 /*
  * The academy console: a static SPA. Deployed later as Cloudflare Workers static assets
@@ -17,18 +29,69 @@ import { pruneCatalog, reachableForeign, readSources } from "./build/catalog-pru
  */
 function consoleCatalogs(): Plugin {
   let reach: ReturnType<typeof reachableForeign> | null = null;
+  let en: Record<string, string> | null = null;
   return {
     name: "academorix:console-catalogs",
     enforce: "pre",
+    // `virtual:console-i18n/<ns>-<locale>`: one deferred namespace of one language, its own chunk.
+    resolveId(id) {
+      return id.startsWith("virtual:console-i18n/") ? `\0${id}` : null;
+    },
+    load(id) {
+      const m = /^\0virtual:console-i18n\/(help|story)-(en|ar|ru)$/.exec(id);
+      if (!m) return null;
+      const file = fileURLToPath(
+        new URL(`../../packages/figentra/i18n/locales/${m[2]}.json`, import.meta.url),
+      );
+      this.addWatchFile(file);
+      const all = JSON.parse(readFileSync(file, "utf8")) as Record<string, string>;
+      return `export default ${JSON.stringify(onlyDeferred(all, m[1] as DeferredNamespace))};`;
+    },
     transform(code, id) {
-      if (!/[\\/]i18n[\\/]locales[\\/](en|ar|ru)\.json$/.test(id)) return null;
+      const lang = /[\\/]i18n[\\/]locales[\\/](en|ar|ru)\.json$/.exec(id)?.[1];
+      if (!lang) return null;
       reach ??= reachableForeign(
         readSources([
           fileURLToPath(new URL("./src", import.meta.url)),
           fileURLToPath(new URL("../../packages", import.meta.url)),
         ]),
       );
-      return { code: JSON.stringify(pruneCatalog(JSON.parse(code), reach)), map: null };
+      // The help and story strings ride in their own chunks (`virtual:console-i18n/*`).
+      const catalog = withoutDeferred(pruneCatalog(JSON.parse(code), reach));
+      if (lang === "en") return { code: JSON.stringify(catalog), map: null };
+      // A translation drops what is word for word the English text: English is every key's fallback.
+      en ??= JSON.parse(readFileSync(id.replace(/(ar|ru)\.json$/, "en.json"), "utf8"));
+      return { code: JSON.stringify(dropSameAsSource(catalog, en!)), map: null };
+    },
+  };
+}
+
+/**
+ * The generated Encore client without its per-method `.bind(this)` lines (~8 KiB gzip of the first
+ * load; `build/encore-binds.ts`). The console only ever calls the methods on their service client.
+ */
+function encoreClientBinds(): Plugin {
+  return {
+    name: "academorix:encore-client-binds",
+    enforce: "pre",
+    transform(code, id) {
+      return isEncoreClient(id) ? { code: stripServiceBinds(code), map: null } : null;
+    },
+  };
+}
+
+/**
+ * React Aria's built-in strings in the console's languages only (en / ar / ru;
+ * `build/aria-locales.ts`): the other 31 locales were never read.
+ */
+function ariaLocales(): Plugin {
+  return {
+    name: "academorix:aria-locales",
+    enforce: "pre",
+    transform(code, id) {
+      if (!isAriaModule(id)) return null;
+      const out = keepLocales(code);
+      return out === null ? null : { code: out, map: null };
     },
   };
 }
@@ -131,8 +194,12 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       consoleCatalogs(),
+      encoreClientBinds(),
+      ariaLocales(),
       maplibreWorker(),
       react(),
+      // After consoleCatalogs: the Website editor's strings leave the catalogues for a lazy part.
+      catalogParts(fileURLToPath(new URL("../../packages/figentra/i18n/locales", import.meta.url))),
       tailwindcss(),
       VitePWA({
         registerType: "autoUpdate",
@@ -215,11 +282,15 @@ export default defineConfig(({ mode }) => {
     build: {
       target: "es2022",
       sourcemap: true,
-      // Images stay files, never base64 in a script: an inlined PNG grows by a third, does not
-      // compress, and downloads with the chunk that imports it even when it is never shown (the
-      // appearance editor's ten colour swatches, ~32 KiB gzip, rode in the entry chunk). As files
-      // they load when an <img> shows them and the service worker precaches them.
-      assetsInlineLimit: (file) => (/\.(png|jpe?g|webp|avif|gif)$/i.test(file) ? false : undefined),
+      // Images and fonts stay files, never base64 in a script or the first-load stylesheet. An
+      // inlined PNG grows by a third, does not compress, and downloads with the chunk that imports
+      // it even when it is never shown (the appearance editor's ten colour swatches, ~32 KiB gzip,
+      // rode in the entry chunk). The @fontsource faces are split by unicode-range so a browser
+      // fetches only the subsets a page uses; the small ones (Greek extended, each weight, woff and
+      // woff2) sat in the entry stylesheet as ~59 KiB gzip. As files they load when shown and the
+      // service worker precaches them.
+      assetsInlineLimit: (file) =>
+        /\.(png|jpe?g|webp|avif|gif|woff2?)$/i.test(file) ? false : undefined,
       rollupOptions: {
         output: {
           // Long-lived vendor chunks, so a console deploy doesn't re-download the UI kit.

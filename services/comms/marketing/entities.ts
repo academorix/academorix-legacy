@@ -323,6 +323,35 @@ export const SiteDocumentRow = defineEntity({
     updatedAt: ts(),
     publishedBy: publicIdRef("user").nullable(),
     publishedAt: tsNull(),
+    /** Renderer of the live copy (migration 12): null = classic, `v2` = the redesigned one. */
+    publishedRenderer: p.text().nullable(),
+    /** The last v1 published document, kept at the first v2 publish (revert; older Workers). */
+    classicPublished: p.json<SiteDocument>().nullable(),
+    /** The last v1 draft, kept at the first v2 save (the old editor shows it read-only). */
+    classicDraft: p.json<SiteDocument>().nullable(),
+    /** Random per academy: public keys of chosen records are HMACs under it. */
+    dataSalt: p.text().nullable(),
+  },
+});
+
+/**
+ * The website's shared live draft (plan sites-builder §18, migration 13): the merged Yjs state
+ * site-sync persists through `saveSiteLiveDocument`, which merges — never replaces — it.
+ */
+export const SiteLiveDocumentRow = defineEntity({
+  name: "SiteLiveDocumentRow",
+  tableName: "site_live_documents",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    ydocState: p.blob(),
+    sizeBytes: p.integer(),
+    /** The `site_documents.version` already folded into this state. */
+    draftVersion: p.integer(),
+    /** That draft as JSON: the base of the three-way fold of a draft saved elsewhere. */
+    draftBase: p.json<Record<string, unknown>>(),
+    updatedBy: publicIdRef("user"),
+    updatedAt: ts(),
   },
 });
 
@@ -344,4 +373,5 @@ export const ENTITIES = [
   ShortLinkScanRow,
   ShortLinkCodeRow,
   SiteDocumentRow,
+  SiteLiveDocumentRow,
 ];

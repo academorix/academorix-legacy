@@ -1,8 +1,19 @@
-import { emptySite, validateSite, type SiteDocument, type SiteLocale } from "@academorix/domain";
+import {
+  emptySite,
+  isSiteV2,
+  safePublicSiteView,
+  upgradeSite,
+  validateSite,
+  type PublicSiteDocument,
+  type SiteDocument,
+  type SiteDocumentV2,
+  type SiteLocale,
+} from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { files, tenancy } from "~encore/clients";
+import log from "encore.dev/log";
+import { config, files, tenancy } from "~encore/clients";
 
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { can, requirePermission } from "../../lib/authz";
@@ -41,11 +52,17 @@ const editor = (): Caller => {
 };
 
 interface SiteRow {
-  draft: SiteDocument;
-  published: SiteDocument | null;
+  /** v1 from this editor; v2 once the Website editor saved (site-v2.ts). */
+  draft: SiteDocument | SiteDocumentV2;
+  published: SiteDocument | SiteDocumentV2 | null;
   version: number;
   updated_at: Date;
   published_at: Date | null;
+  /** Migration 12: null = classic renderer, `v2`. */
+  published_renderer: string | null;
+  /** The last v1 published document / draft, kept when the Website editor took over. */
+  classic_published: SiteDocument | null;
+  classic_draft: SiteDocument | null;
 }
 
 export interface SiteEditorWire {
@@ -61,7 +78,8 @@ export interface SiteEditorWire {
   canEdit: boolean;
 }
 
-const COLUMNS = `draft, published, version, updated_at, published_at`;
+const COLUMNS = `draft, published, version, updated_at, published_at, published_renderer,
+  classic_published, classic_draft`;
 
 async function readRow(em: EntityManager): Promise<SiteRow | null> {
   const [r] = await em.execute<SiteRow[]>(
@@ -71,8 +89,11 @@ async function readRow(em: EntityManager): Promise<SiteRow | null> {
   return r ?? null;
 }
 
-const same = (a: SiteDocument | null, b: SiteDocument | null) =>
+const same = (a: SiteDocument | SiteDocumentV2 | null, b: SiteDocument | SiteDocumentV2 | null) =>
   JSON.stringify(a) === JSON.stringify(b);
+
+/** This (v1) editor's refusal once the Website editor (v2) owns the draft (review F4). */
+const V2_OWNS = "This website is edited in the Website editor";
 
 async function starter(a: Caller): Promise<SiteDocument> {
   const { academy } = await tenancy.academyProfile({ tenantId: a.tenantID });
@@ -81,8 +102,15 @@ async function starter(a: Caller): Promise<SiteDocument> {
 }
 
 function editorView(r: SiteRow | null, fallback: SiteDocument, a: Caller): SiteEditorWire {
-  const draft = r?.draft ?? fallback;
-  const published = r?.published ?? null;
+  // Once the draft is v2 this editor shows the last classic copy, read-only: an older console
+  // (a cached bundle, the desktop app) can neither crash on v2 nor save a v1 over it (F4).
+  const v2 = !!r && isSiteV2(r.draft);
+  const v1 = (d: SiteDocument | SiteDocumentV2 | null | undefined) =>
+    d && !isSiteV2(d) ? d : null;
+  const draft = v2
+    ? (r.classic_draft ?? r.classic_published ?? fallback)
+    : (v1(r?.draft) ?? fallback);
+  const published = v2 ? (v1(r.published) ?? r.classic_published) : v1(r?.published);
   return {
     draft,
     published,
@@ -90,7 +118,7 @@ function editorView(r: SiteRow | null, fallback: SiteDocument, a: Caller): SiteE
     version: r?.version ?? 0,
     updatedAt: r ? new Date(r.updated_at).toISOString() : null,
     publishedAt: r?.published_at ? new Date(r.published_at).toISOString() : null,
-    canEdit: can(a, "site.content.edit", null),
+    canEdit: !v2 && can(a, "site.content.edit", null),
   };
 }
 
@@ -101,7 +129,7 @@ export const siteEditor = api(
     guard(async () => {
       const a = editor();
       const r = await inTenant(a, readRow);
-      return editorView(r, r ? r.draft : await starter(a), a);
+      return editorView(r, r && !isSiteV2(r.draft) ? r.draft : await starter(a), a);
     }),
 );
 
@@ -130,6 +158,8 @@ export const saveSite = api(
           inTenant(a, async (em) => {
             const t = tid(em);
             const user = fromPublicId("user", a.userID);
+            if (req.version !== 0 && isSiteV2((await readRow(em))?.draft))
+              throw APIError.failedPrecondition(V2_OWNS);
             // Optimistic: the row moves only from the version the editor loaded.
             const rows =
               req.version === 0
@@ -158,7 +188,7 @@ export const saveSite = api(
               target: { type: "site", id: "website", label: "Website" },
               idempotencyKey: req.idempotencyKey,
             });
-            return editorView(rows[0], rows[0].draft, a);
+            return editorView(rows[0], req.draft, a);
           }),
       );
     }),
@@ -170,6 +200,9 @@ export const publishSite = api(
   async (req: Idem & { version: number }): Promise<SiteEditorWire> =>
     guard(async () => {
       const a = editor();
+      // Which renderer the live copy uses is recorded now: the public site has no signed-in
+      // caller to read the flag with (plan §11). Off = the classic renderer, exactly as before.
+      const renderer = (await config.capabilityFlag({ key: "sites.renderer" })).on ? "v2" : null;
       const view = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "publishSite", key: req.idempotencyKey },
@@ -181,6 +214,7 @@ export const publishSite = api(
                 "marketing_save_website_before_publishing_it",
                 "Save the website before publishing it",
               );
+            if (isSiteV2(cur.draft)) throw APIError.failedPrecondition(V2_OWNS);
             if (cur.version !== req.version)
               throw coded.aborted(
                 "marketing_website_changed_reload_and_try_again",
@@ -190,12 +224,15 @@ export const publishSite = api(
             const problems = validateSite(cur.draft);
             if (problems.length)
               throw coded.failedPrecondition("marketing_site_not_allowed_now", problems[0]!);
-            if (same(cur.draft, cur.published)) return editorView(cur, cur.draft, a);
+            // The document and the renderer together: a renderer change alone publishes (F4).
+            if (same(cur.draft, cur.published) && (cur.published_renderer ?? null) === renderer)
+              return editorView(cur, cur.draft, a);
             const [r] = await em.execute<SiteRow[]>(
-              `UPDATE site_documents SET published = draft, published_by = ?, published_at = now()
+              `UPDATE site_documents SET published = draft, published_renderer = ?,
+                 published_by = ?, published_at = now()
                WHERE tenant_id = ?::uuid AND version = ?
                RETURNING ${COLUMNS}`,
-              [fromPublicId("user", a.userID), tid(em), req.version],
+              [renderer, fromPublicId("user", a.userID), tid(em), req.version],
             );
             if (!r)
               throw coded.aborted(
@@ -216,7 +253,7 @@ export const publishSite = api(
               ],
               idempotencyKey: req.idempotencyKey,
             });
-            return editorView(r, r.draft, a);
+            return editorView(r, cur.draft, a);
           }),
       );
       // After the commit, and on a repeat too (it retries a purge that failed). Best effort.
@@ -238,7 +275,14 @@ export interface PublicSiteWire {
     country: string | null;
     theme: TenantThemeInputWire | null;
   };
-  site: SiteDocument;
+  /** The classic (v1) document, or the v2 public view when `renderer` is `v2`. */
+  site: SiteDocument | PublicSiteDocument;
+  /**
+   * Present (`v2`) only when the redesigned renderer must draw `site`, which then is v2's public
+   * view (`safePublicSiteView`). Only for a caller that said it can (`accept=v2`); absent for
+   * every classic answer, which is exactly as before.
+   */
+  renderer?: "v2";
   /**
    * The one canonical host of this site (SEO audit C1): the academy's verified website custom
    * domain when it has one, else its slug host. `apps/sites` builds canonical, og:url, sitemap,
@@ -276,18 +320,56 @@ export async function publicFavicon(
   return (await files.publicBrandAsset({ tenantId, fileId: favicon })).url;
 }
 
+interface LiveRow {
+  published: SiteDocument | SiteDocumentV2 | null;
+  published_at: Date | string | null;
+  published_renderer: string | null;
+  classic_published: SiteDocument | null;
+}
+
+/**
+ * Which document a caller gets (pure; exported for tests). A caller that can't render v2 (an
+ * older or rolled-back Worker: no `accept=v2`) is served the classic copy: the v1 published
+ * document, or the last classic one kept when the academy moved to v2, else nothing. A caller
+ * that can gets the v2 public view when the live copy is v2 or was published for the v2 renderer
+ * — re-checked under today's safety rules, failing parts dropped (F4).
+ */
+export function liveDocument(
+  r: LiveRow,
+  acceptV2: boolean,
+):
+  | { site: SiteDocument; v2: false }
+  | { site: PublicSiteDocument; v2: true; dropped: string[] }
+  | null {
+  const p = r.published;
+  if (!p) return null;
+  const v2 = isSiteV2(p) || r.published_renderer === "v2";
+  if (!v2 || !acceptV2) {
+    const classic = isSiteV2(p) ? r.classic_published : p;
+    return classic ? { site: classic, v2: false } : null;
+  }
+  const safe = safePublicSiteView(upgradeSite(p));
+  return safe ? { site: safe.view, v2: true, dropped: safe.dropped } : null;
+}
+
 /** The live site for a host, or null (unknown host, inactive academy, never published). */
-export async function publicSite(host: string): Promise<PublicSiteWire | null> {
+export async function publicSite(host: string, acceptV2 = false): Promise<PublicSiteWire | null> {
   const { academy } = await tenancy.academyProfile({ siteHost: host });
   if (!academy) return null;
   const live = await withTenant(await getOrm(), { tenantID: academy.id }, async (em) => {
-    const [r] = await em.execute<
-      { published: SiteDocument | null; published_at: Date | string | null }[]
-    >(`SELECT published, published_at FROM site_documents WHERE tenant_id = ?::uuid`, [tid(em)]);
-    return r?.published ? { doc: r.published, at: r.published_at } : null;
+    const [r] = await em.execute<LiveRow[]>(
+      `SELECT published, published_at, published_renderer, classic_published
+         FROM site_documents WHERE tenant_id = ?::uuid`,
+      [tid(em)],
+    );
+    return r ?? null;
   });
-  if (!live) return null;
-  const published = live.doc;
+  const chosen = live ? liveDocument(live, acceptV2) : null;
+  if (!live || !chosen) return null;
+  if (chosen.v2 && chosen.dropped.length)
+    log.warn("sites: parts of a published site failed the safety check and were dropped", {
+      parts: chosen.dropped.slice(0, 20),
+    });
   // The tenant is the one the host resolved to above, never client input.
   const { primary } = await tenancy.academySiteHosts({ tenantId: academy.id });
   const theme = academy.theme && {
@@ -300,14 +382,15 @@ export async function publicSite(host: string): Promise<PublicSiteWire | null> {
       name: academy.name,
       logoUrl: academy.logoUrl,
       brandColor: academy.brandColor,
-      defaultLocale: published.defaultLocale,
+      defaultLocale: chosen.site.defaultLocale,
       country: academy.country,
       theme,
     },
-    site: published,
+    site: chosen.site,
+    ...(chosen.v2 ? { renderer: "v2" as const } : {}),
     // The asked host is one of the academy's hosts (it resolved), so it is a safe last resort.
     primaryHost: primary ?? normalHost(host),
-    publishedAt: live.at ? new Date(live.at).toISOString() : null,
+    publishedAt: live.published_at ? new Date(live.published_at).toISOString() : null,
     moved: isFormerSiteHost(host, envConfig().sites.formerApexes),
   };
 }
@@ -319,11 +402,15 @@ export async function publicSite(host: string): Promise<PublicSiteWire | null> {
  */
 export const resolveSite = api(
   { expose: true, auth: false, method: "GET", path: "/sites/resolve" },
-  async (req: { host: Query<"host"> }): Promise<PublicSiteWire> =>
+  async (req: {
+    host: Query<"host">;
+    /** `v2` from a sites Worker that can draw the redesigned site (plan §5.2); else classic. */
+    accept?: Query<"accept">;
+  }): Promise<PublicSiteWire> =>
     guard(async () => {
       await hitIp(sendLimits, RESOLVE_IP);
       const host = (req.host ?? "").slice(0, 253);
-      const site = host ? await publicSite(host) : null;
+      const site = host ? await publicSite(host, req.accept === "v2") : null;
       if (!site) throw coded.notFound("marketing_site_not_found", "site not found");
       return site;
     }),

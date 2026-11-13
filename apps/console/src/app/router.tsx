@@ -429,6 +429,11 @@ const StudioLineup = named(
   "LineupBuilderRoute",
 );
 const StudioEventMap = named(() => import("@/components/studio/event-map"), "EventMapRoute");
+// The academy Website editor (sites-builder §3): full screen, behind `sites.builder` inside.
+const WebsiteEditor = named(
+  () => import("@/components/website/website-route"),
+  "WebsiteEditorRoute",
+);
 
 // Front desk (M9): reception board, visitor log + day passes, approvals inbox.
 const Reception = named(
@@ -450,6 +455,11 @@ const Approvals = named(
 
 // Messages (M10), documents & e-signature, medical (M11) — agent-care.
 const Messages = named(() => import("@/components/dashboard/care/messages-view"), "MessagesView");
+// Academy community (spec 055), behind the `community` module flag.
+const Community = named(
+  () => import("@/components/dashboard/community/community-view"),
+  "CommunityView",
+);
 const Documents = named(
   () => import("@/components/dashboard/care/documents-view"),
   "DocumentsView",
@@ -1176,6 +1186,7 @@ export const routes: RouteObject[] = [
             element: page("marketing.settings.pageTitle", <MarketingSettings />),
           },
           { path: "communication/messages", element: page("nav.item.messages", <Messages />) },
+          { path: "communication/community", element: page("nav.item.community", <Community />) },
           { path: "people/documents", element: page("nav.item.documents", <Documents />) },
           { path: "health/medical", element: page("nav.item.medical", <Medical />) },
           {
@@ -1264,6 +1275,14 @@ export const routes: RouteObject[] = [
             element: (
               <RoutePage>
                 <StudioEventMap />
+              </RoutePage>
+            ),
+          },
+          {
+            path: "website",
+            element: (
+              <RoutePage>
+                <WebsiteEditor />
               </RoutePage>
             ),
           },

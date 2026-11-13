@@ -83,6 +83,7 @@
     "expo-sqlite": "~57.0.3",
     "expo-status-bar": "~57.0.1",
     "expo-updates": "~57.0.23",
+    "expo-video": "~57.0.5",
     "expo-web-browser": "~57.0.3",
     "heroui-native": "catalog:",
     "heroui-native-pro": "catalog:",

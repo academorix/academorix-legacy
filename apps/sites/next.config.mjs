@@ -16,6 +16,23 @@ const nextConfig = {
           source: "/:path((?!ar(?:/|$)|ru(?:/|$)|en(?:/|$)|_(?:/|$)|_next/|api/revalidate$)[^.]+)",
           destination: "/_/:path",
         },
+        // The Website editor's preview (plan sites-builder §10): `/~preview/<token>/<path>`, with
+        // or without a language prefix, goes to its own route (app/site-preview), never to a
+        // published page. Last, and matched on what the rules above made of the address: Next and
+        // OpenNext apply EVERY matching beforeFiles rule in turn, so a preview rule placed first
+        // would be rewritten again by the catch-all (`/site-preview/…` → `/_/site-preview/…`).
+        // Unprefixed, the catch-all has already turned `/~preview/…` into `/_/~preview/…`. Each in
+        // two forms, since an optional :path compiles to "" (see "/" above).
+        { source: "/_/~preview/:token", destination: "/site-preview/_/:token" },
+        { source: "/_/~preview/:token/:path([^.]+)", destination: "/site-preview/_/:token/:path" },
+        {
+          source: "/:locale(en|ar|ru)/~preview/:token",
+          destination: "/site-preview/:locale/:token",
+        },
+        {
+          source: "/:locale(en|ar|ru)/~preview/:token/:path([^.]+)",
+          destination: "/site-preview/:locale/:token/:path",
+        },
       ],
     };
   },

@@ -25,6 +25,12 @@ interface EffectiveRequest {
 
 interface EffectiveResponse extends EffectiveSetWire {
   etagHeader: Header<"ETag">;
+  /**
+   * `no-store`: a browser (or iOS's URL cache) that kept this response would re-validate it on
+   * its own with `If-None-Match`, get the 200 `notModified` answer with no entries and show an
+   * empty settings page after a reload. Only a client that holds the set sends the header.
+   */
+  cacheControl: Header<"Cache-Control">;
   /** True when `If-None-Match` matched: `entries` is empty and the cached set still applies. */
   notModified: boolean;
 }
@@ -47,8 +53,14 @@ export const effective = api(
         );
       const set = await effectiveSet(a, sel);
       if (req.ifNoneMatch && req.ifNoneMatch === set.etag)
-        return { ...set, entries: [], etagHeader: set.etag, notModified: true };
-      return { ...set, etagHeader: set.etag, notModified: false };
+        return {
+          ...set,
+          entries: [],
+          etagHeader: set.etag,
+          cacheControl: "no-store",
+          notModified: true,
+        };
+      return { ...set, etagHeader: set.etag, cacheControl: "no-store", notModified: false };
     }),
 );
 

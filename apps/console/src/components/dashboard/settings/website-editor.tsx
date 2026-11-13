@@ -35,6 +35,7 @@ import {
 import { useState, type ReactNode } from "react";
 
 import { LifecycleChip, notify } from "@/components/platform";
+import { WebsiteEditorNotice } from "@/components/website/old-page-notice";
 import { useI18n } from "@/lib/i18n";
 
 import { ErrorNote, RowsSkeleton } from "../ui";
@@ -61,6 +62,16 @@ import {
  */
 
 export function WebsiteEditorBody() {
+  // With `sites.builder` on, one Notice points at the Website editor; off, nothing is added.
+  return (
+    <>
+      <WebsiteEditorNotice className="mx-4 mt-3 sm:mx-5" page="website" />
+      <ClassicWebsiteEditor />
+    </>
+  );
+}
+
+function ClassicWebsiteEditor() {
   const { t } = useI18n();
   const q = useSiteEditor();
   const [lang, setLang] = useState<SiteLocale | null>(null);

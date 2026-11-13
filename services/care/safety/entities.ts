@@ -246,7 +246,8 @@ export const CaseRow = defineEntity({
     id: publicIdPk("safeguardingCase"),
     ...tenantColumns(),
     reference: p.text(),
-    athleteId: publicIdRef("athlete"),
+    /** Null: a concern from the community about an item with no tagged athlete (M1). */
+    athleteId: publicIdRef("athlete").nullable(),
     category: p.text(),
     severity: p.text(),
     summary: p.text(),

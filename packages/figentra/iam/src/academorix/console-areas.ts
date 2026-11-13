@@ -136,6 +136,13 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/communication/messages"],
     anyOf: [W, "messages.send"],
   },
+  // Academy community (spec 055): the server decides who sees what inside it.
+  {
+    id: "community",
+    what: "the academy community",
+    paths: ["/communication/community"],
+    anyOf: [W, "community.view"],
+  },
   // Marketing is never implied by the workspace: only `marketing.view` opens it (048 1.4).
   { id: "marketing", what: "marketing", paths: ["/marketing"], anyOf: ["marketing.view"] },
   {
@@ -320,6 +327,14 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     what: "the onboarding funnel",
     paths: ["/reports/onboarding"],
     anyOf: ["settings.tenant.edit"],
+  },
+  // The full-screen Website editor (sites-builder §3): only who may edit the website opens it (the
+  // server checks site.content.edit and the sites.builder flag on every call as well).
+  {
+    id: "website",
+    what: "the Website editor",
+    paths: ["/website"],
+    anyOf: ["site.content.edit"],
   },
 
   // Settings sections. `/settings` itself (General, Appearance, Security, Calendar) stays the

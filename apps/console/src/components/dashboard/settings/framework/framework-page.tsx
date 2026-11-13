@@ -6,13 +6,16 @@ import { useLocation, useParams } from "react-router";
 
 import { AudienceNote } from "@/components/platform/audience-note";
 import { EmptyState } from "@/components/platform/empty-state";
+import { moduleOn } from "@/lib/config";
 import { useI18n } from "@/lib/i18n";
+import { useLiveModulesVersion } from "@/lib/remote-config";
 
 import { EnumCombobox } from "../../pickers";
 import { RowsSkeleton } from "../../ui";
 import { SettingsCard, SettingsPage } from "../kit";
 import { AcademySignInsCard, SecurityEventsCard, SignInHistoryCard } from "../sign-in-history-card";
 import { kindOf, pageGroups } from "./model";
+import { settingOffered } from "./module-gate";
 import { SettingField } from "./setting-field";
 
 /*
@@ -161,7 +164,9 @@ export function FrameworkCards({
   const scopes = useSettingsScopes();
   const labels = useScopeLabels(scopes.data ?? []);
   const set = useEffectiveSettings(scope);
-  const groups = pageGroups(page, kindOf(scope), only);
+  // Keys of a module that is off for this academy are not offered (re-read when it changes).
+  useLiveModulesVersion();
+  const groups = pageGroups(page, kindOf(scope), only, (k) => settingOffered(k, moduleOn));
   const byKey = useMemo(
     () => new Map((set.data?.entries ?? []).map((e) => [e.key as string, e])),
     [set.data],

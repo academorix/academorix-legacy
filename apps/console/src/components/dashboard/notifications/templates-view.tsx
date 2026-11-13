@@ -10,7 +10,7 @@ import { useT } from "@/lib/i18n";
 
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { ALL } from "../filters";
-import { useNotificationLabels } from "./labels";
+import { useCategoryOffered, useNotificationLabels } from "./labels";
 import { TemplateCopySheet } from "./template-copy-sheet";
 
 /*
@@ -23,6 +23,7 @@ import { TemplateCopySheet } from "./template-copy-sheet";
 export function NotificationTemplatesView() {
   const t = useT();
   const labels = useNotificationLabels();
+  const offered = useCategoryOffered();
   const q = useAdminNotificationSettings();
   const [channel, setChannel] = useState<string>(ALL);
   const [category, setCategory] = useState<string>(ALL);
@@ -33,7 +34,8 @@ export function NotificationTemplatesView() {
     noun: "template",
     plural: "templates",
     module: "M10",
-    list: { ...q, data: q.data?.templates },
+    // A module's own templates (the community's) are not listed while that module is off.
+    list: { ...q, data: q.data?.templates.filter((tpl) => offered(tpl.category)) },
   });
 
   const columns = useMemo<ResourceColumn<NotificationTemplate>[]>(
@@ -103,7 +105,7 @@ export function NotificationTemplatesView() {
   return (
     <div className="space-y-6">
       <ResourcePageHeader
-        count={q.data ? q.data.templates.length : null}
+        count={q.data ? q.data.templates.filter((tpl) => offered(tpl.category)).length : null}
         description={
           <>
             {t("console.ops.notifications.templates.description")}{" "}
@@ -138,7 +140,10 @@ export function NotificationTemplatesView() {
             id: "category",
             label: t("console.ops.notifications.log.category"),
             allLabel: t("console.ops.notifications.log.anyCategory"),
-            options: NOTIFICATION_CATEGORIES.map((c) => ({ id: c, label: labels.category(c) })),
+            options: NOTIFICATION_CATEGORIES.filter(offered).map((c) => ({
+              id: c,
+              label: labels.category(c),
+            })),
             match: (r, v) => r.category === v,
             value: category,
             onChange: setCategory,

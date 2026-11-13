@@ -52,6 +52,7 @@ import { eventKindLabel, formatShortDate, formatTimeRange, percent } from "./for
 import { LEVEL_KEY } from "./labels";
 import { SportTag } from "./programme";
 import { ResourceKpis } from "@/components/platform";
+import { ShownOnWebsite } from "@/components/website/shown-on-website";
 import { useAllOfLevel } from "@academorix/tenancy";
 
 /** Roster fill as a meter: count / capacity, "Full" in words when it is. */
@@ -264,6 +265,7 @@ export function TeamsView() {
               {r.team.ageGroup} · {t(LEVEL_KEY[r.team.level])}
               {r.team.status === "archived" ? ` · ${t("console.labels.archivedSuffix")}` : ""}
             </span>
+            <ShownOnWebsite className="mt-1" id={r.team.id} kind="team" />
           </span>
         ),
       },

@@ -73,7 +73,10 @@ export const TRIAGE_ACADEMY_AI_OFF =
 export function triageRefusal(
   messages: readonly { authorKind: string; body: string }[],
   academyAiOn: boolean,
-): { code: string; message: string } | null {
+): {
+  code: "support_ai_triage_special_category" | "support_ai_triage_academy_ai_off";
+  message: string;
+} | null {
   if (specialTerms(triagePrompt(messages)).length)
     return { code: "support_ai_triage_special_category", message: TRIAGE_SPECIAL_CATEGORY };
   if (!academyAiOn)

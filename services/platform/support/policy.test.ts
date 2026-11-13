@@ -227,13 +227,17 @@ describe("chatAudience (criteria 6.7, 6.10)", () => {
     });
   });
 
-  it("a guardian chats only with the operator flag and their own consent", () => {
-    expect(chatAudience(base)).toEqual({ role: "guardian" });
-    expect(chatAudience({ ...base, grantRoles: ["parent_guardian"] })).toEqual({
+  it("a guardian chats only with the academy switch, the platform setting and their consent", () => {
+    const on = { ...base, chatEnabled: true };
+    // All three on: an identity.
+    expect(chatAudience(on)).toEqual({ role: "guardian" });
+    expect(chatAudience({ ...on, grantRoles: ["parent_guardian"] })).toEqual({
       role: "guardian",
     });
-    expect(chatAudience({ ...base, chatMobile: false })).toEqual({ off: "disabled" });
-    expect(chatAudience({ ...base, guardianConsent: false })).toEqual({ off: "no_consent" });
+    // Owner decision 2026-11-13: academy off + platform on + consent → disabled.
+    expect(chatAudience({ ...on, chatEnabled: false })).toEqual({ off: "disabled" });
+    expect(chatAudience({ ...on, chatMobile: false })).toEqual({ off: "disabled" });
+    expect(chatAudience({ ...on, guardianConsent: false })).toEqual({ off: "no_consent" });
   });
 
   it("the academy setting alone never opens chat for a guardian", () => {
@@ -243,8 +247,9 @@ describe("chatAudience (criteria 6.7, 6.10)", () => {
   });
 
   it("an athlete or a member without roles is not an audience", () => {
-    expect(chatAudience({ ...base, grantRoles: ["athlete"] })).toEqual({ off: "not_staff" });
-    expect(chatAudience({ ...base, grantRoles: [null] })).toEqual({ off: "not_staff" });
+    const on = { ...base, chatEnabled: true };
+    expect(chatAudience({ ...on, grantRoles: ["athlete"] })).toEqual({ off: "not_staff" });
+    expect(chatAudience({ ...on, grantRoles: [null] })).toEqual({ off: "not_staff" });
   });
 });
 

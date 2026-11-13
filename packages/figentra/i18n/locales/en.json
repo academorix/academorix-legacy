@@ -16635,7 +16635,7 @@
   "setting.security.staff.requireVerifiedIdentity": "Staff need a verified identity",
   "setting.security.staff.requireVerifiedIdentity.description": "New staff must sign in with a verified UAE PASS account before they can accept an invite.",
   "setting.support.chat.enabled": "Support chat",
-  "setting.support.chat.enabled.description": "Show the Academorix support chat to your staff in the console.",
+  "setting.support.chat.enabled.description": "Show the Academorix support chat to your staff in the console and to your families in the app. Families also need to agree in the app first.",
   "setting.support.chat.mobile": "Support chat in the mobile app",
   "setting.support.helpCentre.url": "Help centre address",
   "setting.support.intercom.appId": "Intercom app ID",

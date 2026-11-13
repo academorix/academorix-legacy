@@ -16635,7 +16635,7 @@
   "setting.security.staff.requireVerifiedIdentity": "يجب أن تكون هوية الموظفين موثّقة",
   "setting.security.staff.requireVerifiedIdentity.description": "على الموظفين الجدد تسجيل الدخول بحساب UAE PASS موثّق قبل قبول الدعوة.",
   "setting.support.chat.enabled": "محادثة الدعم",
-  "setting.support.chat.enabled.description": "اعرض محادثة دعم Academorix لموظفيك في لوحة التحكم.",
+  "setting.support.chat.enabled.description": "اعرض محادثة دعم Academorix لموظفيك في لوحة التحكم ولعائلاتك في التطبيق. ويجب أن توافق العائلات في التطبيق أولاً.",
   "setting.support.chat.mobile": "محادثة الدعم في تطبيق الجوال",
   "setting.support.helpCentre.url": "عنوان مركز المساعدة",
   "setting.support.intercom.appId": "معرّف تطبيق Intercom",

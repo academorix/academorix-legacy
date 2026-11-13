@@ -27,8 +27,9 @@ import type { IntercomAttributes, IntercomIdentityWire } from "./wire";
  * caller is not academy staff, the caller is inside an Impersonation Session (an operator never
  * chats as the member), the app id is not configured, or the secret is not set.
  *
- * Guardians (the mobile app, spec 046 criterion 6.10) get the Messenger only while the operator
- * flag `support.chat.mobile` is on AND they recorded their own consent (`support.chat.consent`,
+ * Guardians (the mobile app, spec 046 criterion 6.10) get the Messenger only while their academy's
+ * `support.chat.enabled` is on (owner decision 2026-11-13: the academy's switch covers its families),
+ * the operator setting `support.chat.mobile` is on AND they recorded their own consent (`support.chat.consent`,
  * user scope, read here from the Settings Service: the app's copy is never trusted). Their role
  * attribute is `guardian`; the attributes stay the same allow-list.
  */
@@ -36,7 +37,10 @@ import type { IntercomAttributes, IntercomIdentityWire } from "./wire";
 const GUARDIAN_ROLES = new Set(["guardian", "parent_guardian"]);
 export const isGuardianRole = (r: string | null) => !!r && GUARDIAN_ROLES.has(r);
 
-/** Who may chat and why not (pure; exported for the policy test). Staff wins over guardian. */
+/**
+ * Who may chat and why not (pure; exported for the policy test). Staff wins over guardian. The
+ * academy's `support.chat.enabled` gates everyone in the academy, staff and families alike.
+ */
 export function chatAudience(input: {
   consoleRole: string | null;
   grantRoles: readonly (string | null)[];
@@ -47,7 +51,9 @@ export function chatAudience(input: {
   if (input.consoleRole)
     return input.chatEnabled ? { role: input.consoleRole } : { off: "disabled" };
   if (!input.grantRoles.some(isGuardianRole)) return { off: "not_staff" };
-  if (!input.chatMobile) return { off: "disabled" };
+  // Owner decision 2026-11-13: the academy's own switch covers its families too. A guardian
+  // needs the academy's `support.chat.enabled`, the platform's mobile setting and their consent.
+  if (!input.chatMobile || !input.chatEnabled) return { off: "disabled" };
   return input.guardianConsent ? { role: "guardian" } : { off: "no_consent" };
 }
 
@@ -125,7 +131,10 @@ export const intercomIdentity = api(
         chatMobile: settings.chatMobile,
         // Only a non-staff guardian with the flag on costs the extra read.
         guardianConsent:
-          !consoleRole && settings.chatMobile && grantRoles.some(isGuardianRole)
+          !consoleRole &&
+          settings.chatMobile &&
+          settings.chatEnabled &&
+          grantRoles.some(isGuardianRole)
             ? await guardianConsent()
             : false,
       });

@@ -16635,7 +16635,7 @@
   "setting.security.staff.requireVerifiedIdentity": "Сотрудникам нужна подтверждённая личность",
   "setting.security.staff.requireVerifiedIdentity.description": "Новые сотрудники должны войти с подтверждённым аккаунтом UAE PASS, прежде чем принять приглашение.",
   "setting.support.chat.enabled": "Чат поддержки",
-  "setting.support.chat.enabled.description": "Показывать сотрудникам чат поддержки Academorix в консоли.",
+  "setting.support.chat.enabled.description": "Показывать чат поддержки Academorix вашим сотрудникам в консоли и вашим семьям в приложении. Семьи сначала должны дать согласие в приложении.",
   "setting.support.chat.mobile": "Чат поддержки в мобильном приложении",
   "setting.support.helpCentre.url": "Адрес справочного центра",
   "setting.support.intercom.appId": "ID приложения Intercom",

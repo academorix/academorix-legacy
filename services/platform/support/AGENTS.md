@@ -39,7 +39,9 @@
   chatwoot, default none: no chat). `GET /support/chat/identity` (chatwoot.ts) answers the
   provider for both apps; Intercom keeps `GET /support/intercom/identity`, which answers
   `not_configured` unless the provider is "intercom". Both use the same audience rule
-  (`chatAudience`) and are off inside an Impersonation Session.
+  (`chatAudience`) and are off inside an Impersonation Session. The academy's
+  `support.chat.enabled` gates its staff AND its families (owner decision 2026-11-13): a
+  guardian also needs `support.chat.mobile` and their own consent.
 - Intercom receives exactly `INTERCOM_ATTRIBUTE_KEYS` (intercom.ts); Chatwoot receives the user id
   as its identifier plus exactly `CHATWOOT_ATTRIBUTE_KEYS` (chatwoot.ts) — the same data. Adding a
   key is a privacy change: DPO sign-off first. `IntercomIdentitySecret` and

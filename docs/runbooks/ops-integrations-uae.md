@@ -81,16 +81,18 @@ backend names now, **empty is fine** (empty = that tool stays off):
 4. Console of that AWS environment, signed in as a Platform Operator with your second factor →
    Settings → **Support** → scope **Platform**: `Chatwoot address` = `https://support.academorix.com`,
    `Chatwoot website token` = step 2's token, then **Support chat provider** = **Chatwoot**.
-5. Each academy turns chat on for its staff: Settings → Support → **Support chat** on (the academy's
-   own choice, as before).
+5. Each academy turns chat on for itself: Settings → Support → **Support chat** on (the academy's
+   own choice). That one switch covers the academy's staff **and its families**: with it off,
+   neither the console nor a guardian's app offers chat, whatever the platform settings say.
 6. Mobile (guardians, optional): Infisical `/apps/mobile` → `EXPO_PUBLIC_CHATWOOT_BASE_URL` and
    `EXPO_PUBLIC_CHATWOOT_WEBSITE_TOKEN` (the same inbox: its HMAC token is the one the server signs
    with) → `bash .claude/worktrees/sync-to-eas.sh staging` → **a new store build** is needed (the
    chat uses the native `react-native-webview`, new in this release; an older build shows "update
    the app"). Then console → Settings → **Support** → scope **Platform** → **Support chat in the mobile app** on
    (the setting `support.chat.mobile`; it is the only switch: the app asks the server and keeps no
-   copy of it). A guardian still has to give
-   their own consent in the app before the chat opens.
+   copy of it). So a guardian sees
+   chat only when three things hold: their academy's **Support chat** is on (step 5), this
+   platform setting is on, and they gave their own consent in the app.
 7. Check: in the console the Chatwoot bubble appears only after a moment (it stays hidden until the
    verified identity is set), never on Medical, Safeguarding, Incidents or the Audit log; a message
    reaches the inbox, and the contact shows as "owner · <academy>" with the custom attributes

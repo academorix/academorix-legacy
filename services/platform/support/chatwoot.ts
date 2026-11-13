@@ -22,8 +22,9 @@ import type { ChatwootAttributes, SupportChatIdentityWire } from "./wire";
  * the widget may load for this member and with what identity:
  *
  *   - the same audience rule as Intercom (`chatAudience`): staff while the academy's
- *     `support.chat.enabled` is on; guardians on mobile only while the operator flag
- *     `support.chat.mobile` is on AND their own `support.chat.consent` is recorded;
+ *     `support.chat.enabled` is on; guardians on mobile only while that same academy switch is
+ *     on, the operator setting `support.chat.mobile` is on AND their own `support.chat.consent`
+ *     is recorded;
  *   - never inside an Impersonation Session (an operator never chats as the member);
  *   - HMAC identity validation: `identifier_hash` = HMAC-SHA256(identifier) with the inbox's
  *     `ChatwootIdentityValidationToken`, computed here so the token never leaves the server. The
@@ -97,7 +98,10 @@ export const supportChatIdentity = api(
         chatEnabled: settings.chatEnabled,
         chatMobile: settings.chatMobile,
         guardianConsent:
-          !consoleRole && settings.chatMobile && grantRoles.some(isGuardianRole)
+          !consoleRole &&
+          settings.chatMobile &&
+          settings.chatEnabled &&
+          grantRoles.some(isGuardianRole)
             ? await guardianConsent()
             : false,
       });

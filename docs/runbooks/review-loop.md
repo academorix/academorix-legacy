@@ -192,3 +192,10 @@ already say `academorix.online`.
   follows its own channel only.
 - The Website editor's live preview frame accepts the staging and production consoles only
   (`apps/sites/lib/preview.ts`).
+- **Desktop staging channel:** the desktop shell still names the old staging hosts
+  (`apps/console/src-tauri/src/auth.rs` `STAGING_CONSOLE`, `links.rs`, `desktop-release.yml`). Until
+  a follow-up moves them to `academorix.online`, a staging desktop build signs in against the old
+  hosts, which stop being staging at step 3 of §4.7.
+- **Until `main` carries this change**, a push to `main` still rolls out to the Encore Cloud env
+  `staging` (now dev) with the old `backend.yml`; dev is then overwritten by the next green push to
+  `integrate/launch`.

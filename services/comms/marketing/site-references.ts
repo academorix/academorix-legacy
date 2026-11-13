@@ -5,11 +5,11 @@ import {
   type SiteDocumentV2,
   type SiteSectionV2,
 } from "@academorix/domain";
-import { api, APIError, type Query } from "encore.dev/api";
+import { api, type Query } from "encore.dev/api";
 import { commerce, config, iam, scheduling, tenancy } from "~encore/clients";
 
 import { can } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { inTenant, me } from "./shared";
 import { tid } from "./tenant-sql";
 
@@ -103,7 +103,11 @@ export const siteReferences = api(
     guard(async () => {
       const a = me();
       const kind = req.kind ?? "";
-      if (!isKind(kind)) throw APIError.invalidArgument("kind: team, plan, trial or branch");
+      if (!isKind(kind))
+        throw coded.invalidArgument(
+          "marketing_kind_team_plan_trial_or_branch",
+          "kind: team, plan, trial or branch",
+        );
       if (!(await config.capabilityFlag({ key: "sites.builder" })).on) return { ids: [] };
       const published = await inTenant(a, async (em) => {
         const [r] = await em.execute<{ published: SiteDocument | SiteDocumentV2 | null }[]>(

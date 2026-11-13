@@ -26,7 +26,7 @@ import { warn } from "encore.dev/log";
 import { config, iam, tenancy } from "~encore/clients";
 
 import { can } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { readOnlyError } from "../../lib/read-only";
 import { holdsStaffRole } from "../../lib/staff-role";
 import { recordAudit } from "./audit-publish";
@@ -92,7 +92,7 @@ async function admit(): Promise<{ a: Caller; readOnly: boolean }> {
   const ok = await admission(a);
   // One answer for every refusal: no hint whether the site, the permission, a flag or the
   // academy's status is the reason.
-  if (!ok) throw APIError.notFound("site not found");
+  if (!ok) throw coded.notFound("marketing_site_not_found", "site not found");
   return { a, readOnly: ok.readOnly };
 }
 
@@ -363,19 +363,26 @@ export const saveSiteLiveDocument = api(
       const { a, readOnly } = await admit();
       if (readOnly) return readOnlySave(a);
       if (base64Bytes(req.update) > MAX_DOC_BYTES + MAX_UPDATE_BYTES)
-        throw APIError.resourceExhausted("The shared draft is too large");
+        throw coded.resourceExhausted(
+          "marketing_shared_draft_is_too_large",
+          "The shared draft is too large",
+        );
       let incoming: Uint8Array;
       try {
         incoming = fromBase64(req.update);
       } catch {
-        throw APIError.invalidArgument("not a document update");
+        throw coded.invalidArgument("marketing_not_document_update", "not a document update");
       }
 
       // 1. Merge and keep the state, whatever the projection says.
       const m = await inTenant(a, async (em): Promise<Merged> => {
         await lock(em, a.tenantID);
         const prev = await readDraft(em);
-        if (!prev) throw APIError.failedPrecondition("Open the website editor again");
+        if (!prev)
+          throw coded.failedPrecondition(
+            "marketing_open_website_editor_again",
+            "Open the website editor again",
+          );
         const draft = upgradeSite(prev.draft);
         const live = liveState(draft, prev.version, asLive(await readLive(em)));
         const before = live.state;
@@ -388,14 +395,18 @@ export const saveSiteLiveDocument = api(
           Y.applyUpdate(mine, incoming);
           incomingSv = Y.encodeStateVector(mine);
         } catch {
-          throw APIError.invalidArgument("not a document update");
+          throw coded.invalidArgument("marketing_not_document_update", "not a document update");
         }
-        if (isEmptySiteDoc(doc)) throw APIError.invalidArgument("not a website document");
+        if (isEmptySiteDoc(doc))
+          throw coded.invalidArgument("marketing_not_website_document", "not a website document");
         // The size of the state as kept: measured after applying (`mergeUpdates` does not
         // garbage-collect, so a large content swap would look bigger than it is).
         const state = Y.encodeStateAsUpdate(doc);
         if (state.length > MAX_DOC_BYTES)
-          throw APIError.resourceExhausted("The shared draft is too large");
+          throw coded.resourceExhausted(
+            "marketing_shared_draft_is_too_large",
+            "The shared draft is too large",
+          );
         // Nothing the sender lacked (same structs, same deletions): no update goes back.
         const lack = Y.equalSnapshots(Y.snapshot(mine), Y.snapshot(doc))
           ? Y.encodeStateAsUpdate(new Y.Doc())

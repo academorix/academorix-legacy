@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import { resolvePermissions } from "@academorix/iam";
 import {
   parentLayers,
   resolve,
@@ -10,6 +11,7 @@ import {
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
+import { toIamGrants } from "../../lib/grants";
 import { recordAudit } from "./audit-publish";
 import { buildChain, type Chain, type Selector } from "./chain";
 import { isOperator } from "./operator";
@@ -45,21 +47,37 @@ function mayReadPii(a: AuthData, def: SettingDefinition, chain: Chain): boolean 
 
 /**
  * The Effective Set's ETag: everything the answer depends on besides the stored values (whose
- * change sequence is `version`). The active scope builds the `user` chain (chain.ts) and the plan
- * decides `planBlocked` / `editable`, and neither moves `version`: without them a member who
- * switched branch (or whose plan changed) would be told notModified and keep the old set.
+ * change sequence is `version`), none of which moves `version`:
+ *   - who reads: the member, the academy, and the permissions the read resolves at the chain's
+ *     scope (as `can` does), plus the operator check. `grantsVersion` alone misses an operator's
+ *     step-up, a due factor enrolment (grants emptied, version unchanged), an Impersonation
+ *     Session or an API key's narrowing;
+ *   - the chain: the selector, the active scope, the chain's nodes (an archived node drops out
+ *     of the ancestors chain.ts loads) and the plan (`planBlocked` / `editable`).
+ * Without them a member would be told notModified and keep a set that no longer applies.
  */
-export function etagOf(a: AuthData, sel: Selector, version: number, plan: string | null): string {
+export function etagOf(
+  a: AuthData,
+  sel: Selector,
+  version: number,
+  chain: Pick<Chain, "plan" | "nodes" | "scopePath">,
+): string {
+  // What `can` checks: the permissions held unconditionally at the chain's scope.
+  const permissions = [...resolvePermissions(toIamGrants(a), chain.scopePath).unconditional].sort();
   const who = createHash("sha256")
     .update(
-      [
+      JSON.stringify([
         a.userID,
-        a.tenantID ?? "-",
+        a.tenantID,
         a.grantsVersion,
+        permissions,
+        isOperator(a),
+        a.apiKeyAccess ?? null,
         selectorString(sel),
-        a.activeScopePath ?? "-",
-        plan ?? "-",
-      ].join(":"),
+        a.activeScopePath,
+        chain.nodes.map((n) => n.id),
+        chain.plan.plan,
+      ]),
     )
     .digest("base64url")
     .slice(0, 12);
@@ -122,7 +140,7 @@ export async function effectiveSet(a: AuthData, sel: Selector): Promise<Effectiv
   return {
     scope: selectorString(sel),
     version: set.version,
-    etag: etagOf(a, sel, set.version, chain.plan.plan),
+    etag: etagOf(a, sel, set.version, chain),
     entries,
   };
 }

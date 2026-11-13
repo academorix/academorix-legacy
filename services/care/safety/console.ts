@@ -301,7 +301,13 @@ export const caseEvidenceUrl = api(
 );
 
 export const updateSafeguardingCase = api(
-  { expose: true, auth: true, method: "PATCH", path: "/safety/safeguarding/cases/:caseId" },
+  {
+    expose: true,
+    auth: true,
+    method: "PATCH",
+    path: "/safety/safeguarding/cases/:caseId",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     caseId: string;
@@ -919,7 +925,13 @@ export const adminIncidents = api(
 );
 
 export const recordRtpClearance = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/incidents/:incidentId/clearance" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/safety/incidents/:incidentId/clearance",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     incidentId: string;
@@ -1047,7 +1059,13 @@ export const emergencyBroadcasts = api(
 );
 
 export const sendEmergencyBroadcast = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/emergency-broadcasts" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/safety/emergency-broadcasts",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     kind: string;
@@ -1145,7 +1163,13 @@ export const sendEmergencyBroadcast = api(
 );
 
 export const closeEmergencyBroadcast = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/emergency-broadcasts/:id/close" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/safety/emergency-broadcasts/:id/close",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;

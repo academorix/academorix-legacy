@@ -1729,7 +1729,13 @@ export const hideMessage = api(
 
 /** Raises a safeguarding concern quoting the message; the reporter gets a receipt only. */
 export const reportMessage = api(
-  { expose: true, auth: true, method: "POST", path: "/messages/:messageId/report" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/messages/:messageId/report",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     messageId: string;

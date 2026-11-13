@@ -331,7 +331,13 @@ export const savePickupPerson = api(
 );
 
 export const revokePickupPerson = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/pickup-people/:id/revoke" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/safety/pickup-people/:id/revoke",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -370,7 +376,13 @@ export const revokePickupPerson = api(
  * stored, so neither the database nor a later read can reveal a code.
  */
 export const issuePickupCode = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/pickup-codes" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/safety/pickup-codes",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     athleteId: string;
@@ -442,7 +454,13 @@ function cryptoRand(): number {
 }
 
 export const cancelPickupCode = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/pickup-codes/cancel" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/safety/pickup-codes/cancel",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     /** The 6 digits (as issued) … */
@@ -515,7 +533,13 @@ export const consentCenter = api(
 );
 
 export const setConsent = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/consents/:athleteId" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/safety/consents/:athleteId",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     athleteId: string;
@@ -778,7 +802,13 @@ export const incidentAttachmentUrl = api(
 );
 
 export const signOffIncident = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/incidents/:incidentId/sign-off" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/safety/incidents/:incidentId/sign-off",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     incidentId: string;
@@ -848,7 +878,13 @@ export const myEmergencyAlerts = api(
 );
 
 export const acknowledgeEmergency = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/alerts/:broadcastId/ack" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/safety/alerts/:broadcastId/ack",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     broadcastId: string;

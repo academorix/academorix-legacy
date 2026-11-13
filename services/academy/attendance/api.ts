@@ -584,7 +584,13 @@ interface SaveRequest {
 
 /** Save marks (and optionally submit). A stale `version` is `aborted`; replays return the first result. */
 export const saveAttendance = api(
-  { expose: true, auth: true, method: "POST", path: "/attendance/:eventId" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/attendance/:eventId",
+    tags: ["safety-always"],
+  },
   async (req: SaveRequest): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -721,7 +727,13 @@ export function offlineConflict(
  * confirmed register is refused.
  */
 export const markAthlete = api(
-  { expose: true, auth: true, method: "POST", path: "/attendance/:eventId/marks" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/attendance/:eventId/marks",
+    tags: ["safety-always"],
+  },
   async (req: MarkRequest): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -985,6 +997,7 @@ export const correctMark = api(
     auth: true,
     method: "POST",
     path: "/attendance/:eventId/marks/:athleteId/correct",
+    tags: ["safety-always"],
   },
   async (req: CorrectRequest): Promise<AttendanceSheetWire> =>
     guard(async () => {

@@ -110,7 +110,13 @@ export const stationBoard = api(
  * prefix search; an unparseable query finds nobody; at most STATION_LOOKUP_LIMIT answers.
  */
 export const stationLookup = api(
-  { expose: true, auth: true, method: "POST", path: "/front-desk/station/lookup" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/front-desk/station/lookup",
+    tags: ["safety-always"],
+  },
   // POST, so the typed text travels in the body and never in a URL that request logs keep.
   async (q: { q: string }): Promise<{ matches: StationMatchWire[] }> =>
     guard(async () => {
@@ -159,7 +165,13 @@ export const stationLookup = api(
  * is a short label and the session's counts, not the session's roster.
  */
 export const stationCheckIn = api(
-  { expose: true, auth: true, method: "POST", path: "/front-desk/station/check-in" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/front-desk/station/check-in",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     eventId: string;

@@ -4,6 +4,10 @@
 - RSVP state machine: pending → confirmed/declined.
 - Check-in methods: manual (coach), qr, nfc, self (adult athlete).
 - Optimistic locking via version field; stale updates are `aborted`.
+- Read-only academy: taking and correcting a register is child safety (owner rule) and stays open
+  — `saveAttendance`, `markAthlete`, `correctMark` and the gate `checkIn` carry
+  `tags: ["safety-always"]` (`lib/read-only.ts` SAFETY_ALWAYS). Send-back / lock, credentials,
+  gates and the history import stay refused. A suspended academy refuses them all.
 - Per-athlete marks (`markAthlete`, the offline queue's unit) carry `observedAt`, the device's time
   for the mark. `marks.observed_at` keeps the newest observation; an older mark that says something
   else is `aborted` (no write, no outcome published), one that agrees is a no-op. A register save
@@ -26,13 +30,13 @@
 
 ## PII
 
-| Data                     | Table               | Class    | Notes                                           |
-| ------------------------ | -------------------- | -------- | ----------------------------------------------- |
-| Athlete attendance marks | `attendance_marks`   | internal | coaches + guardians see their children's marks |
-| Guardian user id (RSVP)  | `attendance_rsvps`   | internal | who responded                                   |
-| Check-in codes (QR/NFC)  | `attendance_check_ins` | internal | one-time codes                                   |
-| Access credentials (band / card / QR UID, holder id, status) | `access_credentials` | internal | **the UID is not a secret** (§13.7: any reader can read a band) — stored only as SHA-256 + last 4 for lookup and display, never returned whole; desk staff (`reception.checkin`) issue / activate / report lost / revoke / replace; academy-wide |
-| Gate taps (gate, credential, holder id, outcome, session) | `checkin_logs` | internal | append-only; a lost / revoked band's taps stay as history; ids only — `member-checked-in` v1 carries no name or UID |
+| Data                                                         | Table                  | Class    | Notes                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------ | ---------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Athlete attendance marks                                     | `attendance_marks`     | internal | coaches + guardians see their children's marks                                                                                                                                                                                                   |
+| Guardian user id (RSVP)                                      | `attendance_rsvps`     | internal | who responded                                                                                                                                                                                                                                    |
+| Check-in codes (QR/NFC)                                      | `attendance_check_ins` | internal | one-time codes                                                                                                                                                                                                                                   |
+| Access credentials (band / card / QR UID, holder id, status) | `access_credentials`   | internal | **the UID is not a secret** (§13.7: any reader can read a band) — stored only as SHA-256 + last 4 for lookup and display, never returned whole; desk staff (`reception.checkin`) issue / activate / report lost / revoke / replace; academy-wide |
+| Gate taps (gate, credential, holder id, outcome, session)    | `checkin_logs`         | internal | append-only; a lost / revoked band's taps stay as history; ids only — `member-checked-in` v1 carries no name or UID                                                                                                                              |
 
 ## Gate check-in (blueprint §13.7)
 

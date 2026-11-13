@@ -415,7 +415,13 @@ export interface CheckInResultWire {
  * present (`method` = the credential's kind). Repeat taps within a minute are debounced.
  */
 export const checkIn = api(
-  { expose: true, auth: true, method: "POST", path: "/attendance/check-in" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/attendance/check-in",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     uid: string;

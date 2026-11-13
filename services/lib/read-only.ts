@@ -23,6 +23,20 @@ import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-
  *     Internal service-to-service calls are not checked here: they run inside a request that
  *     already passed (or was refused at) the edge, or inside system jobs.
  *   - Endpoints tagged READ_ONLY_EXEMPT stay open: choosing a plan (the way out).
+ *   - Endpoints tagged SAFETY_ALWAYS stay open too (owner rule, November 2026: child safety is
+ *     never metered and never locked by a plan or by billing — "registers, check-in, pickup,
+ *     safeguarding, medical, incidents, emergency alerts and their messages"). Only the acts
+ *     themselves carry it: marking and correcting a register, check-in / arrival at the desk,
+ *     station, gate or by the coach, pickup release and code checks (a blocked pickup included),
+ *     a guardian's pickup codes and revocations, raising a safeguarding concern and the DSL's
+ *     case actions, incident and injury reports, return-to-play clearance and sign-off,
+ *     emergency broadcasts and roll-call acknowledgements, the medical card and emergency plan,
+ *     a guardian's consent decisions, and the upload of a safety record's file (files checks the
+ *     purpose itself). Set-up and administration in the same services (session templates,
+ *     ratio / pickup / autonomy settings, credentials, exports, imports) stay refused. The
+ *     notifications those acts send are internal `emitIntents` calls, which this guard never
+ *     sees. The tag lifts the read-only refusal only: auth, permissions, RLS and SUSPENDED are
+ *     unchanged.
  *   - A SUSPENDED academy (a platform operator's decision: tenancy `status = suspended`, read
  *     into `AuthData.tenantStatus`) has every call refused — reads too — with
  *     `failed_precondition` and `{ field: "tenant_status", message: "academy_suspended" }`.
@@ -34,6 +48,13 @@ import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-
 
 /** Tag for the few writes that must keep working while an academy is read-only. */
 export const READ_ONLY_EXEMPT = "read-only-exempt";
+
+/**
+ * Tag for the child-safety acts that keep working while an academy is read-only (see the comment
+ * above). Read-only only: a suspended academy still refuses them. Encore reads tags statically,
+ * so endpoints spell it as the literal "safety-always".
+ */
+export const SAFETY_ALWAYS = "safety-always";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -71,7 +92,12 @@ export function refusedWhileReadOnly(call: {
   tags: readonly string[];
   readOnly: boolean;
 }): boolean {
-  return call.readOnly && !SAFE_METHODS.has(call.method) && !call.tags.includes(READ_ONLY_EXEMPT);
+  return (
+    call.readOnly &&
+    !SAFE_METHODS.has(call.method) &&
+    !call.tags.includes(READ_ONLY_EXEMPT) &&
+    !call.tags.includes(SAFETY_ALWAYS)
+  );
 }
 
 /**

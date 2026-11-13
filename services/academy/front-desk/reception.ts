@@ -303,7 +303,13 @@ export function observedAtOrNow(iso: string | undefined, now = Date.now()): Date
 
 /** Arrived / Checked in at the door. Never starts or ends a session (the coach's call). */
 export const deskCheckIn = api(
-  { expose: true, auth: true, method: "POST", path: "/front-desk/check-in" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/front-desk/check-in",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     eventId: string;
@@ -417,7 +423,7 @@ export async function performDeskCheckIn(
 
 /** Pickup at the desk: safety's `verifyPickup` rules (unknown person ⇒ blocked + alert). */
 export const deskVerifyPickup = api(
-  { expose: true, auth: true, method: "POST", path: "/front-desk/pickup" },
+  { expose: true, auth: true, method: "POST", path: "/front-desk/pickup", tags: ["safety-always"] },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     eventId: string;

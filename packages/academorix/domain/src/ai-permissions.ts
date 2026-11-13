@@ -261,6 +261,8 @@ export const AI_TOOL_PERMISSION: Readonly<Record<string, AiPermissionId>> = {
   compose_guide: "app.guides",
   // Video analysis (phase 5a), only with `ai.video.summaries` on (agent/tools/video.ts).
   video_match_stats: "athletes.read",
+  // "Ask about this match" (AI scope wave 2), only with `ai.video.ask` on (agent/tools/video-ask.ts).
+  video_match_events: "athletes.read",
 };
 
 /** Every capability the engine is called with (cards, chat, web, workflows) → its permission. */

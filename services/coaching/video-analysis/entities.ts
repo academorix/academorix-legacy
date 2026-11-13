@@ -125,10 +125,79 @@ export const VideoPlayerMetricRow = defineEntity({
 });
 export type VideoPlayerMetric = InferEntity<typeof VideoPlayerMetricRow>;
 
+/** One track's heat map (player stats, migration 30): a grid of per-mille shares of its time. */
+export const VideoTrackHeatmapRow = defineEntity({
+  name: "VideoTrackHeatmapRow",
+  tableName: "video_track_heatmaps",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("videoHeatmap"),
+    ...tenantColumns(),
+    matchId: publicIdRef("videoMatch"),
+    jobId: publicIdRef("videoJob"),
+    trackId: p.text(),
+    cols: p.integer().fieldName("grid_cols"),
+    rows: p.integer().fieldName("grid_rows"),
+    cells: p.json<number[]>(),
+  },
+});
+export type VideoTrackHeatmap = InferEntity<typeof VideoTrackHeatmapRow>;
+
+/**
+ * One track's (or the ball's, `trackId` "ball") sampled positions (migration 31,
+ * `video.studioMoment`): a position every `stepMs` from the start, flat x, y pairs in metres, a
+ * null pair while unseen. Positions only, never an image or an athlete id.
+ */
+export const VideoTrackPathRow = defineEntity({
+  name: "VideoTrackPathRow",
+  tableName: "video_track_paths",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("videoTrackPath"),
+    ...tenantColumns(),
+    matchId: publicIdRef("videoMatch"),
+    jobId: publicIdRef("videoJob"),
+    trackId: p.text(),
+    stepMs: p.integer(),
+    xy: p.json<(number | null)[]>(),
+  },
+});
+export type VideoTrackPath = InferEntity<typeof VideoTrackPathRow>;
+
+/** One marked landmark of a calibration: the landmark key and where it is in the video (0..1). */
+export interface CalibrationPointJson {
+  landmark: string;
+  u: number;
+  v: number;
+}
+
+/** A venue's pitch calibration (migration 30): the landmarks a coach marked, once per venue. */
+export const VideoVenueCalibrationRow = defineEntity({
+  name: "VideoVenueCalibrationRow",
+  tableName: "video_venue_calibrations",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("videoCalibration"),
+    ...tenantColumns(),
+    venueKey: p.text(),
+    venueLabel: p.text(),
+    sportKey: p.text(),
+    points: p.json<CalibrationPointJson[]>(),
+    pitchLengthM: num().fieldName("pitch_length_m"),
+    pitchWidthM: num().fieldName("pitch_width_m"),
+    setBy: publicIdRef("user"),
+    setAt: ts(),
+  },
+});
+export type VideoVenueCalibration = InferEntity<typeof VideoVenueCalibrationRow>;
+
 export const ENTITIES = [
   VideoMatchRow,
   VideoJobRow,
   VideoTrackIdentityRow,
   VideoEventRow,
   VideoPlayerMetricRow,
+  VideoTrackHeatmapRow,
+  VideoVenueCalibrationRow,
+  VideoTrackPathRow,
 ];

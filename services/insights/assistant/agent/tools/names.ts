@@ -32,6 +32,9 @@ export const AGENT_TOOL_NAMES = [
   "compose_guide",
   // Video analysis (phase 5a), only with `ai.video.summaries` on (agent/tools/video.ts).
   "video_match_stats",
+  // "Ask about this match" (AI scope wave 2), only with `ai.video.ask` on for a US-region
+  // academy (agent/tools/video-ask.ts).
+  "video_match_events",
 ] as const;
 
 export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];

@@ -39,8 +39,25 @@ export const VIDEO_METRICS = [
   "sprints",
   "passes",
   "shots",
+  // Player stats from video (`video.analysis.playerStats`): time on the pitch and how often the
+  // player was the one nearest the ball (an involvement).
+  "minutes_on_pitch",
+  "involvements",
 ] as const;
 export type VideoMetricKey = (typeof VIDEO_METRICS)[number];
+
+/**
+ * The metrics `video.analysis.playerStats` adds. With that flag off the service drops them (and
+ * every heat map) at ingest, so nothing new is stored, shown or sent to development.
+ */
+export const VIDEO_PLAYER_STATS_METRICS: readonly VideoMetricKey[] = [
+  "minutes_on_pitch",
+  "involvements",
+];
+
+/** Heat map grid bounds (cells across the pitch length x across its width). */
+export const VIDEO_HEATMAP_MAX_COLS = 24;
+export const VIDEO_HEATMAP_MAX_ROWS = 16;
 
 const confidence = z.number().min(0).max(1);
 const metres = z.number().min(-10).max(200);
@@ -82,11 +99,64 @@ export const VideoPlayerMetricV1 = z
   .strict();
 export type VideoPlayerMetricV1 = z.infer<typeof VideoPlayerMetricV1>;
 
+/**
+ * Where a track spent its time: a `cols` x `rows` grid over the pitch (x along the length, y along
+ * the width, row-major from the pitch origin), each cell the per-mille share of the track's
+ * observed time (0..1000). Positions only, never an image.
+ */
+export const VideoHeatmapV1 = z
+  .object({
+    trackId,
+    cols: z.number().int().min(2).max(VIDEO_HEATMAP_MAX_COLS),
+    rows: z.number().int().min(2).max(VIDEO_HEATMAP_MAX_ROWS),
+    cells: z
+      .array(z.number().int().min(0).max(1000))
+      .max(VIDEO_HEATMAP_MAX_COLS * VIDEO_HEATMAP_MAX_ROWS),
+  })
+  .strict();
+export type VideoHeatmapV1 = z.infer<typeof VideoHeatmapV1>;
+
+/**
+ * "Open this moment in Coach Studio" (`video.studioMoment`): where a track (or the ball, id
+ * `"ball"`) was every `stepMs` from the start of the video, as flat x, y pairs in metres, a null
+ * pair while unseen. Positions only, never an image. The job spec asks for paths only while the
+ * academy's flag is on, and the service drops them at ingest while it is off.
+ */
+export const VIDEO_PATH_BALL = "ball" as const;
+export const VIDEO_PATH_MIN_STEP_MS = 500;
+export const VIDEO_PATH_MAX_STEP_MS = 60_000;
+export const VIDEO_PATH_MAX_POINTS = 28_800;
+
+export const VideoPathV1 = z
+  .object({
+    trackId: z.union([trackId, z.literal(VIDEO_PATH_BALL)]),
+    stepMs: z.number().int().min(VIDEO_PATH_MIN_STEP_MS).max(VIDEO_PATH_MAX_STEP_MS),
+    xy: z.array(metres.nullable()).max(2 * VIDEO_PATH_MAX_POINTS),
+  })
+  .strict()
+  .superRefine((p, ctx) => {
+    if (p.xy.length % 2)
+      ctx.addIssue({ code: "custom", message: "a path's xy comes in x, y pairs", path: ["xy"] });
+    for (let i = 0; i + 1 < p.xy.length; i += 2)
+      if ((p.xy[i] === null) !== (p.xy[i + 1] === null)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "a path point is both null or both set",
+          path: ["xy", i],
+        });
+        break;
+      }
+  });
+export type VideoPathV1 = z.infer<typeof VideoPathV1>;
+
 export const VideoResultV1 = z
   .object({
     schemaVersion: z.literal(VIDEO_RESULT_SCHEMA_VERSION),
-    /** Which runner produced it: the local fake is the only one before the video DPIA. */
-    runner: z.enum(["fake", "batch"]),
+    /**
+     * Which runner produced it: the local fake, the local RF-DETR worker (`video.analysis.runner`
+     * = "rfdetr", a developer machine only before the video DPIA) or the GPU batch runner.
+     */
+    runner: z.enum(["fake", "rfdetr", "batch"]),
     model: z
       .object({
         detector: z.string().min(1).max(80),
@@ -112,6 +182,10 @@ export const VideoResultV1 = z
     tracks: z.array(VideoTrackV1).max(80),
     events: z.array(VideoEventV1).max(20_000),
     metrics: z.array(VideoPlayerMetricV1).max(2_000),
+    /** Per-track heat maps (player stats); absent from results made before them. */
+    heatmaps: z.array(VideoHeatmapV1).max(80).optional(),
+    /** Sampled positions per track and the ball (`video.studioMoment`); absent unless asked for. */
+    paths: z.array(VideoPathV1).max(81).optional(),
   })
   .strict()
   .superRefine((r, ctx) => {
@@ -135,6 +209,38 @@ export const VideoResultV1 = z
           message: `metric names unknown track ${m.trackId}`,
           path: ["metrics"],
         });
+    for (const h of r.heatmaps ?? []) {
+      if (!ids.has(h.trackId))
+        ctx.addIssue({
+          code: "custom",
+          message: `heat map names unknown track ${h.trackId}`,
+          path: ["heatmaps"],
+        });
+      if (h.cells.length !== h.cols * h.rows)
+        ctx.addIssue({
+          code: "custom",
+          message: "a heat map has cols x rows cells",
+          path: ["heatmaps"],
+        });
+    }
+    const pathIds = new Set<string>();
+    for (const p of r.paths ?? []) {
+      if (p.trackId !== VIDEO_PATH_BALL && !ids.has(p.trackId))
+        ctx.addIssue({
+          code: "custom",
+          message: `path names unknown track ${p.trackId}`,
+          path: ["paths"],
+        });
+      if (pathIds.has(p.trackId))
+        ctx.addIssue({ code: "custom", message: `duplicate path ${p.trackId}`, path: ["paths"] });
+      pathIds.add(p.trackId);
+      if (p.xy.length && (p.xy.length / 2 - 1) * p.stepMs > r.durationS * 1000)
+        ctx.addIssue({
+          code: "custom",
+          message: "a path runs past the end of the video",
+          path: ["paths"],
+        });
+    }
     for (const e of r.events)
       if (e.tMs > r.durationS * 1000)
         ctx.addIssue({

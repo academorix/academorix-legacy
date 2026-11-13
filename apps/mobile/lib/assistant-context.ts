@@ -45,6 +45,8 @@ export const RECORD_KINDS = [
   "lineup",
   "invoice",
   "order",
+  // The match on screen ("Ask about this match", `ai.video.ask`).
+  "fixture",
 ] as const;
 export type AssistantRecordKind = (typeof RECORD_KINDS)[number];
 

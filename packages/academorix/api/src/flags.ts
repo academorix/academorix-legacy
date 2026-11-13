@@ -816,11 +816,12 @@ export const CAPABILITY_FLAGS = {
   /** Video analysis (phase 5a, ADR 0041): recorded match upload → analysis → coach review. */
   "video.analysis": offEverywhere("Video: match analysis", true),
   /**
-   * Which video worker runs an analysis: "fake" (the local fake, the only value before the video
-   * DPIA and the detector licence decision, ADR 0042). Global.
+   * Which video worker runs an analysis: "fake" (the local fake, the default everywhere) or
+   * "rfdetr" (the real RF-DETR + ByteTrack + PaddleOCR worker as a local subprocess: a developer
+   * machine with the venv and weights only, refused anywhere else; ADR 0042). Global.
    */
   "video.analysis.runner": {
-    label: "Video: analysis runner (fake)",
+    label: "Video: analysis runner (fake | rfdetr)",
     kind: "capability",
     type: "string",
     default: { development: "fake", staging: "fake", production: "fake" },
@@ -862,6 +863,41 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: true,
     userOverridable: false,
   },
+  /*
+   * --- AI scope wave 2, video core (slice w2-detector-stats). Both off everywhere.
+   */
+  /**
+   * A coach marks four or more pitch landmarks on the match video once per venue; the worker turns
+   * positions into metres with that calibration. Off: the calibration endpoints answer not_found
+   * and no calibration is sent to the worker (its numbers stay below the family threshold).
+   */
+  "video.analysis.calibration": offEverywhere("Video: venue pitch calibration", true),
+  /**
+   * Player stats from video: minutes on the pitch, involvements and a heat map per player, on the
+   * coach's results screen and (after approval) as development readings. Off: they are dropped at
+   * ingest, never stored, shown or sent anywhere.
+   */
+  "video.analysis.playerStats": offEverywhere(
+    "Video: player stats (minutes, involvements, heat map)",
+    true,
+  ),
+  /*
+   * --- AI scope wave 2, video core (slice w2-studio-moment-ask). Both off everywhere.
+   */
+  /**
+   * "Open this moment in Coach Studio": from a paused moment of an analysed match, the team's
+   * coach gets a new Studio board with every tracked player and the ball at their positions. No
+   * model. Off: the worker is not asked for sampled positions, any it sends are dropped at
+   * ingest, and the moment endpoints answer not_found.
+   */
+  "video.studioMoment": offEverywhere("Video: open a match moment in Coach Studio", true),
+  /**
+   * "Ask about this match": a Sidekick read tool over a match's event list and stats (never
+   * frames) that answers with the matching clips' time ranges. US-region academies only, through
+   * the platform/ai gate, per-child AI consent and the minors rule. Off: the tool is not offered
+   * and its read endpoint answers not_found.
+   */
+  "ai.video.ask": offEverywhere("Academorix AI: ask about a match video", true),
   /**
    * Brand import from the academy's public website (docs/plans/ai-assistant-phases-2026-11-11.md
    * item 12): `POST /tenancy/branding/import-preview` asks context.dev (formerly Brand.dev) for the

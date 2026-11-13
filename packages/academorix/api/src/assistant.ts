@@ -332,6 +332,11 @@ export interface AssistantFeatures {
   stories: boolean;
   /** Video match analysis. */
   video: boolean;
+  /**
+   * "Ask about this match" (staff only, US-region academies): the chat agent can answer from a
+   * match's event list and stats with the matching clips' time ranges.
+   */
+  videoAsk: boolean;
 }
 
 export interface AssistantApi extends AiCreditsApi {

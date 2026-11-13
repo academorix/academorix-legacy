@@ -41,12 +41,14 @@ export const VIDEO_MAX_UPLOAD_BYTES = 8 * 1024 * 1024 * 1024;
 /** Video types accepted for upload. */
 export const VIDEO_UPLOAD_MIMES = ["video/mp4", "video/quicktime"] as const;
 
+export type VideoMetricUnit = "m" | "km/h" | "count" | "min";
+
 /**
  * How a metric is shown: the unit and decimals after converting (top speed in km/h). Labels come
  * from the apps' catalogs (`*.video.metric.<key>`); numbers are formatted with the locale there.
  */
 export const VIDEO_METRIC_DISPLAY: Readonly<
-  Record<string, { unit: "m" | "km/h" | "count"; factor: number; decimals: number }>
+  Record<string, { unit: VideoMetricUnit; factor: number; decimals: number }>
 > = {
   distance_m: { unit: "m", factor: 1, decimals: 0 },
   high_speed_distance_m: { unit: "m", factor: 1, decimals: 0 },
@@ -54,13 +56,15 @@ export const VIDEO_METRIC_DISPLAY: Readonly<
   sprints: { unit: "count", factor: 1, decimals: 0 },
   passes: { unit: "count", factor: 1, decimals: 0 },
   shots: { unit: "count", factor: 1, decimals: 0 },
+  minutes_on_pitch: { unit: "min", factor: 1, decimals: 0 },
+  involvements: { unit: "count", factor: 1, decimals: 0 },
 };
 
 /** A metric's display value (converted, rounded) and unit; unknown metrics pass through. */
 export function videoMetricDisplay(
   metric: string,
   value: number,
-): { value: number; unit: "m" | "km/h" | "count"; decimals: number } {
+): { value: number; unit: VideoMetricUnit; decimals: number } {
   const d = VIDEO_METRIC_DISPLAY[metric] ?? { unit: "count" as const, factor: 1, decimals: 1 };
   const p = 10 ** d.decimals;
   return { value: Math.round(value * d.factor * p) / p, unit: d.unit, decimals: d.decimals };

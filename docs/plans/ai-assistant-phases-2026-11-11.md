@@ -924,6 +924,14 @@ Then: one test pass over everything, one independent safety review (the workflow
     comparison rows (`apps/web/lib/marketing/content/{ar,ru}/{ai,pricing}.ts`). Server strings
     (English only): `videoPauseMessage` (`services/platform/ai/video-pool.ts`), the video alert copy
     in `services/platform/notifications/ai-credits.ts`, `VIDEO_PACKS_OFF` (tenancy).
+  - AI scope wave 2, video core (w2-detector-stats, 2026-11-12), ar + ru DRAFT for native read:
+    `console.video.metric.{minutes_on_pitch,involvements}`, `console.video.unit.min`,
+    `console.video.stats.*`, `console.video.calibration.*` (incl. the 13 `landmark.*` names),
+    `mobile.video.metric.{minutes_on_pitch,involvements}`, `mobile.video.unit.min`,
+    `mobile.video.stats.*`.
+  - AI scope wave 2, video core (w2-studio-moment-ask, 2026-11-13), ar + ru DRAFT for native read:
+    `console.video.moment.*` (22 keys), `console.video.ask.{action,prompt}`,
+    `mobile.video.moment.*` (17 keys), `mobile.video.ask.action`.
 - Item 12 brand import UI: built on Settings → Branding in phase 4 s5 (`brand-import-card.tsx`); onboarding entry still left for the onboarding owner. Was: a "Import from website" entry point
   shown only while the operator flag is on, calling `useBrandImportPreview`, showing the proposal
   and saving kept fields through `useSaveTenantTheme` (copy a kept logo into the academy's own

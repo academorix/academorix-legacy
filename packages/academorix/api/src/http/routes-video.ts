@@ -4,9 +4,12 @@
  */
 import type { AcademorixClient } from "../client";
 import type {
+  VideoCalibration,
   VideoIdentities,
   VideoIdentityView,
   VideoMatchView,
+  VideoMoment,
+  VideoMomentBoard,
   VideoSummary,
   VideoUploadStart,
 } from "../video";
@@ -95,5 +98,40 @@ export const VIDEO_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {
     service: "video-analysis",
     endpoint: "GET /video/fixtures/:fixtureId/summary",
     impl: (c) => (fixtureId) => wire<VideoSummary>(c.enc.video_analysis.videoSummary(fixtureId)),
+  },
+  matchCalibration: {
+    service: "video-analysis",
+    endpoint: "GET /video/matches/:id/calibration",
+    impl: (c) => (id) => wire<VideoCalibration>(c.enc.video_analysis.matchCalibration(id)),
+  },
+  setMatchCalibration: {
+    service: "video-analysis",
+    endpoint: "PUT /video/matches/:id/calibration",
+    impl: (c) => (i) =>
+      wire<VideoCalibration>(
+        c.enc.video_analysis.setMatchCalibration(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          points: i.points.map((p) => ({ landmark: p.landmark, u: p.u, v: p.v })),
+          pitch: i.pitch ?? null,
+        }),
+      ),
+  },
+  matchMoment: {
+    service: "video-analysis",
+    endpoint: "GET /video/matches/:id/moment",
+    impl: (c) => (i) =>
+      wire<VideoMoment>(c.enc.video_analysis.matchMoment(i.id, { tMs: Math.round(i.tMs) })),
+  },
+  openMomentInStudio: {
+    service: "video-analysis",
+    endpoint: "POST /video/matches/:id/moment/board",
+    impl: (c) => (i) =>
+      wire<VideoMomentBoard>(
+        c.enc.video_analysis.openMomentInStudio(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          tMs: Math.round(i.tMs),
+          title: i.title,
+        }),
+      ),
   },
 };

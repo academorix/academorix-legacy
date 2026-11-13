@@ -38,3 +38,97 @@ def video_frames(spec: FrameSpec, source: str) -> Iterator[Frame]:
     if source != "fake":
         raise NotConfigured("real video decoding is not configured until the video DPIA is signed")
     return fake_frames(spec)
+
+
+@dataclass(frozen=True)
+class VideoInfo:
+    width: int
+    height: int
+    duration_s: float
+
+
+def probe_video(path: str, ffprobe: str = "ffprobe") -> VideoInfo:
+    """Width, height and duration of a local video (ffprobe as a subprocess, never a shell)."""
+    import json
+    import subprocess
+
+    out = subprocess.run(
+        [
+            ffprobe,
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=width,height,duration:format=duration",
+            "-of",
+            "json",
+            path,
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    data = json.loads(out.stdout)
+    stream = (data.get("streams") or [{}])[0]
+    duration = stream.get("duration") or (data.get("format") or {}).get("duration")
+    if not stream.get("width") or not duration:
+        raise ValueError("not a readable video")
+    return VideoInfo(int(stream["width"]), int(stream["height"]), float(duration))
+
+
+def ffmpeg_frames(
+    path: str,
+    fps: float,
+    info: VideoInfo,
+    max_width: int = 1920,
+    ffmpeg: str = "ffmpeg",
+) -> Iterator[Frame]:
+    """Decode at ``fps`` into RGB arrays streamed over a pipe: nothing is written to disk.
+
+    ffmpeg runs as a subprocess (an LGPL build in the worker image); each frame lives only while
+    the stages look at it. Frames wider than ``max_width`` are scaled down (aspect kept).
+    """
+    import subprocess
+
+    import numpy as np
+
+    w, h = info.width, info.height
+    if w > max_width:
+        h = int(round(h * max_width / w / 2)) * 2
+        w = max_width
+    cmd = [
+        ffmpeg,
+        "-v",
+        "error",
+        "-nostdin",
+        "-i",
+        path,
+        "-an",
+        "-vf",
+        f"fps={fps},scale={w}:{h}",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "rgb24",
+        "-",
+    ]
+    size = w * h * 3
+    step_ms = 1000.0 / fps
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        assert proc.stdout is not None
+        i = 0
+        while True:
+            buf = proc.stdout.read(size)
+            if len(buf) < size:
+                break
+            pixels = np.frombuffer(buf, dtype=np.uint8).reshape(h, w, 3)
+            yield Frame(index=i, t_ms=int(round(i * step_ms)), width=w, height=h, pixels=pixels)
+            i += 1
+    finally:
+        if proc.stdout:
+            proc.stdout.close()
+        proc.kill()
+        proc.wait()

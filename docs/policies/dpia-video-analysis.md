@@ -288,3 +288,50 @@ Work starts on the recommended default in brackets.
 16. Which AWS services run in me-central-1 (ingest, GPU) [verify first; GPU may fall back to
     eu-west-1 under section 7; any other step leaves the UAE only with sign-off].
 17. Under-18 athletes seeing their own numbers directly [no; through the guardian, as for AI].
+
+## 12. Draft addition (AI scope wave 2, 2026-11-12): the real detector, venue calibration and player stats
+
+Status: **draft for the owner.** Built behind flags that are off in development, staging and
+production. Nothing below runs on a cloud: the real detector runs only as a subprocess on a
+developer's machine (runner `"rfdetr"`), on adult professional sample footage, until this DPIA and
+ADR 0042 are signed. Academy footage is never sent to Roboflow or any other third party.
+
+| Processing | Data | Purpose | Who sees it | Retention | Consent rule | Flag |
+| --- | --- | --- | --- | --- | --- | --- |
+| Real detection, tracking, team and shirt-number reading (RF-DETR Small, ByteTrack, kit colour, PaddleOCR) | Decoded frames in memory only (an ffmpeg pipe, never written); boxes, kit colours and OCR reads inside the job; out: track ids, team side, shirt number + confidence, positions | Find players, follow them, read numbers so a coach can confirm who is who | Nobody sees frames; coaches see the result | Frames: the life of the job. The staged video copy, job spec and result: a private temp directory deleted when the job ends. Raw video: 30 days (unchanged) | As section 6: only athletes with a current `video_analysis` (and, for a child, `video`) consent can be suggested or linked; everyone else stays an anonymous track | `video.analysis` + `video.analysis.runner = "rfdetr"` (developer machine only; refused on every cloud) |
+| Squad shirt numbers to the worker | The team's shirt numbers (integers only), our side | Narrow OCR to numbers our squad wears | The worker | The job | — (no person in it) | as above |
+| Venue calibration | Landmark keys with their place in the video as 0..1 shares of the frame, pitch size, the venue name, who set it, when | Turn positions into metres; without it numbers stay below the family threshold | The academy's coaches of that venue's fixtures | Until re-marked or the academy is closed | — (no person in it); the coach marks it in their own browser, the video never leaves their computer for this | `video.analysis.calibration` (tenant, off everywhere) |
+| Player stats | Per linked athlete: minutes on the pitch, involvements (times nearest the ball), a heat map grid; plus the existing distance, sprints (the sport's thresholds from `sportVideo`), top speed | Coaching; after the coach's approval, development readings and coach-approved PlayerCard suggestions | Coaches (all, with confidence); families: their own child's approved numbers at or above 0.7 confidence; heat maps are coach-only | Like the other derived numbers (the academy's retention); deleted on consent withdrawal or erasure | Section 6 consent, re-checked at link, approval and every family read | `video.analysis.playerStats` (tenant, off everywhere): off → dropped at ingest, hidden everywhere |
+
+**Model and data provenance.** The detector weights are the owner's fine-tune of RF-DETR Small
+(Apache-2.0) on a public football dataset of **adult professional match broadcast frames** (see ADR
+0042, "Components and licences"). No academy footage, and no footage of children, was used to train
+them, and none is sent anywhere to train or evaluate. The local end-to-end check used one openly
+licensed clip of an adult international match (CC BY-SA 4.0), with the near stands blacked out
+before use, kept under `~/.cache/academorix/video-samples/` and never committed or uploaded.
+
+**Accuracy caveat for children.** The weights were trained on adult professional broadcasts. Youth
+football (smaller players, phone cameras, training bibs) is a different domain; before any academy
+use the evaluation set of section 10 (consented, per age group) must show the accuracy targets.
+Until then the runner stays off on every cloud.
+
+## 13. Draft addition (AI scope wave 2, 2026-11-13): "Open this moment in Coach Studio"
+
+Status: **draft for the owner.** Built behind `video.studioMoment` (tenant flag), off in
+development, staging and production. No model is involved: positions go from the analysis to a
+Coach Studio board.
+
+| Processing | Data | Purpose | Who sees it | Retention | Consent rule | Flag |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sampled positions (worker) | One position a second per track and for the ball (pitch metres; a null while unseen), computed in the GPU job from the same tracks as the stats. No frame, crop or image; no athlete id | Place everyone on a board at a chosen moment | Nobody directly; the coach sees the board | `video_track_paths` (migration 31, RLS ENABLE + FORCE), deleted with the match (and its derived rows) and, for a track, when its linked or suggested athlete's consent is withdrawn (with the track's numbers, heat map and shirt number); replaced on re-analysis | Tracks are anonymous until a coach confirms them (section 6) | `video.studioMoment` off: the job spec asks for no paths and a result's paths are dropped at ingest |
+| Who was where at a moment (`GET /video/matches/:id/moment`) | Our players, opponents and the ball at that moment; shirt numbers; a short name only for a coach-confirmed, consented athlete of our roster (re-checked on every call); the shots' times as quick picks | The coach picks the moment to open | The coach of the fixture's team only (competition's answer); everyone else `not_found` | Not stored (an answer) | Section 6, re-checked now: a withdrawn consent takes the name off at once | as above |
+| A new Coach Studio board (`POST /video/matches/:id/moment/board`) | Board tokens: our players and opponents by shirt number only (never an athlete id or a name, so nothing on the board depends on a consent that can later be withdrawn; a coach may assign athletes on the board themself), the ball, at their positions on the sport's Studio surface | Coaching: discuss the moment on a board | The team's staff, as any Studio board (Studio's own read rules); not shared with athletes (`sharedWithAthletes` false) | Studio's: archived, never deleted (`services/coaching/studio/AGENTS.md`) | No name or athlete id is copied, so a withdrawal has nothing to remove from the board; a track's positions and number are deleted in video-analysis on withdrawal | as above; created through Studio's `saveStudioBoard` as the coach (Studio's `studio.team.edit` check), audited `video_match.moment_opened` (board id, time, count) |
+
+The coach's own copy of the match plays only in their browser to pick the moment; nothing is
+uploaded from that panel. On the phone the coach steps to a time or a shot (the raw video never goes
+to the phone).
+
+**"Ask about this match"** (`ai.video.ask`) is a Claude step over the event list and stats, never
+frames: it follows the AI agent addendum (`docs/policies/dpia-ai-agent-addendum.md`, row 12) and is
+for US-region academies only. Video storage and processing stay in me-central-1 on our own models.
+

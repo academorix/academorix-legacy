@@ -7,7 +7,16 @@
  */
 
 /** Record kinds a handle can stand for (the apps link `{ kind, id }` through their own routes). */
-export type HandleKind = "team" | "athlete" | "session" | "invoice" | "booking" | "board" | "goal";
+export type HandleKind =
+  | "team"
+  | "athlete"
+  | "session"
+  | "invoice"
+  | "booking"
+  | "board"
+  | "goal"
+  // The match on screen ("Ask about this match", `ai.video.ask`).
+  | "fixture";
 
 export interface HandleRecord {
   kind: HandleKind;

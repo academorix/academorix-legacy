@@ -17,6 +17,8 @@ export const videoKeys = {
   match: (id: string) => ["video", "match", id] as const,
   identities: (id: string) => ["video", "identities", id] as const,
   summary: (fixtureId: string) => ["video", "summary", fixtureId] as const,
+  calibration: (id: string) => ["video", "calibration", id] as const,
+  moment: (id: string, tMs: number) => ["video", "moment", id, tMs] as const,
 };
 
 const refresh = (qc: QueryClient, ...roots: string[]) =>
@@ -64,12 +66,47 @@ export const useVideoSummary = (fixtureId: Id<"fixture"> | undefined, enabled = 
   });
 };
 
+/** The match venue's pitch calibration (screens behind `video.analysis.calibration`). */
+export const useMatchCalibration = (id: Id<"videoMatch"> | undefined, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: videoKeys.calibration(id ?? ""),
+    queryFn: () => api.matchCalibration(id!),
+    enabled: enabled && !!id,
+  });
+};
+
+/**
+ * Who is where at a moment of the match (screens behind `video.studioMoment`). `tMs` is rounded
+ * to the second so scrubbing does not fetch every frame.
+ */
+export const useMatchMoment = (
+  id: Id<"videoMatch"> | undefined,
+  tMs: number | null,
+  enabled = true,
+) => {
+  const api = useApi();
+  const at = tMs === null ? -1 : Math.max(0, Math.round(tMs / 1000) * 1000);
+  return useQuery({
+    queryKey: videoKeys.moment(id ?? "", at),
+    queryFn: () => api.matchMoment({ id: id!, tMs: at }),
+    enabled: enabled && !!id && at >= 0,
+    placeholderData: (prev) => prev,
+  });
+};
+
 // --- writes (idempotency key added here; reuse `idempotencyKey` to retry one intent) ---
 type Keyed<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
 type Input<K extends keyof VideoAnalysisApi> = Parameters<VideoAnalysisApi[K]>[0];
 
 function useVideoWrite<
-  K extends "createVideoMatch" | "setTrackIdentity" | "approveMatch" | "deleteVideoMatch",
+  K extends
+    | "createVideoMatch"
+    | "setTrackIdentity"
+    | "approveMatch"
+    | "deleteVideoMatch"
+    | "setMatchCalibration"
+    | "openMomentInStudio",
 >(method: K, roots: readonly string[] = []) {
   const api = useApi();
   const qc = useQueryClient();
@@ -88,6 +125,10 @@ export const useSetTrackIdentity = () => useVideoWrite("setTrackIdentity");
 /** "Review and share": also refreshes development (readings, card suggestions). */
 export const useApproveMatch = () => useVideoWrite("approveMatch", ["athlete", "development"]);
 export const useDeleteVideoMatch = () => useVideoWrite("deleteVideoMatch");
+/** Save the venue's calibration (later analyses at that venue use it). */
+export const useSetMatchCalibration = () => useVideoWrite("setMatchCalibration");
+/** "Open this moment in Coach Studio": a new board for the team (also refreshes Studio's lists). */
+export const useOpenMomentInStudio = () => useVideoWrite("openMomentInStudio", ["studio"]);
 
 /**
  * Upload a recorded match: signed multipart upload (each part PUT straight to its single-use URL,

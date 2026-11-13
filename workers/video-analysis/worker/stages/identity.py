@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import Optional
+from typing import Callable, Optional, Sequence
 
 import numpy as np
 
@@ -54,18 +54,43 @@ def _kmeans2(points: np.ndarray, iterations: int = 10) -> np.ndarray:
     return labels
 
 
+def kmeans2_farthest(points: np.ndarray, iterations: int = 20) -> np.ndarray:
+    """Two-cluster k-means for any pair of kits: starts from the two most different colours.
+
+    The skeleton's ``_kmeans2`` seeds with the reddest and the bluest point, which suits its
+    scripted red v blue match; real kits (white v navy, yellow v green) need a neutral start.
+    Deterministic: the farthest pair is unique up to ties, broken by index.
+    """
+    if len(points) < 2:
+        return np.zeros(len(points), dtype=int)
+    d = np.linalg.norm(points[:, None, :] - points[None, :, :], axis=2)
+    i, j = np.unravel_index(int(np.argmax(d)), d.shape)
+    centres = np.stack([points[min(i, j)], points[max(i, j)]]).astype(float)
+    labels = np.zeros(len(points), dtype=int)
+    for _ in range(iterations):
+        dist = np.linalg.norm(points[:, None, :] - centres[None, :, :], axis=2)
+        labels = np.argmin(dist, axis=1)
+        for k in (0, 1):
+            if np.any(labels == k):
+                centres[k] = points[labels == k].mean(axis=0)
+    return labels
+
+
 def identify(
     tracks: list[RawTrack],
     reader: ShirtNumberReader,
     home_kit: Optional[tuple[int, int, int]],
     min_frames: int,
+    cluster: Callable[[np.ndarray], np.ndarray] = _kmeans2,
+    team_roles: Sequence[str] = ("player", "goalkeeper"),
 ) -> list[IdentifiedTrack]:
+    """Team by kit colour (``cluster`` over the ``team_roles`` tracks), number by OCR majority."""
     kept = [t for t in tracks if len(t.observations) >= min_frames]
-    people = [t for t in kept if t.cls in ("player", "goalkeeper") and t.kit_rgb is not None]
+    people = [t for t in kept if t.cls in team_roles and t.kit_rgb is not None]
     side: dict[int, str] = {t.key: "unknown" for t in kept}
     if people:
         pts = np.array([t.kit_rgb for t in people], dtype=float)
-        labels = _kmeans2(pts)
+        labels = cluster(pts)
         means = [pts[labels == k].mean(axis=0) if np.any(labels == k) else np.zeros(3) for k in (0, 1)]
         home_label = 0
         if home_kit is not None:

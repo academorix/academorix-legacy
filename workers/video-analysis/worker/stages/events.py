@@ -16,6 +16,10 @@ SPRINT_MIN_S = 1.0
 OWNER_RADIUS_M = 2.0
 GOAL_HALF_WIDTH_M = 3.0
 GOAL_DEPTH_M = 1.0
+# Faster than any person runs (the fastest recorded sprint peaks near 12.4 m/s, over 100 m): a step
+# or a one-second speed above this is a tracking jump (an identity swap, a camera pan against a
+# fixed calibration), never running. Distance, top speed and sprints all leave it out.
+MAX_STEP_MPS = 12.0
 
 
 @dataclass(frozen=True)
@@ -44,7 +48,11 @@ class EventOut:
 
 
 def speeds(path: PlayerPath, fps: float) -> np.ndarray:
-    """Speed per observation (m/s) over a one-second window; gaps don't make speed."""
+    """Speed per observation (m/s) over a one-second window; gaps and jumps don't make speed.
+
+    A window faster than ``MAX_STEP_MPS`` is a tracking jump and reads 0, so it can't become a top
+    speed or start a sprint.
+    """
     n = len(path.frames)
     out = np.zeros(n)
     win = max(1, int(round(fps)))
@@ -55,21 +63,28 @@ def speeds(path: PlayerPath, fps: float) -> np.ndarray:
         dt = (path.frames[i] - path.frames[j]) / fps
         if dt <= 0 or dt > 1.5 * win / fps:
             continue
-        out[i] = float(np.linalg.norm(path.xy[i] - path.xy[j]) / dt)
+        v = float(np.linalg.norm(path.xy[i] - path.xy[j]) / dt)
+        out[i] = v if v <= MAX_STEP_MPS else 0.0
     return out
 
 
-def sprint_events(path: PlayerPath, fps: float) -> list[EventOut]:
+def sprint_events(
+    path: PlayerPath,
+    fps: float,
+    sprint_mps: float = SPRINT_MPS,
+    sprint_min_s: float = SPRINT_MIN_S,
+) -> list[EventOut]:
+    """Runs at or above ``sprint_mps`` for at least ``sprint_min_s`` (the sport's thresholds)."""
     v = speeds(path, fps)
     out: list[EventOut] = []
     start: Optional[int] = None
     for i in range(len(v) + 1):
-        fast = i < len(v) and v[i] >= SPRINT_MPS
+        fast = i < len(v) and v[i] >= sprint_mps
         if fast and start is None:
             start = i
         if not fast and start is not None:
             dur = (path.frames[i - 1] - path.frames[start]) / fps
-            if dur >= SPRINT_MIN_S:
+            if dur >= sprint_min_s:
                 out.append(
                     EventOut(
                         "sprint",
@@ -90,6 +105,7 @@ def ball_events(
     fps: float,
     length_m: float,
     width_m: float,
+    owner_radius_m: float = OWNER_RADIUS_M,
 ) -> list[EventOut]:
     """Possession, passes and shots from who is nearest the ball, frame by frame."""
     where: dict[str, dict[int, np.ndarray]] = {
@@ -113,7 +129,7 @@ def ball_events(
         if mouth:
             continue
         best: Optional[str] = None
-        best_d = OWNER_RADIUS_M
+        best_d = owner_radius_m
         for tid in sorted(where):
             pos = where[tid].get(f)
             if pos is None:

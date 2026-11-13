@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { video_analysis } from "../generated/encore-client";
 import type { RouteContext } from "./routes";
 import { VIDEO_ROUTES } from "./routes-video";
 
@@ -11,7 +12,7 @@ import { VIDEO_ROUTES } from "./routes-video";
 const match = { id: "vma_1", fixtureId: "fix_1", status: "draft" };
 
 function ctx() {
-  const video_analysis = {
+  const fake = {
     createVideoMatch: vi.fn(async () => match),
     videoMatches: vi.fn(async () => ({ matches: [match] })),
     videoMatch: vi.fn(async () => match),
@@ -22,8 +23,12 @@ function ctx() {
     approveMatch: vi.fn(async () => match),
     deleteVideoMatch: vi.fn(async () => ({ ok: true })),
     videoSummary: vi.fn(async () => ({ players: [] })),
+    matchCalibration: vi.fn(async () => ({ calibration: null })),
+    setMatchCalibration: vi.fn(async () => ({ calibration: null })),
+    matchMoment: vi.fn(async () => ({ placements: [] })),
+    openMomentInStudio: vi.fn(async () => ({ boardId: "brd_1" })),
   };
-  return { v: video_analysis, c: { enc: { video_analysis } } as unknown as RouteContext };
+  return { v: fake, c: { enc: { video_analysis: fake } } as unknown as RouteContext };
 }
 
 describe("video routes", () => {
@@ -67,6 +72,46 @@ describe("video routes", () => {
 
     await VIDEO_ROUTES.videoSummary!.impl(c)("fix_1");
     expect(v.videoSummary).toHaveBeenCalledWith("fix_1");
+
+    await VIDEO_ROUTES.matchCalibration!.impl(c)("vma_1");
+    expect(v.matchCalibration).toHaveBeenCalledWith("vma_1");
+    const points = [{ landmark: "centre_spot", u: 0.5, v: 0.6 }];
+    await VIDEO_ROUTES.setMatchCalibration!.impl(c)({ idempotencyKey: "k6", id: "vma_1", points });
+    expect(v.setMatchCalibration).toHaveBeenCalledWith("vma_1", {
+      idempotencyKey: "k6",
+      points,
+      pitch: null,
+    });
+  });
+
+  it("Coach Studio moments: the time rounded to a millisecond, the title and the key", async () => {
+    const { v, c } = ctx();
+    await VIDEO_ROUTES.matchMoment!.impl(c)({ id: "vma_1", tMs: 12_000.4 });
+    expect(v.matchMoment).toHaveBeenCalledWith("vma_1", { tMs: 12_000 });
+    await VIDEO_ROUTES.openMomentInStudio!.impl(c)({
+      idempotencyKey: "k7",
+      id: "vma_1",
+      tMs: 754_000,
+      title: "Match moment 12:34",
+    });
+    expect(v.openMomentInStudio).toHaveBeenCalledWith("vma_1", {
+      idempotencyKey: "k7",
+      tMs: 754_000,
+      title: "Match moment 12:34",
+    });
+  });
+
+  it("the generated client has every endpoint the routes call", () => {
+    const proto = video_analysis.ServiceClient.prototype as unknown as Record<string, unknown>;
+    for (const m of [
+      "matchCalibration",
+      "setMatchCalibration",
+      "matchIdentities",
+      "videoSummary",
+      "matchMoment",
+      "openMomentInStudio",
+    ])
+      expect(typeof proto[m], m).toBe("function");
   });
 
   it("every route belongs to video-analysis", () => {

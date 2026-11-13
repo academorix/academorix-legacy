@@ -9,6 +9,9 @@ const TENANT_TABLES = [
   "video_track_identities",
   "video_events",
   "video_player_metrics",
+  "video_track_heatmaps",
+  "video_venue_calibrations",
+  "video_track_paths",
 ];
 
 describe("video-analysis migrations", () => {

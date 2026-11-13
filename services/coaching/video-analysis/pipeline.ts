@@ -1,30 +1,43 @@
 import {
   parseVideoResult,
+  sportVideo,
   VIDEO_FAMILY_CONFIDENCE,
+  VIDEO_PLAYER_STATS_METRICS,
   videoConfident,
+  videoLandmarks,
+  videoVenueKey,
   type VideoResultV1,
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { ai } from "~encore/clients";
+import { ai, files } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { consentedAthletes, type CoachedFixture } from "./access";
+import {
+  calibrationOn,
+  consentedAthletes,
+  playerStatsOn,
+  studioMomentOn,
+  type CoachedFixture,
+} from "./access";
 import {
   VideoEventRow,
   VideoJobRow,
   VideoMatchRow,
   VideoPlayerMetricRow,
+  VideoTrackHeatmapRow,
   VideoTrackIdentityRow,
+  VideoTrackPathRow,
+  VideoVenueCalibrationRow,
   type VideoJob,
   type VideoMatch,
   type VideoPlayerMetric,
   type VideoTrackIdentity,
 } from "./entities";
 import { getOrm } from "./orm";
-import type { VideoJobRunner } from "./runner";
+import type { VideoJobRunner, VideoJobSpec } from "./runner";
 import type {
   VideoIdentitiesWire,
   VideoIdentityWire,
@@ -45,6 +58,8 @@ type Caller = AuthData & { tenantID: string };
 type Em = EntityManager;
 
 export const RAW_RETENTION_MS = 30 * 86_400_000;
+/** Sampled positions for Coach Studio moments: one a second (`video.studioMoment`). */
+export const VIDEO_MOMENT_STEP_MS = 1000;
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 
 export const inTenant = async <T>(tenantId: string, fn: (em: Em) => Promise<T>) =>
@@ -114,6 +129,7 @@ export async function identitiesWire(
   m: VideoMatch,
   fixture: CoachedFixture,
   consented: Set<string>,
+  statsOn = false,
 ): Promise<VideoIdentitiesWire> {
   const names = new Map(fixture.roster.map((r) => [r.athleteId, r.name]));
   const ids = await em.find(
@@ -123,7 +139,19 @@ export async function identitiesWire(
   );
   const metrics = await em.find(VideoPlayerMetricRow, { matchId: m.id as never });
   const byTrack = new Map<string, VideoPlayerMetric[]>();
-  for (const x of metrics) byTrack.set(x.trackId, [...(byTrack.get(x.trackId) ?? []), x]);
+  for (const x of metrics) {
+    // Stored while the stats flag was on; hidden again when it is turned off.
+    if (!statsOn && VIDEO_PLAYER_STATS_METRICS.includes(x.metric as never)) continue;
+    byTrack.set(x.trackId, [...(byTrack.get(x.trackId) ?? []), x]);
+  }
+  const heat = new Map(
+    statsOn
+      ? (await em.find(VideoTrackHeatmapRow, { matchId: m.id as never })).map((h) => [
+          h.trackId,
+          { cols: h.cols, rows: h.rows, cells: [...h.cells] },
+        ])
+      : [],
+  );
   const identities: VideoIdentityWire[] = ids
     .map((t) => ({
       trackId: t.trackId,
@@ -140,6 +168,7 @@ export async function identitiesWire(
       suggestedName: t.suggestedAthleteId ? (names.get(t.suggestedAthleteId) ?? null) : null,
       confirmed: !!t.athleteId && !!t.confirmedAt,
       metrics: (byTrack.get(t.trackId) ?? []).map(metricWire),
+      heatmap: heat.get(t.trackId) ?? null,
     }))
     .sort((x, y) => Number(y.ours) - Number(x.ours) || trackOrder(x.trackId, y.trackId));
   const roster = fixture.roster.map((r) => ({
@@ -156,6 +185,7 @@ export async function identitiesWire(
     identities,
     roster,
     notConsented: roster.filter((r) => !r.consented).length,
+    playerStats: statsOn,
   };
 }
 
@@ -163,7 +193,76 @@ const trackOrder = (a: string, b: string) => Number(a.slice(1)) - Number(b.slice
 
 // --- the workflow -----------------------------------------------------------------------------
 
-/** Create the job and run it (the local fake answers at once). The runner was chosen before. */
+/**
+ * The job spec for a match: the sport's pitch and thresholds (`sportVideo`), the venue calibration
+ * (only while `video.analysis.calibration` is on; landmarks resolved to metres here, so the worker
+ * never sees a landmark name), our squad's shirt numbers (numbers only) and our side.
+ */
+export async function jobSpecFor(
+  a: Caller,
+  jobId: string,
+  m: Pick<VideoMatch, "objectKey" | "durationS" | "sportKey" | "teamSide">,
+  fixture: CoachedFixture,
+  runner: VideoJobRunner,
+): Promise<VideoJobSpec> {
+  if (runner.name === "fake")
+    // The fake's scripted 6-a-side match: its fixture result was made with this spec.
+    return {
+      jobId,
+      objectKey: m.objectKey ?? "",
+      durationS: m.durationS ?? null,
+      analysisFps: 5,
+      pitch: { lengthM: 60, widthM: 40 },
+      detector: "fake",
+    };
+  const cfg = sportVideo(m.sportKey);
+  let pitch = cfg.pitch;
+  let calibration: VideoJobSpec["calibration"] = null;
+  if (await calibrationOn(a)) {
+    const row = await inTenant(a.tenantID, (em) =>
+      em.findOne(VideoVenueCalibrationRow, {
+        venueKey: videoVenueKey(fixture.venue),
+        sportKey: m.sportKey,
+      }),
+    );
+    if (row) {
+      pitch = { lengthM: row.pitchLengthM, widthM: row.pitchWidthM };
+      const at = new Map(videoLandmarks(m.sportKey, pitch).map((l) => [l.key, l]));
+      const points = row.points
+        .filter((p) => at.has(p.landmark))
+        .map((p) => ({ u: p.u, v: p.v, xM: at.get(p.landmark)!.xM, yM: at.get(p.landmark)!.yM }));
+      if (points.length >= 4) calibration = { points };
+    }
+  }
+  return {
+    jobId,
+    objectKey: m.objectKey ?? "",
+    durationS: m.durationS ?? null,
+    analysisFps: 5,
+    pitch,
+    detector: "rf-detr",
+    speeds: {
+      highSpeedMps: cfg.highSpeedMps,
+      sprintMps: cfg.sprintMps,
+      sprintMinS: cfg.sprintMinS,
+      involvementRadiusM: cfg.involvementRadiusM,
+    },
+    heatmap: cfg.heatmap,
+    calibration,
+    squadNumbers: [
+      ...new Set(fixture.roster.map((r) => r.jersey).filter((n): n is number => n !== null)),
+    ].slice(0, 60),
+    ourSide: m.teamSide === "away" ? "away" : "home",
+    // "Open this moment in Coach Studio": one position a second, only while its flag is on.
+    paths: (await studioMomentOn(a)) ? { stepMs: VIDEO_MOMENT_STEP_MS } : null,
+  };
+}
+
+/**
+ * Create the job and run it. The local fake answers at once; the local worker runs in the
+ * background and hands its result back through the same `ingestResult` (or fails the job). The
+ * runner was chosen before.
+ */
 export async function startWorkflow(
   a: Caller,
   matchId: string,
@@ -189,17 +288,32 @@ export async function startWorkflow(
     });
     m.status = "processing";
     await em.flush();
-    return { id: j.id, objectKey: m.objectKey ?? "", durationS: m.durationS ?? null };
+    return {
+      id: j.id,
+      match: {
+        id: m.id,
+        fileId: m.fileId ?? null,
+        objectKey: m.objectKey ?? null,
+        durationS: m.durationS ?? null,
+        sportKey: m.sportKey,
+        teamSide: m.teamSide,
+      },
+    };
   });
   let outcome: Awaited<ReturnType<VideoJobRunner["run"]>>;
   try {
-    outcome = await runner.run({
-      jobId: job.id,
-      objectKey: job.objectKey,
-      durationS: job.durationS,
-      analysisFps: 5,
-      pitch: { lengthM: 60, widthM: 40 },
-      detector: "fake",
+    const spec = await jobSpecFor(a, job.id, job.match, fixture, runner);
+    if (runner.needsLocalVideo) {
+      if (!job.match.fileId) throw APIError.failedPrecondition("Upload the video first");
+      const staged = await files.stageMatchVideo(
+        { ownerId: job.match.id, fileId: job.match.fileId },
+        { authData: a },
+      );
+      spec.videoPath = staged.path;
+    }
+    outcome = await runner.run(spec, {
+      done: (result) => ingestResult(a, job.id, result, fixture),
+      failed: (errorCode) => failJob(a.tenantID, job.id, errorCode),
     });
   } catch (e) {
     await failJob(a.tenantID, job.id, "runner_failed");
@@ -244,12 +358,22 @@ export async function ingestResult(
     throw APIError.invalidArgument(`invalid result: ${parsed.error}`);
   }
   const r: VideoResultV1 = parsed.result;
+  // Player stats only while their flag is on: otherwise the new metrics and every heat map are
+  // dropped here, so nothing of them is stored, shown or sent to development.
+  const statsOn = await playerStatsOn(a);
+  const keptMetrics = statsOn
+    ? r.metrics
+    : r.metrics.filter((x) => !VIDEO_PLAYER_STATS_METRICS.includes(x.metric));
+  const heatmaps = statsOn ? (r.heatmaps ?? []) : [];
+  // Sampled positions only while `video.studioMoment` is on: otherwise dropped here, never stored.
+  const paths = (await studioMomentOn(a)) ? (r.paths ?? []) : [];
   let credits = 0;
   try {
     const metered = await ai.meterExternal(
       {
         capability: "video.analysis",
-        provider: job.runner === "fake" ? "gpu-fake" : "gpu-batch",
+        provider:
+          job.runner === "fake" ? "gpu-fake" : job.runner === "rfdetr" ? "gpu-local" : "gpu-batch",
         refId: jobId,
         gpuSeconds: r.gpuSeconds,
       },
@@ -274,6 +398,8 @@ export async function ingestResult(
     await em.nativeDelete(VideoTrackIdentityRow, { matchId: m.id as never });
     await em.nativeDelete(VideoEventRow, { matchId: m.id as never });
     await em.nativeDelete(VideoPlayerMetricRow, { matchId: m.id as never });
+    await em.nativeDelete(VideoTrackHeatmapRow, { matchId: m.id as never });
+    await em.nativeDelete(VideoTrackPathRow, { matchId: m.id as never });
     for (const t of r.tracks) {
       const ours = t.teamSide === m.teamSide && t.role !== "referee";
       em.create(VideoTrackIdentityRow, {
@@ -307,7 +433,28 @@ export async function ingestResult(
         yM: e.yM,
         confidence: e.confidence,
       });
-    for (const x of r.metrics)
+    for (const h of heatmaps)
+      em.create(VideoTrackHeatmapRow, {
+        id: newPublicId("videoHeatmap"),
+        tenantId: a.tenantID as never,
+        matchId: m.id,
+        jobId: jobId as never,
+        trackId: h.trackId,
+        cols: h.cols,
+        rows: h.rows,
+        cells: h.cells,
+      });
+    for (const p of paths)
+      em.create(VideoTrackPathRow, {
+        id: newPublicId("videoTrackPath"),
+        tenantId: a.tenantID as never,
+        matchId: m.id,
+        jobId: jobId as never,
+        trackId: p.trackId,
+        stepMs: p.stepMs,
+        xy: [...p.xy],
+      });
+    for (const x of keptMetrics)
       em.create(VideoPlayerMetricRow, {
         id: newPublicId("videoMetric"),
         tenantId: a.tenantID as never,
@@ -353,20 +500,32 @@ export async function linkTrack(
 }
 
 /**
- * A consent withdrawal: every track linked (or suggested) to the athlete is unlinked and the
- * linked tracks' derived metrics are deleted. Returns how many tracks were unlinked.
+ * A consent withdrawal: every track linked (or suggested) to the athlete is unlinked and becomes
+ * an anonymous track (DPIA section 6 and 12): its per-player numbers, heat map and position path
+ * are deleted, its events are no longer tied to it, and its shirt number is cleared (the number
+ * is what tells a coach who it was). Returns how many linked tracks were unlinked; a redelivery
+ * finds nothing and returns 0.
  */
 export async function unlinkAthlete(em: Em, athleteId: string): Promise<number> {
   const linked = await em.find(VideoTrackIdentityRow, { athleteId: athleteId as never });
-  for (const t of linked) {
-    await em.nativeDelete(VideoPlayerMetricRow, {
-      matchId: t.matchId as never,
-      trackId: t.trackId,
-    });
+  const suggested = await em.find(VideoTrackIdentityRow, {
+    suggestedAthleteId: athleteId as never,
+    athleteId: null,
+  });
+  for (const t of [...linked, ...suggested]) {
+    const track = { matchId: t.matchId as never, trackId: t.trackId };
+    await em.nativeDelete(VideoPlayerMetricRow, track);
+    await em.nativeDelete(VideoTrackHeatmapRow, track);
+    await em.nativeDelete(VideoTrackPathRow, track);
+    await em.nativeUpdate(VideoEventRow, track, { trackId: null });
     t.athleteId = null;
     t.confirmedBy = null;
     t.confirmedAt = null;
+    t.suggestedAthleteId = null;
+    t.shirtNumber = null;
+    t.numberConfidence = 0;
   }
+  // A linked track may carry someone else's suggestion of this athlete; none is left behind.
   await em.nativeUpdate(
     VideoTrackIdentityRow,
     { suggestedAthleteId: athleteId as never },

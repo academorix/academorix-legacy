@@ -1,5 +1,12 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { videoConfident } from "@academorix/domain";
+import {
+  checkVideoCalibration,
+  sportVideo,
+  VIDEO_PLAYER_STATS_METRICS,
+  videoConfident,
+  videoLandmarks,
+  videoVenueKey,
+} from "@academorix/domain";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { development, files } from "~encore/clients";
 
@@ -7,16 +14,23 @@ import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import {
+  calibrationOn,
   coachedFixture,
   consentedAthletes,
   familyAthletes,
+  playerStatsOn,
   requireVideoOn,
   runnerValue,
   NOT_FOUND,
 } from "./access";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { VideoMatchRow, VideoPlayerMetricRow, VideoTrackIdentityRow } from "./entities";
+import {
+  VideoMatchRow,
+  VideoPlayerMetricRow,
+  VideoTrackIdentityRow,
+  VideoVenueCalibrationRow,
+} from "./entities";
 import { getOrm } from "./orm";
 import {
   identitiesWire,
@@ -28,6 +42,8 @@ import {
 } from "./pipeline";
 import { runnerFor } from "./runner";
 import type {
+  VideoCalibrationPointWire,
+  VideoCalibrationWire,
   VideoIdentitiesWire,
   VideoIdentityWire,
   VideoMatchWire,
@@ -42,19 +58,22 @@ import type {
  * athlete: their own) through `videoSummary`. Tenant and scope come from the session.
  */
 
-type Caller = ReturnType<typeof tenantCaller>;
+export type Caller = ReturnType<typeof tenantCaller>;
+
+/** A player-stats metric (minutes, involvements): hidden while `video.analysis.playerStats` is off. */
+const isStatsMetric = (metric: string) => VIDEO_PLAYER_STATS_METRICS.includes(metric as never);
 
 /** The audit scope: the caller's own grant path (the team's path is competition's). */
-const scopeOf = (a: Caller) => a.grantedPaths[0] ?? "";
+export const scopeOf = (a: Caller) => a.grantedPaths[0] ?? "";
 
-async function caller(): Promise<Caller> {
+export async function caller(): Promise<Caller> {
   const a = tenantCaller();
   await requireVideoOn(a);
   return a;
 }
 
 /** The match, when the caller coaches its fixture's team (else not_found). */
-async function coachedMatch(a: Caller, id: string) {
+export async function coachedMatch(a: Caller, id: string) {
   if (!id || !id.startsWith("vmt_")) throw APIError.notFound(NOT_FOUND);
   fromPublicId("videoMatch", id);
   const m = await withTenant(await getOrm(), a, (em) =>
@@ -71,7 +90,7 @@ const view = async (a: Caller, id: string) =>
     matchWire(em, await em.findOneOrFail(VideoMatchRow, { id: id as never })),
   );
 
-const once = <T>(a: Caller, op: string, key: string, fn: () => Promise<T>) =>
+export const once = <T>(a: Caller, op: string, key: string, fn: () => Promise<T>) =>
   idempotent(idempotencyStore, { tenant: a.tenantID, op, key }, fn);
 
 /** A coach starts the analysis of one fixture for their team (one per fixture and team). */
@@ -248,7 +267,10 @@ export const matchIdentities = api(
         a,
         fixture.roster.map((r) => r.athleteId),
       );
-      return withTenant(await getOrm(), a, (em) => identitiesWire(em, m, fixture, consented));
+      const statsOn = await playerStatsOn(a);
+      return withTenant(await getOrm(), a, (em) =>
+        identitiesWire(em, m, fixture, consented, statsOn),
+      );
     }),
 );
 
@@ -281,6 +303,7 @@ export const setTrackIdentity = api(
             "This player has no video analysis consent: they stay unidentified",
           );
       }
+      const statsOn = await playerStatsOn(a);
       return once(a, "setTrackIdentity", req.idempotencyKey, async () =>
         withTenant(await getOrm(), a, async (em) => {
           const t = await em.findOne(VideoTrackIdentityRow, {
@@ -311,7 +334,7 @@ export const setTrackIdentity = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
-          const all = await identitiesWire(em, m, fixture, consented);
+          const all = await identitiesWire(em, m, fixture, consented, statsOn);
           return all.identities.find((x) => x.trackId === t.trackId)!;
         }),
       );
@@ -331,6 +354,7 @@ export const approveMatch = api(
       if (m.status === "approved") return view(a, m.id);
       if (m.status !== "review")
         throw APIError.failedPrecondition("The analysis isn't ready for review yet");
+      const statsOn = await playerStatsOn(a);
       return once(a, "approveMatch", req.idempotencyKey, async () => {
         const linked = await withTenant(await getOrm(), a, (em) =>
           em.find(VideoTrackIdentityRow, {
@@ -358,7 +382,9 @@ export const approveMatch = api(
               matchId: m.id as never,
               trackId: t.trackId,
             });
-            const confident = ms.filter((x) => videoConfident(x.confidence));
+            const confident = ms.filter(
+              (x) => videoConfident(x.confidence) && (statsOn || !isStatsMetric(x.metric)),
+            );
             if (confident.length)
               out.push({
                 athleteId: ath,
@@ -439,6 +465,7 @@ export async function summaryFor(a: Caller, fixtureId: string): Promise<VideoSum
     em.find(VideoMatchRow, { fixtureId: fixtureId as never, status: "approved" }),
   );
   if (!matches.length) return { fixtureId, matches: [] };
+  const statsOn = await playerStatsOn(a);
   let visible: Map<string, string>;
   let coach: Awaited<ReturnType<typeof coachedFixture>> | null = null;
   try {
@@ -471,7 +498,9 @@ export async function summaryFor(a: Caller, fixtureId: string): Promise<VideoSum
           { matchId: m.id as never, trackId: t.trackId },
           { orderBy: { metric: "asc" } },
         );
-        const metrics = ms.filter((x) => videoConfident(x.confidence)).map(metricWire);
+        const metrics = ms
+          .filter((x) => videoConfident(x.confidence) && (statsOn || !isStatsMetric(x.metric)))
+          .map(metricWire);
         if (metrics.length)
           athletes.push({ athleteId: ath, firstName: visible.get(ath)!, metrics });
       }
@@ -493,5 +522,120 @@ export const videoSummary = api(
     guard(async () => {
       const a = await caller();
       return summaryFor(a, fixtureId);
+    }),
+);
+
+// --- venue calibration (video.analysis.calibration) --------------------------------------------
+
+/** The calibration flag on, else not_found (the endpoints do not exist for this academy). */
+async function requireCalibrationOn(a: Caller): Promise<void> {
+  if (!(await calibrationOn(a))) throw APIError.notFound(NOT_FOUND);
+}
+
+async function calibrationView(a: Caller, m: { id: string; sportKey: string }, venue: string) {
+  const row = await withTenant(await getOrm(), a, (em) =>
+    em.findOne(VideoVenueCalibrationRow, { venueKey: videoVenueKey(venue), sportKey: m.sportKey }),
+  );
+  const pitch = row
+    ? { lengthM: row.pitchLengthM, widthM: row.pitchWidthM }
+    : sportVideo(m.sportKey).pitch;
+  return {
+    matchId: m.id,
+    venue,
+    sportKey: m.sportKey,
+    pitch,
+    landmarks: videoLandmarks(m.sportKey, pitch),
+    calibration: row
+      ? {
+          points: row.points.map((p) => ({ landmark: p.landmark, u: p.u, v: p.v })),
+          setAt: row.setAt.toISOString(),
+          setByMe: row.setBy === a.userID,
+        }
+      : null,
+  } satisfies VideoCalibrationWire;
+}
+
+/** The match venue's pitch calibration and the landmarks a coach can mark. */
+export const matchCalibration = api(
+  { expose: true, auth: true, method: "GET", path: "/video/matches/:id/calibration" },
+  async ({ id }: { id: string }): Promise<VideoCalibrationWire> =>
+    guard(async () => {
+      const a = await caller();
+      await requireCalibrationOn(a);
+      const { m, fixture } = await coachedMatch(a, id);
+      return calibrationView(a, m, fixture.venue);
+    }),
+);
+
+/**
+ * The coach marks four or more landmarks on the match video (shares of the frame, read in their
+ * own browser: no frame is sent) once per venue; later analyses at that venue use it. Optional
+ * pitch size when the venue's pitch is not the sport's standard one.
+ */
+export const setMatchCalibration = api(
+  { expose: true, auth: true, method: "PUT", path: "/video/matches/:id/calibration" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    id: string;
+    points: VideoCalibrationPointWire[];
+    pitch?: { lengthM: number; widthM: number } | null;
+  }): Promise<VideoCalibrationWire> =>
+    guard(async () => {
+      const a = await caller();
+      await requireCalibrationOn(a);
+      const { m, fixture } = await coachedMatch(a, req.id);
+      const pitch = req.pitch ?? sportVideo(m.sportKey).pitch;
+      if (
+        !(pitch.lengthM >= 10 && pitch.lengthM <= 150 && pitch.widthM >= 5 && pitch.widthM <= 100)
+      )
+        throw APIError.invalidArgument("The pitch size is outside 10-150 x 5-100 m");
+      const points = (req.points ?? []).map((p) => ({
+        landmark: String(p.landmark),
+        u: Number(p.u),
+        v: Number(p.v),
+      }));
+      const problem = checkVideoCalibration(m.sportKey, points, pitch);
+      if (problem) throw APIError.invalidArgument(problem);
+      const venueKey = videoVenueKey(fixture.venue);
+      if (!venueKey) throw APIError.failedPrecondition("The fixture has no venue to calibrate");
+      return once(a, "setMatchCalibration", req.idempotencyKey, async () => {
+        await withTenant(await getOrm(), a, async (em) => {
+          const prior = await em.findOne(VideoVenueCalibrationRow, {
+            venueKey,
+            sportKey: m.sportKey,
+          });
+          const row =
+            prior ??
+            em.create(VideoVenueCalibrationRow, {
+              id: newPublicId("videoCalibration"),
+              tenantId: a.tenantID as never,
+              venueKey,
+              venueLabel: fixture.venue.slice(0, 120),
+              sportKey: m.sportKey,
+              points,
+              pitchLengthM: pitch.lengthM,
+              pitchWidthM: pitch.widthM,
+              setBy: a.userID as never,
+              setAt: new Date(),
+            });
+          row.points = points;
+          row.pitchLengthM = pitch.lengthM;
+          row.pitchWidthM = pitch.widthM;
+          row.setBy = a.userID as never;
+          row.setAt = new Date();
+          await em.flush();
+          await recordAudit(a, a.tenantID, {
+            action: "video_match.calibration_set",
+            scopePath: scopeOf(a),
+            target: { type: "video_match", id: m.id, label: fixture.venue.slice(0, 60) },
+            changes: [
+              { field: "points", after: points.length, class: "internal" },
+              { field: "replaced", after: prior !== null, class: "internal" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+        });
+        return calibrationView(a, m, fixture.venue);
+      });
     }),
 );

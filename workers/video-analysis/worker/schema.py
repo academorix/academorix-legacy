@@ -24,9 +24,18 @@ MetricKey = Literal[
     "sprints",
     "passes",
     "shots",
+    "minutes_on_pitch",
+    "involvements",
 ]
+HEATMAP_MAX_COLS = 24
+HEATMAP_MAX_ROWS = 16
 
 TRACK_ID = r"^t[0-9]{1,6}$"
+# Sampled positions (``video.studioMoment``): a track id or the ball, one point per step.
+PATH_ID = r"^(t[0-9]{1,6}|ball)$"
+PATH_MIN_STEP_MS = 500
+PATH_MAX_STEP_MS = 60_000
+PATH_MAX_POINTS = 28_800
 
 
 class _Strict(BaseModel):
@@ -60,6 +69,44 @@ class PlayerMetric(_Strict):
     confidence: float = Field(ge=0, le=1)
 
 
+class Heatmap(_Strict):
+    """Per-mille share of a track's observed time in each pitch cell (row-major). Positions only."""
+
+    track_id: str = Field(alias="trackId", pattern=TRACK_ID)
+    cols: int = Field(ge=2, le=HEATMAP_MAX_COLS)
+    rows: int = Field(ge=2, le=HEATMAP_MAX_ROWS)
+    cells: list[int] = Field(max_length=HEATMAP_MAX_COLS * HEATMAP_MAX_ROWS)
+
+    @model_validator(mode="after")
+    def _grid(self) -> "Heatmap":
+        if len(self.cells) != self.cols * self.rows:
+            raise ValueError("a heat map has cols x rows cells")
+        if any(c < 0 or c > 1000 for c in self.cells):
+            raise ValueError("heat map cells are 0..1000")
+        return self
+
+
+class Path(_Strict):
+    """Where a track (or the ball) was every ``step_ms`` from the start: flat x, y pairs in metres,
+    a null pair while unseen. Positions only."""
+
+    track_id: str = Field(alias="trackId", pattern=PATH_ID)
+    step_ms: int = Field(alias="stepMs", ge=PATH_MIN_STEP_MS, le=PATH_MAX_STEP_MS)
+    xy: list[Optional[float]] = Field(max_length=2 * PATH_MAX_POINTS)
+
+    @model_validator(mode="after")
+    def _pairs(self) -> "Path":
+        if len(self.xy) % 2:
+            raise ValueError("a path's xy comes in x, y pairs")
+        for i in range(0, len(self.xy), 2):
+            x, y = self.xy[i], self.xy[i + 1]
+            if (x is None) != (y is None):
+                raise ValueError("a path point is both null or both set")
+            if x is not None and not (-10 <= x <= 200 and -10 <= y <= 200):
+                raise ValueError("a path point is off the pitch bounds")
+        return self
+
+
 class Model(_Strict):
     detector: str = Field(min_length=1, max_length=80)
     tracker: str = Field(min_length=1, max_length=80)
@@ -73,7 +120,7 @@ class Pitch(_Strict):
 
 class VideoResultV1(_Strict):
     schema_version: Literal[1] = Field(alias="schemaVersion")
-    runner: Literal["fake", "batch"]
+    runner: Literal["fake", "rfdetr", "batch"]
     model: Model
     duration_s: int = Field(alias="durationS", ge=1, le=4 * 3600)
     fps: float = Field(ge=1, le=60)
@@ -82,6 +129,8 @@ class VideoResultV1(_Strict):
     tracks: list[Track] = Field(max_length=80)
     events: list[Event] = Field(max_length=20_000)
     metrics: list[PlayerMetric] = Field(max_length=2_000)
+    heatmaps: Optional[list[Heatmap]] = Field(default=None, max_length=80)
+    paths: Optional[list[Path]] = Field(default=None, max_length=81)
 
     @model_validator(mode="after")
     def _references(self) -> "VideoResultV1":
@@ -98,11 +147,28 @@ class VideoResultV1(_Strict):
         for m in self.metrics:
             if m.track_id not in ids:
                 raise ValueError(f"metric names unknown track {m.track_id}")
+        for h in self.heatmaps or []:
+            if h.track_id not in ids:
+                raise ValueError(f"heat map names unknown track {h.track_id}")
+        seen: set[str] = set()
+        for p in self.paths or []:
+            if p.track_id != "ball" and p.track_id not in ids:
+                raise ValueError(f"path names unknown track {p.track_id}")
+            if p.track_id in seen:
+                raise ValueError(f"duplicate path {p.track_id}")
+            seen.add(p.track_id)
+            if len(p.xy) and (len(p.xy) // 2 - 1) * p.step_ms > self.duration_s * 1000:
+                raise ValueError("a path runs past the end of the video")
         return self
 
     def to_wire(self) -> dict:
         """The camelCase JSON the backend's zod schema reads."""
-        return self.model_dump(by_alias=True, mode="json")
+        out = self.model_dump(by_alias=True, mode="json")
+        # zod's optional field takes no null: a result without heat maps leaves the key out.
+        for key in ("heatmaps", "paths"):
+            if out.get(key) is None:
+                out.pop(key, None)
+        return out
 
 
 def validate_result(raw: dict) -> VideoResultV1:

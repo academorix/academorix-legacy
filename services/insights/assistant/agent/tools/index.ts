@@ -14,6 +14,7 @@ import { ownerTools } from "./owner";
 import { readTools } from "./read";
 import { studioTools } from "./studio";
 import { videoTools } from "./video";
+import { videoAskTools } from "./video-ask";
 
 /*
  * Every tool the chat agent has, bound to the caller (their AuthData travels with each call),
@@ -24,7 +25,8 @@ import { videoTools } from "./video";
  * grants give that persona (coach / family / athlete / owner / finance audiences). Then the
  * person's AI permissions (`ai.permissions`, plan §14): `allowed` null (flag off) keeps the list
  * exactly as it was. Video match numbers (`video_match_stats`) only with `ai.video.summaries`
- * on (phase 5a).
+ * on (phase 5a). "Ask about this match" (`video_match_events`) only with
+ * `ai.video.ask` on for a US-region academy (AI scope wave 2).
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
@@ -46,6 +48,7 @@ export function toolsFor(
   opts: {
     studio?: boolean;
     video?: boolean;
+    videoAsk?: boolean;
     allowed?: ReadonlySet<AiPermissionId> | null;
     personas?: Readonly<Record<PersonaKey, boolean>>;
   } = {},
@@ -62,6 +65,7 @@ export function toolsFor(
         ...bookingTools(a),
         ...(studio ? studioTools(a) : []),
         ...(opts.video ? videoTools(a) : []),
+        ...(opts.videoAsk ? videoAskTools(a) : []),
         ...added,
       ],
       profile,

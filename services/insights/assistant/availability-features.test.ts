@@ -39,6 +39,8 @@ const FEATURES = [
   "matchDay",
   "stories",
   "video",
+  // "Ask about this match": its flag and the US-region rule (video-ask.test.ts).
+  "videoAsk",
 ] as const;
 
 let A: TestWorld;
@@ -72,6 +74,10 @@ beforeAll(async () => {
   B = await buildTestWorld("aifeatb");
   await aiOn(A);
   await aiOn(B);
+  // chat-agent.test.ts turns `ai.agent` on globally while it runs (and leaves it on): pin it off
+  // for these two academies so the defaults here do not depend on which file ran first.
+  await tenantFlag(A, "ai.agent", false);
+  await tenantFlag(B, "ai.agent", false);
 });
 
 describe("availability features (flag-off path)", () => {

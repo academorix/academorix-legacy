@@ -28,6 +28,30 @@ export async function requireVideoOn(a: Caller): Promise<void> {
   if (!on) throw APIError.notFound(NOT_FOUND);
 }
 
+/**
+ * `video.analysis.calibration` (tenant, off everywhere): off → the calibration endpoints answer
+ * not_found and no calibration reaches the worker.
+ */
+export async function calibrationOn(a: Caller): Promise<boolean> {
+  return (await config.capabilityFlag({ key: "video.analysis.calibration" }, { authData: a })).on;
+}
+
+/**
+ * `video.analysis.playerStats` (tenant, off everywhere): off → minutes, involvements and heat
+ * maps are dropped at ingest (never stored, shown or sent to development).
+ */
+export async function playerStatsOn(a: Caller): Promise<boolean> {
+  return (await config.capabilityFlag({ key: "video.analysis.playerStats" }, { authData: a })).on;
+}
+
+/**
+ * `video.studioMoment` (tenant, off everywhere): off → the worker is not asked for sampled
+ * positions, any a result carries are dropped at ingest, and the moment endpoints answer not_found.
+ */
+export async function studioMomentOn(a: Caller): Promise<boolean> {
+  return (await config.capabilityFlag({ key: "video.studioMoment" }, { authData: a })).on;
+}
+
 /** The runner flag's value for the caller ("fake" everywhere). */
 export async function runnerValue(a: Caller): Promise<string> {
   return (await config.capabilityText({ key: "video.analysis.runner" }, { authData: a })).value;
@@ -39,6 +63,8 @@ export interface CoachedFixture {
   sportKey: string;
   teamSide: "home" | "away";
   startsAt: string;
+  /** The fixture's venue name (the calibration key, normalised by `videoVenueKey`). */
+  venue: string;
   roster: { athleteId: string; name: string; jersey: number | null }[];
 }
 
@@ -61,6 +87,7 @@ export async function coachedFixture(a: Caller, fixtureId: string): Promise<Coac
     sportKey: f.sportKey,
     teamSide: side,
     startsAt: f.startsAt,
+    venue: f.venue,
     roster: f.roster,
   };
 }

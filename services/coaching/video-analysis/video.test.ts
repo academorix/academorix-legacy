@@ -323,7 +323,7 @@ describe("the runner seam", () => {
   it("only the fake runs; the batch stub and any other value are refused", async () => {
     expect(runnerFor("fake")).toBeInstanceOf(LocalFakeRunner);
     expect(() => runnerFor("batch")).toThrow(RUNNER_NOT_CONFIGURED);
-    expect(() => runnerFor("gpu-cloud")).toThrow(/only "fake"/);
+    expect(() => runnerFor("gpu-cloud")).toThrow(/not a runner/);
     await expect(
       new BatchRunner().run({
         jobId: "j",

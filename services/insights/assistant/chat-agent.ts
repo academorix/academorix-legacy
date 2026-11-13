@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { fromPublicId } from "@academorix/db";
-import { ASSISTANT_MAX_PROMPT } from "@academorix/domain";
+import { ASSISTANT_MAX_PROMPT, isId } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { warn as logWarn } from "encore.dev/log";
@@ -18,6 +18,7 @@ import { Handles, type HandleRecord } from "./agent/handles";
 import { agentInstructions } from "./agent/instructions";
 import { permittedTools, profileOf } from "./agent/profile";
 import { videoSummariesOn } from "./agent/tools/video";
+import { videoAskOn } from "./agent/tools/video-ask";
 import { toolsFor } from "./agent/tools";
 import { anchorCatalogue, GUIDE_TOOL, guideTool } from "./agent/tools/guide";
 import { uiToolsFor } from "./agent/tools/ui";
@@ -383,6 +384,7 @@ export function firstMessage(
   question: string,
   ctx: { facts: unknown } | null,
   onScreen: string | null,
+  matchOnScreen: string | null = null,
 ): string {
   return [
     ...(ctx
@@ -390,8 +392,23 @@ export function firstMessage(
           `Facts about the record on screen${onScreen ? ` (handle ${onScreen})` : ""} (JSON): ${JSON.stringify(ctx.facts)}`,
         ]
       : []),
+    // "Ask about this match" (`ai.video.ask`): only the handle, never the fixture id.
+    ...(matchOnScreen ? [`The match on screen is handle ${matchOnScreen}.`] : []),
     `Question: ${question}`,
   ].join("\n\n");
+}
+
+/**
+ * The fixture on screen as a handle for `video_match_events`, only while that tool is offered
+ * (`ai.video.ask` on for a US-region academy). No facts are read here: the tool reads as the caller.
+ */
+async function matchOnScreenRecord(
+  a: AuthData,
+  kind: string | null,
+  recordId: string | null,
+): Promise<HandleRecord | null> {
+  if (kind !== "fixture" || !recordId || !isId("fixture", recordId)) return null;
+  return (await videoAskOn(a)) ? { kind: "fixture", id: recordId, label: "this match" } : null;
 }
 
 /** The record on screen as a handle the tools can use (only when its facts were readable). */
@@ -524,6 +541,7 @@ export function agentSession(
       ? permittedTools([guideTool({ can: holds, app, specialTerms })], allowed)
       : [];
     const video = await videoSummariesOn(a);
+    const videoAsk = await videoAskOn(a);
     let last = { id: "", model: "" };
     const model = remoteModel({
       open: () => openStep(a),
@@ -540,7 +558,7 @@ export function agentSession(
     const d: TurnDeps = {
       model,
       tools: [
-        ...toolsFor(a, profile, writes, { studio, video, allowed, personas }),
+        ...toolsFor(a, profile, writes, { studio, video, videoAsk, allowed, personas }),
         ...ui,
         ...guide,
       ],
@@ -869,6 +887,7 @@ export function agentSession(
         const recordId = f.context?.recordId?.trim() || null;
         const ctx = await guard(() => chatContext(kind, recordId));
         const onScreen = ctx ? onScreenRecord(kind, recordId, ctx.facts) : null;
+        const match = onScreen ? null : await matchOnScreenRecord(a, kind, recordId);
         // Item 7: a how-to question gets the public help (flag off: nothing changes).
         const help = await helpFor(a, question, turnId);
         const personas = await personaFlags(a, profile);
@@ -891,8 +910,8 @@ export function agentSession(
             ...(guides ? { guides: true } : {}),
           }),
           history,
-          question: firstMessage(question, ctx, onScreen ? "r1" : null),
-          handles: onScreen ? [["r1", onScreen]] : [],
+          question: firstMessage(question, ctx, onScreen ? "r1" : null, match ? "r1" : null),
+          handles: onScreen ? [["r1", onScreen]] : match ? [["r1", match]] : [],
           screen,
           app,
         });

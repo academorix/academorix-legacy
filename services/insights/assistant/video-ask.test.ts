@@ -138,7 +138,10 @@ describe("ask about this match (ai.video.ask)", () => {
     expect(before).not.toContain("P3");
     expect(before).toContain('"playersWithoutAiConsent":1');
     expect(before).toMatch(/"clip":"\d\d:\d\d–\d\d:\d\d"/);
-    expect(before).toContain('"player":"an opponent"');
+    // Opponents stay anonymous tracks (DPIA section 6, the skills lane's ingest rule): no event is
+    // tied to one, so none is labelled, numbered or sided "theirs".
+    expect(before).not.toContain('"side":"theirs"');
+    expect(before).toContain('"player":null');
     expect(before).not.toMatch(/#\d|\(opponent\)/);
     expect(before).not.toMatch(/ath_|fxt_|vmt_/);
     await safety.setConsent(

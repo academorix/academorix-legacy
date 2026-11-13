@@ -76,11 +76,20 @@ function flagReads(src: string): string[] {
   return [...keys];
 }
 
+/**
+ * `*_FLAG` constants that name something other than a config flag, so the server-read scan skips
+ * them: tenancy's per-academy marks in `tenants.flags` (platform/tenancy/dev-seed.ts).
+ */
+const NOT_CONFIG_FLAGS: Record<string, string> = {
+  demoWorld: "tenancy dev-seed.ts DEMO_WORLD_FLAG: a mark in the academy's tenants.flags",
+  demoSeeded: "tenancy dev-seed.ts DEMO_SEEDED_FLAG: a mark in the academy's tenants.flags",
+};
+
 function undeclared(src: string, known: Set<string>): string[] {
   const missing: string[] = [];
   for (const m of src.matchAll(USE_FLAG_LITERAL)) if (!known.has(m[1]!)) missing.push(m[1]!);
   for (const m of src.matchAll(VALUES_LITERAL)) if (!known.has(m[1]!)) missing.push(m[1]!);
-  for (const k of serverReads(src)) if (!known.has(k)) missing.push(k);
+  for (const k of serverReads(src)) if (!known.has(k) && !(k in NOT_CONFIG_FLAGS)) missing.push(k);
   return [...new Set(missing)];
 }
 

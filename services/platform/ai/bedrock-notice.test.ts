@@ -1,4 +1,4 @@
-import { newPublicId, withTenant } from "@academorix/db";
+import { newPublicId } from "@academorix/db";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ai, config, tenancy } from "~encore/clients";
@@ -6,9 +6,8 @@ import { ai, config, tenancy } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { BEDROCK_NOTICE_FIRST } from "./api";
-import { AiSettingsRow } from "./entities";
 import { fakeAi } from "./fake-ai";
-import { getOrm } from "./orm";
+import { saveAiConfig } from "./settings-read";
 
 /*
  * Bedrock stays off until the AI notice names it (ai-consent-texts.md A9, DPIA addendum
@@ -76,11 +75,13 @@ let D: Awaited<ReturnType<typeof academy>>; // follows the platform default
 beforeAll(async () => {
   B = await academy("aibn");
   D = await academy("aidn");
-  // A Bedrock choice already stored (e.g. saved before this check existed).
-  await withTenant(await getOrm(), { tenantID: B.tenantId }, async (em) => {
-    const row = await em.findOneOrFail(AiSettingsRow, {});
-    row.provider = "bedrock";
-    await em.flush();
+  // A Bedrock choice already stored (e.g. saved before this check existed), in the Settings
+  // Service where the academy's AI switches live.
+  await saveAiConfig(B.tenantId, B.owner.userID, {
+    enabled: true,
+    provider: "bedrock",
+    monthlyCap: null,
+    noticeAccepted: AI_NOTICE_VERSION,
   });
   await globalFlag("ai.provider.bedrock", true);
   await globalFlag("ai.provider.default", "bedrock");

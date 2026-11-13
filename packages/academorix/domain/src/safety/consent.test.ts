@@ -40,10 +40,14 @@ describe("the AI consent text", () => {
 });
 
 describe("the AI consent text version (A9)", () => {
-  it("only the AI kind is versioned, at the current version", () => {
+  it("the AI kind is versioned at the current version; so are the video kinds, nothing else", () => {
     expect(consentTextVersion("ai")).toBe(AI_CONSENT_TEXT_VERSION);
     expect(AI_CONSENT_TEXT_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.\d+$/);
-    for (const k of CONSENT_CENTER_KINDS.filter((x) => x !== "ai"))
+    // The video analysis (B1) and skills challenges (B11) texts carry their own versions.
+    const versioned = ["ai", "video_analysis", "skills_challenges"];
+    for (const k of versioned)
+      expect(consentTextVersion(k as never)).toMatch(/^\d{4}-\d{2}-\d{2}\.\d+$/);
+    for (const k of CONSENT_CENTER_KINDS.filter((x) => !versioned.includes(x)))
       expect(consentTextVersion(k)).toBeNull();
   });
 });

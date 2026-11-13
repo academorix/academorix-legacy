@@ -17,18 +17,38 @@ import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE } from "./video-storage";
  *     `<tenant uuid>/video-jobs/<job uuid>/<name>` in the same private `care-files` bucket.
  *
  * Objects stay in the app's bucket (the UAE); the worker streams and keeps nothing. The result is
- * read back (`readVideoJobResult`, at most 10 MB, JSON only) and removed once loaded
- * (`removeVideoJobResult`). Internal only, no caller: same shape as `purgeMatchVideo`.
+ * read back (`readVideoJobResult`, at most 10 MB, JSON only). The job's whole prefix is removed
+ * (`removeVideoJobOutputs`) whenever the job settles, succeeded, failed, timed out or cancelled,
+ * again by video-analysis' sweep once the job's last PUT URL has expired, before its match is
+ * deleted, and with the academy (erasure.ts deletes `<tenant uuid>/video-jobs/`). These objects
+ * have no `files` row, so nothing else would ever delete them. Internal only, no caller: same shape
+ * as `purgeMatchVideo`.
  */
 
 export const INPUT_URL_TTL_S = 60 * 60;
 export const OUTPUT_URL_TTL_S = 15 * 60;
 const MAX_RESULT_BYTES = 10 * 1024 * 1024;
-/** Output names a job may write: the result, and up to 99 numbered clips (the clips lane). */
-const OUTPUT_NAME = /^(result\.json|clip-[0-9]{1,2}\.mp4)$/;
+/**
+ * Output names a job may write: the result only. Clips (video of children) are refused until the
+ * clips lane brings their own retention and consent-withdrawal deletion.
+ */
+const OUTPUT_NAME = /^result\.json$/;
 
+/** Every job output of one academy lives under this prefix (tenant erasure removes it whole). */
+export const videoJobsPrefix = (tenantId: string) =>
+  `${fromPublicId("tenant", tenantId)}/video-jobs/`;
 const jobPrefix = (tenantId: string, jobId: string) =>
-  `${fromPublicId("tenant", tenantId)}/video-jobs/${fromPublicId("videoJob", jobId)}`;
+  `${videoJobsPrefix(tenantId)}${fromPublicId("videoJob", jobId)}`;
+
+/** Remove every object under a prefix (a listing of our own keyed prefix; idempotent). */
+export async function removePrefix(prefix: string): Promise<number> {
+  let removed = 0;
+  for await (const entry of careFiles.list({ prefix })) {
+    await careFiles.remove(entry.name).catch(() => undefined);
+    removed++;
+  }
+  return removed;
+}
 
 export interface VideoJobPartUrl {
   partNumber: number;
@@ -121,13 +141,9 @@ export const readVideoJobResult = api(
     }),
 );
 
-export const removeVideoJobResult = api(
-  { expose: false, method: "POST", path: "/internal/files/video-jobs/result/remove" },
-  async (req: { tenantId: string; jobId: string }): Promise<{ removed: boolean }> =>
-    guard(async () => {
-      const key = `${jobPrefix(req.tenantId, req.jobId)}/result.json`;
-      if (!(await careFiles.exists(key))) return { removed: false };
-      await careFiles.remove(key);
-      return { removed: true };
-    }),
+/** Remove everything one job wrote (result and any other output). Idempotent. */
+export const removeVideoJobOutputs = api(
+  { expose: false, method: "POST", path: "/internal/files/video-jobs/outputs/remove" },
+  async (req: { tenantId: string; jobId: string }): Promise<{ removed: number }> =>
+    guard(async () => ({ removed: await removePrefix(`${jobPrefix(req.tenantId, req.jobId)}/`) })),
 );

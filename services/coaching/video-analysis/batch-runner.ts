@@ -43,6 +43,11 @@ import {
  *   poll      cron every 10 minutes: past its deadline → TerminateJob, failed `timeout`, released;
  *             Batch FAILED → failed, released; Batch SUCCEEDED but no complete → loaded from the
  *             stored result if there is one, else failed `no_result`.
+ *   outputs   whatever the job wrote under `<tenant>/video-jobs/<job>/` (no files row) is removed
+ *   cleanup   when the job settles, whatever the outcome; the poll's sweep removes it again once the
+ *             job's last PUT URL has expired (a late upload) and records `outputs_cleared_at`;
+ *             deleting the match removes every job's outputs first; tenant erasure removes the
+ *             academy's whole prefix (platform/files erasure.ts).
  */
 
 /** Worker failure codes accepted from `complete` (anything else is stored as worker_failed). */
@@ -121,6 +126,13 @@ async function settleJob(
     return j;
   });
   if (!job) return;
+  // Whatever the outcome, the job's objects go now (the sweep confirms it later).
+  await files.removeVideoJobOutputs({ tenantId, jobId }).catch((e) =>
+    warn("video: job outputs not removed yet", {
+      job: jobId,
+      error: e instanceof Error ? e.message : "unknown",
+    }),
+  );
   const a = starterCaller(tenantId, job);
   const allowance = videoAllowance();
   try {
@@ -171,7 +183,6 @@ export async function loadBatchResult(tenantId: string, job: VideoJob): Promise<
     throw e;
   }
   await settleJob(tenantId, job.id, { ok: true });
-  await files.removeVideoJobResult({ tenantId, jobId: job.id });
   return true;
 }
 
@@ -348,6 +359,8 @@ export interface PollOutcome {
   timedOut: number;
   failed: number;
   loaded: number;
+  /** Settled jobs whose outputs the sweep removed (runBatchPoll only). */
+  outputsCleared?: number;
 }
 
 /** One academy's open batch jobs against Batch's own view (the callback's fallback). */
@@ -400,6 +413,46 @@ export async function pollTenant(
     }
   }
   return out;
+}
+
+/** A presigned PUT URL lives 15 minutes (platform/files); the sweep waits a little longer. */
+export const OUTPUTS_SWEEP_GRACE_MS = 20 * 60_000;
+
+/**
+ * Settled batch jobs whose outputs aren't confirmed gone, once their last PUT URL has expired:
+ * remove the job's prefix (a late upload included) and record it. Runs with the poll.
+ */
+export async function sweepJobOutputs(tenantId: string, now = new Date()): Promise<number> {
+  const due = await inTenant(tenantId, (em) =>
+    em.find(
+      VideoJobRow,
+      {
+        runner: "batch",
+        status: { $in: ["succeeded", "failed"] },
+        outputsClearedAt: null,
+        finishedAt: { $lte: new Date(now.getTime() - OUTPUTS_SWEEP_GRACE_MS) },
+      },
+      { limit: 200 },
+    ),
+  );
+  let cleared = 0;
+  for (const j of due) {
+    await files.removeVideoJobOutputs({ tenantId, jobId: j.id });
+    await inTenant(tenantId, (em) =>
+      em.nativeUpdate(VideoJobRow, { id: j.id as never }, { outputsClearedAt: now }),
+    );
+    cleared++;
+  }
+  return cleared;
+}
+
+/** A match is about to be deleted (its job rows go with it): remove every job's outputs first. */
+export async function purgeMatchJobOutputs(tenantId: string, matchId: string): Promise<number> {
+  const jobs = await inTenant(tenantId, (em) =>
+    em.find(VideoJobRow, { matchId: matchId as never, runner: "batch" }),
+  );
+  for (const j of jobs) await files.removeVideoJobOutputs({ tenantId, jobId: j.id });
+  return jobs.length;
 }
 
 /** A match is deleted: stop its open batch jobs and give their videos back. */

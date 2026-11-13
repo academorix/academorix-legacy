@@ -65,6 +65,8 @@ export const VideoJobRow = defineEntity({
     deadlineAt: ts().nullable(),
     workerSpec: p.json<Record<string, unknown>>().nullable(),
     rosterSnapshot: p.json<RosterSnapshot>().nullable(),
+    // Batch job outputs confirmed removed from the bucket (migration 70).
+    outputsClearedAt: ts().nullable(),
   },
 });
 export type VideoJob = InferEntity<typeof VideoJobRow>;

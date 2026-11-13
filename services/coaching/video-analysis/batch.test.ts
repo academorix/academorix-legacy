@@ -11,7 +11,12 @@ import { storeUpload } from "../../platform/files/upload";
 import { setVideoAllowanceForTests, type VideoAllowanceHook } from "./allowance";
 import { FakeBatchClient } from "./batch-client";
 import { batchTargetFor, setBatchRuntimeForTests, type BatchRuntime } from "./batch-config";
-import { handleWorkerCall, pollTenant } from "./batch-runner";
+import {
+  handleWorkerCall,
+  OUTPUTS_SWEEP_GRACE_MS,
+  pollTenant,
+  sweepJobOutputs,
+} from "./batch-runner";
 import { VideoJobRow, VideoTrackIdentityRow } from "./entities";
 import { getOrm } from "./orm";
 import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
@@ -123,6 +128,14 @@ function call(
 }
 const envHas = (s: FakeBatchClient["submitted"][number], jobId: string) =>
   s.environment.some((e) => e.name === "VIDEO_JOB_ID" && e.value === jobId);
+
+/** Our fixtures other than the two the other tests use (a match per fixture). */
+const spareFixtures = () => {
+  const spare = w.fixtureIds.filter((id) => id !== w.fixtureId && id !== w.fixture2Id);
+  const [a, b, c, d] = spare;
+  if (!a || !b || !c || !d) throw new Error("test world: expected four more fixtures");
+  return [a, b, c, d] as const;
+};
 
 const resultKey = (jobId: string) =>
   `${fromPublicId("tenant", w.tenantId)}/video-jobs/${fromPublicId("videoJob", jobId)}/result.json`;
@@ -265,6 +278,9 @@ describe("batch runner", () => {
     expect((r.body.urls as { name: string }[]).map((u) => u.name)).toEqual(["result.json"]);
     const bad = await call(jobId, "outputs", { outputs: [{ name: "../x" }] }).run();
     expect(bad.status).toBeGreaterThanOrEqual(400);
+    // Clips (video of children) wait for the clips lane's own retention and withdrawal deletion.
+    const clip = await call(jobId, "outputs", { outputs: [{ name: "clip-01.mp4" }] }).run();
+    expect(clip.status).toBe(400);
   });
 
   it("complete: the stored result is loaded like the fake's, the allowance settled, the result removed", async () => {
@@ -375,6 +391,52 @@ describe("batch runner", () => {
     // And the second attempt's start is single-use too.
     expect((await call(r.jobId, "start").run()).status).toBe(409);
     await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: r.matchId }, as());
+  });
+
+  it("a refused result, a timeout, a late upload and a deleted match leave no job objects", async () => {
+    const put = (id: string, body: unknown = {}) =>
+      careFiles.upload(resultKey(id), Buffer.from(JSON.stringify(body)), {
+        contentType: "application/json",
+      });
+    // A match per fixture: two are open at once here (two more of our fixtures).
+    const [fx1, fx2] = spareFixtures();
+    // The result is refused (invalid): the job fails and its result object goes with it.
+    const r1 = await uploadedMatch(fx1);
+    await running(r1.jobId);
+    expect((await call(r1.jobId, "start").run()).status).toBe(200);
+    await put(r1.jobId, { not: "a result" });
+    const refused = await call(r1.jobId, "complete", { status: "succeeded", gpuSeconds: 1 }).run();
+    expect(refused.status).toBe(422);
+    expect(await job(r1.jobId)).toMatchObject({ status: "failed", errorCode: "invalid_result" });
+    expect(await careFiles.exists(resultKey(r1.jobId))).toBe(false);
+
+    // Uploaded, then the deadline passed: timed out, and the uploaded result is removed.
+    const r2 = await uploadedMatch(fx2);
+    await running(r2.jobId);
+    expect((await call(r2.jobId, "start").run()).status).toBe(200);
+    await put(r2.jobId);
+    await pollTenant(w.tenantId, rt, new Date(Date.now() + 15 * 3600_000));
+    expect(await job(r2.jobId)).toMatchObject({ status: "failed", errorCode: "timeout" });
+    expect(await careFiles.exists(resultKey(r2.jobId))).toBe(false);
+
+    // A PUT URL handed out before the job settled is used after it: the sweep removes the object
+    // once the URL has expired, records it, and doesn't visit the job again.
+    await put(r2.jobId);
+    const finished = (await job(r2.jobId)).finishedAt!;
+    expect(await sweepJobOutputs(w.tenantId, new Date(finished.getTime() + 60_000))).toBe(0);
+    expect(await careFiles.exists(resultKey(r2.jobId))).toBe(true);
+    const later = new Date(finished.getTime() + OUTPUTS_SWEEP_GRACE_MS + 60_000);
+    expect(await sweepJobOutputs(w.tenantId, later)).toBeGreaterThanOrEqual(1);
+    expect(await careFiles.exists(resultKey(r2.jobId))).toBe(false);
+    expect((await job(r2.jobId)).outputsClearedAt).not.toBeNull();
+    const again = await sweepJobOutputs(w.tenantId, later);
+    expect(again).toBe(0);
+
+    // A settled job's leftover object, then the match is deleted (its job rows go with it).
+    await put(r1.jobId);
+    await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: r1.matchId }, as());
+    expect(await careFiles.exists(resultKey(r1.jobId))).toBe(false);
+    await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: r2.matchId }, as());
   });
 
   it("deleting the match stops its Batch job and gives the videos back", async () => {

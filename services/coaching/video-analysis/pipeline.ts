@@ -206,6 +206,7 @@ export async function startWorkflow(
       deadlineAt: null,
       workerSpec: null,
       rosterSnapshot: null,
+      outputsClearedAt: null,
     });
     m.status = "processing";
     await em.flush();

@@ -6,7 +6,7 @@ import { CronJob } from "encore.dev/cron";
 import { error as logError } from "encore.dev/log";
 
 import { batchRuntime, workerSecret } from "./batch-config";
-import { handleWorkerCall, pollTenant, type PollOutcome } from "./batch-runner";
+import { handleWorkerCall, pollTenant, sweepJobOutputs, type PollOutcome } from "./batch-runner";
 import { getOrm } from "./orm";
 
 /*
@@ -75,18 +75,30 @@ async function tenantsWithOpenBatchJobs(): Promise<string[]> {
   return rows.map((r) => toPublicId("tenant", r.tenant_id));
 }
 
-/** Every academy's open batch jobs: timeouts, Batch failures, results whose callback was lost. */
-export async function runBatchPoll(now = new Date()): Promise<PollOutcome> {
-  const total: PollOutcome = { checked: 0, timedOut: 0, failed: 0, loaded: 0 };
+/**
+ * Every academy's open batch jobs (timeouts, Batch failures, results whose callback was lost), then
+ * the sweep of settled jobs' outputs. The sweep runs even where Batch is no longer configured: a job
+ * that ran before still leaves nothing behind.
+ */
+export async function runBatchPoll(now = new Date()): Promise<Required<PollOutcome>> {
+  const total: Required<PollOutcome> = {
+    checked: 0,
+    timedOut: 0,
+    failed: 0,
+    loaded: 0,
+    outputsCleared: 0,
+  };
   const rt = batchRuntime();
-  if (!rt) return total;
   for (const tenantId of await tenantsWithOpenBatchJobs())
     try {
-      const o = await pollTenant(tenantId, rt, now);
-      total.checked += o.checked;
-      total.timedOut += o.timedOut;
-      total.failed += o.failed;
-      total.loaded += o.loaded;
+      if (rt) {
+        const o = await pollTenant(tenantId, rt, now);
+        total.checked += o.checked;
+        total.timedOut += o.timedOut;
+        total.failed += o.failed;
+        total.loaded += o.loaded;
+      }
+      total.outputsCleared += await sweepJobOutputs(tenantId, now);
     } catch (e) {
       logError("video batch poll failed for a tenant", {
         tenant: tenantId,
@@ -102,7 +114,7 @@ export const batchPoll = api(
 );
 
 export const _videoBatchPoll = new CronJob("video-batch-poll", {
-  title: "Video analysis: reconcile AWS Batch jobs (timeouts, lost callbacks)",
+  title: "Video analysis: reconcile AWS Batch jobs (timeouts, lost callbacks, leftover outputs)",
   every: "10m",
   endpoint: batchPoll,
 });

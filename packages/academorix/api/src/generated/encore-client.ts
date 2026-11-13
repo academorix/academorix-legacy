@@ -11428,6 +11428,38 @@ export namespace safety {
         days: number[] | null
     }
 
+    /**
+     * What `sendEmergencyBroadcast` answers: the broadcast, and the sessions left as they were.
+     */
+    export interface SentEmergencyBroadcastWire {
+        notCancelled: SessionNotCancelledWire[]
+        id: string
+        kind: string
+        title: string
+        message: string
+        eventIds: string[]
+        sentBy: string
+        sentByName: string
+        sentAt: string
+        recipients: EmergencyRecipientWire[]
+        closedAt: string | null
+        rollCall: RollCallWire
+        sessions: SessionRefWire[]
+    }
+
+    /**
+     * A session `sendEmergencyBroadcast` was asked to cancel but did not. The alert went out first
+     * regardless; the console says "Alert sent. N sessions could not be cancelled".
+     * academy_read_only  the academy is read-only: cancelling releases units, grants make-ups and
+     * voids or credits pay-as-you-go orders (billing), so nothing is cancelled
+     * cancel_failed      scheduling refused or failed; `message` is its answer
+     */
+    export interface SessionNotCancelledWire {
+        eventId: string
+        reason: "academy_read_only" | "cancel_failed"
+        message: string
+    }
+
     export interface SessionRefWire {
         id: string
         title: string
@@ -12126,10 +12158,10 @@ export namespace safety {
     message: string
     eventIds: string[]
     /**
-     * Also cancel the sessions with the title as the reason.
+     * Also cancel the sessions with the title as the reason (never while read-only).
      */
     cancelSessions: boolean
-}): Promise<EmergencyBroadcastWire> {
+}): Promise<SentEmergencyBroadcastWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -12146,7 +12178,7 @@ export namespace safety {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/safety/emergency-broadcasts`, JSON.stringify(body), {headers})
-            return await resp.json() as EmergencyBroadcastWire
+            return await resp.json() as SentEmergencyBroadcastWire
         }
 
         public async sessionSafety(eventId: string): Promise<SessionSafetyWire> {

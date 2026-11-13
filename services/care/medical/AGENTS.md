@@ -6,7 +6,8 @@
 - Clinical notes are read / written only inside `withClinical`, after the permission check.
 - Every read path must call `auditRead`.
 - Read-only academy: reads are GETs and never refused; `updateMedicalCard`, `updateMedicalProfile`
-  (the emergency plan), `recordInjury`, `addInjuryEntry` and `recordClearance` carry
+  (immunisations, the emergency plan, clinical notes — medical staff only, inside `withClinical` —
+  and, when sent, the card), `recordInjury`, `addInjuryEntry` and `recordClearance` carry
   `tags: ["safety-always"]` (`lib/read-only.ts` SAFETY_ALWAYS, owner rule). The card prompt's
   "later" stays refused. A suspended academy refuses every call, reads too.
 - Injury timeline (`injury_entries`): diagnosis / treatment / media kinds are clinical — written

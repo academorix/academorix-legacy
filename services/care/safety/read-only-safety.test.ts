@@ -1,9 +1,9 @@
 import { PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
-import { notifications, safety } from "~encore/clients";
+import { notifications, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { idem } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
 import { soonSession } from "../../academy/scheduling/test-world";
 import { careWorld, code, type CareWorld } from "./test-world";
 
@@ -175,12 +175,93 @@ describe("read-only academy: child-safety acts keep working", () => {
     await safety.closeEmergencyBroadcast({ idempotencyKey: idem(), id: b.id }, ro(w.owner));
   });
 
-  it("a guardian's consent decision", async () => {
-    const v = await safety.setConsent(
-      { idempotencyKey: idem(), athleteId: adam, kind: "photo", granted: false },
+  it("consent: any withdrawal works; a new grant only for medical sharing", async () => {
+    // Granted while the academy could still write.
+    for (const kind of ["photo", "marketing"])
+      await safety.setConsent(
+        { idempotencyKey: idem(), athleteId: adam, kind, granted: true },
+        { authData: w.guardian },
+      );
+    const off = await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "marketing", granted: false },
       ro(w.guardian),
     );
-    expect(v.current.photo.granted).toBe(false);
+    expect(off.current.marketing.granted).toBe(false);
+    const med = await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "medical_sharing", granted: true },
+      ro(w.guardian),
+    );
+    expect(med.current.medical_sharing.granted).toBe(true);
+    for (const kind of [
+      "marketing",
+      "ai",
+      "video_analysis",
+      "leaderboard_name",
+      "skills_challenges",
+    ]) {
+      const e = await failure(
+        safety.setConsent(
+          { idempotencyKey: idem(), athleteId: adam, kind, granted: true },
+          ro(w.guardian),
+        ),
+      );
+      expect(e, kind).toMatchObject({ code: "failed_precondition", message: READ_ONLY_REASON });
+      expect(fields(e), kind).toEqual(READ_ONLY_FIELDS);
+    }
+    const now = await safety.consentCenter({ athleteId: adam }, { authData: w.guardian });
+    expect(now.current.marketing.granted).toBe(false);
+    expect(now.current.photo.granted).toBe(true);
+  });
+
+  it("return-to-play progress is recorded by the athlete's coach", async () => {
+    const inc = await safety.reportIncident(
+      {
+        idempotencyKey: idem(),
+        athleteId: adam,
+        eventId: null,
+        kind: "injury",
+        occurredAt: new Date(Date.now() - 3_600_000).toISOString(),
+        location: "Pitch 2",
+        bodyPart: "Head",
+        description: "Knock to the head in a tackle, dizzy afterwards.",
+        firstAidGiven: "Monitored",
+        suspectedConcussion: true,
+        outcome: "Collected by dad",
+      },
+      { authData: w.headCoach },
+    );
+    // Rest has to run its course first; the answer is the protocol's, not the read-only one.
+    const e = await failure(
+      safety.advanceRtp({ idempotencyKey: idem(), incidentId: inc.id }, ro(w.headCoach)),
+    );
+    expect(e).toMatchObject({ code: "failed_precondition" });
+    expect(fields(e)).not.toEqual(READ_ONLY_FIELDS);
+  });
+
+  it("an alert with 'cancel sessions' while read-only: sent, no session cancelled, listed", async () => {
+    const eventId = await soonSession(w, 55);
+    const b = await safety.sendEmergencyBroadcast(
+      {
+        idempotencyKey: idem(),
+        kind: "weather",
+        title: "Storm — stay inside",
+        message: "A storm is passing. Everyone stays in the clubhouse until it has gone.",
+        eventIds: [eventId],
+        cancelSessions: true,
+      },
+      ro(w.owner),
+    );
+    expect(b.notCancelled).toEqual([
+      { eventId, reason: "academy_read_only", message: expect.stringMatching(/read-only/) },
+    ]);
+    expect(
+      (await inbox(w.guardian)).some(
+        (n) => n.kind === "emergency_alert" && n.data.broadcastId === b.id,
+      ),
+    ).toBe(true);
+    expect((await scheduling.sessionInfo({ eventId }, { authData: w.owner })).event.status).toBe(
+      "scheduled",
+    );
   });
 
   it("set-up stays refused with today's read-only error", async () => {
@@ -224,6 +305,42 @@ describe("read-only academy: child-safety acts keep working", () => {
       .catch((x: unknown) => x);
     expect(e).toMatchObject({ code: "failed_precondition" });
     expect(fields(e)).toContainEqual({ field: "tenant_status", message: "academy_suspended" });
+  });
+});
+
+describe("an emergency alert never waits for a session cancel", () => {
+  it("a normal academy: one cancel fails, the alert still reaches families, the other is cancelled", async () => {
+    // A manager of the U10 team only: may send the alert (safety.manage) and cancel U10's session,
+    // but scheduling refuses to cancel U12's.
+    const manager = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("branch_manager", w.u10.path)],
+      name: "Mona Manager",
+    });
+    const later = await soonSession(w, 70);
+    const started = await soonSession(w, 75, { teamId: w.u12.id });
+    const b = await safety.sendEmergencyBroadcast(
+      {
+        idempotencyKey: idem(),
+        kind: "facility",
+        title: "Power cut — training stopped",
+        message: "The power is out. Training is stopped; collect your child from reception.",
+        eventIds: [started, later],
+        cancelSessions: true,
+      },
+      { authData: manager },
+    );
+    expect(b.notCancelled).toEqual([
+      { eventId: started, reason: "cancel_failed", message: expect.any(String) },
+    ]);
+    expect(
+      (await inbox(w.guardian)).some(
+        (n) => n.kind === "emergency_alert" && n.data.broadcastId === b.id,
+      ),
+    ).toBe(true);
+    const info = (eventId: string) => scheduling.sessionInfo({ eventId }, { authData: w.owner });
+    expect((await info(later)).event.status).toBe("cancelled");
+    expect((await info(started)).event.status).toBe("scheduled");
   });
 });
 

@@ -445,7 +445,14 @@ async function attachmentsFor(
   if (!fileIds?.length) return [];
   if (fileIds.length > 5)
     throw coded.invalidArgument("messaging_attach_up_to_5_files", "Attach up to 5 files");
-  const r = await files.attachFiles({ fileIds: [...fileIds], ownerId, readers });
+  // Only message uploads: a file uploaded for another purpose (a safety record, a document) is
+  // never laundered into a thread (files' `purposes` check).
+  const r = await files.attachFiles({
+    fileIds: [...fileIds],
+    ownerId,
+    readers,
+    purposes: ["message"],
+  });
   return r.files.map((f) => ({
     id: f.id,
     name: f.name,

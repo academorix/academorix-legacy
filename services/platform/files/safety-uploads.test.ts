@@ -7,15 +7,17 @@ import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { careFiles } from "./bucket";
+import { SAFETY_STORAGE_MARGIN_BYTES } from "./api";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
  * Owner rule (November 2026): child safety is never metered and never locked by a plan or by
  * billing. A safety record's file (pickup photo, incident attachment, safeguarding evidence,
- * medical media, signature: SAFETY_UPLOAD_PURPOSES) is uploaded even when the academy's storage
- * allowance is full, and while the academy is read-only; every other purpose behaves as before
- * (the storage refusal, the read-only refusal). Tenant B can't complete tenant A's upload.
+ * medical media: SAFETY_UPLOAD_PURPOSES) is uploaded even when the academy's storage allowance is
+ * full, up to SAFETY_STORAGE_MARGIN_BYTES above it, and while the academy is read-only; every other
+ * purpose behaves as before (the storage refusal, the read-only refusal). A signature file is an
+ * ordinary upload. Tenant B can't complete tenant A's upload.
  */
 
 let w: OpsWorld;
@@ -27,7 +29,11 @@ beforeAll(async () => {
   // Starter keeps 10 GB; fill it to exactly 100 % with kept (clean) files.
   await tenancy.setAcademyPlan({ plan: "starter", status: "active" }, { authData: w.owner });
   const allowance = 10 * 1024 ** 3;
-  const sizes = [...Array<number>(5).fill(INT_MAX), allowance - 5 * INT_MAX];
+  await keep([...Array<number>(5).fill(INT_MAX), allowance - 5 * INT_MAX]);
+});
+
+/** Kept (clean) files of these sizes in w's academy: storage used without real bytes. */
+async function keep(sizes: number[]) {
   await withTenant(await getOrm(), w.owner, async (em) => {
     for (const sizeBytes of sizes) {
       const id = newPublicId("file");
@@ -54,7 +60,7 @@ beforeAll(async () => {
     }
     await em.flush();
   });
-});
+}
 
 const ro = (a: AuthData) => ({ ...a, tenantReadOnly: true });
 const fields = (e: unknown) =>
@@ -107,11 +113,28 @@ describe("a full storage allowance never refuses a safety record", () => {
       [w.headCoach, "incident_attachment"],
       [w.headCoach, "safeguarding_evidence"],
       [w.owner, "medical_media"],
-      [w.guardian, "signature"],
     ] as const) {
       const done = await upload(who, purpose);
       expect(done, purpose).toMatchObject({ purpose, status: "scanning" });
     }
+  });
+});
+
+describe("signature files are ordinary uploads", () => {
+  it("a signature upload is refused at a full allowance like a document", async () => {
+    const e = await refusal(
+      files.requestUpload(
+        {
+          idempotencyKey: idem(),
+          purpose: "signature",
+          name: "s.png",
+          mime: "image/png",
+          sizeBytes: 5,
+        },
+        { authData: w.guardian },
+      ),
+    );
+    expect(fields(e)).toContainEqual({ field: "plan_limit", message: "storage" });
   });
 });
 
@@ -181,5 +204,29 @@ describe("a read-only academy uploads safety records only", () => {
       em.findOneOrFail(FileRow, { id: r.file.id as never }),
     );
     expect(row.status).toBe("pending");
+  });
+});
+
+describe("the safety margin is bounded", () => {
+  it("past the allowance plus the margin, a safety record gets the normal storage error", async () => {
+    // Fill the margin too (the earlier safety uploads were a few bytes).
+    await keep([SAFETY_STORAGE_MARGIN_BYTES]);
+    const e = await refusal(
+      files.requestUpload(
+        {
+          idempotencyKey: idem(),
+          purpose: "pickup_photo",
+          name: "photo.png",
+          mime: "image/png",
+          sizeBytes: 5,
+        },
+        { authData: w.guardian },
+      ),
+    );
+    expect(e).toMatchObject({ code: "failed_precondition" });
+    expect(fields(e)).toEqual([
+      { field: "plan_limit", message: "storage" },
+      { field: "code", message: "plan_storage_limit_reached" },
+    ]);
   });
 });

@@ -3,10 +3,14 @@
 - Never write another module's data. Check-in and pickup are safety's calls (`advanceSession`, `verifyPickup`);
   money is a commerce order; a decision is the owner's API under the caller's AuthData.
 - The desk records Arrived / Checked in only — never start or end a session.
-- Read-only academy: `deskCheckIn`, `deskVerifyPickup`, `stationLookup` and `stationCheckIn` carry
-  `tags: ["safety-always"]` (`lib/read-only.ts` SAFETY_ALWAYS, owner rule: check-in and pickup are
-  never locked by a plan or by billing), and so do safety's `advanceSession` / `verifyPickup` they
-  call. Visitors, day passes, the till and approvals stay refused. Suspended refuses them all.
+- Read-only academy: `deskCheckIn`, `deskVerifyPickup`, `stationLookup`, `stationCheckIn` and the
+  visitor log (`checkInVisitor`, `checkOutVisitor`, `assignVisitorEscort`: who is on site with the
+  children) carry `tags: ["safety-always"]` (`lib/read-only.ts` SAFETY_ALWAYS, owner rule: check-in
+  and pickup are never locked by a plan or by billing), and so do safety's `advanceSession` /
+  `verifyPickup` they call (an internal call to an exposed endpoint runs its guard too). Day
+  passes, the till and approvals stay refused. Suspended refuses them all. A write-scoped academy
+  API key and a support session acting as a member get the same reach as that person while
+  read-only.
 - Visitor and day-pass names are display names only; audit payloads carry the badge and
   purpose, never the name. The retention cron is the only thing that edits a signed-out entry.
 - `desk_tenants` is the one global table (tenant public ids for the cron). Keep it id-only.

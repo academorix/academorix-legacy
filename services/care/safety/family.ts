@@ -22,6 +22,7 @@ import { warn } from "encore.dev/log";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { readOnlyError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
 import { consentChanged } from "./events";
 import { idempotencyStore } from "./cache";
@@ -532,6 +533,15 @@ export const consentCenter = api(
     }),
 );
 
+/**
+ * While the academy is read-only (lib/read-only.ts SAFETY_ALWAYS) a WITHDRAWAL of any consent
+ * always goes through, but a new GRANT only for the kinds that are child safety: `medical_sharing`
+ * (the on-duty coach may see allergies, conditions and emergency contacts). Photos, video,
+ * marketing, AI, video analysis, data sharing, leaderboard names and skills challenges get the
+ * read-only answer, as before. (Pickup photos need no consent kind.)
+ */
+const READ_ONLY_GRANTABLE: ReadonlySet<string> = new Set<ConsentCenterKind>(["medical_sharing"]);
+
 export const setConsent = api(
   {
     expose: true,
@@ -549,6 +559,12 @@ export const setConsent = api(
   }): Promise<ConsentCenterWire> =>
     guard(async () => {
       const a = tenantCaller();
+      if (
+        a.tenantReadOnly === true &&
+        (!(CONSENT_CENTER_KINDS as readonly string[]).includes(req.kind) ||
+          (req.granted && !READ_ONLY_GRANTABLE.has(req.kind)))
+      )
+        throw readOnlyError();
       const out = await write(a, "setConsent", req.idempotencyKey, async (em) => {
         if (!(CONSENT_CENTER_KINDS as readonly string[]).includes(req.kind))
           throw coded.invalidArgument("safety_unknown_consent", "Unknown consent");

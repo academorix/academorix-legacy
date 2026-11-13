@@ -1,10 +1,13 @@
 import { PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
-import { messaging, notifications, safety } from "~encore/clients";
+import { fromPublicId } from "@academorix/db";
+import { files, messaging, notifications, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
 import { careWorld, code, type CareWorld } from "../../care/safety/test-world";
+import { careFiles } from "../../platform/files/bucket";
+import { onFileUploaded } from "../../platform/files/scan";
 
 /*
  * Owner rule (November 2026): safeguarding is never locked by a plan or by billing. While the
@@ -58,6 +61,53 @@ describe("read-only academy: reporting a message still reaches the DSL", () => {
       { field: PLAN_STATUS_FIELD, message: "read_only" },
       { field: "code", message: "academy_read_only" },
     ]);
+  });
+
+  it("a thread attaches message uploads only: a safety record is refused", async () => {
+    const up = await files.requestUpload(
+      {
+        idempotencyKey: idem(),
+        purpose: "incident_attachment",
+        name: "knee.png",
+        mime: "image/png",
+        sizeBytes: 5,
+      },
+      { authData: w.headCoach },
+    );
+    const key = `${fromPublicId("tenant", w.tenantId)}/${fromPublicId("file", up.file.id)}`;
+    await careFiles.upload(key, Buffer.from("12345"), { contentType: "image/png" });
+    await files.completeUpload(
+      { idempotencyKey: idem(), fileId: up.file.id },
+      { authData: w.headCoach },
+    );
+    await onFileUploaded({
+      version: 1,
+      dedupeKey: `x-${up.file.id}`,
+      tenantId: w.tenantId,
+      fileId: up.file.id,
+      purpose: "incident_attachment",
+      ownerId: null,
+      mime: "image/png",
+      sizeBytes: 5,
+      occurredAt: new Date().toISOString(),
+    });
+    const e = await messaging
+      .startThread(
+        {
+          idempotencyKey: idem(),
+          subject: "Photo",
+          userIds: [w.guardian.userID],
+          body: "See attached",
+          fileIds: [up.file.id],
+        },
+        { authData: w.headCoach },
+      )
+      .catch((x: unknown) => x);
+    expect(e).toMatchObject({ code: "invalid_argument" });
+    expect(fields(e)).toContainEqual({
+      field: "code",
+      message: "files_file_was_uploaded_for_something_else",
+    });
   });
 
   it("tenant isolation: read-only tenant B can't report tenant A's message", async () => {

@@ -55,6 +55,7 @@ import { regionalPlanPrice } from "./region-price";
 import { loadNames } from "./names";
 import { familyInvoicesOn } from "./settings-read";
 import { expireCredit } from "./wallet";
+import { mayIssueNewInvoices } from "./billing-pause";
 import { releaseSuspendedReservations } from "./entitlements/suspension";
 import { expireUnits, noticeExpiringUnits } from "./entitlements/expiry";
 import { grantAllowanceForCycle } from "./entitlements/units";
@@ -403,25 +404,6 @@ export async function alertBlockedIssuers(tenantId: string, day: string): Promis
       tenant: tenantId,
       error: e instanceof Error ? e.message : "unknown",
     });
-  }
-}
-
-/**
- * May the cron issue NEW invoices (renewals, late fees) for this academy? Not while it is suspended,
- * read-only (trial lapsed, closing) or unpaid past the read-only threshold: the academy cannot act on
- * a new invoice, and the family should not be billed by a paused academy. Money coming IN is never
- * paused (see `READ_ONLY_EXEMPT` on the payment endpoints). An unreadable state does not stop billing.
- */
-export async function mayIssueNewInvoices(tenantId: string): Promise<boolean> {
-  try {
-    const s = await tenancy.planState({ tenantId });
-    return !(s.readOnly || s.suspended || s.staffReadOnly);
-  } catch (e) {
-    warn("plan state unreadable; billing goes on", {
-      tenant: tenantId,
-      error: e instanceof Error ? e.message : "unknown",
-    });
-    return true;
   }
 }
 

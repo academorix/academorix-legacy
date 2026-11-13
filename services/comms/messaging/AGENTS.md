@@ -5,6 +5,8 @@
 - Read-only academy: only `reportMessage` (a safeguarding concern for the DSL rota) carries
   `tags: ["safety-always"]` (`lib/read-only.ts` SAFETY_ALWAYS); sending, starting threads and the
   rest stay refused.
+- Attachments are `message` uploads only (`attachmentsFor` passes `purposes: ["message"]` to
+  files' `attachFiles`): a safety record or a document can't be attached to a thread.
 - Edits never overwrite (2.70): the original stays on `messages` (its trigger still forbids
   UPDATE) and each edit is a `message_edits` row; only the sender, inside the academy's
   `messaging.editWindowMinutes` (default 15, 0 = off).

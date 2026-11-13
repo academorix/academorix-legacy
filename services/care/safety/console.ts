@@ -99,6 +99,8 @@ import type {
   CredentialRowWire,
   EmergencyBroadcastWire,
   EmergencyCandidateWire,
+  SentEmergencyBroadcastWire,
+  SessionNotCancelledWire,
   IncidentWire,
   RatioRuleWire,
   SafeguardingCaseDetailWire,
@@ -1072,9 +1074,9 @@ export const sendEmergencyBroadcast = api(
     title: string;
     message: string;
     eventIds: string[];
-    /** Also cancel the sessions with the title as the reason. */
+    /** Also cancel the sessions with the title as the reason (never while read-only). */
     cancelSessions: boolean;
-  }): Promise<EmergencyBroadcastWire> =>
+  }): Promise<SentEmergencyBroadcastWire> =>
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "safety.manage", null);
@@ -1082,7 +1084,6 @@ export const sendEmergencyBroadcast = api(
         throw coded.invalidArgument("safety_choose_kind_of_alert", "Choose the kind of alert");
       const sessions: Session[] = [];
       for (const id of req.eventIds) sessions.push(await sessionOr404(id));
-      const recipientIds: string[] = [];
       const out = await write(a, "sendEmergencyBroadcast", req.idempotencyKey, async (em) => {
         await rememberCaller(em, a, "staff");
         const recipients = await recipientsFor(em, req.eventIds);
@@ -1106,7 +1107,6 @@ export const sendEmergencyBroadcast = api(
           closedAt: null,
         });
         for (const r of recipients) {
-          recipientIds.push(r.userId);
           em.create(RecipientRow, {
             broadcastId: b.id as never,
             userId: r.userId as never,
@@ -1132,14 +1132,10 @@ export const sendEmergencyBroadcast = api(
         await em.flush();
         return broadcastView(em, b);
       });
-      if (req.cancelSessions)
-        for (const s of sessions)
-          if (s.event.status === "scheduled")
-            await scheduling.cancelSession({
-              idempotencyKey: `emb-${out.id}-${s.event.id}`.slice(0, 128),
-              eventId: s.event.id,
-              reason: out.title,
-            });
+      // The alert goes out FIRST, whatever happens to the sessions afterwards. Recipients come from
+      // the stored broadcast, so a retry with the same key (a replay) sends again; the intents are
+      // keyed per broadcast and recipient, so nobody hears it twice.
+      const recipientIds = out.recipients.map((r) => r.userId);
       await notify(
         emergencyAlertIntents({
           broadcastId: out.id,
@@ -1158,7 +1154,41 @@ export const sendEmergencyBroadcast = api(
         severity: out.kind,
         recipientUserIds: recipientIds,
       });
-      return out;
+      const notCancelled: SessionNotCancelledWire[] = [];
+      if (req.cancelSessions)
+        for (const s of sessions) {
+          if (s.event.status !== "scheduled") continue;
+          // Read-only (lib/read-only.ts SAFETY_ALWAYS): the alert is child safety, the cancel is
+          // not — it releases units, grants make-ups and voids or credits pay-as-you-go orders.
+          if (a.tenantReadOnly === true) {
+            notCancelled.push({
+              eventId: s.event.id,
+              reason: "academy_read_only",
+              message:
+                "The academy is read-only, so this session was not cancelled. Cancel it from the schedule once a plan is active.",
+            });
+            continue;
+          }
+          // Best effort, one session at a time: a refusal never takes the alert or the other
+          // sessions with it.
+          try {
+            await scheduling.cancelSession({
+              idempotencyKey: `emb-${out.id}-${s.event.id}`.slice(0, 128),
+              eventId: s.event.id,
+              reason: out.title,
+            });
+          } catch (e) {
+            notCancelled.push({
+              eventId: s.event.id,
+              reason: "cancel_failed",
+              message:
+                e instanceof Error && e.message
+                  ? e.message
+                  : "This session couldn't be cancelled. Cancel it from the schedule.",
+            });
+          }
+        }
+      return { ...out, notCancelled };
     }),
 );
 

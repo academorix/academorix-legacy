@@ -72,18 +72,41 @@ describe("read-only academy: the desk and the station keep checking children in 
     ).toBe(true);
   });
 
-  it("the visitor log stays refused with today's read-only error", async () => {
+  it("the visitor log works (who is on site); day passes stay refused with today's error", async () => {
+    const v = await frontdesk.checkInVisitor(
+      {
+        idempotencyKey: idem(),
+        name: "Ahmed K.",
+        company: "CoolAir",
+        purpose: "contractor",
+        hostName: "Facilities",
+        area: "Pool deck",
+      },
+      ro(w.frontDesk),
+    );
+    await frontdesk.assignVisitorEscort(
+      { idempotencyKey: idem(), visitorId: v.id, escortUserId: w.frontDesk.userID },
+      ro(w.frontDesk),
+    );
+    const out = await frontdesk.checkOutVisitor(
+      { idempotencyKey: idem(), visitorId: v.id },
+      ro(w.frontDesk),
+    );
+    expect(out.outAt).toBeTruthy();
+
     const e = await frontdesk
-      .checkInVisitor(
+      .saveDayPassVenue(
         {
           idempotencyKey: idem(),
-          name: "Ahmed K.",
-          company: "CoolAir",
-          purpose: "contractor",
-          hostName: "Facilities",
-          area: "Pool deck",
+          branchScopeId: w.branch.id,
+          branchName: "Downtown",
+          name: "Tennis courts — casual play",
+          dailyCapacity: 2,
+          priceMinor: 7500,
+          currency: "AED",
+          minUnaccompaniedAge: 12,
         },
-        ro(w.frontDesk),
+        ro(w.owner),
       )
       .catch((x: unknown) => x);
     expect(e).toMatchObject({ code: "failed_precondition", message: READ_ONLY_REASON });

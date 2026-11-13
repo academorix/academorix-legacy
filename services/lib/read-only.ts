@@ -19,24 +19,32 @@ import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-
  *
  *   - Whether the tenant is read-only is resolved once per request by the authHandler
  *     (`AuthData.tenantReadOnly`, from tenancy's plan record) — never from client input.
- *   - A write is any exposed, authenticated call whose method is not GET / HEAD / OPTIONS.
- *     Internal service-to-service calls are not checked here: they run inside a request that
- *     already passed (or was refused at) the edge, or inside system jobs.
+ *   - A write is any call to an EXPOSED, authenticated endpoint whose method is not GET / HEAD /
+ *     OPTIONS. That includes a service-to-service call to an exposed endpoint: Encore runs an
+ *     endpoint's middleware on internal calls too, with the caller's AuthData (so a safety act
+ *     that calls another service's exposed write is refused there unless that one is tagged too).
+ *     Internal endpoints (`expose: false`) and Pub/Sub subscriptions are never checked here.
  *   - Endpoints tagged READ_ONLY_EXEMPT stay open: choosing a plan (the way out).
  *   - Endpoints tagged SAFETY_ALWAYS stay open too (owner rule, November 2026: child safety is
  *     never metered and never locked by a plan or by billing — "registers, check-in, pickup,
  *     safeguarding, medical, incidents, emergency alerts and their messages"). Only the acts
  *     themselves carry it: marking and correcting a register, check-in / arrival at the desk,
  *     station, gate or by the coach, pickup release and code checks (a blocked pickup included),
- *     a guardian's pickup codes and revocations, raising a safeguarding concern and the DSL's
- *     case actions, incident and injury reports, return-to-play clearance and sign-off,
- *     emergency broadcasts and roll-call acknowledgements, the medical card and emergency plan,
- *     a guardian's consent decisions, and the upload of a safety record's file (files checks the
- *     purpose itself). Set-up and administration in the same services (session templates,
- *     ratio / pickup / autonomy settings, credentials, exports, imports) stay refused. The
- *     notifications those acts send are internal `emitIntents` calls, which this guard never
- *     sees. The tag lifts the read-only refusal only: auth, permissions, RLS and SUSPENDED are
- *     unchanged.
+ *     a guardian's pickup codes and revocations, the visitor log (who is on site, escorts),
+ *     raising a safeguarding concern and the DSL's case actions, incident and injury reports,
+ *     return-to-play progress, clearance and sign-off, emergency broadcasts and roll-call
+ *     acknowledgements, the medical card and profile (emergency plan), a guardian's consent
+ *     WITHDRAWALS (and a medical-sharing grant: `setConsent`), registering a phone for push (so
+ *     an emergency alert reaches a new device), and the upload of a safety record's file (files
+ *     checks the purpose itself). Set-up and administration in the same services (session
+ *     templates, ratio / pickup / autonomy settings, credentials, exports, imports) stay refused.
+ *     A tagged act must not move money: commerce raises no new invoice for a paused academy
+ *     (`money/commerce/billing-pause.ts`) and an emergency alert cancels no session while
+ *     read-only. Its notices are internal `emitIntents` calls and Pub/Sub, which this guard does
+ *     not check. The tag lifts the read-only refusal only: auth, permissions, RLS and SUSPENDED
+ *     are unchanged. So a write-scoped academy API key (where the service admits keys: not safety,
+ *     medical or messaging, which mount `humanOnly`) and a support session acting as a member reach
+ *     these acts exactly as that person would.
  *   - A SUSPENDED academy (a platform operator's decision: tenancy `status = suspended`, read
  *     into `AuthData.tenantStatus`) has every call refused — reads too — with
  *     `failed_precondition` and `{ field: "tenant_status", message: "academy_suspended" }`.

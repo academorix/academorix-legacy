@@ -863,7 +863,13 @@ async function incidentStaffIntents(
 }
 
 export const advanceRtp = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/incidents/:incidentId/rtp" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/safety/incidents/:incidentId/rtp",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     incidentId: string;

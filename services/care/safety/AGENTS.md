@@ -11,11 +11,21 @@
 - Read-only academy (trial ended, or unpaid past the dunning threshold): the safety acts carry
   `tags: ["safety-always"]` (`lib/read-only.ts` SAFETY_ALWAYS, owner rule: child safety is never
   locked by a plan or by billing) and keep working: `advanceSession`, `verifyPickup`,
-  `reportIncident`, `raiseConcern`, `updateSafeguardingCase`, `recordRtpClearance`,
+  `reportIncident`, `advanceRtp`, `raiseConcern`, `updateSafeguardingCase`, `recordRtpClearance`,
   `sendEmergencyBroadcast`, `closeEmergencyBroadcast`, `revokePickupPerson`, `issuePickupCode`,
-  `cancelPickupCode`, `setConsent`, `signOffIncident`, `acknowledgeEmergency`. Settings, credentials,
-  `savePickupPerson` and `advanceRtp` stay refused. Never tag set-up or administration; a new tag
-  is added to the pinned list in `lib/read-only.test.ts`. A suspended academy refuses them all.
+  `cancelPickupCode`, `setConsent`, `signOffIncident`, `acknowledgeEmergency`. Settings, credentials
+  and `savePickupPerson` stay refused (the owner hasn't decided on adding collectors). Never tag
+  set-up or administration; a new tag is added to the pinned list in `lib/read-only.test.ts`. A
+  suspended academy refuses them all.
+  - `setConsent` while read-only: a withdrawal of any kind goes through; a new grant only for
+    `medical_sharing` (photos, video, marketing, AI, video analysis, data sharing, leaderboard
+    names and skills challenges get the read-only answer).
+  - `sendEmergencyBroadcast` sends the alert (intents + `safety-alert`) BEFORE any session is
+    cancelled, in every state. Cancelling is best effort per session (a refusal is listed in
+    `notCancelled` with `cancel_failed`, never thrown), and while read-only no session is cancelled
+    at all (`academy_read_only`: a cancel releases units, grants make-ups and voids or credits
+    pay-as-you-go orders). Remember: an internal call to another service's EXPOSED write runs that
+    service's read-only guard with the caller's AuthData.
 
 ## PII
 

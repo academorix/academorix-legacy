@@ -297,7 +297,11 @@ async function currentMode(tx: Tx): Promise<ExtrasMode> {
  * it back when a correction made the mark non-chargeable. Idempotent on the extra's key.
  * Returns the extra's status after, or null when there is none.
  */
-export async function applyExtraMark(tx: Tx, m: ExtraMark): Promise<ExtraStatus | null> {
+export async function applyExtraMark(
+  tx: Tx,
+  m: ExtraMark,
+  gate: { billing: boolean } = { billing: true },
+): Promise<ExtraStatus | null> {
   const athlete = tryFromPublicId("athlete", m.athleteId);
   const session = tryFromPublicId("event", m.eventId);
   if (!athlete || !session) return null;
@@ -320,13 +324,19 @@ export async function applyExtraMark(tx: Tx, m: ExtraMark): Promise<ExtraStatus 
   const authorizations = payer
     ? await authorizationsOf(tx, athlete, payer, attendedOn.slice(0, 7))
     : [];
-  const t = extraTreatment({
+  const treated = extraTreatment({
     mode,
     payerKnown: payer !== null,
     amountMinor: price?.amountMinor ?? null,
     eventId: session,
     authorizations,
   });
+  // A paused academy (read-only, unpaid past the threshold, suspended) raises no new invoice: an
+  // extra that would be invoiced at once waits for staff review instead (`consumption.ts`).
+  const t =
+    !gate.billing && treated.status === "invoiced"
+      ? { ...treated, status: "pending_review" as const }
+      : treated;
   const id = row?.id ?? fromPublicId("extraSession", newPublicId("extraSession"));
   const now = tx.now.toISOString();
   if (row)

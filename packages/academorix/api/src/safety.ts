@@ -379,6 +379,22 @@ export interface EmergencyBroadcastView extends EmergencyBroadcast {
   sessions: readonly SessionRef[];
 }
 
+/**
+ * A session the alert asked to cancel that stayed as it was (only on `sendEmergencyBroadcast`'s
+ * answer). The alert itself was sent first. `academy_read_only`: nothing is cancelled while the
+ * academy is read-only (cancelling moves money); `cancel_failed`: scheduling's answer is `message`.
+ */
+export interface SessionNotCancelled {
+  eventId: Id<"event">;
+  reason: "academy_read_only" | "cancel_failed";
+  message: string;
+}
+
+/** `sendEmergencyBroadcast`'s answer: "Alert sent. N sessions could not be cancelled". */
+export interface SentEmergencyBroadcastView extends EmergencyBroadcastView {
+  notCancelled?: readonly SessionNotCancelled[];
+}
+
 export interface SendEmergencyInput extends Idempotent {
   kind: EmergencyKind;
   title: string;
@@ -529,6 +545,6 @@ export interface SafetyApi {
   ): Promise<IncidentView>;
   emergencyCandidates(): Promise<readonly EmergencyCandidate[]>;
   emergencyBroadcasts(): Promise<readonly EmergencyBroadcastView[]>;
-  sendEmergencyBroadcast(input: SendEmergencyInput): Promise<EmergencyBroadcastView>;
+  sendEmergencyBroadcast(input: SendEmergencyInput): Promise<SentEmergencyBroadcastView>;
   closeEmergencyBroadcast(input: Idempotent & { id: string }): Promise<EmergencyBroadcastView>;
 }

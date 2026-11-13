@@ -2,10 +2,16 @@
 
 - Never return a `care-files` URL other than a freshly signed one; never make `care-files` public.
 - Safety records (`SAFETY_UPLOAD_PURPOSES` in `api.ts`: `pickup_photo`, `incident_attachment`,
-  `safeguarding_evidence`, `medical_media`, `signature`; owner rule: child safety is never metered
-  or locked by billing) are never refused for a full storage allowance, and while the academy is
-  read-only `requestUpload` / `completeUpload` (tagged `safety-always`) accept them and refuse every
-  other purpose with the read-only error, as before. Their bytes still count toward the allowance.
+  `safeguarding_evidence`, `medical_media`; owner rule: child safety is never metered or locked by
+  billing) may go past a full storage allowance by at most `SAFETY_STORAGE_MARGIN_BYTES` (1 GB per
+  academy, on the whole stored total; `assertRoomFor`), then get the normal storage error. While
+  the academy is read-only `requestUpload` / `completeUpload` (tagged `safety-always`) accept them
+  and refuse every other purpose with the read-only error, as before. Their bytes count toward the
+  allowance. A write-scoped academy API key and a support session acting as a member get the same
+  reach as that person while read-only.
+- `attachFiles` takes `purposes`: messaging passes `["message"]`, documents `["document"]`; any
+  other purpose is `files_file_was_uploaded_for_something_else`. Owners that check the purpose
+  themselves (`fileInfo`: safety, medical) may omit it.
 - The one public bucket is `brand-assets` (owner decision 2026-10-11 #2, row 15.31): only a `clean`
   `brand_logo` attached to its academy is copied there (`brand-assets.ts`, from `attachFiles` and the
   scan verdict). Never put any other purpose in it.

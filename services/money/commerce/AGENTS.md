@@ -6,6 +6,12 @@
   unique posting key; stage audit + events with `tx.audit` / `tx.emit` (outbox), never publish
   directly from a handler.
 - Refund / expense / payroll approvals are four-eyes; the domain's `*Blocker` functions decide.
+- A paused academy (read-only, unpaid past the threshold, suspended: `billing-pause.ts`
+  `mayIssueNewInvoices`) issues no NEW invoice. Registers stay open then (child safety), so the
+  attendance consumers (`entitlements/consumption.ts`) still consume units exactly as usual, but an
+  extra that would be invoiced at once waits in `pending_review` (Finance > Exceptions) and a
+  pay-as-you-go session stays `consumed` / `forfeited` with no `payg:<booking>` order. Nothing
+  catches those PAYG sessions up yet (follow-up: a sweep over such fundings once billing resumes).
 - Academorix Pay is DIRECT charges (ADR 0006): every Stripe object of a family payment is created
   ON the academy's connected account (`Stripe-Account`), taken from its `connect_accounts` row —
   never from request input. A Connect event (`event.account`) only touches the academy owning that

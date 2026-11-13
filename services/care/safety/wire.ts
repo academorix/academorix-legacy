@@ -477,6 +477,24 @@ export interface EmergencyBroadcastWire {
   sessions: SessionRefWire[];
 }
 
+/**
+ * A session `sendEmergencyBroadcast` was asked to cancel but did not. The alert went out first
+ * regardless; the console says "Alert sent. N sessions could not be cancelled".
+ *   academy_read_only  the academy is read-only: cancelling releases units, grants make-ups and
+ *                      voids or credits pay-as-you-go orders (billing), so nothing is cancelled
+ *   cancel_failed      scheduling refused or failed; `message` is its answer
+ */
+export interface SessionNotCancelledWire {
+  eventId: string;
+  reason: "academy_read_only" | "cancel_failed";
+  message: string;
+}
+
+/** What `sendEmergencyBroadcast` answers: the broadcast, and the sessions left as they were. */
+export interface SentEmergencyBroadcastWire extends EmergencyBroadcastWire {
+  notCancelled: SessionNotCancelledWire[];
+}
+
 export interface EmergencyCandidateWire {
   session: SessionRefWire;
   recipients: number;

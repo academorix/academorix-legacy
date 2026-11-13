@@ -7,7 +7,10 @@
 - Read-only academy: taking and correcting a register is child safety (owner rule) and stays open
   — `saveAttendance`, `markAthlete`, `correctMark` and the gate `checkIn` carry
   `tags: ["safety-always"]` (`lib/read-only.ts` SAFETY_ALWAYS). Send-back / lock, credentials,
-  gates and the history import stay refused. A suspended academy refuses them all.
+  gates and the history import stay refused. A suspended academy refuses them all. A write-scoped
+  academy API key and a support session acting as a member get the same reach as that person while
+  read-only. Commerce bills nothing for these marks while the academy is paused: units are consumed
+  as usual, but no extra or pay-as-you-go invoice is raised (`money/commerce/billing-pause.ts`).
 - Per-athlete marks (`markAthlete`, the offline queue's unit) carry `observedAt`, the device's time
   for the mark. `marks.observed_at` keeps the newest observation; an older mark that says something
   else is `aborted` (no write, no outcome published), one that agrees is a no-op. A register save

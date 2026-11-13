@@ -177,6 +177,46 @@ describe("review queue", () => {
     expect(d.file?.url).toBeNull();
   });
 
+  it("only a document upload can be attached: a safety record is refused", async () => {
+    const up = await files.requestUpload(
+      {
+        idempotencyKey: idem(),
+        purpose: "pickup_photo",
+        name: "grandpa.jpg",
+        mime: "image/jpeg",
+        sizeBytes: 5,
+      },
+      { authData: w.guardian },
+    );
+    const key = `${fromPublicId("tenant", w.W.tenantId)}/${fromPublicId("file", up.file.id)}`;
+    await careFiles.upload(key, Buffer.from("12345"), { contentType: "image/jpeg" });
+    await files.completeUpload(
+      { idempotencyKey: idem(), fileId: up.file.id },
+      { authData: w.guardian },
+    );
+    await onFileUploaded({
+      version: 1,
+      dedupeKey: "x-safety",
+      tenantId: w.W.tenantId,
+      fileId: up.file.id,
+      purpose: "pickup_photo",
+      ownerId: null,
+      mime: "image/jpeg",
+      sizeBytes: 5,
+      occurredAt: new Date().toISOString(),
+    });
+    const e = await documents
+      .attachDocumentFile(
+        { idempotencyKey: idem(), documentId: w.documentId, fileId: up.file.id },
+        { authData: w.guardian },
+      )
+      .catch((x: unknown) => x);
+    expect(e).toMatchObject({ code: "invalid_argument" });
+    expect(
+      (e as { details?: { fields?: { field: string; message: string }[] } }).details?.fields,
+    ).toContainEqual({ field: "code", message: "files_file_was_uploaded_for_something_else" });
+  });
+
   it("expiry reminders go once per threshold", async () => {
     // people's own document-changed events reach this service through its subscription some time
     // after the world is built, and a changed expiry resets a document's reminders (api.ts). Wait

@@ -33,6 +33,7 @@ import {
   type SessionBookingChangedV1,
   type SessionChangedV1,
 } from "../../../academy/scheduling/events";
+import { mayIssueNewInvoices } from "../billing-pause";
 import { systemActor, writeOp, type Tx } from "../op";
 import { recogniseDraws, reverseRecognitions } from "./deferred";
 import { applyExtraMark } from "./extras";
@@ -294,10 +295,28 @@ const paygOf = (f: FundingRow) => ({
 });
 
 /**
+ * Whether this message may raise NEW charges (an extra's invoice, a pay-as-you-go invoice). False
+ * while the academy is read-only, unpaid past the threshold or suspended (`mayIssueNewInvoices`):
+ * a register marked then (child safety, `safety-always`) still consumes units exactly as today, but
+ * the family is not billed by a paused academy. What is held:
+ *   - an extra that would be invoiced at once waits in `pending_review` (the Finance > Exceptions
+ *     queue) for staff to approve, waive or void once the academy can write again;
+ *   - a pay-as-you-go session stays `consumed` / `forfeited` with no `payg:<booking>` order (the
+ *     order's absence is the record; see `raisePaygInvoice`, which raises it once when called).
+ */
+export interface BillingGate {
+  billing: boolean;
+}
+
+/**
  * Apply one attendance outcome to the athlete's funding on that session. The funding is the
  * live one (held / reserved), or the one an earlier revision already moved.
  */
-export async function applyAttendance(tx: Tx, msg: AttendanceMessage): Promise<AttendanceApplied> {
+export async function applyAttendance(
+  tx: Tx,
+  msg: AttendanceMessage,
+  gate: BillingGate = { billing: true },
+): Promise<AttendanceApplied> {
   const session = tryFromPublicId("event", msg.eventId);
   const athlete = tryFromPublicId("athlete", msg.athleteId);
   if (!session || !athlete) return "no_booking";
@@ -319,7 +338,7 @@ export async function applyAttendance(tx: Tx, msg: AttendanceMessage): Promise<A
     // E.16: nothing reserved the seat. Units the athlete still has cover a chargeable mark first
     // (`consume_direct`); only what they can't cover is an extra. A corrected mark takes both back.
     if ((await applyDirectDraw(tx, msg, athlete, session)) === "covered") return "consumed";
-    await applyExtraMark(tx, msg);
+    await applyExtraMark(tx, msg, gate);
     return "no_booking";
   }
   const f = await fundingForUpdate(tx, ids[0].id);
@@ -383,9 +402,9 @@ export async function applyAttendance(tx: Tx, msg: AttendanceMessage): Promise<A
     if (
       (move === "consume" || move === "forfeit") &&
       paygInvoiceMoment(policyOf(f)) === "attendance"
-    )
-      await raisePaygInvoice(tx, paygOf(f));
-    else if (move === "release") await settlePaygOnCancel(tx, f.booking_id, "family", "release");
+    ) {
+      if (gate.billing) await raisePaygInvoice(tx, paygOf(f));
+    } else if (move === "release") await settlePaygOnCancel(tx, f.booking_id, "family", "release");
   }
   // E.36: an excused absence that gave the units back may also earn a make-up lot; a correction
   // to another mark takes an unused one back. Keyed per athlete and session, so replays post once.
@@ -499,12 +518,15 @@ async function applyDirectDraw(
 
 const AFTER = { consume: "consumed", forfeit: "forfeited", release: "released" } as const;
 
-const attendanceOp = (msg: AttendanceMessage, op: string) =>
-  writeOp(
+const attendanceOp = async (msg: AttendanceMessage, op: string) => {
+  // Read before the transaction: no service call while a connection is held.
+  const gate = { billing: await mayIssueNewInvoices(msg.tenantId) };
+  return writeOp(
     systemActor(msg.tenantId, "Attendance"),
     { op, key: `att:${msg.attendanceEventId}`, request: msg },
-    (tx) => applyAttendance(tx, msg),
+    (tx) => applyAttendance(tx, msg, gate),
   );
+};
 
 export const onAttendanceRecorded = (msg: AttendanceRecordedV1) =>
   attendanceOp(msg, "consumeAttendance").then(() => undefined);
@@ -532,6 +554,7 @@ export const _attendanceCorrected = new Subscription(
 export async function applyBookingCancelled(
   tx: Tx,
   msg: Pick<SessionBookingChangedV1, "bookingId" | "at" | "fundedNotice">,
+  gate: BillingGate = { billing: true },
 ): Promise<"released" | "forfeited" | "noop"> {
   const booking = tryFromPublicId("sessionBooking", msg.bookingId);
   if (!booking) return "noop";
@@ -565,8 +588,9 @@ export async function applyBookingCancelled(
   if (units === "forfeit" && f.draws.length)
     await recogniseDraws(tx, f.draws, `recognise:forfeit:${booking}`);
   if (f.source === "payg") {
-    // A forfeited PAYG session is still owed: invoice it now if the mode waits for attendance.
-    if (units === "forfeit" && paygInvoiceMoment(policyOf(f)) === "attendance")
+    // A forfeited PAYG session is still owed: invoice it now if the mode waits for attendance
+    // (held while the academy is paused, as at attendance).
+    if (gate.billing && units === "forfeit" && paygInvoiceMoment(policyOf(f)) === "attendance")
       await raisePaygInvoice(tx, paygOf(f));
     await settlePaygOnCancel(tx, f.booking_id, "family", units);
   }
@@ -649,10 +673,11 @@ export async function onSessionBookingChanged(msg: SessionBookingChangedV1): Pro
     return;
   }
   if (msg.kind !== "cancelled") return;
+  const gate = { billing: await mayIssueNewInvoices(msg.tenantId) };
   await writeOp(
     systemActor(msg.tenantId, "Session booking"),
     { op: "cancelBookingUnits", key: msg.dedupeKey, request: msg },
-    (tx) => applyBookingCancelled(tx, msg),
+    (tx) => applyBookingCancelled(tx, msg, gate),
   );
 }
 

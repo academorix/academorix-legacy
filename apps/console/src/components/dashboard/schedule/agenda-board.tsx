@@ -46,7 +46,7 @@ export function SessionMarks({ session }: { session: BoardSession }) {
   return (
     <span className="inline-flex shrink-0 items-center gap-0.5">
       {session.series ? (
-        <ArrowsRotateRight aria-label={session.series.label} className="size-3 opacity-70" />
+        <ArrowsRotateRight aria-label={session.series.label} className="size-3 text-muted" />
       ) : null}
       {block ? (
         <CircleExclamation
@@ -220,12 +220,14 @@ export function AgendaBoard({
                       const s = byId.get(e.id);
                       return (
                         <Agenda.MonthEvent key={e.id} event={e}>
+                          {/* Pro paints month text in the sport colour (2.4–3.5:1 in light):
+                              tokens here, like the week board's EventBody. */}
                           {s ? (
                             <span
-                              className="flex min-w-0 items-center gap-1"
+                              className="flex min-w-0 items-center gap-1 text-foreground"
                               data-session-id={s.eventId}
                             >
-                              <span className="type-data shrink-0 opacity-70">
+                              <span className="type-data shrink-0 text-muted">
                                 {formatClock(s.start, board.timeZone)}
                               </span>
                               <span className="bidi-name truncate" dir="auto">
@@ -234,7 +236,7 @@ export function AgendaBoard({
                               <SessionMarks session={s} />
                             </span>
                           ) : (
-                            e.title
+                            <span className="text-foreground">{e.title}</span>
                           )}
                         </Agenda.MonthEvent>
                       );

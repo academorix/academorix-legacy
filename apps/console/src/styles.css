@@ -575,10 +575,39 @@ body {
 
 /* Agenda "today" date and the "now" time label: HeroUI Pro sets small white text on --danger,
    under AA contrast (axe). The soft pair reads. Doubled class: Pro's own rule loads later. */
+/* Month view: Pro fades days outside the month to opacity 0.4 (the date reads 1.9:1 in light),
+   so the cell stays opaque and the in-month dates go to --foreground; outside dates keep Pro's
+   --muted (6.5:1 or more). Before the "today" rule below, which must win for today's date. */
+.agenda__month-cell.agenda__month-cell[data-outside-month="true"] {
+  opacity: 1;
+}
+.agenda__month-cell:not([data-outside-month="true"]) > .agenda__month-cell-date {
+  color: var(--foreground);
+}
+
 .agenda__day-header-date.agenda__day-header-date[data-today="true"],
+.agenda__month-cell-date.agenda__month-cell-date[data-today="true"],
+.agenda__month-cell-date.agenda__month-cell-date[data-today="true"]:hover,
 .agenda__current-time-label.agenda__current-time-label {
   background-color: var(--danger-soft);
   color: var(--danger-soft-foreground);
+}
+
+/* All-day and month-spanning pills: Pro sets white text on the solid sport colour (3.0–4.2:1)
+   and, unconfirmed, the sport colour as text on the bare cell. Same treatment as the timed events:
+   a 15% tint with a sport-coloured start edge and --foreground text (12:1 or more, both modes);
+   unconfirmed keeps Pro's dashed outline and transparent fill. */
+.agenda__all-day-event.agenda__all-day-event,
+.agenda__month-spanning-event.agenda__month-spanning-event {
+  background-color: color-mix(in srgb, var(--agenda-event-accent, var(--accent)) 15%, transparent);
+  border-inline-start: 3px solid var(--agenda-event-accent, var(--accent));
+  color: var(--foreground);
+}
+.agenda__all-day-event.agenda__all-day-event[data-status="unconfirmed"],
+.agenda__month-spanning-event.agenda__month-spanning-event[data-status="unconfirmed"] {
+  background-color: transparent;
+  border: 1px dashed var(--agenda-event-accent, var(--accent));
+  color: var(--foreground);
 }
 
 /* Press feedback (every button): HeroUI v3's `isPending` only blocks presses, it draws nothing.

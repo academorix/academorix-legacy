@@ -193,7 +193,6 @@ export const STRINGS: Record<string, string> = {
 
   // Home page teaser (AI_HOME_SECTION)
   "Academorix Intelligence": "Academorix Intelligence",
-  "✦ Soon": "✦ Скоро",
   "An assistant for everyone at the academy": "Ассистент для всех в академии",
   "Your records in, explainable suggestions out, and a person makes every call.":
     "Ваши данные на входе, объяснимые рекомендации на выходе, и каждый раз решает человек.",

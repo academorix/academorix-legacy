@@ -14,10 +14,9 @@ import type {
   SportSwitcherSection,
   TrustLogosSection,
 } from "@/lib/marketing/content";
-import { localePath } from "@/lib/i18n/locale";
 import { fill } from "@/lib/marketing/copy";
 import { sportCard } from "@/lib/marketing/sport-cards";
-import { sportPageHref } from "@/lib/marketing/sport-links";
+import { switcherHref } from "@/lib/marketing/sport-links";
 import { sanityLoader, urlFor } from "@/lib/sanity/image";
 
 import { programmeOf } from "../programmes";
@@ -62,7 +61,6 @@ function SportSwitcherBlock({ section, site }: SectionProps<SportSwitcherSection
       squad: t.squad.toLowerCase(),
       score: t.score.toLowerCase(),
     };
-    const href = sportPageHref(slug, pages);
     return {
       slug,
       name,
@@ -74,7 +72,7 @@ function SportSwitcherBlock({ section, site }: SectionProps<SportSwitcherSection
         slug === "generic"
           ? fill(labels.switcher.genericSentence, terms)
           : fill(labels.switcher.sentence, { ...terms, sport: name.toLowerCase() }),
-      href: href ? localePath(href, site.locale) : undefined,
+      href: switcherHref(slug, pages, site.locale),
       roadmap: !card.inRegistry,
     };
   });

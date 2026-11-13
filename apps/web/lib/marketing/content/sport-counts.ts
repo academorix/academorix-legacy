@@ -12,8 +12,10 @@ import { SPORT_DOCS } from "./docs/sports";
 /** Sports coded in the registry (the universal profile not counted). */
 export const REGISTRY_SPORT_COUNT = REGISTRY_SPORTS.length;
 
-/** Sports with their own page (`/sports/[slug]`). */
-export const SPORT_PAGE_COUNT = SPORT_DOCS.length;
+/** Registry sports with their own page (`/sports/[slug]`): sport documents for a registry sport. */
+export const SPORT_PAGE_COUNT = SPORT_DOCS.filter((d) =>
+  (REGISTRY_SPORTS as readonly string[]).includes(d.slug),
+).length;
 
 /** The home FAQ's answer to "Which sports does it support?". */
 export const SPORTS_FAQ_ANSWER = `Academorix has ${REGISTRY_SPORT_COUNT} sports coded in its sport registry, each with its own words, and pages on this site for ${SPORT_PAGE_COUNT} of them. Any other sport runs today on the universal profile.`;

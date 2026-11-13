@@ -203,8 +203,8 @@ export const STRINGS: Record<string, string> = {
   "12. Security and data location": "12. الأمن وموقع البيانات",
   "We maintain appropriate technical and organisational security measures, described in the DPA and our Trust Center. We do not currently hold security certifications such as ISO/IEC 27001 or SOC 2. Our Trust Center shows the ones we plan to pursue.":
     "نُطبّق تدابير أمنية فنية وتنظيمية مناسبة، موضّحة في اتفاقية معالجة البيانات وفي مركز الثقة لدينا. ولا نحمل حالياً شهادات أمنية مثل ISO/IEC 27001 أو SOC 2. ويُبيّن مركز الثقة لدينا الشهادات التي نعتزم السعي للحصول عليها.",
-  "Customer Data is hosted in the United Arab Emirates (Amazon Web Services, UAE region), as disclosed in our Trust Center. Enterprise customers can discuss other data locations with us.":
-    "تُستضاف بيانات العميل في الإمارات العربية المتحدة (Amazon Web Services، منطقة الإمارات)، على النحو المُفصح عنه في مركز الثقة لدينا. ويمكن لعملاء Enterprise مناقشة مواقع أخرى للبيانات معنا.",
+  "Customer Data is hosted in the European Union (Encore Cloud, Ireland region), as disclosed in our Trust Center. Enterprise customers can discuss other data locations with us.":
+    "تُستضاف بيانات العميل في الاتحاد الأوروبي (Encore Cloud، منطقة أيرلندا)، على النحو المُفصح عنه في مركز الثقة لدينا. ويمكن لعملاء Enterprise مناقشة مواقع أخرى للبيانات معنا.",
   "We will notify you of a personal data breach affecting Customer Data as the DPA sets out.":
     "سنُخطرك بأي خرق للبيانات الشخصية يمسّ بيانات العميل على النحو المبيّن في اتفاقية معالجة البيانات.",
   "13. Suspension": "13. التعليق",
@@ -406,8 +406,10 @@ export const STRINGS: Record<string, string> = {
     "Sanity — إدارة محتوى موقعنا الإلكتروني. لا تشمل أي بيانات للأكاديميات.",
   "Cloudflare — website hosting, content delivery and protection against attacks; and, only when an academy turns on video in its community, storage and delivery of video clips and live streams (Cloudflare Stream).":
     "Cloudflare — استضافة الموقع الإلكتروني، وتوصيل المحتوى، والحماية من الهجمات؛ وكذلك، فقط عندما تفعّل الأكاديمية الفيديو في مجتمعها، تخزين مقاطع الفيديو والبث المباشر وتوصيلها (Cloudflare Stream).",
-  "Amazon Web Services — application hosting, databases, file storage and backups, in its UAE region.":
-    "Amazon Web Services — استضافة التطبيق وقواعد البيانات وتخزين الملفات والنسخ الاحتياطية، في منطقة الإمارات.",
+  "Encore Cloud — application hosting, deployment and file storage, in its Ireland region (EU).":
+    "Encore Cloud — استضافة التطبيق ونشره وتخزين الملفات، في منطقته في أيرلندا (الاتحاد الأوروبي).",
+  "Neon — the application's databases and their backups, provisioned through Encore Cloud.":
+    "Neon — قواعد بيانات التطبيق ونسخها الاحتياطية، تُجهَّز عبر Encore Cloud.",
   "PostHog — product analytics and masked session replay, only with consent. Hosted in the EU.":
     "PostHog — تحليلات المنتج وإعادة عرض الجلسات مع إخفاء البيانات، بموافقة فقط. مستضاف في الاتحاد الأوروبي.",
   "Google Analytics 4 — website analytics on academorix.com only, only with consent. No academy data.":
@@ -418,8 +420,8 @@ export const STRINGS: Record<string, string> = {
     "Footbar — تكامل اختياري مع الأجهزة القابلة للارتداء، فقط عند موافقة ولي الأمر.",
   "Better Stack — our status page (status.academorix.com).":
     "Better Stack — صفحة الحالة الخاصة بنا (status.academorix.com).",
-  "Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on and only if Academorix switches to it from the Claude API. Processed in the EU (Sweden).":
-    "Amazon Web Services (Amazon Bedrock) — Academorix AI، فقط عندما تفعّله الأكاديمية، وفقط إذا انتقلت Academorix إليه بدلاً من واجهة Claude البرمجية. يُعالَج في الاتحاد الأوروبي (السويد).",
+  "Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on. Processed in the EU.":
+    "Amazon Web Services (Amazon Bedrock) — Academorix AI، فقط عندما تفعّله الأكاديمية. يُعالَج في الاتحاد الأوروبي.",
   // 2026-11-11: the Claude API in the US is the AI sub-processor (owner's native read approved).
   "Anthropic — Academorix AI (the Claude API), only when an academy turns it on. Processed in the United States; not used to train AI models.":
     "Anthropic — Academorix AI (واجهة Claude البرمجية)، فقط عندما تفعّله الأكاديمية. يُعالَج في الولايات المتحدة، ولا يُستخدم لتدريب نماذج الذكاء الاصطناعي.",
@@ -435,8 +437,8 @@ export const STRINGS: Record<string, string> = {
   "We use strictly necessary cookies and similar storage to run our website and apps. Analytics (Google Analytics 4 on the website, PostHog on the website and console) and session replay run only after you say yes, and you can change your choice at any time with “Privacy choices” in the footer. Our cookie policy lists every cookie and storage key.":
     "نستخدم ملفات تعريف الارتباط الضرورية تماماً ووسائل التخزين المماثلة لتشغيل موقعنا الإلكتروني وتطبيقاتنا. ولا تعمل التحليلات (Google Analytics 4 على الموقع الإلكتروني، وPostHog على الموقع الإلكتروني ولوحة التحكم) وإعادة عرض الجلسات إلا بعد موافقتك، ويمكنك تغيير اختيارك في أي وقت عبر “خيارات الخصوصية” في تذييل الصفحة. وتدرج سياسة ملفات تعريف الارتباط الخاصة بنا كل ملف تعريف ارتباط وكل مفتاح تخزين.",
   "10. International transfers": "10. عمليات النقل الدولية",
-  "Academy data is hosted in the United Arab Emirates (Amazon Web Services, UAE region), as disclosed in our Trust Center.":
-    "تُستضاف بيانات الأكاديميات في الإمارات العربية المتحدة (Amazon Web Services، منطقة الإمارات)، على النحو المفصح عنه في مركز الثقة الخاص بنا.",
+  "Academy data is hosted in the European Union (Encore Cloud, Ireland region), as disclosed in our Trust Center.":
+    "تُستضاف بيانات الأكاديميات في الاتحاد الأوروبي (Encore Cloud، منطقة أيرلندا)، على النحو المفصح عنه في مركز الثقة الخاص بنا.",
   "Some sub-processors process limited data in other countries. For example, PostHog processes analytics events in the EU, and Stripe, Cloudflare, Resend and Expo operate international networks.":
     "يعالج بعض المعالِجين الفرعيين بيانات محدودة في دول أخرى. فعلى سبيل المثال، تعالج PostHog أحداث التحليلات في الاتحاد الأوروبي، وتشغّل Stripe وCloudflare وResend وExpo شبكات دولية.",
   "We transfer personal data out of the UAE or Saudi Arabia only as the UAE PDPL and the Saudi PDPL allow: to a country with an adequate level of protection, with appropriate safeguards such as contractual clauses, or under another exception the law provides. We will tell academies before moving their data to another hosting region.":
@@ -567,8 +569,8 @@ export const STRINGS: Record<string, string> = {
   "We will give at least 30 days' notice of a new or replacement sub-processor, by email and in our Trust Center. The Academy may object on reasonable data protection grounds within that period. If we cannot resolve the objection, the Academy may end the affected part of the Service, and we will refund prepaid fees for the period after it ends.":
     "سنرسل إشعاراً قبل 30 يوماً على الأقل من الاستعانة بمعالِج فرعي جديد أو بديل، عبر البريد الإلكتروني وفي مركز الثقة لدينا. ويجوز للأكاديمية الاعتراض خلال تلك المدة لأسباب معقولة تتعلق بحماية البيانات. وإذا تعذّر علينا معالجة الاعتراض، جاز للأكاديمية إنهاء الجزء المتأثر من الخدمة، وسنردّ الرسوم المدفوعة مقدماً عن الفترة التالية لإنهائه.",
   "8. Data location and international transfers": "8. موقع البيانات ونقلها عبر الحدود",
-  "Customer Personal Data is hosted in the United Arab Emirates (Amazon Web Services, UAE region), as disclosed in our Trust Center. We will tell the Academy before moving its data to another hosting region.":
-    "تُستضاف البيانات الشخصية للعميل في الإمارات العربية المتحدة (Amazon Web Services، منطقة الإمارات)، كما هو مُفصَح عنه في مركز الثقة لدينا. وسنُبلغ الأكاديمية قبل نقل بياناتها إلى منطقة استضافة أخرى.",
+  "Customer Personal Data is hosted in the European Union (Encore Cloud, Ireland region), as disclosed in our Trust Center. We will tell the Academy before moving its data to another hosting region.":
+    "تُستضاف البيانات الشخصية للعميل في الاتحاد الأوروبي (Encore Cloud، منطقة أيرلندا)، كما هو مُفصَح عنه في مركز الثقة لدينا. وسنُبلغ الأكاديمية قبل نقل بياناتها إلى منطقة استضافة أخرى.",
   "Where a sub-processor processes Customer Personal Data outside the country where it is hosted, we make sure the transfer is permitted by Data Protection Law: to a country with an adequate level of protection, with appropriate safeguards such as contractual clauses, or under another lawful basis. This includes, where they apply, the Saudi regulations on transferring personal data outside the Kingdom.":
     "حيثما يعالج معالِج فرعي البيانات الشخصية للعميل خارج الدولة التي تُستضاف فيها، نتأكد من أن النقل مسموح به بموجب قانون حماية البيانات: إلى دولة توفّر مستوى كافياً من الحماية، أو مع ضمانات مناسبة مثل البنود التعاقدية، أو استناداً إلى أساس نظامي آخر. ويشمل ذلك، حيثما انطبقت، اللوائح السعودية الخاصة بنقل البيانات الشخصية إلى خارج المملكة.",
   "9. Assisting the Academy": "9. مساعدة الأكاديمية",

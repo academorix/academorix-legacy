@@ -1,5 +1,7 @@
 import { formatMoney } from "@academorix/domain";
 
+import { specialTerms } from "../../lib/special-terms";
+
 /*
  * Operator assist (plan ai-full-scope §2 "Operator (Figentra)", flag `ai.operator.assist`, off),
  * the pure part. No Encore.
@@ -8,6 +10,9 @@ import { formatMoney } from "@academorix/domain";
  * quoted data in its own block, with no tools and no academy record data in the same call. The
  * model answers a category and a priority from fixed lists and a draft reply the operator edits;
  * anything outside the lists falls back (never trusted), and nothing is sent or changed.
+ * Refused locally, with no model call (triageRefusal), when the thread holds a special-category
+ * word (health, injury, safeguarding: the DPIA keeps that text away from the model) or the
+ * ticket's academy has Academorix AI off (its switch, or the current notice not accepted).
  *
  * Academy health: a short summary from the academy's roll-up COUNTS only (athletes, overdue
  * invoices, money in integer minor units) — no person, no record, no safeguarding count.
@@ -54,6 +59,26 @@ export function triagePrompt(messages: readonly { authorKind: string; body: stri
     .join("\n\n")
     .slice(0, TRIAGE_TEXT_MAX);
   return `<request>\n${text}\n</request>`;
+}
+
+export const TRIAGE_SPECIAL_CATEGORY =
+  "This ticket mentions health, injury or safeguarding, so AI triage is off for it. Triage it yourself.";
+export const TRIAGE_ACADEMY_AI_OFF =
+  "This academy has Academorix AI switched off, so AI triage is off for its tickets. Triage it yourself.";
+
+/**
+ * Why triage must not call the model for this thread (checked before any call), or null:
+ * special-category words anywhere in what would be sent, or the academy's AI off.
+ */
+export function triageRefusal(
+  messages: readonly { authorKind: string; body: string }[],
+  academyAiOn: boolean,
+): { code: string; message: string } | null {
+  if (specialTerms(triagePrompt(messages)).length)
+    return { code: "support_ai_triage_special_category", message: TRIAGE_SPECIAL_CATEGORY };
+  if (!academyAiOn)
+    return { code: "support_ai_triage_academy_ai_off", message: TRIAGE_ACADEMY_AI_OFF };
+  return null;
 }
 
 export interface TriageResult {

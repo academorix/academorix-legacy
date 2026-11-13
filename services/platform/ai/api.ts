@@ -730,6 +730,24 @@ export const availability = api(
     }),
 );
 
+/**
+ * Internal, service to service: whether one academy (`ten_…`) has Academorix AI on — its own switch
+ * with the current notice accepted. For platform calls ABOUT an academy's members that run for no
+ * academy session (the operator's ticket triage), so an academy that switched AI off, or never
+ * accepted the notice, keeps its members' text away from the model. Not metered; the platform
+ * kill switch is checked by `generatePlatform` itself.
+ */
+export const academyAiOn = api(
+  { expose: false, method: "POST", path: "/internal/ai/academy-on" },
+  async (req: { tenantId: string }): Promise<{ on: boolean }> =>
+    guard(async () => {
+      const legacy = await withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) =>
+        legacyOf(await em.findOne(AiSettingsRow, {})),
+      );
+      return { on: aiRuns(await aiConfig(req.tenantId, legacy)) };
+    }),
+);
+
 /** Streamed generation: send one request frame, receive `delta`s then `done` (or `error`). */
 export interface StreamRequestFrame extends GenerateRequest {
   t: string;

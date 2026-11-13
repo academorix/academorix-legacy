@@ -105,7 +105,7 @@ export const siteReferences = api(
       const kind = req.kind ?? "";
       if (!isKind(kind))
         throw coded.invalidArgument(
-          "marketing_kind_team_plan_trial_or_branch",
+          "marketing_reference_kind_invalid",
           "kind: team, plan, trial or branch",
         );
       if (!(await config.capabilityFlag({ key: "sites.builder" })).on) return { ids: [] };

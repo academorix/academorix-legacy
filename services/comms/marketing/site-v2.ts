@@ -226,7 +226,7 @@ export const saveSiteV2 = api(
       const a = editor();
       await requireBuilder();
       if (!isSiteV2(req.draft))
-        throw coded.invalidArgument("marketing_schema_must_be_2", "schema: must be 2");
+        throw coded.invalidArgument("marketing_site_schema_unsupported", "schema: must be 2");
       const problems = siteSafetyProblems(req.draft);
       if (problems.length) throw problem(problems);
       await recheckChoices(req.draft);

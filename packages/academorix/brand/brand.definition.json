@@ -7,8 +7,8 @@
       "pitch": "https://pitch.academorix.com"
     },
     "staging": {
-      "landing": "https://staging.academorix.com",
-      "console": "https://staging.console.academorix.com"
+      "landing": "https://academorix.online",
+      "console": "https://app.academorix.online"
     }
   }
 }

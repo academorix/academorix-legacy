@@ -78,13 +78,15 @@ import { driveFallbacks, startFallbackIn, registerFallbackHops } from "./workflo
  * on RETRY_POLICY (1m → 5m → 30m → 2h, 5 attempts) from the retry cron.
  */
 
-/** The console origin notification links point at: production, staging, or local dev. */
+/**
+ * The console origin notification links point at: production, local dev, or this environment's
+ * own console (env-config: `app.academorix.online` on staging, the workers.dev console on dev and
+ * in a preview).
+ */
 export const APP_URL = ((): string => {
   const env = appMeta().environment;
   if (env.cloud === "local") return "http://localhost:3200";
-  return env.type === "production"
-    ? "https://console.academorix.com"
-    : "https://staging.console.academorix.com";
+  return env.type === "production" ? "https://console.academorix.com" : envConfig().consoleUrl;
 })();
 
 /**

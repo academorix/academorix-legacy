@@ -13,16 +13,17 @@
       "http://localhost:4201",
       "http://localhost:3000",
       "https://console.academorix.com",
-      "https://staging.console.academorix.com",
       "https://app.academorix.com",
       "https://auth.academorix.com",
       "https://academorix.com",
-      "https://staging.academorix.com",
+      "https://academorix.online",
+      "https://app.academorix.online",
+      "https://auth.academorix.online",
       "https://academorix.app",
       "https://*.academorix.app",
       "https://*.academorix.com",
       "https://*.console.academorix.com",
-      "https://*.staging.console.academorix.com"
+      "https://*.academorix.online"
     ]
   }
 }

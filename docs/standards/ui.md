@@ -11,6 +11,8 @@ component docs). A screen that invents its own style is a review BLOCK, even if 
    `card-frames`). Generated from the brand kit; never hand-edit the token files.
 2. **Academy theming** — `packages/figentra/theming` turns an academy's colour into the full token set
    (oklch scales, light + dark, AA contrast gate). Never compute colours in a screen.
+   How the theme is built, who owns which variable and how to add one: `docs/standards/theming.md`. The
+   theme file generated here is what the apps load, and it overrides the brand file's roles.
 3. **This file.**
 4. **Console UX decisions** — `docs/specs/051-console-canonical-ux-ia/design.md` (D1–D17) and
    `docs/standards/console-pr-checklist.md` (copy into every console PR). Console patterns: `docs/standards/console-conventions.md`.

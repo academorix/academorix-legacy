@@ -348,12 +348,13 @@ export const CAPABILITY_FLAGS = {
     userOverridable: true,
   },
   /**
-   * Support chat in the mobile app (spec 046, criterion 6.10): a platform switch, off
-   * everywhere. With it on, the Messenger may load for Guardians only, after the Guardian's
-   * consent is recorded (`apps/mobile/lib/support-chat.ts`). Operators flip it globally.
+   * Website leads to the CRM: the landing's demo and DPA requests are sent to the
+   * self-hosted Twenty CRM (crm.academorix.com, UAE) as a Person plus an Opportunity
+   * (`services/comms/marketing/crm-twenty.ts`). Server-side only, off everywhere; it also needs
+   * the secrets `TwentyApiKey` and `TwentyBaseUrl`. Global only: a lead has no academy.
    */
-  "support.chat.mobile": {
-    label: "Support chat in the app",
+  "marketing.crm.twenty": {
+    label: "Website leads to the Twenty CRM",
     kind: "capability",
     type: "boolean",
     default: { development: false, staging: false, production: false },

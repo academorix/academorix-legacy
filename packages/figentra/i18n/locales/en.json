@@ -16635,7 +16635,7 @@
   "setting.security.staff.requireVerifiedIdentity": "Staff need a verified identity",
   "setting.security.staff.requireVerifiedIdentity.description": "New staff must sign in with a verified UAE PASS account before they can accept an invite.",
   "setting.support.chat.enabled": "Support chat",
-  "setting.support.chat.enabled.description": "Show the Academorix support chat to your staff in the console.",
+  "setting.support.chat.enabled.description": "Show the Academorix support chat to your staff in the console and to your families in the app. Families also need to agree in the app first.",
   "setting.support.chat.mobile": "Support chat in the mobile app",
   "setting.support.helpCentre.url": "Help centre address",
   "setting.support.intercom.appId": "Intercom app ID",
@@ -22532,5 +22532,18 @@
   "ops.module.override": "This academy only",
   "ops.module.inherit": "Follow the platform setting",
   "ops.module.dialogBody": "Changes this academy only. The reason is kept in the operator trail and the academy log.",
-  "error.code.read_only_auth": "This sign-in can only read data."
+  "error.code.read_only_auth": "This sign-in can only read data.",
+  "setting.support.chat.provider": "Support chat provider",
+  "setting.support.chat.provider.description": "Which support chat the console and the app load. None means no chat anywhere.",
+  "setting.option.chatProvider.none": "None",
+  "setting.option.chatProvider.intercom": "Intercom (outside service)",
+  "setting.option.chatProvider.chatwoot": "Chatwoot (Academorix, UAE)",
+  "setting.support.chatwoot.baseUrl": "Chatwoot address",
+  "setting.support.chatwoot.baseUrl.description": "The self-hosted Chatwoot, like https://support.academorix.com.",
+  "setting.support.chatwoot.websiteToken": "Chatwoot website token",
+  "setting.support.chatwoot.websiteToken.description": "The website inbox's public token, from Chatwoot › Settings › Inboxes › Configuration.",
+  "support.chat.privacy.chatwoot": "Chat runs on Academorix's own servers in the UAE. It receives your user id, role, academy and its plan, your language and the conversation, plus the browser and IP address details any website receives. Never your email, phone or anyone's child.",
+  "support.mobile.chat.title": "Support chat",
+  "support.mobile.chat.updateApp": "Update the app from the store to use the support chat.",
+  "support.mobile.chat.unavailable": "The support chat isn't available right now."
 }

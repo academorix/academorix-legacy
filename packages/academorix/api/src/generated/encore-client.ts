@@ -18711,6 +18711,12 @@ export namespace marketing {
          * Honeypot: humans never fill it. A filled one is accepted and dropped.
          */
         website?: string
+
+        /**
+         * The landing already emailed the team and acknowledged the visitor: nothing is kept for
+         * email or acknowledged here; the lead is only handed to the CRM (when it is on).
+         */
+        emailed?: boolean
     }
 
     export interface WebsiteLeadResponse {
@@ -19606,8 +19612,8 @@ export namespace marketing {
 
         /**
          * `POST /public/marketing/website-leads` — PUBLIC (no sign-in by design): the landing's fallback
-         * when its own email delivery fails. Validated at the boundary, rate-limited per IP and overall,
-         * honeypot-guarded, idempotent on `ref`.
+         * when its own email delivery fails, and its CRM hand-off (`emailed: true`) when it did not.
+         * Validated at the boundary, rate-limited per IP and overall, honeypot-guarded, idempotent on `ref`.
          */
         public async submitWebsiteLead(params: WebsiteLeadRequest): Promise<WebsiteLeadResponse> {
             // Now make the actual call to the API
@@ -34423,6 +34429,47 @@ export namespace support {
         reason: string
     }
 
+    /**
+     * The Chatwoot custom-attribute allow-list (same data as Intercom's; the user id is the identifier).
+     */
+    export interface ChatwootAttributes {
+        role: string
+        "academy_id": string
+        "academy_name": string
+        plan: string | null
+        locale: string
+    }
+
+    /**
+     * Chatwoot widget identity (HMAC identity validation, computed on the server).
+     */
+    export interface ChatwootIdentityWire {
+        /**
+         * The self-hosted Chatwoot origin (no trailing slash); the widget script loads from it.
+         */
+        baseUrl: string
+
+        /**
+         * The website inbox's public token.
+         */
+        websiteToken: string
+
+        /**
+         * Chatwoot's contact identifier: the member's public user id.
+         */
+        identifier: string
+
+        /**
+         * HMAC-SHA256 (hex) of `identifier` with ChatwootIdentityValidationToken.
+         */
+        identifierHash: string
+
+        /**
+         * Exactly the Chatwoot custom-attribute allow-list.
+         */
+        attributes: ChatwootAttributes
+    }
+
     export interface ClearRequest {
         idempotencyKey: string
         /**
@@ -35337,6 +35384,29 @@ export namespace support {
         entries: SupportActivityEntryWire[]
     }
 
+    /**
+     * The support chat answer for the apps (`GET /support/chat/identity`): which provider the platform
+     * runs and, for Chatwoot, everything the widget needs. The apps load nothing while `provider` is
+     * "none"; for "intercom" they go on to `GET /support/intercom/identity`.
+     */
+    export interface SupportChatIdentityWire {
+        provider: "none" | "intercom" | "chatwoot"
+        /**
+         * True only for Chatwoot, when the widget may load for this member right now.
+         */
+        enabled: boolean
+
+        /**
+         * Why not (flag off, not staff, inside a session, not configured, no consent); null when on.
+         */
+        reason: string | null
+
+        /**
+         * The Chatwoot widget's identity; null unless `enabled`.
+         */
+        chatwoot: ChatwootIdentityWire | null
+    }
+
     export interface SupportGrantWire {
         /**
          * `sag_…`
@@ -35602,6 +35672,7 @@ export namespace support {
             this.setOperatorRoster = this.setOperatorRoster.bind(this)
             this.setTenantFlag = this.setTenantFlag.bind(this)
             this.setTenantFoundingOffer = this.setTenantFoundingOffer.bind(this)
+            this.supportChatIdentity = this.supportChatIdentity.bind(this)
             this.supportSession = this.supportSession.bind(this)
             this.suspendTenant = this.suspendTenant.bind(this)
             this.testOutbox = this.testOutbox.bind(this)
@@ -36619,6 +36690,19 @@ export namespace support {
     offer: OperatorFoundingOfferWire | null
     changed: boolean
 }
+        }
+
+        public async supportChatIdentity(params: {
+    locale?: string
+}): Promise<SupportChatIdentityWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                locale: params.locale,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/chat/identity`, undefined, {query})
+            return await resp.json() as SupportChatIdentityWire
         }
 
         public async supportSession(): Promise<SupportSessionWire> {

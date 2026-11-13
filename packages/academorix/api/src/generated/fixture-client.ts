@@ -944,6 +944,7 @@ export function createFixtureClient(
     submitPublicRegistration: (...args) => run("submitPublicRegistration", args),
     submitRegistration: (...args) => run("submitRegistration", args),
     subscribeAcademyPlan: (...args) => run("subscribeAcademyPlan", args),
+    supportChatIdentity: (...args) => run("supportChatIdentity", args),
     supportGrantActivity: (...args) => run("supportGrantActivity", args),
     supportGrants: (...args) => run("supportGrants", args),
     supportSession: (...args) => run("supportSession", args),

@@ -8,7 +8,7 @@ import {
   type ReleasePolicy,
 } from "@academorix/api";
 import { fromPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
-import { api, type Header } from "encore.dev/api";
+import { api, APIError, type Header } from "encore.dev/api";
 import { error, info } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 import { tenancy } from "~encore/clients";

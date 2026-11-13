@@ -1,6 +1,7 @@
 import { Service } from "encore.dev/service";
 
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
+import { noStore } from "./no-store";
 
 /**
  * settings — the settings framework's store (spec 049): Setting Values per scope (platform,
@@ -10,5 +11,5 @@ import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../
  * holds values, never UI.
  */
 export default new Service("settings", {
-  middlewares: [readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard],
+  middlewares: [readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard, noStore],
 });

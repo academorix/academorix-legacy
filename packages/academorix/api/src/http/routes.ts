@@ -70,6 +70,13 @@ export interface RouteContext {
   now(): number;
   /** Remember the latest tenancy snapshot (drives a bearer JWT's invalidation on a tenant switch). */
   tenancyChanged(snapshot: TenancySnapshot): void;
+  /** The active scope sent with every call (the header switcher), if any. */
+  scopePath?(): string | null | undefined;
+  /**
+   * Register `forget` for state a route holds per person or academy: it runs on sign-out and when
+   * the active tenant changes.
+   */
+  onSessionReset?(forget: () => void): void;
 }
 
 export interface HttpRoute<K extends keyof AcademorixClient> {

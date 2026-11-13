@@ -61743,8 +61743,8 @@
      "source": {
       "type": "string",
       "enum": [
-       "store",
-       "defaults"
+       "defaults",
+       "store"
       ]
      }
     },
@@ -237350,9 +237350,9 @@
      "provider": {
       "type": "string",
       "enum": [
-       "none",
+       "chatwoot",
        "intercom",
-       "chatwoot"
+       "none"
       ]
      },
      "enabled": {
@@ -237426,7 +237426,7 @@
     ],
     "name": "SupportChatIdentityWire"
    },
-   "source": "services/platform/support/chatwoot.ts:75"
+   "source": "services/platform/support/chatwoot.ts:76"
   },
   {
    "service": "support",
@@ -238422,7 +238422,7 @@
     ],
     "name": "IntercomIdentityWire"
    },
-   "source": "services/platform/support/intercom.ts:103"
+   "source": "services/platform/support/intercom.ts:109"
   },
   {
    "service": "support",

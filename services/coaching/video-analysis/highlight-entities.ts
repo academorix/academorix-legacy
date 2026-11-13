@@ -2,7 +2,7 @@ import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academor
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*
- * Player highlight reels (video.highlights; migration 30_highlights.up.sql), all tenant-owned
+ * Player highlight reels (video.highlights; migration 4_highlights.up.sql), all tenant-owned
  * (RLS ENABLE + FORCE). Rows only: the clips and the reel are private platform/files slots
  * (`highlight_clip` / `highlight_reel`) referenced by file id, never a URL or bytes.
  */

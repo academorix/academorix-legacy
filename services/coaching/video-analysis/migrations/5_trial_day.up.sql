@@ -1,5 +1,5 @@
--- Trial-day assessment from video (AI scope wave 2, flag video.trialDay; numbered 31 for the lane
--- merge, after 30_highlights). An academy films a trial session; trialists (children invited to a
+-- Trial-day assessment from video (AI scope wave 2, flag video.trialDay; renumbered from 31 at
+-- the merge, after 4_highlights). An academy films a trial session; trialists (children invited to a
 -- trial, not yet members) whose guardian (or who, as adults) recorded a video consent on the trial
 -- registration get clips and video stats next to the coach's outcome. Only registrations.review
 -- staff at the trial's team see them. Everyone else in the picture is blurred and gets nothing.

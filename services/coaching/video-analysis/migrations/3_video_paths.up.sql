@@ -1,6 +1,6 @@
 -- video-analysis, AI scope wave 2 (slice w2-studio-moment-ask): sampled positions per track and
--- for the ball, for "Open this moment in Coach Studio". Numbered from 30 upward (lane rule: a
--- later merge renumbers it).
+-- for the ball, for "Open this moment in Coach Studio". Renumbered from 31 at the
+-- merge.
 -- Positions only: NO frames, images, crops, face data or video. One row per track (or the ball,
 -- track_id 'ball'): a position every step_ms from the start of the video, as flat x, y pairs in
 -- metres with a null pair while unseen. No athlete id: who a track is stays in

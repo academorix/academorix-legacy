@@ -89,11 +89,11 @@
 | A question's turn id + step, cache / server-tool counts (migration 3) | `ai_usage` | internal | counts only; never a prompt, output or tool argument |
 | Who changed the AI settings | Settings Service (`ai.*` keys; `ai_settings` is the read-only former store, drop after `moveAiToRegistry`) | internal | history records the member; the change is audited |
 | A row's provider cost, credits, price version, conversation id, pool (migration 4) | `ai_usage` | internal | numbers + ids only; the monthly fold keeps credits + cost without the user id |
-| The Bedrock Region a call ran in (migration 50) | `ai_usage.region` | internal | a Region name (`eu-north-1`) or null; never a prompt or output |
+| The Bedrock Region a call ran in (migration 8) | `ai_usage.region` | internal | a Region name (`eu-north-1`) or null; never a prompt or output |
 | A member's own monthly credit cap and who set it | `ai_member_caps` | internal | owners / admins; audited (`ai_member_cap.changed`, ids + numbers) |
 | A turn's 1-credit hold (user id, turn id) | `ai_credit_holds` | internal | deleted when the step is metered; expires after 10 minutes |
-| Which 80% / 100% alerts were sent (tenant, month, pool, threshold; `pool` migration 30) | `ai_credit_alerts` | internal | no person; recipients are resolved per send and never stored here |
-| Video Analytics usage per job: who started it (user id), the job id, footage minutes, videos and which pool paid, status (migration 30) | `ai_video_usage` | internal | numbers + ids only (no footage, file name, athlete or result); RLS ENABLE + FORCE; audited `video_allowance.reserved` / `.released` (ids + numbers) |
+| Which 80% / 100% alerts were sent (tenant, month, pool, threshold; `pool` migration 7) | `ai_credit_alerts` | internal | no person; recipients are resolved per send and never stored here |
+| Video Analytics usage per job: who started it (user id), the job id, footage minutes, videos and which pool paid, status (migration 7) | `ai_video_usage` | internal | numbers + ids only (no footage, file name, athlete or result); RLS ENABLE + FORCE; audited `video_allowance.reserved` / `.released` (ids + numbers) |
 | Prompt / output text (may name a child) | memory only | personal | redacted before the provider; never persisted here; `generate` / `stream` are `sensitive: true` (no payloads in traces) |
 | Monthly usage totals | `ai_usage_monthly` | internal | per capability / provider / outcome, no user ids (C7 fold after 13 months); RLS ENABLE+FORCE |
 | Tenant ids the retention job visits | `known_tenants` | internal | global by design (ids only); in the tenant-erasure list |

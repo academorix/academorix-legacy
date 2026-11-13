@@ -326,7 +326,7 @@ Coach Studio board.
 
 | Processing | Data | Purpose | Who sees it | Retention | Consent rule | Flag |
 | --- | --- | --- | --- | --- | --- | --- |
-| Sampled positions (worker) | One position a second per track and for the ball (pitch metres; a null while unseen), computed in the GPU job from the same tracks as the stats. No frame, crop or image; no athlete id | Place everyone on a board at a chosen moment | Nobody directly; the coach sees the board | `video_track_paths` (migration 31, RLS ENABLE + FORCE), deleted with the match (and its derived rows) and, for a track, when its linked or suggested athlete's consent is withdrawn (with the track's numbers, heat map and shirt number); replaced on re-analysis | Tracks are anonymous until a coach confirms them (section 6) | `video.studioMoment` off: the job spec asks for no paths and a result's paths are dropped at ingest |
+| Sampled positions (worker) | One position a second per track and for the ball (pitch metres; a null while unseen), computed in the GPU job from the same tracks as the stats. No frame, crop or image; no athlete id | Place everyone on a board at a chosen moment | Nobody directly; the coach sees the board | `video_track_paths` (video-analysis migration 3, RLS ENABLE + FORCE), deleted with the match (and its derived rows) and, for a track, when its linked or suggested athlete's consent is withdrawn (with the track's numbers, heat map and shirt number); replaced on re-analysis | Tracks are anonymous until a coach confirms them (section 6) | `video.studioMoment` off: the job spec asks for no paths and a result's paths are dropped at ingest |
 | Who was where at a moment (`GET /video/matches/:id/moment`) | Our players, opponents and the ball at that moment; shirt numbers; a short name only for a coach-confirmed, consented athlete of our roster (re-checked on every call); the shots' times as quick picks | The coach picks the moment to open | The coach of the fixture's team only (competition's answer); everyone else `not_found` | Not stored (an answer) | Section 6, re-checked now: a withdrawn consent takes the name off at once | as above |
 | A new Coach Studio board (`POST /video/matches/:id/moment/board`) | Board tokens: our players and opponents by shirt number only (never an athlete id or a name, so nothing on the board depends on a consent that can later be withdrawn; a coach may assign athletes on the board themself), the ball, at their positions on the sport's Studio surface | Coaching: discuss the moment on a board | The team's staff, as any Studio board (Studio's own read rules); not shared with athletes (`sharedWithAthletes` false) | Studio's: archived, never deleted (`services/coaching/studio/AGENTS.md`) | No name or athlete id is copied, so a withdrawal has nothing to remove from the board; a track's positions and number are deleted in video-analysis on withdrawal | as above; created through Studio's `saveStudioBoard` as the coach (Studio's `studio.team.edit` check), audited `video_match.moment_opened` (board id, time, count) |
 
@@ -343,7 +343,7 @@ for US-region academies only. Video storage and processing stay in me-central-1 
 Status: **draft section for the owner and the privacy contact.** Built behind `video.highlights`
 (off in development, staging and production) on the local fake clip runner only; the batch clip step
 (`workers/video-analysis/worker/clips.py`, ffmpeg via subprocess) refuses to run until this DPIA is
-signed. As built: `services/coaching/video-analysis/highlights*.ts`, migration `30_highlights`.
+signed. As built: `services/coaching/video-analysis/highlights*.ts`, migration `4_highlights`.
 
 | Item | Answer |
 | --- | --- |
@@ -369,8 +369,8 @@ the numbers]; (d) the GPU price for the clip step [the planning figure, 2 GPU se
 Status: **draft section for the owner and the privacy contact.** Built behind `video.trialDay` (off
 in development, staging and production) on top of `video.analysis`, on the local fake runner and
 fake clip runner only; the batch analysis and clip step refuse to run until this DPIA is signed. As
-built: `services/coaching/video-analysis/trial-day*.ts` (migration `31_trial_day`) and
-`services/academy/people/trials/trial-video*.ts` (migration `30_trial_video_consent`).
+built: `services/coaching/video-analysis/trial-day*.ts` (migration `5_trial_day`) and
+`services/academy/people/trials/trial-video*.ts` (migration `16_trial_video_consent`).
 
 Trialists are children (and some adults) invited to a trial session: they are **not yet members**,
 have no athlete record and no academy account. That is why this processing has its own consent,

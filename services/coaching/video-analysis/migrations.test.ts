@@ -12,14 +12,14 @@ const TENANT_TABLES = [
   "video_track_heatmaps",
   "video_venue_calibrations",
   "video_track_paths",
-  // trial-day assessment (31_trial_day; trial-day-migrations.test.ts checks them in full)
+  // trial-day assessment (5_trial_day; trial-day-migrations.test.ts checks them in full)
   "video_trial_sessions",
   "video_trial_tracks",
   "video_trial_metrics",
   "video_trial_assessments",
   "video_trial_clips",
   "video_trial_settings",
-  // skills challenges (30_skills.up.sql)
+  // skills challenges (6_skills.up.sql)
   "skill_challenges",
   "skill_attempts",
 ];

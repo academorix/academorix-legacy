@@ -252,7 +252,7 @@ the lines that change are shown; the rest of A1, A2 and A2a stay as they are.
 **Versions (shipped 2026-11-13).** A1: `AI_NOTICE_VERSION` bumped from `2026-11-11.3` to
 `2026-11-13.1`; addendum decision D3 applies (an academy that accepted the old version reads as off
 until an owner or admin accepts the new one, and Settings → AI says why). A2 and A2a: the consent
-ledger (`consents.text_version`, safety migration 60) now records which wording each new decision
+ledger (`consents.text_version`, safety migration 6) now records which wording each new decision
 was given against, `AI_CONSENT_TEXT_VERSION = "2026-11-13.1"`; decisions recorded before carry none.
 The same answer given again to a newer wording is recorded as a new decision. The mobile consent
 history shows the version. The Bedrock wording says "the EU (Sweden)": Bedrock runs only in

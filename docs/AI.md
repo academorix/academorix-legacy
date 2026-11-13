@@ -1148,9 +1148,13 @@ whatever anything else says. Otherwise: an operator's per-capability override
 (`ai.provider.byCapability`, JSON, e.g. `{"assistant.web":"anthropic"}`), else the academy's
 explicit choice in Settings → AI, else the platform default (`ai.provider.default`,
 `anthropic` | `bedrock`, default `anthropic`). Academies may choose ("Platform default", "Claude
-API", "Amazon Bedrock") only while `ai.provider.bedrock` is on. Migration 50 turned every stored
-"anthropic" into "default" (no academy could choose before), so the platform default applies to
-them and nothing changed at deploy.
+API", "Amazon Bedrock") only while `ai.provider.bedrock` is on. AI migration 8 turned every stored
+"anthropic" into "default" in the former `ai_settings` table (no academy could choose before), so
+the platform default applies to them and nothing changed at deploy. The choice now lives in the
+Settings Service (`ai.provider`: "default" | "anthropic" | "bedrock", default "default"); an academy
+that never saved one follows the platform. A value already saved there is kept as an explicit
+choice: an academy that saved "anthropic" stays on the Claude API whatever the platform default
+says (never moved to Bedrock without choosing it).
 
 Bedrock is **locked** (`services/platform/ai/bedrock-policy.ts`): `ai.bedrock.model` and
 `ai.bedrock.smallModel` accept only `zai.glm-5` (empty = GLM-5) and `ai.bedrock.region` only
@@ -1166,7 +1170,7 @@ Bedrock is called), never replaced silently; Settings → AI then shows Bedrock 
 | Web search / fetch (server tools) | yes | **no**: a web step answers "Web search is not available with this AI provider" before the credit and before any call; the assistant hides the web choice |
 | Vision (Claude on a few consented keyframes, ADR 0041) | yes | **no**: a call that `needs: ["vision"]` answers "Image understanding is not available with this AI provider" |
 | Prompt caching | yes | **no**: no cache marker is sent (silent: an optimisation, not an answer) |
-| `inference_geo` | yes | n/a: the Region is the endpoint, recorded on each `ai_usage` row (`region`, migration 50) |
+| `inference_geo` | yes | n/a: the Region is the endpoint, recorded on each `ai_usage` row (`region`, ai migration 8) |
 | Server-side `fallbacks` | yes (Sonnet) | n/a: a refusal or filtered answer is final |
 
 ### 11.3 Prices

@@ -14,7 +14,7 @@ export const AiSettingsRow = defineEntity({
     id: p.uuid().primary(),
     ...tenantColumns(),
     enabled: p.boolean(),
-    /** default (follow `ai.provider.default`) | anthropic | bedrock (migration 50). */
+    /** default (follow `ai.provider.default`) | anthropic | bedrock (migration 8). */
     provider: p.text(),
     monthlyCap: p.integer().nullable(),
     updatedBy: publicIdRef("user"),
@@ -42,7 +42,7 @@ export const AiUsageRow = defineEntity({
     createdAt: ts(),
     /** A product tool loop's question (migration 3); null for a one-shot call. */
     turnId: p.uuid().nullable(),
-    /** The step within that question (1..6; 0 = a side task such as the classifier, migration 70); credits count step 1 only. */
+    /** The step within that question (1..6; 0 = a side task such as the classifier, migration 9); credits count step 1 only. */
     step: p.integer().nullable(),
     cacheReadTokens: p.integer().default(0),
     cacheWriteTokens: p.integer().default(0),
@@ -57,7 +57,7 @@ export const AiUsageRow = defineEntity({
     conversationId: p.uuid().nullable(),
     /** Which pool paid: plan | top_up. */
     source: p.text().default("plan"),
-    /** The Bedrock Region the call ran in (migration 50); null on the Claude API. */
+    /** The Bedrock Region the call ran in (migration 8); null on the Claude API. */
     region: p.text().nullable(),
   },
 });
@@ -103,7 +103,7 @@ export const AiMemberCapRow = defineEntity({
 
 /**
  * One sent 80% / 100% alert per (tenant, month, pool, threshold). Migration 4; `pool` (credits |
- * video) migration 30, so each allowance alerts on its own.
+ * video) migration 7, so each allowance alerts on its own.
  */
 export const AiCreditAlertRow = defineEntity({
   name: "AiCreditAlertRow",
@@ -179,7 +179,7 @@ export const AiExternalUsageRow = defineEntity({
 });
 
 /**
- * One Video Analytics job's videos (migration 30): reserved when the job is accepted, settled when
+ * One Video Analytics job's videos (migration 7): reserved when the job is accepted, settled when
  * it finishes, released (no longer counted) when it fails or is cancelled. Counts and ids only.
  */
 export const AiVideoUsageRow = defineEntity({

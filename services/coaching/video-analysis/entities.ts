@@ -62,13 +62,13 @@ export const VideoJobRow = defineEntity({
     createdAt: ts(),
     startedAt: ts().nullable(),
     finishedAt: ts().nullable(),
-    // The batch runner (migration 40, ADR 0045).
+    // The batch runner (migration 7, ADR 0045).
     externalId: p.text().nullable(),
     startedBy: publicIdRef("user").nullable(),
     deadlineAt: ts().nullable(),
     workerSpec: p.json<Record<string, unknown>>().nullable(),
     rosterSnapshot: p.json<RosterSnapshot>().nullable(),
-    // Batch job outputs confirmed removed from the bucket (migration 70).
+    // Batch job outputs confirmed removed from the bucket (migration 8).
     outputsClearedAt: ts().nullable(),
   },
 });
@@ -139,7 +139,7 @@ export const VideoPlayerMetricRow = defineEntity({
 });
 export type VideoPlayerMetric = InferEntity<typeof VideoPlayerMetricRow>;
 
-/** One track's heat map (player stats, migration 30): a grid of per-mille shares of its time. */
+/** One track's heat map (player stats, migration 2): a grid of per-mille shares of its time. */
 export const VideoTrackHeatmapRow = defineEntity({
   name: "VideoTrackHeatmapRow",
   tableName: "video_track_heatmaps",
@@ -158,7 +158,7 @@ export const VideoTrackHeatmapRow = defineEntity({
 export type VideoTrackHeatmap = InferEntity<typeof VideoTrackHeatmapRow>;
 
 /**
- * One track's (or the ball's, `trackId` "ball") sampled positions (migration 31,
+ * One track's (or the ball's, `trackId` "ball") sampled positions (migration 3,
  * `video.studioMoment`): a position every `stepMs` from the start, flat x, y pairs in metres, a
  * null pair while unseen. Positions only, never an image or an athlete id.
  */
@@ -185,7 +185,7 @@ export interface CalibrationPointJson {
   v: number;
 }
 
-/** A venue's pitch calibration (migration 30): the landmarks a coach marked, once per venue. */
+/** A venue's pitch calibration (migration 2): the landmarks a coach marked, once per venue. */
 export const VideoVenueCalibrationRow = defineEntity({
   name: "VideoVenueCalibrationRow",
   tableName: "video_venue_calibrations",

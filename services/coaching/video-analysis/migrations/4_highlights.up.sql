@@ -1,4 +1,4 @@
--- Player highlight reels (AI scope wave 2, flag video.highlights; numbered 30 for the lane merge).
+-- Player highlight reels (AI scope wave 2, flag video.highlights; renumbered from 30 at the merge).
 -- After a coach approves a match analysis, one reel per confirmed, video-consented player of our
 -- side: clips around their moments, cut from the private raw video by the clip step, everyone
 -- not confirmed to a consented athlete blurred. A coach approves each reel (single-use approval)

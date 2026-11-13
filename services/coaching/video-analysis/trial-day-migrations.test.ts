@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { getOrm } from "./orm";
 
 /*
- * Trial-day tables (migration 31_trial_day): tenant-owned, RLS enabled + forced with a tenant
+ * Trial-day tables (migration 5_trial_day): tenant-owned, RLS enabled + forced with a tenant
  * policy; no clip, frame, face, URL or name column (clips are private file slots referenced by id;
  * trialists' names stay in people).
  */

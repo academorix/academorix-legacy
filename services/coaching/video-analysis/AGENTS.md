@@ -85,7 +85,7 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   stay on the job for cost tracking; they are never metered into Sidekick credits.
 - Tenant and scope come from the session; the coach check is competition's answer
   (`competition.fixture` as the caller → `canEnterResult`). Never recompute it here.
-- **Player highlight reels** (`highlights*.ts`, `highlight-*.ts`, migration `30_highlights`; flag
+- **Player highlight reels** (`highlights*.ts`, `highlight-*.ts`, migration `4_highlights`; flag
   `video.highlights`, off everywhere, on top of `video.analysis`; DPIA §14). Rules: cut only after
   `approveMatch`, only while the raw video is kept, only for a coach-confirmed, video-consented
   player of our side; the clip step gets windows + `keepTrackIds` (never an athlete id) and blurs
@@ -100,7 +100,7 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   `LocalFakeClipRunner` runs; `BatchClipRunner` refuses until the DPIA is signed. Notifications
   name no child.
 - **Trial-day assessment** (`trial-day*.ts`, `trial-entities.ts`, `trial-wire.ts`, migration
-  `31_trial_day`; flag `video.trialDay`, off everywhere, on top of `video.analysis`; DPIA §15). Who:
+  `5_trial_day`; flag `video.trialDay`, off everywhere, on top of `video.analysis`; DPIA §15). Who:
   `registrations.review` at the trial's team, answered by people (`people.trialVideoContext` as the
   caller); everyone else `not_found`. A trialist is linked, measured or clipped only with a valid video
   consent on the trial registration (people's `consentValid`), re-checked at link, cut, read and play.
@@ -152,9 +152,9 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 | Job record (stage, runner, attempts, GPU seconds, credits, error code, AWS job id, deadline, worker spec) | `video_jobs` | internal | the team's coaches | no frames, no logs with content; the worker spec holds sizes, rates and shirt numbers only |
 | Squad snapshot of a batch job (athlete ids + shirt numbers) | `video_jobs.roster_snapshot` | pii | the service only (identity suggestions at ingest) | cleared when the job settles; consent re-checked at ingest |
 | Known tenants | `known_tenants` | internal | the retention cron | global by design: tenant uuid only; deleted on tenant erasure |
-| Heat maps (track id, grid of per-mille shares of time; migration 30) | `video_track_heatmaps` | pii (while the track is linked) | the team's coaches (`video.analysis.playerStats` on) | positions only, never an image; deleted with the match and on the linked (or suggested) athlete's consent withdrawal; dropped at ingest while the flag is off |
-| Sampled positions (track id or "ball", step, flat x / y metres with nulls; migration 31) | `video_track_paths` | internal | the team's coach through the moment endpoints (`video.studioMoment` on) | no athlete id, never an image; deleted with the match and, for a track, on its linked (or suggested) athlete's consent withdrawal; replaced on re-analysis; dropped at ingest while the flag is off |
-| Venue calibrations (venue name, sport, landmark keys with u / v shares of the frame, pitch size, who set it; migration 30) | `video_venue_calibrations` | internal | the academy's coaches of that venue's fixtures | never a frame; set by a coach in their own browser; replaced on re-marking |
+| Heat maps (track id, grid of per-mille shares of time; migration 2) | `video_track_heatmaps` | pii (while the track is linked) | the team's coaches (`video.analysis.playerStats` on) | positions only, never an image; deleted with the match and on the linked (or suggested) athlete's consent withdrawal; dropped at ingest while the flag is off |
+| Sampled positions (track id or "ball", step, flat x / y metres with nulls; migration 3) | `video_track_paths` | internal | the team's coach through the moment endpoints (`video.studioMoment` on) | no athlete id, never an image; deleted with the match and, for a track, on its linked (or suggested) athlete's consent withdrawal; replaced on re-analysis; dropped at ingest while the flag is off |
+| Venue calibrations (venue name, sport, landmark keys with u / v shares of the frame, pitch size, who set it; migration 2) | `video_venue_calibrations` | internal | the academy's coaches of that venue's fixtures | never a frame; set by a coach in their own browser; replaced on re-marking |
 | Highlight reels (featured athlete id, confirmed track, status, reel file id, clip count, length, blur count, retention date) | `video_highlight_reels` | pii | the team's coaches; after approval the featured child's guardians / the adult athlete | deleted at the season's end, on rejection (files), on any featured / visible athlete's consent withdrawal, and with the match |
 | Highlight clips (window, kind, clip file id, blur counts) | `video_highlight_clips` | internal | as the reel | the files are private `highlight_clip` slots; no frame, face or URL stored |
 | Who is in a reel (athlete id, featured / visible) | `video_highlight_people` | pii | the team's coaches; families see a count of others visible, never who | drives the consent re-check and the withdrawal |

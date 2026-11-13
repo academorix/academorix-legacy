@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { getOrm } from "./orm";
 
 /*
- * Highlight reel tables (migration 30_highlights): tenant-owned, RLS enabled + forced with a tenant
+ * Highlight reel tables (migration 4_highlights): tenant-owned, RLS enabled + forced with a tenant
  * policy; no clip, frame or URL column (the clips are private file slots referenced by id).
  */
 

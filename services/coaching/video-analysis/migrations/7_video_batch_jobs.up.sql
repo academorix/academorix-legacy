@@ -1,5 +1,5 @@
--- video-analysis: the AWS Batch runner (ADR 0045). Numbered from 40 so it never collides with the
--- other video lanes' migrations. Adds what a job needs while it runs outside Encore:
+-- video-analysis: the AWS Batch runner (ADR 0045; lane number 40, renumbered at the AI phase 4
+-- merge). Adds what a job needs while it runs outside Encore:
 --   external_id      the AWS Batch job id (the poll and the timeout terminate by it)
 --   started_by       usr_… the coach who started it: the callback and the poll act for this person
 --                    (a server-built caller with no grants; tenant from this row, never from input)

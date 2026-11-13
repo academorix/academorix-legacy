@@ -1,5 +1,5 @@
 -- video-analysis, AI scope wave 2 (slice w2-detector-stats; ADR 0041 / 0042): player heat maps
--- and venue pitch calibrations. Numbered from 30 (lane rule: a later merge renumbers it).
+-- and venue pitch calibrations. Renumbered from 30 at the merge.
 -- Positions and numbers only: NO frames, images, crops, face data or video. A heat map is a grid
 -- of per-mille shares of a track's time; a calibration is the landmarks a coach marked as shares
 -- of the video frame (u, v in 0..1), never the frame itself.

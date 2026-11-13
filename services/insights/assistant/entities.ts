@@ -141,7 +141,7 @@ export const AssistantWorkflowOptInRow = defineEntity({
     id: publicIdPk("aiWorkflowOptIn"),
     ...tenantColumns(),
     userId: publicIdRef("user"),
-    /** coach_brief | family_weekly | term_report (70_term_report_optin) */
+    /** coach_brief | family_weekly | term_report (12_term_report_optin) */
     kind: p.text(),
     /** en | ar | ru */
     locale: p.text().default("en"),

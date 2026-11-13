@@ -6,7 +6,7 @@
 -- clip is a private `skill_clip` file slot in services/platform/files, referenced by file id and
 -- object key (never a URL), and purged after scoring (skill_attempts.retention_until, the
 -- academy's setting, 30 days at most). Results are kept.
--- Numbered from 30 (wave 2 lane rule): a later merge may renumber it.
+-- Renumbered from 30 (wave 2 lane rule) at the AI phase 4 merge.
 -- Tenant isolation: both tables are tenant-owned (RLS ENABLE + FORCE, policy on app.tenant_id;
 -- template: @academorix/db tenantTableSql).
 

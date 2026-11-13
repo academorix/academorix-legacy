@@ -104,5 +104,5 @@ everywhere); only the local fake runner runs. DPIA: `docs/policies/dpia-video-an
 
 Cron `skills-clip-retention` (daily) purges raw clips after the academy's retention
 (`skills.clips.retentionDays`, ≤ 30 days after scoring). Subscriber `video-skills-consent` (on
-`safety.consent-changed`) deletes a withdrawn athlete's attempts. Migration `30_skills.up.sql`
+`safety.consent-changed`) deletes a withdrawn athlete's attempts. Migration `6_skills.up.sql`
 (numbered from 30 for the wave 2 merge).

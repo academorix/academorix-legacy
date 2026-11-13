@@ -1,5 +1,5 @@
--- Trial-day assessment from video (AI scope wave 2, flag video.trialDay; numbered 30 for the lane
--- merge). The trial registration records whether the trialist's footage may be used: the
+-- Trial-day assessment from video (AI scope wave 2, flag video.trialDay; lane number 30,
+-- renumbered at the AI phase 4 merge). The trial registration records whether the trialist's footage may be used: the
 -- guardian's consent for a child, the trialist's own from 18. Additive only.
 --
 -- video_consent (PII, a decision): { granted, givenBy: guardian | trialist, recordedByUserId,

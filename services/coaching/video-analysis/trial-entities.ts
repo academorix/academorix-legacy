@@ -2,7 +2,7 @@ import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academor
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*
- * Trial-day assessment from video (video.trialDay; migration 31_trial_day.up.sql), all
+ * Trial-day assessment from video (video.trialDay; migration 5_trial_day.up.sql), all
  * tenant-owned (RLS ENABLE + FORCE). Rows only: the raw video is a private `match_video` slot owned
  * by the session, the clips private `trial_clip` slots owned by the assessment (file ids, never a
  * URL or bytes). Trialists are people's trial candidates, referenced by id; no name is stored.

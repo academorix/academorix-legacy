@@ -2,7 +2,7 @@ import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academor
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*
- * Skills challenges' tables (migration 30_skills.up.sql), both tenant-owned (RLS ENABLE + FORCE).
+ * Skills challenges' tables (migration 6_skills.up.sql), both tenant-owned (RLS ENABLE + FORCE).
  * Numbers only: no frames, keypoints, images, face data or video. The clip is a private
  * `skill_clip` file slot in platform/files, referenced by file id + object key.
  */

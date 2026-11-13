@@ -113,7 +113,7 @@ step or a call that needs vision answers "… is not available with this AI prov
 marker is sent. Text, streaming and client-side tool calling (the `ai.step` agent loop) work on
 both; GLM-5's tool calls arrive as Converse `toolUse` blocks and map to the same AI SDK tool calls.
 `inference_geo` applies to the Claude API only; each `ai_usage` row records the Bedrock Region
-(`region`, migration 50). GLM-5 is priced per Region in price version `2026-11-12.1`. Platform
+(`region`, ai migration 8). GLM-5 is priced per Region in price version `2026-11-12.1`. Platform
 calls with no academy (operator assist, public help) stay on the Claude API. Details and the
 privacy facts: `docs/AI.md` §11.
 

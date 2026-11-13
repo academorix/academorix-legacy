@@ -1,5 +1,5 @@
 -- Amazon Bedrock as a second provider (owner decision 2026-11-12: Z.ai GLM-5 in eu-north-1 only).
--- Numbered 50 so it can be renumbered when the AI branches land; it depends only on 1 and 4.
+-- Lane number 50, renumbered to 8 at the AI phase 4 merge; it depends only on 1 and 4.
 --
 -- ai_usage.region      the Bedrock Region a row's call ran in ('eu-north-1'); NULL on the Claude
 --                      API, whose location is `inference_geo` (a flag, not per row). A Region

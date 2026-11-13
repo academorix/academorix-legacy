@@ -5,7 +5,7 @@
 - Deciders: the owner (UAE residency, self-hosting, Infisical-only secrets, "everything automated, zero manual
   deploys", the Lean cost profile), Claude (design)
 - Code: `infra/platform` (AWS CDK), `.github/workflows/infra-platform.yml`. Runbook: `docs/runbooks/infra-platform.md`.
-- Related: ADR 0004 (malware scanning), ADR 0008 (Sentry, replaced here by GlitchTip), ADR 0043 (video worker
+- Related: ADR 0004 (malware scanning), ADR 0008 (Sentry, replaced here by GlitchTip), ADR 0045 (video worker
   CDK app; same versions, conventions and OIDC pattern).
 
 ## Context
@@ -204,7 +204,7 @@ URL with a password in it, the container's shell builds it from those variables.
     prefixes without the boundary is a way round it until its app adopts the boundary (`bootstrap.sh` lists
     them). Review, the `/approve` step, the IAM-change alarm, Access Analyzer and the drift issue are the controls.
   - **Shared by every CDK app in the account.** The bootstrap roles are per account and region, so the video
-    worker's app (`infra/video-analysis`, ADR 0043) deploys under the same execution policy: it must set the
+    worker's app (`infra/video-analysis`, ADR 0045) deploys under the same execution policy: it must set the
     same boundary in its `cdk.json` and pin its CI roles to the immutable subject and its own workflow's
     `job_workflow_ref`.
 - **OIDC trust.** The repository uses GitHub's immutable subject (`repo:figentra@314302700/academorix-legacy@1394036842`,

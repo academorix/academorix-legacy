@@ -13,7 +13,7 @@ import { foldUsage, totalKey, usageCutoff } from "./usage-fold";
  * AI usage retention (DPIA C7). Per-call detail (`ai_usage`: who called, which capability, token
  * counts) is kept for the academy's `retention.ai.usageMonths` (default 13, never fewer), then
  * folded into `ai_usage_monthly` totals (no user id) and deleted. The totals stay for billing.
- * Video Analytics usage rows (`ai_video_usage`, migration 30: who started a job, its videos) follow
+ * Video Analytics usage rows (`ai_video_usage`, migration 7: who started a job, its videos) follow
  * the same period and are deleted past it (a month long gone needs no per-job detail).
  */
 

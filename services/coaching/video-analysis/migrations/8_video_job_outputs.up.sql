@@ -1,5 +1,5 @@
--- video-analysis: AWS Batch job outputs are swept (safety review 2026-11-13). Numbered from 70 so it
--- never collides with the other video lanes' migrations (renumbered at merge).
+-- video-analysis: AWS Batch job outputs are swept (safety review 2026-11-13). Lane number 70,
+-- renumbered at the AI phase 4 merge (after 7_video_batch_jobs).
 --   outputs_cleared_at  when every object the job wrote under `<tenant>/video-jobs/<job>/` in the
 --                       private bucket was removed. The job's outputs are removed when it settles;
 --                       the batch poll removes them again once its last presigned PUT URL has

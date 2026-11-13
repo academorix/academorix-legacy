@@ -161,6 +161,8 @@ export interface AiSettings {
   provider: string | null;
   /** What the academy saved: "default" (follow the platform), "anthropic" or "bedrock". */
   providerChoice: string | null;
+  /** Capabilities an operator runs on another provider than `provider` (shown as exceptions). */
+  capabilityProviders: readonly { capability: string; provider: string }[];
   /** The platform default provider. */
   defaultProvider: string | null;
   /** Owners / admins may choose, only while the operator allows Bedrock. */

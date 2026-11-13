@@ -25473,6 +25473,15 @@ export namespace ai {
         providerChoice: string | null
 
         /**
+         * Capabilities the operator's `ai.provider.byCapability` runs on another provider than
+         * `provider` for this academy (provider-policy.ts `capabilityExceptions`), sorted by name.
+         */
+        capabilityProviders: {
+            capability: string
+            provider: string
+        }[]
+
+        /**
          * The platform default (`ai.provider.default`, Claude API unless Bedrock is allowed).
          */
         defaultProvider: string | null

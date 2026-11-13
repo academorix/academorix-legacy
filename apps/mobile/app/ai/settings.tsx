@@ -399,6 +399,14 @@ function ProviderSection() {
           {t("mobile.ai.settings.provider.runsOn", { provider: t(providerKey(data.provider)) })}
         </Text>
       )}
+      {data.capabilityProviders.map((c) => (
+        <Text key={c.capability} className="font-body text-sm text-muted">
+          {t("mobile.ai.settings.provider.exception", {
+            capability: c.capability,
+            provider: t(providerKey(c.provider)),
+          })}
+        </Text>
+      ))}
       {runsOn ? <ProviderFacts info={runsOn} /> : null}
     </View>
   );

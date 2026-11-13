@@ -405,6 +405,37 @@ describe("the provider switch (ai.provider.default, ai.provider.byCapability)", 
     await globalFlag("ai.provider.byCapability", null);
   });
 
+  it("an override to Bedrock never moves an academy that chose the Claude API; Settings → AI lists what moves", async () => {
+    const A = await academy("aiba", "anthropic");
+    await globalFlag(
+      "ai.provider.byCapability",
+      '{"coach.brief":"bedrock","assistant.web":"anthropic"}',
+    );
+    try {
+      llm.scriptBedrock([{ text: "should not run" }]);
+      expect((await gen(A.coach)).provider).not.toBe("bedrock");
+      expect(llm.bedrockCalls()).toHaveLength(0);
+      expect(await ai.aiSettings({ authData: A.owner })).toMatchObject({
+        provider: "anthropic",
+        capabilityProviders: [],
+      });
+      // On the platform default (the Claude API), coach briefs run on Bedrock: the screen says so.
+      expect(await ai.aiSettings({ authData: D.owner })).toMatchObject({
+        provider: "anthropic",
+        capabilityProviders: [{ capability: "coach.brief", provider: "bedrock" }],
+      });
+      llm.scriptBedrock([{ text: "via Bedrock" }]);
+      expect((await gen(D.coach)).provider).toBe("bedrock");
+      // An academy on Bedrock sees what an override keeps on the Claude API.
+      expect((await ai.aiSettings({ authData: B.owner })).capabilityProviders).toEqual([
+        { capability: "assistant.web", provider: "anthropic" },
+      ]);
+      expect((await ai.aiSettings({ authData: D.coach })).capabilityProviders).toEqual([]);
+    } finally {
+      await globalFlag("ai.provider.byCapability", null);
+    }
+  });
+
   it("flag off (ai.provider.bedrock): Bedrock is hidden and refused whatever else says Bedrock", async () => {
     await globalFlag("ai.provider.default", "bedrock");
     await globalFlag("ai.provider.byCapability", '{"coach.brief":"bedrock"}');

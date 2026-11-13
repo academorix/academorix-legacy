@@ -17,6 +17,7 @@ import {
 import {
   BEDROCK_NOTICE_FROM,
   byCapabilityFrom,
+  capabilityExceptions,
   choiceOf,
   defaultProviderFrom,
   noticeNamesBedrock,
@@ -68,14 +69,38 @@ describe("provider resolution (one pure function)", () => {
     expect(
       resolveProvider({ stored: "bedrock", ...on, byCapability, capability: "assistant.web" }),
     ).toEqual({ provider: "anthropic", source: "capability" });
+    // An academy on the platform default follows an override either way.
     expect(
-      resolveProvider({ stored: "anthropic", ...on, byCapability, capability: "coach.brief" })
-        .provider,
-    ).toBe("bedrock");
+      resolveProvider({ stored: "default", ...on, byCapability, capability: "coach.brief" }),
+    ).toEqual({ provider: "bedrock", source: "capability" });
     // Another capability falls through to the academy's choice.
     expect(
       resolveProvider({ stored: "anthropic", ...on, byCapability, capability: "assistant.chat" }),
     ).toEqual({ provider: "anthropic", source: "academy" });
+  });
+
+  it("an override to Bedrock never replaces an academy's explicit Claude API choice", () => {
+    const byCapability = { "coach.brief": "bedrock" as const };
+    expect(
+      resolveProvider({ stored: "anthropic", ...on, byCapability, capability: "coach.brief" }),
+    ).toEqual({ provider: "anthropic", source: "academy" });
+  });
+
+  it("lists the capabilities an override moves off the academy's provider (Settings → AI)", () => {
+    const byCapability = {
+      "assistant.web": "anthropic" as const,
+      "coach.brief": "bedrock" as const,
+      "video.summary": "bedrock" as const,
+    };
+    expect(capabilityExceptions({ stored: "default", ...on, byCapability })).toEqual([
+      { capability: "coach.brief", provider: "bedrock" },
+      { capability: "video.summary", provider: "bedrock" },
+    ]);
+    expect(capabilityExceptions({ stored: "bedrock", ...on, byCapability })).toEqual([
+      { capability: "assistant.web", provider: "anthropic" },
+    ]);
+    expect(capabilityExceptions({ stored: "anthropic", ...on, byCapability })).toEqual([]);
+    expect(capabilityExceptions({ stored: "default", ...off, byCapability })).toEqual([]);
   });
 
   it('reads the platform default strictly: only an exact "bedrock" is Bedrock', () => {

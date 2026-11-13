@@ -200,6 +200,20 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
         </div>
       )}
 
+      {settings.capabilityProviders.length > 0 ? (
+        <div className="space-y-0.5" data-testid="ai-provider-exceptions">
+          <p className="type-small">{t("console.assistant.settings.exceptions")}</p>
+          <ul className="type-small space-y-0.5">
+            {settings.capabilityProviders.map((c) => (
+              <li key={c.capability} className="flex justify-between gap-2">
+                <code dir="ltr">{c.capability}</code>
+                <span>{name(c.provider)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       {chosen ? <ProviderDetails info={chosen} /> : null}
 
       <TextField isInvalid={capInvalid} value={cap} onChange={setCap}>

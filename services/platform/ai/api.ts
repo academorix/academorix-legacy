@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { config, tenancy } from "~encore/clients";
 import {
   byCapabilityFrom,
+  capabilityExceptions,
   choiceOf,
   defaultProviderFrom,
   noticeNamesBedrock,
@@ -935,6 +936,11 @@ export interface AiSettingsWire {
   provider: string | null;
   /** What the academy saved: "default" (follow the platform), "anthropic" or "bedrock". */
   providerChoice: string | null;
+  /**
+   * Capabilities the operator's `ai.provider.byCapability` runs on another provider than
+   * `provider` for this academy (provider-policy.ts `capabilityExceptions`), sorted by name.
+   */
+  capabilityProviders: { capability: string; provider: string }[];
   /** The platform default (`ai.provider.default`, Claude API unless Bedrock is allowed). */
   defaultProvider: string | null;
   /**
@@ -1028,6 +1034,7 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
         ...base,
         provider: null,
         providerChoice: null,
+        capabilityProviders: [],
         defaultProvider: null,
         canChooseProvider: false,
         choices: [],
@@ -1043,6 +1050,7 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
       // What calls actually use: the Claude API while Bedrock is not allowed.
       provider: resolveProvider({ stored: row?.provider, ...flags }).provider,
       providerChoice: choiceOf(row?.provider),
+      capabilityProviders: capabilityExceptions({ stored: row?.provider, ...flags }),
       defaultProvider: flags.platformDefault,
       canChooseProvider: canManage && allowBedrock,
       choices: canManage && allowBedrock ? selectableChoices(true) : [],

@@ -14,8 +14,10 @@
  *   stored           the academy's Settings → AI choice: "default" (follow the platform),
  *                    "anthropic" or "bedrock"; null for platform calls (no academy)
  *
- * Order: Bedrock off → the Claude API. Else an operator's per-capability override. Else the
- * academy's explicit choice. Else the platform default.
+ * Order: Bedrock off → the Claude API. Else an operator's per-capability override — except that
+ * an override to Bedrock never replaces an academy's explicit choice of the Claude API (data never
+ * goes to a provider or country the academy turned down). Else the academy's explicit choice.
+ * Else the platform default. `capabilityExceptions` lists what an override moves, for the screen.
  */
 
 export type AiProviderId = "bedrock" | "anthropic";
@@ -105,10 +107,28 @@ export function resolveProvider(i: ProviderInputs): {
 } {
   if (!i.bedrockAllowed) return { provider: "anthropic", source: "bedrock_off" };
   const override = i.capability ? i.byCapability?.[i.capability] : undefined;
-  if (override) return { provider: override, source: "capability" };
   const chosen = providerOf(i.stored);
+  // An override may move a call to the Claude API, or to Bedrock unless the academy chose the
+  // Claude API itself.
+  if (override && !(override === "bedrock" && chosen === "anthropic"))
+    return { provider: override, source: "capability" };
   if (chosen) return { provider: chosen, source: "academy" };
   return { provider: i.platformDefault, source: "platform" };
+}
+
+/**
+ * The capabilities an operator's override runs on another provider than the academy's own
+ * (`resolveProvider` without a capability), sorted by name: Settings → AI lists them, so the
+ * screen never says one provider while a feature runs on the other.
+ */
+export function capabilityExceptions(
+  i: Omit<ProviderInputs, "capability">,
+): { capability: string; provider: AiProviderId }[] {
+  const base = resolveProvider(i).provider;
+  return Object.keys(i.byCapability ?? {})
+    .sort()
+    .map((capability) => ({ capability, provider: resolveProvider({ ...i, capability }).provider }))
+    .filter((e) => e.provider !== base);
 }
 
 /** The choices an academy may save right now ("default" and the Claude API always). */

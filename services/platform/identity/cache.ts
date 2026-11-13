@@ -36,3 +36,16 @@ export const previewPhoneCodes = new StructKeyspace<
   keyPattern: "identity/preview-phone/:phone",
   defaultExpiry: expireInMinutes(10),
 });
+
+/**
+ * The operator session policy's per-session marks (operator-session.ts): when the session last
+ * made a request while unlocked, and when the Ops app locked it. Kept a little longer than the
+ * longest operator session (24 h); a lost entry locks the session (fail closed).
+ */
+export const operatorSessionMarks = new StructKeyspace<
+  { session: string },
+  { seenAt: number | null; lockedAt: number | null }
+>(cluster, {
+  keyPattern: "identity/operator-session/:session",
+  defaultExpiry: expireInHours(26),
+});

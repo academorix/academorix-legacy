@@ -13,7 +13,22 @@ import { defineSettings } from "@academorix/settings";
  *   support.intercom.region  the Intercom data region (owner decision 2026-10-04: EU)
  *   support.helpCentre.url   where help articles live
  *   support.mailbox          where support tickets are e-mailed
+ *   support.operator.sessionMaxAgeHours   how long an operator session keeps operator authority
+ *   support.operator.idleMinutes          how long it may sit idle before a second factor is asked again
+ *                            (identity/operator-session.ts enforces both in the authHandler; the
+ *                            bounds here are the safe range, so the policy can't be switched off)
  */
+
+/** The operator session policy's defaults and safe bounds (one list with identity's reader). */
+export const OPERATOR_SESSION_BOUNDS = {
+  maxAgeHours: { default: 12, min: 1, max: 24 },
+  idleMinutes: { default: 30, min: 5, max: 120 },
+} as const;
+
+const within = (v: unknown, b: { min: number; max: number }) =>
+  typeof v === "number" && Number.isInteger(v) && v >= b.min && v <= b.max
+    ? null
+    : `must be a whole number from ${b.min} to ${b.max}`;
 
 const URL_RE = /^https:\/\/[^\s/$.?#].[^\s]*$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -133,6 +148,52 @@ export default defineSettings("support", {
     page: "support",
     group: "help",
     order: 2,
+    surfaces: ["console"],
+  },
+  "support.operator.sessionMaxAgeHours": {
+    type: "integer",
+    default: OPERATOR_SESSION_BOUNDS.maxAgeHours.default,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) => within(v, OPERATOR_SESSION_BOUNDS.maxAgeHours),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.support.operator.sessionMaxAgeHours",
+      description: "setting.support.operator.sessionMaxAgeHours.description",
+    },
+    keywords: ["operator", "session", "sign out", "ops"],
+    page: "support",
+    group: "operators",
+    order: 1,
+    ui: {
+      min: OPERATOR_SESSION_BOUNDS.maxAgeHours.min,
+      max: OPERATOR_SESSION_BOUNDS.maxAgeHours.max,
+      unit: "setting.unit.hours",
+    },
+    surfaces: ["console"],
+  },
+  "support.operator.idleMinutes": {
+    type: "integer",
+    default: OPERATOR_SESSION_BOUNDS.idleMinutes.default,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) => within(v, OPERATOR_SESSION_BOUNDS.idleMinutes),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.support.operator.idleMinutes",
+      description: "setting.support.operator.idleMinutes.description",
+    },
+    keywords: ["operator", "idle", "lock", "timeout", "ops"],
+    page: "support",
+    group: "operators",
+    order: 2,
+    ui: {
+      min: OPERATOR_SESSION_BOUNDS.idleMinutes.min,
+      max: OPERATOR_SESSION_BOUNDS.idleMinutes.max,
+      unit: "setting.unit.minutes",
+    },
     surfaces: ["console"],
   },
 });

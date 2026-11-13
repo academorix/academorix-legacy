@@ -23,6 +23,7 @@ import { consoleRoleOf } from "./console-role";
 import { impersonationContextCached, isOperatorCached } from "./impersonation";
 import { verifyAccessJwt } from "./jwks";
 import { membershipOf } from "./membership-store";
+import { operatorFactorEnrolled, operatorSessionInfo } from "./operator-session";
 import { asSecondFactor } from "./second-factor";
 import { apiOriginRule, SITE_ORIGIN_REFUSAL } from "./site-origin-guard";
 import { sessionMaxAgeHoursFor } from "./security-settings";
@@ -61,6 +62,8 @@ interface Identified {
   secondFactor?: SecondFactor | null;
   /** When the session last proved a second factor (lib/step-up.ts); session credentials only. */
   secondFactorAt?: string | null;
+  /** When the session row was created (the operator session policy counts from it). */
+  sessionCreatedAt?: string | null;
   /** An API key's access (read-only keys have every write refused). */
   apiKeyAccess?: ApiKeyAccess;
   /** A scoped key's scope and permission groups (row 20.30): its creator's grants are narrowed. */
@@ -128,6 +131,7 @@ async function identify(p: AuthParams): Promise<Identified | null> {
     impersonationId: session.impersonationId ?? null,
     secondFactor: asSecondFactor(session.secondFactor),
     secondFactorAt: session.secondFactorAt ? new Date(session.secondFactorAt).toISOString() : null,
+    sessionCreatedAt: session.createdAt ? new Date(session.createdAt).toISOString() : null,
   };
 }
 
@@ -150,6 +154,21 @@ export async function authDataFor(
   const { actingFor, pinnedTenantId } = support;
   const apiKey = id.method === "api_key";
   const operator = apiKey ? false : support.operator;
+  // The operator session policy (operator-session.ts): a roster member's own session keeps
+  // operator authority only inside the operator maximum age and idle timeout, and only while
+  // the account still has a second factor. Never computed for an API key or an Impersonation
+  // Session (neither carries operator authority).
+  const operatorPolicy =
+    operator && !actingFor
+      ? await Promise.all([
+          operatorSessionInfo({
+            sessionId: id.sessionID,
+            createdAt: id.sessionCreatedAt,
+            secondFactorAt: id.secondFactorAt,
+          }),
+          operatorFactorEnrolled(id.userUuid),
+        ])
+      : null;
   // A per-tab hint never moves an API key or a support session off its pinned academy.
   const hint =
     !apiKey && !pinnedTenantId && tenantHint && tenantHint !== id.activeTenantId
@@ -178,8 +197,12 @@ export async function authDataFor(
     tenantID,
     operator,
     // Never inside an Impersonation Session: the operator's own sign-in is not the member's.
-    secondFactor: actingFor ? null : (id.secondFactor ?? null),
-    secondFactorAt: actingFor ? null : (id.secondFactorAt ?? null),
+    // An operator whose account no longer has a factor loses the stamp (≤ 60 s, see above).
+    secondFactor:
+      actingFor || (operatorPolicy && !operatorPolicy[1]) ? null : (id.secondFactor ?? null),
+    secondFactorAt:
+      actingFor || (operatorPolicy && !operatorPolicy[1]) ? null : (id.secondFactorAt ?? null),
+    ...(operatorPolicy ? { operatorSession: operatorPolicy[0] } : {}),
     actingFor,
     ...(id.apiKeyAccess ? { apiKeyAccess: id.apiKeyAccess } : {}),
   };

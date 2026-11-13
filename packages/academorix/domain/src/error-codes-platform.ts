@@ -77,6 +77,8 @@ export const PLATFORM_ERROR_CODES = [
   // config
   "config_flag_cannot_be_overridden_at_layer",
   "config_flag_takes",
+  "config_flag_value_invalid",
+  "config_unknown_history_source",
   "config_community_needs_readiness",
   "config_community_one_academy_at_a_time",
   "config_is_not_capability_flag",
@@ -334,6 +336,8 @@ export const PLATFORM_ERROR_CODES = [
   // support
   "support_academy_has_no_root_scope",
   "support_academy_not_found",
+  "support_account_not_found",
+  "support_trail_entry_invalid",
   "support_access_is_not_active",
   "support_at_most_attachments",
   "support_attachments_must_be_uploaded_files",

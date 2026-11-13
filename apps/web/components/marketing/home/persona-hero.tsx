@@ -161,7 +161,7 @@ export function PersonaHero({ section }: { section: PersonaHeroSection }) {
                     className="mt-1 inline-flex items-center gap-1.5 self-start rounded-(--radius) text-sm font-semibold text-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     href={persona.href}
                   >
-                    Academorix for {persona.label.toLowerCase()}s
+                    {persona.linkLabel ?? persona.label}
                     <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
                   </Link>
                 </motion.div>

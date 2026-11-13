@@ -1,17 +1,11 @@
 "use client";
 
-import {
-  AI_MARK_BALL,
-  AI_MARK_BARS,
-  AI_MARK_LEAN,
-  AI_MARK_VIEWBOX,
-} from "@academorix/brand/ai-mark";
 import { Button } from "@heroui/react";
-import { cn } from "@heroui/styles";
-import { createElement, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import type { Locale } from "@/lib/i18n/locale";
 
+import { AiMark } from "./ai-mark";
 import { HELP_CHAT_COPY } from "./help-chat-copy";
 
 /*
@@ -24,21 +18,7 @@ import { HELP_CHAT_COPY } from "./help-chat-copy";
  */
 
 function Mark({ working = false }: { working?: boolean }) {
-  return (
-    <svg
-      aria-hidden="true"
-      className={cn(
-        "size-4 shrink-0 fill-current text-(--ai-ink) rtl:-scale-x-100",
-        working && "ai-thinking",
-      )}
-      viewBox={AI_MARK_VIEWBOX}
-    >
-      <g className="ai-mark-bars" transform={AI_MARK_LEAN}>
-        {AI_MARK_BARS.map((bar, i) => createElement(bar.tag, { key: i, ...bar.attrs }))}
-      </g>
-      {createElement(AI_MARK_BALL.tag, AI_MARK_BALL.attrs)}
-    </svg>
-  );
+  return <AiMark className="size-4 text-(--ai-ink)" working={working} />;
 }
 
 interface Turn {

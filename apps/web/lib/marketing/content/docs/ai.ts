@@ -272,7 +272,7 @@ export const AI_HOME_SECTION: AiTeaserSection = {
   _type: "aiTeaser",
   _key: "ai-teaser",
   eyebrow: "Academorix Intelligence",
-  badge: "✦ Beta",
+  badge: "Beta",
   status: "On every plan",
   title: "An assistant for everyone at the academy",
   titleMark: "everyone",

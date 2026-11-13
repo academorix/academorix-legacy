@@ -129,6 +129,13 @@ const REPLACE_EN = new Set([
   // visitor's device and lists Mac, Windows, iPhone / iPad and Android (`appDownloads`);
   // `siteSettings-en` gained the Mac / Windows "email me" options; navigation links the page.
   "page-download",
+  // 2026-11-14 (owner rule: personal data stays in the UAE): hosting stated as the UAE (AWS
+  // me-central-1) in page-safety, page-trust (residency, backups, sub-processors incl. Amazon
+  // Bedrock), siteSettings-en (`labels.safety`) and the legal drafts, all listed above; page-home
+  // gained per-persona link text (`personas[].linkLabel`), a plain "Beta" AI teaser badge and the
+  // sports FAQ counted from the registry and the sport pages. The residency text is true only once
+  // production runs in me-central-1 (docs/HANDOVER.md 5.1: until the cutover the backend is on
+  // Encore Cloud), so import those documents at the cutover; page-home can go in any time.
 ]);
 /**
  * Documents that were imported before and no longer exist in the snapshot. A human deletes

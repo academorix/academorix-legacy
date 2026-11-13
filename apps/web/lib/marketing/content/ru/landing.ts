@@ -92,8 +92,6 @@ export const STRINGS: Record<string, string> = {
   "On every plan": "На всех тарифах",
   "A brief before every session": "Сводка перед каждым занятием",
   "A weekly summary in their language": "Еженедельная сводка на их языке",
-  // Academorix AI beta (row 5.11)
-  "✦ Beta": "✦ Бета",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

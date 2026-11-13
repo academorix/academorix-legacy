@@ -1,10 +1,13 @@
 # Plan: the console revamp
 
 - Date: 2026-11-13. Base: `origin/integrate/launch` at `3ea449e59`.
-- Canvas: <https://claude.ai/artifact/AnrfxMbgEabEWW8Hu4YKfN> (86 boards on 10 pages). Board names below are
-  the file names in the canvas project (`Main`, `ListAnatomy`).
+- Canvas: <https://claude.ai/artifact/AnrfxMbgEabEWW8Hu4YKfN> (163 boards on 16 pages on the evening of
+  2026-11-13; it opens on a Cover, then "Start here"). Board names below are the file names in the canvas
+  project (`Main`, `ListAnatomy`).
 - Read with: `docs/standards/ui.md` section 5e (the rules), `docs/plans/radius-and-field-unification.md`
-  (PRs R1-01 to R1-03 in detail), `docs/plans/stackra-and-brand-engine-recommendation.md`.
+  (PRs R1-01 to R1-03 in detail), `docs/plans/stackra-and-brand-engine-recommendation.md`,
+  `docs/plans/settings-inventory-2026-11-13.md` and `docs/plans/settings-findings-2026-11-13.md` (371 settings,
+  60 findings), and section 14 (the amendment of the same evening: nothing is deferred).
 - What is known was read from the code or measured. What is an estimate says so. Sizes and the bundle
   figures in section 9 are estimates.
 - Task rows: `REMAINING-TASKS.md` is the only task list. This plan holds the design and the order. The launch
@@ -15,7 +18,7 @@
 | # | Decision |
 | --- | --- |
 | 1 | A full shell revamp before the pilot, built with HeroUI Pro. This overrides the feature freeze of 2026-11-11 for this work only |
-| 2 | Two releases. Pilot: the new shell, sign-in, Activity, the docked Assistant, quiet pages, the list page, and (decision 19) the Money pages and the finance Home. After the pilot: dashboard sharing and kiosk, Integrations Discover, in-place cell editing, app tabs, the demo generator, the sales pipeline, and role homes beyond owner, coach, front desk and finance if they do not fit |
+| 2 | Replaced by decision 20 on the same evening. It read: two releases, with dashboard sharing and kiosk, Integrations Discover, in-place cell editing, app tabs, the demo generator, the sales pipeline and the other role homes after the pilot |
 | 3 | One name: "Integrations" |
 | 4 | The bell becomes "Activity": Needs you, Jobs, Updates |
 | 5 | Back, forward and history only in the desktop app header. Recent in both the app and the browser |
@@ -33,6 +36,18 @@
 | 17 | All three rail styles ship in release 1, on day 1, as a personal preference "Navigation" under Your settings, Appearance: Grouped (the default), Two-level, Workspace. Same sections and pages in all three. Stored per person, like theme and row height |
 | 18 | The accent colour follows the academy's brand (Academorix lime when none is set), never the sport. Sport uses the programme colours only on tags, stripes, dots, calendar blocks and chart series |
 | 19 | The Money pages and the finance Home move to the pilot ("move money pages and finance home to the pilot too"): balance and payouts, payout detail, Academorix Pay set-up, refunds and disputes, wallets, Settings Money (Payments and Invoicing), and the Home for finance |
+| 20 | Nothing drawn on the canvas is deferred ("implement all day 1 no defers"). This replaces decision 2: section 11 is release 1 work, built after R1-20 in the order of section 14 |
+| 21 | One language switcher (a globe, the language in its own name, a small arrow). A language is never shown with a flag; flags stand for countries and regions only |
+| 22 | The rail, the top bar, the settings list and a page can be arranged by each person, by drag and drop or from a menu, with a default per role set by owners and admins |
+| 23 | In dark, Night stays as the brand defines it and only the surfaces on it lift (Brand Definition 1.1, for the console, the mobile app and email). Approved ("Six yes") |
+| 24 | The settings clean-up of `docs/plans/settings-findings-2026-11-13.md` goes ahead: 60 findings, one place and one name for each setting, and the Payer wallets and Languages pages are removed. Approved ("Six yes") |
+| 25 | The canvas keeps a "Light mode" page generated from the dark boards. Light and dark are both checked on every PR (section 8) |
+| 26 | The brand has its own reference, the Academorix Brand System (<https://claude.ai/artifact/U7ECft9sJNp9386kNU76ni>), built from `packages/academorix/brand`. The package stays the source of truth |
+| 27 | Organization becomes a settings level after the pilot, not before. The one deferral the owner approved ("Six yes") |
+| 28 | The sign-in art panel stays Night in light mode |
+| 29 | Layout mode's rules: the strip sits above the top bar; a page moves only inside its own section; six places in the top bar; Home, Activity, and Data and privacy cannot be hidden |
+| 30 | White label limits: an academy's own sending domain comes later; its own app in the stores and hiding "Powered by Academorix" are not offered |
+| 31 | One theme controls the look: `docs/standards/theming.md` (the HeroUI round of the same evening) |
 
 ## 2. Goals and non-goals
 
@@ -52,7 +67,8 @@
 - No page address is renamed (section 6).
 - No move to `@stackra/ui` or `@stackra/panel`.
 - No redesign of Coach Studio, the calendar or the widgets themselves. They sit in the new frame.
-- The Builders page of the canvas (page, form, automation, report, console builder) is not built.
+- The Builders page of the canvas (page, form, automation, report, console builder) is built last, each
+  builder from its own plan (decision 20, R1-36).
 
 ## 3. The launch freeze: what is on the launch path
 
@@ -176,7 +192,7 @@ Decisions 16 and 17. R1-04 builds the Grouped rail as the default. This PR adds 
 | | |
 | --- | --- |
 | Scope | One rail model, three renderers. **Grouped**: three labels (Today, People and teams, Business), pages on a hairline guide, a search field, an icon-only New, a two-line footer (set-up progress, then the account; "Powered by Academorix" returns when set-up is done). **Two-level**: a 56 px strip of the nine sections and a 208 px panel of the current section's pages; folding hides the panel. **Workspace**: the switcher as a card, a Today card, pinned items with their programme colour and a reorder handle, a what's-new card. The setting "Navigation" in Your settings, Appearance, as `ChoiceCards` with a drawn preview |
-| Boards | `RailOptions`, `RailNext` |
+| Boards | `RailOptions`, `RailStyles`, and the parts `Rail`, `RailTwo`, `RailWork` |
 | Touches | `components/platform/shell/rail/` (model, three renderers); `platform/preferences-model.ts`, `preferences-view.tsx`, `choice-previews-model.ts`; `services/platform/identity/settings.ts` (user key `appearance.navigation`: `grouped`, `two-level`, `workspace`; default `grouped`), then `pnpm settings:gen` |
 | Components | Pro `Sidebar`; HeroUI `SearchField`, `Tooltip`, `Card`; `ChoiceCards` |
 | Flag | `console.shell.v2` |
@@ -433,9 +449,9 @@ What the boards draw against what the product has. Read from `ConnectStatus`, `C
 | Payout schedule ("every [n] working days") | not returned | server: the account's payout schedule from Stripe, in M2 | **Pilot**, read only, with "Change on Stripe" |
 | Why a payout failed | `status` only | server: Stripe's failure reason as a fixed code the console words, in M2 | **Pilot** |
 | What Stripe still needs, in words | `currentlyDue` keys | none: the console maps keys to sentences | **Pilot** |
-| Balance over time (chart, 30 days, 90 days, term) | nothing | server: a daily balance series from the ledger | **Cut from the pilot.** The statement answers the same question. Release 2 |
-| The payments inside a payout, and their count | nothing | server: Stripe balance transactions per payout, matched to invoices | **Cut from the pilot.** It is the largest item and has a second call per payout. The payout drawer shows amount, dates and status. Release 2 |
-| Bank reference per payout | nothing | server: Stripe's trace id, where the bank returns one. Whether UAE banks do was not checked | **Cut from the pilot.** Add the column when a real payout shows a value |
+| Balance over time (chart, 30 days, 90 days, term) | nothing | server: a daily balance series from the ledger | **Day one (decision 20), R1-35.** The statement ships first and the chart follows; server change M3 |
+| The payments inside a payout, and their count | nothing | server: Stripe balance transactions per payout, matched to invoices | **Day one (decision 20), R1-35.** It is the largest item and has a second call per payout; server change M4. The payout drawer shows amount, dates and status. Release 2 |
+| Bank reference per payout | nothing | server: Stripe's trace id, where the bank returns one. Whether UAE banks do was not checked | **Day one (decision 20), R1-35.** Server change M5; the column stays empty where the bank returns nothing |
 | The four set-up steps with "Done", "Now", "Next" | one state: not started, onboarding, restricted, active | none: steps 1 and 2 read `detailsSubmitted` and `currentlyDue`; the bank step reads `external_account` in `currentlyDue` | **Pilot** |
 
 Server changes, both in `services/money/commerce` (`api-connect.ts`, `stripe.ts`), each its own PR by
@@ -463,8 +479,9 @@ Server changes, both in `services/money/commerce` (`api-connect.ts`, `stripe.ts`
 | Size | L |
 | Depends on | R1-11, R1-12 |
 
-Cut from the pilot: the "Assistant brief" on a dispute. It needs the Assistant to read registers and messages
-for one family, which is an AI permission question, not a layout. The slot stays empty until that is decided.
+Day one (decision 20), R1-35: the "Assistant brief" on a dispute. It needs the Assistant to read registers and
+messages for one family, which is an AI permission question before it is a layout. R1-35 settles that
+permission first (what the Assistant may read for a dispute, and for whom), then fills the slot.
 
 ### R1-19 Settings, Money: two tabs
 
@@ -623,7 +640,7 @@ release 2 item, one section per PR.
 | Foundations | `FoundIcons`, `FoundIllustrations`, `FoundAvatars` | `@academorix/brand` (`pictograms.ts`, `illustrations.ts`, `avatars.ts`), `dashboard/pictogram.tsx`, `spot-illustration.tsx`, `role-avatar.tsx`; already built | none |
 | Foundations | `FoundMap` | `dashboard/nav.ts`, section 6 | R1-04, R1-06 |
 | Shell | `Main`, `MainLight`, `ShellMenus`, `Tenant` | `components/platform/shell/` | R1-04 |
-| Shell | `RailOptions`, `RailNext` | `components/platform/shell/rail/`, the Navigation setting | R1-04, R1-04a |
+| Shell | `RailOptions`, `RailStyles`, `Rail`, `RailTwo`, `RailWork` | `components/platform/shell/rail/`, the Navigation setting | R1-04, R1-04a |
 | Foundations | `FoundFields`, `FoundSpacing`, `FoundNotices`, `FoundChoices` | the rules of `docs/standards/ui.md` section 5e; theming `roles.css`; `platform/notice.tsx`; `platform/choice-cards.tsx` | R1-01, R1-10 |
 | Home and dashboards | `HomeRoles`, `HomeFrontDesk`, `HomeCoach`, `HomeFinance` | `dashboard/studio/dashboard-studio.tsx`, `dashboard/analytics/*-dashboard.tsx`, `coach-dashboard.tsx` | R1-20 |
 | Lists and records | `MoneyBalance`, `MoneyPayout`, `MoneyPaySetup` | `settings/pay-page.tsx`, `pay-parts.tsx`, `connect-card.tsx`, `finance-ops/overview-view.tsx`; `services/money/commerce/api-connect.ts` | R1-17 |
@@ -725,9 +742,10 @@ None of the estimates above was measured.
    now (radius plan, question 2).
 9. **Drawer depth.** Today three deep, the board says two. Recommended: two, as drawn.
 
-## 11. Release 2 backlog
+## 11. Day-one additions (was the release 2 backlog)
 
-Not ordered. Each needs its own plan before work starts.
+Decision 20 moves every row of this table into release 1. Section 14 gives each a PR id and the order. A row
+that says so still needs its own plan before work starts.
 
 | Item | Boards | Note |
 | --- | --- | --- |
@@ -739,7 +757,7 @@ Not ordered. Each needs its own plan before work starts.
 | Board and Calendar layouts for every list | `ListLayouts` | |
 | Demo generator | none | |
 | Sales pipeline | `OpsLeads`, `OpsCalculator`, `OpsPipeline`, `OpsProposal`, `OpsDemos`, `OpsDemoBuild`, `OpsSalesMap` | beyond today's Ops pages |
-| Money: balance chart, the payments inside a payout, bank reference, the Assistant brief on a dispute | `MoneyBalance`, `MoneyPayout`, `MoneyRefunds` | cut from the pilot in R1-17 and R1-18; each needs a server change |
+| Money: balance chart, the payments inside a payout, bank reference, the Assistant brief on a dispute | `MoneyBalance`, `MoneyPayout`, `MoneyRefunds` | R1-35; each needs a server change (M3 to M5 in section 14) |
 | Role homes beyond owner, coach, front desk, finance | `HomeRoles` | the medical dashboard exists and keeps working |
 | Declared pages (`defineResource`) | `BuilderConsole`, `BuilderPage` | ideas from `@stackra/panel`; see the recommendation |
 | Form, automation and report builders | `BuilderForm`, `BuilderAutomation`, `BuilderReport` | spec 056 D2 decides the form builder |
@@ -753,7 +771,7 @@ Not ordered. Each needs its own plan before work starts.
 ## 12. Open work
 
 The rows belong in `REMAINING-TASKS.md`, as a new section after section 20, one row per PR id above (R1-01 to
-R1-20, with R1-04a, and the server changes M1 and M2), priority P0 because the owner placed the revamp before the pilot, and one row for the questions in
+R1-37, with R1-04a, and the server changes M1 to M5), priority P0 because the owner placed the revamp before the pilot, and one row for the questions in
 section 10. They were not added with this plan, so the task list is still missing them.
 
 ## 13. Not verified
@@ -769,3 +787,116 @@ section 10. They were not added with this plan, so the task list is still missin
   their names only.
 - Whether GitHub CI is running. The session notes say it was blocked by billing on 2026-11-12. If it still
   is, the local gate (`pnpm ci:local`) stands in for "green CI" until it returns.
+
+## 14. Amendment, evening of 2026-11-13: nothing is deferred
+
+The owner said "implement all day 1 no defers", after "yes on all all in day 1" (the three rail styles) and
+"move money pages and finance home to the pilot too". Decision 20 reads this as: nothing drawn on the canvas
+is left for a second release. It replaces decision 2 and turns section 11 into release 1 work.
+
+What this costs, plainly. Section 11 held about as much work as R1-01 to R1-20 together. Several rows need a
+server change or a plan of their own, and none of the sizes below was measured. The flag (`console.shell.v2`)
+still lets the pilot start on the old shell if the gate is not green, so the order in 14.2 puts first what the
+first academy touches every day.
+
+### 14.1 The added PRs
+
+| Id | What | Boards | Needs |
+| --- | --- | --- | --- |
+| R1-21 | Brand Definition 1.1: lift the dark surfaces, keep Night (decision 23) | `FoundColour`, and every board shows it | the values that reach the apps are `SEMANTIC_TOKENS_BY_MODE` in `packages/figentra/theming/src/core/semantic.ts`, which generates `css/theme.css` and `css/native.css`; the brand file is brought to the same values; the academy tint in `compute.ts` must keep the ladder; a ladder gate in `status-contrast.test.ts` (14.4) |
+| R1-22 | Colour is never the only signal: an overdue count is an outline, amber text uses the warning text colour, the Combat tag takes the keyline in dark | `FoundColour`, `Rail` | the theme's component layer |
+| R1-23 | The language switcher: one control in three places, a searchable dialog above seven languages | `Language` | none |
+| R1-24 | Layout mode: arrange the rail, the top bar, the settings list and a page | `ArrangeMap`, `ArrangeRail`, `ArrangeTopbar`, `BuilderPage` | two settings keys, `appearance.layout` (person) and `appearance.layout.roleDefaults` (academy; the registry has no role level); `@dnd-kit` is already in the console, and `column-customizer-panel.tsx` has the keyboard pattern to copy |
+| R1-25 | Settings clean-up: names and pages, one store per idea, homes for keys with no editor, levels | `SettingsAll`, `SettingsLevels`, `SettingsDupes`, `SettingsNames`, `SettingsStates`, and the settings pages | decision 24; four parts (14.3) |
+| R1-26 | Finding a setting: search inside the window, an address per row, old addresses that land on the new row, "Explain this setting" | `SettingsSearch` | a keyword list per key, in English and Arabic |
+| R1-27 | Onboarding: the owner's first run, a staff member's first run, the set-up checklist, one console for four sizes | `OnbMap`, `OnbWelcome`, `OnbBasics`, `OnbBrand`, `OnbPeople`, `OnbChecklist`, `OnbStaff`, `ScaleSizes` | reads the arrival journey of spec 057 |
+| R1-28 | The branding studio, the preview wall, the academy's own address, the guard rails | `BrandMap`, `BrandStudio`, `BrandPreview`, `BrandTwo`, `BrandDomain`, `BrandGuards`, `BrandSport` | the branding editor exists; this is its new shape |
+| R1-29 | How the Assistant shows itself (edge, tint, speed bars) and the hand-off | `AiGlow`, `AiStates`, `AiHandoff`, `AssistantEverywhere`, `AiKit`, `RecordAthleteAi` | the brand mark only, never a sparkle |
+| R1-30 | The timeline on every record | `Timeline` and the record boards | |
+| R1-31 | Role homes for the other four roles | `HomeRoles` | |
+| R1-32 | Ops sales: the board, the proposal, demo academies, the demo builder | `OpsPipeline`, `OpsProposal`, `OpsDemos`, `OpsDemoBuild`, `OpsSalesMap`, `OpsLeads`, `OpsCalculator` | its own plan first |
+| R1-33 | Dashboard sharing by role, and kiosk mode | `StudioDialogs`, `Kiosk` | |
+| R1-34 | Integrations Discover, in-place cell editing, app tabs, board and calendar layouts for every list | `Integrations`, `ListRows`, `Desktop`, `ListLayouts` | |
+| R1-35 | Money, the four rows cut in R1-17 and R1-18: balance over time, the payments inside a payout, the bank reference, the Assistant brief on a dispute | `MoneyBalance`, `MoneyPayout`, `MoneyRefunds` | server changes M3 (a daily balance series from the ledger), M4 (the payments inside a payout, matched to invoices), M5 (the bank's reference, where the bank returns one); the dispute brief needs its AI permission settled first |
+| R1-36 | The builders: declared pages, the form, automation and report builders | `BuilderConsole`, `BuilderPage`, `BuilderForm`, `BuilderAutomation`, `BuilderReport` | each from its own plan; spec 056 D2 decides the form builder |
+| R1-37 | Ops platform settings on one page, and the three new Ops settings pages | `OpsSettingsAll` | the Ops part of R1-25 |
+| R1-38 | Theme alignment with HeroUI: one component layer for the console and Ops, our variables out of app stylesheets, a run time that writes source variables only, three new gates | `FoundTheme` | `docs/standards/theming.md`; follows R1-01 (14.6) |
+
+### 14.2 The order
+
+1. R1-21, R1-22, R1-23, then R1-38 straight after R1-01: small, in the theme, and every later PR is drawn on them.
+2. R1-27 onboarding and R1-30 the timeline: the first academy meets both on its first day.
+3. R1-25 and R1-26, the settings clean-up and search.
+4. R1-29 the Assistant's look, then R1-35 Money.
+5. R1-31 role homes, R1-28 branding, R1-24 layout mode.
+6. R1-33 and R1-34.
+7. R1-32 and R1-37, for Ops.
+8. R1-36, the builders, last.
+
+### 14.3 The settings clean-up, in four parts
+
+Findings are numbered as in `docs/plans/settings-findings-2026-11-13.md`.
+
+| Part | What | Findings |
+| --- | --- | --- |
+| a | Names, pages and redirects: 25 page names, every old address lands on its new page | N1 to N20, D7, D8, D13 to D16, O4, O8, O9 |
+| b | One store per idea, with the values moved: currency, time zone, email sender, quiet hours, prefixes, booking rules, refund text, entities, low balance, idle lock | D1 to D6, D9 to D12, D17 to D21 |
+| c | A home for the 56 keys with no editor, and the four pages that save values nothing reads | O1 to O3, O5 to O7, O10 |
+| d | Levels: an academy default for language, delivery and summary time; pages that follow the branch say so | W1 to W9 |
+
+Part c removes two pages (Payer wallets, Languages). That needs the owner's yes, like any removal.
+
+### 14.4 Decided the same night ("Six yes")
+
+The owner answered yes to all six. Each is drawn on the canvas and listed on its "Start here" board.
+
+| Decision | What was approved | Why |
+| --- | --- | --- |
+| The dark ground (23) | Keep `--night` exactly. Lift only the surfaces on it: `--surface` 0.215, `--surface-secondary` 0.255, `--surface-tertiary` 0.295, `--overlay` 0.235, `--border` 0.39, `--separator` 0.30 (lightness in oklch, chroma 0.008, hue 125) | A card's edge is 1.27:1 against the page today and 1.45:1 after; text on a card stays 16:1. Night does not change, so the logo rules, patterns, illustrations, emails and the pitch stay valid. True black and a lifted page were both tried and rejected |
+| A gate for the ladder | Each surface level at least 1.1:1 over the one below, a line at least 1.25:1 on its surface, a field edge at least 3:1, for the baseline, every preset and a sample of academies | so the ladder cannot drift back, and an academy's tint cannot flatten it |
+| The settings clean-up (24) | All 60 findings, including the removal of two pages | 14.3 |
+| Organization as a settings level (27) | After the pilot | it is a new level in the settings service; the pilot academy is one academy |
+| The sign-in stage in light (28) | It stays Night in both themes | it is a stage, not a page |
+| Layout mode's rules (29) | As drawn on the three Arrange boards | |
+| White label limits (30) | Own sending domain: later. Own app in the stores and hiding "Powered by Academorix": not offered | as marked on `BrandMap` |
+
+Still open: the Arabic wording on the boards is a draft and needs a native review before any of it is copied
+into the product.
+
+### 14.6 Theming: the HeroUI round
+
+The owner asked for a round on HeroUI and HeroUI Pro theming, so that one global theme controls the look.
+Three readers went through the installed HeroUI v3 (3.2.6), HeroUI Pro, HeroUI Native (1.0.10) and our own
+theme files. The result is `docs/standards/theming.md`. In short:
+
+- **We are on the right track.** The theme engine uses HeroUI's own variable names, sets the source
+  variables and the hover and soft forms for both themes, generates web and mobile from one definition, and
+  writes only variables for an academy.
+- **The look is not yet controlled from one place.** The brand file and the theme file both declare the
+  roles and disagree (4px against 8px, a field edge against none). The console repairs the look in its own
+  stylesheet with about 52 rules that Ops and mobile do not get. The run time writes radius, the field edge
+  and fonts inline, which beats every stylesheet.
+- **R1-01 already moves the right way.** R1-38 finishes it:
+
+| Part | What |
+| --- | --- |
+| a | The component layer of R1-01 is shared by the console and Ops, and the console's rules on HeroUI and Pro parts move into it, without `!important` and without doubled selectors |
+| b | Our own variables leave app stylesheets for the theme: `--warning-text`, `--surface-selected`, `--brand-mark`, `--density-*`, `--certificate-*`, `--settings-accent-*`. The console stops redefining `--surface-hover` |
+| c | The run time writes source variables only: not the field edge, not fonts picked by script |
+| d | The status soft fills get their hover partners in both themes |
+| e | Fonts and the cursor block are declared once, in the theme package |
+| f | The brand file stops declaring roles, or is regenerated to the same values. This needs the brand kit's owner |
+| g | Three gates: a contract with the installed HeroUI variables, a ratchet on look rules in app stylesheets, the dark ladder |
+
+Adding a variable from now on follows `docs/standards/theming.md` section 4.
+
+### 14.5 Not verified, added by this amendment
+
+- The sizes and the order above.
+- Whether the brand file can be regenerated for R1-21 and R1-38 without the brand kit's owner: the kit lives
+  outside this repository. The theme engine's own values can be changed here.
+- For the theming round: nothing was rendered in a browser or a simulator; HeroUI's current online docs were
+  not read; the effect of the inline font variables on Arabic was inferred from the cascade.
+- The findings' own "not verified" list (the end of `settings-findings-2026-11-13.md`).
+- How the layout composer the Arrange boards follow stores a role default: the reference dashboard saves a
+  default with no role check in its interface, which this product must not copy.

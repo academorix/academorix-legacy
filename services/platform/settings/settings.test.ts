@@ -5,6 +5,7 @@ import { settings, tenancy } from "~encore/clients";
 import { authAs, grant, idem } from "../../lib/testing";
 import settingsService from "./encore.service";
 import { noStore } from "./no-store";
+import { etagOf } from "./read";
 import { asOperator, installTestDefinitions, provisionAcademy } from "./test-fixtures";
 
 /*
@@ -143,9 +144,36 @@ describe("resolution and writes", () => {
     }
   });
 
-  it("answers every exposed call with Cache-Control: no-store (no browser re-validation)", async () => {
-    // A browser left to re-validate the ETag on its own would take the empty notModified body
-    // as the whole set; with no-store it keeps nothing to re-validate.
+  it("tags the set per active scope and plan, so a branch switch is never notModified", async () => {
+    // The user chain is built from the active scope and editability follows the plan; neither
+    // moves `version`, so both are part of the tag.
+    const atBranch = { ...A.owner, activeScopePath: A.branch.path };
+    const atTeam = { ...A.owner, activeScopePath: A.team.path };
+    const b = await settings.effective({ scope: "user" }, { authData: atBranch });
+    const t = await settings.effective({ scope: "user" }, { authData: atTeam });
+    expect(t.etag).not.toBe(b.etag);
+    const switched = await settings.effective(
+      { scope: "user", ifNoneMatch: b.etag },
+      { authData: atTeam },
+    );
+    expect(switched.notModified).toBe(false);
+    expect(switched.entries.length).toBeGreaterThan(0);
+    // Same branch again: still notModified.
+    const again = await settings.effective(
+      { scope: "user", ifNoneMatch: b.etag },
+      { authData: atBranch },
+    );
+    expect(again.notModified).toBe(true);
+
+    const sel = { scope: "user" } as const;
+    expect(etagOf(A.owner, sel, 7, "starter")).not.toBe(etagOf(A.owner, sel, 7, "pro"));
+    expect(etagOf(A.owner, sel, 7, null)).not.toBe(etagOf(A.owner, sel, 7, "pro"));
+    expect(etagOf(A.owner, sel, 7, "pro")).toBe(etagOf(A.owner, sel, 7, "pro"));
+  });
+
+  it("answers every other exposed call with Cache-Control: no-store too", async () => {
+    // `effective` sets it through its own header field (asserted above); the middleware covers
+    // the service's other exposed answers.
     expect(settingsService.cfg.middlewares).toContain(noStore);
     expect(noStore.options).toEqual({ target: { expose: true } });
     const payload = { notModified: false, entries: [] };

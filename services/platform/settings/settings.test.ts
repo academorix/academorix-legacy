@@ -1,7 +1,11 @@
+import { HandlerResponse } from "encore.dev/api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { settings, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
+import settingsService from "./encore.service";
+import { noStore } from "./no-store";
+import { etagOf } from "./read";
 import { asOperator, installTestDefinitions, provisionAcademy } from "./test-fixtures";
 
 /*
@@ -111,6 +115,71 @@ describe("resolution and writes", () => {
     // Never kept by a browser: its own re-validation would empty the console's settings pages.
     expect(after.cacheControl).toBe("no-store");
     expect(cached.cacheControl).toBe("no-store");
+  });
+
+  it("is notModified only for the caller's own matching tag", async () => {
+    const full = await settings.effective({ scope: "user" }, { authData: A.owner });
+    expect(full.etagHeader).toBe(full.etag);
+    expect(full.notModified).toBe(false);
+    expect(full.entries.length).toBeGreaterThan(0);
+
+    const same = await settings.effective(
+      { scope: "user", ifNoneMatch: full.etag },
+      { authData: A.owner },
+    );
+    expect(same).toMatchObject({ notModified: true, entries: [] });
+
+    // No tag, a stale tag, another scope's tag or another member's tag reads the whole set.
+    for (const [ifNoneMatch, scope, authData] of [
+      [undefined, "user", A.owner],
+      ['"stale"', "user", A.owner],
+      [full.etag, "tenant", A.owner],
+      [full.etag, "user", B.owner],
+    ] as const) {
+      const r = await settings.effective(ifNoneMatch ? { scope, ifNoneMatch } : { scope }, {
+        authData,
+      });
+      expect(r.notModified).toBe(false);
+      expect(r.entries.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("tags the set per active scope and plan, so a branch switch is never notModified", async () => {
+    // The user chain is built from the active scope and editability follows the plan; neither
+    // moves `version`, so both are part of the tag.
+    const atBranch = { ...A.owner, activeScopePath: A.branch.path };
+    const atTeam = { ...A.owner, activeScopePath: A.team.path };
+    const b = await settings.effective({ scope: "user" }, { authData: atBranch });
+    const t = await settings.effective({ scope: "user" }, { authData: atTeam });
+    expect(t.etag).not.toBe(b.etag);
+    const switched = await settings.effective(
+      { scope: "user", ifNoneMatch: b.etag },
+      { authData: atTeam },
+    );
+    expect(switched.notModified).toBe(false);
+    expect(switched.entries.length).toBeGreaterThan(0);
+    // Same branch again: still notModified.
+    const again = await settings.effective(
+      { scope: "user", ifNoneMatch: b.etag },
+      { authData: atBranch },
+    );
+    expect(again.notModified).toBe(true);
+
+    const sel = { scope: "user" } as const;
+    expect(etagOf(A.owner, sel, 7, "starter")).not.toBe(etagOf(A.owner, sel, 7, "pro"));
+    expect(etagOf(A.owner, sel, 7, null)).not.toBe(etagOf(A.owner, sel, 7, "pro"));
+    expect(etagOf(A.owner, sel, 7, "pro")).toBe(etagOf(A.owner, sel, 7, "pro"));
+  });
+
+  it("answers every other exposed call with Cache-Control: no-store too", async () => {
+    // `effective` sets it through its own header field (asserted above); the middleware covers
+    // the service's other exposed answers.
+    expect(settingsService.cfg.middlewares).toContain(noStore);
+    expect(noStore.options).toEqual({ target: { expose: true } });
+    const payload = { notModified: false, entries: [] };
+    const resp = await noStore({} as never, async () => new HandlerResponse(payload));
+    expect(resp.header.headers["Cache-Control"]).toBe("no-store");
+    expect(resp.payload).toBe(payload);
   });
 
   it("checks expectedVersion (aborted) and replays an Idempotency-Key without a second write", async () => {

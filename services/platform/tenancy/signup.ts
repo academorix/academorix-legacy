@@ -15,7 +15,7 @@ import { withGlobal, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import log from "encore.dev/log";
 import { emailLocale, renderEmail } from "@academorix/emails";
-import { iam, identity, notifications } from "~encore/clients";
+import { config, iam, identity, notifications } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
@@ -24,14 +24,14 @@ import { idempotent } from "../../lib/idempotency";
 import { hit, hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { firstNameOf } from "../../lib/academy-mail";
 import { authAs, grant } from "../../lib/synthetic-auth";
-import { envConfig } from "../../lib/env-config";
+import { currentRegion, envConfig } from "../../lib/env-config";
 import { redeemAcademyInvite, releaseAcademyInvite } from "./academy-invites";
 import { attachGrantToTenant } from "./founding-grants";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
 import { academySignedUp } from "./events";
 import { AccountMemberRow, TenantPlanRow } from "./entities";
-import { provisionTenant } from "./internal";
+import { assertDataRegionServed, provisionTenant } from "./internal";
 import { applyNewAcademyAccess } from "./org-access";
 import { getOrm } from "./orm";
 import { newTrial, planView, pricingQuoteOf, type AcademyPlanWire } from "./plans";
@@ -120,6 +120,31 @@ export const workspaceSlugAvailability = api(
     }),
 );
 
+/** The flag that shows the data-region step at sign-up (ADR 0033 Phase 0; off by default). */
+export const REGION_PICKER_FLAG = "tenancy.signup.regionPicker";
+
+export interface SignupDataRegionsWire {
+  /** This cell's region: the only one an academy created here can live in. */
+  cellRegion: string;
+  /** Show the "where should your data be stored?" choice (flag `tenancy.signup.regionPicker`). */
+  pickerEnabled: boolean;
+}
+
+/**
+ * `GET /signup/data-regions` — what the sign-up form needs to offer a data region (ADR 0033):
+ * this cell's region and whether the choice is shown. The regions themselves (names, flags,
+ * live / coming soon) are the registry the console bundles; only `cellRegion` is selectable.
+ */
+export const signupDataRegions = api(
+  { expose: true, auth: true, method: "GET", path: "/signup/data-regions" },
+  async (): Promise<SignupDataRegionsWire> =>
+    guard(async () => {
+      caller();
+      const { on } = await config.capabilityFlag({ key: REGION_PICKER_FLAG });
+      return { cellRegion: currentRegion().id, pickerEnabled: on };
+    }),
+);
+
 interface CreateAcademyRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   name: string;
@@ -127,6 +152,12 @@ interface CreateAcademyRequest {
   country: string;
   language: string;
   slug: string;
+  /**
+   * Where the academy's data is stored (ADR 0033): a region id. Optional — omitted means this
+   * cell's region. Any other region, or one that is not live, is refused
+   * (`tenancy_data_region_not_served`): a cell never stores another region's academy.
+   */
+  dataRegion?: string;
   /** Optional ad attribution from the sign-up page; ignored without `advertising: true`. */
   attribution?: SignupAttribution;
   /** Operator-issued invitation code; required while sign-up is invite-only. */
@@ -174,6 +205,8 @@ export interface FoundAcademyInput {
   country: string;
   language: string;
   slug: string;
+  /** The data region (ADR 0033); omitted = this cell's region. */
+  dataRegion?: string;
   attribution?: SignupAttribution;
   /** Operator-issued invitation code; required while sign-up is invite-only. */
   inviteCode?: string;
@@ -211,6 +244,8 @@ export async function foundAcademy(
     );
   await hit(signupCounters, opts.userRule, a.userID);
   await hitIp(signupCounters, RULES.academyIp);
+  // ADR 0033: refuse another region's academy before anything is held (slug, invite).
+  const dataRegion = assertDataRegionServed(req.dataRegion);
 
   const slug = normalizeWorkspaceSlug(req.slug);
   const free = await slugAvailability(slug);
@@ -247,6 +282,7 @@ export async function foundAcademy(
       scopeConfig: { enabled: [...ACADEMORIX_SCOPE_PRESETS.branches.enabled] },
       country,
       defaultLocale: req.language,
+      dataRegion,
       setupMode: true,
     });
   } catch (e) {
@@ -338,6 +374,7 @@ export async function foundAcademy(
       { field: "country", after: country, class: "public" },
       { field: "language", after: req.language, class: "public" },
       { field: "sports", after: req.sports, class: "public" },
+      { field: "dataRegion", after: dataRegion, class: "public" },
     ],
     idempotencyKey: req.idempotencyKey,
   });

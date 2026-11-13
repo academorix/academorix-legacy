@@ -8,6 +8,8 @@ import { useT } from "@/lib/i18n";
 import { markWorkspaceActive } from "@/lib/workspace-directory";
 import { useScopeLevels, useTenant } from "@academorix/tenancy";
 
+import { DataRegionChip } from "@/components/platform/data-region";
+
 import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { matchesQuery } from "../pickers/types";
 import { ErrorNote, RowsSkeleton } from "../ui";
@@ -142,6 +144,8 @@ function SwitcherBody() {
                               : t("console.workspace.roleConsole")}
                         </span>
                       </span>
+                      {/* ADR 0033: the academy's home region, a property of the academy. */}
+                      <DataRegionChip id={r.membership.tenant.dataRegion} />
                       {current ? (
                         <span className="type-small inline-flex shrink-0 items-center gap-1 font-medium">
                           <CircleCheck aria-hidden className="size-4" />

@@ -21909,5 +21909,20 @@
   "ops.module.override": "This academy only",
   "ops.module.inherit": "Follow the platform setting",
   "ops.module.dialogBody": "Changes this academy only. The reason is kept in the operator trail and the academy log.",
-  "error.code.read_only_auth": "This sign-in can only read data."
+  "error.code.read_only_auth": "This sign-in can only read data.",
+  "dataRegion.storedIn": "Data stored in",
+  "dataRegion.chipLabel": "Data stored in {region}",
+  "dataRegion.comingSoon": "Coming soon",
+  "dataRegion.helpLink": "How we store your data",
+  "console.signup.academy.region": "Where should your academy's data be stored?",
+  "console.signup.academy.regionHint": "All of your academy's data stays in this country. You choose it once, when the academy is created.",
+  "console.signup.academy.regionSoonNote": "Need {region}? It's coming soon. Tell your Academorix contact and we'll let you know when it opens.",
+  "console.signup.academy.error.region": "Academies can't be created in that region yet. Choose another region.",
+  "console.settings.privacy.regionTitle": "Where your data is stored",
+  "console.settings.privacy.regionHelper": "Set when the academy was created. All of the academy's data stays in this country.",
+  "console.settings.privacy.regionRowBody": "Records, people, files and backups are kept here. To move an academy, contact support.",
+  "console.settings.organization.region": "Data region",
+  "console.settings.organization.allRegions": "All regions",
+  "ops.tenants.col.region": "Data region",
+  "ops.tenants.allRegions": "All regions"
 }

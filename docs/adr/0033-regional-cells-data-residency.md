@@ -1,10 +1,35 @@
 # 0033 — Regional cells: every academy's data in its home region
 
-- Status: Proposed
+- Status: Proposed. **Phase 0 implemented** (2026-11-13, branch `feat/regions-phase0`); Phase 1 is planned in `docs/plans/regions-phase1.md`
 - Date: 2026-11-12
 - Deciders: the owner (direction 2026-11-12: home-region residency, UAE first, "fully multi-region now"); Claude (design)
 - Amends: ADR 0014 §6 (regional hosts, row 20.35), ADR 0004 (scan bucket per region), ADR 0030 (organizations across regions), owner decision P-1 of 2026-11-10 (data location), AGENTS.md rule 10 (the region comes from the host or a tagged token, never a client choice the server trusts)
 - Rows: `REMAINING-TASKS.md` 6.1, 7.3, 14.14, 20.35
+
+## Status notes
+
+**Phase 0 implemented (2026-11-13).** The app is region-aware with exactly one live region:
+
+- The registry is a TypeScript module, `packages/academorix/domain/src/data-regions.ts`
+  (`DATA_REGION_REGISTRY`), not `config/regions.json`: Encore's parser, the Workers and the apps
+  all read it as code, and a JSON file outside the package does not fit the builds. It holds `uae`
+  (live, AWS me-central-1), `ksa` (coming soon; AWS's Saudi region is announced for December 2026,
+  code to confirm at launch) and `bhr` (planned, AWS me-south-1, shown in no UI).
+- Owner decisions of 2026-11-13 that amend the text below: the UAE's environments are
+  `staging-aws` and `prod-aws` (Encore Cloud's `staging` stays as the demo environment, `prod` is
+  the legacy one until the cutover); regional API hosts are `api.<region>.academorix.com` (not
+  `api-<id>`), with `api.academorix.com` = UAE; a region is a property of the academy, never a
+  switcher level, and there are no user-facing `uae.` / `ksa.` app hosts.
+- `env-config.ts` has `currentRegion()`. `apiBaseUrl` still comes from `PUBLIC_API_ORIGIN`; a test
+  pins it equal to the registry's UAE origins. Moving it to the registry is Phase 1.
+- Tenancy migration 42 rewrote `primary` to `uae` and lists the registry's ids in the CHECK.
+  `provisionTenant` and sign-up accept only the cell's own live region.
+- Sign-up's region choice exists behind `tenancy.signup.regionPicker` (off). The console shows the
+  region in Settings → Data & privacy, on the academy switcher and on the organization's academy
+  rows; the ops console lists and filters by it; the app shows it in Settings; the account and
+  athlete data exports name it.
+- Not built (Phase 1): the directory Worker, edge routing, region-tagged tokens, per-region
+  cookies, the peer API, the CI matrix, mobile multi-session, processor enforcement.
 
 ## Context
 

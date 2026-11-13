@@ -348,6 +348,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /signup/slug-availability",
     impl: (c) => (slug) => wire(c.enc.tenancy.workspaceSlugAvailability({ slug })),
   },
+  signupDataRegions: {
+    service: "tenancy",
+    endpoint: "GET /signup/data-regions",
+    impl: (c) => () => wire(c.enc.tenancy.signupDataRegions()),
+  },
   createAcademy: {
     service: "tenancy",
     endpoint: "POST /signup/academy",
@@ -360,6 +365,7 @@ export const HTTP_ROUTES: HttpRoutes = {
           country: input.country,
           language: input.language,
           slug: input.slug,
+          ...(input.dataRegion ? { dataRegion: input.dataRegion } : {}),
           inviteCode: input.inviteCode,
           ...(input.attribution ? { attribution: { ...input.attribution } } : {}),
         }),

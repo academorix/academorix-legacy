@@ -94,10 +94,12 @@ describe("POST /identity/me/data-export", () => {
     const doc = JSON.parse((await accountExports.download(stored!.object_key)).toString("utf8"));
     expect(doc).toMatchObject({
       format: "academorix.account-export",
+      // ADR 0033: the export says where the account and each academy's data are held.
+      dataRegion: "uae",
       account: { id: m.userId, name: "Export Test" },
     });
     expect(doc.academies).toHaveLength(1);
-    expect(doc.academies[0].academy.name).toBe("Export academy");
+    expect(doc.academies[0].academy).toMatchObject({ name: "Export academy", dataRegion: "uae" });
 
     // The topic delivers this export too, maybe still in flight: whichever delivery won holds
     // the stored key (each delivery writes its own object; a loser removes only its own), so

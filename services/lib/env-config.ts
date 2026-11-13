@@ -1,4 +1,9 @@
-import type { ProviderTier } from "@academorix/domain";
+import {
+  DATA_REGION_REGISTRY,
+  regionForEncoreEnv,
+  type DataRegion,
+  type ProviderTier,
+} from "@academorix/domain";
 import { appMeta } from "encore.dev";
 
 import { isPreview } from "./seed/policy";
@@ -502,6 +507,28 @@ export function configFor(
 /** `<short-link origin>/<path>`: the one public address for a short code (#15). */
 export function shortLinkUrl(c: Pick<EnvConfig, "shortLinkOrigin" | "apiBaseUrl">, path: string) {
   return `${c.shortLinkOrigin || `${c.apiBaseUrl}/go`}/${path}`;
+}
+
+/**
+ * ADR 0033 (regional cells, Phase 0): the data region an Encore environment serves, from the
+ * region registry in `@academorix/domain` (`DATA_REGION_REGISTRY`). Every UAE environment
+ * (`staging-aws`, `prod-aws`, and Encore Cloud's `staging` demo and `prod` legacy ones) is the
+ * UAE; local runs, `encore test` and previews resolve to the default region, so with one region
+ * every value is today's. `registry` is for tests (a two-region registry).
+ */
+export function regionFor(
+  encoreEnvName: string,
+  registry: readonly DataRegion[] = DATA_REGION_REGISTRY,
+): DataRegion {
+  return regionForEncoreEnv(encoreEnvName, registry);
+}
+
+/**
+ * The region this cell serves. A cell only ever holds its own region's academies and accounts:
+ * `provisionTenant` refuses any other region, and sign-up accepts only this one.
+ */
+export function currentRegion(): DataRegion {
+  return regionFor(appMeta().environment.name);
 }
 
 /** The running environment's configuration. */

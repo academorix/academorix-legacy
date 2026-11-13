@@ -26,6 +26,7 @@ export const signupKeys = {
   outbox: (email: string) => ["signup", "outbox", email] as const,
   // The claim stays out of the key (React Query devtools / persisters); one sign-up per tab.
   status: ["signup", "status"] as const,
+  dataRegions: ["signup", "dataRegions"] as const,
   plan: ["academyPlan"] as const,
   readiness: ["readiness"] as const,
   billing: ["academyBilling"] as const,
@@ -121,6 +122,21 @@ export const useWorkspaceSlugAvailability = (slug: string, enabled = true) => {
     queryFn: () => api.workspaceSlugAvailability(slug),
     enabled: enabled && slug.length > 0,
     staleTime: 30_000,
+    retry: false,
+  });
+};
+
+/**
+ * The cell's data region and whether sign-up shows the region choice (ADR 0033). Signed-in
+ * only (the academy step); `enabled` false skips the call.
+ */
+export const useSignupDataRegions = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: signupKeys.dataRegions,
+    queryFn: () => api.signupDataRegions(),
+    enabled,
+    staleTime: 60_000,
     retry: false,
   });
 };

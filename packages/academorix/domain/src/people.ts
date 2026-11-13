@@ -55,7 +55,9 @@ export interface User {
 }
 
 export interface TenantMembership {
-  tenant: Pick<Tenant, "id" | "name" | "slug" | "logoUrl" | "brandColor">;
+  /** `dataRegion` (ADR 0033): the academy's home region; absent from older payloads. */
+  tenant: Pick<Tenant, "id" | "name" | "slug" | "logoUrl" | "brandColor"> &
+    Partial<Pick<Tenant, "dataRegion">>;
   personas: readonly Persona[];
 }
 

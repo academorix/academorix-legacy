@@ -1,14 +1,19 @@
 import {
   ACADEMORIX_SCOPE_TYPES,
   BUSINESS_TYPES,
+  DATA_REGION_IDS,
+  dataRegion as registryRegion,
+  type DataRegion as RegistryRegion,
+  type DataRegionId,
   scopeLabelFromName,
   type BusinessType,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
-import { api } from "encore.dev/api";
+import { api, APIError } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { coded, guard } from "../../lib/errors";
+import { currentRegion } from "../../lib/env-config";
+import { coded, guard, withCode } from "../../lib/errors";
 import { brandColorOf } from "./brand-color";
 import { AccountRow, ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
@@ -90,6 +95,8 @@ export interface TenantSummary {
   setupMode: boolean;
   /** When the academy went live (left setup mode); null while in setup and for a sandbox. */
   liveAt: string | null;
+  /** The academy's home data region (ADR 0033): a registry id, e.g. `uae`. */
+  dataRegion: string;
 }
 
 /** Public-facing summaries of academies (switcher, workspace hints). The registry is global. */
@@ -115,6 +122,7 @@ export const tenantSummaries = api(
             sandbox: t.sandboxOf != null,
             setupMode: t.sandboxOf == null && t.liveAt == null,
             liveAt: t.liveAt?.toISOString() ?? null,
+            dataRegion: t.dataRegion,
           })),
         };
       });
@@ -250,7 +258,7 @@ export interface ProvisionTenantRequest {
   defaultLocale?: string | null;
   /** The App Store review academy only (`tenants.is_demo`; tenancy/review-run.ts). */
   isDemo?: boolean;
-  /** Data residency (row 20.35); defaults to the one environment we run today. */
+  /** Data residency (row 20.35, ADR 0033): this cell's region, the only one it accepts. */
   dataRegion?: DataRegion;
   /** A sandbox academy: the live academy it belongs to (tenancy/sandbox.ts). */
   sandboxOf?: string | null;
@@ -259,11 +267,46 @@ export interface ProvisionTenantRequest {
 }
 
 /**
- * Data regions an academy can live in (row 20.35). One production environment today; a second
- * value arrives with its environment after decision 6.1 (widen migration 17's CHECK with it).
+ * Data regions an academy can live in (row 20.35, ADR 0033): the region registry's ids
+ * (`DATA_REGION_REGISTRY` in @academorix/domain; migration 42 keeps the column's CHECK equal).
+ * A cell stores only its own region's academies: see `dataRegionProblem`.
  */
-export type DataRegion = "primary"; // a literal union: Encore's parser cannot read `typeof X[number]`
-export const DATA_REGIONS: readonly DataRegion[] = ["primary"];
+export type DataRegion = DataRegionId;
+export const DATA_REGIONS: readonly DataRegion[] = DATA_REGION_IDS;
+
+/**
+ * Why `requested` can't be an academy's region in the cell serving `cell` (null = it can): an id
+ * the registry doesn't hold is `unknown`; a region that isn't live, or another cell's region,
+ * is `not_served` — a cell never stores another region's academy (ADR 0033 §2). Pure, so tests
+ * can pass a two-region registry's entries.
+ */
+export function dataRegionProblem(
+  requested: string,
+  cell: RegistryRegion,
+  lookup: (id: string) => RegistryRegion | undefined = registryRegion,
+): "unknown" | "not_served" | null {
+  const r = lookup(requested);
+  if (!r) return "unknown";
+  if (r.status !== "live" || r.id !== cell.id) return "not_served";
+  return null;
+}
+
+/** `dataRegionProblem` as the coded error every entry point answers. */
+export function assertDataRegionServed(requested: string | undefined): DataRegion {
+  const cell = currentRegion();
+  if (requested === undefined) return cell.id;
+  const problem = dataRegionProblem(requested, cell);
+  if (problem === "unknown")
+    throw coded.invalidArgument("tenancy_unknown_data_region", "unknown data region");
+  if (problem === "not_served")
+    throw withCode(
+      APIError.failedPrecondition("academies in that region can't be created here").withDetails({
+        fields: [{ field: "dataRegion", message: "not_served" }],
+      }),
+      "tenancy_data_region_not_served",
+    );
+  return requested as DataRegion;
+}
 
 export interface ProvisionedTenant {
   accountId: string;
@@ -284,8 +327,7 @@ export const provisionTenant = api(
         throw coded.invalidArgument("tenancy_unknown_business_type", "unknown business type");
       if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(req.slug))
         throw coded.invalidArgument("tenancy_invalid_slug", "invalid slug");
-      if (req.dataRegion !== undefined && !DATA_REGIONS.includes(req.dataRegion))
-        throw coded.invalidArgument("tenancy_unknown_data_region", "unknown data region");
+      const region = assertDataRegionServed(req.dataRegion);
       const orm = await getOrm();
       const now = new Date();
       const { accountId, tenantId } = await withGlobal(orm, async (em) => {
@@ -314,7 +356,7 @@ export const provisionTenant = api(
           sports: req.sports,
           flags: req.flags,
           isDemo: req.isDemo ?? false,
-          dataRegion: req.dataRegion ?? "primary",
+          dataRegion: region,
           sandboxOf: (req.sandboxOf ?? null) as never,
           status: "active",
           liveAt: req.setupMode ? null : now,

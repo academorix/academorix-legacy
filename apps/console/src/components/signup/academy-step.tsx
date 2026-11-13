@@ -3,6 +3,7 @@ import { isApiError, newIdempotencyKey, type WorkspaceSlugAvailability } from "@
 import {
   useCreateAcademy,
   useSignupAvailability,
+  useSignupDataRegions,
   useWorkspaceSlugAvailability,
 } from "@academorix/api/react";
 import {
@@ -40,6 +41,8 @@ import { fireSignupConversion, signupAttribution } from "@/lib/signup-ads";
 import { workspaceHost } from "@/lib/workspace-host";
 import { Notice } from "@/components/platform";
 
+import { RegionChoice } from "./region-choice";
+
 /*
  * Sign-up step 3 — the academy: name, sports (chips), country (UAE / KSA / the rest of the
  * GCC), the language it starts in, and the workspace address — prefilled from the name until
@@ -67,6 +70,10 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
   // Invite-only: the operator-issued code is part of the form.
   const needsInvite = useSignupAvailability().data?.open === false;
   const [inviteCode, setInviteCode] = useState("");
+  // ADR 0033: the data-region choice, only with `tenancy.signup.regionPicker` on (the server's
+  // answer). Off, nothing is shown or sent and the academy lives in the cell's own region.
+  const regions = useSignupDataRegions().data;
+  const regionPicker = regions?.pickerEnabled === true;
   const track = useTrack();
   const [name, setName] = useState("");
   const [sports, setSports] = useState<SportKey[]>([]);
@@ -132,6 +139,7 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
       country,
       language,
       slug: effectiveSlug,
+      ...(regionPicker && regions ? { dataRegion: regions.cellRegion } : {}),
       ...(needsInvite ? { inviteCode: inviteCode.trim() } : {}),
     };
     const sig = JSON.stringify(input);
@@ -155,15 +163,17 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
         return;
       }
       setServerError(
-        isApiError(err, "unauthenticated")
-          ? t("console.signup.academy.error.signedOut")
-          : isApiError(err, "resource_exhausted")
-            ? t("console.signup.error.rateLimited")
-            : isNetworkFailure(err)
-              ? t("auth.error.network")
-              : isApiError(err)
-                ? err.message
-                : t("console.signup.error.generic"),
+        isApiError(err) && err.details.some((d) => d.field === "dataRegion")
+          ? t("console.signup.academy.error.region")
+          : isApiError(err, "unauthenticated")
+            ? t("console.signup.academy.error.signedOut")
+            : isApiError(err, "resource_exhausted")
+              ? t("console.signup.error.rateLimited")
+              : isNetworkFailure(err)
+                ? t("auth.error.network")
+                : isApiError(err)
+                  ? err.message
+                  : t("console.signup.error.generic"),
       );
     }
   }
@@ -275,6 +285,15 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
             </p>
           ) : null}
         </div>
+
+        {regionPicker && regions ? (
+          // One live region per cell, so the choice is fixed to it; the others are shown disabled.
+          <RegionChoice
+            cellRegion={regions.cellRegion}
+            value={regions.cellRegion}
+            onChange={() => undefined}
+          />
+        ) : null}
 
         {serverError ? (
           <Notice kind="danger" role="alert">

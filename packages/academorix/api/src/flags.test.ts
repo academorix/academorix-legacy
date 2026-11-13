@@ -223,6 +223,19 @@ describe("AI capability flags (plan 2026-11-11)", () => {
   });
 });
 
+describe("sign-up region picker (ADR 0033 Phase 0)", () => {
+  it("is off everywhere and only a platform operator can turn it on", () => {
+    for (const env of ["development", "staging", "production"] as const)
+      expect(defaultFlags(env)["tenancy.signup.regionPicker"]).toBe(false);
+    expect(
+      overrideRefusal(FLAG_CATALOGUE, "tenancy.signup.regionPicker", "global", true),
+    ).toBeNull();
+    expect(
+      overrideRefusal(FLAG_CATALOGUE, "tenancy.signup.regionPicker", "tenant", true),
+    ).not.toBeNull();
+  });
+});
+
 describe("business-type modules (decision D-1, row 2.49)", () => {
   it("a gym loses competition, progress, medical and safeguarding; keeps core and front desk", () => {
     const m = businessTypeModules("gym", MODULE_KEYS);

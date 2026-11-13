@@ -30,6 +30,7 @@ import { useState } from "react";
 import { useParams } from "react-router";
 
 import { BillingLabel, LifecycleChip } from "@/components/academy-state";
+import { DataRegionName } from "@/components/data-region";
 import { Picker } from "@/components/picker";
 import { ToneChip } from "@/components/tone-chip";
 import { FoundingOfferSection } from "@/components/founding-offer";
@@ -183,6 +184,7 @@ export function TenantDetailScreen() {
                 ),
               },
               { label: t("ops.tenants.col.country"), value: a.country ?? "—" },
+              { label: t("ops.tenants.col.region"), value: <DataRegionName id={a.dataRegion} /> },
               { label: t("ops.tenants.col.created"), value: date(a.createdAt) },
             ]}
           />

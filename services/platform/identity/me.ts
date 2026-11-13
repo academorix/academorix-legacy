@@ -66,7 +66,15 @@ export interface MeWire {
     verifiedIdentity: { verified: boolean; nameEn: string | null; nameAr: string | null } | null;
   };
   memberships: {
-    tenant: { id: string; name: string; slug: string; logoUrl: string | null; brandColor: string };
+    tenant: {
+      id: string;
+      name: string;
+      slug: string;
+      logoUrl: string | null;
+      brandColor: string;
+      /** The academy's home data region (ADR 0033): a registry id, e.g. `uae`. */
+      dataRegion?: string;
+    };
     personas: string[];
   }[];
   /** null until the session has an active academy (switch-tenant). */
@@ -127,6 +135,7 @@ export const me = api(
                   slug: t.slug,
                   logoUrl: t.logoUrl,
                   brandColor: t.brandColor,
+                  dataRegion: t.dataRegion,
                 },
                 personas: [...m.personas],
               },

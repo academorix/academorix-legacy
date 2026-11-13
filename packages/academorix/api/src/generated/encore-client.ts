@@ -3916,6 +3916,11 @@ export namespace people {
 
     export interface AthleteDataExportWire {
         generatedAt: string
+        /**
+         * Where the academy holds this data (ADR 0033): this cell's region id, e.g. `uae`.
+         */
+        dataRegion: string
+
         athlete: AthleteWire
         enrollments: {
             id: string
@@ -29535,6 +29540,10 @@ export namespace identity {
                 slug: string
                 logoUrl: string | null
                 brandColor: string
+                /**
+                 * The academy's home data region (ADR 0033): a registry id, e.g. `uae`.
+                 */
+                dataRegion?: string
             }
             personas: string[]
         }[]
@@ -33824,6 +33833,11 @@ export namespace support {
         planStatus: string | null
         trialEndsAt: string | null
         country: string | null
+        /**
+         * The academy's home data region (ADR 0033): a registry id, e.g. `uae`.
+         */
+        dataRegion: string
+
         createdAt: string
         /**
          * Whether the academy is live (out of setup mode); null when tenancy could not say. A
@@ -35847,6 +35861,13 @@ export namespace tenancy {
         language: string
         slug: string
         /**
+         * Where the academy's data is stored (ADR 0033): a region id. Optional — omitted means this
+         * cell's region. Any other region, or one that is not live, is refused
+         * (`tenancy_data_region_not_served`): a cell never stores another region's academy.
+         */
+        dataRegion?: string
+
+        /**
          * Optional ad attribution from the sign-up page; ignored without `advertising: true`.
          */
         attribution?: SignupAttribution
@@ -36690,6 +36711,18 @@ export namespace tenancy {
         gclid?: string
     }
 
+    export interface SignupDataRegionsWire {
+        /**
+         * This cell's region: the only one an academy created here can live in.
+         */
+        cellRegion: string
+
+        /**
+         * Show the "where should your data be stored?" choice (flag `tenancy.signup.regionPicker`).
+         */
+        pickerEnabled: boolean
+    }
+
     export interface SlugAvailabilityWire {
         slug: string
         available: boolean
@@ -37128,6 +37161,7 @@ export namespace tenancy {
             this.setSportTerminology = this.setSportTerminology.bind(this)
             this.setStaffPhoto = this.setStaffPhoto.bind(this)
             this.setTeamsSeason = this.setTeamsSeason.bind(this)
+            this.signupDataRegions = this.signupDataRegions.bind(this)
             this.staffAssignments = this.staffAssignments.bind(this)
             this.stageThemeDraft = this.stageThemeDraft.bind(this)
             this.startPolicyFromStarter = this.startPolicyFromStarter.bind(this)
@@ -37964,6 +37998,7 @@ export namespace tenancy {
             const body: Record<string, any> = {
                 attribution: params.attribution,
                 country:     params.country,
+                dataRegion:  params.dataRegion,
                 inviteCode:  params.inviteCode,
                 language:    params.language,
                 name:        params.name,
@@ -39057,6 +39092,17 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/teams/season`, JSON.stringify(body), {headers})
             return await resp.json() as SetTeamsSeasonResult
+        }
+
+        /**
+         * `GET /signup/data-regions` — what the sign-up form needs to offer a data region (ADR 0033):
+         * this cell's region and whether the choice is shown. The regions themselves (names, flags,
+         * live / coming soon) are the registry the console bundles; only `cellRegion` is selectable.
+         */
+        public async signupDataRegions(): Promise<SignupDataRegionsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/signup/data-regions`)
+            return await resp.json() as SignupDataRegionsWire
         }
 
         /**
@@ -40781,6 +40827,10 @@ export namespace contracts {
             slug: string
             logoUrl: string | null
             brandColor: string
+            /**
+             * The academy's home data region (ADR 0033): a registry id, e.g. `uae`.
+             */
+            dataRegion?: string
         }
         personas: string[]
     }
@@ -40852,6 +40902,10 @@ export namespace contracts {
         brandColor: string
         reportingCurrency: string
         sports: TenantSportWire[]
+        /**
+         * The academy's home data region (ADR 0033): a registry id, e.g. `uae`. Read-only.
+         */
+        dataRegion: string
     }
 }
 

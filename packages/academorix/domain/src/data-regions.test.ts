@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  DATA_REGION_IDS,
+  DATA_REGION_REGISTRY,
+  dataRegion,
+  dataRegionName,
+  dataRegionShortName,
+  dataRegionRegistryProblems,
+  defaultDataRegion,
+  isDataRegionId,
+  liveDataRegions,
+  regionForEncoreEnv,
+  shownDataRegions,
+  type DataRegion,
+} from "./data-regions";
+import { workspaceSlugProblem } from "./signup";
+
+/* ADR 0033 Phase 0: one live region (UAE), KSA coming soon. */
+
+describe("data-region registry", () => {
+  it("is valid: one live default, ids unique, every live region complete", () => {
+    expect(dataRegionRegistryProblems(DATA_REGION_REGISTRY)).toEqual([]);
+  });
+
+  it("has exactly one live region at launch, the UAE in me-central-1", () => {
+    expect(liveDataRegions().map((r) => r.id)).toEqual(["uae"]);
+    const uae = defaultDataRegion();
+    expect(uae.id).toBe("uae");
+    expect(uae.cloudRegion).toBe("me-central-1");
+    expect(uae.country).toBe("AE");
+    expect(dataRegion("ksa")?.status).toBe("coming_soon");
+    expect(DATA_REGION_IDS).toEqual(["uae", "ksa", "bhr"]);
+  });
+
+  it("maps every UAE Encore environment, legacy and demo included, to the UAE", () => {
+    for (const env of ["staging-aws", "prod-aws", "staging", "prod"])
+      expect(regionForEncoreEnv(env).id).toBe("uae");
+    // Local runs, tests and previews belong to the default region.
+    for (const env of ["local", "", "pr123", "test"])
+      expect(regionForEncoreEnv(env).id).toBe("uae");
+    const uae = dataRegion("uae")!;
+    expect(uae.environments.find((e) => e.name === "staging")?.role).toBe("demo");
+    expect(uae.environments.find((e) => e.name === "prod")?.role).toBe("legacy");
+  });
+
+  it("keeps today's API origins for the UAE (the single-region invariant)", () => {
+    expect(dataRegion("uae")!.apiOrigin).toEqual({
+      staging: "https://staging.api.academorix.com",
+      production: "https://api.academorix.com",
+    });
+  });
+
+  it("carries a name in every catalogue locale", () => {
+    for (const r of DATA_REGION_REGISTRY) {
+      for (const l of ["en", "ar", "ru"] as const) expect(r.name[l].length).toBeGreaterThan(1);
+      expect(dataRegionName(r, "ar-AE")).toBe(r.name.ar);
+      expect(dataRegionName(r, "ru")).toBe(r.name.ru);
+      expect(dataRegionName(r, "fr")).toBe(r.name.en);
+      for (const l of ["en", "ar", "ru"] as const) expect(r.shortName[l].length).toBeGreaterThan(1);
+      expect(dataRegionShortName(r, "ar")).toBe(r.shortName.ar);
+    }
+  });
+
+  it("keeps processors that would send UAE data abroad off or recorded (ADR 0033 §8)", () => {
+    const p = dataRegion("uae")!.processors;
+    expect(p.textract.use).toBe("off");
+    expect(p.googleWallet.use).toBe("off");
+    expect(p.fileScan).toMatchObject({ use: "in_region", location: "me-central-1" });
+    expect(p.anthropic.use).toBe("abroad_exception");
+    // A region that is not open uses nothing.
+    for (const id of ["ksa", "bhr"])
+      for (const policy of Object.values(dataRegion(id)!.processors))
+        expect(policy.use).toBe("off");
+  });
+
+  it("finds the problems of a broken registry", () => {
+    const uae = dataRegion("uae")!;
+    const twoDefaults: DataRegion[] = [uae, { ...dataRegion("ksa")!, default: true }];
+    expect(dataRegionRegistryProblems(twoDefaults)).toContain(
+      "expected exactly one default region, found 2",
+    );
+    const shared: DataRegion[] = [
+      uae,
+      {
+        ...dataRegion("ksa")!,
+        status: "live",
+        cloudRegion: "me-south-1",
+        environments: [{ name: "prod-aws", stage: "production", role: "primary" }],
+      },
+    ];
+    const problems = dataRegionRegistryProblems(shared);
+    expect(problems).toContain("environment prod-aws serves uae and ksa");
+    expect(problems).toContain("live region ksa has no primary staging environment");
+  });
+
+  it("checks ids", () => {
+    expect(isDataRegionId("uae")).toBe(true);
+    expect(isDataRegionId("primary")).toBe(false);
+    expect(isDataRegionId(undefined)).toBe(false);
+  });
+
+  it("never lets a region id be a workspace slug", () => {
+    for (const id of DATA_REGION_IDS) expect(workspaceSlugProblem(id)).not.toBeNull();
+    expect(workspaceSlugProblem("uae-academy")).toBeNull();
+  });
+
+  it("shows live and coming-soon regions only; KSA is the one coming soon, Bahrain is planned", () => {
+    expect(shownDataRegions().map((r) => [r.id, r.status])).toEqual([
+      ["uae", "live"],
+      ["ksa", "coming_soon"],
+    ]);
+    expect(dataRegion("bhr")).toMatchObject({ status: "planned", cloudRegion: "me-south-1" });
+    expect(dataRegion("ksa")!.apiOrigin.production).toBe("https://api.ksa.academorix.com");
+  });
+});

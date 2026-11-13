@@ -4,7 +4,10 @@ import {
   useMySecurity,
   useMyVerificationChecks,
 } from "@academorix/api/react";
+import { DATA_REGION_HELP_URL, dataRegion, dataRegionName } from "@academorix/domain";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
+import { useTenant } from "@academorix/tenancy";
+import * as WebBrowser from "expo-web-browser";
 import { useQueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { router, type Href } from "expo-router";
@@ -46,6 +49,10 @@ export default function Settings() {
   const staff = !!me?.consoleRole || persona === "coach";
   const payer = persona === "family" || persona === "athlete";
   const { t, locale, setLocale } = useI18n();
+  // ADR 0033: the academy's home data region, read-only, in the reader's locale.
+  const regionId = useTenant().tenant?.dataRegion;
+  const regionEntry = regionId ? dataRegion(regionId) : undefined;
+  const region = regionEntry ? dataRegionName(regionEntry, locale) : null;
   const { digits, setDigits } = useDigitsPreference();
   const lockRequired = staffLockRequired(persona);
   const version = Constants.expoConfig?.version ?? "—";
@@ -176,6 +183,26 @@ export default function Settings() {
             description={t("mobile.settings.linkedAcademiesDescription")}
             href="/switch-academy"
           />
+          {region ? (
+            <ListGroup.Item
+              testID="settings.dataRegion"
+              accessibilityRole="link"
+              accessibilityLabel={`${t("dataRegion.storedIn")}: ${region}. ${t("dataRegion.helpLink")}`}
+              onPress={() =>
+                void WebBrowser.openBrowserAsync(DATA_REGION_HELP_URL).catch(() => undefined)
+              }
+            >
+              <ListGroup.ItemContent>
+                <ListGroup.ItemTitle className="font-body-semibold">
+                  {t("dataRegion.storedIn")}
+                </ListGroup.ItemTitle>
+                <ListGroup.ItemDescription className="font-body">
+                  {region}
+                </ListGroup.ItemDescription>
+              </ListGroup.ItemContent>
+              <ListGroup.ItemSuffix />
+            </ListGroup.Item>
+          ) : null}
         </ListGroup>
       </SettingsBlock>
 

@@ -18,6 +18,7 @@ import {
 } from "~encore/clients";
 
 import { caller } from "../../lib/authz";
+import { currentRegion } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
@@ -201,13 +202,13 @@ export async function buildAccountExport(userId: string, exportId: string) {
     return out;
   };
   const memberships = await activeMembershipsOf(userId);
-  const names = memberships.length
+  const summaries = memberships.length
     ? new Map(
         (await tenancy.tenantSummaries({ ids: memberships.map((m) => m.tenantId) })).tenants.map(
-          (t) => [t.id, t.name],
+          (t) => [t.id, t],
         ),
       )
-    : new Map<string, string>();
+    : new Map<string, { name: string; dataRegion: string }>();
   const academies = [];
   for (const m of memberships) {
     const part = { tenantId: m.tenantId, userId, exportId };
@@ -219,7 +220,12 @@ export async function buildAccountExport(userId: string, exportId: string) {
       medical.accountExportInternal(part),
     ]);
     academies.push({
-      academy: { id: m.tenantId, name: names.get(m.tenantId) ?? null },
+      academy: {
+        id: m.tenantId,
+        name: summaries.get(m.tenantId)?.name ?? null,
+        // ADR 0033: where this academy's data lives.
+        dataRegion: summaries.get(m.tenantId)?.dataRegion ?? null,
+      },
       membership: { personas: [...m.personas], joinedAt: m.createdAt.toISOString() },
       ...records,
       messages,
@@ -232,6 +238,8 @@ export async function buildAccountExport(userId: string, exportId: string) {
     format: "academorix.account-export",
     version: 1,
     generatedAt: new Date().toISOString(),
+    // ADR 0033: accounts are per region; this account and the data below are held in this region.
+    dataRegion: currentRegion().id,
     account: {
       id: userId,
       name: user.name,

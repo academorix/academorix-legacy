@@ -2,6 +2,8 @@ import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform";
 import {
   canRequestVerification,
+  dataRegion,
+  dataRegionName,
   isSignupCountry,
   isSignupLanguage,
   isValidIban,
@@ -56,6 +58,7 @@ import { VatStatusCard } from "./vat-status";
 import { EnumCombobox } from "../pickers";
 import { ViewSegment } from "../layout";
 import { SummaryTable } from "@/components/platform/summary-table";
+import { DataRegionChip } from "@/components/platform/data-region";
 import { useI18n, useT } from "@/lib/i18n";
 import { workspaceHost } from "@/lib/workspace-host";
 
@@ -320,6 +323,12 @@ function useAcademyColumns() {
         cell: (a: AcademyRow) => <span className="type-small">{a.businessTypeLabel}</span>,
       },
       {
+        // ADR 0033: where the academy's data lives (a property of the academy, read-only).
+        id: "region",
+        header: t("console.settings.organization.region"),
+        cell: (a: AcademyRow) => <DataRegionChip id={a.dataRegion} />,
+      },
+      {
         id: "status",
         header: t("console.settings.organization.status"),
         cell: (a: AcademyRow) => {
@@ -494,6 +503,20 @@ export function OrganizationSettingsPage() {
   const rename = useUpdate<Account, HttpError>();
   const academies = useConsoleList<AcademyRow>("academies");
   const [name, setName] = useState<string | null>(null);
+  // ADR 0033: a region filter only when the organization's academies live in 2+ regions.
+  const { locale } = useI18n();
+  const [region, setRegion] = useState<string>("all");
+  const academyRegions = useMemo(
+    () => [...new Set((academies.data ?? []).map((a) => a.dataRegion))],
+    [academies.data],
+  );
+  const shownAcademies = useMemo(
+    () =>
+      (academies.data ?? []).filter(
+        (a) => academyRegions.length < 2 || region === "all" || a.dataRegion === region,
+      ),
+    [academies.data, academyRegions, region],
+  );
 
   if (canTenant.data && !canTenant.data.can)
     return (
@@ -555,12 +578,30 @@ export function OrganizationSettingsPage() {
             <RowsSkeleton label={t("console.settings.organization.loadingAcademies")} rows={2} />
           </div>
         ) : (
-          <SummaryTable
-            caption={t("console.settings.organization.academiesTitle")}
-            columns={academyColumns}
-            rows={academies.data}
-            getRowId={(a) => a.id}
-          />
+          <>
+            {academyRegions.length >= 2 ? (
+              <div className="px-4 pt-3 sm:px-5">
+                <EnumCombobox
+                  allLabel={t("console.settings.organization.allRegions")}
+                  className="w-48"
+                  hideLabel
+                  label={t("console.settings.organization.region")}
+                  options={academyRegions.flatMap((id) => {
+                    const r = dataRegion(id);
+                    return r ? [{ id, label: dataRegionName(r, locale) }] : [];
+                  })}
+                  value={region}
+                  onChange={(k) => setRegion(k ?? "all")}
+                />
+              </div>
+            ) : null}
+            <SummaryTable
+              caption={t("console.settings.organization.academiesTitle")}
+              columns={academyColumns}
+              rows={shownAcademies}
+              getRowId={(a) => a.id}
+            />
+          </>
         )}
       </SettingsCard>
 

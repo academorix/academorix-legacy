@@ -1,0 +1,343 @@
+/*
+ * The data-region registry (ADR 0033, Phase 0): where an academy's data lives. A data region is a
+ * "cell" — one Encore environment per stage, in its own cloud account and region, with its own
+ * databases, buckets and secrets. Every academy has exactly one home region, fixed at sign-up
+ * (`tenants.data_region`), and all its personal data stays there.
+ *
+ * Not to be confused with an academy's own "regions" (`Region` in tenancy.ts: a scope level that
+ * groups branches commercially). This file is about hosting and residency only.
+ *
+ * Phase 0 (this registry): the app is region-aware with exactly one live region, the UAE
+ * (AWS me-central-1). KSA is the one region shown as "coming soon" (sign-up shows it disabled);
+ * Bahrain is `planned` and shown nowhere. A region is a property of an academy — never a
+ * switcher level and never a host of its own (no `uae.` / `ksa.` app hosts). Opening a
+ * region later means flipping its status and filling its environments, origins and processor
+ * policy here (the runbook in docs/plans/regions-phase1.md) — this entry is data, reviewed like
+ * `services/policy.yaml`.
+ *
+ * Read it through the helpers below; never compare region ids in a screen. The services resolve
+ * their own region from the Encore environment name (`regionForEncoreEnv`, used by
+ * `services/lib/env-config.ts` `currentRegion()`).
+ */
+
+/** A region id. A literal union so Encore's parser can read it on wire types. */
+export type DataRegionId = "uae" | "ksa" | "bhr";
+
+/**
+ * `live`: academies can be created there. `coming_soon`: shown (sign-up lists it disabled),
+ * never selectable. `planned`: in the registry for planning only, shown in no UI.
+ */
+export type DataRegionStatus = "live" | "coming_soon" | "planned";
+
+/** The two deployed stages. Local runs and `encore test` resolve to the default region. */
+export type DataRegionStage = "staging" | "production";
+
+/**
+ * How a region may use an outside processor (ADR 0033 §8):
+ *   in_region          runs inside the region; nothing leaves it
+ *   no_personal_data   receives no personal data (crash reports, consented product analytics)
+ *   transfer_basis     receives personal data abroad under a DPA / transfer basis
+ *   abroad_exception   processing abroad as a recorded exception; nothing is stored there
+ *   off                not used in this region; the feature reports "not configured"
+ */
+export type ProcessorUse =
+  | "in_region"
+  | "no_personal_data"
+  | "transfer_basis"
+  | "abroad_exception"
+  | "off";
+
+export interface ProcessorPolicy {
+  readonly use: ProcessorUse;
+  /** Where the processing happens (a cloud region, `us`, `global`); null when off. */
+  readonly location: string | null;
+  /** The decision behind it, for the next reader (never shown to a member). */
+  readonly note: string;
+}
+
+/** The processors ADR 0033 §8 lists, by key. */
+export type ProcessorKey =
+  | "stripe"
+  | "resend"
+  | "twilio"
+  | "didit"
+  | "anthropic"
+  | "bedrock"
+  | "textract"
+  | "fileScan"
+  | "sentry"
+  | "posthog"
+  | "googleWallet"
+  | "cloudflareStream";
+
+/** One Encore environment of a region. */
+export interface DataRegionEnvironment {
+  readonly name: string;
+  readonly stage: DataRegionStage;
+  /**
+   * `primary`: the region's own environment for that stage. `legacy`: Encore Cloud's original
+   * environment, kept until the cutover. `demo`: fake data only (demos and sales).
+   */
+  readonly role: "primary" | "legacy" | "demo";
+}
+
+export interface DataRegion {
+  readonly id: DataRegionId;
+  /** Display names; the registry carries every catalogue locale so no screen hard-codes one. */
+  readonly name: { readonly en: string; readonly ar: string; readonly ru: string };
+  /** The short name a chip shows beside the flag ("UAE"). */
+  readonly shortName: { readonly en: string; readonly ar: string; readonly ru: string };
+  /**
+   * ISO 3166-1 alpha-2 of the country the data stays in. It is also the region's flag: apps draw
+   * it from `country-flag-icons` (docs/standards/ui.md: no emoji as icons), always beside the
+   * name, never alone.
+   */
+  readonly country: string;
+  readonly status: DataRegionStatus;
+  /** Exactly one region is the default: local runs, tests and untagged tokens belong to it. */
+  readonly default: boolean;
+  readonly cloud: "aws";
+  /** The cloud region; null while the provider has not opened one we can cite. */
+  readonly cloudRegion: string | null;
+  /** Every Encore environment that serves this region. Empty for a region not open yet. */
+  readonly environments: readonly DataRegionEnvironment[];
+  /** The public API origin per stage (no trailing slash); null = none yet. */
+  readonly apiOrigin: { readonly staging: string | null; readonly production: string | null };
+  readonly processors: { readonly [K in ProcessorKey]: ProcessorPolicy };
+}
+
+const OFF = (note: string): ProcessorPolicy => ({ use: "off", location: null, note });
+
+/** The registry. Order is display order. */
+export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
+  {
+    id: "uae",
+    name: {
+      en: "United Arab Emirates",
+      ar: "الإمارات العربية المتحدة",
+      ru: "Объединённые Арабские Эмираты",
+    },
+    shortName: { en: "UAE", ar: "الإمارات", ru: "ОАЭ" },
+    country: "AE",
+    status: "live",
+    default: true,
+    cloud: "aws",
+    cloudRegion: "me-central-1",
+    environments: [
+      { name: "staging-aws", stage: "staging", role: "primary" },
+      { name: "prod-aws", stage: "production", role: "primary" },
+      // Encore Cloud's original environments (owner, 2026-11-12): `staging` stays as the demo
+      // environment with fake data only; `prod` is deleted after the cutover to `prod-aws`.
+      { name: "staging", stage: "staging", role: "demo" },
+      { name: "prod", stage: "production", role: "legacy" },
+    ],
+    apiOrigin: {
+      staging: "https://staging.api.academorix.com",
+      production: "https://api.academorix.com",
+    },
+    processors: {
+      stripe: {
+        use: "transfer_basis",
+        location: "global",
+        note: "One Figentra platform account for every region; Stripe's DPA / SCCs.",
+      },
+      resend: {
+        use: "transfer_basis",
+        location: "us",
+        note: "Email delivery (address, subject, body); needs its DPA.",
+      },
+      twilio: {
+        use: "transfer_basis",
+        location: "us",
+        note: "SMS and Verify; off for the pilot (E-7) until the DPA is in place.",
+      },
+      didit: {
+        use: "transfer_basis",
+        location: "eu",
+        note: "Identity checks; off for the pilot (P-12) until the DPA is in place.",
+      },
+      anthropic: {
+        use: "abroad_exception",
+        location: "us",
+        note: "Owner 2026-11-12: AI processing abroad is a recorded exception; nothing is stored there. Off until the DPIA is signed.",
+      },
+      bedrock: {
+        use: "abroad_exception",
+        location: "eu-north-1",
+        note: "Z.ai GLM-5 only (not offered in me-central-1); the same recorded exception as Anthropic.",
+      },
+      textract: OFF("OCR runs in eu-west-1 only; stays off for UAE academies (owner 2026-11-12)."),
+      fileScan: {
+        use: "in_region",
+        location: "me-central-1",
+        note: "Malware scanning must run inside the region; the scan bucket moves into me-central-1 (ADR 0033 §8).",
+      },
+      sentry: {
+        use: "no_personal_data",
+        location: "us",
+        note: "No user, IP, screenshot or replay (ADR 0008).",
+      },
+      posthog: {
+        use: "no_personal_data",
+        location: "eu",
+        note: "Catalogued props only, consent-gated; off for the pilot (E-6).",
+      },
+      googleWallet: OFF("Google would store member names abroad (owner 2026-11-12)."),
+      cloudflareStream: OFF("Until Cloudflare confirms in-region processing (owner 2026-11-12)."),
+    },
+  },
+  {
+    id: "ksa",
+    name: { en: "Saudi Arabia", ar: "المملكة العربية السعودية", ru: "Саудовская Аравия" },
+    shortName: { en: "KSA", ar: "السعودية", ru: "КСА" },
+    country: "SA",
+    status: "coming_soon",
+    default: false,
+    cloud: "aws",
+    // AWS has announced its Saudi region for December 2026 but publishes no region code yet:
+    // confirm the code (and Encore's support for it) at launch, then fill it in (ADR 0033).
+    cloudRegion: null,
+    environments: [],
+    // Regional API hosts are `api.<region>.academorix.com`; today's `api.academorix.com` is the UAE.
+    apiOrigin: { staging: null, production: "https://api.ksa.academorix.com" },
+    processors: {
+      stripe: OFF("Not open yet."),
+      resend: OFF("Not open yet."),
+      twilio: OFF("Not open yet."),
+      didit: OFF("Not open yet."),
+      anthropic: OFF("Not open yet."),
+      bedrock: OFF("Not open yet."),
+      textract: OFF("Not open yet."),
+      fileScan: OFF("Not open yet."),
+      sentry: OFF("Not open yet."),
+      posthog: OFF("Not open yet."),
+      googleWallet: OFF("Not open yet."),
+      cloudflareStream: OFF("Not open yet."),
+    },
+  },
+  {
+    // Planned (owner, 2026-11-13): an option for GCC academies; listed for planning, shown nowhere.
+    id: "bhr",
+    name: { en: "Bahrain", ar: "البحرين", ru: "Бахрейн" },
+    shortName: { en: "Bahrain", ar: "البحرين", ru: "Бахрейн" },
+    country: "BH",
+    status: "planned",
+    default: false,
+    cloud: "aws",
+    cloudRegion: "me-south-1",
+    environments: [],
+    apiOrigin: { staging: null, production: "https://api.bhr.academorix.com" },
+    processors: {
+      stripe: OFF("Not open."),
+      resend: OFF("Not open."),
+      twilio: OFF("Not open."),
+      didit: OFF("Not open."),
+      anthropic: OFF("Not open."),
+      bedrock: OFF("Not open."),
+      textract: OFF("Not open."),
+      fileScan: OFF("Not open."),
+      sentry: OFF("Not open."),
+      posthog: OFF("Not open."),
+      googleWallet: OFF("Not open."),
+      cloudflareStream: OFF("Not open."),
+    },
+  },
+];
+
+/** Every region id, in display order. */
+export const DATA_REGION_IDS: readonly DataRegionId[] = DATA_REGION_REGISTRY.map((r) => r.id);
+
+/** The help-centre article on where academy data is stored. */
+export const DATA_REGION_HELP_URL = "https://help.academorix.com/privacy/where-your-data-is-stored";
+
+export const isDataRegionId = (v: unknown): v is DataRegionId =>
+  typeof v === "string" && (DATA_REGION_IDS as readonly string[]).includes(v);
+
+/** One region by id; undefined for an id the registry does not hold. */
+export function dataRegion(id: string): DataRegion | undefined {
+  return DATA_REGION_REGISTRY.find((r) => r.id === id);
+}
+
+/** The default region (exactly one; `dataRegionRegistryProblems` checks it). */
+export function defaultDataRegion(
+  registry: readonly DataRegion[] = DATA_REGION_REGISTRY,
+): DataRegion {
+  return registry.find((r) => r.default) ?? registry[0]!;
+}
+
+/**
+ * Regions any UI may show: live ones and the ones coming soon. `planned` regions are left out.
+ */
+export function shownDataRegions(
+  registry: readonly DataRegion[] = DATA_REGION_REGISTRY,
+): DataRegion[] {
+  return registry.filter((r) => r.status === "live" || r.status === "coming_soon");
+}
+
+/** Regions academies can be created in today. */
+export function liveDataRegions(
+  registry: readonly DataRegion[] = DATA_REGION_REGISTRY,
+): DataRegion[] {
+  return registry.filter((r) => r.status === "live");
+}
+
+/**
+ * The region an Encore environment serves, by its name. An unknown name (a local run, a test,
+ * a preview) belongs to the default region, so with one region every environment is the UAE.
+ */
+export function regionForEncoreEnv(
+  envName: string,
+  registry: readonly DataRegion[] = DATA_REGION_REGISTRY,
+): DataRegion {
+  return (
+    registry.find((r) => r.environments.some((e) => e.name === envName)) ??
+    defaultDataRegion(registry)
+  );
+}
+
+/** A region's display name in a catalogue locale (English for any other). */
+export function dataRegionName(region: DataRegion, locale: string): string {
+  return pick(region.name, locale);
+}
+
+/** A region's short name ("UAE") for a chip, in a catalogue locale (English for any other). */
+export function dataRegionShortName(region: DataRegion, locale: string): string {
+  return pick(region.shortName, locale);
+}
+
+function pick(names: DataRegion["name"], locale: string): string {
+  const lang = locale.slice(0, 2);
+  return lang === "ar" ? names.ar : lang === "ru" ? names.ru : names.en;
+}
+
+/**
+ * What is wrong with a registry ([] = nothing): exactly one default, the default is live, ids
+ * unique, every live region has a cloud region, an environment per stage and a production
+ * origin, and no Encore environment serves two regions.
+ */
+export function dataRegionRegistryProblems(registry: readonly DataRegion[]): string[] {
+  const out: string[] = [];
+  const defaults = registry.filter((r) => r.default);
+  if (defaults.length !== 1)
+    out.push(`expected exactly one default region, found ${defaults.length}`);
+  if (defaults[0] && defaults[0].status !== "live") out.push("the default region must be live");
+  const ids = new Set<string>();
+  const envs = new Map<string, string>();
+  for (const r of registry) {
+    if (ids.has(r.id)) out.push(`duplicate region id ${r.id}`);
+    ids.add(r.id);
+    if (!/^[a-z]{2,8}$/.test(r.id)) out.push(`region id ${r.id} must be 2-8 lowercase letters`);
+    for (const e of r.environments) {
+      const other = envs.get(e.name);
+      if (other && other !== r.id) out.push(`environment ${e.name} serves ${other} and ${r.id}`);
+      envs.set(e.name, r.id);
+    }
+    if (r.status !== "live") continue;
+    if (!r.cloudRegion) out.push(`live region ${r.id} has no cloud region`);
+    if (!r.apiOrigin.production) out.push(`live region ${r.id} has no production API origin`);
+    for (const stage of ["staging", "production"] as const)
+      if (!r.environments.some((e) => e.stage === stage && e.role === "primary"))
+        out.push(`live region ${r.id} has no primary ${stage} environment`);
+  }
+  return out;
+}

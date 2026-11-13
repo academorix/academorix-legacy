@@ -1,9 +1,11 @@
+import { DATA_REGION_REGISTRY } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import {
   ALL_SITE_APEXES,
   androidApkKeyHashOrigin,
   configFor,
+  regionFor,
   selectEnvName,
   shortLinkUrl,
 } from "./env-config";
@@ -165,5 +167,31 @@ describe("academy website hosts (ADR-0021 §4, owner decision 2026-11-11)", () =
     expect(staging).toMatchObject({ apex: "sites-staging.academorix.com", formerApexes: [] });
     // The two never share an apex: a staging site can't answer on a production host.
     expect(prod.apex.endsWith(staging.apex) || staging.apex.endsWith(prod.apex)).toBe(false);
+  });
+});
+
+describe("regionFor (ADR 0033 Phase 0)", () => {
+  it("every environment we run today serves the UAE", () => {
+    for (const env of ["staging-aws", "prod-aws", "staging", "prod", "local", "test", "pr42"])
+      expect(regionFor(env).id).toBe("uae");
+  });
+
+  it("the registry's UAE origins are this file's public API origins (single-region invariant)", () => {
+    const uae = regionFor("prod-aws");
+    expect(configFor("production", API, "prod-aws").apiBaseUrl).toBe(uae.apiOrigin.production);
+    expect(configFor("staging", API, "staging").apiBaseUrl).toBe(uae.apiOrigin.staging);
+  });
+
+  it("follows the registry it is given (a second region)", () => {
+    const uae = DATA_REGION_REGISTRY[0]!;
+    const ksa = {
+      ...DATA_REGION_REGISTRY[1]!,
+      status: "live" as const,
+      cloudRegion: "me-south-1",
+      environments: [{ name: "prod-ksa", stage: "production" as const, role: "primary" as const }],
+    };
+    expect(regionFor("prod-ksa", [uae, ksa]).id).toBe("ksa");
+    expect(regionFor("prod-aws", [uae, ksa]).id).toBe("uae");
+    expect(regionFor("local", [uae, ksa]).id).toBe("uae");
   });
 });

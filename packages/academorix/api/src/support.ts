@@ -14,7 +14,7 @@
  *
  * Tenant, operator and grant never come from the client: the server reads them from the session.
  */
-import type { Iso } from "@academorix/domain";
+import type { DataRegionId, Iso } from "@academorix/domain";
 
 export type SupportGrantScope = "account" | "academy";
 export type SupportGrantStatus = "active" | "revoked" | "expired";
@@ -121,6 +121,8 @@ export interface OperatorTenant {
   trialEndsAt: Iso | null;
   /** ISO 3166-1 alpha-2; null when Academorix provisioned the academy. */
   country: string | null;
+  /** The academy's home data region (ADR 0033); `dataRegion(id)` gives its name and flag. */
+  dataRegion: DataRegionId;
   createdAt: Iso;
   /** Whether the academy is live (out of setup mode); null when it could not be read. */
   live: boolean | null;

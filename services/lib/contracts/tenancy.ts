@@ -21,10 +21,20 @@ export interface TenantWire {
   brandColor: string;
   reportingCurrency: string;
   sports: TenantSportWire[];
+  /** The academy's home data region (ADR 0033): a registry id, e.g. `uae`. Read-only. */
+  dataRegion: string;
 }
 
 export interface TenantMembershipWire {
-  tenant: { id: string; name: string; slug: string; logoUrl: string | null; brandColor: string };
+  tenant: {
+    id: string;
+    name: string;
+    slug: string;
+    logoUrl: string | null;
+    brandColor: string;
+    /** The academy's home data region (ADR 0033): a registry id, e.g. `uae`. */
+    dataRegion?: string;
+  };
   personas: string[];
 }
 
@@ -130,6 +140,8 @@ export interface AccountAcademyWire {
   businessTypeLabel: string;
   status: string;
   brandColor: string;
+  /** The academy's home data region (ADR 0033): a registry id, e.g. `uae`. */
+  dataRegion: string;
 }
 
 // --- organizations above academies (BL 2.12) -----------------------------------------------
@@ -189,6 +201,8 @@ export interface AcademyRollupWire {
   name: string;
   slug: string;
   status: string;
+  /** The academy's home data region (ADR 0033): a registry id, e.g. `uae`. */
+  dataRegion: string;
   currency: string;
   activeAthletes: number;
   overdueInvoices: number;

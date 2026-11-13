@@ -4,7 +4,7 @@ import {
   useOperatorTenants,
   useSetAcademySuspended,
 } from "@academorix/api/react";
-import { ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
+import { ACADEMY_PLANS, dataRegion, dataRegionName, isAcademyPlanId } from "@academorix/domain";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import {
   AlertDialog,
@@ -19,9 +19,17 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { BillingLabel, LifecycleChip } from "@/components/academy-state";
+import { DataRegionName } from "@/components/data-region";
 import { DetailDrawer } from "@/components/detail-drawer";
 import { Picker } from "@/components/picker";
-import { matchesAcademy, matchesPlan, type PlanFilter } from "@/lib/filter";
+import {
+  distinctSorted,
+  matchesAcademy,
+  matchesPlan,
+  matchesRegion,
+  type PlanFilter,
+  type RegionFilter,
+} from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
 import {
   BILLINGS,
@@ -52,7 +60,7 @@ import {
  * never a person. A row opens the academy's page; suspend / reinstate stay one click away here.
  */
 export function TenantsScreen() {
-  const { t, format } = useI18n();
+  const { t, format, locale } = useI18n();
   const q = useOperatorTenants();
   const subs = useOperatorSubscriptions();
   const [search, setSearch] = useState("");
@@ -61,6 +69,9 @@ export function TenantsScreen() {
   const [target, setTarget] = useState<OperatorTenant | null>(null);
   const [plan, setPlan] = useState<PlanFilter>("all");
   const [peek, setPeek] = useState<OperatorTenant | null>(null);
+  // ADR 0033: filter by the academy's home data region (the regions this list holds).
+  const [region, setRegion] = useState<RegionFilter>("all");
+  const regions = useMemo(() => distinctSorted((q.data ?? []).map((a) => a.dataRegion)), [q.data]);
   const byTenant = useMemo(
     () => subscriptionsByTenant(subs.data?.subscriptions ?? []),
     [subs.data],
@@ -71,9 +82,10 @@ export function TenantsScreen() {
         (a) =>
           matchesAcademy(search, a) &&
           matchesPlan(a.plan, plan) &&
+          matchesRegion(a.dataRegion, region) &&
           matchesStates(a, byTenant.get(a.id) ?? null, { lifecycle, billing }),
       ),
-    [q.data, search, lifecycle, billing, plan, byTenant],
+    [q.data, search, lifecycle, billing, plan, region, byTenant],
   );
   const ratio = (used: number | null, limit: number | null) =>
     `${used === null ? "—" : format.number(used)}${limit === null ? "" : ` / ${format.number(limit)}`}`;
@@ -126,6 +138,11 @@ export function TenantsScreen() {
       cell: (a) => ratio(a.usage.staffLogins, a.limits.staffLogins),
     },
     { id: "country", header: t("ops.tenants.col.country"), cell: (a) => a.country ?? "—" },
+    {
+      id: "region",
+      header: t("ops.tenants.col.region"),
+      cell: (a) => <DataRegionName id={a.dataRegion} />,
+    },
     { id: "created", header: t("ops.tenants.col.created"), cell: (a) => format.date(a.createdAt) },
     {
       id: "actions",
@@ -200,6 +217,19 @@ export function TenantsScreen() {
           value={plan}
           onChange={(id) => setPlan(id ?? "all")}
         />
+        <Picker
+          className="w-56"
+          label={t("ops.tenants.col.region")}
+          options={[
+            { id: "all", label: t("ops.tenants.allRegions") },
+            ...regions.map((id) => {
+              const r = dataRegion(id);
+              return { id, label: r ? dataRegionName(r, locale) : id };
+            }),
+          ]}
+          value={region}
+          onChange={(id) => setRegion(id ?? "all")}
+        />
       </Toolbar>
       {subs.isError ? (
         <p className="text-xs text-muted">{t("ops.dash.attention.billingMissing")}</p>
@@ -214,7 +244,7 @@ export function TenantsScreen() {
         <DataGrid<OperatorTenant>
           aria-label={t("ops.tenants.title")}
           columns={columns}
-          contentClassName="min-w-[1180px]"
+          contentClassName="min-w-[1340px]"
           data={rows}
           getRowId={(a) => a.id}
           scrollContainerClassName="overflow-auto"
@@ -266,6 +296,10 @@ export function TenantsScreen() {
                 value: ratio(peek.usage.staffLogins, peek.limits.staffLogins),
               },
               { label: t("ops.tenants.col.country"), value: peek.country ?? "—" },
+              {
+                label: t("ops.tenants.col.region"),
+                value: <DataRegionName id={peek.dataRegion} />,
+              },
               { label: t("ops.tenants.col.created"), value: format.date(peek.createdAt) },
             ]}
           />

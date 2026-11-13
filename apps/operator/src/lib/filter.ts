@@ -28,3 +28,10 @@ export function matchesPlan(plan: string | null, filter: PlanFilter): boolean {
 export function distinctSorted(values: readonly (string | null | undefined)[]): string[] {
   return [...new Set(values.filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b));
 }
+
+/** The Academies list region filter (ADR 0033): every region, or one region id. */
+export type RegionFilter = "all" | (string & {});
+
+export function matchesRegion(dataRegion: string, filter: RegionFilter): boolean {
+  return filter === "all" || dataRegion === filter;
+}

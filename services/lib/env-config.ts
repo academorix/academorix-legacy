@@ -279,9 +279,14 @@ export const WORKERS_DEV = "academorix.workers.dev";
 const workerOrigin = (worker: string, alias = "") =>
   `https://${alias ? `${alias}-` : ""}${worker}.${WORKERS_DEV}`;
 
-/** A preview's pull request number from its Encore environment name (`pr123`), or null. */
-export function previewNumber(encoreEnvName: string): number | null {
-  const m = /^pr(\d{1,7})$/.exec(encoreEnvName.trim().toLowerCase());
+/**
+ * A preview's pull request number: from its Encore environment name (`pr123`; `pr:123` and
+ * `pr-123` are read too), else from its own API host (`https://pr123-<app>.encr.app`), or null.
+ */
+export function previewNumber(encoreEnvName: string, apiBaseUrl = ""): number | null {
+  const m =
+    /^pr[-:_]?(\d{1,7})$/.exec(encoreEnvName.trim().toLowerCase()) ??
+    /^https:\/\/pr(\d{1,7})-[a-z0-9-]+\.encr\.app\/?$/.exec(apiBaseUrl.trim().toLowerCase());
   return m ? Number(m[1]) : null;
 }
 
@@ -444,7 +449,7 @@ const DEV_CONSOLE = workerOrigin("academorix-console-dev");
 const DEV_OPS = workerOrigin("academorix-operator-dev");
 
 /** Each host set's web origins (a preview's are made from its pull request number). */
-function originsFor(hosts: HostSet, encoreEnvName: string): Origins {
+function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): Origins {
   switch (hosts) {
     case "local":
       return {
@@ -494,7 +499,7 @@ function originsFor(hosts: HostSet, encoreEnvName: string): Origins {
         trustedOrigins: [DEV_CONSOLE, DEV_OPS],
       };
     case "preview": {
-      const n = previewNumber(encoreEnvName);
+      const n = previewNumber(encoreEnvName, apiBaseUrl);
       const alias = n === null ? "" : `pr-${n}`;
       const app = n === null ? DEV_CONSOLE : workerOrigin("academorix-console-preview", alias);
       return {
@@ -549,7 +554,7 @@ export function configFor(
 ): EnvConfig {
   const hosts = hostSetFor(name, encoreEnvName, ownOrigin);
   const api = (PUBLIC_API_ORIGIN[hosts] || apiBaseUrl).replace(/\/+$/, "");
-  const origins = originsFor(hosts, encoreEnvName);
+  const origins = originsFor(hosts, encoreEnvName, apiBaseUrl);
   const sandbox = name === "local" || name === "test";
   const footbarClientId = sandbox
     ? FOOTBAR_LOCAL_CLIENT_ID

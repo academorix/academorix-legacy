@@ -44,7 +44,16 @@ describe("host sets (owner direction 2026-11-13, docs/runbooks/review-loop.md)",
     expect(hostSetFor("production", "prod-aws")).toBe("production");
     expect(hostSetFor("test", "test")).toBe("local");
     expect(previewNumber("pr12")).toBe(12);
+    expect(previewNumber("pr:12")).toBe(12);
     expect(previewNumber("staging")).toBe(null);
+    // The environment's own API host names the pull request when its name does not.
+    expect(previewNumber("preview", "https://pr34-academorix-xt52.encr.app")).toBe(34);
+    expect(previewNumber("preview", "https://pr34-academorix-xt52.encr.app.evil.example")).toBe(
+      null,
+    );
+    expect(
+      configFor("staging", "https://pr34-academorix-xt52.encr.app", "x", true).trustedOrigins,
+    ).toEqual(["https://pr-34-academorix-console-preview.academorix.workers.dev"]);
   });
 
   it("staging-aws: the production host map on academorix.online", () => {

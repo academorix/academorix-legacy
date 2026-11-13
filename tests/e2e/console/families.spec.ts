@@ -1,5 +1,5 @@
 import { expect, openConsole, test } from "../support/console-test";
-import { choose, picker } from "../support/ui";
+import { setFilter } from "../support/ui";
 
 test.describe("families (owner)", () => {
   test("one households read: list, search, open a household", async ({ page }) => {
@@ -27,7 +27,7 @@ test.describe("families (owner)", () => {
 
     // Server-side filter: Balance → "Owes money" keeps the (owing) Al Mansoori household.
     await page.getByPlaceholder("Guardian, child, email or phone").fill("");
-    await choose(page, picker(page, /Balance$/), "Owes money");
+    await setFilter(page, "Balance", "Owes money");
     await expect(grid.getByRole("rowheader", { name: /Barakat household/ })).toHaveCount(0);
     await page.getByPlaceholder("Guardian, child, email or phone").fill("Al Mansoori");
 

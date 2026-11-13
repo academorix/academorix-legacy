@@ -608,6 +608,156 @@ parts it adds, and the next editor of the kind reuses them rather than drawing i
   "Applies to the app, emails and invoices" and only for someone who may change the brand. The
   answer reports the site and the brand separately; a half result says which half went through.
 
+## 5e. Console and Ops: the revamp rules (owner decisions, 2026-11-13)
+
+For `apps/console` and `apps/operator`. Canvas: <https://claude.ai/artifact/AnrfxMbgEabEWW8Hu4YKfN>. Build
+order: `docs/plans/console-revamp-2026-11-13.md`; the radius and field mechanism:
+`docs/plans/radius-and-field-unification.md`. Each rule applies from the PR that builds it. Until then the
+text above stands; where a rule below replaces one above, the last table of this section says which.
+
+**Radius roles.** Four values, by role, set once in `packages/figentra/theming` (`css/roles.css`,
+generated). No screen and no component sets its own.
+
+| Role | Size | What takes it |
+| --- | --- | --- |
+| Mark | 2 px | speed bars, programme dots, row stripes, checkboxes, skeleton lines, progress tracks |
+| Control | 4 px | buttons, every field, selects, programme tags, menu and list rows, tabs in a segment, tooltips, key caps |
+| Surface | 6 px | cards, sheets, tables, menus, popovers, dialogs, drawers, alerts, toasts, illustration panels |
+| Pill | full | status chips, filter chips, switches, counts, radios. Nothing else |
+
+- A HeroUI or HeroUI Pro part gets its corner from the theme's component layer, never from a class.
+- A screen may write only `rounded-control`, `rounded-surface` or `rounded-full` (and their side forms).
+  `rounded-none` and `rounded-inherit` pick no value and stay allowed. Any other corner class is counted by
+  the console's ratchet test, and the count may only go down.
+- Tags say what kind (programme, sport, role) and are 4 px. Chips say what state and are pills. They never
+  swap shapes.
+- Avatars keep their own shape. A part nested in a padded parent takes the parent's radius less the padding.
+- An academy does not choose corners in the console or Ops.
+
+**One field look.** Every field of every kind has a 1 px edge in `--field-border`, the field fill, 4 px
+corners and a 2 px focus ring in the focus colour, in both themes and inside an academy's own look. The
+values live in the theme, not in an app stylesheet. A mistake turns the edge to the danger colour with the
+message under the field. No raw `<input>`, `<textarea>` or look-alike `<button>` in a screen: use the HeroUI
+part or the shared wrapper.
+
+**Spacing scale.** Gaps come from this scale only: 4, 6, 8, 12, 16, 20, 24, 32, 40, 48 px (Tailwind steps
+`1`, `1.5`, `2`, `3`, `4`, `5`, `6`, `8`, `10`, `12`). Where density owns a size, the density token wins.
+
+| Between | Gap |
+| --- | --- |
+| Label and field; field and its hint | 6 |
+| Field and the next field | 16 |
+| Section and section | 24 |
+| Title and its sentence | 8 |
+| Sentence and the first field; last field and the main button | 24 |
+| Main button and secondary buttons | 12 |
+| Buttons in a row | 8 |
+| Page edge and content | 24 |
+| Page head and content | 16 |
+| Card padding | 16 or 20 |
+| Card and card | 12 or 16 |
+
+- A button label never wraps and never truncates. Give the button its width or stack the buttons.
+- At the comfortable density a control is at least 32 px tall (small 28), a table row 44, a list row 40.
+  Compact and dense follow `DENSITY_TOKENS`.
+
+**Where a notice may appear.** One notice per level. If two compete, the more severe stays and the other
+goes to Activity. All of them are `Notice`.
+
+| Level | Place | For |
+| --- | --- | --- |
+| App strip | above the top bar, full width | the whole app only: offline, a support session, a non-production environment, sample data, a billing lock. Stays while true |
+| Page notice | under the page head, above the content | something true of this page, now, with one action |
+| Section notice | first thing in a card or section body | something true of that section |
+| Drawer, dialog, sheet | under the header, above the body | never above the header, in the footer or floating |
+| Field | the hint or error line under the field | that field |
+| Toast | bottom centre | the result of what the person just did; never something to read later |
+| Activity | the Activity panel | anything that arrives while the person is elsewhere |
+
+- Tips and news go in the page info card and "What's new", never on the page. Unfinished set-up is one
+  "Setup" chip for owners and admins. A page that needs attention shows a count on its section, never a banner.
+- One sentence, then one action. Dismissed means dismissed for that person on every device. A blocking
+  notice cannot be dismissed.
+
+**Tabs or segments.**
+
+- Tabs (`PageTabs`) move between parts of a page or record, change the address and may carry counts.
+- Segments (`ViewSegment`) choose one option for the same content: a layout, a range, a yes or no pair. Two
+  to five short options, no counts.
+- Never both at the same level of a page. Never tabs inside tabs.
+- A visual choice on a settings page stays `ChoiceCards` (section 3). A segment may carry the same choice in a
+  menu, such as the theme in the account menu.
+
+**Action links and the new-tab mark.**
+
+- A standalone link is an action link: quiet, with an icon, and an arrow when it navigates. It is never
+  underlined text. Underlines are for a link inside a sentence.
+- Three or more action cards in a row put the icon above the words.
+- Anything that opens a new browser tab, another app, a provider's site, an email client or a download ends
+  with the new-tab mark, and its accessible name ends "(opens in a new tab)". Navigation inside the console
+  never carries the mark.
+
+**Danger actions.** A destructive or far-reaching action (remove, archive, disconnect, end session, sign out
+everywhere) is an outlined danger button at rest, set apart and last in its group. The solid danger button
+appears only as the confirm button inside the confirmation. How to confirm follows "Confirming (one rule)" in
+section 5. Never two accent buttons side by side: one accent button per view.
+
+**Avatar group.** One or two people: avatar and name. Three or more in one place: HeroUI `AvatarGroup`, the
+rest as a count ("+4"), with every name in the accessible label.
+
+**Flags.** A country or region name is preceded by its flag, from `country-flag-icons`, decorative
+(`aria-hidden`). A language is never shown with a flag (section 4, "Navigation").
+
+**Glass, in three places only.** The brand kit says no glass. This is the one exception:
+
+1. the sticky top bar;
+2. the floating bulk action bar;
+3. the backdrop behind search and dialogs.
+
+Nothing else is translucent or blurred: no card, no drawer, no page header, no menu. The effect is set once
+in the shared shell parts. Under reduced transparency, more contrast, or no `backdrop-filter` support, all
+three are solid. Text over data must stay readable at AA.
+
+**The record timeline.** Every record page, in the console and in Ops, has the same timeline
+(`ActivityTimeline`): a comment box for staff at the top with the line "Only staff can see comments", then
+events by day, newest first. Each event says who, what and when, and offers a way to open the thing. System
+events are quiet. Comments carry the avatar. The special-category rules of the PII table still decide what an
+event may say.
+
+**The Assistant's fixed places.** One place per page type, and nowhere else.
+
+| Page type | Place |
+| --- | --- |
+| Record | a brief card at the top of the overview: two or three lines and up to three suggested actions |
+| List | "Ask about these N" in the bulk bar |
+| Widget | "Explain this number" in the widget's menu |
+| Message box | "Draft" beside the box |
+| Any page | the docked panel, opened from the top bar or Search, with a "Looking at" chip naming the page |
+
+Always the Academorix AI mark (the lime ball with three speed bars), never a sparkle and never purple.
+Anything it would send or change is a draft the person confirms. The docked panel shares one slot with
+Activity and Help, so one is open at a time. The first time a person opens it, they choose what it may do.
+
+**Settings, split in two.** "Your settings" is for everyone: profile, sign-in and security, appearance,
+notifications, apps. "Academy settings" appears only for owners and admins. Both are one window over the
+page, never a section on the rail, with a switch at the top of the list. Your settings save as you go, with
+Undo in the toast. Academy settings wait for Save, because they change things for other people.
+
+**Keyboard keys.** A key cap (`ShortcutKbd`) is shown in menus, tooltips, the search field and the
+shortcuts sheet. It is never printed on a button face. Every accent button has a shortcut, shown in its
+tooltip.
+
+What these rules replace, and when:
+
+| Text above | Replaced by | From |
+| --- | --- | --- |
+| Section 4, "Readable accent": fields carry a 1px edge set in `apps/console/src/styles.css` | the edge is set in the theme | PR R1-01 |
+| Section 4, "Radius": `--radius` (4px, tight) and the token scale | the four roles; the theme no longer overrides the brand's 4 px | PR R1-01 |
+| Section 4, "Account drawer": the account menu is a drawer | an account menu at the foot of the rail; preferences move into "Your settings" | PR R1-06 |
+| Section 4, "Account drawer": the header keeps the bell | the bell becomes Activity (Needs you, Jobs, Updates) | PR R1-08 |
+| Section 3: tips and shell banners as `Notice` strips on the page | the notice places above | PR R1-10 |
+| Blurred sticky page headers, profile headers and drawer headers (`backdrop-blur` in 9 console files today) | glass only in the three places | PR R1-05 |
+
 ## 6. Copy
 
 Plain, short, sentence case. Say what happens and what to do next. Sport words from `sport(key)` /

@@ -23,8 +23,6 @@ import { LiveBoardSync } from "./live-board-sync";
  * Remote cursors and selections come from the session's awareness, in the peer's colour.
  */
 
-const BATCH_MS = 50;
-
 export interface LiveBoard {
   /** Live mode is on and the session exists (even while reconnecting). */
   active: boolean;
@@ -53,14 +51,12 @@ export function useLiveBoard({
   const [sync] = useState(() => new LiveBoardSync(present));
   const presentRef = useRef(present);
   presentRef.current = present;
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [tag] = useState(() => Math.random().toString(36).slice(2, 6));
   const synced = !!state?.synced;
   const canEdit = !!state?.canEdit;
 
+  // flush (and pull) drop the queued batch themselves (live-board-sync.ts).
   const flush = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
     if (session) sync.flush(session.doc, presentRef.current);
   }, [session, sync]);
 
@@ -83,15 +79,10 @@ export function useLiveBoard({
   // editor → doc, batched.
   useEffect(() => {
     if (!session || !synced || !canEdit || sync.inSync(present)) return;
-    if (!timer.current) timer.current = setTimeout(flush, BATCH_MS);
+    sync.schedule(flush);
   }, [present, session, synced, canEdit, sync, flush]);
 
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
+  useEffect(() => () => sync.cancel(), [sync]);
 
   const peers = useMemo<RemotePeer[]>(
     () =>

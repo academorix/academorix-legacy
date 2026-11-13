@@ -93,6 +93,66 @@ describe("LiveBoardSync", () => {
     assert.equal(sent.length, 0);
   });
 
+  it("a batch queued before a remote update does not undo it after the pull", () => {
+    // Timers the test fires by hand: "the queued batch fires before the editor re-renders".
+    const queued = [];
+    const timers = {
+      set: (run) => {
+        const h = { run, live: true };
+        queued.push(h);
+        return h;
+      },
+      clear: (h) => {
+        h.live = false;
+      },
+    };
+    const fire = () => {
+      for (const h of queued.splice(0)) if (h.live) h.run();
+    };
+    const server = docFromJson(BOARD_SHAPE, loaded);
+    const sync = new LiveBoardSync(loaded, timers);
+    const { client } = connect(server);
+    const synced = sync.pull(client, loaded, true);
+
+    // Coach A drags p1: the editor holds the moved board and a batch is queued.
+    const present = { ...synced, tokens: synced.tokens.map((t) => ({ ...t, x: 55 })) };
+    sync.schedule(() => sync.flush(client, present));
+
+    // Coach B's new player arrives; the pull writes A's move and reads the merged board…
+    const other = new Y.Doc();
+    Y.applyUpdate(other, Y.encodeStateAsUpdate(server));
+    const o = readJson(other, BOARD_SHAPE);
+    writeJson(other, BOARD_SHAPE, o, { ...o, tokens: [...o.tokens, token("pB-1", 40)] });
+    Y.applyUpdate(client, Y.encodeStateAsUpdate(other), "remote");
+    const merged = sync.pull(client, present, true);
+    assert.deepEqual(ids(merged), ["p1", "pB-1"]);
+
+    // …and the queued batch fires before React re-renders with `merged` (present is stale).
+    fire();
+
+    const doc = readJson(client, BOARD_SHAPE);
+    assert.deepEqual(ids(doc), ["p1", "pB-1"], "B's player survives");
+    assert.equal(doc.tokens[0].x, 55, "A's move is kept");
+  });
+
+  it("schedules one batch at a time and flushes the latest content", () => {
+    const queued = [];
+    const timers = { set: (run) => (queued.push(run), queued.length), clear: () => {} };
+    const server = docFromJson(BOARD_SHAPE, loaded);
+    const sync = new LiveBoardSync(loaded, timers);
+    const { client, sent } = connect(server);
+    const synced = sync.pull(client, loaded, true);
+    let present = synced;
+    for (const x of [1, 2, 3]) {
+      present = { ...present, tokens: present.tokens.map((t) => ({ ...t, x })) };
+      sync.schedule(() => sync.flush(client, present));
+    }
+    assert.equal(queued.length, 1);
+    queued[0]();
+    assert.equal(readJson(client, BOARD_SHAPE).tokens[0].x, 3);
+    assert.equal(sent.length, 1);
+  });
+
   it("merges a pending local edit with a remote update", () => {
     const server = docFromJson(BOARD_SHAPE, loaded);
     const sync = new LiveBoardSync(loaded);

@@ -330,8 +330,9 @@ describe("an emergency alert never waits for a session cancel", () => {
       },
       { authData: manager },
     );
+    // Scheduling's coded refusal (the U12 session is outside the manager's reach) is passed on.
     expect(b.notCancelled).toEqual([
-      { eventId: started, reason: "cancel_failed", message: expect.any(String) },
+      { eventId: started, reason: "cancel_failed", message: "session not found" },
     ]);
     expect(
       (await inbox(w.guardian)).some(
@@ -341,6 +342,27 @@ describe("an emergency alert never waits for a session cancel", () => {
     const info = (eventId: string) => scheduling.sessionInfo({ eventId }, { authData: w.owner });
     expect((await info(later)).event.status).toBe("cancelled");
     expect((await info(started)).event.status).toBe("scheduled");
+  });
+});
+
+describe("a replayed alert", () => {
+  it("the same key sent twice: one broadcast, exactly one notice per recipient", async () => {
+    const eventId = await soonSession(w, 80);
+    const req = {
+      idempotencyKey: idem(),
+      kind: "security" as const,
+      title: "Gate closed — stay inside",
+      message: "The main gate is closed for now. Everyone stays inside until staff say so.",
+      eventIds: [eventId],
+      cancelSessions: false,
+    };
+    const first = await safety.sendEmergencyBroadcast(req, ro(w.owner));
+    const again = await safety.sendEmergencyBroadcast(req, ro(w.owner));
+    expect(again.id).toBe(first.id);
+    const mine = (await inbox(w.guardian)).filter(
+      (n) => n.kind === "emergency_alert" && n.data.broadcastId === first.id,
+    );
+    expect(mine).toHaveLength(1);
   });
 });
 

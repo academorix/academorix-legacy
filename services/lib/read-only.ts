@@ -38,10 +38,15 @@ import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-
  *     an emergency alert reaches a new device), and the upload of a safety record's file (files
  *     checks the purpose itself). Set-up and administration in the same services (session
  *     templates, ratio / pickup / autonomy settings, credentials, exports, imports) stay refused.
- *     A tagged act must not move money: commerce raises no new invoice for a paused academy
- *     (`money/commerce/billing-pause.ts`) and an emergency alert cancels no session while
- *     read-only. Its notices are internal `emitIntents` calls and Pub/Sub, which this guard does
- *     not check. The tag lifts the read-only refusal only: auth, permissions, RLS and SUSPENDED
+ *     The billing rule (owner decision 2026-11-14): no NEW charge is created while the academy is
+ *     paused — commerce raises no new extra or pay-as-you-go invoice for a register marked then
+ *     (`money/commerce/billing-pause.ts`) — but releases and credits still happen: an excused
+ *     mark or a correction may void an unpaid pay-as-you-go invoice, credit a paid one or grant a
+ *     make-up, because they favour the family and record the truth of the session. An emergency
+ *     alert's "cancel sessions" is NOT done while read-only although a cancel also gives back:
+ *     cancelling is a bulk administrative act on the schedule, outside the safety list; the alert
+ *     itself always goes out. The acts' notices are internal `emitIntents` calls and Pub/Sub,
+ *     which this guard does not check. The tag lifts the read-only refusal only: auth, permissions, RLS and SUSPENDED
  *     are unchanged. So a write-scoped academy API key (where the service admits keys: not safety,
  *     medical or messaging, which mount `humanOnly`) and a support session acting as a member reach
  *     these acts exactly as that person would.

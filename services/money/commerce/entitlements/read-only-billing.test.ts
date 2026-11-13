@@ -4,12 +4,20 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { commerce, settings, tenancy } from "~encore/clients";
 
-import type { AttendanceRecordedV1 } from "../../../academy/attendance/events";
+import type {
+  AttendanceCorrectedV1,
+  AttendanceRecordedV1,
+} from "../../../academy/attendance/events";
+import type { SessionBookingChangedV1 } from "../../../academy/scheduling/events";
 import { idem } from "../../../lib/testing";
 import { getOrm } from "../orm";
 import { makeWorld, type World } from "../test-world";
 import { paygOrderRef } from "./payg";
-import { onAttendanceRecorded } from "./consumption";
+import {
+  onAttendanceCorrected,
+  onAttendanceRecorded,
+  onSessionBookingChanged,
+} from "./consumption";
 
 /*
  * Owner rule (November 2026): registers stay open while an academy is read-only (child safety),
@@ -101,12 +109,46 @@ async function academy(label: string, readOnly: boolean) {
     [randomUUID(), payer, fromPublicId("athlete", extra.athlete), payer],
   );
 
-  if (readOnly) {
-    await tenancy.setAcademyPlan({ plan: "pro", status: "trialing" }, { authData: w.owner });
-    await tenancy.devExpireTrial({ authData: w.owner });
-    expect(await tenancy.planState({ tenantId: w.tenantId })).toMatchObject({ readOnly: true });
-  }
-  return { w, payg, extra };
+  if (readOnly) await pause(w);
+  return { w, payg, extra, policy };
+}
+
+/** The trial ends: the academy is read-only from now on. */
+async function pause(w: World) {
+  await tenancy.setAcademyPlan({ plan: "pro", status: "trialing" }, { authData: w.owner });
+  await tenancy.devExpireTrial({ authData: w.owner });
+  expect(await tenancy.planState({ tenantId: w.tenantId })).toMatchObject({ readOnly: true });
+}
+
+const orderCount = async (w: World) =>
+  Number((await sql<{ n: string }>(w, `SELECT count(*)::text AS n FROM orders`))[0]!.n);
+
+/** Another pay-as-you-go booking (reserved, invoiced at attendance), deadline as given. */
+async function paygBooking(w: World, policy: string, deadline: Date) {
+  const b = {
+    athlete: newPublicId("athlete"),
+    session: newPublicId("event"),
+    booking: newPublicId("sessionBooking"),
+  };
+  await sql(
+    w,
+    `INSERT INTO booking_fundings (id, tenant_id, booking_id, session_id, athlete_id, payer_user_id,
+       status, source, draws, units, amount_minor, currency, session_scope_path, policy_version_id,
+       cancel_deadline, created_at, updated_at)
+     VALUES (?, ${T}, ?, ?, ?, ?, 'reserved', 'payg', '[]'::jsonb, 1, 10000, 'AED', ?::ltree, ?, ?,
+       now(), now())`,
+    [
+      randomUUID(),
+      fromPublicId("sessionBooking", b.booking),
+      fromPublicId("event", b.session),
+      fromPublicId("athlete", b.athlete),
+      fromPublicId("user", w.family.userID),
+      w.rootPath,
+      policy,
+      deadline.toISOString(),
+    ],
+  );
+  return b;
 }
 
 const present = (w: World, b: { session: string; athlete: string }): AttendanceRecordedV1 => {
@@ -171,5 +213,74 @@ describe("a register marked in a read-only academy bills nobody", () => {
     expect(r.extra?.status).toBe("invoiced");
     expect(r.extra?.order_id).toBeTruthy();
     expect(r.newOrders).toBe(2);
+  });
+});
+
+describe("while paused, money still goes BACK to the family; nothing new is charged", () => {
+  it("an invoiced pay-as-you-go session corrected to excused: the invoice is voided, no new order", async () => {
+    const { w, payg } = await academy("rogive", false);
+    const first = present(w, payg);
+    await onAttendanceRecorded(first);
+    const ref = paygOrderRef(fromPublicId("sessionBooking", payg.booking));
+    const invoiced = await sql<{ status: string }>(
+      w,
+      `SELECT status FROM orders WHERE external_ref = ?`,
+      [ref],
+    );
+    expect(invoiced[0]?.status).toBe("pending_payment");
+
+    await pause(w);
+    const before = await orderCount(w);
+    const excused: AttendanceCorrectedV1 = {
+      ...present(w, payg),
+      status: "excused",
+      chargeable: false,
+      revision: 2,
+      supersedesEventId: first.attendanceEventId,
+      previousStatus: "present",
+      source: "correction",
+    };
+    await onAttendanceCorrected(excused);
+    const after = await sql<{ status: string; invoice: string | null }>(
+      w,
+      `SELECT o.status, i.status AS invoice FROM orders o LEFT JOIN invoices i ON i.id = o.invoice_id
+        WHERE o.external_ref = ?`,
+      [ref],
+    );
+    expect(after).toEqual([{ status: "cancelled", invoice: "void" }]);
+    const funding = await sql<{ status: string }>(
+      w,
+      `SELECT status FROM booking_fundings WHERE booking_id = ?`,
+      [fromPublicId("sessionBooking", payg.booking)],
+    );
+    expect(funding[0]?.status).toBe("released");
+    expect(await orderCount(w)).toBe(before);
+  });
+
+  it("a late family cancel (forfeit) of a pay-as-you-go session while paused raises no order", async () => {
+    const { w, policy } = await academy("roforfeit", true);
+    const b = await paygBooking(w, policy, new Date(Date.now() - 3_600_000));
+    const before = await orderCount(w);
+    const msg: SessionBookingChangedV1 = {
+      version: 1,
+      dedupeKey: `session-booking.cancelled:${b.booking}`,
+      tenantId: w.tenantId,
+      bookingId: b.booking,
+      eventId: b.session,
+      athleteId: b.athlete,
+      scopePath: w.rootPath,
+      kind: "cancelled",
+      startsAt: new Date(Date.now() + 3_600_000).toISOString(),
+      at: new Date().toISOString(),
+      occurredAt: new Date().toISOString(),
+    };
+    await onSessionBookingChanged(msg);
+    const funding = await sql<{ status: string }>(
+      w,
+      `SELECT status FROM booking_fundings WHERE booking_id = ?`,
+      [fromPublicId("sessionBooking", b.booking)],
+    );
+    expect(funding[0]?.status).toBe("forfeited");
+    expect(await orderCount(w)).toBe(before);
   });
 });

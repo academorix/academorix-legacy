@@ -24,7 +24,7 @@ import {
   toPublicId,
   withTenant,
 } from "@academorix/db";
-import { api, type Header, type Query } from "encore.dev/api";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { files, identity, scheduling } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
@@ -1060,6 +1060,17 @@ export const emergencyBroadcasts = api(
     }),
 );
 
+/** API error codes whose message is written for people (scheduling's refusals). */
+const USER_FACING: ReadonlySet<string> = new Set([
+  "invalid_argument",
+  "failed_precondition",
+  "permission_denied",
+  "not_found",
+  "already_exists",
+  "aborted",
+  "out_of_range",
+]);
+
 export const sendEmergencyBroadcast = api(
   {
     expose: true,
@@ -1158,8 +1169,8 @@ export const sendEmergencyBroadcast = api(
       if (req.cancelSessions)
         for (const s of sessions) {
           if (s.event.status !== "scheduled") continue;
-          // Read-only (lib/read-only.ts SAFETY_ALWAYS): the alert is child safety, the cancel is
-          // not — it releases units, grants make-ups and voids or credits pay-as-you-go orders.
+          // Read-only (lib/read-only.ts SAFETY_ALWAYS): the alert is child safety; cancelling is a
+          // bulk administrative act on the schedule, outside the safety list, so it waits.
           if (a.tenantReadOnly === true) {
             notCancelled.push({
               eventId: s.event.id,
@@ -1178,11 +1189,13 @@ export const sendEmergencyBroadcast = api(
               reason: out.title,
             });
           } catch (e) {
+            // Scheduling's own sentence only when it is an answer written for people (a coded
+            // 4xx); anything else (internal, unavailable) gets a generic line.
             notCancelled.push({
               eventId: s.event.id,
               reason: "cancel_failed",
               message:
-                e instanceof Error && e.message
+                e instanceof APIError && USER_FACING.has(String(e.code)) && e.message
                   ? e.message
                   : "This session couldn't be cancelled. Cancel it from the schedule.",
             });

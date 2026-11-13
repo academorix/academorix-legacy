@@ -23,8 +23,8 @@
   - `sendEmergencyBroadcast` sends the alert (intents + `safety-alert`) BEFORE any session is
     cancelled, in every state. Cancelling is best effort per session (a refusal is listed in
     `notCancelled` with `cancel_failed`, never thrown), and while read-only no session is cancelled
-    at all (`academy_read_only`: a cancel releases units, grants make-ups and voids or credits
-    pay-as-you-go orders). Remember: an internal call to another service's EXPOSED write runs that
+    at all (`academy_read_only`): cancelling is a bulk administrative act on the schedule, outside
+    the safety list, even though a cancel gives units and money back. Remember: an internal call to another service's EXPOSED write runs that
     service's read-only guard with the caller's AuthData.
 
 ## PII

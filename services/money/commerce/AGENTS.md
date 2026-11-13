@@ -12,6 +12,9 @@
   extra that would be invoiced at once waits in `pending_review` (Finance > Exceptions) and a
   pay-as-you-go session stays `consumed` / `forfeited` with no `payg:<booking>` order. Nothing
   catches those PAYG sessions up yet (follow-up: a sweep over such fundings once billing resumes).
+  Money going BACK is not paused (owner decision 2026-11-14): an excused mark or a correction may
+  still void an unpaid pay-as-you-go invoice, credit a paid one and grant a make-up — they favour
+  the family and record what happened. Only new charges wait.
 - Academorix Pay is DIRECT charges (ADR 0006): every Stripe object of a family payment is created
   ON the academy's connected account (`Stripe-Account`), taken from its `connect_accounts` row —
   never from request input. A Connect event (`event.account`) only touches the academy owning that

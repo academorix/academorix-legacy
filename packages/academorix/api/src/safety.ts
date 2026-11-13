@@ -382,7 +382,8 @@ export interface EmergencyBroadcastView extends EmergencyBroadcast {
 /**
  * A session the alert asked to cancel that stayed as it was (only on `sendEmergencyBroadcast`'s
  * answer). The alert itself was sent first. `academy_read_only`: nothing is cancelled while the
- * academy is read-only (cancelling moves money); `cancel_failed`: scheduling's answer is `message`.
+ * academy is read-only (cancelling is a bulk schedule act, not a safety act); `cancel_failed`:
+ * scheduling's answer, or a generic line, is `message`.
  */
 export interface SessionNotCancelled {
   eventId: Id<"event">;

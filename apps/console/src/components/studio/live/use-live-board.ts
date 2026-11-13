@@ -1,11 +1,4 @@
-import {
-  BOARD_SHAPE,
-  REMOTE,
-  isEmptyDoc,
-  readJson,
-  writeJson,
-  type DocSessionState,
-} from "@academorix/collaboration";
+import { REMOTE, type DocSessionState } from "@academorix/collaboration";
 import { useLiveDoc } from "@academorix/api/react";
 import type { BoardContent } from "@academorix/domain";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -13,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { participantColour } from "@/components/dashboard/presence/presence-avatars";
 
 import type { RemotePeer } from "../board-canvas";
+import { LiveBoardSync } from "./live-board-sync";
 
 /*
  * Live Boards (spec 047 Phase 2) for the board editor: keeps the editor's plain `BoardContent`
@@ -28,8 +22,6 @@ import type { RemotePeer } from "../board-canvas";
  *
  * Remote cursors and selections come from the session's awareness, in the peer's colour.
  */
-
-const BATCH_MS = 50;
 
 export interface LiveBoard {
   /** Live mode is on and the session exists (even while reconnecting). */
@@ -54,33 +46,26 @@ export function useLiveBoard({
   replacePresent(next: BoardContent): void;
 }): LiveBoard {
   const { session, state } = useLiveDoc(boardId, enabled);
-  const lastSynced = useRef<BoardContent | null>(null);
+  // The binding (live-board-sync.ts) remembers the board as loaded: edits made before the first
+  // sync are written into the document then, instead of being replaced by it.
+  const [sync] = useState(() => new LiveBoardSync(present));
   const presentRef = useRef(present);
   presentRef.current = present;
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [tag] = useState(() => Math.random().toString(36).slice(2, 6));
   const synced = !!state?.synced;
   const canEdit = !!state?.canEdit;
 
+  // flush (and pull) drop the queued batch themselves (live-board-sync.ts).
   const flush = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    if (!session || !lastSynced.current) return;
-    const next = presentRef.current;
-    if (next === lastSynced.current) return;
-    writeJson(session.doc, BOARD_SHAPE, lastSynced.current, next, "local");
-    lastSynced.current = next;
-  }, [session]);
+    if (session) sync.flush(session.doc, presentRef.current);
+  }, [session, sync]);
 
   // doc → editor: first sync, then every remote update.
   useEffect(() => {
     if (!session || !synced) return;
     const pull = () => {
-      if (isEmptyDoc(session.doc)) return;
-      if (canEdit) flush();
-      const next = readJson<BoardContent>(session.doc, BOARD_SHAPE);
-      lastSynced.current = next;
-      replacePresent(next);
+      const next = sync.pull(session.doc, presentRef.current, canEdit);
+      if (next) replacePresent(next);
     };
     pull();
     const onUpdate = (_u: Uint8Array, origin: unknown) => {
@@ -89,20 +74,15 @@ export function useLiveBoard({
     session.doc.on("update", onUpdate);
     return () => session.doc.off("update", onUpdate);
     // replacePresent is a stable setter wrapper from the editor
-  }, [session, synced, canEdit, flush, replacePresent]);
+  }, [session, synced, canEdit, sync, replacePresent]);
 
   // editor → doc, batched.
   useEffect(() => {
-    if (!session || !synced || !canEdit || present === lastSynced.current) return;
-    if (!timer.current) timer.current = setTimeout(flush, BATCH_MS);
-  }, [present, session, synced, canEdit, flush]);
+    if (!session || !synced || !canEdit || sync.inSync(present)) return;
+    sync.schedule(flush);
+  }, [present, session, synced, canEdit, sync, flush]);
 
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
+  useEffect(() => () => sync.cancel(), [sync]);
 
   const peers = useMemo<RemotePeer[]>(
     () =>

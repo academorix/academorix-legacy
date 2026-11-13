@@ -1,5 +1,11 @@
 import type { Id, SportKey } from "@academorix/domain";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+  type UseMutationOptions,
+} from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
 import { withIdempotencyKey } from "../endpoint-registry";
@@ -200,30 +206,70 @@ type Input<M extends keyof AcademorixClient> = AcademorixClient[M] extends (
   ? Omit<I, "idempotencyKey">
   : never;
 
-function useStudioWrite<M extends keyof AcademorixClient, R>(
-  method: M,
-  call: (api: AcademorixClient, input: Input<M> & { idempotencyKey: string }) => Promise<R>,
-  alsoInvalidate: readonly (readonly unknown[])[] = [],
-) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
+interface StudioWrite<M extends keyof AcademorixClient, R> {
+  method: M;
+  call: (api: AcademorixClient, input: Input<M> & { idempotencyKey: string }) => Promise<R>;
+  alsoInvalidate?: readonly (readonly unknown[])[];
+  /** Which "studio" queries the result can't have changed (left alone); default: none. */
+  unaffected?: (key: readonly unknown[], result: R) => boolean;
+  /** Put the result in the cache before the refetches (the next screen reads it at once). */
+  seed?: (qc: QueryClient, result: R) => void;
+}
+
+/**
+ * A Studio write's mutation options: one idempotency key per call; on success the "studio"
+ * queries it may have changed are refetched before the caller's own onSuccess runs.
+ */
+export function studioWriteOptions<M extends keyof AcademorixClient, R>(
+  api: AcademorixClient,
+  qc: QueryClient,
+  w: StudioWrite<M, R>,
+): UseMutationOptions<R, Error, Input<M>> {
+  const { method, call, alsoInvalidate = [], unaffected, seed } = w;
+  return {
     mutationKey: ["studio", method],
     mutationFn: (input: Input<M>) =>
       call(api, { ...input, idempotencyKey: newIdempotencyKey() } as Input<M> & {
         idempotencyKey: string;
       }),
-    onSuccess: async () => {
+    onSuccess: async (result: R) => {
+      seed?.(qc, result);
       await Promise.all([
-        qc.invalidateQueries({ queryKey: studioKeys.all }),
+        qc.invalidateQueries({
+          queryKey: studioKeys.all,
+          ...(unaffected ? { predicate: (q) => !unaffected(q.queryKey, result) } : {}),
+        }),
         ...alsoInvalidate.map((k) => qc.invalidateQueries({ queryKey: k })),
       ]);
     },
-  });
+  };
 }
 
+function useStudioWrite<M extends keyof AcademorixClient, R>(
+  method: M,
+  call: (api: AcademorixClient, input: Input<M> & { idempotencyKey: string }) => Promise<R>,
+  alsoInvalidate: readonly (readonly unknown[])[] = [],
+) {
+  return useMutation(
+    studioWriteOptions(useApi(), useQueryClient(), { method, call, alsoInvalidate }),
+  );
+}
+
+/**
+ * Saving one board changes that board and the lists, never another board's document: the
+ * Studio home holds one preview query per board, and refetching them all held the caller's
+ * own onSuccess (opening the new board) until every preview had reloaded.
+ */
+export const saveStudioBoardOptions = (api: AcademorixClient, qc: QueryClient) =>
+  studioWriteOptions(api, qc, {
+    method: "saveStudioBoard",
+    call: (a, i) => a.saveStudioBoard(i),
+    unaffected: (key, board) => key[1] === "board" && key[2] !== board.id,
+    seed: (c, board) => c.setQueryData(studioKeys.board(board.id), board),
+  });
+
 export const useSaveStudioBoard = () =>
-  useStudioWrite("saveStudioBoard", (api, i) => api.saveStudioBoard(i));
+  useMutation(saveStudioBoardOptions(useApi(), useQueryClient()));
 /** Studio AI: a proposal + preview for the board on screen. Saves nothing, so no invalidation. */
 export function useProposeStudioBoardChanges() {
   const api = useApi();

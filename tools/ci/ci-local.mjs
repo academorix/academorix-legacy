@@ -295,9 +295,9 @@ const steps = [
         env: {
           CI: "1",
           VITE_APP_ENV: "staging",
-          VITE_API_URL: "https://api.academorix.online",
-          VITE_COOKIE_DOMAIN: ".academorix.online",
-          VITE_LANDING_URL: "https://academorix.online",
+          VITE_API_URL: "https://staging.api.academorix.com",
+          VITE_COOKIE_DOMAIN: ".academorix.com",
+          VITE_LANDING_URL: "https://staging.academorix.com",
         },
       });
       run("pnpm", ["budget:console"]);

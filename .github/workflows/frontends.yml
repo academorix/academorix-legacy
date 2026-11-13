@@ -2,15 +2,16 @@
 # tools/scripts/deploy-frontends.sh (the same script a human runs when Actions is down;
 # docs/staging.md "Manual deploy"). Which URL shows what: docs/runbooks/review-loop.md.
 #
-#   push to main              → STAGING (staging-aws, UAE) on academorix.online: app. / auth. /
-#                               console. / <slug>. (academorix-console-staging), ops.
-#                               (academorix-operator-staging), the apex + www (academorix-web-staging),
-#                               help. (academorix-docs-staging),
-#                               *.sites. (academorix-sites-staging). Zone routes only: a deploy never
-#                               creates DNS (the owner adds the records by hand).
+#   push to main              → STAGING, as before (academorix-<app>-staging on staging.console. /
+#                               staging.ops. / staging.help. / staging.academorix.com) until the
+#                               owner sets the repository variable STAGING_ENCORE_ENV=staging-aws;
+#                               from then the academorix.online host map (academorix-<app>-staging-aws:
+#                               app. / auth. / console. / <slug>., ops., help., the apex + www,
+#                               *.sites.). Zone routes only there: a deploy never creates DNS.
 #   push to integrate/launch  → DEV, once ci.yml "verify" passed on that commit: academorix-console-dev,
-#                               academorix-operator-dev, academorix-web-dev and academorix-docs-dev on workers.dev, against
-#                               the Encore Cloud dev env (vars.DEV_ENCORE_ENV, default `staging`)
+#                               -operator-dev, -web-dev and -docs-dev on workers.dev, against the
+#                               Encore environment named by the repository variable DEV_ENCORE_ENV
+#                               (`dev`; UNSET = the job skips with a notice)
 #   workflow_dispatch         → staging, dev or prod; prod runs in the GitHub Environment `production`
 #                               (main only) after the owner's /approve on the approval issue
 #                               (approve-production.yml)
@@ -45,7 +46,7 @@ on:
   workflow_dispatch:
     inputs:
       env:
-        description: Where to deploy (staging = academorix.online; dev = workers.dev, integrate/launch)
+        description: Where to deploy (staging; dev = workers.dev, from integrate/launch only)
         type: choice
         options: [staging, dev, prod]
         default: staging
@@ -103,13 +104,16 @@ jobs:
       VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
       NEXT_PUBLIC_SENTRY_DSN: ${{ secrets.NEXT_PUBLIC_SENTRY_DSN }}
       NEXT_PUBLIC_GA_ID: ${{ secrets.NEXT_PUBLIC_GA_ID }}
-      # Dev only: the API of the Encore Cloud dev environment (no custom domain).
-      DEV_API_URL: https://${{ vars.DEV_ENCORE_ENV || 'staging' }}-academorix-xt52.encr.app
+      # Dev only: the API of the Encore dev environment (no custom domain).
+      DEV_API_URL: https://${{ vars.DEV_ENCORE_ENV }}-academorix-xt52.encr.app
+      DEV_ENCORE_ENV: ${{ vars.DEV_ENCORE_ENV }}
+      # staging, or staging-aws once the owner sets STAGING_ENCORE_ENV (the script's own names).
+      SCRIPT_ENV: ${{ inputs.env == 'prod' && 'prod' || (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && 'dev' || (vars.STAGING_ENCORE_ENV == 'staging-aws' && 'staging-aws' || 'staging') }}
     steps:
       # Dev follows integrate/launch only once CI passed: ci.yml's "verify" is another workflow, so
       # wait for its check run on this commit (up to 40 minutes) and stop unless it passed.
       - name: Wait for ci.yml verify on this commit
-        if: github.event_name == 'push' && env.DEPLOY_TARGET == 'dev'
+        if: github.event_name == 'push' && env.DEPLOY_TARGET == 'dev' && vars.DEV_ENCORE_ENV != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -127,6 +131,14 @@ jobs:
       - uses: actions/checkout@v4
       - id: guard
         run: |
+          if [ "$DEPLOY_TARGET" = dev ]; then
+            case "${DEV_ENCORE_ENV:-}" in
+              "") echo "::notice::DEV_ENCORE_ENV is not set (repository variable) — dev deploy skipped. See docs/runbooks/review-loop.md §4."
+                  echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
+              staging|staging-aws|prod|prod-aws|production)
+                  echo "::error::DEV_ENCORE_ENV=$DEV_ENCORE_ENV: dev must be its own Encore environment."; exit 1 ;;
+            esac
+          fi
           if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
           else echo "::notice::CLOUDFLARE_API_TOKEN not set in this GitHub Environment — frontend deploy skipped."; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
       - if: steps.guard.outputs.ok == 'true'
@@ -138,7 +150,7 @@ jobs:
         name: Build + deploy
         env:
           TARGET_APPS: ${{ inputs.target || 'all' }}
-        run: bash tools/scripts/deploy-frontends.sh "$DEPLOY_TARGET" "$TARGET_APPS"
+        run: bash tools/scripts/deploy-frontends.sh "$SCRIPT_ENV" "$TARGET_APPS"
       # After the others, and still run when one of them failed (the landing stops when Google
       # Fonts is unreachable): the sites Worker shares nothing with them.
       - if: >-
@@ -146,7 +158,7 @@ jobs:
           (inputs.target == 'sites' ||
           ((inputs.target || 'all') == 'all' && env.DEPLOY_TARGET == 'staging'))
         name: Build + deploy academy websites
-        run: bash tools/scripts/deploy-frontends.sh "$DEPLOY_TARGET" sites
+        run: bash tools/scripts/deploy-frontends.sh "$SCRIPT_ENV" sites
       - if: steps.guard.outputs.ok == 'true' && env.DEPLOY_TARGET == 'dev'
         name: Dev URLs
         run: |
@@ -155,5 +167,6 @@ jobs:
             echo "- Console: https://academorix-console-dev.academorix.workers.dev"
             echo "- Ops console: https://academorix-operator-dev.academorix.workers.dev"
             echo "- Website: https://academorix-web-dev.academorix.workers.dev"
+            echo "- Help centre: https://academorix-docs-dev.academorix.workers.dev"
             echo "- API: $DEV_API_URL"
           } >> "$GITHUB_STEP_SUMMARY"

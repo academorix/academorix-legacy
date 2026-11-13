@@ -3,7 +3,7 @@
 # dev, preview and staging all hold the same full demo world. Production is refused in code
 # (services/lib/seed/policy.ts); this script refuses it too.
 #
-#   bash tools/scripts/seed-env.sh <local|dev|preview|staging> [--reset] [--pr <n>] [--no-wait]
+#   bash tools/scripts/seed-env.sh <local|dev|preview|staging|staging-aws> [--reset] [--pr <n>] [--no-wait]
 #
 #   (no flag)   seed: idempotent, a rerun creates no duplicates
 #   --reset     FULL wipe first: EVERY row of EVERY app table in every service — real sign-ups
@@ -13,17 +13,17 @@
 #               one at a time, so a run already in flight is answered instead of doubled
 #
 # Environments (docs/runbooks/review-loop.md):
-#   staging   Encore `staging-aws` (UAE), https://api.academorix.online
-#   dev       the Encore Cloud env that tracks integrate/launch: DEV_ENCORE_ENV (default `staging`,
-#             its name until it is recreated as `dev`), https://<DEV_ENCORE_ENV>-academorix-xt52.encr.app
-#   preview   Encore `pr<N>`, https://pr<N>-academorix-xt52.encr.app (it also seeds itself at start)
+#   staging       Encore `staging`, https://staging.api.academorix.com (unchanged)
+#   staging-aws   Encore `staging-aws` (UAE), https://api.academorix.online
+#   dev           the Encore env that tracks integrate/launch: DEV_ENCORE_ENV (default `dev`; never
+#                 `staging`), https://<DEV_ENCORE_ENV>-academorix-xt52.encr.app
+#   preview       Encore `pr<N>`, https://pr<N>-academorix-xt52.encr.app (it also seeds itself at start)
 #
 # local    needs `encore run` (services/). --reset runs `encore db reset --all` (every service
 #          database, migrations re-applied), then POST /dev/seed-world. The demo accounts get
 #          ACADEMORIX_DEMO_PASSWORD from your shell when set (else passwordless).
 # cloud    POST /ops/seed-demo | /ops/reset-demo with that environment's SeedKey, read from
-#          Infisical (/services/backend; previews use the `dev` values, staging `staging`, dev the
-#          values synced into its Encore env, see below)
+#          Infisical (/services/backend; dev and previews use the `dev` values, staging `staging`)
 #          into a shell variable and handed to curl on stdin — never echoed, never on a command
 #          line, never in a file. In CI the key comes from the job's SEED_KEY secret instead (same
 #          rules). The run is queued; the script follows it and prints the coverage.
@@ -33,7 +33,7 @@
 set -euo pipefail
 set +x
 
-usage() { echo "usage: $0 <local|dev|preview|staging> [--reset] [--pr <n>]" >&2; exit 2; }
+usage() { echo "usage: $0 <local|dev|preview|staging|staging-aws> [--reset] [--pr <n>]" >&2; exit 2; }
 env_name="${1:-}"; shift || true
 reset=0; pr=""; wait_run=1
 while (($#)); do
@@ -47,7 +47,7 @@ while (($#)); do
 done
 
 case "$env_name" in
-  local|dev|preview|staging) ;;
+  local|dev|preview|staging|staging-aws) ;;
   prod|production) echo "production is never seeded or wiped." >&2; exit 1 ;;
   *) usage ;;
 esac
@@ -77,13 +77,13 @@ fi
 # --- cloud: dev, preview, staging ------------------------------------------------------------------
 app_id="academorix-xt52"
 case "$env_name" in
-  staging) infisical_env="staging"; encore_env="staging-aws"; default_url="https://api.academorix.online" ;;
+  staging) infisical_env="staging"; encore_env="staging"; default_url="https://staging.api.academorix.com" ;;
+  staging-aws) infisical_env="staging"; encore_env="staging-aws"; default_url="https://api.academorix.online" ;;
   dev)
-    # Its SeedKey is the one synced into that Encore env: Infisical `staging` while the dev env is
-    # the Encore Cloud env named `staging` (sync-to-encore.sh staging env=staging), `dev` after.
-    encore_env="${DEV_ENCORE_ENV:-staging}"
-    infisical_env="$([[ $encore_env == staging ]] && echo staging || echo dev)"
-    default_url="https://$encore_env-$app_id.encr.app" ;;
+    encore_env="${DEV_ENCORE_ENV:-dev}"
+    [[ "$encore_env" != staging && "$encore_env" != staging-aws && "$encore_env" != prod* ]] ||
+      { echo "dev is never the Encore environment '$encore_env'." >&2; exit 1; }
+    infisical_env="dev"; default_url="https://$encore_env-$app_id.encr.app" ;;
   preview)
     infisical_env="dev"
     [[ -n "$pr" || -n "${SEED_API_URL:-}" ]] || { echo "preview needs --pr <n> or SEED_API_URL" >&2; exit 2; }

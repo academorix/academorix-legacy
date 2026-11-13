@@ -6,8 +6,10 @@
 // comes from the environment, per environment:
 //   production  VITE_APP_ENV=production VITE_API_URL=https://api.academorix.com
 //               VITE_COOKIE_DOMAIN=.academorix.com VITE_LANDING_URL=https://academorix.com
-//   staging     VITE_APP_ENV=staging VITE_API_URL=https://api.academorix.online
-//               VITE_COOKIE_DOMAIN=.academorix.online VITE_LANDING_URL=https://academorix.online
+//   staging     VITE_APP_ENV=staging VITE_API_URL=https://staging.api.academorix.com
+//               VITE_COOKIE_DOMAIN=.academorix.com VITE_LANDING_URL=https://staging.academorix.com
+//   staging-aws VITE_APP_ENV=staging VITE_API_URL=https://api.academorix.online
+//               VITE_COOKIE_DOMAIN=.academorix.online VITE_CONSOLE_APEX=academorix.online
 //   dev/preview VITE_APP_ENV=staging VITE_API_SAME_ORIGIN=1 VITE_CONSOLE_APEX="" (workers.dev);
 //               tools/scripts/deploy-frontends.sh sets them all
 //   pnpm --filter @academorix/console build
@@ -61,6 +63,18 @@
     "staging": {
       "name": "academorix-console-staging",
       "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      // ADR 0014 §3: no host map until staging has its own domain. Once academorix.dev exists:
+      // APEX "academorix.dev", build with VITE_CONSOLE_APEX=academorix.dev, and add the
+      // app. / auth. / go. Custom Domains plus a `*.academorix.dev/*` route on that zone.
+      "vars": { "APEX": "", "API_ORIGIN": "https://staging.api.academorix.com" },
+      "routes": [{ "pattern": "staging.console.academorix.com", "custom_domain": true }],
+    },
+    // staging-aws (UAE): the production host map on academorix.online (owner direction
+    // 2026-11-13; docs/runbooks/review-loop.md). Deployed only once the repository variable
+    // STAGING_ENCORE_ENV=staging-aws is set. ZONE routes only, never `custom_domain`.
+    "staging-aws": {
+      "name": "academorix-console-staging-aws",
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
       "vars": { "APEX": "academorix.online", "API_ORIGIN": "https://api.academorix.online" },
       "routes": [
         { "pattern": "app.academorix.online/*", "zone_name": "academorix.online" },
@@ -79,7 +93,7 @@
       "workers_dev": true,
       "vars": {
         "APEX": "",
-        "API_ORIGIN": "https://staging-academorix-xt52.encr.app",
+        "API_ORIGIN": "https://dev-academorix-xt52.encr.app",
         "API_PROXY": "same-origin",
       },
       "routes": [],

@@ -32,7 +32,8 @@ test("the gate refuses an entry that forwards credentials", () => {
 
 test("both environments are on help.academorix.com hosts, staging never indexable", () => {
   assert.match(wrangler, /"pattern": "help\.academorix\.com", "custom_domain": true/);
-  // Staging: a zone route on its own domain (a deploy never creates DNS; review-loop.md §4.1).
+  assert.match(wrangler, /"pattern": "staging\.help\.academorix\.com", "custom_domain": true/);
+  // staging-aws: a zone route on its own domain (a deploy never creates DNS; review-loop.md §4.1).
   assert.match(
     wrangler,
     /"pattern": "help\.academorix\.online\/\*", "zone_name": "academorix\.online"/,

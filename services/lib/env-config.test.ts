@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -35,28 +37,8 @@ describe("selectEnvName", () => {
   });
 });
 
-describe("host sets (owner direction 2026-11-13, docs/runbooks/review-loop.md)", () => {
-  it("staging-aws is staging; the Encore Cloud `staging` (or `dev`) is dev; pr<N> is a preview", () => {
-    expect(hostSetFor("staging", "staging-aws")).toBe("staging");
-    expect(hostSetFor("staging", "staging")).toBe("dev");
-    expect(hostSetFor("staging", "dev")).toBe("dev");
-    expect(hostSetFor("staging", "pr12", true)).toBe("preview");
-    expect(hostSetFor("production", "prod-aws")).toBe("production");
-    expect(hostSetFor("test", "test")).toBe("local");
-    expect(previewNumber("pr12")).toBe(12);
-    expect(previewNumber("pr:12")).toBe(12);
-    expect(previewNumber("staging")).toBe(null);
-    // The environment's own API host names the pull request when its name does not.
-    expect(previewNumber("preview", "https://pr34-academorix-xt52.encr.app")).toBe(34);
-    expect(previewNumber("preview", "https://pr34-academorix-xt52.encr.app.evil.example")).toBe(
-      null,
-    );
-    expect(
-      configFor("staging", "https://pr34-academorix-xt52.encr.app", "x", true).trustedOrigins,
-    ).toEqual(["https://pr-34-academorix-console-preview.academorix.workers.dev"]);
-  });
-
-  it("staging-aws: the production host map on academorix.online", () => {
+describe("configFor on the AWS environments", () => {
+  it("staging-aws: staging's values on the academorix.online host map", () => {
     const own = "https://staging-aws-academorix-xt52.encr.app/";
     const c = configFor("staging", own, "staging-aws");
     expect(c.apiBaseUrl).toBe("https://api.academorix.online");
@@ -71,39 +53,12 @@ describe("host sets (owner direction 2026-11-13, docs/runbooks/review-loop.md)",
     expect(c.sessionCookieDomain).toBe("academorix.online");
     expect(c.passkeyRpId).toBe("academorix.online");
     expect(c.trustedOrigins).toEqual(["https://*.academorix.online"]);
-    expect(c.sites.apex).toBe("sites.academorix.online");
-  });
-
-  it("dev (Encore Cloud `staging`): its own API URL and the workers.dev frontends, host-only cookie", () => {
-    const own = "https://staging-academorix-xt52.encr.app/";
-    const c = configFor("staging", own, "staging");
-    expect(c.apiBaseUrl).toBe("https://staging-academorix-xt52.encr.app");
-    expect(c.consoleUrl).toBe("https://academorix-console-dev.academorix.workers.dev");
-    expect(c.authUrl).toBe(c.consoleUrl);
-    expect(c.opsUrl).toBe("https://academorix-operator-dev.academorix.workers.dev");
-    expect(c.siteUrl).toBe("https://academorix-web-dev.academorix.workers.dev");
-    expect(c.sessionCookieDomain).toBe("");
-    expect(c.passkeyRpId).toBe("academorix-console-dev.academorix.workers.dev");
-    // Exact origins only on a shared suffix: never `*.workers.dev`.
-    expect(c.trustedOrigins).toEqual([c.consoleUrl, c.opsUrl]);
-    expect(c.sites.apex).toBe("");
-    // Staging's values otherwise (Google sign-in client, Stripe test key).
-    expect(c.signIn.google).toBe(configFor("staging", own, "staging-aws").signIn.google);
-  });
-
-  it("a preview: its own encr.app API, its own pr-<N> console alias", () => {
-    const own = "https://pr12-academorix-xt52.encr.app";
-    const c = configFor("staging", own, "pr12", true);
-    expect(c.apiBaseUrl).toBe(own);
-    expect(c.consoleUrl).toBe("https://pr-12-academorix-console-preview.academorix.workers.dev");
-    expect(c.siteUrl).toBe("https://pr-12-academorix-web-preview.academorix.workers.dev");
-    expect(c.opsUrl).toBe("");
-    expect(c.sessionCookieDomain).toBe("");
-    expect(c.trustedOrigins).toEqual([c.consoleUrl]);
-  });
-
-  it("production trusts no extra origin", () => {
-    expect(configFor("production", API, "prod-aws").trustedOrigins).toEqual([]);
+    expect(c.sites).toMatchObject({ apex: "sites.academorix.online", domainTarget: "" });
+    expect(c.signIn.google).toBe(configFor("staging", own, "staging").signIn.google);
+    // The Encore Cloud `staging` environment keeps its own host, whatever staging-aws does.
+    expect(configFor("staging", own, "staging").apiBaseUrl).toBe(
+      "https://staging.api.academorix.com",
+    );
   });
 
   it("prod-aws gets the production values, api.academorix.com included", () => {
@@ -120,7 +75,7 @@ describe("shortLinkUrl (#15)", () => {
     expect(shortLinkUrl(prod, "Ab12Cd34Ef")).toBe("https://go.academorix.com/Ab12Cd34Ef");
     expect(shortLinkUrl(prod, "l/xyz")).toBe("https://go.academorix.com/l/xyz");
     const staging = configFor("staging", API);
-    expect(shortLinkUrl(staging, "l/xyz")).toBe("https://api.academorix.online/go/l/xyz");
+    expect(shortLinkUrl(staging, "l/xyz")).toBe("https://staging.api.academorix.com/go/l/xyz");
     expect(
       shortLinkUrl({ shortLinkOrigin: "https://go.academorix.dev", apiBaseUrl: "x" }, "a"),
     ).toBe("https://go.academorix.dev/a");
@@ -130,16 +85,16 @@ describe("shortLinkUrl (#15)", () => {
 describe("configFor", () => {
   it("staging: real origins, Footbar staging app on Discovery, Apple sign-in on", () => {
     const c = configFor("staging", API);
-    expect(c.apiBaseUrl).toBe("https://api.academorix.online");
-    expect(c.consoleUrl).toBe("https://app.academorix.online");
-    expect(c.sessionCookieDomain).toBe("academorix.online"); // never production's domain
-    expect(c.siteUrl).toBe("https://academorix.online");
-    expect(c.passkeyRpId).toBe("academorix.online");
+    expect(c.apiBaseUrl).toBe("https://staging.api.academorix.com");
+    expect(c.consoleUrl).toBe("https://staging.console.academorix.com");
+    expect(c.sessionCookieDomain).toBe(""); // never widened onto production's domain
+    expect(c.siteUrl).toBe("https://staging.academorix.com");
+    expect(c.passkeyRpId).toBe("academorix.com");
     expect(c.footbar.clientId).not.toBe("");
     expect(c.footbar.sandbox).toBe(false);
     expect(c.footbar.tier).toBe("discovery");
     expect(c.footbar.redirectUri).toBe(
-      "https://api.academorix.online/integrations/footbar/callback",
+      "https://staging.api.academorix.com/integrations/footbar/callback",
     );
     expect(c.signIn).toEqual({
       google: "689451457252-jhves0lc8uu512jfdtf73n1lck1iq1ul.apps.googleusercontent.com",
@@ -161,7 +116,6 @@ describe("configFor", () => {
     expect(c.authUrl).toBe("https://auth.academorix.com");
     expect(c.sessionCookieDomain).toBe("academorix.com");
     expect(c.siteUrl).toBe("https://academorix.com");
-    expect(c.opsUrl).toBe("https://ops.academorix.com");
     expect(c.passkeyRpId).toBe("academorix.com");
     expect(c.footbar.clientId).toBe("");
     expect(c.footbar.sandbox).toBe(false);
@@ -180,7 +134,6 @@ describe("configFor", () => {
     for (const name of ["local", "test"] as const) {
       const c = configFor(name, "http://127.0.0.1:4000");
       expect(c.consoleUrl).toBe("http://localhost:3200");
-      expect(c.opsUrl).toBe("http://localhost:3300");
       expect(c.siteUrl).toBe("http://localhost:3000");
       expect(c.passkeyRpId).toBe("localhost");
       expect(c.footbar.sandbox).toBe(true);
@@ -206,7 +159,7 @@ describe("academy website hosts (ADR-0021 §4, owner decision 2026-11-11)", () =
     expect(
       configFor("production", "https://api.academorix.com/", "production").sites,
     ).toMatchObject({ domainTarget: "", purgeOrigin: "" });
-    expect(configFor("staging", API, "staging-aws").sites).toMatchObject({
+    expect(configFor("staging", API, "staging").sites).toMatchObject({
       domainTarget: "",
       purgeOrigin: "",
     });
@@ -226,12 +179,143 @@ describe("academy website hosts (ADR-0021 §4, owner decision 2026-11-11)", () =
   it("staging and production serve slug hosts under the interim apex", () => {
     const prod = configFor("production", "https://api.academorix.com/", "production").sites;
     expect(prod).toMatchObject({ apex: "sites.academorix.com", formerApexes: [] });
-    const staging = configFor("staging", API, "staging-aws").sites;
-    expect(staging).toMatchObject({
-      apex: "sites.academorix.online",
-      formerApexes: ["sites-staging.academorix.com"],
-    });
+    const staging = configFor("staging", API, "staging").sites;
+    expect(staging).toMatchObject({ apex: "sites-staging.academorix.com", formerApexes: [] });
     // The two never share an apex: a staging site can't answer on a production host.
     expect(prod.apex.endsWith(staging.apex) || staging.apex.endsWith(prod.apex)).toBe(false);
+  });
+});
+
+describe("host sets (owner direction 2026-11-13, docs/runbooks/review-loop.md)", () => {
+  it("only the names `dev` and `staging-aws` leave today's staging hosts", () => {
+    expect(hostSetFor("staging", "staging")).toBe("staging");
+    expect(hostSetFor("staging", "")).toBe("staging");
+    expect(hostSetFor("staging", "anything-else")).toBe("staging");
+    expect(hostSetFor("staging", "staging-aws")).toBe("stagingAws");
+    expect(hostSetFor("staging", "dev")).toBe("dev");
+    expect(hostSetFor("staging", "pr12", true)).toBe("preview");
+    expect(hostSetFor("production", "prod-aws")).toBe("production");
+    expect(hostSetFor("production", "dev")).toBe("production");
+    expect(hostSetFor("test", "dev")).toBe("local");
+  });
+
+  it("the Encore environment named `staging` is exactly what it was (pinned)", () => {
+    const c = configFor("staging", "https://staging-academorix-xt52.encr.app/", "staging");
+    expect({
+      name: c.name,
+      apiBaseUrl: c.apiBaseUrl,
+      consoleUrl: c.consoleUrl,
+      authUrl: c.authUrl,
+      opsUrl: c.opsUrl,
+      siteUrl: c.siteUrl,
+      sessionCookieDomain: c.sessionCookieDomain,
+      passkeyRpId: c.passkeyRpId,
+      passkeyNativeOrigins: c.passkeyNativeOrigins,
+      trustedOrigins: c.trustedOrigins,
+      customDomainTarget: c.customDomainTarget,
+      cloudflareZoneId: c.cloudflareZoneId,
+      sites: c.sites,
+      shortLinkOrigin: c.shortLinkOrigin,
+      footbarRedirect: c.footbar.redirectUri,
+    }).toEqual({
+      name: "staging",
+      apiBaseUrl: "https://staging.api.academorix.com",
+      consoleUrl: "https://staging.console.academorix.com",
+      authUrl: "https://staging.console.academorix.com",
+      opsUrl: "https://staging.ops.academorix.com",
+      siteUrl: "https://staging.academorix.com",
+      sessionCookieDomain: "",
+      passkeyRpId: "academorix.com",
+      passkeyNativeOrigins: ["https://academorix.com"],
+      trustedOrigins: [],
+      customDomainTarget: "tenants.staging.academorix.com",
+      cloudflareZoneId: "",
+      sites: {
+        apex: "sites-staging.academorix.com",
+        formerApexes: [],
+        domainTarget: "",
+        purgeOrigin: "",
+      },
+      shortLinkOrigin: "",
+      footbarRedirect: "https://staging.api.academorix.com/integrations/footbar/callback",
+    });
+  });
+
+  it("dev (the Encore environment named `dev`): own API URL, workers.dev frontends, host-only cookie", () => {
+    const own = "https://dev-academorix-xt52.encr.app/";
+    const c = configFor("staging", own, "dev");
+    expect(c.apiBaseUrl).toBe("https://dev-academorix-xt52.encr.app");
+    expect(c.consoleUrl).toBe("https://academorix-console-dev.academorix.workers.dev");
+    expect(c.authUrl).toBe(c.consoleUrl);
+    expect(c.opsUrl).toBe("https://academorix-operator-dev.academorix.workers.dev");
+    expect(c.siteUrl).toBe("https://academorix-web-dev.academorix.workers.dev");
+    expect(c.sessionCookieDomain).toBe("");
+    expect(c.passkeyRpId).toBe("academorix-console-dev.academorix.workers.dev");
+    // Exact origins only on a shared suffix: never `*.workers.dev`.
+    expect(c.trustedOrigins).toEqual([c.consoleUrl, c.opsUrl]);
+    expect(c.sites.apex).toBe("");
+  });
+
+  it("a preview: its own encr.app API, its own pr-<N> console alias", () => {
+    const own = "https://pr12-academorix-xt52.encr.app";
+    const c = configFor("staging", own, "pr12", true);
+    expect(c.apiBaseUrl).toBe(own);
+    expect(c.consoleUrl).toBe("https://pr-12-academorix-console-preview.academorix.workers.dev");
+    expect(c.siteUrl).toBe("https://pr-12-academorix-web-preview.academorix.workers.dev");
+    expect(c.opsUrl).toBe("");
+    expect(c.sessionCookieDomain).toBe("");
+    expect(c.trustedOrigins).toEqual([c.consoleUrl]);
+    expect(previewNumber("pr:12")).toBe(12);
+    expect(previewNumber("staging")).toBe(null);
+    // The environment's own API host names the pull request when its name does not.
+    expect(previewNumber("preview", "https://pr34-academorix-xt52.encr.app")).toBe(34);
+    expect(previewNumber("x", "https://pr34-academorix-xt52.encr.app.evil.example")).toBe(null);
+  });
+
+  it("production trusts no extra origin and keeps its hosts", () => {
+    const c = configFor("production", API, "prod-aws");
+    expect(c.trustedOrigins).toEqual([]);
+    expect(c.opsUrl).toBe("https://ops.academorix.com");
+  });
+});
+
+describe("CORS (services/encore.app is one list for every environment)", () => {
+  it("allows exactly these credentialed origins (pinned)", () => {
+    const app = JSON.parse(readFileSync(new URL("../encore.app", import.meta.url), "utf8")) as {
+      global_cors: { allow_origins_with_credentials: string[] };
+    };
+    expect(app.global_cors.allow_origins_with_credentials).toEqual([
+      "http://localhost:5173",
+      "http://localhost:5174",
+      "http://localhost:3200",
+      "http://localhost:4200",
+      "http://localhost:4201",
+      "http://localhost:3000",
+      "https://console.academorix.com",
+      "https://staging.console.academorix.com",
+      "https://app.academorix.com",
+      "https://auth.academorix.com",
+      "https://academorix.com",
+      "https://staging.academorix.com",
+      "https://academorix.app",
+      "https://*.academorix.app",
+      "https://*.academorix.com",
+      "https://*.console.academorix.com",
+      "https://*.staging.console.academorix.com",
+      // staging-aws: exact hosts only (the two demo academies' workspace hosts included). Never a
+      // wildcard on academorix.online: production reads this list too, and academy websites
+      // live under `<slug>.sites.academorix.online`.
+      "https://academorix.online",
+      "https://www.academorix.online",
+      "https://app.academorix.online",
+      "https://auth.academorix.online",
+      "https://console.academorix.online",
+      "https://ops.academorix.online",
+      "https://help.academorix.online",
+      "https://elite.academorix.online",
+      "https://ace.academorix.online",
+    ]);
+    for (const o of app.global_cors.allow_origins_with_credentials)
+      expect(o.includes("*") && o.includes("academorix.online")).toBe(false);
   });
 });

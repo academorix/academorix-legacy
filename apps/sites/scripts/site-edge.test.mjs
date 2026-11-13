@@ -266,12 +266,17 @@ test("the API lookup forwards the host and the visitor IP only", () => {
   );
 });
 
-test("slug hosts (academorix.com; staging academorix.online) reach this Worker, not the console's wildcard", () => {
+test("slug hosts under academorix.com reach this Worker, not the console's wildcard", () => {
   const wrangler = code(read("wrangler.jsonc"));
   assert.match(
     wrangler,
     /\{\s*"pattern":\s*"\*\.sites\.academorix\.com\/\*",\s*"zone_name":\s*"academorix\.com"\s*\}/,
   );
+  assert.match(
+    wrangler,
+    /\{\s*"pattern":\s*"\*\.sites-staging\.academorix\.com\/\*",\s*"zone_name":\s*"academorix\.com"\s*\}/,
+  );
+  // staging-aws: its own zone, never production's or staging's.
   assert.match(
     wrangler,
     /\{\s*"pattern":\s*"\*\.sites\.academorix\.online\/\*",\s*"zone_name":\s*"academorix\.online"\s*\}/,

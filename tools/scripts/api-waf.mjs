@@ -9,9 +9,17 @@
 // phase entrypoint, swaps our rules and keeps every other rule (landing, other hosts) untouched.
 // The token (CLOUDFLARE_API_TOKEN, Zone WAF edit) comes from the environment and is never printed.
 
-// Staging is staging-aws on its own domain (owner direction 2026-11-13).
-const ZONES = { staging: "academorix.online", prod: "academorix.com" };
-const HOSTS = { staging: "api.academorix.online", prod: "api.academorix.com" };
+// `staging-aws`: staging on its own domain (docs/runbooks/review-loop.md).
+const ZONES = {
+  staging: "academorix.com",
+  "staging-aws": "academorix.online",
+  prod: "academorix.com",
+};
+const HOSTS = {
+  staging: "staging.api.academorix.com",
+  "staging-aws": "api.academorix.online",
+  prod: "api.academorix.com",
+};
 
 // Cloudflare's published managed ruleset ids (Pro plan and above).
 export const CLOUDFLARE_MANAGED = "efb7b8c949ac4650a09736fc376e9aee";

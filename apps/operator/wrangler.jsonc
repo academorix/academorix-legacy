@@ -21,6 +21,15 @@
     "staging": {
       "name": "academorix-operator-staging",
       "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "vars": { "API_ORIGIN": "https://staging.api.academorix.com" },
+      "routes": [{ "pattern": "staging.ops.academorix.com", "custom_domain": true }],
+    },
+    // staging-aws (UAE): the production host map on academorix.online (owner direction
+    // 2026-11-13; docs/runbooks/review-loop.md). Deployed only once the repository variable
+    // STAGING_ENCORE_ENV=staging-aws is set. ZONE routes only, never `custom_domain`.
+    "staging-aws": {
+      "name": "academorix-operator-staging-aws",
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
       "vars": { "API_ORIGIN": "https://api.academorix.online" },
       "routes": [{ "pattern": "ops.academorix.online/*", "zone_name": "academorix.online" }],
     },
@@ -30,7 +39,7 @@
       "name": "academorix-operator-dev",
       "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
       "workers_dev": true,
-      "vars": { "API_ORIGIN": "https://staging-academorix-xt52.encr.app" },
+      "vars": { "API_ORIGIN": "https://dev-academorix-xt52.encr.app" },
       "routes": [],
     },
   },

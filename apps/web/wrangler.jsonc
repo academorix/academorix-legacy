@@ -66,13 +66,7 @@
       "name": "academorix-web-staging",
       "keep_names": false,
       "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
-      // Staging (staging-aws, owner direction 2026-11-13): the apex and www of academorix.online.
-      // ZONE routes, never `custom_domain`: the owner makes the proxied DNS records by hand
-      // (docs/runbooks/review-loop.md §DNS).
-      "routes": [
-        { "pattern": "academorix.online/*", "zone_name": "academorix.online" },
-        { "pattern": "www.academorix.online/*", "zone_name": "academorix.online" },
-      ],
+      "routes": [{ "pattern": "staging.academorix.com", "custom_domain": true }],
       "services": [
         {
           "binding": "WORKER_SELF_REFERENCE",
@@ -97,6 +91,41 @@
         {
           "name": "FORMS_RATE_LIMITER",
           "namespace_id": "2002",
+          "simple": { "limit": 10, "period": 60 },
+        },
+      ],
+    },
+    // staging-aws (UAE): the production host map on academorix.online (owner direction
+    // 2026-11-13; docs/runbooks/review-loop.md). Deployed only once the repository variable
+    // STAGING_ENCORE_ENV=staging-aws is set. ZONE routes only, never `custom_domain`.
+    "staging-aws": {
+      "name": "academorix-web-staging-aws",
+      "keep_names": false,
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      // The apex and www of academorix.online; the owner makes the proxied DNS records by hand.
+      "routes": [
+        { "pattern": "academorix.online/*", "zone_name": "academorix.online" },
+        { "pattern": "www.academorix.online/*", "zone_name": "academorix.online" },
+      ],
+      "services": [
+        {
+          "binding": "WORKER_SELF_REFERENCE",
+          "service": "academorix-web-staging-aws",
+        },
+      ],
+      "images": {
+        "binding": "IMAGES",
+      },
+      // Its own page cache: no ids here (tools/scripts/cf-cache-bindings.mjs finds or creates
+      // them at deploy, as for dev).
+      "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV" }],
+      "d1_databases": [
+        { "binding": "NEXT_TAG_CACHE_D1", "database_name": "academorix-web-staging-aws-tags" },
+      ],
+      "ratelimits": [
+        {
+          "name": "FORMS_RATE_LIMITER",
+          "namespace_id": "2005",
           "simple": { "limit": 10, "period": 60 },
         },
       ],

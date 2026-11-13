@@ -49,6 +49,26 @@
       // wrangler does not inherit bindings: the staging page cache (off, see above).
       // "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV" }],
       // "d1_databases": [{ "binding": "NEXT_TAG_CACHE_D1", "database_name": "academorix-sites-staging-tags" }],
+      // Staging slug hosts: `<slug>.sites-staging.academorix.com` (same zone, own wildcard).
+      "routes": [{ "pattern": "*.sites-staging.academorix.com/*", "zone_name": "academorix.com" }],
+      "vars": {
+        "ACADEMORIX_APP_ENV": "staging",
+        "ACADEMORIX_API_URL": "https://staging.api.academorix.com",
+      },
+    },
+    // staging-aws (UAE): the production host map on academorix.online (owner direction
+    // 2026-11-13; docs/runbooks/review-loop.md). Deployed only once the repository variable
+    // STAGING_ENCORE_ENV=staging-aws is set. ZONE routes only, never `custom_domain`.
+    "staging-aws": {
+      "name": "academorix-sites-staging-aws",
+      "keep_names": false,
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "services": [
+        { "binding": "WORKER_SELF_REFERENCE", "service": "academorix-sites-staging-aws" },
+      ],
+      // wrangler does not inherit bindings: the staging page cache (off, see above).
+      // "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV" }],
+      // "d1_databases": [{ "binding": "NEXT_TAG_CACHE_D1", "database_name": "academorix-sites-staging-aws-tags" }],
       // Staging slug hosts (staging-aws, owner direction 2026-11-13): `<slug>.sites.academorix.online`,
       // more specific than the console's `*.academorix.online/*`. Needs a proxied `*.sites` DNS
       // record and a certificate covering `*.sites.academorix.online` (owner,

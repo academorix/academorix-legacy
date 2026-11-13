@@ -18,9 +18,8 @@ put the password in a file, a test, a ticket or a chat — read it from Infisica
 ## Sign-in accounts
 
 Academies: **Elite Sports Academy** (`elite`, the full world: Dubai, organization → branches → teams) and **Ace
-Tennis Club** (`ace`, academy → squads, tree and people only). Console = `app.academorix.online` (staging),
-`academorix-console-dev.academorix.workers.dev` (dev) or a pull request's `pr-<N>-academorix-console-preview.academorix.workers.dev`
-(docs/runbooks/review-loop.md); app = the EAS preview build pointed at the staging API.
+Tennis Club** (`ace`, academy → squads, tree and people only). Console = `staging.console.academorix.com`; app =
+the EAS preview build pointed at the staging API.
 
 | Persona | Email | Role (grants) | Academy | Surface | What to test |
 | --- | --- | --- | --- | --- | --- |

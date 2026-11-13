@@ -13,15 +13,15 @@ import { afterSignInOrigin, authHost } from "../../worker/hosts";
  * of Elite simply can't pick it.
  *
  * The apex (ADR 0014 §1–3): one label under the registrable domain — `<slug>.academorix.com` —
- * so the free `*.academorix.com` certificate covers it. Staging has the same map on its own
- * domain, `<slug>.academorix.online` (owner direction 2026-11-13). `VITE_CONSOLE_APEX` overrides
- * the apex per build; set but empty means no workspace hosts (dev and previews on workers.dev,
- * which use `?workspace=`).
+ * so the free `*.academorix.com` certificate covers it. Staging has no tenant hosts on its
+ * current hosts and uses `?workspace=`; the staging-aws build names its own apex,
+ * `academorix.online` (docs/runbooks/review-loop.md). `VITE_CONSOLE_APEX` overrides the apex per
+ * build; set but empty means no workspace hosts (dev and previews on workers.dev).
  */
 
 const DEFAULT_APEX: Record<string, string> = {
   production: "academorix.com",
-  staging: "academorix.online",
+  staging: "",
   development: "academorix.com",
 };
 

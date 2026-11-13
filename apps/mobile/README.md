@@ -17,7 +17,7 @@ The app only ever talks to the Encore API — there is no fixture or demo mode. 
 | Environment             | API origin                                                                    | EAS profile              |
 | ----------------------- | ----------------------------------------------------------------------------- | ------------------------ |
 | `development` (default) | `EXPO_PUBLIC_API_URL`, or the local Encore API `http://localhost:4000`        | `development`            |
-| `staging`               | `https://api.academorix.online` (staging-aws, UAE)                            | `preview` / `staging`    |
+| `staging`               | `https://staging.api.academorix.com`                                          | `preview` / `staging`    |
 | `production`            | `https://api.academorix.com`                                                  | `production`             |
 
 `localhost` works in the iOS simulator. On a device use the machine's LAN address
@@ -77,7 +77,7 @@ pairing) and trusted:
 xcrun devicectl list devices                   # the iPhone's UDID (or use its name)
 
 EXPO_PUBLIC_APP_ENV=staging \
-EXPO_PUBLIC_API_URL=https://api.academorix.online \
+EXPO_PUBLIC_API_URL=https://staging.api.academorix.com \
 EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY="$(eas env:get preview --variable-name EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY --format short | cut -d= -f2-)" \
 npx expo run:ios --configuration Release --device <udid>
 ```

@@ -4,7 +4,7 @@ import { CLOUDFLARE_MANAGED, desiredRules, mergeRules, refPrefix } from "./api-w
 
 test("every rule is scoped to the environment's API host and carries our ref", () => {
   for (const env of ["staging", "prod"]) {
-    const host = env === "prod" ? "api.academorix.com" : "api.academorix.online";
+    const host = env === "prod" ? "api.academorix.com" : "staging.api.academorix.com";
     for (const rules of Object.values(desiredRules(env, "pro"))) {
       for (const r of rules) {
         assert.ok(r.expression.includes(`http.host eq "${host}"`), r.ref);

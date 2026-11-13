@@ -41,6 +41,22 @@
       "name": "academorix-docs-staging",
       "keep_names": false,
       "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "routes": [{ "pattern": "staging.help.academorix.com", "custom_domain": true }],
+      "services": [
+        {
+          "binding": "WORKER_SELF_REFERENCE",
+          "service": "academorix-docs-staging",
+        },
+      ],
+      "vars": { "ACADEMORIX_APP_ENV": "staging" },
+    },
+    // staging-aws (UAE): the production host map on academorix.online (owner direction
+    // 2026-11-13; docs/runbooks/review-loop.md). Deployed only once the repository variable
+    // STAGING_ENCORE_ENV=staging-aws is set. ZONE routes only, never `custom_domain`.
+    "staging-aws": {
+      "name": "academorix-docs-staging-aws",
+      "keep_names": false,
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
       // Staging (staging-aws, owner direction 2026-11-13): help.academorix.online. A ZONE route,
       // never `custom_domain`: the owner makes the proxied DNS record by hand
       // (docs/runbooks/review-loop.md §4.1).
@@ -48,7 +64,7 @@
       "services": [
         {
           "binding": "WORKER_SELF_REFERENCE",
-          "service": "academorix-docs-staging",
+          "service": "academorix-docs-staging-aws",
         },
       ],
       "vars": { "ACADEMORIX_APP_ENV": "staging" },

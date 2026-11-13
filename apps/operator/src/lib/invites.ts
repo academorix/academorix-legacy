@@ -96,7 +96,8 @@ export const canRevoke = (invite: { status: string }): boolean => invite.status 
  */
 const CONSOLE_ORIGINS = new Map<string, string>([
   ["ops.academorix.com", "https://app.academorix.com"],
-  // Staging's host map on its own domain (owner direction 2026-11-13).
+  ["staging.ops.academorix.com", "https://staging.console.academorix.com"],
+  // staging-aws: the host map on its own domain (owner direction 2026-11-13).
   ["ops.academorix.online", "https://app.academorix.online"],
   // Dev on workers.dev (docs/runbooks/review-loop.md): the Workers of the same environment.
   [

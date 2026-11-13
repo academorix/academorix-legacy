@@ -238,7 +238,7 @@ Production builds require:
 | `VITE_COOKIE_DOMAIN` | `.academorix.com` | Cookie scope |
 | `VITE_META_PIXEL_ID` / `VITE_GOOGLE_ADS_ID` + `VITE_GOOGLE_ADS_SIGNUP_LABEL` | set by a human | Optional: the sign-up conversion pixels (Meta `CompleteRegistration`, the Google Ads sign-up label), fired once after the academy is created and only with the visitor's Advertising yes from the landing (`amx_ad` cookie), with the server's `conversionEventId` so the platform dedupes (`src/lib/signup-ads.ts`, row 20.16). Unset: no pixel; the server-side conversion still runs |
 | `VITE_LANDING_URL` | `https://academorix.com` | Marketing site |
-| `VITE_CONSOLE_APEX` | `academorix.com` | Optional: base domain of workspace hosts (`<slug>.<apex>`); defaults per `VITE_APP_ENV` (staging: `academorix.online`); set but empty = no workspace hosts (dev and previews on workers.dev). Must match the Worker's `APEX` var in `wrangler.jsonc` |
+| `VITE_CONSOLE_APEX` | `academorix.com` | Optional: base domain of workspace hosts (`<slug>.<apex>`); defaults per `VITE_APP_ENV` (staging: none until it has its own domain). Must match the Worker's `APEX` var in `wrangler.jsonc` |
 | `VITE_APP_LINK_URL` | `https://go.academorix.com/app` | Optional: the app smart link in the onboarding QR; defaults to the landing's `/app` |
 | `VITE_SITES_APEX` | `sites.academorix.com` | Optional: base domain of academy websites (`<slug>.<apex>`); the Website editor's live preview frames the academy's own site there. Unset (and no origin below): the editor says the preview isn't set up |
 | `VITE_SITES_PREVIEW_ORIGIN` | `http://localhost:3010` | Optional: one explicit site origin for the preview, for local work; wins over `VITE_SITES_APEX` |

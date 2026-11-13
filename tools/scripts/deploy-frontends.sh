@@ -5,11 +5,14 @@
 #
 #   environment  hosts                                   API
 #   prod         academorix.com host map                 https://api.academorix.com
-#   staging      academorix.online host map (staging-aws) https://api.academorix.online
-#   dev          academorix-<app>-dev.academorix.workers.dev   the Encore Cloud dev env (DEV_API_URL)
+#   staging      staging.console. / staging.ops. / staging.help. / staging.academorix.com (today's
+#                staging, unchanged)                     https://staging.api.academorix.com
+#   staging-aws  academorix.online host map (UAE; after the owner's cutover, review-loop.md §4.7)
+#                                                        https://api.academorix.online
+#   dev          academorix-<app>-dev.academorix.workers.dev   the Encore env `dev` (DEV_API_URL)
 #   preview      pr-<N>-academorix-<app>-preview.academorix.workers.dev   https://pr<N>-academorix-xt52.encr.app
 #
-# Staging and prod use zone routes (wrangler.jsonc): a deploy never creates DNS. Dev and previews
+# staging-aws uses zone routes only (wrangler.jsonc): its deploy never creates DNS. Dev and previews
 # live on workers.dev only, where the console and the ops console serve the API on their own origin.
 #
 #   bash tools/scripts/deploy-frontends.sh staging            # console + landing
@@ -35,7 +38,7 @@
 # Run it from a CLEAN checkout of the commit you mean to ship (e.g. a worktree at origin/main).
 set -euo pipefail
 
-env_name="${1:?usage: deploy-frontends.sh <staging|prod|dev|preview> [console|web|docs|operator|sites|all] [--pr <n>] [--ensure-keys]}"
+env_name="${1:?usage: deploy-frontends.sh <staging|staging-aws|prod|dev|preview> [console|web|docs|operator|sites|all] [--pr <n>] [--ensure-keys]}"
 target="${2:-all}"
 [[ "$target" == --* ]] && target=all
 root="$(git rev-parse --show-toplevel)"
@@ -55,8 +58,13 @@ ENCORE_APP=academorix-xt52
 mode=deploy; same_origin=0; alias=""; var_api=()
 case "$env_name" in
   staging)
-    # staging-aws (UAE): the production host map on academorix.online (owner direction 2026-11-13).
     infisical_env=staging; wrangler_env=(--env staging)
+    api=https://staging.api.academorix.com; console_url=https://staging.console.academorix.com
+    site=https://staging.academorix.com; cookie_domain=.academorix.com; console_apex=""
+    help_url=https://staging.help.academorix.com ;;
+  staging-aws)
+    # staging-aws (UAE): the production host map on academorix.online (owner direction 2026-11-13).
+    infisical_env=staging; wrangler_env=(--env staging-aws)
     api=https://api.academorix.online; console_url=https://app.academorix.online
     site=https://academorix.online; cookie_domain=.academorix.online; console_apex=academorix.online
     help_url=https://help.academorix.online ;;
@@ -66,9 +74,10 @@ case "$env_name" in
     site=https://academorix.com; cookie_domain=.academorix.com; console_apex=academorix.com
     help_url=https://help.academorix.com ;;
   dev)
-    # The Encore Cloud environment that tracks integrate/launch (repo variable DEV_ENCORE_ENV).
+    # The Encore Cloud environment that tracks integrate/launch (repo variable DEV_ENCORE_ENV,
+    # an environment named `dev`; never `staging`).
     infisical_env=dev; wrangler_env=(--env dev)
-    api="${DEV_API_URL:-https://staging-$ENCORE_APP.encr.app}"
+    api="${DEV_API_URL:-https://dev-$ENCORE_APP.encr.app}"
     console_url="https://academorix-console-dev.$WORKERS_DEV"
     site="https://academorix-web-dev.$WORKERS_DEV"
     help_url="https://academorix-docs-dev.$WORKERS_DEV"
@@ -81,12 +90,13 @@ case "$env_name" in
     site="https://$alias-academorix-web-preview.$WORKERS_DEV"
     help_url="https://academorix-docs-dev.$WORKERS_DEV"
     cookie_domain=""; console_apex=""; same_origin=1; var_api=(--var "API_ORIGIN:$api") ;;
-  *) echo "environment must be staging, prod, dev or preview" >&2; exit 1 ;;
+  *) echo "environment must be staging, staging-aws, prod, dev or preview" >&2; exit 1 ;;
 esac
 app_env="$([[ $env_name == prod ]] && echo production || echo staging)"
 # The web console a flow returns to from the desktop app (src/lib/return-origin.ts): its own
-# default on staging and prod; on workers.dev the build names this environment's console.
-web_console=""; ((same_origin)) && web_console="$console_url"
+# default on staging and prod; elsewhere the build names this environment's console.
+web_console=""
+if ((same_origin)) || [[ $env_name == staging-aws ]]; then web_console="$console_url"; fi
 
 # Optional public build keys, read from Infisical /ci (names only here).
 OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID VITE_META_PIXEL_ID VITE_GOOGLE_ADS_ID VITE_GOOGLE_ADS_SIGNUP_LABEL NEXT_PUBLIC_META_PIXEL_ID NEXT_PUBLIC_GOOGLE_ADS_ID NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL)
@@ -197,7 +207,7 @@ deploy_web() {
   pnpm --filter @academorix/web smoke:cf || { echo "== landing: STOPPED — the built Worker does not serve." >&2; return 1; }
   # Dev and preview: the page cache's KV namespace + D1 database are found or created and their
   # ids written into this checkout's wrangler.jsonc only (restored on the way out).
-  if [[ $env_name == dev || $env_name == preview ]]; then
+  if [[ $env_name == dev || $env_name == preview || $env_name == staging-aws ]]; then
     (
       trap 'git -C "$root" checkout --quiet -- apps/web/wrangler.jsonc' EXIT
       # `|| exit`: errexit is off inside a function called as `deploy_web || …`.

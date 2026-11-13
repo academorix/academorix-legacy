@@ -10,7 +10,7 @@
 
 const WEB_CONSOLE: Readonly<Record<string, string>> = {
   production: "https://app.academorix.com",
-  staging: "https://app.academorix.online",
+  staging: "https://staging.console.academorix.com",
 };
 
 /** The web console's address for this build (`VITE_CONSOLE_URL` overrides it). */

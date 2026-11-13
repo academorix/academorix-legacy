@@ -13,17 +13,25 @@
       "http://localhost:4201",
       "http://localhost:3000",
       "https://console.academorix.com",
+      "https://staging.console.academorix.com",
       "https://app.academorix.com",
       "https://auth.academorix.com",
       "https://academorix.com",
-      "https://academorix.online",
-      "https://app.academorix.online",
-      "https://auth.academorix.online",
+      "https://staging.academorix.com",
       "https://academorix.app",
       "https://*.academorix.app",
       "https://*.academorix.com",
       "https://*.console.academorix.com",
-      "https://*.academorix.online"
+      "https://*.staging.console.academorix.com",
+      "https://academorix.online",
+      "https://www.academorix.online",
+      "https://app.academorix.online",
+      "https://auth.academorix.online",
+      "https://console.academorix.online",
+      "https://ops.academorix.online",
+      "https://help.academorix.online",
+      "https://elite.academorix.online",
+      "https://ace.academorix.online"
     ]
   }
 }

@@ -3,7 +3,7 @@
 // sign-in providers whose secrets should be set actually enabled? A provider is enabled only when
 // its secret is set (identity/secrets.ts), so a missing one means a secret is unset or broken.
 //
-//   API_URL=https://api.academorix.online SMOKE_PROVIDERS=google,apple \
+//   API_URL=https://staging.api.academorix.com SMOKE_PROVIDERS=google,apple \
 //     node tools/scripts/provider-smoke.mjs
 //
 // Two requests, no writes, no credentials: GET /config/bootstrap and POST /identity/lookup with a
@@ -25,7 +25,7 @@ export function parseList(v = "") {
 }
 
 async function main() {
-  const base = (process.env.API_URL ?? "https://api.academorix.online").replace(/\/$/, "");
+  const base = (process.env.API_URL ?? "https://staging.api.academorix.com").replace(/\/$/, "");
   const expected = parseList(process.env.SMOKE_PROVIDERS);
   let ok = true;
 

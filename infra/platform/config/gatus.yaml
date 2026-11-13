@@ -1,0 +1,196 @@
+# Gatus (status.academorix.com) — the public status page and outside-in monitor (ADR 0044 §7).
+# Runs in eu-west-1, outside the UAE, so it still reports when me-central-1 is down. It stores only
+# check results (no personal data). Deployed by infra/platform (AcademorixStatus); the stack writes
+# this file into the task at start. $NAME values come from the task's environment / Secrets Manager.
+#
+# Every endpoint alerts by email. When the Slack webhook secret has a value, the stack adds Slack:
+# the SLACK-PROVIDER marker line below becomes the Slack provider and each "- type: email" gains "- type: slack".
+# Thresholds: 3 failures in a row alert, 2 successes resolve. Certificates alert 14 days before expiry.
+
+storage:
+  type: sqlite
+  path: /data/gatus.db
+
+ui:
+  title: Academorix status
+  header: Academorix status
+  description: Live status of the Academorix apps, API and website.
+  link: https://academorix.com
+
+alerting:
+  email:
+    from: "Academorix status <status@academorix.com>"
+    username: resend
+    password: "$SMTP_PASSWORD"
+    host: smtp.resend.com
+    port: 587
+    to: "$ALERT_EMAIL"
+    default-alert:
+      enabled: true
+      failure-threshold: 3
+      success-threshold: 2
+      send-on-resolved: true
+#SLACK-PROVIDER
+
+endpoints:
+  # --- API -------------------------------------------------------------------------------------
+  - name: API
+    group: API
+    url: https://api.academorix.com/health
+    interval: 1m
+    conditions:
+      - "[STATUS] == 200"
+      - "[RESPONSE_TIME] < 3000"
+      - "[CERTIFICATE_EXPIRATION] > 336h"
+    alerts:
+      - type: email
+
+  - name: API (staging)
+    group: API
+    url: https://staging.api.academorix.com/health
+    interval: 5m
+    conditions:
+      - "[STATUS] == 200"
+      - "[CERTIFICATE_EXPIRATION] > 336h"
+    alerts:
+      - type: email
+
+  # --- apps ------------------------------------------------------------------------------------
+  - name: App (console)
+    group: Apps
+    url: https://app.academorix.com
+    interval: 1m
+    conditions:
+      - "[STATUS] < 400"
+      - "[RESPONSE_TIME] < 3000"
+      - "[CERTIFICATE_EXPIRATION] > 336h"
+    alerts:
+      - type: email
+
+  - name: Sign-in
+    group: Apps
+    url: https://auth.academorix.com
+    interval: 1m
+    conditions:
+      - "[STATUS] < 400"
+      - "[CERTIFICATE_EXPIRATION] > 336h"
+    alerts:
+      - type: email
+
+  - name: Console (redirect)
+    group: Apps
+    url: https://console.academorix.com
+    interval: 5m
+    conditions:
+      - "[STATUS] < 400"
+      - "[CERTIFICATE_EXPIRATION] > 336h"
+    alerts:
+      - type: email
+
+  # --- website ---------------------------------------------------------------------------------
+  - name: Website
+    group: Website
+    url: https://academorix.com
+    interval: 1m
+    conditions:
+      - "[STATUS] < 400"
+      - "[RESPONSE_TIME] < 3000"
+      - "[CERTIFICATE_EXPIRATION] > 336h"
+    alerts:
+      - type: email
+
+  - name: Website (www)
+    group: Website
+    url: https://www.academorix.com
+    interval: 5m
+    conditions:
+      - "[STATUS] < 400"
+      - "[CERTIFICATE_EXPIRATION] > 336h"
+    alerts:
+      - type: email
+
+  # --- support tools (self-hosted in the UAE) --------------------------------------------------
+  - name: Support inbox
+    group: Support tools
+    url: https://support.academorix.com/api
+    interval: 2m
+    ui:
+      hide-url: true
+    conditions:
+      - "[STATUS] == 200"
+      - "[CERTIFICATE_EXPIRATION] > 336h"
+    alerts:
+      - type: email
+
+  - name: CRM
+    group: Support tools
+    url: https://crm.academorix.com/healthz
+    interval: 2m
+    ui:
+      hide-url: true
+    conditions:
+      - "[STATUS] == 200"
+      - "[CERTIFICATE_EXPIRATION] > 336h"
+    alerts:
+      - type: email
+
+  - name: Error tracking
+    group: Support tools
+    url: https://errors.academorix.com/_health/
+    interval: 2m
+    ui:
+      hide-url: true
+    conditions:
+      - "[STATUS] == 200"
+      - "[CERTIFICATE_EXPIRATION] > 336h"
+    alerts:
+      - type: email
+
+  # --- DNS (answered by Cloudflare; checked through two public resolvers) ----------------------
+  - name: DNS academorix.com (1.1.1.1)
+    group: DNS
+    url: "1.1.1.1"
+    interval: 5m
+    dns:
+      query-name: academorix.com
+      query-type: A
+    conditions:
+      - "[DNS_RCODE] == NOERROR"
+    alerts:
+      - type: email
+
+  - name: DNS api.academorix.com (8.8.8.8)
+    group: DNS
+    url: "8.8.8.8"
+    interval: 5m
+    dns:
+      query-name: api.academorix.com
+      query-type: A
+    conditions:
+      - "[DNS_RCODE] == NOERROR"
+    alerts:
+      - type: email
+
+  - name: DNS app.academorix.com (1.1.1.1)
+    group: DNS
+    url: "1.1.1.1"
+    interval: 5m
+    dns:
+      query-name: app.academorix.com
+      query-type: A
+    conditions:
+      - "[DNS_RCODE] == NOERROR"
+    alerts:
+      - type: email
+
+  - name: Mail (MX academorix.com)
+    group: DNS
+    url: "8.8.8.8"
+    interval: 15m
+    dns:
+      query-name: academorix.com
+      query-type: MX
+    conditions:
+      - "[DNS_RCODE] == NOERROR"
+    alerts:
+      - type: email

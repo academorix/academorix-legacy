@@ -136,7 +136,9 @@ export async function handleStripeWebhook(
   const mode = checkEventLivemode(event.livemode, { signedByTest });
   if (!mode.ok) {
     logLivemodeRefusal("webhook event", { eventId: event.id, type: event.type }, mode.reason);
-    return { status: 400, error: "event livemode does not match this environment" };
+    // Valid signature, wrong mode (a live Connect endpoint also receives test-mode events): answer
+    // 200 so Stripe does not retry or disable the endpoint; nothing is recorded or applied.
+    return { status: 200, outcome: "ignored" };
   }
 
   const tenant = await tenantFor(event.data.object, event.account);

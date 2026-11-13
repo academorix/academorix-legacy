@@ -537,11 +537,16 @@ export function billingProvider(): BillingProvider | null {
   // A preview (row 14.25, services/lib/provider-mode.ts) answers from the deterministic fake.
   if (fakeProviders()) return fakeBillingProvider;
   const env = appMeta().environment;
-  const key = readAppSecret(stripeSecretKey);
+  const key = readAppSecret(stripeSecretKey)?.trim() || undefined;
   if (!key) return env.cloud === "local" || env.type === "test" ? fakeBillingProvider : null;
   const verdict = checkStripeKey(key, "primary", env);
   if (!verdict.ok)
-    throw coded.failedPrecondition("tenancy_live_stripe_key_is_refused_outside", verdict.message);
+    throw coded.failedPrecondition(
+      verdict.reason === "unrecognised"
+        ? "tenancy_failed_precondition"
+        : "tenancy_live_stripe_key_is_refused_outside",
+      verdict.message,
+    );
   return stripeBilling(key);
 }
 

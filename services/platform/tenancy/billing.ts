@@ -617,7 +617,9 @@ export async function handleBillingWebhook(
       { eventId: event.id, type: event.type },
       mode.reason,
     );
-    return { status: 400, error: "event livemode does not match this environment" };
+    // Valid signature, wrong mode (a live Connect endpoint also receives test-mode events): answer
+    // 200 so Stripe does not retry or disable the endpoint; nothing is recorded or applied.
+    return { status: 200, outcome: "ignored" };
   }
   if (
     (event.type === "checkout.session.completed" ||

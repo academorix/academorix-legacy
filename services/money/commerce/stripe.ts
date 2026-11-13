@@ -681,8 +681,13 @@ export function stripeProvider(key: string): PaymentProvider {
         },
         body,
       });
-      const json = (await r.json()) as { id: string; error?: { code?: string } };
+      const json = (await r.json()) as {
+        id: string;
+        livemode?: boolean;
+        error?: { code?: string };
+      };
       if (!r.ok) throw APIError.unavailable(`card provider: ${json.error?.code ?? r.status}`);
+      checkLivemode(json);
       return { id: json.id };
     },
     async listPayouts(accountRef, limit) {
@@ -791,7 +796,7 @@ export function overridePaymentProvider(impl: PaymentProvider | null) {
 export function paymentProvider(): PaymentProvider {
   if (providerOverride) return providerOverride;
   if (fakeProviders()) return fakeProvider;
-  const key = readAppSecret(stripeSecretKey);
+  const key = readAppSecret(stripeSecretKey)?.trim() || undefined;
   if (!key) {
     if (isLocal()) return fakeProvider;
     throw coded.failedPrecondition(
@@ -801,7 +806,12 @@ export function paymentProvider(): PaymentProvider {
   }
   const verdict = checkStripeKey(key, "primary", env());
   if (!verdict.ok)
-    throw coded.failedPrecondition("commerce_live_stripe_key_is_refused_outside", verdict.message);
+    throw coded.failedPrecondition(
+      verdict.reason === "unrecognised"
+        ? "commerce_stripe_failed_precondition"
+        : "commerce_live_stripe_key_is_refused_outside",
+      verdict.message,
+    );
   return stripeProvider(key);
 }
 
@@ -841,7 +851,7 @@ export function testPaymentProvider(): PaymentProvider {
   const r = stripeKeyFor({
     sandbox: true,
     liveKey: undefined,
-    testKey: readAppSecret(stripeTestSecretKey),
+    testKey: readAppSecret(stripeTestSecretKey)?.trim() || undefined,
     production: isProduction(),
   });
   if ("refusal" in r)

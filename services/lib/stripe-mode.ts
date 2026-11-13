@@ -55,7 +55,8 @@ export function checkStripeKey(
     return {
       ok: false,
       reason: "unrecognised",
-      message: "the Stripe key is not a live or test secret key; it is refused",
+      message:
+        "the Stripe key is not a recognisable secret key (check for spaces or quotes around it); it is refused",
     };
   if (purpose === "sandbox")
     return kind === "test"

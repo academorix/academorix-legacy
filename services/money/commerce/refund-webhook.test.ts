@@ -280,7 +280,7 @@ describe("Stripe refund webhooks", () => {
 });
 
 describe("livemode guard", () => {
-  it("refuses a live-mode event outside production, before anything is recorded", async () => {
+  it("ignores (200, no retry) a live-mode event outside production, before anything is recorded", async () => {
     const id = `evt_${randomBytes(8).toString("hex")}`;
     const body = JSON.stringify({
       id,
@@ -290,8 +290,8 @@ describe("livemode guard", () => {
       data: { object: { id: "re_livemode_x" } },
     });
     expect(await deliver(body)).toEqual({
-      status: 400,
-      error: "event livemode does not match this environment",
+      status: 200,
+      outcome: "ignored",
     });
   });
 });

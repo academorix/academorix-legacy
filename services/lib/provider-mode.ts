@@ -1,6 +1,6 @@
 import { appMeta } from "encore.dev";
 
-import { isPreview, isProduction, isStaging, type SeedEnvironment } from "./seed/policy";
+import { isPreview, isProduction, isStagingFamily, type SeedEnvironment } from "./seed/policy";
 
 /*
  * Which provider every integration talks to in this environment (provider-fakes brief §2 and
@@ -50,7 +50,7 @@ export const PROVIDER_SELECTION: Readonly<Record<ProviderEnvKind, ProviderMode>>
 export function providerEnvKind(env: SeedEnvironment): ProviderEnvKind {
   if (env.type === "test") return "test";
   if (isProduction(env)) return "production";
-  if (isStaging(env)) return "staging";
+  if (isStagingFamily(env)) return "staging";
   if (isPreview(env)) return "preview";
   if (env.cloud === "local") return "local";
   return "development";

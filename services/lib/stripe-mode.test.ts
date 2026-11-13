@@ -15,6 +15,8 @@ const ENVS = {
   staging: { name: "staging", type: "development", cloud: "encore" },
   // Encore Cloud calls a non-ephemeral cloud environment "production": staging must stay non-live.
   stagingProdTyped: { name: "staging", type: "production", cloud: "encore" },
+  stagingProdTypedAws: { name: "staging-aws", type: "production", cloud: "aws" },
+  stagingEuProdTyped: { name: "Staging-EU", type: "production", cloud: "encore" },
   stagingAws: { name: "staging-aws", type: "development", cloud: "aws" },
   production: { name: "production", type: "production", cloud: "encore" },
   prodAws: { name: "prod-aws", type: "production", cloud: "aws" },

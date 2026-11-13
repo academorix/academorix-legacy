@@ -237,7 +237,7 @@ describe("subscription billing", () => {
       data: { object: { id: "sub_x" } },
     });
     expect(await handleBillingWebhook(body, signStripePayload(body, SECRET), SECRET)).toMatchObject(
-      { status: 400, error: "event livemode does not match this environment" },
+      { status: 200, outcome: "ignored" },
     );
   });
 

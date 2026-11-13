@@ -15,16 +15,16 @@ import {
   mobileChatwootConfig,
   shouldLoadMobileChat,
   shouldLoadMobileChatwoot,
-  useMobileChatFlag,
   type MobileChatwootConfig,
 } from "./support-chat";
 
 /*
  * The app's support chat gate in one hook (spec 046, criterion 6.10). `load` is true only while
- * the operator flag is on, the member is a guardian, their own consent (`support.chat.consent`,
- * a user-scope setting whose history is the consent record) is granted, no Impersonation Session
- * is pinned, the route is not sensitive and the server answered with an identity. The server
- * re-checks the flag and the consent before it signs anything.
+ * the member is a guardian, their own consent (`support.chat.consent`, a user-scope setting whose
+ * history is the consent record) is granted, no Impersonation Session is pinned, the route is not
+ * sensitive and the SERVER answered with an identity. Whether the platform offers the chat in the
+ * app (the operator setting `support.chat.mobile`) is the server's answer alone: it checks that
+ * setting and the consent before it signs anything, and the app keeps no copy of the switch.
  *
  * The provider is the platform's (`support.chat.provider` via `GET /support/chat/identity`,
  * default "none": no chat):
@@ -56,13 +56,12 @@ export function useMobileSupportChat(): {
   const { persona, support, me } = useSession();
   const { locale } = useI18n();
   const pathname = usePathname();
-  const flagOn = useMobileChatFlag();
   const user = useEffectiveSettings(me ? "user" : null);
   const save = useSaveSetting();
 
   const entry = user.data?.entries.find((e) => e.key === "support.chat.consent");
   const consent = user.data ? entry?.value === true : null;
-  const allowed = mobileChatAllowed({ flagOn, guardianConsent: consent === true, persona });
+  const allowed = mobileChatAllowed({ guardianConsent: consent === true, persona });
   // Never even ask for an identity while acting for someone, or on a sensitive route.
   const ask = allowed && !support && !isSensitiveMobileRoute(pathname);
   const chat = useSupportChatIdentity(locale, { enabled: ask });
@@ -76,7 +75,6 @@ export function useMobileSupportChat(): {
     (allowed && !support && provider === "intercom" ? intercomIdentity.data : null) ?? null;
 
   const gate = {
-    flagOn,
     guardianConsent: consent === true,
     persona,
     pathname,

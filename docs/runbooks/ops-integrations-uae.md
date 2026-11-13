@@ -87,7 +87,9 @@ backend names now, **empty is fine** (empty = that tool stays off):
    `EXPO_PUBLIC_CHATWOOT_WEBSITE_TOKEN` (the same inbox: its HMAC token is the one the server signs
    with) → `bash .claude/worktrees/sync-to-eas.sh staging` → **a new store build** is needed (the
    chat uses the native `react-native-webview`, new in this release; an older build shows "update
-   the app"). Then operator app → Flags → `support.chat.mobile` on. A guardian still has to give
+   the app"). Then console → Settings → **Support** → scope **Platform** → **Support chat in the mobile app** on
+   (the setting `support.chat.mobile`; it is the only switch: the app asks the server and keeps no
+   copy of it). A guardian still has to give
    their own consent in the app before the chat opens.
 7. Check: in the console the Chatwoot bubble appears only after a moment (it stays hidden until the
    verified identity is set), never on Medical, Safeguarding, Incidents or the Audit log; a message

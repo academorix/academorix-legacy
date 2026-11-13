@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
-import { clientFlags, FLAG_CATALOGUE } from "@academorix/api";
+import { FLAG_CATALOGUE } from "@academorix/api";
 
 import {
   chatwootEvent,
@@ -17,46 +19,28 @@ import {
 } from "./support-chat";
 
 describe("mobileChatAllowed (criterion 6.10)", () => {
-  it("reads the platform flag support.chat.mobile: off by default everywhere", () => {
-    const def = FLAG_CATALOGUE["support.chat.mobile"];
-    expect(def.default).toEqual({ development: false, staging: false, production: false });
-    expect(def.tenantOverridable).toBe(false);
-    const flagOn = clientFlags("production", undefined)["support.chat.mobile"];
-    expect(mobileChatAllowed({ flagOn, guardianConsent: true, persona: "family" })).toBe(false);
+  it("the app keeps no copy of the platform switch: the server's answer decides", () => {
+    // `support.chat.mobile` is the support service's setting only (settings-read.ts); a flag of
+    // the same name in the client catalogue could disagree with it, so there is none.
+    expect(Object.keys(FLAG_CATALOGUE)).not.toContain("support.chat.mobile");
+    const source = readFileSync(new URL("./support-chat.ts", import.meta.url), "utf8");
+    expect(source).not.toMatch(/useFlag\(/);
   });
 
-  it("an operator's override in the Member Config turns it on", () => {
-    const flagOn = clientFlags("production", {
-      source: "store",
-      values: { "support.chat.mobile": true },
-    })["support.chat.mobile"];
-    expect(mobileChatAllowed({ flagOn, guardianConsent: true, persona: "family" })).toBe(true);
-  });
-
-  it("allows a guardian (family persona) only with the flag on and consent recorded", () => {
-    expect(mobileChatAllowed({ flagOn: true, guardianConsent: true, persona: "family" })).toBe(
-      true,
-    );
-    expect(mobileChatAllowed({ flagOn: true, guardianConsent: true, persona: "guardian" })).toBe(
-      true,
-    );
-    expect(mobileChatAllowed({ flagOn: true, guardianConsent: false, persona: "family" })).toBe(
-      false,
-    );
-    expect(mobileChatAllowed({ flagOn: false, guardianConsent: true, persona: "family" })).toBe(
-      false,
-    );
+  it("allows a guardian (family persona) only with consent recorded", () => {
+    expect(mobileChatAllowed({ guardianConsent: true, persona: "family" })).toBe(true);
+    expect(mobileChatAllowed({ guardianConsent: true, persona: "guardian" })).toBe(true);
+    expect(mobileChatAllowed({ guardianConsent: false, persona: "family" })).toBe(false);
   });
 
   it("never allows coaches, athletes or a signed-out app", () => {
     for (const persona of ["coach", "athlete", null] as const)
-      expect(mobileChatAllowed({ flagOn: true, guardianConsent: true, persona })).toBe(false);
+      expect(mobileChatAllowed({ guardianConsent: true, persona })).toBe(false);
   });
 });
 
 describe("shouldLoadMobileChat (criteria 6.7–6.11)", () => {
   const ok = {
-    flagOn: true,
     guardianConsent: true,
     persona: "family" as const,
     enabled: true,
@@ -85,7 +69,6 @@ describe("shouldLoadMobileChat (criteria 6.7–6.11)", () => {
   });
 
   it("still needs the flag, consent and a guardian", () => {
-    expect(shouldLoadMobileChat({ ...ok, flagOn: false })).toBe(false);
     expect(shouldLoadMobileChat({ ...ok, guardianConsent: false })).toBe(false);
     expect(shouldLoadMobileChat({ ...ok, persona: "coach" })).toBe(false);
   });
@@ -124,7 +107,6 @@ describe("Chatwoot on mobile (same gate, server-signed identity)", () => {
   };
   const config = { baseUrl: "https://support.academorix.com", websiteToken: "AbCdEf123456" };
   const gate = {
-    flagOn: true,
     guardianConsent: true,
     persona: "family" as const,
     provider: "chatwoot",
@@ -137,7 +119,6 @@ describe("Chatwoot on mobile (same gate, server-signed identity)", () => {
 
   it("opens only for a consenting guardian, the Chatwoot provider and a signed identity", () => {
     expect(shouldLoadMobileChatwoot(gate)).toBe(true);
-    expect(shouldLoadMobileChatwoot({ ...gate, flagOn: false })).toBe(false);
     expect(shouldLoadMobileChatwoot({ ...gate, guardianConsent: false })).toBe(false);
     expect(shouldLoadMobileChatwoot({ ...gate, persona: "coach" })).toBe(false);
     expect(shouldLoadMobileChatwoot({ ...gate, provider: "intercom" })).toBe(false);

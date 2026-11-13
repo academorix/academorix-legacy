@@ -5,27 +5,24 @@ import {
   type ChatwootIdentity,
   type IntercomAttributeKey,
 } from "@academorix/api";
-import { useFlag } from "@academorix/api/react";
 import type { Persona } from "@academorix/domain";
 
 /*
- * Support chat on mobile (spec 046, criterion 6.10). The app loads no Intercom Messenger unless
- * the platform flag `support.chat.mobile` is on (FLAG_CATALOGUE: off everywhere by default, an
- * operator flips it) — and then for Guardians only, after the Guardian's consent is recorded.
+ * Support chat on mobile (spec 046, criterion 6.10): for Guardians only, after the Guardian's own
+ * consent is recorded. Whether the platform offers the chat in the app at all is the SERVER's
+ * answer: the operator setting `support.chat.mobile` is read only by the support service, which
+ * says so through `GET /support/chat/identity` (`enabled`). There is no client-side copy of that
+ * switch, so the app and the server cannot disagree.
  */
 
-/** Whether the app may load the support chat Messenger. Pure — the caller supplies each input. */
+/** Whether the app may ask the server for the support chat. Pure — the caller supplies each input. */
 export function mobileChatAllowed(input: {
-  flagOn: boolean;
   guardianConsent: boolean;
   persona: Persona | "guardian" | null;
 }): boolean {
   const guardian = input.persona === "family" || input.persona === "guardian";
-  return input.flagOn === true && input.guardianConsent === true && guardian;
+  return input.guardianConsent === true && guardian;
 }
-
-/** The `support.chat.mobile` platform flag from the Member Config (catalogue default: off). */
-export const useMobileChatFlag = (): boolean => useFlag("support.chat.mobile");
 
 /*
  * The rest of the console's Messenger gate (`apps/console/src/lib/intercom-policy.ts`, criteria
@@ -44,7 +41,6 @@ export function isSensitiveMobileRoute(pathname: string): boolean {
 }
 
 export interface MobileChatGateInput {
-  flagOn: boolean;
   guardianConsent: boolean;
   persona: Persona | "guardian" | null;
   /** The server's answer (`intercomIdentity().enabled`). */
@@ -84,7 +80,7 @@ export function mobileChatAttributes(
 
 /*
  * Chatwoot on mobile (support.academorix.com, self-hosted in the UAE): the same gate as the
- * Intercom Messenger (flag + guardian + recorded consent + the server's answer, no impersonation,
+ * Intercom Messenger (guardian + recorded consent + the server's answer, no impersonation,
  * no sensitive route), shown in `react-native-webview` (`app/help/chat.tsx`) that opens the
  * Chatwoot widget page on the PINNED origin only and hands it the server-signed identity — never
  * to another page. Nothing loads before the guardian opens "Chat with support".
@@ -117,7 +113,6 @@ export function mobileChatwootConfig(
 }
 
 export interface MobileChatwootGateInput {
-  flagOn: boolean;
   guardianConsent: boolean;
   persona: Persona | "guardian" | null;
   /** The server's answer (`supportChatIdentity()`): provider, enabled, identity. */

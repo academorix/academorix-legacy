@@ -45,6 +45,9 @@
   key is a privacy change: DPO sign-off first. `IntercomIdentitySecret` and
   `ChatwootIdentityValidationToken` are set by a human; never read them except through
   `secrets.ts` (`readAppSecret`), never log them.
+- `support.chat.mobile` is a setting read here only (`settings-read.ts`). Do not add a flag of the
+  same name to the client catalogue again: the mobile app asks `GET /support/chat/identity` and
+  follows the server's answer, so the two can never disagree.
 - Chatwoot's origin is pinned (`pinnedChatwootOrigin` in @academorix/api, and the
   `support.chatwoot.baseUrl` validator): support.academorix.com or a staging `support` host under
   academorix.online, never an operator-chosen host. The identity hash never expires: the only

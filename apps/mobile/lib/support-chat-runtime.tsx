@@ -7,7 +7,7 @@ import { useMobileSupportChat } from "./use-support-chat";
 
 /*
  * The native Intercom Messenger runtime (spec 046, criterion 6.10, row 4.15). Nothing here
- * touches the SDK unless `useMobileSupportChat().load` is true (flag + guardian + the member's
+ * touches the SDK unless `useMobileSupportChat().load` is true (the server's answer + guardian + the member's
  * recorded consent + identity, no impersonation, no sensitive route). The SDK module is imported
  * lazily so no Intercom code is even loaded before that. The moment `load` turns false the
  * session is logged out and the Messenger hidden.

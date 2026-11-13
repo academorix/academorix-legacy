@@ -8,7 +8,9 @@ import { defineSettings } from "@academorix/settings";
  *   support.chat.provider    which support chat the apps load: none | intercom | chatwoot (operator,
  *                            default none: no chat anywhere until an operator picks one)
  *   support.chat.enabled     the academy turns the support chat on for its staff (off by default)
- *   support.chat.mobile      operator flag for the mobile Messenger (guardian consent, spec 046 6.10)
+ *   support.chat.mobile      operator switch for the mobile chat (guardian consent, spec 046 6.10).
+ *                            The ONLY copy: the app follows `GET /support/chat/identity`, and the
+ *                            flag catalogue has no key of this name
  *   support.chat.consent     the guardian's own consent to the mobile Messenger (user scope; its
  *                            history is the consent record: who + when)
  *   support.intercom.appId   the Messenger's public app id (Intercom › Settings › Installation)

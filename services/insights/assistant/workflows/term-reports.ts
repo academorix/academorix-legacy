@@ -175,14 +175,24 @@ const SERVICES: TermReportSources = {
   },
 };
 
+/** The coach's own term report opt-in here (DPIA addendum row 6), or null. */
+async function termOptIn(a: Caller): Promise<{ locale: string } | null> {
+  return withTenant(await getOrm(), a, (em) =>
+    em.findOne(AssistantWorkflowOptInRow, { userId: a.userID, kind: TERM_REPORT_KIND }),
+  );
+}
+
 export async function termReportsForCoach(
   a: Caller,
   teamIds: readonly string[],
   termKey: string,
-  locale: AssistantLocale,
   sources: TermReportSources = SERVICES,
 ): Promise<Omit<TermRunResult, "status" | "coaches">> {
   const out = { drafted: 0, held: 0, skipped: 0, already: 0, failed: 0 };
+  // No opt-in, nothing: no read, no model call, no credit. Drafts use the opt-in's language.
+  const optIn = await termOptIn(a);
+  if (!optIn) return { ...out, skipped: 1 };
+  const locale = asLocale(optIn.locale);
   if (!profileOf(a).staff || (await callerIsMinorAthlete(a))) return { ...out, skipped: 1 };
   if (!(await aiPermits(a, "athletes.drafts"))) return { ...out, skipped: 1 };
   if (!(await ai.availability({ authData: a })).on) return { ...out, skipped: 1 };
@@ -262,18 +272,18 @@ export async function runTermReports(tenantId: string, termKey: string): Promise
     authData: authAs({ tenantID: tenantId, name: SYSTEM }),
   });
   const result = empty("ran");
-  // The coaches who asked for term report drafts here (their own opt-in, with their language).
-  const optIns = new Map(
+  // The coaches who asked for term report drafts here: nobody else is even looked up
+  // (termReportsForCoach checks the coach's own opt-in again).
+  const optedIn = new Set(
     (
       await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
         em.find(AssistantWorkflowOptInRow, { kind: TERM_REPORT_KIND }),
       )
-    ).map((o) => [o.userId, asLocale(o.locale)] as const),
+    ).map((o) => o.userId as string),
   );
   for (const [userId, teamIds] of coachesOf(teams)) {
     result.coaches++;
-    const optedIn = optIns.get(userId);
-    if (!optedIn) {
+    if (!optedIn.has(userId)) {
       result.skipped++; // no opt-in: nothing read, no model call
       continue;
     }
@@ -287,7 +297,7 @@ export async function runTermReports(tenantId: string, termKey: string): Promise
         result.skipped++;
         continue;
       }
-      const r = await termReportsForCoach(authData as Caller, teamIds, termKey, optedIn);
+      const r = await termReportsForCoach(authData as Caller, teamIds, termKey);
       result.drafted += r.drafted;
       result.held += r.held;
       result.skipped += r.skipped;

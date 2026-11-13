@@ -84,11 +84,25 @@ describe("term report drafts", () => {
   it("on: a coach who never opted in gets nothing (no read, no model call); opting in is for staff", async () => {
     await tenantFlag(true);
     const before = llm.sent().length;
-    const r = await runTermReports(w.tenantId, "2026-T9");
-    expect(r.status).toBe("ran");
-    expect(r.coaches).toBeGreaterThan(0);
-    expect(r.skipped).toBe(r.coaches);
-    expect(r.drafted + r.held + r.failed + r.already).toBe(0);
+    let read = 0;
+    const counting = {
+      roster: async () => {
+        read++;
+        return sources.roster();
+      },
+      facts: sources.facts,
+    };
+    expect(await termReportsForCoach(coach(), [w.u10.id], "2026-T1", counting)).toMatchObject({
+      drafted: 0,
+      held: 0,
+      skipped: 1,
+    });
+    expect(read).toBe(0);
+    expect(llm.sent().length).toBe(before);
+    // The academy run looks up no coach who hasn't opted in either.
+    const run = await runTermReports(w.tenantId, "2026-T9");
+    expect(run.status).toBe("ran");
+    expect(run.drafted + run.held + run.failed + run.already).toBe(0);
     expect(llm.sent().length).toBe(before);
     // The opt-in itself: the coach's own choice, refused for a guardian.
     const set = (who: AuthData) =>
@@ -104,7 +118,7 @@ describe("term report drafts", () => {
 
   it("on: one draft per consented athlete, kept for the coach only, with the access-log line", async () => {
     await tenantFlag(true);
-    const r = await termReportsForCoach(coach(), [w.u10.id], "2026-T1", "en", sources);
+    const r = await termReportsForCoach(coach(), [w.u10.id], "2026-T1", sources);
     expect(r.drafted + r.held).toBe(1); // only Adam has AI consent
     const drafts = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
       em.find(AiDraftRow, { capability: "workflow.term-report" }),
@@ -122,7 +136,7 @@ describe("term report drafts", () => {
 
   it("a re-run for the same term writes nothing and calls no model", async () => {
     const before = llm.sent().length;
-    const r = await termReportsForCoach(coach(), [w.u10.id], "2026-T1", "en", sources);
+    const r = await termReportsForCoach(coach(), [w.u10.id], "2026-T1", sources);
     expect(r).toMatchObject({ drafted: 0, held: 0, already: 1 });
     expect(llm.sent().length).toBe(before);
   });

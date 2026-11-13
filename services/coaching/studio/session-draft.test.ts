@@ -41,6 +41,19 @@ const code = async (p: Promise<unknown>) => {
 let w: OpsWorld;
 beforeAll(async () => {
   w = await opsWorld("sessdraft");
+  // Safety holds the athletes the Consent Centre decides for (the ops world keeps them elsewhere).
+  await safety.syncAthlete(
+    {
+      athleteId: w.u10.athletes[0]!,
+      scopePath: w.owner.grants[0]!.scopePath,
+      firstName: "Adam",
+      lastName: "U10",
+      dateOfBirth: "2015-01-01",
+      guardians: [{ userId: w.guardian.userID, name: "Guardian", isPrimary: true }],
+      teams: [],
+    },
+    { authData: w.owner },
+  );
   await ai.updateAiSettings(
     {
       idempotencyKey: idem(),

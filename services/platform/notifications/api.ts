@@ -1369,7 +1369,9 @@ export interface IntentWire {
 
 /**
  * Internal: deliver intents emitted by another service's own flow (safety, identity). The tenant
- * is the caller's (AuthData), never a field of the intent.
+ * is the caller's (AuthData), never a field of the intent. Every intent of the request is
+ * delivered, one at a time (safety chunks its fan-outs into 500s; a longer request is processed in
+ * full, never cut short with a 200 that hides the rest).
  */
 export const emitIntents = api(
   {
@@ -1384,7 +1386,9 @@ export const emitIntents = api(
       const a = me();
       let delivered = 0;
       let duplicates = 0;
-      for (const i of req.intents.slice(0, 500)) {
+      // Every intent, however many: a request used to be cut at 500 with a 200 answer, so the
+      // rest went nowhere and a retry couldn't tell.
+      for (const i of req.intents) {
         if (!(NOTIFICATION_CATEGORIES as readonly string[]).includes(i.category))
           throw coded.invalidArgument(
             "notifications_unknown_category",

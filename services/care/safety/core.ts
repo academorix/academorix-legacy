@@ -352,7 +352,6 @@ export function localDate(at: string | Date, timeZone: string | null | undefined
 
 // --- notifications + events ----------------------------------------------------------------------
 
-/** The hand-off to notifications; an object so a test can make one hand-off fail. */
 type IntentsRequest = {
   intents: {
     category: string;
@@ -371,17 +370,29 @@ async function emitThroughNotifications(req: IntentsRequest): Promise<unknown> {
   return notifications.emitIntents(req);
 }
 
+/**
+ * The hand-off to notifications. TESTS ONLY may replace `emit` (to make one hand-off fail);
+ * production code never touches it.
+ */
 export const intentsPort: { emit: (req: IntentsRequest) => Promise<unknown> } = {
   emit: emitThroughNotifications,
 };
 
+/** At most this many intents per hand-off (notifications' own batch size). */
+export const INTENTS_PER_HANDOFF = 500;
+
 /**
- * Hand intents to notifications and let a failure reach the caller. Only the emergency broadcast
- * uses it directly: an alert that didn't go out must not read as sent (the console's retry with
- * the same key re-sends from the stored recipients; intents are keyed per recipient).
+ * Hand intents to notifications in chunks of INTENTS_PER_HANDOFF and let a failure reach the
+ * caller. Only the emergency broadcast uses it directly: an alert that didn't go out must not read
+ * as sent. A failure in a later chunk is safe to retry from the start: every intent carries a
+ * per-recipient dedupe key, so the chunks that went out are not sent twice.
  */
 export async function emitIntentsOrThrow(intents: readonly NotificationIntent[]): Promise<void> {
-  if (intents.length === 0) return;
+  for (let i = 0; i < intents.length; i += INTENTS_PER_HANDOFF)
+    await emitChunk(intents.slice(i, i + INTENTS_PER_HANDOFF));
+}
+
+async function emitChunk(intents: readonly NotificationIntent[]): Promise<void> {
   await intentsPort.emit({
     intents: intents.map((i) => ({
       category: i.category,

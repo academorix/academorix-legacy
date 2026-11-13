@@ -18,6 +18,9 @@ import type { ActingFor, AuthData } from "./auth-data";
 /** Exact keys removed without Special Allowance. */
 export const STRIPPED_PERMISSIONS: readonly string[] = [
   "messages.oversee",
+  "community.oversee",
+  // Sending a post to an academy's public social channels is the academy's own act (CD-22).
+  "community.publish_external",
   "audit.reveal_special",
   "audit.reveal_pii",
 ];

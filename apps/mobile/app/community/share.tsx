@@ -1,0 +1,129 @@
+import { useCommunityHome, useCreatePost } from "@academorix/api/react";
+import type { Id } from "@academorix/domain";
+import { router, useLocalSearchParams } from "expo-router";
+import { Button, TextArea, TextField } from "heroui-native";
+import { useState } from "react";
+import { ScrollView, Text, View } from "react-native";
+
+import { AudiencePicker } from "@/components/community/audience-picker";
+import { useReachableAudiences, useRulesGate } from "@/components/community/hooks";
+import { errorText } from "@/components/safety/labels";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { QueryState } from "@/components/ui/screen";
+import { Title } from "@/components/ui/typography";
+import { useTrack } from "@academorix/analytics/native";
+import { playCommunitySound } from "@/lib/community-sound";
+import * as Haptics from "@/lib/haptics";
+import { useI18n } from "@/lib/i18n";
+import { verticalScrollProps } from "@/lib/scroll";
+import { useToast } from "@/lib/toast";
+
+/*
+ * Share a post inside the academy, to one of the places I may post to. The server refuses a wider
+ * audience than the original and says why; its message is shown as is.
+ */
+export default function ShareSheet() {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const track = useTrack();
+  const guard = useRulesGate();
+  const { postId } = useLocalSearchParams<{ postId: string }>();
+  const home = useCommunityHome();
+  const create = useCreatePost();
+  const postPaths = useReachableAudiences(home.data?.postPaths);
+  const [path, setPath] = useState<string | null>(null);
+  const [body, setBody] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = (paths: readonly string[], held: boolean) =>
+    guard(() => {
+      const scopePath = path ?? paths[0];
+      if (!scopePath) return;
+      setError(null);
+      create
+        .mutateAsync({
+          kind: "post",
+          scopePath,
+          sharedPostId: postId as Id<"communityPost">,
+          ...(body.trim() ? { body: body.trim() } : {}),
+        })
+        .then((p) => {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          playCommunitySound("postSent");
+          track("community_post_created", {
+            kind: "share",
+            audience: p.audience.kind,
+            media: "none",
+            held: p.state === "held" || held,
+          });
+          toast.show({
+            label:
+              p.state === "held"
+                ? t("mobile.community.compose.held")
+                : t("mobile.community.share.done"),
+          });
+          router.back();
+        })
+        .catch((e: unknown) => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          const msg = errorText(t, e);
+          setError(msg);
+          toast.show({ variant: "danger", label: msg });
+        });
+    });
+
+  return (
+    <ScrollView
+      {...verticalScrollProps()}
+      keyboardShouldPersistTaps="handled"
+      contentContainerClassName="gap-4 px-5 pb-10 pt-6"
+    >
+      <Title>{t("mobile.community.share.title")}</Title>
+      <QueryState query={home}>
+        {(h) => (
+          <View className="gap-4">
+            <AudiencePicker
+              paths={postPaths}
+              value={path ?? postPaths[0] ?? null}
+              onChange={setPath}
+            />
+            {h.postsHeld ? (
+              <Text className="font-body text-sm text-muted">
+                {t("mobile.community.compose.heldNote")}
+              </Text>
+            ) : null}
+            <TextField>
+              <TextArea
+                value={body}
+                onChangeText={setBody}
+                maxLength={h.limits.postChars}
+                numberOfLines={3}
+                testID="community.share.body"
+                placeholder={t("mobile.community.share.note")}
+                accessibilityLabel={t("mobile.community.share.note")}
+                className="font-body"
+              />
+            </TextField>
+            {error ? (
+              <Text accessibilityRole="alert" className="font-body-semibold text-sm text-danger">
+                {error}
+              </Text>
+            ) : null}
+            <Button
+              size="lg"
+              isDisabled={create.isPending || postPaths.length === 0}
+              testID="community.share.submit"
+              accessibilityLabel={t("mobile.community.share.submit")}
+              onPress={() => submit(postPaths, h.postsHeld)}
+            >
+              {create.isPending ? <ButtonSpinner /> : null}
+              <Button.Label className="font-body-semibold">
+                {t("mobile.community.share.submit")}
+              </Button.Label>
+            </Button>
+          </View>
+        )}
+      </QueryState>
+    </ScrollView>
+  );
+}

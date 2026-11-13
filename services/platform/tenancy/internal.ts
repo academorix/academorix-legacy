@@ -8,7 +8,7 @@ import {
   scopeLabelFromName,
   type BusinessType,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
@@ -71,6 +71,49 @@ export const rootScope = api(
         const n = await em.findOne(ScopeRow, { parentId: null });
         if (!n) throw coded.notFound("tenancy_tenant_root_not_found", "tenant root not found");
         return { id: n.id, type: n.type, path: n.path, status: n.status };
+      });
+    }),
+);
+
+/**
+ * A node of the caller's tenant by its path, with its name and whether it is the academy root —
+ * for services that name an audience by scope path (community). notFound across tenants and for
+ * archived nodes; RLS confines the lookup to the caller's academy. A team node also answers its
+ * `sportKey` (from the team's structure record) so an audience can show its sport.
+ */
+export const resolveScopePath = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/tenancy/resolve-scope-path" },
+  async (req: {
+    path: string;
+  }): Promise<ResolvedScope & { name: string; root: boolean; sportKey: string | null }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/.test(req.path) || req.path.length > 500)
+        throw coded.invalidArgument("invalid_scope_path", "invalid scope path");
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const n = await em.findOne(ScopeRow, { path: req.path });
+        if (!n || n.status === "archived")
+          throw coded.notFound("tenancy_scope_not_found", "scope not found");
+        let sportKey: string | null = null;
+        if (n.type === "team") {
+          // The team's scope node and its structure record share one uuid.
+          const [row] = await em.execute<{ sport: string | null }[]>(
+            `SELECT input->>'sportKey' AS sport FROM structure_teams
+              WHERE tenant_id = ?::uuid AND input->>'teamId' = ?`,
+            [fromPublicId("tenant", a.tenantID), toPublicId("team", fromPublicId("scope", n.id))],
+          );
+          sportKey = row?.sport || null;
+        }
+        return {
+          id: n.id,
+          type: n.type,
+          path: n.path,
+          status: n.status,
+          name: n.name,
+          root: n.parentId === null,
+          sportKey,
+        };
       });
     }),
 );

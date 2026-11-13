@@ -14,6 +14,7 @@ import {
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { CommunityStrip } from "@/components/community/home-strip";
 import { FirstRunChecklist } from "@/components/onboarding/first-run-checklist";
 import { AiCard } from "@/components/ai/ai-card";
 import { AtRiskList, WorkloadCard } from "@/components/coach/insights";
@@ -347,6 +348,7 @@ export default function CoachToday() {
               subtitle={[shortDay(now), branch].filter(Boolean).join(" · ")}
             />
             <FirstRunChecklist />
+            <CommunityStrip />
 
             {next ? (
               <NextUpHero

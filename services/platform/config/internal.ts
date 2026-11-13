@@ -11,7 +11,7 @@ import { fromPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { error, info } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
-import { tenancy } from "~encore/clients";
+import { community, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { coded, guard } from "../../lib/errors";
@@ -108,6 +108,26 @@ function subjectOf(req: { layer: FlagLayer; tenantId?: string; userId?: string }
   return { tenantID: null, userUuid: null, subject: null };
 }
 
+/**
+ * The academy community's release gate (spec 055, PR 874): it is switched on per academy, and
+ * only once that academy names a moderation contact and has someone on the safeguarding lead
+ * rota. Turning it on for every academy at once (the global layer) is refused.
+ */
+async function communityGate(
+  a: AuthData,
+  req: WriteOverrideRequest,
+  tenantID: string | null,
+): Promise<void> {
+  if (req.key !== "community" || req.value !== true) return;
+  if (req.layer !== "tenant" || !tenantID)
+    throw coded.failedPrecondition(
+      "config_community_one_academy_at_a_time",
+      "Switch the community on for one academy at a time",
+    );
+  const r = await community.readinessForSwitch({ authData: { ...a, tenantID } });
+  if (!r.ready) throw coded.failedPrecondition("config_community_needs_readiness", r.reason);
+}
+
 /** DPIA condition 2: AI inference outside the assessed location needs the assessment revised. */
 export const GLOBAL_GEO_NEEDS_ASSESSMENT =
   "Inference in any geography needs the AI assessment revised first: turn on ai.anthropic.globalAssessed";
@@ -152,6 +172,7 @@ export const setFlagOverride = api(
           );
       }
       const who = subjectOf(req);
+      await communityGate(a, req, who.tenantID);
       return idempotent(
         idempotencyStore,
         { tenant: a.userID, op: "setFlagOverride", key: req.idempotencyKey },
@@ -374,6 +395,24 @@ export const capabilityText = api(
       const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
       const v = values[req.key as keyof typeof values];
       return { value: typeof v === "string" ? v : "" };
+    }),
+);
+
+/**
+ * One module flag (e.g. `community`) as effective for the caller's own academy: catalogue default
+ * for the environment, then the operator's overrides. For an owning service that must refuse a
+ * module's calls while it is switched off, whatever the client shows (spec 055 CD-9).
+ */
+export const moduleFlag = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/module" },
+  async (req: { key: string }): Promise<{ on: boolean }> =>
+    guard(async () => {
+      if (FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE]?.kind !== "module")
+        throw coded.invalidArgument("config_is_not_module_flag", `${req.key} is not a module flag`);
+      const a = getAuthData() as AuthData | null;
+      if (!a) throw coded.unauthenticated("sign_in_required", "sign in");
+      const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
+      return { on: values[req.key as keyof typeof values] === true };
     }),
 );
 

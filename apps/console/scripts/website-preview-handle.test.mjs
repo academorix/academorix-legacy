@@ -43,7 +43,13 @@ test("every (re)load mints a fresh handle; no 'reload' message is sent any more"
   assert.match(hooks, /api\.mintSitePreview\(held\.current \?\? undefined\)/);
   const routes = read("../../../packages/academorix/api/src/http/routes-marketing.ts");
   assert.match(routes, /POST \/marketing\/site\/v2\/preview\/view/);
-  assert.match(routes, /"x-preview-token"/);
+  // The routes hand the token to the generated client, which sends it as the header (never in
+  // the address or the body).
+  assert.match(routes, /c\.enc\.marketing\.mintSitePreview\(\{ current: renewToken/);
+  assert.match(routes, /c\.enc\.marketing\.mintPreviewView\(\{ token \}\)/);
+  const client = read("../../../packages/academorix/api/src/generated/encore-client.ts");
+  assert.match(client, /"x-preview-token": params\.current,/);
+  assert.match(client, /"x-preview-token": params\.token,/);
 });
 
 test("the old-page notice is hidden without the editor's permission", () => {

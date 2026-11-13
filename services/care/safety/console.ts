@@ -25,7 +25,7 @@ import {
   withTenant,
 } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
-import { files, scheduling } from "~encore/clients";
+import { files, identity, scheduling } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
@@ -39,6 +39,7 @@ import {
   enrolInRota,
   fullName,
   guardiansOf,
+  COMMUNITY_RAISER,
   holdsDsl,
   loadSettings,
   notify,
@@ -130,6 +131,9 @@ function requireConsole(a: Caller) {
 // --- safeguarding cases (restricted) ------------------------------------------------------------
 
 /** Run with the case table opened (RLS `app.safeguarding = 'on'`) — only after the rota check. */
+/** The name a case shows when it names no child (a community report on an untagged item). */
+const NO_ATHLETE = "No athlete named";
+
 async function withCases<T>(em: Em, fn: () => Promise<T>): Promise<T> {
   await em.execute("select set_config('app.safeguarding', 'on', true)");
   return fn();
@@ -162,9 +166,11 @@ export const safeguardingCases = api(
           );
         const kids = await athletesById(
           em,
-          mine.map((c) => c.athleteId),
+          mine.map((c) => c.athleteId).filter((id): id is NonNullable<typeof id> => !!id),
         );
-        const name = (id: string) => {
+        // A case from the community may name no child (an untagged post, a live stream).
+        const name = (id: string | null | undefined) => {
+          if (!id) return NO_ATHLETE;
           const k = kids.get(id);
           return k ? fullName(k) : "Athlete";
         };
@@ -195,8 +201,8 @@ async function caseOr404(em: Em, a: Caller, id: string): Promise<Case> {
 }
 
 async function detail(em: Em, c: Case): Promise<SafeguardingCaseDetailWire> {
-  const x = await em.findOne(AthleteRow, { id: c.athleteId as never });
-  return caseDetail(c, x ? fullName(x) : "Athlete", await dslRota(em));
+  const x = c.athleteId ? await em.findOne(AthleteRow, { id: c.athleteId as never }) : null;
+  return caseDetail(c, x ? fullName(x) : c.athleteId ? "Athlete" : NO_ATHLETE, await dslRota(em));
 }
 
 export const safeguardingCase = api(
@@ -207,7 +213,7 @@ export const safeguardingCase = api(
       return withTenant(await getOrm(), a, async (em) => {
         await enrolInRota(em, a);
         const c = await caseOr404(em, a, id);
-        const x = await em.findOne(AthleteRow, { id: c.athleteId as never });
+        const x = c.athleteId ? await em.findOne(AthleteRow, { id: c.athleteId as never }) : null;
         if (x)
           await recordAccess(
             em,
@@ -219,10 +225,40 @@ export const safeguardingCase = api(
             null,
             a,
           );
-        return detail(em, c);
+        return caseReporter(em, a, c, await detail(em, c));
       });
     }),
 );
+
+/**
+ * CD-26: on a case the academy community raised, the safeguarding lead rota sees who reported it.
+ * Only a holder of the lead's permission (never a reader the lead added, never the assignee as
+ * such), only on opening the case (never in a list, a notification or an update's answer), and
+ * every reveal is audited as `record.viewed` with ids only. The name is read from identity each
+ * time, so an erased account shows none.
+ */
+async function caseReporter(
+  em: Em,
+  a: Caller,
+  c: Case,
+  d: SafeguardingCaseDetailWire,
+): Promise<SafeguardingCaseDetailWire> {
+  if (c.raisedByName !== COMMUNITY_RAISER || !holdsDsl(a)) return d;
+  const { users } = await identity.userDirectory({ userIds: [c.raisedBy as string] });
+  const x = c.athleteId ? await em.findOne(AthleteRow, { id: c.athleteId as never }) : null;
+  await recordAudit(a, a.tenantID, {
+    action: "record.viewed",
+    scopePath: x?.scopePath ?? "",
+    target: {
+      type: "safeguarding_case",
+      id: c.id,
+      label: c.reference,
+      ...(c.athleteId ? { athleteId: c.athleteId } : {}),
+    },
+    reason: "Safeguarding lead: who made the community report (CD-26)",
+  });
+  return { ...d, reportedByName: users[0]?.name ?? null };
+}
 
 /** One evidence file on a case, signed (5 min) for the case's readers; each read is logged. */
 export const caseEvidenceUrl = api(
@@ -247,7 +283,7 @@ export const caseEvidenceUrl = api(
         const c = await caseOr404(em, a, caseId);
         if (!(c.evidenceFileIds ?? []).includes(fileId))
           throw coded.notFound("safety_evidence_not_found", "evidence not found");
-        const x = await em.findOne(AthleteRow, { id: c.athleteId as never });
+        const x = c.athleteId ? await em.findOne(AthleteRow, { id: c.athleteId as never }) : null;
         if (x)
           await recordAccess(
             em,
@@ -350,12 +386,14 @@ export const updateSafeguardingCase = api(
         c.version += 1;
         await recordAudit(a, a.tenantID, {
           action: "safeguarding_case.updated",
-          scopePath: (await em.findOne(AthleteRow, { id: c.athleteId as never }))?.scopePath ?? "",
+          scopePath: c.athleteId
+            ? ((await em.findOne(AthleteRow, { id: c.athleteId as never }))?.scopePath ?? "")
+            : "",
           target: {
             type: "safeguarding_case",
             id: c.id,
             label: c.reference,
-            athleteId: c.athleteId,
+            ...(c.athleteId ? { athleteId: c.athleteId } : {}),
           },
           changes: [
             { field: "status", before: before.status, after: c.status, class: "special" },

@@ -11,4 +11,25 @@ appId: app.academorix.mobile
       visible: "http://.*:8082"
     commands:
       - tapOn: "http://.*:8082"
+# Bonjour discovery can miss Metro: open it by URL when the launcher is still showing.
+- runFlow:
+    when:
+      visible: "DEVELOPMENT SERVERS"
+    commands:
+      - openLink: "app.academorix.mobile://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8082"
+      - runFlow:
+          when:
+            visible: "Open"
+          commands:
+            - tapOn: "Open"
+# A fresh dev client first shows its own "developer menu" intro sheet over the app.
+- extendedWaitUntil:
+    visible: "This is the developer menu.*"
+    timeout: 25000
+    optional: true
+- runFlow:
+    when:
+      visible: "This is the developer menu.*"
+    commands:
+      - tapOn: "Continue"
 - runFlow: skip-welcome.yaml

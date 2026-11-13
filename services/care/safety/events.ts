@@ -39,12 +39,18 @@ export const safetyAlert = new Topic<SafetyAlertV1>("safety-alert", {
 });
 
 /**
- * `safety.consent-changed` v1 — a Consent Centre decision changed (ids and the decision only; no
- * names, no note). Assistant deletes its stored AI drafts about a child when the "ai" consent is
- * withdrawn (C9, review F9).
+ * `safety.consent-changed` v1 — a guardian (or an adult athlete) changed a Consent Centre
+ * decision. Ids, the kind and the new answer only (no names, no note). Published after the
+ * decision is committed; at-least-once, so a consumer keeps the latest by `occurredAt`.
+ * Community follows it; Assistant deletes its stored AI drafts about a child when the "ai"
+ * consent is withdrawn (C9, review F9).
+ *
+ *   kind     photo | video | medical_sharing | data_sharing | marketing | ai
+ *   granted  the new answer (the Consent Centre is opt-in: no decision = not granted)
  */
 export interface ConsentChangedV1 {
   version: 1;
+  dedupeKey: string;
   tenantId: string;
   athleteId: string;
   /** A Consent Centre kind (`photo` … `ai`). */

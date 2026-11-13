@@ -107,8 +107,10 @@ export async function videoWorld(label: string): Promise<VideoWorld> {
 
 /*
  * Skills challenges (AI scope wave 2): the video world plus development's read model of who is
- * whose — the guardians linked to their children and P2 as an adult with their own login. G3 also
- * agreed to P3's first name on leaderboards; nobody else did.
+ * whose — the guardians linked to their children and P2 as an adult with their own login. G3 and
+ * G4 agreed to skills challenges for P3 and P4 (the video world gave them `video` already); P2,
+ * the adult, has only the field-camera `video_analysis` consent until a test agrees for them. G3
+ * also agreed to P3's first name on leaderboards; nobody else did.
  */
 export type SkillsWorld = VideoWorld;
 
@@ -129,6 +131,14 @@ export async function skillsWorld(label: string): Promise<SkillsWorld> {
       selfUserId: w.adult.userID,
     },
   });
+  for (const [who, athleteId] of [
+    [w.g3, w.p[3]!],
+    [w.g4, w.p[4]!],
+  ] as const)
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId, kind: "skills_challenges", granted: true },
+      { authData: who },
+    );
   await safety.setConsent(
     { idempotencyKey: idem(), athleteId: w.p[3]!, kind: "leaderboard_name", granted: true },
     { authData: w.g3 },

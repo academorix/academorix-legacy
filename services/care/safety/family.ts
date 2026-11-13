@@ -3,12 +3,14 @@ import {
   acknowledge,
   autonomyFor,
   checkSignOff,
+  consentTextVersion,
   generatePickupCode,
   guardianAccessView,
   pickupCodeState,
   summarizeAccess,
   validatePickupAuthorisation,
   type AccessLogEntry,
+  type ConsentCenterKind,
   type EmergencyBroadcast,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
@@ -63,6 +65,7 @@ import {
   consentEntries,
   consentSet,
   consentView,
+  latestConsent,
   incidentView,
   personView,
   pickupEventView,
@@ -508,10 +511,15 @@ export const setConsent = api(
         // A guardian decides every kind; an adult athlete only their own "ai" (C9) and
         // "video_analysis" (ADR 0041) decisions.
         const { athlete: x, asSelf } = await requireConsentDecider(em, a, req.athleteId, req.kind);
-        const cur = consentSet(await consentEntries(em, [x.id]), x.id)[
-          req.kind as keyof ReturnType<typeof consentSet>
-        ];
-        if (!(cur.at !== null && cur.granted === req.granted)) {
+        const kind = req.kind as ConsentCenterKind;
+        const entries = await consentEntries(em, [x.id]);
+        const cur = consentSet(entries, x.id)[kind];
+        // The wording this decision is given against: recorded on the row, so a yes can be
+        // matched to the words the person read. The same answer to the same words is not
+        // recorded again; the same answer to a newer wording is.
+        const textVersion = consentTextVersion(kind);
+        const before = latestConsent(entries, x.id, kind)?.textVersion ?? null;
+        if (!(cur.at !== null && cur.granted === req.granted && before === textVersion)) {
           await rememberCaller(em, a, asSelf ? "athlete" : "guardian");
           em.create(ConsentRow, {
             id: newPublicId("consentEntry") as never,
@@ -523,6 +531,7 @@ export const setConsent = api(
             byName: a.displayName,
             at: new Date(),
             note: req.note?.trim() || null,
+            textVersion,
           });
           await em.flush();
           await recordAudit(a, a.tenantID, {
@@ -531,6 +540,9 @@ export const setConsent = api(
             target: { type: "consent", id: x.id, label: req.kind, athleteId: x.id },
             changes: [
               { field: req.kind, before: cur.granted, after: req.granted, class: "internal" },
+              ...(textVersion
+                ? [{ field: "textVersion", before, after: textVersion, class: "public" as const }]
+                : []),
             ],
             idempotencyKey: req.idempotencyKey,
           });

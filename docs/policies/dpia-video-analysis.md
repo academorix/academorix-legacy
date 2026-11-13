@@ -67,10 +67,13 @@ rule 4).
 
 - **No face recognition, no face templates, no biometric matching.** Identity comes from the shirt
   number and the coach's confirmation. This is an owner decision and is not configurable per academy.
-- **No audio.** Cameras record video only. Audio would capture children's voices and private talk at
+- **No audio.** Cameras record video only. (A skills challenge clip, section 12, is filmed on a
+  family's phone and may carry sound; nothing analyses it, and its own consent text says so.) Audio would capture children's voices and private talk at
   the side of the field and adds nothing to the measurements. (Proposed; see section 11.)
 - **No scores or ranks of children.** The system shows measured numbers with confidence. It never
-  ranks a child against others in any family view and never selects or drops a child. Selection stays
+  ranks a child against others in any family view and never selects or drops a child. (Skills
+  challenges, section 12, are the one exception: a separate opt-in, `skills_challenges`, whose text
+  says teammates' families see the child's score as an anonymous rank.) Selection stays
   a coach's decision (no automated decision-making, `docs/AI.md` section 7.1).
 - **No health or injury guesses.** Workload numbers are shown as numbers. The system never says a
   child is injured, tired or at risk. Medical and safeguarding records are never joined to video data.
@@ -267,7 +270,7 @@ athlete's progress (a `skills.<kind>` metric reading) and the team leaderboard.
 | Data | The clip (raw video of the player, possibly a parent's voice and a home background); derived per attempt: the count or time, confidence, doubt flags (`ball_lost`, `no_person`, `several_people`, `too_long`, `not_finished`), how many moments were counted, duration, GPU seconds and credits; the challenge (team, kind, a coach's note) |
 | Never | Face recognition, face crops, embeddings or photos; keypoints or frames stored after the job (keypoints live only inside the job); audio analysis; any model or provider outside our own stack; Claude or any other LLM (no Claude step in this feature); Roboflow or any third party; analytics events or notifications carrying a child's name or result |
 | Purpose | A fun, measurable skill practice at home, with the child's own progress and a team leaderboard |
-| Lawful basis / consent | The existing **`video_analysis`** consent (with the `video` consent for a child; an adult decides for themselves), checked when an attempt starts and again before it is scored. A first name on a leaderboard other families see needs the academy's "show names" setting **and** a new opt-in consent kind, **`leaderboard_name`** ("Name on skills leaderboards", decided by a guardian per child or an adult for themselves) |
+| Lawful basis / consent | Its own opt-in consent kind, **`skills_challenges`** (texts part B10; with the `video` consent for a child; an adult decides for themselves), checked when an attempt starts, before it is scored, before a coach accepts it, and on every read of the leaderboard, attempts and counts. The field-camera `video_analysis` consent does not cover it: its text (B1, B3) says cameras at the field, no sound and never a score or rank, while a skills clip is filmed at home on a phone, may carry sound, and is ranked. B10 names all three (decision 3 below, changed 2026-11-13 after the safety review). A first name on a leaderboard other families see needs the academy's "show names" setting **and** a new opt-in consent kind, **`leaderboard_name`** ("Name on skills leaderboards", decided by a guardian per child or an adult for themselves) |
 | Who sees what | **Coaches** of the team (`development.tests.record` on it) and academy staff above it: every attempt and the leaderboard with full names. **Families** (a guardian; an adult athlete): their own child's attempts and rank; every other row is rank and score only, with a first name only when the academy shows names and that child has `leaderboard_name` — never another child's id or last name. **Under-18 athletes** with their own login: nothing directly (through the guardian), as for match video |
 | Retention | Raw clip: deleted after the academy's setting `skills.clips.retentionDays` (1–30, default 30) counted from scoring, by the `skills-clip-retention` cron; an abandoned upload goes 30 days after it started. Results: kept with the athlete's development record (the academy's retention). Deleting an attempt removes its clip, result and progress reading. A `video_analysis` (or a child's `video`) withdrawal deletes the athlete's attempts, clips and skills readings |
 | Storage and region | The private `care-files` bucket (the `skill_clip` slot, parts behind single-use signed URLs, never downloadable — not even by the recorder); GPU processing on our own open models in me-central-1. No video or result leaves the UAE |
@@ -285,7 +288,9 @@ the coach; the family sees "Coach checking" rather than a number that counts.
 
 1. Show names on leaderboards by default [off; anonymous ranks].
 2. Raw clip retention after scoring [30 days, the academy may set fewer].
-3. Reuse `video_analysis` consent for recording at home [yes, with `video` for a child].
+3. Reuse `video_analysis` consent for recording at home [no, since 2026-11-13: its own
+   `skills_challenges` consent (texts B10), with `video` for a child, because B1 / B3 promise no
+   sound and no rank].
 4. Under-18 athletes recording or viewing their own results directly [no, through the guardian].
 5. Which challenges ship per sport [football: juggling, wall passes in 30 s, cone dribble;
    basketball / handball: bounces, wall passes, cone dribble; volleyball, tennis, padel: keep-ups].

@@ -148,6 +148,7 @@ describe("skillBoardFor (the leaderboard privacy rule)", () => {
       byName: "G",
       at,
       note: null,
+      textVersion: null,
     });
     expect(leaderboardNameGranted([], "ath_a")).toBe(false);
     expect(leaderboardNameGranted([e(true, "2026-11-01")], "ath_a")).toBe(true);

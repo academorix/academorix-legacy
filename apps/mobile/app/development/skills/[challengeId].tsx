@@ -30,8 +30,8 @@ import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 
 /**
- * One skills challenge: the family records an attempt for their child (only with a video analysis
- * consent) and sees their own results and rank — other children are anonymous unless the academy
+ * One skills challenge: the family records an attempt for their child (only with a skills
+ * challenges consent) and sees their own results and rank — other children are anonymous unless the academy
  * shows names and their family agreed; the coach sees the whole team, checks the attempts the
  * worker was unsure about and can close the challenge. The server applies every rule.
  */

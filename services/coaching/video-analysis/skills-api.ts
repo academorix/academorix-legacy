@@ -16,7 +16,14 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
 import { countShortVideo } from "./skills-allowance";
-import { recordable, requireSkillsOn, skillsTeam, type SkillsTeam } from "./skills-access";
+import {
+  boardAllowed,
+  NEEDS_SKILLS_CONSENT,
+  recordable,
+  requireSkillsOn,
+  skillsTeam,
+  type SkillsTeam,
+} from "./skills-access";
 import { SkillAttemptRow, SkillChallengeRow, type SkillAttempt } from "./skills-entities";
 import {
   attemptWire,
@@ -43,7 +50,7 @@ import type {
  * Skills challenges (AI scope wave 2). All behind `video.skillsChallenges` (off: not_found,
  * nothing is scored). A coach of the team sets and closes challenges and checks uncertain
  * attempts; a guardian (their child) or an adult athlete (themself) records an attempt — only for
- * an athlete with a video analysis consent; leaderboards follow the privacy rule in
+ * an athlete with a skills challenges consent; leaderboards follow the privacy rule in
  * `leaderboardFor`. Tenant and scope come from the session; the team and the coach check are
  * development's answer, as the caller.
  */
@@ -138,6 +145,7 @@ export const teamSkillChallenges = api(
       const a = await caller();
       fromPublicId("team", teamId);
       const team = await skillsTeam(a, teamId);
+      const allowed = await boardAllowed(a, team);
       const challenges = await withTenant(await getOrm(), a, async (em) => {
         const rows = await em.find(
           SkillChallengeRow,
@@ -145,7 +153,7 @@ export const teamSkillChallenges = api(
           { orderBy: { createdAt: "desc" }, limit: 50 },
         );
         const out: SkillChallengeWire[] = [];
-        for (const c of rows) out.push(challengeWire(c, await countsFor(em, c, team)));
+        for (const c of rows) out.push(challengeWire(c, await countsFor(em, c, team, allowed)));
         return out;
       });
       return {
@@ -228,6 +236,7 @@ export const closeSkillChallenge = api(
       const a = await caller();
       const { c, team } = await challengeFor(a, req.id);
       if (!team.coach) throw APIError.notFound(NOT_FOUND);
+      const allowed = await boardAllowed(a, team);
       return once(a, "closeSkillChallenge", req.idempotencyKey, async () =>
         withTenant(await getOrm(), a, async (em) => {
           const row = await em.findOneOrFail(SkillChallengeRow, { id: c.id as never });
@@ -242,7 +251,7 @@ export const closeSkillChallenge = api(
               idempotencyKey: req.idempotencyKey,
             });
           }
-          return challengeWire(row, await countsFor(em, row, team));
+          return challengeWire(row, await countsFor(em, row, team, allowed));
         }),
       );
     }),
@@ -259,19 +268,24 @@ export const skillChallenge = api(
       const a = await caller();
       const { c, team } = await challengeFor(a, id);
       const whole = team.coach || team.staff;
-      const board = await leaderboardFor(a, c, team);
+      // Consent is asked for this read (DPIA: on every job and every read), not left to the
+      // withdrawal subscriber having run.
+      const allowed = await boardAllowed(a, team);
+      const board = await leaderboardFor(a, c, team, allowed);
       const own = new Set(team.own);
       const consented = await recordable(a, team.own);
       return withTenant(await getOrm(), a, async (em) => {
-        const rows = await em.find(
-          SkillAttemptRow,
-          whole
-            ? { challengeId: c.id as never }
-            : { challengeId: c.id as never, athleteId: { $in: [...own] as never[] } },
-          { orderBy: { createdAt: "desc" }, limit: 200 },
-        );
+        const rows = (
+          await em.find(
+            SkillAttemptRow,
+            whole
+              ? { challengeId: c.id as never }
+              : { challengeId: c.id as never, athleteId: { $in: [...own] as never[] } },
+            { orderBy: { createdAt: "desc" }, limit: 200 },
+          )
+        ).filter((x) => allowed.has(x.athleteId) || consented.has(x.athleteId));
         return {
-          challenge: challengeWire(c, await countsFor(em, c, team)),
+          challenge: challengeWire(c, await countsFor(em, c, team, allowed)),
           team: team.team,
           coach: team.coach,
           showNames: board.showNames,
@@ -291,7 +305,7 @@ export const skillChallenge = api(
 
 /**
  * A guardian (for their child) or an adult athlete (for themself) starts an attempt: the
- * challenge is open, the athlete plays on the team and has a video analysis consent.
+ * challenge is open, the athlete plays on the team and has a skills challenges consent.
  */
 export const startSkillAttempt = api(
   { expose: true, auth: true, method: "POST", path: "/video/skills/challenges/:id/attempts" },
@@ -416,9 +430,7 @@ export const skillUploaded = api(
         if (!x.fileId) throw APIError.failedPrecondition("Upload the clip first");
         // Consent may have ended since the attempt started.
         if (!(await recordable(a, [x.athleteId])).has(x.athleteId))
-          throw APIError.failedPrecondition(
-            "Turn on video analysis in the Consent Centre to record a challenge",
-          );
+          throw APIError.failedPrecondition(NEEDS_SKILLS_CONSENT);
         const done = await files.completeSkillClipUpload(
           { ownerId: x.id, fileId: x.fileId },
           { authData: a },
@@ -459,6 +471,11 @@ export const reviewSkillAttempt = api(
         throw APIError.failedPrecondition("Only a scored attempt can be rejected");
       if (req.decision === "accept" && (x.value === null || x.value === undefined || x.value <= 0))
         throw APIError.failedPrecondition("There is no count to accept: reject it instead");
+      // Accepting counts it on progress and the leaderboard: the consent must still stand.
+      if (req.decision === "accept" && !(await recordable(a, [x.athleteId])).has(x.athleteId))
+        throw APIError.failedPrecondition(
+          "This player's skills challenges consent has ended: the attempt can't count",
+        );
       return once(a, "reviewSkillAttempt", req.idempotencyKey, async () => {
         const was = x.status;
         const row = await withTenant(await getOrm(), a, async (em) => {

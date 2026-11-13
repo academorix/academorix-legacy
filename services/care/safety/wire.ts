@@ -135,6 +135,8 @@ export interface ConsentSetWire {
   video_analysis: ConsentStateWire;
   /** Skills challenges: may this athlete's first name show on team leaderboards (opt-in). */
   leaderboard_name: ConsentStateWire;
+  /** Skills challenges: may this athlete film attempts at home, be scored and ranked (opt-in). */
+  skills_challenges: ConsentStateWire;
 }
 
 export interface ConsentEntryWire {
@@ -146,6 +148,8 @@ export interface ConsentEntryWire {
   byName: string;
   at: string;
   note: string | null;
+  /** The wording version the decision was given against (A9); null if unversioned or older. */
+  textVersion: string | null;
 }
 
 export interface ConsentCenterWire {
@@ -429,6 +433,7 @@ export interface ConsentReportWire {
     ai: { granted: number; total: number };
     video_analysis: { granted: number; total: number };
     leaderboard_name: { granted: number; total: number };
+    skills_challenges: { granted: number; total: number };
   };
 }
 

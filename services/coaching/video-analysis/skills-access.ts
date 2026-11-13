@@ -12,9 +12,13 @@ import { NOT_FOUND } from "./access";
  *   endpoint answers not_found and nothing is scored.
  * - The team, the coach check (`development.tests.record` on the team) and the caller's own
  *   athletes (children; themself when 18 or over) come from development's `skillsTeam`.
- * - Recording needs the athlete's video analysis consent (`safety.videoConsents`, the same rule as
- *   match video); a first name on a leaderboard other families see needs the academy's
- *   "show names" setting AND the athlete's `leaderboard_name` consent (`safety.leaderboardConsents`).
+ * - Recording, scoring and a place on the leaderboard need the athlete's own `skills_challenges`
+ *   consent (`safety.skillsConsents`; a child also needs `video`), checked when an attempt starts,
+ *   before it is scored or accepted, and on every read of the leaderboard and attempts. The
+ *   field-camera `video_analysis` consent does not cover a phone clip filmed at home (its text says
+ *   no sound and never a rank). A first name on a leaderboard other families see needs the
+ *   academy's "show names" setting AND the athlete's `leaderboard_name` consent
+ *   (`safety.leaderboardConsents`).
  */
 
 export const SKILLS_FLAG = "video.skillsChallenges";
@@ -41,12 +45,23 @@ export async function skillsTeam(a: Caller, teamId: string): Promise<SkillsTeam>
   }
 }
 
-/** Of these athletes, the ones with a current video analysis consent (opt-in). */
+/** Of these athletes, the ones with a current skills challenges consent (opt-in). */
 export async function recordable(a: Caller, ids: readonly string[]): Promise<Set<string>> {
   const unique = [...new Set(ids)];
   if (!unique.length) return new Set();
-  return new Set((await safety.videoConsents({ athleteIds: unique }, { authData: a })).allowed);
+  return new Set((await safety.skillsConsents({ athleteIds: unique }, { authData: a })).allowed);
 }
+
+/** The team's athletes whose attempts may be shown, ranked or counted right now (consent). */
+export async function boardAllowed(a: Caller, team: SkillsTeam): Promise<Set<string>> {
+  return recordable(
+    a,
+    team.roster.map((r) => r.athleteId),
+  );
+}
+
+export const NEEDS_SKILLS_CONSENT =
+  "Turn on skills challenges in the Consent Centre to record a challenge";
 
 /** Of these athletes, the ones whose first name may show to other families (opt-in). */
 export async function nameable(a: Caller, ids: readonly string[]): Promise<Set<string>> {

@@ -9580,6 +9580,10 @@ export namespace safety {
         byName: string
         at: string
         note: string | null
+        /**
+         * The wording version the decision was given against (A9); null if unversioned or older.
+         */
+        textVersion: string | null
     }
 
     export interface ConsentReportRowWire {
@@ -9624,6 +9628,10 @@ export namespace safety {
                 granted: number
                 total: number
             }
+            "skills_challenges": {
+                granted: number
+                total: number
+            }
         }
     }
 
@@ -9647,6 +9655,11 @@ export namespace safety {
          * Skills challenges: may this athlete's first name show on team leaderboards (opt-in).
          */
         "leaderboard_name": ConsentStateWire
+
+        /**
+         * Skills challenges: may this athlete film attempts at home, be scored and ranked (opt-in).
+         */
+        "skills_challenges": ConsentStateWire
     }
 
     export interface ConsentStateWire {
@@ -14994,7 +15007,7 @@ export namespace video_analysis {
 
         /**
          * A guardian (for their child) or an adult athlete (for themself) starts an attempt: the
-         * challenge is open, the athlete plays on the team and has a video analysis consent.
+         * challenge is open, the athlete plays on the team and has a skills challenges consent.
          */
         public async startSkillAttempt(id: string, params: {
     idempotencyKey: string

@@ -106,13 +106,14 @@ export const _skillsRetention = new CronJob("skills-clip-retention", {
 // --- consent withdrawal -----------------------------------------------------------------------
 
 /**
- * `safety.consent-changed`: a `video_analysis` (or, for a child, `video`) withdrawal deletes the
- * athlete's attempts and their clips, and takes their skills results off progress. Idempotent: a
- * redelivery finds nothing left to remove.
+ * `safety.consent-changed`: a `skills_challenges` (or, for a child, `video`) withdrawal deletes the
+ * athlete's attempts and their clips, and takes their skills results off progress. Reads re-check
+ * the consent too, so nothing shows while this runs. Idempotent: a redelivery finds nothing left
+ * to remove.
  */
 export async function onSkillsConsentChanged(msg: ConsentChangedV1): Promise<{ removed: number }> {
   if (msg.version !== 1 || msg.granted) return { removed: 0 };
-  if (msg.kind !== "video_analysis" && msg.kind !== "video") return { removed: 0 };
+  if (msg.kind !== "skills_challenges" && msg.kind !== "video") return { removed: 0 };
   const rows = await inTenant(msg.tenantId, (em) =>
     em.find(SkillAttemptRow, { athleteId: msg.athleteId as never }),
   );

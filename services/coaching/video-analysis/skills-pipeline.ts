@@ -97,13 +97,20 @@ export function attemptWire(
   };
 }
 
-/** Counts for a challenge as the viewer may see them. */
+/**
+ * Counts for a challenge as the viewer may see them. `allowed` is the team's athletes with a
+ * current skills consent (`boardAllowed`), re-checked on every read: an athlete whose consent ended
+ * is left out even before the withdrawal subscriber has removed their attempts.
+ */
 export async function countsFor(
   em: Em,
   c: SkillChallenge,
   team: SkillsTeam,
+  allowed: ReadonlySet<string>,
 ): Promise<{ attempts: number; ranked: number; toReview: number }> {
-  const rows = await em.find(SkillAttemptRow, { challengeId: c.id as never });
+  const rows = (await em.find(SkillAttemptRow, { challengeId: c.id as never })).filter((x) =>
+    allowed.has(x.athleteId),
+  );
   const onRoster = new Set(team.roster.map((r) => r.athleteId));
   const counted = rows.filter((x) => skillAttemptCounts(x.status) && onRoster.has(x.athleteId));
   const whole = team.coach || team.staff;
@@ -118,16 +125,20 @@ export async function countsFor(
 /**
  * The leaderboard for the caller: coaches (and staff above the team) see everyone; a family sees
  * their own child and anonymous ranks, with a first name only when the academy shows names AND
- * that child has a `leaderboard_name` consent (`skillBoardFor`).
+ * that child has a `leaderboard_name` consent (`skillBoardFor`). Only athletes in `allowed` (a
+ * current skills consent, `boardAllowed`, asked for this read) are ranked at all.
  */
 export async function leaderboardFor(
   a: Caller,
   c: SkillChallenge,
   team: SkillsTeam,
+  allowed: ReadonlySet<string>,
 ): Promise<{ rows: SkillBoardRowWire[]; showNames: boolean }> {
-  const rows = await inTenant(a.tenantID, (em) =>
-    em.find(SkillAttemptRow, { challengeId: c.id as never, status: "scored" }),
-  );
+  const rows = (
+    await inTenant(a.tenantID, (em) =>
+      em.find(SkillAttemptRow, { challengeId: c.id as never, status: "scored" }),
+    )
+  ).filter((x) => allowed.has(x.athleteId));
   const people = new Map(team.roster.map((r) => [r.athleteId, r]));
   const ranked = rankSkillScores(
     rows.flatMap((x) => {

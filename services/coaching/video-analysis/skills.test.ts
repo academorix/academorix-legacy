@@ -22,7 +22,7 @@ import { setTenantFlag, skillsWorld, type SkillsWorld } from "./test-world";
 /*
  * Skills challenges (AI scope wave 2), Encore test: flag off does nothing; only the team's coach
  * sets and closes challenges, and only from the sport's catalogue; a guardian records for their
- * own consented child (an adult athlete for themself); the clip is private and signed; the local
+ * own child with a skills challenges consent (an adult athlete for themself); the clip is private and signed; the local
  * fake scores it, meters it and puts it on progress; families see their own child and anonymous
  * ranks, a first name only when the academy shows names AND that child has consent; coaches see
  * the whole team; uncertain attempts wait for the coach; raw clips are purged after the
@@ -226,7 +226,7 @@ describe("attempts", () => {
   });
 
   it("no consent, someone else's child or a long clip is refused", async () => {
-    // P0's guardian never agreed to video analysis.
+    // P0's guardian never agreed to skills challenges.
     expect(
       await code(
         video_analysis.startSkillAttempt(
@@ -267,7 +267,25 @@ describe("attempts", () => {
     await video_analysis.deleteSkillAttempt({ idempotencyKey: idem(), id: a.id }, as(w.g4));
   });
 
-  it("an adult athlete records for themself", async () => {
+  it("the field-camera video analysis consent alone does not cover filming at home", async () => {
+    // P2 (an adult) agreed to video analysis for themself, not to skills challenges.
+    expect(
+      await code(
+        video_analysis.startSkillAttempt(
+          { idempotencyKey: idem(), id: challengeId, athleteId: w.p[2]! },
+          as(w.adult),
+        ),
+      ),
+    ).toBe("failed_precondition");
+    const d = await video_analysis.skillChallenge({ id: challengeId }, as(w.adult));
+    expect(d.recorders).toEqual([{ athleteId: w.p[2], firstName: "P2", consented: false }]);
+  });
+
+  it("an adult athlete records for themself once they agree to skills challenges", async () => {
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: w.p[2]!, kind: "skills_challenges", granted: true },
+      as(w.adult),
+    );
     const { attempt } = await record(w.adult, w.p[2]!);
     const done = await video_analysis.skillUploaded(
       { idempotencyKey: idem(), id: attempt.id },
@@ -344,6 +362,39 @@ describe("the leaderboard privacy rule", () => {
       );
       await forgetSkillsSettings(w.tenantId);
     }
+  });
+});
+
+describe("consent is re-checked on every read", () => {
+  it("a withdrawal takes the athlete off every board at once, before the subscriber runs", async () => {
+    // P2 withdraws; encore test delivers no Pub/Sub, so their attempts are still stored.
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: w.p[2]!, kind: "skills_challenges", granted: false },
+      as(w.adult),
+    );
+    try {
+      expect((await rows()).attempts.some((y) => y.athleteId === w.p[2])).toBe(true);
+      const coach = await video_analysis.skillChallenge({ id: challengeId }, as(w.coach));
+      expect(coach.leaderboard.map((r) => r.name).sort()).toEqual(["P3 U10Boys", "P4 U10Boys"]);
+      expect(coach.attempts.some((x) => x.athleteId === w.p[2])).toBe(false);
+      expect(coach.challenge.ranked).toBe(2);
+      const g4 = await video_analysis.skillChallenge({ id: challengeId }, as(w.g4));
+      expect(g4.leaderboard).toHaveLength(2);
+      expect(g4.challenge.ranked).toBe(2);
+      const list = await video_analysis.teamSkillChallenges({ teamId: w.u10.id }, as(w.coach));
+      expect(list.challenges.find((c) => c.id === challengeId)!.ranked).toBe(2);
+      const self = await video_analysis.skillChallenge({ id: challengeId }, as(w.adult));
+      expect(self.leaderboard.some((r) => r.own)).toBe(false);
+      expect(self.attempts).toEqual([]);
+    } finally {
+      await safety.setConsent(
+        { idempotencyKey: idem(), athleteId: w.p[2]!, kind: "skills_challenges", granted: true },
+        as(w.adult),
+      );
+    }
+    expect(
+      (await video_analysis.skillChallenge({ id: challengeId }, as(w.coach))).leaderboard,
+    ).toHaveLength(3);
   });
 });
 
@@ -442,20 +493,22 @@ describe("retention and consent", () => {
     expect(d.leaderboard.some((r) => r.athleteId === w.p[3])).toBe(true);
   });
 
-  it("a video analysis withdrawal removes the athlete's attempts and progress readings", async () => {
+  it("a skills challenges withdrawal removes the athlete's attempts and progress readings", async () => {
     expect((await rows()).attempts.some((y) => y.athleteId === w.p[4])).toBe(true);
     await safety.setConsent(
-      { idempotencyKey: idem(), athleteId: w.p[4]!, kind: "video_analysis", granted: false },
+      { idempotencyKey: idem(), athleteId: w.p[4]!, kind: "skills_challenges", granted: false },
       as(w.g4),
     );
     const msg = {
       version: 1 as const,
       tenantId: w.tenantId,
       athleteId: w.p[4]!,
-      kind: "video_analysis",
+      kind: "skills_challenges",
       granted: false,
       occurredAt: new Date().toISOString(),
     };
+    // The field-camera consent is not what skills rely on: its withdrawal removes nothing here.
+    expect((await onSkillsConsentChanged({ ...msg, kind: "video_analysis" })).removed).toBe(0);
     const r = await onSkillsConsentChanged(msg);
     expect(r.removed).toBeGreaterThan(0);
     expect((await rows()).attempts.some((y) => y.athleteId === w.p[4])).toBe(false);

@@ -218,6 +218,8 @@ export const ConsentRow = defineEntity({
     byName: p.text(),
     at: ts(),
     note: p.text().nullable(),
+    /** The wording version the decision was given against (A9); null if unversioned or older. */
+    textVersion: p.text().nullable(),
   },
 });
 

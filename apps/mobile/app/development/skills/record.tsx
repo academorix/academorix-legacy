@@ -34,7 +34,7 @@ import { useToast } from "@/lib/toast";
  * 60 seconds with the phone's camera (or pick a clip), upload it privately, and the video worker
  * counts or times it from body points and the ball — never a face. The raw clip is deleted after
  * the academy's retention (30 days at most); the result stays on the child's progress. The server
- * checks the child is the person's own and has a video analysis consent.
+ * checks the child is the person's own and has a skills challenges consent.
  */
 export default function RecordSkillAttempt() {
   const { t } = useI18n();

@@ -56,6 +56,10 @@ export const CONSENT_KIND_KEYS: Record<
     labelKey: "mobile.safety.consentKind.leaderboard_name.label",
     descriptionKey: "mobile.safety.consentKind.leaderboard_name.description",
   },
+  skills_challenges: {
+    labelKey: "mobile.safety.consentKind.skills_challenges.label",
+    descriptionKey: "mobile.safety.consentKind.skills_challenges.description",
+  },
 };
 
 export const AUTONOMY_KEYS: Record<

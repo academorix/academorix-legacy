@@ -270,7 +270,8 @@ export interface ConcernReceipt {
 export interface SafeguardingCaseRow {
   id: string;
   reference: string;
-  athleteId: Id<"athlete">;
+  /** Null: a community report on an item with no tagged athlete. */
+  athleteId: Id<"athlete"> | null;
   athleteName: string;
   category: ConcernCategory;
   severity: ConcernSeverity;
@@ -289,6 +290,11 @@ export interface SafeguardingCaseDetail extends SafeguardingCaseRow {
   allowedTransitions: readonly SafeguardingStatus[];
   /** Evidence files, sealed to the case's readers; read each with `caseEvidenceUrl`. */
   evidenceFileIds: readonly string[];
+  /**
+   * A case from the academy community: who reported it. Only the safeguarding lead rota receives
+   * it, and each read is audited (CD-26). Absent for anyone else; null when the account is gone.
+   */
+  reportedByName?: string | null;
 }
 
 export interface SafeguardingQueue {

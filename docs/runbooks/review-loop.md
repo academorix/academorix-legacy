@@ -10,8 +10,8 @@ direction 2026-11-13. The code: `.github/workflows/previews.yml`, `frontends.yml
 | Environment | Shows | Backend (Encore) | Console | Website | Ops console | Data |
 | --- | --- | --- | --- | --- | --- | --- |
 | **PR preview** | ONE change (that pull request) | `pr<N>`, `https://pr<N>-academorix-xt52.encr.app` | `https://pr-<N>-academorix-console-preview.academorix.workers.dev` | `https://pr-<N>-academorix-web-preview.academorix.workers.dev` (only when the PR changes the landing) | none | demo world, loads itself at start; every provider is a fake |
-| **dev** | everything merged into the launch batch (`integrate/launch`) | the Encore Cloud env named `staging` (Ireland; becomes `dev`), `https://staging-academorix-xt52.encr.app` | `https://academorix-console-dev.academorix.workers.dev` | `https://academorix-web-dev.academorix.workers.dev` | `https://academorix-operator-dev.academorix.workers.dev` | demo world, re-seeded after every deploy |
-| **staging** | the release candidate (`main`) | `staging-aws` (UAE), `https://api.academorix.online` | `https://app.academorix.online` (sign-in `auth.`, academies `<slug>.academorix.online`) | `https://academorix.online` (`www.` redirects) | `https://ops.academorix.online` | test data (seed by hand: `bash tools/scripts/seed-env.sh staging`) |
+| **dev** | everything merged into the launch batch (`integrate/launch`) | the Encore Cloud env named `staging` (Ireland; becomes `dev`), `https://staging-academorix-xt52.encr.app` | `https://academorix-console-dev.academorix.workers.dev` | `https://academorix-web-dev.academorix.workers.dev` | `https://academorix-operator-dev.academorix.workers.dev` (help centre: `https://academorix-docs-dev.academorix.workers.dev`) | demo world, re-seeded after every deploy |
+| **staging** | the release candidate (`main`) | `staging-aws` (UAE), `https://api.academorix.online` | `https://app.academorix.online` (sign-in `auth.`, academies `<slug>.academorix.online`) | `https://academorix.online` (`www.` redirects) | `https://ops.academorix.online` (help centre: `https://help.academorix.online`) | test data (seed by hand: `bash tools/scripts/seed-env.sh staging`) |
 | **production** | live | `prod`, `https://api.academorix.com` | `https://app.academorix.com` | `https://academorix.com` | `https://ops.academorix.com` | real academies |
 
 Mobile:
@@ -87,7 +87,7 @@ Everything below is a human step; agents never change DNS, secrets or Encore / C
 | `AAAA` | `*` | `100::` | Proxied | academy hosts `<slug>.academorix.online` (console route `*.academorix.online/*`) |
 | `CNAME` | `api` | the target Encore shows when you add the custom domain (§4.2) | **DNS only** (grey) | staging API (staging-aws). Must stay grey: a proxied `api` would be caught by the console's wildcard route |
 | `AAAA` | `*.sites` | `100::` | Proxied | academy websites `<slug>.sites.academorix.online` (academorix-sites-staging). Needs a certificate for `*.sites.academorix.online`: Universal SSL covers one level only, so order an Advanced Certificate (SSL/TLS → Edge Certificates → Order Advanced Certificate, hosts `*.sites.academorix.online`) or skip this row until staging needs academy websites |
-| `AAAA` | `help` | `100::` | Proxied | help centre, when it lands (feat/help-centre); until then the `*` record already sends it to the console |
+| `AAAA` | `help` | `100::` | Proxied | help centre (academorix-docs-staging, route `help.academorix.online/*`) |
 
 Recommended, so nobody can send mail as the domain (it sends none): `TXT @ "v=spf1 -all"` and
 `TXT _dmarc "v=DMARC1; p=reject"`.

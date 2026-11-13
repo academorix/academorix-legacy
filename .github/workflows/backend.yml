@@ -16,7 +16,9 @@
 #   rollback     → deploy only `sha`         (tools/scripts/rollback-backend.sh: a commit on main that
 #                                            already passed; docs/runbooks/incident.md §3)
 #
-# Production: workflow_dispatch with env=prod only, in the GitHub Environment `production` (main only).
+# Production: workflow_dispatch with env=prod only, in the GitHub Environment `production` (main only),
+# and only after the owner comments /approve on the approval issue (approve-production.yml;
+# docs/runbooks/ci.md "Production approval"). A prod rollback waits for the same approval.
 # Dev: GitHub Environment `dev` (secrets ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET, SEED_KEY; no
 # approval); its deployment-branch rule (integrate/launch only) keeps other branches off dev.
 # `encore test` runs on a GitHub-hosted runner (ubuntu-latest, or vars.CI_RUNNER); the rollout job is API calls only.
@@ -49,7 +51,7 @@ on:
         type: boolean
         default: false
       env:
-        description: Where to roll out (staging = staging-aws; dev = the integrate/launch env; prod needs the production environment's approval)
+        description: Where to roll out (staging = staging-aws; dev = the integrate/launch env; prod waits for the owner's /approve on the approval issue)
         type: choice
         options: [staging, dev, prod]
         default: staging
@@ -61,8 +63,9 @@ on:
 concurrency:
   # One backend run per ref; a newer push to main supersedes a queued older one, and a newer push to
   # a pull request cancels the older run. A push to integrate/** gets a group of its own (the sha),
-  # so every commit that lands there is tested to the end, never cancelled or superseded.
-  group: backend-${{ github.ref }}${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/integrate/') && format('-{0}', github.sha) || '' }}
+  # so every commit that lands there is tested to the end, never cancelled or superseded. A prod run gets
+  # its own group: it can wait hours for the owner's /approve, and staging deploys from main go on meanwhile.
+  group: backend-${{ github.ref }}${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/integrate/') && format('-{0}', github.sha) || '' }}${{ inputs.env == 'prod' && '-prod' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -230,17 +233,31 @@ jobs:
           sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
           SEED_COVERAGE=1 encore test lib/seed/coverage.test.ts
 
+  # Production only: the owner's /approve (asked while the tests run). Staging never waits.
+  approve-production:
+    name: approve production
+    if: github.event_name == 'workflow_dispatch' && inputs.env == 'prod'
+    uses: ./.github/workflows/approve-production.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      what: backend → Encore prod${{ inputs.sha != '' && ' (rollback)' || '' }}
+      sha: ${{ inputs.sha || github.sha }}
+
   deploy:
     name: deploy ${{ inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging') }} (Encore, skip_tests)
-    needs: [encore-tests]
+    needs: [encore-tests, approve-production]
     # Deploy a push to main (staging) or to integrate/launch (dev) once "encore tests" passed here and
     # "verify" passed in ci.yml (waited for below), or a manual run (tests passed, or deliberately
     # skipped for a redeploy / rollback).
+    # Production additionally needs approve-production to have SUCCEEDED (always() would run past it).
     if: >-
       always() &&
       (needs.encore-tests.result == 'success' || (github.event_name == 'workflow_dispatch' && (inputs.skip-tests || inputs.sha != ''))) &&
       (github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integrate/launch')))
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integrate/launch'))) &&
+      (inputs.env != 'prod' || needs.approve-production.result == 'success')
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 45
     environment: ${{ inputs.env == 'prod' && 'production' || (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && 'dev' || 'staging' }}

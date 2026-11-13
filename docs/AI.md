@@ -445,7 +445,8 @@ API notes, which matter because the current models changed:
 - **Help answers** (`ai.helpDocs`, tenant-overridable, off): a how-to question (local EN / AR / RU
   guess, no model call) carries the public in-product help of the person's language
   (`services/insights/assistant/generated/help-corpus.ts`, generated from the `help.page.*` /
-  `help.field.*` catalog keys; special-category lines left out) as the engine's `cachedContext`
+  `help.field.*` catalog keys and the Help Centre's MDX articles in `apps/docs/content/docs`, the
+  single source of help.academorix.com; special-category lines left out) as the engine's `cachedContext`
   system block, labelled as reference text.
 
 **Built (2026-11-12, plan item 11; off by default):**

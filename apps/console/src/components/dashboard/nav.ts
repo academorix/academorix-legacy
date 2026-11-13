@@ -952,6 +952,15 @@ export const NAV: readonly NavEntry[] = [
         keywords: ["chat", "threads", "inbox"],
       },
       {
+        id: "community",
+        label: "Community", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/communication/community`,
+        pictogram: "message",
+        module: "M10",
+        status: "live",
+        keywords: ["feed", "posts", "stories", "live", "moderation", "photos", "comments"],
+      },
+      {
         id: "templates",
         label: "Notification settings", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/settings/notifications`,

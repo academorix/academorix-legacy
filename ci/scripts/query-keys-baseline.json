@@ -49,6 +49,7 @@
   "packages/academorix/api/src/react/batched-refresh.ts": 1,
   "packages/academorix/api/src/react/commerce.tsx": 3,
   "packages/academorix/api/src/react/competition.tsx": 2,
+  "packages/academorix/api/src/react/community.tsx": 2,
   "packages/academorix/api/src/react/development.tsx": 2,
   "packages/academorix/api/src/react/dismissals.ts": 1,
   "packages/academorix/api/src/react/documents.tsx": 2,

@@ -1,17 +1,19 @@
-# frontends — console + landing + ops console + academy websites to Cloudflare Workers, with
+# frontends — console + landing + help centre + ops console + academy websites to Cloudflare Workers, with
 # tools/scripts/deploy-frontends.sh (the same script a human runs when Actions is down;
 # docs/staging.md "Manual deploy"). Which URL shows what: docs/runbooks/review-loop.md.
 #
 #   push to main              → STAGING (staging-aws, UAE) on academorix.online: app. / auth. /
 #                               console. / <slug>. (academorix-console-staging), ops.
 #                               (academorix-operator-staging), the apex + www (academorix-web-staging),
+#                               help. (academorix-docs-staging),
 #                               *.sites. (academorix-sites-staging). Zone routes only: a deploy never
 #                               creates DNS (the owner adds the records by hand).
 #   push to integrate/launch  → DEV, once ci.yml "verify" passed on that commit: academorix-console-dev,
-#                               academorix-operator-dev and academorix-web-dev on workers.dev, against
+#                               academorix-operator-dev, academorix-web-dev and academorix-docs-dev on workers.dev, against
 #                               the Encore Cloud dev env (vars.DEV_ENCORE_ENV, default `staging`)
 #   workflow_dispatch         → staging, dev or prod; prod runs in the GitHub Environment `production`
-#                               (main only)
+#                               (main only) after the owner's /approve on the approval issue
+#                               (approve-production.yml)
 #   pull requests             → previews.yml (one version alias per PR)
 #
 # Academy websites (apps/sites, ADR-0021) are their own target: `all` includes them on staging
@@ -32,6 +34,7 @@ on:
     paths:
       - apps/console/**
       - apps/web/**
+      - apps/docs/**
       - apps/operator/**
       - apps/sites/**
       - packages/**
@@ -49,7 +52,7 @@ on:
       target:
         description: What to deploy
         type: choice
-        options: [all, console, web, operator, sites]
+        options: [all, console, web, docs, operator, sites]
         default: all
 
 concurrency:
@@ -63,13 +66,29 @@ env:
   DEPLOY_TARGET: ${{ inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging') }}
 
 jobs:
+  # Production only: the owner's /approve (docs/runbooks/ci.md "Production approval").
+  approve-production:
+    name: approve production
+    if: github.ref == 'refs/heads/main' && inputs.env == 'prod'
+    uses: ./.github/workflows/approve-production.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      what: frontends ${{ inputs.target || 'all' }} → Cloudflare prod
+      track: ${{ inputs.target || 'all' }}
+
   deploy:
     name: deploy ${{ inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging') }} (${{ inputs.target || 'all' }})
+    needs: [approve-production]
     # Staging and production from main; dev from integrate/launch (the `dev` GitHub Environment's
-    # deployment-branch rule says the same).
+    # deployment-branch rule says the same). approve-production is skipped off production, hence
+    # !cancelled(); production needs it to have succeeded.
     if: >-
-      ((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && github.ref == 'refs/heads/integrate/launch') ||
-      ((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) != 'dev' && github.ref == 'refs/heads/main')
+      !cancelled() &&
+      (((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && github.ref == 'refs/heads/integrate/launch') ||
+      ((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) != 'dev' && github.ref == 'refs/heads/main')) &&
+      (inputs.env != 'prod' || needs.approve-production.result == 'success')
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 75
     environment: ${{ inputs.env == 'prod' && 'production' || (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) }}

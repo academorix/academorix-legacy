@@ -35,5 +35,8 @@ Decision, Consequences, Revival trigger.
 | [0029](0029-coach-studio-operations-and-board-comments.md) | Coach Studio: operation batches in the audit log, remote-delete conflicts, board comments (pins, coach readers) on Activity | Accepted |
 | [0030](0030-organizations-above-academies.md) | Organizations above academies: members layered on per-academy grants, an event-fed roll-up | Accepted |
 | [0031](0031-document-template-body-format.md) | Document template body format: plain text with a small Markdown subset (heading, bullet, bold) | Accepted |
+| [0033](0033-academy-community-service.md) | Academy community: a new service `services/comms/community`, rules in the domain package, messaging stays the only private channel | Proposed |
+| [0034](0034-video-provider-interface.md) | Community video: Cloudflare Stream behind a provider interface (signed playback, direct uploads, live inputs), with a fake for tests | Accepted |
+| [0035](0035-community-client-dependencies.md) | Community clients: an in-app emoji picker (no dependency) and `expo-video` | Proposed |
 | [0036](0036-kiosk-pin-lock-in-the-webview.md) | The check-in station's PIN lock lives in the webview: a salted PBKDF2 hash per member and academy, one implementation for the desktop app and the browser | Accepted |
 | [0040](0040-background-job-resume-and-locks.md) | Background jobs resume from a checkpoint after a lost worker; duplicate jobs refused; same-kind jobs on one scope hold an exclusive lock | Accepted |

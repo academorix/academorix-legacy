@@ -5,13 +5,16 @@ import {
   inFolder,
   isLockedCell,
   NOTIFICATION_CATEGORIES,
+  NOTIFICATION_CATEGORY_MODULES,
   NOTIFICATION_CHANNELS,
+  notificationCategoryOffered,
   notificationIntent,
   parseClock,
   parseIsoDateTime,
   type AnnouncementPersona,
   type InboxFolder,
   type NotificationCategory,
+  type NotificationCategoryModule,
   type NotificationChannel,
   type NotificationIntent,
   type Preference,
@@ -20,7 +23,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import { api, type Header, type Query } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { CronJob } from "encore.dev/cron";
-import { iam, identity, people, scheduling, tenancy } from "~encore/clients";
+import { config, iam, identity, people, scheduling, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
@@ -331,8 +334,33 @@ export interface CategoryViewWire {
   mandatoryReason: string | null;
   locked: string[];
 }
-const categoryViews = (): CategoryViewWire[] =>
-  NOTIFICATION_CATEGORIES.map((c) => ({
+type ModuleOn = (module: NotificationCategoryModule) => boolean;
+
+/**
+ * Which category modules are on for the caller (config's answer, as the apps show it). A module
+ * config can't answer for is treated as off: its category is left out, never offered by mistake.
+ */
+async function categoryModulesOn(): Promise<ModuleOn> {
+  const modules = [...new Set(Object.values(NOTIFICATION_CATEGORY_MODULES))];
+  const on = new Set<string>();
+  await Promise.all(
+    modules.map(async (m) => {
+      try {
+        if ((await config.moduleFlag({ key: m })).on) on.add(m);
+      } catch {
+        // off
+      }
+    }),
+  );
+  return (m) => on.has(m);
+}
+
+/**
+ * The categories as listed to the caller. A category whose module is off for the academy (the
+ * community) is left out (review 2026-11-12, F5): not in preferences, not in the defaults.
+ */
+const categoryViews = (moduleOn: ModuleOn): CategoryViewWire[] =>
+  NOTIFICATION_CATEGORIES.filter((c) => notificationCategoryOffered(c, moduleOn)).map((c) => ({
     category: c,
     label: CATEGORY_INFO[c].label,
     description: CATEGORY_INFO[c].description,
@@ -367,12 +395,12 @@ export interface PreferencesViewWire {
   pushDevices: number;
 }
 
-async function preferencesView(em: EntityManager, a: Caller) {
+async function preferencesView(em: EntityManager, a: Caller, moduleOn: ModuleOn) {
   const preference = (await preferenceOf(em, a.userID)) as unknown as PreferenceWire;
   const devices = await em.count(PushDeviceRow, { userId: a.userID as never, revokedAt: null });
   return {
     preference,
-    categories: categoryViews(),
+    categories: categoryViews(moduleOn),
     channels: channelViews(await channelAvailability(em)),
     pushDevices: devices,
   };
@@ -384,7 +412,8 @@ export const notificationPreferences = api(
   async (): Promise<PreferencesViewWire> =>
     guard(async () => {
       const a = me();
-      const view = await read(a, (em) => preferencesView(em, a));
+      const moduleOn = await categoryModulesOn();
+      const view = await read(a, (em) => preferencesView(em, a, moduleOn));
       return { ...view, children: await childrenOf() };
     }),
 );
@@ -446,6 +475,7 @@ export const updateNotificationPreferences = api(
     guard(async () => {
       const a = me();
       checkPatch(req.patch);
+      const moduleOn = await categoryModulesOn();
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "updatePreferences", key: req.idempotencyKey },
@@ -475,7 +505,7 @@ export const updateNotificationPreferences = api(
              ON CONFLICT (tenant_id, user_id) DO UPDATE SET preference = EXCLUDED.preference, updated_at = now()`,
               [fromPublicId("user", a.userID), JSON.stringify(next)],
             );
-            return preferencesView(em, a);
+            return preferencesView(em, a, moduleOn);
           }).then(async (view) => ({ ...view, children: await childrenOf() })),
       );
     }),
@@ -629,6 +659,7 @@ const adminView = (
   sent: Map<string, number>,
   avail: Partial<Record<string, boolean>>,
   whatsappTemplate: AdminSettingsWire["whatsappTemplate"],
+  moduleOn: ModuleOn,
 ): AdminSettingsWire => ({
   templates: NOTIFICATION_TEMPLATES.map((t) => ({
     ...t,
@@ -643,7 +674,7 @@ const adminView = (
   quietHours: d.quietHours,
   digestAt: d.digestAt,
   timezone: d.timezone,
-  categories: categoryViews(),
+  categories: categoryViews(moduleOn),
   channels: channelViews(avail),
   fallback: d.fallback,
   whatsappTemplate,
@@ -657,6 +688,7 @@ export const adminNotificationSettings = api(
     guard(async () => {
       const a = me();
       requirePermission(a, "console.access", null);
+      const moduleOn = await categoryModulesOn();
       return read(a, async (em) => {
         const tenantUuid = fromPublicId("tenant", a.tenantID);
         return adminView(
@@ -665,6 +697,7 @@ export const adminNotificationSettings = api(
           await sentByTemplate(em, tenantUuid),
           await channelAvailability(em),
           await templateStatus(em),
+          moduleOn,
         );
       });
     }),
@@ -725,7 +758,7 @@ export const updateNotificationDefaults = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
-          return adminView(next.d, true, next.sent, next.avail, next.wa);
+          return adminView(next.d, true, next.sent, next.avail, next.wa, await categoryModulesOn());
         },
       );
     }),

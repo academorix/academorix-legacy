@@ -22,6 +22,17 @@ export function picker(scope: Page | Locator, label: RegExp): Locator {
   return scope.getByRole("button", { name: label }).and(scope.locator('[aria-haspopup="listbox"]'));
 }
 
+/**
+ * The open picker lists on the page. Every console picker (a HeroUI Autocomplete, React Aria
+ * Select) also keeps a native `<select>` for the form; a multiple picker's is `<select multiple>`,
+ * whose implicit role is listbox and which counts as visible (a 1 px box), so
+ * `getByRole("listbox")` can find it while the popover is closed. The popover's list carries an
+ * explicit `role="listbox"`: match that, and only while it is shown.
+ */
+export function openList(page: Page): Locator {
+  return page.locator('[role="listbox"]:visible');
+}
+
 /** Open a picker from the keyboard (the Autocomplete's button has no pointer box of its own). */
 async function openPicker(trigger: Locator) {
   await trigger.focus();
@@ -35,7 +46,7 @@ async function openPicker(trigger: Locator) {
  */
 export async function choose(page: Page, trigger: Locator, option: string | RegExp) {
   for (let attempt = 0; ; attempt++) {
-    const listbox = page.getByRole("listbox").last();
+    const listbox = openList(page).last();
     if (!(await listbox.isVisible().catch(() => false))) await openPicker(trigger);
     try {
       await listbox
@@ -48,14 +59,14 @@ export async function choose(page: Page, trigger: Locator, option: string | RegE
       await page.waitForTimeout(400);
     }
   }
-  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await expect(openList(page)).toHaveCount(0);
 }
 
 /** Add values to a multiple picker (the list stays open; chips appear under the field). */
 export async function pickMany(page: Page, field: Locator, options: readonly (string | RegExp)[]) {
   for (const option of options) {
     for (let attempt = 0; ; attempt++) {
-      const listbox = page.getByRole("listbox").last();
+      const listbox = openList(page).last();
       if (!(await listbox.isVisible().catch(() => false))) await openPicker(field);
       try {
         await listbox
@@ -72,20 +83,19 @@ export async function pickMany(page: Page, field: Locator, options: readonly (st
   // Close the list only (Esc inside the popover, where focus is — the popover stops it there);
   // never Esc the drawer (it may be dirty).
   if (
-    await page
-      .getByRole("listbox")
+    await openList(page)
       .last()
       .isVisible()
       .catch(() => false)
   )
     await page.keyboard.press("Escape");
-  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await expect(openList(page)).toHaveCount(0);
 }
 
 /** Keyboard variant of `choose`: open with ArrowDown, take the first option with Enter. */
 export async function chooseFirstByKeyboard(page: Page, trigger: Locator) {
   await openPicker(trigger);
-  const listbox = page.getByRole("listbox").last();
+  const listbox = openList(page).last();
   await expect(listbox).toBeVisible();
   // A searchable picker focuses its search field; ↓ moves into the list (a plain Select has
   // its first option focused already).

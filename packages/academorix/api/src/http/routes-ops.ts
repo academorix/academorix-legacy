@@ -615,7 +615,14 @@ export const OPS_ROUTES: HttpRoutes = {
 export async function uploadFile(
   enc: Client,
   key: string,
-  purpose: "document" | "signature" | "pickup_photo" | "template" | "message" | "card_photo",
+  purpose:
+    | "document"
+    | "signature"
+    | "pickup_photo"
+    | "template"
+    | "message"
+    | "card_photo"
+    | "community_media",
   file: FileInput,
 ): Promise<string> {
   // Already uploaded through `useFileUpload` (the console dropzone): only its id travels.

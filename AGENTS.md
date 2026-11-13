@@ -23,7 +23,8 @@ Read `README.md` and `REMAINING-TASKS.md` first.
    providers; local secrets are ignored under `encore test`.
 9. **Git:** agents are authorised by the owner to commit, push their branch and open PRs as part of
    any task; merges follow the risk policy (normal risk after an independent review and green CI
-   tests; high risk gets the `ready-to-merge` label). Stage explicit paths. Never force-push, never
+   tests; high risk gets the `ready-to-merge` label). GitHub does not enforce any of this on the
+   current plan (see "Verify" below): never merge on red. Stage explicit paths. Never force-push, never
    push to `encore`. Agents deploy dev and staging through CI (`backend.yml`, `frontends.yml`) without
    asking; production only via the GitHub Environment approval (the owner approves). Secret values stay
    with the owner.
@@ -54,12 +55,18 @@ pnpm --filter @academorix/mobile typecheck    # the app
 typecheck and unit tests of the affected workspaces, plus the Encore tests nearest the change (the
 changed tests, `x.test.ts` and the importers of a changed `x.ts`, the changed services' tests while
 they fit under 20 files); `FULL_TESTS=1 git push` runs everything. It takes the machine's heavy-job
-lock itself (`tools/scripts/heavy.sh`, re-entrant; push bare, no wrapper). backend.yml (required check
+lock itself (`tools/scripts/heavy.sh`, re-entrant; push bare, no wrapper). backend.yml (gate check
 "encore tests") runs the Encore tests a pull request into integrate/** reaches
 (`ci/scripts/encore-affected.mjs`, shared with the hook) and the whole suite in 24 shards on pull
 requests into main and every push to main and integrate/**; ci.yml's "verify" checks the affected
 workspaces on pull requests into integrate/** and everything otherwise (docs/runbooks/ci.md). Agents push, then wait with
 `gh pr checks <n> --watch`; never start or re-run a CI run themselves.
+
+**Nothing on GitHub enforces the gates.** This private repository is on the GitHub Free plan, where
+rulesets and required status checks are not enforced: GitHub will merge a pull request with
+"encore tests" or "verify" red, missing or still running, and accepts direct and force pushes to
+`main`. Until the owner upgrades to GitHub Team, enforcement is ours: never merge unless both checks
+are green on the pull request's latest commit, never push to `main` directly, never force-push.
 
 ## PII
 

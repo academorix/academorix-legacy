@@ -7,13 +7,14 @@
 #                          them over as few shards as they need, one per ~5 minutes of measured time;
 #                          shared foundations — services/lib, a backend package, the lockfile, the
 #                          app's config, the test runner, this file — run the full suite)
-#   pull_request into main → the FULL suite, 24 shards → "encore tests"  (gate for merging; required;
-#                          skipped, green, only when every changed file is a note, *.md)
+#   pull_request into main → the FULL suite, 24 shards → "encore tests"  (the gate for merging; listed
+#                          as required in main's ruleset, which GitHub Free does NOT enforce on this
+#                          private repo: never merge on red; skipped, green, only for notes, *.md)
 #   push to integrate/**   → the FULL suite → "encore tests"   (every commit that lands; never cancelled)
 #   push to main           → the FULL suite + ci.yml "verify" → deploy staging (by SHA); the suite is
 #                          skipped only when this exact tree already passed the full suite in the
-#                          merged pull request's own run (see `changes`: same tree, pull request up to
-#                          date with main, all 24 shards green)
+#                          merged pull request's own run (see `changes`: same tree, the tested base
+#                          contained in the head, the run's proof artifact, all 24 shards green)
 #   manual run   → full suite → deploy staging    (or deploy only: skip-tests input, for a redeploy of
 #                                                  a commit that already passed)
 #   rollback     → deploy only `sha`         (tools/scripts/rollback-backend.sh: a commit on main that
@@ -31,9 +32,9 @@ name: backend
 
 on:
   # integrate/** too: agent branches merge into an integration branch first, and CI (not the
-  # laptop's pre-push hook) is the gate that runs the whole suite. No `paths` on pull requests: a
-  # required check must always report, so the `changes` job decides instead and "encore tests"
-  # passes when nothing the backend depends on changed.
+  # laptop's pre-push hook) is the gate that runs the whole suite. No `paths` on pull requests: the
+  # gate check must always report, so the `changes` job decides instead and "encore tests" passes
+  # when nothing the backend depends on changed.
   pull_request:
     branches: [main, "integrate/**"]
   push:
@@ -54,6 +55,8 @@ on:
       - .npmrc
       - .github/workflows/backend.yml
       - .github/actions/**
+      # Notes change no test outcome (last: it excludes what the patterns above include).
+      - "!**/*.md"
   workflow_dispatch:
     inputs:
       skip-tests:
@@ -104,6 +107,11 @@ jobs:
       shards: ${{ steps.plan.outputs.shards }}
       matrix: ${{ steps.plan.outputs.matrix }}
       reason: ${{ steps.plan.outputs.reason }}
+      # Pull requests: the merge commit tested, its base (first parent) and the head (second parent),
+      # recorded in the run's proof artifact by "encore tests".
+      tested-merge: ${{ steps.tested.outputs.merge }}
+      tested-base: ${{ steps.tested.outputs.base }}
+      tested-head: ${{ steps.tested.outputs.head }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -114,12 +122,24 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      # Push to main: was this exact tree already tested in full? Only when (1) the push merged a pull
-      # request into main, (2) main before this push (github.event.before) is an ancestor of that pull
-      # request's head (it was up to date, so the merge commit GitHub tested is this tree), (3) this
-      # commit's tree is the head's tree, and (4) a backend.yml run of THAT pull request into main, on
-      # that head, has every one of the 24 full-suite shards and "encore tests" green in its latest
-      # attempt. Anything else runs the full suite again.
+      - name: Tested commit (pull request)
+        id: tested
+        if: github.event_name == 'pull_request'
+        run: |
+          if git rev-parse -q --verify HEAD^2 >/dev/null; then
+            { echo "merge=$(git rev-parse HEAD)"; echo "base=$(git rev-parse HEAD^1)"; echo "head=$(git rev-parse HEAD^2)"; } >> "$GITHUB_OUTPUT"
+          fi
+      # Push to main: was this exact tree already tested in full? GitHub returns no pull_requests for
+      # a merged pull request's runs, so each pull request run records what it tested in an artifact
+      # (`encore-proof`, written by "encore tests" only when it is green). Skipped only when all hold:
+      #   1. the push merged a pull request into main; main before the push (github.event.before) is
+      #      an ancestor of its head, and this commit's tree is the head's tree;
+      #   2. a backend.yml run on that head carries an `encore-proof` with base_ref main, mode full,
+      #      24 shards and head_sha = the head, and its base_sha (the tested merge commit's first
+      #      parent) is an ancestor of the head, so the tree it tested is the head's tree;
+      #   3. that run's latest attempt has every shard number 1-24 of "encore test (n/24)" and
+      #      "encore tests" green.
+      # Anything else runs the full suite again.
       - name: Already tested? (push to main)
         id: reuse
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -142,7 +162,24 @@ jobs:
             [ "$(git rev-parse "$GITHUB_SHA^{tree}")" = "$(git rev-parse "$head^{tree}")" ] \
               || { echo "this tree is not #$number's head tree"; return 1; }
             for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/backend.yml/runs?event=pull_request&head_sha=$head&per_page=30" \
-              --jq ".workflow_runs[] | select(.path == \".github/workflows/backend.yml\" and any(.pull_requests[]?; .number == $number and .base.ref == \"main\")) | .id"); do
+              --jq '.workflow_runs[] | select(.path == ".github/workflows/backend.yml") | .id'); do
+              # The run's own record of what it tested (works while the run is still going).
+              url=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" \
+                --jq '[.artifacts[] | select(.name == "encore-proof" and .expired == false)][0].archive_download_url // empty')
+              [ -n "$url" ] || continue
+              dir="$RUNNER_TEMP/proof-$run"; mkdir -p "$dir"
+              if ! gh api "$url" > "$dir/proof.zip" || ! unzip -oq "$dir/proof.zip" -d "$dir"; then continue; fi
+              p="$dir/encore-proof.json"; [ -f "$p" ] || continue
+              if [ "$(jq -r .base_ref "$p")" != main ] || [ "$(jq -r .mode "$p")" != full ] \
+                || [ "$(jq -r .shards "$p")" != 24 ] || [ "$(jq -r .head_sha "$p")" != "$head" ]; then
+                echo "run $run: not a full run of $head into main"; continue
+              fi
+              base=$(jq -r .base_sha "$p")
+              [[ "$base" =~ ^[0-9a-f]{40}$ ]] || continue
+              git cat-file -e "$base^{commit}" 2>/dev/null \
+                || git fetch --no-tags --quiet --filter=blob:none origin "$base" || continue
+              git merge-base --is-ancestor "$base" "$head" \
+                || { echo "run $run tested a merge with a base outside the head: not this tree"; continue; }
               jobs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest&per_page=100" \
                 --jq '.jobs[] | "\(.name)\t\(.conclusion)"')
               # Every shard number 1..24 green (distinct numbers, not just 24 green lines).
@@ -272,7 +309,8 @@ jobs:
         if: failure()
         run: tail -80 "$RUNNER_TEMP/encore-pnpm.log" 2>/dev/null || echo "Encore did not call pnpm"
 
-  # The one check to require (main's ruleset): its name doesn't change with the shard count or mode.
+  # The one gate check (listed as required in main's ruleset, which GitHub Free does not enforce on
+  # this private repo): its name doesn't change with the shard count or mode.
   # Green only when the `changes` job succeeded and either every planned shard passed (full or
   # affected mode) or no shard was due (no backend change in the pull request, a tree already proven
   # in full on main, or a deploy-only manual run). Red when any shard failed or was cancelled, when
@@ -301,6 +339,29 @@ jobs:
               [ "$TEST" = skipped ] || { echo "::error::no shard was due ($MODE) but the shards report $TEST"; exit 1; } ;;
             *) echo "::error::unknown test mode '$MODE'"; exit 1 ;;
           esac
+      # A green pull request run records what it tested, for the push-to-main proof in `changes`.
+      - name: Record what this run tested
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ needs.changes.outputs.tested-base }}
+          HEAD_SHA: ${{ needs.changes.outputs.tested-head }}
+          MERGE_SHA: ${{ needs.changes.outputs.tested-merge }}
+          MODE: ${{ needs.changes.outputs.mode }}
+          SHARDS: ${{ needs.changes.outputs.shards }}
+        run: |
+          jq -n --arg base_ref "$BASE_REF" --arg base_sha "$BASE_SHA" --arg head_sha "$HEAD_SHA" \
+            --arg merge_sha "$MERGE_SHA" --arg mode "$MODE" --arg shards "$SHARDS" --arg run "$GITHUB_RUN_ID" \
+            '{base_ref: $base_ref, base_sha: $base_sha, head_sha: $head_sha, merge_sha: $merge_sha, mode: $mode, shards: $shards, run: $run}' \
+            > "$RUNNER_TEMP/encore-proof.json"
+          cat "$RUNNER_TEMP/encore-proof.json"
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: encore-proof
+          path: ${{ runner.temp }}/encore-proof.json
+          retention-days: 30
+          if-no-files-found: error
 
   # The demo seed coverage check loads the whole demo world three times: hours on a standard runner.
   # It is its own job so the staging deploy never waits for it, and it reports without failing the run.

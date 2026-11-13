@@ -1,8 +1,15 @@
 # CI: what runs where, and why
 
-Status as of 2026-11-13. Two required checks on `main`: **encore tests** (`.github/workflows/backend.yml`) and
-**verify** (`.github/workflows/ci.yml`). Both always report. Values are never written here, only names.
-When Actions itself is down, see `ci-fallback.md`.
+Status as of 2026-11-13. Two gate checks: **encore tests** (`.github/workflows/backend.yml`) and **verify**
+(`.github/workflows/ci.yml`). Both always report. Values are never written here, only names. When Actions itself
+is down, see `ci-fallback.md`.
+
+**Nothing enforces these gates today.** This is a private repository on the GitHub Free plan, where rulesets and
+required status checks are not enforced: the `main` ruleset lists both checks, but GitHub will merge a pull request
+with them red, missing or still running, and will accept a force-push to `main`. Until the owner upgrades the
+organization to GitHub Team (or makes the repository public), enforcement is discipline: no agent or person merges
+a pull request unless **encore tests** and **verify** are green on its latest commit, nobody pushes to `main`
+directly, and nobody force-pushes it. Nothing in CI below relies on the ruleset being enforced.
 
 ## 1. The gates
 
@@ -15,7 +22,8 @@ When Actions itself is down, see `ci-fallback.md`.
 | Manual run | full suite, or none for a deploy-only run (`skip-tests` / `sha`) | everything |
 
 A pull request into `integrate/**` gets a fast, focused answer; everything that lands is still tested in full on the
-push that follows the merge, and nothing reaches `main` without a full run on the pull request into it. Pushes run
+push that follows the merge, and a pull request into `main` runs the full suite (merging it only on green is the
+discipline above). Pushes run
 backend.yml when anything an Encore test reads changes: `services/`, `packages/`, `apps/`, `docs/`, `tools/`,
 `tests/`, `ci/scripts/`, the root manifests and the backend CI.
 
@@ -103,20 +111,23 @@ the illustration check always run in full. Pushes verify everything.
 ## 4. Push to main: one full run gating the deploy
 
 The deploy job needs **encore tests** green on the pushed commit. The `changes` job skips the suite (mode
-`reused`) only when it can prove this exact tree already passed it:
+`reused`) only when it can prove this exact tree already passed it. GitHub lists no `pull_requests` on a merged
+pull request's runs, so each pull request run records what it tested: when **encore tests** is green it uploads an
+artifact `encore-proof` (30 days) with `base_ref`, `base_sha` (the tested merge commit's first parent), `head_sha`
+(its second parent), `merge_sha`, `mode` and `shards`. The proof:
 
-1. the push merged a pull request into `main` (`commits/{sha}/pulls`);
-2. `main` before the push (`github.event.before`) is an ancestor of the pull request's head: it was up to date,
-   so the merge commit GitHub tested (base ⊂ head) has the head's tree (main is never force-pushed, ruleset
-   `non_fast_forward`);
-3. the pushed commit's tree equals that head's tree (merge, squash and rebase all qualify);
-4. a `backend.yml` run of **that** pull request into `main` (`pull_requests[].number` and `base.ref`) on that head
-   shows, in its latest attempt, every shard number 1–24 of `encore test (n/24)` green (distinct numbers) and
-   **encore tests** green.
+1. the push merged a pull request into `main` (`commits/{sha}/pulls`); `main` before the push
+   (`github.event.before`) is an ancestor of that pull request's head; the pushed commit's tree equals the head's
+   tree (merge, squash and rebase all qualify);
+2. a `backend.yml` run on that head carries an `encore-proof` with `base_ref` `main`, `mode` `full`, 24 shards and
+   `head_sha` equal to the head, and its `base_sha` is an ancestor of the head: the merge it tested then has the
+   head's tree, which is the pushed tree. This holds without trusting that `main` was never force-pushed;
+3. that run's latest attempt shows every shard number 1–24 of `encore test (n/24)` green (distinct numbers) and
+   **encore tests** green (read from the jobs API, not from the artifact).
 
-Tree equality also means the workflow that ran is the one on `main`. Anything unproven (a pull request that was
-behind `main`, a fork's pull request, a re-run still going) runs the full suite as before. The proof and its run id
-are in the job log and summary.
+Tree equality also means the workflow that wrote the artifact is the one on `main`. Anything unproven (a pull
+request that was behind `main`, a fork's pull request, an expired artifact) runs the full suite as before. The
+proof and its run id are in the job log and summary.
 
 ## 5. Turbo remote cache (infra pending)
 
@@ -127,16 +138,22 @@ code can read every repository secret.
 | Run | Credential | Turbo |
 | --- | --- | --- |
 | Pull request | `TURBO_READ_TOKEN` (repository secret); the server must refuse every write with it | `TURBO_CACHE=local:rw,remote:r` |
-| Push to `main` / `integrate/**` | a short-lived write token, traded for the job's GitHub OIDC token | `local:rw,remote:rw` |
+| Push to `main` / `integrate/launch` | a short-lived write token, traded for the job's GitHub OIDC token | `local:rw,remote:rw` |
+| Push to another `integrate/*` branch | `TURBO_READ_TOKEN` (the exchange is refused) | `local:rw,remote:r` |
 | Anything unset | none | local cache only (a no-op until the infra exists) |
 
 The write exchange: the job (permission `id-token: write`) requests an OIDC token with audience `turbo-cache` and
 sends it as `Authorization: Bearer <jwt>` to `POST $TURBO_API/ci/token`, which answers `{"token": "<write token>"}`.
 The server must verify the JWT against GitHub's issuer (`https://token.actions.githubusercontent.com`, its JWKS),
-`aud == "turbo-cache"`, `repository == "figentra/academorix-legacy"`, `event_name == "push"` and `ref` equal to
-`refs/heads/main` or starting with `refs/heads/integrate/`, then mint a write token valid for at most 2 hours. A
-pull request's OIDC token carries `event_name: pull_request` and `ref: refs/pull/<n>/merge`, so it never gets one.
-If the exchange fails the push reads only.
+`aud == "turbo-cache"`, `repository == "figentra/academorix-legacy"`, `event_name == "push"`, `ref` exactly
+`refs/heads/main` or `refs/heads/integrate/launch` (no other integrate branch), and `job_workflow_ref` exactly
+`figentra/academorix-legacy/.github/workflows/ci.yml@<that ref>`, then mint a write token valid for at most 2
+hours. A pull request's OIDC token carries `event_name: pull_request` and `ref: refs/pull/<n>/merge`, so it never
+gets one; nor does a push to any other branch. If the exchange fails the push reads only.
+
+Future requirement: once the plan enforces branch protection (GitHub Team), also require `ref_protected == "true"`.
+Today the claim is `"false"` for every branch, and because nothing stops a direct push to `main` (see the top),
+the write token is only as safe as the discipline that keeps `main` and `integrate/launch` reviewed.
 
 Stack for the CDK app on `feat/infra-platform` (account and region per the data-residency rule: `me-central-1`):
 

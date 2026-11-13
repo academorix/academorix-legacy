@@ -10,13 +10,15 @@
 #   pull_request into main     → verify EVERYTHING.
 #   push to main or integrate/** → verify EVERYTHING, on a GitHub-hosted runner (ubuntu-latest, or the
 #                               larger runner named in the repository variable CI_RUNNER).
-# "verify" is a required check; backend.yml's staging deploy waits for it on the commit it rolls out.
+# "verify" is the gate check (listed as required in main's ruleset, which GitHub Free does NOT enforce
+# on this private repo: never merge on red); backend.yml's staging deploy waits for it on the commit
+# it rolls out.
 #
 # Turbo remote cache (docs/runbooks/ci.md §5): our own S3-backed cache server in our AWS account, used
 # only when TURBO_API and TURBO_TEAM are set (repository secrets, synced from Infisical /ci); until
 # then the local cache below is the only one. Pull requests read with TURBO_READ_TOKEN (read-only on
-# the server) and hold no write credential; a push to main or integrate/** trades its GitHub OIDC
-# token for a short-lived write token.
+# the server) and hold no write credential; a push to main or integrate/launch (exactly) trades its
+# GitHub OIDC token for a short-lived write token.
 #
 # The platform's reusable gate (figentra/platform gate.yml@v1) is pinned to GitHub-hosted
 # ubuntu-24.04 and stopped at `figentra validate`; `pnpm ci:gate` still runs it by hand.
@@ -83,9 +85,10 @@ jobs:
           echo "::notice::verify: the workspaces this pull request affects (turbo --affected against HEAD^1)"
       # Turbo remote cache (docs/runbooks/ci.md §5), a no-op until TURBO_API and TURBO_TEAM exist.
       # No write credential ever reaches a pull request: pull requests read with TURBO_READ_TOKEN,
-      # which the server only lets read. A push to main or integrate/** trades this job's GitHub OIDC
-      # token (audience turbo-cache) for a short-lived write token at $TURBO_API/ci/token; the server
-      # grants it only for event_name push on those refs of this repository.
+      # which the server only lets read. A push trades this job's GitHub OIDC token (audience
+      # turbo-cache) for a short-lived write token at $TURBO_API/ci/token; the server grants it only for
+      # event_name push, ref exactly refs/heads/main or refs/heads/integrate/launch, and
+      # job_workflow_ref pinned to this file on that ref (docs/runbooks/ci.md §5). Any other push reads.
       - name: Turbo remote cache (when configured)
         env:
           API: ${{ secrets.TURBO_API }}

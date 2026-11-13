@@ -14,9 +14,15 @@ export interface ThemeStorage {
   /** The academy the pre-paint script paints for (null = none signed in). */
   setActive(tenantId: string | null): void;
   active(): string | null;
+  /**
+   * Forget every academy's stored theme and the active pointer (sign-out: on a shared machine a
+   * stored theme is another academy's brand). Never touches the member's mode preference.
+   */
+  clearAll(): void;
 }
 
-type KV = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+type KV = Pick<Storage, "getItem" | "setItem" | "removeItem"> &
+  Partial<Pick<Storage, "key" | "length">>;
 
 const safeStorage = (): KV | null => {
   try {
@@ -50,5 +56,21 @@ export function createThemeStorage(prefix: string, kv: KV | null = safeStorage()
     setActive: (id) =>
       attempt(() => (id ? kv!.setItem(activeKey, id) : kv!.removeItem(activeKey)), undefined),
     active: () => attempt(() => kv!.getItem(activeKey), null),
+    clearAll: () =>
+      attempt(() => {
+        const own = `${prefix}.theme.`;
+        const doomed: string[] = [activeKey];
+        // Without key enumeration (a minimal store) only the active academy's record is known.
+        if (kv!.key && typeof kv!.length === "number")
+          for (let i = 0; i < kv!.length; i++) {
+            const k = kv!.key(i);
+            if (k && k.startsWith(own)) doomed.push(k);
+          }
+        else {
+          const id = kv!.getItem(activeKey);
+          if (id) doomed.push(themeKey(id));
+        }
+        for (const k of doomed) kv!.removeItem(k);
+      }, undefined),
   };
 }

@@ -171,6 +171,10 @@ In Infisical `/apps/mobile` (`staging` values) set `EXPO_PUBLIC_API_URL=https://
 then use the UAE staging API. The app's defaults (`apps/mobile/lib/console-url.ts`, `site-url.ts`)
 already say `academorix.online`.
 
+Staging smoke runs (`docs/standards/release-smoke-checklist.md`) take their hosts from the shell:
+`SMOKE_WEB_URL=https://academorix.online`, `SMOKE_CONSOLE_URL=https://app.academorix.online`,
+`SMOKE_API_URL=https://api.academorix.online`.
+
 ### 4.7 Order
 
 1. §4.1 DNS + §4.2 step 1 (custom domain), §4.3 token, §4.4 environments, then merge this change.

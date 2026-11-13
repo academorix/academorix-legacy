@@ -1,11 +1,12 @@
 import type { RegistrationId } from "@academorix/domain";
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
+import { withIdempotencyKey, type EndpointSpec } from "../endpoint-registry";
 import { putWithProgress, type PutBytes } from "../files";
-import { newIdempotencyKey } from "../idempotency";
 import type { TrialVideoApi, TrialVideoSessionId, TrialVideoSlot } from "../trial-video";
 import type { TrialCandidateId, TrialSlotId } from "../trials";
 import { useApi } from "./api-context";
+import { useEndpointMutation } from "./endpoint-hooks";
 
 /*
  * Trial-day assessment hooks (video.trialDay). Every key sits under "trial-video". The screens
@@ -20,10 +21,12 @@ export const trialVideoKeys = {
   settings: () => ["trial-video", "settings"] as const,
 };
 
-const refresh = (qc: QueryClient) =>
-  Promise.all(
-    ["trial-video", "trials", "audit"].map((r) => qc.invalidateQueries({ queryKey: [r] })),
-  );
+/** A trial-video write refreshes the video page, the trial board and the audit log (once settled). */
+const trialVideoWrite: EndpointSpec = {
+  resource: "trial-video",
+  op: "action",
+  invalidates: ["trial-video", "trials", "audit"],
+};
 
 /** Still being analysed: poll until it settles. */
 const settling = (s: TrialVideoSlot | undefined) => s?.session?.status === "analysing";
@@ -65,9 +68,9 @@ export const useTrialVideoSettings = (enabled = true) => {
   });
 };
 
-type Keyed<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
 type Input<K extends keyof TrialVideoApi> = Parameters<TrialVideoApi[K]>[0];
 
+/** Idempotency key added by the runtime; reuse `idempotencyKey` to retry one intent. */
 function useTrialVideoWrite<
   K extends
     | "createTrialVideo"
@@ -76,16 +79,13 @@ function useTrialVideoWrite<
     | "deleteTrialVideo"
     | "saveTrialVideoSettings",
 >(method: K) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: Keyed<Input<K>>) =>
-      (api[method] as (a: Input<K>) => ReturnType<TrialVideoApi[K]>)({
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      } as Input<K>) as Promise<Awaited<ReturnType<TrialVideoApi[K]>>>,
-    onSettled: () => refresh(qc),
-  });
+  return useEndpointMutation(
+    trialVideoWrite,
+    (api, input: Input<K>) =>
+      (api[method] as (a: Input<K>) => ReturnType<TrialVideoApi[K]>)(input) as Promise<
+        Awaited<ReturnType<TrialVideoApi[K]>>
+      >,
+  );
 }
 
 export const useCreateTrialVideo = () => useTrialVideoWrite("createTrialVideo");
@@ -99,19 +99,22 @@ export const useSaveTrialVideoSettings = () => useTrialVideoWrite("saveTrialVide
  * with progress), then `trialVideoUploaded` starts the analysis. One idempotency key per intent.
  */
 export const useUploadTrialVideo = (opts: { put?: PutBytes } = {}) => {
-  const api = useApi();
-  const qc = useQueryClient();
   const put = opts.put ?? putWithProgress;
-  return useMutation({
-    mutationFn: async (input: {
-      id: TrialVideoSessionId;
-      file: Blob & { name: string; type: string };
-      onProgress?: (fraction: number) => void;
-      signal?: AbortSignal;
-    }) => {
+  return useEndpointMutation(
+    trialVideoWrite,
+    async (
+      api,
+      input: {
+        id: TrialVideoSessionId;
+        file: Blob & { name: string; type: string };
+        onProgress?: (fraction: number) => void;
+        signal?: AbortSignal;
+        idempotencyKey: string;
+      },
+    ) => {
       const mime = input.file.type || "video/mp4";
       const up = await api.requestTrialVideoUpload({
-        idempotencyKey: newIdempotencyKey(),
+        idempotencyKey: input.idempotencyKey,
         id: input.id,
         name: input.file.name,
         mime,
@@ -126,10 +129,9 @@ export const useUploadTrialVideo = (opts: { put?: PutBytes } = {}) => {
         });
         sent += p.sizeBytes;
       }
-      return api.trialVideoUploaded({ idempotencyKey: newIdempotencyKey(), id: input.id });
+      return api.trialVideoUploaded(withIdempotencyKey({ id: input.id }));
     },
-    onSettled: () => refresh(qc),
-  });
+  );
 };
 
 /** A five-minute signed link per press (not cached: it expires). */

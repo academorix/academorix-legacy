@@ -1,9 +1,10 @@
 import type { Id } from "@academorix/domain";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
+import type { EndpointSpec } from "../endpoint-registry";
 import type { HighlightsApi } from "../highlights";
-import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
+import { useEndpointMutation } from "./endpoint-hooks";
 
 /*
  * Player highlight reel hooks (video.highlights). Every key sits under "highlights". The screens
@@ -49,22 +50,25 @@ export const useFixtureHighlights = (fixtureId: Id<"fixture"> | undefined, enabl
   });
 };
 
-type Keyed<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
 type Input<K extends keyof HighlightsApi> = Parameters<HighlightsApi[K]>[0];
+
+/** A reel write: idempotency key added by the runtime; every "highlights" read refreshes. */
+const highlightWrite: EndpointSpec = {
+  resource: "highlights",
+  op: "action",
+  invalidates: ["highlights"],
+};
 
 function useHighlightWrite<K extends "cutMatchHighlights" | "approveHighlight" | "rejectHighlight">(
   method: K,
 ) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: Keyed<Input<K>>) =>
-      (api[method] as (a: Input<K>) => ReturnType<HighlightsApi[K]>)({
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      } as Input<K>) as Promise<Awaited<ReturnType<HighlightsApi[K]>>>,
-    onSettled: () => qc.invalidateQueries({ queryKey: ["highlights"] }),
-  });
+  return useEndpointMutation(
+    highlightWrite,
+    (api, input: Input<K>) =>
+      (api[method] as (a: Input<K>) => ReturnType<HighlightsApi[K]>)(input) as Promise<
+        Awaited<ReturnType<HighlightsApi[K]>>
+      >,
+  );
 }
 
 export const useCutMatchHighlights = () => useHighlightWrite("cutMatchHighlights");

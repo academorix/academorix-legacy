@@ -1,10 +1,11 @@
 import type { Id } from "@academorix/domain";
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
+import { withIdempotencyKey, type EndpointSpec } from "../endpoint-registry";
 import { putWithProgress, type PutBytes } from "../files";
-import { newIdempotencyKey } from "../idempotency";
 import type { SkillChallengeDetail, SkillsApi } from "../skills";
 import { useApi } from "./api-context";
+import { useEndpointMutation } from "./endpoint-hooks";
 
 /*
  * Skills challenge hooks (AI scope wave 2). Every key sits under "skills". The screens using them
@@ -18,8 +19,12 @@ export const skillsKeys = {
   challenge: (id: string) => ["skills", "challenge", id] as const,
 };
 
-const refresh = (qc: QueryClient, ...roots: string[]) =>
-  Promise.all(["skills", ...roots].map((r) => qc.invalidateQueries({ queryKey: [r] })));
+/** A skills write: refreshes every "skills" read, and the given roots too (once settled). */
+const skillsWrite = (...roots: string[]): EndpointSpec => ({
+  resource: "skills",
+  op: "action",
+  invalidates: ["skills", ...roots],
+});
 
 /** An attempt is still being scored: poll the challenge until it settles. */
 const settling = (d: SkillChallengeDetail | undefined) =>
@@ -50,8 +55,7 @@ export const useSkillChallenge = (id: Id<"skillChallenge"> | undefined, enabled 
   });
 };
 
-// --- writes (idempotency key added here; reuse `idempotencyKey` to retry one intent) ---
-type Keyed<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
+// --- writes (idempotency key added by the runtime; reuse `idempotencyKey` to retry one intent) ---
 type Input<K extends keyof SkillsApi> = Parameters<SkillsApi[K]>[0];
 
 function useSkillsWrite<
@@ -62,16 +66,13 @@ function useSkillsWrite<
     | "reviewSkillAttempt"
     | "deleteSkillAttempt",
 >(method: K, roots: readonly string[] = []) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: Keyed<Input<K>>) =>
-      (api[method] as (a: Input<K>) => ReturnType<SkillsApi[K]>)({
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      } as Input<K>) as Promise<Awaited<ReturnType<SkillsApi[K]>>>,
-    onSettled: () => refresh(qc, ...roots),
-  });
+  return useEndpointMutation(
+    skillsWrite(...roots),
+    (api, input: Input<K>) =>
+      (api[method] as (a: Input<K>) => ReturnType<SkillsApi[K]>)(input) as Promise<
+        Awaited<ReturnType<SkillsApi[K]>>
+      >,
+  );
 }
 
 export const useCreateSkillChallenge = () => useSkillsWrite("createSkillChallenge");
@@ -88,32 +89,36 @@ export const useDeleteSkillAttempt = () =>
  * single-use URL, with progress), then `skillUploaded` scores it. One idempotency key per call.
  */
 export const useRecordSkillAttempt = (opts: { put?: PutBytes } = {}) => {
-  const api = useApi();
-  const qc = useQueryClient();
   const put = opts.put ?? putWithProgress;
-  return useMutation({
-    mutationFn: async (input: {
-      challengeId: Id<"skillChallenge">;
-      athleteId: Id<"athlete">;
-      file: Blob & { name: string; type: string };
-      durationS: number;
-      onProgress?: (fraction: number) => void;
-      signal?: AbortSignal;
-    }) => {
+  return useEndpointMutation(
+    skillsWrite("athlete", "development"),
+    async (
+      api,
+      input: {
+        challengeId: Id<"skillChallenge">;
+        athleteId: Id<"athlete">;
+        file: Blob & { name: string; type: string };
+        durationS: number;
+        onProgress?: (fraction: number) => void;
+        signal?: AbortSignal;
+        idempotencyKey: string;
+      },
+    ) => {
       const mime = input.file.type || "video/mp4";
       const attempt = await api.startSkillAttempt({
-        idempotencyKey: newIdempotencyKey(),
+        idempotencyKey: input.idempotencyKey,
         id: input.challengeId,
         athleteId: input.athleteId,
       });
-      const up = await api.requestSkillUpload({
-        idempotencyKey: newIdempotencyKey(),
-        id: attempt.id,
-        name: input.file.name,
-        mime,
-        sizeBytes: input.file.size,
-        durationS: input.durationS,
-      });
+      const up = await api.requestSkillUpload(
+        withIdempotencyKey({
+          id: attempt.id,
+          name: input.file.name,
+          mime,
+          sizeBytes: input.file.size,
+          durationS: input.durationS,
+        }),
+      );
       let sent = 0;
       for (const p of up.parts) {
         const start = (p.partNumber - 1) * up.partSize;
@@ -123,8 +128,7 @@ export const useRecordSkillAttempt = (opts: { put?: PutBytes } = {}) => {
         });
         sent += p.sizeBytes;
       }
-      return api.skillUploaded({ idempotencyKey: newIdempotencyKey(), id: attempt.id });
+      return api.skillUploaded(withIdempotencyKey({ id: attempt.id }));
     },
-    onSettled: () => refresh(qc, "athlete", "development"),
-  });
+  );
 };

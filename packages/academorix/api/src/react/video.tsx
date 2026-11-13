@@ -1,10 +1,11 @@
 import type { Id } from "@academorix/domain";
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
+import { withIdempotencyKey, type EndpointSpec } from "../endpoint-registry";
 import { putWithProgress, type PutBytes } from "../files";
-import { newIdempotencyKey } from "../idempotency";
 import type { VideoAnalysisApi, VideoMatchView } from "../video";
 import { useApi } from "./api-context";
+import { useEndpointMutation } from "./endpoint-hooks";
 
 /*
  * Video analysis hooks (phase 5a, ADR 0041). Every key sits under "video". The screens using them
@@ -33,8 +34,12 @@ export const useMyVideoJobs = (enabled = true) => {
   });
 };
 
-const refresh = (qc: QueryClient, ...roots: string[]) =>
-  Promise.all(["video", ...roots].map((r) => qc.invalidateQueries({ queryKey: [r] })));
+/** A video write: refreshes every "video" read, and the given roots too (once settled). */
+const videoWrite = (...roots: string[]): EndpointSpec => ({
+  resource: "video",
+  op: "action",
+  invalidates: ["video", ...roots],
+});
 
 /** Still being analysed: poll the match until the job settles. */
 const settling = (m: VideoMatchView | undefined) => m?.status === "processing";
@@ -107,8 +112,7 @@ export const useMatchMoment = (
   });
 };
 
-// --- writes (idempotency key added here; reuse `idempotencyKey` to retry one intent) ---
-type Keyed<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
+// --- writes (idempotency key added by the runtime; reuse `idempotencyKey` to retry one intent) ---
 type Input<K extends keyof VideoAnalysisApi> = Parameters<VideoAnalysisApi[K]>[0];
 
 function useVideoWrite<
@@ -120,16 +124,13 @@ function useVideoWrite<
     | "setMatchCalibration"
     | "openMomentInStudio",
 >(method: K, roots: readonly string[] = []) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: Keyed<Input<K>>) =>
-      (api[method] as (a: Input<K>) => ReturnType<VideoAnalysisApi[K]>)({
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      } as Input<K>) as Promise<Awaited<ReturnType<VideoAnalysisApi[K]>>>,
-    onSettled: () => refresh(qc, ...roots),
-  });
+  return useEndpointMutation(
+    videoWrite(...roots),
+    (api, input: Input<K>) =>
+      (api[method] as (a: Input<K>) => ReturnType<VideoAnalysisApi[K]>)(input) as Promise<
+        Awaited<ReturnType<VideoAnalysisApi[K]>>
+      >,
+  );
 }
 
 export const useCreateVideoMatch = () => useVideoWrite("createVideoMatch");
@@ -147,19 +148,22 @@ export const useOpenMomentInStudio = () => useVideoWrite("openMomentInStudio", [
  * with progress), then `matchUploaded` starts the analysis. One idempotency key per intent.
  */
 export const useUploadMatchVideo = (opts: { put?: PutBytes } = {}) => {
-  const api = useApi();
-  const qc = useQueryClient();
   const put = opts.put ?? putWithProgress;
-  return useMutation({
-    mutationFn: async (input: {
-      id: Id<"videoMatch">;
-      file: Blob & { name: string; type: string };
-      onProgress?: (fraction: number) => void;
-      signal?: AbortSignal;
-    }) => {
+  return useEndpointMutation(
+    videoWrite(),
+    async (
+      api,
+      input: {
+        id: Id<"videoMatch">;
+        file: Blob & { name: string; type: string };
+        onProgress?: (fraction: number) => void;
+        signal?: AbortSignal;
+        idempotencyKey: string;
+      },
+    ) => {
       const mime = input.file.type || "video/mp4";
       const up = await api.requestMatchUpload({
-        idempotencyKey: newIdempotencyKey(),
+        idempotencyKey: input.idempotencyKey,
         id: input.id,
         name: input.file.name,
         mime,
@@ -174,8 +178,7 @@ export const useUploadMatchVideo = (opts: { put?: PutBytes } = {}) => {
         });
         sent += p.sizeBytes;
       }
-      return api.matchUploaded({ idempotencyKey: newIdempotencyKey(), id: input.id });
+      return api.matchUploaded(withIdempotencyKey({ id: input.id }));
     },
-    onSettled: () => refresh(qc),
-  });
+  );
 };

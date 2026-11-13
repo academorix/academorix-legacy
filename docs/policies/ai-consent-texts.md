@@ -660,6 +660,30 @@ asked again. A refusal or withdrawal never needs the text and is always accepted
 - Инструкция для сотрудников: Прочитайте этот текст родителю или дайте его прочитать, затем запишите
   ответ. (Для взрослого: … кандидату …)
 
+### B11. Skills challenges (guardian; an athlete from 18 decides for themselves)
+
+A Consent Centre kind of its own, key `skills_challenges` (DPIA section 16), added 2026-11-13 after
+the safety review: B1 speaks of cameras at the field with no sound and B3 says the system never gives
+a child a score or rank, so neither covers a phone clip filmed at home, the sound it picks up, or a
+team leaderboard. Opt-in: no decision means no. A child also needs `video`; an adult decides alone. A
+first name on the leaderboard still needs `leaderboard_name` and the academy's "show names" setting.
+The live text is `CONSENT_CENTER_LABELS.skills_challenges` and `mobile.safety.consentKind.skills_challenges.*`.
+
+**English**
+
+- Label: Skills challenges
+- Description: You may film your child doing a skills challenge their coach sets, such as keep-ups, on your own phone, up to 60 seconds each. The clip may pick up sound and your home in the background. Only a count or time is measured, from your child's movement and the ball, never by face or voice. Your child's coaches see every result. Teammates' families see your child's score only as an anonymous rank on the team leaderboard, with a first name only if you also allow "Name on skills leaderboards". Clips are stored only in the UAE; if they are processed in Ireland (EU), nothing is kept there. Clips are deleted within 30 days.
+
+**Arabic (DRAFT for native read)**
+
+- التسمية: تحديات المهارات
+- الوصف: يمكنك تصوير طفلك على هاتفك وهو يؤدي تحدّي مهارات يحدّده مدرّبه، مثل تنطيط الكرة، لمدة تصل إلى ٦٠ ثانية في كل مرة. قد يلتقط المقطع الصوت وخلفية منزلك. لا يُقاس إلا العدد أو الوقت، من حركة طفلك والكرة، ولا يُتعرَّف عليه أبداً من الوجه أو الصوت. يرى مدرّبو طفلك كل نتيجة. وترى عائلات زملائه نتيجة طفلك فقط كترتيب مجهول الاسم في لوحة صدارة الفريق، ولا يظهر اسمه الأول إلا إذا سمحت أيضاً بـ«الاسم في لوحات صدارة المهارات». تُخزَّن المقاطع في الإمارات فقط، وإذا عُولِجت في أيرلندا (الاتحاد الأوروبي) فلا يُحتفَظ بشيء منها هناك. وتُحذف المقاطع خلال ٣٠ يوماً.
+
+**Russian (DRAFT for native read)**
+
+- Название: Челленджи по навыкам
+- Описание: Вы можете снимать на свой телефон, как ребёнок выполняет челлендж, заданный тренером (например, чеканку), — до 60 секунд за раз. В клип могут попасть звук и обстановка вашего дома. Измеряется только количество или время — по движениям ребёнка и мячу, никогда по лицу или голосу. Тренеры ребёнка видят каждый результат. Семьи товарищей по команде видят результат вашего ребёнка только как анонимное место в таблице лидеров команды, а имя — только если вы также разрешите «Имя в таблицах лидеров по навыкам». Клипы хранятся только в ОАЭ; если их обрабатывают в Ирландии (ЕС), там ничего не сохраняется. Клипы удаляются в течение 30 дней.
+
 ---
 
 ## Part C. On-device dictation (new, not built)

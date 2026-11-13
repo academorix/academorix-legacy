@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "d3ylgb";
+export const SETTINGS_REGISTRY_FINGERPRINT = "19wsf3p";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -269,6 +269,8 @@ export type SettingKey =
   | "security.password.minLength"
   | "security.session.maxAgeHours"
   | "security.staff.requireVerifiedIdentity"
+  | "skills.clips.retentionDays"
+  | "skills.leaderboard.showNames"
   | "stories.autoPublishScoreCards"
   | "studio.eventMaps.purge.enabled"
   | "studio.eventMaps.retentionMonths"
@@ -554,6 +556,8 @@ export interface SettingValues {
   "security.password.minLength": number;
   "security.session.maxAgeHours": number;
   "security.staff.requireVerifiedIdentity": boolean;
+  "skills.clips.retentionDays": number;
+  "skills.leaderboard.showNames": boolean;
   "stories.autoPublishScoreCards": boolean;
   "studio.eventMaps.purge.enabled": boolean;
   "studio.eventMaps.retentionMonths": number;
@@ -10548,6 +10552,78 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "skills.clips.retentionDays": {
+    "key": "skills.clips.retentionDays",
+    "module": "video-analysis",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.skills.clips.retentionDays",
+    "description": "setting.skills.clips.retentionDays.description",
+    "keywords": [
+      "skills",
+      "clip",
+      "video",
+      "retention",
+      "delete"
+    ],
+    "page": "privacy",
+    "group": "skills",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 30,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "skills.leaderboard.showNames": {
+    "key": "skills.leaderboard.showNames",
+    "module": "video-analysis",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.skills.leaderboard.showNames",
+    "description": "setting.skills.leaderboard.showNames.description",
+    "keywords": [
+      "skills",
+      "challenge",
+      "leaderboard",
+      "names",
+      "privacy"
+    ],
+    "page": "privacy",
+    "group": "skills",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "stories.autoPublishScoreCards": {
     "key": "stories.autoPublishScoreCards",
     "module": "assistant",
@@ -12154,6 +12230,13 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "retention.audit.years",
           "retention.ai.usageMonths"
         ]
+      },
+      {
+        "id": "skills",
+        "keys": [
+          "skills.leaderboard.showNames",
+          "skills.clips.retentionDays"
+        ]
       }
     ]
   },
@@ -12886,6 +12969,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.session.maxAgeHours.description",
   "setting.security.staff.requireVerifiedIdentity",
   "setting.security.staff.requireVerifiedIdentity.description",
+  "setting.skills.clips.retentionDays",
+  "setting.skills.clips.retentionDays.description",
+  "setting.skills.leaderboard.showNames",
+  "setting.skills.leaderboard.showNames.description",
   "setting.stories.autoPublishScoreCards",
   "setting.stories.autoPublishScoreCards.description",
   "setting.studio.eventMaps.purge.enabled",

@@ -456,6 +456,9 @@ export * from "./highlights";
 // --- trial-day assessment from video (video.trialDay: registration reviewers only) ----------
 export * from "./trial-video";
 
+// --- skills challenges (AI scope wave 2: phone clips counted by the video worker) ------------
+export * from "./skills";
+
 // --- gate check-in credentials (bands / cards / QR at a gate, row 2.42) ---------------
 export * from "./gate-credentials";
 export * from "./verification";

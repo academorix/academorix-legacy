@@ -1,8 +1,10 @@
-import { competition, config, safety } from "~encore/clients";
+import { AI_NOTICE_VERSION } from "@academorix/domain";
+import { ai, competition, config, development, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
 import { draftFor, world, type World } from "../../academy/competition/test-world";
+import { seedGuardian } from "../development/test-world";
 
 /*
  * Test world for video-analysis' `encore test` suites (never called by service code): the
@@ -41,9 +43,25 @@ export async function setTenantFlag(
 
 const dob = (age: number) => `${new Date().getUTCFullYear() - age}-01-15`;
 
+/** The academy's AI switch and monthly cap (GPU jobs are admitted against them). */
+export async function setAi(w: World, enabled: boolean, monthlyCap: number | null): Promise<void> {
+  await ai.updateAiSettings(
+    {
+      idempotencyKey: idem(),
+      acceptedNotice: AI_NOTICE_VERSION,
+      enabled,
+      provider: "anthropic",
+      monthlyCap,
+    },
+    { authData: w.owner },
+  );
+}
+
 export async function videoWorld(label: string): Promise<VideoWorld> {
   const w = await world(label);
   const o = { authData: w.owner };
+  // GPU jobs need the academy's AI on (ai.admitExternal); no cap.
+  await setAi(w, true, null);
   const p = w.u10.athletes;
   // The competition world builds its teams with their scope path; its `World` type leaves it out.
   const u10 = w.u10 as World["u10"] & { path: string };
@@ -102,4 +120,45 @@ export async function videoWorld(label: string): Promise<VideoWorld> {
     operator: operatorAuth(),
     p,
   };
+}
+
+/*
+ * Skills challenges (AI scope wave 2): the video world plus development's read model of who is
+ * whose — the guardians linked to their children and P2 as an adult with their own login. G3 and
+ * G4 agreed to skills challenges for P3 and P4 (the video world gave them `video` already); P2,
+ * the adult, has only the field-camera `video_analysis` consent until a test agrees for them. G3
+ * also agreed to P3's first name on leaderboards; nobody else did.
+ */
+export type SkillsWorld = VideoWorld;
+
+export async function skillsWorld(label: string): Promise<SkillsWorld> {
+  const w = await videoWorld(label);
+  const link = (who: AuthData, athleteId: string) =>
+    seedGuardian({ tenantId: w.tenantId, userId: who.userID, athleteId, linked: true });
+  await link(w.guardian, w.p[0]!);
+  await link(w.g3, w.p[3]!);
+  await link(w.g4, w.p[4]!);
+  await development.syncAthlete({
+    tenantId: w.tenantId,
+    athlete: {
+      id: w.p[2]!,
+      firstName: "P2",
+      lastName: "U10Boys",
+      dateOfBirth: dob(20),
+      selfUserId: w.adult.userID,
+    },
+  });
+  for (const [who, athleteId] of [
+    [w.g3, w.p[3]!],
+    [w.g4, w.p[4]!],
+  ] as const)
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId, kind: "skills_challenges", granted: true },
+      { authData: who },
+    );
+  await safety.setConsent(
+    { idempotencyKey: idem(), athleteId: w.p[3]!, kind: "leaderboard_name", granted: true },
+    { authData: w.g3 },
+  );
+  return w;
 }

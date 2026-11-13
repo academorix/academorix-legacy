@@ -24,6 +24,28 @@ licence (`docs/adr/0042-object-detector-licence.md`).
 | Events | `worker/stages/events.py` | rules: sprints, passes, possession, shots | the same rules with the sport's thresholds from the job spec |
 | Metrics | `worker/stages/metrics.py`, `stats.py` | distance, high-speed distance, top speed, counts | plus minutes on the pitch, involvements and a heat map; paths smoothed over one second first |
 
+## Skills challenges (`worker/skills/`, AI scope wave 2)
+
+A second, separate job for one player and one ball in a phone clip of up to 60 s
+(`python -m worker.skills.run --job job.json`): `sources.py` turns the clip into keypoints
+(`FixtureSource` reads a recorded `KeypointClip`; `RtmposeSource` — ffmpeg decode, RTMPose COCO-17
+keypoints via rtmlib / onnxruntime, the Apache-2.0 ball detector from ADR 0042 — refuses until the
+video DPIA section 16 is signed), `counters.py` counts keep-ups (the longest run of touches between
+drops), bounces and wall passes inside the window, or times the cone dribble line to line, in body
+heights so the rules hold at any size, and `schema.py` mirrors `SkillResultV1`
+(`packages/academorix/domain/src/video/skills.ts`). Keypoints never leave the job; the result is a
+number, a confidence, the counted moments and the doubt flags. Tests run on the recorded keypoint
+clips in `tests/fixtures/skills/` (scripted movements with seeded noise; `make_fixtures.py`
+regenerates them) — no video and no model. Weights, when they exist, live under
+`~/.cache/academorix/video-models`, never in the repository.
+
+Regenerate the shared skills fixture after a deliberate change:
+
+```bash
+.venv/bin/python -m worker.skills.run --job <a job naming tests/fixtures/skills/keepups.json> \
+  --out ../../packages/academorix/domain/src/video/fixtures/skill-result-v1.json
+```
+
 ## Rules
 
 - **No face recognition.** No face crops, no appearance embeddings, no photos. Identity is shirt
@@ -40,6 +62,7 @@ licence (`docs/adr/0042-object-detector-licence.md`).
 | numpy | BSD-3-Clause |
 | pydantic | MIT |
 | pytest (tests) | MIT |
+| RTMPose via rtmlib + onnxruntime (skills, production only; not installed yet) | Apache-2.0 / MIT |
 
 The real pipeline adds `requirements-ml.txt` (pinned; installed only into the local venv, never in CI):
 

@@ -2,10 +2,22 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
+import {
+  AI_CAP_REACHED,
+  AI_OFF,
+  AI_PLATFORM_OFF,
+  creditSource,
+  legacyOf,
+  currentPlan,
+  monthUsed,
+  platformAiOn,
+  topUpRemaining,
+} from "./api";
 import { creditsOf } from "./credits";
-import { AiExternalUsageRow } from "./entities";
+import { AiExternalUsageRow, AiSettingsRow } from "./entities";
 import { getOrm } from "./orm";
+import { aiConfig, aiRuns } from "./settings-read";
 import { gpuCostMicros } from "./prices";
 
 /*
@@ -16,9 +28,45 @@ import { gpuCostMicros } from "./prices";
  *
  * Credits come from cost like a question's (credits.ts `creditsOf`: cost ÷ 10,000 micro-US$,
  * rounded, at least 1 once any GPU second ran). GPU work needs a GPU price in the table in force
- * (prices.ts): without one it is refused, so nothing GPU-metered runs unpriced. It never counts as
- * a question against the monthly call cap (its own table, migration 6).
+ * (prices.ts): without one it is refused, so nothing GPU-metered runs unpriced. Its credits are
+ * not questions, but they count toward the academy's monthly credits (`monthUsed`): the cap and
+ * the plan allowance hold for GPU work and model calls alike.
+ *
+ * ai.admitExternal is asked BEFORE any GPU job starts (a match analysis, a skills attempt): the
+ * platform kill switch (`ai.engine`), the academy's AI switch, then the month's credits against the
+ * academy's own cap, the plan allowance and purchased top-ups (video DPIA section 7: "when the
+ * month's budget is used, new jobs wait for the next month or an owner top-up").
  */
+
+export interface ExternalAdmitWire {
+  ok: boolean;
+  /** Past the plan allowance: the job is paid from purchased credits. */
+  fromTopUp: boolean;
+}
+
+export const admitExternal = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/ai/admit-external" },
+  async (req: { capability: string }): Promise<ExternalAdmitWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!(EXTERNAL_CAPABILITIES as readonly string[]).includes(req.capability))
+        throw APIError.invalidArgument("unknown metered capability");
+      // Fails closed: an unreadable flag stops the job like an off one.
+      if (!(await platformAiOn()))
+        throw coded.failedPrecondition("ai_platform_off", AI_PLATFORM_OFF);
+      const { legacy, used } = await withTenant(await getOrm(), a, async (em) => ({
+        legacy: legacyOf(await em.findOne(AiSettingsRow, {})),
+        used: await monthUsed(em),
+      }));
+      // The academy's switch with the current AI notice accepted (as every model call).
+      const cfg = await aiConfig(a.tenantID, legacy);
+      if (!aiRuns(cfg)) throw coded.failedPrecondition("ai_off", AI_OFF);
+      const source = creditSource(await currentPlan(), cfg.monthlyCap, used);
+      if (source === "stop" || (source === "top_up" && (await topUpRemaining()) <= 0))
+        throw coded.resourceExhausted("ai_cap_reached", AI_CAP_REACHED);
+      return { ok: true, fromTopUp: source === "top_up" };
+    }),
+);
 
 /** Capabilities that may be metered here (a closed list). */
 export const EXTERNAL_CAPABILITIES = [

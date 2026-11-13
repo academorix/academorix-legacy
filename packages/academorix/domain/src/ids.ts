@@ -438,6 +438,11 @@ export const ID_PREFIX = {
   videoTrialAssessment: "vta",
   /** Video: one clip of a trialist's assessment (a window around one moment, everyone else blurred). */
   videoTrialClip: "vtc",
+  // --- skills challenges counted from a phone video (AI scope wave 2; video.skillsChallenges) ---
+  /** Skills: one challenge a coach set for a team (keep-ups, wall passes in 30 s, cone dribble …). */
+  skillChallenge: "skc",
+  /** Skills: one recorded attempt at a challenge (a short clip, its scoring and result). */
+  skillAttempt: "ska",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

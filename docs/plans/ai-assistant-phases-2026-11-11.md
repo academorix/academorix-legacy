@@ -936,6 +936,13 @@ Then: one test pass over everything, one independent safety review (the workflow
     `console.video.highlights.*` and `mobile.video.highlights.*` key.
   - AI scope wave 2, trial-day assessment from video (2026-11-13), ar + ru DRAFT for native read:
     every `console.trialVideo.*` key.
+  - AI scope wave 2, skills challenges (2026-11-12), ar + ru DRAFT for native read: every
+    `console.skills.*` and `mobile.skills.*` key, the settings `setting.skills.leaderboard.showNames`,
+    `setting.skills.clips.retentionDays` (each with `.description`) and `settingGroup.skills`, and the
+    consent kind `console.care.safety.kit.consentKind.leaderboard_name`,
+    `console.care.safety.kit.consentKindDescription.leaderboard_name`,
+    `mobile.safety.consentKind.leaderboard_name.{label,description}` (text from
+    `docs/policies/dpia-video-analysis.md` section 16, itself a draft).
 - Item 12 brand import UI: built on Settings → Branding in phase 4 s5 (`brand-import-card.tsx`); onboarding entry still left for the onboarding owner. Was: a "Import from website" entry point
   shown only while the operator flag is on, calling `useBrandImportPreview`, showing the proposal
   and saving kept fields through `useSaveTenantTheme` (copy a kept logo into the academy's own

@@ -436,6 +436,12 @@ const LadderCreate = named(competition, "LadderCreateRoute");
 const LadderDetail = named(competition, "LadderDetailRoute");
 // Player highlight reels (behind `video.highlights`): the coach's approval queue.
 const HighlightQueue = named(() => import("@/components/dashboard/video"), "HighlightQueueRoute");
+// Skills challenges (AI scope wave 2, behind `video.skillsChallenges`): the coach's view.
+const SkillsChallenges = named(
+  () => import("@/components/dashboard/video"),
+  "SkillsChallengesView",
+);
+const SkillChallenge = named(() => import("@/components/dashboard/video"), "SkillChallengeRoute");
 const StudioLineup = named(
   () => import("@/components/studio/lineup-builder"),
   "LineupBuilderRoute",
@@ -806,6 +812,14 @@ export const routes: RouteObject[] = [
               { path: "sessions/:sessionId", element: <TestSessionDrawer /> },
               { path: "athletes/:athleteId", element: <AthletePerformance /> },
             ],
+          },
+          {
+            path: "development/skills",
+            element: page("console.skills.title", <SkillsChallenges />),
+          },
+          {
+            path: "development/skills/:challengeId",
+            element: page("console.skills.title", <SkillChallenge />),
           },
           {
             path: "development/pathways",

@@ -359,6 +359,21 @@ describe("AI allowances flags (owner decision 2026-11-12, lane allowances)", () 
   });
 });
 
+describe("skills challenges flag (AI scope wave 2, w2-skills-challenges)", () => {
+  it("video.skillsChallenges is a tenant capability, off in development, staging and production", () => {
+    const def = (FLAG_CATALOGUE as Record<string, { kind: string; type: string }>)[
+      "video.skillsChallenges"
+    ];
+    expect([def?.kind, def?.type]).toEqual(["capability", "boolean"]);
+    for (const env of ["development", "staging", "production"] as const)
+      expect((defaultFlags(env) as Record<string, unknown>)["video.skillsChallenges"]).toBe(false);
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.skillsChallenges", "tenant", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.skillsChallenges", "user", true)).toBe(
+      "not_overridable",
+    );
+  });
+});
+
 describe("business-type modules (decision D-1, row 2.49)", () => {
   it("a gym loses competition, progress, medical and safeguarding; keeps core and front desk", () => {
     const m = businessTypeModules("gym", MODULE_KEYS);

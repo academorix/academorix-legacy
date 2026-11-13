@@ -41,6 +41,7 @@ import { WEARABLES_ROUTES } from "./routes-wearables";
 import { VIDEO_ROUTES } from "./routes-video";
 import { HIGHLIGHT_ROUTES } from "./routes-highlights";
 import { TRIAL_VIDEO_ROUTES } from "./routes-trial-video";
+import { SKILLS_ROUTES } from "./routes-skills";
 import { VERIFICATION_ROUTES } from "./routes-verification";
 import { WORKFLOW_ROUTES } from "./routes-workflows";
 import { OCR_ROUTES } from "./routes-ocr";
@@ -1708,6 +1709,9 @@ export const HTTP_ROUTES: HttpRoutes = {
   // Trial-day assessment (video.trialDay): trial session video, consented trialists' clips and
   // stats for registration reviewers, five-minute clip links, retention (routes-trial-video.ts).
   ...TRIAL_VIDEO_ROUTES,
+
+  // Skills challenges (AI scope wave 2; video.skillsChallenges): teams, challenges, attempts.
+  ...SKILLS_ROUTES,
 
   // Finance: expenses (setup, list, submit, categories, recurring) and payroll (profiles,
   // preview, runs, adjustments, approve, export, paid). saveVendor / decide / pay stay above.

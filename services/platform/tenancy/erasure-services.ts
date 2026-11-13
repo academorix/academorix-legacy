@@ -40,6 +40,7 @@ export const ERASURE_SERVICES = [
   "support",
   "tenancy",
   "verification",
+  "video-analysis",
   "wallet",
   "wearables",
   "webhooks",

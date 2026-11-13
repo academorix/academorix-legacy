@@ -10,6 +10,7 @@ import {
 import { brandAssets, careFiles, variantKey } from "./bucket";
 import { VARIANTS } from "./derive";
 import { getOrm } from "./orm";
+import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
 
 /*
@@ -33,7 +34,7 @@ async function removeObjects(tenantId: string): Promise<number> {
   for (const row of keys) {
     const key = row.object_key;
     // A match video (video analysis) is stored in parts.
-    if (row.purpose === MATCH_VIDEO_PURPOSE)
+    if (row.purpose === MATCH_VIDEO_PURPOSE || row.purpose === SKILL_CLIP_PURPOSE)
       await videoStorage()
         .remove(key, Number(row.size_bytes), FAKE_PART_BYTES)
         .catch(() => undefined);

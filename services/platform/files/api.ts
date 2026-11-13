@@ -25,6 +25,7 @@ import { isReusable, reuseFingerprint, reuseSince, sha256Of } from "./reuse";
 import { dequeueScan, enqueueScan } from "./scan";
 import { isSanitizedSvg, MAX_SVG_BYTES, SVG_MIME } from "./svg-sanitize";
 import { issueUploadUrl } from "./upload";
+import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
 
 /** Highlight clips and reels (video.highlights): private, signed only through their owner. */
@@ -508,7 +509,9 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     // owner, video-analysis (`ownedFileUrl`), which checks the coach, the family and the consent
     // of everyone left visible on every read; never by the generic route, not even for its
     // uploader.
-    HIGHLIGHT_PURPOSES.has(f.purpose);
+    HIGHLIGHT_PURPOSES.has(f.purpose) ||
+    // A skills challenge clip is sealed the same way (only the worker reads it).
+    f.purpose === SKILL_CLIP_PURPOSE;
   return allowed && !sealed;
 }
 
@@ -676,7 +679,7 @@ export const removeOwnedFiles = api(
         });
         for (const f of rows) {
           // A match video is stored in parts (video-storage.ts).
-          if (f.purpose === MATCH_VIDEO_PURPOSE)
+          if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE)
             await videoStorage().remove(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
           await careFiles
             .remove(f.objectKey)

@@ -34,6 +34,7 @@ import {
 import { afterMatchApproved, removeMatchHighlights } from "./highlights";
 import { getOrm } from "./orm";
 import {
+  excludeUnlinked,
   identitiesWire,
   linkTrack,
   matchWire,
@@ -375,8 +376,10 @@ export const approveMatch = api(
           for (const t of linked) {
             const ath = t.athleteId as string;
             if (!consented.has(ath)) {
-              // Consent ended since the coach linked them: unlinked, nothing is shared.
-              await linkTrack(em, t, null, null);
+              // Consent ended since the coach linked them: unlinked, nothing is shared. The row is
+              // read in this transaction so the unlink is written with it.
+              const row = await em.findOneOrFail(VideoTrackIdentityRow, { id: t.id as never });
+              await linkTrack(em, row, null, null);
               continue;
             }
             const ms = await em.find(VideoPlayerMetricRow, {
@@ -397,6 +400,8 @@ export const approveMatch = api(
               });
           }
           await em.flush();
+          // Review is over: our tracks nobody consented for keep no number and no metrics.
+          await excludeUnlinked(em, await em.findOneOrFail(VideoMatchRow, { id: m.id as never }));
           return out;
         });
         if (athletes.length)

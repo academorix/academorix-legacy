@@ -1,5 +1,6 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION, aiCreditAllowance } from "@academorix/domain";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { config, tenancy } from "~encore/clients";
@@ -298,7 +299,7 @@ export function creditSource(
  * Purchased AI credits left; a tenancy failure counts as none (the plan allowance holds). With
  * token pricing on, tenancy first converts any old answer pack at 2.5 credits per answer.
  */
-async function topUpRemaining(tokenPriced = false): Promise<number> {
+export async function topUpRemaining(tokenPriced = false): Promise<number> {
   try {
     return (await tenancy.aiTopUpBalance(tokenPriced ? { tokenPriced } : {})).remaining;
   } catch {
@@ -307,7 +308,7 @@ async function topUpRemaining(tokenPriced = false): Promise<number> {
 }
 
 /** The caller's plan; a tenancy failure never blocks (as settings' plan gates do). */
-async function currentPlan(): Promise<string | null> {
+export async function currentPlan(): Promise<string | null> {
   try {
     return (await tenancy.planLimits()).plan;
   } catch {
@@ -317,6 +318,26 @@ async function currentPlan(): Promise<string | null> {
 
 const monthStart = (now = new Date()) =>
   new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+
+/**
+ * The academy's AI credits used this month (inside `withTenant`): one per question (one-shot
+ * calls and a tool loop's first step, C2) plus the credits metered for GPU work (video analysis
+ * jobs and skills attempts, `ai_external_usage`), so both count toward the same cap and allowance.
+ */
+export async function monthUsed(em: EntityManager, now = new Date()): Promise<number> {
+  const questions = await em.count(AiUsageRow, {
+    createdAt: { $gte: monthStart(now) },
+    outcome: "ok",
+    ...CREDIT_ROWS,
+  });
+  const [gpu] = await em.execute<{ n: string }[]>(
+    `SELECT COALESCE(SUM(credits), 0)::text AS n FROM ai_external_usage
+      WHERE created_at >= ?
+        AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+    [monthStart(now)],
+  );
+  return questions + Number(gpu?.n ?? 0);
+}
 
 export interface GenerateRequest {
   /** Which product capability asked ("coach.brief"); metered and audited. */
@@ -508,12 +529,8 @@ export async function admit(
   if (await tokenPricedOn()) return admitPriced(a, opts);
   const { legacy, used } = await withTenant(await getOrm(), a, async (em) => ({
     legacy: legacyOf(await em.findOne(AiSettingsRow, {})),
-    // One credit per question: one-shot calls and the first step of a tool loop (C2).
-    used: await em.count(AiUsageRow, {
-      createdAt: { $gte: monthStart() },
-      outcome: "ok",
-      ...CREDIT_ROWS,
-    }),
+    // One credit per question (C2), plus the month's GPU credits (`monthUsed`).
+    used: await monthUsed(em),
   }));
   const cfg = await aiConfig(a.tenantID, legacy);
   // The switch on and the current notice accepted (a switch saved any other way reads as off).

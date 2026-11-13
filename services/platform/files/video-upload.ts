@@ -51,6 +51,27 @@ async function storedBytes(em: EntityManager): Promise<number> {
   return Number(r?.used ?? 0);
 }
 
+/**
+ * Remove the owner's pending uploads of one purpose, parts and rows (inside `withTenant`). Parts
+ * already uploaded are removed from storage before the row goes; a missing part is ignored.
+ */
+export async function removePending(
+  em: EntityManager,
+  ownerId: string,
+  purpose: string,
+  createdBefore?: Date,
+): Promise<number> {
+  const rows = await em.find(FileRow, {
+    ownerId,
+    purpose,
+    status: "pending",
+    ...(createdBefore ? { createdAt: { $lt: createdBefore } } : {}),
+  });
+  for (const f of rows) await videoStorage().remove(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
+  if (rows.length) await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });
+  return rows.length;
+}
+
 export interface VideoUploadWire {
   file: StoredFileWire;
   uploadId: string;
@@ -92,12 +113,9 @@ export const requestVideoUpload = api(
       const id = newPublicId("file");
       const objectKey = `${fromPublicId("tenant", a.tenantID)}/video/${fromPublicId("file", id)}`;
       const f = await withTenant(await getOrm(), a, async (em) => {
-        // A pending upload for the same match is replaced (its parts expire with their tokens).
-        await em.nativeDelete(FileRow, {
-          ownerId: req.ownerId,
-          purpose: MATCH_VIDEO_PURPOSE,
-          status: "pending",
-        });
+        // A pending upload for the same match is replaced: its uploaded parts go with its row, or
+        // they would stay in the bucket with no row any purge could find (children on video).
+        await removePending(em, req.ownerId, MATCH_VIDEO_PURPOSE);
         if (allowance !== null) assertStorageRoom(allowance, await storedBytes(em), req.sizeBytes);
         return em.create(FileRow, {
           id: id as never,
@@ -178,15 +196,26 @@ export const completeVideoUpload = api(
 /**
  * The 30-day raw video purge (video-analysis' retention cron, no caller): every `match_video`
  * file of one match goes, parts and rows. Bounded to the purpose, so it can remove nothing else;
- * the tenant comes from video-analysis' own rows, never from a client.
+ * the tenant comes from video-analysis' own rows, never from a client. With `pendingBefore`, only
+ * uploads still pending (never completed) that were started before that time go: an abandoned
+ * upload's parts are purged too, not kept forever.
  */
 export const purgeMatchVideo = api(
   { expose: false, method: "POST", path: "/internal/files/video-uploads/purge" },
-  async (req: { tenantId: string; ownerId: string }): Promise<{ removed: number }> =>
+  async (req: {
+    tenantId: string;
+    ownerId: string;
+    pendingBefore?: string;
+  }): Promise<{ removed: number }> =>
     guard(async () => {
       fromPublicId("tenant", req.tenantId);
       checkVideoOwner(req.ownerId);
+      const before = req.pendingBefore ? new Date(req.pendingBefore) : null;
+      if (before && Number.isNaN(before.getTime()))
+        throw APIError.invalidArgument("pendingBefore must be a date");
       return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
+        if (before)
+          return { removed: await removePending(em, req.ownerId, MATCH_VIDEO_PURPOSE, before) };
         const rows = await em.find(FileRow, { ownerId: req.ownerId, purpose: MATCH_VIDEO_PURPOSE });
         for (const f of rows)
           await videoStorage().remove(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);

@@ -1,8 +1,12 @@
 import { newPublicId, withTenant } from "@academorix/db";
+import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
-import { ai } from "~encore/clients";
+import { ai, config } from "~encore/clients";
 
+import type { AuthData } from "../../lib/auth-data";
+import { authAs, idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { AI_CAP_REACHED, AI_OFF, AI_PLATFORM_OFF } from "./api";
 import { AiExternalUsageRow, AiUsageRow } from "./entities";
 import { gpuCredits } from "./external";
 import { getOrm } from "./orm";
@@ -77,5 +81,91 @@ describe("GPU metering into credits", () => {
     expect(gpuCredits(0, 0)).toBe(0);
     expect(gpuCredits(1, GPU_SECOND_MICROS_L4)).toBe(1);
     expect(gpuCredits(3600, 3600 * GPU_SECOND_MICROS_L4)).toBe(108);
+  });
+});
+
+describe("GPU work is admitted before it starts (switches, cap, allowance)", () => {
+  const operator: AuthData = {
+    ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
+    secondFactor: "totp",
+  };
+  const killSwitch = (value: boolean | null) =>
+    config.setFlagOverride(
+      { idempotencyKey: idem(), layer: "global", key: "ai.engine", value, reason: "test" },
+      { authData: operator },
+    );
+  const settings = (who: AuthData, enabled: boolean, monthlyCap: number | null) =>
+    ai.updateAiSettings(
+      {
+        idempotencyKey: idem(),
+        acceptedNotice: AI_NOTICE_VERSION,
+        enabled,
+        provider: "anthropic",
+        monthlyCap,
+      },
+      { authData: who },
+    );
+  const admit = (who: AuthData) =>
+    ai.admitExternal({ capability: "video.analysis" }, { authData: who });
+  const reason = async (p: Promise<unknown>) => {
+    try {
+      await p;
+      return "ok";
+    } catch (e) {
+      const x = e as { code?: string; message?: string };
+      return `${x.code}: ${x.message}`;
+    }
+  };
+
+  it("refuses while the academy's AI is off, and an unknown capability", async () => {
+    const X = await opsWorld("aiextoff");
+    expect(await reason(admit(X.headCoach))).toBe(`failed_precondition: ${AI_OFF}`);
+    await settings(X.owner, true, null);
+    expect(await admit(X.headCoach)).toEqual({ ok: true, fromTopUp: false });
+    expect(
+      await code(ai.admitExternal({ capability: "coach.brief" }, { authData: X.headCoach })),
+    ).toBe("invalid_argument");
+  });
+
+  it("refuses at the academy's cap, GPU credits counted; model calls count them too", async () => {
+    const X = await opsWorld("aiextcap");
+    await settings(X.owner, true, 30);
+    const meter = () =>
+      ai.meterExternal(
+        {
+          capability: "video.analysis",
+          provider: "gpu-fake",
+          refId: newPublicId("videoJob"),
+          gpuSeconds: 900,
+        },
+        { authData: X.headCoach },
+      );
+    await meter(); // 27 of 30
+    expect((await admit(X.headCoach)).ok).toBe(true);
+    await meter(); // 54 of 30
+    expect(await reason(admit(X.headCoach))).toBe(`resource_exhausted: ${AI_CAP_REACHED}`);
+    // A question is refused as well: the GPU credits used the month's cap.
+    expect(
+      await reason(
+        ai.generate(
+          { capability: "coach.brief", system: "s", prompt: "Hello" },
+          { authData: X.headCoach },
+        ),
+      ),
+    ).toBe(`resource_exhausted: ${AI_CAP_REACHED}`);
+    await settings(X.owner, true, null);
+    expect((await admit(X.headCoach)).ok).toBe(true);
+  });
+
+  it("refuses while the platform kill switch is off", async () => {
+    const X = await opsWorld("aiextks");
+    await settings(X.owner, true, null);
+    await killSwitch(false);
+    try {
+      expect(await reason(admit(X.headCoach))).toBe(`failed_precondition: ${AI_PLATFORM_OFF}`);
+    } finally {
+      await killSwitch(null);
+    }
+    expect((await admit(X.headCoach)).ok).toBe(true);
   });
 });

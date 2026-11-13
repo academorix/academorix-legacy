@@ -8,9 +8,7 @@
 export function isStaleAthleteFact(
   storedAt: Date | null | undefined,
   at: Date | undefined,
-  /** A source version (people's `sourceUpdatedAt`): equal to the stored one is a redelivery. */
-  versioned = false,
 ): boolean {
   if (!at || !storedAt) return false;
-  return versioned ? at.getTime() <= storedAt.getTime() : at.getTime() < storedAt.getTime();
+  return at.getTime() < storedAt.getTime();
 }

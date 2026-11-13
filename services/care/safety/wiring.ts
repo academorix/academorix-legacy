@@ -13,7 +13,7 @@ import {
 } from "../../platform/tenancy/events";
 import { rememberTenant, type Em } from "./core";
 import { AthleteRow, AthleteTeamRow, DirectoryRow, DslRow } from "./entities";
-import { applyStaff, lockAthlete, upsertAthlete, upsertTeam } from "./internal";
+import { applyStaff, upsertAthlete, upsertTeam } from "./internal";
 import { getOrm } from "./orm";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
 
@@ -118,14 +118,10 @@ export async function onRosterChanged(msg: RosterChangedV1): Promise<void> {
 
 export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
   if (msg.version !== 1) return;
-  const version = msg.sourceUpdatedAt ? new Date(msg.sourceUpdatedAt) : null;
   await inTenant(msg.tenantId, async (em) => {
     await rememberTenant(em, msg.tenantId);
-    // Pub/Sub has no order: ignore a snapshot older than or equal to the last applied one.
-    await lockAthlete(em, msg.athleteId);
-    const stored = await em.findOne(AthleteRow, { id: msg.athleteId as never });
-    if (version && stored?.sourceUpdatedAt && version.getTime() <= stored.sourceUpdatedAt.getTime())
-      return;
+    // Pub/Sub has no order: upsertAthlete ignores a snapshot older than or equal to the last
+    // applied seq (and an unversioned one once a versioned one was applied).
     await upsertAthlete(em, msg.tenantId, {
       athleteId: msg.athleteId,
       scopePath: msg.scopePath,
@@ -138,11 +134,8 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
       // link-login event since Pub/Sub has no order. Clearing it left a 13+ athlete without a
       // login here, so coaches lost them as a messaging contact.
       athleteUserId: msg.selfUserId ?? undefined,
+      sourceSeq: msg.sourceSeq,
     });
-    if (version) {
-      const row = await em.findOne(AthleteRow, { id: msg.athleteId as never });
-      if (row) row.sourceUpdatedAt = version;
-    }
     await em.flush();
   });
 }

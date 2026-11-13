@@ -34,7 +34,7 @@ import { withdrawCardAvatar } from "./api-avatars";
 import { settleAfterWrite } from "./api-goals";
 import { grantGoalAwards, grantStreakAwards } from "./auto-awards";
 import { goalAchieved } from "./events";
-import { DevEnrollmentRow } from "./entities";
+import { DevAthleteRow, DevEnrollmentRow } from "./entities";
 import { getOrm } from "./orm";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
 import { rebaseParams, rebaseSql } from "../../lib/ltree";
@@ -226,9 +226,9 @@ export const _seasons = new Subscription(seasonChanged, "development-seasons", {
 export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
   if (msg.version !== 1) return;
   // Pub/Sub has no order: an older snapshot (esp. photoConsent: true after a withdrawal) is ignored.
-  const applied = await retryOnConflict(() =>
-    inTenant(msg.tenantId, (em) =>
-      applyAthlete(em, msg.tenantId, {
+  const storedConsent = await retryOnConflict(() =>
+    inTenant(msg.tenantId, async (em) => {
+      await applyAthlete(em, msg.tenantId, {
         id: msg.athleteId,
         firstName: msg.firstName,
         lastName: msg.lastName,
@@ -240,14 +240,17 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
         // athlete without self access (404 on their own development pages).
         selfUserId: msg.selfUserId ?? undefined,
         status: msg.status,
-        // The athlete's own data version when people sends it (order-safe); else the wall clock.
-        at: new Date(msg.sourceUpdatedAt ?? msg.occurredAt),
-        versioned: msg.sourceUpdatedAt !== undefined,
-      }),
-    ),
+        at: new Date(msg.occurredAt),
+        seq: msg.sourceSeq,
+      });
+      // The truth after the version check: what is stored, not what this message says.
+      return (await em.findOne(DevAthleteRow, { id: msg.athleteId as never }))?.photoConsent;
+    }),
   );
-  // A withdrawn photo consent takes the stylised avatar with it (row 12.25).
-  if (applied && !msg.photoConsent) await withdrawCardAvatar(msg.tenantId, msg.athleteId);
+  // A withdrawn photo consent takes the stylised avatar with it (row 12.25). Keyed on the STORED
+  // consent, not on whether this message applied: if the purge failed after the row committed,
+  // the redelivery (same seq, ignored by the version check) must still retry it. It is idempotent.
+  if (storedConsent === false) await withdrawCardAvatar(msg.tenantId, msg.athleteId);
 }
 
 export const _athleteFacts = new Subscription(athleteUpdated, "development-athlete-facts", {

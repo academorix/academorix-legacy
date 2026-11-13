@@ -182,6 +182,8 @@ export async function saveGuardianLinkAs(
     await em.flush();
     return { before, isNew: !prev };
   });
+  // The link (its photo consent, above all) is part of the athlete snapshot: publish after commit.
+  await publishAthleteUpdated(a.tenantID, athlete.id);
   if (isNew) {
     await afterGuardianLinked(a.tenantID, athlete.id, g.userId, "linked");
     await inviteGuardians(a.tenantID, athlete.id, { userId: a.userID, name: a.displayName }, a, {
@@ -271,6 +273,7 @@ export const removeGuardianLink = api(
             return athlete;
           });
           await afterGuardianLinked(a.tenantID, athlete.id, req.userId, "unlinked");
+          await publishAthleteUpdated(a.tenantID, athlete.id);
           await recordAudit(a, a.tenantID, {
             action: "guardian_link.removed",
             scopePath: athlete.scopePath,

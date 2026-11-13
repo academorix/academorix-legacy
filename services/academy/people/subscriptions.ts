@@ -1,5 +1,5 @@
 import { withCardValues, type SportKey } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
+import { toPublicId, withTenant } from "@academorix/db";
 import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { identity } from "~encore/clients";
@@ -13,7 +13,7 @@ import { cardUpdated, type CardUpdatedV1 } from "../../coaching/development/even
 import { medicalStatusChanged, type MedicalStatusChangedV1 } from "../../care/medical/events";
 import { trialSessionChanged, type TrialSessionChangedV1 } from "../scheduling/events";
 import { scopeChanged } from "../../platform/tenancy/events";
-import { afterGuardianLinked, liveAthlete, rememberRoot } from "./core";
+import { afterGuardianLinked, liveAthlete, publishAthleteUpdated, rememberRoot } from "./core";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import {
@@ -53,19 +53,25 @@ export const _scopeChanges = new Subscription(scopeChanged, "people-follow-scope
       await rememberRoot(msg.tenantId, msg.scopeId, msg.path);
     if (msg.kind !== "moved" || !msg.oldPath) return;
     const orm = await getOrm();
+    let moved: string[] = [];
     await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
-      for (const t of SCOPED_TABLES)
-        await em.execute(
+      for (const t of SCOPED_TABLES) {
+        const rows = (await em.execute(
           `UPDATE ${t} SET scope_path = ${rebaseSql("scope_path")}
-            WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND scope_path <@ ?::ltree`,
+            WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND scope_path <@ ?::ltree
+            ${t === "athletes" ? "RETURNING id" : ""}`,
           [...rebaseParams(msg.oldPath!, msg.path), msg.oldPath],
-        );
+        )) as { id: string }[];
+        if (t === "athletes") moved = rows.map((r) => toPublicId("athlete", r.id) as string);
+      }
       await em.execute(
         `UPDATE team_refs SET branch_path = (${rebaseSql("branch_path::ltree")})::text
           WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND branch_path::ltree <@ ?::ltree`,
         [...rebaseParams(msg.oldPath!, msg.path), msg.oldPath],
       );
     });
+    // The scope path is part of the athlete snapshot: tell the subscribers, after commit.
+    for (const athleteId of moved) await publishAthleteUpdated(msg.tenantId, athleteId);
   },
 });
 

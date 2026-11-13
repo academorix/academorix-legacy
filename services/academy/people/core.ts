@@ -530,6 +530,8 @@ export async function publishEnrollment(
       ),
     ),
   );
+  // A first placement or a branch transfer moves the athlete's scope path (snapshot field).
+  await publishAthleteUpdated(tenantId, e.athleteId as string);
 }
 
 /** `athlete-updated` with the athlete's current facts (after-commit; redelivery-safe). */
@@ -547,6 +549,15 @@ export function liveAthlete(
 
 export async function publishAthleteUpdated(tenantId: string, athleteId: string): Promise<void> {
   const facts = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    // Every writer of the snapshot's data (the athlete row, a guardian link) bumps
+    // `athletes.facts_seq` under the athlete's row lock (DB triggers, migration 16). FOR SHARE
+    // waits for an uncommitted writer and then blocks new ones until we commit, so the seq and
+    // the data below belong to one committed state: ordering is commit order, not a clock.
+    const seqRows = (await em.execute(
+      `SELECT facts_seq::text AS seq FROM athletes WHERE id = ? FOR SHARE`,
+      [fromPublicId("athlete", athleteId)],
+    )) as { seq: string }[];
+    if (seqRows.length === 0) return null;
     const x = await em.findOne(
       AthleteRow,
       { id: athleteId as never },
@@ -554,21 +565,17 @@ export async function publishAthleteUpdated(tenantId: string, athleteId: string)
     );
     if (!x) return null;
     const links = await em.find(GuardianLinkRow, { athleteId: athleteId as never });
-    const sourceUpdatedAt = Math.max(
-      x.updatedAt.getTime(),
-      ...links.map((l) => l.updatedAt.getTime()),
-    );
     return {
       x,
-      sourceUpdatedAt,
+      sourceSeq: Number(seqRows[0]!.seq),
       photoConsent: links.length > 0 && links.every((l) => l.consents.photo === true),
     };
   });
   if (!facts) return;
-  const { x, photoConsent, sourceUpdatedAt } = facts;
+  const { x, photoConsent, sourceSeq } = facts;
   await athleteUpdated.publish({
     version: 1,
-    dedupeKey: `athlete.updated:${x.id}:${x.updatedAt.getTime()}:${photoConsent}`,
+    dedupeKey: `athlete.updated:${x.id}:${sourceSeq}`,
     tenantId,
     athleteId: x.id,
     scopePath: x.scopePath,
@@ -579,7 +586,7 @@ export async function publishAthleteUpdated(tenantId: string, athleteId: string)
     photoConsent,
     selfUserId: (x.userId as string | null) ?? null,
     status: x.status,
-    sourceUpdatedAt: new Date(sourceUpdatedAt).toISOString(),
+    sourceSeq,
     occurredAt: new Date().toISOString(),
   });
 }

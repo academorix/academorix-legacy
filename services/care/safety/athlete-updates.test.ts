@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { AthleteRow } from "./entities";
 import { getOrm } from "./orm";
+import { upsertAthlete } from "./internal";
 import { onAthleteUpdated } from "./wiring";
 
 /*
@@ -67,28 +68,64 @@ describe("safety ← people.athlete-updated", () => {
       status: "active",
       occurredAt: new Date().toISOString(),
     };
-    const t1 = "2026-01-01T10:00:00.000Z";
-    const t2 = "2026-01-01T10:00:05.000Z";
-    const t3 = "2026-01-01T10:00:09.000Z";
+    const [t1, t2, t3] = [1, 2, 3];
     const read = async () =>
       withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
         em.findOneOrFail(AthleteRow, { id: athleteId as never }),
       );
-    await onAthleteUpdated({ ...base, sourceUpdatedAt: t1 });
+    await onAthleteUpdated({ ...base, sourceSeq: t1 });
     // In order: a newer snapshot applies.
     await onAthleteUpdated({
       ...base,
       status: "archived",
       photoConsent: false,
-      sourceUpdatedAt: t2,
+      sourceSeq: t2,
     });
     expect(await read()).toMatchObject({ status: "archived" });
     // The older one (and an equal one, a redelivery) arrive late: ignored.
-    await onAthleteUpdated({ ...base, status: "active", photoConsent: true, sourceUpdatedAt: t1 });
-    await onAthleteUpdated({ ...base, status: "active", sourceUpdatedAt: t2 });
+    await onAthleteUpdated({ ...base, status: "active", photoConsent: true, sourceSeq: t1 });
+    await onAthleteUpdated({ ...base, status: "active", sourceSeq: t2 });
     expect(await read()).toMatchObject({ status: "archived" });
-    await onAthleteUpdated({ ...base, status: "active", sourceUpdatedAt: t3 });
-    expect(await read()).toMatchObject({ status: "active" });
+    await onAthleteUpdated({ ...base, status: "active", sourceSeq: t3 });
+    expect(await read()).toMatchObject({ status: "active", sourceSeq: 3 });
+    // An unversioned write (the sync endpoint's / athlete-registered's path) no longer changes it.
+    await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+      await upsertAthlete(em, tenantId, {
+        athleteId,
+        scopePath: "acad.team_a",
+        firstName: "Old",
+        lastName: "Name",
+        dateOfBirth: "2011-02-09",
+        status: "archived",
+      });
+      await em.flush();
+    });
+    expect(await read()).toMatchObject({ firstName: "Noor", status: "active", sourceSeq: 3 });
+  });
+
+  it("stores the seq when the athlete is first created by a snapshot", async () => {
+    const tenantId = newPublicId("tenant");
+    const athleteId = newPublicId("athlete");
+    await onAthleteUpdated({
+      version: 1,
+      dedupeKey: "c",
+      tenantId,
+      athleteId,
+      scopePath: "acad.team_a",
+      firstName: "New",
+      lastName: "Kid",
+      dateOfBirth: "2012-01-01",
+      gender: "male",
+      photoConsent: false,
+      selfUserId: null,
+      status: "active",
+      sourceSeq: 9,
+      occurredAt: new Date().toISOString(),
+    });
+    const row = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+      em.findOneOrFail(AthleteRow, { id: athleteId as never }),
+    );
+    expect(row.sourceSeq).toBe(9);
   });
 
   it("out of order: the creation event (no login) after the link-login event keeps the login", async () => {

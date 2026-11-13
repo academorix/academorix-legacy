@@ -58,25 +58,86 @@ describe("development ← people.athlete-updated", () => {
       status: "active",
       occurredAt: new Date().toISOString(),
     };
-    const t1 = "2026-01-01T10:00:00.000Z";
-    const t2 = "2026-01-01T10:00:05.000Z";
-    const t3 = "2026-01-01T10:00:09.000Z";
+    const [t1, t2, t3] = [1, 2, 3];
     const read = async () =>
       withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
         em.findOneOrFail(DevAthleteRow, { id: athleteId as never }),
       );
-    await onAthleteUpdated({ ...base, sourceUpdatedAt: t1 });
+    await onAthleteUpdated({ ...base, sourceSeq: t1 });
     expect(await read()).toMatchObject({ photoConsent: true });
     // The guardian withdraws (newer), then the older snapshot arrives late.
-    await onAthleteUpdated({ ...base, photoConsent: false, sourceUpdatedAt: t2 });
-    await onAthleteUpdated({ ...base, photoConsent: true, sourceUpdatedAt: t1 });
+    await onAthleteUpdated({ ...base, photoConsent: false, sourceSeq: t2 });
+    await onAthleteUpdated({ ...base, photoConsent: true, sourceSeq: t1 });
     expect(await read()).toMatchObject({ photoConsent: false });
     // A redelivery of the same version does not flip it either.
-    await onAthleteUpdated({ ...base, photoConsent: true, sourceUpdatedAt: t2 });
+    await onAthleteUpdated({ ...base, photoConsent: true, sourceSeq: t2 });
     expect(await read()).toMatchObject({ photoConsent: false });
     // A newer grant applies.
-    await onAthleteUpdated({ ...base, photoConsent: true, sourceUpdatedAt: t3 });
+    await onAthleteUpdated({ ...base, photoConsent: true, sourceSeq: t3 });
     expect(await read()).toMatchObject({ photoConsent: true });
+  });
+
+  it("fails closed: an equal seq that withdraws consent still applies the withdrawal", async () => {
+    const tenantId = newPublicId("tenant");
+    const athleteId = newPublicId("athlete");
+    const base = {
+      version: 1 as const,
+      dedupeKey: "e",
+      tenantId,
+      athleteId,
+      scopePath: "root",
+      firstName: "Eli",
+      lastName: "S",
+      dateOfBirth: "2014-02-02",
+      gender: "male",
+      photoConsent: true,
+      selfUserId: null,
+      status: "active",
+      occurredAt: new Date().toISOString(),
+    };
+    const read = async () =>
+      withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+        em.findOneOrFail(DevAthleteRow, { id: athleteId as never }),
+      );
+    await onAthleteUpdated({ ...base, sourceSeq: 4 });
+    await onAthleteUpdated({ ...base, photoConsent: false, sourceSeq: 4 });
+    expect(await read()).toMatchObject({ photoConsent: false, sourceSeq: 4 });
+    // ...but an equal seq never grants.
+    await onAthleteUpdated({ ...base, photoConsent: true, sourceSeq: 4 });
+    expect(await read()).toMatchObject({ photoConsent: false });
+  });
+
+  it("ignores an unversioned event once a versioned snapshot was applied", async () => {
+    const tenantId = newPublicId("tenant");
+    const athleteId = newPublicId("athlete");
+    const base = {
+      version: 1 as const,
+      dedupeKey: "u",
+      tenantId,
+      athleteId,
+      scopePath: "root",
+      firstName: "Uma",
+      lastName: "S",
+      dateOfBirth: "2014-02-02",
+      gender: "female",
+      photoConsent: false,
+      selfUserId: null,
+      status: "active",
+      occurredAt: new Date().toISOString(),
+    };
+    const read = async () =>
+      withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+        em.findOneOrFail(DevAthleteRow, { id: athleteId as never }),
+      );
+    await onAthleteUpdated({ ...base, sourceSeq: 7 });
+    // A later wall clock, but no seq: an older fact by definition.
+    await onAthleteUpdated({
+      ...base,
+      firstName: "Old",
+      photoConsent: true,
+      occurredAt: new Date(Date.now() + 60_000).toISOString(),
+    });
+    expect(await read()).toMatchObject({ firstName: "Uma", photoConsent: false, sourceSeq: 7 });
   });
 
   it("keeps the athlete's own login when the older creation event (no login) arrives last", async () => {

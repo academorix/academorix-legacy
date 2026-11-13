@@ -28,8 +28,8 @@ export const AthleteRow = defineEntity({
     status: p.text(),
     athleteUserId: publicIdRef("user").nullable(),
     medicalAlert: p.boolean().default(false),
-    /** The people snapshot version last applied (athlete-updated `sourceUpdatedAt`); null = none yet. */
-    sourceUpdatedAt: ts().nullable(),
+    /** The people snapshot seq last applied (athlete-updated `sourceSeq`); null = none yet. */
+    sourceSeq: p.bigint("number").nullable(),
     updatedAt: ts(),
   },
 });

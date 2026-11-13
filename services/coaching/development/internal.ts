@@ -69,10 +69,11 @@ export interface DevAthleteSync {
   /** When these facts were true (a dated message); an older one than stored changes nothing. */
   at?: Date;
   /**
-   * `at` is people's `sourceUpdatedAt` (the athlete's own data version), not a wall clock: a
-   * snapshot older than OR equal to the stored one is ignored.
+   * people's `athletes.facts_seq` (athlete-updated `sourceSeq`): commit-ordered. Older or equal
+   * to the stored one is ignored (an equal one that withdraws photo consent still applies the
+   * withdrawal); once one was applied, a message without a seq changes nothing.
    */
-  versioned?: boolean;
+  seq?: number;
 }
 
 export interface DevEnrollmentSync {
@@ -134,9 +135,23 @@ export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync):
   // Concurrent snapshots of one athlete queue here, so the version check sees the latest write.
   await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [`dev_athlete:${x.id}`]);
   const row = await em.findOne(DevAthleteRow, { id: x.id as never });
+  if (row && row.sourceSeq != null) {
+    // A versioned snapshot was applied: unversioned messages are older facts by definition.
+    if (x.seq === undefined) return false;
+    if (x.seq < row.sourceSeq) return false;
+    if (x.seq === row.sourceSeq) {
+      // Same version: a redelivery. Fail closed all the same: a withdrawal always lands.
+      if (x.photoConsent !== false || !row.photoConsent) return false;
+      row.photoConsent = false;
+      row.updatedAt = new Date();
+      await em.flush();
+      return true;
+    }
+  }
   // X15: an older message arriving last must not undo a newer one (it once wiped selfUserId).
-  if (row && isStaleAthleteFact(row.factsAt, x.at, x.versioned)) return false;
+  else if (row && isStaleAthleteFact(row.factsAt, x.at)) return false;
   if (row) {
+    if (x.seq !== undefined) row.sourceSeq = x.seq;
     if (x.at) row.factsAt = x.at;
     Object.assign(row, {
       firstName: x.firstName,
@@ -161,6 +176,7 @@ export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync):
       status: x.status ?? "active",
       updatedAt: new Date(),
       factsAt: x.at ?? null,
+      sourceSeq: x.seq ?? null,
     });
   await em.flush();
   return true;

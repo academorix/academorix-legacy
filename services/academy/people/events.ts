@@ -266,14 +266,16 @@ export interface AthleteUpdatedV1 {
   selfUserId: string | null;
   status: string;
   /**
-   * Ordering version of this snapshot (additive, optional): the latest `updatedAt` among the
-   * athlete row and its guardian links (where the photo consent lives), as an ISO string. Unlike
-   * `occurredAt` (stamped after the re-read, so two concurrent publishes can invert), it is a
-   * fact of the data. Pub/Sub has no order: a subscriber stores the last applied value per athlete
-   * and ignores a snapshot whose value is older than or equal to it. Absent on events published
-   * before this field existed: those apply as before.
+   * Ordering version of this snapshot (additive, optional): `athletes.facts_seq`, a counter that
+   * every write to the athlete row or one of its guardian links raises under the athlete's row
+   * lock, so it follows commit order (no clock involved); the data and the seq are read in one
+   * locked read. Pub/Sub has no order: a subscriber stores the last applied value per athlete
+   * and ignores a snapshot whose value is older than or equal to it (an equal one saying
+   * `photoConsent: false` still applies the false: fail closed). Once a subscriber applied a
+   * versioned snapshot it ignores unversioned ones for that athlete. Absent only on events
+   * published before this field existed.
    */
-  sourceUpdatedAt?: string;
+  sourceSeq?: number;
   occurredAt: string;
 }
 

@@ -183,3 +183,46 @@ describe("an uploaded card photo (row 15.30)", () => {
     expect(signed.url).toBeTruthy();
   });
 });
+
+describe("a consent withdrawal whose purge failed (B1)", () => {
+  it("is finished by the redelivery of the same versioned message", async () => {
+    const fake = fakeAvatarProvider();
+    let failed = false;
+    _setAvatarProvider({
+      ...fake,
+      remove: async (ref: string) => {
+        if (!failed) {
+          failed = true;
+          throw new Error("avatar provider unavailable");
+        }
+        return fake.remove(ref);
+      },
+    } as AvatarProvider);
+    const kid = W.u10.athletes[1]!;
+    await create(kid, await photo(W.coach), W.coach);
+    expect(await avatarRow(kid)).not.toBeNull();
+    const withdrawn = {
+      version: 1 as const,
+      dedupeKey: idem(),
+      tenantId: W.tenantId,
+      athleteId: kid,
+      scopePath: W.rootPath,
+      firstName: "Kid",
+      lastName: "Family",
+      dateOfBirth: "2017-03-01",
+      gender: "male",
+      photoConsent: false,
+      selfUserId: null,
+      status: "active",
+      sourceSeq: 50,
+      occurredAt: new Date().toISOString(),
+    };
+    // The row commits (consent false, seq 50), then the purge throws: the handler fails.
+    await expect(onAthleteUpdated(withdrawn)).rejects.toThrow("unavailable");
+    expect(await avatarRow(kid)).not.toBeNull();
+    // Redelivery: the version check ignores it (equal seq), yet the purge runs again.
+    await onAthleteUpdated(withdrawn);
+    expect(await avatarRow(kid)).toBeNull();
+    expect(fake.removed).toEqual([`fake-avatar-${kid}`]);
+  });
+});

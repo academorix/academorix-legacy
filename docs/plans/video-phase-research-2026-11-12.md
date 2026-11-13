@@ -234,9 +234,9 @@ which needs the owner's decision and a DPIA line.
 
 **Measured (AI scope wave 2, 2026-11-12 and 2026-11-13; ADR 0042 "Components and licences").** The
 real pipeline (RF-DETR Small, ByteTrack, PaddleOCR on the shirt area, 5 fps) on an Apple M5 laptop
-(MPS for the detector, CPU for OCR, unoptimised PyTorch), three runs on a 16.9 s 1080p clip: **3.4-4.4
-frames/s end to end, 1.15-1.49 s per video second**, so about **70-90 minutes of machine time per
-video hour**; the detector alone ran at 11.9-14.8 frames/s (≈ 20-25 minutes per video hour at 5
+(MPS for the detector, CPU for OCR, unoptimised PyTorch), four runs on a 16.9 s 1080p clip: **2.9-4.4
+frames/s end to end, 1.15-1.71 s per video second**, so about **70-100 minutes of machine time per
+video hour**; the detector alone ran at 10.5-14.8 frames/s (≈ 20-30 minutes per video hour at 5
 fps), and OCR was about half of every run. Projection for `g6.xlarge` (NVIDIA L4, not yet
 measured): RF-DETR Small is a few milliseconds a frame there and OCR moves to the GPU, so **about 10
 GPU-minutes per video hour at 5 fps, about 20 at 10 fps** (0.17-0.33 GPU-minutes per match minute),

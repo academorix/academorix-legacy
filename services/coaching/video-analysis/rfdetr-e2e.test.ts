@@ -8,7 +8,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { config, development, video_analysis } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
-import { MetricReadingRow, SuggestionRow } from "../development/entities";
+import { DevEnrollmentRow, MetricReadingRow, SuggestionRow } from "../development/entities";
 import { getOrm as devOrm } from "../development/orm";
 import { storeUpload } from "../../platform/files/upload";
 import { LOCAL_WORKER } from "./runner";
@@ -111,9 +111,12 @@ describe.skipIf(!READY)("runner rfdetr end to end (opt-in)", () => {
       const ids = await video_analysis.matchIdentities({ id: m.id }, as());
       const ours = ids.identities.filter((t) => t.ours);
       expect(ours.length).toBeGreaterThan(0);
-      // Seed two earlier matches of top speed for P3 so a third makes a card suggestion.
-      const pick =
-        ours.find((t) => t.metrics.some((x) => x.metric === "top_speed_mps")) ?? ours[0]!;
+      // Seed two earlier matches of top speed for P3 so a third makes a card suggestion. Pick the
+      // track whose top speed is most confident: only a number at or above the family threshold
+      // (0.7) becomes a development reading, and a short fragment never gets there.
+      const topConfidence = (t: (typeof ours)[number]) =>
+        t.metrics.find((x) => x.metric === "top_speed_mps")?.confidence ?? -1;
+      const pick = ours.reduce((best, t) => (topConfidence(t) > topConfidence(best) ? t : best));
       await video_analysis.setTrackIdentity(
         { idempotencyKey: idem(), id: m.id, trackId: pick.trackId, athleteId: w.p[3]! },
         as(),
@@ -137,6 +140,19 @@ describe.skipIf(!READY)("runner rfdetr end to end (opt-in)", () => {
             as(),
           )
           .catch(() => undefined);
+      // A card to suggest against (a suggestion moves an existing rating), as a coach's
+      // assessment would have set it.
+      const enrollment = await withTenant(await devOrm(), { tenantID: w.tenantId }, (em) =>
+        em.findOneOrFail(
+          DevEnrollmentRow,
+          { athleteId: w.p[3] as never, teamId: w.u10.id as never },
+          { filters: { scope: false } },
+        ),
+      );
+      await development.saveAssessment(
+        { idempotencyKey: idem(), enrollmentId: enrollment.id, values: { pac: 50, sho: 45 } },
+        { authData: w.owner },
+      );
       await video_analysis.approveMatch({ idempotencyKey: idem(), id: m.id }, as());
       const dev = await withTenant(await devOrm(), { tenantID: w.tenantId }, async (em) => ({
         readings: (
@@ -163,6 +179,10 @@ describe.skipIf(!READY)("runner rfdetr end to end (opt-in)", () => {
         ),
       );
       expect(view.job?.status).toBe("succeeded");
+      // The approved match is the third top-speed reading: a pending PlayerCard suggestion
+      // (source video) waits for the coach, as the wearable ones do.
+      expect(dev.readings.filter((r) => r.startsWith("video.top_speed_mps=")).length).toBe(3);
+      expect(dev.suggestions.length).toBeGreaterThan(0);
     },
     25 * 60_000,
   );

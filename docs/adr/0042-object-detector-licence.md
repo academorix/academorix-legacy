@@ -132,17 +132,17 @@ add a wrong class). The pipeline ignores id 0 either way.
 
 **Measured on this Mac (Apple M5, 16 GB; RF-DETR Small on MPS).** One CC BY-SA 4.0 clip of an adult
 international match (France v Germany, 2018, 1080p, 16.9 s; near stands blacked out; kept under
-`~/.cache/academorix/video-samples/`, never committed), analysed at 5 frames per second. Three runs
-(2026-11-12 and 2026-11-13, other agents' work sharing the machine); the table gives the last run
-and the range:
+`~/.cache/academorix/video-samples/`, never committed), analysed at 5 frames per second. Four runs
+(2026-11-12 and 2026-11-13, other agents' work sharing the machine, so wall clock varies); the table
+gives one run of 2026-11-13 and the range:
 
-| Measure | Last run (2026-11-13) | Range over 3 runs |
+| Measure | Run of 2026-11-13 | Range over 4 runs |
 | --- | --- | --- |
 | Frames analysed | 85 (5 fps over 16.9 s, 1920 x 1080) | same |
-| Whole run, wall clock (model load, decode, detect, track, OCR, stats) | 23.8 s = **3.6 frames/s**, **1.40 s per video second** | 3.4-4.4 frames/s; 1.15-1.49 s per video second |
-| Detector alone (RF-DETR Small, MPS, unoptimised PyTorch) | 6.5 s = **13.0 frames/s** (about 77 ms a frame) | 11.9-14.8 frames/s |
-| ByteTrack | 0.10 s | 0.08-0.18 s |
-| Shirt-number OCR (PaddleOCR on CPU, about once a second per track) | 11.0 s for 135 reads, 44 numbers read (the biggest stage, 46 % of the run) | 9.6-13.5 s |
+| Whole run, wall clock (model load, decode, detect, track, OCR, stats) | 23.8 s = **3.6 frames/s**, **1.40 s per video second** | 2.9-4.4 frames/s; 1.15-1.71 s per video second |
+| Detector alone (RF-DETR Small, MPS, unoptimised PyTorch) | 6.5 s = **13.0 frames/s** (about 77 ms a frame) | 10.5-14.8 frames/s |
+| ByteTrack | 0.10 s | 0.08-0.24 s |
+| Shirt-number OCR (PaddleOCR on CPU, about once a second per track) | 11.0 s for 135 reads, 44 numbers read (the biggest stage, 46 % of the run) | 9.6-15.3 s |
 | Detections per class (total / per frame) | player 1,779 / 20.9; goalkeeper 10 / 0.12; ball 12 / 0.14; referee 3 / 0.04 | identical every run (deterministic) |
 | Tracking stability | 70 tracks started, 39 kept (seen 1 s or more), mean kept track 4.8 s, median 21 people a frame: **1.86 tracks per person** (a hand-held, panning camera breaks tracks; fragments with the same shirt number are joined) | identical every run |
 | Numbers confident enough for development (0.7) | 3 of 39 tracks (best top-speed confidence 0.79): only tracks seen most of the clip get there | identical |
@@ -152,10 +152,21 @@ found on about one frame in seven at the 0.33 threshold, so ball events and invo
 on a far camera (the research plan's tiled ball pass is the follow-up). Confidence follows how much
 of the video a track covers, so on a panning broadcast clip most tracks stay below the family
 threshold and become coach-only numbers; a fixed academy camera should keep tracks far longer.
-Re-measure with `workers/video-analysis/tests/test_e2e_rfdetr.py` (it writes `last-run-report.json`).
+A one-second speed above 12 m/s is treated as a tracking jump (an identity swap, or the camera
+panning against a fixed calibration) and never becomes a top speed or a sprint: before that rule
+the sample's best track read 12.1 m/s, after it 7.6 m/s. The sample pans, so its metres are
+indicative only; venue calibration assumes a fixed camera. Re-measure with
+`workers/video-analysis/tests/test_e2e_rfdetr.py` (it writes `last-run-report.json`).
 
-**Cost from these numbers.** At 5 fps a video hour is 18,000 frames: on this Mac about 70-90 minutes
-of machine time (1.15-1.49 s per video second), of which the detector is about 20-25 minutes and OCR
+**Through the job API (2026-11-13).** `services/coaching/video-analysis/rfdetr-e2e.test.ts` (opt-in)
+uploads the sample, runs the job with runner `"rfdetr"` (about 27-31 s wall clock, 21-25 metered
+GPU seconds, 1 credit), gets 39 tracks (15 on our side, 18 with a shirt number read), links the
+most confident track to a squad athlete as a coach would, approves the match, and finds the
+development readings (top speed 7.6 m/s at confidence 0.79) and a pending PlayerCard suggestion
+(PAC 50 → 55, source video) waiting for the coach, alongside two earlier seeded matches.
+
+**Cost from these numbers.** At 5 fps a video hour is 18,000 frames: on this Mac about 70-100 minutes
+of machine time (1.15-1.71 s per video second), of which the detector is about 20-30 minutes and OCR
 about half. On `g6.xlarge` (NVIDIA L4, not yet measured) RF-DETR Small runs in a few milliseconds a
 frame and OCR moves to the GPU, so the projection stays **about 10 GPU-minutes per video hour at 5
 fps, about 20 at 10 fps**; the planning figure is **30 GPU-minutes per video hour (0.5 per match

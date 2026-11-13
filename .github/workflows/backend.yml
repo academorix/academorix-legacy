@@ -298,11 +298,9 @@ jobs:
         name: Roll out ${{ inputs.sha || github.sha }} to Encore ${{ env.ENCORE_ENV }}
         env:
           SHA: ${{ inputs.sha || github.sha }}
-          # staging-aws: its custom domain; dev: Encore's own URL (no custom domain).
-          HEALTH_URL: >-
-            ${{ inputs.env == 'prod' && 'https://api.academorix.com/health' ||
-            (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && format('https://{0}-academorix-xt52.encr.app/health', vars.DEV_ENCORE_ENV || 'staging') ||
-            'https://api.academorix.online/health' }}
+          # Encore's own URL of the environment: it answers whether or not the custom domain
+          # (api.academorix.online on staging-aws) is attached yet. Production keeps its domain.
+          HEALTH_URL: ${{ inputs.env == 'prod' && 'https://api.academorix.com/health' || format('https://{0}-academorix-xt52.encr.app/health', env.ENCORE_ENV) }}
         run: |
           set -euo pipefail
           api=https://api.encore.dev
@@ -341,9 +339,16 @@ jobs:
       - if: steps.guard.outputs.ok == 'true' && env.DEPLOY_TARGET == 'staging'
         name: Provider smoke test (staging)
         env:
-          API_URL: https://api.academorix.online
           SMOKE_PROVIDERS: ${{ vars.SMOKE_PROVIDERS }}
-        run: node tools/scripts/provider-smoke.mjs
+        # Through the custom domain once the owner has attached it (docs/runbooks/review-loop.md
+        # §4.2), else Encore's own URL of the environment, so the rollout is not red before that.
+        run: |
+          API_URL=https://api.academorix.online
+          if [ "$(curl -s -o /dev/null -m 10 -w '%{http_code}' "$API_URL/health" || true)" != 200 ]; then
+            echo "::notice::api.academorix.online does not answer yet; smoke test on Encore's own URL."
+            API_URL="https://$ENCORE_ENV-academorix-xt52.encr.app"
+          fi
+          API_URL="$API_URL" node tools/scripts/provider-smoke.mjs
       # Dev always has data: queue the demo-world seed after every dev rollout (idempotent; the
       # server runs one at a time and answers a run already in flight). Not waited for: it takes
       # about half an hour; follow it with `seed-env.sh dev` by hand. Never fails the rollout.

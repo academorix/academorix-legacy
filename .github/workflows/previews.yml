@@ -151,6 +151,7 @@ jobs:
           EXPO_PUBLIC_APP_ENV: staging
           EXPO_PUBLIC_API_URL: https://pr${{ github.event.pull_request.number }}-academorix-xt52.encr.app
           EXPO_PUBLIC_CONSOLE_URL: https://pr-${{ github.event.pull_request.number }}-academorix-console-preview.academorix.workers.dev
+          EXPO_PUBLIC_SITE_URL: https://academorix-web-dev.academorix.workers.dev
         run: |
           set -o pipefail
           eas update --branch "pr-$PR" --message "PR #$PR at ${GITHUB_SHA::9}" --non-interactive --json \

@@ -1,10 +1,11 @@
 import { PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { notifications, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
 import { soonSession } from "../../academy/scheduling/test-world";
+import { intentsPort } from "./core";
 import { careWorld, code, type CareWorld } from "./test-world";
 
 /*
@@ -345,8 +346,8 @@ describe("an emergency alert never waits for a session cancel", () => {
   });
 });
 
-describe("a replayed alert", () => {
-  it("the same key sent twice: one broadcast, exactly one notice per recipient", async () => {
+describe("an alert that didn't go out", () => {
+  it("notifications fails once: the call fails; the retry with the same key sends one alert each", async () => {
     const eventId = await soonSession(w, 80);
     const req = {
       idempotencyKey: idem(),
@@ -356,13 +357,34 @@ describe("a replayed alert", () => {
       eventIds: [eventId],
       cancelSessions: false,
     };
-    const first = await safety.sendEmergencyBroadcast(req, ro(w.owner));
+    const spy = vi
+      .spyOn(intentsPort, "emit")
+      .mockRejectedValueOnce(new Error("notifications unavailable"));
+    try {
+      const e = await failure(safety.sendEmergencyBroadcast(req, ro(w.owner)));
+      expect(e).toMatchObject({
+        code: "unavailable",
+        message: "The alert was not sent. Try again.",
+      });
+      expect(fields(e)).toContainEqual({ field: "code", message: "safety_alert_not_sent" });
+    } finally {
+      spy.mockRestore();
+    }
+    // Nothing went out on the failed call.
+    const titled = async () =>
+      (await inbox(w.guardian)).filter(
+        (n) => n.kind === "emergency_alert" && n.title.includes("Gate closed"),
+      );
+    expect(await titled()).toEqual([]);
+
+    const sent = await safety.sendEmergencyBroadcast(req, ro(w.owner));
     const again = await safety.sendEmergencyBroadcast(req, ro(w.owner));
-    expect(again.id).toBe(first.id);
+    expect(again.id).toBe(sent.id);
     const mine = (await inbox(w.guardian)).filter(
-      (n) => n.kind === "emergency_alert" && n.data.broadcastId === first.id,
+      (n) => n.kind === "emergency_alert" && n.data.broadcastId === sent.id,
     );
     expect(mine).toHaveLength(1);
+    expect(await titled()).toHaveLength(1);
   });
 });
 

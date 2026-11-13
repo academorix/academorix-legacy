@@ -31,3 +31,16 @@ export function sentToast(
       : "console.care.safety.emergency.notCancelledFailed",
   };
 }
+
+/**
+ * The server's answer when the alert itself did not go out (`safety_alert_not_sent`): the console
+ * shows a danger toast "The alert was not sent. Try again." and keeps the form, so a retry sends it
+ * with the same idempotency key (the stored broadcast, one notice per recipient).
+ */
+export function alertNotSent(e: unknown): boolean {
+  return (
+    typeof e === "object" &&
+    e !== null &&
+    (e as { errorCode?: unknown }).errorCode === "safety_alert_not_sent"
+  );
+}

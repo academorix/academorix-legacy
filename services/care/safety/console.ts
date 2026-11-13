@@ -25,10 +25,11 @@ import {
   withTenant,
 } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 import { files, identity, scheduling } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { coded, guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -36,6 +37,7 @@ import {
   athletesById,
   consoleCovers,
   dslRota,
+  emitIntentsOrThrow,
   enrolInRota,
   fullName,
   guardiansOf,
@@ -1143,19 +1145,31 @@ export const sendEmergencyBroadcast = api(
         await em.flush();
         return broadcastView(em, b);
       });
-      // The alert goes out FIRST, whatever happens to the sessions afterwards. Recipients come from
-      // the stored broadcast, so a retry with the same key (a replay) sends again; the intents are
-      // keyed per broadcast and recipient, so nobody hears it twice.
+      // The alert goes out FIRST, before anything happens to the sessions. If the hand-off to
+      // notifications fails the call fails ("The alert was not sent. Try again.") instead of
+      // reading as sent: the broadcast is stored, so a retry with the same key replays it and
+      // sends to the stored recipients; the intents are keyed per broadcast and recipient, so
+      // nobody hears it twice.
       const recipientIds = out.recipients.map((r) => r.userId);
-      await notify(
-        emergencyAlertIntents({
-          broadcastId: out.id,
-          title: out.title,
-          message: out.message,
-          recipientUserIds: recipientIds,
-          at: out.sentAt,
-        }),
-      );
+      try {
+        await emitIntentsOrThrow(
+          emergencyAlertIntents({
+            broadcastId: out.id,
+            title: out.title,
+            message: out.message,
+            recipientUserIds: recipientIds,
+            at: out.sentAt,
+          }),
+        );
+      } catch (e) {
+        warn("safety: emergency alert hand-off failed", {
+          error: e instanceof Error ? e.message : String(e),
+        });
+        throw withCode(
+          APIError.unavailable("The alert was not sent. Try again."),
+          "safety_alert_not_sent",
+        );
+      }
       await publishAlert(a.tenantID, {
         kind: "emergency_sent",
         refId: out.id,

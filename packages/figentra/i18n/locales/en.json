@@ -2050,6 +2050,7 @@
   "console.care.safety.emergency.acknowledgedOf": "{acknowledged} of {total} acknowledged",
   "console.care.safety.emergency.affectedSessions": "Affected sessions",
   "console.care.safety.emergency.alertClosed": "Alert closed",
+  "console.care.safety.emergency.alertNotSent": "The alert was not sent. Try again.",
   "console.care.safety.emergency.alertSent": "Alert sent",
   "console.care.safety.emergency.alsoCancel": "Also cancel these sessions",
   "console.care.safety.emergency.alsoCancelHint": "The alert title is recorded as the cancellation reason.",

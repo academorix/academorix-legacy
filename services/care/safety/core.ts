@@ -352,23 +352,55 @@ export function localDate(at: string | Date, timeZone: string | null | undefined
 
 // --- notifications + events ----------------------------------------------------------------------
 
+/** The hand-off to notifications; an object so a test can make one hand-off fail. */
+type IntentsRequest = {
+  intents: {
+    category: string;
+    kind: string;
+    dedupeKey: string;
+    recipientUserId: string;
+    athleteId: string | null;
+    title: string;
+    body: string;
+    createdAt: string;
+    data: Record<string, string | number | boolean | null>;
+  }[];
+};
+
+async function emitThroughNotifications(req: IntentsRequest): Promise<unknown> {
+  return notifications.emitIntents(req);
+}
+
+export const intentsPort: { emit: (req: IntentsRequest) => Promise<unknown> } = {
+  emit: emitThroughNotifications,
+};
+
+/**
+ * Hand intents to notifications and let a failure reach the caller. Only the emergency broadcast
+ * uses it directly: an alert that didn't go out must not read as sent (the console's retry with
+ * the same key re-sends from the stored recipients; intents are keyed per recipient).
+ */
+export async function emitIntentsOrThrow(intents: readonly NotificationIntent[]): Promise<void> {
+  if (intents.length === 0) return;
+  await intentsPort.emit({
+    intents: intents.map((i) => ({
+      category: i.category,
+      kind: i.kind,
+      dedupeKey: i.dedupeKey,
+      recipientUserId: i.recipientUserId,
+      athleteId: i.athleteId ?? null,
+      title: i.title,
+      body: i.body,
+      createdAt: i.createdAt,
+      data: i.data as unknown as Record<string, string | number | boolean | null>,
+    })),
+  });
+}
+
 /** Hand intents to notifications (best effort: a delivery outage never undoes a safety write). */
 export async function notify(intents: readonly NotificationIntent[]): Promise<void> {
-  if (intents.length === 0) return;
   try {
-    await notifications.emitIntents({
-      intents: intents.map((i) => ({
-        category: i.category,
-        kind: i.kind,
-        dedupeKey: i.dedupeKey,
-        recipientUserId: i.recipientUserId,
-        athleteId: i.athleteId ?? null,
-        title: i.title,
-        body: i.body,
-        createdAt: i.createdAt,
-        data: i.data as unknown as Record<string, string | number | boolean | null>,
-      })),
-    });
+    await emitIntentsOrThrow(intents);
   } catch (e) {
     warn("safety: notification hand-off failed", {
       error: e instanceof Error ? e.message : String(e),

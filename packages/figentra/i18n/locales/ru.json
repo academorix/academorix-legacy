@@ -2050,6 +2050,7 @@
   "console.care.safety.emergency.acknowledgedOf": "подтвердили {acknowledged} из {total}",
   "console.care.safety.emergency.affectedSessions": "Затронутые занятия",
   "console.care.safety.emergency.alertClosed": "Оповещение закрыто",
+  "console.care.safety.emergency.alertNotSent": "Оповещение не отправлено. Попробуйте ещё раз.",
   "console.care.safety.emergency.alertSent": "Оповещение отправлено",
   "console.care.safety.emergency.alsoCancel": "Также отменить эти занятия",
   "console.care.safety.emergency.alsoCancelHint": "Заголовок оповещения записывается как причина отмены.",

@@ -360,6 +360,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   // safety
   "safety_add_note",
   "safety_alert_not_found",
+  "safety_alert_not_sent",
   "safety_athlete_not_found",
   "safety_attach_files_you_uploaded_for_this",
   "safety_attach_up_to_files",

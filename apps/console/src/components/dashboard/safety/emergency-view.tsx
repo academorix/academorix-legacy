@@ -31,7 +31,7 @@ import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatTimeRange } from "../format";
 import { ErrorNote, RowsSkeleton } from "../ui";
-import { sentToast } from "./emergency-model";
+import { alertNotSent, sentToast } from "./emergency-model";
 import { ProgressMeter, ToneChip, formatWhen, useSafetyLabels } from "./kit";
 import { fieldHelp } from "../help/registry";
 import { Notice } from "@/components/platform";
@@ -345,14 +345,20 @@ export function EmergencyCreateRoute() {
       data={candidates.data}
       flow={flow}
       onSubmit={async (v, { idempotencyKey }) => {
-        const b = await send.mutateAsync({
-          idempotencyKey,
-          kind: v.kind as EmergencyKind,
-          title: v.title.trim(),
-          message: v.message.trim(),
-          eventIds: v.eventIds as Id<"event">[],
-          cancelSessions: v.cancelSessions,
-        });
+        const b = await send
+          .mutateAsync({
+            idempotencyKey,
+            kind: v.kind as EmergencyKind,
+            title: v.title.trim(),
+            message: v.message.trim(),
+            eventIds: v.eventIds as Id<"event">[],
+            cancelSessions: v.cancelSessions,
+          })
+          .catch((e: unknown) => {
+            // The alert itself didn't go out: say so loudly; the form stays for a retry.
+            if (alertNotSent(e)) notify.danger(t("console.care.safety.emergency.alertNotSent"));
+            throw e;
+          });
         const recipients = t("console.care.safety.emergency.recipientCount", {
           count: b.rollCall.total,
         });

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { sentToast } from "./emergency-model";
+import { alertNotSent, sentToast } from "./emergency-model";
 
 const left = (reason: "academy_read_only" | "cancel_failed", n = 1) =>
   Array.from({ length: n }, (_, i) => ({
@@ -42,5 +42,14 @@ describe("sentToast", () => {
       count: 1,
       reasonKey: "console.care.safety.emergency.notCancelledFailed",
     });
+  });
+});
+
+describe("alertNotSent", () => {
+  it("is true only for the server's 'alert not sent' answer", () => {
+    assert.equal(alertNotSent({ errorCode: "safety_alert_not_sent", code: "unavailable" }), true);
+    assert.equal(alertNotSent({ errorCode: "safety_invalid_argument" }), false);
+    assert.equal(alertNotSent(new Error("network")), false);
+    assert.equal(alertNotSent(null), false);
   });
 });

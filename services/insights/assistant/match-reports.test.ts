@@ -249,12 +249,12 @@ describe("tenant isolation (another academy, same flags)", () => {
     expect(mine.reports.length).toBeGreaterThan(0);
     const draft = mine.reports.find((x) => x.status === "draft")!;
     for (const who of [b.owner, b.coach]) {
-      const listed = await code(assistant.matchReports({ fixtureId }, { authData: who }));
-      if (listed === "ok")
-        expect((await assistant.matchReports({ fixtureId }, { authData: who })).reports).toEqual(
-          [],
-        );
-      else expect(listed).toBe("not_found");
+      // Not staff of A's fixture: not_found, or a family's empty list — never A's reports.
+      const listed = await assistant.matchReports({ fixtureId }, { authData: who }).then(
+        (r) => r.reports.length,
+        (e: unknown) => (e as { code?: string }).code,
+      );
+      expect([0, "not_found"]).toContain(listed);
       expect(await code(generate(who))).toBe("not_found");
       for (const r of mine.reports) {
         expect(

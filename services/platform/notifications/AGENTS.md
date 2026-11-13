@@ -11,6 +11,10 @@
 - Public webhooks verify a signature before reading anything (Svix for Resend, X-Hub-Signature-256
   for Meta, per-provider for SMS); a missing secret answers 503 and logs an error.
 
+- The managed SMS / WhatsApp monthly allowance (`quota.ts`) never meters or blocks a child-safety
+  notice (the domain's `isChildSafetyNotice`: every safeguarding kind and the incident reports):
+  they go out over the limit and don't count toward it (owner rule; `quota-safety.test.ts`).
+
 - Match Day alerts (`match-notices.ts`) follow competition's `match-events` (ids only); who gets
   what is the pure `matchIntents` in `@academorix/domain`. Goal / full-time alerts need
   `match.goalPush` and the member's "Live match alerts"; injury notices `match.live`. Only the

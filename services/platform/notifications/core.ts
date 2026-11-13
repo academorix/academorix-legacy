@@ -51,7 +51,7 @@ import { deliveryUpdated, type DeliveryUpdatedV1 } from "./events";
 import { ProviderError } from "./providers/sms";
 import { smsProvider } from "./providers/registry";
 import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
-import { managedLimit, managedUsed, overQuota } from "./quota";
+import { managedQuotaReached } from "./quota";
 import { MESSAGE_LINK_DAYS, shorten } from "./short-links";
 import { renderCopy } from "./copy";
 import { DEFAULT_TIME_ZONE, familyCopy, hasFamilyCopy, type FamilyContext } from "./family-copy";
@@ -1487,10 +1487,21 @@ async function attemptOn(
   }
   // Lazy: the academy's copy and the short link are made only once a send is really going out.
   if (channel === "sms")
-    return attemptSms(em, tenantId, dl, () => messageText(em, tenantId, n, "sms", context), dl.id);
+    return attemptSms(
+      em,
+      tenantId,
+      dl,
+      () => messageText(em, tenantId, n, "sms", context),
+      dl.id,
+      n,
+    );
   if (channel === "whatsapp")
-    return attemptWhatsApp(em, tenantId, dl, () =>
-      messageText(em, tenantId, n, "whatsapp", context),
+    return attemptWhatsApp(
+      em,
+      tenantId,
+      dl,
+      () => messageText(em, tenantId, n, "whatsapp", context),
+      n,
     );
   return { status: "sent", providerRef: n.id };
 }
@@ -1591,10 +1602,14 @@ async function smsStopped(em: EntityManager, toHash: string): Promise<boolean> {
 export const smsCallbackUrl = (provider: string, tenantId: string) =>
   `${envConfig().apiBaseUrl}/notifications/webhooks/sms/${provider}/${tenantId}`;
 
+/** The notice a text is for (its kind decides the managed allowance); null for a digest batch. */
+type TextNotice = Pick<NotificationE, "category" | "kind"> | null;
+
 /**
  * SMS through the academy's provider (the SMS port). Not configured / not verified / paused ⇒
  * skipped. A BYO authentication failure pauses the channel and tells the admin who set it up
- * (7.7); nothing more is sent on SMS until it is verified again.
+ * (7.7); nothing more is sent on SMS until it is verified again. Over the managed monthly
+ * allowance ⇒ skipped, except a child-safety notice, which is never blocked (quota.ts).
  */
 async function attemptSms(
   em: EntityManager,
@@ -1602,16 +1617,14 @@ async function attemptSms(
   dl: DeliveryE,
   body: Text,
   idempotencyKey: string,
+  n: TextNotice,
 ): Promise<SendOutcome> {
   const cfg = await loadSmsConfig(em);
   if (!cfg || cfg.status !== "verified")
     return { status: "skipped", error: "sms is not set up for this academy" };
   const creds = await credentialsFor(em, tenantId, cfg);
   if (!creds) return { status: "skipped", error: "sms provider credentials are missing" };
-  if (
-    cfg.accountModel === "managed" &&
-    overQuota(await managedUsed(em, "sms"), await managedLimit(tenantId))
-  )
+  if (cfg.accountModel === "managed" && (await managedQuotaReached(em, tenantId, "sms", n)))
     return { status: "skipped", error: "monthly managed sms limit reached" };
   const to = await phoneOf(tenantId, dl.recipientUserId);
   if (!to)
@@ -1646,14 +1659,18 @@ async function attemptSms(
   }
 }
 
-/** WhatsApp through Academorix's WhatsApp number (whatsapp.ts); facts recorded like SMS. */
+/**
+ * WhatsApp through Academorix's WhatsApp number (whatsapp.ts); facts recorded like SMS. Over the
+ * managed monthly allowance ⇒ skipped, except a child-safety notice (quota.ts).
+ */
 async function attemptWhatsApp(
   em: EntityManager,
   tenantId: string,
   dl: DeliveryE,
   text: Text,
+  n: TextNotice,
 ): Promise<SendOutcome> {
-  if (overQuota(await managedUsed(em, "whatsapp"), await managedLimit(tenantId)))
+  if (await managedQuotaReached(em, tenantId, "whatsapp", n))
     return { status: "skipped", error: "monthly managed whatsapp limit reached" };
   const to = await phoneOf(tenantId, dl.recipientUserId);
   if (!to)
@@ -1936,17 +1953,19 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
         });
       } else {
         // SMS / WhatsApp: one text per recipient × send time through the real provider path.
+        // A digest is metered: an urgent (child-safety) kind is never digested.
         const text = digestText(academy.name, batch);
         const first = rows[0]!;
         out =
           batch.channel === "whatsapp"
-            ? await attemptWhatsApp(em, tenantId, first, text)
+            ? await attemptWhatsApp(em, tenantId, first, text, null)
             : await attemptSms(
                 em,
                 tenantId,
                 first,
                 text,
                 `digest:${batch.recipientUserId}:${batch.sendAt}`,
+                null,
               );
         for (const r of rows.slice(1)) {
           r.provider = first.provider;

@@ -718,9 +718,19 @@ export function isMandatory(intent: Pick<NotificationIntent, "category" | "kind"
  * academy turned that off; see `shouldDeliver`.)
  */
 export function isUrgent(intent: Pick<NotificationIntent, "category" | "kind">): boolean {
-  return (
-    intent.category === "safeguarding" || intent.category === "account" || isIncidentNotice(intent)
-  );
+  return isChildSafetyNotice(intent) || intent.category === "account";
+}
+
+/**
+ * The child-safety notices: every safeguarding kind (emergency roll-call, pickup, welfare,
+ * incidents, concerns to the DSL rota) and the incident reports that follow the safeguarding rules.
+ * The urgent set without account security. Owner rule: these are never metered and never blocked
+ * by a plan allowance (the managed SMS / WhatsApp quota in notifications).
+ */
+export function isChildSafetyNotice(
+  intent: Pick<NotificationIntent, "category" | "kind">,
+): boolean {
+  return intent.category === "safeguarding" || isIncidentNotice(intent);
 }
 
 const isIncidentNotice = (intent: Pick<NotificationIntent, "category" | "kind">) =>

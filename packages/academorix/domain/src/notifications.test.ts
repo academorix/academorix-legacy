@@ -12,8 +12,10 @@ import {
   inFolder,
   inQuietHours,
   inlineActionsFor,
+  isChildSafetyNotice,
   isLockedCell,
   isMandatory,
+  isUrgent,
   nextLocalTime,
   nextRetryAt,
   notificationIntent,
@@ -486,5 +488,49 @@ describe("categories of a module that is off (review 2026-11-12, F5)", () => {
     expect(NOTIFICATION_CATEGORIES.every((c) => notificationCategoryOffered(c, on))).toBe(true);
     expect(asked).toEqual(["community"]);
     expect(NOTIFICATION_CATEGORY_MODULES).toEqual({ community: "community" });
+  });
+});
+
+describe("child-safety notices (never metered, never blocked by a plan allowance)", () => {
+  const k = (key: string) => {
+    const [category, kind] = key.split(".");
+    return { category, kind } as Pick<NotificationIntent, "category" | "kind">;
+  };
+
+  it("are every safeguarding kind and the incident reports that follow the safeguarding rules", () => {
+    for (const key of [
+      "safeguarding.emergency_alert",
+      "safeguarding.pickup_notice",
+      "safeguarding.pickup_blocked",
+      "safeguarding.late_pickup",
+      "safeguarding.concern_raised",
+      "safeguarding.welfare_check",
+      "safeguarding.incident_reported",
+      "staff.incident_reported_staff",
+      "community.safety_review",
+    ])
+      expect(isChildSafetyNotice(k(key))).toBe(true);
+  });
+
+  it("leave out account security, billing, marketing and everyday notices", () => {
+    for (const key of [
+      "account.new_sign_in",
+      "account.password_changed",
+      "payments.payment_failed",
+      "payments.membership_suspended",
+      "marketing.promotion",
+      "schedule.session_changed",
+      "staff.approval_requested",
+    ])
+      expect(isChildSafetyNotice(k(key))).toBe(false);
+  });
+
+  it("are the urgent set without the account category", () => {
+    for (const key of [
+      "safeguarding.pickup_notice",
+      "staff.incident_reported_staff",
+      "account.new_sign_in",
+    ])
+      expect(isUrgent(k(key))).toBe(isChildSafetyNotice(k(key)) || key.startsWith("account."));
   });
 });

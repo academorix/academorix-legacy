@@ -24,8 +24,8 @@ function upstream(res) {
   return { f, seen };
 }
 
-const call = (path, init, f) =>
-  sameOriginApi(new Request(`${SELF}${path}`, init), new URL(`${SELF}${path}`), API, f);
+const call = (path, init, f, proof) =>
+  sameOriginApi(new Request(`${SELF}${path}`, init), new URL(`${SELF}${path}`), API, proof, f);
 
 test("only the same-origin mode turns it on", () => {
   assert.equal(sameOriginApiOn("same-origin"), true);
@@ -63,6 +63,22 @@ test("forwards /api/* to the API with the prefix removed, cookies and Origin as 
   assert.equal(h.get("x-forwarded-for"), null);
   assert.equal(h.get("referer"), null);
   assert.equal(seen[0].init.redirect, "manual");
+});
+
+test("the visitor's address goes up only with the Worker's proof", async () => {
+  const init = {
+    headers: { "cf-connecting-ip": "5.6.7.8", "x-academorix-edge-proof": "forged" },
+  };
+  const a = upstream(new Response("{}"));
+  await call("/api/x", init, a.f);
+  let h = new Headers(a.seen[0].init.headers);
+  assert.equal(h.get("x-forwarded-for"), null);
+  assert.equal(h.get("x-academorix-edge-proof"), null);
+  const b = upstream(new Response("{}"));
+  await call("/api/x", init, b.f, "proof");
+  h = new Headers(b.seen[0].init.headers);
+  assert.equal(h.get("x-forwarded-for"), "5.6.7.8");
+  assert.equal(h.get("x-academorix-edge-proof"), "proof");
 });
 
 test("a write from another origin is refused before it reaches the API", async () => {

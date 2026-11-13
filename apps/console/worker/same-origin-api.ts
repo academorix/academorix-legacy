@@ -14,6 +14,8 @@
 // own pages. The browser's Origin goes up unchanged, and Better Auth trusts exactly this console
 // in that environment (services/lib/env-config.ts `trustedOrigins`), nothing else on workers.dev.
 
+import { EDGE_PROOF_HEADER } from "./custom-host.ts";
+
 /** The prefix the SPA calls (VITE_API_SAME_ORIGIN=1, src/lib/live.ts). */
 export const SAME_ORIGIN_API_PREFIX = "/api";
 
@@ -41,6 +43,7 @@ export async function sameOriginApi(
   req: Request,
   url: URL,
   apiOrigin: string | undefined,
+  edgeProof?: string,
   f: typeof fetch = fetch,
 ): Promise<Response | null> {
   const route = url.pathname;
@@ -56,9 +59,17 @@ export async function sameOriginApi(
   const headers = new Headers(req.headers);
   headers.delete("host");
   headers.delete("referer");
-  // A visitor can send these themselves; the API limits by the address it sees.
+  // A visitor can send these themselves: drop them, then vouch only for what the edge saw. With
+  // the Worker secret EDGE_WORKER_SHARED_SECRET (= the API's EdgeWorkerSharedSecret) the API's
+  // per-address limits count each visitor; without it every visitor shares the Worker's address.
   headers.delete("x-forwarded-for");
   headers.delete("x-real-ip");
+  headers.delete(EDGE_PROOF_HEADER);
+  const ip = req.headers.get("cf-connecting-ip")?.trim();
+  if (ip && edgeProof) {
+    headers.set("x-forwarded-for", ip);
+    headers.set(EDGE_PROOF_HEADER, edgeProof);
+  }
   const target = `${api}${route.slice(SAME_ORIGIN_API_PREFIX.length) || "/"}${url.search}`;
   const res = await f(target, {
     method: req.method,

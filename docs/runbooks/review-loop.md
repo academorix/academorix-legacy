@@ -123,6 +123,12 @@ deploy by `tools/scripts/cf-cache-bindings.mjs`). Optional: Workers & Pages → 
 and `academorix-*-dev` → Settings → Domains & Routes → enable **Cloudflare Access** on workers.dev and
 preview URLs, so only the team can open them.
 
+Optional, for per-visitor rate limits on dev and previews (owner): give `academorix-console-dev` and
+`academorix-console-preview` the Worker secret `EDGE_WORKER_SHARED_SECRET` (Workers & Pages → the
+Worker → Settings → Variables and Secrets), value = the Encore `EdgeWorkerSharedSecret` of the dev
+env and of the preview type respectively. Without it every visitor of that console shares the
+Worker's address in the API's limits (fine for a few reviewers).
+
 ### 4.4 GitHub Environments and variables (Settings → Environments)
 
 | Environment | Deployment branches | Reviewers | Secrets (Infisical source) |

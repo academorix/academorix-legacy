@@ -75,7 +75,7 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (sameOriginApiOn(env.API_PROXY)) {
-      const proxied = await sameOriginApi(req, url, env.API_ORIGIN);
+      const proxied = await sameOriginApi(req, url, env.API_ORIGIN, env.EDGE_WORKER_SHARED_SECRET);
       // A WebSocket upgrade can't be re-wrapped; it passes through untouched.
       if (proxied) return proxied.status === 101 ? proxied : secured(proxied);
     }

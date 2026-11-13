@@ -14,6 +14,7 @@ import {
   skillStatusTone,
   skillValueText,
 } from "@/components/skills/labels";
+import { PermissionPrimerModal, primerStatus } from "@/components/onboarding/permission-primer";
 import { pickSkillClip, type SkillClip } from "@/components/skills/pick-clip";
 import { toastFailure } from "@/components/commerce/feedback";
 import { AiThinking } from "@/components/ui/ai-thinking";
@@ -48,6 +49,7 @@ export default function RecordSkillAttempt() {
   const { toast } = useToast();
   const [progress, setProgress] = useState<number | null>(null);
   const [result, setResult] = useState<SkillAttemptView | null>(null);
+  const [primer, setPrimer] = useState(false);
 
   if (!on)
     return (
@@ -96,6 +98,12 @@ export default function RecordSkillAttempt() {
     });
   };
 
+  // First use of the camera: the primer before the OS prompt (spec 057 V.34).
+  const film = () =>
+    void primerStatus("camera").then((p) =>
+      p === "undetermined" || p === "denied" ? setPrimer(true) : pick("camera"),
+    );
+
   return (
     <QueryState query={q}>
       {(d) => {
@@ -105,6 +113,12 @@ export default function RecordSkillAttempt() {
         return (
           <Screen>
             <Stack.Screen options={{ title: t("mobile.skills.recordTitle") }} />
+            <PermissionPrimerModal
+              kind="camera"
+              visible={primer}
+              onClose={() => setPrimer(false)}
+              onGranted={() => void pick("camera")}
+            />
             <View className="gap-1">
               <Text className="font-heading-semibold text-xl text-foreground">{label}</Text>
               {who ? (
@@ -138,7 +152,7 @@ export default function RecordSkillAttempt() {
                   size="lg"
                   testID="skills.camera"
                   isDisabled={record.isPending || !who?.consented}
-                  onPress={() => void pick("camera")}
+                  onPress={film}
                   accessibilityLabel={t("mobile.skills.film")}
                 >
                   {record.isPending ? <ButtonSpinner /> : null}

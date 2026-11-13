@@ -40,6 +40,7 @@
   "apps/mobile/components/ui/role-avatar.tsx": "renderer of the brand avatars",
   "apps/mobile/components/viz/sparkline.tsx": "sparkline chart (data)",
   "apps/mobile/components/viz/speed-meter.tsx": "speed meter chart (data)",
+  "apps/operator/src/components/ai-mark.tsx": "the Academorix AI mark (brand mark from @academorix/brand ai-mark)",
   "apps/operator/src/components/boot-splash.tsx": "the brand mark in the boot splash (the same markup as index.html, before any brand component loads)",
   "apps/operator/src/components/two-step-setup.tsx": "two-step sign-in QR code",
   "apps/operator/src/components/wordmark.tsx": "the brand wordmark",

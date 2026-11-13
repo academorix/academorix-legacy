@@ -19,12 +19,10 @@ export type PickClipResult =
 
 export async function pickSkillClip(source: "camera" | "library"): Promise<PickClipResult> {
   try {
+    // The OS prompt is lib/media's; the record screen shows the camera primer before it.
+    const { pickerAllowed } = await import("@/lib/media");
+    if (!(await pickerAllowed(source))) return { ok: false, reason: "denied" };
     const picker = await import("expo-image-picker");
-    const permission =
-      source === "camera"
-        ? await picker.requestCameraPermissionsAsync()
-        : await picker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return { ok: false, reason: "denied" };
     const options = {
       mediaTypes: ["videos"] as ("videos" | "images")[],
       videoMaxDuration: SKILL_CLIP_MAX_SECONDS,

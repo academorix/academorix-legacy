@@ -502,6 +502,30 @@ is 16px on narrow screens so the page never zooms, and the popover stays above t
   haptic), the twin of the console's `ViewSegment`. Existing screens that render `Segment` directly move
   to it as they are touched.
 
+### Choosing how something looks: picture choices
+
+A choice that changes how something looks or is laid out is offered as picture choice cards (owner
+decision, 2026-11-13): one card per option with a small drawn preview of the result, a radio, a name and
+one line. The model is the Navigation choice in Your settings, Appearance (Grouped / Two-level / Workspace).
+
+- Use it for two to four options whose difference can be seen: layout, theme, list density, calendar view,
+  register style, check-in mode (desk, kiosk, coach's phone), receipt, certificate and message templates,
+  dashboard defaults, chart type, page section style.
+- The preview is drawn from the theme tokens (bars, blocks, the accent for the selected part). Never a
+  screenshot and never a decorative illustration. It shows only what differs between the options.
+- A setting on a scale (text size, row height, contrast) keeps its segmented control and gains one live
+  preview strip that changes with the choice.
+- Not for yes / no (a switch), not for names, numbers or dates, and not for a choice with no visible result
+  (a segmented control or the searchable picker above). One row of cards per setting; five or more options
+  are a list.
+- The one line states the consequence when there is one ("Families see this on every invoice").
+- The radio and the name carry the selection. The picture and the accent outline are never the only signal;
+  the group is a radio group with a label, each card is one radio, arrow keys move between cards.
+- Console: a HeroUI `RadioGroup` with card-style radios; the preview is an `aria-hidden` element inside the
+  card. Mobile: the same pattern with HeroUI Native `RadioGroup`, cards stacked in one column.
+- The picker rule above still applies to picking a value from a list; this rule is only for choices the
+  person can see.
+
 ### Editors with a live result (brand editor)
 
 A settings page whose controls change something the person needs to see (Settings → Branding) is

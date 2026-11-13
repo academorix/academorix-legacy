@@ -1,5 +1,14 @@
 import { useOperatorAnnouncement, useSetAnnouncement } from "@academorix/api/react";
-import { AlertDialog, Button, Description, Input, Label, TextArea, TextField } from "@heroui/react";
+import {
+  AlertDialog,
+  Button,
+  Description,
+  FieldError,
+  Input,
+  Label,
+  TextArea,
+  TextField,
+} from "@heroui/react";
 import type { OperatorAnnouncement } from "@academorix/api";
 import { useState } from "react";
 
@@ -50,15 +59,22 @@ function AnnouncementForm({
   const [message, setMessage] = useState(current.message ?? "");
   const [until, setUntil] = useState(current.until ? localInput(current.until) : "");
   const [confirming, setConfirming] = useState(false);
+  // Why: required for every change (10–500 characters); the server checks again and keeps it
+  // with the status history and the operator trail.
+  const [reason, setReason] = useState("");
+  const [tried, setTried] = useState(false);
+  const reasonOk = reason.trim().length >= 10;
 
   const untilIso = until ? new Date(until).toISOString() : null;
   const submit = (clear: boolean) => {
     setConfirming(false);
+    setTried(true);
+    if (!reasonOk) return;
     setSaved(false);
     save.mutate(
       clear
-        ? { state: "operational", message: null, until: null }
-        : { state, message: message.trim() || null, until: untilIso },
+        ? { state: "operational", message: null, until: null, reason: reason.trim() }
+        : { state, message: message.trim() || null, until: untilIso, reason: reason.trim() },
       { onSuccess: () => setSaved(true) },
     );
   };
@@ -112,6 +128,18 @@ function AnnouncementForm({
           <Input dir="ltr" />
           <Description>{t("ops.announce.untilHint")}</Description>
         </TextField>
+        <TextField
+          isInvalid={tried && !reasonOk}
+          isRequired
+          name="reason"
+          value={reason}
+          onChange={setReason}
+        >
+          <Label>{t("ops.tenants.reason")}</Label>
+          <TextArea maxLength={500} rows={2} />
+          <Description>{t("ops.announce.reasonHint")}</Description>
+          <FieldError>{t("ops.detail.reasonShort")}</FieldError>
+        </TextField>
         <ActionError error={save.error} />
         {saved ? (
           <p className="text-sm text-success" role="status">
@@ -122,12 +150,14 @@ function AnnouncementForm({
           <Button
             isPending={save.isPending}
             variant={state === "maintenance" ? "danger" : "primary"}
-            onPress={() =>
+            onPress={() => {
+              setTried(true);
+              if (!reasonOk) return;
               // Maintenance replaces every academy's console: it asks first.
-              publishNeedsConfirm(current, { state, message: message.trim() || null })
-                ? setConfirming(true)
-                : submit(false)
-            }
+              if (publishNeedsConfirm(current, { state, message: message.trim() || null }))
+                setConfirming(true);
+              else submit(false);
+            }}
           >
             {t("ops.announce.publish")}
           </Button>

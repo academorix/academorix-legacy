@@ -20,7 +20,21 @@ import { cleanCode } from "@/lib/sign-in";
  * queries are refetched and the gate opens, with no sign-out. Nothing typed is stored or logged.
  */
 
-export function ConfirmFactor({ passkey, totp }: { passkey: boolean; totp: boolean }) {
+export function ConfirmFactor({
+  passkey,
+  totp,
+  title,
+  body,
+  onConfirmed,
+}: {
+  passkey: boolean;
+  totp: boolean;
+  /** The heading and line above the factors (default: the gate's "Confirm it's you"). */
+  title?: string;
+  body?: string;
+  /** Called once the server accepted the factor (the step-up dialog answers its request here). */
+  onConfirmed?: () => void;
+}) {
   const t = useT();
   const qc = useQueryClient();
   const stepUp = useConfirmSecondFactor();
@@ -36,7 +50,10 @@ export function ConfirmFactor({ passkey, totp }: { passkey: boolean; totp: boole
       isSecureContext: window.isSecureContext,
     });
 
-  const done = () => qc.invalidateQueries();
+  const done = async () => {
+    onConfirmed?.();
+    await qc.invalidateQueries();
+  };
 
   async function confirmWithPasskey() {
     setBusy("passkey");
@@ -81,8 +98,8 @@ export function ConfirmFactor({ passkey, totp }: { passkey: boolean; totp: boole
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <h2 className="text-lg font-semibold">{t("ops.confirm.title")}</h2>
-        <p className="text-sm text-muted">{t("ops.confirm.body")}</p>
+        <h2 className="text-lg font-semibold">{title ?? t("ops.confirm.title")}</h2>
+        <p className="text-sm text-muted">{body ?? t("ops.confirm.body")}</p>
       </div>
 
       {passkey ? (

@@ -10,18 +10,26 @@ export interface SupportSessionLike {
   operator: boolean;
   operatorFactor: boolean;
   actingFor?: unknown;
+  /** The operator session policy's answer; absent from an older server (= active). */
+  operatorSession?: { state: string } | null;
 }
 
 /**
  * `not_operator`: not on the roster (or inside a support session); `factor_required`: on it, but
- * this sign-in did not use a passkey or two-step verification.
+ * this sign-in did not use a passkey or two-step verification; `locked`: the operator session
+ * sat idle past its timeout (or was locked) and wants the second factor again; `expired`: it
+ * passed the operator maximum age, so the only way on is a new sign-in.
  */
-export type Access = "ready" | "not_operator" | "factor_required";
+export type Access = "ready" | "not_operator" | "factor_required" | "locked" | "expired";
 
 export function accessOf(session: SupportSessionLike | null | undefined): Access {
   const operator = session?.operator === true && !session.actingFor;
   if (!operator) return "not_operator";
-  return session?.operatorFactor === true ? "ready" : "factor_required";
+  if (session?.operatorFactor !== true) return "factor_required";
+  const state = session.operatorSession?.state ?? "active";
+  if (state === "active") return "ready";
+  // A state this build doesn't know is treated like the stricter one the server would refuse.
+  return state === "idle" ? "locked" : "expired";
 }
 
 /** The console's account security page, where a passkey or two-step verification is turned on. */

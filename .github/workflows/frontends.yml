@@ -7,6 +7,7 @@
 #                       academorix-operator-staging on staging.ops.academorix.com,
 #                       academorix-sites-staging)
 #   workflow_dispatch → staging or prod; prod runs in the GitHub Environment `production` (main only)
+#                       after the owner's /approve on the approval issue (approve-production.yml)
 #
 # Academy websites (apps/sites, ADR-0021) are their own target: `all` includes them on staging
 # only; production is `target: sites` on purpose until the sites apex and routes exist (row 3.14).
@@ -53,9 +54,25 @@ permissions:
   contents: read
   
 jobs:
+  # Production only: the owner's /approve (docs/runbooks/ci.md "Production approval").
+  approve-production:
+    name: approve production
+    if: github.ref == 'refs/heads/main' && inputs.env == 'prod'
+    uses: ./.github/workflows/approve-production.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      what: frontends ${{ inputs.target || 'all' }} → Cloudflare prod
+      track: ${{ inputs.target || 'all' }}
+
   deploy:
     name: deploy ${{ inputs.env || 'staging' }} (${{ inputs.target || 'all' }})
-    if: github.ref == 'refs/heads/main'
+    needs: [approve-production]
+    # Staging: approve-production is skipped, hence !cancelled(). Production: it must have succeeded.
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (inputs.env != 'prod' || needs.approve-production.result == 'success')
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 45
     environment: ${{ inputs.env == 'prod' && 'production' || 'staging' }}

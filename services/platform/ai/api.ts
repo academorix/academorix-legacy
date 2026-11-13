@@ -1323,27 +1323,140 @@ export const updateAiSettings = api(
 
 // --- operator: check the configured models ----------------------------------------------------
 
-export interface ModelCheckWire {
-  results: {
-    provider: string;
-    model: string;
-    /**
-     * callable · key_rejected (401 authentication_error) · no_credit (402 billing_error) ·
-     * not_callable (403 / 404: the model isn't available to this key) · not_configured (no
-     * secret) · failed (anything else, e.g. rate limit or overload: try again).
-     */
-    status:
-      | "callable"
-      | "key_rejected"
-      | "no_credit"
-      | "not_callable"
-      | "not_configured"
-      | "failed";
-    httpStatus: number;
-    /** The provider's error type (e.g. "billing_error"), never its message; null when none. */
-    errorType: string | null;
-  }[];
+/**
+ * callable · key_rejected (401 authentication_error) · no_credit (402 billing_error) · not_callable
+ * (403 / 404: the model isn't available to this key) · not_configured (no secret) · failed
+ * (anything else, e.g. rate limit or overload: try again).
+ */
+export type ModelCheckStatus =
+  | "callable"
+  | "key_rejected"
+  | "no_credit"
+  | "not_callable"
+  | "not_configured"
+  | "failed";
+
+export interface ModelCheckResult {
+  provider: string;
+  model: string;
+  status: ModelCheckStatus;
+  httpStatus: number;
+  /** The provider's error type (e.g. "billing_error"), never its message; null when none. */
+  errorType: string | null;
 }
+
+export interface ModelCheckWire {
+  results: ModelCheckResult[];
+}
+
+/**
+ * One provider's model check (the operator's checkModels and the academy's "Check now"): its model
+ * id from the flag, a refused Bedrock model or Region never called, a missing secret named, else
+ * one fixed one-word prompt with no academy data. The outcome is remembered for Settings → AI
+ * (`rememberModel`). Never metered: no `ai_usage` row, no credit. Under `encore test` the engine is
+ * the fake, so nothing reaches a provider.
+ */
+async function checkProviderModel(provider: AiProvider): Promise<ModelCheckResult> {
+  const model = await modelIdFor(provider);
+  // Bedrock: GLM-5 in eu-north-1 only; a refused flag value is never called.
+  const region =
+    provider === "bedrock"
+      ? bedrockRegionFrom((await config.capabilityText({ key: "ai.bedrock.region" })).value)
+      : null;
+  let out: ModelCheckResult;
+  if (provider === "bedrock" && (bedrockModelFrom(model) === null || region === null))
+    out = { provider, model, status: "not_callable", httpStatus: 0, errorType: null };
+  else if (!providerConfigured(provider))
+    out = { provider, model, status: "not_configured", httpStatus: 0, errorType: null };
+  else
+    try {
+      await engineFor(provider, model, await inferenceGeo(), region ?? undefined).generate({
+        system: "Reply with one word.",
+        prompt: "ping",
+        maxOutputTokens: 16,
+      });
+      await rememberModel(provider, model, "callable", 200);
+      out = { provider, model, status: "callable", httpStatus: 200, errorType: null };
+    } catch (e) {
+      // A refusal of "ping" still proves the key, credit and model work.
+      if (e instanceof ModelRefusedError) {
+        await rememberModel(provider, model, "callable", 200);
+        out = { provider, model, status: "callable", httpStatus: 200, errorType: null };
+      } else {
+        const f = providerFailure(e);
+        const lasting = statusAfter(classifyProviderFailure(f));
+        if (lasting) await rememberModel(provider, model, lasting, f.status);
+        out = {
+          provider,
+          model,
+          status: lasting ?? "failed",
+          httpStatus: f.status,
+          errorType: f.type,
+        };
+      }
+    }
+  // Provider / model / status / error type only: never a key or the provider's message.
+  warn("ai model check", {
+    provider,
+    model,
+    status: out.status,
+    httpStatus: out.httpStatus,
+    errorType: out.errorType,
+  });
+  return out;
+}
+
+/** "Check now" in Settings → AI: one per academy a minute. */
+const PROVIDER_CHECK_RULE = { bucket: "ai-provider-check", max: 1, windowMs: 60_000 };
+
+export interface AiProviderCheckWire {
+  /** The provider in effect for the academy, and what the check found (as checkModels says it). */
+  result: { provider: string; model: string; status: ModelCheckStatus };
+  /** Settings → AI after the check (its status line now reads the recorded outcome). */
+  settings: AiSettingsWire;
+}
+
+/**
+ * Owners / admins (settings.tenant.edit): run the operator's model check for the academy's provider
+ * in effect (the Claude API, or Bedrock GLM-5 in eu-north-1), so Settings → AI shows "Ready" only
+ * after a call that worked. Refused while the platform kill switch (`ai.engine`) is off; once a
+ * minute per academy (a retry with the same Idempotency-Key answers the first result); never
+ * metered or charged. The academy's own AI switch may be off: checking comes before turning on.
+ */
+export const checkAiProvider = api(
+  { expose: true, auth: true, method: "POST", path: "/ai/settings/check" },
+  async (req: { idempotencyKey: Header<"Idempotency-Key"> }): Promise<AiProviderCheckWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!can(a, "settings.tenant.edit", rootOf(a)))
+        throw coded.permissionDenied(
+          "ai_missing_permission_settings_tenant_edit",
+          "missing permission settings.tenant.edit",
+        );
+      if (!(await platformAiOn()))
+        throw coded.failedPrecondition("ai_platform_off", AI_PLATFORM_OFF);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "checkAiProvider", key: req.idempotencyKey },
+        async () => {
+          await hit(callCounter, PROVIDER_CHECK_RULE, a.tenantID);
+          const legacy = await withTenant(await getOrm(), a, async (em) =>
+            legacyOf(await em.findOne(AiSettingsRow, {})),
+          );
+          const cfg = await aiConfig(a.tenantID, legacy);
+          const { provider } = resolveProvider({
+            stored: cfg.provider,
+            ...(await providerFlags()),
+          });
+          const r = await checkProviderModel(provider);
+          return {
+            result: { provider: r.provider, model: r.model, status: r.status },
+            settings: await settingsWire(a),
+          };
+        },
+      );
+    }),
+);
 
 /**
  * Platform Operators only: make one tiny real call per provider whose secret is set (Bedrock only
@@ -1378,65 +1491,10 @@ export const checkModels = api(
           "ai_model_check_never_runs_in_tests",
           "the model check never runs in tests",
         );
-      const results: ModelCheckWire["results"] = [];
+      const results: ModelCheckResult[] = [];
       // Bedrock is checked (called) only while its operator flag allows it.
-      for (const provider of selectableProviders(AI_PROVIDERS, await bedrockAllowed())) {
-        const model = await modelIdFor(provider);
-        // Bedrock: GLM-5 in eu-north-1 only; a refused flag value is never called.
-        const region =
-          provider === "bedrock"
-            ? bedrockRegionFrom((await config.capabilityText({ key: "ai.bedrock.region" })).value)
-            : null;
-        if (provider === "bedrock" && (bedrockModelFrom(model) === null || region === null)) {
-          results.push({ provider, model, status: "not_callable", httpStatus: 0, errorType: null });
-          continue;
-        }
-        if (!providerConfigured(provider)) {
-          results.push({
-            provider,
-            model,
-            status: "not_configured",
-            httpStatus: 0,
-            errorType: null,
-          });
-          continue;
-        }
-        try {
-          await engineFor(provider, model, await inferenceGeo(), region ?? undefined).generate({
-            system: "Reply with one word.",
-            prompt: "ping",
-            maxOutputTokens: 16,
-          });
-          await rememberModel(provider, model, "callable", 200);
-          results.push({ provider, model, status: "callable", httpStatus: 200, errorType: null });
-        } catch (e) {
-          // A refusal of "ping" still proves the key, credit and model work.
-          if (e instanceof ModelRefusedError) {
-            await rememberModel(provider, model, "callable", 200);
-            results.push({ provider, model, status: "callable", httpStatus: 200, errorType: null });
-          } else {
-            const f = providerFailure(e);
-            const lasting = statusAfter(classifyProviderFailure(f));
-            if (lasting) await rememberModel(provider, model, lasting, f.status);
-            results.push({
-              provider,
-              model,
-              status: lasting ?? "failed",
-              httpStatus: f.status,
-              errorType: f.type,
-            });
-          }
-        }
-        const last = results.at(-1)!;
-        // Provider / model / status / error type only: never a key or the provider's message.
-        warn("ai model check", {
-          provider,
-          model,
-          status: last.status,
-          httpStatus: last.httpStatus,
-          errorType: last.errorType,
-        });
-      }
+      for (const provider of selectableProviders(AI_PROVIDERS, await bedrockAllowed()))
+        results.push(await checkProviderModel(provider));
       return { results };
     }),
 );

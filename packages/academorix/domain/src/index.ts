@@ -72,6 +72,7 @@ export * from "./resident-pricing";
 export * from "./signup";
 export * from "./organizations";
 export * from "./assistant";
+export * from "./ai-provider-status";
 export * from "./assistant-ask";
 export * from "./assistant-blocks";
 export * from "./ui-routes";

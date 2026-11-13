@@ -1,7 +1,7 @@
 import type { AiSettings } from "@academorix/api";
-import { useAiSettings, useUpdateAiSettings } from "@academorix/api/react";
+import { useAiSettings, useCheckAiProvider, useUpdateAiSettings } from "@academorix/api/react";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
-import { AI_NOTICE_VERSION } from "@academorix/domain";
+import { AI_NOTICE_VERSION, aiProviderNeedsCheck, aiProviderStatusKind } from "@academorix/domain";
 import {
   Button,
   Checkbox,
@@ -79,15 +79,26 @@ function useProviderName() {
       : t("console.assistant.settings.anthropic");
 }
 
-/** The provider's status line (secret set, key, credit, model) — the server's answer only. */
+/**
+ * The provider's status line — the server's answer only: the secret, then the model status
+ * recorded from the last real call or check (`aiProviderStatusKind`). "Ready" only after one that
+ * worked; nothing recorded yet reads "Not checked yet".
+ */
 function statusText(t: ReturnType<typeof useT>, p: ProviderInfo): string {
-  if (!p.configured) return t("console.assistant.settings.notConfigured", { secret: p.secretName });
-  if (p.modelStatus === "key_rejected")
-    return t("console.assistant.settings.keyRejected", { secret: p.secretName });
-  if (p.modelStatus === "no_credit") return t("console.assistant.settings.noCredit");
-  if (p.modelStatus === "not_callable")
-    return t("console.assistant.settings.modelUnavailable", { model: p.model });
-  return t("console.assistant.settings.ready");
+  switch (aiProviderStatusKind(p)) {
+    case "not_configured":
+      return t("console.assistant.settings.notConfigured", { secret: p.secretName });
+    case "key_rejected":
+      return t("console.assistant.settings.keyRejected", { secret: p.secretName });
+    case "no_credit":
+      return t("console.assistant.settings.noCredit");
+    case "model_unavailable":
+      return t("console.assistant.settings.modelUnavailable", { model: p.model });
+    case "ready":
+      return t("console.assistant.settings.ready");
+    default:
+      return t("console.assistant.settings.notChecked");
+  }
 }
 
 /** Model and Region (read-only) and what the provider can't do (the capability matrix). */
@@ -123,6 +134,7 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
   const t = useT();
   const name = useProviderName();
   const update = useUpdateAiSettings();
+  const check = useCheckAiProvider();
   const [choice, setChoice] = useState<Choice>(asChoice(settings.providerChoice));
   const [cap, setCap] = useState(settings.monthlyCap === null ? "" : String(settings.monthlyCap));
 
@@ -235,6 +247,34 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
       ) : null}
 
       {chosen ? <ProviderDetails info={chosen} /> : null}
+
+      {/* Owners / admins check the provider in effect now (once a minute; no credit). */}
+      {settings.canManage && chosen && chosen.configured ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            aria-label={t("console.assistant.settings.checkNowLabel")}
+            className="min-h-11 sm:min-h-9"
+            isPending={check.isPending}
+            size="sm"
+            variant={aiProviderNeedsCheck(aiProviderStatusKind(chosen)) ? "primary" : "secondary"}
+            onPress={() =>
+              check.mutate(
+                {},
+                {
+                  onSuccess: (r) =>
+                    r.result.status === "callable"
+                      ? notify.success(t("console.assistant.settings.checkedReady"))
+                      : notify.warning(t("console.assistant.settings.checkedProblem")),
+                  onError: (e) => notify.danger(errorSentence(e)),
+                },
+              )
+            }
+          >
+            {t("console.assistant.settings.checkNow")}
+          </Button>
+          <p className="type-small text-muted">{t("console.assistant.settings.checkNowHint")}</p>
+        </div>
+      ) : null}
 
       <TextField isInvalid={capInvalid} value={cap} onChange={setCap}>
         <Label>{t("console.assistant.settings.cap")}</Label>

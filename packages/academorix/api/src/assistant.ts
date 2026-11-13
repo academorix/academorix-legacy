@@ -207,6 +207,24 @@ export interface AiSettings {
   } | null;
 }
 
+/** "Check now" in Settings → AI: the model check for the academy's provider in effect. */
+export interface AiProviderCheck {
+  result: {
+    provider: string;
+    model: string;
+    /** callable · key_rejected · no_credit · not_callable · not_configured · failed (try again). */
+    status:
+      | "callable"
+      | "key_rejected"
+      | "no_credit"
+      | "not_callable"
+      | "not_configured"
+      | "failed";
+  };
+  /** Settings → AI after the check. */
+  settings: AiSettings;
+}
+
 export interface UpdateAiSettingsInput {
   idempotencyKey: string;
   enabled: boolean;
@@ -348,6 +366,11 @@ export interface AssistantApi extends AiCreditsApi {
   aiSettings(): Promise<AiSettings>;
   /** Turn AI on / off, pick the provider, set the monthly cap (owner / admin). */
   updateAiSettings(input: UpdateAiSettingsInput): Promise<AiSettings>;
+  /**
+   * Owners / admins: check the academy's provider in effect now (one call with a fixed word, no
+   * academy data, no credit). Refused while the platform switch is off; once a minute per academy.
+   */
+  checkAiProvider(input: { idempotencyKey: string }): Promise<AiProviderCheck>;
   /** Saves a prompt to the caller's history (`notify` also joins the old launch list). */
   assistantInterest(input: AssistantInterestInput): Promise<AssistantInterest>;
   /** Whether the caller already asked to be told at launch. */

@@ -381,6 +381,7 @@ export const CONTRACT_METHODS = {
   changeAccessGrant: { part: "AccessApi", service: "iam", endpoint: "PATCH /iam/grants/:id", encore: ["iam.updateGrant"], idempotent: true, resource: null, sensitive: false },
   changeWorkspaceSlug: { part: "AcademyAdminApi", service: "tenancy", endpoint: "PUT /tenancy/workspace-slug", encore: ["tenancy.changeWorkspaceSlug"], idempotent: true, resource: null, sensitive: false },
   chaseRsvps: { part: "CoreApi", service: "scheduling", endpoint: "POST /events/:id/chase", encore: ["scheduling.chaseRsvps"], idempotent: true, resource: null, sensitive: false },
+  checkAiProvider: { part: "AssistantApi", service: "ai", endpoint: "POST /ai/settings/check", encore: ["ai.checkAiProvider"], idempotent: true, resource: "assistant", sensitive: false },
   checkInGates: { part: "FrontDeskApi", service: "attendance", endpoint: "GET /attendance/gates", encore: ["attendance.listGates"], idempotent: false, resource: null, sensitive: false },
   checkInGoal: { part: "GoalsApi", service: "development", endpoint: "POST /development/goals/:goalId/check-ins", encore: ["development.checkInGoal"], idempotent: true, resource: "goals", sensitive: false },
   checkInVisitor: { part: "FrontDeskApi", service: "frontdesk", endpoint: "POST /front-desk/visitors", encore: ["frontdesk.checkInVisitor"], idempotent: true, resource: null, sensitive: false },

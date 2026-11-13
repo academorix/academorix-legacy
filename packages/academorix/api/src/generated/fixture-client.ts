@@ -263,6 +263,7 @@ export function createFixtureClient(
     changeAccessGrant: (...args) => run("changeAccessGrant", args),
     changeWorkspaceSlug: (...args) => run("changeWorkspaceSlug", args),
     chaseRsvps: (...args) => run("chaseRsvps", args),
+    checkAiProvider: (...args) => run("checkAiProvider", args),
     checkInGates: (...args) => run("checkInGates", args),
     checkInGoal: (...args) => run("checkInGoal", args),
     checkInVisitor: (...args) => run("checkInVisitor", args),

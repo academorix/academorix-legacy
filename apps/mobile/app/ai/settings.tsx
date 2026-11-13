@@ -8,6 +8,7 @@ import type {
 } from "@academorix/api";
 import {
   useAiSettings,
+  useCheckAiProvider,
   useAssistantAvailability,
   useAssistantThreads,
   useConsentCenter,
@@ -17,6 +18,7 @@ import {
   useSidekickSettings,
   useUpdateAiSettings,
 } from "@academorix/api/react";
+import { aiProviderStatusKind, type AiProviderStatusKind } from "@academorix/domain";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { router } from "expo-router";
 import { Button, Switch } from "heroui-native";
@@ -407,7 +409,7 @@ function ProviderSection() {
           })}
         </Text>
       ))}
-      {runsOn ? <ProviderFacts info={runsOn} /> : null}
+      {runsOn ? <ProviderFacts info={runsOn} canCheck={data.canManage} /> : null}
     </View>
   );
 }
@@ -468,8 +470,27 @@ function ProviderChoiceRow({ settings }: { settings: AiSettings }) {
   );
 }
 
-function ProviderFacts({ info }: { info: AiSettings["providers"][number] }) {
+/** The status line, from the server's recorded model status only ("Ready" only after a success). */
+const STATUS_KEY: Record<AiProviderStatusKind, AcademorixMessageKey> = {
+  not_configured: "mobile.ai.settings.provider.status.notConfigured",
+  key_rejected: "mobile.ai.settings.provider.status.keyRejected",
+  no_credit: "mobile.ai.settings.provider.status.noCredit",
+  model_unavailable: "mobile.ai.settings.provider.status.modelUnavailable",
+  ready: "mobile.ai.settings.provider.status.ready",
+  not_checked: "mobile.ai.settings.provider.status.notChecked",
+};
+
+function ProviderFacts({
+  info,
+  canCheck,
+}: {
+  info: AiSettings["providers"][number];
+  canCheck: boolean;
+}) {
   const { t } = useI18n();
+  const { toast } = useToast();
+  const check = useCheckAiProvider();
+  const kind = aiProviderStatusKind(info);
   const missing: AcademorixMessageKey[] = [
     ...(info.features.webSearch ? [] : ["mobile.ai.settings.provider.noWebSearch" as const]),
     ...(info.features.vision ? [] : ["mobile.ai.settings.provider.noVision" as const]),
@@ -491,6 +512,51 @@ function ProviderFacts({ info }: { info: AiSettings["providers"][number] }) {
         </Text>
       ))}
       <Text className="font-body text-xs text-muted">{t("mobile.ai.settings.provider.text")}</Text>
+      <Text
+        className={`font-body-medium text-sm ${kind === "ready" ? "text-foreground" : "text-warning"}`}
+        accessibilityRole="text"
+      >
+        {t(STATUS_KEY[kind], { secret: info.secretName, model: info.model })}
+      </Text>
+      {canCheck && info.configured ? (
+        <Button
+          size="sm"
+          variant={kind === "ready" ? "secondary" : "primary"}
+          isDisabled={check.isPending}
+          accessibilityLabel={t("mobile.ai.settings.provider.checkNowLabel")}
+          onPress={() =>
+            check.mutate(
+              {},
+              {
+                onSuccess: (r) => {
+                  const ok = r.result.status === "callable";
+                  void Haptics.notificationAsync(
+                    ok
+                      ? Haptics.NotificationFeedbackType.Success
+                      : Haptics.NotificationFeedbackType.Warning,
+                  );
+                  toast.show({
+                    variant: ok ? "success" : "warning",
+                    label: t(
+                      ok
+                        ? "mobile.ai.settings.provider.checkedReady"
+                        : "mobile.ai.settings.provider.checkedProblem",
+                    ),
+                  });
+                },
+                onError: (e) =>
+                  toast.show({
+                    variant: "danger",
+                    label: t("mobile.ai.settings.provider.checkFailed"),
+                    ...(errorMessage(e) ? { description: errorMessage(e) } : {}),
+                  }),
+              },
+            )
+          }
+        >
+          <Button.Label>{t("mobile.ai.settings.provider.checkNow")}</Button.Label>
+        </Button>
+      ) : null}
     </View>
   );
 }

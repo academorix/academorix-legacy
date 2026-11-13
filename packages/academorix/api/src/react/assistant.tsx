@@ -39,6 +39,7 @@ export {
   useAiSettings,
   useAssistantRunMutation as useAssistantRun,
   useUpdateAiSettingsMutation as useUpdateAiSettings,
+  useCheckAiProviderMutation as useCheckAiProvider,
 } from "../generated/hooks/assistant";
 
 export const assistantKeys = {

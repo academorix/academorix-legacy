@@ -32295,6 +32295,22 @@ export namespace ai {
         video: VideoMeterWire | null
     }
 
+    export interface AiProviderCheckWire {
+        /**
+         * The provider in effect for the academy, and what the check found (as checkModels says it).
+         */
+        result: {
+            provider: string
+            model: string
+            status: ModelCheckStatus
+        }
+
+        /**
+         * Settings → AI after the check (its status line now reads the recorded outcome).
+         */
+        settings: AiSettingsWire
+    }
+
     export interface AiSettingsWire {
         enabled: boolean
         /**
@@ -32431,23 +32447,26 @@ export namespace ai {
         cap: number | null
     }
 
-    export interface ModelCheckWire {
-        results: {
-            provider: string
-            model: string
-            /**
-             * callable · key_rejected (401 authentication_error) · no_credit (402 billing_error) ·
-             * not_callable (403 / 404: the model isn't available to this key) · not_configured (no
-             * secret) · failed (anything else, e.g. rate limit or overload: try again).
-             */
-            status: "callable" | "key_rejected" | "no_credit" | "not_callable" | "not_configured" | "failed"
+    export interface ModelCheckResult {
+        provider: string
+        model: string
+        status: ModelCheckStatus
+        httpStatus: number
+        /**
+         * The provider's error type (e.g. "billing_error"), never its message; null when none.
+         */
+        errorType: string | null
+    }
 
-            httpStatus: number
-            /**
-             * The provider's error type (e.g. "billing_error"), never its message; null when none.
-             */
-            errorType: string | null
-        }[]
+    /**
+     * callable · key_rejected (401 authentication_error) · no_credit (402 billing_error) · not_callable
+     * (403 / 404: the model isn't available to this key) · not_configured (no secret) · failed
+     * (anything else, e.g. rate limit or overload: try again).
+     */
+    export type ModelCheckStatus = "callable" | "key_rejected" | "no_credit" | "not_callable" | "not_configured" | "failed"
+
+    export interface ModelCheckWire {
+        results: ModelCheckResult[]
     }
 
     /**
@@ -32592,6 +32611,7 @@ export namespace ai {
             this.academyAiCredits = this.academyAiCredits.bind(this)
             this.aiAllowances = this.aiAllowances.bind(this)
             this.aiSettings = this.aiSettings.bind(this)
+            this.checkAiProvider = this.checkAiProvider.bind(this)
             this.checkModels = this.checkModels.bind(this)
             this.myAiCredits = this.myAiCredits.bind(this)
             this.setMemberAiCap = this.setMemberAiCap.bind(this)
@@ -32614,6 +32634,26 @@ export namespace ai {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/ai/settings`)
             return await resp.json() as AiSettingsWire
+        }
+
+        /**
+         * Owners / admins (settings.tenant.edit): run the operator's model check for the academy's provider
+         * in effect (the Claude API, or Bedrock GLM-5 in eu-north-1), so Settings → AI shows "Ready" only
+         * after a call that worked. Refused while the platform kill switch (`ai.engine`) is off; once a
+         * minute per academy (a retry with the same Idempotency-Key answers the first result); never
+         * metered or charged. The academy's own AI switch may be off: checking comes before turning on.
+         */
+        public async checkAiProvider(params: {
+    idempotencyKey: string
+}): Promise<AiProviderCheckWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/ai/settings/check`, undefined, {headers})
+            return await resp.json() as AiProviderCheckWire
         }
 
         /**

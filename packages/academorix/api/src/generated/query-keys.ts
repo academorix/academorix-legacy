@@ -18,6 +18,14 @@ export const endpointSpecs = {
       op: "get",
       method: "GET",
     },
+    /** `POST /ai/settings/check` (ai.checkAiProvider) */
+    checkAiProvider: {
+      resource: "assistant",
+      op: "action",
+      method: "POST",
+      invalidates: ["assistant"],
+      idempotent: true,
+    },
     /** `PUT /ai/settings` (ai.updateAiSettings) */
     updateAiSettings: {
       resource: "assistant",

@@ -9,7 +9,7 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   created. Switching to `"batch"` is an operator step (`docs/runbooks/video-worker.md`), after the
   owner signs the video DPIA and the detector licence (ADR 0042).
 - **Runners.** `runner.ts`: `LocalFakeRunner` (the shared fixture result, the default everywhere)
-  and `BatchRunner` (`batch-runner.ts`, ADR 0043): AWS Batch in the GPU stack's region
+  and `BatchRunner` (`batch-runner.ts`, ADR 0045): AWS Batch in the GPU stack's region
   (`infra/video-analysis`). "batch" is refused unless the environment has its GPU stack
   (`batch-config.ts`), `VideoWorkerCallbackSecret` (read through `readAppSecret`) and an AWS runtime
   identity; no static AWS keys exist. The worker gets presigned URLs only (`platform/files`

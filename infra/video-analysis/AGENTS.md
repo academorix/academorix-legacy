@@ -1,6 +1,6 @@
 # infra/video-analysis — agent notes
 
-Read ADR 0043 and `docs/runbooks/video-worker.md` first.
+Read ADR 0045 and `docs/runbooks/video-worker.md` first.
 
 - **Never deploy.** No `cdk deploy`, `cdk bootstrap` or AWS call from an agent; CI deploys staging on
   `main` and production behind the `production` GitHub Environment. `cdk synth` / tests need no AWS.

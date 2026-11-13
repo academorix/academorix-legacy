@@ -3,7 +3,7 @@ import { appMeta } from "encore.dev";
 import type { AuthData } from "../../lib/auth-data";
 
 /*
- * The Video Analytics allowance seam (AI-OWNER-DECISIONS item 7; ADR 0043).
+ * The Video Analytics allowance seam (AI-OWNER-DECISIONS item 7; ADR 0045).
  *
  * A job reserves its videos when it is accepted, settles them when its result is loaded, and
  * releases them when it fails, times out or is cancelled. The ledger itself is the allowances lane's

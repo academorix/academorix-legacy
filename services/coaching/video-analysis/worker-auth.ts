@@ -1,7 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 /*
- * Signed calls from the GPU worker (ADR 0043). Pure functions; `worker-api.ts` wires them.
+ * Signed calls from the GPU worker (ADR 0045). Pure functions; `worker-api.ts` wires them.
  *
  * - The service never hands out `VideoWorkerCallbackSecret`. Each Batch job gets a per-job key:
  *   HMAC-SHA256(secret, "academorix-video-worker/v1\n<tenant public id>\n<job public id>"). The key

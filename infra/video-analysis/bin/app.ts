@@ -6,7 +6,7 @@ import { VideoCiStack } from "../src/ci-stack.ts";
 import { VideoWorkerStack } from "../src/worker-stack.ts";
 
 /*
- * The CDK app (ADR 0043). Two stacks, selected by name:
+ * The CDK app (ADR 0045). Two stacks, selected by name:
  *
  *   AcademorixVideoCi                 GitHub OIDC roles; the owner deploys it once by hand.
  *   AcademorixVideoWorker-<stage>     the GPU worker; CI deploys it (staging on main, production
@@ -32,12 +32,12 @@ if (only === "ci") {
   new VideoWorkerStack(app, `AcademorixVideoWorker-${config.stage}`, {
     env: { region: config.region },
     config,
-    description: `Academorix video analysis worker (${config.stage}, ADR 0043)`,
+    description: `Academorix video analysis worker (${config.stage}, ADR 0045)`,
   });
   new VideoBudgetStack(app, `AcademorixVideoBudget-${config.stage}`, {
     env: { region: BUDGET_REGION },
     config,
-    description: `Academorix video worker cost guard (${config.stage}, ADR 0043)`,
+    description: `Academorix video worker cost guard (${config.stage}, ADR 0045)`,
   });
 }
 

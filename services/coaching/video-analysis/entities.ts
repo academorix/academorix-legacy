@@ -59,7 +59,7 @@ export const VideoJobRow = defineEntity({
     createdAt: ts(),
     startedAt: ts().nullable(),
     finishedAt: ts().nullable(),
-    // The batch runner (migration 40, ADR 0043).
+    // The batch runner (migration 40, ADR 0045).
     externalId: p.text().nullable(),
     startedBy: publicIdRef("user").nullable(),
     deadlineAt: ts().nullable(),

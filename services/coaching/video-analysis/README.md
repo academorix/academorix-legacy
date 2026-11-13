@@ -25,7 +25,7 @@ Everything is behind `video.analysis` (off everywhere) and only the local fake r
 | `GET /video/fixtures/:fixtureId/summary` | guardian (own child), adult athlete (self), coach | approved, confident numbers |
 | `POST /internal/video/jobs/:id/result` | internal | a job's `VideoResultV1` (validated against the shared schema) |
 | `POST /internal/video/match-stats` | internal | the assistant's `video.match_summary` read (same persona rules) |
-| `POST /video/worker/callback` | the GPU worker (signed per job, no session) | `start` (spec + presigned GET URLs), `outputs` (presigned PUT URLs), `complete` (ADR 0043) |
+| `POST /video/worker/callback` | the GPU worker (signed per job, no session) | `start` (spec + presigned GET URLs), `outputs` (presigned PUT URLs), `complete` (ADR 0045) |
 | `POST /internal/video/batch/poll` | internal (cron `video-batch-poll`, every 10 min) | AWS Batch reconcile: timeouts, Batch failures, lost callbacks |
 
 Cron `video-raw-retention` (daily) purges raw video 30 days after upload. Subscriber

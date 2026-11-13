@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { amzDate, sha256Hex, signV4 } from "../../lib/sigv4";
 
 /*
- * AWS Batch from the video service (ADR 0043): JSON over SigV4 `fetch`, no SDK (ADR 0004 / 0024
+ * AWS Batch from the video service (ADR 0045): JSON over SigV4 `fetch`, no SDK (ADR 0004 / 0024
  * convention, `lib/sigv4.ts`). Three calls only — SubmitJob, DescribeJobs, TerminateJob — on the
  * one queue and job definition of this environment's GPU stack.
  *

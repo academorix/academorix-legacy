@@ -1,4 +1,4 @@
-# Academorix video analysis worker: the AWS Batch GPU image (ADR 0041, ADR 0043).
+# Academorix video analysis worker: the AWS Batch GPU image (ADR 0041, ADR 0045).
 #
 #   docker build --target runtime -t academorix-video-worker .   # the GPU image (CI only)
 #   docker build --target test .                                  # cheap CPU check, no GPU stack
@@ -38,7 +38,7 @@ RUN pip install --no-compile --no-deps .
 FROM nvidia/cuda:13.2.1-runtime-ubuntu24.04@sha256:4c17c2e7474ca1d470428b25e87e95756f51e7da3b663859894a03bc5a7ebdae AS runtime
 
 LABEL org.opencontainers.image.title="academorix-video-worker" \
-      org.opencontainers.image.description="Academorix video analysis worker (AWS Batch, ADR 0043)" \
+      org.opencontainers.image.description="Academorix video analysis worker (AWS Batch, ADR 0045)" \
       org.opencontainers.image.licenses="Proprietary"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

@@ -18,7 +18,7 @@ import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 import { signWorkerCall } from "./worker-auth";
 
 /*
- * The AWS Batch runner end to end with a fake Batch client (ADR 0043): submit (job queued, only
+ * The AWS Batch runner end to end with a fake Batch client (ADR 0045): submit (job queued, only
  * ids, the callback URL and a per-job key go to Batch), the worker's signed start / outputs /
  * complete (valid, expired, forged, replayed), the result loaded exactly like the fake's and the
  * allowance settled, a worker-reported failure and a Batch failure released, the poll's timeout

@@ -10,7 +10,7 @@ import { ciConfigFromContext, configFromContext, FOOTBALL_WEIGHTS_SHA256 } from 
 import { VideoWorkerStack } from "../src/worker-stack.ts";
 
 /*
- * Template assertions for the video worker stacks (ADR 0043): no NAT, scale to zero, spot then
+ * Template assertions for the video worker stacks (ADR 0045): no NAT, scale to zero, spot then
  * on-demand, encryption and blocked public access, 30-day logs, a budget with three alerts, the
  * least-privilege submit role, and OIDC-only CI roles.
  */

@@ -1,7 +1,7 @@
 import type { VideoJobSpec } from "./runner";
 
 /*
- * The batch runner's timing and the spec the worker gets (ADR 0043). Pure: batch-runner.ts and
+ * The batch runner's timing and the spec the worker gets (ADR 0045). Pure: batch-runner.ts and
  * pipeline.ts both use it.
  */
 

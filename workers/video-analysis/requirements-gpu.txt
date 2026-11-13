@@ -1,4 +1,4 @@
-# The production GPU image (AWS Batch, ADR 0043). Pinned; Apache-2.0 / MIT / BSD only
+# The production GPU image (AWS Batch, ADR 0045). Pinned; Apache-2.0 / MIT / BSD only
 # (ci/scripts/check-ai-deps.mjs refuses ultralytics, BoxMOT and the rest). Installed only inside the
 # Dockerfile's build stage, never on this machine or in CI's test job. ffmpeg comes from apt, not pip.
 # The detector pins match the real pipeline's local venv (ADR 0042) so the GPU image runs the same

@@ -1,4 +1,4 @@
-# 0043 — Video worker deployment: AWS Batch on GPU spot in me-central-1, presigned URLs only, keyless submit
+# 0045 — Video worker deployment: AWS Batch on GPU spot in me-central-1, presigned URLs only, keyless submit
 
 - Status: Proposed
 - Date: 2026-11-12

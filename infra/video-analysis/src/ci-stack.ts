@@ -6,7 +6,7 @@ import { BUDGET_REGION } from "./budget-stack.ts";
 import { names, VIDEO_WORKFLOW, type CiStackConfig, type StageName } from "./config.ts";
 
 /*
- * GitHub OIDC for the video worker's CI (ADR 0043): no long-lived AWS keys anywhere. Deployed
+ * GitHub OIDC for the video worker's CI (ADR 0045): no long-lived AWS keys anywhere. Deployed
  * ONCE per account by the owner from their own machine (`cdk deploy AcademorixVideoCi -c stack=ci
  * -c stages=<stage> -c githubOidcProviderArn=<arn>`), after the platform bootstrap
  * (infra/platform, docs/runbooks/infra-platform.md §2); from then on

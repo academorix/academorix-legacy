@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { deriveJobKey, signWorkerCall, verifyWorkerCall } from "./worker-auth";
 
 /*
- * Signed worker calls (ADR 0043), pure: the shared vector (the Python worker's test_batch.py checks
+ * Signed worker calls (ADR 0045), pure: the shared vector (the Python worker's test_batch.py checks
  * the same one), a valid call, an expired one, a forged tenant, a tampered body and a replay.
  */
 

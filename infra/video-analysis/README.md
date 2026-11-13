@@ -1,6 +1,6 @@
 # infra/video-analysis
 
-AWS CDK app for the video analysis GPU worker (ADR 0043; owner steps in
+AWS CDK app for the video analysis GPU worker (ADR 0045; owner steps in
 `docs/runbooks/video-worker.md`).
 
 | Stack | What | Deployed by |

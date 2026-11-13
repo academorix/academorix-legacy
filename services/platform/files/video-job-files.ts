@@ -8,7 +8,7 @@ import { getOrm } from "./orm";
 import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE } from "./video-storage";
 
 /*
- * Presigned URLs for one AWS Batch video job (ADR 0043). The GPU worker runs outside the UAE when
+ * Presigned URLs for one AWS Batch video job (ADR 0045). The GPU worker runs outside the UAE when
  * the GPU region is not me-central-1, and never holds bucket credentials: video-analysis asks here,
  * with the tenant and ids from its own job rows (never from the worker or a client), for
  *

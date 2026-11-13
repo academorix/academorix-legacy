@@ -11,7 +11,7 @@ import { batchTargetFor } from "./batch-config";
 import { attemptSeconds, deadlineFor } from "./batch-plan";
 
 /*
- * The SigV4 Batch client with the network faked (ADR 0043): it assumes the submit role from the
+ * The SigV4 Batch client with the network faked (ADR 0045): it assumes the submit role from the
  * service's own runtime role (same account, no static keys), signs Batch calls with the assumed
  * session, caches it, and names the GPU stack's queue and definition. No identity → refused.
  */

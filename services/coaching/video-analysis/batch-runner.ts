@@ -16,7 +16,7 @@ import type { RunOutcome, VideoJobRunner, VideoJobSpec } from "./runner";
 import { deriveJobKey, verifyWorkerCall, type WorkerCallHeaders } from "./worker-auth";
 
 /*
- * The AWS Batch runner (ADR 0043): GPU work in the GPU stack's region, academy data never stored
+ * The AWS Batch runner (ADR 0045): GPU work in the GPU stack's region, academy data never stored
  * there. The flow, all of it re-checked on the server:
  *
  *   submit    startWorkflow → BatchRunner.run: SubmitJob with the job id, the academy's public id,

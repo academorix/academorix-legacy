@@ -18,7 +18,7 @@ test = ["pytest>=8.3,<9"]
 
 [project.scripts]
 academorix-video-worker = "worker.main:cli"
-# The AWS Batch entrypoint (ADR 0043): weights check, signed start / outputs / complete calls.
+# The AWS Batch entrypoint (ADR 0045): weights check, signed start / outputs / complete calls.
 academorix-video-batch = "worker.batch:cli"
 
 [build-system]

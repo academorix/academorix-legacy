@@ -1,5 +1,5 @@
 /*
- * The video worker stack's parameters (ADR 0043). Everything the owner or CI may change is here,
+ * The video worker stack's parameters (ADR 0045). Everything the owner or CI may change is here,
  * read from CDK context (`-c name=value`); nothing secret lives in this package. The budget email
  * is passed at deploy time (CI reads it from Infisical `/ci` → `BUDGET_ALERT_EMAIL`) and never
  * committed.

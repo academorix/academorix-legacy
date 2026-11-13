@@ -1,5 +1,5 @@
 # video-worker — the video analysis GPU worker (workers/video-analysis) and its AWS stack
-# (infra/video-analysis), ADR 0043. Runbook: docs/runbooks/video-worker.md.
+# (infra/video-analysis), ADR 0045. Runbook: docs/runbooks/video-worker.md.
 #
 #   pull_request      → test (pytest, CDK typecheck + template tests, cdk synth with placeholders)
 #   push to main      → test → image (build, push to ECR staging, scan) → deploy staging (cdk diff + deploy
@@ -49,7 +49,7 @@ permissions:
   contents: read
 
 env:
-  AWS_REGION: me-central-1 # the GPU region (ADR 0043 §1); also VIDEO_GPU_REGION in the service
+  AWS_REGION: me-central-1 # the GPU region (ADR 0045 §1); also VIDEO_GPU_REGION in the service
   CDK: pnpm --filter @academorix/infra-video-analysis exec cdk
 
 jobs:

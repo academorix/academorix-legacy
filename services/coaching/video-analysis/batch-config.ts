@@ -11,7 +11,7 @@ import {
 } from "./batch-client";
 
 /*
- * The batch runner's configuration (ADR 0043).
+ * The batch runner's configuration (ADR 0045).
  *
  * Secret (name only; the owner keeps the value in Infisical `/services/backend`, one per
  * environment, synced to Encore by `tools/scripts/secrets/sync-to-encore.sh`):
@@ -23,12 +23,12 @@ import {
  * Not secret, per environment, in code: the GPU stack's region, queue, job definition and submit
  * role name. They match `infra/video-analysis` (stack `AcademorixVideoWorker-<env>`), which names
  * these resources deterministically. AWS credentials are never configured: the service assumes the
- * submit role from its own runtime role (batch-client.ts). Region decision and sources: ADR 0043.
+ * submit role from its own runtime role (batch-client.ts). Region decision and sources: ADR 0045.
  */
 
 const callbackSecret = secret("VideoWorkerCallbackSecret");
 
-/** The GPU region (stack parameter `region` in infra/video-analysis; ADR 0043 §1). */
+/** The GPU region (stack parameter `region` in infra/video-analysis; ADR 0045 §1). */
 export const VIDEO_GPU_REGION = "me-central-1";
 
 export const batchTargetFor = (env: EnvName): BatchTarget | null =>

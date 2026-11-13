@@ -15,7 +15,7 @@ export { BatchRunner };
  *   result (`packages/academorix/domain/src/video/fixtures/result-v1.json`, the Python worker's
  *   fake pipeline output), so the whole path — upload, job, identities, approval, development,
  *   credits — is exercised end to end without a GPU, a provider or a frame.
- * - `BatchRunner` (batch-runner.ts, ADR 0043): AWS Batch on GPU instances in the GPU stack's
+ * - `BatchRunner` (batch-runner.ts, ADR 0045): AWS Batch on GPU instances in the GPU stack's
  *   region (`infra/video-analysis`). It submits the job; the worker calls back (signed) for its
  *   presigned URLs and with its outcome, and a cron polls Batch as the fallback. Available only when
  *   the environment has its GPU stack, `VideoWorkerCallbackSecret` and an AWS runtime identity

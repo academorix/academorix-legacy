@@ -1,4 +1,4 @@
-"""AWS Batch entrypoint for one video analysis job (ADR 0043).
+"""AWS Batch entrypoint for one video analysis job (ADR 0045).
 
     academorix-video-batch            # run the job named by the environment
     academorix-video-batch --self-check [--gpu]

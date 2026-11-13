@@ -2,7 +2,7 @@
 
 The video analysis GPU worker (`workers/video-analysis`) runs as AWS Batch jobs on NVIDIA GPU
 instances, deployed by `infra/video-analysis` (AWS CDK) through `.github/workflows/video-worker.yml`.
-Decision record: `docs/adr/0043-video-worker-deployment.md`. Design of the pipeline: ADR 0041; the
+Decision record: `docs/adr/0045-video-worker-deployment.md`. Design of the pipeline: ADR 0041; the
 detector licence: ADR 0042.
 
 Nothing here turns analysis on. The runner flag `video.analysis.runner` stays `"fake"` in every
@@ -35,12 +35,12 @@ No `encore secret set` by hand and no `.env` file: values live in Infisical and 
 
 - **Account: the same AWS account as the Encore environment** (`staging-aws` for staging, `prod-aws`
   for production). The Encore service assumes the GPU stack's submit role without any key, and that
-  only works inside one account (ADR 0043 §5). If staging and production share one account, both
+  only works inside one account (ADR 0045 §5). If staging and production share one account, both
   stacks go there. Today that is account **393764321955**, which the platform infrastructure
   (`infra/platform`, PR #887, `docs/runbooks/infra-platform.md`) also uses: its bootstrap sets the
   account rules every CDK app here follows (steps 4 and 5).
 - **Region: Middle East (UAE) `me-central-1`.** It offers the GPU types the stack uses (`g6.xlarge`:
-  1× NVIDIA L4; `g5.xlarge`: 1× A10G). Sources in ADR 0043 §1.
+  1× NVIDIA L4; `g5.xlarge`: 1× A10G). Sources in ADR 0045 §1.
 - Click path: AWS console → top-right region menu → **Middle East (UAE) me-central-1**. If it is
   greyed out: account menu (top right) → **Account** → **AWS Regions** → `me-central-1` → **Enable**.
   It is already enabled when Encore's `staging-aws` runs there.

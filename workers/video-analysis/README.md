@@ -67,7 +67,7 @@ node ../../packages/academorix/domain/src/video/fixtures/mirror.mjs
 (cd ../.. && pnpm exec oxfmt packages/academorix/domain/src/video/fixtures/result-v1.ts)
 ```
 
-## AWS Batch (ADR 0043)
+## AWS Batch (ADR 0045)
 
 `worker/batch.py` (`academorix-video-batch`) is the container's entrypoint on AWS Batch: it checks
 the model weights' sha256, asks the Encore service (signed calls) for presigned URLs to the video in

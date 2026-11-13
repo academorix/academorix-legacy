@@ -10,7 +10,7 @@ import { handleWorkerCall, pollTenant, type PollOutcome } from "./batch-runner";
 import { getOrm } from "./orm";
 
 /*
- * The GPU worker's endpoint and the Batch poll (ADR 0043).
+ * The GPU worker's endpoint and the Batch poll (ADR 0045).
  *
  * `POST /video/worker/callback` is public (the worker runs in AWS, outside Encore) but accepts only
  * calls signed with the job's own key (worker-auth.ts): no session, no tenant from a header — the

@@ -15,7 +15,7 @@ export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRe
 });
 
 /**
- * Nonces of signed worker calls (ADR 0043), kept past the 5-minute clock window so a call can't be
+ * Nonces of signed worker calls (ADR 0045), kept past the 5-minute clock window so a call can't be
  * replayed. On the `noeviction` cluster: an evicted nonce would reopen a replay; a refused write
  * refuses the call (the worker retries with a fresh nonce).
  */

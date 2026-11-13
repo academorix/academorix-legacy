@@ -20,7 +20,7 @@ import type { Construct } from "constructs";
 import { names, type WorkerStackConfig } from "./config.ts";
 
 /*
- * The video analysis worker's AWS side, one stack per environment (ADR 0043):
+ * The video analysis worker's AWS side, one stack per environment (ADR 0045):
  *
  * - Network: one VPC with public subnets only, no NAT gateway (about US$35 a month idle each), an
  *   S3 gateway endpoint (free; the weights stay on AWS's network) and a security group with no

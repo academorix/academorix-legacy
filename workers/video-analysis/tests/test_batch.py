@@ -1,4 +1,4 @@
-"""The AWS Batch entrypoint (worker/batch.py, ADR 0043) with every network call faked.
+"""The AWS Batch entrypoint (worker/batch.py, ADR 0045) with every network call faked.
 
 Checks: weights hash gate before any video is read, signed calls (the shared test vector the
 Encore side checks too), input parts streamed in order with their sizes, the measured GPU seconds,

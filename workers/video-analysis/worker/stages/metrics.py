@@ -11,9 +11,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .events import SPRINT_MPS, EventOut, PlayerPath, speeds
-
-MAX_STEP_MPS = 12.0
+from .events import MAX_STEP_MPS, SPRINT_MPS, EventOut, PlayerPath, speeds
 
 
 @dataclass(frozen=True)

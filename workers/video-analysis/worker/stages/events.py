@@ -16,6 +16,10 @@ SPRINT_MIN_S = 1.0
 OWNER_RADIUS_M = 2.0
 GOAL_HALF_WIDTH_M = 3.0
 GOAL_DEPTH_M = 1.0
+# Faster than any person runs (the fastest recorded sprint peaks near 12.4 m/s, over 100 m): a step
+# or a one-second speed above this is a tracking jump (an identity swap, a camera pan against a
+# fixed calibration), never running. Distance, top speed and sprints all leave it out.
+MAX_STEP_MPS = 12.0
 
 
 @dataclass(frozen=True)
@@ -44,7 +48,11 @@ class EventOut:
 
 
 def speeds(path: PlayerPath, fps: float) -> np.ndarray:
-    """Speed per observation (m/s) over a one-second window; gaps don't make speed."""
+    """Speed per observation (m/s) over a one-second window; gaps and jumps don't make speed.
+
+    A window faster than ``MAX_STEP_MPS`` is a tracking jump and reads 0, so it can't become a top
+    speed or start a sprint.
+    """
     n = len(path.frames)
     out = np.zeros(n)
     win = max(1, int(round(fps)))
@@ -55,7 +63,8 @@ def speeds(path: PlayerPath, fps: float) -> np.ndarray:
         dt = (path.frames[i] - path.frames[j]) / fps
         if dt <= 0 or dt > 1.5 * win / fps:
             continue
-        out[i] = float(np.linalg.norm(path.xy[i] - path.xy[j]) / dt)
+        v = float(np.linalg.norm(path.xy[i] - path.xy[j]) / dt)
+        out[i] = v if v <= MAX_STEP_MPS else 0.0
     return out
 
 

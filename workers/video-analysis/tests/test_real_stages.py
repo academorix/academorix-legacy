@@ -12,7 +12,8 @@ from worker.detectors.ocr import PrecomputedReader, parse_number
 from worker.detectors.base import Detection, Frame
 from worker.main import JobSpec, run_job
 from worker.real import UNCALIBRATED_CONFIDENCE, RunReport, _assign_goalkeepers
-from worker.stages.events import BallPath, PlayerPath, sprint_events
+from worker.stages.events import MAX_STEP_MPS, BallPath, PlayerPath, speeds, sprint_events
+from worker.stages.metrics import player_metrics
 from worker.stages.frames import NotConfigured
 from worker.stages.identity import IdentifiedTrack, kmeans2_farthest
 from worker.stages.pitch import apply_homography, homography_from_calibration
@@ -35,6 +36,20 @@ def test_minutes_fill_short_gaps_only():
     long_ = path("t1", np.zeros(20), np.zeros(20), frames=list(range(10)) + list(range(160, 170)))
     assert minutes_on_pitch(short, FPS) == pytest.approx(30 / FPS / 60, abs=1e-6)
     assert minutes_on_pitch(long_, FPS) == pytest.approx(20 / FPS / 60, abs=1e-6)
+
+
+def test_a_tracking_jump_is_never_a_top_speed_or_a_sprint():
+    # 6 m/s running for 3 s, then the track jumps 40 m in one frame (an identity swap or a pan
+    # against a fixed calibration), then runs on at 6 m/s.
+    xs = list(np.arange(15) * 6.0 / FPS) + list(40 + 15 * 6.0 / FPS + np.arange(15) * 6.0 / FPS)
+    p = path("t1", xs, np.zeros(30))
+    v = speeds(p, FPS)
+    assert v.max() <= MAX_STEP_MPS
+    assert v.max() == pytest.approx(6.0, abs=0.01)
+    top = {m.metric: m.value for m in player_metrics(p, [], FPS)}
+    assert top["top_speed_mps"] == pytest.approx(6.0, abs=0.01)
+    assert top["distance_m"] == pytest.approx(6.0 * 28 / FPS, abs=0.1)  # the jump is no distance
+    assert sprint_events(p, FPS, sprint_mps=7.0) == []
 
 
 def test_heatmap_sums_to_one_thousand_and_clamps():

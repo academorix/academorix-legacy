@@ -180,7 +180,7 @@ jobs:
         working-directory: apps/console
         env:
           VITE_APP_ENV: ${{ env.CHANNEL }}
-          VITE_API_URL: ${{ env.CHANNEL == 'production' && 'https://api.academorix.com' || 'https://api.academorix.online' }}
+          VITE_API_URL: ${{ env.CHANNEL == 'production' && 'https://api.academorix.com' || 'https://staging.api.academorix.com' }}
         run: node scripts/tauri-config.mjs > src-tauri/tauri.csp.conf.json
       # No tagName / releaseName: the action only builds (and signs); nothing goes to GitHub Releases.
       - if: steps.guard.outputs.ok == 'true'
@@ -188,7 +188,7 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           VITE_APP_ENV: ${{ env.CHANNEL }}
-          VITE_API_URL: ${{ env.CHANNEL == 'production' && 'https://api.academorix.com' || 'https://api.academorix.online' }}
+          VITE_API_URL: ${{ env.CHANNEL == 'production' && 'https://api.academorix.com' || 'https://staging.api.academorix.com' }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ env.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:

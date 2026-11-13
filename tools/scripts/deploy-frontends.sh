@@ -79,6 +79,9 @@ case "$env_name" in
   *) echo "environment must be staging, prod, dev or preview" >&2; exit 1 ;;
 esac
 app_env="$([[ $env_name == prod ]] && echo production || echo staging)"
+# The web console a flow returns to from the desktop app (src/lib/return-origin.ts): its own
+# default on staging and prod; on workers.dev the build names this environment's console.
+web_console=""; ((same_origin)) && web_console="$console_url"
 
 # Optional public build keys, read from Infisical /ci (names only here).
 OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID VITE_META_PIXEL_ID VITE_GOOGLE_ADS_ID VITE_GOOGLE_ADS_SIGNUP_LABEL NEXT_PUBLIC_META_PIXEL_ID NEXT_PUBLIC_GOOGLE_ADS_ID NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL)
@@ -153,7 +156,7 @@ deploy_console() {
   echo "== console: build"
   VITE_APP_ENV="$app_env" VITE_APP_VERSION="console-$sha" \
   VITE_API_URL="$api" VITE_COOKIE_DOMAIN="$cookie_domain" VITE_LANDING_URL="$site" \
-  VITE_CONSOLE_APEX="$console_apex" VITE_CONSOLE_URL="$console_url" \
+  VITE_CONSOLE_APEX="$console_apex" VITE_CONSOLE_URL="$web_console" \
   VITE_API_SAME_ORIGIN="$same_origin" \
     vault pnpm --filter @academorix/console build
   if [[ $mode == upload ]]; then
@@ -192,7 +195,8 @@ deploy_web() {
   if [[ $env_name == dev || $env_name == preview ]]; then
     (
       trap 'git -C "$root" checkout --quiet -- apps/web/wrangler.jsonc' EXIT
-      vault node tools/scripts/cf-cache-bindings.mjs apps/web "$env_name"
+      # `|| exit`: errexit is off inside a function called as `deploy_web || …`.
+      vault node tools/scripts/cf-cache-bindings.mjs apps/web "$env_name" || exit 1
       web_ship
     )
     return
@@ -205,10 +209,10 @@ web_ship() {
   # `wrangler deploy` leaves them empty and every prerendered page 404s (NoFallbackError).
   if [[ $mode == upload ]]; then
     ensure_worker apps/web academorix-web-preview \
-      vault pnpm exec opennextjs-cloudflare deploy "${wrangler_env[@]}"
+      vault pnpm exec opennextjs-cloudflare deploy "${wrangler_env[@]}" || return 1
     echo "== landing: upload version (alias $alias)"
     (cd apps/web && vault pnpm exec opennextjs-cloudflare upload "${wrangler_env[@]}" \
-      --preview-alias "$alias" --tag "$sha" --message "PR #$pr at $sha")
+      --preview-alias "$alias" --tag "$sha" --message "PR #$pr at $sha") || return 1
     echo "landing: $site"
     return
   fi

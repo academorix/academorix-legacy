@@ -1,14 +1,16 @@
 import { PLAN_LIMIT_FIELD } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { iam, identity, tenancy } from "~encore/clients";
 
 import { envConfig } from "../../lib/env-config";
+import type { RateLimitKey } from "../../lib/rate-limit";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { fakeEmail } from "../notifications/providers/fake-email";
+import { signupCounters } from "./cache";
 import { ScopeRow, TenantPlanRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
-import { sendWelcome } from "./signup";
+import { RULES, sendWelcome } from "./signup";
 
 /*
  * Self-serve sign-up, the academy half: a verified account founds an academy on a 15-day Pro
@@ -171,13 +173,40 @@ describe("POST /signup/academy", () => {
     ).rejects.toMatchObject({ code: "invalid_argument" });
   });
 
+  /*
+   * Encore's local / test cache keeps about 100 keys and drops the rest at random every few
+   * seconds (measured: 100 of 3 000 left within 6.5 s; see comms/community/rate.ts). In the full
+   * suite this account's counter could vanish between two sign-ups, and the fourth then counted
+   * as the first and went through (reproduced with 3 000 other keys: counter gone, fourth
+   * resolved; it never fails alone or with this file). The counter therefore counts in this
+   * test: the endpoint still goes through the real limiter (`hit`, the same rule, key and
+   * window); only the store differs. Deployed, it is the strict (noeviction) cluster, which never
+   * drops a live key.
+   */
   it("rate-limits one account to 3 academies a day", async () => {
     const busy = await account("busy");
-    for (let i = 0; i < 3; i++)
-      await tenancy.createAcademy(input(`busy-${testSlug("b")}`), { authData: busy.auth });
-    await expect(
-      tenancy.createAcademy(input(`busy-${testSlug("b")}`), { authData: busy.auth }),
-    ).rejects.toMatchObject({ code: "resource_exhausted" });
+    const counts = new Map<string, number>();
+    const increment = vi
+      .spyOn(signupCounters, "increment")
+      .mockImplementation(async (k: RateLimitKey, delta = 1) => {
+        const id = `${k.bucket}/${k.key}/${k.window}`;
+        counts.set(id, (counts.get(id) ?? 0) + delta);
+        return counts.get(id)!;
+      });
+    try {
+      for (let i = 0; i < 3; i++)
+        await tenancy.createAcademy(input(`busy-${testSlug("b")}`), { authData: busy.auth });
+      await expect(
+        tenancy.createAcademy(input(`busy-${testSlug("b")}`), { authData: busy.auth }),
+      ).rejects.toMatchObject({ code: "resource_exhausted" });
+      // All four went through this store, under the account's own rule.
+      const perAccount = increment.mock.calls.filter(
+        ([k]) => k.bucket === RULES.academyUser.bucket,
+      );
+      expect(perAccount).toHaveLength(4);
+    } finally {
+      increment.mockRestore();
+    }
   });
 
   it("the trial allows Pro's two branches: a third is refused with the choose-a-plan prompt", async () => {

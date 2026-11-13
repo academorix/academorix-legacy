@@ -15,9 +15,12 @@ import {
   supports,
 } from "./provider-features";
 import {
+  BEDROCK_NOTICE_FROM,
   byCapabilityFrom,
   choiceOf,
   defaultProviderFrom,
+  noticeNamesBedrock,
+  noticeVersionAtLeast,
   resolveProvider,
   selectableChoices,
   selectableProviders,
@@ -102,6 +105,32 @@ describe("provider resolution (one pure function)", () => {
     expect(selectableChoices(true)).toEqual(["default", "anthropic", "bedrock"]);
     expect(selectableProviders(AI_PROVIDERS, false)).toEqual(["anthropic"]);
     expect(selectableProviders(AI_PROVIDERS, true)).toEqual(["bedrock", "anthropic"]);
+  });
+});
+
+describe("Bedrock waits for a notice that names it (ai-consent-texts.md A9, addendum D3)", () => {
+  it("the US-only notices never allow Bedrock; the two-provider notice and later ones do", () => {
+    expect(BEDROCK_NOTICE_FROM).toBe("2026-11-13.1");
+    // Every notice that said only "Anthropic, in the United States".
+    for (const v of ["2026-11-11.1", "2026-11-11.3", "2026-11-12.9", "2026-11-13.0"])
+      expect(noticeNamesBedrock(v), v).toBe(false);
+    for (const v of [
+      "2026-11-13.1",
+      "2026-11-13.2",
+      "2026-11-13.10",
+      "2026-12-01.1",
+      "2027-01-01.1",
+    ])
+      expect(noticeNamesBedrock(v), v).toBe(true);
+  });
+
+  it("compares the date, then the number (not as text); anything malformed fails closed", () => {
+    expect(noticeVersionAtLeast("2026-11-13.10", "2026-11-13.9")).toBe(true);
+    expect(noticeVersionAtLeast("2026-11-13.9", "2026-11-13.10")).toBe(false);
+    expect(noticeVersionAtLeast("2026-11-14.1", "2026-11-13.9")).toBe(true);
+    for (const v of ["", null, undefined, "2026-11-13", "v2026-11-13.1", "2026-11-13.1x", "latest"])
+      expect(noticeNamesBedrock(v), String(v)).toBe(false);
+    expect(noticeVersionAtLeast("2026-11-13.1", "not a version")).toBe(false);
   });
 });
 

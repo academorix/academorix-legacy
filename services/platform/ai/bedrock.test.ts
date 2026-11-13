@@ -1,6 +1,6 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ai, config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -20,6 +20,16 @@ import { NOT_WITH_PROVIDER } from "./provider-features";
  * ai.step, the capability matrix (web search, vision and caching are the Claude API's), the Region
  * on each ai_usage row, redaction before either provider and the kill switch on both.
  */
+
+/*
+ * Bedrock is used only under an AI notice that names it (provider-policy.ts `noticeNamesBedrock`):
+ * pin the first two-provider notice here so this file covers Bedrock whatever the constant is.
+ * bedrock-notice.test.ts pins the older US-only notice and checks Bedrock stays off under it.
+ */
+vi.mock("@academorix/domain", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  AI_NOTICE_VERSION: "2026-11-13.1",
+}));
 
 const llm = fakeAi();
 const operator: AuthData = {

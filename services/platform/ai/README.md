@@ -92,8 +92,9 @@ message, `unavailable` when the provider fails.
   (`BedrockApiKey` as the bearer token, `@ai-sdk/amazon-bedrock`, the Converse API). Values live in
   Infisical (`/services/backend`) and reach Encore through the owner's sync script; an empty value
   means that provider is off (`docs/runbooks/integrations-and-secrets.md`).
-- Which provider: `provider-policy.ts` `resolveProvider` (`ai.provider.bedrock` off → the Claude
-  API; else `ai.provider.byCapability`, the academy's choice, `ai.provider.default`). Bedrock's
+- Which provider: `provider-policy.ts` `resolveProvider` (`ai.provider.bedrock` off, or an
+  `AI_NOTICE_VERSION` older than `BEDROCK_NOTICE_FROM` — the first notice that names Bedrock in the
+  EU — → the Claude API, and saving "bedrock" is refused; else `ai.provider.byCapability`, the academy's choice, `ai.provider.default`). Bedrock's
   model and Region are locked (`bedrock-policy.ts`: `zai.glm-5`, `eu-north-1`; anything else is
   refused). What each provider can do: `provider-features.ts` (web search, vision and prompt
   caching are the Claude API's). Each `ai_usage` row records the Bedrock Region (`region`).

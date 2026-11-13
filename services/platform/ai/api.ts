@@ -8,6 +8,7 @@ import {
   byCapabilityFrom,
   choiceOf,
   defaultProviderFrom,
+  noticeNamesBedrock,
   resolveProvider,
   PROVIDER_CHOICES,
   selectableChoices,
@@ -108,9 +109,17 @@ export async function platformAiOn(): Promise<boolean> {
 
 /**
  * Owner decision 2026-11-11: Academorix AI launches on the Claude API (Anthropic). Amazon Bedrock
- * may be used or chosen only while the operator-only `ai.provider.bedrock` flag is on (off).
+ * may be used or chosen only while the operator-only `ai.provider.bedrock` flag is on (off) AND
+ * the current AI notice names Bedrock (provider-policy.ts `noticeNamesBedrock`): until the notice
+ * and the guardians' consent say Bedrock in the EU, the flag has no effect and saving "bedrock"
+ * is refused. Every provider decision (calls, Settings → AI, a save) goes through here.
  */
 async function bedrockAllowed(): Promise<boolean> {
+  return noticeNamesBedrock(AI_NOTICE_VERSION) && (await bedrockFlagOn());
+}
+
+/** The operator's `ai.provider.bedrock` flag alone (only to word a refusal; never to route). */
+async function bedrockFlagOn(): Promise<boolean> {
   return (await config.capabilityFlag({ key: "ai.provider.bedrock" })).on;
 }
 
@@ -239,6 +248,8 @@ async function modelStatusOf(provider: string, model: string): Promise<ModelStat
 
 export const BEDROCK_OFF =
   "Amazon Bedrock is not available as a provider: Academorix AI runs on the Claude API";
+export const BEDROCK_NOTICE_FIRST =
+  "Amazon Bedrock can't be chosen until the Academorix AI notice names it: Academorix AI runs on the Claude API";
 export const AI_CAP_REACHED = "This academy has used this month's AI allowance";
 
 const USER_RULE = { bucket: "ai-user", max: 20, windowMs: 60_000 };
@@ -1080,8 +1091,10 @@ export const updateAiSettings = api(
       const asked = req.provider ?? null;
       if (asked !== null && !PROVIDER_CHOICES.some((p) => p === asked))
         throw APIError.invalidArgument("provider must be default, anthropic or bedrock");
-      if (asked === "bedrock" && !(await bedrockAllowed()))
+      if (asked === "bedrock" && !(await bedrockFlagOn()))
         throw APIError.failedPrecondition(BEDROCK_OFF);
+      if (asked === "bedrock" && !(await bedrockAllowed()))
+        throw APIError.failedPrecondition(BEDROCK_NOTICE_FIRST);
       const cap = req.monthlyCap;
       if (cap !== null && (!Number.isInteger(cap) || cap < 0 || cap > 1_000_000))
         throw APIError.invalidArgument("monthlyCap must be a whole number from 0 to 1000000");

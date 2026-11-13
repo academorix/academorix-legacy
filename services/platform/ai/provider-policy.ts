@@ -6,7 +6,8 @@
  * is hidden and refused everywhere, whatever any other flag or academy says.
  *
  * The inputs, all read per call (no deploy to switch):
- *   bedrockAllowed   `ai.provider.bedrock` (global, off)
+ *   bedrockAllowed   `ai.provider.bedrock` (global, off) AND the current AI notice names Bedrock
+ *                    (`noticeNamesBedrock(AI_NOTICE_VERSION)`, below)
  *   platformDefault  `ai.provider.default`: "anthropic" | "bedrock" (global, "anthropic")
  *   byCapability     `ai.provider.byCapability`: a JSON object of product capability → provider,
  *                    e.g. {"assistant.web":"anthropic"} (global, empty = none)
@@ -18,6 +19,31 @@
  */
 
 export type AiProviderId = "bedrock" | "anthropic";
+
+/**
+ * The first Academorix AI notice version (`AI_NOTICE_VERSION`, "YYYY-MM-DD.N") whose words name
+ * Amazon Bedrock in the EU (Sweden) as a sub-processor (docs/policies/ai-consent-texts.md A9,
+ * DPIA addendum section 5). Before it the notice and the guardians' consent say "Anthropic, in the
+ * United States" only, so Bedrock stays off whatever the operator flag says: nothing is sent to
+ * a processor or a country the academy and the guardians were never told about. An academy that
+ * accepted an older notice reads as AI off until it accepts the current one (addendum D3).
+ */
+export const BEDROCK_NOTICE_FROM = "2026-11-13.1";
+
+const NOTICE_VERSION = /^(\d{4}-\d{2}-\d{2})\.(\d{1,4})$/;
+
+/** `version` is `min` or a later notice version; anything malformed is not (fails closed). */
+export function noticeVersionAtLeast(version: string | null | undefined, min: string): boolean {
+  const v = NOTICE_VERSION.exec((version ?? "").trim());
+  const m = NOTICE_VERSION.exec(min);
+  if (!v || !m) return false;
+  if (v[1] !== m[1]) return v[1]! > m[1]!;
+  return Number(v[2]) >= Number(m[2]);
+}
+
+/** The notice version names Amazon Bedrock, so Bedrock may be used at all. */
+export const noticeNamesBedrock = (version: string | null | undefined): boolean =>
+  noticeVersionAtLeast(version, BEDROCK_NOTICE_FROM);
 
 /** What an academy may store: an explicit provider, or "default" (follow the platform). */
 export const PROVIDER_CHOICES = ["default", "anthropic", "bedrock"] as const;

@@ -1,5 +1,5 @@
 import { expect, openConsole, test } from "../support/console-test";
-import { picker } from "../support/ui";
+import { openList, picker } from "../support/ui";
 
 test.describe("console shell (owner)", () => {
   test("Privacy choices in the account menu reopens the consent preferences", async ({ page }) => {
@@ -70,7 +70,7 @@ test.describe("pickers are select-style triggers", () => {
     await expect(scope).toBeAttached();
     await scope.focus();
     await scope.press("ArrowDown");
-    const list = page.getByRole("listbox").last();
+    const list = openList(page).last();
     await expect(list).toBeVisible();
     await expect(list.getByRole("option").first()).toBeVisible();
     await page.keyboard.press("Escape");

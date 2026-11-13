@@ -2,8 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { pinClock } from "../support/clock";
 import { expect, openConsole, test } from "../support/console-test";
-import { pickOption } from "../support/pick-option";
-import { commitFlow, picker, toast } from "../support/ui";
+import { choose, commitFlow, picker, pickMany, toast } from "../support/ui";
 
 /*
  * Announcements (owner/staff). /communication/announcements/new is the "Send announcement"
@@ -37,7 +36,7 @@ test.describe("announcements (owner)", () => {
 
     await test.step("audience: guardians (the default) and athletes, with the live counts", async () => {
       await expect(flow.getByRole("grid", { name: /^Who/ })).toContainText("Guardians");
-      await pickOption(page, picker(flow, /Who\*?$/), /^Athletes/);
+      await pickMany(page, picker(flow, /Who\*?$/), [/^Athletes/]);
       await expect(flow.getByRole("grid", { name: /^Who/ })).toContainText("Athletes");
       await expect(flow.getByText(/\d+ guardians? · \d+ athletes?/)).toBeVisible();
       await next(flow);
@@ -75,7 +74,7 @@ test.describe("announcements (owner)", () => {
   test("send to a specific team", async ({ page }) => {
     const flow = await openFlow(page);
 
-    await pickOption(page, picker(flow, /Teams\*?$/), /^U10 Boys/);
+    await pickMany(page, picker(flow, /Teams\*?$/), [/^U10 Boys/]);
     await expect(flow.getByRole("grid", { name: /^Teams/ })).toContainText("U10 Boys");
     await next(flow);
     await next(flow);
@@ -98,7 +97,7 @@ test.describe("announcements (owner)", () => {
 
     // Schedule: "At a set time" opens Send at (an hour from now by default). The pinned page
     // clock is behind the server's, so the server may treat the time as due and send at once.
-    await pickOption(page, picker(flow, /Send\*?$/), "At a set time");
+    await choose(page, picker(flow, /Send\*?$/), "At a set time");
     await expect(flow.getByText("Send at", { exact: true }).first()).toBeVisible();
     await next(flow);
 

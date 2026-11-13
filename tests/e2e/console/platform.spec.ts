@@ -1,8 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "../support/console-test";
-import { declineConsent, horizontalOverflow, openConsole } from "../support/live/ui";
-import { pickOption } from "../support/pick-option";
+import { declineConsent, horizontalOverflow, openConsole, pick } from "../support/live/ui";
 import { picker, setChecked } from "../support/ui";
 
 /*
@@ -62,10 +61,10 @@ test.describe("console platform (owner) — spec 051", () => {
 
     await drawer.getByTestId("account-row-preferences").click();
     const language = picker(drawer, /(Language|اللغة)$/);
-    await pickOption(page, language, /العربية/);
+    await pick(page, language, /العربية/);
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 
-    await pickOption(page, language, /^English/);
+    await pick(page, language, /^English/);
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
     await closePreferences(page);
   });
@@ -182,12 +181,12 @@ test.describe("console platform (owner) — spec 051", () => {
     await openConsole(page, "/people/staff");
     await expect(page.getByRole("heading", { name: "Staff", level: 1 })).toBeVisible();
     const pageSize = page.getByRole("button", { name: /Rows per page/ }).first();
-    await pickOption(page, pageSize, "50 / page");
+    await pick(page, pageSize, "50 / page");
     await expect(pageSize).toContainText("50 / page");
 
     await page.reload();
     await expect(pageSize).toContainText("50 / page");
-    await pickOption(page, pageSize, "20 / page");
+    await pick(page, pageSize, "20 / page");
     await expect(pageSize).toContainText("20 / page");
 
     const density = page.getByRole("button", { name: /^Switch density to / });

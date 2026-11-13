@@ -13,6 +13,7 @@ export { apiCoverage, type Backing, type CoverageReport, type CoverageRow } from
 export { HttpApiError, isReportableError, toApiError } from "./errors";
 export { clampLimit, collectAll, pages, MAX_PAGE_SIZE, type CursorPage } from "./pagination";
 export { backoffMs, retryAfterMs, retryingFetch, type RetryOptions, type UrlFetch } from "./retry";
+export { stepUpFetch, type StepUpOptions } from "./step-up";
 export {
   DEFAULT_HTTP_SERVICES,
   HTTP_ROUTES,

@@ -109,7 +109,35 @@ export interface SupportSession {
   /** The operator's own name and sign-in email; null when not an operator or inside a session. */
   self: { name: string; email: string | null } | null;
   actingFor: SupportActingFor | null;
+  /**
+   * The operator session policy for this session (null when not an operator; absent from an
+   * older server): `idle` = locked until a second factor is proved again, `expired` = past the
+   * operator maximum age (sign in again). The server refuses every operator route in both
+   * states; the Ops app only shows the matching screen and runs its own lock timer.
+   */
+  operatorSession?: OperatorSessionState | null;
 }
+
+export interface OperatorSessionState {
+  state: "active" | "idle" | "expired";
+  /** When the session passes the operator maximum age. */
+  expiresAt: Iso;
+  /** The idle timeout in minutes. */
+  idleMinutes: number;
+  /** A second factor was proved in the last few minutes (a sensitive write would pass now). */
+  freshFactor: boolean;
+}
+
+/**
+ * The stable code of the refusal a sensitive operator write answers without a fresh second
+ * factor. The HTTP client's `stepUp` option turns it into the app's confirm dialog and sends the
+ * same request again, with the same Idempotency-Key.
+ */
+export const OPERATOR_STEP_UP_CODE = "operator_step_up_required";
+/** The operator session is idle-locked: prove a second factor to continue. */
+export const OPERATOR_SESSION_LOCKED_CODE = "operator_session_locked";
+/** The operator session passed its maximum age: sign in again. */
+export const OPERATOR_SESSION_EXPIRED_CODE = "operator_session_expired";
 
 export interface OperatorTenant {
   id: string;
@@ -604,6 +632,41 @@ export interface OperatorAcademyInvite {
   status: AcademyInviteStatus;
 }
 
+/** Which record a Change history line comes from. */
+export const OPERATOR_CHANGE_SOURCES = ["flags", "settings", "platform", "trail"] as const;
+export type OperatorChangeSource = (typeof OPERATOR_CHANGE_SOURCES)[number];
+
+/**
+ * One Change history line: a flag override change, a platform-scope setting change, a release
+ * policy or platform status change, or an operator-trail line. `before` / `after` are JSON text
+ * (masked by the server where the key is sensitive); null = none.
+ */
+export interface OperatorChange {
+  id: string;
+  source: OperatorChangeSource;
+  action: string | null;
+  key: string | null;
+  layer: string | null;
+  tenantId: string | null;
+  tenantName: string | null;
+  subjectUserId: string | null;
+  actorId: string | null;
+  actorName: string;
+  before: string | null;
+  after: string | null;
+  reason: string;
+  at: Iso;
+}
+
+export interface OperatorChangeQuery {
+  source: OperatorChangeSource;
+  /** A key, or a prefix ending in `*`. */
+  key?: string;
+  tenantId?: string;
+  actorId?: string;
+  limit?: number;
+}
+
 export interface OperatorTrailEntry {
   id: string;
   source: "action" | "roster";
@@ -731,9 +794,25 @@ export interface SupportApi {
     value: OperatorFlagValue;
     reason: string;
   }): Promise<{ key: string; value: OperatorFlagValue }>;
+  /**
+   * Roster `platform_config` (read too): the overrides one account has (`usr_…`). Only a key the
+   * catalogue marks user-overridable can be set; an unknown account is `not_found`.
+   */
+  operatorUserFlags(userId: string): Promise<{
+    userId: string;
+    overrides: readonly { key: string; value: OperatorFlagValue; updatedAt: Iso }[];
+  }>;
+  setUserFlag(input: {
+    idempotencyKey: string;
+    userId: string;
+    key: string;
+    value: OperatorFlagValue;
+    reason: string;
+  }): Promise<{ key: string; value: OperatorFlagValue }>;
   operatorAnnouncement(): Promise<OperatorAnnouncement>;
+  /** Roster `platform_config`; a reason (10–500) is kept with the status history. */
   setAnnouncement(
-    input: OperatorAnnouncement & { idempotencyKey: string },
+    input: OperatorAnnouncement & { idempotencyKey: string; reason: string },
   ): Promise<OperatorAnnouncement>;
   operatorHealth(): Promise<OperatorHealth>;
   /** The hourly health samples of the last `days` (1–14, default 7), oldest first (I3). */
@@ -783,6 +862,14 @@ export interface SupportApi {
   }): Promise<{ totpRemoved: boolean; passkeysRemoved: number; sessionsEnded: number }>;
   /** Roster `roster` only: operator actions (academy + platform) and roster changes, newest first. */
   operatorTrail(): Promise<readonly OperatorTrailEntry[]>;
+  /**
+   * "Change history": what was changed, by whom, why and when, newest first, filtered by key,
+   * academy and actor. `sources` are the ones this operator may read (`trail` needs `roster`).
+   */
+  operatorChangeHistory(q: OperatorChangeQuery): Promise<{
+    entries: readonly OperatorChange[];
+    sources: readonly OperatorChangeSource[];
+  }>;
   /**
    * Roster `support`; a reason (10–500) is required and lands in the operator trail. Ends setup
    * mode (families start receiving push and email). `changed` is false when it was live already;

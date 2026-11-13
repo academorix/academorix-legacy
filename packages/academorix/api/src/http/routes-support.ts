@@ -228,6 +228,24 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  operatorUserFlags: {
+    service: "support",
+    endpoint: "GET /support/operator/users/:userId/flags",
+    impl: (c) => (userId) => wire(c.enc.support.operatorUserFlags(userId)),
+  },
+  setUserFlag: {
+    service: "support",
+    endpoint: "PUT /support/operator/users/:userId/flags",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.setUserFlag(i.userId, {
+          idempotencyKey: i.idempotencyKey,
+          key: i.key,
+          value: i.value,
+          reason: i.reason,
+        }),
+      ),
+  },
   operatorAnnouncement: {
     service: "support",
     endpoint: "GET /support/operator/announcement",
@@ -243,6 +261,7 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
           state: i.state,
           message: i.message,
           until: i.until,
+          reason: i.reason,
         }),
       ),
   },
@@ -387,6 +406,20 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     service: "support",
     endpoint: "GET /support/operator/trail",
     impl: (c) => async () => wire((await c.enc.support.operatorTrail({})).entries),
+  },
+  operatorChangeHistory: {
+    service: "support",
+    endpoint: "GET /support/operator/change-history",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.support.operatorChangeHistory({
+          source: q.source,
+          key: q.key,
+          tenantId: q.tenantId,
+          actorId: q.actorId,
+          limit: q.limit,
+        }),
+      ),
   },
   operatorJobs: {
     service: "support",

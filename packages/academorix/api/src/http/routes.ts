@@ -241,6 +241,12 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /identity/me/step-up",
     impl: (c) => (input) => wire(c.enc.identity.stepUp({ ...input })),
   },
+  lockOperatorSession: {
+    service: "identity",
+    endpoint: "POST /identity/me/operator-session/lock",
+    impl: (c) => (input) =>
+      wire(c.enc.identity.lockOperatorAuthority({ idempotencyKey: input.idempotencyKey })),
+  },
   saveMyProfile: {
     service: "identity",
     endpoint: "PATCH /identity/me/profile",

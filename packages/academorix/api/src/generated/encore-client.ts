@@ -31302,6 +31302,7 @@ export namespace identity {
             this.exchangeDesktop = this.exchangeDesktop.bind(this)
             this.forgotPassword = this.forgotPassword.bind(this)
             this.listApiKeys = this.listApiKeys.bind(this)
+            this.lockOperatorAuthority = this.lockOperatorAuthority.bind(this)
             this.lookup = this.lookup.bind(this)
             this.me = this.me.bind(this)
             this.myAppearance = this.myAppearance.bind(this)
@@ -31482,6 +31483,31 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/identity/api-keys`)
             return await resp.json() as ApiKeyList
+        }
+
+        /**
+         * `POST /identity/me/operator-session/lock` — lock this session's operator authority now (the
+         * Ops app calls it when its idle timer fires, and from "Lock" in its menu). Until the session
+         * proves a second factor again (step-up above, or a passkey sign-in), every operator surface
+         * refuses it (`AuthData.operatorSession.state = "idle"`, operator-session.ts); the account's
+         * member use is untouched. Anyone may lock their own session; for a non-operator it changes
+         * nothing. Naturally idempotent (the key is accepted so the write hooks stay uniform).
+         */
+        public async lockOperatorAuthority(params: {
+    idempotencyKey?: string
+}): Promise<{
+    locked: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/operator-session/lock`, undefined, {headers})
+            return await resp.json() as {
+    locked: boolean
+}
         }
 
         /**
@@ -34149,6 +34175,10 @@ export namespace settings {
         actor: string
 
         at: string
+        /**
+         * The operator's reason (platform scope only; null on rows older than the rule).
+         */
+        reason?: string | null
     }
 
     export interface LockWire {
@@ -34178,6 +34208,12 @@ export namespace settings {
          * The `rowVersion` the client last saw; a mismatch answers `aborted`.
          */
         expectedVersion?: number
+
+        /**
+         * Why — required (10–500 characters) for an operator write: the platform scope, or an
+         * operator-only key. Kept with the history and the operator trail; ignored otherwise.
+         */
+        reason?: string
     }
 
     export interface ResetValueRequest {
@@ -34185,6 +34221,10 @@ export namespace settings {
         scope: string
         key: string
         expectedVersion?: number
+        /**
+         * As for PUT: required for an operator write.
+         */
+        reason?: string
     }
 
     export interface ScopeOptionWire {
@@ -34282,7 +34322,9 @@ export namespace settings {
         }
 
         /**
-         * A key's change history at a tenant or node scope (newest first, 100). `settings.tenant.view`.
+         * A key's change history (newest first, 100): at a tenant or node scope for
+         * `settings.tenant.view`; at the platform scope for operators (Operator Flag, second factor, a
+         * live operator session), with each change's reason. Values are stored masked by sensitivity.
          */
         public async history(key: string, params: {
     scope?: string
@@ -34303,6 +34345,9 @@ export namespace settings {
 
         /**
          * Write one key at one scope. Idempotent; audited (masked); publishes `settings-changed`.
+         * An operator write (platform scope / operator-only key) also needs the roster's
+         * `platform_config`, a fresh second factor (`operator_step_up_required`: confirm, then send the
+         * same request with the same Idempotency-Key) and a `reason`; it lands in the operator trail.
          */
         public async putValue(params: PutValueRequest): Promise<EffectiveEntryWire> {
             // Convert our params into the objects we need for the request
@@ -34315,6 +34360,7 @@ export namespace settings {
                 enforced:        params.enforced,
                 expectedVersion: params.expectedVersion,
                 key:             params.key,
+                reason:          params.reason,
                 scope:           params.scope,
                 value:           params.value,
             }
@@ -34336,6 +34382,7 @@ export namespace settings {
             const query = makeRecord<string, string | string[]>({
                 expectedVersion: params.expectedVersion === undefined ? undefined : String(params.expectedVersion),
                 key:             params.key,
+                reason:          params.reason,
                 scope:           params.scope,
             })
 
@@ -34421,6 +34468,30 @@ export namespace support {
         action: "clear" | "requote" | "set_country"
         country?: string
         reason: string
+    }
+
+    export interface ChangeHistoryRequest {
+        /**
+         * flags | settings | platform | trail
+         */
+        source: string
+
+        /**
+         * A key (`ai.engine`, `support.mailbox`, `release.ios`), or a prefix ending in `*`.
+         */
+        key?: string
+
+        /**
+         * `ten_…`: changes made for this academy.
+         */
+        tenantId?: string
+
+        /**
+         * `usr_…`: changes made by this operator.
+         */
+        actorId?: string
+
+        limit?: number
     }
 
     export interface ClearRequest {
@@ -34513,6 +34584,11 @@ export namespace support {
 
         reason: string
         idempotencyKey: string
+    }
+
+    export interface FlagWritten {
+        key: string
+        value: boolean | number | string | null
     }
 
     export type GrantScope = "account" | "academy"
@@ -34667,6 +34743,54 @@ export namespace support {
          * Charged, not yet settled.
          */
         pendingMinor: number
+    }
+
+    /**
+     * Which record a Change history line comes from.
+     */
+    export type OperatorChangeSource = "flags" | "settings" | "platform" | "trail"
+
+    /**
+     * One Change history line: a flag override change (config `override_history`), a platform-scope
+     * setting change (settings `global_history`), a release-policy or platform-status change (config
+     * `platform_change_history`), or an operator-trail line (operator actions and roster changes).
+     * Values are JSON text, masked by the owning service where the key is sensitive.
+     */
+    export interface OperatorChangeWire {
+        id: string
+        source: OperatorChangeSource
+        /**
+         * The trail's action (`plan.changed`, `roster.changed` …); null for the other sources.
+         */
+        action: string | null
+
+        /**
+         * The flag / setting key, `release.<platform>`, `platform.status`; null when the line has none.
+         */
+        key: string | null
+
+        /**
+         * A flag change's layer (global | tenant | user); null otherwise.
+         */
+        layer: string | null
+
+        tenantId: string | null
+        tenantName: string | null
+        /**
+         * The account a user-layer flag change was for (`usr_…`); null otherwise.
+         */
+        subjectUserId: string | null
+
+        actorId: string | null
+        actorName: string
+        before: string | null
+        after: string | null
+        /**
+         * The typed reason (or the trail line's text). Operator free text — never member data.
+         */
+        reason: string
+
+        at: string
     }
 
     /**
@@ -35408,6 +35532,30 @@ export namespace support {
          * Present inside an Impersonation Session: drives the Impersonation Banner.
          */
         actingFor: ActingForWire | null
+
+        /**
+         * The operator session policy for this session (null when not an operator): `idle` = locked
+         * until a second factor is proved again (the Ops app shows its lock screen), `expired` = past
+         * the operator maximum age (it signs out). The server refuses every operator route in both
+         * states; this only tells the app which screen to show and when to lock itself.
+         */
+        operatorSession: {
+            state: "active" | "idle" | "expired"
+            /**
+             * When the session passes the operator maximum age, ISO 8601.
+             */
+            expiresAt: string
+
+            /**
+             * The idle timeout in minutes (the app's own lock timer).
+             */
+            idleMinutes: number
+
+            /**
+             * A second factor was proved in the last few minutes (a sensitive write would pass now).
+             */
+            freshFactor: boolean
+        } | null
     }
 
     export interface SupportTicketDetailWire {
@@ -35566,6 +35714,7 @@ export namespace support {
             this.markAcademyLive = this.markAcademyLive.bind(this)
             this.operatorAcademyInvites = this.operatorAcademyInvites.bind(this)
             this.operatorAnnouncement = this.operatorAnnouncement.bind(this)
+            this.operatorChangeHistory = this.operatorChangeHistory.bind(this)
             this.operatorFlags = this.operatorFlags.bind(this)
             this.operatorGrants = this.operatorGrants.bind(this)
             this.operatorGrowth = this.operatorGrowth.bind(this)
@@ -35586,6 +35735,7 @@ export namespace support {
             this.operatorTicket = this.operatorTicket.bind(this)
             this.operatorTickets = this.operatorTickets.bind(this)
             this.operatorTrail = this.operatorTrail.bind(this)
+            this.operatorUserFlags = this.operatorUserFlags.bind(this)
             this.postTicketMessage = this.postTicketMessage.bind(this)
             this.reinstateTenant = this.reinstateTenant.bind(this)
             this.releaseFoundingOfferPlace = this.releaseFoundingOfferPlace.bind(this)
@@ -35602,6 +35752,7 @@ export namespace support {
             this.setOperatorRoster = this.setOperatorRoster.bind(this)
             this.setTenantFlag = this.setTenantFlag.bind(this)
             this.setTenantFoundingOffer = this.setTenantFoundingOffer.bind(this)
+            this.setUserFlag = this.setUserFlag.bind(this)
             this.supportSession = this.supportSession.bind(this)
             this.suspendTenant = this.suspendTenant.bind(this)
             this.testOutbox = this.testOutbox.bind(this)
@@ -35979,6 +36130,40 @@ export namespace support {
             return await resp.json() as AnnouncementWire
         }
 
+        /**
+         * "Change history": what was changed, by whom, why and when, filterable by key, academy and
+         * actor. One reader over the four records that exist:
+         * 
+         * flags      config's `override_history` — every flag override change, all three layers
+         * settings   settings' `global_history` — platform-scope setting changes (values masked)
+         * platform   config's `platform_change_history` — release policy and platform status
+         * trail      the operator trail — every operator action and roster change (needs `roster`,
+         * as before; the others are open to every operator, like the flag list itself)
+         * 
+         * Read-only. Academy names come from tenancy's directory and operator names from identity;
+         * nothing else about a person or an academy is read.
+         */
+        public async operatorChangeHistory(params: ChangeHistoryRequest): Promise<{
+    entries: OperatorChangeWire[]
+    sources: OperatorChangeSource[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                actorId:  params.actorId,
+                key:      params.key,
+                limit:    params.limit === undefined ? undefined : String(params.limit),
+                source:   params.source,
+                tenantId: params.tenantId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/change-history`, undefined, {query})
+            return await resp.json() as {
+    entries: OperatorChangeWire[]
+    sources: OperatorChangeSource[]
+}
+        }
+
         public async operatorFlags(): Promise<{
     flags: OperatorFlagWire[]
     environment: string
@@ -36248,6 +36433,26 @@ export namespace support {
 }
         }
 
+        public async operatorUserFlags(userId: string): Promise<{
+    userId: string
+    overrides: {
+        key: string
+        value: boolean | number | string | null
+        updatedAt: string
+    }[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/users/${encodeURIComponent(userId)}/flags`)
+            return await resp.json() as {
+    userId: string
+    overrides: {
+        key: string
+        value: boolean | number | string | null
+        updatedAt: string
+    }[]
+}
+        }
+
         public async postTicketMessage(id: string, params: PostMessageRequest): Promise<SupportTicketMessageWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -36458,7 +36663,9 @@ export namespace support {
 
         /**
          * Set the platform banner (state `operational` + a message: an in-app banner for every academy
-         * until `until`) or maintenance. config keeps the history (who, when); the change is logged.
+         * until `until`) or maintenance. `platform_config` + a fresh second factor and a reason of
+         * 10–500 characters; config keeps the history (before, after, who, why, when) and the change is
+         * in the operator trail.
          */
         public async setAnnouncement(params: {
     idempotencyKey: string
@@ -36469,6 +36676,7 @@ export namespace support {
     message: string | null
 
     until: string | null
+    reason: string
 }): Promise<AnnouncementWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -36478,6 +36686,7 @@ export namespace support {
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
                 message: params.message,
+                reason:  params.reason,
                 state:   params.state,
                 until:   params.until,
             }
@@ -36487,10 +36696,7 @@ export namespace support {
             return await resp.json() as AnnouncementWire
         }
 
-        public async setGlobalFlag(params: FlagWrite): Promise<{
-    key: string
-    value: boolean | number | string | null
-}> {
+        public async setGlobalFlag(params: FlagWrite): Promise<FlagWritten> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -36505,10 +36711,7 @@ export namespace support {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/flags`, JSON.stringify(body), {headers})
-            return await resp.json() as {
-    key: string
-    value: boolean | number | string | null
-}
+            return await resp.json() as FlagWritten
         }
 
         public async setOperatorRelease(platform: string, params: ReleaseWrite): Promise<OperatorReleaseWire> {
@@ -36562,10 +36765,7 @@ export namespace support {
 
     reason: string
     idempotencyKey: string
-}): Promise<{
-    key: string
-    value: boolean | number | string | null
-}> {
+}): Promise<FlagWritten> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -36580,10 +36780,7 @@ export namespace support {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/tenants/${encodeURIComponent(id)}/flags`, JSON.stringify(body), {headers})
-            return await resp.json() as {
-    key: string
-    value: boolean | number | string | null
-}
+            return await resp.json() as FlagWritten
         }
 
         /**
@@ -36619,6 +36816,33 @@ export namespace support {
     offer: OperatorFoundingOfferWire | null
     changed: boolean
 }
+        }
+
+        public async setUserFlag(userId: string, params: {
+    key: string
+    /**
+     * The value, or null to remove the override.
+     */
+    value: boolean | number | string | null
+
+    reason: string
+    idempotencyKey: string
+}): Promise<FlagWritten> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                key:    params.key,
+                reason: params.reason,
+                value:  params.value,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/users/${encodeURIComponent(userId)}/flags`, JSON.stringify(body), {headers})
+            return await resp.json() as FlagWritten
         }
 
         public async supportSession(): Promise<SupportSessionWire> {

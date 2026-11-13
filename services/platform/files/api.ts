@@ -82,6 +82,9 @@ const PURPOSES = [
   // development: a photo on a goal check-in (row 2.33). Development attaches it to the check-in
   // and signs it per read (`ownedFileUrl`) for whoever may see the goal, while photo consent stands.
   "goal_photo",
+  // assistant: a coach's own photo or clip for an auto story (plan ai-full-scope §17); the story
+  // draft accepts only the caller's own clean `story_media` image or video uploads.
+  "story_media",
 ] as const;
 const UPLOAD_TTL_S = 15 * 60;
 const DOWNLOAD_TTL_S = 5 * 60;

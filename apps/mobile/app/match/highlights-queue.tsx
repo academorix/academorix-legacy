@@ -7,7 +7,7 @@ import {
   usePlayHighlight,
   useRejectHighlight,
 } from "@academorix/api/react";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Stack } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Button } from "heroui-native";

@@ -17,6 +17,18 @@ export type PickImageResult =
 
 const PENDING = "pending-uploads";
 
+/**
+ * The image picker's own OS prompt for the camera or the photo library; a screen gates the camera
+ * on the permission primer first (spec 057 V.34), so this is a no-op once that is granted.
+ */
+export async function pickerAllowed(source: ImageSource): Promise<boolean> {
+  const permission =
+    source === "camera"
+      ? await ImagePicker.requestCameraPermissionsAsync()
+      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+  return permission.granted;
+}
+
 export async function pickImage(
   source: ImageSource,
   opts: {
@@ -25,11 +37,7 @@ export async function pickImage(
   },
 ): Promise<PickImageResult> {
   try {
-    const permission =
-      source === "camera"
-        ? await ImagePicker.requestCameraPermissionsAsync()
-        : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return { ok: false, reason: "denied" };
+    if (!(await pickerAllowed(source))) return { ok: false, reason: "denied" };
     const options: ImagePicker.ImagePickerOptions = {
       mediaTypes: ["images"],
       allowsEditing: opts.purpose !== "document" && opts.purpose !== "goal-photo",

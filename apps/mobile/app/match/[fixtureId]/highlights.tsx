@@ -1,7 +1,7 @@
 import { isApiError, type HighlightReelView } from "@academorix/api";
 import { useFixtureHighlights, useFlag, usePlayHighlight } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Button } from "heroui-native";

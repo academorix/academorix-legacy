@@ -147,7 +147,7 @@ doesn't depend on the UAE region.
   recording; nine managed rules; no IAM types, which regions launched after 2022 can't record). Account-wide
   services that already exist are detected by `bootstrap.sh` and skipped. Account-level S3 Block Public Access is
   **not** set: Encore's `brand-assets` bucket is public by design.
-- **Budgets:** the account, each `component` tag (ops-apps, security, upload-scan, status, ci-cache) and Bedrock
+- **Budgets:** the account, each `component` tag (ops-apps, security, upload-scan, status, ci-cache, video-worker) and Bedrock
   usage, alerts at 50/80/100% actual and 100% forecast. The cost allocation tags are activated by a custom
   resource (best effort; AWS accepts a tag key only after billing has seen it).
 - **Bedrock:** IAM user `academorix-bedrock`, allowed `bedrock:InvokeModel` / `InvokeModelWithResponseStream` on

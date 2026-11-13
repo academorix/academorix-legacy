@@ -226,20 +226,12 @@ us-east-1, ADR 0044 §8 / ADR 0045 §8): one budget per `component` tag, alerts 
 the forecast to the platform's alert email, and the platform already activates the `component`, `env`
 and `app` cost allocation tags. Every resource here is tagged `component=video-worker`.
 
-The platform needs one entry in `infra/platform/src/config.ts` (a reviewed PR to that app; ask an
-agent):
-
-```ts
-export const COMPONENTS = ["ops-apps", "security", "upload-scan", "status", "ci-cache", "video-worker"] as const;
-export const DEFAULT_COMPONENT_BUDGET_USD: Record<Component, number> = {
-  // …the existing five…
-  "video-worker": 150,
-};
-```
-
-Its next deploy (after `/approve`) creates the budget `academorix-video-worker` (US$150 a month; `-c
-budget.video-worker=<amount>` changes it). Until then the account budget covers the video worker;
-nothing spends meanwhile, because "batch" is refused until the allowance is wired.
+The platform's `infra/platform/src/config.ts` lists `video-worker` in `COMPONENTS` with a default of
+US$150 a month (`DEFAULT_COMPONENT_BUDGET_USD`; `-c budget.video-worker=<amount>` changes it). The
+platform app's next deploy (after `/approve`) creates the budget `academorix-video-worker`. Until it
+is deployed the account budget covers the video worker. The Video Analytics allowance is wired
+(each GPU job reserves videos before it starts), but it meters only while `ai.video.allowance` is
+on: turn that on for an academy before switching it to "batch", or its jobs run unmetered.
 
 ## 11. Check the budget
 

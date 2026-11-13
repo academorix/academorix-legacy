@@ -17,8 +17,8 @@ record, then it is changed in the Cloudflare dashboard (or API) and ticked off b
 - The free Universal SSL certificate covers `academorix.com` and `*.academorix.com` (one level).
 - Encore CORS: add `https://*.academorix.com` to `allow_origins_with_credentials` in
   `services/encore.app` (identity's trusted origins already include it).
-- Staging gets no workspace hosts until it has its own domain (`academorix.dev`, ADR 0014 §3); it
-  uses `?workspace=<slug>`.
+- Staging has its own domain since 2026-11-13: `academorix.online`, with the same host map
+  (`<slug>.academorix.online`). Its DNS records are in `docs/runbooks/review-loop.md` §4.1.
 
 ## 1b. Host map `app.` / `auth.` / `console.` (row 20.37)
 

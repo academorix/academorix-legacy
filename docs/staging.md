@@ -1,5 +1,11 @@
 # Staging environment
 
+> **Moved (owner direction 2026-11-13).** Staging is now `staging-aws` (UAE) on its own domain,
+> `academorix.online` (`app.`, `auth.`, `ops.`, `api.`, `<slug>.`, the website on the apex). The Encore
+> Cloud environment named `staging` became **dev** (tracks `integrate/launch`, workers.dev URLs), and
+> every pull request gets preview links. The hosts below (`staging.*.academorix.com`) are the old ones:
+> the current map, the owner's DNS records and the review loop are in `docs/runbooks/review-loop.md`.
+
 Operational guide for the Academorix staging environment. **Staging has never been deployed yet**
 (Encore Cloud staging, Cloudflare staging Workers and the EAS preview build are all still to do);
 this is the order to do it in. The release checks live in `docs/standards/release-smoke-checklist.md`, the open

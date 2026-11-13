@@ -1,12 +1,13 @@
 import { fromPublicId, toPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
-import { people, scheduling } from "~encore/clients";
+import { people, scheduling, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { announce, recordChange } from "../../lib/realtime/changes";
+import { billingPausedNow } from "../../lib/billing-pause";
 import { allowedOn, hasRoleOn } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
 import { IdempotencyRow, MarkRow, RegisterRow, type Mark, type Register } from "./entities";
@@ -421,6 +422,10 @@ async function publishOutcomes(
   source: "correction" | "register_edit",
 ) {
   const occurredAt = new Date().toISOString();
+  // D6: commerce bills a mark by the academy's pause state at the mark, read once per publish.
+  const billingPaused = outcomes.length
+    ? await billingPausedNow((r) => tenancy.planState(r), a.tenantID)
+    : undefined;
   for (const o of outcomes) {
     const base = {
       version: 1 as const,
@@ -435,6 +440,8 @@ async function publishOutcomes(
       chargeable: chargeable(o.status),
       revision: o.revision,
       occurredAt,
+      ...(billingPaused !== undefined ? { billingPaused } : {}),
+      sessionStartsAt: s.event.startsAt,
     };
     if (o.kind === "recorded") await attendanceRecorded.publish(base);
     else

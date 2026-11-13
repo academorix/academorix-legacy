@@ -13,7 +13,7 @@ a docs page: between 3.0.4 and 3.2.6 the calculated variables changed name (`--c
 
 | Kind | What | Who sets it |
 | --- | --- | --- |
-| Source | `--background`, `--foreground`, `--surface` and its two levels, `--overlay`, `--muted`, `--default`, `--accent`, `--success`, `--warning`, `--danger`, each with its `-foreground`; `--segment`, `--border`, `--separator`, `--focus`, `--link`, `--backdrop`; the field set (`--field-background`, `--field-foreground`, `--field-placeholder`, `--field-border`, `--field-border-width`, `--field-radius`); the three shadows; `--radius`; `--font-sans` | the theme author |
+| Source | `--background`, `--foreground`, `--surface` and its two levels, `--overlay`, `--muted`, `--default`, `--accent`, `--success`, `--warning`, `--danger`, each with its `-foreground`; `--segment`, `--border`, `--separator`, `--focus`, `--link`, `--backdrop`; the field set (`--field-background`, `--field-foreground`, `--field-placeholder`, `--field-border`, `--field-border-width`, `--field-radius`); the three shadows; `--radius` | the theme author |
 | Calculated | hover (`--accent-hover`: 90% the colour, 10% its foreground), soft (`--accent-soft`: 15% over transparent, 12% in dark), soft hover, soft foreground, `--surface-hover`, field hover and focus, the border and separator levels, the radius scale (`--radius` times 0.25 up to 4) | HeroUI, with `color-mix(in oklab)` and `calc`, in each theme block |
 | Component | `--button-bg`, `--button-bg-hover`, `--button-fg`, `--chip-bg`, `--input-bg`, `--switch-control-bg`, and in Pro `--sidebar-width`, `--navbar-height` | the component; a variant sets them |
 
@@ -21,11 +21,14 @@ a docs page: between 3.0.4 and 3.2.6 the calculated variables changed name (`--c
   become unreadable.
 - A component's size is a Tailwind utility in its class, not a variable. Its corner is a step of the scale:
   a button and a card are `--radius` times 3, a chip times 2, a field `--field-radius`.
-- Tailwind sees the variables through `@theme inline` (`--color-accent: var(--accent)`). Because it is
-  inline, a utility carries the source expression. Setting `--color-accent` or `--radius-3xl` yourself
-  changes some parts and not others.
-- Layers, lowest first: `theme`, `base`, `components`, `utilities`. HeroUI's variables sit in the lowest.
-  Anything unlayered wins over all of them.
+- Tailwind sees the variables through a mapping (`@theme inline`, for example
+  `--color-accent: var(--accent)`). Because the mapping is inline, a class such as `bg-accent` is compiled
+  to `var(--accent)` itself. So setting `--color-accent` or `--radius-3xl` yourself changes some parts and
+  not others.
+- HeroUI defines no font variables. The font comes from Tailwind's `--font-sans`; on mobile the app
+  supplies its own `--font-*`.
+- CSS layers, lowest first: `theme`, `base`, `components`, `utilities`. HeroUI's variables sit in the
+  lowest. A rule written outside any layer wins over all of them, whatever its selector.
 - Import order: `tailwindcss`, then `@heroui/styles`, then `@heroui-pro/react/css`, then ours.
 - HeroUI Pro reads the same variables. It adds five of its own, `--chart-1` to `--chart-5`, worked out from
   `--accent`.
@@ -66,7 +69,7 @@ tests hold them equal. What is not right:
 | 7 | Fonts are declared again in the console, Ops, the landing and the Help Centre | four stacks to keep equal |
 | 8 | The same cursor block is copied into five stylesheets | five places to change |
 | 9 | Web and mobile differ: button corner 24px and 8px, card 24px and 12px, a keyline on the primary button only on mobile | one product, two looks |
-| 10 | `--success-soft-hover`, `--warning-soft-hover` and `--danger-soft-hover` are left to HeroUI's formula while their soft fills are fixed by us | in dark the hover is weaker than the rest state |
+| 10 | `--success-soft-hover`, `--warning-soft-hover` and `--danger-soft-hover` are left to HeroUI's formula (16% of the colour over the surface in dark) while we fix their soft fills at a stronger value | computed, not seen in a browser: in dark the hover comes out slightly darker and about half as saturated as the rest state |
 | 11 | Unused brand tokens: `--space-*`, the `--cursor` colour | noise |
 
 ## 3. The rules

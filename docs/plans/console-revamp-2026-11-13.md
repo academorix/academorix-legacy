@@ -54,7 +54,7 @@
 ### Goals
 
 - One frame for every page: a rail with nine sections, a slim top bar, one side panel slot, one Settings window.
-- Every page has exactly one home. Nothing is removed.
+- Every page has exactly one home. Nothing is removed, except the two settings pages of decision 24.
 - Quiet pages: no banner stack, one notice per level, help behind one "i".
 - One list page that every list uses.
 - One look: the radius scale, the field, the spacing scale.
@@ -62,7 +62,8 @@
 
 ### Non-goals for release 1
 
-- No new server features beyond the small changes named in R1-07, R1-08, R1-09, R1-14 and R1-17.
+- No new server features beyond the small changes named in R1-07, R1-08, R1-09, R1-14, R1-17 and R1-19, and
+  the server work section 14 names (M3 to M5, the two layout keys of R1-24, the settings moves of R1-25).
 - No change to the landing, the mobile app, the academy public website, email or PDF.
 - No page address is renamed (section 6).
 - No move to `@stackra/ui` or `@stackra/panel`.
@@ -72,7 +73,7 @@
 
 ## 3. The launch freeze: what is on the launch path
 
-| On the launch path (release 1, before the pilot) | Waits (release 2, after the pilot) |
+| On the launch path from the start | Added to release 1 by decision 20 (section 14) |
 | --- | --- |
 | Radius and field unification | Dashboard sharing by role, kiosk mode |
 | New shell: rail, top bar, panel slot, account menu | Integrations Discover (a marketplace) |
@@ -82,8 +83,8 @@
 | Docked Assistant with consent | Role homes beyond owner, coach, front desk and finance |
 | Quiet pages: notices, page info card, page states | Declared pages (`defineResource`), the Builders |
 | The action system and the list page | Board and Calendar layouts for every list |
-| Search, Recent, the desktop header | Address renames (`/finance` to `/money` and so on), if wanted |
-| Ops shell | The landing and the mobile app on the radius scale |
+| Search, Recent, the desktop header | Address renames (`/finance` to `/money` and so on), only if question 6 says so |
+| Ops shell | The landing and the mobile app on the radius scale, with the next store release (not canvas work) |
 | Money pages: balance and payouts, set-up, refunds and disputes, wallets, Settings Money (decision 19) | From the Money boards: the balance chart, the payments inside a payout, the bank reference (section 5, R1-17) |
 | Role homes: owner, coach, front desk, finance | |
 
@@ -119,7 +120,7 @@ R1-17 to R1-20 need R1-06, R1-11 and R1-12, and come before R1-15. R1-16 last.
 
 | | |
 | --- | --- |
-| Scope | Section 3 and step 1 of the radius plan: `css/roles.css` (tokens, the scale fold, the component layer for HeroUI and the Pro parts in use), real field edge colours, the runtime stops writing radius and stops blanking the edge, pre-paint record version 2, the corner control removed from Branding and onboarding |
+| Scope | Section 3 and step 1 of the radius plan: `css/roles.css` (tokens, HeroUI's eight radius steps mapped onto the four roles, the component layer for HeroUI and the Pro parts in use), real field edge colours, the runtime stops writing radius and stops blanking the edge, a new version of the record replayed before first paint (so an old one is ignored), the corner control removed from Branding and onboarding |
 | Touches | `packages/figentra/theming` (`src/core/semantic.ts`, `derive.ts`, `src/build/theme-css.ts`, `scripts/build.ts`, `src/web/vars.ts`, `storage.ts`, `prepaint.ts`, tests, `LICENSES/NOTICE`); `apps/console/src/styles.css`; `apps/operator/src/styles.css`; `settings/branding-editor/editor.tsx` and `controls.tsx`; `onboarding/academy-journey.tsx`; `apps/console/scripts/dark-field-borders.test.mjs` (moves to theming) |
 | Components | none new; every HeroUI and HeroUI Pro part is restyled by the layer |
 | Replaces | the console's field-border patch; `BASE_RADIUS` as the console's radius |
@@ -353,7 +354,7 @@ confirm in place for an action that reaches people, and type-the-name-then-hold 
 | Depends on | R1-11 |
 
 Release 1 ships Table and Cards on every list. Board and Calendar stay where a page already has them (Trials,
-Schedule). In-place cell editing is release 2. Row swipe is for phones only and uses a small shared swipe row
+Schedule). In-place cell editing is R1-34. Row swipe is for phones only and uses a small shared swipe row
 of our own, since HeroUI Pro for the web has none.
 
 ### R1-13 Search, Recent and the desktop header
@@ -371,7 +372,7 @@ of our own, since HeroUI Pro for the web has none.
 | Size | M |
 | Depends on | R1-05, R1-11 |
 
-Back closes a drawer before it leaves a list, and filters survive it. App tabs are release 2.
+Back closes a drawer before it leaves a list, and filters survive it. App tabs are R1-34.
 
 ### R1-14 The Ops console: shell and sign-in
 
@@ -390,7 +391,7 @@ Back closes a drawer before it leaves a list, and filters survive it. App tabs a
 | Depends on | R1-01 |
 
 Release 1 restyles the Ops screens that exist. Regions, the price calculator and the leads pipeline boards
-show screens that are partly new; anything not in the Ops console today waits for release 2.
+show screens that are partly new; anything not in the Ops console today is R1-32 and R1-37.
 
 ### R1-15 Phone, Arabic and the access pass
 
@@ -450,7 +451,7 @@ What the boards draw against what the product has. Read from `ConnectStatus`, `C
 | Why a payout failed | `status` only | server: Stripe's failure reason as a fixed code the console words, in M2 | **Pilot** |
 | What Stripe still needs, in words | `currentlyDue` keys | none: the console maps keys to sentences | **Pilot** |
 | Balance over time (chart, 30 days, 90 days, term) | nothing | server: a daily balance series from the ledger | **Day one (decision 20), R1-35.** The statement ships first and the chart follows; server change M3 |
-| The payments inside a payout, and their count | nothing | server: Stripe balance transactions per payout, matched to invoices | **Day one (decision 20), R1-35.** It is the largest item and has a second call per payout; server change M4. The payout drawer shows amount, dates and status. Release 2 |
+| The payments inside a payout, and their count | nothing | server: Stripe balance transactions per payout, matched to invoices | **Day one (decision 20), R1-35.** It is the largest item and has a second call per payout; server change M4. The payout drawer shows amount, dates and status until it lands |
 | Bank reference per payout | nothing | server: Stripe's trace id, where the bank returns one. Whether UAE banks do was not checked | **Day one (decision 20), R1-35.** Server change M5; the column stays empty where the bank returns nothing |
 | The four set-up steps with "Done", "Now", "Next" | one state: not started, onboarding, restricted, active | none: steps 1 and 2 read `detailsSubmitted` and `currentlyDue`; the bank step reads `external_account` in `currentlyDue` | **Pilot** |
 
@@ -515,7 +516,7 @@ permission first (what the Assistant may read for a dispute, and for whom), then
 | Size | L |
 | Depends on | R1-04, R1-08, R1-17 |
 
-The medical dashboard keeps working as it is. Other role homes stay in release 2.
+The medical dashboard keeps working as it is. The other four role homes are R1-31.
 
 ## 6. Migration
 
@@ -587,7 +588,7 @@ plan places it. Proposed rows need the owner's yes (question 1).
 Module flags keep deciding what shows. A page that is switched off is absent from its section, as today.
 
 Eleven tabs under "Development and skill cards" is more than a tab row should hold. It is accepted for the
-pilot, because tabs scroll and Search reaches each page. Trimming it is a release 2 item.
+pilot, because tabs scroll and Search reaches each page. Trimming it is a day-one addition (section 11).
 
 ### 6.3 Settings: 35 items into two windows
 
@@ -627,8 +628,8 @@ pilot, because tabs scroll and Search reaches each page. Trimming it is a releas
 keeps the file until after the pilot. Change the comment in R1-04.
 
 If the owner later wants addresses to match the nine sections (question 6), the mechanism is ready: add pairs
-to `LEGACY_PREFIXES`, keep them for at least 12 months, and change `deepLink.console` at the source. That is a
-release 2 item, one section per PR.
+to `LEGACY_PREFIXES`, keep them for at least 12 months, and change `deepLink.console` at the source. That is
+done only if question 6 says so, one section per PR.
 
 ## 7. Canvas to code
 
@@ -648,7 +649,7 @@ release 2 item, one section per PR.
 | Settings and integrations | `SettingsPayments`, `SettingsInvoicing` | `dashboard/settings/pay-page.tsx`, `sales-billing-page.tsx`, `commerce/settings-invoicing.tsx`, inside Academy settings, Money | R1-19 |
 | Lists and records | `Timeline`, `RecordAthleteAi` | `platform/activity-timeline.tsx`, `platform/records/*`; `dashboard/athletes/athlete-profile.tsx` | after R1-12, per page |
 | Assistant | `AssistantEverywhere` | the fixed places of section 5e; `dashboard/assistant/summarise-chip.tsx` | R1-09, R1-12, then per page |
-| Ops | `OpsPipeline`, `OpsProposal`, `OpsDemos`, `OpsDemoBuild`, `OpsSalesMap` | `apps/operator/src/screens/leads.tsx` and new screens | release 2, after the pilot |
+| Ops | `OpsPipeline`, `OpsProposal`, `OpsDemos`, `OpsDemoBuild`, `OpsSalesMap` | `apps/operator/src/screens/leads.tsx` and new screens | R1-32 |
 | Onboarding, white label | boards being drawn on 2026-11-13 | `components/onboarding/*`, `settings/branding-editor/*` | not planned yet |
 | Shell | `Glass`, `Panels`, `Desktop` | shell top bar and panel slot; `lib/desktop-feel.ts` | R1-05, R1-13 |
 | Shell | `Account` | account menu; settings window | R1-06 |
@@ -661,15 +662,15 @@ release 2 item, one section per PR.
 | Sign-in | `AuthSignIn`, `AuthCode`, `AuthFactor`, `AuthAcademy`, `AuthRegion`, `AuthSetup`, `AuthRecovery`, `AuthInvite`, `DevAccounts` | `routes/sign-in.tsx`, `sign-up.tsx`, `auth-status.tsx`, `components/auth/*`, `components/dev/` | R1-07 |
 | Sign-in | `AuthOps` | `apps/operator/src/screens/sign-in.tsx` | R1-14 |
 | Home and dashboards | `HomeHero`, `WidgetStates`, `KpiCharts` | `dashboard/studio/dashboard-studio.tsx`, `dashboard/analytics/*`, `overview-view.tsx`; in the new frame, restyled by R1-01 | R1-04; widget polish as touched |
-| Home and dashboards | `StudioEdit`, `StudioDialogs` (new dashboard) | `dashboard/studio/dashboard-studio.tsx`; own dashboards exist; sharing is release 2 | release 2 for Share |
-| Home and dashboards | `Kiosk`, `Analytics`, `Community` | `platform/focus-mode.tsx`; `dashboard/reports/*`; `dashboard/community/*` | release 2 (Kiosk); others as they are |
+| Home and dashboards | `StudioEdit`, `StudioDialogs` (new dashboard) | `dashboard/studio/dashboard-studio.tsx`; own dashboards exist; sharing is R1-33 | R1-33 for Share |
+| Home and dashboards | `Kiosk`, `Analytics`, `Community` | `platform/focus-mode.tsx`; `dashboard/reports/*`; `dashboard/community/*` | R1-33 (Kiosk); others as they are |
 | Lists and records | `ListAnatomy`, `ListControls`, `ListRows`, `ListLayouts`, `ImportExport` | `dashboard/crud/*`, `platform/column-customizer*.tsx`, `platform/import-drawer.tsx` | R1-12 |
 | Lists and records | `CreateFlow`, `Calendar` | `dashboard/flows/*`; `dashboard/schedule/*`; in the new frame, no redesign | none in release 1 |
 | Lists and records | `RecordAthlete`, `RecordTeam`, `RecordSession`, `RecordInvoice` | `dashboard/athletes/*`, `teams/*`, `registers/*`, `finance-view.tsx`; the timeline and the Assistant brief are added as each is touched | after R1-12, per page |
 | Settings and integrations | all eight | `dashboard/settings/*`, `platform/settings-window/` | R1-06 |
 | Assistant | `AssistantPanel`, `AssistantBlocks`, `AssistantConsent`, `AiKit` | `dashboard/assistant/*` | R1-09 |
 | Ops | all nine | `apps/operator/src` | R1-14 |
-| Builders | all five | not built | release 2 or later |
+| Builders | all five | not built | R1-36, last |
 | Parts | `Rail`, `OpsRail`, `AuthArt`, `SettingsNav` | shell rail; Ops `app-shell.tsx`; `components/auth/auth-frame.tsx`; settings window nav | R1-04, R1-14, R1-07, R1-06 |
 
 The canvas boards were drawn and not rendered or checked visually (the canvas notes say so). Ten boards were
@@ -771,7 +772,7 @@ that says so still needs its own plan before work starts.
 ## 12. Open work
 
 The rows belong in `REMAINING-TASKS.md`, as a new section after section 20, one row per PR id above (R1-01 to
-R1-37, with R1-04a, and the server changes M1 to M5), priority P0 because the owner placed the revamp before the pilot, and one row for the questions in
+R1-38, with R1-04a, and the server changes M1 to M5), priority P0 because the owner placed the revamp before the pilot, and one row for the questions in
 section 10. They were not added with this plan, so the task list is still missing them.
 
 ## 13. Not verified
@@ -817,10 +818,10 @@ first academy touches every day.
 | R1-32 | Ops sales: the board, the proposal, demo academies, the demo builder | `OpsPipeline`, `OpsProposal`, `OpsDemos`, `OpsDemoBuild`, `OpsSalesMap`, `OpsLeads`, `OpsCalculator` | its own plan first |
 | R1-33 | Dashboard sharing by role, and kiosk mode | `StudioDialogs`, `Kiosk` | |
 | R1-34 | Integrations Discover, in-place cell editing, app tabs, board and calendar layouts for every list | `Integrations`, `ListRows`, `Desktop`, `ListLayouts` | |
-| R1-35 | Money, the four rows cut in R1-17 and R1-18: balance over time, the payments inside a payout, the bank reference, the Assistant brief on a dispute | `MoneyBalance`, `MoneyPayout`, `MoneyRefunds` | server changes M3 (a daily balance series from the ledger), M4 (the payments inside a payout, matched to invoices), M5 (the bank's reference, where the bank returns one); the dispute brief needs its AI permission settled first |
+| R1-35 | Money, the four rows left out of R1-17 and R1-18: balance over time, the payments inside a payout, the bank reference, the Assistant brief on a dispute | `MoneyBalance`, `MoneyPayout`, `MoneyRefunds` | server changes M3 (a daily balance series from the ledger), M4 (the payments inside a payout, matched to invoices), M5 (the bank's reference, where the bank returns one); the dispute brief needs its AI permission settled first |
 | R1-36 | The builders: declared pages, the form, automation and report builders | `BuilderConsole`, `BuilderPage`, `BuilderForm`, `BuilderAutomation`, `BuilderReport` | each from its own plan; spec 056 D2 decides the form builder |
 | R1-37 | Ops platform settings on one page, and the three new Ops settings pages | `OpsSettingsAll` | the Ops part of R1-25 |
-| R1-38 | Theme alignment with HeroUI: one component layer for the console and Ops, our variables out of app stylesheets, a run time that writes source variables only, three new gates | `FoundTheme` | `docs/standards/theming.md`; follows R1-01 (14.6) |
+| R1-38 | Theme alignment with HeroUI: one component layer for the console and Ops, our variables out of app stylesheets, a run time that writes source variables only, three new gates | `FoundTheme` | `docs/standards/theming.md`; follows R1-01 (14.5) |
 
 ### 14.2 The order
 
@@ -863,7 +864,7 @@ The owner answered yes to all six. Each is drawn on the canvas and listed on its
 Still open: the Arabic wording on the boards is a draft and needs a native review before any of it is copied
 into the product.
 
-### 14.6 Theming: the HeroUI round
+### 14.5 Theming: the HeroUI round
 
 The owner asked for a round on HeroUI and HeroUI Pro theming, so that one global theme controls the look.
 Three readers went through the installed HeroUI v3 (3.2.6), HeroUI Pro, HeroUI Native (1.0.10) and our own
@@ -890,7 +891,7 @@ theme files. The result is `docs/standards/theming.md`. In short:
 
 Adding a variable from now on follows `docs/standards/theming.md` section 4.
 
-### 14.5 Not verified, added by this amendment
+### 14.6 Not verified, added by this amendment
 
 - The sizes and the order above.
 - Whether the brand file can be regenerated for R1-21 and R1-38 without the brand kit's owner: the kit lives

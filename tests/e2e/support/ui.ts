@@ -17,6 +17,12 @@ export async function setChecked(control: Locator, checked = true) {
  * A console picker's trigger (`components/dashboard/pickers` → SelectField): the button that
  * opens a HeroUI Select (short lists) or Autocomplete (search in the popover). Its accessible
  * name is "<value> <label>" ("Choose… Team*", "All Status"), so match the label at the end.
+ * The rendered trigger is React Aria's Select button inside the field's group:
+ * `<button class="react-aria-Button" aria-haspopup="listbox" aria-expanded aria-labelledby>`
+ * (CI run 43285426132). `aria-haspopup` keeps the field's "About <label>" help button, which
+ * ends in the same label, out of the match.
+ *
+ * List filters are not pickers: tables filter through the "+ Filter" menu (`setFilter`).
  */
 export function picker(scope: Page | Locator, label: RegExp): Locator {
   return scope.getByRole("button", { name: label }).and(scope.locator('[aria-haspopup="listbox"]'));
@@ -31,6 +37,34 @@ export function picker(scope: Page | Locator, label: RegExp): Locator {
  */
 export function openList(page: Page): Locator {
   return page.locator('[role="listbox"]:visible');
+}
+
+const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Set a list filter the way the table offers it (`crud/filter-bar.tsx`, launch feedback #44):
+ * the "+ Filter" button opens a menu of fields, each field a submenu of its values (the first is
+ * "all", e.g. "Competition and friendly", which clears it). A set filter shows as a chip
+ * "Field: Value" under "Active filters". Desktop widths; phones put the filters in a sheet.
+ */
+export async function setFilter(page: Page, field: string, value: string | RegExp) {
+  const fields = page.getByRole("menu", { name: "Filter", exact: true });
+  if (!(await fields.isVisible().catch(() => false)))
+    await page
+      .getByRole("button", { name: /^Filter\b/ })
+      .first()
+      .click();
+  await expect(fields).toBeVisible();
+  // A field with a value set reads "Type Friendly": match the field name at the start.
+  await fields.getByRole("menuitem", { name: new RegExp(`^${escapeRe(field)}(\\s|$)`) }).click();
+  const values = page.getByRole("menu", { name: field, exact: true });
+  const exact = typeof value === "string";
+  await values
+    .getByRole("menuitemradio", { name: value, exact })
+    .or(values.getByRole("menuitem", { name: value, exact }))
+    .first()
+    .click();
+  await expect(fields).toBeHidden();
 }
 
 /** Open a picker from the keyboard (the Autocomplete's button has no pointer box of its own). */

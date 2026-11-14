@@ -911,6 +911,44 @@ items.
   short delay on a pointer device, and stays open while the pointer travels to it. Escape and a click
   outside close it, and focus returns to the button.
 
+**Every interactive element has every state (owner, 14 Nov).** Anything a person can press, pick, type
+into or drag shows that it can be used, that it is being used and what it is now. No exceptions for custom
+parts, footers, marketing pages, widgets or boards.
+
+- **Built from the kit, never from a div.** Web: a HeroUI or HeroUI Pro component (Button, Link, Tabs,
+  ToggleButtonGroup, RadioGroup, ListBox, Menu, Switch, Checkbox, Card with `isPressable` ...). When no
+  component fits, the shared pressable primitive built on React Aria (`usePress`, `useHover`,
+  `useFocusRing`), which sets `data-hovered`, `data-pressed`, `data-focus-visible`, `data-selected`,
+  `data-disabled`; styles key off those attributes. Mobile: HeroUI Native or the app's `Pressable` wrapper
+  with its pressed style and haptic. A clickable `div`, `span` or `li`, or an `onClick` on a non-control,
+  is a BLOCK.
+- **The states and what they look like** (tokens only, both themes, inside an academy's look):
+
+| State | When | Looks like |
+| --- | --- | --- |
+| Rest | always | the component's own look |
+| Hover | pointer over it, on devices that hover only (`@media (hover: hover)`) | one step lighter or darker surface (`--surface-secondary` on a plain surface, the button's hover token on a filled one); text links go from muted to the foreground colour and may show an underline offset 3 px; the pointer cursor (`--cursor-interactive`) |
+| Pressed | pointer down, finger down, Enter or Space held | one step further than hover; buttons and pressable cards scale to 0.98 (none under reduced motion); phones add the press haptic where ui.md says so |
+| Focus visible | keyboard focus | the 2 px focus ring in the focus colour with a 2 px offset, never removed, never the only change on hover |
+| Selected / current | the chosen tab, segment, radio card, menu item, page in the navigation | the accent tint and its mark (check, bar, filled dot) and the strong text weight; never the same as hover |
+| Disabled | cannot be used now | 50 % opacity, `--cursor-disabled`, no hover or press, and a reason nearby when the reason is not obvious |
+| Loading | after press while waiting | the component's spinner in place of its icon or label, the size unchanged, presses ignored |
+| Invalid | a field or choice with a mistake | the danger edge and the message under it |
+| Dragging | a row, card or board item being moved | lifted (elevation step), the drop place outlined |
+
+- **Groups get the same treatment as single controls:** tabs, segmented controls and "radio tabs" (for
+  example Light / Dark / System) show hover on each unselected option and pressed on the one being pressed;
+  the selected option keeps its tint while hovered.
+- **Transitions** 120 to 160 ms on colour, background and shadow only; no transition on layout; reduced
+  motion removes the scale.
+- **Text links in footers, menus and lists** are pressable too: hover and focus as above, current page
+  marked. A link that leaves the site carries the new-tab mark.
+- **Boards show the states:** every canvas stylesheet defines hover, pressed, focus-visible, selected and
+  disabled for every interactive class, so a board reacts when the owner points at it, and the Foundations
+  page has a states board that shows every component in every state.
+- **Checked automatically where it can be:** the lint that already checks cursors and pressables also
+  refuses a clickable non-control and a pressable without hover and focus styles.
+
 **Where a notice may appear.** One notice per level. If two compete, the more severe stays and the other
 goes to Activity. All of them are `Notice`.
 

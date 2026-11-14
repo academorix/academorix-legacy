@@ -45,6 +45,8 @@ export const _commerceSettingsCache = new Subscription(settingsChanged, "commerc
  * computed from guessed values).
  */
 export const TENANT_PREFIXES = [
+  "commerce.",
+  "trial.",
   "currency.",
   "invoicing.",
   "refunds.",

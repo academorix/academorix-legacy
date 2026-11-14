@@ -4,6 +4,15 @@
 - RSVP state machine: pending → confirmed/declined.
 - Check-in methods: manual (coach), qr, nfc, self (adult athlete).
 - Optimistic locking via version field; stale updates are `aborted`.
+- Read-only academy: taking and correcting a register is child safety (owner rule) and stays open
+  — `saveAttendance`, `markAthlete`, `correctMark` and the gate `checkIn` carry
+  `tags: ["safety-always"]` (`lib/read-only.ts` SAFETY_ALWAYS). Send-back / lock, credentials,
+  gates and the history import stay refused. A suspended academy refuses them all. A write-scoped
+  academy API key and a support session acting as a member get the same reach as that person while
+  read-only. Commerce creates no NEW charge for these marks while the academy is paused: units are
+  consumed as usual, but no extra or pay-as-you-go invoice is raised (`money/commerce/billing-pause.ts`);
+  releases and credits still happen (an excused mark or a correction may void or credit a
+  pay-as-you-go invoice and grant a make-up).
 - Per-athlete marks (`markAthlete`, the offline queue's unit) carry `observedAt`, the device's time
   for the mark. `marks.observed_at` keeps the newest observation; an older mark that says something
   else is `aborted` (no write, no outcome published), one that agrees is a no-op. A register save
@@ -16,6 +25,9 @@
   v1 with `supersedesEventId` — `correctMark` (`attendance.correct`, reason mandatory, audited;
   the reason never leaves this service) or a coach's edit of a submitted, unconfirmed register.
   No outbox yet: publish happens after commit.
+  Both carry (additive, billing day 1) `billingPaused` — the academy's billing pause when the mark
+  was published (`lib/billing-pause.ts`, read once per publish), so commerce bills by the state at
+  the mark — and `sessionStartsAt` (a parent may approve an extra only before it, D7).
 - Spec 058 E.31: the mobile offline queue sends `recordedAt` (the tap time) with each mark. When
   another device recorded a different mark after that tap, or the register was confirmed before
   the mark arrived, `markAthlete` keeps the register as it is (so units move once, AC-09), answers
@@ -26,13 +38,13 @@
 
 ## PII
 
-| Data                     | Table               | Class    | Notes                                           |
-| ------------------------ | -------------------- | -------- | ----------------------------------------------- |
-| Athlete attendance marks | `attendance_marks`   | internal | coaches + guardians see their children's marks |
-| Guardian user id (RSVP)  | `attendance_rsvps`   | internal | who responded                                   |
-| Check-in codes (QR/NFC)  | `attendance_check_ins` | internal | one-time codes                                   |
-| Access credentials (band / card / QR UID, holder id, status) | `access_credentials` | internal | **the UID is not a secret** (§13.7: any reader can read a band) — stored only as SHA-256 + last 4 for lookup and display, never returned whole; desk staff (`reception.checkin`) issue / activate / report lost / revoke / replace; academy-wide |
-| Gate taps (gate, credential, holder id, outcome, session) | `checkin_logs` | internal | append-only; a lost / revoked band's taps stay as history; ids only — `member-checked-in` v1 carries no name or UID |
+| Data                                                         | Table                  | Class    | Notes                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------ | ---------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Athlete attendance marks                                     | `attendance_marks`     | internal | coaches + guardians see their children's marks                                                                                                                                                                                                   |
+| Guardian user id (RSVP)                                      | `attendance_rsvps`     | internal | who responded                                                                                                                                                                                                                                    |
+| Check-in codes (QR/NFC)                                      | `attendance_check_ins` | internal | one-time codes                                                                                                                                                                                                                                   |
+| Access credentials (band / card / QR UID, holder id, status) | `access_credentials`   | internal | **the UID is not a secret** (§13.7: any reader can read a band) — stored only as SHA-256 + last 4 for lookup and display, never returned whole; desk staff (`reception.checkin`) issue / activate / report lost / revoke / replace; academy-wide |
+| Gate taps (gate, credential, holder id, outcome, session)    | `checkin_logs`         | internal | append-only; a lost / revoked band's taps stay as history; ids only — `member-checked-in` v1 carries no name or UID                                                                                                                              |
 
 ## Gate check-in (blueprint §13.7)
 

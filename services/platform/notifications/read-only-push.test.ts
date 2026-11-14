@@ -1,0 +1,64 @@
+import { PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
+import { beforeAll, describe, expect, it } from "vitest";
+import { notifications } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { makeWorld, type World } from "../../money/commerce/test-world";
+import { authAs, grant, idem } from "../../lib/testing";
+
+/*
+ * Owner rule (November 2026): emergency alerts are child safety. While the academy is read-only a
+ * guardian or coach on a new phone still registers it for push (`safety-always`, lib/read-only.ts
+ * SAFETY_ALWAYS) and can remove it; other notification writes (preferences) stay refused with
+ * today's error. Another academy's member never touches this academy's devices.
+ */
+
+let W: World;
+let B: World;
+beforeAll(async () => {
+  W = await makeWorld("ropush");
+  B = await makeWorld("ropushb");
+});
+
+const ro = (a: AuthData) => ({ authData: { ...a, tenantReadOnly: true } });
+const fields = (e: unknown) =>
+  (e as { details?: { fields?: { field: string; message: string }[] } }).details?.fields ?? [];
+
+describe("read-only academy: a phone still registers for emergency pushes", () => {
+  it("register and unregister work; preferences stay refused with the read-only error", async () => {
+    const u = authAs({ tenantID: W.tenantId, grants: [grant("guardian", W.rootPath)] });
+    const token = "ExponentPushToken[readonlyphone0001]";
+    const on = await notifications.registerPushDevice(
+      { idempotencyKey: idem(), platform: "ios", token },
+      ro(u),
+    );
+    expect(on.devices).toBe(1);
+
+    // Tenant B (read-only too) can't remove A's device.
+    const other = authAs({ tenantID: B.tenantId, grants: [grant("guardian", B.rootPath)] });
+    expect((await notifications.unregisterPushDevice({ token }, ro(other))).devices).toBe(0);
+    const second = await notifications.registerPushDevice(
+      { idempotencyKey: idem(), platform: "ios", token: "ExponentPushToken[readonlyphone0002]" },
+      ro(u),
+    );
+    expect(second.devices).toBe(2);
+
+    const off = await notifications.unregisterPushDevice({ token }, ro(u));
+    expect(off.devices).toBe(1);
+
+    const e = await notifications
+      .updateNotificationPreferences(
+        {
+          idempotencyKey: idem(),
+          patch: { quietHours: { enabled: false, start: "22:00", end: "07:00" } },
+        },
+        ro(u),
+      )
+      .catch((x: unknown) => x);
+    expect(e).toMatchObject({ code: "failed_precondition", message: READ_ONLY_REASON });
+    expect(fields(e)).toEqual([
+      { field: PLAN_STATUS_FIELD, message: "read_only" },
+      { field: "code", message: "academy_read_only" },
+    ]);
+  });
+});

@@ -625,3 +625,62 @@ export function buildZatcaInvoice(input: ZatcaBuildInput): ZatcaInvoiceData {
     }),
   };
 }
+
+// --- family prices with VAT included (billing day 1, item 9) ---------------------------------------
+
+/**
+ * Settings `commerce.prices.vatIncluded`: per business entity, whether families see prices with VAT
+ * included. An entity not listed follows its country — UAE and Saudi entities include VAT (a ZATCA
+ * issuer's documents keep their own rules; this is what families are SHOWN), others show it on top.
+ */
+export function vatIncludedFor(
+  setting: unknown,
+  entityId: string | null,
+  country: string | null,
+): boolean {
+  const map = setting && typeof setting === "object" ? (setting as Record<string, unknown>) : {};
+  const own = entityId ? map[entityId] : undefined;
+  if (typeof own === "boolean") return own;
+  return country === "AE" || country === "SA";
+}
+
+/** A price as a family sees it: the headline (VAT included or not) and the VAT part, minor units. */
+export interface FamilyPrice {
+  vatIncluded: boolean;
+  rateBps: number;
+  /** What the family is shown as the price: `totalMinor` when VAT is included, else `netMinor`. */
+  amountMinor: number;
+  netMinor: number;
+  vatMinor: number;
+  /** What the family pays (net + VAT). */
+  totalMinor: number;
+  currency: string;
+}
+
+/**
+ * One catalogue price (`amountMinor` as entered: net, or VAT-inclusive with `entry = gross`) as the
+ * family sees it, with the same VAT maths as the invoice (`computeTax`), integer minor units.
+ */
+export function familyPrice(input: {
+  amountMinor: number;
+  currency: string;
+  rateBps: number;
+  entry: "net" | "gross";
+  vatIncluded: boolean;
+}): FamilyPrice {
+  const t = computeTax(
+    [{ quantity: 1, unitMinor: input.amountMinor, discountMinor: 0 }],
+    input.rateBps,
+    { entry: input.entry, rounding: "line" },
+    input.currency,
+  );
+  return {
+    vatIncluded: input.vatIncluded,
+    rateBps: input.rateBps,
+    amountMinor: input.vatIncluded ? t.total : t.net,
+    netMinor: t.net,
+    vatMinor: t.tax,
+    totalMinor: t.total,
+    currency: input.currency,
+  };
+}

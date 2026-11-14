@@ -101,6 +101,7 @@ export const PLATFORM_ERROR_CODES = [
   "files_failed_precondition",
   "files_file_has_not_been_uploaded_yet",
   "files_file_not_found",
+  "files_file_was_uploaded_for_something_else",
   "files_finish_uploading_file_first",
   "files_generated_file_is_empty_or_too",
   "files_invalid_argument",

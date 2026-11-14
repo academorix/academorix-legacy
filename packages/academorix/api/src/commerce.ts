@@ -429,7 +429,11 @@ export type FinanceAlertKind =
   | "reconciliation_drift"
   | "dispute_funds"
   | "refund_payout_due"
-  | "issuing_blocked";
+  | "issuing_blocked"
+  /** A cancelled part-paid pay-as-you-go invoice on a ZATCA issuer: credit its balance with a refund. */
+  | "payg_balance_open"
+  /** A walk-in visitor's cancelled pay-as-you-go session: approve the held refund and pay them back. */
+  | "walk_in_refund_due";
 
 /** A money fact staff must see (finance.manage): ids, integer minor units and one sentence. */
 export interface FinanceAlert {
@@ -635,7 +639,13 @@ export interface CommerceSettings {
   refundApprovalThreshold: Money;
   sibling: SiblingRule;
   freeze: FreezePolicy;
+  /** `suspendAfterDays` is read-only: it equals `graceDays` (a patch never sends it). */
   dunning: DunningPolicy;
+  /**
+   * Billing day 1: the ONE renewal grace (`commerce.dunning.graceDays`, 0–60 days) — reminders say
+   * "Pay by" due + grace and an unpaid membership is suspended that day.
+   */
+  graceDays: number;
   prorateFirstPeriod: boolean;
   maxInstalments: number;
   /** Default expiry for make-up credit, days; null = never. */
@@ -649,6 +659,13 @@ export interface CommerceSettings {
   /** `instalments: false` — instalment plans are not available yet: hide the option. */
   can: { edit: boolean; instalments?: boolean };
 }
+
+/** What the Memberships settings form may change: the dunning policy without its suspension day. */
+export type CommerceSettingsPatch = Partial<
+  Omit<CommerceSettings, "currency" | "can" | "dunning">
+> & {
+  dunning?: Omit<DunningPolicy, "suspendAfterDays">;
+};
 
 /** Value-only reasons (numbers, no names) the client words in en/ar/ru. */
 export type PlanRecommendationReason =
@@ -724,6 +741,86 @@ export interface SessionBooking {
   bookedAt: string;
   cancelledAt: string | null;
   cancelReason: string | null;
+  /** Item 12: on booking lists, the payment this booking still waits for (online PAYG), or null. */
+  waitingForPayment?: BookingPaymentDue | null;
+}
+
+/**
+ * Owner decision D4 (2026-11-14): an online pay-as-you-go booking is paid BEFORE it is confirmed.
+ * Open the ordinary invoice payment sheet for `invoiceId`; unpaid by `payBy` (or a failed payment)
+ * releases the seat.
+ */
+export interface BookingPaymentDue {
+  invoiceId: string;
+  /** VAT included, integer minor units. */
+  amountMinor: number;
+  currency: string;
+  payBy: string;
+}
+
+/** `POST /events/:id/bookings`: the booking and the payment it waits for (D4), if any. */
+export interface BookedSession extends SessionBooking {
+  /** Optional for adapters that predate D4 (the server always sends it). */
+  paymentDue?: BookingPaymentDue | null;
+  /** Item 7: a desk pay-as-you-go booking collected at the desk — the invoice to take now. */
+  invoiceToCollect?: { invoiceId: string; amountMinor: number; currency: string } | null;
+}
+
+/** Item 9: a price as the family sees it — VAT included or not, and the VAT part (minor units). */
+export interface FamilyPrice {
+  vatIncluded: boolean;
+  rateBps: number;
+  /** The headline: VAT included when `vatIncluded`, else before VAT. */
+  amountMinor: number;
+  netMinor: number;
+  vatMinor: number;
+  totalMinor: number;
+  currency: string;
+}
+
+/** D1: how a membership's first cycle was worked out ("18 of 30 days: 5 of 8 sessions"). */
+export interface FirstCycle {
+  periodStart: string;
+  periodEnd: string;
+  nextBillOn: string;
+  days: number;
+  ofDays: number;
+  prorated: boolean;
+  priceMinor: number;
+  ofPriceMinor: number;
+  sessions: number | null;
+  ofSessions: number | null;
+  working: string;
+}
+
+/** Item 8: `GET /commerce/offers?athleteId=` — what the academy offers this child. */
+export interface ChildOffers {
+  athleteId: string;
+  plans: readonly {
+    id: string;
+    name: string;
+    description: string;
+    cadence: string;
+    price: FamilyPrice;
+    allowanceMode: "fixed_cycle" | "weekly_frequency" | null;
+    sessionsPerCycle: number | null;
+    sessionsPerWeek: number | null;
+    cycleAnchor: "calendar_month" | "subscription_start";
+    joiningToday: FirstCycle & { familyPrice: FamilyPrice };
+  }[];
+  packs: readonly {
+    id: string;
+    name: string;
+    description: string;
+    price: FamilyPrice;
+    credits: number;
+    validityDays: number;
+  }[];
+  policy: {
+    cancelWindowHours: number;
+    lateCancel: "release" | "forfeit";
+    noShow: "release" | "forfeit";
+  };
 }
 
 export interface SessionBookings {
@@ -755,6 +852,15 @@ export interface BookingFundingQuote {
   parentOverride: boolean;
   /** The eligible sources in the funding order; empty unless `parentOverride`. */
   options: readonly BookingFundingOption[];
+  /**
+   * D4: show "Pay for this session" only when true (policy allows it, a rate prices it, the family
+   * books, and online payment is possible now). Optional for adapters that predate it.
+   */
+  paygAvailable?: boolean;
+  /** When pay as you go is paid: `online` before the booking is confirmed, else later. */
+  paygMode?: "online" | "on_arrival" | "invoice_after";
+  /** Item 9: the pay-as-you-go price as the family sees it, or null. */
+  familyPrice?: FamilyPrice | null;
 }
 
 /** One source the family may pick in the booking sheet (spec 058 E.24). */
@@ -1320,6 +1426,11 @@ export interface CommerceApi {
     paygAuthorized?: boolean;
     prefer?: string;
     promoCode?: string;
+    /** What this app can do: send `pay_sheet` only once it opens the payment sheet (D4). */
+    clientCaps?: string[];
+    /** Staff only (item 7): quote a desk pay-as-you-go booking and who pays. */
+    paygCollect?: "desk" | "arrival";
+    payerUserId?: string;
   }): Promise<SessionBookingQuote>;
   /** Book one athlete (funded from their sessions when the academy says so). */
   bookSession(
@@ -1329,8 +1440,17 @@ export interface CommerceApi {
       paygAuthorized?: boolean;
       prefer?: string | null;
       promoCode?: string | null;
+      /**
+       * What this app can do. `pay_sheet` = it opens the payment sheet for `paymentDue`; without
+       * it an academy taking pay as you go online answers `commerce_update_app_to_pay`.
+       */
+      clientCaps?: string[];
+      /** Staff only (item 7): collect at the desk now, or when the child arrives. */
+      paygCollect?: "desk" | "arrival";
+      /** Staff only: the paying guardian of a desk pay-as-you-go booking. */
+      payerUserId?: string;
     },
-  ): Promise<SessionBooking>;
+  ): Promise<BookedSession>;
   /** Cancel a booking (units back before the deadline, else the locked late-cancel rule). */
   cancelSessionBooking(
     input: Idempotent & { bookingId: string; reason?: string },
@@ -1370,7 +1490,7 @@ export interface CommerceApi {
   // console: settings (Invoicing & tax · Memberships & discounts)
   commerceSettings(): Promise<CommerceSettings>;
   updateCommerceSettings(
-    input: Idempotent & { patch: Partial<Omit<CommerceSettings, "currency" | "can">> },
+    input: Idempotent & { patch: CommerceSettingsPatch },
   ): Promise<CommerceSettings>;
   invoicingSettings(): Promise<InvoicingSettingsView>;
   updateZatcaProfile(input: Idempotent & { profile: ZatcaProfile }): Promise<InvoicingSettingsView>;

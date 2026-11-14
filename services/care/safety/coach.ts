@@ -332,7 +332,13 @@ async function markStage(
 }
 
 export const advanceSession = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/sessions/:eventId/stage" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/safety/sessions/:eventId/stage",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     eventId: string;
@@ -465,7 +471,13 @@ interface VerifyPickupRequest {
 }
 
 export const verifyPickup = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/pickup-verify" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/safety/pickup-verify",
+    tags: ["safety-always"],
+  },
   async (req: VerifyPickupRequest): Promise<VerifyPickupResultWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -700,7 +712,7 @@ interface ReportIncidentRequest {
 }
 
 export const reportIncident = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/incidents" },
+  { expose: true, auth: true, method: "POST", path: "/safety/incidents", tags: ["safety-always"] },
   async (req: ReportIncidentRequest): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -851,7 +863,13 @@ async function incidentStaffIntents(
 }
 
 export const advanceRtp = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/incidents/:incidentId/rtp" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/safety/incidents/:incidentId/rtp",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     incidentId: string;
@@ -907,7 +925,7 @@ export const advanceRtp = api(
  * the athlete's guardians and the athlete themself may raise one.
  */
 export const raiseConcern = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/concerns" },
+  { expose: true, auth: true, method: "POST", path: "/safety/concerns", tags: ["safety-always"] },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     athleteId: string;

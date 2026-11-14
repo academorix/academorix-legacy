@@ -19,10 +19,41 @@ import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-
  *
  *   - Whether the tenant is read-only is resolved once per request by the authHandler
  *     (`AuthData.tenantReadOnly`, from tenancy's plan record) — never from client input.
- *   - A write is any exposed, authenticated call whose method is not GET / HEAD / OPTIONS.
- *     Internal service-to-service calls are not checked here: they run inside a request that
- *     already passed (or was refused at) the edge, or inside system jobs.
+ *   - A write is any call to an EXPOSED, authenticated endpoint whose method is not GET / HEAD /
+ *     OPTIONS. That includes a service-to-service call to an exposed endpoint: Encore runs an
+ *     endpoint's middleware on internal calls too, with the caller's AuthData (so a safety act
+ *     that calls another service's exposed write is refused there unless that one is tagged too).
+ *     Internal endpoints (`expose: false`) and Pub/Sub subscriptions are never checked here.
  *   - Endpoints tagged READ_ONLY_EXEMPT stay open: choosing a plan (the way out).
+ *   - Endpoints tagged SAFETY_ALWAYS stay open too (owner rule, November 2026: child safety is
+ *     never metered and never locked by a plan or by billing — "registers, check-in, pickup,
+ *     safeguarding, medical, incidents, emergency alerts and their messages"). Only the acts
+ *     themselves carry it: marking and correcting a register, check-in / arrival at the desk,
+ *     station, gate or by the coach, pickup release and code checks (a blocked pickup included),
+ *     a guardian's pickup codes and revocations, the visitor log (who is on site, escorts),
+ *     raising a safeguarding concern and the DSL's case actions, incident and injury reports,
+ *     return-to-play progress, clearance and sign-off, emergency broadcasts and roll-call
+ *     acknowledgements, the medical card and profile (emergency plan), a guardian's consent
+ *     WITHDRAWALS (and a medical-sharing grant: `setConsent`), registering a phone for push (so
+ *     an emergency alert reaches a new device), and the upload of a safety record's file (files
+ *     checks the purpose itself). Set-up and administration in the same services (session
+ *     templates, ratio / pickup / autonomy settings, credentials, exports, imports) stay refused.
+ *     The billing rule (owner decision 2026-11-14): no NEW charge is created while the academy is
+ *     paused — commerce raises no new extra or pay-as-you-go invoice for a register marked then
+ *     (`money/commerce/billing-pause.ts`) — but releases and credits still happen: an excused
+ *     mark or a correction may void an unpaid pay-as-you-go invoice, credit a paid one or grant a
+ *     make-up, because they favour the family and record the truth of the session. An emergency
+ *     alert's "cancel sessions" is NOT done while read-only although a cancel also gives back:
+ *     cancelling is a bulk administrative act on the schedule, outside the safety list; the alert
+ *     itself always goes out. The acts' notices are internal `emitIntents` calls and Pub/Sub,
+ *     which this guard does not check. The tag lifts the read-only refusal only: auth, permissions, RLS and SUSPENDED
+ *     are unchanged. So a write-scoped academy API key (where the service admits keys: not safety,
+ *     medical or messaging, which mount `humanOnly`) and a support session acting as a member reach
+ *     these acts exactly as that person would.
+ *   - Endpoints tagged FAMILY_RELEASE stay open too (owner decision D5, 2026-11-14): a family's own
+ *     session-booking cancel, which only releases a seat and gives units or money back (commerce
+ *     raises no new charge while the academy's billing is paused). The endpoint refuses a manager's
+ *     cancel itself while read-only, so the tag opens nothing else. Suspended still refuses it.
  *   - A SUSPENDED academy (a platform operator's decision: tenancy `status = suspended`, read
  *     into `AuthData.tenantStatus`) has every call refused — reads too — with
  *     `failed_precondition` and `{ field: "tenant_status", message: "academy_suspended" }`.
@@ -34,6 +65,20 @@ import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-
 
 /** Tag for the few writes that must keep working while an academy is read-only. */
 export const READ_ONLY_EXEMPT = "read-only-exempt";
+
+/**
+ * Tag for the child-safety acts that keep working while an academy is read-only (see the comment
+ * above). Read-only only: a suspended academy still refuses them. Encore reads tags statically,
+ * so endpoints spell it as the literal "safety-always".
+ */
+export const SAFETY_ALWAYS = "safety-always";
+
+/**
+ * Tag for a family's own release while an academy is read-only (owner decision D5): cancelling
+ * their child's session booking. Read-only only; the endpoint refuses staff itself. Encore reads
+ * tags statically, so endpoints spell it as the literal "family-release".
+ */
+export const FAMILY_RELEASE = "family-release";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -71,7 +116,13 @@ export function refusedWhileReadOnly(call: {
   tags: readonly string[];
   readOnly: boolean;
 }): boolean {
-  return call.readOnly && !SAFE_METHODS.has(call.method) && !call.tags.includes(READ_ONLY_EXEMPT);
+  return (
+    call.readOnly &&
+    !SAFE_METHODS.has(call.method) &&
+    !call.tags.includes(READ_ONLY_EXEMPT) &&
+    !call.tags.includes(SAFETY_ALWAYS) &&
+    !call.tags.includes(FAMILY_RELEASE)
+  );
 }
 
 /**

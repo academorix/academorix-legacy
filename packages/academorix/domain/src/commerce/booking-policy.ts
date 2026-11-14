@@ -184,6 +184,20 @@ export const paygBookingAllowed = (p: BookingPolicy): boolean =>
 export const paygInvoiceMoment = (p: BookingPolicy): "booking" | "attendance" =>
   p.paygMode === "online" ? "booking" : "attendance";
 
+/** Billing day 1 (item 7): how the desk collects a pay-as-you-go booking it made for a family. */
+export type PaygCollect = "desk" | "arrival";
+
+/**
+ * When a booking's PAYG invoice is raised: a desk booking says so itself (`desk` → with the booking,
+ * paid at the desk now; `arrival` → when the register marks the child), a family's own booking
+ * follows the locked policy (`paygInvoiceMoment`).
+ */
+export const fundingInvoiceMoment = (
+  p: BookingPolicy,
+  collect: PaygCollect | null | undefined,
+): "booking" | "attendance" =>
+  collect === "desk" ? "booking" : collect === "arrival" ? "attendance" : paygInvoiceMoment(p);
+
 /**
  * Spec 058 E.22: what a cancel or an academy cancel does to PAYG money already invoiced.
  * Money follows the units: given back when the units come back, kept when they are forfeited.

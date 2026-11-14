@@ -3,6 +3,10 @@
 - Producers never send: they publish a typed event (or call `emitIntents`) and this service
   decides per channel with the domain's `shouldDeliver`. Mandatory / urgent rules are the domain's.
 - Never log an email address, push token or provider key: adapters redact to a hash / code.
+- Read-only academy: `registerPushDevice` / `unregisterPushDevice` carry `tags: ["safety-always"]`
+  (`lib/read-only.ts` SAFETY_ALWAYS) so a guardian or coach on a new phone still gets emergency
+  pushes. Delivery (`emitIntents`, subscriptions, crons) never runs the guard. Everything else
+  stays refused.
 - Email addresses are fetched per send from identity and not stored; SMS numbers from people
   (`contactPhones`), the same way.
 - SMS goes only through `providers/` (the port). Never log a number, a body or a credential; a

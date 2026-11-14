@@ -544,7 +544,13 @@ function validPushToken(platform: "ios" | "android" | "web", token: string): boo
  * or a browser PushSubscription encoded by `webPushToken` (console PWA, row 11.17).
  */
 export const registerPushDevice = api(
-  { expose: true, auth: true, method: "POST", path: "/notifications/push-devices" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/notifications/push-devices",
+    tags: ["safety-always"],
+  },
   async (
     req: Idem & { platform: "ios" | "android" | "web"; token: string },
   ): Promise<{ devices: number }> =>
@@ -593,7 +599,13 @@ export const registerPushDevice = api(
  * spec 050 14.2). Owner-scoped: another user's token is a silent no-op. Naturally idempotent.
  */
 export const unregisterPushDevice = api(
-  { expose: true, auth: true, method: "DELETE", path: "/notifications/push-devices/:token" },
+  {
+    expose: true,
+    auth: true,
+    method: "DELETE",
+    path: "/notifications/push-devices/:token",
+    tags: ["safety-always"],
+  },
   async (req: { token: string }): Promise<{ devices: number }> =>
     guard(async () => {
       if (!EXPO_TOKEN.test(req.token) && !isWebPushToken(req.token))

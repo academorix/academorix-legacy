@@ -24,7 +24,7 @@ import {
   toPublicId,
   withTenant,
 } from "@academorix/db";
-import { api, type Header, type Query } from "encore.dev/api";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { files, identity, scheduling } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
@@ -99,6 +99,8 @@ import type {
   CredentialRowWire,
   EmergencyBroadcastWire,
   EmergencyCandidateWire,
+  SentEmergencyBroadcastWire,
+  SessionNotCancelledWire,
   IncidentWire,
   RatioRuleWire,
   SafeguardingCaseDetailWire,
@@ -301,7 +303,13 @@ export const caseEvidenceUrl = api(
 );
 
 export const updateSafeguardingCase = api(
-  { expose: true, auth: true, method: "PATCH", path: "/safety/safeguarding/cases/:caseId" },
+  {
+    expose: true,
+    auth: true,
+    method: "PATCH",
+    path: "/safety/safeguarding/cases/:caseId",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     caseId: string;
@@ -919,7 +927,13 @@ export const adminIncidents = api(
 );
 
 export const recordRtpClearance = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/incidents/:incidentId/clearance" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/safety/incidents/:incidentId/clearance",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     incidentId: string;
@@ -1046,17 +1060,34 @@ export const emergencyBroadcasts = api(
     }),
 );
 
+/** API error codes whose message is written for people (scheduling's refusals). */
+const USER_FACING: ReadonlySet<string> = new Set([
+  "invalid_argument",
+  "failed_precondition",
+  "permission_denied",
+  "not_found",
+  "already_exists",
+  "aborted",
+  "out_of_range",
+]);
+
 export const sendEmergencyBroadcast = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/emergency-broadcasts" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/safety/emergency-broadcasts",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     kind: string;
     title: string;
     message: string;
     eventIds: string[];
-    /** Also cancel the sessions with the title as the reason. */
+    /** Also cancel the sessions with the title as the reason (never while read-only). */
     cancelSessions: boolean;
-  }): Promise<EmergencyBroadcastWire> =>
+  }): Promise<SentEmergencyBroadcastWire> =>
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "safety.manage", null);
@@ -1064,7 +1095,6 @@ export const sendEmergencyBroadcast = api(
         throw coded.invalidArgument("safety_choose_kind_of_alert", "Choose the kind of alert");
       const sessions: Session[] = [];
       for (const id of req.eventIds) sessions.push(await sessionOr404(id));
-      const recipientIds: string[] = [];
       const out = await write(a, "sendEmergencyBroadcast", req.idempotencyKey, async (em) => {
         await rememberCaller(em, a, "staff");
         const recipients = await recipientsFor(em, req.eventIds);
@@ -1088,7 +1118,6 @@ export const sendEmergencyBroadcast = api(
           closedAt: null,
         });
         for (const r of recipients) {
-          recipientIds.push(r.userId);
           em.create(RecipientRow, {
             broadcastId: b.id as never,
             userId: r.userId as never,
@@ -1114,14 +1143,10 @@ export const sendEmergencyBroadcast = api(
         await em.flush();
         return broadcastView(em, b);
       });
-      if (req.cancelSessions)
-        for (const s of sessions)
-          if (s.event.status === "scheduled")
-            await scheduling.cancelSession({
-              idempotencyKey: `emb-${out.id}-${s.event.id}`.slice(0, 128),
-              eventId: s.event.id,
-              reason: out.title,
-            });
+      // The alert goes out FIRST, whatever happens to the sessions afterwards. Recipients come from
+      // the stored broadcast, so a retry with the same key (a replay) sends again; the intents are
+      // keyed per broadcast and recipient, so nobody hears it twice.
+      const recipientIds = out.recipients.map((r) => r.userId);
       await notify(
         emergencyAlertIntents({
           broadcastId: out.id,
@@ -1140,12 +1165,54 @@ export const sendEmergencyBroadcast = api(
         severity: out.kind,
         recipientUserIds: recipientIds,
       });
-      return out;
+      const notCancelled: SessionNotCancelledWire[] = [];
+      if (req.cancelSessions)
+        for (const s of sessions) {
+          if (s.event.status !== "scheduled") continue;
+          // Read-only (lib/read-only.ts SAFETY_ALWAYS): the alert is child safety; cancelling is a
+          // bulk administrative act on the schedule, outside the safety list, so it waits.
+          if (a.tenantReadOnly === true) {
+            notCancelled.push({
+              eventId: s.event.id,
+              reason: "academy_read_only",
+              message:
+                "The academy is read-only, so this session was not cancelled. Cancel it from the schedule once a plan is active.",
+            });
+            continue;
+          }
+          // Best effort, one session at a time: a refusal never takes the alert or the other
+          // sessions with it.
+          try {
+            await scheduling.cancelSession({
+              idempotencyKey: `emb-${out.id}-${s.event.id}`.slice(0, 128),
+              eventId: s.event.id,
+              reason: out.title,
+            });
+          } catch (e) {
+            // Scheduling's own sentence only when it is an answer written for people (a coded
+            // 4xx); anything else (internal, unavailable) gets a generic line.
+            notCancelled.push({
+              eventId: s.event.id,
+              reason: "cancel_failed",
+              message:
+                e instanceof APIError && USER_FACING.has(String(e.code)) && e.message
+                  ? e.message
+                  : "This session couldn't be cancelled. Cancel it from the schedule.",
+            });
+          }
+        }
+      return { ...out, notCancelled };
     }),
 );
 
 export const closeEmergencyBroadcast = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/emergency-broadcasts/:id/close" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/safety/emergency-broadcasts/:id/close",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;

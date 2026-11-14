@@ -904,6 +904,12 @@ export const guardianChildrenInternal = api(
      * must stop addressing a guardian whose link was suspended (community follows, M5).
      */
     inactive?: boolean;
+    /**
+     * Billing day 1 (review M1): active AND pending links (a guardian the desk added who hasn't
+     * claimed the invite yet), never suspended — who may be named the payer of a desk booking.
+     * Ignored with `inactive`.
+     */
+    includePending?: boolean;
   }): Promise<{
     links: { userId: string; athleteId: string; enrolledOn: string | null; active: boolean }[];
   }> =>
@@ -911,7 +917,11 @@ export const guardianChildrenInternal = api(
       if (req.userId) fromPublicId("user", req.userId);
       return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
         const rows = await em.find(GuardianLinkRow, {
-          status: req.inactive ? { $ne: "active" } : "active",
+          status: req.inactive
+            ? { $ne: "active" }
+            : req.includePending
+              ? { $in: ["active", "pending_claim", "pending_confirmation"] }
+              : "active",
           ...(req.userId ? { userId: req.userId as never } : {}),
         });
         // The athlete's record date stands for the enrolment date; archived athletes aren't live.
@@ -937,6 +947,38 @@ export const guardianChildrenInternal = api(
             };
           }),
         };
+      });
+    }),
+);
+
+/**
+ * Billing day 1 (re-review M): may this user pay for this child's booking? `guardian`: a guardian
+ * link that is active or pending (never suspended); `self`: the athlete's own login (an adult or
+ * older athlete booking for themself). Ids only.
+ */
+export const payerAllowed = api(
+  { expose: false, method: "POST", path: "/internal/people/payer-allowed" },
+  async (req: {
+    tenantId: string;
+    userId: string;
+    athleteId: string;
+  }): Promise<{ guardian: boolean; self: boolean }> =>
+    guard(async () => {
+      fromPublicId("user", req.userId);
+      fromPublicId("athlete", req.athleteId);
+      return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
+        const link = await em.findOne(GuardianLinkRow, {
+          userId: req.userId as never,
+          athleteId: req.athleteId as never,
+          status: { $in: ["active", "pending_claim", "pending_confirmation"] },
+        });
+        if (link) return { guardian: true, self: false };
+        const self = await em.findOne(
+          AthleteRow,
+          { id: req.athleteId as never, userId: req.userId as never },
+          { filters: { scope: false } },
+        );
+        return { guardian: false, self: !!self };
       });
     }),
 );

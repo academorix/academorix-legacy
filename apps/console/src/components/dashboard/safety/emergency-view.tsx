@@ -31,6 +31,7 @@ import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatTimeRange } from "../format";
 import { ErrorNote, RowsSkeleton } from "../ui";
+import { sentToast } from "./emergency-model";
 import { ProgressMeter, ToneChip, formatWhen, useSafetyLabels } from "./kit";
 import { fieldHelp } from "../help/registry";
 import { Notice } from "@/components/platform";
@@ -352,9 +353,21 @@ export function EmergencyCreateRoute() {
           eventIds: v.eventIds as Id<"event">[],
           cancelSessions: v.cancelSessions,
         });
-        notify.success(t("console.care.safety.emergency.alertSent"), {
-          description: `${t("console.care.safety.emergency.recipientCount", { count: b.rollCall.total })}${v.cancelSessions ? ` · ${t("console.care.safety.emergency.sessionsCancelled")}` : ""}`,
+        const recipients = t("console.care.safety.emergency.recipientCount", {
+          count: b.rollCall.total,
         });
+        // The alert always goes out first; sessions the server left as they were (none are
+        // cancelled while the academy has no active plan) are a warning, never "cancelled".
+        const toast = sentToast(b, v.cancelSessions);
+        if (toast.kind === "success")
+          notify.success(t("console.care.safety.emergency.alertSent"), {
+            description: `${recipients}${toast.sessionsCancelled ? ` · ${t("console.care.safety.emergency.sessionsCancelled")}` : ""}`,
+          });
+        else
+          notify.warning(
+            t("console.care.safety.emergency.sessionsNotCancelled", { count: toast.count }),
+            { description: `${recipients} · ${t(toast.reasonKey)}` },
+          );
         return { to: `/health/emergency/${b.id}` };
       }}
     />

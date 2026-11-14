@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { buildZatcaInvoice, computeTax, displayPriceMinor, roundCash, shownPrice } from "./tax";
+import {
+  buildZatcaInvoice,
+  computeTax,
+  displayPriceMinor,
+  familyPrice,
+  roundCash,
+  shownPrice,
+  vatIncludedFor,
+} from "./tax";
 
 const three = [1, 2, 3].map(() => ({ quantity: 1, unitMinor: 333, discountMinor: 0 }));
 
@@ -89,5 +97,42 @@ describe("tax policy", () => {
     });
     expect(d.totals).toEqual({ net: "10.00", vat: "1.50", total: "11.50" });
     expect(d.lines[0]!.unitPrice).toBe("10.00");
+  });
+});
+
+describe("billing day 1: family prices with VAT included (item 9)", () => {
+  it("an entity's own choice wins; otherwise UAE and Saudi include VAT", () => {
+    expect(vatIncludedFor({ ent_abc123: false }, "ent_abc123", "AE")).toBe(false);
+    expect(vatIncludedFor({}, "ent_abc123", "AE")).toBe(true);
+    expect(vatIncludedFor(null, null, "SA")).toBe(true);
+    expect(vatIncludedFor({}, "ent_x", "OM")).toBe(false);
+  });
+
+  it("shows the VAT-included price and the VAT part from a net entry, and from a gross one", () => {
+    expect(
+      familyPrice({
+        amountMinor: 10_000,
+        currency: "AED",
+        rateBps: 500,
+        entry: "net",
+        vatIncluded: true,
+      }),
+    ).toEqual({
+      vatIncluded: true,
+      rateBps: 500,
+      amountMinor: 10_500,
+      netMinor: 10_000,
+      vatMinor: 500,
+      totalMinor: 10_500,
+      currency: "AED",
+    });
+    const gross = familyPrice({
+      amountMinor: 10_500,
+      currency: "AED",
+      rateBps: 500,
+      entry: "gross",
+      vatIncluded: false,
+    });
+    expect(gross).toMatchObject({ amountMinor: 10_000, vatMinor: 500, totalMinor: 10_500 });
   });
 });

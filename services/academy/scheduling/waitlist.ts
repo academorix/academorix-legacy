@@ -5,7 +5,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
-import { commerce, notifications, settings } from "~encore/clients";
+import { commerce, notifications, people, settings } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
@@ -45,6 +45,19 @@ import { getOrm } from "./orm";
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
 const OFFER_MINUTES_DEFAULT = 120;
+
+/** Re-review M: may the person who joined the waitlist pay for the child (guardian or self)? */
+async function joinerPays(tenantId: string, userId: string, athleteId: string): Promise<boolean> {
+  try {
+    const f = await people.payerAllowed({ tenantId, userId, athleteId });
+    return f.guardian || f.self;
+  } catch (e) {
+    warn("waitlist payer check unreadable; offer held without a payer", {
+      error: e instanceof Error ? e.message : "unknown",
+    });
+    return false;
+  }
+}
 
 export interface SessionWaitlistEntryWire {
   id: string;
@@ -194,12 +207,17 @@ export async function offerFreeSeats(tenantId: string, eventId: string): Promise
       await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
         fundingSession(em, tenantId, e),
       )
-        .then((session) =>
+        .then(async (session) =>
           commerce.reserveFunding(
             {
               bookingId: w.heldBookingId!,
               athleteId: w.athleteId,
-              payerUserId: w.joinedBy,
+              // Re-review M: whoever joined pays only when they are the child's guardian or the
+              // athlete; a staff member who joined a child holds without a payer (units only),
+              // and the family pays when it accepts the offer.
+              payerUserId: (await joinerPays(tenantId, w.joinedBy, w.athleteId))
+                ? w.joinedBy
+                : null,
               session,
               paygAuthorized: w.paygAuthorized,
               holdUntil: w.offerExpiresAt!.toISOString(),

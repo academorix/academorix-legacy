@@ -3,11 +3,18 @@ import { createHash } from "node:crypto";
 import {
   addDaysIso,
   addMonthsIso,
+  cadenceMonths,
+  type CycleAnchor,
   dunningSchedule,
   firstAutopayOffset,
-  refreshPlan,
+  firstCycle,
+  firstCycleWorking,
   type LedgerAccount,
   type LedgerTxnKind,
+  payByDate,
+  PLAN_CADENCE_MONTHS,
+  prorateFirstCycle,
+  refreshPlan,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
@@ -20,7 +27,7 @@ import { withoutDemoTenants } from "../../lib/demo-tenants";
 import { guard, coded } from "../../lib/errors";
 import {
   invoiceEvent,
-  invoiceWire,
+  invoiceDueMinor,
   issueInvoice,
   linkFamilyInvoice,
   membershipsOfInvoice,
@@ -55,9 +62,10 @@ import { regionalPlanPrice } from "./region-price";
 import { loadNames } from "./names";
 import { familyInvoicesOn } from "./settings-read";
 import { expireCredit } from "./wallet";
+import { mayIssueNewInvoices } from "./billing-pause";
 import { releaseSuspendedReservations } from "./entitlements/suspension";
 import { expireUnits, noticeExpiringUnits } from "./entitlements/expiry";
-import { grantAllowanceForCycle } from "./entitlements/units";
+import { allowanceUnitsFor, grantAllowanceForCycle, priceInEffect } from "./entitlements/units";
 import { submitDue } from "./zatca/einvoice";
 import type { MembershipWire } from "./wire";
 import { membershipWire } from "./api-family";
@@ -188,8 +196,6 @@ export interface StartMembershipRequest {
   note?: string | null;
 }
 
-const PERIOD_MONTHS = { monthly: 1, termly: 4, annual: 12 } as const;
-
 export async function startMembershipCore(
   actor: Actor,
   req: StartMembershipRequest,
@@ -211,21 +217,37 @@ export async function startMembershipCore(
     async (tx) => {
       const existing = await tx.em.findOne(MembershipRow, { sourceKey: req.sourceKey });
       if (existing) return membershipWire(existing);
-      const months = PERIOD_MONTHS[req.cadence];
+      const months = PLAN_CADENCE_MONTHS[req.cadence];
+      // D1 (billing day 1): the plan's `cycleAnchor` (its price version on the start date). A
+      // calendar-month plan starting after the 1st pays a first, partial cycle to the end of its
+      // block, prorated in price and sessions; a plan without terms rolls from the start date.
+      const planVersion = req.planId
+        ? await priceInEffect(tx.em, "plan", fromPublicId("plan", req.planId), req.startsOn)
+        : null;
+      const anchor: CycleAnchor =
+        planVersion?.terms.cycleAnchor === "calendar_month"
+          ? "calendar_month"
+          : "subscription_start";
+      const first = firstCycle(req.startsOn, months, anchor);
+      const prorate = first.prorated && s0.prorateFirstPeriod;
       // Skipping the first invoice: the cycle that contains today is the current one, so the
       // renewal job never bills a backlog for a start date in the past.
       let periodStart = req.startsOn;
+      let nextBillOn = first.nextBillOn;
       if (req.skipFirstInvoice)
-        for (let k = 1; k <= 600; k++) {
-          const next = addMonthsIso(req.startsOn, k * months);
-          if (next > tx.today) break;
-          periodStart = next;
+        for (let k = 0; k < 600 && nextBillOn <= tx.today; k++) {
+          periodStart = nextBillOn;
+          nextBillOn = addMonthsIso(nextBillOn, months);
         }
-      const periodEnd = new Date(
-        Date.parse(`${addMonthsIso(periodStart, months)}T00:00:00Z`) - 86_400_000,
-      )
-        .toISOString()
-        .slice(0, 10);
+      const periodEnd = addDaysIso(nextBillOn, -1);
+      // Still in the first, partial cycle: prorated (else a whole cycle).
+      const partial = prorate && periodStart === req.startsOn ? first : null;
+      const charge = prorateFirstCycle({
+        priceMinor: req.priceMinor,
+        sessionsPerCycle: null,
+        days: partial?.days ?? 1,
+        ofDays: partial?.ofDays ?? 1,
+      });
       const m = tx.em.create(MembershipRow, {
         id: newPublicId("membership"),
         tenantId: tx.tenantID as never,
@@ -240,7 +262,7 @@ export async function startMembershipCore(
         status: "active",
         currentPeriodStart: periodStart,
         currentPeriodEnd: periodEnd,
-        nextBillOn: addMonthsIso(periodStart, months),
+        nextBillOn,
         siblingDiscountBps: req.siblingDiscountBps ?? 0,
         planId: (req.planId ?? null) as never,
         cancelAtPeriodEnd: false,
@@ -251,7 +273,53 @@ export async function startMembershipCore(
         updatedAt: tx.now,
       });
       await tx.em.flush();
-      await grantAllowanceForCycle(tx, m, periodStart, periodEnd);
+      const cycleUnits = req.planId
+        ? await allowanceUnitsFor(
+            tx.em,
+            fromPublicId("plan", req.planId),
+            periodStart,
+            periodEnd,
+            partial && { days: partial.days, ofDays: partial.ofDays },
+            true,
+          )
+        : null;
+      // Review M3: the opening cycle — a week cut at its start is counted (no cycle before).
+      await grantAllowanceForCycle(
+        tx,
+        m,
+        periodStart,
+        periodEnd,
+        partial && { days: partial.days, ofDays: partial.ofDays },
+        true,
+      );
+      const working = partial
+        ? firstCycleWorking({
+            days: partial.days,
+            ofDays: partial.ofDays,
+            sessions: cycleUnits?.units ?? null,
+            ofSessions: cycleUnits?.ofUnits ?? null,
+          })
+        : null;
+      const firstCycleWire = {
+        periodStart,
+        periodEnd,
+        nextBillOn,
+        days: partial?.days ?? first.ofDays,
+        ofDays: partial?.ofDays ?? first.ofDays,
+        prorated: partial !== null,
+        priceMinor: charge.priceMinor,
+        ofPriceMinor: req.priceMinor,
+        sessions: cycleUnits?.units ?? null,
+        ofSessions: cycleUnits?.ofUnits ?? null,
+        working:
+          working ??
+          firstCycleWorking({
+            days: first.ofDays,
+            ofDays: first.ofDays,
+            sessions: cycleUnits?.units ?? null,
+            ofSessions: cycleUnits?.ofUnits ?? null,
+          }),
+      };
       if (req.skipFirstInvoice) {
         await tx.audit({
           action: "membership.created",
@@ -267,15 +335,17 @@ export async function startMembershipCore(
           reason: req.note?.trim() || "Started without a first invoice",
           dedupeKey: `membership.created:${req.sourceKey}`,
         });
-        return membershipWire(m);
+        return { ...membershipWire(m), firstCycle: firstCycleWire };
       }
       const s = await loadSettings(tx.em);
-      const sibling = Math.round((req.priceMinor * (req.siblingDiscountBps ?? 0)) / 10_000);
+      // The first period's price (prorated when it is a partial calendar cycle): discounts apply to it.
+      const periodPrice = charge.priceMinor;
+      const sibling = Math.round((periodPrice * (req.siblingDiscountBps ?? 0)) / 10_000);
       const promo = req.promoCode?.trim()
         ? await registrationPromo(tx.em, {
             code: req.promoCode,
             payerUserId: req.payerUserId,
-            eligibleMinor: req.priceMinor - sibling,
+            eligibleMinor: periodPrice - sibling,
             currency: issuer.currency,
             today: tx.today,
           })
@@ -288,7 +358,7 @@ export async function startMembershipCore(
         tenantId: tx.tenantID,
         athleteId: req.athleteId,
         planId: req.planId ?? null,
-        priceMinor: req.priceMinor,
+        priceMinor: periodPrice,
       });
       await issueInvoice(tx, {
         issuer,
@@ -300,9 +370,10 @@ export async function startMembershipCore(
         settings: s,
         lines: [
           {
-            description: `${req.planName} · ${req.startsOn} → ${periodEnd}${resident.resident ? ` · ${RESIDENT_PRICE_LABEL}` : ""}`,
+            // D1: a prorated first cycle says how it was worked out.
+            description: `${req.planName} · ${req.startsOn} → ${periodEnd}${working ? ` · prorated: ${working}` : ""}${resident.resident ? ` · ${RESIDENT_PRICE_LABEL}` : ""}`,
             quantity: 1,
-            unitMinor: req.priceMinor,
+            unitMinor: periodPrice,
             discountMinor: sibling + (applied?.amountMinor ?? 0) + resident.discountMinor,
           },
         ],
@@ -320,13 +391,14 @@ export async function startMembershipCore(
         changes: [
           { field: "priceMinor", after: req.priceMinor, class: "public" },
           { field: "cadence", after: req.cadence, class: "public" },
+          ...(working ? [{ field: "firstCycle", after: working, class: "public" as const }] : []),
           ...(applied
             ? [{ field: "promoCode", after: applied.code, class: "public" as const }]
             : []),
         ],
         dedupeKey: `membership.created:${req.sourceKey}`,
       });
-      return membershipWire(m);
+      return { ...membershipWire(m), firstCycle: firstCycleWire };
     },
   );
 }
@@ -407,25 +479,6 @@ export async function alertBlockedIssuers(tenantId: string, day: string): Promis
 }
 
 /**
- * May the cron issue NEW invoices (renewals, late fees) for this academy? Not while it is suspended,
- * read-only (trial lapsed, closing) or unpaid past the read-only threshold: the academy cannot act on
- * a new invoice, and the family should not be billed by a paused academy. Money coming IN is never
- * paused (see `READ_ONLY_EXEMPT` on the payment endpoints). An unreadable state does not stop billing.
- */
-export async function mayIssueNewInvoices(tenantId: string): Promise<boolean> {
-  try {
-    const s = await tenancy.planState({ tenantId });
-    return !(s.readOnly || s.suspended || s.staffReadOnly);
-  } catch (e) {
-    warn("plan state unreadable; billing goes on", {
-      tenant: tenantId,
-      error: e instanceof Error ? e.message : "unknown",
-    });
-    return true;
-  }
-}
-
-/**
  * Renew one membership row inside a billing writeOp: apply a plan change scheduled for the period
  * end, advance the period and grant the new cycle's allowance. Answers the invoice line, or null
  * when the row isn't due (a rerun, or billed since the scan).
@@ -478,7 +531,7 @@ async function renewRow(
         : "Scheduled plan no longer exists",
     });
   }
-  const months = PERIOD_MONTHS[row.cadence as keyof typeof PERIOD_MONTHS] ?? 1;
+  const months = cadenceMonths(row.cadence);
   const start = row.nextBillOn;
   const next = addMonthsIso(start, months);
   const end = new Date(Date.parse(`${next}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
@@ -690,7 +743,7 @@ async function dunningInvoiceStep(
   const s = await loadSettings(em);
   let n = 0;
   let charge: ChargeParams | null = null;
-  const due = (await invoiceWire(em, inv)).amountDue.amountMinor;
+  const due = await invoiceDueMinor(em, inv);
   if (due === 0) return { steps: 0, charge: null };
   if (inv.dueOn < day && inv.status !== "overdue") {
     inv.status = "overdue";
@@ -742,6 +795,8 @@ async function dunningInvoiceStep(
           firstCharge !== null && step.dayOffset < firstCharge
             ? addDaysIso(inv.dueOn, firstCharge)
             : undefined,
+          // Item 10: "Pay by" = due date + the renewal grace (the suspension day).
+          payByDate(inv.dueOn, s.graceDays),
         ),
       });
     else if (step.action === "retry" && card) {

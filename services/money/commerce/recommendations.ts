@@ -1,9 +1,10 @@
 import {
-  mulDivRound,
-  recommendPlan,
   type Cadence,
+  mulDivRound,
+  PLAN_CADENCE_MONTHS,
   type PlanRecommendation,
   type RecommendationOffer,
+  recommendPlan,
 } from "@academorix/domain";
 import { fromPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -25,7 +26,6 @@ import { holds, me, read } from "./shared";
  */
 
 const CADENCES: readonly Cadence[] = ["monthly", "termly", "annual"];
-const PERIOD_MONTHS: Record<Cadence, number> = { monthly: 1, termly: 4, annual: 12 };
 /** Full months of history looked at. */
 const LOOKBACK_MONTHS = 6;
 
@@ -151,7 +151,7 @@ export const membershipRecommendation = api(
         if (m.status !== "active" || !CADENCES.includes(cadence)) return on;
 
         const periodNet = mulDivRound(m.priceMinor, 10_000 - m.siblingDiscountBps, 10_000);
-        const currentMonthlyMinor = mulDivRound(periodNet, 1, PERIOD_MONTHS[cadence]);
+        const currentMonthlyMinor = mulDivRound(periodNet, 1, PLAN_CADENCE_MONTHS[cadence]);
         const current = m.planId ? await em.findOne(PlanRow, { id: m.planId }) : null;
         const plans = await em.find(PlanRow, { active: true, currency: m.currency });
         const packs = await em.find(ProductRow, {

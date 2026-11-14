@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { storageRefusalBytes, validateFile } from "@academorix/domain";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -12,6 +12,7 @@ import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { assertStorageRoom } from "../../lib/plan-limits";
+import { readOnlyError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
 import { brandAssetUrl, publishBrandAsset } from "./brand-assets";
 import { careFiles, variantKey } from "./bucket";
@@ -102,6 +103,58 @@ const PURPOSES = [
   // after its own audience and photo-consent checks (`ownedFileUrl` with `variant`).
   "community_media",
 ] as const;
+
+/**
+ * Safety records (owner rule, November 2026: child safety is never metered and never locked by a
+ * plan or by billing): a pickup person's photo, an incident / return-to-play attachment,
+ * safeguarding evidence and an injury's scan or photo. While the academy is read-only only these
+ * uploads go on (`requestUpload` / `completeUpload` carry `safety-always`, lib/read-only.ts
+ * SAFETY_ALWAYS; every other purpose is refused there with the read-only error, exactly as before).
+ * A full storage allowance doesn't stop them either, up to SAFETY_STORAGE_MARGIN_BYTES above it
+ * (`assertRoomFor`). The bytes count toward the allowance like any file; a file is attached only by
+ * the owner of its purpose (`attachFiles` `purposes`), so a safety upload can't become a message or
+ * document. A suspended academy refuses these too.
+ */
+export const SAFETY_UPLOAD_PURPOSES: ReadonlySet<string> = new Set([
+  "pickup_photo",
+  "incident_attachment",
+  "safeguarding_evidence",
+  "medical_media",
+]);
+
+/**
+ * How far past the plan's storage allowance safety records may go: one fixed margin per academy
+ * (1 GB), counted on the academy's whole stored total, so no member can store without limit. Only a
+ * safety upload may use it; every other upload stops at the allowance as before. No migration: the
+ * check is one comparison on the same `storedBytes` total.
+ */
+export const SAFETY_STORAGE_MARGIN_BYTES = 1024 ** 3;
+
+/** The storage check for an upload of `purpose`: the allowance, plus the margin for safety records. */
+export function assertRoomFor(
+  purpose: string,
+  allowance: number | null,
+  used: number,
+  adding: number,
+): void {
+  if (allowance === null) return;
+  if (
+    SAFETY_UPLOAD_PURPOSES.has(purpose) &&
+    used + adding <= allowance + SAFETY_STORAGE_MARGIN_BYTES
+  )
+    return;
+  assertStorageRoom(allowance, used, adding);
+}
+
+/** Whether this caller's own pending upload `fileId` is a safety record (see above). */
+async function isOwnSafetyUpload(a: AuthData & { tenantID: string }, fileId: string) {
+  if (!tryFromPublicId("file", fileId)) return false;
+  const f = await withTenant(await getOrm(), a, (em) =>
+    em.findOne(FileRow, { id: fileId as never, uploadedBy: a.userID as never }),
+  );
+  return !!f && SAFETY_UPLOAD_PURPOSES.has(f.purpose);
+}
+
 const UPLOAD_TTL_S = 15 * 60;
 const DOWNLOAD_TTL_S = 5 * 60;
 
@@ -210,7 +263,8 @@ async function reuseEarlier(
     const bytes = await careFiles.download(src.objectKey);
     if (bytes.length !== req.sizeBytes || sha256Of(bytes) !== sha) return null;
     const f = await withTenant(orm, a, async (em) => {
-      if (allowance !== null) assertStorageRoom(allowance, await storedBytes(em), req.sizeBytes);
+      if (allowance !== null)
+        assertRoomFor(req.purpose, allowance, await storedBytes(em), req.sizeBytes);
       await careFiles.upload(key, bytes, { contentType: req.mime });
       return em.create(FileRow, {
         id: id as never,
@@ -261,7 +315,7 @@ async function reuseEarlier(
 }
 
 export const requestUpload = api(
-  { expose: true, auth: true, method: "POST", path: "/files/uploads" },
+  { expose: true, auth: true, method: "POST", path: "/files/uploads", tags: ["safety-always"] },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     purpose: string;
@@ -281,6 +335,9 @@ export const requestUpload = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      // Read-only academy: only a safety record's upload goes on (SAFETY_UPLOAD_PURPOSES).
+      if (a.tenantReadOnly === true && !SAFETY_UPLOAD_PURPOSES.has(req.purpose))
+        throw readOnlyError();
       if (!(PURPOSES as readonly string[]).includes(req.purpose))
         throw coded.invalidArgument("files_unknown_purpose", "unknown purpose");
       // Audio is admitted only as a message's voice note (≤ 5 MB, ≤ 5 minutes); it takes the
@@ -336,8 +393,9 @@ export const requestUpload = api(
           const f = await withTenant(await getOrm(), a, async (em) => {
             // shortcut: abandoned pending uploads count until removed; no advisory lock, so two
             // concurrent uploads can pass the last few MB together — fine for a storage allowance.
+            // A safety record may use the margin above the allowance (assertRoomFor).
             if (allowance !== null)
-              assertStorageRoom(allowance, await storedBytes(em), req.sizeBytes);
+              assertRoomFor(req.purpose, allowance, await storedBytes(em), req.sizeBytes);
             return em.create(FileRow, {
               id: id as never,
               tenantId: a.tenantID as never,
@@ -375,13 +433,23 @@ export const requestUpload = api(
 );
 
 export const completeUpload = api(
-  { expose: true, auth: true, method: "PUT", path: "/files/:fileId/complete" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/files/:fileId/complete",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     fileId: string;
   }): Promise<StoredFileWire> =>
     guard(async () => {
       const a = tenantCaller();
+      // Read-only academy: only the caller's own safety-record upload completes; anything else
+      // (a missing or another member's file included) gets the read-only answer, as before.
+      if (a.tenantReadOnly === true && !(await isOwnSafetyUpload(a, req.fileId)))
+        throw readOnlyError();
       fromPublicId("file", req.fileId);
       let event: FileUploadedV1 | null = null;
       const out = await withTenant(await getOrm(), a, async (em) => {
@@ -599,6 +667,13 @@ export const attachFiles = api(
     fileIds: string[];
     ownerId: string;
     readers: string[];
+    /**
+     * The purposes this owner accepts (messaging: `message`, documents: `document`). A file of any
+     * other purpose is refused, so an upload made under one purpose's rules (a safety record past
+     * the storage allowance, a read-only academy) can't be attached as something else. Omitted =
+     * any purpose (the owners that check the purpose themselves, through `fileInfo`).
+     */
+    purposes?: string[];
   }): Promise<{ files: StoredFileWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -610,6 +685,11 @@ export const attachFiles = api(
           // Only the uploader's own files can be attached by their request.
           if (!f || f.uploadedBy !== a.userID)
             throw coded.notFound("files_file_not_found", "file not found");
+          if (req.purposes && !req.purposes.includes(f.purpose))
+            throw coded.invalidArgument(
+              "files_file_was_uploaded_for_something_else",
+              "This file was uploaded for something else. Upload it again here.",
+            );
           if (f.status === "pending")
             throw coded.failedPrecondition(
               "files_finish_uploading_file_first",

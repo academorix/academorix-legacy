@@ -561,10 +561,12 @@ export const attachDocumentFile = api(
           const guardian = !!x?.guardianUserIds.includes(a.userID);
           if (!guardian && !can(a, "documents.manage", d0.scopePath))
             throw coded.notFound("documents_document_not_found", "document not found");
+          // Only document uploads (files' `purposes` check): never a safety record or a message.
           await files.attachFiles({
             fileIds: [req.fileId],
             ownerId: req.documentId,
             readers: x?.guardianUserIds ?? [],
+            purposes: ["document"],
           });
           const d = await withTenant(await getOrm(), a, async (em) => {
             const d = await em.findOneOrFail(DocRow, { id: req.documentId as never });

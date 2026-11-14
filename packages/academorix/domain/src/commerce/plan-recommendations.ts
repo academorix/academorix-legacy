@@ -1,4 +1,4 @@
-import type { Cadence } from "../billing";
+import { PLAN_CADENCE_MONTHS, type Cadence } from "../billing";
 import { assertMinor, mulDivRound } from "./amounts";
 
 /*
@@ -7,8 +7,6 @@ import { assertMinor, mulDivRound } from "./amounts";
  * never a name, so it is safe to log or count. Off by default — the caller decides whether the
  * academy turned it on; this rule never runs on its own.
  */
-
-const PERIOD_MONTHS: Record<Cadence, number> = { monthly: 1, termly: 4, annual: 12 };
 
 export type RecommendationOffer =
   | {
@@ -64,7 +62,8 @@ function median(xs: readonly number[]): number {
 /** Monthly cost of an offer at a given attendance, in minor units. */
 export function offerMonthlyMinor(offer: RecommendationOffer, sessionsPerMonth: number): number {
   assertMinor(offer.priceMinor, "priceMinor");
-  if (offer.kind === "plan") return mulDivRound(offer.priceMinor, 1, PERIOD_MONTHS[offer.cadence]);
+  if (offer.kind === "plan")
+    return mulDivRound(offer.priceMinor, 1, PLAN_CADENCE_MONTHS[offer.cadence]);
   if (!Number.isSafeInteger(offer.sessions) || offer.sessions <= 0)
     throw new Error("pack sessions must be a positive integer");
   return mulDivRound(offer.priceMinor, sessionsPerMonth, offer.sessions);

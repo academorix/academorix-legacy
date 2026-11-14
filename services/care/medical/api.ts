@@ -533,7 +533,13 @@ async function writeCard(
  * replaces the card, so it names the version the form loaded: a stale one is `aborted`.
  */
 export const updateMedicalCard = api(
-  { expose: true, auth: true, method: "PUT", path: "/medical/cards/:athleteId" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/medical/cards/:athleteId",
+    tags: ["safety-always"],
+  },
   async (
     req: CardInput & {
       idempotencyKey: Header<"Idempotency-Key">;
@@ -672,7 +678,13 @@ export const medicalProfile = api(
 );
 
 export const updateMedicalProfile = api(
-  { expose: true, auth: true, method: "PUT", path: "/medical/profiles/:athleteId" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/medical/profiles/:athleteId",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     athleteId: string;
@@ -782,7 +794,13 @@ export const updateMedicalProfile = api(
 );
 
 export const recordClearance = api(
-  { expose: true, auth: true, method: "POST", path: "/medical/clearances" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/medical/clearances",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     athleteId: string;
@@ -862,7 +880,7 @@ export const recordClearance = api(
 );
 
 export const recordInjury = api(
-  { expose: true, auth: true, method: "POST", path: "/medical/injuries" },
+  { expose: true, auth: true, method: "POST", path: "/medical/injuries", tags: ["safety-always"] },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     athleteId: string;
@@ -924,7 +942,13 @@ export const recordInjury = api(
  * and recovery updates are coach-safe and need `medical.clearance.manage`. Append-only.
  */
 export const addInjuryEntry = api(
-  { expose: true, auth: true, method: "POST", path: "/medical/injuries/:injuryId/entries" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/medical/injuries/:injuryId/entries",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     injuryId: string;

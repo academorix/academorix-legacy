@@ -17,7 +17,16 @@ import { warn } from "encore.dev/log";
 import { people, tenancy } from "~encore/clients";
 
 import { guard, coded } from "../../lib/errors";
-import { applyPayment, invoiceEvent, invoiceWire, issueInvoice, money, PAYABLE } from "./billing";
+import {
+  applyPayment,
+  invoiceEvent,
+  invoiceWire,
+  issueInvoice,
+  money,
+  PAYABLE,
+  vatIncludedSetting,
+  type VatIncludedSetting,
+} from "./billing";
 import { cancelNoticeBlocker, methodBlocker } from "./refund-cancel-rules";
 import { pdfTextAt, refundCancelPolicyAt } from "./tax-policy";
 import {
@@ -564,6 +573,8 @@ export const familyBilling = api(
     guard(async () => {
       const a = me();
       const kids = await myChildIds();
+      // Review L2: the VAT-included setting once, before the read.
+      const vat = await vatIncludedSetting(a.tenantID);
       return read(a, async (em) => {
         const noScope = { filters: { scope: false } } as const;
         const mine = { payerUserId: a.userID as never };
@@ -590,7 +601,7 @@ export const familyBilling = api(
             plan: planOf(m, plans),
             youPay: m.payerUserId === a.userID,
           })),
-          openInvoices: await Promise.all(invoices.map((i) => invoiceWire(em, i))),
+          openInvoices: await Promise.all(invoices.map((i) => invoiceWire(em, i, vat))),
           paymentMethods: methods.map(methodWire),
         };
       });
@@ -610,6 +621,7 @@ export const familyInvoices = api(
     guard(async () => {
       const a = me();
       const kids = await myChildIds();
+      const vat = await vatIncludedSetting(a.tenantID);
       return read(a, async (em) => {
         const byKids = kids.length ? [{ athleteId: { $in: kids as never[] } }] : [];
         const where: Record<string, unknown> = {
@@ -621,7 +633,7 @@ export const familyInvoices = api(
           orderBy: { issuedOn: "desc" },
           limit: 200,
         });
-        return { invoices: await Promise.all(rows.map((i) => invoiceWire(em, i))) };
+        return { invoices: await Promise.all(rows.map((i) => invoiceWire(em, i, vat))) };
       });
     }),
 );
@@ -885,9 +897,10 @@ async function invoiceFile(
 async function adminRows(
   em: EntityManager,
   rows: readonly Invoice[],
+  vat: VatIncludedSetting,
 ): Promise<{ wires: InvoiceWire[]; labels: Map<string, string> }> {
   return {
-    wires: await Promise.all(rows.map((i) => invoiceWire(em, i))),
+    wires: await Promise.all(rows.map((i) => invoiceWire(em, i, vat))),
     labels: await payerLabels(em),
   };
 }
@@ -915,9 +928,10 @@ async function enrich(
 
 /** Rows of the console's invoice list for these invoice ids (inside the caller's scope). */
 async function adminInvoiceRows(a: Caller, ids: readonly string[]): Promise<AdminInvoiceRowWire[]> {
+  const vat = await vatIncludedSetting(a.tenantID);
   const got = await readScoped(a, async (em) => {
     const rows = await em.find(InvoiceRow, { id: { $in: [...ids] as never[] } });
-    return { rows, ...(await adminRows(em, rows)) };
+    return { rows, ...(await adminRows(em, rows, vat)) };
   });
   return enrich(got.rows, got.wires, got.labels);
 }
@@ -944,6 +958,8 @@ export const adminInvoices = api(
       const finance = holds(a, "finance.manage");
       if (!finance && !(req.payerUserId && holds(a, "payments.record_desk")))
         staff(a, "finance.manage");
+      // Review L2: the VAT-included setting once, before the read (not per invoice).
+      const vat = await vatIncludedSetting(a.tenantID);
       const got = await readScoped(a, async (em) => {
         const where: Record<string, unknown> = {};
         if (req.status) where.status = req.status;
@@ -956,7 +972,7 @@ export const adminInvoices = api(
         const rows = finance
           ? found
           : found.filter((r) => holds(a, "payments.record_desk", r.scopePath));
-        return { rows, ...(await adminRows(em, rows)) };
+        return { rows, ...(await adminRows(em, rows, vat)) };
       });
       return { invoices: await enrich(got.rows, got.wires, got.labels) };
     }),

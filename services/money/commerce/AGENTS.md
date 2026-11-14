@@ -6,6 +6,108 @@
   unique posting key; stage audit + events with `tx.audit` / `tx.emit` (outbox), never publish
   directly from a handler.
 - Refund / expense / payroll approvals are four-eyes; the domain's `*Blocker` functions decide.
+- A paused academy (read-only, unpaid past the threshold, suspended: `billing-pause.ts`
+  `mayIssueNewInvoices`, rule in `lib/billing-pause.ts`) issues no NEW invoice. Billing follows the
+  pause state AT THE ACT: attendance and scheduling put `billingPaused` on `attendance-recorded` /
+  `-corrected` / `session-booking-changed` (`billingAtAct`); without it the state is read when the
+  message is handled. Registers stay open then (child safety), so the attendance consumers
+  (`entitlements/consumption.ts`) still consume units exactly as usual, but an extra that would be
+  invoiced at once waits in `pending_review` flagged `academy_paused`, and a pay-as-you-go session
+  owed then (used, or forfeited by a late cancel / no-show) becomes ONE `payg_held` exception per
+  booking (`entitlements/held.ts`, owner decision D6). Staff Invoice it (only while billing is not
+  paused) or Waive it with a reason (audited); a waived booking is never charged; a correction that
+  releases the session closes it as `withdrawn`. Money going BACK is not paused (owner decision
+  2026-11-14): an excused mark or a correction may still void an unpaid pay-as-you-go invoice,
+  credit a paid one and grant a make-up. A family may cancel its own booking while read-only (D5,
+  tag `family-release`); the locked policy still decides release or forfeit, only new charges wait.
+- One LIVE charge per fact (billing day 1, R1): a PAYG charge is keyed `payg:<booking>`, an extra
+  `extra:<athlete>:<event>`; a correction that gives it back voids it (unpaid) or credits it to the
+  wallet (paid), and a correction back raises a NEW order `<key>:r<n>` (`external-orders.ts`
+  `liveChargeOrder` / `nextChargeRef`). Never look an order up by the bare key alone.
+  `voidExternalOrder` never cancels an order with a payment on it; a part-paid PAYG release refunds
+  what was paid to the wallet, credits the unpaid rest (`creditInvoiceBalance`) and cancels the
+  order (`payg.ts`; a ZATCA invoice's balance stays open and raises the finance alert
+  `payg_balance_open` for staff to credit with a refund). The academy's walk-in payer is never
+  credited to its shared wallet: a walk-in visitor's cancel raises held staff refunds the way they
+  paid (cash, card, transfer, terminal) and the alert `walk_in_refund_due` (review M2).
+- The payer of a booking (review H1, `checkPayer`): the caller themself, and then only as the
+  child's guardian (link active or pending, never suspended) or the athlete's own login
+  (`guardians.ts` `mayPayFor`, people `payerAllowed`); or — only with desk pay as you go
+  (`paygCollect`) — a named guardian (`isPayingGuardian`). Anything else is `permission_denied`.
+  A waitlist offer joined by staff holds without a payer; the family pays when it accepts.
+  Tests booking as `world.family` link their athletes first (`linkFamily` / `linkedAthletes` in
+  `academy/people/testing.ts`).
+- An online PAYG hold that ends while the register shows the child present or late keeps the seat
+  and the invoice; only `payment_pending` is raised and the sweeper leaves it while that exception
+  is open, until the payment or a corrected mark (review M5).
+- Staff resolve that `payment_pending` (keep): the child attended, so the fee is still owed
+  (final review 1). The next sweep ends the hold as an attended session (`consumed`, the mark
+  applied); the invoice is NOT voided and stays collectable online or at the desk under the usual
+  reminders and grace; no "place released" notice or `session-booking-release` goes out and no
+  second `payment_pending` is raised. A later payment settles that same live invoice once
+  (`confirmPaidPaygBooking` finds no held row). A mark corrected to absent / excused instead lets
+  the hold expire and the invoice be voided as before.
+- People unreachable during a payer check answers `unavailable`
+  (`commerce_payer_check_unavailable`), never a guessed yes and never "not the guardian"; only a
+  definite answer from people is a refusal (final review 4, `guardians.ts`).
+- Lock order for a PAYG charge (review B1): the invoice lock (`lockPaygInvoice` / `lockInvoice`),
+  then the athlete's unit lock, then the funding row — the order a payment takes them in
+  (`applyPayment` → `settleDependents` → `confirmPaidPaygBooking`). `voidExternalOrder` re-reads
+  the invoice under its lock and voids only an `issued` / `overdue` invoice with nothing paid.
+- Online-at-booking PAYG (D4) is paid before it is confirmed: the funding stays `held` while the
+  family pays the invoice (`confirmFunding` answers `paymentDue`), `settleDependents` confirms it in
+  the payment's transaction (`payg-confirm.ts`). A declined card keeps the hold until `payBy`
+  (the family may retry); `payment_intent.canceled` or the hold's end releases units, voids or
+  credits the invoice and stages `session-booking-release` in the outbox, which scheduling's
+  subscriber turns into a cancelled booking (retried until done). The hold never outlasts the
+  session start, and a session starting sooner than the hold minutes refuses online PAYG
+  (`commerce_payg_too_close_to_start`). Only an app that declares `clientCaps: ["pay_sheet"]` may
+  book online PAYG; any other gets `commerce_update_app_to_pay` (B2). A fully discounted booking
+  (amount 0) confirms at once. A funding still waiting for payment when the register marks the
+  athlete consumes and charges nothing and raises `payment_pending` (migration 44). A waitlist
+  offer's hold raises no invoice; the family's acceptance does (refused while paused). The quote's
+  `paygAvailable` is true only when the policy, a rate, a family payer, the app's capability and
+  (online) billing allow it.
+- A pack whose money goes back (any processed refund, a lost or accepted dispute) takes back the
+  unused credits of the lot whose own invoice line the money came from (`pack-reversal.ts`: a
+  refund of a return belongs to that line only, an invoice-wide refund or dispute is shared by line
+  gross; `pack-return:<grant>:<owed>` reverse txn + deferred revenue released) and flags the used or
+  booked ones as `pack_reversed` (never below zero).
+- An extra made at or after its session's start goes straight to staff review (the parent is never
+  asked); a parent's answer to an extra (`extraId`) after its start is refused
+  (`commerce_extra_session_already_started`) and the extra goes to staff review (D7,
+  `parentApprovalBlocker` in the academy's time zone; `extra_sessions.session_starts_at`). A staff
+  Void stays void through later corrections.
+- Invoicing a `payg_held` row fails CLOSED when the pause state can't be read
+  (`commerce_billing_state_unknown`, "try again"); everything else fails open.
+- A register mark taken while an online PAYG hold still runs waits on the funding
+  (`pending_mark`, migration 45): the payment applies it (`payg-confirm.ts`), a hold that ends
+  unpaid raises `payment_pending`; a late payment closes that (system, `keep`). The hold sweeper
+  re-checks the hold end under the row lock and keys its write on the end it saw.
+- Billing cycles (D1, slice 2): a membership honours its plan version's `cycleAnchor`. Calendar
+  month: cycles start on the 1st and a later start pays a prorated first cycle (price half-up,
+  sessions rounded UP, `billing-cycles.ts` in the domain), with the working on the invoice line,
+  the allowance lot's reason and the start answer's `firstCycle`. Weekly-frequency plans grant per
+  cycle, week by week, partial weeks at the edges by allowed days. `billing.prorateFirstPeriod`
+  off turns proration off.
+- Free trial (`trial.ts`): `trial.sessions` gives the programme's free sessions; the desk grants
+  them once per athlete (`trial:<athlete>`), never charged, usable only in that programme.
+- Desk pay as you go (`paygCollect`, migration 46): staff book PAYG for a family's guardian (checked
+  against people's links) or a visitor (the walk-in payer, created on first use), collected at the
+  desk (`invoiceToCollect`) or on arrival (invoiced by the register). Never gated by the app's
+  payment sheet.
+- Family prices (`family-price.ts`): `commerce.prices.vatIncluded` per business entity (UAE and
+  Saudi include VAT unless set); quotes (`familyPrice`), offers and invoices (`pricesVatIncluded`,
+  each line's `tax`) show it. Display only: invoice maths and ZATCA documents are unchanged.
+- Renewal grace: ONE setting `commerce.dunning.graceDays` (default 7) is the suspension day
+  and the reminders' "Pay by" (`invoice-changed` `payBy`). The child attends during it (D2);
+  registers are never blocked. `payments.dunning.policy` no longer carries `suspendAfterDays`
+  (review M4): an academy's old value is copied into the grace once (`moveSuspendAfterDays`, run
+  with the settings move); the settings patch drops it; the wire's `dunning.suspendAfterDays` is
+  read-only and equals `graceDays`.
+- Weekly-frequency allowances: a week cut by a renewal belongs to the cycle holding its Monday;
+  with allowed days the two cycles split it by the allowed days in each, adding up to at most the
+  weekly number; only the opening cycle counts a week cut at its start (review M3).
 - Academorix Pay is DIRECT charges (ADR 0006): every Stripe object of a family payment is created
   ON the academy's connected account (`Stripe-Account`), taken from its `connect_accounts` row —
   never from request input. A Connect event (`event.account`) only touches the academy owning that
@@ -51,7 +153,7 @@
 | Dispute evidence files (receipts, emails, registers) | platform/files `dispute_evidence`; Stripe Files on submit | internal / may contain PII | PDF / JPEG / PNG, ≤ 4.5 MB together, one per Stripe field; bytes read via `fileContent` and uploaded to the charge's account only on submit; `disputes.manage` staff may download |
 | Invoice payer note, void reason                  | `invoices.notes`, `invoices.void_reason`      | internal / may contain PII | staff-entered free text                                      |
 | Booking funding session facts (kind, programme path, coach / venue ids, start), locked PAYG price + promotion | `booking_fundings` | internal | ids and amounts only (spec 058 E.35 / E.41); reports aggregate them for `entitlements.view`; the per-session CSV carries no names |
-| Session-units exceptions (spec 058 E.28 / E.31) | `entitlement_exceptions` | internal | ids, attendance status codes, occurrence counts; the staff resolution reason is audit-mirrored and never reaches the family; the notices (`entitlement-notice`) carry ids, counts and amounts only — never a child's name |
+| Session-units exceptions (spec 058 E.28 / E.31; billing day 1 `payg_held`, `pack_reversed`) | `entitlement_exceptions` | internal | ids, attendance status codes, occurrence counts, a held session's locked price, a reversed lot's id / invoice id / credit count; the staff resolution reason is audit-mirrored and never reaches the family; the notices (`entitlement-notice`) carry ids, counts and amounts only — never a child's name |
 | Extra sessions + parent authorizations (spec 058 E.16) | `extra_sessions`, `extra_authorizations` | internal | ids, amounts, status / flag codes and the consent text version; the staff decision reason is audit-mirrored and never reaches the family; an authorization is only ever recorded before the attendance |
 | Deferred revenue lots + postings (spec 058 E.17) | `deferred_revenue_lots`, `deferred_revenue_postings` | internal | ids and integer minor units; append-only |
 | Family invoice links (invoice ↔ membership ↔ athlete) | `invoice_memberships` | internal | ids only (spec 058 E.34) |

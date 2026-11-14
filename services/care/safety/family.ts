@@ -22,6 +22,7 @@ import { warn } from "encore.dev/log";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { readOnlyError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
 import { consentChanged } from "./events";
 import { idempotencyStore } from "./cache";
@@ -331,7 +332,13 @@ export const savePickupPerson = api(
 );
 
 export const revokePickupPerson = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/pickup-people/:id/revoke" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/safety/pickup-people/:id/revoke",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -370,7 +377,13 @@ export const revokePickupPerson = api(
  * stored, so neither the database nor a later read can reveal a code.
  */
 export const issuePickupCode = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/pickup-codes" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/safety/pickup-codes",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     athleteId: string;
@@ -442,7 +455,13 @@ function cryptoRand(): number {
 }
 
 export const cancelPickupCode = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/pickup-codes/cancel" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/safety/pickup-codes/cancel",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     /** The 6 digits (as issued) … */
@@ -514,8 +533,23 @@ export const consentCenter = api(
     }),
 );
 
+/**
+ * While the academy is read-only (lib/read-only.ts SAFETY_ALWAYS) a WITHDRAWAL of any consent
+ * always goes through, but a new GRANT only for the kinds that are child safety: `medical_sharing`
+ * (the on-duty coach may see allergies, conditions and emergency contacts). Photos, video,
+ * marketing, AI, video analysis, data sharing, leaderboard names and skills challenges get the
+ * read-only answer, as before. (Pickup photos need no consent kind.)
+ */
+const READ_ONLY_GRANTABLE: ReadonlySet<string> = new Set<ConsentCenterKind>(["medical_sharing"]);
+
 export const setConsent = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/consents/:athleteId" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/safety/consents/:athleteId",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     athleteId: string;
@@ -525,6 +559,12 @@ export const setConsent = api(
   }): Promise<ConsentCenterWire> =>
     guard(async () => {
       const a = tenantCaller();
+      if (
+        a.tenantReadOnly === true &&
+        (!(CONSENT_CENTER_KINDS as readonly string[]).includes(req.kind) ||
+          (req.granted && !READ_ONLY_GRANTABLE.has(req.kind)))
+      )
+        throw readOnlyError();
       const out = await write(a, "setConsent", req.idempotencyKey, async (em) => {
         if (!(CONSENT_CENTER_KINDS as readonly string[]).includes(req.kind))
           throw coded.invalidArgument("safety_unknown_consent", "Unknown consent");
@@ -778,7 +818,13 @@ export const incidentAttachmentUrl = api(
 );
 
 export const signOffIncident = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/incidents/:incidentId/sign-off" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/safety/incidents/:incidentId/sign-off",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     incidentId: string;
@@ -848,7 +894,13 @@ export const myEmergencyAlerts = api(
 );
 
 export const acknowledgeEmergency = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/alerts/:broadcastId/ack" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/safety/alerts/:broadcastId/ack",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     broadcastId: string;

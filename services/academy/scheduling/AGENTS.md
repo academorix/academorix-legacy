@@ -34,6 +34,18 @@
   booking sheet's "Pay from" picker shows only when `parentOverride` is on, and `prefer` is
   honoured by commerce only then. The funding facts carry the session's `endsAt`, so commerce's
   unresolved-reservation sweep can wait 24 h after the end (E.28).
+- Billing day 1 (owner decisions 2026-11-14): `cancelSessionBooking` carries the read-only tag
+  `family-release` (D5): a family's own cancel works while the academy is read-only, a manager's
+  is refused in the handler. A cancel's `session-booking-changed` carries `billingPaused` at the
+  cancel. `bookSession` answers `paymentDue` (invoice, amount, `payBy`) when commerce holds an
+  online pay-as-you-go booking until it is paid (D4), and the same payment again on a retried request
+  whose booking was already made (S9). Requests carry `clientCaps` (`pay_sheet` = the app opens the
+  payment sheet); without it online PAYG is refused (`commerce_update_app_to_pay`). An unpaid booking
+  is cancelled when commerce's `session-booking-release` arrives (`onSessionBookingRelease`,
+  idempotent per booking, `cancelBookingsFor`). The quote passes `paygAvailable` / `paygMode` /
+  `familyPrice`. Staff may book pay as you go for a family or a visitor (`paygCollect` desk /
+  arrival, `payerUserId`; the answer's `invoiceToCollect`). Booking lists mark
+  `waitingForPayment` (commerce's `bookingsAwaitingPayment`).
 
 ## PII
 

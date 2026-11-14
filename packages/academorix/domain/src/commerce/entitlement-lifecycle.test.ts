@@ -11,6 +11,7 @@ import {
   suggestInjuryPause,
   upgradeAllowanceUnits,
   type SessionWaitlistEntry,
+  trialSessionsFor,
 } from "./entitlement-lifecycle";
 
 const policy = { academyCancel: "make_up" as const, excusedMakeUp: false, creditExpiryDays: 90 };
@@ -149,5 +150,20 @@ describe("E.40 dunning and units", () => {
       canReserve: false,
       releaseFutureReservations: true,
     });
+  });
+});
+
+describe("billing day 1: free trial sessions per programme", () => {
+  it("the most specific programme wins, else the default; anything odd reads as no trial", () => {
+    const s = {
+      default: 1,
+      programmes: { "acad.dubai": 2, "acad.dubai.u10": 3, "acad.riyadh": 0 },
+    };
+    expect(trialSessionsFor(s, "acad.dubai.u10")).toBe(3);
+    expect(trialSessionsFor(s, "acad.dubai.u12")).toBe(2);
+    expect(trialSessionsFor(s, "acad.riyadh.u10")).toBe(0);
+    expect(trialSessionsFor(s, "acad.abudhabi")).toBe(1);
+    expect(trialSessionsFor(null, "acad")).toBe(0);
+    expect(trialSessionsFor({ default: 99, programmes: {} }, "acad")).toBe(0);
   });
 });

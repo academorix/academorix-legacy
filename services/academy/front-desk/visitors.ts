@@ -136,7 +136,13 @@ interface CheckInVisitorRequest {
 
 /** Sign a visitor in with the next free badge. `visitors.manage`. */
 export const checkInVisitor = api(
-  { expose: true, auth: true, method: "POST", path: "/front-desk/visitors" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/front-desk/visitors",
+    tags: ["safety-always"],
+  },
   async (req: CheckInVisitorRequest): Promise<VisitorViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -223,7 +229,13 @@ async function visitorWrite(
 
 /** Sign a visitor out (once). `visitors.manage`. */
 export const checkOutVisitor = api(
-  { expose: true, auth: true, method: "PUT", path: "/front-desk/visitors/:visitorId/check-out" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/front-desk/visitors/:visitorId/check-out",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     visitorId: string;
@@ -261,7 +273,13 @@ export const checkOutVisitor = api(
 
 /** Assign (or clear) the staff escort of a visitor on site. `visitors.manage`. */
 export const assignVisitorEscort = api(
-  { expose: true, auth: true, method: "PUT", path: "/front-desk/visitors/:visitorId/escort" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/front-desk/visitors/:visitorId/escort",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     visitorId: string;

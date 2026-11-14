@@ -1,10 +1,12 @@
-import { fromPublicId, newPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
 import { people, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { GuardianLinkRow } from "./entities";
 import type { TeamSyncWire } from "./internal";
+import { getOrm as peopleOrm } from "./orm";
 
 /*
  * Test world for people's `encore test` suites (never called by service code): an academy
@@ -210,3 +212,63 @@ export const letters = (n = 6) =>
   );
 
 export { idem };
+
+/*
+ * Guardian links for other services' synthetic athletes (commerce, scheduling suites): a family
+ * pays for a booking only as a guardian of the child or as the athlete (billing day 1,
+ * re-review M), so suites that book as a family link their athletes first.
+ */
+
+/** Link `userId` as a guardian of each athlete (skips links that exist). */
+export async function linkFamily(
+  tenantId: string,
+  userId: string,
+  athleteIds: readonly string[],
+  status: "active" | "pending_claim" | "suspended" = "active",
+): Promise<void> {
+  if (!athleteIds.length) return;
+  await withTenant(await peopleOrm(), { tenantID: tenantId }, async (em) => {
+    const have = new Set(
+      (
+        await em.find(GuardianLinkRow, {
+          userId: userId as never,
+          athleteId: { $in: [...athleteIds] as never[] },
+        })
+      ).map((r) => r.athleteId as string),
+    );
+    const now = new Date();
+    for (const athleteId of new Set(athleteIds))
+      if (!have.has(athleteId))
+        em.create(GuardianLinkRow, {
+          tenantId: tenantId as never,
+          athleteId: athleteId as never,
+          userId: userId as never,
+          relationship: "guardian",
+          isPrimary: false,
+          order: 0,
+          consents: {} as never,
+          consentLog: [] as never,
+          custodyNote: null,
+          canPickUp: true,
+          communication: {} as never,
+          status,
+          createdAt: now,
+          updatedAt: now,
+        });
+    await em.flush();
+  });
+}
+
+/**
+ * `n` fresh athletes already linked to `userId`, handed out one by one (`next()`); a fresh unlinked
+ * id once the pool runs out.
+ */
+export async function linkedAthletes(
+  tenantId: string,
+  userId: string,
+  n = 16,
+): Promise<{ next: () => string }> {
+  const pool = Array.from({ length: n }, () => newPublicId("athlete"));
+  await linkFamily(tenantId, userId, pool);
+  return { next: () => pool.shift() ?? newPublicId("athlete") };
+}

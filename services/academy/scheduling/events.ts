@@ -157,6 +157,12 @@ export interface SessionBookingChangedV1 {
    * stages none. Absent (published before this field): the seat notice, and commerce as before.
    */
   fundedNotice?: boolean;
+  /**
+   * Additive (owner decisions D5 / D6, 2026-11-14), on a cancel: was the academy's billing paused
+   * when the family cancelled? A late cancel then raises no new charge (a pay-as-you-go session is
+   * held for staff). Absent = unknown (commerce reads the state itself).
+   */
+  billingPaused?: boolean;
   occurredAt: string;
 }
 

@@ -1,6 +1,19 @@
 # files — agent notes
 
 - Never return a `care-files` URL other than a freshly signed one; never make `care-files` public.
+- Safety records (`SAFETY_UPLOAD_PURPOSES` in `api.ts`: `pickup_photo`, `incident_attachment`,
+  `safeguarding_evidence`, `medical_media`; owner rule: child safety is never metered or locked by
+  billing) may go past a full storage allowance by at most `SAFETY_STORAGE_MARGIN_BYTES` (1 GB per
+  academy, on the whole stored total; `assertRoomFor`), then get the normal storage error. While
+  the academy is read-only `requestUpload` / `completeUpload` (tagged `safety-always`) accept them
+  and refuse every other purpose with the read-only error, as before. Their bytes count toward the
+  allowance. A write-scoped academy API key and a support session acting as a member get the same
+  reach as that person while read-only.
+- `attachFiles` takes `purposes`: messaging passes `["message"]`, documents `["document"]`; any
+  other purpose is `files_file_was_uploaded_for_something_else`. Owners that omit it accept any of
+  the caller's clean files: safety's pickup photo and medical's injury media check the purpose
+  themselves (`fileInfo`); incident attachments, safeguarding evidence, dispute evidence, expense
+  receipts and community posts do not yet (follow-up: opt them in).
 - The one public bucket is `brand-assets` (owner decision 2026-10-11 #2, row 15.31): only a `clean`
   `brand_logo` attached to its academy is copied there (`brand-assets.ts`, from `attachFiles` and the
   scan verdict). Never put any other purpose in it.
@@ -43,14 +56,14 @@
 
 ## PII
 
-| Data                 | Table   | Class    | Notes                                                                                |
-| -------------------- | ------- | -------- | ------------------------------------------------------------------------------------ |
-| File names, uploader | `files` | pii      | the bytes (scans, photos, attachments) are in the bucket and may be special category |
-| Readers (user ids)   | `files` | internal |                                                                                      |
-| Match video (raw, children on the pitch) | `files` (`match_video`) + parts `<objectKey>/p/<n>` in `care-files` | special-category risk | never downloadable or public; purged after 30 days by video-analysis; no faces are derived from it |
-| Highlight clips / reels (blurred, no audio) | `files` (`highlight_clip`, `highlight_reel`) | special-category risk | one featured child; everyone else blurred; signed only through video-analysis; deleted on withdrawal and at the season's end |
-| Trial clips (blurred, no audio, one trialist) | `files` (`trial_clip`) | special-category risk | owned by a video-analysis trial assessment; signed only through video-analysis for `registrations.review` staff while the trialist's consent stands; deleted at the trial's retention date or on withdrawal |
-| Skills challenge clip (raw, one player, up to 60 s, filmed at home or at training) | `files` (`skill_clip`) + parts `<objectKey>/p/<n>` in `care-files` | special-category risk | never downloadable or public (the recorder included); purged by video-analysis after the academy's retention (≤ 30 days after scoring), on deletion or on a video analysis consent withdrawal; only body keypoints and the ball are derived, never a face |
-| Scan queue           | `scan_queue` | internal | global by design: tenant / file uuids + object key only; no name, uploader or content |
-| Export files (20.14) | `files` (purpose `export`) + bucket | pii (a pay run's bank file: full IBANs) | made by a queued export as the member who asked; their download only (no permission bypass); removed with the object after one day by the hourly purge; not counted against the plan's storage |
-| Export expiry queue  | `export_expiry` | internal | global by design: tenant / file uuids + object key only; no name, uploader or content |
+| Data                                                                               | Table                                                               | Class                                   | Notes                                                                                                                                                                                                                                                     |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| File names, uploader                                                               | `files`                                                             | pii                                     | the bytes (scans, photos, attachments) are in the bucket and may be special category                                                                                                                                                                      |
+| Readers (user ids)                                                                 | `files`                                                             | internal                                |                                                                                                                                                                                                                                                           |
+| Match video (raw, children on the pitch)                                           | `files` (`match_video`) + parts `<objectKey>/p/<n>` in `care-files` | special-category risk                   | never downloadable or public; purged after 30 days by video-analysis; no faces are derived from it                                                                                                                                                        |
+| Highlight clips / reels (blurred, no audio)                                        | `files` (`highlight_clip`, `highlight_reel`)                        | special-category risk                   | one featured child; everyone else blurred; signed only through video-analysis; deleted on withdrawal and at the season's end                                                                                                                              |
+| Trial clips (blurred, no audio, one trialist)                                      | `files` (`trial_clip`)                                              | special-category risk                   | owned by a video-analysis trial assessment; signed only through video-analysis for `registrations.review` staff while the trialist's consent stands; deleted at the trial's retention date or on withdrawal                                               |
+| Skills challenge clip (raw, one player, up to 60 s, filmed at home or at training) | `files` (`skill_clip`) + parts `<objectKey>/p/<n>` in `care-files`  | special-category risk                   | never downloadable or public (the recorder included); purged by video-analysis after the academy's retention (≤ 30 days after scoring), on deletion or on a video analysis consent withdrawal; only body keypoints and the ball are derived, never a face |
+| Scan queue                                                                         | `scan_queue`                                                        | internal                                | global by design: tenant / file uuids + object key only; no name, uploader or content                                                                                                                                                                     |
+| Export files (20.14)                                                               | `files` (purpose `export`) + bucket                                 | pii (a pay run's bank file: full IBANs) | made by a queued export as the member who asked; their download only (no permission bypass); removed with the object after one day by the hourly purge; not counted against the plan's storage                                                            |
+| Export expiry queue                                                                | `export_expiry`                                                     | internal                                | global by design: tenant / file uuids + object key only; no name, uploader or content                                                                                                                                                                     |

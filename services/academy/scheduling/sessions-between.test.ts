@@ -1,4 +1,4 @@
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { scheduling } from "~encore/clients";
 
@@ -116,5 +116,27 @@ describe("sessionsBetween ceiling", () => {
         (await failure(scheduling.sessionsBetween({ ...query, first }, { authData: w.owner })))
           ?.code,
       ).toBe("invalid_argument");
+  });
+});
+
+describe("sessionsInfo", () => {
+  it("reads up to 300 sessions by id in the order asked; unknown and other academies' ids are left out", async () => {
+    const w = await opsWorld("sessionsinfo");
+    const a = await soonSession(w, 60);
+    const b = await soonSession(w, 120, { teamId: w.u12.id });
+    const foreign = await opsWorld("sessionsinfoforeign");
+    const theirs = await soonSession(foreign, 60);
+    const r = await scheduling.sessionsInfo(
+      { eventIds: [b, newPublicId("event"), theirs, a, b] },
+      { authData: w.owner },
+    );
+    expect(r.sessions.map((s) => s.event.id)).toEqual([b, a]);
+    expect(r.sessions[0]).toEqual(
+      await scheduling.sessionInfo({ eventId: b }, { authData: w.owner }),
+    );
+    const many = Array.from({ length: 301 }, () => newPublicId("event"));
+    expect(
+      (await failure(scheduling.sessionsInfo({ eventIds: many }, { authData: w.owner })))?.code,
+    ).toBe("invalid_argument");
   });
 });

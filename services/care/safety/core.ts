@@ -315,6 +315,24 @@ export async function sessionOr404(eventId: string): Promise<Session> {
   }
 }
 
+/** Scheduling answers at most this many sessions by id per call. */
+export const SESSIONS_PER_CALL = 300;
+
+/**
+ * Sessions by id, as `sessionOr404` gives them, in the order asked: one scheduling call per 300.
+ * Unknown ids (and other academies') are left out.
+ */
+export async function sessionsByIds(eventIds: readonly string[]): Promise<Session[]> {
+  const ids = [...new Set(eventIds)];
+  const out: Session[] = [];
+  for (let i = 0; i < ids.length; i += SESSIONS_PER_CALL)
+    out.push(
+      ...(await scheduling.sessionsInfo({ eventIds: ids.slice(i, i + SESSIONS_PER_CALL) }))
+        .sessions,
+    );
+  return out;
+}
+
 export async function sessionsBetween(
   from: Date,
   to: Date,

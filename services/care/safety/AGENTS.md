@@ -37,9 +37,16 @@
   accepts only sessions inside the sender's own safety scope (`safety.manage` at the session's
   scope path), the same set `emergencyCandidates` shows (`mine`: the sender's own grants). Any other
   session answers `safety_session_not_found`, exactly like an unknown id, and nothing is stored or
-  sent. An academy-wide alert needs `safety.manage` on the whole academy (an unscoped grant). The
+  sent. An academy-wide alert needs `safety.manage` on the whole academy (an unscoped grant). Send
+  again, Close and Discard follow the same rule (`requireAlertInScope`): `safety.manage` on every
+  session of the alert, or on the whole academy; anything else (a session scheduling no longer has
+  included) answers `safety_alert_not_found`, exactly like an unknown alert id. The
   candidates' recipient counts come from the sessions in hand (one guardian and one staff lookup
   for every candidate, `recipientsBySession`), never a session re-read per candidate.
+- `sessionRosters` (internal): the roster part of `sessionSafety` for up to 300 sessions at once
+  (the desk board and the check-in station batch by 300), only sessions the caller may open
+  (coach of the team or `reception.checkin` there); one scheduling read (`sessionsInfo`) and one
+  read per table. `sessionSafety` builds its roster with the same `rosterViews`.
 - Emergency broadcast states (migration 8): The "cancel sessions" step runs after a confirmed
   delivery (`sent_recorded_at`) from whichever path sees it first: the request, Send again, Close,
   or the job (only when the step is due, then acting with the sender's own grants and iam's active

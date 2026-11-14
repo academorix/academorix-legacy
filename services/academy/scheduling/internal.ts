@@ -429,6 +429,39 @@ export const sessionInfo = api(
     }),
 );
 
+/** The most sessions one `sessionsBetween` read returns; a window holding more is refused. */
+export const SESSIONS_BETWEEN_CEILING = 5_000;
+/** One page of sessions: `sessionsBetween` reads in pages of this size; `sessionsInfo` takes at most this many. */
+const SESSIONS_PAGE = 300;
+
+/**
+ * Up to 300 sessions by id, each as `sessionInfo` gives it, in the order asked (duplicates once).
+ * An unknown id, or another academy's, is left out (RLS + the tenant filter), never an error.
+ * More than 300 is refused (the caller batches), never cut short.
+ */
+export const sessionsInfo = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/sessions-info" },
+  async (req: { eventIds: string[] }): Promise<{ sessions: SessionInfo[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.eventIds)];
+      if (ids.length > SESSIONS_PAGE)
+        throw coded.invalidArgument(
+          "scheduling_ask_for_at_most_300_sessions",
+          "Ask for at most 300 sessions at a time",
+        );
+      if (!ids.length) return { sessions: [] };
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const rows = await em.find(EventRow, { id: { $in: ids as never[] } });
+        const byId = new Map(
+          (await sessionInfos(em, a.tenantID, rows)).map((s) => [s.event.id as string, s]),
+        );
+        return { sessions: ids.flatMap((id) => byId.get(id) ?? []) };
+      });
+    }),
+);
+
 export interface ImportedSessionWire {
   externalId: string;
   eventId: string;
@@ -600,10 +633,6 @@ export const staffUsers = api(
       });
     }),
 );
-
-/** The most sessions one `sessionsBetween` read returns; a window holding more is refused. */
-export const SESSIONS_BETWEEN_CEILING = 5_000;
-const SESSIONS_PAGE = 300;
 
 /**
  * Sessions overlapping [from, to) (front desk's day board), earliest first. Read every page

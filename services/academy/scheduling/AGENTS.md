@@ -14,6 +14,8 @@
   it: `startingToday` (the academy's local day), `teamIds`, `mine` (the caller's own grants, from
   AuthData), `scheduledOnly`. Attendance's registers today and safety's family views do. A preview
   asks for `first` (1 to 300, earliest first; safety's settings ratio preview asks for 8).
+  `sessionsInfo` (internal) reads up to 300 sessions by id, in the order asked, unknown ids left
+  out; more than 300 is `invalid_argument` (callers batch).
   Payroll refuses a month over the ceiling (`finance_too_many_sessions_in_month`) or a schedule it
   can't read (`finance_schedule_unavailable`) rather than paying it as no sessions.
 - Session coaches (`createSessions`, `moveSession` with `coachStaffIds`): a coach who isn't one of

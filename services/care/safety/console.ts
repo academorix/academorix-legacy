@@ -49,6 +49,7 @@ import {
   rememberTenant,
   saveSettings,
   sessionOr404,
+  sessionsByIds,
   sessionRef,
   sessionsBetween,
   userNames,
@@ -1146,6 +1147,21 @@ const freshView = async (a: Caller, id: string) =>
   );
 
 /**
+ * Send again, Close and Discard act on an alert only inside the caller's own safety scope, like
+ * the send: `safety.manage` on every one of its sessions, or on the whole academy (an unscoped
+ * grant: no session read needed). Anything else, including a session scheduling no longer has,
+ * answers exactly like an alert that doesn't exist (no existence leak).
+ */
+async function requireAlertInScope(a: Caller, b: { eventIds: readonly string[] }) {
+  const root = [...a.grantedPaths].sort((x, y) => x.split(".").length - y.split(".").length)[0];
+  if (root && can(a, "safety.manage", root.split(".")[0]!)) return;
+  const ids = [...new Set(b.eventIds)];
+  const found = await sessionsByIds(ids);
+  if (found.length !== ids.length || found.some((s) => !can(a, "safety.manage", s.scopePath)))
+    throw coded.notFound("safety_alert_not_found", "alert not found");
+}
+
+/**
  * Hand an alert off from a request (send, Send again): the first chunk now (the alert is live at
  * once), the "cancel sessions" step with the caller's own authority once a delivery is confirmed
  * (claimed once across every path: `runCancelIfDue`; the stored `cancel_sessions` decides), and
@@ -1296,6 +1312,7 @@ export const resendEmergencyBroadcast = api(
         em.findOne(BroadcastRow, { id: req.id as never }),
       );
       if (!b) throw coded.notFound("safety_alert_not_found", "alert not found");
+      await requireAlertInScope(a, b);
       return deliverFromRequest(a, b.id);
     }),
 );
@@ -1330,6 +1347,7 @@ export const discardEmergencyBroadcast = api(
       // refuse and ask to try again (never discard an alert someone may have).
       const before = await marker();
       if (!before) throw coded.notFound("safety_alert_not_found", "alert not found");
+      await requireAlertInScope(a, before);
       if (!before.notifiedAt && before.handoffStartedAt) {
         const told = await anyoneTold(a, req.id);
         if (told === "unknown")
@@ -1411,8 +1429,13 @@ export const closeEmergencyBroadcast = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "safety.manage", null);
+      fromPublicId("emergencyBroadcast", req.id);
+      const target = await withTenant(await getOrm(), a, (em) =>
+        em.findOne(BroadcastRow, { id: req.id as never }),
+      );
+      if (!target) throw coded.notFound("safety_alert_not_found", "alert not found");
+      await requireAlertInScope(a, target);
       const out = await write(a, "closeEmergencyBroadcast", req.idempotencyKey, async (em) => {
-        fromPublicId("emergencyBroadcast", req.id);
         const b = await em.findOne(BroadcastRow, { id: req.id as never });
         if (!b) throw coded.notFound("safety_alert_not_found", "alert not found");
         if (!b.notifiedAt && !b.closedAt)

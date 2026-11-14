@@ -358,6 +358,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_your_role_cannot_schedule_trials",
   "people_your_role_cannot_verify_documents",
   // safety
+  "safety_300_sessions_per_call_at_most",
   "safety_add_note",
   "safety_alert_check_failed",
   "safety_alert_not_found",
@@ -423,6 +424,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "scheduling_academy_has_not_proposed",
   "scheduling_already_on_waitlist_for_this",
   "scheduling_ask_for_1_to_300_sessions",
+  "scheduling_ask_for_at_most_300_sessions",
   "scheduling_ask_for_at_most_31_days",
   "scheduling_ask_for_at_most_62_days",
   "scheduling_ask_for_at_most_93_days",

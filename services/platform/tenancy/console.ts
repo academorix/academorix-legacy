@@ -158,7 +158,7 @@ export interface StaffWire {
   avatarUrl: string | null;
   /**
    * Deprecated (2026-11-14): always null. The old admin-set profile photo is no longer shown; a
-   * staff member's official photo is signed per read by `POST /tenancy/staff/photos/links`.
+   * staff member's official photo is signed per read by `GET /tenancy/staff/photos/links`.
    */
   photoFileId: string | null;
   sports: string[];
@@ -2111,7 +2111,7 @@ const staffWire = (s: StaffProfile, x: Academy): StaffWire => ({
   title: staffTitle(s.title),
   avatarUrl: null,
   // Deprecated (2026-11-14): the admin-set `profile_photo` is no longer shown; official photos
-  // are signed per read through `POST /tenancy/staff/photos/links` (staff-photos.ts).
+  // are signed per read through `GET /tenancy/staff/photos/links` (staff-photos.ts).
   photoFileId: null,
   sports: [
     ...new Set(
@@ -2142,7 +2142,7 @@ export const adminStaff = api(
       avatar?: MemberAvatar | null;
       /**
        * Their official photo's state in this academy (staff-photos.ts; never a file id or URL).
-       * "Photo needed" = `!hasApproved`. Sign the photo with `POST /tenancy/staff/photos/links`.
+       * "Photo needed" = `!hasApproved`. Sign the photo with `GET /tenancy/staff/photos/links`.
        */
       officialPhoto?: { status: StaffPhotoStatus; hasApproved: boolean };
       email: string;

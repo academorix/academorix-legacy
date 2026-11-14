@@ -1099,3 +1099,75 @@ describe("review notes: lifecycle invalidation, the original file, the drawn ava
     expect(rows.find((r) => r.userId === desk.userId)?.avatar).toBeNull();
   });
 });
+
+/* Re-review 2026-11-14 (CODEX-REVIEW-5): N2, N3, N4. */
+describe("re-review N2: files attached but never recorded still go", () => {
+  it("account erasure deletes a photo left attached by a refused 'still checking' add", async () => {
+    const E = await academy("sphn2e");
+    const rev = await member(E, "admin", "Rhea Reviewer");
+    const X = await approvedStaff(E, rev.auth, "front_desk", "Nadia Leftover");
+    const stray = await upload(rev.auth, { state: "scanning" });
+    expect(await fail(setPhoto(rev.auth, X.staffId, stray))).toMatchObject({
+      stable: "tenancy_staff_photo_still_checking",
+    });
+    expect(await fileExists(rev.auth, stray)).toBe(true);
+    expect(await onStaffPhotoAccountErased({ version: 1, userId: X.userId })).toEqual({
+      removed: 1,
+    });
+    expect(await fileExists(rev.auth, stray)).toBe(false);
+    expect(await fileExists(rev.auth, X.file)).toBe(false);
+  });
+
+  it("the 30-day purge deletes a leaver's stray attached file too", async () => {
+    const P = await academy("sphn2p");
+    const rev = await member(P, "admin", "Rhea Reviewer");
+    const L = await approvedStaff(P, rev.auth, "front_desk", "Lars Leftover");
+    const stray = await upload(rev.auth, { state: "scanning" });
+    await fail(setPhoto(rev.auth, L.staffId, stray));
+    await iam.revokeGrant({ id: L.grantId }, as(P.owner));
+    await onStaffPhotoGrantChanged(grantMsg(P, "revoked", L.userId, "front_desk"));
+    const later = new Date(Date.now() + 31 * DAY);
+    expect((await sweepStaffPhotoPurge(later, { tenantIds: [P.tenantId] })).removed).toBe(1);
+    expect(await fileExists(rev.auth, stray)).toBe(false);
+    expect(await fileExists(rev.auth, L.file)).toBe(false);
+  });
+});
+
+describe("re-review N3: a file sent again after its deletion failed survives the cleanup", () => {
+  it("own submit and reviewer add both keep the re-sent file", async () => {
+    const P = await member(A, "front_desk", "Rhys Resend");
+    const f = await upload(P.auth);
+    const staffId = (await submit(P.auth, f)).staffId!;
+    // Withdrawn; the files service is down, so f waits in the cleanup list.
+    vi.spyOn(files, "removeOwnedFiles").mockRejectedValueOnce(new Error("files unavailable"));
+    await submit(P.auth, null);
+    vi.restoreAllMocks();
+    expect(await fileExists(P.auth, f)).toBe(true);
+    const again = await submit(P.auth, f);
+    expect(await fileExists(P.auth, f)).toBe(true);
+    expect(again.pending?.url).toBeTruthy();
+
+    const g = await upload(admin.auth);
+    await setPhoto(admin.auth, staffId, g);
+    vi.spyOn(files, "removeOwnedFiles").mockRejectedValueOnce(new Error("files unavailable"));
+    await setPhoto(admin.auth, staffId, null);
+    vi.restoreAllMocks();
+    expect(await fileExists(admin.auth, g)).toBe(true);
+    await setPhoto(admin.auth, staffId, g);
+    expect(await fileExists(admin.auth, g)).toBe(true);
+    expect(await links(guardianA, [P.userId])).toHaveLength(1);
+    // A later cleanup (the sweep) still leaves it alone.
+    await sweepStaffPhotoPurge(new Date(), { tenantIds: [A.tenantId] });
+    expect(await fileExists(admin.auth, g)).toBe(true);
+  });
+});
+
+describe("re-review N4: links write nothing, so a read-only academy still gets them", () => {
+  it("answers for a read-only academy", async () => {
+    const R = await approvedStaff(A, admin.auth, "front_desk", "Rosa Readonly");
+    const ro: AuthData = { ...guardianA, tenantReadOnly: true };
+    const shown = await tenancy.staffPhotoLinks({ userIds: [R.userId] }, as(ro));
+    expect(shown.links).toHaveLength(1);
+    expect(shown.links[0]).toMatchObject({ userId: R.userId, staffId: R.staffId });
+  });
+});

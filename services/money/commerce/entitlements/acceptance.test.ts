@@ -9,7 +9,7 @@ import { idem } from "../../../lib/testing";
 import { systemActor, writeOp } from "../op";
 import { getOrm } from "../orm";
 import { signStripePayload } from "../stripe";
-import { linkFamily } from "../test-family";
+import { linkFamily } from "../../../academy/people/testing";
 import { makeWorld, type World } from "../test-world";
 import { handleStripeWebhook } from "../webhook";
 import { onAttendanceRecorded } from "./consumption";

@@ -4,7 +4,7 @@ import { commerce, settings } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
 import { getOrm } from "../orm";
-import { linkFamily } from "../test-family";
+import { linkFamily } from "../../../academy/people/testing";
 import { makeWorld, type World } from "../test-world";
 import type { FundingQuoteRequest } from "./funding";
 

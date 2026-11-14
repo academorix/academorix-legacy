@@ -5,7 +5,7 @@ import { scheduling, tenancy } from "~encore/clients";
 import { clearStaff } from "../../care/safety/testing";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { linkFamily } from "../../money/commerce/test-family";
+import { linkFamily } from "../people/testing";
 
 /*
  * Test world for the operations services (scheduling, attendance, facilities, front desk,

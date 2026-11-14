@@ -395,5 +395,37 @@ describe("re-review M: a staff-joined waitlist offer never makes the staff membe
     // Before the fix the hold named the desk as payer (an invoice and the booking notices to the
     // staff member); now the offer holds without a payer and the family pays when it accepts.
     expect(await staffPays()).toEqual(before);
+    // Final review 5: the child's guardian accepts the offer and pays; the booking is theirs.
+    const b = await scheduling.bookSession(
+      {
+        idempotencyKey: idem(),
+        id: session,
+        athleteId: w.u10.athletes[0]!,
+        paygAuthorized: true,
+        clientCaps: [PAY_SHEET],
+      },
+      { authData: w.guardian },
+    );
+    expect(b.status).toBe("booked");
+    expect(b.paymentDue).not.toBeNull();
+    const payer = await withTenant(await commerceOrm(), { tenantID: w.tenantId }, (em) =>
+      em.execute<{ payer: string }[]>(
+        `SELECT payer_user_id::text AS payer FROM invoices WHERE tenant_id = ${T} AND id = ?`,
+        [fromPublicId("invoice", b.paymentDue!.invoiceId)],
+      ),
+    );
+    expect(payer[0]!.payer).toBe(fromPublicId("user", w.guardian.userID!));
+    await commerce.recordInvoicePayment(
+      {
+        id: b.paymentDue!.invoiceId,
+        idempotencyKey: idem(),
+        method: "cash",
+        amountMinor: b.paymentDue!.amountMinor,
+        reference: "RCPT-WL",
+      },
+      { authData: w.owner },
+    );
+    expect(await fundingOf(b.id)).toBe("reserved");
+    expect(await staffPays()).toEqual(before);
   });
 });

@@ -9,19 +9,23 @@ import {
   weeklyAllowanceUnits,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { APIError } from "encore.dev/api";
 import { describe, expect, it } from "vitest";
 import { commerce, people, settings, tenancy } from "~encore/clients";
 
 import type { AttendanceRecordedV1 } from "../../../academy/attendance/events";
-import { GuardianLinkRow } from "../../../academy/people/entities";
+import { AthleteRow, GuardianLinkRow } from "../../../academy/people/entities";
 import { getOrm as peopleOrm } from "../../../academy/people/orm";
-import { buildTestWorld, draft } from "../../../academy/people/testing";
+import { buildTestWorld, draft, linkFamily, linkedAthletes } from "../../../academy/people/testing";
 import { authAs, grant as grantOf, idem } from "../../../lib/testing";
 import { billMemberships, runDunningFor } from "../internal";
+import { ScopeValueRow } from "../../../platform/settings/entities";
+import { getOrm as settingsOrm } from "../../../platform/settings/orm";
+import { payerFactsFrom } from "../guardians";
+import { settingsRows } from "../settings-keys";
 import { moveSuspendAfterDays } from "../settings-move";
 import { dropCachedSettings } from "../settings";
 import { getOrm } from "../orm";
-import { linkFamily, linkedAthletes } from "../test-family";
 import { makeWorld, type World } from "../test-world";
 import { onAttendanceRecorded } from "./consumption";
 import type { FundingQuoteRequest } from "./funding";
@@ -1019,5 +1023,123 @@ describe("re-review M: paying as yourself needs a guardian link or being the ath
       { authData: w.family },
     );
     expect(f.source).toBe("payg");
+  });
+});
+
+describe("final review 2 / 3: the grace copies stay inside 0–60", () => {
+  it("an old suspendAfterDays of 90 becomes a grace of 60 (settings move and former row)", async () => {
+    const w = await makeWorld("fr2cap");
+    await settings.putValue(
+      {
+        idempotencyKey: idem(),
+        scope: "tenant",
+        key: "payments.dunning.policy",
+        value: { reminderDays: [0], retryDays: [1], suspendAfterDays: 90, autopayNoticeDays: 3 },
+      },
+      { authData: w.owner },
+    );
+    expect(await moveSuspendAfterDays(w.tenantId)).toBe(1);
+    dropCachedSettings(w.tenantId);
+    expect((await commerce.commerceSettings({ authData: w.finance })).graceDays).toBe(60);
+    // A former commerce_settings row with 90: its rows carry 60, never a value the Registry refuses.
+    const rows = settingsRows(w.tenantId, {
+      dunning: { reminderDays: [0], retryDays: [1], suspendAfterDays: 90 },
+    });
+    expect(rows.find((r) => r.key === "commerce.dunning.graceDays")?.value).toBe(60);
+    const policy = rows.find((r) => r.key === "payments.dunning.policy");
+    expect(policy).toBeDefined();
+    expect((policy!.value as Record<string, unknown>).suspendAfterDays).toBeUndefined();
+  });
+
+  it("a stored grace outside 0–60 doesn't lock the form: a patch without graceDays saves", async () => {
+    const w = await makeWorld("fr2form");
+    await settings.putValue(
+      { idempotencyKey: idem(), scope: "tenant", key: "commerce.dunning.graceDays", value: 30 },
+      { authData: w.owner },
+    );
+    // A value from before the range (written straight to the store, as an old row would be).
+    await withTenant(await settingsOrm(), { tenantID: w.tenantId }, (em) =>
+      em.nativeUpdate(
+        ScopeValueRow,
+        { key: "commerce.dunning.graceDays" } as never,
+        { value: 90 } as never,
+      ),
+    );
+    dropCachedSettings(w.tenantId);
+    expect((await commerce.commerceSettings({ authData: w.finance })).graceDays).toBe(90);
+    const saved = await commerce.updateCommerceSettings(
+      { idempotencyKey: idem(), patch: { maxInstalments: 4 } },
+      { authData: w.owner },
+    );
+    expect(saved.maxInstalments).toBe(4);
+    // Setting it is still checked.
+    expect(
+      (
+        await code(
+          commerce.updateCommerceSettings(
+            { idempotencyKey: idem(), patch: { graceDays: 90 } },
+            { authData: w.owner },
+          ),
+        )
+      ).code,
+    ).toBe("invalid_argument");
+  });
+});
+
+describe("final review 4: people unreachable is unavailable, a definite answer is the answer", () => {
+  it("an outage answers unavailable; people's own refusal answers no", async () => {
+    const outage = await code(
+      payerFactsFrom(() => Promise.reject(APIError.unavailable("people is down"))),
+    );
+    expect(outage.code).toBe("unavailable");
+    expect(outage.message).toMatch(/couldn't check who pays/);
+    expect((await code(payerFactsFrom(() => Promise.reject(new Error("ECONNRESET"))))).code).toBe(
+      "unavailable",
+    );
+    expect(
+      await payerFactsFrom(() => Promise.reject(APIError.invalidArgument("bad athlete id"))),
+    ).toEqual({ guardian: false, self: false });
+    expect(await payerFactsFrom(() => Promise.resolve({ guardian: true, self: false }))).toEqual({
+      guardian: true,
+      self: false,
+    });
+  });
+});
+
+describe("final review 5: who pays as themself", () => {
+  it("the athlete's own login pays for themself; a pending guardian pays; a stranger can't", async () => {
+    const P = await buildTestWorld("fr5self");
+    const created = await people.createAthlete(draft(P.teams.u10.id) as never, {
+      authData: P.frontDesk,
+    });
+    const athleteId = created.athlete.id;
+    const own = newPublicId("user");
+    await withTenant(await peopleOrm(), { tenantID: P.tenantId }, (em) =>
+      em.nativeUpdate(AthleteRow, { id: athleteId } as never, { userId: own } as never),
+    );
+    const startsAt = new Date(Date.now() + 72 * HOUR).toISOString();
+    const quote = (userId: string) =>
+      code(
+        commerce.quoteFunding(
+          {
+            athleteId,
+            payerUserId: userId,
+            session: {
+              sessionId: newPublicId("event"),
+              kind: "training",
+              scopePath: P.teams.u10.scopePath,
+              startsAt,
+              date: startsAt.slice(0, 10),
+            },
+          },
+          { authData: authAs({ tenantID: P.tenantId, userID: userId, name: "Caller" }) },
+        ),
+      );
+    expect((await quote(own)).code).toBe("ok");
+    expect((await quote(newPublicId("user"))).code).toBe("permission_denied");
+    // A guardian whose link is still pending (invite not claimed) pays as themself.
+    const pendingGuardian = newPublicId("user");
+    await linkFamily(P.tenantId, pendingGuardian, [athleteId], "pending_claim");
+    expect((await quote(pendingGuardian)).code).toBe("ok");
   });
 });

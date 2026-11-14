@@ -19,7 +19,7 @@ import { getOrm } from "../orm";
 import { createRefund } from "../refunds";
 import { loadSettings } from "../settings";
 import { signStripePayload } from "../stripe";
-import { linkFamily, linkedAthletes } from "../test-family";
+import { linkFamily, linkedAthletes } from "../../../academy/people/testing";
 import { makeWorld, type World } from "../test-world";
 import { handleStripeWebhook } from "../webhook";
 import { heldInvoiceRefusal } from "./exceptions";
@@ -1276,6 +1276,60 @@ describe("S2: an unpaid online booking near or at its session", () => {
     expect(await fundingStatus(w, booking)).toBe("expired");
     expect(live(await charges(w, paygKey(booking)))).toHaveLength(0);
     expect(await releases()).toBe(1);
+  });
+
+  it("final review 1: staff keep it, then the sweep: attended, the invoice still owed, no release, paid once at the desk", async () => {
+    const { w } = await academy("fr1keep", { paygMode: "online" });
+    const req = ask(w);
+    const booking = newPublicId("sessionBooking");
+    const held = await commerce.reserveFunding(
+      { ...req, bookingId: booking },
+      { authData: w.family },
+    );
+    await onAttendanceRecorded(
+      mark(w, { session: req.session.sessionId, athlete: req.athleteId }, "present", 1),
+    );
+    const end = Date.now() + 11 * 60_000;
+    expect(await expireHolds(w.tenantId, new Date(end))).toBe(0);
+    const [ex] = await exceptionsOf(w, booking);
+    expect(ex).toMatchObject({ kind: "payment_pending", status: "open", occurrences: 1 });
+    await commerce.resolveEntitlementException(
+      {
+        idempotencyKey: idem(),
+        id: toPublicId("entitlementException", ex!.id),
+        resolution: "keep",
+        reason: "Collect it at the desk next session",
+      },
+      { authData: w.owner },
+    );
+    // The next sweep ends the hold as an attended session: nothing voided or released.
+    expect(await expireHolds(w.tenantId, new Date(end + 60_000))).toBe(1);
+    expect(await fundingStatus(w, booking)).toBe("consumed");
+    const after = await exceptionsOf(w, booking);
+    expect(after).toHaveLength(1);
+    expect(after[0]).toMatchObject({ kind: "payment_pending", status: "resolved", occurrences: 1 });
+    const open = live(await charges(w, paygKey(booking)));
+    expect(open).toHaveLength(1);
+    expect(open[0]!.invoice_status).toBe("issued");
+    const releases = await sql<{ n: number }>(
+      w,
+      `SELECT COUNT(*)::int AS n FROM event_outbox WHERE topic = 'session-booking-release'
+          AND payload->>'bookingId' = ?`,
+      [booking],
+    );
+    expect(releases[0]!.n).toBe(0);
+    // No more holds to look at: a later sweep finds nothing.
+    expect(await expireHolds(w.tenantId, new Date(end + 120_000))).toBe(0);
+    // The desk takes the payment: that same invoice is settled, once.
+    await payCash(w, held.paymentDue!.invoiceId, held.paymentDue!.amountMinor);
+    const paid = await charges(w, paygKey(booking));
+    expect(paid).toHaveLength(1);
+    expect(paid[0]!.invoice_status).toBe("paid");
+    expect(await fundingStatus(w, booking)).toBe("consumed");
+    expect(
+      await code(payCash(w, held.paymentDue!.invoiceId, held.paymentDue!.amountMinor)),
+    ).not.toBe("ok");
+    expect((await exceptionsOf(w, booking))[0]!.occurrences).toBe(1);
   });
 
   it("review M5: a late mark at the hold's end keeps the seat too", async () => {

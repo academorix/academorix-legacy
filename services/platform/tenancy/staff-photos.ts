@@ -1051,7 +1051,13 @@ const NO_STORE = "private, no-store";
  * no-store`: the links are signed for one viewer for 5 minutes.
  */
 export const staffPhotoLinks = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/staff/photos/links" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/tenancy/staff/photos/links",
+  },
   async (req: {
     userIds: Query<string[]>;
     size?: Query<string>;

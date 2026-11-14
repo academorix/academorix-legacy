@@ -267652,7 +267652,7 @@
      "missingStaffIds"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1105"
+   "source": "services/platform/tenancy/staff-photos.ts:1111"
   },
   {
    "service": "tenancy",
@@ -267692,7 +267692,7 @@
      "reconciled"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1504"
+   "source": "services/platform/tenancy/staff-photos.ts:1510"
   },
   {
    "service": "tenancy",
@@ -283107,7 +283107,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [

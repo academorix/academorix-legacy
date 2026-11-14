@@ -262610,7 +262610,7 @@
      "missingStaffIds"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1075"
+   "source": "services/platform/tenancy/staff-photos.ts:1103"
   },
   {
    "service": "tenancy",
@@ -262650,7 +262650,7 @@
      "reconciled"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1443"
+   "source": "services/platform/tenancy/staff-photos.ts:1471"
   },
   {
    "service": "tenancy",
@@ -277326,7 +277326,7 @@
     ],
     "name": "StaffPhotoRowWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:751"
+   "source": "services/platform/tenancy/staff-photos.ts:773"
   },
   {
    "service": "tenancy",
@@ -277390,7 +277390,7 @@
      "photoFileId"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:880"
+   "source": "services/platform/tenancy/staff-photos.ts:902"
   },
   {
    "service": "tenancy",
@@ -277915,7 +277915,7 @@
     ],
     "name": "MyStaffPhotoWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:583"
+   "source": "services/platform/tenancy/staff-photos.ts:603"
   },
   {
    "service": "tenancy",
@@ -278052,7 +278052,7 @@
     ],
     "name": "MyStaffPhotoWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:596"
+   "source": "services/platform/tenancy/staff-photos.ts:616"
   },
   {
    "service": "tenancy",
@@ -278120,13 +278120,19 @@
        ],
        "name": "StaffPhotoLinkWire"
       }
+     },
+     "cacheControl": {
+      "type": "string",
+      "in": "header",
+      "wireName": "Cache-Control"
      }
     },
     "required": [
-     "links"
+     "links",
+     "cacheControl"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1024"
+   "source": "services/platform/tenancy/staff-photos.ts:1051"
   },
   {
    "service": "tenancy",
@@ -278323,7 +278329,7 @@
     ],
     "name": "StaffPhotoQueueWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:722"
+   "source": "services/platform/tenancy/staff-photos.ts:744"
   },
   {
    "service": "tenancy",

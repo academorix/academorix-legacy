@@ -686,6 +686,29 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "create",
     "financial",
   ),
+  // family billing day 1: a free trial's units, a pay-as-you-go session left for staff, a refunded
+  // pack's unused units taken back
+  "entitlement.trial_granted": a(
+    "Trial session units granted",
+    "billing",
+    "session_units",
+    "create",
+    "financial",
+  ),
+  "extra_session.sent_to_review": a(
+    "Extra session sent for review",
+    "billing",
+    "extra_session",
+    "transition",
+    "financial",
+  ),
+  "session_pack.credits_reversed": a(
+    "Session pack units reversed",
+    "billing",
+    "session_units",
+    "update",
+    "financial",
+  ),
   "return.requested": a("Return requested", "billing", "return", "create", "financial"),
   "return.advanced": a("Return status changed", "billing", "return", "transition", "financial"),
   "dispute.opened": a("Dispute opened", "billing", "dispute", "create", "financial"),

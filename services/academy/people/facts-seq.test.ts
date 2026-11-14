@@ -6,11 +6,12 @@ import { DeadlockException } from "@mikro-orm/core";
 
 import { lockAthletesInOrder, publishAthleteUpdated, retryOnDeadlock } from "./core";
 import { athleteUpdated, type AthleteUpdatedV1 } from "./events";
+import { onScopeChanged } from "./subscriptions";
 import { getOrm } from "./orm";
 import { buildTestWorld, draft, idem, type TestWorld } from "./testing";
 
 /*
- * `athletes.facts_seq` (migration 16): every write to the athlete row or one of its guardian
+ * `athletes.facts_seq` (migration 17): every write to the athlete row or one of its guardian
  * links raises it in the writer's own transaction, under the athlete's row lock, and the
  * `athlete-updated` snapshot carries it (`sourceSeq`) read together with the data. Subscribers
  * order by it, so a late older `photoConsent: true` can't undo a withdrawal.
@@ -221,6 +222,88 @@ describe("the owed-publish marker and its sweep", () => {
         .map((c: [AthleteUpdatedV1]) => c[0])
         .find((e: AthleteUpdatedV1) => e.athleteId === id),
     ).toMatchObject({ sourceSeq: owed.s });
+  });
+});
+
+describe("owed snapshots after a commit whose publish never ran", () => {
+  it("a consent withdrawal committed without any publish call is republished by the sweep", async () => {
+    const r = await child();
+    const id = r.athlete.id;
+    await people.sweepOwedFacts(); // settle the claim's own link writes
+    // The writer's transaction committed and the process died before it could publish: the
+    // write is made directly, no publish is attempted at all.
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute(
+        `UPDATE guardian_links SET consents = jsonb_set(consents, '{photo}', 'false') WHERE athlete_id = ?`,
+        [fromPublicId("athlete", id)],
+      ),
+    );
+    const owed = await ownedOf(id);
+    expect(owed.s).toBeGreaterThan(owed.p);
+    spy.mockClear();
+    await people.sweepOwedFacts();
+    const mine = spy.mock.calls
+      .map((c: [AthleteUpdatedV1]) => c[0])
+      .filter((e: AthleteUpdatedV1) => e.athleteId === id);
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ photoConsent: false, sourceSeq: owed.s });
+    expect((await ownedOf(id)).p).toBe(owed.s);
+    // Nothing is owed any more: a second sweep republishes nothing for it.
+    spy.mockClear();
+    await people.sweepOwedFacts();
+    expect(spy.mock.calls.filter((c: [AthleteUpdatedV1]) => c[0].athleteId === id)).toHaveLength(0);
+  });
+
+  it("a scope move whose publishing died halfway: the redelivery loses nothing, the sweep finishes it", async () => {
+    await child();
+    await child();
+    await people.sweepOwedFacts();
+    const owedHere = async () =>
+      (
+        (await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+          em.execute(`SELECT id FROM athletes WHERE facts_seq > facts_published_seq`),
+        )) as { id: string }[]
+      ).length;
+    expect(await owedHere()).toBe(0);
+    // People places an athlete on its branch node.
+    const oldPath = W.branch.path;
+    const newPath = `${W.branch2.path}.moved`;
+    const move = {
+      version: 1 as const,
+      tenantId: W.tenantId,
+      scopeId: W.branch.id,
+      kind: "moved" as const,
+      type: "branch",
+      path: newPath,
+      oldPath,
+      occurredAt: new Date().toISOString(),
+    };
+    // Pub/Sub accepts the first snapshot and refuses the second: the rows are committed moved.
+    let calls = 0;
+    spy.mockImplementation(async () => {
+      if (++calls === 2) throw new Error("pubsub unavailable");
+      return "msg";
+    });
+    try {
+      await expect(onScopeChanged(move)).rejects.toThrow("pubsub unavailable");
+      const left = await owedHere();
+      expect(left).toBeGreaterThanOrEqual(1); // the unpublished ones stay owed
+      // The redelivery finds nothing under the old path any more, and must not clear the marker.
+      spy.mockResolvedValue("msg");
+      spy.mockClear();
+      await onScopeChanged(move);
+      expect(await owedHere()).toBe(left);
+      // The sweep publishes exactly the owed ones, with the new scope path.
+      const out = await people.sweepOwedFacts();
+      expect(out.republished).toBeGreaterThanOrEqual(left);
+      expect(await owedHere()).toBe(0);
+      const sent = spy.mock.calls.map((c: [AthleteUpdatedV1]) => c[0]);
+      expect(sent.length).toBeGreaterThanOrEqual(left);
+      for (const e of sent) expect(e.scopePath.startsWith(newPath)).toBe(true);
+    } finally {
+      spy.mockReset();
+      spy.mockResolvedValue("msg");
+    }
   });
 });
 

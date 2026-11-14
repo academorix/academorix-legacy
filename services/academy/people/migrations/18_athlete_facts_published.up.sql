@@ -1,5 +1,5 @@
 -- people: `athletes.facts_published_seq`, the last `facts_seq` whose `athlete-updated` snapshot
--- was handed to Pub/Sub. The seq is raised in the writer's own transaction (migration 16), the
+-- was handed to Pub/Sub. The seq is raised in the writer's own transaction (migration 17), the
 -- publish happens after commit: a crash (or a failing step) in between left subscribers with the
 -- old photo consent. `facts_seq > facts_published_seq` is the durable "publish owed" marker; the
 -- normal path clears it after a successful publish and a cron sweep (`people-facts-sweep`)

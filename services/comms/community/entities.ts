@@ -278,6 +278,8 @@ export const AthleteFactRow = defineEntity({
     selfUserId: publicIdRef("user").nullable(),
     status: p.text(),
     updatedAt: ts(),
+    /** The people snapshot seq last applied (athlete-updated `sourceSeq`); null = none yet. */
+    sourceSeq: p.bigint("number").nullable().fieldName("source_seq"),
     /** The athlete's active team nodes (enrolments): finding 6. */
     teamPaths: p.array().columnType("text[]").defaultRaw("'{}'").fieldName("team_paths"),
     /** Enrolment id → team node and whether it ended (finding F: order-proof, ended is final). */

@@ -308,7 +308,8 @@ async function syncFactsOnce(em: Em, a: Caller): Promise<boolean> {
       firstName: x.firstName,
       lastName: x.lastName,
       dateOfBirth: x.dateOfBirth,
-      photoConsent: x.photoConsent,
+      // The copy has no version: over a versioned state it may withdraw, never grant.
+      photoConsent: cur?.sourceSeq != null ? cur.photoConsent && x.photoConsent : x.photoConsent,
       selfUserId: x.selfUserId as never,
       status: x.status,
       updatedAt: at,

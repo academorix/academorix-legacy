@@ -4,4 +4,4 @@
 -- athlete's facts. NULL = none applied yet.
 --
 -- RLS: athletes keeps ENABLE + FORCE and its tenant policies; one column.
-ALTER TABLE athletes ADD COLUMN IF NOT EXISTS source_seq bigint NULL;
+ALTER TABLE athletes ADD COLUMN source_seq bigint NULL;

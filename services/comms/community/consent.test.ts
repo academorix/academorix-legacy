@@ -6,8 +6,8 @@ import { idem } from "../../lib/testing";
 import { ConsentRow } from "../../care/safety/entities";
 import { getOrm as safetyOrm } from "../../care/safety/orm";
 import { newPublicId } from "@academorix/db";
-import { PostRow } from "./entities";
-import { onConsentChanged, reconcileConsents } from "./lifecycle";
+import { AthleteFactRow, PostRow } from "./entities";
+import { onAthleteUpdated, onConsentChanged, reconcileConsents } from "./lifecycle";
 import { getOrm } from "./orm";
 
 import { code } from "../../care/safety/test-world";
@@ -314,5 +314,89 @@ describe("video needs an explicit yes", () => {
       (await community.livePreflight({ scopePath: W.u10.path }, as(W.headCoach)))
         .athletesWithoutConsent,
     ).toBe(before);
+  });
+});
+
+/*
+ * Order of `people.athlete-updated` is the event's `sourceSeq`, never the clock: a child's photo
+ * consent withdrawal can't be undone by an older grant arriving late, and an older withdrawal
+ * can't hold posts the newest state allows.
+ */
+describe("athlete snapshots are ordered by sourceSeq", () => {
+  const msgFor = (
+    athleteId: string,
+    photoConsent: boolean,
+    seq: number | undefined,
+    ageMs = 0,
+  ) => ({
+    version: 1 as const,
+    dedupeKey: `athlete.updated:${athleteId}:${seq ?? "legacy"}:${Math.random()}`,
+    tenantId: W.tenantId,
+    athleteId,
+    scopePath: W.branch.path,
+    firstName: "Kid",
+    lastName: "Haddad",
+    dateOfBirth: `${new Date().getUTCFullYear() - 9}-01-15`,
+    gender: "male",
+    photoConsent,
+    selfUserId: null,
+    status: "active",
+    // Deliberately unrelated to the order: the clock must not decide.
+    occurredAt: new Date(Date.now() - ageMs).toISOString(),
+    ...(seq === undefined ? {} : { sourceSeq: seq }),
+  });
+  const factOf = async (id: string) =>
+    withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.findOneOrFail(AthleteFactRow, { athleteId: id as never }),
+    );
+  const stateOf = async (id: string) =>
+    (
+      await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+        em.findOneOrFail(PostRow, { id: id as never }),
+      )
+    ).state;
+
+  it("a withdrawal, then an older or equal grant: consent stays off, a newer grant turns it on", async () => {
+    const child = newPublicId("athlete");
+    await setFacts(W, child, { photoConsent: true, firstName: "KidS1" });
+    const p = await post(W.headCoach, W.u10.path, { taggedAthleteIds: [child], body: "KidS1" });
+    expect((await onAthleteUpdated(msgFor(child, false, 5))).held).toBe(1);
+    expect(await stateOf(p.id)).toBe("held");
+    expect((await factOf(child)).sourceSeq).toBe(5);
+    // The older grant (seq 4) and an equal one (a redelivery, seq 5) arrive late, with a newer clock.
+    await onAthleteUpdated(msgFor(child, true, 4, -60_000));
+    expect((await factOf(child)).photoConsent).toBe(false);
+    await onAthleteUpdated(msgFor(child, true, 5, -60_000));
+    expect((await factOf(child)).photoConsent).toBe(false);
+    await expect(post(W.headCoach, W.u10.path, { taggedAthleteIds: [child] })).rejects.toThrow(
+      /no photo consent/,
+    );
+    // An unversioned (legacy) grant never overrides the versioned state either.
+    await onAthleteUpdated(msgFor(child, true, undefined, -120_000));
+    expect((await factOf(child)).photoConsent).toBe(false);
+    // A genuinely newer grant applies (the held post stays held).
+    await onAthleteUpdated(msgFor(child, true, 6));
+    const f = await factOf(child);
+    expect(f.photoConsent).toBe(true);
+    expect(f.sourceSeq).toBe(6);
+    expect(await stateOf(p.id)).toBe("held");
+  });
+
+  it("a grant, then an older withdrawal: consent stays on and nothing is held", async () => {
+    const child = newPublicId("athlete");
+    await setFacts(W, child, { photoConsent: true, firstName: "KidS2" });
+    const p = await post(W.headCoach, W.u10.path, { taggedAthleteIds: [child], body: "KidS2" });
+    await onAthleteUpdated(msgFor(child, true, 10));
+    // The older withdrawal (seq 9) arrives late: it was undone by the newer grant.
+    const r = await onAthleteUpdated(msgFor(child, false, 9, 60_000));
+    expect(r.held).toBe(0);
+    expect((await factOf(child)).photoConsent).toBe(true);
+    expect(await stateOf(p.id)).toBe("published");
+    // An equal-seq redelivery of the grant changes nothing; an equal one saying no still lands.
+    await onAthleteUpdated(msgFor(child, true, 10));
+    expect((await factOf(child)).photoConsent).toBe(true);
+    expect((await onAthleteUpdated(msgFor(child, false, 10))).held).toBe(1);
+    expect((await factOf(child)).photoConsent).toBe(false);
+    expect(await stateOf(p.id)).toBe("held");
   });
 });

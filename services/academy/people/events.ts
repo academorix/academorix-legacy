@@ -270,10 +270,15 @@ export interface AthleteUpdatedV1 {
    * every write to the athlete row or one of its guardian links raises under the athlete's row
    * lock, so it follows commit order (no clock involved); the data and the seq are read in one
    * locked read. Pub/Sub has no order: a subscriber stores the last applied value per athlete
-   * and ignores a snapshot whose value is older than or equal to it (an equal one saying
-   * `photoConsent: false` still applies the false: fail closed). Once a subscriber applied a
-   * versioned snapshot it ignores unversioned ones for that athlete. Absent only on events
-   * published before this field existed.
+   * and ignores a snapshot whose value is older. Equal (a redelivery) and unversioned messages
+   * are never a grant; what each subscriber does with them:
+   *  - development: equal seq or no seq → only a `photoConsent: false` lands (and owes the avatar
+   *    purge); once versioned, an unversioned message never grants;
+   *  - safety: equal seq or no seq (once versioned) → ignored entirely;
+   *  - community: equal seq → only a `false` lands; an unversioned message keeps the old clock
+   *    rule but can never turn consent on over a versioned state.
+   * Side effects (avatar purge, post holds) follow the stored consent, not the message.
+   * Absent only on events published before this field existed.
    */
   sourceSeq?: number;
   occurredAt: string;

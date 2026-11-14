@@ -551,7 +551,7 @@ export function liveAthlete(
 export async function publishAthleteUpdated(tenantId: string, athleteId: string): Promise<void> {
   const facts = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     // Every writer of the snapshot's data (the athlete row, a guardian link) bumps
-    // `athletes.facts_seq` under the athlete's row lock (DB triggers, migration 16). FOR SHARE
+    // `athletes.facts_seq` under the athlete's row lock (DB triggers, migration 17). FOR SHARE
     // waits for an uncommitted writer and then blocks new ones until we commit, so the seq and
     // the data below belong to one committed state: ordering is commit order, not a clock.
     const seqRows = (await em.execute(

@@ -34,7 +34,9 @@
     },
     "./locales/en.json": "./locales/en.json",
     "./locales/ar.json": "./locales/ar.json",
-    "./locales/ru.json": "./locales/ru.json"
+    "./locales/ru.json": "./locales/ru.json",
+    "./locales/en/oversight.json": "./locales/en/oversight.json",
+    "./locales/ar/oversight.json": "./locales/ar/oversight.json"
   },
   "scripts": {
     "build": "tsdown",

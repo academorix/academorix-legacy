@@ -1,0 +1,44 @@
+import { useMemo } from "react";
+
+import { useI18n } from "./i18n";
+
+/*
+ * The few date and number shapes Oversight shows, all through the shared i18n formatters (so the
+ * authority's time zone, the language and Western digits apply everywhere).
+ */
+export function useFmt() {
+  const { format } = useI18n();
+  return useMemo(
+    () => ({
+      n: (value: number) => format.number(value),
+      /** A whole percentage: 92 → "92%". One decimal is kept when the figure has one. */
+      pct: (value: number) =>
+        format.percent(value / 100, { maximumFractionDigits: Number.isInteger(value) ? 0 : 1 }),
+      /** "6 Dec" */
+      day: (iso: string) => format.date(iso, { day: "numeric", month: "short" }),
+      /** "6 Dec 2026" */
+      date: (iso: string) => format.date(iso, { day: "numeric", month: "short", year: "numeric" }),
+      /** "Saturday 14 Nov 2026" */
+      longDate: (iso: string) =>
+        format.date(iso, { weekday: "long", day: "numeric", month: "short", year: "numeric" }),
+      /** "Nov" */
+      month: (iso: string) => format.date(iso, { month: "short" }),
+      /** "16:40" */
+      time: (iso: string) =>
+        // The shared formatter defaults to `timeStyle`, which cannot be mixed with parts.
+        format.time(iso, {
+          timeStyle: undefined,
+          hour: "2-digit",
+          minute: "2-digit",
+          hourCycle: "h23",
+        }),
+      /** "2 minutes ago", measured against the server's clock. */
+      ago: (iso: string, now: string) => format.relative(iso, new Date(now)),
+      list: (items: readonly string[]) => format.list(items),
+    }),
+    [format],
+  );
+}
+
+/** True when two instants fall on the same calendar day of the same offset (ISO strings). */
+export const sameDay = (a: string, b: string) => a.slice(0, 10) === b.slice(0, 10);

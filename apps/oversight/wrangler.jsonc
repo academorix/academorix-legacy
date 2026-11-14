@@ -1,0 +1,15 @@
+// Cloudflare Workers static assets for the Oversight beta demo. Static only: no Worker script,
+// no API proxy, no secret, no binding. The build holds sample data and calls nothing.
+// Build: `pnpm --filter @academorix/oversight build`, then `wrangler deploy` (CI: frontends.yml,
+// owned by the build lane). The demo address is a Custom Domain the owner adds by hand
+// (apps/oversight/README.md, "The demo address").
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "academorix-oversight-demo",
+  "account_id": "8c6048c0174bc3ae148c88792e7db5a9", // Cloudflare account "Academorix" (an id, not a secret)
+  "compatibility_date": "2026-09-28",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+  },
+}

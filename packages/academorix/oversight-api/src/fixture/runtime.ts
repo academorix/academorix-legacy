@@ -1,0 +1,158 @@
+import type { OversightCalls } from "../contracts/api";
+import { ApiError, type ApiErrorCode } from "../core/errors";
+import { DEFAULT_OFFICIAL, type LeafSlot } from "./base";
+import { WORLDS, worldOf, type World, type WorldOfficial } from "./world";
+
+/** The part of `Storage` the adapter needs (localStorage, or a map in tests). */
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export interface FixtureOptions {
+  /** Delay per call in milliseconds, or a `[min, max]` range. Default 150 to 400; tests pass 0. */
+  latencyMs?: number | readonly [number, number];
+  /** Where demo writes are kept between page loads. `null` keeps them in memory only. */
+  storage?: StorageLike | null;
+  storageKey?: string;
+  /** Force a call to fail, to see a screen's error state: `{ getWall: "unavailable" }`. */
+  failures?: Partial<Record<keyof OversightCalls, ApiErrorCode>>;
+}
+
+/** Everything the demo remembers. Later domains add their writes here. */
+export interface FixtureState {
+  v: 1;
+  authorityId: string;
+  /** The signed-in sample official's id, or `null` when nobody is signed in. */
+  officialId: string | null;
+}
+
+const freshState = (): FixtureState => ({
+  v: 1,
+  authorityId: WORLDS[0]!.authority.id,
+  officialId: null,
+});
+
+/** The signed-in official and the world as their authority sees it. */
+export interface Caller {
+  world: World;
+  official: WorldOfficial;
+}
+
+/**
+ * The fixture adapter's "server": session state, saved writes, latency, forced failures and
+ * idempotent replay. Each domain file takes one and wraps its calls in `read` / `write`.
+ */
+export class FixtureRuntime {
+  state: FixtureState;
+  private readonly replays = new Map<string, unknown>();
+  private readonly storage: StorageLike | null;
+  private readonly key: string;
+
+  constructor(private readonly options: FixtureOptions = {}) {
+    this.storage = options.storage ?? null;
+    this.key = options.storageKey ?? "academorix.oversight.demo.v1";
+    this.state = this.load();
+  }
+
+  private load(): FixtureState {
+    try {
+      const raw = this.storage?.getItem(this.key);
+      const parsed = raw ? (JSON.parse(raw) as Partial<FixtureState>) : null;
+      if (parsed?.v === 1) return { ...freshState(), ...parsed };
+    } catch {
+      /* unreadable or blocked storage: start fresh */
+    }
+    return freshState();
+  }
+
+  save(): void {
+    try {
+      this.storage?.setItem(this.key, JSON.stringify(this.state));
+    } catch {
+      /* blocked storage: the writes last for this page */
+    }
+  }
+
+  reset(): void {
+    this.state = freshState();
+    this.replays.clear();
+    try {
+      this.storage?.removeItem(this.key);
+    } catch {
+      /* nothing to clear */
+    }
+  }
+
+  /** The host's authority (in production the host name decides it; here the demo menu does). */
+  world(): World {
+    return worldOf(this.state.authorityId);
+  }
+
+  /** The signed-in official, or `unauthenticated`. */
+  caller(): Caller {
+    const world = this.world();
+    const official = world.officials.find((o) => o.id === this.state.officialId);
+    if (!official) throw new ApiError("unauthenticated", "Sign in to continue.");
+    return { world, official };
+  }
+
+  signIn(officialId?: string): void {
+    const world = this.world();
+    const official = officialId
+      ? world.officials.find((o) => o.id === officialId)
+      : world.official(DEFAULT_OFFICIAL);
+    if (!official) throw new ApiError("not_found", "Not found.");
+    this.state.officialId = official.id;
+    this.save();
+  }
+
+  /**
+   * The smallest areas a call is about: the office or area asked for when all of it is inside the
+   * caller's reach, everything in reach when none is asked for. Anything else answers
+   * `not_found`, the same as an id that does not exist (no existence leak).
+   */
+  leavesFor({ world, official }: Caller, scope?: string): readonly LeafSlot[] {
+    if (scope === undefined) return official.leaves;
+    const leaves = world.leavesOf(scope);
+    if (!leaves?.length || !leaves.every((l) => official.leaves.includes(l)))
+      throw new ApiError("not_found", "Not found.");
+    return leaves;
+  }
+
+  private async settle(method: keyof OversightCalls): Promise<void> {
+    const l = this.options.latencyMs ?? [150, 400];
+    const ms = typeof l === "number" ? l : l[0] + Math.random() * (l[1] - l[0]);
+    if (ms > 0) await new Promise((r) => setTimeout(r, ms));
+    const forced = this.options.failures?.[method];
+    if (forced) throw new ApiError(forced, "The demo was asked to fail this call.");
+  }
+
+  /** A read: latency, a forced failure if asked, then the answer. */
+  async read<T>(method: keyof OversightCalls, answer: () => T): Promise<T> {
+    await this.settle(method);
+    return clone(answer());
+  }
+
+  /** A write: the same, plus replay. The same key returns the first result and changes nothing. */
+  async write<T>(
+    method: keyof OversightCalls | `demo.${string}`,
+    idempotencyKey: string,
+    apply: () => T,
+  ): Promise<T> {
+    if (!method.startsWith("demo.")) await this.settle(method as keyof OversightCalls);
+    if (!idempotencyKey) throw new ApiError("invalid_argument", "An idempotency key is required.");
+    const replayKey = `${method}:${idempotencyKey}`;
+    if (this.replays.has(replayKey)) return clone(this.replays.get(replayKey) as T);
+    const result = apply();
+    this.replays.set(replayKey, result);
+    this.save();
+    return clone(result);
+  }
+}
+
+/** Answers are copies, as from a wire: a screen can never change the adapter's data by accident. */
+function clone<T>(value: T): T {
+  return value === undefined ? value : (JSON.parse(JSON.stringify(value)) as T);
+}

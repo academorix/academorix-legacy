@@ -1,0 +1,161 @@
+/*
+ * Shared wire types of the Oversight contract.
+ *
+ * Privacy is part of the contract, not of a screen: a figure about children arrives already
+ * suppressed, banded or refused by the server (docs/specs/oversight-api.md, "Privacy levels").
+ * A screen prints what arrives and never works out "Fewer than 6" itself.
+ */
+
+/** `2026-11-14` */
+export type IsoDate = string;
+/** `2026-11-14T16:40:00+04:00` */
+export type IsoDateTime = string;
+/** `16:40` (24 hour, the authority's time zone). */
+export type ClockTime = string;
+
+/** A name kept in both languages by the authority. `ar` is absent when none was entered. */
+export interface LocalizedText {
+  en: string;
+  ar?: string;
+}
+
+/**
+ * A count of children. Under the floor (6) the server sends `suppressed` with `floor`; the next
+ * smallest cell of the row or column is sent as `secondary`, so a total can never give it away.
+ */
+export type Count =
+  | { kind: "value"; n: number }
+  | { kind: "suppressed"; reason: "floor" | "secondary" };
+
+/** A rate about children. Sent as `tooFew` when its base is under 20. */
+export type Rate = { kind: "value"; pct: number; base: number } | { kind: "tooFew" };
+
+/**
+ * A safety count for one academy. Everyone outside the authority's safeguarding role receives a
+ * band; the safeguarding role receives the exact count (a count of alerts, never of cases).
+ */
+export type BandedCount = { kind: "band"; band: "0" | "1-5" | "6+" } | { kind: "exact"; n: number };
+
+/** A cursor page (lists are cursor-paginated; `limit` ≤ 100). */
+export interface Page<T> {
+  items: readonly T[];
+  /** Opaque. Absent on the last page. */
+  nextCursor?: string;
+  /** Rows matching the query across all pages. */
+  total: number;
+}
+
+export interface PageQuery {
+  cursor?: string;
+  /** 1 to 100; the server's default is 25. */
+  limit?: number;
+}
+
+/** Writes carry an idempotency key; a replay returns the first result. */
+export interface Idempotent {
+  idempotencyKey: string;
+}
+
+/** When a set of figures was worked out, and whether some of it is older. */
+export interface AsOf {
+  /** The nightly run (02:00) or the live counter tick the figures come from. */
+  at: IsoDateTime;
+  /** Academies whose last figures are older than `at` (their figures stay in the totals). */
+  lateAcademies: number;
+}
+
+/**
+ * One level of the jurisdiction's geography. Level 1 is the widest below the whole jurisdiction.
+ * The contract names no place and no kind of place: every authority brings its own levels and
+ * their words in its profile.
+ */
+export interface AdminLevel {
+  level: number;
+  label: LocalizedText;
+  labelPlural: LocalizedText;
+}
+
+/** A place in that geography. Maps, figures and suppression work on areas. */
+export interface AdminArea {
+  id: string;
+  level: number;
+  /** `null` at level 1. */
+  parentId: string | null;
+  name: LocalizedText;
+  /** Where the area's marker sits on the map (a town centre, never a home). */
+  centre: LngLat;
+}
+
+/**
+ * A unit of the authority's own organisation. It covers areas, and an authority may reorganise
+ * its offices without the geography changing.
+ */
+export interface Office {
+  id: string;
+  name: LocalizedText;
+  /** The areas this office covers, at any level (an area includes everything under it). */
+  areaIds: readonly string[];
+}
+
+/** Sport keys of the `@academorix/domain` sport registry; wording comes from there or the catalogue. */
+export type SportKey =
+  | "football"
+  | "swimming"
+  | "tennis"
+  | "basketball"
+  | "karate"
+  | "volleyball"
+  | "handball"
+  | "padel"
+  | "athletics"
+  | "gymnastics"
+  | "other";
+
+export type AgeBand = "u8" | "8_11" | "12_15" | "16_17";
+
+export type Band = "meets" | "improving" | "below" | "provisional" | "none";
+
+export type LicenceStatus =
+  | "licensed"
+  | "conditions"
+  | "expiring"
+  | "lapsed"
+  | "paused"
+  | "suspended"
+  | "revoked"
+  | "applicant";
+
+export type ReportsThrough = "academorix" | "portal" | "import";
+
+export type AlertLevel = "serious" | "warning" | "info";
+
+export type InspectionKind = "planned" | "unannounced" | "follow_up" | "renewal" | "thematic";
+
+export type InspectionStatus = "planned" | "next" | "on_site" | "done" | "cancelled";
+
+export type FindingSeverity = "critical" | "major" | "minor";
+
+/** `[longitude, latitude]`. A place (a branch, a town centre), never a home. */
+export type LngLat = readonly [number, number];
+
+/** How academies of a place split by band (for a cluster ring, a bands bar). */
+export interface BandMix {
+  meets: number;
+  improving: number;
+  below: number;
+  provisional: number;
+}
+
+/** A short reference to an academy inside another row. */
+export interface AcademyRef {
+  id: string;
+  name: LocalizedText;
+}
+
+/** An official named on their own authority's screens (adults only). */
+export interface OfficialRef {
+  id: string;
+  name: LocalizedText;
+  /** Two letters for the initials tile. Officials never have a photograph. */
+  initials: string;
+}

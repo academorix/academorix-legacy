@@ -1,0 +1,647 @@
+import type {
+  BriefItem,
+  OverviewPeriod,
+  OverviewView,
+  OversightSession,
+} from "@academorix/oversight-api";
+import { useOverview } from "@academorix/oversight-api/react";
+import { AreaChart } from "@heroui-pro/react/area-chart";
+import { BarChart } from "@heroui-pro/react/bar-chart";
+import { KPI } from "@heroui-pro/react/kpi";
+import { KPIGroup } from "@heroui-pro/react/kpi-group";
+import { Segment } from "@heroui-pro/react/segment";
+import { Button } from "@heroui/react";
+import { useState, type ReactNode } from "react";
+import { useNavigate } from "react-router";
+
+import { AiMark } from "@/components/ai-mark";
+import {
+  AsOfLine,
+  BandsBar,
+  CountValue,
+  DataBar,
+  Panel,
+  QueryState,
+  RateValue,
+  Stat,
+  ToneChip,
+  usePrivacyText,
+} from "@/components/kit";
+import { useFmt } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import { useNames } from "@/lib/names";
+import { Clock } from "@gravity-ui/icons";
+
+/*
+ * The national overview (design canvas, board CcOverview): the standing picture for the head of
+ * licensing and the chairman, worked out each night. Every figure about children arrives already
+ * suppressed; the filters only choose a period and an office inside the official's reach.
+ */
+
+const ALL = "all";
+const PERIODS: readonly OverviewPeriod[] = ["30d", "term", "year"];
+
+function Kpi({ label, value, hint }: { label: string; value: ReactNode; hint: ReactNode }) {
+  return (
+    <KPI className="min-w-0 bg-surface">
+      <KPI.Header>
+        <KPI.Title className="truncate">{label}</KPI.Title>
+      </KPI.Header>
+      <KPI.Content className="grid-cols-1">
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="kpi__value block truncate leading-tight" data-slot="kpi-value">
+            {value}
+          </span>
+          <span className="text-xs text-muted">{hint}</span>
+        </div>
+      </KPI.Content>
+    </KPI>
+  );
+}
+
+function Kpis({ data }: { data: OverviewView }) {
+  const { t } = useI18n();
+  const { n, pct } = useFmt();
+  const words = usePrivacyText();
+  const k = data.kpis;
+  return (
+    <KPIGroup
+      aria-label={t("oversight.overview.kpis")}
+      className="grid grid-cols-2 gap-px bg-separator xl:flex xl:gap-0 xl:divide-x xl:divide-separator xl:bg-surface [&>*:last-child]:col-span-2 xl:[&>*:last-child]:col-auto"
+    >
+      <Kpi
+        hint={t("oversight.overview.kpi.academiesHint", {
+          count_licensed: n(k.academies.licensed),
+          applicants: n(k.academies.applicants),
+        })}
+        label={t("oversight.overview.kpi.academies")}
+        value={n(k.academies.total)}
+      />
+      <Kpi
+        hint={t("oversight.overview.kpi.licensedHint", { count: k.licensed.expiringIn30Days })}
+        label={t("oversight.overview.kpi.licensed")}
+        value={n(k.licensed.licensed)}
+      />
+      <Kpi
+        hint={t("oversight.overview.kpi.athletesHint", {
+          girls: words.rate(k.athletes.girlsShare),
+          boys: words.rate(k.athletes.boysShare),
+        })}
+        label={t("oversight.overview.kpi.athletes")}
+        value={<CountValue value={k.athletes.total} />}
+      />
+      <Kpi
+        hint={t("oversight.overview.kpi.staffHint", {
+          verified: n(k.staffVerified.verified),
+          total: n(k.staffVerified.of),
+          soon: n(k.staffVerified.expiringSoon),
+        })}
+        label={t("oversight.overview.kpi.staff")}
+        value={pct(k.staffVerified.pct)}
+      />
+      <Kpi
+        hint={t("oversight.overview.kpi.medianHint", {
+          scored: n(k.medianScore.scored),
+          provisional: n(k.medianScore.provisional),
+        })}
+        label={t("oversight.overview.kpi.median")}
+        value={n(k.medianScore.median)}
+      />
+    </KPIGroup>
+  );
+}
+
+/** The Assistant's brief: three headlines from the night's figures. Opening one only opens a list. */
+function Brief({ brief }: { brief: NonNullable<OverviewView["brief"]> }) {
+  const { t, td } = useI18n();
+  const { time, day, n } = useFmt();
+  const names = useNames();
+  const navigate = useNavigate();
+  const sentence = (item: BriefItem) => {
+    const p = item.params;
+    const values: Record<string, string | number> = { ...p };
+    if (typeof p.date === "string") values.date = day(p.date);
+    if (typeof p.officeId === "string") values.office = names.office(p.officeId);
+    if (typeof p.sport === "string") values.sport = td(`oversight.sport.${p.sport}`, p.sport);
+    if (typeof p.athletes === "number") values.athletes = n(p.athletes);
+    return {
+      text: td(`oversight.brief.${item.kind}.text`, "", values),
+      action: td(`oversight.brief.${item.kind}.action`, t("oversight.brief.open"), values),
+    };
+  };
+  return (
+    <section className="rounded-lg border border-(--ai-ink)/40 bg-surface p-4 sm:p-5">
+      <header className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <AiMark className="h-4 w-auto" />
+        <h2 className="type-section-title">{t("oversight.brief.title")}</h2>
+        <p className="text-xs text-muted">
+          {t("oversight.brief.from", { time: time(brief.from) })}
+        </p>
+      </header>
+      <p className="mb-3 font-semibold">
+        {t("oversight.brief.lead", { count: brief.items.length })}
+      </p>
+      <ul className="space-y-3">
+        {brief.items.map((item) => {
+          const s = sentence(item);
+          return (
+            <li
+              key={item.id}
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5"
+            >
+              <p className="min-w-0 flex-1 basis-80">{s.text}</p>
+              <Button size="sm" variant="secondary" onPress={() => void navigate(item.target)}>
+                {s.action}
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-3 text-xs text-muted">{t("oversight.brief.note")}</p>
+    </section>
+  );
+}
+
+function Bands({ data }: { data: OverviewView }) {
+  const { t } = useI18n();
+  const { n } = useFmt();
+  const b = data.bands;
+  return (
+    <Panel aside={<AsOfLine at={data.asOf.at} />} title={t("oversight.overview.bands")}>
+      <BandsBar large mix={b} />
+      <div className="mt-5 grid grid-cols-3 gap-4">
+        <Stat
+          hint={t("oversight.overview.scoredHint")}
+          label={t("oversight.overview.scored")}
+          value={n(b.scored)}
+        />
+        <Stat
+          hint={t("oversight.overview.movedHint", {
+            up: n(b.movedThisMonth.up),
+            down: n(b.movedThisMonth.down),
+          })}
+          label={t("oversight.overview.moved")}
+          value={n(b.movedThisMonth.total)}
+        />
+        <Stat
+          hint={t("oversight.overview.byGateHint", { below: n(b.below) })}
+          label={t("oversight.overview.byGate")}
+          value={n(b.belowByGate)}
+        />
+      </div>
+    </Panel>
+  );
+}
+
+function Expiring({ data }: { data: OverviewView }) {
+  const { t, td, text } = useI18n();
+  const { n, day } = useFmt();
+  const names = useNames();
+  const navigate = useNavigate();
+  const e = data.expiring;
+  return (
+    <Panel
+      aside={<span className="text-2xl leading-none font-semibold">{n(e.total)}</span>}
+      title={t("oversight.overview.expiring")}
+    >
+      {e.featured ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-surface-secondary p-3">
+          <div className="min-w-0">
+            <p className="font-semibold">{text(e.featured.academy.name)}</p>
+            <p className="text-xs text-muted">
+              {names.area(e.featured.areaId)} ·{" "}
+              {td(`oversight.sport.${e.featured.sport}`, e.featured.sport)} ·{" "}
+              <span dir="ltr">{e.featured.licenceNumber}</span> ·{" "}
+              {td(`oversight.through.${e.featured.reportsThrough}`, e.featured.reportsThrough)}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <ToneChip
+              icon={Clock}
+              label={t("oversight.overview.expires", { date: day(e.featured.expires) })}
+              tone="warning"
+            />
+            <span className="text-xs text-muted">
+              {td(`oversight.renewal.${e.featured.renewal}`, e.featured.renewal)}
+            </span>
+          </div>
+        </div>
+      ) : null}
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {e.buckets.map((b) => (
+          <li key={b.to} className="rounded-md bg-surface-secondary p-3">
+            <p className="text-xs text-muted">
+              {t("oversight.overview.toDate", { date: day(b.to) })}
+            </p>
+            <p className="text-xl font-semibold">{n(b.count)}</p>
+          </li>
+        ))}
+      </ul>
+      {e.total > 0 ? (
+        <Button
+          className="mt-4"
+          size="sm"
+          variant="secondary"
+          onPress={() => void navigate("/academies?status=expiring")}
+        >
+          {t("oversight.overview.seeAll", { count: e.total })}
+        </Button>
+      ) : null}
+    </Panel>
+  );
+}
+
+/** Charts keep a physical left-to-right axis in every language, as a printed chart does. */
+function Ltr({ children }: { children: ReactNode }) {
+  // rtl-physical: a score or time axis reads left to right in Arabic too.
+  return (
+    <div className="min-w-0" dir="ltr">
+      {children}
+    </div>
+  );
+}
+
+const BINS = ["30", "40", "50", "60", "70", "80", "90"];
+
+function ScoresByOffice({ data }: { data: OverviewView }) {
+  const { t } = useI18n();
+  const { n } = useFmt();
+  const names = useNames();
+  return (
+    <Panel aside={<AsOfLine at={data.asOf.at} />} title={t("oversight.overview.scoresByOffice")}>
+      <div className="grid gap-5 md:grid-cols-3">
+        {data.scoresByOffice.map((o) => (
+          <div key={o.officeId} className="min-w-0">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="truncate font-semibold">{names.office(o.officeId)}</p>
+              <p className="text-sm whitespace-nowrap">
+                <span className="text-muted">{t("oversight.overview.median")}</span>{" "}
+                <b className="font-semibold">{n(o.median)}</b>
+              </p>
+            </div>
+            <p className="mb-2 text-xs text-muted">
+              {t("oversight.overview.officeCount", {
+                academies: n(o.academies),
+                scored: n(o.scored),
+              })}
+            </p>
+            <Ltr>
+              <BarChart
+                aria-label={t("oversight.overview.histogramLabel", {
+                  office: names.office(o.officeId),
+                })}
+                data={o.histogram.map((count, i) => ({ bin: BINS[i]!, count }))}
+                height={120}
+              >
+                <BarChart.XAxis dataKey="bin" tickMargin={6} />
+                <BarChart.Bar
+                  dataKey="count"
+                  fill="var(--brand-mark)"
+                  isAnimationActive={false}
+                  maxBarSize={22}
+                  radius={[2, 2, 0, 0]}
+                />
+              </BarChart>
+            </Ltr>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-xs text-muted">{t("oversight.overview.scoresNote")}</p>
+    </Panel>
+  );
+}
+
+function Participation({ data }: { data: OverviewView }) {
+  const { t, td } = useI18n();
+  const words = usePrivacyText();
+  const share = (r: OverviewView["bySport"][number]["share"]) => (r.kind === "value" ? r.pct : 0);
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Panel title={t("oversight.overview.bySport")}>
+        <ul className="space-y-3">
+          {data.bySport.map((row) => {
+            const name =
+              row.sport === null
+                ? t("oversight.overview.moreSports", { count: row.moreSports ?? 0 })
+                : td(`oversight.sport.${row.sport}`, row.sport);
+            return (
+              <li
+                key={row.sport ?? "more"}
+                className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-3 text-sm"
+              >
+                <span className="truncate">{name}</span>
+                <DataBar
+                  label={t("oversight.overview.shareLabel", { name, share: words.rate(row.share) })}
+                  share={share(row.share) * 2.4}
+                />
+                <span className="flex items-center gap-2 whitespace-nowrap">
+                  <b className="font-semibold">
+                    <CountValue value={row.athletes} />
+                  </b>
+                  <span className="text-muted">
+                    <RateValue value={row.share} />
+                  </span>
+                  {row.growthPct ? (
+                    <span className="text-xs text-success">
+                      {t("oversight.overview.growth", { pct: row.growthPct })}
+                    </span>
+                  ) : null}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </Panel>
+      <Panel title={t("oversight.overview.byAge")}>
+        <ul className="space-y-3">
+          {data.byAge.map((row) => {
+            const name = t(`oversight.age.${row.band}`);
+            return (
+              <li
+                key={row.band}
+                className="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)_auto] items-center gap-3 text-sm"
+              >
+                <span>{name}</span>
+                <DataBar
+                  label={t("oversight.overview.shareLabel", { name, share: words.rate(row.share) })}
+                  share={share(row.share) * 2.4}
+                />
+                <span className="flex items-center gap-2 whitespace-nowrap">
+                  <b className="font-semibold">
+                    <CountValue value={row.athletes} />
+                  </b>
+                  <span className="text-muted">
+                    <RateValue value={row.share} />
+                  </span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="mt-4 grid grid-cols-2 gap-4 border-t border-separator pt-4">
+          <Stat
+            hint={<RateValue value={data.byGender.girlsShare} />}
+            label={t("oversight.overview.girls")}
+            value={<CountValue value={data.byGender.girls} />}
+          />
+          <Stat
+            hint={<RateValue value={data.byGender.boysShare} />}
+            label={t("oversight.overview.boys")}
+            value={<CountValue value={data.byGender.boys} />}
+          />
+        </div>
+        <p className="mt-3 text-xs text-muted">{t("oversight.privacy.note")}</p>
+      </Panel>
+    </div>
+  );
+}
+
+function Safety({ data }: { data: OverviewView }) {
+  const { t } = useI18n();
+  const { n } = useFmt();
+  const s = data.safety;
+  return (
+    <Panel title={t("oversight.overview.safety")}>
+      <p className="mb-4 rounded-md bg-surface-secondary px-3 py-2 text-sm">
+        {t("oversight.safeguarding.notice")}
+      </p>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-3">
+        <Stat
+          hint={t("oversight.overview.incidentsHint", {
+            injury: n(s.incidents.injury),
+            illness: n(s.incidents.illness),
+            behaviour: n(s.incidents.behaviour),
+            nearMiss: n(s.incidents.nearMiss),
+          })}
+          label={t("oversight.overview.incidents")}
+          value={n(s.incidents.total)}
+        />
+        <Stat
+          hint={t("oversight.overview.signedOffHint", { total: n(s.incidents.total) })}
+          label={t("oversight.overview.signedOff")}
+          value={<RateValue value={s.signedOffInTime} />}
+        />
+        <Stat
+          hint={t("oversight.overview.ratioHint", { count: s.reportingAcademies })}
+          label={t("oversight.wall.withinRatio")}
+          value={<RateValue value={s.sessionsWithinRatio} />}
+        />
+        <Stat
+          hint={t("oversight.wall.last30")}
+          label={t("oversight.wall.concerns")}
+          value={n(s.concernsRaised30Days)}
+        />
+        <Stat
+          hint={
+            s.triagedOnTime.kind === "value"
+              ? t("oversight.wall.triagedHint", { base: n(s.triagedOnTime.base) })
+              : null
+          }
+          label={t("oversight.wall.triaged")}
+          value={<RateValue value={s.triagedOnTime} />}
+        />
+        <Stat
+          hint={s.referrals.allWithinTime ? t("oversight.overview.referralsHint") : null}
+          label={t("oversight.overview.referrals")}
+          value={n(s.referrals.made)}
+        />
+      </div>
+      <p className="mt-4 text-xs text-muted">
+        {t("oversight.overview.safetyFoot", {
+          alerts: s.emergencyAlertsToday,
+          withLead: n(s.academiesWithLead.withLead),
+          total: n(s.academiesWithLead.of),
+        })}
+      </p>
+    </Panel>
+  );
+}
+
+function Work({ data }: { data: OverviewView }) {
+  const { t } = useI18n();
+  const { n, list } = useFmt();
+  const names = useNames();
+  const i = data.inspections;
+  const c = data.cases;
+  return (
+    <Panel title={t("oversight.overview.inspections")}>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-3">
+        <Stat
+          hint={t("oversight.overview.inspectionsHint", {
+            done: n(i.done),
+            today: n(i.today),
+            unannounced: n(i.unannounced),
+          })}
+          label={t("oversight.overview.inspectionsMonth")}
+          value={n(i.thisMonth)}
+        />
+        <Stat
+          hint={t("oversight.overview.findingsHint", {
+            academies: n(i.openFindings.academies),
+            critical: n(i.openFindings.critical),
+            major: n(i.openFindings.major),
+            minor: n(i.openFindings.minor),
+          })}
+          label={t("oversight.wall.findings")}
+          value={n(i.openFindings.total)}
+        />
+        <Stat
+          hint={list(
+            i.correctiveOverdue.byOffice
+              .filter((o) => o.count > 0)
+              .map((o) => `${names.office(o.officeId)} ${n(o.count)}`),
+          )}
+          label={t("oversight.overview.corrective")}
+          value={n(i.correctiveOverdue.total)}
+        />
+      </div>
+      <div className="mt-5 border-t border-separator pt-4">
+        <p className="mb-3 font-semibold">
+          {t("oversight.overview.casesOpen", { count: n(c.open) })}
+        </p>
+        <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <li>
+            {t("oversight.case.step.notice")} <b className="font-semibold">{n(c.notice)}</b>
+          </li>
+          <li>
+            {t("oversight.case.step.warning")} <b className="font-semibold">{n(c.warning)}</b>
+          </li>
+          <li>
+            {t("oversight.case.step.fineReference")}{" "}
+            <b className="font-semibold">{n(c.fineReference)}</b>
+          </li>
+          <li>
+            {t("oversight.case.step.measure")} <b className="font-semibold">{n(c.measure)}</b>
+          </li>
+        </ul>
+        <p className="mt-2 text-xs text-muted">
+          {t("oversight.wall.casesHint", { appeals: c.appeals })}
+        </p>
+      </div>
+    </Panel>
+  );
+}
+
+function Trend({ data }: { data: OverviewView }) {
+  const { t } = useI18n();
+  const { month } = useFmt();
+  const pack = data.trend.find((p) => p.packChange);
+  return (
+    <Panel title={t("oversight.overview.trend")}>
+      <Ltr>
+        <AreaChart
+          aria-label={t("oversight.overview.trend")}
+          data={data.trend.map((p) => ({ month: month(p.month), median: p.median }))}
+          height={200}
+        >
+          <AreaChart.Grid vertical={false} />
+          <AreaChart.XAxis dataKey="month" minTickGap={16} tickMargin={8} />
+          <AreaChart.YAxis domain={[40, 100]} width={36} />
+          <AreaChart.Area
+            dataKey="median"
+            dot
+            fill="transparent"
+            isAnimationActive={false}
+            name={t("oversight.overview.median")}
+            stroke="var(--brand-mark)"
+            strokeWidth={2}
+            type="monotone"
+          />
+          <AreaChart.Tooltip content={<AreaChart.TooltipContent />} />
+        </AreaChart>
+      </Ltr>
+      <p className="mt-3 text-xs text-muted">
+        {pack
+          ? t("oversight.overview.trendPack", {
+              version: pack.packChange ?? "",
+              month: month(pack.month),
+            })
+          : t("oversight.overview.trendNote")}
+      </p>
+    </Panel>
+  );
+}
+
+export function OverviewScreen({ session }: { session: OversightSession }) {
+  const { t, text } = useI18n();
+  const { date } = useFmt();
+  const names = useNames();
+  const [period, setPeriod] = useState<OverviewPeriod>("30d");
+  const [scope, setScope] = useState(ALL);
+  const overview = useOverview({ period, ...(scope === ALL ? {} : { scope }) });
+  const offices = session.profile.organisation.offices.filter(
+    (o) => session.reach.all || session.reach.officeIds.includes(o.id),
+  );
+  const data = overview.data;
+  return (
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <h1 className="type-page-title">{t("oversight.overview.title")}</h1>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+            {data ? (
+              <>
+                <span>
+                  {t("oversight.overview.range", {
+                    from: date(data.period.from),
+                    to: date(data.period.to),
+                    scope: data.scope ? names.scope(data.scope) : t("oversight.scope.all"),
+                  })}
+                </span>
+                <AsOfLine at={data.asOf.at} />
+              </>
+            ) : null}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Segment
+            aria-label={t("oversight.overview.period")}
+            selectedKey={period}
+            size="sm"
+            onSelectionChange={(key) => setPeriod(key as OverviewPeriod)}
+          >
+            {PERIODS.map((p) => (
+              <Segment.Item key={p} id={p}>
+                {t(`oversight.period.${p}`)}
+              </Segment.Item>
+            ))}
+          </Segment>
+          {offices.length > 1 ? (
+            <Segment
+              aria-label={t("oversight.scope.label")}
+              selectedKey={scope}
+              size="sm"
+              onSelectionChange={(key) => setScope(String(key))}
+            >
+              <Segment.Item id={ALL}>{t("oversight.scope.all")}</Segment.Item>
+              {offices.map((o) => (
+                <Segment.Item key={o.id} id={o.id}>
+                  {text(o.name)}
+                </Segment.Item>
+              ))}
+            </Segment>
+          ) : null}
+        </div>
+      </header>
+      <QueryState query={overview} rows={10}>
+        {(d) => (
+          <div className="space-y-4">
+            <Kpis data={d} />
+            {d.brief ? <Brief brief={d.brief} /> : null}
+            <div className="grid gap-4 lg:grid-cols-2">
+              <Bands data={d} />
+              <Expiring data={d} />
+            </div>
+            <ScoresByOffice data={d} />
+            <Participation data={d} />
+            <div className="grid gap-4 lg:grid-cols-2">
+              <Safety data={d} />
+              <Work data={d} />
+            </div>
+            <Trend data={d} />
+          </div>
+        )}
+      </QueryState>
+    </div>
+  );
+}

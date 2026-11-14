@@ -1,0 +1,152 @@
+import type { OversightSession } from "@academorix/oversight-api";
+import {
+  OversightApiProvider,
+  useSession,
+  useSignInContext,
+} from "@academorix/oversight-api/react";
+import { Toast } from "@heroui/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { lazy, Suspense, type ReactNode } from "react";
+import { createBrowserRouter, Navigate, Outlet, RouterProvider } from "react-router";
+
+import { AppShell } from "./components/app-shell";
+import { BetaStrip } from "./components/beta-strip";
+import { LoadError, Loading } from "./components/kit";
+import { api } from "./lib/backend";
+import { BrandProvider } from "./lib/brand";
+import { OversightI18n } from "./lib/i18n";
+import { homeFor, NAV_ITEMS } from "./lib/nav";
+import { useSessionContext } from "./lib/session";
+import { NotInBetaScreen } from "./screens/not-in-beta";
+import { SignInScreen } from "./screens/sign-in";
+
+// Each section is its own chunk, so the sign-in page loads without the charts and the map.
+const CommandCentreScreen = lazy(async () => ({
+  default: (await import("./screens/command-centre")).CommandCentreScreen,
+}));
+const WallScreen = lazy(async () => ({
+  default: (await import("./screens/command-centre")).WallScreen,
+}));
+const OverviewScreen = lazy(async () => ({
+  default: (await import("./screens/overview")).OverviewScreen,
+}));
+
+/*
+ * Academorix Oversight. The host's authority and its jurisdiction profile come first (public),
+ * and with them the brand, the languages and the words. Then the session: signed out, any address
+ * shows the sign-in in place, so a deep link survives it; signed in, the shell wraps the sections
+ * the server granted. The wall is the one signed-in screen outside the shell.
+ */
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { refetchOnWindowFocus: false } },
+});
+
+/** The authority's look and words around everything, as soon as the host's profile is known. */
+function Host({ children }: { children: ReactNode }) {
+  const context = useSignInContext();
+  return (
+    <BrandProvider brand={context.data?.authority.brand ?? null}>
+      <OversightI18n profile={context.data?.profile ?? null}>{children}</OversightI18n>
+    </BrandProvider>
+  );
+}
+
+function Splash({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-screen flex-col">
+      <BetaStrip />
+      <div className="mx-auto w-full max-w-xl flex-1 px-6 py-16">{children}</div>
+    </div>
+  );
+}
+
+/** Signed out: the sign-in. Signed in: the session, handed to every screen below. */
+function Gate() {
+  const context = useSignInContext();
+  const session = useSession();
+  if (context.isError || session.isError)
+    return (
+      <Splash>
+        <LoadError
+          onRetry={() => {
+            void context.refetch();
+            void session.refetch();
+          }}
+        />
+      </Splash>
+    );
+  if (!context.data || session.isPending)
+    return (
+      <Splash>
+        <Loading rows={4} />
+      </Splash>
+    );
+  if (!session.data) return <SignInScreen context={context.data} />;
+  return <Outlet context={session.data} />;
+}
+
+function InShell() {
+  const session = useSessionContext();
+  return (
+    <AppShell session={session}>
+      <Outlet context={session} />
+    </AppShell>
+  );
+}
+
+/** A section's screen, or the first section the official may open when this one is not theirs. */
+function Section({
+  section,
+  children,
+}: {
+  section: OversightSession["can"]["sections"][number];
+  children: (session: OversightSession) => ReactNode;
+}) {
+  const session = useSessionContext();
+  if (!session.can.sections.includes(section)) {
+    const home = homeFor(session.can.sections);
+    const mine = NAV_ITEMS.find((i) => i.section === section)?.to;
+    return home === mine ? <NotInBetaScreen /> : <Navigate replace to={home} />;
+  }
+  return <Suspense fallback={<Loading rows={8} />}>{children(session)}</Suspense>;
+}
+
+const router = createBrowserRouter([
+  {
+    element: <Gate />,
+    children: [
+      {
+        path: "/wall",
+        element: <Section section="wall">{(s) => <WallScreen session={s} />}</Section>,
+      },
+      {
+        element: <InShell />,
+        children: [
+          {
+            index: true,
+            element: <Section section="wall">{(s) => <CommandCentreScreen session={s} />}</Section>,
+          },
+          {
+            path: "/overview",
+            element: <Section section="overview">{(s) => <OverviewScreen session={s} />}</Section>,
+          },
+          { path: "*", element: <NotInBetaScreen /> },
+        ],
+      },
+    ],
+  },
+]);
+
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <OversightApiProvider client={api}>
+        <Host>
+          <RouterProvider router={router} />
+          <Toast.Provider placement="bottom end" />
+        </Host>
+      </OversightApiProvider>
+    </QueryClientProvider>
+  );
+}

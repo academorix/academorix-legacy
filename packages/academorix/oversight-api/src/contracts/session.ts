@@ -1,0 +1,236 @@
+import type {
+  AdminArea,
+  AdminLevel,
+  Idempotent,
+  IsoDateTime,
+  LngLat,
+  LocalizedText,
+  Office,
+  SportKey,
+} from "./common";
+
+/*
+ * SESSION domain. The authority, the official, their reach and what they may do come from the
+ * session and nowhere else: no request of this contract carries an authority id, a role, or an
+ * area as an identity. A record outside the official's reach answers `not_found` (no existence
+ * leak), as AGENTS.md rule 10 says for tenants.
+ *
+ * Oversight runs for any jurisdiction. Nothing here names a country, a kind of area, a national
+ * identity scheme, a currency or an emergency number: each authority brings them in its
+ * `JurisdictionProfile`, and screens read wording and structure from it (the academy product's
+ * sport-agnostic rule, applied to places and law).
+ */
+
+export type OfficialRole =
+  | "chairman"
+  | "head_of_licensing"
+  | "inspector"
+  | "safeguarding_lead"
+  | "analyst"
+  | "technical_director"
+  | "call_centre"
+  | "auditor";
+
+/**
+ * Which word the authority's law uses for each idea. The words themselves (with their forms, in
+ * every language) are in the catalogue under `oversight.term.<term>.<choice>.*`; a screen reads
+ * them through the terms hook and never writes one of these words itself.
+ */
+export interface JurisdictionTerms {
+  licence: "licence" | "registration" | "accreditation";
+  inspection: "inspection" | "audit" | "visit";
+  case: "case" | "enforcement";
+  warning: "warning" | "formal_notice";
+  /** The band words: "Meets standards / Improving / Below standard" or the compliance set. */
+  bands: "standards" | "compliance";
+}
+
+/** An authority's own word for a term, when none of the presets is it. It wins over the preset. */
+export interface TermOverride {
+  one: LocalizedText;
+  many: LocalizedText;
+}
+
+export interface SignInMethod {
+  /** The provider's key in the authority's configuration. */
+  key: string;
+  kind: "national_id" | "saml" | "oidc" | "passkey";
+  /** The provider's own name, as the authority wants it on the button. */
+  label: LocalizedText;
+}
+
+export interface JurisdictionProfile {
+  /** ISO 3166-1 alpha-2. */
+  country: string;
+  /** The levels of the jurisdiction's geography, widest first. */
+  levels: readonly AdminLevel[];
+  /** Every area of the jurisdiction (public facts). Reach decides which ones carry figures. */
+  areas: readonly AdminArea[];
+  /** The authority's organisation: its word for a unit, and the units with the areas they cover. */
+  organisation: {
+    unitLabel: LocalizedText;
+    unitLabelPlural: LocalizedText;
+    offices: readonly Office[];
+  };
+  terms: JurisdictionTerms;
+  termOverrides?: Partial<Record<keyof JurisdictionTerms, TermOverride>>;
+  /** A count of children under this is never shown. Never below the product's own floor of 6. */
+  minCount: number;
+  /** A rate about children is shown only on a base of at least this. */
+  rateBase: number;
+  emergencyNumbers: readonly { number: string; label: LocalizedText }[];
+  signInMethods: readonly SignInMethod[];
+  /** Language tags the authority works in, the first being its default. */
+  languages: readonly string[];
+  /** `gregory` always; a second calendar (for example `islamic-umalqura`) where the authority uses one. */
+  calendars: readonly string[];
+  /** IANA time zone of the authority's clock. */
+  timeZone: string;
+  /** ISO 4217 code for fine references. */
+  fineCurrency: string;
+  /** Where the authority's data is kept. */
+  dataRegion: { key: string; label: LocalizedText };
+  map: { centre: LngLat; zoom: number };
+  sports: readonly SportKey[] | "all";
+  ages: { from: number; to: number };
+}
+
+/** The authority's own look (white label). Values only; the app turns them into tokens. */
+export interface AuthorityBrand {
+  /** The brand colour as `#rrggbb`. The theming package derives every token from it. */
+  colour: string;
+  /** Initials for the authority's tile. An authority never has a seal or a logo image here. */
+  markInitials: string;
+  /** The heading typeface, from the allowed list (each has a Latin and an Arabic face). */
+  headingFont: "academorix-display" | "geist" | "barlow";
+}
+
+export interface Authority {
+  id: string;
+  shortName: string;
+  name: LocalizedText;
+  brand: AuthorityBrand;
+  hosts: { officials: string; register: string; portal: string };
+}
+
+/** What the signed-in official may see: all of the jurisdiction, or chosen areas or sports. */
+export interface Reach {
+  /** True when the official sees the whole jurisdiction. */
+  all: boolean;
+  /** Offices the official works for (each brings its areas). Empty when `all`. */
+  officeIds: readonly string[];
+  /** Areas granted directly, at any level (an area includes everything under it). */
+  areaIds: readonly string[];
+  sports: readonly SportKey[] | "all";
+}
+
+export type OversightSection =
+  | "wall"
+  | "overview"
+  | "academies"
+  | "map"
+  | "alerts"
+  | "standards"
+  | "evidence"
+  | "inspections"
+  | "cases"
+  | "requests"
+  | "safeguarding"
+  | "participation"
+  | "reports"
+  | "assistant"
+  | "settings";
+
+/** The server's answers. A screen hides what is false and never works one out from the role. */
+export interface Capabilities {
+  /** Sections of the rail this official may open. */
+  sections: readonly OversightSection[];
+  viewSafeguardingByAcademy: boolean;
+  planInspections: boolean;
+  issueCaseSteps: boolean;
+  /** Second approval of fines and measures (four eyes). */
+  approveMeasures: boolean;
+  requestRecords: boolean;
+  approveRequests: boolean;
+  exportReports: boolean;
+  /** False when the authority has not agreed in writing to AI processing. */
+  useAssistant: boolean;
+  manageAlerts: boolean;
+}
+
+export interface SessionOfficial {
+  id: string;
+  name: LocalizedText;
+  initials: string;
+  role: OfficialRole;
+}
+
+export interface OversightSession {
+  authority: Authority;
+  profile: JurisdictionProfile;
+  official: SessionOfficial;
+  reach: Reach;
+  can: Capabilities;
+  /** `beta` shows the permanent "Beta preview · sample data" strip. */
+  environment: "beta" | "staging" | "production";
+  /** The server's clock, so "updated 2 min ago" never depends on the device. */
+  now: IsoDateTime;
+  /** Open counts for the rail's badges. `null` where the official may not see the queue. */
+  counts: {
+    alerts: { open: number; serious: number } | null;
+    evidence: number | null;
+    cases: number | null;
+    requests: number | null;
+  };
+}
+
+/** What the sign-in page shows before anyone is signed in (public facts of the host). */
+export interface SignInContext {
+  authority: Authority;
+  /** Languages, sign-in methods, emergency numbers and the rest are public facts of the host. */
+  profile: JurisdictionProfile;
+  environment: OversightSession["environment"];
+}
+
+export interface SessionApi {
+  /** The host's authority and its jurisdiction profile. Public. */
+  getSignInContext(): Promise<SignInContext>;
+  /** The signed-in official. `unauthenticated` when nobody is signed in. */
+  getSession(): Promise<OversightSession>;
+  /**
+   * Starts sign-in with one of the profile's methods. The real server answers with the identity
+   * provider's address; the demo adapter signs the sample official in and answers with none.
+   */
+  startSignIn(input: { method: string } & Idempotent): Promise<{ redirectUrl: string | null }>;
+  signOut(input: Idempotent): Promise<void>;
+}
+
+/*
+ * Demo extension. Present only on the fixture adapter (`api.demo`); the HTTP adapter has none, so
+ * production carries no way to pick an official or an authority from the client.
+ */
+
+export interface DemoOfficial extends SessionOfficial {
+  /** Reach in words for the picker. */
+  reachLabel: LocalizedText;
+}
+
+export interface DemoAuthority {
+  id: string;
+  shortName: string;
+  name: LocalizedText;
+  brand: AuthorityBrand;
+  /** True for the authority the demo is showing now. */
+  current: boolean;
+}
+
+export interface OversightDemoApi {
+  listDemoAuthorities(): Promise<readonly DemoAuthority[]>;
+  listDemoOfficials(): Promise<readonly DemoOfficial[]>;
+  /** Signs in as another sample official (the role switcher). */
+  signInAs(input: { officialId: string } & Idempotent): Promise<void>;
+  /** Shows the sample world as another invented authority: its brand, wording, areas and rules. */
+  switchAuthority(input: { authorityId: string } & Idempotent): Promise<void>;
+  /** Forgets every demo write (approvals, plans, steps) and signs out. */
+  resetDemoData(input: Idempotent): Promise<void>;
+}

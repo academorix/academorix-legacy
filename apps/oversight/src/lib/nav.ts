@@ -1,0 +1,67 @@
+import type { OversightSection } from "@academorix/oversight-api";
+
+import type { AppKey } from "./i18n";
+
+/*
+ * The rail (design canvas, part CcRail). One list: a section the server does not grant
+ * (`session.can.sections`) is not shown, and a section whose screen is not built yet is not
+ * listed here, so the rail never leads to a dead page. A new screen is one entry plus its route
+ * in `app.tsx`.
+ */
+
+export type NavIcon = "wall" | "overview";
+
+export interface NavItem {
+  section: OversightSection;
+  to: string;
+  labelKey: AppKey;
+  icon: NavIcon;
+  /** Which of the session's open counts shows as the item's badge. */
+  count?: "alerts" | "evidence" | "cases" | "requests";
+}
+
+export interface NavGroup {
+  id: string;
+  /** `null` for the first, unnamed group. */
+  labelKey: AppKey | null;
+  items: readonly NavItem[];
+}
+
+export const NAV: readonly NavGroup[] = [
+  {
+    id: "main",
+    labelKey: null,
+    items: [
+      { section: "wall", to: "/", labelKey: "oversight.nav.wall", icon: "wall" },
+      {
+        section: "overview",
+        to: "/overview",
+        labelKey: "oversight.nav.overview",
+        icon: "overview",
+      },
+    ],
+  },
+];
+
+export const NAV_ITEMS: readonly NavItem[] = NAV.flatMap((g) => g.items);
+
+/** The groups an official sees: only the sections the server granted. */
+export function visibleNav(sections: readonly OversightSection[]): NavGroup[] {
+  return NAV.map((g) => ({
+    ...g,
+    items: g.items.filter((i) => sections.includes(i.section)),
+  })).filter((g) => g.items.length > 0);
+}
+
+/** The item a path belongs to (the longest matching `to`). */
+export function locate(pathname: string): NavItem | null {
+  const hits = NAV_ITEMS.filter((i) =>
+    i.to === "/" ? pathname === "/" : pathname === i.to || pathname.startsWith(`${i.to}/`),
+  );
+  return hits.sort((a, b) => b.to.length - a.to.length)[0] ?? null;
+}
+
+/** Where an official lands: the first section they may open. */
+export function homeFor(sections: readonly OversightSection[]): string {
+  return NAV_ITEMS.find((i) => sections.includes(i.section))?.to ?? "/";
+}

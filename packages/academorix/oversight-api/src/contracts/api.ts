@@ -1,0 +1,31 @@
+import type { OverviewApi } from "./overview";
+import type { OversightDemoApi, SessionApi } from "./session";
+
+/** One switch per domain: `VITE_OVERSIGHT_DATA_<DOMAIN>=fixture|http`. */
+export const OVERSIGHT_DOMAINS = ["session", "overview"] as const;
+export type OversightDomain = (typeof OVERSIGHT_DOMAINS)[number];
+export type OversightDataSource = "fixture" | "http";
+
+/** Every read and write of the product. Screens reach it only through the `./react` hooks. */
+export interface OversightCalls extends SessionApi, OverviewApi {}
+
+export interface OversightApi extends OversightCalls {
+  /** The demo extension. `null` on a real server. */
+  readonly demo: OversightDemoApi | null;
+}
+
+/** The domain each call belongs to (which switch moves it to the real API). */
+export const OVERSIGHT_METHOD_DOMAINS = {
+  getSignInContext: "session",
+  getSession: "session",
+  startSignIn: "session",
+  signOut: "session",
+  getWall: "overview",
+  getOverview: "overview",
+} as const satisfies Record<keyof OversightCalls, OversightDomain>;
+
+/** Calls that change something: each carries an idempotency key. */
+export const OVERSIGHT_WRITES = [
+  "startSignIn",
+  "signOut",
+] as const satisfies readonly (keyof OversightCalls)[];

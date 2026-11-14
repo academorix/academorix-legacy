@@ -1,0 +1,128 @@
+import { useDemo, useSession, useSignOut } from "@academorix/oversight-api/react";
+import { ArrowRightFromSquare, ArrowRotateLeft, Sliders } from "@gravity-ui/icons";
+import { Button, Dropdown, Header, Label, Separator, toast } from "@heroui/react";
+import { useNavigate } from "react-router";
+
+import { useI18n } from "@/lib/i18n";
+
+/*
+ * The demo menu: sign in as another sample official (so the role-based hiding shows), show the
+ * sample world as the other invented authority (white label and jurisdiction), start the demo
+ * again, sign out. It exists only while the session comes from the fixture adapter; on a real
+ * server `useDemo().available` is false and this renders the sign-out button alone.
+ */
+export function DemoMenu() {
+  const { t, td, text } = useI18n();
+  const navigate = useNavigate();
+  const demo = useDemo();
+  const session = useSession();
+  const { signOut } = useSignOut();
+
+  const leave = () => void signOut().then(() => navigate("/"));
+
+  if (!demo.available) {
+    return (
+      <Button
+        aria-label={t("oversight.shell.signOut")}
+        isIconOnly
+        size="sm"
+        variant="ghost"
+        onPress={leave}
+      >
+        <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
+      </Button>
+    );
+  }
+
+  const failed = () => toast.danger(t("oversight.state.error.title"));
+  const currentAuthority = demo.authorities.find((a) => a.current)?.id;
+
+  return (
+    <Dropdown>
+      <Button size="sm" variant="secondary">
+        <Sliders aria-hidden className="size-4" />
+        {t("oversight.demo.menu")}
+      </Button>
+      <Dropdown.Popover className="min-w-72" placement="bottom end">
+        <Dropdown.Menu aria-label={t("oversight.demo.menu")}>
+          <Dropdown.Section
+            selectedKeys={new Set(session.data ? [session.data.official.id] : [])}
+            selectionMode="single"
+            onSelectionChange={(keys) => {
+              const officialId = keys === "all" ? undefined : [...keys][0];
+              if (typeof officialId !== "string" || officialId === session.data?.official.id)
+                return;
+              demo.signInAs.mutate(
+                { officialId },
+                { onSuccess: () => navigate("/"), onError: failed },
+              );
+            }}
+          >
+            <Header>{t("oversight.demo.signInAs")}</Header>
+            {demo.officials.map((o) => {
+              const role = td(`oversight.role.${o.role}`, o.role);
+              return (
+                <Dropdown.Item key={o.id} id={o.id} textValue={`${text(o.name)}, ${role}`}>
+                  <Dropdown.ItemIndicator />
+                  <div className="flex min-w-0 flex-col">
+                    <Label>{text(o.name)}</Label>
+                    <span className="truncate text-xs text-muted">
+                      {role} · {text(o.reachLabel)}
+                    </span>
+                  </div>
+                </Dropdown.Item>
+              );
+            })}
+          </Dropdown.Section>
+          <Separator />
+          <Dropdown.Section
+            selectedKeys={new Set(currentAuthority ? [currentAuthority] : [])}
+            selectionMode="single"
+            onSelectionChange={(keys) => {
+              const authorityId = keys === "all" ? undefined : [...keys][0];
+              if (typeof authorityId !== "string" || authorityId === currentAuthority) return;
+              demo.switchAuthority.mutate({ authorityId }, { onError: failed });
+            }}
+          >
+            <Header>{t("oversight.demo.authority")}</Header>
+            {demo.authorities.map((a) => (
+              <Dropdown.Item key={a.id} id={a.id} textValue={`${a.shortName}, ${text(a.name)}`}>
+                <Dropdown.ItemIndicator />
+                <div className="flex min-w-0 flex-col">
+                  <Label>{a.shortName}</Label>
+                  <span className="truncate text-xs text-muted">{text(a.name)}</span>
+                </div>
+              </Dropdown.Item>
+            ))}
+          </Dropdown.Section>
+          <Separator />
+          <Dropdown.Section>
+            <Dropdown.Item
+              id="reset"
+              textValue={t("oversight.demo.reset")}
+              onAction={() =>
+                demo.reset.mutate(
+                  {},
+                  {
+                    onSuccess: () => {
+                      toast.success(t("oversight.demo.resetDone"));
+                      navigate("/");
+                    },
+                    onError: failed,
+                  },
+                )
+              }
+            >
+              <ArrowRotateLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+              <Label>{t("oversight.demo.reset")}</Label>
+            </Dropdown.Item>
+            <Dropdown.Item id="sign-out" textValue={t("oversight.shell.signOut")} onAction={leave}>
+              <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
+              <Label>{t("oversight.shell.signOut")}</Label>
+            </Dropdown.Item>
+          </Dropdown.Section>
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
+  );
+}

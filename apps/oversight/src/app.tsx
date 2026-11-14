@@ -59,6 +59,9 @@ const RequestScreen = lazy(async () => ({
 const RequestViewScreen = lazy(async () => ({
   default: (await import("./screens/request-view")).RequestViewScreen,
 }));
+const AssistantScreen = lazy(async () => ({
+  default: (await import("./screens/assistant")).AssistantScreen,
+}));
 const MapScreen = lazy(async () => ({ default: (await import("./screens/map")).MapScreen }));
 const OverviewScreen = lazy(async () => ({
   default: (await import("./screens/overview")).OverviewScreen,
@@ -227,6 +230,12 @@ const router = createBrowserRouter([
             path: "/requests/:requestId/view",
             element: (
               <Section section="requests">{(s) => <RequestViewScreen session={s} />}</Section>
+            ),
+          },
+          {
+            path: "/assistant",
+            element: (
+              <Section section="assistant">{(s) => <AssistantScreen session={s} />}</Section>
             ),
           },
           { path: "*", element: <NotInBetaScreen /> },

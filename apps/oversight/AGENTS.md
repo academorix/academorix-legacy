@@ -42,4 +42,6 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 | --- | --- | --- |
 | Sample officials and academies | `@academorix/oversight-api/fixture` | invented; no real person, academy or authority |
 | Children | nowhere | counts only |
+| A shared record of a named record request (sample; a child is a reference such as `ATH-•••• 7731`, adults of the academy by name) | memory of the open `/requests/:id/view` screen only | never cached (`gcTime: 0`), never copied into other state, not printed; every opening is logged by the server |
+| Questions typed to the Assistant | memory of the open `/assistant` screen only | sent to `askAssistant`; gone when the screen closes |
 | Demo state, language, light or dark | browser `localStorage` (`academorix.oversight.*`) | fake ids and preferences only |

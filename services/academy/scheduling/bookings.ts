@@ -92,6 +92,12 @@ export interface SessionBookingWire {
   bookedAt: string;
   cancelledAt: string | null;
   cancelReason: string | null;
+  /**
+   * Billing day 1 (item 12): the booking is waiting for its payment (online pay as you go, held,
+   * not yet confirmed) — the invoice to pay and when the hold ends; null otherwise. Set on booking
+   * lists (`GET /events/:id/bookings`); absent on other answers.
+   */
+  waitingForPayment?: BookingPaymentDueWire | null;
 }
 
 /**
@@ -112,6 +118,8 @@ export interface BookingPaymentDueWire {
 /** `POST /events/:id/bookings`: the booking, and the payment it waits for (D4), if any. */
 export interface BookedSessionWire extends SessionBookingWire {
   paymentDue: BookingPaymentDueWire | null;
+  /** Item 7: a desk pay-as-you-go booking collected at the desk — the invoice to take now. */
+  invoiceToCollect: { invoiceId: string; amountMinor: number; currency: string } | null;
 }
 
 export interface SessionBookingsWire {
@@ -269,7 +277,7 @@ export const sessionBookings = api(
       const a = tenantCaller();
       fromPublicId("event", req.id);
       const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
+      const out = await withTenant(orm, a, async (em) => {
         const e = await em.findOne(
           EventRow,
           { id: req.id as never },
@@ -301,6 +309,20 @@ export const sessionBookings = api(
           can: { manage },
         };
       });
+      // Item 12: which of these bookings still wait for their payment (asked after the read).
+      const ids = out.bookings.map((b) => b.id);
+      const waiting =
+        ids.length && (await fundsBookings(a.tenantID).catch(() => false))
+          ? await commerce
+              .bookingsAwaitingPayment({ bookingIds: ids })
+              .then((r) => r.waiting)
+              .catch(() => [])
+          : [];
+      const byId = new Map(waiting.map(({ bookingId, ...due }) => [bookingId, due]));
+      return {
+        ...out,
+        bookings: out.bookings.map((b) => ({ ...b, waitingForPayment: byId.get(b.id) ?? null })),
+      };
     }),
 );
 
@@ -321,6 +343,15 @@ interface BookSessionRequest extends Idem {
    * `commerce_update_app_to_pay` ("Update the app to pay for this session").
    */
   clientCaps?: string[];
+  /**
+   * Staff only (billing day 1, item 7): book pay as you go FOR a family — `desk` collects now
+   * (the answer's `invoiceToCollect`: cash, card terminal or a card link), `arrival` when the child
+   * is marked present. With `payerUserId` (a guardian of the child); `desk` without one is a
+   * visitor paying on the spot.
+   */
+  paygCollect?: "desk" | "arrival";
+  /** Staff only: the paying guardian (usr_…) of a desk pay-as-you-go booking. */
+  payerUserId?: string;
 }
 
 /**
@@ -340,6 +371,7 @@ export const bookSession = api(
         { tenant: a.tenantID, op: "bookSession", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
+          let invoiceToCollect: BookedSessionWire["invoiceToCollect"] = null;
           const out = await withTenant(orm, a, async (em) => {
             const resumed = await em.findOne(
               SessionBookingRow,
@@ -443,18 +475,23 @@ export const bookSession = api(
             }
             await em.flush();
             // Units are held before the seat commits; a refusal (no sessions left) rolls it back.
+            const desk = manages(a, e);
             if (funded)
-              await commerce.reserveFunding({
-                bookingId: b.id,
-                athleteId: b.athleteId,
-                // The desk books on the lot payer's behalf; a family books as the payer.
-                payerUserId: manages(a, e) ? null : a.userID,
-                session: await fundingSession(em, a.tenantID, e),
-                paygAuthorized: req.paygAuthorized === true,
-                prefer: req.prefer ?? null,
-                promoCode: req.promoCode ?? null,
-                clientCaps: req.clientCaps ?? [],
-              });
+              invoiceToCollect = (
+                await commerce.reserveFunding({
+                  bookingId: b.id,
+                  athleteId: b.athleteId,
+                  // The desk books on the lot payer's behalf (or names the paying guardian for a desk
+                  // pay-as-you-go booking); a family books as the payer.
+                  payerUserId: desk ? (req.payerUserId ?? null) : a.userID,
+                  paygCollect: desk ? (req.paygCollect ?? null) : null,
+                  session: await fundingSession(em, a.tenantID, e),
+                  paygAuthorized: req.paygAuthorized === true,
+                  prefer: req.prefer ?? null,
+                  promoCode: req.promoCode ?? null,
+                  clientCaps: req.clientCaps ?? [],
+                })
+              ).invoiceToCollect;
             const names = await rosterNames(em, e.teamId, [b.athleteId]);
             return { b, e, names, created: true, funded, resumed: false };
           });
@@ -496,7 +533,7 @@ export const bookSession = api(
               idempotencyKey: req.idempotencyKey,
               dedupeKey: `session_booking.created:${out.b.id}`,
             });
-          return { ...bookingWire(out.b, out.names), paymentDue };
+          return { ...bookingWire(out.b, out.names), paymentDue, invoiceToCollect };
         },
       );
     }),
@@ -553,6 +590,16 @@ export interface BookingFundingQuoteWire {
   paygAvailable: boolean;
   /** When pay as you go is paid: `online` before the booking is confirmed, else later. */
   paygMode: "online" | "on_arrival" | "invoice_after";
+  /** Item 9: the pay-as-you-go price as the family sees it (VAT included and its part), or null. */
+  familyPrice: {
+    vatIncluded: boolean;
+    rateBps: number;
+    amountMinor: number;
+    netMinor: number;
+    vatMinor: number;
+    totalMinor: number;
+    currency: string;
+  } | null;
 }
 
 export interface SessionBookingQuoteWire {
@@ -570,6 +617,9 @@ interface QuoteRequest {
   promoCode?: string;
   /** What this app can do (B2): `pay_sheet` lets online pay as you go show as available. */
   clientCaps?: string[];
+  /** Staff only (item 7): quote a desk pay-as-you-go booking — how it is collected, and who pays. */
+  paygCollect?: "desk" | "arrival";
+  payerUserId?: string;
 }
 
 /**
@@ -600,9 +650,11 @@ export const sessionBookingQuote = api(
       });
       const seats = seatsWire(found.e, found.booked);
       if (!(await fundsBookings(a.tenantID))) return { funded: false, seats, quote: null };
+      const desk = manages(a, found.e);
       const quote = await commerce.quoteFunding({
         athleteId: req.athleteId,
-        payerUserId: manages(a, found.e) ? null : a.userID,
+        payerUserId: desk ? (req.payerUserId ?? null) : a.userID,
+        paygCollect: desk ? (req.paygCollect ?? null) : null,
         session: found.session,
         paygAuthorized: req.paygAuthorized === true,
         prefer: req.prefer ?? null,

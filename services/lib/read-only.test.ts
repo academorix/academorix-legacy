@@ -141,6 +141,7 @@ describe("SAFETY_ALWAYS", () => {
         "comms/messaging/api.ts reportMessage",
         "platform/files/api.ts completeUpload",
         "platform/files/api.ts requestUpload",
+        "platform/notifications/api.ts markNotifications",
         "platform/notifications/api.ts registerPushDevice",
         "platform/notifications/api.ts unregisterPushDevice",
       ].sort(),

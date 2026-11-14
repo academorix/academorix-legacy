@@ -303,6 +303,10 @@ export function priceForm(p: PriceInput): Record<string, string | number> {
   };
 }
 
+/** Checkout's line for a subscription anchored on the 1st: why the first charge is smaller. */
+export const FIRST_CHARGE_NOTE =
+  "Your first charge covers the days until the 1st of next month. After that the full price is charged on the 1st of each month.";
+
 export function checkoutSessionForm(p: CheckoutInput): Record<string, string | number | undefined> {
   return {
     mode: "subscription",
@@ -337,6 +341,8 @@ export function checkoutSessionForm(p: CheckoutInput): Record<string, string | n
           "subscription_data[billing_cycle_anchor_config][second]":
             BILLING_CYCLE_ANCHOR_CONFIG.second,
           "subscription_data[proration_behavior]": "create_prorations",
+          // Shown above Checkout's pay button, beside the prorated first charge (D19).
+          "custom_text[submit][message]": FIRST_CHARGE_NOTE,
         }
       : {}),
     "metadata[tenant_id]": p.tenantId,

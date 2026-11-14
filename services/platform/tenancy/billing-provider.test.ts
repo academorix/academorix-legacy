@@ -54,6 +54,8 @@ describe("checkoutSessionForm", () => {
       "subscription_data[billing_cycle_anchor_config][minute]": 0,
       "subscription_data[billing_cycle_anchor_config][second]": 0,
       "subscription_data[proration_behavior]": "create_prorations",
+      "custom_text[submit][message]":
+        "Your first charge covers the days until the 1st of next month. After that the full price is charged on the 1st of each month.",
     });
     // Never a fixed timestamp that a late completion could leave in the past.
     expect(f["subscription_data[billing_cycle_anchor]"]).toBeUndefined();
@@ -65,6 +67,7 @@ describe("checkoutSessionForm", () => {
     });
     expect(Object.keys(t).some((k) => k.includes("billing_cycle_anchor"))).toBe(false);
     expect(t["subscription_data[proration_behavior]"]).toBeUndefined();
+    expect(t["custom_text[submit][message]"]).toBeUndefined();
   });
 
   it("stamps price_book and billing_country on the Subscription for Radar", () => {

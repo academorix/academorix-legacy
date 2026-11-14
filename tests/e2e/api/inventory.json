@@ -100841,7 +100841,7 @@
      "objectKey"
     ]
    },
-   "source": "services/platform/files/video-upload.ts:165"
+   "source": "services/platform/files/video-upload.ts:169"
   },
   {
    "service": "files",
@@ -100897,7 +100897,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/video-upload.ts:215"
+   "source": "services/platform/files/video-upload.ts:219"
   },
   {
    "service": "files",
@@ -100944,7 +100944,7 @@
      "path"
     ]
    },
-   "source": "services/platform/files/video-upload.ts:249"
+   "source": "services/platform/files/video-upload.ts:253"
   },
   {
    "service": "files",
@@ -101103,7 +101103,7 @@
     ],
     "name": "VideoUploadWire"
    },
-   "source": "services/platform/files/video-upload.ts:87"
+   "source": "services/platform/files/video-upload.ts:91"
   },
   {
    "service": "finance",
@@ -255281,7 +255281,7 @@
     ],
     "name": "OperatorTicketWire"
    },
-   "source": "services/platform/support/tickets.ts:435"
+   "source": "services/platform/support/tickets.ts:440"
   },
   {
    "service": "support",
@@ -256041,7 +256041,7 @@
      "ended"
     ]
    },
-   "source": "services/platform/support/operator.ts:590"
+   "source": "services/platform/support/operator.ts:620"
   },
   {
    "service": "support",
@@ -256920,6 +256920,41 @@
          "version",
          "currency"
         ]
+       },
+       "prices": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "plan": {
+           "type": "string"
+          },
+          "interval": {
+           "type": "string",
+           "enum": [
+            "month",
+            "year"
+           ]
+          },
+          "amountMinor": {
+           "type": "number",
+           "nullable": true
+          },
+          "currency": {
+           "type": "string"
+          },
+          "held": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "plan",
+          "interval",
+          "amountMinor",
+          "currency",
+          "held"
+         ]
+        }
        }
       },
       "required": [
@@ -256933,7 +256968,8 @@
        "entitlements",
        "billingStatus",
        "offer",
-       "pricing"
+       "pricing",
+       "prices"
       ],
       "name": "AcademyPlanWire"
      },
@@ -258657,6 +258693,41 @@
        "version",
        "currency"
       ]
+     },
+     "prices": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "plan": {
+         "type": "string"
+        },
+        "interval": {
+         "type": "string",
+         "enum": [
+          "month",
+          "year"
+         ]
+        },
+        "amountMinor": {
+         "type": "number",
+         "nullable": true
+        },
+        "currency": {
+         "type": "string"
+        },
+        "held": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "plan",
+        "interval",
+        "amountMinor",
+        "currency",
+        "held"
+       ]
+      }
      }
     },
     "required": [
@@ -258670,11 +258741,12 @@
      "entitlements",
      "billingStatus",
      "offer",
-     "pricing"
+     "pricing",
+     "prices"
     ],
     "name": "AcademyPlanWire"
    },
-   "source": "services/platform/tenancy/plans.ts:513"
+   "source": "services/platform/tenancy/plans.ts:612"
   },
   {
    "service": "tenancy",
@@ -260753,7 +260825,7 @@
      "checked"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:598"
+   "source": "services/platform/tenancy/domains.ts:606"
   },
   {
    "service": "tenancy",
@@ -260792,7 +260864,7 @@
      "tenantId"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:588"
+   "source": "services/platform/tenancy/domains.ts:596"
   },
   {
    "service": "tenancy",
@@ -262071,14 +262143,19 @@
      "status": {
       "type": "string",
       "nullable": true
+     },
+     "pinnedVersion": {
+      "type": "number",
+      "nullable": true
      }
     },
     "required": [
      "plan",
-     "status"
+     "status",
+     "pinnedVersion"
     ]
    },
-   "source": "services/platform/tenancy/plans.ts:416"
+   "source": "services/platform/tenancy/plans.ts:502"
   },
   {
    "service": "tenancy",
@@ -262122,7 +262199,7 @@
      "readOnly"
     ]
    },
-   "source": "services/platform/tenancy/plans.ts:431"
+   "source": "services/platform/tenancy/plans.ts:530"
   },
   {
    "service": "tenancy",
@@ -262182,7 +262259,7 @@
      "plan"
     ]
    },
-   "source": "services/platform/tenancy/plans.ts:469"
+   "source": "services/platform/tenancy/plans.ts:568"
   },
   {
    "service": "tenancy",
@@ -265419,7 +265496,7 @@
      "expired"
     ]
    },
-   "source": "services/platform/tenancy/plans.ts:560"
+   "source": "services/platform/tenancy/plans.ts:659"
   },
   {
    "service": "tenancy",
@@ -265447,7 +265524,7 @@
      "remaining"
     ]
    },
-   "source": "services/platform/tenancy/video-top-ups.ts:261"
+   "source": "services/platform/tenancy/video-top-ups.ts:265"
   },
   {
    "service": "tenancy",
@@ -265485,7 +265562,7 @@
      "refunded"
     ]
    },
-   "source": "services/platform/tenancy/video-top-ups.ts:327"
+   "source": "services/platform/tenancy/video-top-ups.ts:331"
   },
   {
    "service": "tenancy",
@@ -265532,7 +265609,7 @@
      "spent"
     ]
    },
-   "source": "services/platform/tenancy/video-top-ups.ts:277"
+   "source": "services/platform/tenancy/video-top-ups.ts:281"
   },
   {
    "service": "tenancy",
@@ -266552,6 +266629,41 @@
          "version",
          "currency"
         ]
+       },
+       "prices": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "plan": {
+           "type": "string"
+          },
+          "interval": {
+           "type": "string",
+           "enum": [
+            "month",
+            "year"
+           ]
+          },
+          "amountMinor": {
+           "type": "number",
+           "nullable": true
+          },
+          "currency": {
+           "type": "string"
+          },
+          "held": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "plan",
+          "interval",
+          "amountMinor",
+          "currency",
+          "held"
+         ]
+        }
        }
       },
       "required": [
@@ -266565,7 +266677,8 @@
        "entitlements",
        "billingStatus",
        "offer",
-       "pricing"
+       "pricing",
+       "prices"
       ],
       "name": "AcademyPlanWire"
      },
@@ -268556,6 +268669,41 @@
          "version",
          "currency"
         ]
+       },
+       "prices": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "plan": {
+           "type": "string"
+          },
+          "interval": {
+           "type": "string",
+           "enum": [
+            "month",
+            "year"
+           ]
+          },
+          "amountMinor": {
+           "type": "number",
+           "nullable": true
+          },
+          "currency": {
+           "type": "string"
+          },
+          "held": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "plan",
+          "interval",
+          "amountMinor",
+          "currency",
+          "held"
+         ]
+        }
        }
       },
       "required": [
@@ -268569,7 +268717,8 @@
        "entitlements",
        "billingStatus",
        "offer",
-       "pricing"
+       "pricing",
+       "prices"
       ],
       "name": "AcademyPlanWire"
      },
@@ -269347,7 +269496,7 @@
      "url"
     ]
    },
-   "source": "services/platform/tenancy/billing.ts:539"
+   "source": "services/platform/tenancy/billing.ts:577"
   },
   {
    "service": "tenancy",
@@ -269859,6 +270008,41 @@
          "version",
          "currency"
         ]
+       },
+       "prices": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "plan": {
+           "type": "string"
+          },
+          "interval": {
+           "type": "string",
+           "enum": [
+            "month",
+            "year"
+           ]
+          },
+          "amountMinor": {
+           "type": "number",
+           "nullable": true
+          },
+          "currency": {
+           "type": "string"
+          },
+          "held": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "plan",
+          "interval",
+          "amountMinor",
+          "currency",
+          "held"
+         ]
+        }
        }
       },
       "required": [
@@ -269872,7 +270056,8 @@
        "entitlements",
        "billingStatus",
        "offer",
-       "pricing"
+       "pricing",
+       "prices"
       ],
       "name": "AcademyPlanWire"
      }
@@ -269884,7 +270069,7 @@
     ],
     "name": "SubscribeResponse"
    },
-   "source": "services/platform/tenancy/billing.ts:251"
+   "source": "services/platform/tenancy/billing.ts:258"
   },
   {
    "service": "tenancy",
@@ -270008,7 +270193,7 @@
     ],
     "name": "BuyVideoTopUpResponse"
    },
-   "source": "services/platform/tenancy/video-top-ups.ts:174"
+   "source": "services/platform/tenancy/video-top-ups.ts:178"
   },
   {
    "service": "tenancy",
@@ -270267,7 +270452,7 @@
     ],
     "name": "AcademyBillingWire"
    },
-   "source": "services/platform/tenancy/billing.ts:150"
+   "source": "services/platform/tenancy/billing.ts:157"
   },
   {
    "service": "tenancy",
@@ -271659,7 +271844,7 @@
     ],
     "name": "CustomDomainView"
    },
-   "source": "services/platform/tenancy/domains.ts:469"
+   "source": "services/platform/tenancy/domains.ts:477"
   },
   {
    "service": "tenancy",
@@ -271708,7 +271893,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/tenancy/domains.ts:507"
+   "source": "services/platform/tenancy/domains.ts:515"
   },
   {
    "service": "tenancy",
@@ -272702,6 +272887,41 @@
        "version",
        "currency"
       ]
+     },
+     "prices": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "plan": {
+         "type": "string"
+        },
+        "interval": {
+         "type": "string",
+         "enum": [
+          "month",
+          "year"
+         ]
+        },
+        "amountMinor": {
+         "type": "number",
+         "nullable": true
+        },
+        "currency": {
+         "type": "string"
+        },
+        "held": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "plan",
+        "interval",
+        "amountMinor",
+        "currency",
+        "held"
+       ]
+      }
      }
     },
     "required": [
@@ -272715,11 +272935,12 @@
      "entitlements",
      "billingStatus",
      "offer",
-     "pricing"
+     "pricing",
+     "prices"
     ],
     "name": "AcademyPlanWire"
    },
-   "source": "services/platform/tenancy/plans.ts:344"
+   "source": "services/platform/tenancy/plans.ts:430"
   },
   {
    "service": "tenancy",
@@ -272937,6 +273158,41 @@
        "version",
        "currency"
       ]
+     },
+     "prices": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "plan": {
+         "type": "string"
+        },
+        "interval": {
+         "type": "string",
+         "enum": [
+          "month",
+          "year"
+         ]
+        },
+        "amountMinor": {
+         "type": "number",
+         "nullable": true
+        },
+        "currency": {
+         "type": "string"
+        },
+        "held": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "plan",
+        "interval",
+        "amountMinor",
+        "currency",
+        "held"
+       ]
+      }
      }
     },
     "required": [
@@ -272951,11 +273207,12 @@
      "entitlements",
      "billingStatus",
      "offer",
-     "pricing"
+     "pricing",
+     "prices"
     ],
     "name": "AcademyPlanForCaller"
    },
-   "source": "services/platform/tenancy/plans.ts:319"
+   "source": "services/platform/tenancy/plans.ts:405"
   },
   {
    "service": "tenancy",
@@ -280934,7 +281191,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/tenancy/billing.ts:847"
+   "source": "services/platform/tenancy/billing.ts:887"
   },
   {
    "service": "verification",

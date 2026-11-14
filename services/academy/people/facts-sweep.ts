@@ -14,6 +14,7 @@ import { athletesOwingFacts, publishAthleteUpdated, tenantsOwingFacts } from "./
  */
 
 const BATCH = 200;
+const MAX_PAGES = 25;
 
 /** Internal: republish every athlete whose snapshot is owed (the cron job's endpoint). */
 export const sweepOwedFacts = api(
@@ -23,16 +24,25 @@ export const sweepOwedFacts = api(
       let republished = 0;
       let failed = 0;
       for (const tenantId of await tenantsOwingFacts(BATCH)) {
-        for (const athleteId of await athletesOwingFacts(tenantId, BATCH)) {
-          try {
-            await publishAthleteUpdated(tenantId, athleteId);
-            republished++;
-          } catch (e) {
-            failed++;
-            error("athlete facts republish failed", {
-              athleteId,
-              reason: e instanceof Error ? e.message : String(e),
-            });
+        // A row that keeps failing is skipped for the rest of this run, so it can't starve the
+        // others (the next run tries it again). Pages until nothing but failures is left.
+        const skip: string[] = [];
+        for (let page = 0; page < MAX_PAGES; page++) {
+          const batch = await athletesOwingFacts(tenantId, BATCH, skip);
+          if (batch.length === 0) break;
+          for (const athleteId of batch) {
+            try {
+              await publishAthleteUpdated(tenantId, athleteId);
+              republished++;
+            } catch (e) {
+              failed++;
+              skip.push(athleteId);
+              // Ids and the error class only: never a name, a consent value or a message.
+              error("athlete facts republish failed", {
+                athleteId,
+                errorClass: e instanceof Error ? e.constructor.name : typeof e,
+              });
+            }
           }
         }
       }

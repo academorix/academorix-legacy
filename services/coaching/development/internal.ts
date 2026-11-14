@@ -145,7 +145,7 @@ export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync):
       // deploy): never a grant, but a withdrawal always lands (fail closed).
       if (x.photoConsent !== false || !row.photoConsent) return false;
       row.photoConsent = false;
-      row.purgeOwed = true;
+      row.purgeOwedAt = new Date();
       row.updatedAt = new Date();
       await em.flush();
       return true;
@@ -165,7 +165,7 @@ export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync):
     });
     if (x.gender) row.gender = x.gender;
     if (x.photoConsent !== undefined) row.photoConsent = x.photoConsent;
-    if (x.photoConsent === false) row.purgeOwed = true;
+    if (x.photoConsent === false) row.purgeOwedAt = new Date();
     if (x.selfUserId !== undefined) row.selfUserId = (x.selfUserId ?? null) as never;
     if (x.status) row.status = x.status;
   } else

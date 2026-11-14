@@ -342,6 +342,13 @@ export interface AthleteFactWire {
   selfUserId: string | null;
   status: string;
   updatedAt: string;
+  /**
+   * The athlete's `facts_seq` (the `athlete-updated` ordering version), read BEFORE the data in
+   * the same transaction: the data is at least as new as the seq says, so a reader that stores
+   * it and orders by it never keeps an older state under a newer number (the event for a write
+   * that landed in between has a greater seq and applies after it).
+   */
+  factsSeq: number;
   /** The nodes of the athlete's active enrolments (their teams). */
   teamPaths: string[];
   /** The active enrolments themselves (id + team node), so a consumer can follow ends by id. */
@@ -359,6 +366,15 @@ export const athleteFacts = api(
     guard(async () => {
       const a = tenantCaller();
       return withTenant(await getOrm(), a, async (em) => {
+        // The versions first (see `factsSeq`), then the data.
+        const seqs = new Map(
+          (
+            (await em.execute(`SELECT id, facts_seq::text AS s FROM athletes LIMIT 5000`)) as {
+              id: string;
+              s: string;
+            }[]
+          ).map((r) => [toPublicId("athlete", r.id) as string, Number(r.s)]),
+        );
         const rows = await em.find(AthleteRow, {}, { filters: { scope: false }, limit: 5000 });
         const links = rows.length
           ? await em.find(GuardianLinkRow, {
@@ -401,6 +417,8 @@ export const athleteFacts = api(
               selfUserId: (x.userId as string | null) ?? null,
               status: x.status,
               updatedAt: x.updatedAt.toISOString(),
+              // Created after the versions were read: 0, so its own event (seq >= 1) applies.
+              factsSeq: seqs.get(x.id) ?? 0,
               teamPaths: [...(teamsOf.get(x.id) ?? [])],
               enrolments: enrolmentsOf.get(x.id) ?? [],
             };

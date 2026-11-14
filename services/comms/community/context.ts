@@ -17,6 +17,7 @@ import { people, safety, tenancy } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
 import { allowedOn } from "../../lib/relations";
+import { factsMode } from "./athlete-order";
 import { AthleteFactRow, BlockRow, ReportRow, RulesRow, type AthleteFact } from "./entities";
 import { communityOnForAcademy, requireCommunity } from "./gate";
 import { getOrm } from "./orm";
@@ -302,17 +303,27 @@ async function syncFactsOnce(em: Em, a: Caller): Promise<boolean> {
         ),
       ];
     }
-    if (cur && cur.updatedAt >= at) continue;
+    // Ordered by people's seq like an event (athlete-order.ts): a copy of an older state never
+    // replaces a newer one, an equal one only withdraws, and the seq is stored so a late older
+    // `athlete-updated` can't turn consent on over a copied row.
+    const mode = factsMode(cur ?? null, x.factsSeq, at);
+    if (cur && mode === "none") continue;
+    // A row an unversioned event wrote after people's read stays (the old clock rule).
+    if (cur && cur.sourceSeq === null && cur.updatedAt >= at) continue;
+    if (cur && mode === "withdraw") {
+      if (cur.photoConsent && !x.photoConsent) cur.photoConsent = false;
+      continue;
+    }
     const facts = {
       scopePath: x.scopePath,
       firstName: x.firstName,
       lastName: x.lastName,
       dateOfBirth: x.dateOfBirth,
-      // The copy has no version: over a versioned state it may withdraw, never grant.
-      photoConsent: cur?.sourceSeq != null ? cur.photoConsent && x.photoConsent : x.photoConsent,
+      photoConsent: x.photoConsent,
       selfUserId: x.selfUserId as never,
       status: x.status,
       updatedAt: at,
+      sourceSeq: x.factsSeq,
     };
     if (cur) Object.assign(cur, facts);
     else

@@ -6,13 +6,20 @@
 -- republishes what is still owed.
 --
 -- Marking published must not itself count as a data change: the trigger leaves the seq alone
--- when only `facts_published_seq` moves.
+-- when only `facts_published_seq` moves. The trigger function is replaced BEFORE the backfill,
+-- or the backfill's own UPDATE would raise every existing athlete's seq and leave them all owed.
 --
--- RLS: athletes keeps ENABLE + FORCE and its tenant policies; one column + a partial index;
--- facts_owed_tenants is global (tenant ids only).
+-- No marker table: the sweep finds the tenants with owed athletes from the partial index below
+-- through `athletes_owing_facts_tenants()`. (A trigger-written marker row waited on other
+-- transactions' uncommitted inserts, took part in lock cycles, and could be deleted while a
+-- writer's bump was uncommitted.)
+--
+-- RLS: athletes keeps ENABLE + FORCE and its tenant policies; one column + a partial index.
+-- The backfill runs under the migration bypass policy (as other backfills do), or it would
+-- touch no row.
+SELECT set_config('app.bypass_rls', 'on', false);
+
 ALTER TABLE athletes ADD COLUMN facts_published_seq bigint NOT NULL DEFAULT 0;
--- Existing athletes: nothing is owed (their subscribers hold what was published before).
-UPDATE athletes SET facts_published_seq = facts_seq;
 
 CREATE OR REPLACE FUNCTION athletes_facts_seq_bump() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -23,23 +30,26 @@ BEGIN
   RETURN NEW;
 END $$;
 
+-- Existing athletes: nothing is owed (their subscribers hold what was published before).
+UPDATE athletes SET facts_published_seq = facts_seq;
+
+SELECT set_config('app.bypass_rls', '', false);
+
 CREATE INDEX athletes_facts_owed_idx ON athletes (updated_at) WHERE facts_seq > facts_published_seq;
 
--- Which tenants have athletes owing a publish. Global by design (tenant ids only, like
--- sweep_schedule: no PII, no RLS), so the sweep can find them without a tenant context; it then
+-- Tenants (ids only) with at least one athlete whose snapshot is owed, oldest first. Reads under
+-- the bypass policy for this one statement and returns nothing but tenant ids; the sweep then
 -- visits each tenant under its own RLS context.
-CREATE TABLE facts_owed_tenants (
-  tenant_id uuid PRIMARY KEY,
-  since     timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE OR REPLACE FUNCTION athletes_facts_owed() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION athletes_owing_facts_tenants(max_rows integer) RETURNS SETOF uuid
+LANGUAGE plpgsql AS $$
+DECLARE
+  ids uuid[];
 BEGIN
-  IF NEW.facts_seq > NEW.facts_published_seq THEN
-    INSERT INTO facts_owed_tenants (tenant_id) VALUES (NEW.tenant_id) ON CONFLICT DO NOTHING;
-  END IF;
-  RETURN NULL;
+  PERFORM set_config('app.bypass_rls', 'on', true);
+  SELECT array_agg(t.tenant_id) INTO ids FROM (
+    SELECT tenant_id FROM athletes WHERE facts_seq > facts_published_seq
+     GROUP BY tenant_id ORDER BY min(updated_at) LIMIT max_rows
+  ) t;
+  PERFORM set_config('app.bypass_rls', '', true);
+  RETURN QUERY SELECT unnest(COALESCE(ids, ARRAY[]::uuid[]));
 END $$;
-CREATE TRIGGER athletes_facts_owed AFTER INSERT OR UPDATE ON athletes
-  FOR EACH ROW EXECUTE FUNCTION athletes_facts_owed();
-

@@ -71,17 +71,26 @@ async function purge(a: StoredAvatar, opts: CallOpts): Promise<void> {
  * Photo consent withdrawn: remove the athlete's avatar. Purge first, then the row, so a failure
  * part-way is retried on redelivery instead of orphaning files.
  */
-export async function withdrawCardAvatar(tenantId: string, athleteId: string): Promise<boolean> {
+export async function withdrawCardAvatar(
+  tenantId: string,
+  athleteId: string,
+  only?: { madeBefore: Date },
+): Promise<boolean> {
   const orm = await getOrm();
   const t = { tenantID: tenantId };
   const row = await withTenant(orm, t, (em) =>
     em.findOne(CardAvatarRow, { athleteId: athleteId as never }),
   );
   if (!row) return false;
+  // A purge still owed from an earlier withdrawal never takes an avatar made after it.
+  if (only && row.createdAt > only.madeBefore) return false;
   const system = authAs({ tenantID: tenantId, name: "Player avatars" });
   await purge(stored(row), { authData: system });
   await withTenant(orm, t, (em) =>
-    em.nativeDelete(CardAvatarRow, { athleteId: athleteId as never }),
+    em.nativeDelete(CardAvatarRow, {
+      athleteId: athleteId as never,
+      ...(only ? { createdAt: { $lte: only.madeBefore } } : {}),
+    }),
   );
   await recordAudit(system, tenantId, {
     action: "card_avatar.removed",

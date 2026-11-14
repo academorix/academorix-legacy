@@ -38,6 +38,7 @@ import {
   reconcileExternal,
   sendTakeDownNotices,
 } from "./external-records";
+import { factsMode } from "./athlete-order";
 import { hub } from "./fanout";
 import { lockFacts } from "./context";
 import { communityOnForAcademy, forgetTenant } from "./gate";
@@ -114,9 +115,11 @@ type AthleteFactsUpdate = Pick<
  *  - seq greater than the stored one: applied in full;
  *  - seq equal (a redelivery): never turns consent back on, only a "no" lands (fail closed);
  *  - seq smaller: ignored.
- * An unversioned message (an older people instance during a rolling deploy, the periodic re-read)
- * keeps the old clock rule, and once a versioned snapshot was applied it may never grant consent
- * over it (a "no" still lands).
+ * An unversioned message (an older people instance during a rolling deploy) keeps the old clock
+ * rule: one older than what is on file is ignored (even a "no"; the stored state is what the side
+ * effects follow, and a newer versioned "no" is already applied), a newer one is applied; and once
+ * a versioned snapshot was applied it may never grant consent over it. The periodic re-read and
+ * the first-use copy are versioned (they carry `athletes.facts_seq`, read with the data).
  *
  * Side effects (holding posts, dropping replays, taking down shared posts) follow the consent
  * that is STORED after the order check, not the one this message carries. A late withdrawal that
@@ -142,14 +145,7 @@ async function applyAthleteFacts(msg: AthleteFactsUpdate): Promise<{ held: numbe
     ]);
     const cur = await em.findOne(AthleteFactRow, { athleteId: msg.athleteId as never });
     const stored = cur?.sourceSeq ?? null;
-    let mode: "full" | "withdraw" | "none" = "full";
-    if (cur && msg.sourceSeq !== undefined) {
-      if (stored !== null && msg.sourceSeq < stored) mode = "none";
-      else if (stored !== null && msg.sourceSeq === stored) mode = "withdraw";
-    } else if (cur && stored !== null) {
-      // Unversioned over a versioned state: the clock rule, and never a grant.
-      mode = cur.updatedAt > at ? "none" : "full";
-    } else if (cur && cur.updatedAt > at) mode = "none";
+    const mode = factsMode(cur, msg.sourceSeq, at);
     noFacts = cur === null;
     if (cur && mode !== "full") {
       if (mode === "withdraw" && !msg.photoConsent && cur.photoConsent) {
@@ -655,8 +651,13 @@ export async function reconcileAthleteFacts(
   const { athletes } = await people.athleteFacts(system(tenantId));
   for (const x of athletes) {
     const f = by.get(x.athleteId);
-    if (!f || (f.photoConsent === x.photoConsent && f.status === x.status)) continue;
-    if (f.updatedAt > readAt) continue;
+    if (!f) continue;
+    // Ordered by people's seq, read with the data: an equal or older read changes nothing (and
+    // runs no side effect again); a greater one applies in full, a missed grant included. A row
+    // with no version yet is only touched when its consent or status differs.
+    if (f.sourceSeq !== null) {
+      if (x.factsSeq <= f.sourceSeq) continue;
+    } else if (f.photoConsent === x.photoConsent && f.status === x.status) continue;
     const r = await applyAthleteFacts({
       dedupeKey: `reconcile:athlete:${x.athleteId}:${x.photoConsent}:${x.status}:${readAt.getTime()}`,
       tenantId,
@@ -668,7 +669,7 @@ export async function reconcileAthleteFacts(
       photoConsent: x.photoConsent,
       selfUserId: x.selfUserId,
       status: x.status,
-      // The read's own time: an event published after it is newer and is kept.
+      sourceSeq: x.factsSeq,
       occurredAt: readAt.toISOString(),
     });
     out.applied++;

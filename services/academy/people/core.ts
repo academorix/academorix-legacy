@@ -626,34 +626,36 @@ export async function retryOnDeadlock<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Tenants with athletes whose snapshot is owed (global table of tenant ids; oldest first). */
+/**
+ * Tenants with athletes whose snapshot is owed (ids only, oldest first), found through the partial
+ * index by `athletes_owing_facts_tenants()` (migration 18): no marker table to keep in step.
+ */
 export async function tenantsOwingFacts(limit: number): Promise<string[]> {
   const rows = await withGlobal(await getOrm(), (em) =>
-    em.execute<{ tenant_id: string }[]>(
-      `SELECT tenant_id FROM facts_owed_tenants ORDER BY since LIMIT ?`,
+    em.execute<{ athletes_owing_facts_tenants: string }[]>(
+      `SELECT athletes_owing_facts_tenants(?::int)`,
       [limit],
     ),
   );
-  return rows.map((r) => toPublicId("tenant", r.tenant_id));
+  return rows.map((r) => toPublicId("tenant", r.athletes_owing_facts_tenants) as string);
 }
 
 /**
  * Athletes of one tenant whose snapshot is owed (a committed change nobody published yet: a
- * crash or a failing step between commit and publish, a half-done scope rebase). When none is
- * left the tenant leaves the global list.
+ * crash or a failing step between commit and publish, a half-done scope rebase), oldest first,
+ * leaving out `skip` (ids that failed earlier in this run, so one bad row can't starve the rest).
  */
-export async function athletesOwingFacts(tenantId: string, limit: number): Promise<string[]> {
+export async function athletesOwingFacts(
+  tenantId: string,
+  limit: number,
+  skip: readonly string[] = [],
+): Promise<string[]> {
   return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const rows = await em.execute<{ id: string }[]>(
-      `SELECT id FROM athletes WHERE facts_seq > facts_published_seq ORDER BY updated_at LIMIT ?`,
-      [limit],
+      `SELECT id FROM athletes WHERE facts_seq > facts_published_seq
+          AND NOT (id = ANY(?::uuid[])) ORDER BY updated_at LIMIT ?`,
+      [`{${skip.map((id) => fromPublicId("athlete", id)).join(",")}}`, limit],
     );
-    if (rows.length === 0)
-      await em.execute(
-        `DELETE FROM facts_owed_tenants f WHERE f.tenant_id = ?::uuid AND NOT EXISTS (
-           SELECT 1 FROM athletes a WHERE a.tenant_id = f.tenant_id AND a.facts_seq > a.facts_published_seq)`,
-        [fromPublicId("tenant", tenantId)],
-      );
     return rows.map((r) => toPublicId("athlete", r.id) as string);
   });
 }

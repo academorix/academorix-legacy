@@ -245,7 +245,9 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
       });
       // The truth after the version check: what is stored, not what this message says.
       const row = await em.findOne(DevAthleteRow, { id: msg.athleteId as never });
-      return row ? { consent: row.photoConsent, owed: row.purgeOwed, seq: row.sourceSeq } : null;
+      return row
+        ? { consent: row.photoConsent, owedAt: row.purgeOwedAt, seq: row.sourceSeq }
+        : null;
     }),
   );
   // A withdrawn photo consent takes the stylised avatar with it (row 12.25). Keyed on what is
@@ -253,14 +255,20 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
   // this message applied: a purge that failed after the row committed is retried by the
   // redelivery (ignored by the version check) or by any later message, even after a re-grant.
   // The purge is idempotent; the owed marker is cleared only once it succeeded.
-  if (seen && (seen.consent === false || seen.owed)) {
-    await withdrawCardAvatar(msg.tenantId, msg.athleteId);
+  if (seen && (seen.consent === false || seen.owedAt)) {
+    // Consent withdrawn now: any avatar goes. Only an owed purge after a re-grant: only an avatar
+    // that existed at the withdrawal (one made after the grant is newer and stays).
+    await withdrawCardAvatar(
+      msg.tenantId,
+      msg.athleteId,
+      seen.consent === false ? undefined : { madeBefore: seen.owedAt! },
+    );
     await inTenant(msg.tenantId, (em) =>
       // Not if a newer withdrawal landed meanwhile: it owes its own purge.
       em.nativeUpdate(
         DevAthleteRow,
         { id: msg.athleteId as never, sourceSeq: seen.seq ?? null },
-        { purgeOwed: false },
+        { purgeOwedAt: null },
       ),
     );
   }

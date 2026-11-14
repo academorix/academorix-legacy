@@ -76,8 +76,8 @@ export const DevAthleteRow = defineEntity({
     factsAt: ts().nullable(),
     /** The people snapshot seq last applied (athlete-updated `sourceSeq`); null = none yet. */
     sourceSeq: p.bigint("number").nullable(),
-    /** A consent withdrawal was applied and its avatar purge hasn't succeeded yet. */
-    purgeOwed: p.boolean().default(false),
+    /** A consent withdrawal was applied (at this time) and its avatar purge hasn't succeeded yet. */
+    purgeOwedAt: ts().nullable(),
   },
 });
 

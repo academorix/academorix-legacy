@@ -224,3 +224,40 @@ and never runs a frame loop under reduced motion. The hero photo is a `next/imag
 `smoke:cf`, the seed check and `land-i18n.mjs`; Lighthouse (mobile ≥ 90) and axe on `/ai`; Playwright:
 the journey scrolls through every chapter, reduced motion shows the still version, Arabic mirrors, a
 language switch keeps the chapter.
+
+## 5. Revision after the owner's first look (14 Nov, evening)
+
+The owner saw the first build (sections 4 above) and asked for: a much shorter page ("make it as
+cases"), a bigger picture with less white space, motion inside the pictures (locks, indicators,
+switches), sport-related shapes "like the matrix", and a hero that rotates through sports with a
+progress bar. What changed:
+
+- **Hero: a sport carousel** (`hero-carousel.tsx`, `hero-field.tsx`). Six sports with a cast photo
+  each: football (img-004), swimming (img-009), karate (img-020), tennis (img-016), athletics
+  (img-028), gymnastics (img-024). Judo has no cast photo yet; a slide is added in content when one
+  exists (at most six, docs/standards/ui.md Carousels). Each slide pairs the photo with one real AI
+  output for that sport (session notes, a family's weekly summary, assessment wording the coach
+  decides on, a coach brief, a player summary) on a card. React Aria tabs name the sports (arrow
+  keys), carry a progress bar (a CSS animation whose end moves on, 6 s), pause on hover, focus, off
+  screen, a hidden tab or the Pause button; reduced motion shows the first sport with manual tabs.
+  The bars re-form from each new photo. The h1 stays the same on every slide. Only the slide shown
+  and the next are loaded; the first is the largest paint.
+- **The journey becomes "Academorix AI at work": six cases** (`case-player.tsx`): the data engine,
+  Sidekick, agents, vision, your controls, safety and privacy, as tabs over one 680 px stage with the
+  case's steps beside it. Steps play one after another with a progress bar (6.5 s, the first 8.5 s),
+  then the next case; same pause rules; a step or case can be chosen at any time. Every case's words
+  are in the page (inactive panels mounted, inert and hidden). `/ai#vision` and the older anchors
+  open their case. The page is now about a third of the first build's length.
+- **Shapes** (`shapes.ts`): when a case starts, the bars swarm in from everywhere (data from many
+  places) and lock into a brand illustration drawn from `@academorix/brand/illustrations`
+  (sport-football, ai-sidekick, perf-speed, perf-video, ai-credits, security), then become the case's
+  picture. No new artwork: the brand's own illustration set, on its lean, in its tones.
+- **Motion inside the pictures** (ai.css, "motion inside the pictures"): locks close and take the
+  mark's colour, the gate's switches light one by one, checks tick as the stream passes, the agent's
+  steps tick, the draft types itself line by line, the attendance bars grow, Approve and Send are
+  pressed and turn into "Approved" / "Sent", detection boxes follow the players, a playhead runs the
+  match timeline, switches flip, the access log fills in. Each plays once when its piece appears,
+  after the shape intro; reduced motion shows the final state with no motion.
+- **Interaction states** follow the 14 Nov rule: tabs, steps and Pause are React Aria components with
+  hover (pointer only), pressed (0.97), focus ring, selected (tint and mark, never like hover);
+  140 ms colour and background transitions only.

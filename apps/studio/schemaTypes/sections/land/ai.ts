@@ -52,14 +52,39 @@ export const aiJourneyHero = defineSection(
     text("body", { required: true, rows: 3 }),
     strList("chips", { description: "Short facts beside the eyebrow, each a chip with a tick." }),
     ctaList("ctas", { max: 2 }),
-    typed("photo", "photoRef", {
-      required: true,
-      description: "A library photo of a session; it dissolves into the brand's bars.",
-    }),
-    str("moment", {
-      required: true,
-      description: 'The moment the page follows, on the photo ("Tuesday, 18:40. …").',
-    }),
+    objList(
+      "slides",
+      "aiHeroSlide",
+      [
+        str("sport", { required: true, description: "Sport registry key (football, swimming …)." }),
+        typed("photo", "photoRef", {
+          required: true,
+          description: "A library photo of that sport.",
+        }),
+        str("focus", {
+          description: 'Crop, e.g. "16% 32%": people on the far side, clear of the dissolve.',
+        }),
+        str("moment", {
+          required: true,
+          description: 'The moment on the photo ("Tuesday, 18:40. …").',
+        }),
+        str("aiTitle", {
+          required: true,
+          description: "What Academorix AI prepared, in a few words.",
+        }),
+        text("aiBody", { required: true, rows: 2, description: "One line of it." }),
+        str("aiLabel", { required: true, description: '"AI draft · check before sending".' }),
+      ],
+      {
+        required: true,
+        max: 6,
+        description: "The sport carousel: at most six slides (docs/standards/ui.md, Carousels).",
+        preview: { select: { title: "aiTitle", subtitle: "sport" } },
+      },
+    ),
+    str("carouselLabel", { required: true, description: "Accessible name of the sport tabs." }),
+    str("pauseLabel", { required: true }),
+    str("playLabel", { required: true }),
     obj(
       "follow",
       [
@@ -77,9 +102,11 @@ export const aiJourneyHero = defineSection(
 
 export const aiJourney = defineSection(
   "aiJourney",
-  "AI journey (chapters)",
+  "AI at work (cases)",
   [
-    str("railLabel", { required: true, description: "Accessible name of the chapter rail." }),
+    str("railLabel", { required: true, description: "Accessible name of the case tabs." }),
+    str("pauseLabel", { required: true }),
+    str("playLabel", { required: true }),
     str("stepLabel", { required: true, description: '"Step", before a step number.' }),
     str("chapterLabel", { required: true, description: '"Chapter", for screen readers.' }),
     str("specsLabel", { required: true, description: "Heading of a step's numbered lines." }),

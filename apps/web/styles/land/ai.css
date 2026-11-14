@@ -124,10 +124,18 @@
     .aj-hero-in {
       order: 1;
     }
+    .aj-hero {
+      align-items: stretch;
+      padding-inline: var(--ld-gutter);
+    }
+    .aj-hero-in {
+      padding-inline: 0;
+    }
     .aj-hero-media {
       position: relative;
       order: 2;
-      width: 100%;
+      width: auto;
+      margin-inline: calc(-1 * var(--ld-gutter));
       aspect-ratio: 4 / 3;
       margin-top: 28px;
     }
@@ -1406,16 +1414,24 @@
       overflow: visible;
     }
     .aj-sports {
-      flex-wrap: wrap;
+      width: 100%;
+    }
+    .aj-sports-list {
+      flex: 1;
+      min-width: 0;
     }
     .aj-hero-cards {
-      inset-block: auto 0;
-      width: 100%;
-      aspect-ratio: 4 / 3;
+      position: relative;
+      order: 3;
+      width: auto;
+      margin-top: -36px;
+      margin-bottom: 8px;
+      pointer-events: auto;
     }
     .aj-hero-card {
-      bottom: auto;
-      top: 12px;
+      position: relative;
+      inset: auto;
+      width: auto;
     }
   }
 

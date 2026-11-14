@@ -36,9 +36,9 @@ export const DOCS: AnyDoc[] = [
     path: "/ai",
     title: "Academorix AI",
     seo: {
-      title: "Academorix AI: the assistant, agents and video analysis for sports academies",
+      title: "Academorix AI: assistant, agents and video for academies",
       description:
-        "Follow one training session through Academorix AI: what it reads, what it removes, what it prepares by morning and what it never does. A person approves anything that is saved or sent.",
+        "How Academorix AI works at a sports academy: what it reads, what it removes, what it prepares and what it never does. A person approves what is saved or sent.",
     },
     sections: [
       {

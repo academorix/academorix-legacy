@@ -42,7 +42,7 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
 - Every `run` answer is stored in `ai_drafts` with its output-check results (`checks.ts`); a
   draft that fails twice is held (kept without text) and the call answers `failed_precondition`.
   Drafts are purged after 90 days (`jobs.ts`).
-- Chat protocol v2 (`ask` with `v: 2`; `ai.agent` on; off everywhere by default): the tool-calling agent
+- Chat protocol v2 (`ask` with `v: 2`; `ai.agent` on; on from launch by default): the tool-calling agent
   (`chat-agent.ts`, loop core `agent/turn.ts`). Read tools wrap the `context.ts` builders and the
   owning services as the caller (`agent/tools/`); `ask_user` pauses on a server-built question
   (≤ 2 per question; record options listed and re-checked as the caller); write tools
@@ -53,7 +53,7 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   Every model step goes through `ai.step` (engine-side switches, budget, redaction, metering;
   one credit per question). Each answer is an `ai_drafts` row (`assistant.chat`) for feedback.
   With `ai.agent` off a v2 `ask` gets the v1 answer and the other frames are ignored.
-- Saved conversations (`ai.threads`, off everywhere by default; `threads.ts`, rules in `thread-turns.ts`):
+- Saved conversations (`ai.threads`, on from launch; `threads.ts`, rules in `thread-turns.ts`):
   a v2 `ask` without `threadId` opens a thread titled with the question's first 60 characters
   (`title.ts`) and sends `thread` first; with `threadId` it continues the caller's own thread and
   the model's history is the thread's last 12 answered messages (not the client's). `regenerate`
@@ -63,7 +63,7 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   title). `done` carries `threadId` + `messageId`. Purged 90 days after the last message
   (`thread-retention.ts`, cron `assistant-thread-retention`); deleted with the member and the
   academy. With the flag off nothing is stored and the frames are as before.
-- Model-written titles (`ai.routing.smallModel`, off): after a new conversation's first answer,
+- Model-written titles (`ai.routing.smallModel`, on from launch): after a new conversation's first answer,
   one more step of the same question on the small tier (`assistant.title`, no tools, no extra
   credit) names it; refused when empty, markup-like or holding health / safeguarding words; a
   rename by the owner always wins. Off: no title step.
@@ -101,7 +101,7 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   (those two staff only), matchDay, stories, video. All false by default
   (`availability-features.test.ts`).
 - Scheduled workflows (`workflows/`, flags `ai.workflows.coachBrief` / `ai.workflows.familyWeekly`,
-  off everywhere): the coach morning brief (cron `assistant-coach-brief`, 04:00 UTC) and the family
+  on from launch): the coach morning brief (cron `assistant-coach-brief`, 04:00 UTC) and the family
   weekly summary (cron `assistant-family-weekly`, Sundays 15:00 UTC) for members who opted in
   (`assistant_workflow_optins`). Per academy with the flag on, per opted-in member: claim the
   period's row in `assistant_workflow_runs` (a re-run sends nothing), the member's own AuthData
@@ -110,7 +110,7 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   `workflow.coach-brief` / `workflow.family-weekly`, the output checks, an `ai_drafts` row, then
   an in-app inbox row with the text and a push that only says it is ready (no child named).
   Run rows kept 90 days (cron `assistant-workflow-run-retention`). Term-report drafts are not built.
-- Auto stories (`stories/`, plan ai-full-scope §17; `stories.auto` off everywhere): subscribers on
+- Auto stories (`stories/`, plan ai-full-scope §17; `stories.auto` on from launch): subscribers on
   `competition.match-events` (kickoff → line-up, our goal, the first period's end → half time, the
   confirmed full time with the Victory frame on a win; a voided entry discards its open draft) and
   `development.award-issued` (celebrated match milestones) draft one branded story per moment; a
@@ -141,12 +141,12 @@ encore test ./assistant/...
 
 ## Client UI tools and AI guides (ADR 0037, plan ai-full-scope §§6, 15)
 
-- `ai.uiTools` (off everywhere): chat v2 reads `ask.context.uiActions` (and `context.app`);
+- `ai.uiTools` (on from launch): chat v2 reads `ask.context.uiActions` (and `context.app`);
   `agent/tools/ui.ts` offers the model only the domain catalogue ∩ that list ∩ the person's App
   control permissions, never in a web turn. The tier comes from the catalogue. `turn.ts` pauses on a
   `ui` frame (ask-first actions behind a server-built yes / no in the same turn), takes the client's
   `uiResult` as a status word only, at most 5 per question, one per step.
-- `ai.guides` (off everywhere): `agent/tools/guide.ts` `compose_guide` plans steps from the
+- `ai.guides` (on from launch): `agent/tools/guide.ts` `compose_guide` plans steps from the
   build-time anchor manifest (`@academorix/domain` `GUIDE_MANIFEST`, `tools/scripts/guide-anchors-gen.mjs`),
   dropping unknown anchors, other-app steps and steps the caller's IAM grants don't allow; write
   controls always wait for the person's press. The plan goes out as a `guide` block. Saved guides:
@@ -154,7 +154,7 @@ encore test ./assistant/...
 
 ## AI permissions and outside assistants (plan ai-full-scope §14)
 
-- `ai.permissions` (off everywhere): three layers, each only narrowing — the academy's ceiling
+- `ai.permissions` (on from launch): three layers, each only narrowing — the academy's ceiling
   (tenant setting `ai.academy.features`: chat and page drafts, family billing help, Studio drafts,
   scheduled briefs, web search, UI tools, guides), the caller's grants (the AI runs as them), and
   their own choice (user setting `ai.permissions`: Read only, Ask before acting (default), Custom).
@@ -164,7 +164,7 @@ encore test ./assistant/...
   (`not_permitted`), and turns web search and Studio proposals off. Paying, deleting, sending for
   the person and changing permissions are never a permission. Off: the tool list and every answer
   are exactly as before.
-- `ai.connectors.consent` (off everywhere): a guardian allows an outside assistant (an MCP client)
+- `ai.connectors.consent` (on from launch): a guardian allows an outside assistant (an MCP client)
   with scopes (billing.read, bookings.with_confirmation; paying is never a scope) for 90 days; the
   connector token is returned once and stored as its SHA-256. With the flag on the MCP server
   (`POST /assistant/mcp`) needs that token in `X-Academorix-Connector` for every message but

@@ -3,7 +3,7 @@
 Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the ADR, ADR 0042 and
 `docs/policies/dpia-video-analysis.md` (DRAFT) before changing anything here.
 
-- **Behind flags, off everywhere.** `video.analysis` (tenant): off → every endpoint is `not_found`
+- **Behind flags, on in staging, off in production until a real runner exists.** `video.analysis` (tenant): off → every endpoint is `not_found`
   and no workflow starts. `video.analysis.runner` (global text): `"fake"` everywhere; `"rfdetr"`
   only on a developer machine; `"batch"` runs only where its GPU stack and secret exist (below);
   anything else is refused before a job is created. Switching to `"batch"` is an operator step
@@ -31,10 +31,10 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   an allowance is registered (`registerVideoAllowance`, wired to the allowances lane's
   `ai.reserveVideo` / `settleVideo` / `releaseVideo`). The fake runner stays unmetered.
 - **Calibration and player stats have their own flags** (`video.analysis.calibration`,
-  `video.analysis.playerStats`, tenant, off everywhere). Calibration off: its endpoints are
+  `video.analysis.playerStats`, tenant, on in staging, off in production until a real runner exists). Calibration off: its endpoints are
   not_found and the job spec has none (numbers stay below the family threshold). Stats off:
   `ingestResult` drops minutes, involvements and heat maps; reads and approval hide stored ones.
-- **Coach Studio moments have their own flag** (`video.studioMoment`, tenant, off everywhere; AI
+- **Coach Studio moments have their own flag** (`video.studioMoment`, tenant, on in staging, off in production until a real runner exists; AI
   scope wave 2). Off: the job spec asks for no `paths`, a result's paths are dropped at ingest, and
   `GET /video/matches/:id/moment` / `POST /video/matches/:id/moment/board` are not_found. On: the
   board is created through `studio.saveStudioBoard` AS THE CALLER (never write Studio's tables);
@@ -87,7 +87,7 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 - Tenant and scope come from the session; the coach check is competition's answer
   (`competition.fixture` as the caller → `canEnterResult`). Never recompute it here.
 - **Player highlight reels** (`highlights*.ts`, `highlight-*.ts`, migration `4_highlights`; flag
-  `video.highlights`, off everywhere, on top of `video.analysis`; DPIA §14). Rules: cut only after
+  `video.highlights`, on in staging, off in production until a real runner exists, on top of `video.analysis`; DPIA §14). Rules: cut only after
   `approveMatch`, only while the raw video is kept, only for a coach-confirmed, video-consented
   player of our side; the clip step gets windows + `keepTrackIds` (never an athlete id) and blurs
   everyone else; `checkHighlightResult` refuses a result that left anyone visible who was not kept
@@ -101,7 +101,7 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   `LocalFakeClipRunner` runs; `BatchClipRunner` refuses until the DPIA is signed. Notifications
   name no child.
 - **Trial-day assessment** (`trial-day*.ts`, `trial-entities.ts`, `trial-wire.ts`, migration
-  `5_trial_day`; flag `video.trialDay`, off everywhere, on top of `video.analysis`; DPIA §15). Who:
+  `5_trial_day`; flag `video.trialDay`, on in staging, off in production until a real runner exists, on top of `video.analysis`; DPIA §15). Who:
   `registrations.review` at the trial's team, answered by people (`people.trialVideoContext` as the
   caller); everyone else `not_found`. A trialist is linked, measured or clipped only with a valid video
   consent on the trial registration (people's `consentValid`), re-checked at link, cut, read and play.
@@ -114,7 +114,7 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 
 ## Skills challenges (AI scope wave 2, `skills-*.ts`)
 
-- **Behind its own flag**, `video.skillsChallenges` (tenant, off everywhere): off → every skills
+- **Behind its own flag**, `video.skillsChallenges` (tenant, on in staging, off in production until a real runner exists): off → every skills
   endpoint is `not_found` and nothing is scored. The runner is the same global
   `video.analysis.runner`: only `"fake"` runs (`skills-runner.ts`; `BatchSkillRunner` refuses
   until the video DPIA section 16 is signed).

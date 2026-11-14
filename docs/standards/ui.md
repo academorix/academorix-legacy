@@ -618,7 +618,7 @@ outside the assistant never renders these.
 
 Academorix AI may move around the app for the person only through the catalogued UI actions in
 `@academorix/domain` `ui-actions.ts`, and show the way only through guide anchors. Behind
-`ai.uiTools` and `ai.guides` (each off everywhere by default).
+`ai.uiTools` and `ai.guides` (each on from launch).
 
 - **Registry, not URLs** — route ids, drawer kinds (record types + named sheets) and list ids live in
   `ui-routes.ts`; the console maps them in `components/platform/ui-tools/registry.ts` (records through

@@ -369,6 +369,13 @@ export interface AdminAccessLogRow extends AccessLogEntry {
   athleteName: string;
 }
 
+export interface SafetyAthleteName {
+  athleteId: Id<"athlete">;
+  firstName: string;
+  lastInitial: string;
+  teamName: string | null;
+}
+
 export interface EmergencyCandidate {
   session: SessionRef;
   recipients: number;
@@ -394,6 +401,8 @@ export interface EmergencyBroadcastView extends EmergencyBroadcast {
   notCancelled: readonly SessionNotCancelled[];
   /** On a send / Send again answer: false when the rest couldn't be queued ("Send to the rest"). */
   restQueued?: boolean;
+  /** Sessions still to cancel (the step couldn't run yet): offer "Cancel the sessions". */
+  cancelPending: boolean;
 }
 
 /**
@@ -404,7 +413,7 @@ export interface EmergencyBroadcastView extends EmergencyBroadcast {
  */
 export interface SessionNotCancelled {
   eventId: Id<"event">;
-  reason: "academy_read_only" | "cancel_failed";
+  reason: "academy_read_only" | "academy_suspended" | "cancel_failed";
   message: string;
 }
 
@@ -479,6 +488,11 @@ export interface SafetyApi {
 
   // coach
   sessionSafety(eventId: Id<"event">): Promise<SessionSafetyView>;
+  /**
+   * A child's display name for a safety screen opened for one child (concern, incident): first
+   * name, last initial, team. The child's on-duty coach, the DSL rota or a guardian only.
+   */
+  safetyAthleteName(athleteId: Id<"athlete">): Promise<SafetyAthleteName>;
   /** A pickup person's photo for the gate: a 5-minute signed URL, inside the duty window only. */
   pickupPersonPhoto(input: {
     eventId: Id<"event">;

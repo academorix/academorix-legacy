@@ -1,6 +1,6 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { notifications, safety, scheduling } from "~encore/clients";
+import { iam, notifications, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { forgetLocalIdempotency } from "../../lib/idempotency";
@@ -9,6 +9,7 @@ import { soonSession } from "../../academy/scheduling/test-world";
 import { idempotencyStore } from "./cache";
 import { emitIntentsOrThrow, intentsPort } from "./core";
 import { handoffHooks, onEmergencyHandoff } from "./emergency-handoff";
+import { emergencyHandoff } from "./events";
 import { BroadcastRow } from "./entities";
 import { getOrm } from "./orm";
 import { careWorld, code, type CareWorld } from "./test-world";
@@ -39,9 +40,16 @@ const alert = (eventId: string, title: string) => ({
 
 /** Send once with the hand-off failing: the call fails, the alert is stored as "Not sent". */
 async function sendFailing(req: ReturnType<typeof alert>, as: AuthData = w.owner) {
-  const spy = vi
-    .spyOn(intentsPort, "emit")
-    .mockRejectedValueOnce(new Error("notifications unavailable"));
+  // Only this alert's first hand-off fails (other tests' jobs may still be running).
+  const through = intentsPort.emit;
+  let failed = false;
+  const spy = vi.spyOn(intentsPort, "emit").mockImplementation(async (r, o) => {
+    if (!failed && r.intents[0]?.title === req.title) {
+      failed = true;
+      throw new Error("notifications unavailable");
+    }
+    return through(r, o);
+  });
   try {
     const e = await safety.sendEmergencyBroadcast(req, { authData: as }).then(
       () => null,
@@ -573,6 +581,8 @@ describe("review of de33507fa: running markers, confirm and crashed attempts", (
       .spyOn(notifications, "deliveredIntents")
       .mockRejectedValueOnce(new Error("notifications unavailable"));
     const cancels = vi.spyOn(scheduling, "cancelSession");
+    // No job: this test is about the request path alone.
+    const noJob = vi.spyOn(emergencyHandoff, "publish").mockResolvedValue("" as never);
     try {
       const b = await safety.sendEmergencyBroadcast(req, { authData: w.owner });
       expect(b.notifiedAt).not.toBeNull(); // visible: never hidden from someone who may have it
@@ -589,6 +599,128 @@ describe("review of de33507fa: running markers, confirm and crashed attempts", (
       failEmit.mockRestore();
       failCheck.mockRestore();
       cancels.mockRestore();
+      noJob.mockRestore();
     }
+  });
+});
+
+describe("review of 29f73639a: the cancel step and Discard's checks", () => {
+  /** iam answering the job with the sender's grants (test-world members live in AuthData only). */
+  const senderGrants = (who: AuthData) =>
+    vi.spyOn(iam, "resolve").mockResolvedValue({
+      grants: who.grants,
+      grantedPaths: who.grantedPaths,
+      version: 1,
+    } as never);
+
+  /** The job's message for an alert, as the topic would deliver it. */
+  const jobFor = (id: string) => ({
+    version: 1 as const,
+    dedupeKey: `emergency-handoff:${id}`,
+    tenantId: w.tenantId,
+    broadcastId: id,
+    occurredAt: new Date().toISOString(),
+  });
+  /** An alert live for visibility only (the request couldn't confirm a delivery). */
+  const assumedLive = async (title: string, eventId: string) => {
+    const b = await sendFailing({ ...alert(eventId, title), cancelSessions: true });
+    await withTenant(await getOrm(), w.owner, (em) =>
+      em.execute(`UPDATE emergency_broadcasts SET notified_at = now() WHERE id = ?`, [
+        fromPublicId("emergencyBroadcast", b.id),
+      ]),
+    );
+    return b;
+  };
+
+  it("M2: when the job makes the confirmed delivery, it runs the cancel step with the sender's authority", async () => {
+    const later = await soonSession(w, 240);
+    const b = await assumedLive("Gate closed — job cancels", later);
+    expect(b.sessionsCancelled).toBe(0);
+    const iamSpy = senderGrants(w.owner);
+    try {
+      await onEmergencyHandoff(jobFor(b.id));
+    } finally {
+      iamSpy.mockRestore();
+    }
+    const now = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
+    expect(now.sessionsCancelled).toBe(1);
+    expect(now.cancelPending).toBe(false);
+    expect(
+      (await scheduling.sessionInfo({ eventId: later }, { authData: w.owner })).event.status,
+    ).toBe("cancelled");
+  });
+
+  it("M2: if the job can't act for the sender, the step stays pending and 'Cancel the sessions' runs it", async () => {
+    const later = await soonSession(w, 250);
+    const b = await assumedLive("Gate closed — cancel pending", later);
+    const noSender = vi.spyOn(iam, "resolve").mockRejectedValue(new Error("iam unavailable"));
+    try {
+      await onEmergencyHandoff(jobFor(b.id));
+    } finally {
+      noSender.mockRestore();
+    }
+    expect(
+      (await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner })).cancelPending,
+    ).toBe(true);
+    const done = await safety.resendEmergencyBroadcast(
+      { idempotencyKey: idem(), id: b.id },
+      { authData: w.owner },
+    );
+    expect(done.cancelPending).toBe(false);
+    expect(done.sessionsCancelled).toBe(1);
+  });
+
+  it("L3: Discard can't read notifications: refused with 'try again', never made live", async () => {
+    const b = await sendFailing(alert(await soonSession(w, 260), "Gate closed — check down"));
+    const down = vi
+      .spyOn(notifications, "deliveredIntents")
+      .mockRejectedValueOnce(new Error("notifications unavailable"));
+    try {
+      const e = await safety
+        .discardEmergencyBroadcast({ idempotencyKey: idem(), id: b.id }, { authData: w.owner })
+        .then(
+          () => null,
+          (x: unknown) => x,
+        );
+      expect(e).toMatchObject({ code: "unavailable" });
+      expect(fields(e)).toContainEqual({ field: "code", message: "safety_alert_check_failed" });
+    } finally {
+      down.mockRestore();
+    }
+    const now = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
+    expect(now).toMatchObject({ notifiedAt: null, discardedAt: null });
+  });
+
+  it("L3: after any failed attempt (not only a stale one), Discard asks notifications first", async () => {
+    const b = await sendFailing(
+      alert(await soonSession(w, 270), "Gate closed — fresh failure told"),
+    );
+    await emitIntentsOrThrow(
+      [
+        {
+          category: "safeguarding",
+          kind: "emergency_alert",
+          dedupeKey: `emergency_alert:${b.id}:${w.guardian.userID}`,
+          recipientUserId: w.guardian.userID,
+          athleteId: null,
+          title: b.title,
+          body: b.message,
+          createdAt: new Date().toISOString(),
+          data: { broadcastId: b.id, requiresAck: true },
+        } as never,
+      ],
+      w.owner,
+    );
+    expect(
+      await code(
+        safety.discardEmergencyBroadcast(
+          { idempotencyKey: idem(), id: b.id },
+          { authData: w.owner },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    const now = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
+    expect(now.discardedAt).toBeNull();
+    expect(now.notifiedAt).not.toBeNull();
   });
 });

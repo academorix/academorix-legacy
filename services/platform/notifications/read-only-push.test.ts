@@ -62,3 +62,58 @@ describe("read-only academy: a phone still registers for emergency pushes", () =
     ]);
   });
 });
+
+describe("a suspended academy's inbox shows the child-safety notices only (M1)", () => {
+  it("safeguarding notices are listed and counted; messages and billing are not", async () => {
+    const u = authAs({ tenantID: W.tenantId, grants: [grant("guardian", W.rootPath)] });
+    const at = new Date().toISOString();
+    const intent = (
+      category: string,
+      kind: string,
+      title: string,
+      data: Record<string, string | number | boolean | null>,
+    ) => ({
+      category,
+      kind,
+      dedupeKey: `${kind}:${idem()}`,
+      recipientUserId: u.userID,
+      athleteId: null,
+      title,
+      body: "x",
+      createdAt: at,
+      data,
+    });
+    await notifications.emitIntents(
+      {
+        intents: [
+          intent("safeguarding", "emergency_alert", "Lightning", {
+            broadcastId: "emb_x",
+            requiresAck: true,
+          }),
+          intent("messages", "message", "Coach wrote", { threadId: "thr_x" }),
+          intent("payments", "invoice_issued", "Invoice", {
+            invoiceId: "inv_x",
+            amountMinor: 100,
+            currency: "AED",
+            dueOn: "2026-12-01",
+          }),
+        ],
+      },
+      { authData: u },
+    );
+    const suspended = { authData: { ...u, tenantStatus: "suspended" as const } };
+    const inbox = await notifications.notifications({}, suspended);
+    expect(inbox.items.map((n) => n.category)).toEqual(["safeguarding"]);
+    expect(inbox.counts.unread).toBe(1);
+    const counts = await notifications.notificationCounts(suspended);
+    expect(counts.unread).toBe(1);
+    expect(counts.unreadByCategory.messages).toBe(0);
+    expect(counts.unreadByCategory.payments).toBe(0);
+    // Asking for another category while suspended still gives nothing outside safety.
+    expect((await notifications.notifications({ category: "messages" }, suspended)).items).toEqual(
+      [],
+    );
+    // The same member in an active academy sees all three.
+    expect((await notifications.notifications({}, { authData: u })).items).toHaveLength(3);
+  });
+});

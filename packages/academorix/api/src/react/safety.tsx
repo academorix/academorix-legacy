@@ -217,6 +217,15 @@ export const useSessionSafety = (eventId: Id<"event"> | null) => {
     refetchInterval: 30_000,
   });
 };
+/** A child's display name for a safety screen opened for one child (safety read). */
+export const useSafetyAthleteName = (athleteId: Id<"athlete"> | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: ["safety", "athleteName", athleteId ?? ""] as const,
+    queryFn: () => api.safetyAthleteName(athleteId!),
+    enabled: !!athleteId,
+  });
+};
 /** Live roll-call: polls every 5s while mounted. */
 export const useEmergencyBroadcast = (id: string | null) => {
   const api = useApi();

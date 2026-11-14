@@ -18,6 +18,8 @@
 --                         retry finds its broadcast even after the idempotency record is gone.
 --   cancel_sessions       the sender asked to cancel the sessions (run once, by the call that made
 --                         the alert live).
+--   cancel_claimed_at     the "cancel sessions" step was claimed (once, by whichever path first saw
+--                         a confirmed delivery: the request, Send again, Close or the job).
 --   cancel_result         what that step did: { "cancelled": n, "notCancelled": [...] }.
 --   discarded_at          staff discarded an alert nobody was told about.
 ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS notified_at timestamptz NULL;
@@ -28,6 +30,7 @@ ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS handoff_running intege
 ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS sent_recorded_at timestamptz NULL;
 ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS request_key text NULL;
 ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS cancel_sessions boolean NOT NULL DEFAULT false;
+ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS cancel_claimed_at timestamptz NULL;
 ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS cancel_result jsonb NULL;
 ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS discarded_at timestamptz NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS emergency_broadcasts_request_key

@@ -358,6 +358,10 @@ export const ROUTE_SERVES = {
   cancelEvent: fits<Serves<Wire<"scheduling", "event">["event"], Out<"cancelEvent">>>(true),
   scheduleBoard: fits<Serves<Wire<"scheduling", "scheduleBoard">, Out<"scheduleBoard">>>(true),
   attendance: fits<Serves<SheetWire, Out<"attendance">>>(true),
+  myRegistersToday:
+    fits<Serves<Wire<"attendance", "myRegistersToday">["registers"], Out<"myRegistersToday">>>(
+      true,
+    ),
   saveAttendance: fits<Serves<Wire<"attendance", "saveAttendance">, Out<"saveAttendance">>>(true),
   markAttendance: fits<Serves<Wire<"attendance", "markAthlete">, Out<"markAttendance">>>(true),
   lockAttendance: fits<Serves<Wire<"attendance", "lockAttendance">, Out<"lockAttendance">>>(true),

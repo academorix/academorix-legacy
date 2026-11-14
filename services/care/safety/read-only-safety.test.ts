@@ -1,6 +1,6 @@
 import { PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { notifications, safety, scheduling } from "~encore/clients";
+import { attendance, medical, notifications, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
@@ -526,5 +526,99 @@ describe("tenant isolation: the tag never reaches another academy", () => {
     expect((await safety.myEmergencyAlerts({ authData: w.guardian })).alerts.length).toBe(
       before + 1,
     );
+  });
+});
+
+describe("a suspended academy, end to end (L4, L6)", () => {
+  const sus = (a: AuthData) => ({ authData: { ...a, tenantStatus: "suspended" as const } });
+  const suspendedFields = [{ field: "tenant_status", message: "academy_suspended" }];
+
+  it("a coach marks a register", async () => {
+    const eventId = await soonSession(w, 20);
+    const kid = w.u10.athletes[3]!;
+    const today = await attendance.myRegistersToday(sus(w.headCoach));
+    expect(today.registers.map((r) => r.eventId)).toContain(eventId);
+    const sheet = await attendance.attendance({ eventId }, sus(w.headCoach));
+    expect(sheet.session).toMatchObject({ eventId, teamName: "U10 Boys" });
+    expect(sheet.settings?.defaultStatus).toBeDefined();
+    const marked = await attendance.markAthlete(
+      { idempotencyKey: idem(), eventId, athleteId: kid, status: "present" },
+      sus(w.headCoach),
+    );
+    expect(marked.marks.find((m) => m.athleteId === kid)?.status).toBe("present");
+  });
+
+  it("an emergency goes out and is acknowledged; its sessions aren't cancelled while suspended", async () => {
+    const eventId = await soonSession(w, 230);
+    const b = await safety.sendEmergencyBroadcast(
+      {
+        idempotencyKey: idem(),
+        kind: "lightning",
+        title: "Lightning — suspended academy",
+        message: "Lightning nearby. Training is paused; athletes are inside the clubhouse.",
+        eventIds: [eventId],
+        cancelSessions: true,
+      },
+      sus(w.owner),
+    );
+    expect(b.notifiedAt).not.toBeNull();
+    expect(b.notCancelled).toEqual([
+      { eventId, reason: "academy_suspended", message: expect.stringMatching(/suspended/) },
+    ]);
+    await safety.acknowledgeEmergency(
+      { idempotencyKey: idem(), broadcastId: b.id, status: "safe" },
+      sus(w.guardian),
+    );
+    expect(
+      (await safety.emergencyBroadcast({ id: b.id }, sus(w.owner))).rollCall.acknowledged,
+    ).toBe(1);
+    expect((await scheduling.sessionInfo({ eventId }, { authData: w.owner })).event.status).toBe(
+      "scheduled",
+    );
+  });
+
+  it("the medical card reads on duty, not off duty", async () => {
+    const eventId = await soonSession(w, 20);
+    const on = await medical.medicalCard({ athleteId: adam, eventId }, sus(w.headCoach));
+    expect(on.access.allowed).toBe(true);
+    // A coach of another team is never on duty for this child: no card.
+    const otherCoach = authAs({ tenantID: w.tenantId, grants: [grant("coach", w.u12.path)] });
+    const off = await medical.medicalCard({ athleteId: adam, eventId }, sus(otherCoach)).then(
+      (v) => (v.access.allowed ? "allowed" : "refused"),
+      () => "refused",
+    );
+    expect(off).toBe("refused");
+  });
+
+  it("a safeguarding case is read by the DSL rota only", async () => {
+    const r = await safety.raiseConcern(
+      {
+        idempotencyKey: idem(),
+        athleteId: adam,
+        category: "welfare",
+        severity: "medium",
+        summary: "Seems worried about going home after training lately.",
+      },
+      sus(w.headCoach),
+    );
+    const id = (await safety.safeguardingCases(sus(w.dsl))).queue.find(
+      (c) => c.reference === r.reference,
+    )!.id;
+    expect((await safety.safeguardingCase({ id }, sus(w.dsl))).reference).toBe(r.reference);
+    expect(await code(safety.safeguardingCase({ id }, sus(w.owner)))).toBe("not_found");
+  });
+
+  it("untagged calls stay refused", async () => {
+    for (const p of [
+      safety.saveRatioRules({ idempotencyKey: idem(), rules: [] }, sus(w.owner)),
+      safety.safetySettings(sus(w.owner)),
+    ]) {
+      const e = await p.then(
+        () => null,
+        (x: unknown) => x,
+      );
+      expect(e).toMatchObject({ code: "failed_precondition" });
+      expect(fields(e)).toEqual(expect.arrayContaining(suspendedFields));
+    }
   });
 });

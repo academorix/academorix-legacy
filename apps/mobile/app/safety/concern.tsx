@@ -1,8 +1,8 @@
 import type { ConcernReceipt } from "@academorix/api";
 import {
-  useAthlete,
   useFileUpload,
   useRaiseConcern,
+  useSafetyAthleteName,
   useSessionSafety,
 } from "@academorix/api/react";
 import {
@@ -251,11 +251,15 @@ export default function ConcernSheet() {
   );
 }
 
+/**
+ * The child this report is about, when the screen was opened for one child (not from a session):
+ * the safety read (first name, last initial), which works while the academy is suspended.
+ */
 function KnownAthlete({ athleteId }: { athleteId: Id<"athlete"> }) {
-  const q = useAthlete(athleteId);
+  const q = useSafetyAthleteName(athleteId);
   return (
     <Text className="px-1 font-body-semibold text-base text-foreground">
-      {q.data ? `${q.data.athlete.firstName} ${q.data.athlete.lastName}` : "…"}
+      {q.data ? `${q.data.firstName} ${q.data.lastInitial}${q.data.lastInitial ? "." : ""}` : "…"}
     </Text>
   );
 }

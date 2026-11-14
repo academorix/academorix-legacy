@@ -14,6 +14,7 @@ export type SentToast =
       count: number;
       reasonKey:
         | "console.care.safety.emergency.notCancelledReadOnly"
+        | "console.care.safety.emergency.notCancelledSuspended"
         | "console.care.safety.emergency.notCancelledFailed";
     };
 
@@ -28,9 +29,11 @@ export function sentToast(answer: {
   return {
     kind: "warning",
     count: left.length,
-    reasonKey: left.some((x) => x.reason === "academy_read_only")
-      ? "console.care.safety.emergency.notCancelledReadOnly"
-      : "console.care.safety.emergency.notCancelledFailed",
+    reasonKey: left.some((x) => x.reason === "academy_suspended")
+      ? "console.care.safety.emergency.notCancelledSuspended"
+      : left.some((x) => x.reason === "academy_read_only")
+        ? "console.care.safety.emergency.notCancelledReadOnly"
+        : "console.care.safety.emergency.notCancelledFailed",
   };
 }
 

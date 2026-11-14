@@ -12,7 +12,7 @@ import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { assertStorageRoom } from "../../lib/plan-limits";
-import { readOnlyError } from "../../lib/read-only";
+import { readOnlyError, suspendedError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
 import { brandAssetUrl, publishBrandAsset } from "./brand-assets";
 import { careFiles, variantKey } from "./bucket";
@@ -648,6 +648,10 @@ export const fileStatus = api(
         em.findOne(FileRow, { id: fileId as never }),
       );
       if (!f || !mayRead(a, f)) throw coded.notFound("files_file_not_found", "file not found");
+      // Suspended: the status of a safety record's file only (an upload a safety act needs);
+      // anything else answers like every other call of a suspended academy.
+      if (a.tenantStatus === "suspended" && !SAFETY_UPLOAD_PURPOSES.has(f.purpose))
+        throw suspendedError();
       return fileWire(f);
     }),
 );

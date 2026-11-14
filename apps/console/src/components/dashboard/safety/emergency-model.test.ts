@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { alertNotSent, alertState, sentToast } from "./emergency-model";
 
-const left = (reason: "academy_read_only" | "cancel_failed", n = 1) =>
+const left = (reason: "academy_read_only" | "academy_suspended" | "cancel_failed", n = 1) =>
   Array.from({ length: n }, (_, i) => ({
     eventId: `evt_${i}` as never,
     reason,
@@ -100,5 +100,15 @@ describe("alertState: sending and partial", () => {
       }),
       "closed",
     );
+  });
+});
+
+describe("sentToast: suspended", () => {
+  it("a suspended academy's sessions say so, not 'scheduling refused'", () => {
+    assert.deepEqual(sentToast({ notCancelled: left("academy_suspended", 2) }), {
+      kind: "warning",
+      count: 2,
+      reasonKey: "console.care.safety.emergency.notCancelledSuspended",
+    });
   });
 });

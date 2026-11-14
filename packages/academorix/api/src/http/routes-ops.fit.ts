@@ -133,6 +133,8 @@ export const OPS_ROUTE_SERVES = {
   acknowledgeEmergency:
     fits<Serves<Wire<"safety", "acknowledgeEmergency">, Out<"acknowledgeEmergency">>>(true),
   sessionSafety: fits<Serves<Wire<"safety", "sessionSafety">, Out<"sessionSafety">>>(true),
+  safetyAthleteName:
+    fits<Serves<Wire<"safety", "safetyAthleteName">, Out<"safetyAthleteName">>>(true),
   pickupPersonPhoto:
     fits<Serves<Wire<"safety", "pickupPersonPhoto">, Out<"pickupPersonPhoto">>>(true),
   advanceSession: fits<Serves<Wire<"safety", "advanceSession">, Out<"advanceSession">>>(true),

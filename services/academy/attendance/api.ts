@@ -74,7 +74,58 @@ export interface AttendanceSheetWire {
   canConfirm: boolean;
   /** The caller may correct one mark on a submitted / confirmed register (`attendance.correct`). */
   canCorrect: boolean;
+  /**
+   * The session the register belongs to (on `GET /attendance/:eventId`): what the register screen
+   * otherwise reads from scheduling, so it works where that is closed (a suspended academy).
+   */
+  session?: RegisterSessionWire;
+  /** The attendance settings the register screen needs (on `GET /attendance/:eventId`). */
+  settings?: { defaultStatus: "rsvp" | "present" | "absent"; closeAfterHours: number };
 }
+
+export interface RegisterSessionWire {
+  eventId: string;
+  title: string;
+  kind: string;
+  status: string;
+  startsAt: string;
+  endsAt: string;
+  venue: string;
+  timeZone: string;
+  teamId: string;
+  teamName: string;
+}
+
+/** One of the caller's registers today (`GET /attendance/today`). */
+export interface TodayRegisterWire extends RegisterSessionWire {
+  /** The register's id (a register is keyed by its session). */
+  registerId: string;
+  state: string;
+  marked: number;
+  canTake: boolean;
+}
+
+const sessionWire = (s: Session): RegisterSessionWire => ({
+  eventId: s.event.id,
+  title: s.event.title,
+  kind: s.event.kind,
+  status: s.event.status,
+  startsAt: s.event.startsAt,
+  endsAt: s.event.endsAt,
+  venue: s.event.venue,
+  timeZone: s.timeZone,
+  teamId: s.team.id,
+  teamName: s.team.name,
+});
+
+/** The calendar day of `iso` in `timeZone` (YYYY-MM-DD). */
+const dayIn = (iso: string | Date, timeZone: string) =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(iso));
 
 type Session = Awaited<ReturnType<typeof scheduling.sessionInfo>>;
 
@@ -568,8 +619,62 @@ export const attendance = api(
       const dflt = await attendanceDefaultStatus(a.tenantID, s.team.id);
       const acc = access(a, s);
       if (!acc.view) throw coded.notFound("attendance_session_not_found", "session not found");
+      const closeAfter = await closeAfterHours(a.tenantID);
       const orm = await getOrm();
-      return withTenant(orm, a, (em) => sheet(em, s, acc, dflt));
+      const out = await withTenant(orm, a, (em) => sheet(em, s, acc, dflt));
+      return {
+        ...out,
+        session: sessionWire(s),
+        settings: { defaultStatus: dflt, closeAfterHours: closeAfter },
+      };
+    }),
+);
+
+/**
+ * `GET /attendance/today` — the caller's registers today: the sessions starting today (in each
+ * session's own time zone) whose register they may take, with the register's state. What the
+ * coach's Today screen needs to open a register, without scheduling's event list (closed while an
+ * academy is suspended). Safety read.
+ */
+export const myRegistersToday = api(
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/attendance/today" },
+  async (): Promise<{ registers: TodayRegisterWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const now = Date.now();
+      const { sessions } = await scheduling.sessionsBetween({
+        from: new Date(now - 26 * 3_600_000).toISOString(),
+        to: new Date(now + 26 * 3_600_000).toISOString(),
+      });
+      const mine = sessions.filter(
+        (s) =>
+          s.event.status !== "cancelled" &&
+          dayIn(s.event.startsAt, s.timeZone) === dayIn(new Date(now), s.timeZone) &&
+          access(a, s).take,
+      );
+      if (!mine.length) return { registers: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const ids = mine.map((s) => s.event.id);
+        const regs = new Map(
+          (await em.find(RegisterRow, { eventId: { $in: ids as never[] } })).map((r) => [
+            r.eventId as string,
+            r,
+          ]),
+        );
+        const marks = await em.find(MarkRow, { eventId: { $in: ids as never[] } });
+        return {
+          registers: mine.map((s) => {
+            const reg = regs.get(s.event.id);
+            return {
+              ...sessionWire(s),
+              registerId: s.event.id,
+              state: reg?.state ?? "draft",
+              marked: marks.filter((m) => m.eventId === s.event.id).length,
+              canTake: reg?.state !== "confirmed",
+            };
+          }),
+        };
+      });
     }),
 );
 

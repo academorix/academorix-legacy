@@ -90,6 +90,34 @@ export interface AttendanceSheet {
   canCorrect?: boolean;
   /** Optimistic-lock version; a stale save is rejected. */
   version: number;
+  /**
+   * The session (on the register read): what the register screen otherwise reads from the event,
+   * so it works where scheduling is closed (a suspended academy).
+   */
+  session?: RegisterSession;
+  /** The attendance settings the register screen needs (on the register read). */
+  settings?: { defaultStatus: "rsvp" | "present" | "absent"; closeAfterHours: number };
+}
+
+export interface RegisterSession {
+  eventId: Id<"event">;
+  title: string;
+  kind: string;
+  status: string;
+  startsAt: Iso;
+  endsAt: Iso;
+  venue: string;
+  timeZone: string;
+  teamId: Id<"team">;
+  teamName: string;
+}
+
+/** One of the caller's registers today (`GET /attendance/today`, a safety read). */
+export interface TodayRegister extends RegisterSession {
+  registerId: Id<"event">;
+  state: string;
+  marked: number;
+  canTake: boolean;
 }
 
 export interface RsvpSummary {

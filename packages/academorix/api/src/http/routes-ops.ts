@@ -326,6 +326,11 @@ export const OPS_ROUTES: HttpRoutes = {
     endpoint: "GET /safety/sessions/:eventId",
     impl: (c) => (id) => wire(c.enc.safety.sessionSafety(id)),
   },
+  safetyAthleteName: {
+    service: "safety",
+    endpoint: "GET /safety/athletes/:athleteId/name",
+    impl: (c) => (id) => wire(c.enc.safety.safetyAthleteName(id)),
+  },
   pickupPersonPhoto: {
     service: "safety",
     endpoint: "GET /safety/sessions/:eventId/pickup-photo/:authorisationId",

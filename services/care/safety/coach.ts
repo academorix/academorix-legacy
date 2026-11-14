@@ -45,6 +45,7 @@ import {
   fullName,
   guardiansOf,
   hashCode,
+  holdsDsl,
   isConsole,
   isGuardianOf,
   loadSettings,
@@ -79,6 +80,7 @@ import {
   RecipientRow,
   StartRow,
   AthleteRow,
+  AthleteTeamRow,
 } from "./entities";
 import { incidentOr404, incidentViews } from "./family";
 import { incidentStaffRecipients } from "./incident-staff";
@@ -94,6 +96,7 @@ import {
   pickupEventView,
   ratioFor,
   toDomainAuth,
+  todaysSessions,
   toDomainCode,
 } from "./views";
 import type {
@@ -235,6 +238,63 @@ export const sessionSafety = api(
       const a = tenantCaller();
       const { s, acc } = await coachSession(a, eventId);
       return withTenant(await getOrm(), a, (em) => sessionView(em, a, s, acc.coach));
+    }),
+);
+
+/**
+ * `GET /safety/athletes/:athleteId/name` — the display name a safety screen shows (concern,
+ * incident) when it was opened for one child and not from a session: first name, last initial,
+ * team. Only for the child's coach on duty now (a session of theirs with the child, inside its
+ * duty window), the DSL rota, or the child's guardians; anyone else gets not_found. Safety read
+ * (it works while an academy is suspended, where people's profile does not).
+ */
+export const safetyAthleteName = api(
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/athletes/:athleteId/name",
+  },
+  async ({
+    athleteId,
+  }: {
+    athleteId: string;
+  }): Promise<{
+    athleteId: string;
+    firstName: string;
+    lastInitial: string;
+    teamName: string | null;
+  }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("athlete", athleteId);
+      const notFound = () => coded.notFound("safety_athlete_not_found", "athlete not found");
+      // On duty: one of today's sessions with the child, coached by the caller, inside its window.
+      const onDuty = async (em: Em) => {
+        if (!(await coachesAthlete(em, a, athleteId))) return false;
+        const now = new Date().toISOString();
+        return (await todaysSessions()).some((s) => {
+          const w = medicalWindow(s.event);
+          return (
+            s.roster.some((r) => r.athleteId === athleteId) && now >= w.opensAt && now <= w.closesAt
+          );
+        });
+      };
+      return withTenant(await getOrm(), a, async (em) => {
+        const allowed =
+          holdsDsl(a) || (await isGuardianOf(em, a.userID, athleteId)) || (await onDuty(em));
+        if (!allowed) throw notFound();
+        const x = await em.findOne(AthleteRow, { id: athleteId as never });
+        if (!x) throw notFound();
+        const team = await em.findOne(AthleteTeamRow, { athleteId: athleteId as never });
+        return {
+          athleteId,
+          firstName: x.firstName,
+          lastInitial: x.lastName ? x.lastName.charAt(0) : "",
+          teamName: team?.teamName ?? null,
+        };
+      });
     }),
 );
 

@@ -7,16 +7,16 @@ import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { getOrm } from "./orm";
 
 /*
- * Migration 7's backfill (review B1): every broadcast stored before it was handed off in full, so
+ * Migration 8's backfill (review B1): every broadcast stored before it was handed off in full, so
  * it must come out notified. The table has RLS ENABLE + FORCE and the migrator doesn't bypass it,
  * so the block runs here the way the migrator runs it: on one connection with no tenant set,
- * confined like every ORM session (rls-role.ts), against a row shaped as migration 6 left it.
+ * confined like every ORM session (rls-role.ts), against a row shaped as the earlier migrations left it.
  * Without its `app.bypass_rls` wrapper the UPDATE matches no row and this test fails.
  */
 
 const block = () => {
   const sql = readFileSync(
-    new URL("./migrations/7_emergency_notified.up.sql", import.meta.url),
+    new URL("./migrations/8_emergency_notified.up.sql", import.meta.url),
     "utf8",
   );
   const body = sql.split("-- backfill:begin")[1]!.split("-- backfill:end")[0]!;
@@ -33,7 +33,7 @@ beforeAll(async () => {
 
 const ROLLBACK = new Error("rollback: the test asserts inside and leaves nothing behind");
 
-describe("migration 7 backfill", () => {
+describe("migration 8 backfill", () => {
   it("marks a broadcast stored before it as notified and fully handed off (rolled back after)", async () => {
     const id = newPublicId("emergencyBroadcast");
     const uuid = fromPublicId("emergencyBroadcast", id);

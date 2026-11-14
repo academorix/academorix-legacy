@@ -27,7 +27,7 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { files, identity, scheduling } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { coded, guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -58,6 +58,7 @@ import {
   type Session,
 } from "./core";
 import { caseUpdateNotices } from "./case-notices";
+import { runCancelIfDue } from "./emergency-cancel";
 import {
   anyoneTold,
   markLiveForVisibility,
@@ -105,7 +106,6 @@ import type {
   EmergencyBroadcastWire,
   EmergencyCandidateWire,
   SentEmergencyBroadcastWire,
-  SessionNotCancelledWire,
   IncidentWire,
   RatioRuleWire,
   SafeguardingCaseDetailWire,
@@ -1108,64 +1108,6 @@ export const emergencyBroadcasts = api(
     }),
 );
 
-/** API error codes whose message is written for people (scheduling's refusals). */
-const USER_FACING: ReadonlySet<string> = new Set([
-  "invalid_argument",
-  "failed_precondition",
-  "permission_denied",
-  "not_found",
-  "already_exists",
-  "aborted",
-  "out_of_range",
-]);
-
-/**
- * The "cancel sessions" step of a sent alert, after the hand-off. Best effort per session (a
- * refusal is listed, never thrown). While the academy is read-only nothing is cancelled: the
- * alert is child safety, cancelling is a bulk administrative act on the schedule, outside the
- * safety list (lib/read-only.ts SAFETY_ALWAYS).
- */
-async function cancelAfterAlert(
-  a: Caller,
-  b: { id: string; title: string; eventIds: readonly string[] },
-): Promise<{ cancelled: number; notCancelled: SessionNotCancelledWire[] }> {
-  const notCancelled: SessionNotCancelledWire[] = [];
-  let cancelled = 0;
-  for (const eventId of b.eventIds) {
-    const s = await sessionOr404(eventId).catch(() => null);
-    if (!s || s.event.status !== "scheduled") continue;
-    if (a.tenantReadOnly === true) {
-      notCancelled.push({
-        eventId: s.event.id,
-        reason: "academy_read_only",
-        message:
-          "The academy is read-only, so this session was not cancelled. Cancel it from the schedule once a plan is active.",
-      });
-      continue;
-    }
-    try {
-      await scheduling.cancelSession({
-        idempotencyKey: `emb-${b.id}-${s.event.id}`.slice(0, 128),
-        eventId: s.event.id,
-        reason: b.title,
-      });
-      cancelled += 1;
-    } catch (e) {
-      // Scheduling's own sentence only when it is an answer written for people (a coded 4xx);
-      // anything else (internal, unavailable) gets a generic line.
-      notCancelled.push({
-        eventId: s.event.id,
-        reason: "cancel_failed",
-        message:
-          e instanceof APIError && USER_FACING.has(String(e.code)) && e.message
-            ? e.message
-            : "This session couldn't be cancelled. Cancel it from the schedule.",
-      });
-    }
-  }
-  return { cancelled, notCancelled };
-}
-
 const freshView = async (a: Caller, id: string) =>
   withTenant(await getOrm(), a, async (em) =>
     broadcastView(em, await em.findOneOrFail(BroadcastRow, { id: id as never })),
@@ -1173,25 +1115,14 @@ const freshView = async (a: Caller, id: string) =>
 
 /**
  * Hand an alert off from a request (send, Send again): the first chunk now (the alert is live at
- * once), the "cancel sessions" step with the caller's own authority when THIS call made it live
- * (once, whatever happens concurrently; the stored `cancel_sessions` decides), and the rest staged
- * as the `emergency-handoff` job. Answers the alert as it stands (Sending, n of N).
+ * once), the "cancel sessions" step with the caller's own authority once a delivery is confirmed
+ * (claimed once across every path: `runCancelIfDue`; the stored `cancel_sessions` decides), and
+ * the rest staged as the `emergency-handoff` job. Answers the alert as it stands (Sending, n of N).
  */
 async function deliverFromRequest(a: Caller, id: string): Promise<SentEmergencyBroadcastWire> {
   const r = await runHandOff(a, id, 1);
-  if (r.first) {
-    const b = await withTenant(await getOrm(), a, (em) =>
-      em.findOneOrFail(BroadcastRow, { id: id as never }),
-    );
-    if (b.cancelSessions) {
-      const result = await cancelAfterAlert(a, b);
-      await withTenant(await getOrm(), a, async (em) => {
-        const row = await em.findOneOrFail(BroadcastRow, { id: id as never });
-        row.cancelResult = result;
-        await em.flush();
-      });
-    }
-  }
+  // The cancel step, once, after a confirmed delivery (this call's or an earlier one's).
+  await runCancelIfDue(a, id);
   // The rest goes to the job; if it can't be staged (after a few tries) staff are told, and the
   // alert keeps reading "Sending: n of N" with "Send to the rest".
   const restQueued = r.complete ? true : await stageHandOff(a.tenantID, id);
@@ -1264,6 +1195,7 @@ export const sendEmergencyBroadcast = api(
             sentRecordedAt: null,
             requestKey: req.idempotencyKey || null,
             cancelSessions: req.cancelSessions,
+            cancelClaimedAt: null,
             cancelResult: null,
             discardedAt: null,
           });
@@ -1353,22 +1285,33 @@ export const discardEmergencyBroadcast = api(
       fromPublicId("emergencyBroadcast", req.id);
       const marker = async () =>
         withTenant(await getOrm(), a, (em) => em.findOne(BroadcastRow, { id: req.id as never }));
-      // A running marker older than 2 minutes is an attempt that crashed: before trusting it,
-      // ask notifications whether anyone holds the alert. If anyone may, it is live: refuse.
+      // Any attempt ever started and nobody is recorded as told: ask notifications first (an
+      // attempt can fail part-way, or crash). Someone has it: it is live, refuse. Can't tell:
+      // refuse and ask to try again (never discard an alert someone may have).
       const before = await marker();
       if (!before) throw coded.notFound("safety_alert_not_found", "alert not found");
+      if (!before.notifiedAt && before.handoffStartedAt) {
+        const told = await anyoneTold(a, req.id);
+        if (told === "unknown")
+          throw withCode(
+            APIError.unavailable(
+              "We couldn't check whether anyone got this alert. Try again in a moment.",
+            ),
+            "safety_alert_check_failed",
+          );
+        if (told === "yes") {
+          await markLiveForVisibility(a, req.id);
+          throw coded.failedPrecondition(
+            "safety_alert_was_sent",
+            "This alert reached people, so it can't be discarded. Close it instead.",
+          );
+        }
+      }
       const stale =
         !before.notifiedAt &&
         before.handoffRunning > 0 &&
         (!before.handoffStartedAt ||
           Date.now() - before.handoffStartedAt.getTime() > STALE_ATTEMPT_MS);
-      if (stale && (await anyoneTold(a, req.id))) {
-        await markLiveForVisibility(a, req.id);
-        throw coded.failedPrecondition(
-          "safety_alert_was_sent",
-          "This alert reached people, so it can't be discarded. Close it instead.",
-        );
-      }
       return write(a, "discardEmergencyBroadcast", req.idempotencyKey, async (em) => {
         const [row] = await em.execute<
           { notified: boolean; running: boolean; discarded: boolean }[]
@@ -1428,7 +1371,7 @@ export const closeEmergencyBroadcast = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "safety.manage", null);
-      return write(a, "closeEmergencyBroadcast", req.idempotencyKey, async (em) => {
+      const out = await write(a, "closeEmergencyBroadcast", req.idempotencyKey, async (em) => {
         fromPublicId("emergencyBroadcast", req.id);
         const b = await em.findOne(BroadcastRow, { id: req.id as never });
         if (!b) throw coded.notFound("safety_alert_not_found", "alert not found");
@@ -1448,5 +1391,9 @@ export const closeEmergencyBroadcast = api(
         }
         return broadcastView(em, b);
       });
+      // A cancel step still pending (nobody could run it yet) runs now, with the closer's
+      // authority.
+      if (await runCancelIfDue(a, out.id)) return freshView(a, out.id);
+      return out;
     }),
 );

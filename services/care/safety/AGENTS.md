@@ -33,7 +33,16 @@
     made the alert live (once; the stored `cancel_sessions` decides); the rest is the
     `emergency-handoff` job (topic, keyed per broadcast, retried until done, resumes from
     `handed_off`).
-- Emergency broadcast states (migration 7): `notified_at` null = "Not sent" (nobody told: Send
+- Emergency broadcast states (migration 8): The "cancel sessions" step is claimed once
+  (`cancel_claimed_at`, `emergency-cancel.ts`) by whichever path first sees a confirmed delivery
+  (`sent_recorded_at`): the request, Send again, Close, or the job (acting with the sender's own
+  grants, read from iam; if that fails the view says `cancelPending` and the console offers
+  "Cancel the sessions", which runs it on Send again). While read-only or suspended nothing is
+  cancelled (`academy_read_only` / `academy_suspended`). Discard asks notifications whenever an
+  attempt ever started and nobody is recorded as told; an unreadable answer refuses with
+  `safety_alert_check_failed` (try again). `GET /safety/athletes/:athleteId/name` (safety-read):
+  first name, last initial and team for a concern / incident screen opened for one child, only for
+  the child's on-duty coach, the DSL rota or a guardian. `notified_at` null = "Not sent" (nobody told: Send
   again or Discard). `notified_at` set by the first confirmed chunk, or after a failed attempt
   when notifications holds any of the alert (`deliveredIntents`): live for coaches and families
   from then on. `handoff_completed_at` null with `notified_at` set = "Sending: n of N" (Send again
@@ -45,7 +54,7 @@
   `emergency.sent` is recorded once, by the call that made it live. Two first sends with the
   same key: the unique `request_key` makes the second a replay. The wire carries `handedOff`,
   `handoffCompletedAt`, `sessionsCancelled` and `notCancelled` (stored `cancel_result`). The
-  backfill in migration 7 runs under `app.bypass_rls` (RLS FORCE; `migrations-backfill.test.ts`).
+  backfill in migration 8 runs under `app.bypass_rls` (RLS FORCE; `migrations-backfill.test.ts`).
 
 ## PII
 

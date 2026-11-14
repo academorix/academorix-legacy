@@ -164,10 +164,24 @@ export interface NotificationCountsWire {
   unreadByCategory: Record<string, number>;
 }
 
+/**
+ * While the academy is suspended its inbox shows the child-safety notices only (owner decision
+ * 2026-11-14: a suspended academy keeps its safety acts): the `safeguarding` category (emergency
+ * alerts, pickup and incident notices, concerns) and staff's incident notice. Never message
+ * previews, billing, marketing or anything else.
+ */
+const SUSPENDED_STAFF_KINDS = ["incident_reported_staff"];
+const SUSPENDED_SQL = `(category = 'safeguarding' OR (category = 'staff' AND kind = ANY(?::text[])))`;
+const suspendedFilter = () => ({
+  $or: [{ category: "safeguarding" }, { category: "staff", kind: { $in: SUSPENDED_STAFF_KINDS } }],
+});
+const isSuspended = (a: { tenantStatus?: string }) => a.tenantStatus === "suspended";
+
 async function counts(
   em: EntityManager,
   userId: string,
   tenantUuid: string,
+  suspended = false,
 ): Promise<NotificationCountsWire> {
   const rows = await em.execute<
     { category: string; unread: string; read: string; archived: string }[]
@@ -176,8 +190,11 @@ async function counts(
             COUNT(*) FILTER (WHERE archived_at IS NULL AND read_at IS NULL)::text AS unread,
             COUNT(*) FILTER (WHERE archived_at IS NULL AND read_at IS NOT NULL)::text AS read,
             COUNT(*) FILTER (WHERE archived_at IS NOT NULL)::text AS archived
-       FROM notifications WHERE tenant_id = ?::uuid AND recipient_user_id = ? AND in_inbox GROUP BY category`,
-    [tenantUuid, fromPublicId("user", userId)],
+       FROM notifications WHERE tenant_id = ?::uuid AND recipient_user_id = ? AND in_inbox
+        ${suspended ? `AND ${SUSPENDED_SQL}` : ""} GROUP BY category`,
+    suspended
+      ? [tenantUuid, fromPublicId("user", userId), `{${SUSPENDED_STAFF_KINDS.join(",")}}`]
+      : [tenantUuid, fromPublicId("user", userId)],
   );
   const by = Object.fromEntries(NOTIFICATION_CATEGORIES.map((c) => [c, 0])) as Record<
     string,
@@ -217,6 +234,8 @@ export const notifications = api(
         const tenantUuid = fromPublicId("tenant", a.tenantID);
         const where: Record<string, unknown> = { recipientUserId: a.userID, inInbox: true };
         if (req.category) where.category = req.category;
+        // Suspended: the child-safety notices only (see SUSPENDED_SQL).
+        if (isSuspended(a)) Object.assign(where, suspendedFilter());
         if (req.athleteId) where.athleteId = req.athleteId;
         if (req.cursor) where.createdAt = { $lt: new Date(parseIsoDateTime(req.cursor, "cursor")) };
         const rows = (
@@ -238,7 +257,7 @@ export const notifications = api(
         return {
           items: page.map((n) => noteWire(n, hints)),
           nextCursor: rows.length > limit ? page.at(-1)!.createdAt.toISOString() : null,
-          counts: await counts(em, a.userID, tenantUuid),
+          counts: await counts(em, a.userID, tenantUuid, isSuspended(a)),
         };
       });
     }),
@@ -252,7 +271,7 @@ export const notificationCounts = api(
       const a = me();
       return read(a, (em) => {
         const tenantUuid = fromPublicId("tenant", a.tenantID);
-        return counts(em, a.userID, tenantUuid);
+        return counts(em, a.userID, tenantUuid, isSuspended(a));
       });
     }),
 );

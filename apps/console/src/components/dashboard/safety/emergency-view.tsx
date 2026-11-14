@@ -616,7 +616,22 @@ function RollCall({ id }: { id: string | null }) {
                   access: { resource: "emergency-broadcasts", action: "edit" },
                 },
               ]
-            : undefined
+            : b.cancelPending
+              ? [
+                  {
+                    // The step couldn't run yet: run it now with this person's authority.
+                    label: t("console.care.safety.emergency.cancelSessionsNow"),
+                    isPending: resend.isPending,
+                    onPress: () => {
+                      resend
+                        .mutateAsync({ id: b.id })
+                        .then((sent) => announceSent(t, sent))
+                        .catch((e: unknown) => notify.apiError(e));
+                    },
+                    access: { resource: "emergency-broadcasts", action: "edit" },
+                  },
+                ]
+              : undefined
         }
         subtitle={`${t("console.care.safety.emergency.sentBy", { name: b.sentByName })} · ${formatWhen(b.sentAt)}`}
         title={b.title}

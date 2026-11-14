@@ -246,6 +246,20 @@ export namespace attendance {
          * The caller may correct one mark on a submitted / confirmed register (`attendance.correct`).
          */
         canCorrect: boolean
+
+        /**
+         * The session the register belongs to (on `GET /attendance/:eventId`): what the register screen
+         * otherwise reads from scheduling, so it works where that is closed (a suspended academy).
+         */
+        session?: RegisterSessionWire
+
+        /**
+         * The attendance settings the register screen needs (on `GET /attendance/:eventId`).
+         */
+        settings?: {
+            defaultStatus: "rsvp" | "present" | "absent"
+            closeAfterHours: number
+        }
     }
 
     export interface CheckInResultWire {
@@ -352,6 +366,19 @@ export namespace attendance {
         lastName: string
     }
 
+    export interface RegisterSessionWire {
+        eventId: string
+        title: string
+        kind: string
+        status: string
+        startsAt: string
+        endsAt: string
+        venue: string
+        timeZone: string
+        teamId: string
+        teamName: string
+    }
+
     export interface RegisterSummaryWire {
         eventId: string
         /**
@@ -380,6 +407,30 @@ export namespace attendance {
         version: number
 
         submit: boolean
+    }
+
+    /**
+     * One of the caller's registers today (`GET /attendance/today`).
+     */
+    export interface TodayRegisterWire {
+        /**
+         * The register's id (a register is keyed by its session).
+         */
+        registerId: string
+
+        state: string
+        marked: number
+        canTake: boolean
+        eventId: string
+        title: string
+        kind: string
+        status: string
+        startsAt: string
+        endsAt: string
+        venue: string
+        timeZone: string
+        teamId: string
+        teamName: string
     }
 
     export interface TransitionRequest {
@@ -411,6 +462,7 @@ export namespace attendance {
             this.listGates = this.listGates.bind(this)
             this.lockAttendance = this.lockAttendance.bind(this)
             this.markAthlete = this.markAthlete.bind(this)
+            this.myRegistersToday = this.myRegistersToday.bind(this)
             this.registerSummaries = this.registerSummaries.bind(this)
             this.rejectAttendance = this.rejectAttendance.bind(this)
             this.replaceCredential = this.replaceCredential.bind(this)
@@ -674,6 +726,22 @@ export namespace attendance {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/attendance/${encodeURIComponent(eventId)}/marks`, JSON.stringify(body), {headers})
             return await resp.json() as AttendanceSheetWire
+        }
+
+        /**
+         * `GET /attendance/today` — the caller's registers today: the sessions starting today (in each
+         * session's own time zone) whose register they may take, with the register's state. What the
+         * coach's Today screen needs to open a register, without scheduling's event list (closed while an
+         * academy is suspended). Safety read.
+         */
+        public async myRegistersToday(): Promise<{
+    registers: TodayRegisterWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/attendance/today`)
+            return await resp.json() as {
+    registers: TodayRegisterWire[]
+}
         }
 
         /**
@@ -11107,6 +11175,13 @@ export namespace safety {
         notCancelled: SessionNotCancelledWire[]
 
         /**
+         * The sender asked to cancel the sessions, the alert went out, and the step hasn't run yet (no
+         * path with the authority to run it has seen the delivery): the console offers "Cancel the
+         * sessions" (it runs on Send again).
+         */
+        cancelPending: boolean
+
+        /**
          * On a send / Send again answer only: false when recipients are left and the job that hands
          * them off couldn't be staged (staff: "Send to the rest").
          */
@@ -11475,11 +11550,12 @@ export namespace safety {
      * regardless; the console says "Alert sent. N sessions could not be cancelled".
      * academy_read_only  the academy is read-only: cancelling is a bulk administrative act on the
      * schedule, outside the safety acts, so nothing is cancelled
+     * academy_suspended  the same, while the academy is suspended
      * cancel_failed      scheduling refused or failed; `message` is its answer
      */
     export interface SessionNotCancelledWire {
         eventId: string
-        reason: "academy_read_only" | "cancel_failed"
+        reason: "academy_read_only" | "academy_suspended" | "cancel_failed"
         message: string
     }
 
@@ -11597,6 +11673,7 @@ export namespace safety {
             this.revokePickupPerson = this.revokePickupPerson.bind(this)
             this.safeguardingCase = this.safeguardingCase.bind(this)
             this.safeguardingCases = this.safeguardingCases.bind(this)
+            this.safetyAthleteName = this.safetyAthleteName.bind(this)
             this.safetySettings = this.safetySettings.bind(this)
             this.saveAutonomyPolicy = this.saveAutonomyPolicy.bind(this)
             this.saveCredential = this.saveCredential.bind(this)
@@ -12096,6 +12173,29 @@ export namespace safety {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/safety/safeguarding/cases`)
             return await resp.json() as SafeguardingQueueWire
+        }
+
+        /**
+         * `GET /safety/athletes/:athleteId/name` — the display name a safety screen shows (concern,
+         * incident) when it was opened for one child and not from a session: first name, last initial,
+         * team. Only for the child's coach on duty now (a session of theirs with the child, inside its
+         * duty window), the DSL rota, or the child's guardians; anyone else gets not_found. Safety read
+         * (it works while an academy is suspended, where people's profile does not).
+         */
+        public async safetyAthleteName(athleteId: string): Promise<{
+    athleteId: string
+    firstName: string
+    lastInitial: string
+    teamName: string | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/athletes/${encodeURIComponent(athleteId)}/name`)
+            return await resp.json() as {
+    athleteId: string
+    firstName: string
+    lastInitial: string
+    teamName: string | null
+}
         }
 
         public async safetySettings(): Promise<SafetySettingsWire> {

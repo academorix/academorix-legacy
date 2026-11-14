@@ -385,6 +385,8 @@ export const BroadcastRow = defineEntity({
     /** The idempotency key of the send that stored it (unique per academy). */
     requestKey: p.text().nullable(),
     cancelSessions: p.boolean().default(false),
+    /** The "cancel sessions" step was claimed (once, by the first path to see a confirmed delivery). */
+    cancelClaimedAt: ts().nullable(),
     /** What the "cancel sessions" step did, once. */
     cancelResult: p
       .json<{

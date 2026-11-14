@@ -489,6 +489,12 @@ export interface EmergencyBroadcastWire {
   /** Sessions it was asked to cancel but left as they were, with the reason. */
   notCancelled: SessionNotCancelledWire[];
   /**
+   * The sender asked to cancel the sessions, the alert went out, and the step hasn't run yet (no
+   * path with the authority to run it has seen the delivery): the console offers "Cancel the
+   * sessions" (it runs on Send again).
+   */
+  cancelPending: boolean;
+  /**
    * On a send / Send again answer only: false when recipients are left and the job that hands
    * them off couldn't be staged (staff: "Send to the rest").
    */
@@ -502,11 +508,12 @@ export interface EmergencyBroadcastWire {
  * regardless; the console says "Alert sent. N sessions could not be cancelled".
  *   academy_read_only  the academy is read-only: cancelling is a bulk administrative act on the
  *                      schedule, outside the safety acts, so nothing is cancelled
+ *   academy_suspended  the same, while the academy is suspended
  *   cancel_failed      scheduling refused or failed; `message` is its answer
  */
 export interface SessionNotCancelledWire {
   eventId: string;
-  reason: "academy_read_only" | "cancel_failed";
+  reason: "academy_read_only" | "academy_suspended" | "cancel_failed";
   message: string;
 }
 

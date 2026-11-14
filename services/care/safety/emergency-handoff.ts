@@ -11,6 +11,7 @@ import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import { emitIntentsOrThrow, INTENTS_PER_HANDOFF, iso, publishAlert } from "./core";
 import { BroadcastRow, RecipientRow } from "./entities";
+import { runCancelIfDue, senderAuth } from "./emergency-cancel";
 import { emergencyHandoff, type EmergencyHandoffV1 } from "./events";
 import { getOrm } from "./orm";
 
@@ -274,10 +275,11 @@ async function liveAfterFailure(
 }
 
 /**
- * Whether anyone holds this alert (every recipient's key, 500 at a time). Discard asks before it
- * trusts a stale running marker; an unreadable answer counts as "maybe" (true).
+ * Whether anyone holds this alert (every recipient's key, 500 at a time): "yes", "no", or
+ * "unknown" when notifications can't be read. Discard asks whenever an attempt ever started and
+ * nobody is recorded as told.
  */
-export async function anyoneTold(a: A, broadcastId: string): Promise<boolean> {
+export async function anyoneTold(a: A, broadcastId: string): Promise<"yes" | "no" | "unknown"> {
   const recipients = await withTenant(await getOrm(), a, (em) =>
     em.find(RecipientRow, { broadcastId: broadcastId as never }),
   );
@@ -292,10 +294,10 @@ export async function anyoneTold(a: A, broadcastId: string): Promise<boolean> {
           )
         ).delivered > 0
       )
-        return true;
-    return false;
+        return "yes";
+    return "no";
   } catch {
-    return true;
+    return "unknown";
   }
 }
 
@@ -368,6 +370,10 @@ export async function onEmergencyHandoff(m: EmergencyHandoffV1): Promise<void> {
     if (code === "failed_precondition" || code === "not_found") return;
     throw e;
   }
+  // A delivery the job confirmed still gets its cancel step, with the sender's own authority
+  // (left pending for "Cancel the sessions" if that can't be read).
+  const sender = await senderAuth(m.tenantId, m.broadcastId);
+  if (sender) await runCancelIfDue(sender, m.broadcastId);
   // Recipients left (a chunk failed after the alert went live): throw, so Pub/Sub retries.
   if (!r.complete) throw new Error("emergency hand-off incomplete; retrying");
 }

@@ -9,6 +9,8 @@
   and refuse every other purpose with the read-only error, as before. Their bytes count toward the
   allowance. A write-scoped academy API key and a support session acting as a member get the same
   reach as that person while read-only.
+- Suspended academy: `fileStatus` answers only for a safety record's file (`SAFETY_UPLOAD_PURPOSES`);
+  any other file answers `academy_suspended`.
 - `attachFiles` takes `purposes`: messaging passes `["message"]`, documents `["document"]`; any
   other purpose is `files_file_was_uploaded_for_something_else`. Owners that omit it check the purpose
   themselves through `fileInfo` before attaching: safety (`ownUploads` for incident attachments and

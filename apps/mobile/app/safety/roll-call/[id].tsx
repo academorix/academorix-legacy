@@ -6,7 +6,7 @@ import { Text, View } from "react-native";
 
 import { Callout } from "@/components/safety/callout";
 import { splitName } from "@/components/safety/labels";
-import { Avatar } from "@/components/ui/avatar";
+import { StaffAvatar } from "@/components/ui/staff-avatar";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -189,7 +189,8 @@ function List({
             })}
             className={`flex-row items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""} ${kind === "help" ? "bg-danger-soft" : ""}`}
           >
-            <Avatar
+            <StaffAvatar
+              userId={p.userId}
               role={avatarRoleFor(p.role)}
               firstName={firstName}
               lastName={lastName}

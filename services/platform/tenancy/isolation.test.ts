@@ -1,9 +1,11 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { postgresStore } from "@academorix/workflows";
 import { describe, expect, it, beforeAll } from "vitest";
-import { tenancy } from "~encore/clients";
+import { files, iam, identity, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { FileRow } from "../files/entities";
+import { getOrm as filesOrm } from "../files/orm";
 import { AcademyRollupRow, ScopeRow } from "./entities";
 import { markRollupDirty, recordConcern } from "./rollups";
 import { getOrm } from "./orm";
@@ -385,5 +387,170 @@ describe("tenancy isolation — workflow runs", () => {
     const conn = orm.em.fork().getConnection();
     for (const table of ["workflow_runs", "workflow_steps", "workflow_outbox"])
       expect((await conn.execute(`SELECT count(*)::int AS n FROM ${table}`))[0]?.n).toBe(0);
+  });
+});
+
+/*
+ * Staff official photos (2026-11-14, migration 44): `staff_official_photos` is tenant-owned (RLS
+ * ENABLE + FORCE). Academy B's reviewer lists none of A's photos, can't review or remove A's staff
+ * member's photo (not_found), gets no links for A's staff, and a B staff member can't submit a
+ * file uploaded in A; B's own database context changes none of A's rows; an unwrapped query sees
+ * nothing. `staff_photo_purge_schedule` is global by design (tenant ids + due dates).
+ */
+describe("tenancy isolation — staff official photos", () => {
+  let A: Awaited<ReturnType<typeof provision>>;
+  let B: Awaited<ReturnType<typeof provision>>;
+  let deskA: ReturnType<typeof authAs>;
+  let staffA: string;
+  let fileA: string;
+
+  async function cleanPhoto(who: ReturnType<typeof authAs>) {
+    const r = await files.requestUpload(
+      {
+        idempotencyKey: idem(),
+        purpose: "staff_official_photo",
+        name: "me.png",
+        mime: "image/png",
+        sizeBytes: 4,
+      },
+      { authData: who },
+    );
+    await withTenant(await filesOrm(), who, async (em) => {
+      const row = await em.findOneOrFail(FileRow, { id: r.file.id as never });
+      row.status = "clean";
+      row.variants = ["256", "1024"];
+    });
+    return r.file.id;
+  }
+
+  /** A real front-desk grant in `t` (iam decides who is staff), and the AuthData to match. */
+  async function deskIn(t: Awaited<ReturnType<typeof provision>>, userID?: string) {
+    const who = authAs({ tenantID: t.tenantId, userID, grants: [grant("front_desk", t.rootPath)] });
+    await identity.addMembership({
+      userId: who.userID,
+      tenantId: t.tenantId,
+      personas: [],
+      requireVerified: false,
+    });
+    await iam.createGrant(
+      {
+        idempotencyKey: idem(),
+        subjectUserId: who.userID,
+        role: "front_desk",
+        scopeId: t.rootScopeId,
+      },
+      { authData: t.owner },
+    );
+    return who;
+  }
+
+  beforeAll(async () => {
+    A = await provision("spia");
+    B = await provision("spib");
+    deskA = await deskIn(A);
+    fileA = await cleanPhoto(deskA);
+    staffA = (
+      await tenancy.submitMyStaffPhoto(
+        { idempotencyKey: idem(), fileId: fileA },
+        { authData: deskA },
+      )
+    ).staffId!;
+    await tenancy.reviewStaffPhoto(
+      { idempotencyKey: idem(), staffId: staffA, pendingFileId: fileA, decision: "approve" },
+      { authData: A.owner },
+    );
+  });
+
+  it("A's own reviewer sees A's photo (the control)", async () => {
+    const q = await tenancy.staffPhotoQueue({ status: "all" }, { authData: A.owner });
+    expect(q.rows.map((r) => r.staffId)).toContain(staffA);
+    const l = await tenancy.staffPhotoLinks({ userIds: [deskA.userID] }, { authData: A.owner });
+    expect(l.links).toHaveLength(1);
+  });
+
+  it("list: B's queue holds none of A's photos", async () => {
+    const q = await tenancy.staffPhotoQueue({ status: "all" }, { authData: B.owner });
+    expect(q.counts.staff).toBe(0);
+    expect(q.rows).toEqual([]);
+  });
+
+  it("read: B gets no links for A's staff", async () => {
+    const l = await tenancy.staffPhotoLinks({ userIds: [deskA.userID] }, { authData: B.owner });
+    expect(l.links).toEqual([]);
+  });
+
+  it("update / delete: B reviewing or removing A's staff member's photo is not_found", async () => {
+    await expect(
+      tenancy.reviewStaffPhoto(
+        {
+          idempotencyKey: idem(),
+          staffId: staffA,
+          pendingFileId: fileA,
+          decision: "reject",
+          reason: "Nope nope",
+        },
+        { authData: B.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      tenancy.setStaffPhoto(
+        { idempotencyKey: idem(), staffId: staffA, fileId: null },
+        { authData: B.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    // Adding a photo on A's staff member's behalf from B: not_found too.
+    const fromB = await cleanPhoto(B.owner);
+    await expect(
+      tenancy.setStaffPhoto(
+        { idempotencyKey: idem(), staffId: staffA, fileId: fromB },
+        { authData: B.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    const still = await tenancy.staffPhotoLinks({ userIds: [deskA.userID] }, { authData: A.owner });
+    expect(still.links).toHaveLength(1);
+  });
+
+  it("a B staff member can't submit a file uploaded in A", async () => {
+    const deskB = await deskIn(B, deskA.userID);
+    const another = await cleanPhoto(deskA);
+    await expect(
+      tenancy.submitMyStaffPhoto({ idempotencyKey: idem(), fileId: another }, { authData: deskB }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    expect((await tenancy.myStaffPhoto({ authData: deskB })).status).toBe("missing");
+  });
+
+  it("B's database context updates and deletes none of A's rows", async () => {
+    const orm = await getOrm();
+    const touched = await withTenant(orm, { tenantID: B.tenantId }, async (em) => {
+      const u = await em.execute<{ staff_id: string }[]>(
+        `UPDATE staff_official_photos SET left_at = now() RETURNING staff_id::text`,
+      );
+      const d = await em.execute<{ staff_id: string }[]>(
+        `DELETE FROM staff_official_photos RETURNING staff_id::text`,
+      );
+      return u.length + d.length;
+    });
+    expect(touched).toBe(0);
+    await expect(
+      withTenant(orm, { tenantID: B.tenantId }, (em) =>
+        em.execute(
+          `INSERT INTO staff_official_photos (tenant_id, staff_id, user_id) VALUES (?::uuid, ?::uuid, ?::uuid)`,
+          [
+            fromPublicId("tenant", A.tenantId),
+            fromPublicId("staff", staffA),
+            fromPublicId("user", deskA.userID),
+          ],
+        ),
+      ),
+    ).rejects.toThrow();
+  });
+
+  it("RLS fail-closed: an unwrapped query sees zero rows", async () => {
+    const orm = await getOrm();
+    const rows = await orm.em
+      .fork()
+      .getConnection()
+      .execute("SELECT count(*)::int AS n FROM staff_official_photos");
+    expect(rows[0]?.n).toBe(0);
   });
 });

@@ -1,10 +1,21 @@
 import type { SiteCtaSectionV2 } from "@academorix/domain";
 
-import { V2Section } from "@/components/v2/site";
+import { FallbackLine, W } from "../authored/words";
+import { t, type SiteCtx } from "../ctx";
+import { Btn, Section, type SectionTone } from "../kit";
 
-import type { SiteCtx } from "../ctx";
+/*
+ * Call to action (canvas SiteSectionsText "Call to action", the band that ends SiteHome, SiteAbout,
+ * SiteEvents and SiteContact): the academy's question and line at the start, one or two buttons at
+ * the end. Brand by default; on the brand or ink band the first button turns light and the second
+ * is a line, on a plain ground they are filled and ghost.
+ */
+const TONE: Record<NonNullable<SiteCtaSectionV2["tone"]>, SectionTone> = {
+  plain: "alt",
+  dark: "ink",
+  brand: "brand",
+};
 
-/* Placeholder until the revamp's cta section lands: the Stage 1 renderer draws it. */
 export function CtaSection({
   s,
   ctx,
@@ -14,5 +25,30 @@ export function CtaSection({
   ctx: SiteCtx;
   first: boolean;
 }) {
-  return <V2Section ctx={ctx} first={first} s={s} />;
+  const tone = s.tone ?? "brand";
+  const band = tone !== "plain";
+  const H = first ? "h1" : "h2";
+  return (
+    <Section className="st-cta" s={s} tone={TONE[tone]}>
+      <FallbackLine ctx={ctx} s={s} />
+      <div className="st-cta-words">
+        {t(ctx, s.title) ? (
+          <H className="st-h2">
+            <W ctx={ctx} v={s.title} />
+          </H>
+        ) : null}
+        {t(ctx, s.body) ? (
+          <p className="st-lead">
+            <W ctx={ctx} v={s.body} />
+          </p>
+        ) : null}
+      </div>
+      {s.link || s.secondary ? (
+        <div className="st-actions">
+          <Btn ctx={ctx} link={s.link} look={band ? "light" : "fill"} />
+          <Btn ctx={ctx} link={s.secondary} look={band ? "line" : "ghost"} />
+        </div>
+      ) : null}
+    </Section>
+  );
 }

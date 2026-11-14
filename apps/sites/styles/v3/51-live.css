@@ -1,0 +1,161 @@
+/* The "From your academy" sections and the generated branch and programme pages (sites revamp,
+   w1-live; canvas SiteSectionsLive, SiteProgrammes, SiteTimetable, SiteTimetablePhone,
+   SiteBranches, SiteBranch, SiteBranchPhone, SiteOffers, SiteListStates, SiteHome). The cards,
+   week, trial rows, map panel and pins are the kit's classes; this part adds what the real pages
+   need beside them. Markup: components/site/sections/{programmes,schedule,trials,fees,branches}.tsx,
+   components/site/live/, components/site/generated/{branch,programme}.tsx. */
+
+/* Filters are plain links to a fragment of the section (components/site/live/filters.tsx): while
+   `#lf-<section>-<n>` is the target, the items of that section without `st-f<n>` hide and chip n
+   is selected (tint and the slanted mark, never the hover look). No fragment: everything shows and
+   the "any" chips are selected. One rule per index up to FILTER_MAX (live/model.ts). */
+.ax .st-ft {
+  display: block;
+  scroll-margin-block-start: 24px;
+}
+.ax .st-fl > .st-filterbar {
+  margin-block-end: 24px;
+}
+.ax .st-fl:has(.st-ft1:target) .st-fi:not(.st-f1),
+.ax .st-fl:has(.st-ft2:target) .st-fi:not(.st-f2),
+.ax .st-fl:has(.st-ft3:target) .st-fi:not(.st-f3),
+.ax .st-fl:has(.st-ft4:target) .st-fi:not(.st-f4),
+.ax .st-fl:has(.st-ft5:target) .st-fi:not(.st-f5),
+.ax .st-fl:has(.st-ft6:target) .st-fi:not(.st-f6),
+.ax .st-fl:has(.st-ft7:target) .st-fi:not(.st-f7),
+.ax .st-fl:has(.st-ft8:target) .st-fi:not(.st-f8) {
+  display: none;
+}
+.ax .st-fl .chip::before {
+  content: "";
+  display: var(--st-fon, none);
+  width: 5px;
+  height: 11px;
+  background: var(--link);
+  transform: skewX(var(--lean));
+  flex: none;
+}
+.ax .st-fl:not(:has(.st-ft:target)) .st-fc0,
+.ax .st-fl:has(.st-ft0:target) .st-fc0,
+.ax .st-fl:has(.st-ft1:target) .st-fc1,
+.ax .st-fl:has(.st-ft2:target) .st-fc2,
+.ax .st-fl:has(.st-ft3:target) .st-fc3,
+.ax .st-fl:has(.st-ft4:target) .st-fc4,
+.ax .st-fl:has(.st-ft5:target) .st-fc5,
+.ax .st-fl:has(.st-ft6:target) .st-fc6,
+.ax .st-fl:has(.st-ft7:target) .st-fc7,
+.ax .st-fl:has(.st-ft8:target) .st-fc8 {
+  --st-fon: block;
+  background: var(--default);
+  border-color: var(--default);
+  font-weight: 600;
+}
+
+/* The week: one column per day on a desktop, the day list on a phone (with the day links). A
+   group with its own page is a link; the days are headings. */
+.ax .st-lday {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  scroll-margin-block-start: 24px;
+}
+.ax .st-lrange {
+  margin-block-end: 12px;
+}
+.ax a.st-slot {
+  color: var(--foreground);
+  text-decoration: none;
+  transition:
+    background-color 140ms ease,
+    transform 140ms ease;
+}
+.ax a.st-slot:active {
+  transform: scale(0.98);
+}
+@media (hover: hover) {
+  .ax a.st-slot:hover {
+    background: color-mix(in oklab, var(--link) 9%, var(--st-ground-2));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax a.st-slot:active {
+    transform: none;
+  }
+}
+.ax .st-lpick {
+  display: none;
+}
+.ax .st-phone .st-lpick {
+  display: flex;
+  margin-block-end: 8px;
+}
+.ax .st-phone .st-lweek {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.ax .st-phone .st-lday .st-week-h {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-block-start: 16px;
+}
+.ax .st-phone .st-lday .st-slot-rest {
+  min-height: 44px;
+}
+.ax .st-phone .st-ltrials .st-trial {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  row-gap: 8px;
+}
+.ax .st-phone .st-ltrials .st-trial-b {
+  flex-basis: calc(100% - 80px);
+}
+.ax .st-phone .st-ltrials .st-trial > :nth-child(3) {
+  margin-inline-start: 80px;
+  align-self: center;
+}
+
+/* Places: the schematic map panel (no tiles: a quiet grid on the land colour), the list beside. */
+.ax .st-lmap {
+  min-height: 380px;
+  background-image:
+    linear-gradient(var(--st-map-block) 1px, transparent 1px),
+    linear-gradient(90deg, var(--st-map-block) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+.ax .st-lmap-one {
+  min-height: 320px;
+}
+.ax .st-phone .st-lmap {
+  min-height: 240px;
+}
+.ax .st-lplace {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ax .st-ltags,
+.ax .st-lacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ax .st-lacts {
+  gap: 8px 20px;
+  padding-block-start: 2px;
+}
+
+/* Fees and the generated programme page. */
+.ax .st-lnote {
+  margin-block-start: 16px;
+}
+.ax .st-ltimes {
+  font-size: var(--st-fs-body);
+  gap: 12px;
+}
+.ax .st-answer dd > .st {
+  margin-block-start: 2px;
+}

@@ -1,0 +1,57 @@
+import type {
+  PublicSiteDocument,
+  PublicSitePage,
+  PublicSiteSection,
+  SiteLiveItem,
+  SiteWeekStart,
+} from "@academorix/domain";
+
+import { generatedItems, generatedPath, type GeneratedLiveKind } from "@/lib/generated-pages";
+import { LIVE, type LiveStrings } from "@/lib/strings/live";
+
+import type { SiteCtx } from "../ctx";
+import { hrefIn } from "../kit";
+
+/*
+ * Where the live sections lead: the page that lists everything of a kind (a home preview's "All"
+ * link), the generated page of an item, the academy's contact page. Only pages and items the
+ * published document and the live data hold; never a guessed path.
+ */
+
+/** The live sections' own words in the visited language. */
+export const words = (ctx: Pick<SiteCtx, "locale">): LiveStrings => LIVE[ctx.locale];
+
+/** Another page of the site with a section of this kind, or null. */
+export const pageWith = (ctx: SiteCtx, kind: PublicSiteSection["kind"]): PublicSitePage | null =>
+  ctx.doc.pages.find((p) => p.path !== ctx.page.path && p.sections.some((s) => s.kind === kind)) ??
+  null;
+
+/**
+ * A home preview: the section sits on the home page and another page lists the same kind in
+ * full. The preview shows a few items and links to that page.
+ */
+export const previewOf = (ctx: SiteCtx, kind: PublicSiteSection["kind"]): PublicSitePage | null =>
+  ctx.path === "/" && !ctx.missing ? pageWith(ctx, kind) : null;
+
+/** The page with the academy's contact section, or null. */
+export const contactPage = (ctx: SiteCtx): PublicSitePage | null =>
+  ctx.doc.pages.find((p) => p.sections.some((s) => s.kind === "contact")) ?? null;
+
+/** The items that have a generated page of this kind, by key. */
+export const generatedIndex = (ctx: SiteCtx, kind: GeneratedLiveKind): Map<string, SiteLiveItem> =>
+  new Map(generatedItems(ctx.doc, ctx.live, kind).map((g) => [g.key, g.item]));
+
+/** The visited-language href of an item's generated page. */
+export const generatedHref = (ctx: SiteCtx, kind: GeneratedLiveKind, key: string): string =>
+  hrefIn(ctx, generatedPath(kind, key));
+
+/** The visited-language href of a page of the site. */
+export const pageHref = (ctx: SiteCtx, page: Pick<PublicSitePage, "path">): string =>
+  hrefIn(ctx, page.path);
+
+/** The academy's first day of the week: its timetable section says it, else Sunday. */
+export function weekStartOf(doc: PublicSiteDocument): SiteWeekStart | undefined {
+  for (const p of doc.pages)
+    for (const s of p.sections) if (s.kind === "schedule" && s.weekStart) return s.weekStart;
+  return undefined;
+}

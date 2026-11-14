@@ -218604,7 +218604,7 @@
      "reference"
     ]
    },
-   "source": "services/care/safety/coach.ts:1113"
+   "source": "services/care/safety/coach.ts:1114"
   },
   {
    "service": "safety",
@@ -221038,7 +221038,7 @@
      "teamName"
     ]
    },
-   "source": "services/care/safety/coach.ts:252"
+   "source": "services/care/safety/coach.ts:253"
   },
   {
    "service": "safety",
@@ -221131,7 +221131,7 @@
     ],
     "name": "ConcernReceiptWire"
    },
-   "source": "services/care/safety/coach.ts:989"
+   "source": "services/care/safety/coach.ts:990"
   },
   {
    "service": "safety",
@@ -222251,6 +222251,9 @@
      "cancelPending": {
       "type": "boolean"
      },
+     "cancelRunning": {
+      "type": "boolean"
+     },
      "restQueued": {
       "type": "boolean"
      },
@@ -222385,6 +222388,7 @@
      "sessionsCancelled",
      "notCancelled",
      "cancelPending",
+     "cancelRunning",
      "rollCall",
      "sessions"
     ],
@@ -222565,6 +222569,9 @@
      "cancelPending": {
       "type": "boolean"
      },
+     "cancelRunning": {
+      "type": "boolean"
+     },
      "restQueued": {
       "type": "boolean"
      },
@@ -222699,6 +222706,7 @@
      "sessionsCancelled",
      "notCancelled",
      "cancelPending",
+     "cancelRunning",
      "rollCall",
      "sessions"
     ],
@@ -222879,6 +222887,9 @@
      "cancelPending": {
       "type": "boolean"
      },
+     "cancelRunning": {
+      "type": "boolean"
+     },
      "restQueued": {
       "type": "boolean"
      },
@@ -223013,6 +223024,7 @@
      "sessionsCancelled",
      "notCancelled",
      "cancelPending",
+     "cancelRunning",
      "rollCall",
      "sessions"
     ],
@@ -223184,6 +223196,9 @@
      "cancelPending": {
       "type": "boolean"
      },
+     "cancelRunning": {
+      "type": "boolean"
+     },
      "restQueued": {
       "type": "boolean"
      },
@@ -223318,12 +223333,13 @@
      "sessionsCancelled",
      "notCancelled",
      "cancelPending",
+     "cancelRunning",
      "rollCall",
      "sessions"
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/coach.ts:1210"
+   "source": "services/care/safety/coach.ts:1211"
   },
   {
    "service": "safety",
@@ -223482,6 +223498,9 @@
         "cancelPending": {
          "type": "boolean"
         },
+        "cancelRunning": {
+         "type": "boolean"
+        },
         "restQueued": {
          "type": "boolean"
         },
@@ -223601,6 +223620,7 @@
         "sessionsCancelled",
         "notCancelled",
         "cancelPending",
+        "cancelRunning",
         "rollCall",
         "sessions"
        ],
@@ -223824,6 +223844,9 @@
      "cancelPending": {
       "type": "boolean"
      },
+     "cancelRunning": {
+      "type": "boolean"
+     },
      "restQueued": {
       "type": "boolean"
      },
@@ -223958,6 +223981,7 @@
      "sessionsCancelled",
      "notCancelled",
      "cancelPending",
+     "cancelRunning",
      "rollCall",
      "sessions"
     ],
@@ -225075,7 +225099,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/coach.ts:927"
+   "source": "services/care/safety/coach.ts:928"
   },
   {
    "service": "safety",
@@ -225967,7 +225991,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/coach.ts:776"
+   "source": "services/care/safety/coach.ts:777"
   },
   {
    "service": "safety",
@@ -226936,7 +226960,7 @@
     ],
     "name": "VerifyPickupResultWire"
    },
-   "source": "services/care/safety/coach.ts:535"
+   "source": "services/care/safety/coach.ts:536"
   },
   {
    "service": "safety",
@@ -227590,7 +227614,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/coach.ts:301"
+   "source": "services/care/safety/coach.ts:302"
   },
   {
    "service": "safety",
@@ -228014,7 +228038,7 @@
     ],
     "name": "SessionSafetyWire"
    },
-   "source": "services/care/safety/coach.ts:396"
+   "source": "services/care/safety/coach.ts:397"
   },
   {
    "service": "safety",

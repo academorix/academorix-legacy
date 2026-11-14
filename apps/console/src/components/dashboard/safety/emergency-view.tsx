@@ -57,7 +57,9 @@ function announceSent(t: Translate, b: SentEmergencyBroadcastView) {
   // while the academy has no active plan) are a warning, never "cancelled"; "sessions cancelled"
   // only for sessions it really cancelled.
   const toast = sentToast(b);
-  if (toast.kind === "success")
+  if (b.cancelPending)
+    notify.warning(t("console.care.safety.emergency.cancelPending"), { description: recipients });
+  else if (toast.kind === "success")
     notify.success(t("console.care.safety.emergency.alertSent"), {
       description: `${recipients}${toast.sessionsCancelled ? ` · ${t("console.care.safety.emergency.sessionsCancelledCount", { count: toast.sessionsCancelled })}` : ""}`,
     });
@@ -619,8 +621,11 @@ function RollCall({ id }: { id: string | null }) {
             : b.cancelPending
               ? [
                   {
-                    // The step couldn't run yet: run it now with this person's authority.
-                    label: t("console.care.safety.emergency.cancelSessionsNow"),
+                    // Only offer a retry when no other run holds the cancel lease.
+                    label: b.cancelRunning
+                      ? t("console.care.safety.emergency.cancelRunning")
+                      : t("console.care.safety.emergency.cancelSessionsNow"),
+                    isDisabled: b.cancelRunning,
                     isPending: resend.isPending,
                     onPress: () => {
                       resend

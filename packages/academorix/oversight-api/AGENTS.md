@@ -1,11 +1,30 @@
 # @academorix/oversight-api — agent rules
 
-Follow docs/standards/package.md (ADR 0010): logic in `src/core/`, types and constants in
-`src/contracts/`, the public surface only in `src/index.ts`. No imports from `services/`, `apps/` or another
-package's `src/`; no product literal (brand, locale list, URL) — expose a `define*()` factory instead.
+Read `README.md` and `docs/specs/oversight-api.md` first.
+
+1. **Contract first.** A screen need becomes a typed call in `src/contracts/`, then a fixture
+   implementation, a hook, a spec row and a contract test. Never a shortcut in an app.
+2. **The authority, the official, reach and permissions come from the session.** No request
+   carries an authority id, a role or a permission. Outside reach answers `not_found`, with the same
+   message as an id that does not exist.
+3. **Privacy is the server's.** Counts of children are `Count`, rates `Rate`, per-academy safety
+   counts `BandedCount`. The fixture suppresses with `privacyFor(profile)` after cutting to reach.
+   No response of level A to C may carry a field that could hold a child's identity.
+4. **No jurisdiction's word outside `src/fixture/authorities.ts`.** No country, kind of area,
+   national identity scheme, currency or emergency number in a contract type, a hook or another
+   fixture file: they come from the authority's `JurisdictionProfile`. A contract test scans for them.
+5. **Sample data only.** Invented authorities, officials and academies. Never a real government
+   body's name, logo or colours, never a real official, never a child's name, never a photograph.
+6. **The demo extension is not the contract.** `api.demo` exists on the fixture adapter only.
+7. **Writes** carry an idempotency key (added by `useOversightWrite`) and replay on the same key.
+8. Query keys and idempotency keys are built in `src/react/hooks.ts` only.
+9. No import from `services/`, `apps/` or another package's `src/`.
 
 ## PII
 
 | Data | Where | Notes |
 | --- | --- | --- |
-| none | — | — |
+| Sample officials (invented adults: name, initials, role) | `src/fixture/authorities.ts` | fake; shown on their own authority's screens only |
+| Sample academies (invented: name, branches as places, licence numbers) | `src/fixture/authorities.ts`, `src/fixture/base.ts` | fake; places are branches and town centres, never a home |
+| Children | nowhere | the fixture holds counts only; no child's name, date of birth or record exists in this package |
+| Demo state (which sample official is signed in, which authority) | the app's `localStorage`, key `academorix.oversight.demo.v1` | fake ids only; cleared by "Reset demo data" |

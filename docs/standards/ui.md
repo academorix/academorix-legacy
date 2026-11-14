@@ -53,7 +53,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Corners by role: mark 2, control 4, surface 6, pill full; screens write only `rounded-control`, `rounded-surface`, `rounded-full` | [Radius roles](#radius-roles) |
 | MUST | Tags (kind) are 4 px, chips (state) are pills; they never swap | [Radius roles](#radius-roles) |
 | MUST | Depth from surface levels and one hairline; `surface-shadow` on cards, `overlay-shadow` on overlays; no other shadow | [5g.1](#5g1-foundations) |
-| MUST | Glass only on the top bar, the bulk bar and the overlay backdrop; solid under reduced transparency | [Glass](#glass-in-three-places-only) |
+| MUST | Web: glass only on the top bar, the bulk bar and the overlay backdrop; solid under reduced transparency. Mobile MAY use `GlassSurface` on floating chrome, the tab bar included | [Glass](#glass-in-three-places-only) |
 | MUST | Icons: Gravity on web, Lucide on mobile, brand pictograms, `country-flag-icons`; no emoji or new icon sets | [§4](#4-visual-rules) |
 | MUST | An icon and its words share one line; icon-only buttons have a name and a matching tooltip | [5g.1](#5g1-foundations) |
 | MUST | Directional icons mirror in RTL, non-directional never | [5g.1](#5g1-foundations) |
@@ -131,7 +131,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Every interactive element has rest, hover, pressed, focus visible, selected, disabled, loading, invalid and dragging | [States](#every-interactive-element-has-every-state-owner-14-nov) |
 | MUST | Built from the kit or the shared React Aria pressable; a clickable `div` is a BLOCK | [States](#every-interactive-element-has-every-state-owner-14-nov) |
 | MUST | Selected never looks like hover (mark plus tint versus lighter surface) | [States](#every-interactive-element-has-every-state-owner-14-nov), [Stacked items](#stacked-items-never-touch) |
-| MUST | Hover only on hover devices; transitions 120 to 160 ms on colour, background and shadow only | [States](#every-interactive-element-has-every-state-owner-14-nov) |
+| MUST | Hover only on hover devices; transitions on `motion-quick` (140 ms), colour, background and shadow only; press scales to `--press-scale` (0.97) | [States](#every-interactive-element-has-every-state-owner-14-nov) |
 | MUST | The hand cursor means a click does something; disabled never shows it | [§4](#4-visual-rules) |
 | MUST | Toggles, checkboxes and radio cards use the shared control (one click, one toggle) | [§5](#5-behaviour-every-screen-has) |
 | MUST | Stacked items in menus, lists and the rail keep 4 px gaps and 6 px panel padding | [Stacked items](#stacked-items-never-touch) |
@@ -284,6 +284,8 @@ holds the detail; the section wins if a line here reads differently.
 | --- | --- | --- |
 | MUST | One set of frames by what is shown (browser, desktop window, iPhone, generic Android, tablet, email, stage, none) | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Frames are shared components with real screens inside; the hardware never mirrors | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
+| MUST | iPhone frames show the iOS 26 chrome: floating liquid glass tab bar, collapsing large title, system glass sheets; plain under reduced transparency; Android uses Material 3 bars, no glass | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
+| MUST | Frame polish: true proportions and screen radius, thin titanium bezel, slim side buttons, true Dynamic Island, home indicator or gesture bar, 9:41 status bar, one two-layer shadow, no glare, content clipped to the corners | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Images and video reserve their box (no layout shift) | [5g.13](#5g13-performance-that-the-person-feels) |
 | SHOULD | Images sized for their slot, WebP, lazy below the fold | [5g.13](#5g13-performance-that-the-person-feels) |
 | MUST | The player card is a real flip card (a crossfade under reduced motion) | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
@@ -369,7 +371,8 @@ holds the detail; the section wins if a line here reads differently.
 Fixed choices: lists → `ResourceTable` (mobile: a list that grows with the academy — roster, register,
 schedule, messages, notifications, orders — is a virtualised `ListScreen` from `components/ui/screen`,
 not `Screen` + `.map()`); fixed small tables → `SummaryTable`; create/edit → `CreateFlow`
-+ route drawers (narrow 560, standard 760, wide 1040, full: 5g.5; the old `sm` 440 goes with the revamp); the last step of a drawer or wizard → `SuccessState` (§5); toasts → `notify`; tips, inline notices and shell banners → `Notice` (kind `tip · info · success · warning · danger`, icon + soft tint, optional dismiss; never a hand-styled `bg-*-soft` strip); status → `LifecycleChip` / `EligibilityChip` /
++ route drawers (narrow 560, standard 760, wide 1040, full: 5g.5; the old `sm` 440 goes with the revamp); the last step of a drawer or wizard → `SuccessState` (§5); toasts → `notify`; tips, inline notices and shell banners → `Notice` (kind `tip · info · success · warning · danger`, icon + soft tint, optional dismiss; `info` is the neutral
+surface with an icon, never a colour of its own (owner decision 14 Nov, on recommendation); never a hand-styled `bg-*-soft` strip); status → `LifecycleChip` / `EligibilityChip` /
 `AttentionChip`; dashboards → `DashboardStudio` (widget registry + grid + customiser, per-widget data `settings` such as a period, layouts in the
 `dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → by cost, see "Confirming" in §5 (`ConfirmDialog` for irreversible, `ConfirmPressButton` for cheap discards); KPI rows (figures over a list, usage, a log) → `KpiGroup` + `Kpi` or `ResourceKpis` (HeroUI Pro KPI), never hand-made tiles; an academy-default page with a personal twin (notifications, appearance and language) → `AudienceNote` on both; wall-screen / TV view of a page → `FocusModeShell` (roster, registers, fixture day only); shortcuts →
 `ShortcutKbd` from one shortcut table (`SHORTCUTS`, global ones bound once by `useShortcuts` in the shell; ⌘↵ on a page / drawer / dialog primary by `useShortcut`, innermost wins); right-click
@@ -416,8 +419,9 @@ Emoji picker (community reactions): built from HeroUI components (search field +
   of it, in light or dark), the **status colour moves, not the brand**: for that academy the colliding
   status is rotated in OKLCH to the nearest hue at least 27 degrees from the brand, keeping its lightness
   and chroma targets (chroma only eases to stay in sRGB) and its contrast, and staying inside its own
-  family where possible (warning gold to orange, danger red to crimson, success green to teal-green,
-  info blue to indigo). `adjustStatusColours` in `packages/figentra/theming/src/core/status.ts` is the one
+  family where possible (warning gold to orange, danger red to crimson, success green to teal-green). There is
+  no info colour, so nothing rotates to indigo: info is the neutral surface with an icon (owner decision 14 Nov, on recommendation); the info
+  case in `status.ts` goes when the code follows. `adjustStatusColours` in `packages/figentra/theming/src/core/status.ts` is the one
   pure, deterministic function; `computeTheme` applies it, so web, mobile, email and PDF agree. The shift
   is derived on every surface and never stored: only the brand colour is saved. The UI tells the owner as
   information, never as an error ("Your gold is close to our warning colour, so warnings in your academy
@@ -1300,7 +1304,7 @@ parts, footers, marketing pages, widgets or boards.
 | --- | --- | --- |
 | Rest | always | the component's own look |
 | Hover | pointer over it, on devices that hover only (`@media (hover: hover)`) | one step lighter or darker surface (`--surface-secondary` on a plain surface, the button's hover token on a filled one); text links go from muted to the foreground colour and may show an underline offset 3 px; the pointer cursor (`--cursor-interactive`) |
-| Pressed | pointer down, finger down, Enter or Space held | one step further than hover; buttons and pressable cards scale to 0.98 (none under reduced motion); phones add the press haptic where ui.md says so |
+| Pressed | pointer down, finger down, Enter or Space held | one step further than hover; buttons and pressable cards scale to `--press-scale` (0.97) (owner decision 14 Nov, on recommendation) (none under reduced motion); phones add the press haptic where ui.md says so |
 | Focus visible | keyboard focus | the 2 px focus ring in the focus colour with a 2 px offset, never removed, never the only change on hover |
 | Selected / current | the chosen tab, segment, radio card, menu item, page in the navigation | the accent tint and its mark (check, bar, filled dot) and the strong text weight; never the same as hover |
 | Disabled | cannot be used now | 50 % opacity, `--cursor-disabled`, no hover or press, and a reason nearby when the reason is not obvious |
@@ -1311,8 +1315,8 @@ parts, footers, marketing pages, widgets or boards.
 - **Groups get the same treatment as single controls:** tabs, segmented controls and "radio tabs" (for
   example Light / Dark / System) show hover on each unselected option and pressed on the one being pressed;
   the selected option keeps its tint while hovered.
-- **Transitions** 120 to 160 ms on colour, background and shadow only; no transition on layout; reduced
-  motion removes the scale.
+- **Transitions** on `motion-quick` (140 ms) (owner decision 14 Nov, on recommendation), on colour, background and shadow only; no transition on
+  layout; reduced motion removes the scale.
 - **Text links in footers, menus and lists** are pressable too: hover and focus as above, current page
   marked. A link that leaves the site carries the new-tab mark.
 - **Boards show the states:** every canvas stylesheet defines hover, pressed, focus-visible, selected and
@@ -1366,6 +1370,19 @@ is shown. A design board of a screen has no frame: the board is the screen.
   is still under reduced motion.
 - Sizes: a phone frame shows at 260 to 360 px wide on desktop pages; a browser frame fills its column; on
   phones the browser frame drops its toolbar to a thin bar and the phone frame keeps its proportions.
+- **Screens inside the iPhone frame show the app's iOS 26 chrome** (owner, 14 Nov). The tab bar is the floating
+  liquid glass bar: a rounded capsule inset from the screen edges, translucent with background blur and a light
+  edge highlight, content scrolling under it, the selected tab in the accent tint with its label. The navigation
+  bar uses the large title that collapses into a glass bar on scroll; sheets use the system glass. Under reduced
+  transparency all glass becomes the plain surface. Android screens use the Material 3 navigation bar and top app
+  bar instead, with no glass.
+- **Frame polish, every phone and tablet frame** (owner, 14 Nov): true device proportions (the iPhone screen
+  corner radius about 55 pt at 390 wide, scaled with the frame); a thin even bezel in neutral titanium with a
+  subtle inner edge; side buttons drawn as slim raised strokes (volume and power on the iPhone; power and volume
+  on the Android right edge); the Dynamic Island at its true size and position; the home indicator (iOS) or the
+  gesture bar (Android) at the bottom; the status bar at 9:41 in an SF-style weight with signal, Wi-Fi and
+  battery; one soft two-layer shadow (ambient and key), no glare or reflections; the screen content always
+  clipped to the screen corner radius; on dark pages the bezel lightens one step so it stays visible.
 
 ### Where a notice may appear
 
@@ -1379,7 +1396,7 @@ goes to Activity. All of them are `Notice`.
 | Section notice | first thing in a card or section body | something true of that section |
 | Drawer, dialog, sheet | under the header, above the body | never above the header, in the footer or floating |
 | Field | the hint or error line under the field | that field |
-| Toast | bottom centre | the result of what the person just did; never something to read later |
+| Toast | bottom centre (owner decision 14 Nov, on recommendation); the console's `Toast.Provider` moves from bottom end when R1-10 lands | the result of what the person just did; never something to read later |
 | Activity | the Activity panel | anything that arrives while the person is elsewhere |
 
 - Tips and news go in the page info card and "What's new", never on the page. Unfinished set-up is one
@@ -1429,6 +1446,9 @@ The brand kit says no glass. This is the one exception:
 1. the sticky top bar;
 2. the floating bulk action bar;
 3. the backdrop behind search and every overlay (dialogs, drawers, focus modals; see "Overlays").
+
+This rule is for the web (console, Ops, website, academy sites, desktop). On mobile, floating chrome may use the
+platform's own material (iOS liquid glass through `GlassSurface`, a plain surface elsewhere) (owner decision 14 Nov, on recommendation).
 
 Nothing else is translucent or blurred: no card, no drawer, no page header, no menu. The effect is set once
 in the shared shell parts. Under reduced transparency, more contrast, or no `backdrop-filter` support, all
@@ -1579,7 +1599,7 @@ not repeat it. Where this section and an older line above disagree, 5f wins, the
 | Text, secondary text | `foreground`, `muted` | |
 | Control and card edges; hairlines between rows | `border`; `separator` | |
 | Accent fill; readable accent; link; focus | `accent` + `accent-foreground`; `mark`; `link`; `focus` | Volt is never text, an icon, a border or a ring on a light ground (section 4) |
-| Status | `success`, `warning`, `danger`, each with `-soft` and `-soft-foreground`; "new" is `accent-soft` | icon and word always |
+| Status | `success`, `warning`, `danger`, each with `-soft` and `-soft-foreground`; "new" is `accent-soft` | icon and word always; no info colour: information is the neutral surface with an icon (owner decision 14 Nov, on recommendation) |
 | Programme | `programme-*` | tags, stripes, dots, calendar blocks, chart series only (5e "Accent and sport") |
 
 - **MUST** Warning is a fill or an icon in the light theme, never small text (3.4:1); amber text is
@@ -1804,7 +1824,7 @@ medium 600 to 899, expanded 900 and up. An iPad in Slide Over gets the phone lay
   foot (5g.4 order).
 - **MUST** Stack: a stacked drawer opens at the width of the one beneath (or its own start width if wider); the
   one beneath steps back, dims and goes inert, and only two levels are visible (5e). At most three layers exist
-  (the route and two stacked); a deeper need offers "Open as a page". Finishing a stacked layer returns its result
+  (the route and two stacked), two of them visible (owner decision 14 Nov, on recommendation); a deeper need offers "Open as a page". Finishing a stacked layer returns its result
   to the step beneath, chosen, focused and marked "Added". Escape closes the top layer only.
 - **MUST** A flow that keeps drafts never asks on close: the draft saves as the person works (server-side, 30 days,
   listed as "2 drafts"; a draft never sends, charges or notifies). A form without drafts asks inside the overlay
@@ -1815,7 +1835,8 @@ medium 600 to 899, expanded 900 and up. An iPad in Slide Over gets the phone lay
   width, Home and End jump to narrow and full).
 - **MUST** Right to left: drawers open from the inline end (the left in Arabic), the layer beneath peeks on the
   other side, Back and the resize edge mirror.
-- **MUST** Phone (below 900 px): every drawer is a full-height sheet with the same head; a stack becomes a push with
+- **MUST** Phone (below 900 px): a drawer that holds a form is a full-height sheet with the same head; only a short
+  read-only sheet may open at the 60 % snap point (owner decision 14 Nov, on recommendation); a stack becomes a push with
   a back arrow; the back gesture closes the top layer; the foot sticks above the keyboard; a preview becomes a tab.
 - **MUST** Preview beside a drawer (anything with a visible result: email, push, website, family app, widget): the
   drawer at the inline end, the live preview filling the rest with no scrim, a preview bar (device, light and dark,
@@ -1853,7 +1874,7 @@ medium 600 to 899, expanded 900 and up. An iPad in Slide Over gets the phone lay
   "2 min").
 - **Required and optional.** **MUST** A required field passes `isRequired` (the label draws the mark and the field
   gets `aria-required`). **SHOULD** On a form where most fields are required, an optional field adds the word
-  "optional" after its label instead (public forms do this).
+  "optional" after its label instead (public forms do this) (owner decision 14 Nov, on recommendation).
 - **Validation timing.** **MUST** A field is checked when it loses focus and the whole step when the person presses
   Continue or Save, never on the first keystroke. Once a field shows an error it re-checks as the person types and
   clears as soon as it is right.
@@ -2030,12 +2051,12 @@ The floor is WCAG 2.2 AA on every surface (brand "Accessibility").
 
 | Use | Token | Notes |
 | --- | --- | --- |
-| Hover and press colour | `motion-instant` (80 ms) to `motion-quick` (140 ms) | 5e asks 120 to 160 ms on colour, background and shadow |
+| Hover and press colour | `motion-quick` (140 ms) | colour, background and shadow only (owner decision 14 Nov, on recommendation) |
 | Small moves (an arrow nudge, a dot) | `motion-quick` | |
 | Opening and closing (a chevron, a menu, an overlay arriving) | `motion-snap` (200 ms), `ease-burst` | |
 | Drawers, stage transitions | `motion-sprint` (280 ms), `ease-drive`; exits at `exit-ratio` (0.7) | slide from the inline end |
 | Long sweeps | `motion-sweep` (420 ms), `ease-sweep` | the AI edge sweep uses its own `--ai-sweep-*` |
-| Press | `ease-press` and the pressed scale (5e: 0.98) | |
+| Press | `ease-press` and `--press-scale` (0.97) | (owner decision 14 Nov, on recommendation) |
 
 - **MUST** Transform and opacity only; no layout animation. Mobile uses interruptible Reanimated springs except for
   linear progress (section 4).
@@ -2083,8 +2104,9 @@ The floor is WCAG 2.2 AA on every surface (brand "Accessibility").
   the keyboard never covers the focused field or the primary.
 - **MUST** Platform menus, action sheets and context menus are drawn by the platform (5e "Stacked items never
   touch").
-- **MUST** Floating chrome may use `GlassSurface` (liquid glass on iOS 26 and later, a plain surface elsewhere);
-  nothing depends on the effect.
+- **MAY** Floating chrome (the tab bar, bars over content, a floating action button) uses `GlassSurface`: the platform's own
+  material, liquid glass on iOS 26 and later, a plain surface with a hairline elsewhere (owner decision 14 Nov, on recommendation). Nothing depends
+  on the effect; the web's three-places rule does not apply to mobile.
 - **MUST** Special-category screens sit behind the privacy cover, and the app-switcher snapshot hides sensitive
   screens.
 - **MUST** Anything the phone does not handle offers "Open in console" (`consoleLink`).
@@ -2176,3 +2198,4 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 14 Nov 2026 | 5g: every shared rule in one place, tagged MUST / SHOULD / MAY, with the highlight marker, hero on phones and carousel rules |
 | 14 Nov 2026 | One picker, chosen by case, with every state (section 5; replaces "always the searchable picker" of 11 Nov); segments are two to four options |
 | 14 Nov 2026 | The rules index at the top; 5e rules get their own headings; 5f duplicates point to one place |
+| 14 Nov 2026 | On recommendation: press and hover on `--press-scale` and `motion-quick`; no info colour; full-height phone drawers for forms; three layers, two visible; toasts bottom centre; mobile `GlassSurface` (tab bar included); "optional" stays a SHOULD. Frames: iOS 26 chrome inside the iPhone frame, frame polish |

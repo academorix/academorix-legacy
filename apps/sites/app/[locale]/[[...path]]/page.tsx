@@ -12,6 +12,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { NotFoundView } from "@/components/not-found";
 import { Section, SiteAnchor } from "@/components/sections";
 import { AcademyNotFound } from "@/components/site/not-found";
+import { generatedMetadata, generatedPage } from "@/components/site/generated";
 import { AcademyPage } from "@/components/site/page";
 import { LABELS, LANGUAGE_NAMES } from "@/lib/labels";
 import { academyLd, breadcrumbLd, eventsLd, ldJson, pageTrail } from "@/lib/ld";
@@ -67,6 +68,19 @@ async function resolve(params: Props["params"]): Promise<Resolved | null> {
   return { found, page, locale, fallback };
 }
 
+/**
+ * A generated page of a revamped site (components/site/generated): asked only when the document
+ * has no page at the path. Same host, language and moved-apex rules as a written page.
+ */
+async function generated(params: Props["params"]) {
+  const { locale: segment, path } = await params;
+  const found = await currentSite();
+  if (!found?.v2) return null;
+  const locale = localeFor(segment, found.site.defaultLocale);
+  if (!locale) return null;
+  return { found, locale, path: pathFrom(path), host: await requestHost(), now: new Date() };
+}
+
 /** The site and language when the visited path is the not-found view, else null. */
 async function notFoundView(
   params: Props["params"],
@@ -90,7 +104,11 @@ async function notFoundMetadata(params: Props["params"]): Promise<Metadata> {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = await resolve(params);
-  if (!r) return notFoundMetadata(params);
+  if (!r) {
+    const g = await generated(params);
+    const meta = g ? await generatedMetadata(g) : null;
+    return meta ?? notFoundMetadata(params);
+  }
   const { found, page, locale, fallback } = r;
   const seo = siteSeoFor(found.site, page, locale);
   // Every absolute URL is on the primary host, whichever host was asked (audit C1).
@@ -187,7 +205,12 @@ export default async function SitePageRoute({ params }: Props) {
     return <AcademyNotFound found={{ ...view.found, v2: view.found.v2 }} locale={view.locale} />;
   if (view) return <NotFoundView found={view.found} locale={view.locale} />;
   const r = await resolve(params);
-  if (!r) notFound();
+  if (!r) {
+    const g = await generated(params);
+    const body = g ? await generatedPage(g) : null;
+    if (body) return body;
+    notFound();
+  }
   const { found, page, locale, fallback } = r;
   // The redesigned site (plan sites-builder §5.2): same host, language and page resolution and
   // the same organization / breadcrumb JSON-LD; the body is drawn by the v2 renderer.

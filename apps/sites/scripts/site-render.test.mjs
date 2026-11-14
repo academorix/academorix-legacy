@@ -91,9 +91,14 @@ test("addresses and places use the locale-aware join, never a hard-coded comma",
 
 test("an unknown path on a known site gets a translated not-found page that is still a 404", () => {
   const page = read("app", "[locale]", "[[...path]]", "page.tsx");
-  // The page still answers through notFound() (a real 404), and its metadata is noindex.
-  assert.match(page, /if \(!r\) notFound\(\);/);
-  assert.match(page, /if \(!r\) return notFoundMetadata\(params\);/);
+  // The page still answers through notFound() (a real 404), and its metadata is noindex. A revamped
+  // site first offers its generated pages (sites revamp: trial, register, branch, programme).
+  assert.match(
+    page,
+    /if \(!r\) \{\s+const g = await generated\(params\);\s+const body = g \? await generatedPage\(g\) : null;\s+if \(body\) return body;\s+notFound\(\);/,
+  );
+  assert.match(page, /return meta \?\? notFoundMetadata\(params\);/);
+  assert.match(page, /if \(!found\?\.v2\) return null;/);
   assert.match(page, /const robots = \{ index: false, follow: false \};/);
   // One view, used by Next's boundary and by the page the Worker asks for.
   assert.match(read("app", "[locale]", "not-found.tsx"), /<NotFoundView found=\{found\}/);

@@ -92,6 +92,7 @@ the academy product reads sport wording from `sport(key)`.
 | `dataRegion` | where the authority's data is kept |
 | `map` | default centre and zoom |
 | `sports`, `ages` | the jurisdiction's sports and age range |
+| `assistant` | `{ enabled, processedIn }`: the Assistant is on only when the authority has agreed in writing to where AI may process its figures; `processedIn` says where, in the authority's own words |
 
 The words for each preset term live in the i18n catalogue (`oversight.term.<term>.<choice>.*`, with
 their forms); the app fills them into every message.
@@ -199,8 +200,9 @@ cases and requests, incidents in 12 months as a `BandedCount`, last and next ins
 `area` and `office` (figures, band mix, open work, safety counts, participation per 1,000 children,
 its academies), `alert`, `inspection` (every visit of the calendar, with its number, checklist and
 whether the academy is told), `case` (where it stands, its last three entries, the steps the ladder
-allows next, `can.issueStep`). Kinds to come with their domains: `request`, `finding`, `incident`
-(counts only, never a child).
+allows next, `can.issueStep`), `request` (a named record request: where it stands and its
+can-flags; the record itself is never in a drawer). Kinds to come with their domains: `finding`,
+`incident` (counts only, never a child).
 
 - **Outside reach or role is `not_found`, never `permission_denied`**: a drawer address can be
   shared, so the existence of a thing must not leak. An alert is `not_found` for a role without the
@@ -209,7 +211,8 @@ allows next, `can.issueStep`). Kinds to come with their domains: `request`, `fin
 - `related` lists only things the caller may open: an academy lists its cases only for a role with
   the cases section, and its visits only as far as the caller may know of them.
 - A `case` is `not_found` outside reach and for a role without the cases section. An unannounced
-  `inspection` still to come is `not_found` for anyone without `can.planInspections`.
+  `inspection` still to come is `not_found` for anyone without `can.planInspections`. A `request`
+  is `not_found` outside reach and for a role without the requests section.
 
 ### ACADEMIES (`VITE_OVERSIGHT_DATA_ACADEMIES`)
 
@@ -318,6 +321,173 @@ Details the server must honour:
 - The legal reference and the reference prefixes (case, inspection, fine, measure decision) are
   the authority's own configuration.
 
+### SAFEGUARDING (`VITE_OVERSIGHT_DATA_SAFEGUARDING`)
+
+Counts and times only. A case, its category, its notes and every name stay with the academy's
+safeguarding lead; nothing of them ever reaches the authority, and nothing flows back.
+
+| Method | Route | Level | Who | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `getSafeguarding({ scope? })` | `GET /oversight/safeguarding` | C | `safeguarding` section | no | `kpis` (concerns raised in 30 days, triaged on time over 12 months as a rate with its part and base, triage overdue now, referrals in 30 days and whether all were in time, academies with a named lead, training coverage of staff), `overdue[]`, `byOffice[]` (one row per office wholly in view), `bySeverity[]` (triage times by the severity set at triage; the whole jurisdiction only), `byAcademy`, `restrictedTo`, `withoutLead`, `can { viewByAcademy, askForLead }` |
+| `requestSafeguardingLead({ academyId })` | `POST /oversight/safeguarding/lead-requests` | B | `can.viewSafeguardingByAcademy` (the safeguarding role) | yes | "Ask for a lead": adds the standard "a safeguarding lead is named" to the academy's requirements, due in 14 days; the academy sees who asked. Answers the academy's row with `asked { on, dueOn, by }` |
+
+Details the server must honour:
+
+- **By academy is for the safeguarding role only.** With `can.viewSafeguardingByAcademy`,
+  `byAcademy` holds a row per academy with exact counts of alerts (never of cases): concerns in 30
+  days, triaged in time as `onTime` of `of` (small bases are counts, never a rate), overdue now with
+  its due time, referrals, whether a lead and a deputy are named, training coverage. For everyone
+  else `byAcademy` is `null` and `restrictedTo` is the official to ask. A triage overdue now names
+  its academy to the safeguarding role only (`overdue[].academy` is `null`, `restricted: true`).
+- **Below the level of an office** every count is a band (`SafetyCount`) and every rate is
+  `tooFew`, for every role. At an office and above the counts are exact and the triage rate is
+  shown whatever its base, because its base is itself a safety count that is exact there (`SafetyRate`;
+  **DPO to confirm** with the banding level).
+- **Which academies name no lead is a public fact** (the register shows it), so `withoutLead` goes
+  to every role with the section; `canAsk` is true for the safeguarding role only. Asking does not
+  change the count: an academy counts as having a lead when it names one.
+- `requestSafeguardingLead` answers `permission_denied` without the capability, `not_found` outside
+  reach, `failed_precondition` with reason `lead_already_named` or `already_asked`.
+- Severity (`immediate`, `high`, `medium`, `low`) is set by the academy's lead at triage and sets
+  the time allowed; it is the only thing about a concern that is ever sent, and only in totals.
+
+### REPORTS (`VITE_OVERSIGHT_DATA_REPORTS`)
+
+Aggregated and suppressed figures, exactly as on the screens. There is no unsuppressed export.
+
+| Method | Route | Level | Who | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `listReports()` | `GET /oversight/reports` | C | `reports` section | no | `groups[]` (licensing, people, safety, participation, inspections and cases) of `ReportCard { id, titleKey, descriptionKey, starred, lastRun, locked, restrictedTo?, formats, childrenFigures, target? }`, `composed[]` (reports made from others and saved views: the minister's monthly report, licences expiring), `scheduled[]`, `counts`, `canExport` |
+| `getMinisterReport({ month? })` | `GET /oversight/reports/minister` | C | `reports` section, whole jurisdiction | no | the two-page monthly report as data: headline numbers, three headlines as kinds with values, bands and bands by office, licences and expiry buckets, inspections and the visits of the issue day, participation by sport, age and gender (`Count`, `Rate`), girls in the smallest sports by age band with secondary suppression and true totals, safety as `SafetyCount`s, cases, what changes next month, who prepared and checked it, and the footer facts as flags. A month without a report, or an official who sees only a part of the jurisdiction: `not_found` |
+| `recordReportExport({ reportId, format })` | `POST /oversight/reports/:reportId/exports` | C | `can.exportReports` | yes | records who exported what, when and in which format, and answers the line. `not_found` for an unknown report, `invalid_argument` for a format the report is not made in, `permission_denied` for a report that is another role's |
+| `listReportExports()` | `GET /oversight/reports/exports` | B | `reports` section | no | the record of exports, newest first, with what suppression did to each file (`underFloor`, `hidden`; `null` when the report holds no figures about children), the month's count and how long the record is kept |
+| `setReportStarred({ reportId, starred })` | `PUT /oversight/reports/:reportId/star` | B | `reports` section | yes | a star is the official's own; nobody else sees it |
+
+- A scheduled report: `schedule` (`month` with `dayOfMonth`, or `week` with `weekday`, and a time
+  on the authority's clock), recipients (officials), format, language editions, `nextSend`,
+  `lastSend { at, recipients, retried? { failedAt, reasonKey } }`. A send is a link that needs
+  sign-in, never an attachment with figures.
+- One report is listed and `locked` for everyone but the safeguarding role (triage times by
+  academy); `restrictedTo` says whose it is.
+- The footer of the minister's report is data (`aggregatedOnly`, `noChildNamed`, `floor`,
+  `sampleData`): the app holds the words in each language.
+
+### REQUESTS (`VITE_OVERSIGHT_DATA_REQUESTS`)
+
+Named record requests: level D, the one place a record about one child can be read by the
+authority. Even there a child is a reference (`ATH-•••• 7731`), never a name, at every scope.
+
+| Method | Route | Level | Who | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `listRequests({ tab?, cursor?, limit? })` | `GET /oversight/requests` | B | `requests` section | no | `Page<RequestRow>` newest first, `counts` per tab (`open`, `shared`, `refused`, `closed`, `all`), `summary { thisYear, shared, refused, open, awaitingApprover, awaitingAcademy, readableNow[] }`, `canRequest`, `canApprove` |
+| `getRequestOptions()` | `GET /oversight/requests/options` | B | `can.requestRecords` | no | the kinds the pack allows (`incident_report`, `session_register`, `staff_credential`, `complaint_file`) with their scopes, `neverShared { medical, safeguarding }` as a flag, the legal bases in the authority's own words, `maxDays` 7, the reason's length, `downloadAllowed: false`, and the officials who may approve (never the caller; `senior` may approve identity) |
+| `createRequest({ academyId, recordKind, scope { recordRef?, date? }, legalBasisId, reason, days, includeIdentity, download: false, approverId })` | `POST /oversight/requests` | D | `can.requestRecords` | yes | status `awaiting_approval`; the academy sees nothing until a second official approves |
+| `approveRequest({ requestId, reason? })` | `POST /oversight/requests/:requestId/approve` | D | `can.approveRequests`, not the asker | yes | moves it to `awaiting_academy`; the academy gets it and answers in its own console |
+| `declineRequest({ requestId, reason })` | `POST /oversight/requests/:requestId/decline` | D | `can.approveRequests`, not the asker | yes | status `declined`; the asker sees the reason, the academy is told nothing |
+| `getRequestView({ requestId })` | `GET /oversight/requests/:requestId/view` | D | the request's asker or approver | no (logs an opening) | the read-only record, the watermark payload (official, request number, the server's now), `readableUntil`, `daysLeft`, `download: false`, the places the opening was written (`logged`), and the opening itself |
+| `listRequestOpenings({ requestId })` | `GET /oversight/requests/:requestId/openings` | B | `requests` section | no | who opened the record and when, newest first |
+
+Details the server must honour:
+
+- **Never a child's name, in any answer of this domain.** A record about a child carries
+  `athleteRef` and `identity { requested: false }`, or `{ requested: true, redacted: true }` when
+  identity is in the scope: the academy shows identity to the requester inside its own secure
+  view, and this contract still has no field for it. Medical details are never shared
+  (`medicalShared: false`). Contract tests scan every answer for a field that could hold one.
+- **Medical and safeguarding records are never shared through a request.** The kinds do not
+  exist; asking for one is `invalid_argument` on `recordKind`.
+- **Four eyes.** The approver holds `can.approveRequests`, has the academy inside reach and is
+  never the asker (`failed_precondition` `same_approver` at creation, `own_request` at the
+  decision, `approver_not_allowed` for an official who may not approve). A request with
+  `includeIdentity` needs the senior approver, the chairman (`senior_approver_required`).
+- `createRequest` answers, in this order: `permission_denied`; `not_found` outside reach;
+  `invalid_argument` with field details (`recordKind`; `scope`, one record or one date up to
+  today; `legalBasisId`; `reason` 20 to 500 characters; `days` 1 to 7; `download` must be false;
+  `includeIdentity` only for a record about a child; `approverId`); `failed_precondition` with
+  reason `no_licence_yet`, `same_approver`, `approver_not_allowed` or `senior_approver_required`.
+- `approveRequest` / `declineRequest`: `permission_denied`, `not_found`, `invalid_argument`
+  (declining needs a reason of 20 to 500 characters), then `failed_precondition`
+  `not_awaiting_approval`, `own_request`, `senior_approver_required`.
+- **The view.** Only for a `shared` request, only for its asker or its approver, only until its
+  end: anyone else, and a request that was never shared, answers `not_found`; a request whose
+  time is over answers `failed_precondition` with reason `expired` and the end in `details`
+  (`readableUntil`). The reading time runs from the first opening, for `days` days. Every call is
+  an opening, written to the authority's audit log, the academy's log, and the family's access
+  log (a record about an adult: that adult's log). **A client never keeps the record**: the hook
+  sets `gcTime: 0` and does not ask again behind the reader's back.
+- A request row: number (also its id, with the authority's own prefix), kind, scope (a sentence
+  of the sample world or the official's own line), academy, legal basis, the reason (the academy
+  reads it word for word), asker, approver, status, days, `includeIdentity`, `download: false`,
+  `answerBy`, `shared { at, by, familyTold }`, `refusal { at, by, reason }`, `declined`, first
+  opening, `readableUntil`, `endedAt`, openings, a linked case, `can { approve, decline, openView }`.
+- The rail's badge (`session.counts.requests`) counts requests waiting for an approver or for the
+  academy, inside reach. An academy's `open.requests` counts those and the ones readable now.
+
+### REGISTER (`VITE_OVERSIGHT_DATA_REGISTER`)
+
+The public register. **No session**: these three calls work for anyone. Level A only.
+
+| Method | Route | Level | Who | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `searchRegister({ q?, sport?, areaId?, cursor?, limit? })` | `GET /register/academies` | A | anyone | no | `Page<PublicRegisterCard>` by name, with `updatedAt`. `q` is a name or a licence number. An area the jurisdiction does not have finds nothing |
+| `getRegisterEntry({ slug })` | `GET /register/academies/:slug` | A | anyone | no | the card plus the standards result (the band as a word, the quarter it is for, a change with its reason), a measure in force in public words, the licence's conditions, statements about people, branches as places, final inspections, sports and ages, the academy's own website, whether it may show the badge. An academy without a licence (an applicant) is `not_found` |
+| `getRegisterContext()` | `GET /register/context` | A | anyone | no | the authority, the public parts of the profile, the emergency numbers ("report a child in danger": numbers first), how to reach the authority, how many academies the register holds |
+
+Never on the register, at any time: the score (the band is a word), any number about children or
+staff, a person's name (a safeguarding lead is "named: yes or no", never who), a notice, a
+finding's words, a fine, an inspection whose report is not final. A pause is said with its end
+date and, while an appeal is being decided, "appeal in progress" with the day the authority
+decides by. Contract tests refuse a `Count`, a `Rate`, a score or a person field in any answer.
+
+### PORTAL (`VITE_OVERSIGHT_DATA_PORTAL`)
+
+The free portal for an academy that does not run on Academorix. Its sign-in (the owner, verified
+with the authority's own scheme) is **not in this contract yet**: the portal's session names the
+academy, and no request carries an academy id.
+
+| Method | Route | Level | Who | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `getPortalHome()` | `GET /portal/home` | B | the academy's owner | no | the academy with its own band and score, the next quarterly report and whether it was sent, the last one, requirements with status and what each needs, findings to answer, the licence and its branches, documents sent, `academorixNote` |
+| `getPortalReportForm()` | `GET /portal/reports/current` | B | the academy's owner | no | the steps and the table to fill (athletes by sport, age band and gender; staff and credentials; incidents by kind), opened with the last report's numbers or the one already sent |
+| `submitPortalReport({ athletes { rows, total }, staff, incidents, declaration { confirmed, signedBy } })` | `POST /portal/reports/current` | B | the academy's owner | yes | answers a receipt: reference, time, `status: in_review`, and `authoritySees`, the athletes table as `Count` cells after suppression |
+
+- **Names are refused whole.** A submission with any field that could hold a child as a person
+  (a name, a date of birth, an identity number, a phone, an address, a guardian) answers
+  `failed_precondition` with reason `names_not_accepted` and the field path in `details`. Nothing
+  of the body is kept or logged. The same rule holds for the import API.
+- **True numbers in, suppression on receipt.** The academy enters every number, small ones
+  included. `authoritySees` shows the cells under the floor and the cells hidden with them, with
+  true totals.
+- Rows that do not add up to their total are `invalid_argument` with reason `totals_mismatch`;
+  other problems are `invalid_argument` with field details. A corrected report replaces the first
+  until the authority has checked it.
+
+### ASSISTANT (`VITE_OVERSIGHT_DATA_ASSISTANT`)
+
+| Method | Route | Level | Who | Write | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `getAssistant()` | `GET /oversight/assistant` | A | `assistant` section | no | `enabled` (the authority agreed and the role may use it), `processedIn`, who can turn it on when it is off, the suggested questions (ids and text keys), the length of a free question |
+| `askAssistant({ questionId } or { text })` | `POST /oversight/assistant/questions` | A, B, C | `can.useAssistant` | yes | an `AssistantAnswer`: `answer`, `draft`, `refusal` or `unknown`. Kept in the audit log |
+
+Rules the server must honour:
+
+- **Off until the authority agrees in writing** to where AI may process its figures
+  (`profile.assistant.enabled`). While off: `can.useAssistant` is false for every role, the
+  overview's `brief` is `null`, `getAssistant` says who can turn it on, and `askAssistant` answers
+  `failed_precondition` with reason `assistant_off`. No figure goes to any AI service.
+- **Only what the official may see.** An answer is made from figures already cut to the caller's
+  reach and suppressed. A question about a place outside reach is a `refusal` with reason
+  `outside_reach`; about figures outside the role, `outside_role`.
+- **Every figure has its type and its source.** A table cell about children is a `Count`, a
+  `Rate` or a `SafetyCount`; each block names its sources; each source has a level (A, B or C,
+  never D) and a link (an app route or a drawer reference).
+- **Never a child's name.** A question that asks who a child is, or for a named, medical or
+  safeguarding record, is a `refusal` with reason `child_name` and a pointer to the named record
+  request flow. What it may still say is the banded count the academy's page shows.
+- **Never an enforcement decision** (`enforcement_decision`), and **drafts only**: a draft is
+  marked `reviewRequired` and is visible to its author until a person sends it.
+- A question it cannot answer from the figures is `unknown`. It does not guess.
+
 ### Small safety counts
 
 Counts that are not counts of children as such (concerns raised, referrals, incidents, emergency
@@ -339,6 +509,16 @@ starts and whether incident counts need it.
 | Scores, bands, median trend | the standards pack and scorecard computation |
 | Alerts feed | the rules engine over events and figures |
 | Assistant brief | the authority's written agreement, then the assistant service on authority data |
+| Assistant answers | canned: six suggested questions, and free text matched by a few words. The demo sends nothing anywhere. The backend needs the assistant service working only on the authority's own store, with the caller's reach and suppression applied before any figure reaches a model, the refusal rules as code in front of the model (not as a prompt), and the audit entry of each question and answer. In the demo the Assistant is on for the first sample authority and off for the second |
+| Inspectors and the Assistant | the demo gives the inspector role the Assistant, so that an answer cut to one office can be shown; whether inspectors have it is the authority's roles matrix |
+| Safeguarding by office and by academy | **the count events at triage and at referral (ids, severity, on time; no case id), which need the DPO sign-off of open decision I**, and each academy's "lead named" and training coverage from its requirements. The demo names twelve academies; the rest exist as counts |
+| "Ask for a lead" | a requirement added to the academy's Requirements page with its due date and who asked. The demo keeps who asked and when; nothing reaches an academy. "Ask all" is not in the contract |
+| Reports catalogue, schedules | report definitions, saved views, the scheduler and its retry, sends as links that need sign-in. The demo's catalogue and three schedules are fixed; no report but the minister's has a body |
+| Exports | the export job (PDF, CSV, XLSX with the screen's suppression) and its audit entry. The demo records the line and makes no file |
+| Named record requests | the requests store; the academy's side (share, ask a question, refuse, withdraw) in its console or portal; the secure view of the record served from the academy's own region with a watermark drawn server-side; expiry by clock; the three logs of each opening; identity shown only inside that view |
+| **A request approved in the demo is shared at once** | a demo shortcut, not the contract: the demo has no academy console, so `approveRequest` answers the request already `shared` by the academy's owner, with a record to read. The backend answers `awaiting_academy` and the academy decides. The shared record of a request made in the demo is a fixed sample of its kind |
+| Public register totals | a real search. The demo names eleven licensed academies; a sport or an area counts all of its academies from the figures (a sport inside an area is an estimate), and a search by words finds named ones only |
+| Portal | the portal's own sign-in and session (the owner, verified with the authority's scheme), the requirement uploads, findings replies, CSV upload with the same checks, and the import API (`names_not_accepted`, `unknown_field`, `totals_mismatch`, `wrong_academy`, `key_revoked`, `already_reviewed`, `late`, `duplicate`). The demo opens the portal as the owner of the sample academy that reports through it, and checks names by field name only |
 | Per-office split of the sample figures | sample only: the board gives the split for academies, athletes and median score; the rest is the fixture's own |
 | Hexagon cells | the hexagon aggregation job (a fixed grid per jurisdiction, athletes counted at the branch, suppression per month) and the statistics office's population estimates as an imported layer. The demo lays cells out around each area's centre and invents their figures |
 | Coverage | a routing engine on self-hosted road data in the authority's region; the demo draws a circle of 0.75 km per minute around each venue, places venues around each area's centre, and uses the board's gap figures for every sport |
@@ -369,6 +549,28 @@ boards'.) Where two boards disagree the fixture follows the academy's own board:
 of the paused academy (9 of 20 for people, as its scorecard, not 6 as the case board), and "last
 inspected" follows the listed visits, so the portal football school shows 4 Nov, not 2 Apr.
 
+Sample numbers that are the fixture's own, not the canvas's (milestone 4): triage in time for the
+third office (46 of 52, so that the three offices add up to the board's 199 of 212; the board
+prints 90%); staff trained per office (297, 423 and 271 of each office's staff, giving the
+board's 89%, 91%, 83% and 88%); the safeguarding rows of the six named academies the board does
+not draw, and which unnamed academies have no lead (two in the first office, three in the
+third); when each report was last run and what suppression does to an export of each; the five
+closed requests the board does not draw (numbers 0055 to 0097) and every request's reason but
+the ones the boards print; the references of athletes on a register (`ATH-•••• nnnn`); the
+session register, staff credential and complaint a request made in the demo shows; ages, final
+inspections and websites of the academies the public boards do not draw; academies on the
+register per sport but swimming (38); the split of the portal academy's girls and boys aged 12
+to 17 (10 and 51, 3 and 21: the board prints the totals and hides these cells); its staff with
+each credential; its incidents by kind (5, 1, 1, 0 of the board's 7); coaches with first aid
+expired per academy count (2, 2 and 3 academies for the board's 3, 2 and 4 coaches); the owners
+of the academies but the three the boards name; the second authority's contact, legal bases and
+reference prefixes. Where boards disagree: the bands by office in the minister's report follow
+the figures every other screen uses (the board's own split differs by one or two per office);
+the per-academy concerns in 12 months now follow the safeguarding board; the portal home's
+requirement counts (1 needs you, 1 in review, 4 self-declared) are the portal board's and differ
+from the officials' view of the same academy; "Art. 15" names both "Records" (requests boards)
+and "Pools and equipment" (case boards) in the first authority's law.
+
 Sample numbers that are the fixture's own, not the canvas's: the per-office split above; two
 unnamed late academies beside the named one; the academy the sample safeguarding alert names (for
 the safeguarding lead only); each named academy's staff, open findings, cases, requests, incidents
@@ -378,10 +580,18 @@ heat map cells; the places and figures the second sample authority shows.
 
 ## 6. Later milestones
 
-Domains still to be specified here as their screens are built: SAFEGUARDING, REPORTS, REQUESTS
-(named record requests, level D), EVIDENCE (the queue, documents an academy sent and their signed
-links), STANDARDS (the pack and its versions), ALERTS, REGISTER (public), PORTAL, ASSISTANT; and
-the entity kinds that come with them.
+Domains still to be specified here as their screens are built: EVIDENCE (the queue, documents an
+academy sent and their signed links), STANDARDS (the pack and its versions), ALERTS,
+PARTICIPATION; and the entity kinds that come with them.
+
+Not yet in SAFEGUARDING, REPORTS, REQUESTS, REGISTER, PORTAL and ASSISTANT: "ask all" academies
+for a lead, messaging the safeguarding lead, the body of any report but the minister's, creating
+or editing a schedule, the file of an export, a request's question to the academy, ending
+access early, withdrawing a share, closing a refused request or recording a legal order,
+filters on the requests list (office, kind, asker), "report a concern" on the register, the
+register's branch addresses and badge, the portal's sign-in, requirements upload, findings
+reply and CSV upload, the import API, the Assistant's "explain this number", inspection brief
+and case summary drafts, and turning the Assistant on in settings.
 
 Not yet in ACADEMIES, INSPECTIONS and CASES: an academy's documents and facilities detail
 (board "licence and documents"), officials' notes, comparing academies, exports, moving or

@@ -12,8 +12,8 @@ The backend (`services/oversight`) does not exist yet. The contract here is its 
 
 | Entry | What it gives |
 | --- | --- |
-| `@academorix/oversight-api` | `OversightApi` and its types (session, jurisdiction profile, `Count` / `Rate` / `BandedCount`, cursor pages, the academies, inspections and cases domains), `OVERSIGHT_TEXT_KEYS` (every catalogue key a server may send), `ApiError`, `newIdempotencyKey`, `composeOversightApi`, `readOversightSwitches` |
-| `@academorix/oversight-api/react` | `OversightApiProvider` and the query and mutation hooks screens call (`useSession`, `useWall`, `useOverview`, `useAcademies`, `useScorecard`, `useInspections`, `usePlanInspection`, `useCases`, `useIssueCaseStep`, `useStartSignIn`, `useDemo`, ...) |
+| `@academorix/oversight-api` | `OversightApi` and its types (session, jurisdiction profile, `Count` / `Rate` / `BandedCount`, cursor pages, the academies, inspections, cases, safeguarding, reports, requests, register, portal and assistant domains), `OVERSIGHT_TEXT_KEYS` (every catalogue key a server may send), `ApiError`, `newIdempotencyKey`, `composeOversightApi`, `readOversightSwitches` |
+| `@academorix/oversight-api/react` | `OversightApiProvider` and the query and mutation hooks screens call (`useSession`, `useWall`, `useOverview`, `useAcademies`, `useScorecard`, `useInspections`, `usePlanInspection`, `useCases`, `useIssueCaseStep`, `useSafeguarding`, `useReports`, `useMinisterReport`, `useRequests`, `useRequestView`, `useRegisterSearch`, `usePortalHome`, `useAssistant`, `useStartSignIn`, `useDemo`, ...) |
 | `@academorix/oversight-api/fixture` | `createFixtureOversightApi`: the invented sample world behind the contract. It behaves like the server: session, reach, `not_found` outside reach, suppression, latency, forced errors, idempotent replay, writes kept in storage. Imported only by an app's backend file |
 | `@academorix/oversight-api/http` | `createHttpOversightApi`: the future Encore binding. Today every call answers `unavailable` |
 
@@ -23,6 +23,21 @@ The backend (`services/oversight`) does not exist yet. The contract here is its 
 switched to. An app reads the switches from its environment:
 `VITE_OVERSIGHT_DATA_<DOMAIN>=fixture|http` (default `fixture`). Domains: see `OVERSIGHT_DOMAINS`.
 The demo extension (`api.demo`) exists only while the session domain is on the fixture adapter.
+
+## Calls that need no official's session
+
+`searchRegister`, `getRegisterEntry` and `getRegisterContext` are the public register: anyone may
+call them. `getPortalHome`, `getPortalReportForm` and `submitPortalReport` belong to the academy
+portal, whose own sign-in is not in this contract yet; the demo adapter answers them as the owner
+of the sample academy that reports through the portal. Neither group reads the official's session.
+
+## A named record is never kept
+
+`useRequestView` is the one hook that reads level D. It sets `gcTime: 0`, so the record leaves the
+cache the moment its screen closes, and it never asks again by itself, because every ask is an
+opening that is logged. Its query sits under its own root (`request-view`), so no write refreshes
+it; a screen that wants the openings list to follow calls `refreshOversight(qc, ["requests"])`
+once the view has arrived.
 
 ## Adding a call
 
@@ -44,11 +59,14 @@ that is not listed, and an app checks its catalogue against the list.
 ## The sample world
 
 `src/fixture/base.ts` holds what belongs to no jurisdiction (who the sample officials and academies
-are and how they stand; `inspections-data.ts`, `cases-data.ts` and `academies-data.ts` hold the
-visits, the cases and the standards pack, staff rosters and licence dates the same way).
+are and how they stand; `inspections-data.ts`, `cases-data.ts`, `academies-data.ts` and
+`requests-data.ts` hold the visits, the cases, the standards pack, staff rosters and licence dates,
+and the named record requests the same way).
 `src/fixture/authorities.ts` holds the two invented authorities and
 everything that belongs to a jurisdiction: places, names (staff included), the words of its law
-and its article labels, its reference prefixes, its floor for small numbers, its sign-in scheme.
+and its article labels, its reference prefixes, its floor for small numbers, its sign-in scheme,
+the legal bases a record request can cite, how the public reaches it, who owns each sample
+academy, and whether it has agreed to the Assistant.
 No real authority, official, academy or child appears anywhere.
 
 ## Test

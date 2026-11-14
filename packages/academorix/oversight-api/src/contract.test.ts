@@ -2770,6 +2770,7 @@ for (const adapter of ADAPTERS) {
           expect(entry.licence).toEqual(c.licence);
           expect(entry.website).toMatch(/^https:\/\/[a-z0-9-]+\.example$/);
           expect(entry.branchList).toHaveLength(c.branches);
+          expect(c.places).toEqual(entry.branchList.map((b) => b.at));
           expect(entry.sportsAges.map((s) => s.sport)).toEqual(c.sports);
           answers.push(entry);
         }

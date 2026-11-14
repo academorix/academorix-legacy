@@ -135,6 +135,7 @@ function card(world: World, a: WorldAcademy, state: FixtureState): PublicRegiste
     lastInspection: last ? { date: last[0], result: last[2] } : null,
     safeguardingLeadNamed: hasNamedLead(a.key),
     branches: a.branches.length,
+    places: a.branches.map((b) => b.at),
   };
 }
 

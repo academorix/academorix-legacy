@@ -429,7 +429,7 @@ The public register. **No session**: these three calls work for anyone. Level A 
 
 | Method | Route | Level | Who | Write | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `searchRegister({ q?, sport?, areaId?, cursor?, limit? })` | `GET /register/academies` | A | anyone | no | `Page<PublicRegisterCard>` by name, with `updatedAt`. `q` is a name or a licence number. An area the jurisdiction does not have finds nothing |
+| `searchRegister({ q?, sport?, areaId?, cursor?, limit? })` | `GET /register/academies` | A | anyone | no | `Page<PublicRegisterCard>` by name, with `updatedAt`. A card carries `places`: one map point per branch (a venue, never an address), for the map beside the results. `q` is a name or a licence number. An area the jurisdiction does not have finds nothing |
 | `getRegisterEntry({ slug })` | `GET /register/academies/:slug` | A | anyone | no | the card plus the standards result (the band as a word, the quarter it is for, a change with its reason), a measure in force in public words, the licence's conditions, statements about people, branches as places, final inspections, sports and ages, the academy's own website, whether it may show the badge. An academy without a licence (an applicant) is `not_found` |
 | `getRegisterContext()` | `GET /register/context` | A | anyone | no | the authority, the public parts of the profile, the emergency numbers ("report a child in danger": numbers first), how to reach the authority, how many academies the register holds |
 

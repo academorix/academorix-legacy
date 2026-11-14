@@ -55,6 +55,8 @@ export interface PublicRegisterCard {
   /** Whether a safeguarding lead is named. Never who. */
   safeguardingLeadNamed: boolean;
   branches: number;
+  /** Where its branches are, one place each (a venue on the map, never an address). */
+  places: readonly LngLat[];
 }
 
 export interface RegisterSearchQuery extends PageQuery {

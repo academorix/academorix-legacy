@@ -44353,13 +44353,15 @@ export namespace tenancy {
          * whose person still holds a staff role here; anyone else is left out (no existence leak). At most
          * 200 ids (more are cut); invalid ids are dropped. `size` "256" (default) or "1024" (heroes).
          * A GET because it writes nothing: it keeps working while the academy is read-only (a lapsed
-         * plan), so pickup and roll-call screens still show who is who.
+         * plan), so pickup and roll-call screens still show who is who. `Cache-Control: private,
+         * no-store`: the links are signed for one viewer for 5 minutes.
          */
         public async staffPhotoLinks(params: {
     userIds: string[]
     size?: string
 }): Promise<{
     links: StaffPhotoLinkWire[]
+    cacheControl: string
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
@@ -44369,9 +44371,14 @@ export namespace tenancy {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/staff/photos/links`, undefined, {query})
-            return await resp.json() as {
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as {
     links: StaffPhotoLinkWire[]
+    cacheControl: string
 }
+            rtn.cacheControl = mustBeSet("Header `cache-control`", resp.headers.get("cache-control"))
+            return rtn
         }
 
         /**

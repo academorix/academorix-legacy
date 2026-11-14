@@ -114,7 +114,12 @@ function FitView({
           [Math.min(...lngs), Math.min(...lats)],
           [Math.max(...lngs), Math.max(...lats)],
         ],
-        { padding: wall ? 140 : 72, maxZoom: 10, duration: 0 },
+        {
+          // On the wall the words panel sits over the top of the map: leave it room.
+          padding: wall ? { top: 260, bottom: 120, left: 140, right: 140 } : 72,
+          maxZoom: 10,
+          duration: 0,
+        },
       );
     };
     fit();
@@ -345,21 +350,6 @@ function Cluster({
           {name}
         </span>
       )}
-      {/* Where nobody can point at a ring, its band mix is printed in words beside it. */}
-      {wall && c.bands ? (
-        <ul
-          aria-hidden
-          className="rounded-md bg-overlay/90 px-2.5 py-1.5 text-lg leading-snug shadow-sm"
-        >
-          {BANDS.filter((k) => c.bands![k] > 0).map((k) => (
-            <li key={k} className="flex items-center gap-2 whitespace-nowrap">
-              <BandShape band={k} />
-              <b className="font-semibold">{n(c.bands![k])}</b>
-              {band(k)}
-            </li>
-          ))}
-        </ul>
-      ) : null}
     </span>
   );
 }
@@ -445,7 +435,8 @@ export function OversightMap({
   className,
   children,
 }: OversightMapProps) {
-  const { dir } = useI18n();
+  const { dir, band } = useI18n();
+  const { n } = useFmt();
   const { mode } = useMode();
   const [zoom, setZoom] = useState(view.zoom);
   // Too far out to tell an office's areas apart: one ring per office. The wall never zooms.
@@ -521,6 +512,28 @@ export function OversightMap({
         )}
         {children}
       </Map>
+      {/* Where nobody can point at a ring, each group's band mix is printed in words. */}
+      {wall && grouped ? (
+        <ul className="absolute start-3 top-3 z-10 space-y-2 rounded-md bg-overlay/90 p-3 text-lg leading-snug shadow-md">
+          {wide.map((c) => (
+            <li key={c.id}>
+              <p className="font-semibold">
+                {c.name} · {n(c.count)}
+              </p>
+              {c.bands ? (
+                <p className="flex flex-wrap gap-x-4 text-muted">
+                  {BANDS.filter((k) => c.bands![k] > 0).map((k) => (
+                    <span key={k} className="flex items-center gap-1.5 whitespace-nowrap">
+                      <BandShape band={k} />
+                      {n(c.bands![k])} {band(k)}
+                    </span>
+                  ))}
+                </p>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <p
         className={clsx(
           "absolute end-2 bottom-1.5 z-10 rounded-sm bg-background/70 px-1.5 py-0.5 text-muted",

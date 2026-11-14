@@ -1,0 +1,245 @@
+import type { CaseView, OversightSession } from "@academorix/oversight-api";
+import { isApiError } from "@academorix/oversight-api";
+import { useCase } from "@academorix/oversight-api/react";
+import { ArrowLeft } from "@gravity-ui/icons";
+import { EmptyState } from "@heroui-pro/react/empty-state";
+import { Button } from "@heroui/react";
+import { useState } from "react";
+import { useNavigate, useParams } from "react-router";
+
+import {
+  CaseStepChip,
+  CaseTimeline,
+  DeadlineLine,
+  GateChip,
+  Ltr,
+  OfficialLine,
+  useCaseWords,
+} from "@/components/case-kit";
+import { EntityLink } from "@/components/entity-link";
+import { IssueStepSheet } from "@/components/issue-step-sheet";
+import { BandChip, Fact, Facts, LicenceChip, Loading, LoadError, Panel } from "@/components/kit";
+import { useFmt } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import { useNames } from "@/lib/names";
+
+/*
+ * One case (design canvas, board CcCase): the timeline entry by entry, the facts, the dates it
+ * runs to and what the public register shows because of it. Entries are never edited: a
+ * correction is a new entry. A step is issued from the sheet, with a second approver where the
+ * authority's rules ask for one.
+ */
+
+function Side({ view }: { view: CaseView }) {
+  const { t, text, band } = useI18n();
+  const { n, date } = useFmt();
+  const words = useCaseWords();
+  const p = view.publicRegister;
+  return (
+    <div className="space-y-4">
+      <Panel title={t("oversight.case.facts")}>
+        <Facts>
+          <Fact label={t("oversight.drawer.academy.label")}>
+            <EntityLink entity={{ kind: "academy", id: view.academy.id }}>
+              {text(view.academy.name)}
+            </EntityLink>
+            <span className="mt-1 flex flex-wrap items-center gap-1.5">
+              <BandChip band={view.academyStanding.band} score={view.academyStanding.score} />
+              {view.academyStanding.gateFailed ? <GateChip failed /> : null}
+            </span>
+          </Fact>
+          <Fact label={t("oversight.register.col.licence")}>
+            <Ltr>{view.academyStanding.licenceNumber}</Ltr>
+            <span className="mt-1 block">
+              <LicenceChip status={view.academyStanding.licenceStatus} />
+            </span>
+          </Fact>
+          <Fact label={t("oversight.cases.col.standard")}>
+            <span className="flex flex-wrap items-center gap-1.5">
+              {words.standard(view.standard.key)}
+              {view.standard.gate ? <GateChip /> : null}
+            </span>
+            <span className="block text-xs text-muted">
+              {t(`oversight.pillar.${view.standard.pillar}`)}
+              {view.standard.pillarPoints
+                ? ` · ${n(view.standard.pillarPoints.points)} ${t("oversight.common.ofTotal", { total: n(view.standard.pillarPoints.weight) })}`
+                : ""}
+            </span>
+          </Fact>
+          <Fact label={t("oversight.case.legal")}>
+            {t("oversight.case.legalPack", {
+              pack: text(view.legal.pack),
+              version: view.legal.packVersion,
+            })}
+            {view.legal.references.map((r) => (
+              <span key={r.en} className="block text-xs text-muted">
+                {text(r)}
+              </span>
+            ))}
+          </Fact>
+          {view.openedFromInspection ? (
+            <Fact label={t("oversight.case.openedFrom")}>
+              <EntityLink entity={{ kind: "inspection", id: view.openedFromInspection.id }}>
+                <Ltr>{view.openedFromInspection.number}</Ltr>
+              </EntityLink>
+            </Fact>
+          ) : null}
+          <Fact label={t("oversight.cases.col.owner")}>
+            <OfficialLine official={view.owner} />
+          </Fact>
+        </Facts>
+      </Panel>
+
+      <Panel title={t("oversight.case.deadlines")}>
+        {view.deadlines.length || view.appeal?.hearing ? (
+          <ul className="space-y-2 text-sm">
+            {view.deadlines.map((d) => (
+              <li key={`${d.kind}-${d.date}`}>
+                <DeadlineLine deadline={d} />
+              </li>
+            ))}
+            {view.appeal?.hearing ? (
+              <li>
+                {t("oversight.case.hearing", { date: date(view.appeal.hearing.date) })}{" "}
+                <span dir="ltr">{view.appeal.hearing.time}</span>
+              </li>
+            ) : null}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">{t("oversight.case.noDeadline")}</p>
+        )}
+      </Panel>
+
+      <Panel title={t("oversight.case.public.title")}>
+        <div className="space-y-2 text-sm">
+          <p className="font-semibold">{text(view.academy.name)}</p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <BandChip band={p.band} />
+            <LicenceChip status={p.licenceStatus} />
+          </div>
+          {p.measure ? <p>{words.measure(p.measure)}</p> : null}
+          {p.appealInProgress ? <p>{t("oversight.academy.appeal")}</p> : null}
+          {p.shownSince ? (
+            <p className="text-xs text-muted">
+              {t("oversight.case.public.since", { date: date(p.shownSince) })}
+            </p>
+          ) : null}
+          <p className="text-xs text-muted">
+            {t("oversight.case.public.never", { band: band(p.band) })}
+          </p>
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+export function CaseScreen({ session }: { session: OversightSession }) {
+  const { t, text } = useI18n();
+  const { n, date } = useFmt();
+  const names = useNames();
+  const navigate = useNavigate();
+  const words = useCaseWords();
+  const caseId = useParams().caseId ?? "";
+  const query = useCase(caseId || null);
+  const [issuing, setIssuing] = useState(false);
+  const [stepsOnly, setStepsOnly] = useState(false);
+
+  if (query.data === undefined) {
+    if (query.isError && isApiError(query.error, "not_found"))
+      return (
+        <EmptyState>
+          <EmptyState.Header>
+            <EmptyState.Title>{t("oversight.drawer.notFound.title")}</EmptyState.Title>
+            <EmptyState.Description>{t("oversight.drawer.notFound.body")}</EmptyState.Description>
+          </EmptyState.Header>
+          <EmptyState.Content>
+            <Button size="sm" variant="secondary" onPress={() => void navigate("/cases")}>
+              {t("oversight.nav.cases")}
+            </Button>
+          </EmptyState.Content>
+        </EmptyState>
+      );
+    if (query.isError) return <LoadError onRetry={() => void query.refetch()} />;
+    return <Loading rows={8} />;
+  }
+  const view = query.data;
+  const entries = stepsOnly ? view.timeline.filter((e) => e.isStep) : view.timeline;
+
+  return (
+    <div className="space-y-5">
+      <header className="space-y-3">
+        <Button size="sm" variant="ghost" onPress={() => void navigate("/cases")}>
+          <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+          {t("oversight.nav.cases")}
+        </Button>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="min-w-0 space-y-1.5">
+              <h1 className="type-page-title">
+                <Ltr>{view.id}</Ltr>
+              </h1>
+              <p className="font-medium">{words.title(view.titleKey)}</p>
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                {view.ladderStep && view.ladderStep !== view.step ? (
+                  <CaseStepChip step={view.ladderStep} />
+                ) : null}
+                <CaseStepChip step={view.step} />
+                {view.measure ? <span>{words.measure(view.measure)}</span> : null}
+                {view.nextDeadline ? <DeadlineLine deadline={view.nextDeadline} /> : null}
+              </div>
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+                <EntityLink entity={{ kind: "academy", id: view.academy.id }}>
+                  {text(view.academy.name)}
+                </EntityLink>
+                <span>
+                  · <Ltr>{view.academyStanding.licenceNumber}</Ltr>
+                </span>
+                <span>·</span>
+                <EntityLink entity={{ kind: "office", id: view.officeId }}>
+                  {names.office(view.officeId)}
+                </EntityLink>
+                <span>
+                  ·{" "}
+                  {t("oversight.case.openedBy", {
+                    date: date(view.opened),
+                    name: text(view.openedBy.name),
+                  })}
+                </span>
+              </p>
+            </div>
+          </div>
+          {view.can.issueStep && view.nextSteps.length ? (
+            <Button size="sm" variant="primary" onPress={() => setIssuing(true)}>
+              {t("oversight.issue.action")}
+            </Button>
+          ) : null}
+        </div>
+      </header>
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Panel
+          aside={
+            <Button
+              aria-pressed={stepsOnly}
+              size="sm"
+              variant={stepsOnly ? "secondary" : "ghost"}
+              onPress={() => setStepsOnly((v) => !v)}
+            >
+              {stepsOnly ? t("oversight.case.allEntries") : t("oversight.case.stepsOnly")}
+            </Button>
+          }
+          title={t("oversight.case.timelineCount", { count: n(view.timeline.length) })}
+        >
+          <p className="mb-4 text-xs text-muted">{t("oversight.case.neverEdited")}</p>
+          <CaseTimeline entries={entries} label={t("oversight.case.timeline")} />
+          <p className="mt-3 text-xs text-muted">{t("oversight.case.academySees")}</p>
+        </Panel>
+        <Side view={view} />
+      </div>
+
+      {issuing ? (
+        <IssueStepSheet session={session} view={view} onClose={() => setIssuing(false)} />
+      ) : null}
+    </div>
+  );
+}

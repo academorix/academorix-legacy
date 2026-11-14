@@ -18,6 +18,8 @@ import {
   PRICE_BOOK_VERSIONS,
   priceBookVersionAt,
   quotableVersionAt,
+  quotedPeriodMinor,
+  SELF_SERVE_PLANS,
   TRIAL_DAYS,
 } from "@academorix/domain";
 import { useState } from "react";
@@ -96,6 +98,19 @@ export function PricesScreen() {
                           : format.money({ amountMinor: minor, currency });
                       },
                     })),
+                    // What checkouts charge for a year: ten months for twelve, rounded down to a
+                    // whole unit, or an owner-set yearly price (quotedPeriodMinor).
+                    ...SELF_SERVE_PLANS.map((p): SummaryColumn<(typeof currencies)[number]> => ({
+                      id: `${p}-year`,
+                      header: t("ops.prices.yearHeader", { plan: ACADEMY_PLANS[p].name }),
+                      align: "end",
+                      cell: ([currency, , version]) => {
+                        const minor = quotedPeriodMinor({ book, version, currency }, p, "year");
+                        return minor === null
+                          ? "—"
+                          : format.money({ amountMinor: minor, currency });
+                      },
+                    })),
                     {
                       id: "status",
                       header: t("ops.prices.status"),
@@ -106,6 +121,7 @@ export function PricesScreen() {
                     },
                   ]}
                   getRowId={([currency]) => currency}
+                  minWidth={980}
                   rows={currencies}
                 />
               )}

@@ -59,6 +59,24 @@ export function serverListPrice(
   return prices?.find((p) => p.plan === plan && p.interval === interval) ?? null;
 }
 
+/** Which first-charge sentence Settings → Plan shows before Checkout opens. */
+export type FirstChargeKind = "trial" | "monthly" | "yearly";
+
+/**
+ * The first-charge sentence for an academy without a running subscription (D19, review
+ * 2026-11-14), matching what Checkout does: a trial with more than 2 days left is carried into
+ * Stripe and converts on its last day (Checkout can't anchor a trial); otherwise a monthly plan is
+ * anchored on the 1st with a prorated first charge, and a yearly plan starts on the purchase day.
+ */
+export function firstChargeKind(
+  status: string | null | undefined,
+  daysLeft: number | null | undefined,
+  interval: PriceInterval,
+): FirstChargeKind {
+  if (status === "trialing" && typeof daysLeft === "number" && daysLeft > 2) return "trial";
+  return interval === "year" ? "yearly" : "monthly";
+}
+
 const wholeMinor = (n: unknown): n is number =>
   typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
 

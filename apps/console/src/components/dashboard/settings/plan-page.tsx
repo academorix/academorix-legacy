@@ -25,7 +25,7 @@ import { notify } from "@/components/platform/notify";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { landingUrl } from "@/lib/landing";
-import { heldUntilLabel, planPrice, serverListPrice } from "@/lib/plan-price";
+import { firstChargeKind, heldUntilLabel, planPrice, serverListPrice } from "@/lib/plan-price";
 
 import { ErrorNote, FormSkeleton } from "../ui";
 import { useCheckoutReturn } from "./plan-shared";
@@ -228,9 +228,16 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
         </RadioGroup>
       ) : null}
       {paid && !live ? (
-        // D19: a new subscription renews on the 1st, the first charge prorated up to it; Stripe's
-        // Checkout can't anchor a trial, so a trial converts and renews from the day it ends.
-        <p className="type-small mb-3 text-muted">{t("console.plan.page.firstCharge")}</p>
+        // D19: what the first charge will be, from the trial, its days left and the interval.
+        <p className="type-small mb-3 text-muted">
+          {
+            {
+              trial: t("console.plan.page.firstChargeTrial"),
+              monthly: t("console.plan.page.firstChargeMonthly"),
+              yearly: t("console.plan.page.firstChargeYearly"),
+            }[firstChargeKind(view.status, view.daysLeft, interval)]
+          }
+        </p>
       ) : null}
       <ul className="grid gap-3" data-testid="plan-choices">
         {SELF_SERVE_PLANS.map((id) => {

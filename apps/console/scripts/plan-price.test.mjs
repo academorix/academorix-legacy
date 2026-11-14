@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  firstChargeKind,
   heldUntilLabel,
   offerPricesPlan,
   planPrice,
@@ -159,4 +160,17 @@ test("a grandfathered plan carries held, and an applying offer still wins", () =
     planPrice(offer, "pro", "month", p?.amountMinor, p?.currency ?? "")?.source,
     "offer",
   );
+});
+
+// Review 2026-11-14 (M1): the first-charge sentence follows what Checkout does.
+test("a trial with more than 2 days left converts on its last day, whatever the interval", () => {
+  assert.equal(firstChargeKind("trialing", 3, "month"), "trial");
+  assert.equal(firstChargeKind("trialing", 10, "year"), "trial");
+});
+
+test("2 days or less of trial, or no trial: monthly is anchored on the 1st, yearly starts today", () => {
+  assert.equal(firstChargeKind("trialing", 2, "month"), "monthly");
+  assert.equal(firstChargeKind("trialing", 1, "year"), "yearly");
+  assert.equal(firstChargeKind("read_only", null, "month"), "monthly");
+  assert.equal(firstChargeKind("active", null, "year"), "yearly");
 });

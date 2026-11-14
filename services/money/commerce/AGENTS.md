@@ -30,9 +30,12 @@
   `payg_balance_open` for staff to credit with a refund). The academy's walk-in payer is never
   credited to its shared wallet: a walk-in visitor's cancel raises held staff refunds the way they
   paid (cash, card, transfer, terminal) and the alert `walk_in_refund_due` (review M2).
-- The payer of a booking (review H1, `checkPayer`): the caller themself (a family), or — only with
-  desk pay as you go (`paygCollect`) — a guardian whose link is active or pending, never suspended
-  (`guardians.ts` `isPayingGuardian`). Staff naming any other payer is `permission_denied`.
+- The payer of a booking (review H1, `checkPayer`): the caller themself, and then only as the
+  child's guardian (link active or pending, never suspended) or the athlete's own login
+  (`guardians.ts` `mayPayFor`, people `payerAllowed`); or — only with desk pay as you go
+  (`paygCollect`) — a named guardian (`isPayingGuardian`). Anything else is `permission_denied`.
+  A waitlist offer joined by staff holds without a payer; the family pays when it accepts.
+  Tests booking as `world.family` link their athletes first (`test-family.ts`).
 - An online PAYG hold that ends while the register shows the child present or late keeps the seat
   and the invoice; only `payment_pending` is raised and the sweeper leaves it until the payment or
   a corrected mark (review M5).

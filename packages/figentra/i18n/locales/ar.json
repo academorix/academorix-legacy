@@ -23597,6 +23597,7 @@
   "error.code.commerce_desk_payg_needs_payer": "حدّد وليّ الأمر الذي سيدفع لاستلام المبلغ عند وصول الطفل.",
   "error.code.commerce_desk_payg_payer_not_guardian": "يجب أن يكون الدافع وليّ أمر هذا الطفل. ابحث عن وليّ الأمر أو استلم المبلغ فورًا.",
   "error.code.commerce_payer_must_be_caller": "العائلة وحدها تحجز بصفتها الدافع. في الاستقبال، سمِّ الدافع فقط عند تحصيل الدفع حسب الاستخدام في الاستقبال أو عند الوصول.",
+  "error.code.commerce_payer_not_family": "يدفع ثمن هذا الحجز وليّ أمر الطفل أو الرياضي نفسه فقط. احجزه من الاستقبال بدلًا من ذلك.",
   "error.code.commerce_grace_days_0_60": "مهلة التجديد من 0 إلى 60 يومًا كاملًا بعد تاريخ الاستحقاق.",
   "error.code.commerce_trial_payer_not_guardian": "يجب أن يكون الدافع وليّ أمر هذا الطفل. اختر أحد أولياء أمره.",
   "error.code.commerce_extra_session_already_started": "بدأت هذه الحصة بالفعل، لذا تراجع الأكاديمية هذه الحصة الإضافية بدلًا من سؤالك. سنبلغك إن احتُسبت.",

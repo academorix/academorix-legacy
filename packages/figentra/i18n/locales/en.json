@@ -23597,6 +23597,7 @@
   "error.code.commerce_desk_payg_needs_payer": "Name the paying guardian to collect when the child arrives.",
   "error.code.commerce_desk_payg_payer_not_guardian": "The payer must be a guardian of this child. Find the guardian, or take payment on the spot.",
   "error.code.commerce_payer_must_be_caller": "Only the family books as the payer. At the desk, name a payer only when collecting pay as you go at the desk or on arrival.",
+  "error.code.commerce_payer_not_family": "Only the child's guardian, or the athlete themself, pays for this booking. Book it at the desk instead.",
   "error.code.commerce_grace_days_0_60": "Renewal grace is 0 to 60 whole days after the due date.",
   "error.code.commerce_trial_payer_not_guardian": "The payer must be a guardian of this child. Pick one of the child's guardians.",
   "error.code.commerce_extra_session_already_started": "This session has already started, so the academy reviews this extra session instead of asking you. You'll be told if it is charged.",

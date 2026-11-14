@@ -1,31 +1,32 @@
 import {
+  type BookingPolicy,
   bookingPolicy,
   cancellationDeadline,
   cancellationOutcome,
   chooseFunding,
   creditCost,
+  entitlementExceptionKeys,
   entitlementKeys,
+  type FundingChoice,
+  type FundingGrant,
+  fundingInvoiceMoment,
+  type FundingOption,
   fundingOptions,
   holdExpiresAt,
+  type LockedPrice,
   normalizePromoCode,
   paygBookingAllowed,
+  type PaygCollect,
   paygInvoiceMoment,
   priceFundedOffer,
+  type Promotion,
   promotionBlocker,
+  type RateSelector,
   resolveRate,
+  type SessionFacts,
   siblingOrder,
   unitMoves,
   versionInEffect,
-  type BookingPolicy,
-  type FundingChoice,
-  type FundingGrant,
-  type FundingOption,
-  type LockedPrice,
-  type Promotion,
-  type RateSelector,
-  type SessionFacts,
-  fundingInvoiceMoment,
-  type PaygCollect,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -37,7 +38,7 @@ import { people } from "~encore/clients";
 import { tenantCaller } from "../../../lib/authz";
 import { guard, coded } from "../../../lib/errors";
 import { mayIssueNewInvoices } from "../billing-pause";
-import { isPayingGuardian } from "../guardians";
+import { isPayingGuardian, mayPayFor } from "../guardians";
 import { familyPriceAt } from "../family-price";
 import type { FamilyPriceWire } from "../wire";
 import { holds } from "../shared";
@@ -1248,17 +1249,27 @@ export const releaseFunding = api(
  */
 export async function expireHolds(tenantId: string, now = new Date()): Promise<number> {
   // Review M5: a hold kept for a present / late mark (its `payment_pending` raised) waits for the
-  // payment or a corrected mark; the sweeper doesn't look at it again until the mark changes.
+  // payment or a corrected mark; the sweeper doesn't look at it again while that exception is
+  // open. Once staff resolve it (re-review L3), the next sweep expires the hold as usual.
   const due = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
     em.execute<
-      { booking_id: string; hold_expires_at: string | Date; pending_revision: number | null }[]
+      {
+        booking_id: string;
+        hold_expires_at: string | Date;
+        pending_revision: number | null;
+        pending_resolved: boolean;
+      }[]
     >(
-      `SELECT f.booking_id::text AS booking_id, f.hold_expires_at, f.pending_revision
+      `SELECT f.booking_id::text AS booking_id, f.hold_expires_at, f.pending_revision,
+              EXISTS (SELECT 1 FROM entitlement_exceptions r
+                       WHERE r.tenant_id = f.tenant_id AND r.status = 'resolved'
+                         AND r.exception_key = 'payment_pending:' || f.booking_id::text)
+                AS pending_resolved
          FROM booking_fundings f
         WHERE f.tenant_id = ${T} AND f.status = 'held' AND f.hold_expires_at < ?
           AND NOT (f.pending_mark IN ('present', 'late') AND EXISTS (
                 SELECT 1 FROM entitlement_exceptions e
-                 WHERE e.tenant_id = f.tenant_id
+                 WHERE e.tenant_id = f.tenant_id AND e.status = 'open'
                    AND e.exception_key = 'payment_pending:' || f.booking_id::text))`,
       [now.toISOString()],
     ),
@@ -1266,7 +1277,14 @@ export async function expireHolds(tenantId: string, now = new Date()): Promise<n
   let n = 0;
   for (const d of due)
     if (
-      await expireHold(tenantId, d.booking_id, now, new Date(d.hold_expires_at), d.pending_revision)
+      await expireHold(
+        tenantId,
+        d.booking_id,
+        now,
+        new Date(d.hold_expires_at),
+        d.pending_revision,
+        d.pending_resolved,
+      )
     )
       n++;
   return n;
@@ -1285,12 +1303,14 @@ export async function expireHold(
   seenHoldEnd: Date,
   /** The pending register mark's revision as seen (review M5): a corrected mark is a new look. */
   seenMarkRevision: number | null = null,
+  /** Re-review L3: staff resolved the hold's `payment_pending`: a new look, and the hold expires. */
+  seenPendingResolved = false,
 ): Promise<boolean> {
   return writeOp(
     systemActor(tenantId, "Booking hold expiry"),
     {
       op: "expireFundingHold",
-      key: `hold-expiry:${booking_id}:${seenHoldEnd.toISOString()}${seenMarkRevision === null ? "" : `:m${seenMarkRevision}`}`,
+      key: `hold-expiry:${booking_id}:${seenHoldEnd.toISOString()}${seenMarkRevision === null ? "" : `:m${seenMarkRevision}`}${seenPendingResolved ? ":resolved" : ""}`,
       request: { booking_id },
     },
     async (tx) => {
@@ -1305,7 +1325,17 @@ export async function expireHold(
       // and the invoice stay; staff see `payment_pending` and take the payment at the desk (the
       // payment confirms the booking and applies the mark). A mark corrected to absent / excused
       // lets the next sweep expire the hold as usual.
-      if (waitsForPayment(r) && (r.pending_mark === "present" || r.pending_mark === "late")) {
+      // Re-review L3: once staff resolved that exception, the hold expires as usual.
+      const [pp] = await tx.em.execute<{ status: string }[]>(
+        `SELECT status FROM entitlement_exceptions WHERE tenant_id = ${T} AND exception_key = ?`,
+        [entitlementExceptionKeys.paymentPending(r.booking_id)],
+      );
+      const staffResolved = pp?.status === "resolved";
+      if (
+        !staffResolved &&
+        waitsForPayment(r) &&
+        (r.pending_mark === "present" || r.pending_mark === "late")
+      ) {
         await raisePaymentPending(
           tx,
           {
@@ -1323,8 +1353,9 @@ export async function expireHold(
       // An unpaid online PAYG invoice dies with its hold; anything paid on it comes back.
       if (r.source === "payg") await settlePaygOnCancel(tx, booking_id, "family", "release");
       if (waitsForPayment(r)) {
-        // Review fix 1: a register mark that waited on this payment goes to staff now.
-        if (r.pending_mark)
+        // Review fix 1: a register mark that waited on this payment goes to staff now (not again
+        // when staff already resolved it).
+        if (r.pending_mark && !staffResolved)
           await raisePaymentPending(
             tx,
             {
@@ -1452,10 +1483,19 @@ async function checkPayer(
   req: FundingQuoteRequest,
 ): Promise<void> {
   if (req.paygCollect) return checkDeskPayg(a, req);
-  if (req.payerUserId && req.payerUserId !== a.userID)
+  if (!req.payerUserId) return;
+  if (req.payerUserId !== a.userID)
     throw coded.permissionDenied(
       "commerce_payer_must_be_caller",
       "Only the family books as the payer; the desk names a payer only for pay as you go collected at the desk or on arrival",
+    );
+  // Re-review M: paying as yourself needs a guardian link to the child (active or pending) or
+  // being the athlete — a staff member (e.g. one who joined a child to a waitlist) never becomes
+  // the payer this way.
+  if (!(await mayPayFor(a.tenantID, req.payerUserId, req.athleteId)))
+    throw coded.permissionDenied(
+      "commerce_payer_not_family",
+      "Only the child's guardian, or the athlete themself, pays for this booking; book it at the desk instead",
     );
 }
 

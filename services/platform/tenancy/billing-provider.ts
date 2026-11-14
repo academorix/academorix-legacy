@@ -6,6 +6,7 @@ import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
 import { assertFakesAllowed, fakeProviders, PREVIEW_SIGNING } from "../../lib/provider-mode";
 import { readAppSecret } from "../../lib/secrets";
+import { assertResponseLivemode, checkStripeKey, stripeKeyKind } from "../../lib/stripe-mode";
 import { coded } from "../../lib/errors";
 
 /*
@@ -378,6 +379,11 @@ function stripeBilling(key: string): BillingProvider {
       throw APIError.unavailable(
         `billing provider: ${json.error?.code ?? json.error?.type ?? r.status}`,
       );
+    const keyKind = stripeKeyKind(key);
+    if (keyKind)
+      assertResponseLivemode(json, keyKind, () =>
+        APIError.unavailable("billing provider answered in the wrong mode; refused"),
+      );
     return json;
   }
   return {
@@ -542,13 +548,15 @@ export function billingProvider(): BillingProvider | null {
   // A preview (row 14.25, services/lib/provider-mode.ts) answers from the deterministic fake.
   if (fakeProviders()) return fakeBillingProvider;
   const env = appMeta().environment;
-  const key = readAppSecret(stripeSecretKey);
+  const key = readAppSecret(stripeSecretKey)?.trim() || undefined;
   if (!key) return env.cloud === "local" || env.type === "test" ? fakeBillingProvider : null;
-  const live = key.startsWith("sk_live_") || key.startsWith("rk_live_");
-  if (live && env.type !== "production")
+  const verdict = checkStripeKey(key, "primary", env);
+  if (!verdict.ok)
     throw coded.failedPrecondition(
-      "tenancy_live_stripe_key_is_refused_outside",
-      "a live Stripe key is refused outside production (test mode only)",
+      verdict.reason === "unrecognised"
+        ? "tenancy_failed_precondition"
+        : "tenancy_live_stripe_key_is_refused_outside",
+      verdict.message,
     );
   return stripeBilling(key);
 }

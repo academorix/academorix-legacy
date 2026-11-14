@@ -278,3 +278,20 @@ describe("Stripe refund webhooks", () => {
     }
   });
 });
+
+describe("livemode guard", () => {
+  it("ignores (200, no retry) a live-mode event outside production, before anything is recorded", async () => {
+    const id = `evt_${randomBytes(8).toString("hex")}`;
+    const body = JSON.stringify({
+      id,
+      object: "event",
+      type: "refund.created",
+      livemode: true,
+      data: { object: { id: "re_livemode_x" } },
+    });
+    expect(await deliver(body)).toEqual({
+      status: 200,
+      outcome: "ignored",
+    });
+  });
+});

@@ -2162,3 +2162,17 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
   **MUST** is a BLOCK; a departure from a **SHOULD** needs its reason in the PR.
 - Design boards follow the same rules as code (the strict rules at the top); a board that breaks one is redrawn.
 - New pattern needed? Change this file in the same PR (or first), so the next screen reuses it.
+
+## Change log
+
+| Date | Change |
+| --- | --- |
+| 14 Nov 2026 | Stacked items never touch: 4 px between items, 6 px panel padding, selected never looks like hovered (5e) |
+| 14 Nov 2026 | Where a menu opens: one placement per kind, mega menus dock to the header, bottom sheets on phones (5e) |
+| 14 Nov 2026 | 5f: owner decisions on every surface (no annotations, route drawers, KPI tiles, one rich text editor, staff photos, realistic imagery, AI that leads, flip card, the public header) |
+| 14 Nov 2026 | Every interactive element has every state, built from the kit or the shared pressable (5e) |
+| 14 Nov 2026 | Overlays: every drawer, dialog and focus modal dims the page; side panels that work with the page do not (5e) |
+| 14 Nov 2026 | Frames: one set for showing the product (browser, desktop window, iPhone, generic Android, tablet, email, stage, none) (5e) |
+| 14 Nov 2026 | 5g: every shared rule in one place, tagged MUST / SHOULD / MAY, with the highlight marker, hero on phones and carousel rules |
+| 14 Nov 2026 | One picker, chosen by case, with every state (section 5; replaces "always the searchable picker" of 11 Nov); segments are two to four options |
+| 14 Nov 2026 | The rules index at the top; 5e rules get their own headings; 5f duplicates point to one place |

@@ -244,8 +244,9 @@ export interface StaffApi {
     },
   ): Promise<StaffPhotoRow>;
   /**
-   * `POST /tenancy/staff/photos/links` — approved official photos of these users in the active
-   * academy (any member). At most 200 ids; anyone without one is simply absent.
+   * `GET /tenancy/staff/photos/links` — approved official photos of these users in the active
+   * academy (any member). At most 200 ids (sent 100 per request); anyone without one is simply
+   * absent. A read: it keeps working while the academy is read-only.
    */
   staffPhotoLinks(input: {
     userIds: readonly Id<"user">[];

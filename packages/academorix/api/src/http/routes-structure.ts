@@ -395,14 +395,21 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
   },
   staffPhotoLinks: {
     service: "tenancy",
-    endpoint: "POST /tenancy/staff/photos/links",
-    impl: (c) => (i) =>
-      wire(
-        c.enc.tenancy.staffPhotoLinks({
-          userIds: [...i.userIds],
-          ...(i.size ? { size: i.size } : {}),
-        }),
-      ),
+    endpoint: "GET /tenancy/staff/photos/links",
+    // A GET (it writes nothing, so a read-only academy keeps it): 100 ids per request keeps the
+    // query string short; the answers are joined.
+    impl: (c) => async (i) => {
+      const ids = [...i.userIds];
+      const pages = await Promise.all(
+        Array.from({ length: Math.ceil(ids.length / 100) }, (_, n) =>
+          c.enc.tenancy.staffPhotoLinks({
+            userIds: ids.slice(n * 100, n * 100 + 100),
+            ...(i.size ? { size: i.size } : {}),
+          }),
+        ),
+      );
+      return wire({ links: pages.flatMap((p) => p.links) });
+    },
   },
   updateStaff: {
     service: "tenancy",

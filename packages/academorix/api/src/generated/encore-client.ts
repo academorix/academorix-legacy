@@ -41883,7 +41883,7 @@ export namespace tenancy {
         avatarUrl: string | null
         /**
          * Deprecated (2026-11-14): always null. The old admin-set profile photo is no longer shown; a
-         * staff member's official photo is signed per read by `POST /tenancy/staff/photos/links`.
+         * staff member's official photo is signed per read by `GET /tenancy/staff/photos/links`.
          */
         photoFileId: string | null
 
@@ -42591,7 +42591,7 @@ export namespace tenancy {
 
         /**
          * Their official photo's state in this academy (staff-photos.ts; never a file id or URL).
-         * "Photo needed" = `!hasApproved`. Sign the photo with `POST /tenancy/staff/photos/links`.
+         * "Photo needed" = `!hasApproved`. Sign the photo with `GET /tenancy/staff/photos/links`.
          */
         officialPhoto?: {
             status: src.StaffPhotoStatus
@@ -42622,7 +42622,7 @@ export namespace tenancy {
 
         /**
          * Their official photo's state in this academy (staff-photos.ts; never a file id or URL).
-         * "Photo needed" = `!hasApproved`. Sign the photo with `POST /tenancy/staff/photos/links`.
+         * "Photo needed" = `!hasApproved`. Sign the photo with `GET /tenancy/staff/photos/links`.
          */
         officialPhoto?: {
             status: src.StaffPhotoStatus
@@ -44347,19 +44347,28 @@ export namespace tenancy {
         }
 
         /**
-         * `POST /tenancy/staff/photos/links` — 5-minute links to the approved official photos of these
-         * users in the caller's academy (any member: staff, guardian, athlete). Only active staff records
+         * `GET /tenancy/staff/photos/links?userIds=…&size=` — 5-minute links to the approved official
+         * photos of these users in the caller's academy (any member: staff, guardian, athlete). Only
+         * active staff records
          * whose person still holds a staff role here; anyone else is left out (no existence leak). At most
          * 200 ids (more are cut); invalid ids are dropped. `size` "256" (default) or "1024" (heroes).
+         * A GET because it writes nothing: it keeps working while the academy is read-only (a lapsed
+         * plan), so pickup and roll-call screens still show who is who.
          */
         public async staffPhotoLinks(params: {
     userIds: string[]
-    size?: "256" | "1024"
+    size?: string
 }): Promise<{
     links: StaffPhotoLinkWire[]
 }> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                size:    params.size,
+                userIds: params.userIds.map((v) => v),
+            })
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/staff/photos/links`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/staff/photos/links`, undefined, {query})
             return await resp.json() as {
     links: StaffPhotoLinkWire[]
 }
@@ -44494,7 +44503,7 @@ export namespace tenancy {
         avatarUrl: string | null
         /**
          * Deprecated (2026-11-14): always null. The old admin-set profile photo is no longer shown; a
-         * staff member's official photo is signed per read by `POST /tenancy/staff/photos/links`.
+         * staff member's official photo is signed per read by `GET /tenancy/staff/photos/links`.
          */
         photoFileId: string | null
 
@@ -44517,7 +44526,7 @@ export namespace tenancy {
         avatarUrl: string | null
         /**
          * Deprecated (2026-11-14): always null. The old admin-set profile photo is no longer shown; a
-         * staff member's official photo is signed per read by `POST /tenancy/staff/photos/links`.
+         * staff member's official photo is signed per read by `GET /tenancy/staff/photos/links`.
          */
         photoFileId: string | null
 

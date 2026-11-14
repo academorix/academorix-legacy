@@ -1108,7 +1108,7 @@ export const CONTRACT_METHODS = {
   staffExtras: { part: "SessionUnitsApi", service: "commerce", endpoint: "GET /commerce/admin/extras", encore: ["commerce.listExtras"], idempotent: false, resource: null, sensitive: false },
   staffFile: { part: "FinanceApi", service: "finance", endpoint: "GET /finance/staff/:staffId/file", encore: ["finance.staffFile"], idempotent: false, resource: null, sensitive: false },
   staffInvites: { part: "StaffApi", service: "iam", endpoint: "GET /iam/invites", encore: ["iam.staffInvites"], idempotent: false, resource: null, sensitive: false },
-  staffPhotoLinks: { part: "StaffApi", service: "tenancy", endpoint: "POST /tenancy/staff/photos/links", encore: ["tenancy.staffPhotoLinks"], idempotent: false, resource: null, sensitive: false },
+  staffPhotoLinks: { part: "StaffApi", service: "tenancy", endpoint: "GET /tenancy/staff/photos/links", encore: ["tenancy.staffPhotoLinks"], idempotent: false, resource: null, sensitive: false },
   staffPhotoQueue: { part: "StaffApi", service: "tenancy", endpoint: "GET /tenancy/staff/photos", encore: ["tenancy.staffPhotoQueue"], idempotent: false, resource: null, sensitive: false },
   stageThemeDraft: { part: "ThemingApi", service: "tenancy", endpoint: "PATCH /tenancy/theme/draft", encore: ["tenancy.stageThemeDraft"], idempotent: true, resource: null, sensitive: false },
   startAthleteMembership: { part: "MembershipsApi", service: "commerce", endpoint: "POST /commerce/admin/memberships", encore: ["commerce.startAthleteMembership"], idempotent: true, resource: null, sensitive: false },

@@ -1,13 +1,17 @@
-import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import type { TeamCoachV1 } from "../tenancy/events";
 import { ownTeamRolesWith, roleSeniority } from "./holders";
+import { getOrm as iamOrm } from "./orm";
 import { onTeamCoachesChanged } from "./team-coaches";
 
-/* permissionHolders (holders.ts): console-role holders of a permission, per tenant. */
+/*
+ * permissionHolders (holders.ts): console-role holders of a permission, per tenant; and
+ * effectiveHolders / activeStaff (iam's full resolution, at the end).
+ */
 
 async function provision(label: string) {
   const t = await tenancy.provisionTenant({
@@ -247,5 +251,90 @@ describe("roleSeniority", () => {
     expect(roleSeniority("head_coach")).toBeLessThan(roleSeniority("coach"));
     expect(roleSeniority("coach")).toBeLessThan(roleSeniority("guardian"));
     expect(roleSeniority("nope")).toBeGreaterThan(roleSeniority("viewer"));
+  });
+});
+
+/*
+ * effectiveHolders and activeStaff (staff official photos, review 2026-11-14 H1 / M1): iam's full
+ * resolution — custom roles and direct permission grants count, dates are applied, a family role
+ * is never staff.
+ */
+describe("iam.effectiveHolders and iam.activeStaff", () => {
+  let A: Awaited<ReturnType<typeof provision>>;
+  let B: Awaited<ReturnType<typeof provision>>;
+  const admin = newPublicId("user");
+  const viaCustom = newPublicId("user");
+  const direct = newPublicId("user");
+  const desk = newPublicId("user");
+  const guardian = newPublicId("user");
+  const expired = newPublicId("user");
+  const later = newPublicId("user");
+  const customOnly = newPublicId("user");
+
+  const join = (userId: string, t = A) =>
+    identity.addMembership({ userId, tenantId: t.tenantId, personas: [], requireVerified: false });
+  const give = async (
+    subjectUserId: string,
+    what: { role?: string; permission?: string; startsAt?: string; conditions?: string[] },
+  ) => {
+    await join(subjectUserId);
+    return iam.createGrant(
+      { idempotencyKey: idem(), subjectUserId, scopeId: A.rootScopeId, ...what },
+      { authData: A.owner },
+    );
+  };
+
+  beforeAll(async () => {
+    A = await provision("holea");
+    B = await provision("holeb");
+    const reviewers = await iam.createCustomRole(
+      { idempotencyKey: idem(), name: "Photo reviewers", groups: { staff: "full" } },
+      { authData: A.owner },
+    );
+    const readers = await iam.createCustomRole(
+      { idempotencyKey: idem(), name: "Reception readers", groups: { users_access: "read" } },
+      { authData: A.owner },
+    );
+    await give(admin, { role: "admin" });
+    await give(viaCustom, { role: `custom:${reviewers.id}` });
+    await give(direct, { permission: "staff.photos.review" });
+    await give(desk, { role: "front_desk" });
+    await give(guardian, { role: "guardian", conditions: ["own-children"] });
+    await give(customOnly, { role: `custom:${readers.id}` });
+    const old = await give(expired, { role: "admin" });
+    // An expired grant (createGrant refuses a past end): moved into the past directly.
+    await withTenant(await iamOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute(
+        `UPDATE grants SET expires_at = now() - interval '1 day', starts_at = now() - interval '2 days' WHERE id = ?::uuid`,
+        [fromPublicId("grant", old.id)],
+      ),
+    );
+    await give(later, { role: "admin", startsAt: new Date(Date.now() + 86_400_000).toISOString() });
+  });
+
+  it("counts every active holder: built-in, custom role and direct grant; not expired or future", async () => {
+    const { userIds } = await iam.effectiveHolders(
+      { permission: "staff.photos.review" },
+      { authData: A.owner },
+    );
+    expect(userIds).toEqual(expect.arrayContaining([admin, viaCustom, direct]));
+    for (const u of [desk, guardian, expired, later, customOnly]) expect(userIds).not.toContain(u);
+    const other = await iam.effectiveHolders(
+      { permission: "staff.photos.review" },
+      { authData: B.owner },
+    );
+    expect(other.userIds).not.toContain(admin);
+    await expect(
+      iam.effectiveHolders({ permission: "nope.nothing" }, { authData: A.owner }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+
+  it("activeStaff: custom-role staff count; a guardian, an expired or a future grant does not", async () => {
+    const all = [admin, viaCustom, direct, desk, guardian, expired, later, customOnly, "junk"];
+    const { userIds } = await iam.activeStaff({ userIds: all }, { authData: A.owner });
+    expect(new Set(userIds)).toEqual(new Set([admin, viaCustom, desk, customOnly]));
+    // A direct permission grant is not a role: it never makes its holder staff.
+    expect(userIds).not.toContain(direct);
+    expect((await iam.activeStaff({ userIds: all }, { authData: B.owner })).userIds).toEqual([]);
   });
 });

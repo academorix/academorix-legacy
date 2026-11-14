@@ -465,6 +465,18 @@ export const OPS_ROUTES: HttpRoutes = {
     impl: (c) => (i) =>
       wire(c.enc.safety.closeEmergencyBroadcast(i.id, { idempotencyKey: i.idempotencyKey })),
   },
+  resendEmergencyBroadcast: {
+    service: "safety",
+    endpoint: "PUT /safety/emergency-broadcasts/:id/resend",
+    impl: (c) => (i) =>
+      wire(c.enc.safety.resendEmergencyBroadcast(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+  discardEmergencyBroadcast: {
+    service: "safety",
+    endpoint: "PUT /safety/emergency-broadcasts/:id/discard",
+    impl: (c) => (i) =>
+      wire(c.enc.safety.discardEmergencyBroadcast(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
 
   // --- medical (services/care/medical, its own database): status counts + clearance status only ------
   medicalRoster: {

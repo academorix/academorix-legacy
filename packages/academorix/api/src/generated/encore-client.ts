@@ -11075,6 +11075,17 @@ export namespace safety {
         sentAt: string
         recipients: EmergencyRecipientWire[]
         closedAt: string | null
+        /**
+         * When the alert was handed to notifications; null = "Not sent" (stored, but nobody was told:
+         * staff can Send again or Discard it; coaches and families don't see it, roll-call is empty).
+         */
+        notifiedAt: string | null
+
+        /**
+         * Staff discarded the unsent alert (it is closed and never went out).
+         */
+        discardedAt: string | null
+
         rollCall: RollCallWire
         sessions: SessionRefWire[]
     }
@@ -11443,6 +11454,17 @@ export namespace safety {
         sentAt: string
         recipients: EmergencyRecipientWire[]
         closedAt: string | null
+        /**
+         * When the alert was handed to notifications; null = "Not sent" (stored, but nobody was told:
+         * staff can Send again or Discard it; coaches and families don't see it, roll-call is empty).
+         */
+        notifiedAt: string | null
+
+        /**
+         * Staff discarded the unsent alert (it is closed and never went out).
+         */
+        discardedAt: string | null
+
         rollCall: RollCallWire
         sessions: SessionRefWire[]
     }
@@ -11555,6 +11577,7 @@ export namespace safety {
             this.consentCenter = this.consentCenter.bind(this)
             this.consentReport = this.consentReport.bind(this)
             this.credentialBoard = this.credentialBoard.bind(this)
+            this.discardEmergencyBroadcast = this.discardEmergencyBroadcast.bind(this)
             this.emergencyBroadcast = this.emergencyBroadcast.bind(this)
             this.emergencyBroadcasts = this.emergencyBroadcasts.bind(this)
             this.emergencyCandidates = this.emergencyCandidates.bind(this)
@@ -11569,6 +11592,7 @@ export namespace safety {
             this.raiseConcern = this.raiseConcern.bind(this)
             this.recordRtpClearance = this.recordRtpClearance.bind(this)
             this.reportIncident = this.reportIncident.bind(this)
+            this.resendEmergencyBroadcast = this.resendEmergencyBroadcast.bind(this)
             this.revokePickupPerson = this.revokePickupPerson.bind(this)
             this.safeguardingCase = this.safeguardingCase.bind(this)
             this.safeguardingCases = this.safeguardingCases.bind(this)
@@ -11797,6 +11821,23 @@ export namespace safety {
             return await resp.json() as CredentialBoardWire
         }
 
+        /**
+         * "Discard" an alert that was stored but never sent: it is closed and kept for the record
+         * (`emergency.discarded`), and never reaches anyone. Not available once the alert was sent.
+         */
+        public async discardEmergencyBroadcast(id: string, params: {
+    idempotencyKey: string
+}): Promise<EmergencyBroadcastWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/emergency-broadcasts/${encodeURIComponent(id)}/discard`, undefined, {headers})
+            return await resp.json() as EmergencyBroadcastWire
+        }
+
         public async emergencyBroadcast(id: string): Promise<EmergencyBroadcastWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/safety/emergency-broadcasts/${encodeURIComponent(id)}`)
@@ -12008,6 +12049,25 @@ export namespace safety {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/safety/incidents`, JSON.stringify(body), {headers})
             return await resp.json() as IncidentWire
+        }
+
+        /**
+         * "Send again" for an alert that was stored but not sent (the hand-off failed and staff left the
+         * page): hands the stored recipients off again (keyed per recipient, so nobody hears it twice),
+         * marks it sent and runs the "cancel sessions" step exactly as the first send would have. An alert
+         * that already went out is handed off again harmlessly and answers as it is.
+         */
+        public async resendEmergencyBroadcast(id: string, params: {
+    idempotencyKey: string
+}): Promise<SentEmergencyBroadcastWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/emergency-broadcasts/${encodeURIComponent(id)}/resend`, undefined, {headers})
+            return await resp.json() as SentEmergencyBroadcastWire
         }
 
         public async revokePickupPerson(id: string, params: {

@@ -44,3 +44,20 @@ export function alertNotSent(e: unknown): boolean {
     (e as { errorCode?: unknown }).errorCode === "safety_alert_not_sent"
   );
 }
+
+export type AlertState = "not_sent" | "sent" | "closed" | "discarded";
+
+/**
+ * Where an alert stands for staff. `not_sent`: stored but never handed to notifications (staff
+ * may Send again or Discard; coaches and families don't see it). `discarded`: closed without ever
+ * going out. Older answers without `notifiedAt` were all sent.
+ */
+export function alertState(b: {
+  closedAt: string | null;
+  notifiedAt?: string | null;
+  discardedAt?: string | null;
+}): AlertState {
+  if (b.discardedAt) return "discarded";
+  if (b.notifiedAt === null && !b.closedAt) return "not_sent";
+  return b.closedAt ? "closed" : "sent";
+}

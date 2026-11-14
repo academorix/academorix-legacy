@@ -379,7 +379,10 @@ export async function broadcastView(em: Em, b: Broadcast): Promise<EmergencyBroa
   const recipients = (
     await em.find(RecipientRow, { broadcastId: b.id as never }, { orderBy: { name: "asc" } })
   ).map(recipientWire);
-  const rc = rollCall({ recipients: recipients as never });
+  // An alert nobody was told about has no roll-call yet (it would read "0 of N acknowledged").
+  const rc = b.notifiedAt
+    ? rollCall({ recipients: recipients as never })
+    : { total: 0, acknowledged: 0, needHelp: 0, pending: [], rate: 0 };
   return {
     id: b.id,
     kind: b.kind,
@@ -391,6 +394,8 @@ export async function broadcastView(em: Em, b: Broadcast): Promise<EmergencyBroa
     sentAt: iso(b.sentAt)!,
     recipients,
     closedAt: iso(b.closedAt),
+    notifiedAt: iso(b.notifiedAt),
+    discardedAt: iso(b.discardedAt),
     rollCall: {
       ...rc,
       pending: rc.pending.map((p) => ({ ...p, athleteIds: [...p.athleteIds] })),

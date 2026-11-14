@@ -370,6 +370,13 @@ export const BroadcastRow = defineEntity({
     sentByName: p.text(),
     sentAt: ts(),
     closedAt: ts().nullable(),
+    /** Handed to notifications (first send or "Send again"); null = "Not sent". */
+    notifiedAt: ts().nullable(),
+    /** The idempotency key of the send that stored it (unique per academy). */
+    requestKey: p.text().nullable(),
+    cancelSessions: p.boolean().default(false),
+    /** Staff discarded the unsent alert. */
+    discardedAt: ts().nullable(),
   },
 });
 

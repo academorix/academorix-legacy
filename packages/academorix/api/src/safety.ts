@@ -377,6 +377,13 @@ export interface EmergencyCandidate {
 export interface EmergencyBroadcastView extends EmergencyBroadcast {
   rollCall: RollCall;
   sessions: readonly SessionRef[];
+  /**
+   * When the alert was handed to notifications; null = "Not sent" (stored, nobody was told: Send
+   * again or Discard).
+   */
+  notifiedAt: Iso | null;
+  /** Staff discarded the unsent alert (closed, never went out). */
+  discardedAt: Iso | null;
 }
 
 /**
@@ -548,4 +555,8 @@ export interface SafetyApi {
   emergencyBroadcasts(): Promise<readonly EmergencyBroadcastView[]>;
   sendEmergencyBroadcast(input: SendEmergencyInput): Promise<SentEmergencyBroadcastView>;
   closeEmergencyBroadcast(input: Idempotent & { id: string }): Promise<EmergencyBroadcastView>;
+  /** "Send again" an alert that was stored but not sent (the stored recipients, once each). */
+  resendEmergencyBroadcast(input: Idempotent & { id: string }): Promise<SentEmergencyBroadcastView>;
+  /** "Discard" an alert that was never sent (closed, kept for the record). */
+  discardEmergencyBroadcast(input: Idempotent & { id: string }): Promise<EmergencyBroadcastView>;
 }

@@ -1526,6 +1526,22 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "safeguarding",
   ),
+  // An alert stored but not handed to notifications (ids and counts only), and one staff discarded
+  // instead of sending again. `emergency.sent` is recorded only once the hand-off succeeded.
+  "emergency.send_failed": a(
+    "Emergency broadcast not sent",
+    "safety",
+    "emergency",
+    "transition",
+    "safeguarding",
+  ),
+  "emergency.discarded": a(
+    "Unsent emergency broadcast discarded",
+    "safety",
+    "emergency",
+    "transition",
+    "safeguarding",
+  ),
   "credential.expired": a("Staff credential expired", "safety", "credential", "transition"),
   "file.uploaded": a("File uploaded", "athletes", "file", "create"),
   "file.scanned": a("File scanned", "athletes", "file", "transition", "security"),

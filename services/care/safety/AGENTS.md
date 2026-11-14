@@ -24,8 +24,22 @@
     cancelled, in every state. Cancelling is best effort per session (a refusal is listed in
     `notCancelled` with `cancel_failed`, never thrown), and while read-only no session is cancelled
     at all (`academy_read_only`): cancelling is a bulk administrative act on the schedule, outside
-    the safety list, even though a cancel gives units and money back. Remember: an internal call to another service's EXPOSED write runs that
-    service's read-only guard with the caller's AuthData.
+    the safety list, even though a cancel gives units and money back. Remember: an internal call to
+    another service's EXPOSED write runs that service's read-only guard with the caller's AuthData.
+  - The hand-off goes to notifications in chunks of 500 (`emitIntentsOrThrow`); a failure fails the
+    call ("The alert was not sent. Try again.", `safety_alert_not_sent`) and records
+    `emergency.send_failed` (ids and counts). `emergency.sent` is recorded only by the hand-off that
+    sets `notified_at`.
+- Emergency broadcast states (migration 7): `notified_at` null = "Not sent" (stored, nobody told).
+  Staff see it with "Send again" (`resendEmergencyBroadcast`, `safety-always`: hands the stored
+  recipients off again, keyed per recipient, then runs the "cancel sessions" step the first send
+  asked for, stored as `cancel_sessions`) and "Discard" (`discardEmergencyBroadcast`: sets
+  `discarded_at` + `closed_at`, `emergency.discarded`; refused once sent; not tagged, so refused
+  while read-only). Coaches' active alerts, `emergencyBroadcast` for a coach recipient,
+  `myEmergencyAlerts`, `openAlerts`, `acknowledgeEmergency` and the roll-call figures all ignore an
+  unsent alert; `closeEmergencyBroadcast` refuses one. `request_key` (unique per academy) lets a
+  retry of the send find its broadcast after the idempotency record is gone. Rows stored before
+  migration 7 count as notified at their send time.
 
 ## PII
 

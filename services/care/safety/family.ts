@@ -149,6 +149,7 @@ export const familySafety = api(
           ? await em.count(BroadcastRow, {
               id: { $in: pending.map((p) => p.broadcastId) as never[] },
               closedAt: null,
+              notifiedAt: { $ne: null },
             })
           : 0;
         return { children, openAlerts: open };
@@ -880,7 +881,11 @@ export const myEmergencyAlerts = api(
       return read(a, async (em) => {
         const mine = await em.find(RecipientRow, { userId: a.userID as never });
         const list = mine.length
-          ? await em.find(BroadcastRow, { id: { $in: mine.map((m) => m.broadcastId) as never[] } })
+          ? await em.find(BroadcastRow, {
+              id: { $in: mine.map((m) => m.broadcastId) as never[] },
+              // Only alerts that went out ("Not sent" ones are staff-only).
+              notifiedAt: { $ne: null },
+            })
           : [];
         list.sort(
           (x, y) =>
@@ -916,7 +921,8 @@ export const acknowledgeEmergency = api(
           userId: a.userID as never,
         });
         const b = r ? await em.findOne(BroadcastRow, { id: req.broadcastId as never }) : null;
-        if (!r || !b) throw coded.notFound("safety_alert_not_found", "alert not found");
+        if (!r || !b || !b.notifiedAt)
+          throw coded.notFound("safety_alert_not_found", "alert not found");
         if (req.status !== "safe" && req.status !== "need_help")
           throw coded.invalidArgument(
             "safety_choose_safe_or_need_help",

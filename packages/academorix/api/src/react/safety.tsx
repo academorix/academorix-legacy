@@ -341,3 +341,6 @@ export const useRecordRtpClearance = () => useSafetyWrite("recordRtpClearance");
 export const useSendEmergencyBroadcast = () =>
   useSafetyWrite("sendEmergencyBroadcast", ["events", "event", "coachToday", "family", "admin"]);
 export const useCloseEmergencyBroadcast = () => useSafetyWrite("closeEmergencyBroadcast");
+export const useResendEmergencyBroadcast = () =>
+  useSafetyWrite("resendEmergencyBroadcast", ["events", "event", "coachToday", "family", "admin"]);
+export const useDiscardEmergencyBroadcast = () => useSafetyWrite("discardEmergencyBroadcast");

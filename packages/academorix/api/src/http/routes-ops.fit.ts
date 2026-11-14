@@ -169,6 +169,12 @@ export const OPS_ROUTE_SERVES = {
     fits<Serves<Wire<"safety", "sendEmergencyBroadcast">, Out<"sendEmergencyBroadcast">>>(true),
   closeEmergencyBroadcast:
     fits<Serves<Wire<"safety", "closeEmergencyBroadcast">, Out<"closeEmergencyBroadcast">>>(true),
+  resendEmergencyBroadcast:
+    fits<Serves<Wire<"safety", "resendEmergencyBroadcast">, Out<"resendEmergencyBroadcast">>>(true),
+  discardEmergencyBroadcast:
+    fits<Serves<Wire<"safety", "discardEmergencyBroadcast">, Out<"discardEmergencyBroadcast">>>(
+      true,
+    ),
   // medical (status only)
   medicalRoster: fits<Serves<Wire<"medical", "medicalRoster">, Out<"medicalRoster">>>(true),
   teamMedicalStatus:

@@ -473,6 +473,13 @@ export interface EmergencyBroadcastWire {
   sentAt: string;
   recipients: EmergencyRecipientWire[];
   closedAt: string | null;
+  /**
+   * When the alert was handed to notifications; null = "Not sent" (stored, but nobody was told:
+   * staff can Send again or Discard it; coaches and families don't see it, roll-call is empty).
+   */
+  notifiedAt: string | null;
+  /** Staff discarded the unsent alert (it is closed and never went out). */
+  discardedAt: string | null;
   rollCall: RollCallWire;
   sessions: SessionRefWire[];
 }

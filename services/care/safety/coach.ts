@@ -150,7 +150,8 @@ async function sessionView(
   const now = new Date();
   const day = today();
   const staffById = new Map(staff.map((x) => [x.id as string, x]));
-  const alerts = await em.find(BroadcastRow, { closedAt: null });
+  // An alert that was never handed off ("Not sent") isn't active for anyone but console staff.
+  const alerts = await em.find(BroadcastRow, { closedAt: null, notifiedAt: { $ne: null } });
   const active = [];
   for (const b of alerts.filter((x) => x.eventIds.includes(s.event.id)))
     active.push(await alertView(em, b, a.userID));
@@ -1160,7 +1161,8 @@ export const emergencyBroadcast = api(
               role: "staff",
             })
           : null;
-        if (!b || !(isConsole(a) || staffRecipient))
+        // A coach reads an alert only once it was sent; console staff see "Not sent" ones too.
+        if (!b || !(isConsole(a) || (staffRecipient && b.notifiedAt)))
           throw coded.notFound("safety_alert_not_found", "alert not found");
         return broadcastView(em, b);
       });

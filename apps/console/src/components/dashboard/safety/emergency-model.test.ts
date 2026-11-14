@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { alertNotSent, sentToast } from "./emergency-model";
+import { alertNotSent, alertState, sentToast } from "./emergency-model";
 
 const left = (reason: "academy_read_only" | "cancel_failed", n = 1) =>
   Array.from({ length: n }, (_, i) => ({
@@ -51,5 +51,25 @@ describe("alertNotSent", () => {
     assert.equal(alertNotSent({ errorCode: "safety_invalid_argument" }), false);
     assert.equal(alertNotSent(new Error("network")), false);
     assert.equal(alertNotSent(null), false);
+  });
+});
+
+describe("alertState", () => {
+  it("an alert nobody was told about is 'not sent'; a discarded one never reads as closed", () => {
+    assert.equal(alertState({ closedAt: null, notifiedAt: null, discardedAt: null }), "not_sent");
+    assert.equal(alertState({ closedAt: null, notifiedAt: "2026-11-14T10:00:00Z" }), "sent");
+    assert.equal(
+      alertState({ closedAt: "2026-11-14T11:00:00Z", notifiedAt: "2026-11-14T10:00:00Z" }),
+      "closed",
+    );
+    assert.equal(
+      alertState({
+        closedAt: "2026-11-14T11:00:00Z",
+        notifiedAt: null,
+        discardedAt: "2026-11-14T11:00:00Z",
+      }),
+      "discarded",
+    );
+    assert.equal(alertState({ closedAt: null }), "sent");
   });
 });

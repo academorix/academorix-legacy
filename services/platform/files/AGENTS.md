@@ -14,8 +14,9 @@
   themselves through `fileInfo` before attaching: safety (`ownUploads` for incident attachments and
   safeguarding evidence; pickup photos), medical injury media, community posts (`api-posts.ts`),
   commerce dispute evidence and case attachments, finance receipts, documents and staff documents,
-  tenancy entity documents and profile photos, activity attachments and player-card photos. A new
-  owner does one or the other.
+  tenancy entity documents and profile photos, activity attachments, player-card photos,
+  development goal photos (`coaching/development/goal-photos.ts`) and studio prop images
+  (`coaching/studio/props.ts`). A new owner does one or the other.
 - The one public bucket is `brand-assets` (owner decision 2026-10-11 #2, row 15.31): only a `clean`
   `brand_logo` attached to its academy is copied there (`brand-assets.ts`, from `attachFiles` and the
   scan verdict). Never put any other purpose in it.

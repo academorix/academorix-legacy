@@ -1,9 +1,11 @@
-import { newPublicId } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
+import { EventRow } from "../../academy/scheduling/entities";
+import { getOrm as schedulingOrm } from "../../academy/scheduling/orm";
 import { soonSession } from "../../academy/scheduling/test-world";
 import { intentsPort } from "./core";
 import { careWorld, type CareWorld } from "./test-world";
@@ -137,5 +139,35 @@ describe("managing an emergency alert stays inside the sender's safety scope", (
     expect((await close(both, w.owner)).closedAt).not.toBeNull();
     const notSent = await unsent([u12Session], "Gate closed, owner discards");
     expect((await discard(notSent, w.owner)).closedAt).not.toBeNull();
+  });
+
+  it("a session deleted from the schedule doesn't stop a scoped sender closing or discarding their own alert", async () => {
+    // Hard-deleted from scheduling (sessions are normally cancelled; this is the rare case).
+    const gone = async (eventId: string) =>
+      withTenant(await schedulingOrm(), w.owner, (em) =>
+        em.nativeDelete(EventRow, { id: eventId as never }),
+      );
+    const kept = await soonSession(w, 200);
+    const deleted = await soonSession(w, 260);
+    const own = (await safety.sendEmergencyBroadcast(alert([kept, deleted]), { authData: scoped }))
+      .id;
+    const notSentKeeps = await soonSession(w, 320);
+    const notSentGoes = await soonSession(w, 380);
+    const notSent = await unsent([notSentKeeps, notSentGoes], "Gate closed, one session gone");
+    await gone(deleted);
+    await gone(notSentGoes);
+    expect((await close(own, scoped)).closedAt).not.toBeNull();
+    expect((await discard(notSent, scoped)).closedAt).not.toBeNull();
+
+    // The sessions that remain must all be in scope: another team's keeps it out of reach.
+    const theirs = await soonSession(w, 440, { teamId: w.u12.id });
+    const alsoDeleted = await soonSession(w, 500);
+    const mixed = (
+      await safety.sendEmergencyBroadcast(alert([theirs, alsoDeleted]), { authData: w.owner })
+    ).id;
+    await gone(alsoDeleted);
+    const unknown = await refusal(close(newPublicId("emergencyBroadcast"), scoped));
+    expect(await refusal(close(mixed, scoped))).toEqual(unknown);
+    expect((await stored(mixed)).closedAt).toBeNull();
   });
 });

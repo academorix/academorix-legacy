@@ -50,6 +50,10 @@ import {
   saveSettings,
   sessionOr404,
   sessionsByIds,
+  academyRootOf,
+  academyWide,
+  alertInReach,
+  sessionPaths,
   sessionRef,
   sessionsBetween,
   userNames,
@@ -97,7 +101,7 @@ import {
   ratioFor,
   teamNameMap,
 } from "./views";
-import { UniqueConstraintViolationException, type InferEntity } from "@mikro-orm/core";
+import { UniqueConstraintViolationException, raw, type InferEntity } from "@mikro-orm/core";
 import type {
   AdminAccessLogRowWire,
   AdminPickupEventWire,
@@ -1121,46 +1125,54 @@ export const emergencyCandidates = api(
     }),
 );
 
-/** The academy's root scope path: the first label every grant of the caller shares. */
-function academyRootOf(a: Caller): string | null {
-  const shortest = [...a.grantedPaths].sort((x, y) => x.split(".").length - y.split(".").length)[0];
-  return shortest ? shortest.split(".")[0]! : null;
-}
-
 const LISTED_ALERTS = 50;
 const ALERT_PAGE = 200;
 
 /**
- * The newest 50 alerts the caller may see in the console list: every alert for a caller with a
- * grant on the whole academy; otherwise only alerts touching at least one session under the
- * caller's own grants (the scope the candidate list uses). Others are simply absent: no count,
- * no hint. A session scheduling no longer has is in nobody's scope but the academy's.
+ * The newest 50 alerts the caller may see in the console list (`alertInReach`): every alert for
+ * a caller with a grant on the whole academy; otherwise only alerts touching at least one session
+ * under the caller's own grants (the scope the candidate list uses). Others are simply absent: no
+ * count, no hint. Paged by (sent time to the millisecond, id), the cursor carried from the row as
+ * read, so an alert sent while the list is read can't push a row into the next page twice.
  */
 async function visibleBroadcasts(a: Caller): Promise<Broadcast[]> {
   const orm = await getOrm();
-  const root = academyRootOf(a);
-  const page = (offset: number, limit: number) =>
+  const page = (limit: number, after?: { sentAt: Date; id: string }) =>
     withTenant(orm, a, (em) =>
-      em.find(BroadcastRow, {}, { orderBy: { sentAt: "desc", id: "desc" }, limit, offset }),
+      em.find(
+        BroadcastRow,
+        after
+          ? {
+              $and: [
+                {
+                  [raw(
+                    (al) =>
+                      `(date_trunc('milliseconds', ${al}.sent_at), ${al}.id) < (?::timestamptz, ?::uuid)`,
+                    [after.sentAt.toISOString(), fromPublicId("emergencyBroadcast", after.id)],
+                  )]: [],
+                },
+              ],
+            }
+          : {},
+        {
+          orderBy: {
+            [raw((al) => `date_trunc('milliseconds', ${al}.sent_at)`)]: "desc",
+            id: "desc",
+          },
+          limit,
+        },
+      ),
     );
-  if (root && a.grantedPaths.includes(root)) return page(0, LISTED_ALERTS);
+  if (academyWide(a)) return page(LISTED_ALERTS);
   const out: Broadcast[] = [];
-  for (let offset = 0; out.length < LISTED_ALERTS; offset += ALERT_PAGE) {
-    const rows = await page(offset, ALERT_PAGE);
-    const paths = new Map(
-      (await sessionsByIds(rows.flatMap((b) => b.eventIds))).map((s) => [
-        s.event.id as string,
-        s.scopePath,
-      ]),
-    );
-    for (const b of rows) {
-      const inReach = b.eventIds.some((id) => {
-        const path = paths.get(id);
-        return !!path && a.grantedPaths.some((g) => isWithin(path, g));
-      });
-      if (inReach && out.length < LISTED_ALERTS) out.push(b);
-    }
+  let after: { sentAt: Date; id: string } | undefined;
+  while (out.length < LISTED_ALERTS) {
+    const rows = await page(ALERT_PAGE, after);
+    const paths = await sessionPaths(rows.flatMap((b) => b.eventIds));
+    for (const b of rows) if (out.length < LISTED_ALERTS && alertInReach(a, b, paths)) out.push(b);
     if (rows.length < ALERT_PAGE) break;
+    const last = rows[rows.length - 1]!;
+    after = { sentAt: last.sentAt, id: last.id as string };
   }
   return out;
 }
@@ -1194,15 +1206,26 @@ const freshView = async (a: Caller, id: string) =>
 /**
  * Send again, Close and Discard act on an alert only inside the caller's own safety scope, like
  * the send: `safety.manage` on every one of its sessions, or on the whole academy (an unscoped
- * grant: no session read needed). Anything else, including a session scheduling no longer has,
- * answers exactly like an alert that doesn't exist (no existence leak).
+ * grant: no session read needed). Anything else answers exactly like an alert that doesn't exist
+ * (no existence leak). A session scheduling no longer has blocks Send again; Close and Discard
+ * pass it when at least one session remains and every remaining one is in scope.
  */
-async function requireAlertInScope(a: Caller, b: { eventIds: readonly string[] }) {
+async function requireAlertInScope(
+  a: Caller,
+  b: { eventIds: readonly string[] },
+  opts: { goneSessionsOk?: boolean } = {},
+) {
   const root = academyRootOf(a);
   if (root && can(a, "safety.manage", root)) return;
   const ids = [...new Set(b.eventIds)];
   const found = await sessionsByIds(ids);
-  if (found.length !== ids.length || found.some((s) => !can(a, "safety.manage", s.scopePath)))
+  // Close and Discard: a session deleted from the schedule doesn't count against the sender, as
+  // long as at least one session remains and every remaining one is in scope.
+  const goneOk = opts.goneSessionsOk && found.length > 0;
+  if (
+    (!goneOk && found.length !== ids.length) ||
+    found.some((s) => !can(a, "safety.manage", s.scopePath))
+  )
     throw coded.notFound("safety_alert_not_found", "alert not found");
 }
 
@@ -1392,7 +1415,7 @@ export const discardEmergencyBroadcast = api(
       // refuse and ask to try again (never discard an alert someone may have).
       const before = await marker();
       if (!before) throw coded.notFound("safety_alert_not_found", "alert not found");
-      await requireAlertInScope(a, before);
+      await requireAlertInScope(a, before, { goneSessionsOk: true });
       if (!before.notifiedAt && before.handoffStartedAt) {
         const told = await anyoneTold(a, req.id);
         if (told === "unknown")
@@ -1479,7 +1502,7 @@ export const closeEmergencyBroadcast = api(
         em.findOne(BroadcastRow, { id: req.id as never }),
       );
       if (!target) throw coded.notFound("safety_alert_not_found", "alert not found");
-      await requireAlertInScope(a, target);
+      await requireAlertInScope(a, target, { goneSessionsOk: true });
       const out = await write(a, "closeEmergencyBroadcast", req.idempotencyKey, async (em) => {
         const b = await em.findOne(BroadcastRow, { id: req.id as never });
         if (!b) throw coded.notFound("safety_alert_not_found", "alert not found");

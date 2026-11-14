@@ -1,5 +1,6 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { describe, expect, it } from "vitest";
+import { EntityManager } from "@mikro-orm/core";
+import { describe, expect, it, vi } from "vitest";
 import { scheduling } from "~encore/clients";
 
 import { EventRow } from "./entities";
@@ -138,5 +139,43 @@ describe("sessionsInfo", () => {
     expect(
       (await failure(scheduling.sessionsInfo({ eventIds: many }, { authData: w.owner })))?.code,
     ).toBe("invalid_argument");
+  });
+});
+
+describe("sessionsBetween cursor after a deletion", () => {
+  it("a page's last session deleted before the next page is read doesn't end the read early", async () => {
+    const w = await opsWorld("sessiondeleted");
+    const template = await soonSession(w, 60);
+    const info = await scheduling.sessionInfo({ eventId: template }, { authData: w.owner });
+    const start = new Date(info.event.startsAt);
+    const end = new Date(info.event.endsAt);
+    await copySessions(w, template, 619, start, end);
+    const orm = await getOrm();
+    const find = EntityManager.prototype.find;
+    let deleted = "";
+    const spy = vi.spyOn(EntityManager.prototype, "find").mockImplementation(async function (
+      this: EntityManager,
+      ...args: Parameters<EntityManager["find"]>
+    ) {
+      const rows = (await find.apply(this, args)) as { id: string }[];
+      // The first page of the read: hard-delete its last row (another connection) before the next.
+      if (!deleted && args[0] === EventRow && (args[2] as { limit?: number })?.limit === 300) {
+        deleted = rows[rows.length - 1]!.id;
+        await withTenant(orm, w.owner, (em) => em.nativeDelete(EventRow, { id: deleted as never }));
+      }
+      return rows as never;
+    } as never);
+    try {
+      const query = { from: start.toISOString(), to: end.toISOString() };
+      const ids = (await scheduling.sessionsBetween(query, { authData: w.owner })).sessions.map(
+        (s) => s.event.id,
+      );
+      expect(deleted).not.toBe("");
+      // 620 sessions, the deleted one listed on the first page already: nothing after it is lost.
+      expect(ids).toHaveLength(620);
+      expect(new Set(ids).size).toBe(620);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

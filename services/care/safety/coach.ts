@@ -64,6 +64,8 @@ import {
   sessionRef,
   sessionsByIds,
   SESSIONS_PER_CALL,
+  alertInReach,
+  sessionPaths,
   staffOfUser,
   teamsOf,
   today,
@@ -1298,9 +1300,14 @@ export const emergencyBroadcast = api(
               role: "staff",
             })
           : null;
-        // A coach reads an alert only once it was sent; console staff see "Not sent" ones too.
-        if (!b || !(isConsole(a) || (staffRecipient && b.notifiedAt)))
-          throw coded.notFound("safety_alert_not_found", "alert not found");
+        // A coach reads an alert only once it was sent; console staff see "Not sent" ones too, but
+        // (unless they are a staff recipient) only alerts in their reach, like the console list.
+        // Anything else answers like an unknown id.
+        const allowed =
+          !!b &&
+          ((!!staffRecipient && (!!b.notifiedAt || isConsole(a))) ||
+            (isConsole(a) && alertInReach(a, b, await sessionPaths(b.eventIds))));
+        if (!b || !allowed) throw coded.notFound("safety_alert_not_found", "alert not found");
         return broadcastView(em, b);
       });
     }),

@@ -637,8 +637,9 @@ export const staffUsers = api(
 /**
  * Sessions overlapping [from, to) (front desk's day board), earliest first. Read every page
  * in batches of 300, ordered by start and id so equal start times cannot drop sessions. The next
- * page starts after the last row's stored `(starts_at, id)`, compared in SQL on the stored value,
- * so sub-millisecond start times can't repeat or skip a row at a page boundary.
+ * page starts after the previous page's last `(start to the millisecond, id)`, the same pair the
+ * order uses, carried from the row as read (never re-read): sub-millisecond start times can't
+ * repeat or skip a row at a page boundary, and a row deleted between pages can't end the read.
  *
  * Never a short list read as complete: a window holding more than `SESSIONS_BETWEEN_CEILING`
  * sessions is refused (`resource_exhausted`). Only `first` asks for a prefix, and says so.
@@ -689,7 +690,9 @@ export const sessionsBetween = api(
       return withTenant(orm, a, async (em) => {
         const sessions: SessionInfo[] = [];
         let read = 0;
-        let afterId: string | undefined;
+        // The previous page's last row as it was read: its start (milliseconds, exactly as the
+        // order below uses it) and id. Carried, never re-read, so a deleted row can't end the read.
+        let after: { startsAt: Date; id: string } | undefined;
         for (;;) {
           const rows = await em.find(
             EventRow,
@@ -698,15 +701,14 @@ export const sessionsBetween = api(
               endsAt: { $gt: new Date(req.from) },
               ...(teamIds ? { teamId: { $in: teamIds as never[] } } : {}),
               ...(req.scheduledOnly ? { status: "scheduled" } : {}),
-              ...(afterId
+              ...(after
                 ? {
-                    // After the previous page's last row, on its stored (starts_at, id).
                     $and: [
                       {
                         [raw(
                           (al) =>
-                            `(${al}.starts_at, ${al}.id) > (SELECT c.starts_at, c.id FROM events c WHERE c.id = ?::uuid)`,
-                          [fromPublicId("event", afterId)],
+                            `(date_trunc('milliseconds', ${al}.starts_at), ${al}.id) > (?::timestamptz, ?::uuid)`,
+                          [after.startsAt.toISOString(), fromPublicId("event", after.id)],
                         )]: [],
                       },
                     ],
@@ -714,7 +716,12 @@ export const sessionsBetween = api(
                 : {}),
             },
             {
-              orderBy: { startsAt: "asc", id: "asc" },
+              // Ordered on the start to the millisecond (what a JS Date carries), then id: the
+              // cursor compares the same pair, so sub-millisecond starts can't repeat or skip.
+              orderBy: {
+                [raw((al) => `date_trunc('milliseconds', ${al}.starts_at)`)]: "asc",
+                id: "asc",
+              },
               limit: pageSize,
               // The caller's own grants only (never the active scope view filter, never input).
               ...(req.mine ? { filters: { scope: { paths: [...a.grantedPaths] } } } : {}),
@@ -728,7 +735,8 @@ export const sessionsBetween = api(
             );
           sessions.push(...(await sessionInfos(em, a.tenantID, rows)));
           if (req.first !== undefined || rows.length < pageSize) return { sessions };
-          afterId = rows[rows.length - 1]!.id as string;
+          const last = rows[rows.length - 1]!;
+          after = { startsAt: last.startsAt, id: last.id as string };
         }
       });
     }),

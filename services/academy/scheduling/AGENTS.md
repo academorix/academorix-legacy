@@ -7,8 +7,9 @@
 - Publish `session-changed` after every write; attendance and notifications subscribe.
 - Season calendar, breaks and the branch's time zone live here.
 - `sessionsBetween` (internal) returns every match, earliest first, paging by start + id in batches
-  of 300 (including ties at a page boundary; the next page starts after the last row's stored
-  `(starts_at, id)`, compared in SQL, so sub-millisecond times are safe). Never a short list read as
+  of 300 (including ties at a page boundary; ordered and paged on `(starts_at to the
+  millisecond, id)`, the cursor carried from the row as read, so sub-millisecond times and a row
+  deleted between pages are safe). Never a short list read as
   complete: over `SESSIONS_BETWEEN_CEILING` (5,000) matches it answers `resource_exhausted`
   (`scheduling_too_many_sessions`). A caller that needs one day narrows
   it: `startingToday` (the academy's local day), `teamIds`, `mine` (the caller's own grants, from

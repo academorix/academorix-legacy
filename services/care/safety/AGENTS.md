@@ -40,10 +40,13 @@
   sent. An academy-wide alert needs `safety.manage` on the whole academy (an unscoped grant). Send
   again, Close and Discard follow the same rule (`requireAlertInScope`): `safety.manage` on every
   session of the alert, or on the whole academy; anything else (a session scheduling no longer has
-  included) answers `safety_alert_not_found`, exactly like an unknown alert id. The console list
-  (`emergencyBroadcasts`) shows an alert only when it touches at least one session under the
-  caller's own grants (`visibleBroadcasts`); a grant on the whole academy sees all; any other
-  alert is simply absent (no count). The
+  included for Send again) answers `safety_alert_not_found`, exactly like an unknown alert id.
+  Close and Discard pass a session deleted from the schedule when at least one session remains
+  and every remaining one is in scope. The console list (`emergencyBroadcasts`) and one alert's
+  view (`emergencyBroadcast`, for console callers who aren't a staff recipient) show an alert only
+  when it is in reach (`alertInReach`: at least one session under the caller's own grants, or a
+  grant on the whole academy); any other alert is absent from the list (no count) and answers
+  `safety_alert_not_found` when opened. The list pages by (sent time, id), never by offset. The
   candidates' recipient counts come from the sessions in hand (one guardian and one staff lookup
   for every candidate, `recipientsBySession`), never a session re-read per candidate.
 - `sessionRosters` (internal): the roster part of `sessionSafety` for up to 300 sessions at once

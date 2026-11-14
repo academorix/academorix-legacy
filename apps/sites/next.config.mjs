@@ -33,6 +33,13 @@ const nextConfig = {
           source: "/:locale(en|ar|ru)/~preview/:token/:path([^.]+)",
           destination: "/site-preview/:locale/:token/:path",
         },
+        // The embeddable widgets (study 03-embed-widgets): `/~embed/<widget>`, with or without a
+        // language prefix, goes to its own route (app/embed), never to a published page. After
+        // the preview rules for the same reason (every matching rule applies in turn); unprefixed,
+        // the catch-all has already turned `/~embed/…` into `/_/~embed/…`. The query (look,
+        // theme, id) rides along. Off (a 404) unless SITES_WIDGETS=on (lib/embed.ts).
+        { source: "/_/~embed/:widget", destination: "/embed/_/:widget" },
+        { source: "/:locale(en|ar|ru)/~embed/:widget", destination: "/embed/:locale/:widget" },
       ],
     };
   },

@@ -7,7 +7,10 @@
 //        (Next alone sends an empty document for `notFound()` and draws it in the browser)
 //   preview  `/~preview/<token>/…` (the Website editor's draft, plan sites-builder §10) takes its
 //        own branch: the same edge rules and headers, then the R1 exception on a 200 only
-//        (lib/preview.ts); a miss is a plain 404. Every other path is answered as before.
+//        (lib/preview.ts); a miss is a plain 404.
+//   embed  `/~embed/<widget>` (the embeddable widgets, study 03) takes its own branch the same way:
+//        the edge rules and headers, then the embed exception on a 200 only (lib/embed.ts).
+//        Every other path is answered as before.
 // `.open-next/worker.js` is written by `opennextjs-cloudflare build`; scripts/check-worker-entry.mjs
 // fails the build when this file is not the entry.
 import openNext from "./.open-next/worker.js";
@@ -18,6 +21,7 @@ import {
   withoutCredentials,
   withoutSetCookie,
 } from "./lib/edge-request.ts";
+import { isEmbedPath, withEmbedHeaders } from "./lib/embed.ts";
 import { isPreviewPath, withPreviewHeaders } from "./lib/preview.ts";
 import { withResponseHeaders } from "./security-headers.mjs";
 
@@ -36,6 +40,14 @@ export default {
       return withPreviewHeaders(
         withResponseHeaders(withoutSetCookie(res), env.ACADEMORIX_APP_ENV),
         env.ACADEMORIX_APP_ENV,
+      );
+    // A widget frame (lib/embed.ts): the same edge rules and headers, no not-found view (a widget
+    // that is off or unknown is a plain 404), then the embed exception on a 200 only: framable by
+    // the one parent origin SITES_EMBED_FRAMING allows, else `frame-ancestors 'none'` as today.
+    if (isEmbedPath(path))
+      return withEmbedHeaders(
+        withResponseHeaders(withoutSetCookie(res), env.ACADEMORIX_APP_ENV),
+        env.SITES_EMBED_FRAMING,
       );
     if (res.status === 404) {
       const view = notFoundViewRequest(request);

@@ -9,6 +9,7 @@ import { idem } from "../../../lib/testing";
 import { systemActor, writeOp } from "../op";
 import { getOrm } from "../orm";
 import { signStripePayload } from "../stripe";
+import { linkFamily } from "../test-family";
 import { makeWorld, type World } from "../test-world";
 import { handleStripeWebhook } from "../webhook";
 import { onAttendanceRecorded } from "./consumption";
@@ -177,6 +178,8 @@ beforeAll(async () => {
 
 describe("AC-01 / AC-02 / AC-03: a plan of 8 sessions, then extras", () => {
   const athlete = newPublicId("athlete");
+  // Booked by the family as the child's guardian (re-review M).
+  beforeAll(() => linkFamily(W.tenantId, W.family.userID, [athlete]));
   const extraKey = (session: string) =>
     `extra:${fromPublicId("athlete", athlete)}:${fromPublicId("event", session)}`;
 
@@ -429,7 +432,8 @@ describe("AC-15: a guardian's view of each child", () => {
     };
     const oA = await pay(kidA);
     const oB = await pay(kidB);
-    // Book one of B's credits.
+    // Book one of B's credits (as B's guardian).
+    await linkFamily(W.tenantId, W.family.userID, [kidB]);
     await commerce.reserveFunding(
       { ...ask(W, kidB, 3), bookingId: newPublicId("sessionBooking") },
       { authData: W.family },

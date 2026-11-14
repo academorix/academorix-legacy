@@ -351,3 +351,49 @@ describe("review H1: the desk can't name a payer outside desk pay as you go", ()
     expect(await counts()).toEqual(before);
   });
 });
+
+describe("re-review M: a staff-joined waitlist offer never makes the staff member the payer", () => {
+  it("the desk joins a child; the freed seat is offered and held without a payer, nobody invoiced", async () => {
+    // Fill the session with funding off, then turn pay as you go back on before the seat frees.
+    await put("booking.funding", "off");
+    const session = await oneOff(w, 14, "17:00");
+    await scheduling.setSessionBooking(
+      { idempotencyKey: idem(), id: session, bookable: true, capacity: 1 },
+      { authData: w.owner },
+    );
+    const filler = await scheduling.bookSession(
+      { idempotencyKey: idem(), id: session, athleteId: w.u10.athletes[2]! },
+      { authData: w.owner },
+    );
+    await scheduling.joinSessionWaitlist(
+      { idempotencyKey: idem(), id: session, athleteId: w.u10.athletes[0]!, paygAuthorized: true },
+      { authData: w.owner },
+    );
+    await put("booking.funding", "entitlements");
+    const staffPays = async () =>
+      (
+        await withTenant(await commerceOrm(), { tenantID: w.tenantId }, (em) =>
+          Promise.all([
+            em.execute<{ n: number }[]>(
+              `SELECT COUNT(*)::int AS n FROM booking_fundings WHERE tenant_id = ${T} AND payer_user_id = ?`,
+              [fromPublicId("user", w.owner.userID!)],
+            ),
+            em.execute<{ n: number }[]>(
+              `SELECT COUNT(*)::int AS n FROM invoices WHERE tenant_id = ${T} AND payer_user_id = ?`,
+              [fromPublicId("user", w.owner.userID!)],
+            ),
+          ]),
+        )
+      ).map((r) => r[0]!.n);
+    const before = await staffPays();
+    await scheduling.cancelSessionBooking(
+      { idempotencyKey: idem(), id: filler.id },
+      { authData: w.owner },
+    );
+    const line = await scheduling.sessionWaitlist({ id: session }, { authData: w.owner });
+    expect(line.entries[0]).toMatchObject({ athleteId: w.u10.athletes[0], status: "offered" });
+    // Before the fix the hold named the desk as payer (an invoice and the booking notices to the
+    // staff member); now the offer holds without a payer and the family pays when it accepts.
+    expect(await staffPays()).toEqual(before);
+  });
+});

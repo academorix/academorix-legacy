@@ -21,6 +21,7 @@ import { billMemberships, runDunningFor } from "../internal";
 import { moveSuspendAfterDays } from "../settings-move";
 import { dropCachedSettings } from "../settings";
 import { getOrm } from "../orm";
+import { linkFamily, linkedAthletes } from "../test-family";
 import { makeWorld, type World } from "../test-world";
 import { onAttendanceRecorded } from "./consumption";
 import type { FundingQuoteRequest } from "./funding";
@@ -465,8 +466,12 @@ describe("item 6: a free trial per programme, once per athlete", () => {
 });
 
 /** A booking funding the desk might reserve: pay as you go for a 100.00 AED session. */
+/** Athletes linked to each world's family (re-review M: a family pays only for its own child). */
+const families = new WeakMap<World, { next: () => string }>();
+
 async function paygAcademy(label: string, terms: Record<string, unknown>) {
   const w = await makeWorld(label);
+  families.set(w, await linkedAthletes(w.tenantId, w.family.userID, 8));
   await sql(
     w,
     `INSERT INTO policy_versions (id, tenant_id, scope_path, version, effective_from, terms, created_at)
@@ -494,7 +499,10 @@ async function paygAcademy(label: string, terms: Record<string, unknown>) {
   return w;
 }
 
-const ask = (w: World, athleteId = newPublicId("athlete")): FundingQuoteRequest => {
+const ask = (
+  w: World,
+  athleteId = families.get(w)?.next() ?? newPublicId("athlete"),
+): FundingQuoteRequest => {
   const startsAt = new Date(Date.now() + 72 * HOUR).toISOString();
   return {
     athleteId,
@@ -906,5 +914,110 @@ describe("item 8: the plans and packs that fit a child, priced as the family see
     expect((await code(commerce.childOffers({ athleteId }, { authData: stranger }))).code).toBe(
       "not_found",
     );
+  });
+});
+
+describe("review L5: a pack is priced in its own currency", () => {
+  it("a USD pack shows in USD; once the child's issuer is a UAE entity (AED only) it is not offered", async () => {
+    const P = await buildTestWorld("s2l5");
+    const created = await people.createAthlete(draft(P.teams.u10.id) as never, {
+      authData: P.frontDesk,
+    });
+    for (const g of created.guardians) await P.claim(g.userId);
+    const guardian = P.guardianAuth(created.guardians[0]!.userId);
+    const athleteId = created.athlete.id;
+    const pack = (name: string, currency: string, priceMinor: number) =>
+      commerce.upsertProduct(
+        {
+          idempotencyKey: idem(),
+          kind: "session_pack",
+          name,
+          description: "",
+          priceMinor,
+          currency,
+          returnWindowDays: null,
+          variants: [],
+          sessions: 5,
+          active: true,
+        },
+        { authData: P.finance },
+      );
+    await pack("5 sessions AED", "AED", 25_000);
+    await pack("5 sessions USD", "USD", 7_000);
+    // No invoicing entity yet: each pack in its own currency (no VAT registration, no VAT).
+    const before = await commerce.childOffers({ athleteId }, { authData: guardian });
+    expect(before.packs.find((x) => x.name === "5 sessions USD")!.price).toMatchObject({
+      currency: "USD",
+      amountMinor: 7_000,
+    });
+    expect(before.packs.find((x) => x.name === "5 sessions AED")!.price.currency).toBe("AED");
+    // A UAE entity issues for the academy: it issues AED only, so the USD pack is dropped.
+    const ae = await tenancy.createBusinessEntity(
+      {
+        idempotencyKey: idem(),
+        legalName: "Currency Academy LLC",
+        country: "AE",
+        type: "company",
+        vatNumber: "100123456700003",
+        crNumber: "CN-7654322",
+        address: "Dubai",
+      },
+      { authData: P.owner },
+    );
+    await tenancy.updateBusinessEntity(
+      { idempotencyKey: idem(), id: ae.id, patch: { assignedScopeIds: [P.rootScopeId] } },
+      { authData: P.owner },
+    );
+    const after = await commerce.childOffers({ athleteId }, { authData: guardian });
+    expect(after.packs.map((x) => x.name)).toEqual(["5 sessions AED"]);
+    expect(after.packs[0]!.price).toMatchObject({ currency: "AED", amountMinor: 26_250 });
+  });
+});
+
+describe("re-review M: paying as yourself needs a guardian link or being the athlete", () => {
+  it("a staff member who joined a child (booking as themself) can't be the payer; no payer is fine", async () => {
+    const w = await paygAcademy("s2rrm", { paygMode: "online" });
+    const athlete = newPublicId("athlete");
+    await linkFamily(w.tenantId, w.family.userID, [athlete]);
+    // The waitlist books as whoever joined, with no grants (authAs(joinedBy)).
+    const joiner = authAs({ tenantID: w.tenantId, userID: newPublicId("user"), name: "Waitlist" });
+    const refused = await code(
+      commerce.reserveFunding(
+        {
+          ...ask(w, athlete),
+          payerUserId: joiner.userID,
+          clientCaps: ["pay_sheet"],
+          bookingId: newPublicId("sessionBooking"),
+        },
+        { authData: joiner },
+      ),
+    );
+    expect(refused.code).toBe("permission_denied");
+    expect(refused.message).toMatch(/guardian, or the athlete themself/);
+    // A suspended guardian is refused the same way.
+    const suspended = newPublicId("athlete");
+    await linkFamily(w.tenantId, joiner.userID!, [suspended], "suspended");
+    expect(
+      (
+        await code(
+          commerce.quoteFunding(
+            { ...ask(w, suspended), payerUserId: joiner.userID },
+            { authData: joiner },
+          ),
+        )
+      ).code,
+    ).toBe("permission_denied");
+    expect((await sql<{ n: string }>(w, `SELECT COUNT(*)::text AS n FROM orders`))[0]!.n).toBe("0");
+    // The child's guardian pays as themself.
+    const f = await commerce.reserveFunding(
+      {
+        ...ask(w, athlete),
+        payerUserId: w.family.userID,
+        clientCaps: ["pay_sheet"],
+        bookingId: newPublicId("sessionBooking"),
+      },
+      { authData: w.family },
+    );
+    expect(f.source).toBe("payg");
   });
 });

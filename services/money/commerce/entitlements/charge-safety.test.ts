@@ -19,6 +19,7 @@ import { getOrm } from "../orm";
 import { createRefund } from "../refunds";
 import { loadSettings } from "../settings";
 import { signStripePayload } from "../stripe";
+import { linkFamily, linkedAthletes } from "../test-family";
 import { makeWorld, type World } from "../test-world";
 import { handleStripeWebhook } from "../webhook";
 import { heldInvoiceRefusal } from "./exceptions";
@@ -73,9 +74,14 @@ const code = async (p: Promise<unknown>) => {
   }
 };
 
+/** Athletes linked to each world's family (re-review M: a family pays only for its own child). */
+const families = new WeakMap<World, { next: () => string }>();
+
 /** An academy funding bookings, with a 100.00 AED pay-as-you-go rate and a policy version. */
+
 async function academy(label: string, terms: Record<string, unknown>, priceMinor = 10_000) {
   const w = await makeWorld(label);
+  families.set(w, await linkedAthletes(w.tenantId, w.family.userID));
   const policy = randomUUID();
   await sql(
     w,
@@ -351,7 +357,7 @@ describe("AC-14 (R1): a corrected mark ends with exactly one live charge", () =>
 const ask = (
   w: World,
   startsInHours = 72,
-  athleteId = newPublicId("athlete"),
+  athleteId = families.get(w)?.next() ?? newPublicId("athlete"),
 ): FundingQuoteRequest => {
   const startsAt = new Date(Date.now() + startsInHours * HOUR).toISOString();
   return {
@@ -445,7 +451,8 @@ describe("R3: a refunded pack takes back its unused credits", () => {
       { authData: w.owner },
     );
     await payCash(w, o.invoice!.id, o.total.amountMinor);
-    // One credit booked.
+    // One credit booked (by the child's guardian).
+    await linkFamily(w.tenantId, w.family.userID, [athlete]);
     const booking = newPublicId("sessionBooking");
     await commerce.reserveFunding(
       { ...ask(w, 72, athlete), paygAuthorized: false, bookingId: booking },

@@ -4,6 +4,7 @@ import { commerce, settings } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
 import { getOrm } from "../orm";
+import { linkFamily } from "../test-family";
 import { makeWorld, type World } from "../test-world";
 import type { FundingQuoteRequest } from "./funding";
 
@@ -60,6 +61,9 @@ const fundingOf = async (bookingId: string) =>
 
 beforeAll(async () => {
   W = await makeWorld("promo");
+  // Both families quote for the same child here: link both (re-review M).
+  for (const f of [W.family, W.family2])
+    await linkFamily(W.tenantId, f.userID, [W.athleteId, W.athlete2Id]);
   // Settings first: the settings cache is per tenant and these tests never see invalidations.
   await settings.putValue(
     { idempotencyKey: idem(), scope: "tenant", key: "payg.unpaid", value: "permit" },

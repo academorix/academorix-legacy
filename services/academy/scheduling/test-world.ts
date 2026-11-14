@@ -5,6 +5,7 @@ import { scheduling, tenancy } from "~encore/clients";
 import { clearStaff } from "../../care/safety/testing";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { linkFamily } from "../../money/commerce/test-family";
 
 /*
  * Test world for the operations services (scheduling, attendance, facilities, front desk,
@@ -236,6 +237,9 @@ export async function opsWorld(
     { userId: headCoach.userID, links: [{ relation: "staff", targetId: staff.head }] },
     { authData: owner },
   );
+  // The same guardian links in people: commerce lets a family pay only for its own child.
+  await linkFamily(t.tenantId, guardian.userID, [u10Athletes[0]!]);
+  await linkFamily(t.tenantId, otherGuardian.userID, [u10Athletes[1]!]);
   await scheduling.setScheduleCalendar(
     {
       idempotencyKey: idem(),

@@ -18,6 +18,9 @@ export const FileRow = defineEntity({
     sha256: p.text().nullable(),
     /** Voice notes only (`purpose: "message"`, audio): the recording's length in seconds. */
     durationSeconds: p.integer().nullable(),
+    /** A website picture's size (its largest derived width), set by `derive.ts`; else null. */
+    width: p.integer().nullable(),
+    height: p.integer().nullable(),
     objectKey: p.text(),
     status: p.text(),
     uploadedBy: publicIdRef("user"),

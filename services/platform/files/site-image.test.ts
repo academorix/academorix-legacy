@@ -1,0 +1,198 @@
+import { withTenant } from "@academorix/db";
+import sharp from "sharp";
+import { beforeAll, describe, expect, it } from "vitest";
+import { files } from "~encore/clients";
+
+import { idem } from "../../lib/testing";
+import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { careFiles, variantKey } from "./bucket";
+import { deriveFile, isDerivable } from "./derive";
+import { FileRow } from "./entities";
+import { getOrm } from "./orm";
+
+/*
+ * Academy website pictures (`site_image`, sites revamp content contract §2): JPEG / PNG / WebP up
+ * to 10 MB, scan-gated, three EXIF-free widths (480 / 960 / 1600) with the largest one's size on
+ * the row, and only ever signed as a width through its owner (marketing), never as the original.
+ */
+
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e as { code?: string }).code ?? String(e);
+  }
+};
+
+const OWNER = "site";
+
+/** A 2400 × 1600 JPEG carrying GPS EXIF, like a phone photo of a training session. */
+async function photo(): Promise<Buffer> {
+  const width = 2400;
+  const height = 1600;
+  const raw = Buffer.alloc(width * height * 3);
+  for (let i = 0; i < raw.length; i++) {
+    const px = Math.floor(i / 3);
+    raw[i] = ((px % width) / 12 + Math.floor(px / width) / 9 + (i % 3) * 70) & 255;
+  }
+  return sharp(raw, { raw: { width, height, channels: 3 } })
+    .withExif({
+      IFD0: { Make: "TestCam" },
+      IFD3: { GPSLatitudeRef: "N", GPSLatitude: "25/1 12/1 0/1" },
+    })
+    .jpeg({ quality: 90 })
+    .toBuffer();
+}
+
+let w: OpsWorld;
+let bytes: Buffer;
+beforeAll(async () => {
+  w = await opsWorld("fsi");
+  bytes = await photo();
+});
+
+/** A website picture uploaded by the owner, attached to the site, in the given status. */
+async function sitePicture(status: string) {
+  const r = await files.requestUpload(
+    {
+      idempotencyKey: idem(),
+      purpose: "site_image",
+      name: "training.jpg",
+      mime: "image/jpeg",
+      sizeBytes: bytes.length,
+    },
+    { authData: w.owner },
+  );
+  const key = await withTenant(await getOrm(), w.owner, async (em) => {
+    const f = await em.findOneOrFail(FileRow, { id: r.file.id as never });
+    f.status = status;
+    f.uploadedAt = new Date();
+    f.ownerId = OWNER;
+    return f.objectKey;
+  });
+  await careFiles.upload(key, bytes, { contentType: "image/jpeg" });
+  return { id: r.file.id, key };
+}
+
+describe("site_image uploads", () => {
+  it("takes JPEG, PNG and WebP only", async () => {
+    for (const mime of ["application/pdf", "image/heic", "image/svg+xml"])
+      expect(
+        await code(
+          files.requestUpload(
+            { idempotencyKey: idem(), purpose: "site_image", name: "x", mime, sizeBytes: 1000 },
+            { authData: w.owner },
+          ),
+        ),
+      ).toBe("invalid_argument");
+    for (const mime of ["image/jpeg", "image/png", "image/webp"])
+      expect(
+        await code(
+          files.requestUpload(
+            { idempotencyKey: idem(), purpose: "site_image", name: "x", mime, sizeBytes: 1000 },
+            { authData: w.owner },
+          ),
+        ),
+      ).toBe("ok");
+  });
+
+  it("refuses more than 10 MB", async () => {
+    expect(
+      await code(
+        files.requestUpload(
+          {
+            idempotencyKey: idem(),
+            purpose: "site_image",
+            name: "big.jpg",
+            mime: "image/jpeg",
+            sizeBytes: 10 * 1024 * 1024 + 1,
+          },
+          { authData: w.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+  });
+});
+
+describe("site_image widths", () => {
+  it("is derivable as an image only", () => {
+    expect(isDerivable({ purpose: "site_image", mime: "image/webp" })).toBe(true);
+    expect(isDerivable({ purpose: "site_image", mime: "application/pdf" })).toBe(false);
+  });
+
+  it("writes 480 / 960 / 1600 wide WebP copies without EXIF and records the size", async () => {
+    const f = await sitePicture("clean");
+    expect(await deriveFile(w.tenantId, f.id)).toEqual(["480", "960", "1600"]);
+    for (const [v, px] of [
+      ["480", 480],
+      ["960", 960],
+      ["1600", 1600],
+    ] as const) {
+      const meta = await sharp(await careFiles.download(variantKey(f.key, v))).metadata();
+      expect(meta.format).toBe("webp");
+      expect(meta.width).toBe(px);
+      expect(meta.exif).toBeUndefined();
+    }
+    const info = await files.siteImageFiles(
+      { ownerId: OWNER, fileIds: [f.id] },
+      { authData: w.owner },
+    );
+    expect(info.files).toEqual([
+      {
+        fileId: f.id,
+        status: "clean",
+        variants: ["480", "960", "1600"],
+        width: 1600,
+        height: Math.round((1600 * 1600) / 2400),
+      },
+    ]);
+    // Another owner, or another academy's caller, gets nothing.
+    expect(
+      (await files.siteImageFiles({ ownerId: "other", fileIds: [f.id] }, { authData: w.owner }))
+        .files,
+    ).toEqual([]);
+  });
+
+  it("never derives before a clean verdict", async () => {
+    const f = await sitePicture("scanning");
+    expect(await deriveFile(w.tenantId, f.id)).toEqual([]);
+    expect(await careFiles.exists(variantKey(f.key, "480"))).toBe(false);
+  });
+});
+
+describe("site_image signing", () => {
+  it("signs a width through its owner, never the original", async () => {
+    const f = await sitePicture("clean");
+    expect(
+      await code(
+        files.ownedFileUrl(
+          { fileId: f.id, ownerId: OWNER, purpose: "site_image", variant: "960" },
+          { authData: w.owner },
+        ),
+      ),
+    ).toBe("failed_precondition"); // not derived yet
+    await deriveFile(w.tenantId, f.id);
+    const signed = await files.ownedFileUrl(
+      { fileId: f.id, ownerId: OWNER, purpose: "site_image", variant: "960" },
+      { authData: w.owner },
+    );
+    expect(signed.url).toContain("/v/960");
+    expect(
+      await code(
+        files.ownedFileUrl(
+          { fileId: f.id, ownerId: OWNER, purpose: "site_image" },
+          { authData: w.owner },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    expect(
+      await code(
+        files.ownedFileUrl(
+          { fileId: f.id, ownerId: "other", purpose: "site_image", variant: "960" },
+          { authData: w.owner },
+        ),
+      ),
+    ).toBe("not_found");
+  });
+});

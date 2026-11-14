@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { storageRefusalBytes, validateFile } from "@academorix/domain";
+import { SITE_IMAGE_MIMES, storageRefusalBytes, validateFile } from "@academorix/domain";
 import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
@@ -26,6 +26,7 @@ import { isReusable, reuseFingerprint, reuseSince, sha256Of } from "./reuse";
 import { dequeueScan, enqueueScan } from "./scan";
 import { isSanitizedSvg, MAX_SVG_BYTES, SVG_MIME } from "./svg-sanitize";
 import { issueUploadUrl } from "./upload";
+import { SITE_IMAGE_PURPOSE } from "./site-image-purpose";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
 
@@ -102,7 +103,17 @@ const PURPOSES = [
   // by anyone but its uploader: the community service signs the EXIF-free derived variant only,
   // after its own audience and photo-consent checks (`ownedFileUrl` with `variant`).
   "community_media",
+  // marketing (sites revamp, content contract §2): a picture on the academy's public website.
+  // JPEG / PNG / WebP only; marketing attaches it to the site and signs only its EXIF-free
+  // derived widths (480 / 960 / 1600) for `GET /sites/image`, after its own consent check.
+  SITE_IMAGE_PURPOSE,
 ] as const;
+
+/**
+ * Purposes whose original is never signed by `ownedFileUrl`: only a derived variant, so EXIF /
+ * GPS never leaves (community photos, website pictures).
+ */
+const VARIANT_ONLY: ReadonlySet<string> = new Set(["community_media", SITE_IMAGE_PURPOSE]);
 
 /**
  * Safety records (owner rule, November 2026: child safety is never metered and never locked by a
@@ -340,6 +351,15 @@ export const requestUpload = api(
         throw readOnlyError();
       if (!(PURPOSES as readonly string[]).includes(req.purpose))
         throw coded.invalidArgument("files_unknown_purpose", "unknown purpose");
+      // A website picture is a JPEG, PNG or WebP photo (no PDF, HEIC, SVG or audio).
+      if (
+        req.purpose === SITE_IMAGE_PURPOSE &&
+        !(SITE_IMAGE_MIMES as readonly string[]).includes(req.mime)
+      )
+        throw coded.invalidArgument(
+          "files_invalid_argument",
+          "A website picture must be a JPEG, PNG or WebP image",
+        );
       // Audio is admitted only as a message's voice note (≤ 5 MB, ≤ 5 minutes); it takes the
       // same scan queue as every upload and is not attachable or downloadable before a verdict.
       // An SVG only as the academy logo, behind the flag (V10); off, it is refused as before.
@@ -708,7 +728,8 @@ export const attachFiles = api(
           // A community photo belongs to one post for good (review 2026-11-12, H1): attaching it
           // to another record would stop it signing for the post it is evidence on, take it out
           // of that post's purge and publish it again. Indistinguishable from a missing file.
-          if (f.purpose === "community_media" && f.ownerId && f.ownerId !== req.ownerId)
+          // A website picture likewise belongs to its academy's site for good.
+          if (VARIANT_ONLY.has(f.purpose) && f.ownerId && f.ownerId !== req.ownerId)
             throw coded.notFound("files_file_not_found", "file not found");
           f.ownerId = req.ownerId;
           f.readers = [...new Set([...f.readers, ...req.readers])];
@@ -977,9 +998,10 @@ export const ownedFileUrl = api(
     purpose: string;
     /**
      * A derived size ("256" | "1024": WebP, EXIF / GPS stripped) where the file has one; the
-     * original is signed while it has none. A community photo (`community_media`) is the
-     * exception: only ever its variant, so while it isn't made yet the answer is
-     * `failed_precondition`, never the original's URL.
+     * original is signed while it has none. A community photo (`community_media`) and a website
+     * picture (`site_image`) are the exception: only ever the variant asked for (a website picture
+     * must ask for one), so while it isn't made yet the answer is `failed_precondition`, never the
+     * original's URL.
      */
     variant?: string;
   }): Promise<{ url: string; expiresAt: string }> =>
@@ -999,9 +1021,9 @@ export const ownedFileUrl = api(
       if (f.status !== "clean")
         throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
       if (
-        req.variant != null &&
-        f.purpose === "community_media" &&
-        !f.variants.includes(req.variant)
+        (req.variant != null && VARIANT_ONLY.has(f.purpose) && !f.variants.includes(req.variant)) ||
+        // A website picture is signed only as one of its widths, never as the original.
+        (req.variant == null && f.purpose === SITE_IMAGE_PURPOSE)
       )
         throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
       const key =

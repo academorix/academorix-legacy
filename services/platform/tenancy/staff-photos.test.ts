@@ -1171,3 +1171,108 @@ describe("re-review N4: links write nothing, so a read-only academy still gets t
     expect(shown.links[0]).toMatchObject({ userId: R.userId, staffId: R.staffId });
   });
 });
+
+/* Final check 2026-11-14 (CODEX-REVIEW-5 "Final check"): (a), (b), (c). */
+describe("final check (a): a refused first add is reached by erasure", () => {
+  it("erasing someone whose first reviewer add was refused ('still checking') deletes that file", async () => {
+    const E = await academy("sphfa");
+    const rev = await member(E, "admin", "Rhea Reviewer");
+    const X = await member(E, "front_desk", "Faye First");
+    const { staffId } = await tenancy.saveStaff(
+      { userId: X.userId, name: "Faye First", title: "Coach", email: null },
+      as(E.owner),
+    );
+    expect(await rowCount(E, X.userId)).toBe(0);
+    const stray = await upload(rev.auth, { state: "scanning" });
+    expect(await fail(setPhoto(rev.auth, staffId, stray))).toMatchObject({
+      stable: "tenancy_staff_photo_still_checking",
+    });
+    expect(await fileExists(rev.auth, stray)).toBe(true);
+    await onStaffPhotoAccountErased({ version: 1, userId: X.userId });
+    expect(await fileExists(rev.auth, stray)).toBe(false);
+    expect(await rowCount(E, X.userId)).toBe(0);
+  });
+});
+
+describe("final check (b): a row past its purge date is the purge's", () => {
+  const changed = { code: "failed_precondition", stable: "tenancy_staff_photo_changed" };
+
+  it("submit and reviewer add are refused until the purge has taken the row", async () => {
+    const P = await academy("sphfb");
+    const rev = await member(P, "admin", "Rhea Reviewer");
+    const R = await approvedStaff(P, rev.auth, "front_desk", "Dev Due");
+    // Left 31 days ago by the database's clock; a staff role again, but the event not seen yet.
+    await withTenant(await getOrm(), { tenantID: P.tenantId }, async (em) => {
+      await em.execute(
+        `UPDATE staff_official_photos SET left_at = now() - interval '31 days' WHERE staff_id = ?::uuid`,
+        [fromPublicId("staff", R.staffId)],
+      );
+      await em.execute(
+        `INSERT INTO staff_photo_purge_schedule (tenant_id, due_on) VALUES (?::uuid, current_date)
+         ON CONFLICT (tenant_id) DO UPDATE SET due_on = EXCLUDED.due_on`,
+        [fromPublicId("tenant", P.tenantId)],
+      );
+    });
+    expect(await fail(submit(R.auth, await upload(R.auth)))).toMatchObject(changed);
+    expect(await fail(setPhoto(rev.auth, R.staffId, await upload(rev.auth)))).toMatchObject(
+      changed,
+    );
+    expect(await links(rev.auth, [R.userId])).toEqual([]);
+    await sweepStaffPhotoPurge(new Date(), { tenantIds: [P.tenantId] });
+    expect(await rowCount(P, R.userId)).toBe(0);
+    expect(await fileExists(rev.auth, R.file)).toBe(false);
+    expect((await submit(R.auth, await upload(R.auth))).status).toBe("pending");
+  });
+
+  it("a submit racing the purge's delete-all is refused, never left on a deleted file", async () => {
+    const P = await academy("sphfr");
+    const rev = await member(P, "admin", "Rhea Reviewer");
+    const R = await approvedStaff(P, rev.auth, "front_desk", "Rex Race");
+    await iam.revokeGrant({ id: R.grantId }, as(P.owner));
+    await onStaffPhotoGrantChanged(grantMsg(P, "revoked", R.userId, "front_desk"));
+    const purgeAt = latch();
+    const purgeGo = latch();
+    const submitAt = latch();
+    _staffPhotoRace.at = async (p, t) => {
+      if (t !== P.tenantId) return;
+      if (p === "purge:before-remove-all") {
+        purgeAt.open();
+        await purgeGo.opened;
+      }
+      if (p === "submit:before-lock") submitAt.open();
+    };
+    const sweeping = sweepStaffPhotoPurge(new Date(Date.now() + 31 * DAY), {
+      tenantIds: [P.tenantId],
+    });
+    await purgeAt.opened;
+    // A staff role again while the purge is between its check and its delete-all.
+    await iam.createGrant(
+      {
+        idempotencyKey: idem(),
+        subjectUserId: R.userId,
+        role: "front_desk",
+        scopeId: P.rootScopeId,
+      },
+      as(P.owner),
+    );
+    const f = await upload(R.auth);
+    const submitting = fail(submit(R.auth, f));
+    await submitAt.opened;
+    purgeGo.open();
+    await sweeping;
+    expect(await submitting).toMatchObject(changed);
+    expect(await rowCount(P, R.userId)).toBe(0);
+    expect(await fileExists(rev.auth, f)).toBe(false);
+    _staffPhotoRace.at = undefined;
+    expect((await submit(R.auth, await upload(R.auth))).status).toBe("pending");
+  });
+});
+
+describe("final check (c): links are never cached", () => {
+  it("answers with Cache-Control: private, no-store", async () => {
+    const C = await approvedStaff(A, admin.auth, "front_desk", "Cara Cache");
+    const r = await tenancy.staffPhotoLinks({ userIds: [C.userId] }, as(guardianA));
+    expect(r.links).toHaveLength(1);
+    expect((r as unknown as { cacheControl?: string }).cacheControl).toBe("private, no-store");
+  });
+});

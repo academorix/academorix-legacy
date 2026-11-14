@@ -9,7 +9,7 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, toPublicId, tryFromPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { files, iam, identity, settings } from "~encore/clients";
@@ -98,7 +98,8 @@ type Size = "256" | "1024";
 export type StaffPhotoRacePoint =
   | "submit:before-lock"
   | "remove:after-commit"
-  | "purge:before-claim";
+  | "purge:before-claim"
+  | "purge:before-remove-all";
 
 /**
  * Test seam, never set in production: awaited at each `StaffPhotoRacePoint`, so a race test can
@@ -217,13 +218,12 @@ async function allRows(em: EntityManager): Promise<PhotoRow[]> {
   return em.execute<PhotoRow[]>(`SELECT ${COLS} FROM staff_official_photos`);
 }
 
-/** Make sure a row exists for the staff record, then lock it. */
-async function lockedRow(
-  em: EntityManager,
-  tenantId: string,
-  staffId: string,
-  userId: string,
-): Promise<PhotoRow> {
+/**
+ * Make sure a row exists for the staff record. A write calls it BEFORE it attaches a file to the
+ * record, so erasure and the purge (which visit rows) always reach that file, even when the write
+ * is then refused ("still checking").
+ */
+async function ensureRow(em: EntityManager, tenantId: string, staffId: string, userId: string) {
   await em.execute(
     `INSERT INTO staff_official_photos (tenant_id, staff_id, user_id)
      VALUES (?::uuid, ?::uuid, ?::uuid) ON CONFLICT (tenant_id, staff_id) DO NOTHING`,
@@ -233,7 +233,27 @@ async function lockedRow(
       fromPublicId("user", userId),
     ],
   );
-  return (await rowOf(em, staffId, true))!;
+}
+
+/**
+ * The row under its lock for a write that has attached its file, or `tenancy_staff_photo_changed`
+ * when the row is gone (the purge took it, and the file with it, while this request attached) or
+ * past its due date (it belongs to the purge, which holds this lock while it deletes the record's
+ * files). Never re-created here: that is what closes the race with the purge's delete-all.
+ */
+async function rowForWrite(em: EntityManager, staffId: string): Promise<PhotoRow> {
+  const [r] = await em.execute<(PhotoRow & { due: boolean })[]>(
+    `SELECT ${COLS},
+            (left_at IS NOT NULL AND left_at <= now() - make_interval(days => ?)) AS due
+       FROM staff_official_photos WHERE staff_id = ?::uuid FOR UPDATE`,
+    [STAFF_PHOTO_PURGE_DAYS, fromPublicId("staff", staffId)],
+  );
+  if (!r || r.due)
+    throw coded.failedPrecondition(
+      "tenancy_staff_photo_changed",
+      "This photo has changed since you opened it; reload to see the new one",
+    );
+  return r;
 }
 
 /**
@@ -625,20 +645,22 @@ async function submit(a: Caller, id: string, idempotencyKey: string) {
   const orm = await getOrm();
   const { staffId } = await withTenant(orm, a, async (em) => {
     const own = await ownStaffId(em, a);
-    return own
+    const record = own
       ? { staffId: own }
-      : ensureOwnStaffRecord(
+      : await ensureOwnStaffRecord(
           em,
           a,
           { name: a.displayName, ...titleFor(a), email: null },
           { staffVerified: true },
         );
+    await ensureRow(em, a.tenantID, record.staffId, a.userID);
+    return record;
   });
   await notUsedElsewhere(id, staffId);
-  await raceAt("submit:before-lock", a.tenantID);
   await files.attachFiles({ fileIds: [id], ownerId: staffId, readers: [] });
+  await raceAt("submit:before-lock", a.tenantID);
   const out = await withTenant(orm, a, async (em) => {
-    const r = await lockedRow(em, a.tenantID, staffId, a.userID);
+    const r = await rowForWrite(em, staffId);
     // Re-checked under the lock: a second submit of the same file changes nothing.
     if (fileId(r.pending_file_id) === id || fileId(r.approved_file_id) === id) return null;
     await em.execute(
@@ -960,6 +982,7 @@ async function addForStaff(
   const orm = await getOrm();
   const current = await withTenant(orm, a, (em) => rowOf(em, s.staffId));
   if (current && fileId(current.approved_file_id) === id && !current.left_at) return;
+  await withTenant(orm, a, (em) => ensureRow(em, a.tenantID, s.staffId, s.userId!));
   await files.attachFiles({ fileIds: [id], ownerId: s.staffId, readers: [] });
   // Approved at once, so it must be checked and its copies made: never an unready photo.
   if (!(await sign([{ fileId: id, ownerId: s.staffId }], "256")).has(id))
@@ -969,7 +992,7 @@ async function addForStaff(
     );
   const newUuid = fromPublicId("file", id);
   const out = await withTenant(orm, a, async (em) => {
-    const r = await lockedRow(em, a.tenantID, s.staffId, s.userId!);
+    const r = await rowForWrite(em, s.staffId);
     // `left_at` cleared: iam has just said this person holds a staff role here (a verified return).
     await em.execute(
       `UPDATE staff_official_photos
@@ -1012,6 +1035,9 @@ async function addForStaff(
 
 // --- endpoint: links for avatars -------------------------------------------------------------------
 
+/** 5-minute signed links: no browser or shared cache keeps the answer. */
+const NO_STORE = "private, no-store";
+
 /**
  * `GET /tenancy/staff/photos/links?userIds=…&size=` — 5-minute links to the approved official
  * photos of these users in the caller's academy (any member: staff, guardian, athlete). Only
@@ -1019,14 +1045,15 @@ async function addForStaff(
  * whose person still holds a staff role here; anyone else is left out (no existence leak). At most
  * 200 ids (more are cut); invalid ids are dropped. `size` "256" (default) or "1024" (heroes).
  * A GET because it writes nothing: it keeps working while the academy is read-only (a lapsed
- * plan), so pickup and roll-call screens still show who is who.
+ * plan), so pickup and roll-call screens still show who is who. `Cache-Control: private,
+ * no-store`: the links are signed for one viewer for 5 minutes.
  */
 export const staffPhotoLinks = api(
   { expose: true, auth: true, method: "GET", path: "/tenancy/staff/photos/links" },
   async (req: {
     userIds: Query<string[]>;
     size?: Query<string>;
-  }): Promise<{ links: StaffPhotoLinkWire[] }> =>
+  }): Promise<{ links: StaffPhotoLinkWire[]; cacheControl: Header<"Cache-Control"> }> =>
     guard(async () => {
       const a = tenantCaller();
       const size: Size = req.size === "1024" ? "1024" : "256";
@@ -1037,7 +1064,7 @@ export const staffPhotoLinks = api(
             .filter((u): u is string => !!u),
         ),
       ].slice(0, MAX_LINK_USER_IDS);
-      if (!ids.length) return { links: [] };
+      if (!ids.length) return { links: [], cacheControl: NO_STORE };
       const rows = await withTenant(await getOrm(), a, (em) =>
         em.execute<{ staff_id: string; user_id: string; approved_file_id: string }[]>(
           `SELECT p.staff_id::text, p.user_id::text, p.approved_file_id::text
@@ -1062,6 +1089,7 @@ export const staffPhotoLinks = api(
           const l = links.get(i.fileId);
           return l ? [{ userId: i.userId, staffId: i.ownerId, ...l }] : [];
         }),
+        cacheControl: NO_STORE,
       };
     }),
 );
@@ -1264,34 +1292,34 @@ async function finish(
           AND approved_file_id IS NULL AND pending_file_id IS NULL
           AND cardinality(doomed_file_ids) = 0`;
   const params = [staffUuid, cutoff, STAFF_PHOTO_PURGE_DAYS];
-  const [still] = await withTenant(orm, ctx, (em) =>
-    em.execute<{ n: number }[]>(
-      `SELECT count(*)::int AS n FROM staff_official_photos WHERE ${DUE_AND_EMPTY}`,
+  // Under the row's lock from the check to the delete: a write that attached a file meanwhile
+  // waits for it, then finds the row gone (or past due) and is refused (`rowForWrite`), so no
+  // row ever points at a file this delete-all removed.
+  return withTenant(orm, ctx, async (em) => {
+    const [still] = await em.execute<{ staff_id: string }[]>(
+      `SELECT staff_id::text FROM staff_official_photos WHERE ${DUE_AND_EMPTY} FOR UPDATE`,
       params,
-    ),
-  );
-  if (!still?.n) return { ok: true, deleted: false };
-  // Then every file of this purpose the staff record still owns: one attached but never recorded
-  // (a refused "still checking" add, a write that failed after the attach). The person holds no
-  // staff role and the row is still due, so no submit or reviewer add can be in flight for them.
-  try {
-    await files.removeOwnedFiles({ ownerId: staffId, purpose: STAFF_PHOTO_PURPOSE }, opts(as));
-  } catch (e) {
-    warn("staff photo: file deletion failed; the purge sweep retries it", {
-      staffId,
-      reason: e instanceof Error ? e.message : String(e),
-    });
-    return { ok: false, deleted: false };
-  }
-  const gone = await withTenant(orm, ctx, async (em) => {
+    );
+    if (!still) return { ok: true, deleted: false };
+    await raceAt("purge:before-remove-all", tenantId);
+    // Then every file of this purpose the staff record still owns: one attached but never
+    // recorded (a refused "still checking" add, a write refused after its attach).
+    try {
+      await files.removeOwnedFiles({ ownerId: staffId, purpose: STAFF_PHOTO_PURPOSE }, opts(as));
+    } catch (e) {
+      warn("staff photo: file deletion failed; the purge sweep retries it", {
+        staffId,
+        reason: e instanceof Error ? e.message : String(e),
+      });
+      return { ok: false, deleted: false };
+    }
     const d = await em.execute<{ staff_id: string }[]>(
       `DELETE FROM staff_official_photos WHERE ${DUE_AND_EMPTY} RETURNING staff_id::text`,
       params,
     );
     if (d.length) await reschedule(em, tenantId);
-    return d.length > 0;
+    return { ok: true, deleted: d.length > 0 };
   });
-  return { ok: true, deleted: gone };
 }
 
 /**

@@ -88,8 +88,8 @@ export function useDemoWrite<A extends object>(
   const qc = useQueryClient();
   return useMutation<void, unknown, A>({
     mutationFn: (input) => run({ ...input, idempotencyKey: newIdempotencyKey() }),
-    onSuccess: () => {
-      qc.clear();
-    },
+    // Everything on screen belongs to the old official or authority: drop it and ask again now.
+    // (`clear` alone would only forget the answers; mounted screens would keep showing them.)
+    onSuccess: () => qc.resetQueries(),
   });
 }

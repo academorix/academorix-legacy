@@ -4,20 +4,20 @@ import { test } from "node:test";
 import { formatDrawers, parseDrawers, pushDrawer } from "./drawer.ts";
 
 test("the address round-trips a stack of drawers", () => {
-  const stack = parseDrawers("academy:aca_elite,area:area_x");
+  const stack = parseDrawers(["academy:aca_elite", "area:area_x"]);
   assert.deepEqual(stack, [
     { kind: "academy", id: "aca_elite" },
     { kind: "area", id: "area_x" },
   ]);
-  assert.equal(formatDrawers(stack), "academy:aca_elite,area:area_x");
+  assert.deepEqual(formatDrawers(stack), ["academy:aca_elite", "area:area_x"]);
 });
 
 test("an unknown kind or a malformed part is dropped, and at most three are kept", () => {
-  assert.deepEqual(parseDrawers("child:1,academy:,nonsense,office:off_a"), [
+  assert.deepEqual(parseDrawers(["child:1", "academy:", "nonsense", "office:off_a"]), [
     { kind: "office", id: "off_a" },
   ]);
-  assert.equal(parseDrawers("area:a,area:b,area:c,area:d").length, 3);
-  assert.deepEqual(parseDrawers(null), []);
+  assert.equal(parseDrawers(["area:a", "area:b", "area:c", "area:d"]).length, 3);
+  assert.deepEqual(parseDrawers([]), []);
 });
 
 test("opening stacks up to three, then replaces the top", () => {

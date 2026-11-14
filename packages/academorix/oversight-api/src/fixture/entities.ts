@@ -98,6 +98,18 @@ function academy(caller: Caller, id: string): AcademyEntity {
     },
     // One academy is always below the office level: a band, never the number.
     incidents12Months: p.banded(standing.incidents12Months, false),
+    incidentsByKind: (() => {
+      const n = standing.incidents12Months;
+      const injury = Math.round(n * 0.67);
+      const illness = Math.round(n * 0.2);
+      const nearMiss = Math.max(0, Math.min(n - injury - illness, Math.round(n * 0.13)));
+      return {
+        injury: p.banded(injury, false),
+        illness: p.banded(illness, false),
+        behaviour: p.banded(Math.max(0, n - injury - illness - nearMiss), false),
+        nearMiss: p.banded(nearMiss, false),
+      };
+    })(),
     lastInspection: standing.lastInspection
       ? {
           id: done?.id,

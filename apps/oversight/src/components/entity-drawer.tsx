@@ -15,7 +15,7 @@ import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Button } from "@heroui/react";
 import type { ReactNode } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 
 import { EntityLink } from "@/components/entity-link";
 import {
@@ -193,6 +193,17 @@ function AcademyBody({ e }: { e: AcademyEntity }) {
             value={<SafetyValue value={e.incidents12Months} />}
           />
         </div>
+        <ul className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-4">
+          {(["injury", "illness", "behaviour", "nearMiss"] as const).map((kind) => (
+            <li key={kind} className="flex items-center justify-between gap-2">
+              <span className="text-muted">{t(`oversight.incident.kind.${kind}`)}</span>
+              <span className="font-semibold">
+                <SafetyValue value={e.incidentsByKind[kind]} />
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs text-muted">{t("oversight.drawer.incidentsNote")}</p>
         <Facts>
           <Fact label={t("oversight.drawer.lastInspection")}>
             {e.lastInspection ? (
@@ -470,6 +481,7 @@ function Layer({ depth }: { depth: number }) {
   const { t, dir } = useI18n();
   const navigate = useNavigate();
   const { stack, closeFrom } = useDrawers();
+  const overMap = useLocation().pathname.startsWith("/map");
   const ref: EntityRef | undefined = stack[depth];
   const entity = useEntity(ref ?? null);
   const titleOf = useTitle();
@@ -494,7 +506,8 @@ function Layer({ depth }: { depth: number }) {
       {/* Each layer paints over the one below it, whatever order their portals mounted in. */}
       <Sheet.Backdrop
         style={{ zIndex: 1000 + depth }}
-        variant={depth === 0 ? "opaque" : "transparent"}
+        // Over a map the page is not dimmed, so the map stays readable beside the drawer.
+        variant={depth === 0 && !overMap ? "opaque" : "transparent"}
       >
         <Sheet.Content
           className="h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] transition-[margin] duration-300"

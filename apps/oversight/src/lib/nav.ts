@@ -39,8 +39,13 @@ export const NAV: readonly NavGroup[] = [
         labelKey: "oversight.nav.overview",
         icon: "overview",
       },
-      { section: "map", to: "/map", labelKey: "oversight.nav.map", icon: "map" },
     ],
+  },
+  {
+    // Register and Map are two views of the same academies; the register arrives next.
+    id: "academies",
+    labelKey: "oversight.nav.academies",
+    items: [{ section: "map", to: "/map", labelKey: "oversight.nav.map", icon: "map" }],
   },
 ];
 

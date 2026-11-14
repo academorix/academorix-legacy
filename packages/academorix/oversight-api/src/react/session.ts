@@ -40,7 +40,8 @@ export function useSignOut() {
     /** Signs out and forgets every answer kept in memory. */
     signOut: async () => {
       await write.mutateAsync({});
-      qc.clear();
+      // Forget every answer and ask again, so the sign-in page shows at once.
+      await qc.resetQueries();
     },
   };
 }

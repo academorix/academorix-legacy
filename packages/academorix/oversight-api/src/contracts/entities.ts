@@ -79,6 +79,8 @@ export interface AcademyEntity {
   open: { findings: number; cases: number; requests: number; alerts: number };
   /** Incidents reported in 12 months, as a banded count: never a child, never a detail. */
   incidents12Months: SafetyCount;
+  /** The same incidents by kind, each banded. Never who, never where in a venue. */
+  incidentsByKind: Record<"injury" | "illness" | "behaviour" | "nearMiss", SafetyCount>;
   lastInspection: {
     id?: string;
     date: IsoDate;

@@ -755,7 +755,8 @@ const ACCOUNT_SECURITY_KINDS: readonly string[] = [
 /**
  * Never metered and never blocked by a plan allowance (the managed SMS / WhatsApp quota). Owner:
  * "registers, check-in, pickup, safeguarding, medical, incidents, emergency alerts and their
- * messages": the child-safety notices plus the family's attendance / check-in notices. Billing
+ * messages": the child-safety notices plus the family's attendance / check-in notices; and,
+ * owner 15 Nov, the account security notices (`ACCOUNT_SECURITY_KINDS`). Billing
  * only: it changes nothing about quiet hours, digests, mutes or opt-in (`isUrgent` is built on
  * `isChildSafetyNotice`, not on this), so an attendance text still needs the member's opt-in.
  * The medical / injury / clearance status kinds never go by text (`TEXT_POLICY`), so no

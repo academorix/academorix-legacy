@@ -1130,6 +1130,22 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * ADR 0046 (regional cells), Phase 0: sign-up's "Where should your academy's data be stored?"
+   * choice. On: the academy step lists the region registry — live regions selectable, coming-soon
+   * ones disabled with a "notify me" note — and sends the choice; the API still accepts only this
+   * cell's own region. Off (the default everywhere): no choice is shown and the academy is created
+   * in the cell's region, exactly as before. Read by `GET /signup/data-regions`. Global only:
+   * there is no academy yet to override it for.
+   */
+  "tenancy.signup.regionPicker": {
+    label: "Sign-up: choose where the academy's data is stored",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Per-provider kill switch for identity verification (backlog 17.7, ADR 0012 §10): with it off,
    * no new Didit session starts (results of sessions already started still land through the
    * webhook). Off in production until the pilot launch gate passes; a Platform Operator flips it

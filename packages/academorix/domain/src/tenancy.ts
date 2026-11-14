@@ -1,3 +1,4 @@
+import type { DataRegionId } from "./data-regions";
 import type { Id, Iso, IsoDate } from "./ids";
 import type { SportKey, TenantSport } from "./sports";
 
@@ -23,6 +24,11 @@ export interface Tenant {
   /** Tenant reporting currency (ISO 4217). */
   reportingCurrency: string;
   sports: readonly TenantSport[];
+  /**
+   * Where the academy's data lives (ADR 0046): its home region in `DATA_REGION_REGISTRY`, fixed
+   * when the academy was created. Read-only everywhere.
+   */
+  dataRegion: DataRegionId;
 }
 
 /**

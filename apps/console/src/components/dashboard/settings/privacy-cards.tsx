@@ -7,12 +7,19 @@ import {
   useCloseAcademy,
   useConfirmSecondFactor,
 } from "@academorix/api/react";
-import { DEFAULT_RETENTION, VISITOR_RETENTION_DAYS, type Id } from "@academorix/domain";
+import {
+  DATA_REGION_HELP_URL,
+  DEFAULT_RETENTION,
+  VISITOR_RETENTION_DAYS,
+  dataRegion,
+  type Id,
+} from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
 import { ArrowDownToLine } from "@gravity-ui/icons";
 import { Button, Description, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 
+import { DataRegionLabel } from "@/components/platform/data-region";
 import { notify } from "@/components/platform/notify";
 import { useI18n } from "@/lib/i18n";
 
@@ -31,6 +38,38 @@ import { SettingsRow, SettingsRows } from "./kit";
  *               (`POST /people/athletes/:id/data-export`, `settings.tenant.edit`, audited as
  *               `record.exported` and shown in the family's access log).
  */
+
+/**
+ * Where the academy's data is stored (ADR 0046): its home region, read-only, with the help
+ * article. The region is the server's answer on the tenancy snapshot; nothing here edits it.
+ */
+export function DataRegionRows() {
+  const { t } = useI18n();
+  const { tenant } = useTenant();
+  const region = tenant?.dataRegion ? dataRegion(tenant.dataRegion) : undefined;
+  if (!region) return null;
+  return (
+    <SettingsRows>
+      <SettingsRow
+        description={
+          <>
+            {t("console.settings.privacy.regionRowBody")}{" "}
+            <a
+              className="text-link underline-offset-4 hover:underline"
+              href={DATA_REGION_HELP_URL}
+              rel="noreferrer"
+              target="_blank"
+            >
+              {t("dataRegion.helpLink")}
+            </a>
+          </>
+        }
+        label={t("dataRegion.storedIn")}
+        value={<DataRegionLabel region={region} />}
+      />
+    </SettingsRows>
+  );
+}
 
 export function RetentionRows() {
   const { t } = useI18n();

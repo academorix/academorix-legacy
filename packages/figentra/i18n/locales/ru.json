@@ -24143,5 +24143,20 @@
   "mobile.ai.ui.step": "Academorix AI: {what}",
   "mobile.ai.ui.status.unavailable": "здесь не получилось",
   "mobile.ai.ui.status.declined": "вы отказались",
-  "mobile.ai.ui.status.undone": "отменено"
+  "mobile.ai.ui.status.undone": "отменено",
+  "dataRegion.storedIn": "Данные хранятся в",
+  "dataRegion.chipLabel": "Данные хранятся: {region}",
+  "dataRegion.comingSoon": "Скоро",
+  "dataRegion.helpLink": "Как мы храним ваши данные",
+  "console.signup.academy.region": "Где хранить данные академии?",
+  "console.signup.academy.regionHint": "Все данные академии остаются в этой стране. Её выбирают один раз, при создании академии.",
+  "console.signup.academy.regionSoonNote": "Нужен регион «{region}»? Он скоро появится. Сообщите своему контакту в Academorix, и мы дадим знать, когда он откроется.",
+  "console.signup.academy.error.region": "В этом регионе пока нельзя создавать академии. Выберите другой регион.",
+  "console.settings.privacy.regionTitle": "Где хранятся ваши данные",
+  "console.settings.privacy.regionHelper": "Задаётся при создании академии. Все данные академии остаются в этой стране.",
+  "console.settings.privacy.regionRowBody": "Здесь хранятся записи, люди, файлы и резервные копии. Чтобы перенести академию, обратитесь в поддержку.",
+  "console.settings.organization.region": "Регион данных",
+  "console.settings.organization.allRegions": "Все регионы",
+  "ops.tenants.col.region": "Регион данных",
+  "ops.tenants.allRegions": "Все регионы"
 }

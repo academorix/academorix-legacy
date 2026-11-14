@@ -4210,6 +4210,11 @@ export namespace people {
 
     export interface AthleteDataExportWire {
         generatedAt: string
+        /**
+         * Where the academy holds this data (ADR 0046): this cell's region id, e.g. `uae`.
+         */
+        dataRegion: string
+
         athlete: AthleteWire
         enrollments: {
             id: string
@@ -34258,6 +34263,10 @@ export namespace identity {
                 slug: string
                 logoUrl: string | null
                 brandColor: string
+                /**
+                 * The academy's home data region (ADR 0046): a registry id, e.g. `uae`.
+                 */
+                dataRegion?: string
             }
             personas: string[]
         }[]
@@ -35477,8 +35486,11 @@ export namespace notifications {
      * * academy plan's `managedMessagesPerMonth` per channel (row 20.40; `null` = unlimited).
      * *
      * * The owner's never-metered list (`isBillingExemptNotice` in the domain: every safeguarding kind,
-     * * the incident reports and the family's attendance / check-in notices) is never counted toward
-     * * `managedUsed` and never blocked: those texts go out even when the academy is over its limit.
+     * * the incident reports, the family's attendance / check-in notices and the three account security
+     * * notices) is never counted toward `managedUsed` and never blocked: those texts go out even when
+     * * the academy is over its limit. "Never blocked" and "never metered" are one rule on purpose: a
+     * * notice that is sent over the limit but still counted would push the academy's ordinary texts
+     * * out instead.
      * * Their SMS / WhatsApp words are always Academorix's fixed wording (`fixedTextWording`), so no
      * * academy copy can ride on them free of the allowance. WhatsApp never carries the child-safety
      * * kinds today (`TEXT_POLICY`), so for them its check is a backstop; the opted-in attendance /
@@ -35494,8 +35506,9 @@ export namespace notifications {
         used: number
 
         /**
-         * Managed sends this month on the never-metered list (safety, check-in): sent and billed by the
-         * provider, but not counted toward the allowance. `used + notCounted` matches the provider bill.
+         * Managed sends this month on the never-metered list (safety, check-in, account security): sent
+         * and billed by the provider, but not counted toward the allowance. `used + notCounted` matches
+         * the provider bill.
          */
         notCounted: number
 
@@ -38803,6 +38816,11 @@ export namespace support {
         planStatus: string | null
         trialEndsAt: string | null
         country: string | null
+        /**
+         * The academy's home data region (ADR 0046): a registry id, e.g. `uae`.
+         */
+        dataRegion: string
+
         createdAt: string
         /**
          * Whether the academy is live (out of setup mode); null when tenancy could not say. A
@@ -41056,6 +41074,13 @@ export namespace tenancy {
         language: string
         slug: string
         /**
+         * Where the academy's data is stored (ADR 0046): a region id. Optional — omitted means this
+         * cell's region. Any other region, or one that is not live, is refused
+         * (`tenancy_data_region_not_served`): a cell never stores another region's academy.
+         */
+        dataRegion?: string
+
+        /**
          * Optional ad attribution from the sign-up page; ignored without `advertising: true`.
          */
         attribution?: SignupAttribution
@@ -41899,6 +41924,18 @@ export namespace tenancy {
         gclid?: string
     }
 
+    export interface SignupDataRegionsWire {
+        /**
+         * This cell's region: the only one an academy created here can live in.
+         */
+        cellRegion: string
+
+        /**
+         * Show the "where should your data be stored?" choice (flag `tenancy.signup.regionPicker`).
+         */
+        pickerEnabled: boolean
+    }
+
     export interface SlugAvailabilityWire {
         slug: string
         available: boolean
@@ -42365,6 +42402,7 @@ export namespace tenancy {
             this.setSportTerminology = this.setSportTerminology.bind(this)
             this.setStaffPhoto = this.setStaffPhoto.bind(this)
             this.setTeamsSeason = this.setTeamsSeason.bind(this)
+            this.signupDataRegions = this.signupDataRegions.bind(this)
             this.staffAssignments = this.staffAssignments.bind(this)
             this.stageThemeDraft = this.stageThemeDraft.bind(this)
             this.startPolicyFromStarter = this.startPolicyFromStarter.bind(this)
@@ -43259,6 +43297,7 @@ export namespace tenancy {
             const body: Record<string, any> = {
                 attribution: params.attribution,
                 country:     params.country,
+                dataRegion:  params.dataRegion,
                 inviteCode:  params.inviteCode,
                 language:    params.language,
                 name:        params.name,
@@ -44352,6 +44391,17 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/teams/season`, JSON.stringify(body), {headers})
             return await resp.json() as SetTeamsSeasonResult
+        }
+
+        /**
+         * `GET /signup/data-regions` — what the sign-up form needs to offer a data region (ADR 0046):
+         * this cell's region and whether the choice is shown. The regions themselves (names, flags,
+         * live / coming soon) are the registry the console bundles; only `cellRegion` is selectable.
+         */
+        public async signupDataRegions(): Promise<SignupDataRegionsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/signup/data-regions`)
+            return await resp.json() as SignupDataRegionsWire
         }
 
         /**
@@ -45907,6 +45957,11 @@ export namespace contracts {
         name: string
         slug: string
         status: string
+        /**
+         * The academy's home data region (ADR 0046): a registry id, e.g. `uae`.
+         */
+        dataRegion: string
+
         currency: string
         activeAthletes: number
         overdueInvoices: number
@@ -45931,6 +45986,10 @@ export namespace contracts {
         businessTypeLabel: string
         status: string
         brandColor: string
+        /**
+         * The academy's home data region (ADR 0046): a registry id, e.g. `uae`.
+         */
+        dataRegion: string
     }
 
     export interface AccountWire {
@@ -46000,6 +46059,10 @@ export namespace contracts {
         businessTypeLabel: string
         status: string
         brandColor: string
+        /**
+         * The academy's home data region (ADR 0046): a registry id, e.g. `uae`.
+         */
+        dataRegion: string
     }
 
     /**
@@ -46149,6 +46212,10 @@ export namespace contracts {
             slug: string
             logoUrl: string | null
             brandColor: string
+            /**
+             * The academy's home data region (ADR 0046): a registry id, e.g. `uae`.
+             */
+            dataRegion?: string
         }
         personas: string[]
     }
@@ -46220,6 +46287,10 @@ export namespace contracts {
         brandColor: string
         reportingCurrency: string
         sports: TenantSportWire[]
+        /**
+         * The academy's home data region (ADR 0046): a registry id, e.g. `uae`. Read-only.
+         */
+        dataRegion: string
     }
 }
 

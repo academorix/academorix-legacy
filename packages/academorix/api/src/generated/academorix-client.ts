@@ -1095,6 +1095,7 @@ export const CONTRACT_METHODS = {
   signOffIncident: { part: "SafetyApi", service: "safety", endpoint: "PUT /safety/incidents/:incidentId/sign-off", encore: ["safety.signOffIncident"], idempotent: true, resource: null, sensitive: false },
   signOut: { part: "CoreApi", service: null, endpoint: null, encore: [], idempotent: false, resource: null, sensitive: false },
   signupAvailability: { part: "SignupApi", service: "identity", endpoint: "GET /signup/availability", encore: ["identity.signupAvailability"], idempotent: false, resource: null, sensitive: false },
+  signupDataRegions: { part: "SignupApi", service: "tenancy", endpoint: "GET /signup/data-regions", encore: ["tenancy.signupDataRegions"], idempotent: false, resource: null, sensitive: false },
   signupOutbox: { part: "SignupApi", service: "identity", endpoint: "GET /dev/signup-outbox", encore: ["identity.signupOutbox"], idempotent: false, resource: null, sensitive: false },
   signupStatus: { part: "SignupApi", service: "identity", endpoint: "POST /signup/status", encore: ["identity.signupStatus"], idempotent: false, resource: null, sensitive: false },
   siteEditor: { part: "MarketingApi", service: "marketing", endpoint: "GET /marketing/site", encore: ["marketing.siteEditor"], idempotent: false, resource: null, sensitive: false },

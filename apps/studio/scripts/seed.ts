@@ -103,7 +103,10 @@ const REPLACE_EN = new Set([
   // price points and regions (row 5.16); `siteSettings-en` gained their currency labels.
   // 2026-11-15 (owner pricing decisions D1–D29): Business 1,099, Enterprise from 3,299 with
   // 2,000 athletes, USD from the price book, extra-athlete prices, add-ons by plan, FAQ;
-  // page-ai's plan answer moved to footage hours (it is listed above).
+  // page-ai's plan answer moved to footage hours (it is listed above). Review round
+  // (2026-11-14): only live offers; priced-but-not-purchasable add-ons in a "Coming soon"
+  // pricingAddOns section; `siteSettings-en` labels.pricing.noOverage / upgradeInstead now read
+  // "coming soon" (siteSettings-en is listed above).
   "page-pricing",
   "solution-sports-academies",
   // 2026-09-29: "Guardian" for the role and legal acts, "Family" for people-facing places

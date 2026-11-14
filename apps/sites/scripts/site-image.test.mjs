@@ -1,0 +1,147 @@
+/**
+ * Website pictures served same-origin (content contract §2): the URL builder the components use,
+ * what the Worker route asks the API, whose redirect it follows, and the header rules of its
+ * answer (public caching only when the API says so; nothing of the visitor or the bucket leaks).
+ */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join, resolve } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import nextConfig from "../next.config.mjs";
+import {
+  AUDIENCE_HEADER,
+  MISS_HEADERS,
+  SITE_IMAGE_WIDTHS,
+  apiRequestHeaders,
+  followableLocation,
+  imageApiUrl,
+  imageResponseHeaders,
+  parseImageRequest,
+  siteImageSrc,
+  siteImageSrcSet,
+  siteImageWidth,
+} from "../lib/site-image.ts";
+
+const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
+const code = (src) => src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+const require = createRequire(import.meta.url);
+const KEY = "img_Ab3dEf6hIj9kLm0n";
+
+test("siteImageSrc: a same-origin path at the smallest width that covers the slot", () => {
+  assert.deepEqual([...SITE_IMAGE_WIDTHS], [480, 960, 1600]);
+  assert.equal(siteImageSrc(KEY, 320), `/~img/${KEY}?w=480`);
+  assert.equal(siteImageSrc(KEY, 480), `/~img/${KEY}?w=480`);
+  assert.equal(siteImageSrc(KEY, 720), `/~img/${KEY}?w=960`);
+  assert.equal(siteImageSrc(KEY, 2400), `/~img/${KEY}?w=1600`);
+  assert.equal(siteImageWidth(Number.NaN), 480);
+  assert.equal(
+    siteImageSrcSet(KEY),
+    `/~img/${KEY}?w=480 480w, /~img/${KEY}?w=960 960w, /~img/${KEY}?w=1600 1600w`,
+  );
+  assert.equal(siteImageSrcSet(KEY, 900), `/~img/${KEY}?w=480 480w, /~img/${KEY}?w=960 960w`);
+});
+
+test("the route asks the API only for a well-formed key and a served width", () => {
+  assert.deepEqual(parseImageRequest(KEY, "960"), { key: KEY, w: 960 });
+  assert.deepEqual(parseImageRequest("stf_abcdefgh12", "480"), { key: "stf_abcdefgh12", w: 480 });
+  for (const [k, w] of [
+    [KEY, "800"],
+    [KEY, "0960"],
+    [KEY, "960px"],
+    [KEY, null],
+    ["img_short", "960"],
+    ["../../etc/passwd", "960"],
+    ["img_Ab3dEf6h%2F..", "960"],
+    [undefined, "960"],
+  ])
+    assert.equal(parseImageRequest(k, w), null, `${k} ${w}`);
+  assert.equal(
+    imageApiUrl("https://api.example/", "elite.sites.academorix.com", KEY, 960),
+    `https://api.example/sites/image?host=elite.sites.academorix.com&key=${KEY}&w=960`,
+  );
+});
+
+test("the API gets the visitor's address only with the Worker's proof; nothing else of the visit", () => {
+  assert.deepEqual(apiRequestHeaders(" 203.0.113.9 ", "proof-value"), {
+    "X-Forwarded-For": "203.0.113.9",
+    "X-Academorix-Edge-Proof": "proof-value",
+  });
+  assert.deepEqual(apiRequestHeaders("203.0.113.9", undefined), {});
+  assert.deepEqual(apiRequestHeaders(null, "proof-value"), {});
+  const route = code(read("app", "site-image", "[key]", "route.ts"));
+  assert.equal(/cookie|authorization|credentials|referer|x-forwarded-host/i.test(route), false);
+  // The proof never follows a redirect: the API call is manual, the bucket call carries nothing.
+  assert.match(route, /redirect: "manual"/);
+  const bucket = route.slice(route.indexOf("await fetch(target"));
+  assert.equal(/headers:/.test(bucket.slice(0, bucket.indexOf("});"))), false);
+  assert.match(bucket, /redirect: "error"/);
+});
+
+test("only an https redirect (or the local API's own origin) is followed", () => {
+  const api = "https://api.academorix.com";
+  assert.ok(followableLocation("https://bucket.example/a/v/960?sig=1", api));
+  for (const bad of [
+    null,
+    "",
+    "/relative",
+    "http://bucket.example/a",
+    "javascript:alert(1)",
+    "file:///etc/passwd",
+    "https://user:pass@bucket.example/a",
+  ])
+    assert.equal(followableLocation(bad, api), null, String(bad));
+  // Local development: the dev API serves its own fixtures over http.
+  assert.ok(followableLocation("http://127.0.0.1:3161/~photos/a.webp", "http://127.0.0.1:3161"));
+  assert.equal(followableLocation("http://10.0.0.1/a", "http://127.0.0.1:3161"), null);
+});
+
+test("the answer: public CDN caching only when the API says so; type and length only", () => {
+  const pub = imageResponseHeaders("public", "image/webp", "48213");
+  assert.equal(pub.get("cache-control"), "public, max-age=300");
+  assert.equal(pub.get("content-type"), "image/webp");
+  assert.equal(pub.get("content-length"), "48213");
+  assert.equal(pub.get("x-content-type-options"), "nosniff");
+  assert.equal(pub.get("set-cookie"), null);
+  assert.equal(pub.get("etag"), null);
+  for (const audience of [null, "", "private", "PUBLIC "])
+    assert.equal(
+      imageResponseHeaders(audience, "image/webp", null).get("cache-control"),
+      "no-store",
+      String(audience),
+    );
+  // Not a picture, or absurdly large: not served.
+  assert.equal(imageResponseHeaders("public", "text/html", "10"), null);
+  assert.equal(imageResponseHeaders("public", "image/svg+xml", "10"), null);
+  assert.equal(imageResponseHeaders("public", null, "10"), null);
+  assert.equal(imageResponseHeaders("public", "image/webp", String(11 * 1024 * 1024)), null);
+  assert.equal(
+    imageResponseHeaders("public", "image/jpeg; charset=binary", "x").get("content-length"),
+    null,
+  );
+  assert.equal(AUDIENCE_HEADER, "x-site-image-audience");
+  assert.equal(MISS_HEADERS["Cache-Control"], "no-store");
+});
+
+test("the rewrite sends /~img/<key> to the picture route, after every other rule", async () => {
+  const { pathToRegexp, match, compile } = require("next/dist/compiled/path-to-regexp");
+  const { beforeFiles } = await nextConfig.rewrites();
+  const opts = { strict: true, sensitive: false, delimiter: "/" };
+  const rewritten = (path) => {
+    for (const rule of beforeFiles) {
+      if (!pathToRegexp(rule.source, [], opts).test(path)) continue;
+      const { params } = match(rule.source, { ...opts, decode: (x) => x })(path);
+      path = compile(rule.destination, { validate: false })(params);
+    }
+    return path;
+  };
+  assert.equal(rewritten(`/~img/${KEY}`), `/site-image/${KEY}`);
+  // The route's folder visited directly is an ordinary (missing) page; pages are unchanged.
+  assert.equal(rewritten(`/site-image/${KEY}`), `/_/site-image/${KEY}`);
+  assert.equal(rewritten("/about"), "/_/about");
+  assert.equal(rewritten("/about/~img/x"), "/_/about/~img/x");
+  assert.equal(beforeFiles.at(-1).destination, "/site-image/:key");
+});

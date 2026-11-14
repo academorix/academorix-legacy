@@ -40,6 +40,11 @@ const nextConfig = {
         // theme, id) rides along. Off (a 404) unless SITES_WIDGETS=on (lib/embed.ts).
         { source: "/_/~embed/:widget", destination: "/embed/_/:widget" },
         { source: "/:locale(en|ar|ru)/~embed/:widget", destination: "/embed/:locale/:widget" },
+        // Website pictures (content contract §2): `/~img/<key>?w=` goes to its own route
+        // (app/site-image), which asks the API and streams the picture same-origin. Last, for the
+        // same reason as the rules above: the catch-all has already turned `/~img/…` into
+        // `/_/~img/…`. Pages link it without a language prefix only; the width rides along.
+        { source: "/_/~img/:key", destination: "/site-image/:key" },
       ],
     };
   },

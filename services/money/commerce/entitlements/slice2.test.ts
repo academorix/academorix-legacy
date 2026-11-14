@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 
 import {
+  addDaysIso,
   addMonthsIso,
   firstCycle,
+  prorate,
   prorateFirstCycle,
   weeklyAllowanceUnits,
 } from "@academorix/domain";
@@ -14,8 +16,9 @@ import type { AttendanceRecordedV1 } from "../../../academy/attendance/events";
 import { GuardianLinkRow } from "../../../academy/people/entities";
 import { getOrm as peopleOrm } from "../../../academy/people/orm";
 import { buildTestWorld, draft } from "../../../academy/people/testing";
-import { idem } from "../../../lib/testing";
-import { runDunningFor } from "../internal";
+import { authAs, grant as grantOf, idem } from "../../../lib/testing";
+import { billMemberships, runDunningFor } from "../internal";
+import { moveSuspendAfterDays } from "../settings-move";
 import { dropCachedSettings } from "../settings";
 import { getOrm } from "../orm";
 import { makeWorld, type World } from "../test-world";
@@ -174,10 +177,54 @@ describe("item 5: weekly-frequency allowances", () => {
       start: startsOn,
       end: fc.periodEnd,
       allowedDays: [1, 3],
+      opening: true,
     }).units;
     const m = await start(w, p.id, p.name, startsOn);
     expect((await allowanceOf(w, m.athleteId))!.units).toBe(want);
     expect(m.firstCycle?.sessions).toBe(want);
+  });
+
+  it("review M3: at the renewal a week cut by the boundary is granted once, split by its allowed days", async () => {
+    const w = await makeWorld("s2wkrn");
+    const p = await plan(w, {
+      allowanceMode: "weekly_frequency",
+      sessionsPerWeek: 2,
+      allowedDays: [1, 3],
+      cycleAnchor: "calendar_month",
+    });
+    const startsOn = nextMonth(18);
+    const m = await start(w, p.id, p.name, startsOn);
+    await billMemberships(w.tenantId, m.nextBillOn!);
+    const grants = await sql<{ units: number; cycle_end: string }>(
+      w,
+      `SELECT units, cycle_end::text AS cycle_end FROM entitlement_grants
+        WHERE athlete_id = ? AND source = 'allowance' ORDER BY cycle_end`,
+      [fromPublicId("athlete", m.athleteId)],
+    );
+    expect(grants).toHaveLength(2);
+    const second = m.nextBillOn!;
+    const secondEnd = addDaysIso(addMonthsIso(second, 1), -1);
+    const first = weeklyAllowanceUnits({
+      perWeek: 2,
+      start: startsOn,
+      end: addDaysIso(second, -1),
+      allowedDays: [1, 3],
+      opening: true,
+    });
+    const renewal = weeklyAllowanceUnits({
+      perWeek: 2,
+      start: second,
+      end: secondEnd,
+      allowedDays: [1, 3],
+    });
+    expect(grants.map((g) => g.units)).toEqual([first.units, renewal.units]);
+    // The week across the boundary: the two cycles' shares add up to at most 2 (Mon + Wed).
+    const cut = first.weeks.at(-1)!;
+    if (cut.to < addDaysIso(cut.from, 6))
+      expect(cut.units + renewal.weeks[0]!.units).toBeLessThanOrEqual(2);
+    // Whole renewal month: never more than 2 a week for the weeks whose Monday it holds, plus the
+    // allowed days left in a cut first week.
+    expect(renewal.units).toBeLessThanOrEqual(2 * 5);
   });
 });
 
@@ -240,76 +287,178 @@ describe("item 10: one renewal grace for 'Pay by' and the suspension day", () =>
     ]);
     expect(s2!.status).toBe("paused");
   });
+
+  it("review M4: an old suspendAfterDays moves into the grace setting once; the form can't write it", async () => {
+    const w = await makeWorld("s2m4");
+    await settings.putValue(
+      {
+        idempotencyKey: idem(),
+        scope: "tenant",
+        key: "payments.dunning.policy",
+        value: { reminderDays: [0, 3], retryDays: [1], suspendAfterDays: 10, autopayNoticeDays: 3 },
+      },
+      { authData: w.owner },
+    );
+    expect(await moveSuspendAfterDays(w.tenantId)).toBe(1);
+    expect(await moveSuspendAfterDays(w.tenantId)).toBe(0); // once
+    dropCachedSettings(w.tenantId);
+    const read = () => commerce.commerceSettings({ authData: w.finance });
+    expect(await read()).toMatchObject({ graceDays: 10, dunning: { suspendAfterDays: 10 } });
+    // An older client still sending suspendAfterDays in the policy: dropped, the grace stays.
+    await commerce.updateCommerceSettings(
+      {
+        idempotencyKey: idem(),
+        patch: {
+          dunning: {
+            reminderDays: [0],
+            retryDays: [1],
+            autopayNoticeDays: 3,
+            suspendAfterDays: 30,
+          },
+        } as never,
+      },
+      { authData: w.owner },
+    );
+    dropCachedSettings(w.tenantId);
+    expect((await read()).graceDays).toBe(10);
+    // The one setting is written by name; a later move never overwrites it.
+    await commerce.updateCommerceSettings(
+      { idempotencyKey: idem(), patch: { graceDays: 5 } },
+      { authData: w.owner },
+    );
+    dropCachedSettings(w.tenantId);
+    expect(await moveSuspendAfterDays(w.tenantId)).toBe(0);
+    expect((await read()).graceDays).toBe(5);
+    expect(
+      (
+        await code(
+          commerce.updateCommerceSettings(
+            { idempotencyKey: idem(), patch: { graceDays: 61 } },
+            { authData: w.owner },
+          ),
+        )
+      ).code,
+    ).toBe("invalid_argument");
+  });
+});
+
+describe("review L1: an upgrade in a prorated first cycle", () => {
+  it("charges the difference for the days left as a share of the FULL cycle", async () => {
+    const w = await makeWorld("s2l1");
+    const terms = {
+      allowanceMode: "fixed_cycle",
+      sessionsPerCycle: 8,
+      cycleAnchor: "calendar_month",
+    };
+    const p = await plan(w, terms, 45_000);
+    const plus = await plan(w, terms, 60_000);
+    const m = await start(w, p.id, p.name, today());
+    await settings.putValue(
+      {
+        idempotencyKey: idem(),
+        scope: "tenant",
+        key: "memberships.upgrade.effective",
+        value: "immediate",
+      },
+      { authData: w.owner },
+    );
+    dropCachedSettings(w.tenantId);
+    await commerce.adminUpdateMembership(
+      { id: m.id, idempotencyKey: idem(), kind: "change_plan", planId: plus.id },
+      { authData: w.owner },
+    );
+    const monthStart = `${today().slice(0, 7)}-01`;
+    const want = prorate(15_000, monthStart, m.currentPeriodEnd, today());
+    const lines = await sql<{ lines: { unitMinor: number; description: string }[] }>(
+      w,
+      `SELECT lines FROM invoices WHERE membership_id = ? ORDER BY created_at`,
+      [fromPublicId("membership", m.id)],
+    );
+    const up = lines.map((r) => r.lines[0]!).find((l) => l.description.startsWith("Upgrade to"));
+    expect(up?.unitMinor).toBe(want);
+  });
 });
 
 describe("item 6: a free trial per programme, once per athlete", () => {
   it("grants the programme's trial sessions once, never charged; they fund a booking there", async () => {
-    const w = await makeWorld("s2trial");
+    const P = await buildTestWorld("s2trial");
     await settings.putValue(
       { idempotencyKey: idem(), scope: "tenant", key: "booking.funding", value: "entitlements" },
-      { authData: w.owner },
+      { authData: P.owner },
     );
     await settings.putValue(
       {
         idempotencyKey: idem(),
         scope: "tenant",
         key: "trial.sessions",
-        value: { default: 0, programmes: { [w.dubai.path]: 2 } },
+        value: { default: 0, programmes: { [P.teams.u10.scopePath]: 2 } },
       },
-      { authData: w.owner },
+      { authData: P.owner },
     );
-    const athlete = newPublicId("athlete");
-    const none = await code(
+    const created = await people.createAthlete(draft(P.teams.u10.id) as never, {
+      authData: P.frontDesk,
+    });
+    const guardianId = created.guardians[0]!.userId;
+    const athlete = created.athlete.id;
+    const grant = (programmePath: string, over: Record<string, unknown> = {}, as = P.frontDesk) =>
       commerce.grantTrial(
         {
           idempotencyKey: idem(),
           athleteId: athlete,
-          programmePath: w.riyadh.path,
-          payerUserId: w.family.userID,
+          programmePath,
+          payerUserId: guardianId,
+          ...over,
         },
-        { authData: w.frontDesk },
-      ),
-    );
+        { authData: as },
+      );
+    const none = await code(grant(P.teams.swim.scopePath));
     expect(none.code).toBe("failed_precondition");
     expect(none.message).toMatch(/no free trial/);
-    const g = await commerce.grantTrial(
-      {
-        idempotencyKey: idem(),
-        athleteId: athlete,
-        programmePath: w.dubai.path,
-        payerUserId: w.family.userID,
-      },
-      { authData: w.frontDesk },
+    // Review L4: an unknown child is not_found; a named payer must be the child's guardian.
+    expect(
+      (await code(grant(P.teams.u10.scopePath, { athleteId: newPublicId("athlete") }))).code,
+    ).toBe("not_found");
+    const notGuardian = await code(
+      grant(P.teams.u10.scopePath, { payerUserId: newPublicId("user") }),
     );
+    expect(notGuardian.code).toBe("failed_precondition");
+    expect(notGuardian.message).toMatch(/guardian of this child/);
+    // A desk with reach over the other branch only: the programme path is not theirs.
+    const marinaDesk = authAs({
+      tenantID: P.tenantId,
+      userID: newPublicId("user"),
+      name: "Marina Desk",
+      grants: [grantOf("front_desk", P.branch2.path)],
+    });
+    expect((await code(grant(P.teams.u10.scopePath, {}, marinaDesk))).code).toBe(
+      "permission_denied",
+    );
+    // …and naming a programme in its own branch doesn't reach a child of the other branch.
+    expect((await code(grant(P.teams.u10b.scopePath, {}, marinaDesk))).code).toBe("not_found");
+    const g = await grant(P.teams.u10.scopePath);
     expect(g.units).toBe(2);
-    const again = await code(
-      commerce.grantTrial(
-        {
-          idempotencyKey: idem(),
-          athleteId: athlete,
-          programmePath: w.dubai.path,
-          payerUserId: w.family.userID,
-        },
-        { authData: w.frontDesk },
-      ),
-    );
+    const again = await code(grant(P.teams.u10.scopePath));
     expect(again.message).toMatch(/already had the free trial/);
-    expect((await sql<{ n: string }>(w, `SELECT COUNT(*)::text AS n FROM orders`))[0]!.n).toBe("0");
+    const T2 = { tenantID: P.tenantId };
+    const orders = await withTenant(await getOrm(), T2, (em) =>
+      em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM orders`),
+    );
+    expect(orders[0]!.n).toBe("0");
     const startsAt = new Date(Date.now() + 72 * HOUR).toISOString();
     const f = await commerce.reserveFunding(
       {
         athleteId: athlete,
-        payerUserId: w.family.userID,
+        payerUserId: guardianId,
         bookingId: newPublicId("sessionBooking"),
         session: {
           sessionId: newPublicId("event"),
           kind: "training",
-          scopePath: `${w.dubai.path}`,
+          scopePath: P.teams.u10.scopePath,
           startsAt,
           date: startsAt.slice(0, 10),
         },
       },
-      { authData: w.family },
+      { authData: P.guardianAuth(guardianId) },
     );
     expect(f).toMatchObject({ source: "trial", units: 1 });
   });
@@ -360,7 +509,12 @@ const ask = (w: World, athleteId = newPublicId("athlete")): FundingQuoteRequest 
   };
 };
 
-async function linkGuardian(w: World, athleteId: string, userId: string) {
+async function linkGuardian(
+  w: World,
+  athleteId: string,
+  userId: string,
+  status: "active" | "pending_claim" | "suspended" = "active",
+) {
   await withTenant(await peopleOrm(), { tenantID: w.tenantId }, async (em) => {
     em.create(GuardianLinkRow, {
       tenantId: w.tenantId as never,
@@ -374,7 +528,7 @@ async function linkGuardian(w: World, athleteId: string, userId: string) {
       custodyNote: null,
       canPickUp: true,
       communication: {} as never,
-      status: "active",
+      status,
       createdAt: new Date(),
       updatedAt: new Date(),
     });
@@ -479,6 +633,124 @@ describe("item 7: the desk books pay as you go for a family or a visitor", () =>
       ),
     );
     expect(r.code).toBe("permission_denied");
+  });
+
+  it("review H1: staff can't name a payer outside desk pay as you go, even a real guardian", async () => {
+    const w = await paygAcademy("s2h1", { paygMode: "online" });
+    const athlete = newPublicId("athlete");
+    await linkGuardian(w, athlete, w.family.userID);
+    const req = { ...ask(w, athlete), payerUserId: w.family.userID };
+    const reserved = await code(
+      commerce.reserveFunding(
+        { ...req, bookingId: newPublicId("sessionBooking") },
+        { authData: w.frontDesk },
+      ),
+    );
+    expect(reserved.code).toBe("permission_denied");
+    expect(reserved.message).toMatch(/Only the family books as the payer/);
+    expect((await code(commerce.quoteFunding(req, { authData: w.frontDesk }))).code).toBe(
+      "permission_denied",
+    );
+    // Nobody was invoiced, nothing was held.
+    expect((await sql<{ n: string }>(w, `SELECT COUNT(*)::text AS n FROM orders`))[0]!.n).toBe("0");
+    expect(
+      (await sql<{ n: string }>(w, `SELECT COUNT(*)::text AS n FROM booking_fundings`))[0]!.n,
+    ).toBe("0");
+    // The family books as itself; the desk names the guardian only with desk collection.
+    const desk = await commerce.reserveFunding(
+      { ...req, paygCollect: "arrival", bookingId: newPublicId("sessionBooking") },
+      { authData: w.frontDesk },
+    );
+    expect(desk.source).toBe("payg");
+  });
+
+  it("review M1: a suspended guardian link can't be the payer; a pending one can", async () => {
+    const w = await paygAcademy("s2m1", { paygMode: "online" });
+    const suspended = newPublicId("athlete");
+    await linkGuardian(w, suspended, w.family.userID, "suspended");
+    const refused = await code(
+      commerce.reserveFunding(
+        {
+          ...ask(w, suspended),
+          paygCollect: "arrival",
+          payerUserId: w.family.userID,
+          bookingId: newPublicId("sessionBooking"),
+        },
+        { authData: w.frontDesk },
+      ),
+    );
+    expect(refused.code).toBe("failed_precondition");
+    expect(refused.message).toMatch(/guardian of this child/);
+    const pending = newPublicId("athlete");
+    await linkGuardian(w, pending, w.family.userID, "pending_claim");
+    const f = await commerce.reserveFunding(
+      {
+        ...ask(w, pending),
+        paygCollect: "arrival",
+        payerUserId: w.family.userID,
+        bookingId: newPublicId("sessionBooking"),
+      },
+      { authData: w.frontDesk },
+    );
+    expect(f.source).toBe("payg");
+  });
+
+  it("review M2: a walk-in visitor's in-time cancel is refunded the way they paid, never to the walk-in wallet", async () => {
+    const w = await paygAcademy("s2m2", { paygMode: "online" });
+    const booking = newPublicId("sessionBooking");
+    const f = await commerce.reserveFunding(
+      { ...ask(w), paygCollect: "desk", bookingId: booking },
+      { authData: w.frontDesk },
+    );
+    await commerce.confirmFunding({ bookingId: booking }, { authData: w.frontDesk });
+    await commerce.recordInvoicePayment(
+      {
+        id: f.invoiceToCollect!.invoiceId,
+        idempotencyKey: idem(),
+        method: "cash",
+        amountMinor: 10_500,
+        reference: "DESK-M2",
+      },
+      { authData: w.finance },
+    );
+    // Three days ahead: well before the cancellation deadline.
+    const out = await commerce.releaseFunding({ bookingId: booking }, { authData: w.frontDesk });
+    expect(out.status).toBe("released");
+    const refunds = await sql<{ destination: string; status: string; amount_minor: string }>(
+      w,
+      `SELECT destination, status, amount_minor::text AS amount_minor FROM refunds`,
+    );
+    expect(refunds).toEqual([
+      { destination: "cash", status: "pending_approval", amount_minor: "10500" },
+    ]);
+    // No credit note, no wallet credit: nothing was processed yet.
+    expect(
+      (await sql<{ n: string }>(w, `SELECT COUNT(*)::text AS n FROM credit_notes`))[0]!.n,
+    ).toBe("0");
+    const alerts = await sql<{ kind: string; amount_minor: string }>(
+      w,
+      `SELECT kind, amount_minor::text AS amount_minor FROM finance_alerts`,
+    );
+    expect(alerts).toEqual([{ kind: "walk_in_refund_due", amount_minor: "10500" }]);
+  });
+
+  it("review M6: 'collect now' at the desk while the academy is paused: refused, no invoice", async () => {
+    const w = await paygAcademy("s2m6", { paygMode: "online" });
+    await tenancy.setAcademyPlan({ plan: "pro", status: "trialing" }, { authData: w.owner });
+    await tenancy.devExpireTrial({ authData: w.owner });
+    expect(await tenancy.planState({ tenantId: w.tenantId })).toMatchObject({ readOnly: true });
+    const r = await code(
+      commerce.reserveFunding(
+        { ...ask(w), paygCollect: "desk", bookingId: newPublicId("sessionBooking") },
+        { authData: w.frontDesk },
+      ),
+    );
+    expect(r.code).toBe("failed_precondition");
+    expect((await sql<{ n: string }>(w, `SELECT COUNT(*)::text AS n FROM orders`))[0]!.n).toBe("0");
+    expect((await sql<{ n: string }>(w, `SELECT COUNT(*)::text AS n FROM invoices`))[0]!.n).toBe(
+      "0",
+    );
+    await tenancy.setAcademyPlan({ plan: "pro" }, { authData: w.owner });
   });
 });
 

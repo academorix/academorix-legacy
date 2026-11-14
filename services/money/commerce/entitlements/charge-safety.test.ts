@@ -1234,18 +1234,54 @@ describe("S2: an unpaid online booking near or at its session", () => {
     const req = ask(w);
     const booking = newPublicId("sessionBooking");
     await commerce.reserveFunding({ ...req, bookingId: booking }, { authData: w.family });
-    await onAttendanceRecorded(
-      mark(w, { session: req.session.sessionId, athlete: req.athleteId }, "present", 1),
-    );
+    const b = { session: req.session.sessionId, athlete: req.athleteId };
+    const m1 = mark(w, b, "present", 1);
+    await onAttendanceRecorded(m1);
     expect(await fundingStatus(w, booking)).toBe("held");
     // Inside the hold nobody is told yet (second review 1).
     expect(await exceptionsOf(w, booking)).toEqual([]);
     expect(live(await charges(w, paygKey(booking)))).toHaveLength(1); // the booking's own unpaid invoice
-    // The hold's end releases it, and the mark that waited on it goes to staff.
-    await expireHolds(w.tenantId, new Date(Date.now() + 11 * 60_000));
-    expect(await fundingStatus(w, booking)).toBe("expired");
+    const releases = async () =>
+      (
+        await sql<{ n: number }>(
+          w,
+          `SELECT COUNT(*)::int AS n FROM event_outbox WHERE topic = 'session-booking-release'
+              AND payload->>'bookingId' = ?`,
+          [booking],
+        )
+      )[0]!.n;
+    // Review M5: the hold ends with the child on the register (present): the seat and the invoice
+    // stay, staff see payment_pending and take the payment at the desk.
+    const end = Date.now() + 11 * 60_000;
+    expect(await expireHolds(w.tenantId, new Date(end))).toBe(0);
+    expect(await fundingStatus(w, booking)).toBe("held");
     const [ex] = await exceptionsOf(w, booking);
-    expect(ex).toMatchObject({ kind: "payment_pending", status: "open" });
+    expect(ex).toMatchObject({ kind: "payment_pending", status: "open", occurrences: 1 });
+    expect(live(await charges(w, paygKey(booking)))).toHaveLength(1);
+    expect(await releases()).toBe(0);
+    // The next sweeps leave it alone (no second count, no release).
+    expect(await expireHolds(w.tenantId, new Date(end + 60_000))).toBe(0);
+    expect((await exceptionsOf(w, booking))[0]!.occurrences).toBe(1);
+    expect(await releases()).toBe(0);
+    // Corrected to absent: the next sweep expires the hold as before — invoice voided, seat back.
+    await onAttendanceCorrected(correction(w, b, m1, "absent"));
+    expect(await expireHolds(w.tenantId, new Date(end + 120_000))).toBe(1);
+    expect(await fundingStatus(w, booking)).toBe("expired");
+    expect(live(await charges(w, paygKey(booking)))).toHaveLength(0);
+    expect(await releases()).toBe(1);
+  });
+
+  it("review M5: a late mark at the hold's end keeps the seat too", async () => {
+    const { w } = await academy("m5late", { paygMode: "online" });
+    const req = ask(w);
+    const booking = newPublicId("sessionBooking");
+    await commerce.reserveFunding({ ...req, bookingId: booking }, { authData: w.family });
+    await onAttendanceRecorded(
+      mark(w, { session: req.session.sessionId, athlete: req.athleteId }, "late", 1),
+    );
+    expect(await expireHolds(w.tenantId, new Date(Date.now() + 11 * 60_000))).toBe(0);
+    expect(await fundingStatus(w, booking)).toBe("held");
+    expect((await exceptionsOf(w, booking))[0]).toMatchObject({ kind: "payment_pending" });
   });
 });
 
@@ -1614,6 +1650,38 @@ describe("second review 1: a mark taken while the payment hold runs waits for th
       resolved_by: null,
       reason: "Paid in the app",
     });
+    // Review L6: the system's close is in the audit trail.
+    const audits = await sql<{ n: number }>(
+      w,
+      `SELECT COUNT(*)::int AS n FROM event_outbox WHERE topic = 'audit-recorded'
+          AND payload->>'action' = 'entitlement_exception.resolved'
+          AND payload->>'reason' = 'Paid in the app'`,
+    );
+    expect(audits[0]!.n).toBe(1);
+  });
+
+  it("review L6: an excused mark paid late becomes an unresolved reservation, audited as raised", async () => {
+    const { w } = await academy("l6unres", { paygMode: "online", excused: "release" });
+    const req = ask(w);
+    const booking = newPublicId("sessionBooking");
+    const held = await commerce.reserveFunding(
+      { ...req, bookingId: booking },
+      { authData: w.family },
+    );
+    await onAttendanceRecorded(
+      mark(w, { session: req.session.sessionId, athlete: req.athleteId }, "excused", 1),
+    );
+    await payCash(w, held.paymentDue!.invoiceId, held.paymentDue!.amountMinor);
+    expect(
+      (await exceptionsOf(w, booking)).filter((x) => x.kind === "unresolved_reservation"),
+    ).toHaveLength(1);
+    const audits = await sql<{ n: number }>(
+      w,
+      `SELECT COUNT(*)::int AS n FROM event_outbox WHERE topic = 'audit-recorded'
+          AND payload->>'action' = 'entitlement_exception.raised'
+          AND payload->>'reason' = 'Paid after the register marked the session'`,
+    );
+    expect(audits[0]!.n).toBe(1);
   });
 });
 

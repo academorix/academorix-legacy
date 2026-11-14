@@ -178,7 +178,11 @@ describe("E.35 promotions on pay-as-you-go bookings", () => {
       { authData: W.owner },
     );
     const s = session(3);
-    const kit = await commerce.quoteFunding(ask(s, "KITONLY"), { authData: W.family2 });
+    // The family quotes as its own payer (review H1: nobody names another payer).
+    const kit = await commerce.quoteFunding(
+      { ...ask(s, "KITONLY"), payerUserId: W.family2.userID },
+      { authData: W.family2 },
+    );
     expect(kit).toMatchObject({ amountMinor: 10_000 });
     expect(kit.promotionMessage).not.toBeNull();
 

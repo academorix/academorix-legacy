@@ -309,3 +309,45 @@ describe("item 7: the desk books a visiting child, paid on the spot", () => {
     expect(inv[0]!.status).toBe("paid");
   });
 });
+
+describe("review H1: the desk can't name a payer outside desk pay as you go", () => {
+  it("a desk booking naming another family as payer without desk collection: that family is never the payer", async () => {
+    await put("booking.funding", "entitlements");
+    const session = await bookableSession(12);
+    const stranger = w.otherGuardian.userID;
+    const athleteId = w.u10.athletes[0]!;
+    // Counted against what the other family already had from its own bookings in this world.
+    const counts = async () =>
+      (
+        await withTenant(await commerceOrm(), { tenantID: w.tenantId }, (em) =>
+          Promise.all([
+            em.execute<{ n: number }[]>(
+              `SELECT COUNT(*)::int AS n FROM booking_fundings WHERE tenant_id = ${T} AND payer_user_id = ?`,
+              [fromPublicId("user", stranger)],
+            ),
+            em.execute<{ n: number }[]>(
+              `SELECT COUNT(*)::int AS n FROM invoices WHERE tenant_id = ${T} AND payer_user_id = ?`,
+              [fromPublicId("user", stranger)],
+            ),
+          ]),
+        )
+      ).map((r) => r[0]!.n);
+    const before = await counts();
+    const outcome = await code(
+      scheduling.bookSession(
+        {
+          idempotencyKey: idem(),
+          id: session,
+          athleteId,
+          paygAuthorized: true,
+          payerUserId: stranger,
+        },
+        { authData: w.owner },
+      ),
+    );
+    // Without a payer the desk booking has nothing to fund it here (no units): refused. Either
+    // way, nobody was made payer and nobody was invoiced.
+    expect(["ok", "failed_precondition"]).toContain(outcome);
+    expect(await counts()).toEqual(before);
+  });
+});

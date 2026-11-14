@@ -383,6 +383,20 @@ describe("athlete snapshots are ordered by sourceSeq", () => {
     expect(await stateOf(p.id)).toBe("held");
   });
 
+  it("a legacy row (no seq) holding a newer withdrawal by clock: a late versioned older grant stays withdrawn", async () => {
+    const child = newPublicId("athlete");
+    await setFacts(W, child, { photoConsent: true, firstName: "KidS3" });
+    // An older people instance's withdrawal: unversioned, stamped now.
+    await onAthleteUpdated(msgFor(child, false, undefined));
+    expect(await factOf(child)).toMatchObject({ photoConsent: false, sourceSeq: null });
+    // A versioned grant that is older by the clock arrives late.
+    await onAthleteUpdated(msgFor(child, true, 3, 60_000));
+    expect(await factOf(child)).toMatchObject({ photoConsent: false, sourceSeq: null });
+    // A versioned withdrawal always applies, and stores its seq.
+    await onAthleteUpdated(msgFor(child, false, 4, 60_000));
+    expect(await factOf(child)).toMatchObject({ photoConsent: false, sourceSeq: 4 });
+  });
+
   it("a grant, then an older withdrawal: consent stays on and nothing is held", async () => {
     const child = newPublicId("athlete");
     await setFacts(W, child, { photoConsent: true, firstName: "KidS2" });

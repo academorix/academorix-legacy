@@ -152,8 +152,15 @@ export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync):
     }
   }
   // X15: an older message arriving last must not undo a newer one (it once wiped selfUserId).
-  // A versioned message is ordered by its seq alone; the wall clock may not veto it.
-  else if (row && x.seq === undefined && isStaleAthleteFact(row.factsAt, x.at)) return false;
+  // A row with no seq yet may hold a newer state written by an older people instance (clock
+  // only): an unversioned message obeys the clock; a versioned one does too when it would GRANT
+  // photo consent (a withdrawal always applies). Once a seq is stored the seq alone orders.
+  else if (
+    row &&
+    isStaleAthleteFact(row.factsAt, x.at) &&
+    (x.seq === undefined || x.photoConsent !== false)
+  )
+    return false;
   if (row) {
     if (x.seq !== undefined) row.sourceSeq = x.seq;
     if (x.at) row.factsAt = x.at;

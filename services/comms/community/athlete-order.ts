@@ -15,10 +15,17 @@ export function factsMode(
   cur: { sourceSeq?: number | null; updatedAt: Date } | null,
   seq: number | undefined,
   at: Date,
+  /** Whether the snapshot says photo consent is on (a grant). */
+  grants: boolean,
 ): FactsMode {
   if (!cur) return "full";
   if (seq !== undefined) {
-    if (cur.sourceSeq == null || seq > cur.sourceSeq) return "full";
+    if (cur.sourceSeq == null) {
+      // No seq stored yet: the row may hold a newer state an older people instance wrote (clock
+      // only). A versioned GRANT must also pass the clock rule; a withdrawal always applies.
+      return grants && cur.updatedAt > at ? "none" : "full";
+    }
+    if (seq > cur.sourceSeq) return "full";
     return seq === cur.sourceSeq ? "withdraw" : "none";
   }
   // Unversioned (an older people instance, a legacy read): the old clock rule.

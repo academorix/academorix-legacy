@@ -107,6 +107,44 @@ describe("development ← people.athlete-updated", () => {
     expect(await read()).toMatchObject({ photoConsent: false });
   });
 
+  it("M2: a legacy row holding a newer withdrawal (clock) isn't undone by a late versioned older grant", async () => {
+    const tenantId = newPublicId("tenant");
+    const athleteId = newPublicId("athlete");
+    const base = {
+      version: 1 as const,
+      dedupeKey: "m2",
+      tenantId,
+      athleteId,
+      scopePath: "root",
+      firstName: "Mira",
+      lastName: "S",
+      dateOfBirth: "2014-02-02",
+      gender: "female",
+      photoConsent: true,
+      selfUserId: null,
+      status: "active",
+      occurredAt: new Date(Date.now() - 3_600_000).toISOString(),
+    };
+    const read = async () =>
+      withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+        em.findOneOrFail(DevAthleteRow, { id: athleteId as never }),
+      );
+    await onAthleteUpdated(base); // unversioned grant
+    // An old instance applied a newer withdrawal without a seq (clock only).
+    await onAthleteUpdated({ ...base, photoConsent: false, occurredAt: new Date().toISOString() });
+    expect(await read()).toMatchObject({ photoConsent: false, sourceSeq: null });
+    // A versioned grant that is older by the clock arrives late: it stays withdrawn.
+    await onAthleteUpdated({ ...base, sourceSeq: 3 });
+    expect(await read()).toMatchObject({ photoConsent: false, sourceSeq: null });
+    // A newer-by-clock versioned grant applies.
+    await onAthleteUpdated({
+      ...base,
+      sourceSeq: 4,
+      occurredAt: new Date(Date.now() + 1000).toISOString(),
+    });
+    expect(await read()).toMatchObject({ photoConsent: true, sourceSeq: 4 });
+  });
+
   it("H3: a versioned withdrawal isn't vetoed by a later-stamped unversioned grant on a NULL-seq row", async () => {
     const tenantId = newPublicId("tenant");
     const athleteId = newPublicId("athlete");

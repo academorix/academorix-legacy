@@ -333,6 +333,9 @@ export const athleteSummaries = api(
     }),
 );
 
+/** At most this many athletes per answer. */
+const ATHLETE_FACTS_LIMIT = 5000;
+
 export interface AthleteFactWire {
   athleteId: string;
   scopePath: string;
@@ -368,16 +371,21 @@ export const athleteFacts = api(
     guard(async () => {
       const a = tenantCaller();
       return withTenant(await getOrm(), a, async (em) => {
-        // The versions first (see `factsSeq`), then the data.
+        // The versions first (see `factsSeq`), then exactly those athletes' data: one id set for
+        // both reads, so no athlete can be missing a version however many there are.
+        const versions = (await em.execute(
+          `SELECT id, facts_seq::text AS s FROM athletes ORDER BY id LIMIT ${ATHLETE_FACTS_LIMIT}`,
+        )) as { id: string; s: string }[];
         const seqs = new Map(
-          (
-            (await em.execute(`SELECT id, facts_seq::text AS s FROM athletes LIMIT 5000`)) as {
-              id: string;
-              s: string;
-            }[]
-          ).map((r) => [toPublicId("athlete", r.id) as string, Number(r.s)]),
+          versions.map((r) => [toPublicId("athlete", r.id) as string, Number(r.s)]),
         );
-        const rows = await em.find(AthleteRow, {}, { filters: { scope: false }, limit: 5000 });
+        const rows = versions.length
+          ? await em.find(
+              AthleteRow,
+              { id: { $in: [...seqs.keys()] as never[] } },
+              { filters: { scope: false } },
+            )
+          : [];
         const links = rows.length
           ? await em.find(GuardianLinkRow, {
               athleteId: { $in: rows.map((x) => x.id) as never[] },
@@ -407,7 +415,11 @@ export const athleteFacts = api(
           enrolmentsOf.set(e.athleteId as string, list);
         }
         return {
-          athletes: rows.map((x) => {
+          athletes: rows.flatMap((x) => {
+            // No version known for it (cannot happen: the ids come from the version read): left
+            // out, never given a made-up number a reader could order by.
+            const factsSeq = seqs.get(x.id);
+            if (factsSeq === undefined) return [];
             const said = byAthlete.get(x.id) ?? [];
             return {
               athleteId: x.id,
@@ -419,8 +431,7 @@ export const athleteFacts = api(
               selfUserId: (x.userId as string | null) ?? null,
               status: x.status,
               updatedAt: x.updatedAt.toISOString(),
-              // Created after the versions were read: 0, so its own event (seq >= 1) applies.
-              factsSeq: seqs.get(x.id) ?? 0,
+              factsSeq,
               teamPaths: [...(teamsOf.get(x.id) ?? [])],
               enrolments: enrolmentsOf.get(x.id) ?? [],
             };

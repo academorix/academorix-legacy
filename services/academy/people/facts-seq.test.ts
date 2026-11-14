@@ -307,6 +307,22 @@ describe("owed snapshots after a commit whose publish never ran", () => {
   });
 });
 
+describe("people.athleteFacts versions", () => {
+  it("returns, for every athlete, the very facts_seq the database holds (one id set for both reads)", async () => {
+    await child();
+    const out = await people.athleteFacts({ authData: W.owner });
+    const rows = (await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute(`SELECT id, facts_seq::text AS s FROM athletes`),
+    )) as { id: string; s: string }[];
+    expect(out.athletes.length).toBe(rows.length);
+    const db = new Map(rows.map((r) => [r.id, Number(r.s)]));
+    for (const x of out.athletes) {
+      expect(x.factsSeq).toBeGreaterThan(0);
+      expect(x.factsSeq).toBe(db.get(fromPublicId("athlete", x.athleteId)));
+    }
+  });
+});
+
 describe("lock order and deadlock retry", () => {
   it("writers locking the same athletes in opposite orders don't deadlock", async () => {
     const a = (await child()).athlete.id;

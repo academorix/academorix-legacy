@@ -306,7 +306,7 @@ async function syncFactsOnce(em: Em, a: Caller): Promise<boolean> {
     // Ordered by people's seq like an event (athlete-order.ts): a copy of an older state never
     // replaces a newer one, an equal one only withdraws, and the seq is stored so a late older
     // `athlete-updated` can't turn consent on over a copied row.
-    const mode = factsMode(cur ?? null, x.factsSeq, at);
+    const mode = factsMode(cur ?? null, x.factsSeq, at, x.photoConsent);
     if (cur && mode === "none") continue;
     // A row an unversioned event wrote after people's read stays (the old clock rule).
     if (cur && cur.sourceSeq == null && cur.updatedAt >= at) continue;

@@ -145,7 +145,7 @@ async function applyAthleteFacts(msg: AthleteFactsUpdate): Promise<{ held: numbe
     ]);
     const cur = await em.findOne(AthleteFactRow, { athleteId: msg.athleteId as never });
     const stored = cur?.sourceSeq ?? null;
-    const mode = factsMode(cur, msg.sourceSeq, at);
+    const mode = factsMode(cur, msg.sourceSeq, at, msg.photoConsent);
     noFacts = cur === null;
     if (cur && mode !== "full") {
       if (mode === "withdraw" && !msg.photoConsent && cur.photoConsent) {

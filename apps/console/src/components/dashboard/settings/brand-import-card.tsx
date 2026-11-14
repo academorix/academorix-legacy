@@ -1,6 +1,5 @@
 import {
   isApiError,
-  newIdempotencyKey,
   type BrandImportProposalWire,
   type TenantThemeInputWire,
 } from "@academorix/api";
@@ -67,7 +66,7 @@ export function BrandImportCard({
     const w = cleanWebsite(website);
     if (!w) return;
     preview.mutate(
-      { website: w, idempotencyKey: newIdempotencyKey() },
+      { website: w },
       {
         onSuccess: (p) => {
           setProposal(p);
@@ -84,8 +83,7 @@ export function BrandImportCard({
   /** The server copies the website's logo into the academy's files; null when it couldn't. */
   const copiedLogo = async (domain: string): Promise<string | null> => {
     try {
-      return (await copyLogo.mutateAsync({ website: domain, idempotencyKey: newIdempotencyKey() }))
-        .fileId;
+      return (await copyLogo.mutateAsync({ website: domain })).fileId;
     } catch {
       return null;
     }

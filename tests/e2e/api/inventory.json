@@ -216568,7 +216568,7 @@
      "reference"
     ]
    },
-   "source": "services/care/safety/coach.ts:1183"
+   "source": "services/care/safety/coach.ts:1185"
   },
   {
    "service": "safety",
@@ -217533,7 +217533,7 @@
      "rosters"
     ]
    },
-   "source": "services/care/safety/coach.ts:288"
+   "source": "services/care/safety/coach.ts:290"
   },
   {
    "service": "safety",
@@ -218019,7 +218019,7 @@
      "rows"
     ]
    },
-   "source": "services/care/safety/console.ts:892"
+   "source": "services/care/safety/console.ts:896"
   },
   {
    "service": "safety",
@@ -218439,7 +218439,7 @@
     ],
     "name": "ConsentReportWire"
    },
-   "source": "services/care/safety/console.ts:852"
+   "source": "services/care/safety/console.ts:856"
   },
   {
    "service": "safety",
@@ -218689,7 +218689,7 @@
      "incidents"
     ]
    },
-   "source": "services/care/safety/console.ts:936"
+   "source": "services/care/safety/console.ts:940"
   },
   {
    "service": "safety",
@@ -218847,7 +218847,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/care/safety/console.ts:717"
+   "source": "services/care/safety/console.ts:721"
   },
   {
    "service": "safety",
@@ -219113,7 +219113,7 @@
      "teamName"
     ]
    },
-   "source": "services/care/safety/coach.ts:322"
+   "source": "services/care/safety/coach.ts:324"
   },
   {
    "service": "safety",
@@ -219206,7 +219206,7 @@
     ],
     "name": "ConcernReceiptWire"
    },
-   "source": "services/care/safety/coach.ts:1059"
+   "source": "services/care/safety/coach.ts:1061"
   },
   {
    "service": "safety",
@@ -219998,7 +219998,7 @@
     ],
     "name": "CredentialBoardWire"
    },
-   "source": "services/care/safety/console.ts:470"
+   "source": "services/care/safety/console.ts:474"
   },
   {
    "service": "safety",
@@ -220151,7 +220151,7 @@
     ],
     "name": "CredentialRowWire"
    },
-   "source": "services/care/safety/console.ts:497"
+   "source": "services/care/safety/console.ts:501"
   },
   {
    "service": "safety",
@@ -220469,7 +220469,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1462"
+   "source": "services/care/safety/console.ts:1485"
   },
   {
    "service": "safety",
@@ -220787,7 +220787,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1372"
+   "source": "services/care/safety/console.ts:1395"
   },
   {
    "service": "safety",
@@ -221105,7 +221105,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1340"
+   "source": "services/care/safety/console.ts:1363"
   },
   {
    "service": "safety",
@@ -221414,7 +221414,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/coach.ts:1280"
+   "source": "services/care/safety/coach.ts:1282"
   },
   {
    "service": "safety",
@@ -221707,7 +221707,7 @@
      "broadcasts"
     ]
    },
-   "source": "services/care/safety/console.ts:1168"
+   "source": "services/care/safety/console.ts:1180"
   },
   {
    "service": "safety",
@@ -222062,7 +222062,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1225"
+   "source": "services/care/safety/console.ts:1248"
   },
   {
    "service": "safety",
@@ -222137,7 +222137,7 @@
      "candidates"
     ]
    },
-   "source": "services/care/safety/console.ts:1096"
+   "source": "services/care/safety/console.ts:1100"
   },
   {
    "service": "safety",
@@ -222914,7 +222914,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/console.ts:969"
+   "source": "services/care/safety/console.ts:973"
   },
   {
    "service": "safety",
@@ -223174,7 +223174,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/coach.ts:997"
+   "source": "services/care/safety/coach.ts:999"
   },
   {
    "service": "safety",
@@ -224066,7 +224066,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/coach.ts:846"
+   "source": "services/care/safety/coach.ts:848"
   },
   {
    "service": "safety",
@@ -225035,7 +225035,7 @@
     ],
     "name": "VerifyPickupResultWire"
    },
-   "source": "services/care/safety/coach.ts:605"
+   "source": "services/care/safety/coach.ts:607"
   },
   {
    "service": "safety",
@@ -225091,7 +225091,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/console.ts:285"
+   "source": "services/care/safety/console.ts:289"
   },
   {
    "service": "safety",
@@ -225312,7 +225312,7 @@
     ],
     "name": "SafeguardingCaseDetailWire"
    },
-   "source": "services/care/safety/console.ts:325"
+   "source": "services/care/safety/console.ts:329"
   },
   {
    "service": "safety",
@@ -225475,7 +225475,7 @@
     ],
     "name": "SafeguardingCaseDetailWire"
    },
-   "source": "services/care/safety/console.ts:223"
+   "source": "services/care/safety/console.ts:227"
   },
   {
    "service": "safety",
@@ -225633,7 +225633,7 @@
     ],
     "name": "SafeguardingQueueWire"
    },
-   "source": "services/care/safety/console.ts:163"
+   "source": "services/care/safety/console.ts:167"
   },
   {
    "service": "safety",
@@ -225689,7 +225689,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/coach.ts:371"
+   "source": "services/care/safety/coach.ts:373"
   },
   {
    "service": "safety",
@@ -226113,7 +226113,7 @@
     ],
     "name": "SessionSafetyWire"
    },
-   "source": "services/care/safety/coach.ts:466"
+   "source": "services/care/safety/coach.ts:468"
   },
   {
    "service": "safety",
@@ -226489,7 +226489,7 @@
     ],
     "name": "SessionSafetyWire"
    },
-   "source": "services/care/safety/coach.ts:265"
+   "source": "services/care/safety/coach.ts:267"
   },
   {
    "service": "safety",
@@ -226793,7 +226793,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/console.ts:679"
+   "source": "services/care/safety/console.ts:683"
   },
   {
    "service": "safety",
@@ -227087,7 +227087,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/console.ts:637"
+   "source": "services/care/safety/console.ts:641"
   },
   {
    "service": "safety",
@@ -227392,7 +227392,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/console.ts:602"
+   "source": "services/care/safety/console.ts:606"
   },
   {
    "service": "safety",
@@ -227649,7 +227649,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/console.ts:592"
+   "source": "services/care/safety/console.ts:596"
   },
   {
    "service": "safety",
@@ -230917,7 +230917,7 @@
      "breaks"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:813"
+   "source": "services/academy/scheduling/internal.ts:821"
   },
   {
    "service": "scheduling",
@@ -231652,7 +231652,7 @@
      "labels"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:1064"
+   "source": "services/academy/scheduling/internal.ts:1072"
   },
   {
    "service": "scheduling",
@@ -231725,7 +231725,7 @@
      "lineupId"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:1014"
+   "source": "services/academy/scheduling/internal.ts:1022"
   },
   {
    "service": "scheduling",
@@ -232012,7 +232012,7 @@
      "sessions"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:655"
+   "source": "services/academy/scheduling/internal.ts:656"
   },
   {
    "service": "scheduling",
@@ -232649,7 +232649,7 @@
      "created"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:868"
+   "source": "services/academy/scheduling/internal.ts:876"
   },
   {
    "service": "scheduling",
@@ -232829,7 +232829,7 @@
      "teams"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:757"
+   "source": "services/academy/scheduling/internal.ts:765"
   },
   {
    "service": "scheduling",
@@ -233099,7 +233099,7 @@
     ],
     "name": "ResourceWire"
    },
-   "source": "services/academy/scheduling/internal.ts:924"
+   "source": "services/academy/scheduling/internal.ts:932"
   },
   {
    "service": "scheduling",

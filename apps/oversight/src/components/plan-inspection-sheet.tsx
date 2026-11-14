@@ -6,13 +6,13 @@ import {
   usePlanInspection,
 } from "@academorix/oversight-api/react";
 import { Button } from "@heroui/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Ltr, useCaseWords } from "@/components/case-kit";
 import { ChoiceCards, ClockField, DayField } from "@/components/fields";
-import { FormSheet } from "@/components/form-sheet";
 import { BandChip, LicenceChip, Loading, LoadError } from "@/components/kit";
 import { Notice } from "@/components/notice";
+import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { Picker } from "@/components/picker";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -37,10 +37,13 @@ function Form({
   options,
   plan,
   onClose,
+  onDirty,
 }: {
   options: InspectionPlanOptions;
   plan: ReturnType<typeof usePlanInspection>;
   onClose: () => void;
+  /** Tells the sheet whether closing now would lose something the official entered. */
+  onDirty: (dirty: boolean) => void;
 }) {
   const { t, td, text } = useI18n();
   const { n, date, longDate } = useFmt();
@@ -48,15 +51,21 @@ function Form({
   const sentence = useTextRef();
   const words = useCaseWords();
 
-  const [branchId, setBranchId] = useState<string | null>(
-    options.branches.length === 1 ? options.branches[0]!.id : null,
-  );
+  const onlyBranch = options.branches.length === 1 ? options.branches[0]!.id : null;
+  const [branchId, setBranchId] = useState<string | null>(onlyBranch);
   const [kind, setKind] = useState<InspectionKind | null>(null);
   const [day, setDay] = useState("");
   const [time, setTime] = useState("");
   const [inspectorId, setInspectorId] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<Field, true>>>({});
   const [refusal, setRefusal] = useState<string | null>(null);
+
+  const dirty =
+    branchId !== onlyBranch || kind !== null || day !== "" || time !== "" || inspectorId !== null;
+  useEffect(() => {
+    onDirty(dirty);
+    return () => onDirty(false);
+  }, [dirty, onDirty]);
 
   const branch = options.branches.find((b) => b.id === branchId);
   const chosenKind = options.kinds.find((k) => k.kind === kind);
@@ -319,6 +328,7 @@ export function PlanInspectionSheet({
 }) {
   const { t, text } = useI18n();
   const [picked, setPicked] = useState<string | null>(null);
+  const [formDirty, setFormDirty] = useState(false);
   const academyId = preset ?? picked;
   const academies = useAcademies({ limit: 100 });
   const options = useInspectionPlanOptions(academyId);
@@ -327,12 +337,11 @@ export function PlanInspectionSheet({
   const choices = (academies.data?.items ?? []).filter((a) => a.canPlanInspection);
 
   return (
-    <FormSheet
+    <OverlaySheet
+      dirty={formDirty || picked !== null}
       footer={
         <>
-          <Button size="sm" variant="secondary" onPress={onClose}>
-            {t("oversight.plan.cancel")}
-          </Button>
+          <OverlayCancel>{t("oversight.plan.cancel")}</OverlayCancel>
           <Button
             form={FORM_ID}
             isDisabled={!options.data}
@@ -361,12 +370,18 @@ export function PlanInspectionSheet({
       {academyId === null ? (
         <p className="text-sm text-muted">{t("oversight.plan.chooseAcademy")}</p>
       ) : options.data ? (
-        <Form key={options.data.academy.id} options={options.data} plan={plan} onClose={onClose} />
+        <Form
+          key={options.data.academy.id}
+          options={options.data}
+          plan={plan}
+          onClose={onClose}
+          onDirty={setFormDirty}
+        />
       ) : options.isError ? (
         <LoadError onRetry={() => void options.refetch()} />
       ) : (
         <Loading rows={6} />
       )}
-    </FormSheet>
+    </OverlaySheet>
   );
 }

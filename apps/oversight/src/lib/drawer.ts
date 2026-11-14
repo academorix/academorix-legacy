@@ -1,6 +1,6 @@
 import type { EntityKind, EntityRef } from "@academorix/oversight-api";
 import { useCallback, useMemo } from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 /*
  * Entity drawers live in the address, one `drawer=` per level of the stack:
@@ -66,5 +66,65 @@ export function useDrawers() {
     open: useCallback((ref: EntityRef) => write(pushDrawer(stack, ref)), [write, stack]),
     /** Closes the drawer at `depth` and everything above it. */
     closeFrom: useCallback((depth: number) => write(stack.slice(0, depth)), [write, stack]),
+  };
+}
+
+/*
+ * Route drawers (docs/standards/ui.md "Create and edit open as route drawers"): a form that
+ * creates or changes a record is named in the address, `?sheet=plan-inspection&academy=aca_x`,
+ * so Back closes it and a reload opens it again. One at a time, and never over an entity drawer.
+ */
+
+export const SHEET_PARAM = "sheet";
+export const SHEET_ACADEMY_PARAM = "academy";
+export const ROUTE_SHEETS = ["plan-inspection", "issue-step"] as const;
+export type RouteSheetName = (typeof ROUTE_SHEETS)[number];
+export type RouteSheet = { name: RouteSheetName; academyId: string | null };
+
+export function parseSheet(params: URLSearchParams): RouteSheet | null {
+  const name = ROUTE_SHEETS.find((n) => n === params.get(SHEET_PARAM));
+  // One modal layer takes input at a time: an entity drawer in the address goes first.
+  if (!name || parseDrawers(params.getAll(DRAWER_PARAM)).length > 0) return null;
+  return { name, academyId: params.get(SHEET_ACADEMY_PARAM) || null };
+}
+
+export function withSheet(
+  params: URLSearchParams,
+  name: RouteSheetName,
+  academyId?: string | null,
+): URLSearchParams {
+  const out = withoutSheet(params);
+  out.set(SHEET_PARAM, name);
+  if (academyId) out.set(SHEET_ACADEMY_PARAM, academyId);
+  return out;
+}
+
+export function withoutSheet(params: URLSearchParams): URLSearchParams {
+  const out = new URLSearchParams(params);
+  out.delete(SHEET_PARAM);
+  out.delete(SHEET_ACADEMY_PARAM);
+  return out;
+}
+
+export function useRouteSheet() {
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const key = params.toString();
+  const sheet = useMemo(() => parseSheet(new URLSearchParams(key)), [key]);
+  // Opened from this page: closing is the way back, so Back never opens the form again.
+  const openedHere = (location.state as { sheet?: boolean } | null)?.sheet === true;
+
+  return {
+    sheet,
+    open: useCallback(
+      (name: RouteSheetName, academyId?: string | null) =>
+        setParams((prev) => withSheet(prev, name, academyId), { state: { sheet: true } }),
+      [setParams],
+    ),
+    close: useCallback(() => {
+      if (openedHere) void navigate(-1);
+      else setParams((prev) => withoutSheet(prev), { replace: true });
+    }, [openedHere, navigate, setParams]),
   };
 }

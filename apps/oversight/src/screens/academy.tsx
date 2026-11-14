@@ -16,7 +16,7 @@ import {
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Timeline } from "@heroui-pro/react/timeline";
 import { Button, Tabs } from "@heroui/react";
-import { lazy, Suspense, useState, type ComponentType, type SVGProps } from "react";
+import { lazy, Suspense, type ComponentType, type SVGProps } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { PublicRegisterLink } from "@/components/public-register-link";
@@ -42,6 +42,7 @@ import {
 } from "@/components/kit";
 import { Notice } from "@/components/notice";
 import { PlanInspectionSheet } from "@/components/plan-inspection-sheet";
+import { useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -523,7 +524,8 @@ export function AcademyScreen({ session }: { session: OversightSession }) {
   const academyId = params.academyId ?? "";
   const tab: Tab = TABS.find((x) => x === params.tab) ?? "overview";
   const page = useAcademy(academyId || null);
-  const [planning, setPlanning] = useState(false);
+  const routeSheet = useRouteSheet();
+  const planning = routeSheet.sheet?.name === "plan-inspection";
   const go = (next: Tab) =>
     void navigate(`/academies/${academyId}${next === "overview" ? "" : `/${next}`}`);
 
@@ -549,7 +551,11 @@ export function AcademyScreen({ session }: { session: OversightSession }) {
 
   return (
     <div className="space-y-5">
-      <Head page={data} session={session} onPlan={() => setPlanning(true)} />
+      <Head
+        page={data}
+        session={session}
+        onPlan={() => routeSheet.open("plan-inspection", academyId)}
+      />
       <Tabs selectedKey={tab} onSelectionChange={(key) => go(key as Tab)}>
         <Tabs.ListContainer className="max-w-full overflow-x-auto">
           <Tabs.List aria-label={t("oversight.academy.tabs")}>
@@ -573,8 +579,8 @@ export function AcademyScreen({ session }: { session: OversightSession }) {
           </Suspense>
         </Tabs.Panel>
       </Tabs>
-      {planning ? (
-        <PlanInspectionSheet academyId={academyId} onClose={() => setPlanning(false)} />
+      {planning && data.can.planInspection ? (
+        <PlanInspectionSheet academyId={academyId} onClose={routeSheet.close} />
       ) : null}
     </div>
   );

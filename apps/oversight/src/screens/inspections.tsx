@@ -16,7 +16,6 @@ import {
 } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Button } from "@heroui/react";
-import { useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { EntityLink } from "@/components/entity-link";
@@ -31,6 +30,7 @@ import {
 import { ALL, ScopePicker } from "@/components/map-filters";
 import { Picker } from "@/components/picker";
 import { PlanInspectionSheet } from "@/components/plan-inspection-sheet";
+import { useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -341,8 +341,10 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
   const month = /^\d{4}-\d{2}$/.test(params.get("month") ?? "") ? params.get("month")! : current;
   const scope = params.get("scope") ?? undefined;
   const inspectorId = params.get("inspector") ?? undefined;
-  // The sheet: closed, open to choose an academy (""), or open for one academy.
-  const [planning, setPlanning] = useState<string | null>(null);
+  // The sheet is in the address: closed, open to choose an academy, or open for one academy.
+  const routeSheet = useRouteSheet();
+  const planning = routeSheet.sheet?.name === "plan-inspection" ? routeSheet.sheet : null;
+  const plan = (academyId?: string) => routeSheet.open("plan-inspection", academyId);
 
   const set = (changes: Record<string, string | null>) =>
     setParams(
@@ -372,7 +374,7 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
           <p className="max-w-3xl text-sm text-muted">{t("oversight.inspections.subtitle")}</p>
         </div>
         {session.can.planInspections ? (
-          <Button size="sm" variant="primary" onPress={() => setPlanning("")}>
+          <Button size="sm" variant="primary" onPress={() => plan()}>
             {t("oversight.plan.action")}
           </Button>
         ) : null}
@@ -445,7 +447,7 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
               <div className="space-y-4">
                 <Panel title={t("oversight.inspections.risk.title")}>
                   <QueryState query={risk} rows={3}>
-                    {(rows) => <Risk rows={rows} onPlan={setPlanning} />}
+                    {(rows) => <Risk rows={rows} onPlan={plan} />}
                   </QueryState>
                 </Panel>
                 <Panel
@@ -469,8 +471,8 @@ export function InspectionsScreen({ session }: { session: OversightSession }) {
         )}
       </QueryState>
 
-      {planning !== null ? (
-        <PlanInspectionSheet academyId={planning || null} onClose={() => setPlanning(null)} />
+      {planning !== null && session.can.planInspections ? (
+        <PlanInspectionSheet academyId={planning.academyId} onClose={routeSheet.close} />
       ) : null}
     </div>
   );

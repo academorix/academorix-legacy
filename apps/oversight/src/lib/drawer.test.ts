@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { formatDrawers, parseDrawers, pushDrawer } from "./drawer.ts";
+import {
+  formatDrawers,
+  parseDrawers,
+  parseSheet,
+  pushDrawer,
+  withoutSheet,
+  withSheet,
+} from "./drawer.ts";
 
 test("the address round-trips a stack of drawers", () => {
   const stack = parseDrawers(["academy:aca_elite", "area:area_x"]);
@@ -50,4 +57,25 @@ test("opening what is already open does not stack it twice", () => {
   assert.deepEqual(pushDrawer(stack, { kind: "area", id: "2" }), [...stack]);
   // Something below the top: go back to it.
   assert.deepEqual(pushDrawer(stack, { kind: "academy", id: "1" }), [{ kind: "academy", id: "1" }]);
+});
+
+test("a form sheet is named in the address, with the academy it starts from", () => {
+  const params = withSheet(new URLSearchParams("month=2026-11"), "plan-inspection", "aca_x");
+  assert.equal(params.toString(), "month=2026-11&sheet=plan-inspection&academy=aca_x");
+  assert.deepEqual(parseSheet(params), { name: "plan-inspection", academyId: "aca_x" });
+  assert.deepEqual(parseSheet(withSheet(new URLSearchParams(), "issue-step")), {
+    name: "issue-step",
+    academyId: null,
+  });
+});
+
+test("closing a form sheet takes only its own words out of the address", () => {
+  const params = withSheet(new URLSearchParams("month=2026-11"), "plan-inspection", "aca_x");
+  assert.equal(withoutSheet(params).toString(), "month=2026-11");
+});
+
+test("an unknown sheet opens nothing, and a sheet waits behind an entity drawer", () => {
+  assert.equal(parseSheet(new URLSearchParams("sheet=delete-everything")), null);
+  assert.equal(parseSheet(new URLSearchParams("")), null);
+  assert.equal(parseSheet(new URLSearchParams("sheet=issue-step&drawer=academy:aca_x")), null);
 });

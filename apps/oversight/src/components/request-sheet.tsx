@@ -11,9 +11,9 @@ import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { ChoiceCards, CountedText, DayField } from "@/components/fields";
-import { FormSheet } from "@/components/form-sheet";
 import { Facts, Fact, InitialsTile, QueryState } from "@/components/kit";
 import { Notice } from "@/components/notice";
+import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { Picker } from "@/components/picker";
 import { useRequestWords } from "@/components/request-kit";
 import { useFmt } from "@/lib/format";
@@ -77,9 +77,8 @@ function Form({
   const [reason, setReason] = useState("");
   const [days, setDays] = useState<number>(options.maxDays);
   const [identity, setIdentity] = useState(false);
-  const [approverId, setApproverId] = useState<string | null>(
-    options.approvers.length === 1 ? options.approvers[0]!.official.id : null,
-  );
+  const onlyApprover = options.approvers.length === 1 ? options.approvers[0]!.official.id : null;
+  const [approverId, setApproverId] = useState<string | null>(onlyApprover);
   const [fieldErrors, setFieldErrors] = useState<readonly string[]>([]);
   const [refusal, setRefusal] = useState<string | null>(null);
 
@@ -115,7 +114,8 @@ function Form({
       {
         onSuccess: (row) => {
           notify.success(t("oversight.requestNew.done", { id: row.id }));
-          void navigate(`/requests/${encodeURIComponent(row.id)}`);
+          // In place of the form's address, so Back from the request does not open the form again.
+          void navigate(`/requests/${encodeURIComponent(row.id)}`, { replace: true });
         },
         onError: (error) => {
           if (isApiError(error, "invalid_argument") && error.details.length)
@@ -131,15 +131,25 @@ function Form({
   };
 
   return (
-    <FormSheet
+    <OverlaySheet
+      dirty={
+        academyId !== preset ||
+        kind !== null ||
+        scopeKind !== null ||
+        recordRef !== "" ||
+        date !== "" ||
+        basisId !== (options.legalBases[0]?.id ?? null) ||
+        reason !== "" ||
+        days !== options.maxDays ||
+        identity ||
+        approverId !== onlyApprover
+      }
       footer={
         <>
           <p className="me-auto max-w-64 text-xs text-muted">
             {t("oversight.requestNew.submitNote")}
           </p>
-          <Button size="sm" variant="secondary" onPress={onClose}>
-            {t("oversight.plan.cancel")}
-          </Button>
+          <OverlayCancel>{t("oversight.plan.cancel")}</OverlayCancel>
           <Button
             form={FORM_ID}
             isPending={create.isPending}
@@ -430,7 +440,7 @@ function Form({
           </p>
         </section>
       </form>
-    </FormSheet>
+    </OverlaySheet>
   );
 }
 
@@ -450,16 +460,12 @@ export function RequestSheet({
   if (options.data)
     return <Form options={options.data} preset={academyId} session={session} onClose={onClose} />;
   return (
-    <FormSheet
-      footer={
-        <Button size="sm" variant="secondary" onPress={onClose}>
-          {t("oversight.plan.cancel")}
-        </Button>
-      }
+    <OverlaySheet
+      footer={<OverlayCancel>{t("oversight.plan.cancel")}</OverlayCancel>}
       title={t("oversight.requestNew.title")}
       onClose={onClose}
     >
       <QueryState query={options}>{() => null}</QueryState>
-    </FormSheet>
+    </OverlaySheet>
   );
 }

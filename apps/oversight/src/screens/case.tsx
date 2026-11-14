@@ -19,6 +19,7 @@ import {
 import { EntityLink } from "@/components/entity-link";
 import { IssueStepSheet } from "@/components/issue-step-sheet";
 import { BandChip, Fact, Facts, LicenceChip, Loading, LoadError, Panel } from "@/components/kit";
+import { useRouteSheet } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -141,7 +142,8 @@ export function CaseScreen({ session }: { session: OversightSession }) {
   const words = useCaseWords();
   const caseId = useParams().caseId ?? "";
   const query = useCase(caseId || null);
-  const [issuing, setIssuing] = useState(false);
+  const routeSheet = useRouteSheet();
+  const issuing = routeSheet.sheet?.name === "issue-step";
   const [stepsOnly, setStepsOnly] = useState(false);
 
   if (query.data === undefined) {
@@ -209,7 +211,7 @@ export function CaseScreen({ session }: { session: OversightSession }) {
             </div>
           </div>
           {view.can.issueStep && view.nextSteps.length ? (
-            <Button size="sm" variant="primary" onPress={() => setIssuing(true)}>
+            <Button size="sm" variant="primary" onPress={() => routeSheet.open("issue-step")}>
               {t("oversight.issue.action")}
             </Button>
           ) : null}
@@ -237,8 +239,8 @@ export function CaseScreen({ session }: { session: OversightSession }) {
         <Side view={view} />
       </div>
 
-      {issuing ? (
-        <IssueStepSheet session={session} view={view} onClose={() => setIssuing(false)} />
+      {issuing && view.can.issueStep && view.nextSteps.length ? (
+        <IssueStepSheet session={session} view={view} onClose={routeSheet.close} />
       ) : null}
     </div>
   );

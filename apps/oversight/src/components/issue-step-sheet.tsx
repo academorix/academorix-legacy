@@ -11,9 +11,9 @@ import { useState } from "react";
 
 import { Ltr, useCaseWords } from "@/components/case-kit";
 import { ChoiceCards, CountedText, DayField } from "@/components/fields";
-import { FormSheet } from "@/components/form-sheet";
 import { InitialsTile } from "@/components/kit";
 import { Notice } from "@/components/notice";
+import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { Picker } from "@/components/picker";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -66,9 +66,8 @@ export function IssueStepSheet({
   const issue = useIssueCaseStep();
   const currency = session.profile.fineCurrency;
 
-  const [kind, setKind] = useState<IssueCaseStepKind | null>(
-    view.nextSteps.length === 1 ? view.nextSteps[0]! : null,
-  );
+  const onlyStep = view.nextSteps.length === 1 ? view.nextSteps[0]! : null;
+  const [kind, setKind] = useState<IssueCaseStepKind | null>(onlyStep);
   const [reason, setReason] = useState("");
   const [period, setPeriod] = useState<(typeof PERIODS)[number] | null>(null);
   const [fineReference, setFineReference] = useState("");
@@ -138,12 +137,20 @@ export function IssueStepSheet({
   };
 
   return (
-    <FormSheet
+    <OverlaySheet
+      dirty={
+        kind !== onlyStep ||
+        reason !== "" ||
+        period !== null ||
+        fineReference !== "" ||
+        !Number.isNaN(fineAmount) ||
+        measureKind !== null ||
+        measureUntil !== "" ||
+        approverId !== null
+      }
       footer={
         <>
-          <Button size="sm" variant="secondary" onPress={onClose}>
-            {t("oversight.plan.cancel")}
-          </Button>
+          <OverlayCancel>{t("oversight.plan.cancel")}</OverlayCancel>
           <Button
             form={FORM_ID}
             isPending={issue.isPending}
@@ -367,6 +374,6 @@ export function IssueStepSheet({
           }}
         />
       </form>
-    </FormSheet>
+    </OverlaySheet>
   );
 }

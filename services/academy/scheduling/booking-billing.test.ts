@@ -2,8 +2,12 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, scheduling, settings, tenancy } from "~encore/clients";
 
+import { forgetLocalIdempotency } from "../../lib/idempotency";
 import { idem } from "../../lib/testing";
-import { expireHolds } from "../../money/commerce/entitlements/funding";
+import { expireHolds, PAY_SHEET } from "../../money/commerce/entitlements/funding";
+import type { SessionBookingReleaseV1 } from "../../money/commerce/events";
+import { onSessionBookingRelease } from "./bookings";
+import { idempotencyStore } from "./cache";
 import { getOrm as commerceOrm } from "../../money/commerce/orm";
 import { oneOff, opsWorld, type OpsWorld } from "./test-world";
 
@@ -77,18 +81,30 @@ describe("D4: pay as you go online at booking", () => {
   it("online: offered; the booking waits for its payment, which confirms it", async () => {
     const session = await bookableSession(7);
     const q = await scheduling.sessionBookingQuote(
-      { id: session, athleteId: w.u10.athletes[0]! },
+      { id: session, athleteId: w.u10.athletes[0]!, clientCaps: [PAY_SHEET] },
       { authData: w.guardian },
     );
     expect(q.quote).toMatchObject({ paygAvailable: true, paygMode: "online" });
 
-    const b = await scheduling.bookSession(
-      { idempotencyKey: idem(), id: session, athleteId: w.u10.athletes[0]!, paygAuthorized: true },
-      { authData: w.guardian },
-    );
+    const key = idem();
+    const request = {
+      idempotencyKey: key,
+      id: session,
+      athleteId: w.u10.athletes[0]!,
+      paygAuthorized: true,
+      clientCaps: [PAY_SHEET],
+    };
+    const b = await scheduling.bookSession(request, { authData: w.guardian });
     expect(b.paymentDue).not.toBeNull();
     expect(b.paymentDue!.amountMinor).toBeGreaterThan(0);
     expect(await fundingOf(b.id)).toBe("held");
+
+    // S9: a retry whose stored answer was lost finds the booking made and answers the same payment.
+    forgetLocalIdempotency(idempotencyStore);
+    await idempotencyStore.delete({ tenant: w.tenantId, op: "bookSession", key });
+    const again = await scheduling.bookSession(request, { authData: w.guardian });
+    expect(again.id).toBe(b.id);
+    expect(again.paymentDue).toEqual(b.paymentDue);
 
     await commerce.recordInvoicePayment(
       {
@@ -111,6 +127,7 @@ describe("D4: pay as you go online at booking", () => {
         id: session,
         athleteId: w.u10.athletes[1]!,
         paygAuthorized: true,
+        clientCaps: [PAY_SHEET],
       },
       { authData: w.otherGuardian },
     );
@@ -120,6 +137,18 @@ describe("D4: pay as you go online at booking", () => {
     ).toBe(1);
     await expireHolds(w.tenantId, new Date(Date.now() + 11 * 60_000));
     expect(await fundingOf(b.id)).toBe("expired");
+    // S4: the release travels through commerce's outbox; scheduling's subscriber cancels the
+    // booking (delivered here by hand, twice: a redelivery changes nothing).
+    const [staged] = await withTenant(await commerceOrm(), { tenantID: w.tenantId }, (em) =>
+      em.execute<{ payload: SessionBookingReleaseV1 }[]>(
+        `SELECT payload FROM event_outbox WHERE topic = 'session-booking-release'
+            AND payload->>'bookingId' = ?`,
+        [b.id],
+      ),
+    );
+    expect(staged).toBeDefined();
+    await onSessionBookingRelease(staged!.payload);
+    await onSessionBookingRelease(staged!.payload);
     const after = await scheduling.sessionBookings({ id: session }, { authData: w.owner });
     expect(after.seats.booked).toBe(0);
     const inv = await withTenant(await commerceOrm(), { tenantID: w.tenantId }, (em) =>
@@ -129,6 +158,37 @@ describe("D4: pay as you go online at booking", () => {
       ),
     );
     expect(inv[0]!.status).toBe("void");
+  });
+});
+
+describe("B2: an app that can't pay is told to update, never held", () => {
+  it("no pay_sheet: the quote offers no switch and the booking is refused with a clear code", async () => {
+    const session = await bookableSession(10);
+    const q = await scheduling.sessionBookingQuote(
+      { id: session, athleteId: w.u10.athletes[0]! },
+      { authData: w.guardian },
+    );
+    expect(q.quote).toMatchObject({ paygAvailable: false });
+    const err = await scheduling
+      .bookSession(
+        {
+          idempotencyKey: idem(),
+          id: session,
+          athleteId: w.u10.athletes[0]!,
+          paygAuthorized: true,
+        },
+        { authData: w.guardian },
+      )
+      .then(
+        () => null,
+        (e: { code?: string; message?: string }) => e,
+      );
+    expect(err?.code).toBe("failed_precondition");
+    expect(err?.message).toBe("Update the app to pay for this session");
+    // No seat was taken.
+    expect(
+      (await scheduling.sessionBookings({ id: session }, { authData: w.owner })).seats.booked,
+    ).toBe(0);
   });
 });
 

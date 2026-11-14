@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
@@ -10,16 +10,24 @@ import type {
 } from "../../../academy/attendance/events";
 import type { SessionBookingChangedV1 } from "../../../academy/scheduling/events";
 import { idem } from "../../../lib/testing";
+import { GuardianLinkRow } from "../../../academy/people/entities";
+import { getOrm as peopleOrm } from "../../../academy/people/orm";
+import { applyPayment, syncInvoiceUnderLock } from "../billing";
+import { InvoiceRow, ReturnRow } from "../entities";
 import { systemActor, writeOp } from "../op";
 import { getOrm } from "../orm";
+import { createRefund } from "../refunds";
+import { loadSettings } from "../settings";
+import { signStripePayload } from "../stripe";
 import { makeWorld, type World } from "../test-world";
+import { handleStripeWebhook } from "../webhook";
+import { heldInvoiceRefusal } from "./exceptions";
 import {
   onAttendanceCorrected,
   onAttendanceRecorded,
   onSessionBookingChanged,
 } from "./consumption";
-import { expireHolds, type FundingQuoteRequest } from "./funding";
-import { endHoldOnFailedPayment } from "./payg";
+import { expireHolds, PAY_SHEET, type FundingQuoteRequest } from "./funding";
 
 /*
  * Billing day 1, slice 1 (owner decisions 2026-11-14): charge safety and pay as you go.
@@ -37,6 +45,18 @@ import { endHoldOnFailedPayment } from "./payg";
 const T = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
 const HOUR = 3_600_000;
 const today = () => new Date().toISOString().slice(0, 10);
+const SECRET = `sentinel-charge-safety-webhook-${randomBytes(8).toString("hex")}-never-printed`;
+const event = (type: string, object: Record<string, unknown>) =>
+  JSON.stringify({
+    id: `evt_${randomBytes(8).toString("hex")}`,
+    object: "event",
+    type,
+    created: Math.floor(Date.now() / 1000),
+    livemode: false,
+    data: { object },
+  });
+const webhook = (body: string) =>
+  handleStripeWebhook(body, signStripePayload(body, SECRET), SECRET);
 
 type Mark = AttendanceRecordedV1["status"];
 
@@ -337,6 +357,8 @@ const ask = (
     athleteId,
     payerUserId: w.family.userID,
     paygAuthorized: true,
+    // An app that opens the payment sheet (B2).
+    clientCaps: [PAY_SHEET],
     session: {
       sessionId: newPublicId("event"),
       kind: "training",
@@ -474,7 +496,7 @@ describe("R3: a refunded pack takes back its unused credits", () => {
       `SELECT kind, key, reason FROM entitlement_txns WHERE starts_with(key, 'pack-return:')`,
     );
     expect(txns).toHaveLength(1);
-    expect(txns[0]).toMatchObject({ kind: "adjust", reason: "Pack money returned" });
+    expect(txns[0]).toMatchObject({ kind: "reverse", reason: "Pack money returned" });
     const flagged = await sql<{ kind: string; units: number; status: string }>(
       w,
       `SELECT kind, units, status FROM entitlement_exceptions WHERE kind = 'pack_reversed'`,
@@ -570,36 +592,117 @@ describe("D4: online at booking takes the payment before the booking is confirme
     expect(confirmed[0]!.n).toBe(1);
   });
 
-  it("an abandoned or failed payment leaves no confirmed booking and no paid invoice", async () => {
-    const { w } = await academy("d4lost", { paygMode: "online" });
-    const abandoned = newPublicId("sessionBooking");
-    const a = await commerce.reserveFunding(
-      { ...ask(w), bookingId: abandoned },
+  it("S1: a declined card keeps the hold and a retry confirms it; a cancelled intent or the hold's end releases", async () => {
+    const { w } = await academy("d4card", { paygMode: "online" });
+    const declined = newPublicId("sessionBooking");
+    const d = await commerce.reserveFunding(
+      { ...ask(w), bookingId: declined },
       { authData: w.family },
     );
-    const failed = newPublicId("sessionBooking");
-    const f = await commerce.reserveFunding(
-      { ...ask(w), bookingId: failed },
-      { authData: w.family },
+    const pay = () =>
+      commerce.payWithSplit(
+        {
+          idempotencyKey: idem(),
+          orderId: orderOf(d.paymentDue!.invoiceId),
+          walletMinor: 0,
+          paymentMethodId: null,
+        },
+        { authData: w.family },
+      );
+    // The orders' public ids, read once the invoices exist.
+    const ids = await sql<{ id: string; invoice_id: string }>(
+      w,
+      `SELECT id::text AS id, invoice_id::text AS invoice_id FROM orders WHERE starts_with(external_ref, 'payg:')`,
     );
-    // The card is declined: the hold ends now.
-    await writeOp(
-      systemActor(w.tenantId, "Test"),
-      { op: "testDecline", key: `decline:${failed}`, request: {} },
-      (tx) => endHoldOnFailedPayment(tx, f.paymentDue!.invoiceId),
+    const orderIds = new Map(
+      ids.map((r) => [toPublicId("invoice", r.invoice_id), toPublicId("order", r.id)]),
     );
-    expect(await expireHolds(w.tenantId, new Date(Date.now() + 1_000))).toBe(1);
-    expect(await fundingStatus(w, failed)).toBe("expired");
-    expect(await fundingStatus(w, abandoned)).toBe("held");
-    // The abandoned one's hold (10 minutes) runs out.
-    expect(await expireHolds(w.tenantId, new Date(Date.now() + 11 * 60_000))).toBe(1);
-    expect(await fundingStatus(w, abandoned)).toBe("expired");
-    for (const id of [a.paymentDue!.invoiceId, f.paymentDue!.invoiceId]) {
-      const inv = await sql<{ status: string }>(w, `SELECT status FROM invoices WHERE id = ?`, [
-        fromPublicId("invoice", id),
-      ]);
-      expect(inv[0]!.status).toBe("void");
+    function orderOf(invoiceId: string) {
+      return orderIds.get(invoiceId)!;
     }
+    const first = await pay();
+    const intent = (id: string, amount: number) => ({
+      id,
+      object: "payment_intent",
+      amount,
+      currency: "aed",
+      metadata: { tenant_id: w.tenantId, invoice_id: d.paymentDue!.invoiceId },
+    });
+    expect(
+      (
+        await webhook(
+          event("payment_intent.payment_failed", {
+            ...intent(first.paymentIntent!.providerRef, first.byCard.amountMinor),
+            status: "requires_payment_method",
+            last_payment_error: { code: "card_declined", decline_code: "insufficient_funds" },
+          }),
+        )
+      ).status,
+    ).toBe(200);
+    // Declined: still held, and the sweeper leaves it alone until payBy.
+    expect(await expireHolds(w.tenantId, new Date(Date.now() + 1_000))).toBe(0);
+    expect(await fundingStatus(w, declined)).toBe("held");
+    // The family tries another card: it succeeds and confirms the booking.
+    const retry = await pay();
+    expect(
+      await webhook(
+        event("payment_intent.succeeded", {
+          ...intent(retry.paymentIntent!.providerRef, retry.byCard.amountMinor),
+          status: "succeeded",
+        }),
+      ),
+    ).toEqual({ status: 200, outcome: "applied" });
+    expect(await fundingStatus(w, declined)).toBe("reserved");
+
+    // Another booking whose intent is cancelled: its hold ends at once.
+    const cancelled = newPublicId("sessionBooking");
+    const c = await commerce.reserveFunding(
+      { ...ask(w), bookingId: cancelled },
+      { authData: w.family },
+    );
+    const more = await sql<{ id: string; invoice_id: string }>(
+      w,
+      `SELECT id::text AS id, invoice_id::text AS invoice_id FROM orders WHERE starts_with(external_ref, 'payg:')`,
+    );
+    for (const r of more)
+      orderIds.set(toPublicId("invoice", r.invoice_id), toPublicId("order", r.id));
+    const third = await commerce.payWithSplit(
+      {
+        idempotencyKey: idem(),
+        orderId: orderOf(c.paymentDue!.invoiceId),
+        walletMinor: 0,
+        paymentMethodId: null,
+      },
+      { authData: w.family },
+    );
+    expect(
+      (
+        await webhook(
+          event("payment_intent.canceled", {
+            id: third.paymentIntent!.providerRef,
+            object: "payment_intent",
+            amount: third.byCard.amountMinor,
+            currency: "aed",
+            status: "canceled",
+            metadata: { tenant_id: w.tenantId, invoice_id: c.paymentDue!.invoiceId },
+          }),
+        )
+      ).status,
+    ).toBe(200);
+    expect(await expireHolds(w.tenantId, new Date(Date.now() + 1_000))).toBe(1);
+    expect(await fundingStatus(w, cancelled)).toBe("expired");
+    const inv = await sql<{ status: string }>(w, `SELECT status FROM invoices WHERE id = ?`, [
+      fromPublicId("invoice", c.paymentDue!.invoiceId),
+    ]);
+    expect(inv[0]!.status).toBe("void");
+    // The seat goes back through the outbox (S4): one release message for that booking.
+    const release = await sql<{ n: number }>(
+      w,
+      `SELECT COUNT(*)::int AS n FROM event_outbox WHERE topic = 'session-booking-release'
+          AND payload->>'bookingId' = ?`,
+      [cancelled],
+    );
+    expect(release[0]!.n).toBe(1);
   });
 });
 
@@ -803,84 +906,126 @@ describe("a waitlist offer's hold never raises a charge (item 6)", () => {
 
 // --- D7 --------------------------------------------------------------------------------------------
 
-describe("D7: a parent approves an extra only before its session starts", () => {
-  async function pendingExtra(w: World, startsAt: Date) {
-    const payer = fromPublicId("user", w.family.userID);
-    const x = { athlete: newPublicId("athlete"), session: newPublicId("event") };
+describe("D7 / S7: a parent approves an extra only before its session starts (as a guardian)", () => {
+  it("made after the start: staff review, no ask; made before: asked; answered after the start: refused", async () => {
+    const { w } = await academy("d7g", { extrasMode: "preauthorized" });
+    const athlete = newPublicId("athlete");
+    const guardian = w.family;
+    // A real guardian link in people, so the family answers as themselves (not the desk path).
+    await withTenant(await peopleOrm(), { tenantID: w.tenantId }, async (em) => {
+      em.create(GuardianLinkRow, {
+        tenantId: w.tenantId as never,
+        athleteId: athlete as never,
+        userId: guardian.userID as never,
+        relationship: "mother",
+        isPrimary: true,
+        order: 0,
+        consents: {} as never,
+        consentLog: [] as never,
+        custodyNote: null,
+        canPickUp: true,
+        communication: {} as never,
+        status: "active",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      await em.flush();
+    });
+    const asOwner = <R = Record<string, unknown>>(q: string, params: unknown[] = []) =>
+      sql<R>(w, q, params);
+    // A spent lot names the guardian as payer (no units left, so marks become extras).
     const grant = randomUUID();
-    await sql(
-      w,
+    await asOwner(
       `INSERT INTO entitlement_grants (id, tenant_id, grant_key, athlete_id, payer_user_id, source,
          units, valid_from, granted_at)
        VALUES (?, ${T}, ?, ?, ?, 'pack', 1, current_date, now())`,
-      [grant, `pack:${grant}:0`, fromPublicId("athlete", x.athlete), payer],
+      [
+        grant,
+        `pack:${grant}:0`,
+        fromPublicId("athlete", athlete),
+        fromPublicId("user", guardian.userID!),
+      ],
     );
-    await onAttendanceRecorded(
-      mark(w, x, "present", 1, { sessionStartsAt: startsAt.toISOString() }),
-    );
-    const [row] = await sql<{ id: string; status: string }>(
-      w,
-      `SELECT id::text AS id, status FROM extra_sessions WHERE athlete_id = ?`,
-      [fromPublicId("athlete", x.athlete)],
-    );
-    expect(row!.status).toBe("pending_authorization");
-    return { ...x, extraId: toPublicId("extraSession", row!.id) };
-  }
-
-  it("after the start: refused with a clear error, the extra goes to staff review", async () => {
-    const { w } = await academy("d7late", { extrasMode: "preauthorized" });
-    const x = await pendingExtra(w, new Date(Date.now() - HOUR));
-    const err = await commerce
-      .giveExtraAuthorization(
+    const ow = { tenantId: w.tenantId, u10: { id: newPublicId("team"), path: w.rootPath } };
+    const markAt = async (startsAt: Date) => {
+      const session = newPublicId("event");
+      const id = `aev-${randomUUID()}`;
+      await onAttendanceRecorded({
+        version: 1,
+        dedupeKey: id,
+        attendanceEventId: id,
+        tenantId: ow.tenantId,
+        eventId: session,
+        athleteId: athlete,
+        teamId: ow.u10.id,
+        scopePath: ow.u10.path,
+        status: "present",
+        chargeable: true,
+        revision: 1,
+        occurredAt: new Date().toISOString(),
+        sessionStartsAt: startsAt.toISOString(),
+      });
+      const [row] = await asOwner<{ id: string; status: string }>(
+        `SELECT id::text AS id, status FROM extra_sessions WHERE session_id = ?`,
+        [fromPublicId("event", session)],
+      );
+      return { session, id: row!.id, status: row!.status };
+    };
+    const asked = async (extraUuid: string) =>
+      (
+        await asOwner<{ n: number }>(
+          `SELECT COUNT(*)::int AS n FROM event_outbox WHERE topic = 'entitlement-notice'
+              AND payload->>'kind' = 'extra_approval' AND payload->>'extraId' = ?`,
+          [toPublicId("extraSession", extraUuid)],
+        )
+      )[0]!.n;
+    const answer = (x: { session: string; id: string }) =>
+      commerce.giveExtraAuthorization(
         {
           idempotencyKey: idem(),
-          athleteId: x.athlete,
+          athleteId: athlete,
           scope: "session",
           eventId: x.session,
           consentVersion: "extras-2026-11",
-          extraId: x.extraId,
-          payerUserId: w.family.userID,
+          extraId: toPublicId("extraSession", x.id),
         },
-        { authData: w.owner },
-      )
-      .then(
-        () => null,
-        (e: { code?: string; message?: string }) => e,
+        { authData: guardian },
       );
+
+    // Made after the start: straight to staff review, the parent is never asked.
+    const late = await markAt(new Date(Date.now() - HOUR));
+    expect(late.status).toBe("pending_review");
+    expect(await asked(late.id)).toBe(0);
+
+    // Made before the start: the parent is asked…
+    const early = await markAt(new Date(Date.now() + HOUR));
+    expect(early.status).toBe("pending_authorization");
+    expect(await asked(early.id)).toBe(1);
+    // …and answers in time: invoiced.
+    await answer(early);
+    const [ok] = await asOwner<{ status: string }>(
+      `SELECT status FROM extra_sessions WHERE id = ?`,
+      [early.id],
+    );
+    expect(ok!.status).toBe("invoiced");
+
+    // Asked before the start, answered after it: refused (coded), and staff review it.
+    const tooLate = await markAt(new Date(Date.now() + HOUR));
+    await asOwner(
+      `UPDATE extra_sessions SET session_starts_at = now() - interval '1 minute' WHERE id = ?`,
+      [tooLate.id],
+    );
+    const err = await answer(tooLate).then(
+      () => null,
+      (e: { code?: string; message?: string }) => e,
+    );
     expect(err?.code).toBe("failed_precondition");
     expect(err?.message).toMatch(/already started/);
-    const [row] = await sql<{ status: string }>(
-      w,
+    const [rev] = await asOwner<{ status: string }>(
       `SELECT status FROM extra_sessions WHERE id = ?`,
-      [fromPublicId("extraSession", x.extraId)],
+      [tooLate.id],
     );
-    expect(row!.status).toBe("pending_review");
-    expect(
-      (await sql<{ n: number }>(w, `SELECT COUNT(*)::int AS n FROM extra_authorizations`))[0]!.n,
-    ).toBe(0);
-  });
-
-  it("before the start: the answer is accepted and the extra invoiced", async () => {
-    const { w } = await academy("d7early", { extrasMode: "preauthorized" });
-    const x = await pendingExtra(w, new Date(Date.now() + HOUR));
-    await commerce.giveExtraAuthorization(
-      {
-        idempotencyKey: idem(),
-        athleteId: x.athlete,
-        scope: "session",
-        eventId: x.session,
-        consentVersion: "extras-2026-11",
-        extraId: x.extraId,
-        payerUserId: w.family.userID,
-      },
-      { authData: w.owner },
-    );
-    const [row] = await sql<{ status: string }>(
-      w,
-      `SELECT status FROM extra_sessions WHERE id = ?`,
-      [fromPublicId("extraSession", x.extraId)],
-    );
-    expect(row!.status).toBe("invoiced");
+    expect(rev!.status).toBe("pending_review");
   });
 });
 
@@ -921,5 +1066,480 @@ describe("the new queue rows stay in their academy", () => {
     );
     expect(deleted).toEqual([]);
     expect((await exceptionsOf(A, b.booking))[0]!.status).toBe("open");
+  });
+});
+
+// --- review round: B1 (lock order), B2 (client capability), B3 (zero amount) -----------------------
+
+const later = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+describe("B1: a void never lands under a payment in flight", () => {
+  it("the hold sweeper and a family cancel wait for the invoice lock a payment holds, then see it paid", async () => {
+    const { w } = await academy("b1lock", { paygMode: "online" });
+    for (const path of ["sweeper", "cancel"] as const) {
+      const booking = newPublicId("sessionBooking");
+      const held = await commerce.reserveFunding(
+        { ...ask(w), bookingId: booking },
+        { authData: w.family },
+      );
+      const invId = held.paymentDue!.invoiceId;
+      let release!: () => void;
+      const gate = new Promise<void>((r) => (release = r));
+      // The webhook's order: take the invoice lock, then (later) post the payment.
+      const payment = writeOp(
+        systemActor(w.tenantId, "Test payment"),
+        { op: "testPayment", key: `test-payment:${booking}`, request: {} },
+        async (tx) => {
+          const inv = (await tx.em.findOne(InvoiceRow, { id: invId as never }))!;
+          await syncInvoiceUnderLock(tx, inv);
+          await gate;
+          await applyPayment(
+            tx,
+            inv,
+            held.paymentDue!.amountMinor,
+            { kind: "card", providerRef: `pi_test_${path}` },
+            `card_payment:test-${booking}`,
+          );
+        },
+      );
+      await later(100);
+      let done = false;
+      const voider = (
+        path === "sweeper"
+          ? expireHolds(w.tenantId, new Date(Date.now() + 11 * 60_000))
+          : commerce.releaseFunding({ bookingId: booking, cancelled: true }, { authData: w.family })
+      ).then(() => (done = true));
+      await later(600);
+      // Before the fix the void ran straight past the payment's lock.
+      expect(done).toBe(false);
+      release();
+      await payment;
+      await voider;
+      const [inv] = await sql<{ status: string }>(w, `SELECT status FROM invoices WHERE id = ?`, [
+        fromPublicId("invoice", invId),
+      ]);
+      const voids = await sql<{ n: number }>(
+        w,
+        `SELECT COUNT(*)::int AS n FROM ledger_transactions WHERE idempotency_key = ?`,
+        [`invoice_voided:${invId}`],
+      );
+      expect(voids[0]!.n).toBe(0);
+      if (path === "sweeper") {
+        // Paid first: the payment confirmed it; the sweeper found nothing to expire.
+        expect(inv!.status).toBe("paid");
+        expect(await fundingStatus(w, booking)).toBe("reserved");
+      } else {
+        // Paid, then cancelled in time: the money comes back to the wallet (a refund, never a void).
+        expect(await fundingStatus(w, booking)).toBe("released");
+        const refunds = await sql<{ destination: string; status: string }>(
+          w,
+          `SELECT destination, status FROM refunds WHERE invoice_id = ?`,
+          [fromPublicId("invoice", invId)],
+        );
+        expect(refunds).toEqual([{ destination: "wallet", status: "processed" }]);
+      }
+    }
+  });
+});
+
+describe("B2: online pay as you go needs an app that can pay", () => {
+  it("an app without the payment sheet is told to update; its quote offers no switch; nothing is held", async () => {
+    const { w } = await academy("b2caps", { paygMode: "online" });
+    const old = { ...ask(w), clientCaps: [] };
+    const q = await commerce.quoteFunding(
+      { ...old, paygAuthorized: false },
+      { authData: w.family },
+    );
+    expect(q).toMatchObject({ paygAvailable: false, reason: "no_eligible_source" });
+    const booking = newPublicId("sessionBooking");
+    const err = await commerce
+      .reserveFunding({ ...old, bookingId: booking }, { authData: w.family })
+      .then(
+        () => null,
+        (e: { code?: string; message?: string }) => e,
+      );
+    expect(err?.code).toBe("failed_precondition");
+    expect(err?.message).toBe("Update the app to pay for this session");
+    expect(await fundingStatus(w, booking)).toBeUndefined();
+    expect(await charges(w, paygKey(booking))).toHaveLength(0);
+  });
+});
+
+describe("B3: a fully discounted online booking confirms at once", () => {
+  it("amount 0 never waits for a payment (direct confirm and the booked event)", async () => {
+    const { w, policy } = await academy("b3zero", { paygMode: "online" });
+    const zero = async () => {
+      const b = {
+        athlete: newPublicId("athlete"),
+        session: newPublicId("event"),
+        booking: newPublicId("sessionBooking"),
+      };
+      await sql(
+        w,
+        `INSERT INTO booking_fundings (id, tenant_id, booking_id, session_id, athlete_id, payer_user_id,
+           status, source, draws, units, amount_minor, currency, session_scope_path, policy_version_id,
+           cancel_deadline, hold_expires_at, created_at, updated_at)
+         VALUES (?, ${T}, ?, ?, ?, ?, 'held', 'payg', '[]'::jsonb, 1, 0, 'AED', ?::ltree, ?,
+           now() + interval '2 days', now() + interval '10 minutes', now(), now())`,
+        [
+          randomUUID(),
+          fromPublicId("sessionBooking", b.booking),
+          fromPublicId("event", b.session),
+          fromPublicId("athlete", b.athlete),
+          fromPublicId("user", w.family.userID),
+          w.rootPath,
+          policy,
+        ],
+      );
+      return b;
+    };
+    const direct = await zero();
+    const c = await commerce.confirmFunding({ bookingId: direct.booking }, { authData: w.family });
+    expect(c).toMatchObject({ status: "reserved", paymentDue: null });
+    const viaEvent = await zero();
+    await onSessionBookingChanged({
+      version: 1,
+      dedupeKey: `session-booking.booked:${viaEvent.booking}`,
+      tenantId: w.tenantId,
+      bookingId: viaEvent.booking,
+      eventId: viaEvent.session,
+      athleteId: viaEvent.athlete,
+      scopePath: w.rootPath,
+      kind: "booked",
+      startsAt: new Date(Date.now() + 72 * HOUR).toISOString(),
+      at: new Date().toISOString(),
+      occurredAt: new Date().toISOString(),
+    });
+    expect(await fundingStatus(w, viaEvent.booking)).toBe("reserved");
+  });
+});
+
+// --- review round: S2, S3, S5 ---------------------------------------------------------------------
+
+describe("S2: an unpaid online booking near or at its session", () => {
+  it("too close to the start: refused (pay at the desk); still unpaid at the register: nothing used, staff told", async () => {
+    const { w } = await academy("s2near", { paygMode: "online" });
+    const soon = await commerce
+      .reserveFunding(
+        { ...ask(w, 0.05), bookingId: newPublicId("sessionBooking") },
+        { authData: w.family },
+      )
+      .then(
+        () => null,
+        (e: { message?: string }) => e,
+      );
+    expect(soon?.message).toMatch(/starts too soon to pay in the app/);
+
+    const req = ask(w);
+    const booking = newPublicId("sessionBooking");
+    await commerce.reserveFunding({ ...req, bookingId: booking }, { authData: w.family });
+    await onAttendanceRecorded(
+      mark(w, { session: req.session.sessionId, athlete: req.athleteId }, "present", 1),
+    );
+    expect(await fundingStatus(w, booking)).toBe("held");
+    const [ex] = await exceptionsOf(w, booking);
+    expect(ex).toMatchObject({ kind: "payment_pending", status: "open" });
+    expect(live(await charges(w, paygKey(booking)))).toHaveLength(1); // the booking's own unpaid invoice
+    // The hold's end still releases it.
+    await expireHolds(w.tenantId, new Date(Date.now() + 11 * 60_000));
+    expect(await fundingStatus(w, booking)).toBe("expired");
+  });
+});
+
+describe("S3: cancelling a hold is a release, never a late-cancel forfeit", () => {
+  it("a held booking cancelled after the deadline is released", async () => {
+    const { w } = await academy("s3held", { paygMode: "online" });
+    const req = ask(w);
+    const booking = newPublicId("sessionBooking");
+    await commerce.reserveFunding({ ...req, bookingId: booking }, { authData: w.family });
+    await onSessionBookingChanged({
+      version: 1,
+      dedupeKey: `session-booking.cancelled:${booking}`,
+      tenantId: w.tenantId,
+      bookingId: booking,
+      eventId: req.session.sessionId,
+      athleteId: req.athleteId,
+      scopePath: w.rootPath,
+      kind: "cancelled",
+      startsAt: req.session.startsAt,
+      // Past the 24 h deadline locked on the booking.
+      at: new Date(Date.now() + 60 * HOUR).toISOString(),
+      occurredAt: new Date().toISOString(),
+    });
+    expect(await fundingStatus(w, booking)).toBe("released");
+    expect(live(await charges(w, paygKey(booking)))).toHaveLength(0);
+  });
+});
+
+describe("S5: a staff Void stays void", () => {
+  it("a correction back to present after a staff void raises nothing", async () => {
+    const { w } = await academy("s5void", { extrasMode: "preauthorized" });
+    const payer = fromPublicId("user", w.family.userID);
+    const x = { athlete: newPublicId("athlete"), session: newPublicId("event") };
+    const grant = randomUUID();
+    await sql(
+      w,
+      `INSERT INTO entitlement_grants (id, tenant_id, grant_key, athlete_id, payer_user_id, source,
+         units, valid_from, granted_at)
+       VALUES (?, ${T}, ?, ?, ?, 'pack', 1, current_date, now())`,
+      [grant, `pack:${grant}:0`, fromPublicId("athlete", x.athlete), payer],
+    );
+    await sql(
+      w,
+      `INSERT INTO extra_authorizations (id, tenant_id, payer_user_id, athlete_id, scope,
+         consent_version, channel, authorized_by, authorized_at)
+       VALUES (?, ${T}, ?, ?, 'standing', 'extras-2026-11', 'app', ?, now())`,
+      [randomUUID(), payer, fromPublicId("athlete", x.athlete), payer],
+    );
+    const m1 = mark(w, x, "present", 1);
+    await onAttendanceRecorded(m1);
+    const [row] = await sql<{ id: string }>(
+      w,
+      `SELECT id::text AS id FROM extra_sessions WHERE athlete_id = ?`,
+      [fromPublicId("athlete", x.athlete)],
+    );
+    await commerce.decideExtraSession(
+      {
+        idempotencyKey: idem(),
+        id: toPublicId("extraSession", row!.id),
+        decision: "void",
+        reason: "Trial visit, no charge",
+      },
+      { authData: w.owner },
+    );
+    const m2 = correction(w, x, m1, "excused");
+    await onAttendanceCorrected(m2);
+    await onAttendanceCorrected(correction(w, x, m2, "present"));
+    const [after] = await sql<{ status: string }>(
+      w,
+      `SELECT status FROM extra_sessions WHERE id = ?`,
+      [row!.id],
+    );
+    expect(after!.status).toBe("voided");
+    const key = `extra:${fromPublicId("athlete", x.athlete)}:${fromPublicId("event", x.session)}`;
+    expect(live(await charges(w, key))).toHaveLength(0);
+  });
+});
+
+// --- review round: S6, a refund belongs to its own line ---------------------------------------------
+
+describe("S6: a pack gives back credits for its own line only", () => {
+  async function shop(label: string) {
+    const { w } = await academy(label, {});
+    const product = (kind: string, name: string, priceMinor: number, sessions: number | null) =>
+      commerce.upsertProduct(
+        {
+          idempotencyKey: idem(),
+          kind,
+          name,
+          description: name,
+          priceMinor,
+          currency: "AED",
+          returnWindowDays: kind === "kit" ? 30 : null,
+          variants: [],
+          sessions,
+          active: true,
+        },
+        { authData: w.owner },
+      );
+    const pack = (await product("session_pack", "3-session pack", 30_000, 3)).id;
+    const kit = (await product("kit", "Training kit", 20_000, null)).id;
+    return { w, pack, kit };
+  }
+  const order = async (w: World, lines: { productId: string; athleteId?: string }[]) => {
+    const o = await commerce.createOrderEndpoint(
+      {
+        idempotencyKey: idem(),
+        payerUserId: w.family.userID,
+        scopeId: w.rootScopeId,
+        lines: lines.map((l) => ({ ...l, quantity: 1 })),
+        submit: true,
+      },
+      { authData: w.owner },
+    );
+    await payCash(w, o.invoice!.id, o.total.amountMinor);
+    return o;
+  };
+  const available = async (w: World, athleteId: string) =>
+    Number(
+      (
+        await sql<{ n: string }>(
+          w,
+          `SELECT COALESCE(SUM(e.units), 0)::text AS n FROM entitlement_entries e
+             JOIN entitlement_grants g ON g.id = e.grant_id
+            WHERE g.athlete_id = ? AND e.bucket = 'available'`,
+          [fromPublicId("athlete", athleteId)],
+        )
+      )[0]!.n,
+    );
+  /** Refund `amountMinor` to the wallet, tied to a return of `lineId` when given. */
+  const refund = (w: World, orderId: string, amountMinor: number, lineId: string | null) =>
+    writeOp(
+      systemActor(w.tenantId, "Test refund"),
+      { op: "testRefund", key: `test-refund:${randomUUID()}`, request: {} },
+      async (tx) => {
+        let returnId: string | null = null;
+        if (lineId) {
+          const r = tx.em.create(ReturnRow, {
+            id: newPublicId("return"),
+            tenantId: tx.tenantID as never,
+            orderId: orderId as never,
+            lineId,
+            payerUserId: w.family.userID as never,
+            itemName: "returned line",
+            quantity: 1,
+            reason: "other",
+            resolution: "refund",
+            exchangeVariant: null,
+            note: "",
+            status: "received",
+            requestedAt: tx.now,
+            windowEndsOn: today(),
+            history: [],
+            refundId: null,
+          });
+          await tx.em.flush();
+          returnId = r.id;
+        }
+        await createRefund(tx, await loadSettings(tx.em), {
+          orderId,
+          invoiceId: null,
+          amountMinor,
+          destination: "wallet",
+          reason: "other",
+          note: "Test refund",
+          requestedBy: "staff",
+          returnId,
+          preApproved: true,
+          bySystemRule: true,
+        });
+      },
+    );
+
+  it("a part refund takes back its share, rounded up", async () => {
+    const { w, pack } = await shop("s6part");
+    const kid = newPublicId("athlete");
+    const o = await order(w, [{ productId: pack, athleteId: kid }]);
+    expect(await available(w, kid)).toBe(3);
+    // 10.00 of 315.00 (VAT included): 3 × 1000 / 31500 → 0.095 credits, rounded up to 1.
+    await refund(w, o.id, 1_000, null);
+    expect(await available(w, kid)).toBe(2);
+    // A second small refund: 2000 of 31500 in all → still 1 owed, nothing more taken.
+    await refund(w, o.id, 1_000, null);
+    expect(await available(w, kid)).toBe(2);
+  });
+
+  it("a mixed invoice: refunding the returned kit line takes no credits", async () => {
+    const { w, pack, kit } = await shop("s6mixed");
+    const kid = newPublicId("athlete");
+    const o = await order(w, [{ productId: pack, athleteId: kid }, { productId: kit }]);
+    const kitLine = o.lines.find((l) => l.kind === "kit")!;
+    await refund(w, o.id, kitLine.net.amountMinor + kitLine.tax.amountMinor, kitLine.id);
+    expect(await available(w, kid)).toBe(3);
+  });
+
+  it("two siblings' packs on one invoice: a return of one child's line touches only that lot", async () => {
+    const { w, pack } = await shop("s6sibs");
+    const a = newPublicId("athlete");
+    const b = newPublicId("athlete");
+    const o = await order(w, [
+      { productId: pack, athleteId: a },
+      { productId: pack, athleteId: b },
+    ]);
+    const lineA = o.lines.find((l) => l.athleteId === a)!;
+    await refund(w, o.id, lineA.net.amountMinor + lineA.tax.amountMinor, lineA.id);
+    expect(await available(w, a)).toBe(0);
+    expect(await available(w, b)).toBe(3);
+  });
+
+  it("a lost dispute on a card-paid pack takes its credits back", async () => {
+    const { w, pack } = await shop("s6disp");
+    const kid = newPublicId("athlete");
+    const o = await commerce.createOrderEndpoint(
+      {
+        idempotencyKey: idem(),
+        payerUserId: w.family.userID,
+        scopeId: w.rootScopeId,
+        lines: [{ productId: pack, quantity: 1, athleteId: kid }],
+        submit: true,
+      },
+      { authData: w.owner },
+    );
+    const paid = await commerce.payWithSplit(
+      { idempotencyKey: idem(), orderId: o.id, walletMinor: 0, paymentMethodId: null },
+      { authData: w.family },
+    );
+    const pi = paid.paymentIntent!.providerRef;
+    await webhook(
+      event("payment_intent.succeeded", {
+        id: pi,
+        object: "payment_intent",
+        amount: o.total.amountMinor,
+        currency: "aed",
+        status: "succeeded",
+        metadata: { tenant_id: w.tenantId, invoice_id: paid.invoice.id },
+      }),
+    );
+    expect(await available(w, kid)).toBe(3);
+    const du = `du_${randomBytes(6).toString("hex")}`;
+    const dispute = {
+      id: du,
+      object: "dispute",
+      amount: o.total.amountMinor,
+      currency: "aed",
+      payment_intent: pi,
+      reason: "fraudulent",
+    };
+    await webhook(event("charge.dispute.created", { ...dispute, status: "needs_response" }));
+    await webhook(event("charge.dispute.closed", { ...dispute, status: "lost" }));
+    expect(await available(w, kid)).toBe(0);
+  });
+});
+
+// --- review round: notes ------------------------------------------------------------------------------
+
+describe("notes: fail closed, ZATCA balances", () => {
+  it("staff can't Invoice a held session when the pause state is unknown (fail closed) or paused", () => {
+    expect(heldInvoiceRefusal(null)?.message).toMatch(/try again/);
+    expect((heldInvoiceRefusal(null) as { code?: string }).code).toBe("unavailable");
+    expect((heldInvoiceRefusal(false) as { code?: string }).code).toBe("failed_precondition");
+    expect(heldInvoiceRefusal(true)).toBeNull();
+  });
+
+  it("a cancelled part-paid PAYG invoice on a ZATCA issuer raises a finance alert", async () => {
+    const { w, policy } = await academy("zatbal", { paygMode: "invoice_after" });
+    const b = {
+      athlete: newPublicId("athlete"),
+      session: newPublicId("event"),
+      booking: newPublicId("sessionBooking"),
+    };
+    await sql(
+      w,
+      `INSERT INTO booking_fundings (id, tenant_id, booking_id, session_id, athlete_id, payer_user_id,
+         status, source, draws, units, amount_minor, currency, session_scope_path, policy_version_id,
+         cancel_deadline, created_at, updated_at)
+       VALUES (?, ${T}, ?, ?, ?, ?, 'reserved', 'payg', '[]'::jsonb, 1, 10000, 'SAR', ?::ltree, ?,
+         now() + interval '2 days', now(), now())`,
+      [
+        randomUUID(),
+        fromPublicId("sessionBooking", b.booking),
+        fromPublicId("event", b.session),
+        fromPublicId("athlete", b.athlete),
+        fromPublicId("user", w.family.userID),
+        w.riyadh.path,
+        policy,
+      ],
+    );
+    const m1 = mark(w, b, "present", 1);
+    await onAttendanceRecorded(m1);
+    const [o] = await charges(w, paygKey(b.booking));
+    await payCash(w, toPublicId("invoice", o!.invoice_id!), 1_000);
+    await onAttendanceCorrected(correction(w, b, m1, "excused"));
+    const alerts = await sql<{ kind: string }>(
+      w,
+      `SELECT kind FROM finance_alerts WHERE invoice_id = ?`,
+      [o!.invoice_id],
+    );
+    expect(alerts.map((a) => a.kind)).toContain("payg_balance_open");
   });
 });

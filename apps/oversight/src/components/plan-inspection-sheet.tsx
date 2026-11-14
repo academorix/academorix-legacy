@@ -113,6 +113,7 @@ function Form({
 
   return (
     <form
+      noValidate
       className="space-y-5"
       id={FORM_ID}
       onSubmit={(event) => {
@@ -253,7 +254,7 @@ function Form({
       <Picker
         isRequired
         description={
-          inspector
+          inspector && !leave
             ? day
               ? t("oversight.plan.loadDay", { count: sameDay, month: n(inspector.visitsThisMonth) })
               : t("oversight.plan.loadMonth", { count: inspector.visitsThisMonth })

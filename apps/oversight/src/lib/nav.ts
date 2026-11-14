@@ -55,6 +55,18 @@ export const NAV: readonly NavGroup[] = [
       { section: "map", to: "/map", labelKey: "oversight.nav.map", icon: "map" },
     ],
   },
+  {
+    id: "work",
+    labelKey: "oversight.nav.work",
+    items: [
+      {
+        section: "inspections",
+        to: "/inspections",
+        labelKey: "oversight.nav.inspections",
+        icon: "inspections",
+      },
+    ],
+  },
 ];
 
 export const NAV_ITEMS: readonly NavItem[] = NAV.flatMap((g) => g.items);

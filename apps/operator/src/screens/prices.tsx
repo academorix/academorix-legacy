@@ -17,6 +17,7 @@ import {
   PRICE_BOOK_MARKETS,
   PRICE_BOOK_VERSIONS,
   priceBookVersionAt,
+  quotableVersionAt,
   TRIAL_DAYS,
 } from "@academorix/domain";
 import { useState } from "react";
@@ -49,7 +50,8 @@ export function PricesScreen() {
   };
   const meters = METER_KEYS.filter((k) => METERS[k].overage !== null);
   const addOns = ADD_ON_IDS.filter((id) => ADD_ONS[id].launchState !== "unlisted");
-  const [current] = useState(() => priceBookVersionAt(new Date()));
+  const [now] = useState(() => new Date());
+  const current = priceBookVersionAt(now);
   const markets = Object.entries(PRICE_BOOK_MARKETS);
   return (
     <div className="space-y-6">
@@ -63,7 +65,12 @@ export function PricesScreen() {
           ]}
         />
         {PRICE_BOOK_IDS.map((book) => {
-          const currencies = Object.entries(current.books[book]);
+          // Each currency at the version checkouts quote it on (GULF_V4_CONFIRMED: an unconfirmed
+          // currency still quotes the version before, and says so).
+          const currencies = Object.keys(current.books[book]).map((currency) => {
+            const inUse = quotableVersionAt(now, book, currency) ?? current;
+            return [currency, inUse.books[book][currency] ?? {}, inUse.version] as const;
+          });
           return (
             <div key={book} className="space-y-1">
               <h3 className="text-sm font-semibold">{t(`ops.prices.book.${book}`)}</h3>
@@ -89,6 +96,14 @@ export function PricesScreen() {
                           : format.money({ amountMinor: minor, currency });
                       },
                     })),
+                    {
+                      id: "status",
+                      header: t("ops.prices.status"),
+                      cell: ([, , version]) =>
+                        version === current.version
+                          ? t("ops.prices.inUseVersion", { version })
+                          : t("ops.prices.unconfirmed", { version, next: current.version }),
+                    },
                   ]}
                   getRowId={([currency]) => currency}
                   rows={currencies}
@@ -203,6 +218,7 @@ export function PricesScreen() {
           minWidth={760}
           rows={addOns}
         />
+        <p className="text-xs text-muted">{t("ops.prices.notOnSale")}</p>
         <SummaryTable
           caption={t("ops.prices.usage")}
           columns={[

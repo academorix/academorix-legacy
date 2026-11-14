@@ -6,13 +6,7 @@ import {
   useAiSettings,
   useBuyAiTopUp,
 } from "@academorix/api/react";
-import {
-  aiCreditAllowance,
-  formatMoney,
-  isAcademyPlanId,
-  money,
-  quotedPeriodMinor,
-} from "@academorix/domain";
+import { aiCreditAllowance, formatMoney, isAcademyPlanId, money } from "@academorix/domain";
 import { CircleCheck, CircleExclamation, CircleInfo } from "@gravity-ui/icons";
 import { Button, Label, Link, ProgressBar } from "@heroui/react";
 import { useLocation } from "react-router";
@@ -21,14 +15,14 @@ import { OPEN_HELP_EVENT } from "@/components/platform/events";
 import { notify } from "@/components/platform/notify";
 import { StatusChip, type StatusTone } from "@/components/platform/status";
 import { useI18n } from "@/lib/i18n";
-import { heldUntilLabel, planPrice } from "@/lib/plan-price";
+import { heldUntilLabel, planPrice, serverListPrice } from "@/lib/plan-price";
 
 import { useDaysLabel } from "../plan/plan-banner";
 import { KpiStrip } from "../analytics/kpi-strip";
 import { MetricKpi } from "../analytics/metric-kpi";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { SettingsRow, SettingsRows } from "./kit";
-import { pricingQuote, useCheckoutReturn } from "./plan-shared";
+import { useCheckoutReturn } from "./plan-shared";
 import { flowReturnUrl } from "@/lib/return-origin";
 
 /*
@@ -95,8 +89,9 @@ export function SubscriptionRows() {
           v.offer,
           v.plan,
           interval,
-          quotedPeriodMinor(pricingQuote(v), v.plan, interval),
-          v.pricing.currency,
+          // The server's charge for the plan (H1): a held price while the academy stays on it.
+          serverListPrice(v.prices, v.plan, interval)?.amountMinor,
+          serverListPrice(v.prices, v.plan, interval)?.currency ?? v.pricing.currency,
         )
       : null;
   const price = figure ? formatMoney(money(figure.amountMinor, figure.currency), locale) : null;

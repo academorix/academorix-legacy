@@ -227,6 +227,10 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
           ))}
         </RadioGroup>
       ) : null}
+      {paid && !live && view.status !== "trialing" ? (
+        // D19: a new subscription renews on the 1st; the first charge is prorated up to it.
+        <p className="type-small mb-3 text-muted">{t("console.plan.page.firstCharge")}</p>
+      ) : null}
       <ul className="grid gap-3" data-testid="plan-choices">
         {SELF_SERVE_PLANS.map((id) => {
           const def = ACADEMY_PLANS[id];

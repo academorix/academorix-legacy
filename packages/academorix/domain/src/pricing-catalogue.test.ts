@@ -698,3 +698,18 @@ describe("fix round (review 2026-11-14)", () => {
     expect(BILLING_CYCLE_ANCHOR_CONFIG).toEqual({ day_of_month: 1, hour: 0, minute: 0, second: 0 });
   });
 });
+
+describe("launch state tells the truth (review 2026-11-14)", () => {
+  it("no add-on with a price is live: priced add-ons are coming until they can be bought", () => {
+    const priced = ADD_ON_IDS.filter((id) =>
+      Object.values(ADD_ONS[id].perPlan).some((on) => on.kind === "price"),
+    );
+    expect(priced.length).toBeGreaterThan(0);
+    expect(priced.filter((id) => ADD_ONS[id].launchState === "live")).toEqual([]);
+    expect(ADD_ON_IDS.filter((id) => ADD_ONS[id].launchState === "live")).toEqual([
+      "basic_look",
+      "e_signatures",
+      "developer_api",
+    ]);
+  });
+});

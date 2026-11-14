@@ -42,6 +42,8 @@ export interface InvoiceLine {
   quantity: number;
   unit: Money;
   total: Money;
+  /** Billing day 1 (item 9): the VAT part of `total` (optional for adapters that predate it). */
+  tax?: Money;
 }
 
 /** One invoice per membership per period (D4); the family view groups them in the UI. */
@@ -62,6 +64,11 @@ export interface Invoice {
   amountDue: Money;
   /** Date the invoice was settled; null while open. */
   paidOn: IsoDate | null;
+  /**
+   * Billing day 1 (item 9): the invoice's entity shows family prices with VAT included — show line
+   * totals "incl. VAT" with each line's `tax`; else net plus VAT. Optional for older adapters.
+   */
+  pricesVatIncluded?: boolean;
 }
 
 export type PaymentMethodBrand = "visa" | "mastercard" | "amex" | "apple_pay" | "google_pay";

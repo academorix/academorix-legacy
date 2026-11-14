@@ -58,6 +58,28 @@
   Void stays void through later corrections.
 - Invoicing a `payg_held` row fails CLOSED when the pause state can't be read
   (`commerce_billing_state_unknown`, "try again"); everything else fails open.
+- A register mark taken while an online PAYG hold still runs waits on the funding
+  (`pending_mark`, migration 45): the payment applies it (`payg-confirm.ts`), a hold that ends
+  unpaid raises `payment_pending`; a late payment closes that (system, `keep`). The hold sweeper
+  re-checks the hold end under the row lock and keys its write on the end it saw.
+- Billing cycles (D1, slice 2): a membership honours its plan version's `cycleAnchor`. Calendar
+  month: cycles start on the 1st and a later start pays a prorated first cycle (price half-up,
+  sessions rounded UP, `billing-cycles.ts` in the domain), with the working on the invoice line,
+  the allowance lot's reason and the start answer's `firstCycle`. Weekly-frequency plans grant per
+  cycle, week by week, partial weeks at the edges by allowed days. `billing.prorateFirstPeriod`
+  off turns proration off.
+- Free trial (`trial.ts`): `trial.sessions` gives the programme's free sessions; the desk grants
+  them once per athlete (`trial:<athlete>`), never charged, usable only in that programme.
+- Desk pay as you go (`paygCollect`, migration 46): staff book PAYG for a family's guardian (checked
+  against people's links) or a visitor (the walk-in payer, created on first use), collected at the
+  desk (`invoiceToCollect`) or on arrival (invoiced by the register). Never gated by the app's
+  payment sheet.
+- Family prices (`family-price.ts`): `commerce.prices.vatIncluded` per business entity (UAE and
+  Saudi include VAT unless set); quotes (`familyPrice`), offers and invoices (`pricesVatIncluded`,
+  each line's `tax`) show it. Display only: invoice maths and ZATCA documents are unchanged.
+- Renewal grace: ONE setting `commerce.dunning.graceDays` (default 7) is the suspension day
+  (replaces `payments.dunning.policy` `suspendAfterDays`) and the reminders' "Pay by"
+  (`invoice-changed` `payBy`). The child attends during it (D2); registers are never blocked.
 - Academorix Pay is DIRECT charges (ADR 0006): every Stripe object of a family payment is created
   ON the academy's connected account (`Stripe-Account`), taken from its `connect_accounts` row —
   never from request input. A Connect event (`event.account`) only touches the academy owning that

@@ -42,7 +42,10 @@
   whose booking was already made (S9). Requests carry `clientCaps` (`pay_sheet` = the app opens the
   payment sheet); without it online PAYG is refused (`commerce_update_app_to_pay`). An unpaid booking
   is cancelled when commerce's `session-booking-release` arrives (`onSessionBookingRelease`,
-  idempotent per booking, `cancelBookingsFor`). The quote passes `paygAvailable` / `paygMode`.
+  idempotent per booking, `cancelBookingsFor`). The quote passes `paygAvailable` / `paygMode` /
+  `familyPrice`. Staff may book pay as you go for a family or a visitor (`paygCollect` desk /
+  arrival, `payerUserId`; the answer's `invoiceToCollect`). Booking lists mark
+  `waitingForPayment` (commerce's `bookingsAwaitingPayment`).
 
 ## PII
 

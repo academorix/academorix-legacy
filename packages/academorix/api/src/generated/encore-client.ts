@@ -7881,6 +7881,19 @@ export namespace scheduling {
          */
         clientCaps?: string[]
 
+        /**
+         * Staff only (billing day 1, item 7): book pay as you go FOR a family — `desk` collects now
+         * (the answer's `invoiceToCollect`: cash, card terminal or a card link), `arrival` when the child
+         * is marked present. With `payerUserId` (a guardian of the child); `desk` without one is a
+         * visitor paying on the spot.
+         */
+        paygCollect?: "desk" | "arrival"
+
+        /**
+         * Staff only: the paying guardian (usr_…) of a desk pay-as-you-go booking.
+         */
+        payerUserId?: string
+
         idempotencyKey: string
     }
 
@@ -7889,6 +7902,15 @@ export namespace scheduling {
      */
     export interface BookedSessionWire {
         paymentDue: BookingPaymentDueWire | null
+        /**
+         * Item 7: a desk pay-as-you-go booking collected at the desk — the invoice to take now.
+         */
+        invoiceToCollect: {
+            invoiceId: string
+            amountMinor: number
+            currency: string
+        } | null
+
         id: string
         eventId: string
         athleteId: string
@@ -7897,6 +7919,12 @@ export namespace scheduling {
         bookedAt: string
         cancelledAt: string | null
         cancelReason: string | null
+        /**
+         * Billing day 1 (item 12): the booking is waiting for its payment (online pay as you go, held,
+         * not yet confirmed) — the invoice to pay and when the hold ends; null otherwise. Set on booking
+         * lists (`GET /events/:id/bookings`); absent on other answers.
+         */
+        waitingForPayment?: BookingPaymentDueWire | null
     }
 
     export interface BookingFundingDrawWire {
@@ -7973,6 +8001,19 @@ export namespace scheduling {
          * When pay as you go is paid: `online` before the booking is confirmed, else later.
          */
         paygMode: "online" | "on_arrival" | "invoice_after"
+
+        /**
+         * Item 9: the pay-as-you-go price as the family sees it (VAT included and its part), or null.
+         */
+        familyPrice: {
+            vatIncluded: boolean
+            rateBps: number
+            amountMinor: number
+            netMinor: number
+            vatMinor: number
+            totalMinor: number
+            currency: string
+        } | null
     }
 
     /**
@@ -8460,6 +8501,13 @@ export namespace scheduling {
          * What this app can do (B2): `pay_sheet` lets online pay as you go show as available.
          */
         clientCaps?: string[]
+
+        /**
+         * Staff only (item 7): quote a desk pay-as-you-go booking — how it is collected, and who pays.
+         */
+        paygCollect?: "desk" | "arrival"
+
+        payerUserId?: string
     }
 
     export interface RecurrenceDraftWire {
@@ -8639,6 +8687,12 @@ export namespace scheduling {
         bookedAt: string
         cancelledAt: string | null
         cancelReason: string | null
+        /**
+         * Billing day 1 (item 12): the booking is waiting for its payment (online pay as you go, held,
+         * not yet confirmed) — the invoice to pay and when the hold ends; null otherwise. Set on booking
+         * lists (`GET /events/:id/bookings`); absent on other answers.
+         */
+        waitingForPayment?: BookingPaymentDueWire | null
     }
 
     export interface SessionBookingsWire {
@@ -8939,7 +8993,9 @@ export namespace scheduling {
             const body: Record<string, any> = {
                 athleteId:      params.athleteId,
                 clientCaps:     params.clientCaps,
+                payerUserId:    params.payerUserId,
                 paygAuthorized: params.paygAuthorized,
+                paygCollect:    params.paygCollect,
                 prefer:         params.prefer,
                 promoCode:      params.promoCode,
             }
@@ -9595,7 +9651,9 @@ export namespace scheduling {
             const query = makeRecord<string, string | string[]>({
                 athleteId:      params.athleteId,
                 clientCaps:     params.clientCaps?.map((v) => v),
+                payerUserId:    params.payerUserId,
                 paygAuthorized: params.paygAuthorized === undefined ? undefined : String(params.paygAuthorized),
+                paygCollect:    params.paygCollect === undefined ? undefined : String(params.paygCollect),
                 prefer:         params.prefer,
                 promoCode:      params.promoCode,
             })
@@ -25629,6 +25687,11 @@ export namespace commerce {
         orderId: string | null
         issuerEntityId: string | null
         rateBps: number
+        /**
+         * Item 9: this invoice's entity shows family prices with VAT included (`commerce.prices
+         * .vatIncluded`): show each line's total with "incl. VAT" and its `tax`; else net plus VAT.
+         */
+        pricesVatIncluded: boolean
     }
 
     export interface AdminOrderRowOutWire {
@@ -25929,6 +25992,8 @@ export namespace commerce {
         issuerEntityId: string | null
     }
 
+    export type CycleAnchor = "calendar_month" | "subscription_start"
+
     export interface DebitNoteWire {
         id: string
         number: string
@@ -26118,12 +26183,39 @@ export namespace commerce {
             currentPeriodEnd: string
             nextBillOn: string | null
             siblingDiscountBps: number
+            /**
+             * Billing day 1 (D1): on the answer that starts a membership, how its first cycle was worked out
+             * (calendar-month plans starting after the 1st pay the rest of the month). Absent elsewhere.
+             */
+            firstCycle?: FirstCycleWire
+
             plan: MembershipPlanWire
             youPay: boolean
         }[]
 
         openInvoices: InvoiceWire[]
         paymentMethods: SavedPaymentMethodWire[]
+    }
+
+    /**
+     * Billing day 1 (item 9): a price as the family sees it — VAT included or not, and the VAT part.
+     */
+    export interface FamilyPriceWire {
+        vatIncluded: boolean
+        rateBps: number
+        /**
+         * The headline: VAT included when `vatIncluded`, else before VAT.
+         */
+        amountMinor: number
+
+        netMinor: number
+        vatMinor: number
+        /**
+         * What the family pays.
+         */
+        totalMinor: number
+
+        currency: string
     }
 
     export type FinanceAlertKind = "unmatched_payment" | "overpayment_credited" | "reconciliation_drift" | "dispute_funds" | "refund_payout_due" | "issuing_blocked" | "payg_balance_open"
@@ -26140,6 +26232,34 @@ export namespace commerce {
         createdAt: string
         resolvedAt: string | null
         resolution: string | null
+    }
+
+    /**
+     * D1: a first, partial cycle — days paid of the cycle, price and sessions, and the working.
+     */
+    export interface FirstCycleWire {
+        periodStart: string
+        periodEnd: string
+        nextBillOn: string
+        days: number
+        ofDays: number
+        prorated: boolean
+        /**
+         * The plan's price for the period (before discounts), and the full cycle's.
+         */
+        priceMinor: number
+
+        ofPriceMinor: number
+        /**
+         * Fixed-cycle or weekly-frequency sessions granted for the period, and a full cycle's (null = none).
+         */
+        sessions: number | null
+
+        ofSessions: number | null
+        /**
+         * "18 of 30 days: 5 of 8 sessions".
+         */
+        working: string
     }
 
     export interface FreezeRequest {
@@ -26207,6 +26327,10 @@ export namespace commerce {
         quantity: number
         unit: Money
         total: Money
+        /**
+         * Item 9: the VAT part of the line's total.
+         */
+        tax: Money
     }
 
     export interface InvoicePaymentWire {
@@ -26251,6 +26375,11 @@ export namespace commerce {
         orderId: string | null
         issuerEntityId: string | null
         rateBps: number
+        /**
+         * Item 9: this invoice's entity shows family prices with VAT included (`commerce.prices
+         * .vatIncluded`): show each line's total with "incl. VAT" and its `tax`; else net plus VAT.
+         */
+        pricesVatIncluded: boolean
     }
 
     export interface InvoicingEntityViewWire {
@@ -26427,6 +26556,11 @@ export namespace commerce {
         currentPeriodEnd: string
         nextBillOn: string | null
         siblingDiscountBps: number
+        /**
+         * Billing day 1 (D1): on the answer that starts a membership, how its first cycle was worked out
+         * (calendar-month plans starting after the 1st pay the rest of the month). Absent elsewhere.
+         */
+        firstCycle?: FirstCycleWire
     }
 
     export interface MembershipPlanWire {
@@ -26460,6 +26594,11 @@ export namespace commerce {
         currentPeriodEnd: string
         nextBillOn: string | null
         siblingDiscountBps: number
+        /**
+         * Billing day 1 (D1): on the answer that starts a membership, how its first cycle was worked out
+         * (calendar-month plans starting after the 1st pay the rest of the month). Absent elsewhere.
+         */
+        firstCycle?: FirstCycleWire
     }
 
     export interface MembershipsBoardWire {
@@ -27437,6 +27576,7 @@ export namespace commerce {
             this.assignCases = this.assignCases.bind(this)
             this.buyPack = this.buyPack.bind(this)
             this.cancelPaymentPlans = this.cancelPaymentPlans.bind(this)
+            this.childOffers = this.childOffers.bind(this)
             this.commerceSettings = this.commerceSettings.bind(this)
             this.completeConnectOAuth = this.completeConnectOAuth.bind(this)
             this.connectBalance = this.connectBalance.bind(this)
@@ -27466,6 +27606,7 @@ export namespace commerce {
             this.fxRates = this.fxRates.bind(this)
             this.giveExtraAuthorization = this.giveExtraAuthorization.bind(this)
             this.grantException = this.grantException.bind(this)
+            this.grantTrial = this.grantTrial.bind(this)
             this.importOpeningBalances = this.importOpeningBalances.bind(this)
             this.invoice = this.invoice.bind(this)
             this.invoicePaymentsList = this.invoicePaymentsList.bind(this)
@@ -28191,6 +28332,19 @@ export namespace commerce {
             return await resp.json() as BulkResultWire
         }
 
+        public async childOffers(params: {
+    athleteId: string
+}): Promise<entitlements.ChildOffersWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                athleteId: params.athleteId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/offers`, undefined, {query})
+            return await resp.json() as entitlements.ChildOffersWire
+        }
+
         /**
          * `GET /commerce/admin/settings`
          */
@@ -28788,6 +28942,24 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/entitlements/exception`, JSON.stringify(body), {headers})
             return await resp.json() as entitlements.EntitlementChangeWire
+        }
+
+        public async grantTrial(params: entitlements.GrantTrialRequest): Promise<entitlements.TrialGrantWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:     params.athleteId,
+                payerUserId:   params.payerUserId,
+                programmePath: params.programmePath,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/entitlements/trial`, JSON.stringify(body), {headers})
+            return await resp.json() as entitlements.TrialGrantWire
         }
 
         /**
@@ -46376,6 +46548,17 @@ export namespace entitlements {
         history: EntitlementHistoryWire[]
     }
 
+    export interface ChildOffersWire {
+        athleteId: string
+        plans: PlanOfferWire[]
+        packs: PackOfferForChildWire[]
+        policy: {
+            cancelWindowHours: number
+            lateCancel: "release" | "forfeit"
+            noShow: "release" | "forfeit"
+        }
+    }
+
     export interface CreditForecastWire {
         /**
          * Credit units available now.
@@ -46689,6 +46872,25 @@ export namespace entitlements {
         idempotencyKey: string
     }
 
+    export interface GrantTrialRequest {
+        /**
+         * ath_…
+         */
+        athleteId: string
+
+        /**
+         * The programme (the team's scope path) the trial is for.
+         */
+        programmePath: string
+
+        /**
+         * The paying guardian (usr_…) the lot belongs to; defaults to the athlete's known payer.
+         */
+        payerUserId?: string | null
+
+        idempotencyKey: string
+    }
+
     export interface ListAuthorizationsRequest {
         athleteId: string
     }
@@ -46741,6 +46943,19 @@ export namespace entitlements {
         limitedCoaches: boolean
     }
 
+    export interface PackOfferForChildWire {
+        /**
+         * prd_…
+         */
+        id: string
+
+        name: string
+        description: string
+        price: commerce.FamilyPriceWire
+        credits: number
+        validityDays: number
+    }
+
     export interface PackOfferWire {
         /**
          * prd_…
@@ -46762,6 +46977,51 @@ export namespace entitlements {
          * The price version it sells at (null = the product's own price).
          */
         priceVersionId: string | null
+    }
+
+    export interface PlanOfferWire {
+        /**
+         * pln_…
+         */
+        id: string
+
+        name: string
+        description: string
+        cadence: string
+        price: commerce.FamilyPriceWire
+        allowanceMode: "fixed_cycle" | "weekly_frequency" | null
+        sessionsPerCycle: number | null
+        sessionsPerWeek: number | null
+        cycleAnchor: commerce.CycleAnchor
+        /**
+         * Joining today: the first cycle's price and sessions, and how they were worked out (D1).
+         */
+        joiningToday: {
+            periodStart: string
+            periodEnd: string
+            nextBillOn: string
+            days: number
+            ofDays: number
+            prorated: boolean
+            /**
+             * The plan's price for the period (before discounts), and the full cycle's.
+             */
+            priceMinor: number
+
+            ofPriceMinor: number
+            /**
+             * Fixed-cycle or weekly-frequency sessions granted for the period, and a full cycle's (null = none).
+             */
+            sessions: number | null
+
+            ofSessions: number | null
+            /**
+             * "18 of 30 days: 5 of 8 sessions".
+             */
+            working: string
+
+            familyPrice: commerce.FamilyPriceWire
+        }
     }
 
     export interface PlayerEntitlementsWire {
@@ -46856,6 +47116,14 @@ export namespace entitlements {
         open: number
         unitsUsed: number
         earned: SessionMoneyWire[]
+    }
+
+    export interface TrialGrantWire {
+        grantId: string
+        athleteId: string
+        units: number
+        programmePath: string
+        expiresOn: string
     }
 
     export interface UnitRollForwardWire {

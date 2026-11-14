@@ -726,6 +726,8 @@ export interface SessionBooking {
   bookedAt: string;
   cancelledAt: string | null;
   cancelReason: string | null;
+  /** Item 12: on booking lists, the payment this booking still waits for (online PAYG), or null. */
+  waitingForPayment?: BookingPaymentDue | null;
 }
 
 /**
@@ -745,6 +747,65 @@ export interface BookingPaymentDue {
 export interface BookedSession extends SessionBooking {
   /** Optional for adapters that predate D4 (the server always sends it). */
   paymentDue?: BookingPaymentDue | null;
+  /** Item 7: a desk pay-as-you-go booking collected at the desk — the invoice to take now. */
+  invoiceToCollect?: { invoiceId: string; amountMinor: number; currency: string } | null;
+}
+
+/** Item 9: a price as the family sees it — VAT included or not, and the VAT part (minor units). */
+export interface FamilyPrice {
+  vatIncluded: boolean;
+  rateBps: number;
+  /** The headline: VAT included when `vatIncluded`, else before VAT. */
+  amountMinor: number;
+  netMinor: number;
+  vatMinor: number;
+  totalMinor: number;
+  currency: string;
+}
+
+/** D1: how a membership's first cycle was worked out ("18 of 30 days: 5 of 8 sessions"). */
+export interface FirstCycle {
+  periodStart: string;
+  periodEnd: string;
+  nextBillOn: string;
+  days: number;
+  ofDays: number;
+  prorated: boolean;
+  priceMinor: number;
+  ofPriceMinor: number;
+  sessions: number | null;
+  ofSessions: number | null;
+  working: string;
+}
+
+/** Item 8: `GET /commerce/offers?athleteId=` — what the academy offers this child. */
+export interface ChildOffers {
+  athleteId: string;
+  plans: readonly {
+    id: string;
+    name: string;
+    description: string;
+    cadence: string;
+    price: FamilyPrice;
+    allowanceMode: "fixed_cycle" | "weekly_frequency" | null;
+    sessionsPerCycle: number | null;
+    sessionsPerWeek: number | null;
+    cycleAnchor: "calendar_month" | "subscription_start";
+    joiningToday: FirstCycle & { familyPrice: FamilyPrice };
+  }[];
+  packs: readonly {
+    id: string;
+    name: string;
+    description: string;
+    price: FamilyPrice;
+    credits: number;
+    validityDays: number;
+  }[];
+  policy: {
+    cancelWindowHours: number;
+    lateCancel: "release" | "forfeit";
+    noShow: "release" | "forfeit";
+  };
 }
 
 export interface SessionBookings {
@@ -783,6 +844,8 @@ export interface BookingFundingQuote {
   paygAvailable?: boolean;
   /** When pay as you go is paid: `online` before the booking is confirmed, else later. */
   paygMode?: "online" | "on_arrival" | "invoice_after";
+  /** Item 9: the pay-as-you-go price as the family sees it, or null. */
+  familyPrice?: FamilyPrice | null;
 }
 
 /** One source the family may pick in the booking sheet (spec 058 E.24). */
@@ -1350,6 +1413,9 @@ export interface CommerceApi {
     promoCode?: string;
     /** What this app can do: send `pay_sheet` only once it opens the payment sheet (D4). */
     clientCaps?: string[];
+    /** Staff only (item 7): quote a desk pay-as-you-go booking and who pays. */
+    paygCollect?: "desk" | "arrival";
+    payerUserId?: string;
   }): Promise<SessionBookingQuote>;
   /** Book one athlete (funded from their sessions when the academy says so). */
   bookSession(
@@ -1364,6 +1430,10 @@ export interface CommerceApi {
        * it an academy taking pay as you go online answers `commerce_update_app_to_pay`.
        */
       clientCaps?: string[];
+      /** Staff only (item 7): collect at the desk now, or when the child arrives. */
+      paygCollect?: "desk" | "arrival";
+      /** Staff only: the paying guardian of a desk pay-as-you-go booking. */
+      payerUserId?: string;
     },
   ): Promise<BookedSession>;
   /** Cancel a booking (units back before the deadline, else the locked late-cancel rule). */

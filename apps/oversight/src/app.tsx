@@ -31,6 +31,9 @@ const WallScreen = lazy(async () => ({
 const AcademiesScreen = lazy(async () => ({
   default: (await import("./screens/academies")).AcademiesScreen,
 }));
+const AcademyScreen = lazy(async () => ({
+  default: (await import("./screens/academy")).AcademyScreen,
+}));
 const MapScreen = lazy(async () => ({ default: (await import("./screens/map")).MapScreen }));
 const OverviewScreen = lazy(async () => ({
   default: (await import("./screens/overview")).OverviewScreen,
@@ -142,6 +145,10 @@ const router = createBrowserRouter([
             element: (
               <Section section="academies">{(s) => <AcademiesScreen session={s} />}</Section>
             ),
+          },
+          {
+            path: "/academies/:academyId/:tab?",
+            element: <Section section="academies">{(s) => <AcademyScreen session={s} />}</Section>,
           },
           {
             path: "/map",

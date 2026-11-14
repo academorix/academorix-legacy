@@ -18,6 +18,9 @@
 #   rollback     → deploy only `sha`         (tools/scripts/rollback-backend.sh: a commit on main that
 #                                            already passed; docs/runbooks/incident.md §3)
 #
+# Production: the Encore environment `prod` (Encore Cloud) until the owner sets the repository variable
+# PROD_ENCORE_ENV=prod-aws (AWS me-central-1, UAE); only those two values are accepted. Until
+# api.academorix.com points at prod-aws, a prod-aws rollout is confirmed on Encore's own URL.
 # Production: workflow_dispatch with env=prod only, in the GitHub Environment `production` (main only),
 # and only after the owner comments /approve on the approval issue (approve-production.yml;
 # docs/runbooks/ci.md "Production approval"). A prod rollback waits for the same approval.
@@ -82,7 +85,7 @@ env:
   # Staging stays the Encore environment `staging` until the owner sets STAGING_ENCORE_ENV. Dev has
   # NO default: without DEV_ENCORE_ENV the dev job skips (it must never land on `staging`).
   ENCORE_ENV: >-
-    ${{ inputs.env == 'prod' && 'prod' ||
+    ${{ inputs.env == 'prod' && (vars.PROD_ENCORE_ENV || 'prod') ||
     (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && (vars.DEV_ENCORE_ENV || 'dev-not-set') ||
     (vars.STAGING_ENCORE_ENV || 'staging') }}
   # The variable itself: the dev guard reads it, never the fallback above.
@@ -323,6 +326,13 @@ jobs:
                   echo "::error::DEV_ENCORE_ENV=$DEV_ENCORE_ENV: dev must be its own Encore environment."; exit 1 ;;
             esac
           fi
+          # Production is `prod` or, once the owner sets PROD_ENCORE_ENV, `prod-aws`; nothing else.
+          if [ "$DEPLOY_TARGET" = prod ]; then
+            case "$ENCORE_ENV" in
+              prod|prod-aws) ;;
+              *) echo "::error::PROD_ENCORE_ENV=$ENCORE_ENV: production is prod or prod-aws only."; exit 1 ;;
+            esac
+          fi
           if [ -n "${ENCORE_CLIENT_ID:-}" ] && [ -n "${ENCORE_CLIENT_SECRET:-}" ]; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
           else
@@ -336,7 +346,7 @@ jobs:
           # `staging` and production answer on their custom domains, as before; staging-aws and dev
           # on Encore's own URL of the environment (it answers before any custom domain exists).
           HEALTH_URL: >-
-            ${{ inputs.env == 'prod' && 'https://api.academorix.com/health' ||
+            ${{ inputs.env == 'prod' && env.ENCORE_ENV == 'prod' && 'https://api.academorix.com/health' ||
             env.ENCORE_ENV == 'staging' && 'https://staging.api.academorix.com/health' ||
             format('https://{0}-academorix-xt52.encr.app/health', env.ENCORE_ENV) }}
         run: |

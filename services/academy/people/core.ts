@@ -41,6 +41,7 @@ import {
   type AthleteRegisteredV1,
 } from "./events";
 import { getOrm } from "./orm";
+import { selfLoginOf } from "./self-access";
 import { eligibilityFor, today } from "./views";
 
 /*
@@ -585,7 +586,7 @@ export async function publishAthleteUpdated(tenantId: string, athleteId: string)
     dateOfBirth: x.dateOfBirth,
     gender: x.gender,
     photoConsent,
-    selfUserId: (x.userId as string | null) ?? null,
+    selfUserId: selfLoginOf(x),
     status: x.status,
     sourceSeq,
     occurredAt: new Date().toISOString(),

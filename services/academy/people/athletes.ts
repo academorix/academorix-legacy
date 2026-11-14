@@ -2,7 +2,6 @@ import {
   acceptedBirthRange,
   ageOn,
   checkAthleteStatusChange,
-  isMinor,
   OPEN_TRANSFER_STATUSES,
   statusAfter,
   validateAthleteDraft,
@@ -96,13 +95,12 @@ import {
   athleteEligibility,
   athleteWire,
   consentSummary,
-  documentAlertsOf,
   documentViews,
   eligibilityFor,
   enrollmentWire,
   guardianViews,
   loadBundle,
-  selfGuardianViews,
+  viewerParts,
   statusActions,
   teamRefWire,
   timelineOf,
@@ -325,16 +323,11 @@ export const athleteProfile = api(
         const { athlete, kind } = await visibleAthlete(em, v, id);
         const b = await loadBundle(em, [athlete.id]);
         const guardian = kind === "guardian";
-        const self = kind === "self";
-        // The athlete's own login sees their medical notes only as an adult (as medical's
-        // `isSelfAdult`); a minor's are their guardians' and staff's.
-        const medical =
-          kind === "staff" || guardian || (self && !isMinor(athlete.dateOfBirth, new Date()));
+        // What this viewer may read of the record is decided once, in `viewerParts` (the account
+        // data export reuses it).
+        const parts = viewerParts(b, athlete.id, kind, v, new Date());
         return {
-          athlete: {
-            ...athleteWire(athlete),
-            medicalNotes: medical ? (athlete.medicalNotes ?? null) : null,
-          },
+          athlete: parts.athlete,
           age: ageOn(athlete.dateOfBirth, new Date()),
           enrollments: b.enrollments
             .filter((e) => !e.endedOn)
@@ -350,18 +343,11 @@ export const athleteProfile = api(
               seasonName: b.teams.get(e.teamId)?.seasonName ?? "",
             }))
             .sort((x, y) => x.startedOn.localeCompare(y.startedOn)),
-          // Custody notes are for staff and coaches (who hand children over), not families.
-          guardians: self
-            ? selfGuardianViews(b, athlete.id)
-            : guardianViews(b, athlete.id).map((g) =>
-                kind === "staff" || kind === "coach" ? g : { ...g, custodyNote: null },
-              ),
-          // The athlete sees what stands (granted or not), not who decided or when.
-          consents: consentSummary(b, athlete.id, { withoutWho: self }),
-          // Identity documents (numbers, files) are the family's and staff's, not the athlete's.
-          documents: self ? [] : documentViews(b, athlete.id, v),
-          documentAlerts: self ? { expiring: 0, expired: 0 } : documentAlertsOf(b, athlete.id),
-          eligibility: athleteEligibility(b, athlete.id),
+          guardians: parts.guardians,
+          consents: parts.consents,
+          documents: parts.documents,
+          documentAlerts: parts.documentAlerts,
+          eligibility: parts.eligibility,
           viewer: kind,
           can: {
             editConsents: guardian,
@@ -386,7 +372,7 @@ export const athleteTimeline = api(
         const v = await loadViewer(em, a);
         const { athlete, kind } = await visibleAthlete(em, v, id);
         const b = await loadBundle(em, [athlete.id], { history: true });
-        return { entries: timelineOf(b, athlete.id, { hideStatusReasons: kind === "self" }) };
+        return { entries: timelineOf(b, athlete.id, { withoutReasons: kind === "self" }) };
       });
     }),
 );

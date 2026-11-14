@@ -1,6 +1,6 @@
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { ageOn } from "@academorix/domain";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
@@ -19,6 +19,7 @@ import {
 import { recordAudit } from "./audit-publish";
 import { liveAthlete, publishAthleteUpdated } from "./core";
 import { getOrm } from "./orm";
+import { selfLoginOf } from "./self-access";
 
 /*
  * Internal endpoints (expose: false): callable only from other services of this app.
@@ -428,7 +429,7 @@ export const athleteFacts = api(
               lastName: x.lastName,
               dateOfBirth: x.dateOfBirth,
               photoConsent: said.length > 0 && said.every(Boolean),
-              selfUserId: (x.userId as string | null) ?? null,
+              selfUserId: selfLoginOf(x),
               status: x.status,
               updatedAt: x.updatedAt.toISOString(),
               factsSeq,
@@ -760,38 +761,58 @@ export const linkAthleteLogin = api(
     }),
 );
 
+/** Why an own login was unlinked: a code, never free text (an audit record holds no names). */
+export const UNLINK_REASONS = ["wrong_account", "athlete_request", "other"] as const;
+
 /**
- * Internal: take an athlete's own login away (the athlete left the family's device, the wrong
- * account was linked). `athletes.edit` at the athlete's scope; clears `athletes.user_id`, so the
- * login no longer reaches the record (`self`); audited as `athlete_login.unlinked` with ids only.
+ * Internal: take an athlete's own login away (the wrong account was linked, the athlete asked).
+ * `athletes.edit` at the athlete's scope; clears `athletes.user_id`, so the login no longer
+ * reaches the record (`self`). Audited as `athlete_login.unlinked` with ids and a reason code
+ * only. The audit is published first, under a key of athlete + login, so a retry after a failed
+ * write publishes it again without duplicating it, and the unlink can never happen unrecorded.
  * Idempotent: an athlete with no login answers `{ unlinked: false }`.
  */
 export const unlinkAthleteLogin = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/people/athletes/unlink-login" },
-  async (req: { athleteId: string; reason?: string | null }): Promise<{ unlinked: boolean }> =>
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/people/athletes/unlink-login",
+    tags: ["writes-as-caller"],
+  },
+  async (req: {
+    athleteId: string;
+    reason?: "wrong_account" | "athlete_request" | "other" | null;
+  }): Promise<{ unlinked: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("athlete", req.athleteId);
+      if (req.reason != null && !(UNLINK_REASONS as readonly string[]).includes(req.reason))
+        throw coded.invalidArgument(
+          "people_unlink_reason_invalid",
+          `reason is one of ${UNLINK_REASONS.join(", ")}`,
+        );
       const orm = await getOrm();
       const changed = await withTenant(orm, a, async (em) => {
         const athlete = await em.findOne(AthleteRow, { id: req.athleteId });
-        if (!athlete) throw APIError.notFound("athlete not found");
+        if (!athlete) throw coded.notFound("people_athlete_not_found", "athlete not found");
         requirePermission(a, "athletes.edit", athlete.scopePath);
         const was = athlete.userId as string | null;
         if (!was) return null;
+        await recordAudit(a, a.tenantID, {
+          action: "athlete_login.unlinked",
+          scopePath: athlete.scopePath,
+          target: { type: "athlete", id: req.athleteId, athleteId: req.athleteId },
+          changes: [{ field: "userId", before: was, after: null, class: "internal" }],
+          reason: req.reason ?? null,
+          idempotencyKey: `athlete-login-unlinked:${req.athleteId}:${was}`,
+        });
         athlete.userId = null;
         athlete.updatedAt = new Date();
         await em.flush();
-        return { scopePath: athlete.scopePath, userId: was };
+        return { scopePath: athlete.scopePath };
       });
       if (changed === null) return { unlinked: false };
-      await recordAudit(a, a.tenantID, {
-        action: "athlete_login.unlinked",
-        scopePath: changed.scopePath,
-        target: { type: "athlete", id: req.athleteId, athleteId: req.athleteId },
-        changes: [{ field: "userId", before: changed.userId, after: null, class: "internal" }],
-        reason: req.reason?.trim() || null,
-      });
       await publishAthleteUpdated(a.tenantID, req.athleteId);
       await liveAthlete(a.tenantID, { id: req.athleteId, scopePath: changed.scopePath });
       return { unlinked: true };

@@ -180596,7 +180596,7 @@
     ],
     "name": "AccountPeopleExportWire"
    },
-   "source": "services/academy/people/account-export.ts:27"
+   "source": "services/academy/people/account-export.ts:28"
   },
   {
    "service": "people",
@@ -180699,7 +180699,7 @@
      "athletes"
     ]
    },
-   "source": "services/academy/people/internal.ts:368"
+   "source": "services/academy/people/internal.ts:369"
   },
   {
    "service": "people",
@@ -180768,7 +180768,7 @@
      "athletes"
     ]
    },
-   "source": "services/academy/people/internal.ts:297"
+   "source": "services/academy/people/internal.ts:298"
   },
   {
    "service": "people",
@@ -180796,7 +180796,7 @@
      "athletes"
     ]
    },
-   "source": "services/academy/people/internal.ts:179"
+   "source": "services/academy/people/internal.ts:180"
   },
   {
    "service": "people",
@@ -180845,7 +180845,7 @@
      "linked"
     ]
    },
-   "source": "services/academy/people/internal.ts:709"
+   "source": "services/academy/people/internal.ts:710"
   },
   {
    "service": "people",
@@ -180858,7 +180858,9 @@
    "auth": true,
    "expose": false,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "writes-as-caller"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -180878,6 +180880,11 @@
      "required": false,
      "schema": {
       "type": "string",
+      "enum": [
+       "athlete_request",
+       "other",
+       "wrong_account"
+      ],
       "nullable": true
      }
     }
@@ -180893,7 +180900,7 @@
      "unlinked"
     ]
    },
-   "source": "services/academy/people/internal.ts:769"
+   "source": "services/academy/people/internal.ts:775"
   },
   {
    "service": "people",
@@ -181029,7 +181036,7 @@
      "users"
     ]
    },
-   "source": "services/academy/people/internal.ts:625"
+   "source": "services/academy/people/internal.ts:626"
   },
   {
    "service": "people",
@@ -181086,7 +181093,7 @@
      "languages"
     ]
    },
-   "source": "services/academy/people/internal.ts:813"
+   "source": "services/academy/people/internal.ts:834"
   },
   {
    "service": "people",
@@ -181381,7 +181388,7 @@
      "accepted"
     ]
    },
-   "source": "services/academy/people/internal.ts:195"
+   "source": "services/academy/people/internal.ts:196"
   },
   {
    "service": "people",
@@ -181412,7 +181419,7 @@
      "paths"
     ]
    },
-   "source": "services/academy/people/internal.ts:500"
+   "source": "services/academy/people/internal.ts:501"
   },
   {
    "service": "people",
@@ -181492,7 +181499,7 @@
      "links"
     ]
    },
-   "source": "services/academy/people/internal.ts:875"
+   "source": "services/academy/people/internal.ts:896"
   },
   {
    "service": "people",
@@ -181898,7 +181905,7 @@
      "inactiveChildIds"
     ]
    },
-   "source": "services/academy/people/internal.ts:465"
+   "source": "services/academy/people/internal.ts:466"
   },
   {
    "service": "people",
@@ -182001,7 +182008,7 @@
      "expiresOn"
     ]
    },
-   "source": "services/academy/people/internal.ts:843"
+   "source": "services/academy/people/internal.ts:864"
   },
   {
    "service": "people",
@@ -182113,7 +182120,7 @@
      "age"
     ]
    },
-   "source": "services/academy/people/internal.ts:448"
+   "source": "services/academy/people/internal.ts:449"
   },
   {
    "service": "people",
@@ -182332,7 +182339,7 @@
      "counts"
     ]
    },
-   "source": "services/academy/people/internal.ts:214"
+   "source": "services/academy/people/internal.ts:215"
   },
   {
    "service": "people",
@@ -182412,7 +182419,7 @@
      "roster"
     ]
    },
-   "source": "services/academy/people/internal.ts:252"
+   "source": "services/academy/people/internal.ts:253"
   },
   {
    "service": "people",
@@ -182616,7 +182623,7 @@
      "ok"
     ]
    },
-   "source": "services/academy/people/internal.ts:122"
+   "source": "services/academy/people/internal.ts:123"
   },
   {
    "service": "people",
@@ -182942,7 +182949,7 @@
      "candidates"
     ]
    },
-   "source": "services/academy/people/internal.ts:541"
+   "source": "services/academy/people/internal.ts:542"
   },
   {
    "service": "people",
@@ -183024,7 +183031,7 @@
     ],
     "name": "ArchiveResultWire"
    },
-   "source": "services/academy/people/athletes.ts:1536"
+   "source": "services/academy/people/athletes.ts:1522"
   },
   {
    "service": "people",
@@ -184936,7 +184943,7 @@
     ],
     "name": "AthleteDataExportWire"
    },
-   "source": "services/academy/people/data-export.ts:73"
+   "source": "services/academy/people/data-export.ts:76"
   },
   {
    "service": "people",
@@ -185746,7 +185753,7 @@
     ],
     "name": "AthleteProfileWire"
    },
-   "source": "services/academy/people/athletes.ts:317"
+   "source": "services/academy/people/athletes.ts:315"
   },
   {
    "service": "people",
@@ -185902,7 +185909,7 @@
     ],
     "name": "AthleteWire"
    },
-   "source": "services/academy/people/athletes.ts:997"
+   "source": "services/academy/people/athletes.ts:983"
   },
   {
    "service": "people",
@@ -185971,7 +185978,7 @@
      "entries"
     ]
    },
-   "source": "services/academy/people/athletes.ts:379"
+   "source": "services/academy/people/athletes.ts:365"
   },
   {
    "service": "people",
@@ -187040,7 +187047,7 @@
     ],
     "name": "AdminAthleteDetailWire"
    },
-   "source": "services/academy/people/athletes.ts:239"
+   "source": "services/academy/people/athletes.ts:237"
   },
   {
    "service": "people",
@@ -187214,7 +187221,7 @@
     ],
     "name": "AthleteWire"
    },
-   "source": "services/academy/people/athletes.ts:801"
+   "source": "services/academy/people/athletes.ts:787"
   },
   {
    "service": "people",
@@ -187313,7 +187320,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/academy/people/athletes.ts:1045"
+   "source": "services/academy/people/athletes.ts:1031"
   },
   {
    "service": "people",
@@ -188228,7 +188235,7 @@
     ],
     "name": "ImportResultWire"
    },
-   "source": "services/academy/people/athletes.ts:1175"
+   "source": "services/academy/people/athletes.ts:1161"
   },
   {
    "service": "people",
@@ -189189,7 +189196,7 @@
     ],
     "name": "AdminAthletePageWire"
    },
-   "source": "services/academy/people/athletes.ts:150"
+   "source": "services/academy/people/athletes.ts:148"
   },
   {
    "service": "people",
@@ -189873,7 +189880,7 @@
     ],
     "name": "CreateAthleteResultWire"
    },
-   "source": "services/academy/people/athletes.ts:614"
+   "source": "services/academy/people/athletes.ts:600"
   },
   {
    "service": "people",

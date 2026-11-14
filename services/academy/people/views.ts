@@ -18,6 +18,7 @@ import {
   orderGuardians,
   requirementsFor,
   toIsoDate,
+  isMinor,
   worstEligibility,
   type AthleteStatus,
   type AthleteStatusAction,
@@ -31,7 +32,7 @@ import {
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { can } from "../../lib/authz";
-import type { Viewer } from "./access";
+import type { Viewer, ViewerKind } from "./access";
 import {
   AthleteRow,
   DocumentRow,
@@ -509,7 +510,7 @@ export function transferView(
 export function timelineOf(
   b: Bundle,
   athleteId: string,
-  opts: { hideStatusReasons?: boolean } = {},
+  opts: { withoutReasons?: boolean } = {},
 ): TimelineEntryWire[] {
   const teamName = (id: string) => b.teams.get(id)?.name ?? "Unknown team";
   return buildCareerTimeline({
@@ -532,7 +533,8 @@ export function timelineOf(
         kind: t.kind as never,
         status: t.status as never,
         effectiveOn: t.effectiveOn,
-        reason: t.reason,
+        // Staff's free text: the athlete's own login never reads it.
+        reason: opts.withoutReasons ? "" : t.reason,
         requestedAt: t.requestedAt.toISOString(),
         toEnrollmentId: (t.toEnrollmentId ?? null) as never,
         fromTeamName: teamName(t.fromTeamId),
@@ -546,11 +548,15 @@ export function timelineOf(
         to: s.toStatus as AthleteStatus,
         action: s.action as AthleteStatusAction,
         // A status change's reason is staff's (PII table); the athlete's own login never reads it.
-        reason: opts.hideStatusReasons ? "" : s.reason,
+        reason: opts.withoutReasons ? "" : s.reason,
         at: s.at.toISOString(),
       })),
     awards: [],
-  }).map((e) => ({ ...e }));
+  }).map((e) => ({
+    ...e,
+    // A blanked status reason reads as no detail at all, not as an empty string.
+    ...(opts.withoutReasons && e.kind === "status" ? { detail: null } : {}),
+  }));
 }
 
 // --- lists + detail ---------------------------------------------------------------------------
@@ -623,5 +629,68 @@ export function adminRow(b: Bundle, athleteId: string, now = new Date()): AdminA
       : null,
     balance: null,
     lastAttendedOn: null,
+  };
+}
+
+// --- what each kind of viewer gets of one athlete ---------------------------------------------
+
+/**
+ * The athlete's own view of their eligibility (`self`): the age check and, for an adult, the
+ * medical one — never anything about documents (ids, states, labels, the documents check) or, for
+ * a minor, a medical matter. The overall word is recomputed from the checks kept, so a withheld
+ * check can't be read back from it.
+ */
+export function selfEligibility(e: AthleteEligibilityWire, adult: boolean): AthleteEligibilityWire {
+  const word = (checks: { state: string }[]): EligibilityResult["status"] =>
+    checks.some((c) => c.state === "fail")
+      ? "ineligible"
+      : checks.some((c) => c.state === "warn")
+        ? "action_needed"
+        : "eligible";
+  const placements = e.placements.map((p) => {
+    const checks = p.result.checks.filter((c) => c.key === "age" || (c.key === "medical" && adult));
+    return { ...p, result: { status: word(checks), checks, requirements: [] } };
+  });
+  return {
+    status: worstEligibility(placements.map((p) => p.result.status as EligibilityResult["status"])),
+    medicalClearance: adult ? e.medicalClearance : "unknown",
+    placements,
+  };
+}
+
+/**
+ * The parts of an athlete's record that differ by who is looking (the mobile profile and the
+ * account data export share this: one source of truth for what the athlete themself, a guardian,
+ * a coach or staff may read). Medical notes: staff, guardians, and the athlete only as an adult.
+ * Custody notes: staff and coaches. The athlete's own login gets no guardian contact details,
+ * consent decisions, identity documents or document state.
+ */
+export function viewerParts(
+  b: Bundle,
+  athleteId: string,
+  kind: ViewerKind,
+  v: Viewer,
+  now = new Date(),
+) {
+  const athlete = b.athletes.get(athleteId)!;
+  const self = kind === "self";
+  const adult = !isMinor(athlete.dateOfBirth, now);
+  const medical = kind === "staff" || kind === "guardian" || (self && adult);
+  return {
+    athlete: {
+      ...athleteWire(athlete),
+      medicalNotes: medical ? (athlete.medicalNotes ?? null) : null,
+    },
+    guardians: self
+      ? selfGuardianViews(b, athleteId)
+      : guardianViews(b, athleteId).map((g) =>
+          kind === "staff" || kind === "coach" ? g : { ...g, custodyNote: null },
+        ),
+    consents: consentSummary(b, athleteId, { withoutWho: self }),
+    documents: self ? [] : documentViews(b, athleteId, v),
+    documentAlerts: self ? { expiring: 0, expired: 0 } : documentAlertsOf(b, athleteId),
+    eligibility: self
+      ? selfEligibility(athleteEligibility(b, athleteId, now), adult)
+      : athleteEligibility(b, athleteId, now),
   };
 }

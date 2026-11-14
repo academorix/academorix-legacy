@@ -29,7 +29,8 @@ import { currentMode, rememberMode, savedMode, type Mode } from "./theme";
  * The authority's brand layer (design canvas, board CcBrandSystem). A brand is data: one colour
  * and a heading typeface. The same theme engine as an academy's (@academorix/theming) turns the
  * colour into tokens, with its contrast gate, for light and dark. Status colours, privacy marks,
- * the focus ring and data colours are not part of a brand and stay Academorix's.
+ * the focus ring and data colours are not part of a brand and stay Academorix's: the engine never
+ * moves a status colour, and the focus ring it derives from the brand is taken off again below.
  */
 
 const DEFS: ThemeDefinitions = {
@@ -87,6 +88,9 @@ export function BrandProvider({
     // The engine keeps the body face; only the heading face is the authority's.
     const root = document.documentElement;
     root.style.removeProperty("--font-sans");
+    // Put back last (board CcBrandSystem): the focus ring never follows a brand, so keyboard
+    // users find their place in every authority's Oversight. The stylesheet's own value shows.
+    root.style.removeProperty("--focus");
     root.style.setProperty("--font-display", HEADING_STACK[brand!.headingFont]);
     root.dataset.heading = brand!.headingFont;
     first.current = false;

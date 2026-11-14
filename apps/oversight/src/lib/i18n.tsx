@@ -115,7 +115,8 @@ const lower = (text: string, locale: string) => (locale === "en" ? text.toLowerC
 /**
  * The words a message may use besides its own values. Each term has the forms `{licence}`,
  * `{licences}`, `{Licence}`, `{Licences}`, `{theLicence}`, `{theLicences}`; the licence term also
- * has `{licensed}`, `{Licensed}` and `{licensing}` (the field, as in a job title). `{area}` / `{areas}` are the profile's smallest geographic
+ * has `{licensed}`, `{Licensed}` and `{licensing}` (the field, as in a job title); the inspection
+ * term also has `{inspector}`, `{inspectors}`, `{Inspector}` and `{Inspectors}` (who carries it out). `{area}` / `{areas}` are the profile's smallest geographic
  * level, `{unit}` / `{units}` its word for an office, `{minCount}` its floor for small numbers.
  */
 function termValues(
@@ -146,6 +147,12 @@ function termValues(
     out[`the${cap(name)}`] = custom ? one : word(`${base}.the`, `the ${one}`);
     out[`the${cap(name)}s`] = custom ? many : word(`${base}.theMany`, `the ${many}`);
   }
+  // The person who carries out an inspection takes the word of the authority's term for it.
+  const visit = `oversight.term.inspection.${terms.inspection}`;
+  out.inspector = word(`${visit}.person`, "inspector");
+  out.inspectors = word(`${visit}.people`, "inspectors");
+  out.Inspector = word(`${visit}.personCap`, "Inspector");
+  out.Inspectors = word(`${visit}.peopleCap`, "Inspectors");
   out.licensed = word(`oversight.term.licence.${terms.licence}.done`, "licensed");
   out.Licensed = word(`oversight.term.licence.${terms.licence}.doneCap`, "Licensed");
   out.licensing = word(`oversight.term.licence.${terms.licence}.field`, "licensing");

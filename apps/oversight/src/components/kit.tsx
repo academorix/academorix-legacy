@@ -262,9 +262,9 @@ export function PillarLine({ pillar: p, widest }: { pillar: PillarScore; widest:
   const { n } = useFmt();
   const name = t(`oversight.pillar.${p.key}`);
   return (
-    <span className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,9rem)_auto] items-center gap-3 text-sm">
-      <span className="flex min-w-0 flex-wrap items-center gap-x-2">
-        <span className="truncate">{name}</span>
+    <span className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,5rem)_auto] items-center gap-3 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,9rem)_auto]">
+      <span className="flex min-w-0 flex-wrap items-center gap-x-2 leading-tight">
+        <span className="min-w-0">{name}</span>
         {p.gateFailed ? (
           <span className="rounded-sm bg-danger px-1.5 text-xs font-semibold text-danger-foreground">
             {t("oversight.pillar.gateFailed")}
@@ -342,7 +342,8 @@ export function InitialsTile({
 }: {
   initials: string;
   size?: "sm" | "md" | "lg";
-  tone?: "default" | "brand";
+  /** `brand-reversed` sits on the brand colour itself (the band, the sign-in's brand panel). */
+  tone?: "default" | "brand" | "brand-reversed";
 }) {
   return (
     <span
@@ -352,9 +353,9 @@ export function InitialsTile({
         size === "sm" && "size-6 text-[10px]",
         size === "md" && "size-8 text-xs",
         size === "lg" && "size-14 text-lg",
-        tone === "brand"
-          ? "bg-accent text-accent-foreground"
-          : "bg-surface-tertiary text-foreground",
+        tone === "brand" && "bg-accent text-accent-foreground",
+        tone === "brand-reversed" && "bg-accent-foreground text-accent",
+        tone === "default" && "bg-surface-tertiary text-foreground",
       )}
     >
       {initials}

@@ -29,7 +29,7 @@ for (const key of Object.keys(en)) {
     const a = values(en[key]);
     const b = values(ar[key]);
     const terms =
-      /^(the)?(Licen[cs]e[sd]?|licen[cs]e[sd]?|licensing|Inspections?|inspections?|Cases?|cases?|Warnings?|warnings?|Area|Areas|area|areas|Unit|Units|unit|units)$/;
+      /^(the)?(Licen[cs]e[sd]?|licen[cs]e[sd]?|licensing|Inspections?|inspections?|Inspectors?|inspectors?|Cases?|cases?|Warnings?|warnings?|Area|Areas|area|areas|Unit|Units|unit|units)$/;
     const own = (list) => list.filter((v) => !terms.test(v));
     if (own(a).join() !== own(b).join())
       findings.push(

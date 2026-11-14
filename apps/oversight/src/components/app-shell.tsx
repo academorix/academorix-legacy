@@ -65,15 +65,16 @@ function NavPanel({ session }: { session: OversightSession }) {
   const { authority, official } = session;
   return (
     <>
-      <Sidebar.Header>
+      {/* The band: the authority's colour behind its own name (board CcBrandSystem). */}
+      <Sidebar.Header className="bg-accent pb-3 text-accent-foreground">
         <div className="flex min-h-12 items-center gap-2.5 px-2">
-          <InitialsTile initials={authority.brand.markInitials} tone="brand" />
+          <InitialsTile initials={authority.brand.markInitials} tone="brand-reversed" />
           {rail ? null : (
             <div className="min-w-0 leading-tight">
-              <p className="truncate font-semibold">
+              <p className="type-section-title truncate">
                 {t("oversight.shell.product", { authority: authority.shortName })}
               </p>
-              <p className="truncate text-xs text-muted">{text(authority.name)}</p>
+              <p className="truncate text-xs opacity-90">{text(authority.name)}</p>
             </div>
           )}
         </div>

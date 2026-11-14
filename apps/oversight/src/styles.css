@@ -152,6 +152,19 @@ body {
   text-transform: none;
 }
 
+/* The active page carries the authority's colour as a bar on its start edge (design canvas, board
+   CcBrandSystem: "band, app name, active page"). `--mark` is the brand colour as a mark, already
+   through the theme engine's contrast gate in both modes. */
+.sidebar__menu-item[data-current="true"]::before {
+  content: "";
+  position: absolute;
+  inset-block: 0.375rem;
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: 9999px;
+  background: var(--mark);
+}
+
 /* Wall mode (the command centre on a large screen): read from four metres, nothing under 18px. */
 .wall {
   font-size: 1.25rem;

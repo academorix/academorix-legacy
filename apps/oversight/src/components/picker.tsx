@@ -66,9 +66,9 @@ export function Picker({
     >
       <Label>{label}</Label>
       <Autocomplete.Trigger>
-        <Autocomplete.Value>
+        <Autocomplete.Value className="min-w-0">
           {({ defaultChildren }) =>
-            selected ? <span className="truncate">{selected.label}</span> : defaultChildren
+            selected ? <span className="block truncate">{selected.label}</span> : defaultChildren
           }
         </Autocomplete.Value>
         <Autocomplete.Indicator />

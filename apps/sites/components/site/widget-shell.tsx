@@ -1,0 +1,80 @@
+import type { ReactNode } from "react";
+
+import { fill } from "@/lib/strings/frame";
+
+import { Crest } from "./media";
+
+/*
+ * The frame of an embeddable widget (canvas EmbedTrialHost / EmbedCatalogue; site.css part 16):
+ * what the iframe on an academy's own website shows. It resets its own font and colours, so
+ * nothing of the host page reaches it. Looks: card (default), plain (blends in), compact (320 px
+ * columns). "Powered by Academorix" stays at its foot unless the academy has the white label
+ * add-on (not in the public data yet: backend gap). The site address is shown in mono so a
+ * visitor sees whose widget it is.
+ */
+export type WidgetLook = "card" | "plain" | "compact";
+
+export function WidgetShell({
+  title,
+  academy,
+  look = "card",
+  siteAddress,
+  poweredBy,
+  children,
+  footer,
+}: {
+  /** The widget's job in words ("Book a free trial"): its heading and accessible name. */
+  title: string;
+  academy: { name: string; logo: string | null };
+  look?: WidgetLook;
+  /** The academy's public site host, shown at the foot (`elite.sites.academorix.com`). */
+  siteAddress: string | null;
+  /** "Powered by" in the widget's language; null hides the line (white label). */
+  poweredBy: string | null;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  const cls = [
+    "st-widget",
+    look === "plain" ? "st-look-plain" : null,
+    look === "compact" ? "st-look-compact" : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <div
+      aria-label={fill("{title} · {name}", { title, name: academy.name })}
+      className={cls}
+      role="region"
+    >
+      <div className="st-widget-h">
+        <Crest logo={academy.logo} name={academy.name} size="sm" />
+        <span className="col grow" style={{ gap: 0 }}>
+          <h2 className="st-h4">{title}</h2>
+          <span className="st-meta">{academy.name}</span>
+        </span>
+      </div>
+      <div className="st-widget-b">{children}</div>
+      {(footer ?? (poweredBy || siteAddress)) ? (
+        <div className="st-widget-f">
+          {footer ?? (
+            <>
+              {poweredBy ? (
+                <span className="st-powered">
+                  {poweredBy} <b lang="en">Academorix</b>
+                </span>
+              ) : (
+                <span />
+              )}
+              {siteAddress ? (
+                <span className="mono" dir="ltr" lang="en">
+                  {siteAddress}
+                </span>
+              ) : null}
+            </>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}

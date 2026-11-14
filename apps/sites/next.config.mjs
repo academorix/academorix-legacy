@@ -46,7 +46,7 @@ const nextConfig = {
       },
     ];
   },
-  transpilePackages: ["@academorix/api", "@academorix/domain"],
+  transpilePackages: ["@academorix/api", "@academorix/brand", "@academorix/domain"],
   // Structure Wave D: Turbopack has no option for a custom export condition, so the
   // `academorix-source` targets of the workspace packages are written out as aliases. `next dev` and
   // `next build` read package source, as before, and need no dist/.

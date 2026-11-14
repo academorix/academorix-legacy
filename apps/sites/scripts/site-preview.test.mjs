@@ -338,13 +338,14 @@ test("the preview layout draws the draft like the published v2 layout, plus the 
   assert.equal(PREVIEW_BRIDGE, "/preview-bridge.js");
   // The page uses the published components, never a fork.
   const page = read("app", "site-preview", "[locale]", "[token]", "[[...path]]", "page.tsx");
-  assert.match(page, /import \{ V2Page \} from "@\/components\/v2\/page"/);
+  assert.match(page, /import \{ AcademyPage \} from "@\/components\/site\/page"/);
   // A published page never loads the bridge or names a console.
   for (const f of [
     ["app", "[locale]", "layout.tsx"],
     ["app", "[locale]", "[[...path]]", "page.tsx"],
-    ["components", "v2", "page.tsx"],
-    ["components", "v2", "site.tsx"],
+    ["components", "site", "page.tsx"],
+    ["components", "site", "frame.tsx"],
+    ["components", "site", "kit.tsx"],
   ])
     assert.equal(/preview-bridge|data-console-origin/.test(read(...f)), false, f.join("/"));
 });

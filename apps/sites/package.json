@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@academorix/api": "workspace:^",
+    "@academorix/brand": "workspace:^",
     "@academorix/domain": "workspace:^",
     "@fontsource/tajawal": "^5.3.0",
     "next": "16.4.6",

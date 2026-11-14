@@ -1,16 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import "@/styles/fonts.css";
 import "@/styles/site.css";
 
-import { brandColors, darkFill } from "@/lib/color";
 import { PREVIEW_BRIDGE } from "@/lib/preview";
-import { getPreview, type PreviewSite } from "@/lib/preview-site";
+import { getPreview } from "@/lib/preview-site";
 import { requestHost } from "@/lib/site";
-import { dirFor, localeFor, safeColor } from "@/lib/site-url";
-import { radiusStep } from "@/lib/v2-view";
+import { siteTheme } from "@/lib/site-theme";
+import { dirFor, localeFor } from "@/lib/site-url";
 
 /*
  * The root layout of the Website editor's preview (plan sites-builder §10). Reached only through
@@ -22,7 +21,7 @@ import { radiusStep } from "@/lib/v2-view";
  */
 
 /** = V2_STYLESHEET in app/[locale]/layout.tsx (scripts/site-preview.test.mjs keeps them equal). */
-const V2_STYLESHEET = "/v2/site.css?v=4";
+const V2_STYLESHEET = "/v3/site.css?v=1";
 
 type Props = { children: ReactNode; params: Promise<{ locale: string; token: string }> };
 
@@ -35,53 +34,33 @@ export const viewport: Viewport = {
   colorScheme: "light dark",
 };
 
-/** The academy's brand colour as the published layout reads it. */
-const brandOf = ({ found }: PreviewSite): string | null =>
-  safeColor(found.academy.theme?.primary) ?? safeColor(found.academy.brandColor);
-
-/**
- * The brand custom properties of the published v2 `<html>`. From the academy's live theme, as
- * `/sites/preview` answers it (with the member's staged Brand-tab theme laid over it, only for what they may publish; plan §7.2).
- */
-function brandStyle(preview: PreviewSite): CSSProperties | undefined {
-  const brand = brandOf(preview);
-  if (!brand) return undefined;
-  const derived = brandColors(brand);
-  const fill = darkFill(brand);
-  return {
-    "--brand": brand,
-    ...(derived
-      ? {
-          "--link-light": derived.linkLight,
-          "--accent-dark": derived.accentDark,
-          "--on-brand": derived.onBrand,
-          "--on-accent-dark": derived.onAccentDark,
-        }
-      : {}),
-    ...(fill ? { "--v2-fill-dark": fill } : {}),
-  } as CSSProperties;
-}
-
 export default async function SitePreviewLayout({ children, params }: Props) {
   const { locale: segment, token } = await params;
   const preview = await getPreview(await requestHost(), token);
   const locale = preview ? localeFor(segment, preview.found.site.defaultLocale) : null;
   if (!preview || !locale) notFound();
   const { v2, academy } = preview.found;
-  const radius = radiusStep(academy.theme?.radius);
+  // The academy's live theme as `/sites/preview` answers it (the member's staged Brand-tab theme
+  // laid over it, only for what they may publish; plan §7.2), drawn as the published layout does.
+  const theme = siteTheme({
+    primary: academy.theme?.primary,
+    brandColor: academy.brandColor,
+    radius: academy.theme?.radius,
+    design: v2.design,
+  });
   return (
     <html
+      className={theme.htmlClass}
       data-console-origin={preview.consoleOrigin}
       data-mode={v2.design.mode}
       data-preset={v2.design.preset}
       data-preview=""
-      data-radius={radius ?? undefined}
       data-site="v2"
       dir={dirFor(locale)}
       lang={locale}
-      style={brandStyle(preview)}
+      style={theme.style}
     >
-      <body>
+      <body className={theme.bodyClass} dir={dirFor(locale)} lang={locale}>
         <link href={V2_STYLESHEET} precedence="default" rel="stylesheet" />
         {children}
         {/* Same-origin and static (script-src 'self'): no inline script, nothing from content. */}

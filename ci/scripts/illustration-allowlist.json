@@ -45,6 +45,8 @@
   "apps/operator/src/components/boot-splash.tsx": "the brand mark in the boot splash (the same markup as index.html, before any brand component loads)",
   "apps/operator/src/components/two-step-setup.tsx": "two-step sign-in QR code",
   "apps/operator/src/components/wordmark.tsx": "the brand wordmark",
+  "apps/sites/components/site/icons.tsx": "small UI glyphs of the academy sites (the brand's 24-grid line icons from the design canvas)",
+  "apps/sites/components/site/media.tsx": "renderer of the brand illustration set and the academy's crest (its logo mark)",
   "apps/web/components/marketing/ai-mark.tsx": "the Academorix AI mark (brand mark from @academorix/brand ai-mark)",
   "apps/web/components/marketing/ai/engine-illustration.tsx": "a diagram of a mechanism (the Engine), allowed by the standard",
   "apps/web/components/marketing/header.tsx": "the brand symbol",

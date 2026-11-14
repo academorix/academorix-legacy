@@ -735,6 +735,9 @@ importers:
       '@academorix/api':
         specifier: workspace:^
         version: link:../../packages/academorix/api
+      '@academorix/brand':
+        specifier: workspace:^
+        version: link:../../packages/academorix/brand
       '@academorix/domain':
         specifier: workspace:^
         version: link:../../packages/academorix/domain

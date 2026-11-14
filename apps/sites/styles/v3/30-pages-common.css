@@ -1,0 +1,174 @@
+/* Shared page parts the core page boards define in their own helmet (SiteHome, SiteBranch, SiteProgrammes,
+   SiteTimetable): breadcrumbs, counts, group heads, the family app line and store badges. */
+.ax .st-crumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font: 500 var(--st-fs-meta)/1.3 var(--font-sans);
+  color: var(--muted);
+}
+.ax .st-crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  color: var(--link);
+  text-decoration: none;
+}
+.ax .st-crumbs .ic {
+  width: 14px;
+  height: 14px;
+}
+.ax .st-count {
+  font: 500 var(--st-fs-small)/1.3 var(--font-sans);
+  color: var(--muted);
+}
+.ax .st-group-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block-end: 16px;
+  margin-block-end: 20px;
+  border-block-end: 1px solid var(--st-line-soft);
+}
+.ax .st-group-h .st-sport-ic {
+  width: 44px;
+  height: 44px;
+}
+.ax .st-group-h .st-sport-ic .ic {
+  width: 24px;
+  height: 24px;
+}
+.ax .st-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.ax a.st-badge {
+  display: inline-flex;
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+.ax .st-badge img {
+  display: block;
+  height: 44px;
+  width: auto;
+}
+.ax .st-appline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  padding-block: 24px;
+  border-block-end: 1px solid var(--separator);
+}
+.ax .st-appline-w {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ax .st-appline-w b {
+  font: 600 var(--st-fs-body)/1.3 var(--font-sans);
+  color: var(--foreground);
+}
+.ax .st-appline-w span {
+  color: var(--muted);
+}
+.ax .st-appline.st-sm {
+  padding-block: 10px;
+}
+.ax .st-appbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px 6px 0;
+  background: var(--st-ground-2);
+  border-block-end: 1px solid var(--st-line-soft);
+}
+.ax .st-appbar-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.ax .st-appbar-x .ic {
+  width: 16px;
+  height: 16px;
+}
+.ax .st-appicon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  margin-inline-end: 8px;
+  border-radius: var(--radius-lg);
+  background: var(--st-brand);
+  color: var(--st-on-brand);
+}
+.ax .st-appicon .ic {
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+  stroke: none;
+}
+.ax .st-appbar-t {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ax .st-appbar-t b {
+  font: 600 var(--st-fs-small)/1.25 var(--font-sans);
+}
+.ax .st-appbar-t small {
+  font: 500 var(--st-fs-meta)/1.3 var(--font-sans);
+  color: var(--muted);
+}
+.ax .st-card.st-appcard {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+}
+.ax .st-appcard .st-stack {
+  flex: 1 1 220px;
+}
+.ax .st-appcard .st-stack {
+  gap: 6px;
+}
+.ax .st-qr {
+  flex: none;
+  width: 168px;
+  height: 168px;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+}
+.ax .st-qr-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ax .st-appstep {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--st-line);
+  border-radius: var(--st-radius);
+  background: var(--st-card);
+}

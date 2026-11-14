@@ -11,8 +11,8 @@ import { notFound, permanentRedirect } from "next/navigation";
 
 import { NotFoundView } from "@/components/not-found";
 import { Section, SiteAnchor } from "@/components/sections";
-import { V2NotFound } from "@/components/v2/not-found";
-import { V2Page } from "@/components/v2/page";
+import { AcademyNotFound } from "@/components/site/not-found";
+import { AcademyPage } from "@/components/site/page";
 import { LABELS, LANGUAGE_NAMES } from "@/lib/labels";
 import { academyLd, breadcrumbLd, eventsLd, ldJson, pageTrail } from "@/lib/ld";
 import {
@@ -184,7 +184,7 @@ export default async function SitePageRoute({ params }: Props) {
   const view = await notFoundView(params);
   // A redesigned academy's not-found view keeps its own frame (approved 2026-11-12).
   if (view?.found.v2)
-    return <V2NotFound found={{ ...view.found, v2: view.found.v2 }} locale={view.locale} />;
+    return <AcademyNotFound found={{ ...view.found, v2: view.found.v2 }} locale={view.locale} />;
   if (view) return <NotFoundView found={view.found} locale={view.locale} />;
   const r = await resolve(params);
   if (!r) notFound();
@@ -201,7 +201,7 @@ export default async function SitePageRoute({ params }: Props) {
         ),
     );
     return (
-      <V2Page
+      <AcademyPage
         fallback={fallback}
         found={found as PublicSite & { v2: NonNullable<PublicSite["v2"]> }}
         languages={pageLocales(page, fallback)}

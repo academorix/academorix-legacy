@@ -178,3 +178,60 @@ export async function invoiceHeldPayg(tx: Tx, bookingUuid: string): Promise<void
     sessionScopePath: f.session_scope_path,
   });
 }
+
+/**
+ * S2 / review fix 1: ONE `payment_pending` exception per booking whose payment hold ended with a
+ * register mark still waiting on it (the mark stays on the funding: `pending_mark`). A payment that
+ * still arrives closes it (`payg-confirm.ts`).
+ */
+export async function raisePaymentPending(
+  tx: Tx,
+  f: {
+    bookingId: string;
+    athleteId: string;
+    sessionId: string;
+    amountMinor: number | null;
+    currency: string | null;
+  },
+  mark: string | null,
+): Promise<boolean> {
+  const key = entitlementExceptionKeys.paymentPending(f.bookingId);
+  const now = tx.now.toISOString();
+  const rows = await tx.em.execute<{ id: string; fresh: boolean }[]>(
+    `INSERT INTO entitlement_exceptions (id, tenant_id, exception_key, kind, athlete_id, session_id,
+       booking_id, kept_status, amount_minor, currency, first_seen_at, last_seen_at)
+     VALUES (?, ${T}, ?, 'payment_pending', ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (tenant_id, exception_key) DO UPDATE
+       SET occurrences = entitlement_exceptions.occurrences + 1,
+           last_seen_at = EXCLUDED.last_seen_at,
+           kept_status = COALESCE(EXCLUDED.kept_status, entitlement_exceptions.kept_status)
+     RETURNING id::text AS id, (xmax = 0) AS fresh`,
+    [
+      fromPublicId("entitlementException", newPublicId("entitlementException")),
+      key,
+      f.athleteId,
+      f.sessionId,
+      f.bookingId,
+      mark && ["present", "late", "absent", "excused"].includes(mark) ? mark : null,
+      f.amountMinor,
+      f.currency,
+      now,
+      now,
+    ],
+  );
+  const row = rows[0];
+  if (row?.fresh)
+    await tx.audit({
+      action: "entitlement_exception.raised",
+      scopePath: await tenantRoot(tx),
+      target: {
+        type: "entitlement_exception",
+        id: toPublicId("entitlementException", row.id),
+        athleteId: toPublicId("athlete", f.athleteId),
+        eventId: toPublicId("event", f.sessionId),
+      },
+      changes: [{ field: "kind", after: "payment_pending", class: "public" }],
+      dedupeKey: `entitlement_exception.raised:${key}`,
+    });
+  return row?.fresh ?? false;
+}

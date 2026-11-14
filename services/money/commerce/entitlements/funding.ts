@@ -44,7 +44,7 @@ import { loadSettings } from "../settings";
 import { bookingPolicySettings, siblingOnPayg } from "../settings-read";
 import { recogniseDraws } from "./deferred";
 import { noticeLowUnits, stageNotice } from "./notices";
-import { ensurePaygCharge } from "./held";
+import { ensurePaygCharge, raisePaymentPending } from "./held";
 import {
   lockPaygInvoice,
   paygInvoiceDue,
@@ -479,7 +479,18 @@ async function quoteWith(
   const athleteUuid = fromPublicId("athlete", req.athleteId);
   const grants = await athleteGrants(em, athleteUuid, lock);
   const creditUnits = await sessionCreditCost(em, f);
-  const gate = paygGate(policy, req, billing, offer);
+  let gate = paygGate(policy, req, billing, offer);
+  // Review minor: nothing to pay (a free rate, or a code that takes it to zero) needs no payment
+  // sheet and no payment window.
+  if (gate === "update_app" || gate === "too_soon") {
+    const rate = await sessionPaygRate(em, f);
+    if (
+      rate &&
+      (rate.amountMinor === 0 ||
+        (await paygPrice(em, tenantId, req, f, rate)).price.amountMinor === 0)
+    )
+      gate = "open";
+  }
   const paygOpen = gate === "open";
   // A closed PAYG is no source at all: the quote then says `no_eligible_source`, never
   // `payg_not_allowed`, so the app shows no switch that could never enable the booking.
@@ -605,6 +616,7 @@ interface FundingRow {
   payer_user_id: string;
   session_scope_path: string | null;
   session_starts_at: string | Date | null;
+  pending_mark: string | null;
   policy_terms: Record<string, unknown>;
 }
 
@@ -612,7 +624,7 @@ const FUNDING_SELECT = `SELECT f.id::text AS id, f.booking_id::text AS booking_i
        f.athlete_id::text AS athlete_id, f.status, f.source, f.draws, f.units, f.amount_minor,
        f.currency, f.cancel_deadline, f.hold_expires_at, f.parent_override,
        f.payer_user_id::text AS payer_user_id, f.session_scope_path::text AS session_scope_path,
-       f.session_starts_at, p.terms AS policy_terms
+       f.session_starts_at, f.pending_mark, p.terms AS policy_terms
   FROM booking_fundings f
   JOIN policy_versions p ON p.tenant_id = f.tenant_id AND p.id = f.policy_version_id
  WHERE f.tenant_id = ${T}`;
@@ -830,7 +842,9 @@ export const reserveFunding = api(
           request: req,
         },
         async (tx) => {
-          const existing = await fundingOf(tx.em, bookingUuid);
+          // Review fix 2: the funding row locked, so the hold sweeper and this acceptance never
+          // both act on the same hold.
+          const existing = await fundingOf(tx.em, bookingUuid, true);
           if (existing && existing.status !== "held" && existing.status !== "reserved")
             throw coded.failedPrecondition(
               "commerce_this_offer_has_expired_join_waitlist",
@@ -841,6 +855,15 @@ export const reserveFunding = api(
             // invoice while it was only an offer; the family's booking raises it now and the hold
             // becomes the payment window.
             if (holdUntil === null && existing.status === "held" && waitsForPayment(existing)) {
+              // The offer's time ran out (the sweeper just hasn't got to it): too late to accept.
+              if (
+                !existing.hold_expires_at ||
+                new Date(existing.hold_expires_at).getTime() <= tx.now.getTime()
+              )
+                throw coded.failedPrecondition(
+                  "commerce_this_offer_has_expired_join_waitlist",
+                  "This offer has expired; join the waitlist again",
+                );
               if (!billing)
                 throw coded.failedPrecondition(
                   "commerce_payg_unavailable_while_paused",
@@ -863,7 +886,7 @@ export const reserveFunding = api(
               });
               await tx.em.execute(
                 `UPDATE booking_fundings SET hold_expires_at = ?, updated_at = ?
-                  WHERE tenant_id = ${T} AND id = ?`,
+                  WHERE tenant_id = ${T} AND id = ? AND status = 'held'`,
                 [
                   paymentHoldEnd(tx.now.toISOString(), existing.session_starts_at, policy),
                   tx.now.toISOString(),
@@ -1157,46 +1180,81 @@ export const releaseFunding = api(
  */
 export async function expireHolds(tenantId: string, now = new Date()): Promise<number> {
   const due = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
-    em.execute<{ booking_id: string }[]>(
-      `SELECT booking_id::text AS booking_id FROM booking_fundings
+    em.execute<{ booking_id: string; hold_expires_at: string | Date }[]>(
+      `SELECT booking_id::text AS booking_id, hold_expires_at FROM booking_fundings
         WHERE tenant_id = ${T} AND status = 'held' AND hold_expires_at < ?`,
       [now.toISOString()],
     ),
   );
   let n = 0;
-  for (const { booking_id } of due)
-    await writeOp(
-      systemActor(tenantId, "Booking hold expiry"),
-      { op: "expireFundingHold", key: `hold-expiry:${booking_id}`, request: { booking_id } },
-      async (tx) => {
-        // B1: the invoice lock first — a payment in flight finishes (and confirms) before we look.
-        await lockPaygInvoice(tx, booking_id);
-        const r = await fundingOf(tx.em, booking_id, true);
-        // Confirmed (or settled) since the scan: nothing to do.
-        if (!r || r.status !== "held") return;
-        await releaseUnits(tx, r);
-        // An unpaid online PAYG invoice dies with its hold; anything paid on it comes back.
-        if (r.source === "payg") await settlePaygOnCancel(tx, booking_id, "family", "release");
+  for (const d of due)
+    if (await expireHold(tenantId, d.booking_id, now, new Date(d.hold_expires_at))) n++;
+  return n;
+}
+
+/**
+ * One hold, as the sweeper found it. Review fix 2: re-checked after the funding row's lock — a
+ * hold the family's acceptance (or a payment) renewed since the scan is left alone.
+ */
+export async function expireHold(
+  tenantId: string,
+  booking_id: string,
+  now: Date,
+  /** The hold's end as the sweeper saw it: the write is keyed on it, so a renewed hold is
+   * looked at again when its new end passes (a skipped run is never replayed as "skip"). */
+  seenHoldEnd: Date,
+): Promise<boolean> {
+  return writeOp(
+    systemActor(tenantId, "Booking hold expiry"),
+    {
+      op: "expireFundingHold",
+      key: `hold-expiry:${booking_id}:${seenHoldEnd.toISOString()}`,
+      request: { booking_id },
+    },
+    async (tx) => {
+      // B1: the invoice lock first — a payment in flight finishes (and confirms) before we look.
+      await lockPaygInvoice(tx, booking_id);
+      const r = await fundingOf(tx.em, booking_id, true);
+      // Confirmed (or settled) since the scan, or renewed: nothing to do.
+      if (!r || r.status !== "held") return false;
+      if (!r.hold_expires_at || new Date(r.hold_expires_at).getTime() >= now.getTime())
+        return false;
+      await releaseUnits(tx, r);
+      // An unpaid online PAYG invoice dies with its hold; anything paid on it comes back.
+      if (r.source === "payg") await settlePaygOnCancel(tx, booking_id, "family", "release");
+      if (waitsForPayment(r)) {
+        // Review fix 1: a register mark that waited on this payment goes to staff now.
+        if (r.pending_mark)
+          await raisePaymentPending(
+            tx,
+            {
+              bookingId: r.booking_id,
+              athleteId: r.athlete_id,
+              sessionId: await sessionUuidOf(tx, r.id),
+              amountMinor: r.amount_minor === null ? null : Number(r.amount_minor),
+              currency: r.currency,
+            },
+            r.pending_mark,
+          );
         // D4 / S4: the seat of an unpaid online booking goes back. Staged in the outbox with this
         // write, so scheduling's subscriber retries until it is done (a no-op for a booking that
         // never committed or a waitlist offer, which has no booking row).
-        if (waitsForPayment(r))
-          await tx.emit({
-            topic: "session-booking-release",
-            message: {
-              version: 1,
-              dedupeKey: `session-booking-release:${booking_id}`,
-              tenantId,
-              bookingId: toPublicId("sessionBooking", booking_id),
-              reason: "Payment wasn't completed in time",
-              occurredAt: tx.now.toISOString(),
-            },
-          });
-        await setStatus(tx, r, "expired");
-        n++;
-      },
-    );
-  return n;
+        await tx.emit({
+          topic: "session-booking-release",
+          message: {
+            version: 1,
+            dedupeKey: `session-booking-release:${booking_id}`,
+            tenantId,
+            bookingId: toPublicId("sessionBooking", booking_id),
+            reason: "Payment wasn't completed in time",
+            occurredAt: tx.now.toISOString(),
+          },
+        });
+      }
+      await setStatus(tx, r, "expired");
+      return true;
+    },
+  );
 }
 
 /**

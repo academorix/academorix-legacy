@@ -27,7 +27,8 @@ import {
   onAttendanceRecorded,
   onSessionBookingChanged,
 } from "./consumption";
-import { expireHolds, PAY_SHEET, type FundingQuoteRequest } from "./funding";
+import { expireHold, expireHolds, PAY_SHEET, type FundingQuoteRequest } from "./funding";
+import { sweepUnresolved } from "./exceptions";
 
 /*
  * Billing day 1, slice 1 (owner decisions 2026-11-14): charge safety and pay as you go.
@@ -73,7 +74,7 @@ const code = async (p: Promise<unknown>) => {
 };
 
 /** An academy funding bookings, with a 100.00 AED pay-as-you-go rate and a policy version. */
-async function academy(label: string, terms: Record<string, unknown>) {
+async function academy(label: string, terms: Record<string, unknown>, priceMinor = 10_000) {
   const w = await makeWorld(label);
   const policy = randomUUID();
   await sql(
@@ -95,7 +96,7 @@ async function academy(label: string, terms: Record<string, unknown>) {
       idempotencyKey: idem(),
       offerId: rate.id,
       effectiveFrom: today(),
-      priceMinor: 10_000,
+      priceMinor,
       currency: "AED",
     },
     { authData: w.owner },
@@ -1237,12 +1238,14 @@ describe("S2: an unpaid online booking near or at its session", () => {
       mark(w, { session: req.session.sessionId, athlete: req.athleteId }, "present", 1),
     );
     expect(await fundingStatus(w, booking)).toBe("held");
-    const [ex] = await exceptionsOf(w, booking);
-    expect(ex).toMatchObject({ kind: "payment_pending", status: "open" });
+    // Inside the hold nobody is told yet (second review 1).
+    expect(await exceptionsOf(w, booking)).toEqual([]);
     expect(live(await charges(w, paygKey(booking)))).toHaveLength(1); // the booking's own unpaid invoice
-    // The hold's end still releases it.
+    // The hold's end releases it, and the mark that waited on it goes to staff.
     await expireHolds(w.tenantId, new Date(Date.now() + 11 * 60_000));
     expect(await fundingStatus(w, booking)).toBe("expired");
+    const [ex] = await exceptionsOf(w, booking);
+    expect(ex).toMatchObject({ kind: "payment_pending", status: "open" });
   });
 });
 
@@ -1535,11 +1538,149 @@ describe("notes: fail closed, ZATCA balances", () => {
     const [o] = await charges(w, paygKey(b.booking));
     await payCash(w, toPublicId("invoice", o!.invoice_id!), 1_000);
     await onAttendanceCorrected(correction(w, b, m1, "excused"));
-    const alerts = await sql<{ kind: string }>(
+    const alerts = await sql<{ kind: string; amount: string }>(
       w,
-      `SELECT kind FROM finance_alerts WHERE invoice_id = ?`,
+      `SELECT kind, amount_minor::text AS amount FROM finance_alerts WHERE invoice_id = ?`,
       [o!.invoice_id],
     );
-    expect(alerts.map((a) => a.kind)).toContain("payg_balance_open");
+    // The open balance (total less what was paid), not the invoice total (review minor).
+    expect(alerts).toContainEqual({
+      kind: "payg_balance_open",
+      amount: String(Number(o!.total) - 1_000),
+    });
+  });
+});
+
+// --- second review: should-fixes 1 and 2, minors -----------------------------------------------------
+
+describe("second review 1: a mark taken while the payment hold runs waits for the payment", () => {
+  it("kiosk check-in before the start, payment two minutes later: one consumption, nothing left for staff", async () => {
+    const { w } = await academy("rv1kiosk", { paygMode: "online" });
+    const req = ask(w);
+    const booking = newPublicId("sessionBooking");
+    const held = await commerce.reserveFunding(
+      { ...req, bookingId: booking },
+      { authData: w.family },
+    );
+    const b = { session: req.session.sessionId, athlete: req.athleteId };
+    await onAttendanceRecorded(mark(w, b, "present", 1));
+    // Inside the hold: no exception yet, nothing consumed.
+    expect(await fundingStatus(w, booking)).toBe("held");
+    expect(await exceptionsOf(w, booking)).toEqual([]);
+    await payCash(w, held.paymentDue!.invoiceId, held.paymentDue!.amountMinor);
+    expect(await fundingStatus(w, booking)).toBe("consumed");
+    expect((await exceptionsOf(w, booking)).filter((x) => x.status === "open")).toEqual([]);
+    // Long after the session: no unresolved reservation either.
+    await sweepUnresolved(w.tenantId, new Date(Date.parse(req.session.startsAt) + 72 * HOUR));
+    expect(await exceptionsOf(w, booking)).toEqual([]);
+  });
+
+  it("marked after the hold ran out: staff see payment_pending; a late payment closes it and applies the mark", async () => {
+    const { w } = await academy("rv1late", { paygMode: "online" });
+    const req = ask(w);
+    const booking = newPublicId("sessionBooking");
+    const held = await commerce.reserveFunding(
+      { ...req, bookingId: booking },
+      { authData: w.family },
+    );
+    await sql(
+      w,
+      `UPDATE booking_fundings SET hold_expires_at = now() - interval '1 second' WHERE booking_id = ?`,
+      [fromPublicId("sessionBooking", booking)],
+    );
+    await onAttendanceRecorded(
+      mark(w, { session: req.session.sessionId, athlete: req.athleteId }, "present", 1),
+    );
+    expect((await exceptionsOf(w, booking))[0]).toMatchObject({
+      kind: "payment_pending",
+      status: "open",
+    });
+    await payCash(w, held.paymentDue!.invoiceId, held.paymentDue!.amountMinor);
+    expect(await fundingStatus(w, booking)).toBe("consumed");
+    const [closed] = await sql<{
+      status: string;
+      resolution: string;
+      resolved_by: string | null;
+      reason: string;
+    }>(
+      w,
+      `SELECT status, resolution, resolved_by::text AS resolved_by, resolution_reason AS reason
+         FROM entitlement_exceptions WHERE booking_id = ? AND kind = 'payment_pending'`,
+      [fromPublicId("sessionBooking", booking)],
+    );
+    expect(closed).toEqual({
+      status: "resolved",
+      resolution: "keep",
+      resolved_by: null,
+      reason: "Paid in the app",
+    });
+  });
+});
+
+describe("second review 2: accepting a waitlist offer and the hold sweeper never both act", () => {
+  it("the offer ran out before the accept: refused; the accept came first: the sweeper's stale pick leaves it", async () => {
+    const { w } = await academy("rv2race", { paygMode: "online" });
+    const offerFor = (holdMs = HOUR) => {
+      const booking = newPublicId("sessionBooking");
+      return {
+        ...ask(w),
+        bookingId: booking,
+        holdUntil: new Date(Date.now() + holdMs).toISOString(),
+      };
+    };
+    // (a) The offer's time is up (not swept yet): the family's booking is refused.
+    const late = offerFor();
+    await commerce.reserveFunding(late, { authData: w.family });
+    await sql(
+      w,
+      `UPDATE booking_fundings SET hold_expires_at = now() - interval '1 second' WHERE booking_id = ?`,
+      [fromPublicId("sessionBooking", late.bookingId)],
+    );
+    const err = await commerce
+      .reserveFunding({ ...late, holdUntil: null }, { authData: w.family })
+      .then(
+        () => null,
+        (e: { message?: string }) => e,
+      );
+    expect(err?.message).toMatch(/offer has expired/);
+    expect(await charges(w, paygKey(late.bookingId))).toHaveLength(0);
+    // (b) The sweeper picked the offer when it was due, but the family accepted first: when the
+    // sweeper's write gets the row, the hold is renewed and it leaves it.
+    // An offer about to run out, accepted just before its end; the sweeper's pass right after the
+    // old end.
+    const won = offerFor(5_000);
+    await commerce.reserveFunding(won, { authData: w.family });
+    const oldEnd = new Date(Date.parse(won.holdUntil));
+    await commerce.reserveFunding({ ...won, holdUntil: null }, { authData: w.family });
+    const uuid = fromPublicId("sessionBooking", won.bookingId);
+    expect(await expireHold(w.tenantId, uuid, new Date(oldEnd.getTime() + 1_000), oldEnd)).toBe(
+      false,
+    );
+    expect(await fundingStatus(w, won.bookingId)).toBe("held");
+    // The renewed hold (10 minutes): when the sweeper sees that end pass, it takes it.
+    const [renewed] = await sql<{ end: string | Date }>(
+      w,
+      `SELECT hold_expires_at AS end FROM booking_fundings WHERE booking_id = ?`,
+      [uuid],
+    );
+    const newEnd = new Date(renewed!.end);
+    expect(newEnd.getTime()).toBeGreaterThan(oldEnd.getTime());
+    // (Part (a)'s refused offer goes too.)
+    expect(await expireHolds(w.tenantId, new Date(newEnd.getTime() + 1_000))).toBe(2);
+    expect(await fundingStatus(w, won.bookingId)).toBe("expired");
+  });
+});
+
+describe("second review minors", () => {
+  it("a free online session needs no payment sheet and no payment window", async () => {
+    const { w } = await academy("rvfree", { paygMode: "online" }, 0);
+    const booking = newPublicId("sessionBooking");
+    const f = await commerce.reserveFunding(
+      { ...ask(w, 0.05), clientCaps: [], bookingId: booking },
+      { authData: w.family },
+    );
+    expect(f.paymentDue).toBeNull();
+    const c = await commerce.confirmFunding({ bookingId: booking }, { authData: w.family });
+    expect(c.status).toBe("reserved");
   });
 });

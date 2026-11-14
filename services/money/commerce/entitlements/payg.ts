@@ -120,7 +120,8 @@ async function giveBack(
         kind: "payg_balance_open",
         invoiceId: inv.id,
         payerUserId: inv.payerUserId,
-        amountMinor: inv.totalMinor,
+        // The balance still open (total less what was settled), not the invoice total.
+        amountMinor: inv.totalMinor - (await invoicePayments(tx.em, inv.id)).settled,
         currency: inv.currency,
         detail: `A cancelled pay-as-you-go session's invoice ${inv.number} was part-paid. What was paid went back to the family's wallet; its unpaid rest is a ZATCA e-invoice balance, so credit it with a refund (the credit note is cleared with ZATCA).`,
         dedupeKey: `payg_balance_open:${inv.id}`,

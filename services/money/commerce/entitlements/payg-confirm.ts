@@ -1,5 +1,10 @@
-import { bookingPolicy, paygInvoiceMoment } from "@academorix/domain";
-import { toPublicId } from "@academorix/db";
+import {
+  bookingPolicy,
+  entitlementExceptionKeys,
+  paygInvoiceMoment,
+  type BookingPolicy,
+} from "@academorix/domain";
+import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 
 import { OrderRow, type Invoice } from "../entities";
 import type { Tx } from "../op";
@@ -31,6 +36,9 @@ interface HeldRow {
   currency: string | null;
   cancel_deadline: string | Date;
   session_starts_at: string | Date | null;
+  pending_mark: "present" | "late" | "absent" | "excused" | null;
+  pending_attendance_event_id: string | null;
+  pending_revision: number | null;
   terms: Record<string, unknown>;
 }
 
@@ -53,19 +61,23 @@ export async function confirmPaidPaygBooking(tx: Tx, inv: Invoice): Promise<bool
     `SELECT f.id::text AS id, f.booking_id::text AS booking_id, f.session_id::text AS session_id,
             f.athlete_id::text AS athlete_id, f.payer_user_id::text AS payer_user_id, f.units,
             f.amount_minor::text AS amount_minor, f.currency, f.cancel_deadline,
-            f.session_starts_at, p.terms
+            f.session_starts_at, f.pending_mark, f.pending_attendance_event_id, f.pending_revision,
+            p.terms
        FROM booking_fundings f
        JOIN policy_versions p ON p.tenant_id = f.tenant_id AND p.id = f.policy_version_id
       WHERE f.tenant_id = ${T} AND f.booking_id = ? AND f.status = 'held' AND f.source = 'payg'
       FOR UPDATE OF f`,
     [booking],
   );
-  if (!r || paygInvoiceMoment(bookingPolicy(r.terms)) !== "booking") return false;
+  if (!r) return false;
+  const policy = bookingPolicy(r.terms);
+  if (paygInvoiceMoment(policy) !== "booking") return false;
   await tx.em.execute(
     `UPDATE booking_fundings SET status = 'reserved', hold_expires_at = NULL, updated_at = ?
       WHERE tenant_id = ${T} AND id = ?`,
     [tx.now.toISOString(), r.id],
   );
+  await applyPendingMark(tx, r, policy);
   // E.29: the same confirmation `confirmFunding` sends (same key), now that it is paid.
   await stageNotice(tx, r.payer_user_id, r.athlete_id, {
     kind: "booking_confirmed",
@@ -80,4 +92,64 @@ export async function confirmPaidPaygBooking(tx: Tx, inv: Invoice): Promise<bool
     cancelDeadline: new Date(r.cancel_deadline).toISOString(),
   });
   return true;
+}
+
+/**
+ * Review fix 1: the register marked the athlete while the payment was still due (the mark waits on
+ * the funding). Now that it is paid, the mark is the attendance: present / late consume the
+ * reservation; a no-show or excused absence follows the locked policy — a forfeit is applied, a
+ * release (money due back) goes to staff as an unresolved reservation with the mark kept (staff
+ * release it, and the family is credited by the usual release path). A `payment_pending` raised
+ * when the hold ran out is closed by the system: kept, "paid in the app".
+ */
+async function applyPendingMark(tx: Tx, r: HeldRow, policy: BookingPolicy): Promise<void> {
+  const mark = r.pending_mark;
+  const now = tx.now.toISOString();
+  if (mark) {
+    const outcome =
+      mark === "present" || mark === "late"
+        ? "consumed"
+        : (mark === "absent" ? policy.noShow : policy.excused) === "forfeit"
+          ? "forfeited"
+          : null;
+    if (outcome)
+      await tx.em.execute(
+        `UPDATE booking_fundings SET status = ?, attendance_event_id = ?, attendance_revision = ?,
+                applied_txn_id = NULL, pending_mark = NULL, pending_attendance_event_id = NULL,
+                pending_revision = NULL, updated_at = ?
+          WHERE tenant_id = ${T} AND id = ?`,
+        [outcome, r.pending_attendance_event_id, r.pending_revision, now, r.id],
+      );
+    else {
+      await tx.em.execute(
+        `UPDATE booking_fundings SET pending_mark = NULL, pending_attendance_event_id = NULL,
+                pending_revision = NULL, updated_at = ?
+          WHERE tenant_id = ${T} AND id = ?`,
+        [now, r.id],
+      );
+      await tx.em.execute(
+        `INSERT INTO entitlement_exceptions (id, tenant_id, exception_key, kind, athlete_id,
+           session_id, booking_id, kept_status, first_seen_at, last_seen_at)
+         VALUES (?, ${T}, ?, 'unresolved_reservation', ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (tenant_id, exception_key) DO NOTHING`,
+        [
+          fromPublicId("entitlementException", newPublicId("entitlementException")),
+          entitlementExceptionKeys.unresolved(r.booking_id),
+          r.athlete_id,
+          r.session_id,
+          r.booking_id,
+          mark,
+          now,
+          now,
+        ],
+      );
+    }
+  }
+  await tx.em.execute(
+    `UPDATE entitlement_exceptions
+        SET status = 'resolved', resolution = 'keep', resolved_at = ?,
+            resolution_reason = 'Paid in the app'
+      WHERE tenant_id = ${T} AND exception_key = ? AND status = 'open'`,
+    [now, entitlementExceptionKeys.paymentPending(r.booking_id)],
+  );
 }

@@ -7,7 +7,6 @@ import {
   bookingPolicy,
   cancellationOutcome,
   chooseFunding,
-  entitlementExceptionKeys,
   entitlementKeys,
   paygInvoiceMoment,
   reverseEntries,
@@ -16,7 +15,7 @@ import {
   type EntitlementTxnKind,
   type UnitEntry,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, toPublicId, tryFromPublicId } from "@academorix/db";
+import { toPublicId, tryFromPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
@@ -35,13 +34,18 @@ import {
   type SessionChangedV1,
 } from "../../../academy/scheduling/events";
 import { billingAtAct } from "../billing-pause";
-import { systemActor, tenantRoot, writeOp, type Tx } from "../op";
+import { systemActor, writeOp, type Tx } from "../op";
 import { recogniseDraws, reverseRecognitions } from "./deferred";
 import { applyExtraMark } from "./extras";
 import { noticeBooking, sessionCreditCost } from "./funding";
 import { stageNotice } from "./notices";
 import { athleteGrants } from "./units";
-import { ensurePaygCharge, withdrawHeldPayg, type ChargeableFunding } from "./held";
+import {
+  ensurePaygCharge,
+  raisePaymentPending,
+  withdrawHeldPayg,
+  type ChargeableFunding,
+} from "./held";
 import { lockPaygInvoice, paygPaid, settlePaygOnCancel } from "./payg";
 
 /*
@@ -98,6 +102,7 @@ interface FundingRow {
   attendance_event_id: string | null;
   attendance_revision: number | null;
   applied_txn_id: string | null;
+  hold_expires_at: string | Date | null;
   terms: Partial<BookingPolicy>;
 }
 
@@ -160,7 +165,7 @@ const SELECT_FUNDING = `SELECT f.id::text AS id, f.booking_id::text AS booking_i
        f.session_id::text AS session_id, f.athlete_id::text AS athlete_id, f.payer_user_id::text AS payer_user_id, f.status, f.draws,
        f.units, f.source, f.amount_minor, f.currency, f.session_scope_path::text AS session_scope_path,
        f.cancel_deadline, f.attendance_event_id, f.attendance_revision,
-       f.applied_txn_id::text AS applied_txn_id, p.terms
+       f.applied_txn_id::text AS applied_txn_id, f.hold_expires_at, p.terms
   FROM booking_fundings f JOIN policy_versions p ON p.id = f.policy_version_id
  WHERE f.tenant_id = ${TENANT}`;
 
@@ -332,7 +337,6 @@ export async function applyAttendance(
   const session = tryFromPublicId("event", msg.eventId);
   const athlete = tryFromPublicId("athlete", msg.athleteId);
   if (!session || !athlete) return "no_booking";
-  await lockAthleteUnits(tx, athlete);
   const ids = await tx.em.execute<{ id: string; booking_id: string; source: string }[]>(
     `SELECT id::text AS id, booking_id::text AS booking_id, source FROM booking_fundings
       WHERE tenant_id = ${TENANT} AND session_id = ? AND athlete_id = ?
@@ -340,6 +344,10 @@ export async function applyAttendance(
       ORDER BY created_at DESC LIMIT 1`,
     [session, athlete],
   );
+  // One lock order everywhere (review B1 / minor): a PAYG charge's invoice, then the athlete's
+  // units, then the funding row — the order a payment takes them in.
+  if (ids[0]?.source === "payg") await lockPaygInvoice(tx, ids[0].booking_id);
+  await lockAthleteUnits(tx, athlete);
   if (!ids[0]) {
     // Launch batch G: an academy whose `booking.funding` is not "entitlements" (the default is
     // "off") never funds a seat, so a chargeable mark with no booking draws no units and makes no
@@ -353,15 +361,23 @@ export async function applyAttendance(
     await applyExtraMark(tx, msg, gate);
     return "no_booking";
   }
-  // B1: a PAYG charge's invoice lock before the funding row (a payment takes them in that order).
-  if (ids[0].source === "payg") await lockPaygInvoice(tx, ids[0].booking_id);
   const f = await fundingForUpdate(tx, ids[0].id);
   if (f.attendance_revision !== null && msg.revision <= f.attendance_revision) return "stale";
   // S2: an online pay-as-you-go booking still waiting for its payment was never confirmed: the
-  // mark consumes, forfeits and charges nothing; staff see it (`payment_pending`) and settle it at
-  // the desk. Its hold still ends as usual.
+  // mark consumes, forfeits and charges nothing yet. The funding keeps it (`pending_mark`); the
+  // payment applies it as the attendance (`payg-confirm.ts`). While the hold still runs nobody is
+  // told (a family that checked in early pays minutes later); once the hold is over, staff see it
+  // (`payment_pending`) and settle it at the desk.
   if (f.status === "held" && awaitsPayment(f) && !(await paygPaid(tx, f.booking_id))) {
-    await raisePaymentPending(tx, f, msg.status);
+    await tx.em.execute(
+      `UPDATE booking_fundings SET pending_mark = ?, pending_attendance_event_id = ?,
+              pending_revision = ?, updated_at = ?
+        WHERE tenant_id = ${TENANT} AND id = ?
+          AND (pending_revision IS NULL OR pending_revision < ?)`,
+      [msg.status, msg.attendanceEventId, msg.revision, tx.now.toISOString(), f.id, msg.revision],
+    );
+    if (!f.hold_expires_at || new Date(f.hold_expires_at).getTime() <= tx.now.getTime())
+      await raisePaymentPending(tx, paygOf(f), msg.status);
     return "unfunded";
   }
 
@@ -549,46 +565,6 @@ const awaitsPayment = (f: FundingRow) =>
   f.source === "payg" &&
   Number(f.amount_minor ?? 0) > 0 &&
   paygInvoiceMoment(policyOf(f)) === "booking";
-
-/** S2: one `payment_pending` exception per booking marked while its payment was still due. */
-async function raisePaymentPending(tx: Tx, f: FundingRow, mark: string) {
-  const key = entitlementExceptionKeys.paymentPending(f.booking_id);
-  const now = tx.now.toISOString();
-  const rows = await tx.em.execute<{ id: string; fresh: boolean }[]>(
-    `INSERT INTO entitlement_exceptions (id, tenant_id, exception_key, kind, athlete_id, session_id,
-       booking_id, kept_status, amount_minor, currency, first_seen_at, last_seen_at)
-     VALUES (?, ${TENANT}, ?, 'payment_pending', ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT (tenant_id, exception_key) DO UPDATE
-       SET occurrences = entitlement_exceptions.occurrences + 1,
-           last_seen_at = EXCLUDED.last_seen_at, kept_status = EXCLUDED.kept_status
-     RETURNING id::text AS id, (xmax = 0) AS fresh`,
-    [
-      fromPublicId("entitlementException", newPublicId("entitlementException")),
-      key,
-      f.athlete_id,
-      f.session_id,
-      f.booking_id,
-      ["present", "late", "absent", "excused"].includes(mark) ? mark : null,
-      f.amount_minor === null ? null : Number(f.amount_minor),
-      f.currency,
-      now,
-      now,
-    ],
-  );
-  if (rows[0]?.fresh)
-    await tx.audit({
-      action: "entitlement_exception.raised",
-      scopePath: await tenantRoot(tx),
-      target: {
-        type: "entitlement_exception",
-        id: toPublicId("entitlementException", rows[0].id),
-        athleteId: toPublicId("athlete", f.athlete_id),
-        eventId: toPublicId("event", f.session_id),
-      },
-      changes: [{ field: "kind", after: "payment_pending", class: "public" }],
-      dedupeKey: `entitlement_exception.raised:${key}`,
-    });
-}
 
 const attendanceOp = async (msg: AttendanceMessage, op: string) => {
   // The pause state at the mark (carried by the message), else read now — before the

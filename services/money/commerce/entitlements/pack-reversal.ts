@@ -150,6 +150,7 @@ export async function reversePackCredits(tx: Tx, inv: Invoice): Promise<number> 
         units: take,
         kind: "deferred_breakage",
         key: `breakage:pack-return:${g.id}:${owed}`,
+        memo: "Pack money returned: unused sessions taken back, deferred revenue released",
       });
       takenTotal += take;
     }

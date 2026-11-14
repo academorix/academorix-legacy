@@ -10,7 +10,27 @@
 import type { Cta, SectionBase } from "../core";
 import type { PhotoRef, ShipStatus } from "../land";
 
-/** `aiJourneyHero` — the page's one h1, beside a session photo that dissolves into the brand's bars. */
+/**
+ * One slide of the hero's sport carousel: a session photo of that sport and one thing Academorix AI
+ * does there, on a card over the photo. At most six slides (docs/standards/ui.md, Carousels).
+ */
+export interface AiHeroSlide {
+  /** Sport registry key (`football`, `swimming` …); the tab shows the sport's name in the page language. */
+  sport: string;
+  /** A library photo of that sport; everyone in the library is fictional. */
+  photo: PhotoRef;
+  /** Where the photo is cropped ("16% 32%"); the people sit on the far side, clear of the dissolve. */
+  focus?: string;
+  /** The moment on the photo ("Tuesday, 18:40. The under-11s finish training."). */
+  moment: string;
+  /** The AI card: what Academorix AI prepared, in a few words, and one line of it. */
+  aiTitle: string;
+  aiBody: string;
+  /** The line under it ("AI draft · check before sending"). */
+  aiLabel: string;
+}
+
+/** `aiJourneyHero` — the page's one h1, beside a sport carousel whose photos dissolve into the brand's bars. */
 export interface AiJourneyHeroSection extends SectionBase {
   _type: "aiJourneyHero";
   title: string;
@@ -19,11 +39,13 @@ export interface AiJourneyHeroSection extends SectionBase {
   /** Short facts beside the eyebrow ("On every plan"); each is a chip with a tick. */
   chips?: string[];
   ctas?: Cta[];
-  /** A library photo of a session (`img-004`); everyone in the library is fictional. */
-  photo: PhotoRef;
-  /** The moment the page follows, shown on the photo ("Tuesday, 18:40. The under-11s finish training."). */
-  moment: string;
-  /** The link down into the journey ("Follow the session"), pointing at the first chapter's anchor. */
+  slides: AiHeroSlide[];
+  /** Accessible name of the sport tabs ("Academorix AI in each sport"). */
+  carouselLabel: string;
+  /** The pause and play button of the carousels on the page. */
+  pauseLabel: string;
+  playLabel: string;
+  /** The link down into the cases ("See it at work"), pointing at the first case's anchor. */
   follow?: { label: string; href: string };
 }
 
@@ -72,11 +94,11 @@ export interface AiJourneyStep {
 
 /** One chapter of the journey: a part of Academorix AI, at a moment of the academy's day. */
 export interface AiJourneyChapter {
-  /** In-page anchor; the first chapter keeps `how-it-works` (older links point at it). */
+  /** In-page anchor; the first case keeps `how-it-works` (older links point at it). */
   anchor: string;
   /** "01" … */
   number: string;
-  /** The rail's short chapter name ("The data engine"). */
+  /** The tab's short name ("The data engine"). */
   label: string;
   /** When it happens in the story ("Tuesday 18:45", "Next morning, 08:00"). */
   time: string;
@@ -88,13 +110,18 @@ export interface AiJourneyChapter {
 }
 
 /**
- * `aiJourney` — the scroll-linked journey: a sticky chapter rail, one sticky stage whose bars move
- * from step to step, and the step cards. The stage is decorative; every step's words are in the cards.
+ * `aiJourney` — Academorix AI at work, as cases: a tab per case (the engine, Sidekick, agents,
+ * vision, controls, safety), one large stage whose bars take the case's shape and then move from step
+ * to step, and the case's steps beside it, playing one after another. The stage is decorative; every
+ * step's words are in the step list. Each case keeps its anchor (`/ai#vision`).
  */
 export interface AiJourneySection extends SectionBase {
   _type: "aiJourney";
-  /** Accessible name of the chapter rail ("Chapters of the journey"). */
+  /** Accessible name of the case tabs ("Cases"). */
   railLabel: string;
+  /** The pause and play button. */
+  pauseLabel: string;
+  playLabel: string;
   /** "Step" (before the step number in a card: "Step 1.2"). */
   stepLabel: string;
   /** "Chapter" (screen-reader prefix of the chapter number). */

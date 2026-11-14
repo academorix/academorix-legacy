@@ -22,6 +22,8 @@ import { L, TRACKS } from "./formations";
 type Box = { x0: number; y0: number; x1: number; y1: number };
 
 const pc = (v: number) => `${(v * 100).toFixed(2)}%`;
+/** The order of a piece in its scene, for staggered motion (`--i` in ai.css). */
+const nth = (i: number) => ({ "--i": i }) as CSSProperties;
 /** A point on the stage, from the reading-start side. */
 const at = (x: number, y: number): CSSProperties => ({ insetInlineStart: pc(x), top: pc(y) });
 /** A box on the stage. */
@@ -168,8 +170,8 @@ function Engine({ scene, t }: SceneProps) {
         scene={scene}
         style={at(E.gate.x - 0.15, 0.13)}
       >
-        {["sw.platform", "sw.academy", "sw.feature"].map((k) => (
-          <span key={k} className="aj-chip">
+        {["sw.platform", "sw.academy", "sw.feature"].map((k, i) => (
+          <span key={k} className="aj-chip" style={nth(i)}>
             <i aria-hidden="true" className="aj-dot" />
             {t(k)}
           </span>
@@ -201,10 +203,11 @@ function Engine({ scene, t }: SceneProps) {
           className="aj-label aj-center"
           on={["engine-checks"]}
           scene={scene}
-          style={at(E.checks[i]! - 0.1, 0.28)}
+          style={{ ...at(E.checks[i]! - 0.1, 0.28), ...nth(i) }}
         >
           <span className="aj-post">{`0${i + 1}`}</span>
           {t(k)}
+          <CircleCheck aria-hidden="true" className="aj-ok aj-check" />
         </On>
       ))}
       <On
@@ -283,7 +286,13 @@ function Assistant({ scene, t }: SceneProps) {
             </p>
             <div className="aj-actions">
               <span className="aj-btn">{t("sk.p-edit")}</span>
-              <span className="aj-btn aj-btn-primary">{t("sk.p-send")}</span>
+              <span className="aj-btn aj-btn-primary aj-press">
+                <span>{t("sk.p-send")}</span>
+                <span>
+                  <CircleCheck aria-hidden="true" />
+                  {t("sk.sent")}
+                </span>
+              </span>
             </div>
           </section>
         </div>
@@ -336,7 +345,7 @@ function Agents({ scene, t }: SceneProps) {
           className="aj-row"
           on={["agents-steps"]}
           scene={scene}
-          style={at(A.spineX + 0.1, A.rows[i]! - 0.028)}
+          style={{ ...at(A.spineX + 0.1, A.rows[i]! - 0.028), ...nth(i) }}
         >
           {i < 3 ? (
             <CircleCheck aria-hidden="true" className="aj-ok" />
@@ -394,14 +403,20 @@ function Agents({ scene, t }: SceneProps) {
         <strong>{t("ag.ask")}</strong>
         <div className="aj-actions">
           <span className="aj-btn">{t("ag.not")}</span>
-          <span className="aj-btn aj-btn-primary">{t("ag.approve")}</span>
+          <span className="aj-btn aj-btn-primary aj-press">
+            <span>{t("ag.approve")}</span>
+            <span>
+              <CircleCheck aria-hidden="true" />
+              {t("ag.sent")}
+            </span>
+          </span>
         </div>
       </On>
       <On className="aj-never-list" on={["agents-decision"]} scene={scene} style={at(0.08, 0.5)}>
         <strong>{t("ag.never")}</strong>
         <ul>
-          {["ag.n1", "ag.n2", "ag.n3", "ag.n4"].map((k) => (
-            <li key={k}>
+          {["ag.n1", "ag.n2", "ag.n3", "ag.n4"].map((k, i) => (
+            <li key={k} style={nth(i)}>
               <Lock aria-hidden="true" />
               {t(k)}
             </li>
@@ -538,6 +553,19 @@ function Vision({ scene, t, photoSrc, onPhoto }: SceneProps) {
       >
         {t("vis.timeline")}
       </On>
+      <On
+        className="aj-playhead"
+        on={["vision-detect", "vision-metrics", "vision-highlights"]}
+        scene={scene}
+        style={{
+          top: pc(L.vision.timelineY - 0.03),
+          height: "6%",
+          insetInlineStart: "4%",
+          width: "92%",
+        }}
+      >
+        <i />
+      </On>
       <On className="aj-metrics" on={["vision-metrics"]} scene={scene} style={at(0.04, 0.79)}>
         {[
           ["vis.m1", "0.92"],
@@ -599,7 +627,13 @@ function Vision({ scene, t, photoSrc, onPhoto }: SceneProps) {
         <span className="aj-muted aj-small">{t("vis.src")}</span>
         <div className="aj-actions">
           <span className="aj-chip aj-wait">{t("vis.sug-wait")}</span>
-          <span className="aj-btn aj-btn-primary">{t("vis.sug-approve")}</span>
+          <span className="aj-btn aj-btn-primary aj-press">
+            <span>{t("vis.sug-approve")}</span>
+            <span>
+              <CircleCheck aria-hidden="true" />
+              {t("vis.sug-done")}
+            </span>
+          </span>
         </div>
       </On>
     </>
@@ -656,7 +690,7 @@ function Controls({ scene, t }: SceneProps) {
             className={cn("aj-switch-row", i === 0 && "aj-master")}
             on={["controls-switches"]}
             scene={scene}
-            style={{ ...at(0.2, C.switches[i]! - 0.032), insetInlineEnd: "6%" }}
+            style={{ ...at(0.2, C.switches[i]! - 0.032), insetInlineEnd: "6%", ...nth(i) }}
           >
             <span>{t(k)}</span>
             <span className="aj-switch" data-on={off ? undefined : ""}>
@@ -693,7 +727,11 @@ function Controls({ scene, t }: SceneProps) {
           className="aj-label aj-log-line"
           on={["controls-people"]}
           scene={scene}
-          style={{ ...at(0.13, [0.44, 0.54, 0.64, 0.74, 0.84][i]! - 0.024), insetInlineEnd: "5%" }}
+          style={{
+            ...at(0.13, [0.44, 0.54, 0.64, 0.74, 0.84][i]! - 0.024),
+            insetInlineEnd: "5%",
+            ...nth(i),
+          }}
         >
           {t(k)}
         </On>
@@ -756,13 +794,13 @@ function Safety({ scene, t }: SceneProps) {
           {t(k)}
         </On>
       ))}
-      {S.never.map((y) => (
+      {S.never.map((y, i) => (
         <On
           key={y}
           className="aj-chip aj-never"
           on={["safety-never"]}
           scene={scene}
-          style={at(0.71, y - 0.026)}
+          style={{ ...at(0.71, y - 0.026), ...nth(i) }}
         >
           <Lock aria-hidden="true" />
           {t("sf.never")}

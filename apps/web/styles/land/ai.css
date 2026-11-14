@@ -141,31 +141,244 @@
     }
   }
 
-  /* ── journey layout ───────────────────────────────────────────────────────────────────────── */
+  /* ── hero: the sport carousel ─────────────────────────────────────────────────────────────── */
+  .aj-hero-tabs {
+    display: contents;
+  }
+  .aj-hero-photo {
+    opacity: 0;
+    transition: opacity 700ms var(--ease-burst);
+  }
+  .aj-hero-photo[data-current] {
+    opacity: 1;
+  }
+  .aj-hero-cards {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    z-index: 2;
+    width: 66%;
+    pointer-events: none;
+  }
+  /* The AI card on the photo: what Academorix AI prepared for this sport. */
+  .aj-hero-card {
+    position: absolute;
+    inset-inline-end: clamp(16px, 3vw, 40px);
+    bottom: clamp(16px, 3vw, 40px);
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: min(360px, calc(100% - 32px));
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: color-mix(in oklab, var(--surface) 90%, transparent);
+    backdrop-filter: blur(8px);
+    box-shadow: var(--overlay-shadow);
+    color: var(--foreground);
+    outline: none;
+    pointer-events: auto;
+  }
+  .aj-hero-card[data-inert] {
+    display: none;
+  }
+  .aj-hero-card:not([data-inert]) {
+    animation: aj-rise 520ms var(--ease-burst) both;
+  }
+  .aj-hero-card-moment {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .aj-hero-card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .aj-hero-card-mark {
+    width: 18px;
+    height: 18px;
+    color: var(--ai-ink);
+  }
+  .aj-hero-card-body {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .aj-hero-card-label {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  /* The sport tabs, each with its progress bar. */
+  .aj-sports {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: max-content;
+    max-width: calc(100vw - 2 * var(--ld-gutter));
+    margin-top: 8px;
+  }
+  .aj-sports-list {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    background: color-mix(in oklab, var(--surface) 88%, transparent);
+    backdrop-filter: blur(6px);
+    box-shadow: inset 0 0 0 1px var(--separator);
+  }
+  .aj-sport,
+  .aj-case {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 8px 10px 7px;
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 13.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: var(--cursor-interactive, pointer);
+    outline: none;
+    transition:
+      color var(--motion-quick, 140ms) var(--ease-enter),
+      background-color var(--motion-quick, 140ms) var(--ease-enter);
+  }
+  @media (hover: hover) {
+    .aj-sport[data-hovered],
+    .aj-case[data-hovered] {
+      background: var(--surface-secondary);
+      color: var(--foreground);
+    }
+  }
+  .aj-sport[data-pressed],
+  .aj-case[data-pressed] {
+    background: var(--default);
+    transform: scale(var(--press-scale, 0.97));
+  }
+  .aj-sport[data-focus-visible],
+  .aj-case[data-focus-visible],
+  .aj-play[data-focus-visible],
+  .aj-step-btn[data-focus-visible] {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .aj-sport[data-selected],
+  .aj-case[data-selected] {
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+    font-weight: 600;
+  }
+  .aj-prog {
+    display: block;
+    width: 100%;
+    min-width: 40px;
+    height: 3px;
+    border-radius: 2px;
+    background: color-mix(in oklab, var(--muted) 22%, transparent);
+    overflow: hidden;
+  }
+  .aj-prog > i {
+    display: block;
+    height: 100%;
+    background: var(--mark);
+    transform-origin: left center;
+    animation-name: aj-fill;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-play-state: paused;
+  }
+  .aj-prog > i[data-run] {
+    animation-play-state: running;
+  }
+  [dir="rtl"] .aj-prog > i {
+    transform-origin: right center;
+  }
+  .aj-prog > i.aj-prog-done {
+    animation: none;
+  }
+  .aj-play {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--foreground);
+    cursor: var(--cursor-interactive, pointer);
+    outline: none;
+    transition: background-color var(--motion-quick, 140ms) var(--ease-enter);
+  }
+  .aj-play svg {
+    width: 16px;
+    height: 16px;
+  }
+  @media (hover: hover) {
+    .aj-play[data-hovered] {
+      background: var(--surface-secondary);
+    }
+  }
+  .aj-play[data-pressed] {
+    background: var(--default);
+    transform: scale(var(--press-scale, 0.97));
+  }
+
+  /* ── the cases player ─────────────────────────────────────────────────────────────────────── */
   .aj {
-    --aj-top: calc(var(--ld-header-h) + 24px);
-    --aj-stage: min(100%, calc(100svh - var(--ld-header-h) - 104px), 640px);
+    --aj-stage: min(100%, 680px);
   }
-  .aj-grid {
+  .aj-anchors > span {
+    display: block;
+    height: 0;
+    scroll-margin-top: calc(var(--ld-header-h) + 24px);
+  }
+  .aj-player-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .aj-cases {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--separator);
+  }
+  .aj-case {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    padding: 10px 14px;
+    font-size: 15px;
+  }
+  .aj-case-n {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--mark);
+  }
+  .aj-player-body {
     display: grid;
-    grid-template-columns: 196px minmax(0, 1fr) minmax(0, 380px);
-    gap: clamp(28px, 3vw, 48px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+    gap: clamp(24px, 3vw, 48px);
     align-items: start;
-  }
-  .aj-rail {
-    position: sticky;
-    top: var(--aj-top);
-  }
-  .aj-stage-col {
-    align-self: stretch;
-  }
-  .aj-stage-sticky {
-    position: sticky;
-    top: var(--aj-top);
   }
   .aj-stage-box {
     width: var(--aj-stage);
-    margin-inline: auto;
   }
   .aj-stage {
     position: relative;
@@ -175,7 +388,7 @@
     background: var(--illustration-panel);
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--illustration-backdrop) 60%, transparent);
     color: var(--foreground);
-    font-size: clamp(9px, 2.45cqw, 14px);
+    font-size: clamp(9px, 2.45cqw, 15px);
     line-height: 1.35;
     container-type: size;
   }
@@ -190,53 +403,31 @@
     transform: scaleX(-1);
   }
   .aj-caption {
-    margin-top: 12px;
+    margin-top: 10px;
     color: var(--muted);
     font-family: var(--font-mono);
     font-size: 12px;
     letter-spacing: 0.04em;
-    text-align: start;
   }
-  .aj-flow {
+  .aj-case-panel {
     display: flex;
     flex-direction: column;
-  }
-  .aj-chapter {
-    outline: none;
-  }
-  .aj-chapter-head {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 14px;
-    min-height: 52svh;
-    padding-block: 56px 32px;
-  }
-  .aj-chapter:first-child .aj-chapter-head {
-    min-height: 36svh;
-    padding-top: 0;
-  }
-  .aj-step {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
     gap: 12px;
-    min-height: 66svh;
-    padding-block: 36px;
     outline: none;
   }
-  .aj-chapter:last-child .aj-step:last-child {
-    min-height: 56svh;
+  .aj-case-panel[data-inert] {
+    display: none;
   }
-  .aj-chapter,
-  .aj-step {
-    scroll-margin-top: calc(var(--ld-header-h) + 16px);
+  .aj-case-panel:not([data-inert]) {
+    animation: aj-rise 420ms var(--ease-burst) both;
   }
-  .aj-chapter:focus-visible .aj-chapter-head,
-  .aj-step:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 4px;
-    border-radius: var(--radius);
+  .aj-case-title {
+    font-size: clamp(30px, 3vw, 44px);
+  }
+  .aj-case-lede {
+    color: var(--muted);
+    font-size: var(--ld-body-size);
+    line-height: 1.55;
   }
   .aj-meta {
     display: flex;
@@ -255,126 +446,112 @@
     background: var(--mark);
     transform: skewX(var(--lean));
   }
-  .aj-body {
-    color: var(--foreground);
-    font-size: var(--ld-body-size);
-    line-height: 1.6;
-  }
-  .aj-specs {
+  .aj-steps {
     display: flex;
     flex-direction: column;
-    gap: 8px;
     margin-top: 6px;
-  }
-  .aj-specs-h {
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    letter-spacing: 0.08em;
-  }
-  .aj-specs ol {
     border-top: 1px solid var(--separator);
   }
-  .aj-specs li {
-    display: flex;
-    gap: 14px;
-    padding-block: 10px;
+  .aj-step-item {
     border-bottom: 1px solid var(--separator);
-    font-size: var(--ld-small-size);
-    line-height: 1.5;
   }
-  .aj-code {
-    flex: none;
-    min-width: 22px;
-    padding-top: 2px;
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 12px;
-  }
-
-  /* ── the chapter rail ─────────────────────────────────────────────────────────────────────── */
-  .aj-rail-list {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .aj-rail-steps {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    margin-block: 4px 10px;
-    padding-inline-start: 14px;
-    border-inline-start: 1px solid var(--separator);
-    margin-inline-start: 18px;
-  }
-  .aj-rail-link {
-    position: relative;
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    padding: 7px 10px;
+  .aj-step-btn {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 4px 8px;
+    width: 100%;
+    padding: 12px 8px;
     border-radius: var(--radius);
     color: var(--muted);
-    font-size: 14px;
-    line-height: 1.3;
+    font-size: 15px;
+    text-align: start;
+    cursor: var(--cursor-interactive, pointer);
     outline: none;
     transition:
-      color 140ms var(--ease-enter),
-      background-color 140ms var(--ease-enter);
-  }
-  .aj-rail-chapter {
-    flex-wrap: wrap;
-  }
-  .aj-rail-n {
-    flex: none;
-    font-family: var(--font-mono);
-    font-size: 12px;
-  }
-  .aj-rail-name {
-    flex: 1;
-  }
-  .aj-rail-time {
-    flex-basis: 100%;
-    padding-inline-start: 28px;
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.03em;
+      color var(--motion-quick, 140ms) var(--ease-enter),
+      background-color var(--motion-quick, 140ms) var(--ease-enter);
   }
   @media (hover: hover) {
-    .aj-rail-link[data-hovered] {
+    .aj-step-btn[data-hovered] {
       background: var(--surface-secondary);
       color: var(--foreground);
     }
   }
-  .aj-rail-link[data-pressed] {
+  .aj-step-btn[data-pressed] {
     background: var(--default);
-    color: var(--foreground);
   }
-  .aj-rail-link[data-focus-visible] {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  .aj-rail-chapter[data-current] {
+  .aj-step-item[data-on] .aj-step-btn {
     color: var(--foreground);
     font-weight: 600;
   }
-  .aj-rail-chapter[data-current] .aj-rail-n {
+  .aj-step-n {
+    padding-top: 2px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .aj-step-item[data-on] .aj-step-n {
     color: var(--mark);
   }
-  .aj-rail-step[data-current] {
-    background: var(--accent-soft);
-    color: var(--accent-soft-foreground);
-    font-weight: 600;
+  .aj-step-btn .aj-prog {
+    grid-column: 2;
   }
-  .aj-rail-step[data-current]::before {
+  .aj-step-more {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 8px 14px 50px;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .aj-step-more:not([hidden]) {
+    animation: aj-rise 360ms var(--ease-burst) both;
+  }
+  .aj-specs-h {
+    margin-top: 4px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+  }
+  .aj-specs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .aj-specs-list > li {
+    position: relative;
+    padding-inline-start: 18px;
+  }
+  .aj-specs-list > li::before {
     content: "";
     position: absolute;
-    inset-block: 7px;
     inset-inline-start: 0;
-    width: 3px;
-    border-radius: 2px;
+    top: 0.62em;
+    width: 10px;
+    height: 3px;
     background: var(--mark);
+    transform: skewX(var(--lean));
+  }
+
+  @keyframes aj-fill {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+  @keyframes aj-rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 
   /* ── the pieces on the stage ──────────────────────────────────────────────────────────────── */
@@ -944,73 +1121,301 @@
     text-align: center;
   }
 
-  /* ── phones and tablets: the stage sits at the top, the words scroll under it ─────────────── */
+  /* ── motion inside the pictures: each plays once when its piece appears ───────────────────── */
+  .aj-stage {
+    --aj-dir: 1;
+  }
+  [dir="rtl"] .aj-stage {
+    --aj-dir: -1;
+  }
+  /* While the bars take the case's shape, the pieces wait. */
+  .aj-stage[data-intro] .aj-ov {
+    visibility: hidden;
+    opacity: 0;
+    transition-delay: 0ms;
+  }
+  /* Locks snap shut and take the mark's colour. */
+  .aj-stage:not([data-intro]) .aj-never[data-shown] svg {
+    animation: aj-lock 520ms var(--ease-burst) calc(600ms + var(--i, 0) * 180ms) both;
+  }
+  .aj-stage:not([data-intro]) .aj-never[data-shown] {
+    animation: aj-locked 400ms var(--ease-burst) calc(800ms + var(--i, 0) * 180ms) both;
+  }
+  .aj-stage:not([data-intro]) .aj-never-list li svg {
+    animation: aj-lock 520ms var(--ease-burst) calc(700ms + var(--i, 0) * 200ms) both;
+  }
+  /* The gate's switches come on one after another. */
+  .aj-stage:not([data-intro]) .aj-switches .aj-dot {
+    animation: aj-dot-on 300ms var(--ease-burst) calc(500ms + var(--i, 0) * 260ms) both;
+  }
+  /* Each check ticks as the stream passes its post. */
+  .aj-stage:not([data-intro]) .aj-ov[data-shown] .aj-check {
+    animation: aj-pop 360ms var(--ease-burst) calc(900ms + var(--i, 0) * 700ms) both;
+  }
+  .aj-stage:not([data-intro]) .aj-check {
+    width: 1.3em;
+    height: 1.3em;
+    margin-top: 0.2em;
+  }
+  /* The agent's steps tick one by one. */
+  .aj-stage:not([data-intro]) .aj-row[data-shown] .aj-ok {
+    animation: aj-pop 360ms var(--ease-burst) calc(400ms + var(--i, 0) * 520ms) both;
+  }
+  .aj-stage:not([data-intro]) .aj-row[data-shown] > span {
+    animation: aj-ink 360ms var(--ease-enter) calc(400ms + var(--i, 0) * 520ms) both;
+  }
+  /* The draft writes itself, line by line. */
+  .aj-stage:not([data-intro]) .aj-draft[data-shown] > p {
+    animation: aj-type 700ms steps(18, end) both;
+  }
+  .aj-stage:not([data-intro]) .aj-draft[data-shown] > p:nth-of-type(1) {
+    animation-delay: 500ms;
+  }
+  .aj-stage:not([data-intro]) .aj-draft[data-shown] > p:nth-of-type(2) {
+    animation-delay: 1200ms;
+  }
+  .aj-stage:not([data-intro]) .aj-draft[data-shown] > p:nth-of-type(3) {
+    animation-delay: 1900ms;
+  }
+  .aj-stage:not([data-intro]) .aj-draft[data-shown] > p:nth-of-type(4) {
+    animation: aj-rise 360ms var(--ease-burst) 2700ms both;
+  }
+  /* The week's attendance bars grow. */
+  .aj-stage:not([data-intro]) .aj-swap[data-alt] .aj-weeks > span {
+    transform-origin: left center;
+    animation: aj-grow 600ms var(--ease-burst) both;
+  }
+  [dir="rtl"] .aj-swap[data-alt] .aj-weeks > span {
+    transform-origin: right center;
+  }
+  .aj-stage:not([data-intro]) .aj-swap[data-alt] .aj-weeks > span:nth-child(2) {
+    animation-delay: 120ms;
+  }
+  .aj-stage:not([data-intro]) .aj-swap[data-alt] .aj-weeks > span:nth-child(3) {
+    animation-delay: 240ms;
+  }
+  .aj-stage:not([data-intro]) .aj-swap[data-alt] .aj-weeks > span:nth-child(4) {
+    animation-delay: 360ms;
+  }
+  /* A press: the button is pressed, then says it is done. */
+  .aj-stage:not([data-intro]) .aj-press {
+    display: inline-grid;
+  }
+  .aj-stage:not([data-intro]) .aj-press > span {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35em;
+  }
+  .aj-stage:not([data-intro]) .aj-press > span svg {
+    width: 1em;
+    height: 1em;
+  }
+  .aj-stage:not([data-intro]) .aj-press > span:last-child {
+    opacity: 0;
+  }
+  .aj-stage:not([data-intro]) .aj-ov[data-shown] .aj-press,
+  .aj-stage:not([data-intro]) .aj-block[data-focus] .aj-press {
+    animation: aj-press 420ms var(--ease-press, ease-out) 3200ms both;
+  }
+  .aj-stage:not([data-intro]) .aj-ov[data-shown] .aj-press > span:first-child,
+  .aj-stage:not([data-intro]) .aj-block[data-focus] .aj-press > span:first-child {
+    animation: aj-out 200ms linear 3450ms both;
+  }
+  .aj-stage:not([data-intro]) .aj-ov[data-shown] .aj-press > span:last-child,
+  .aj-stage:not([data-intro]) .aj-block[data-focus] .aj-press > span:last-child {
+    animation: aj-in 260ms linear 3550ms both;
+  }
+  /* Detection boxes follow the players for a moment. */
+  .aj-stage:not([data-intro]) .aj-box[data-shown] {
+    animation: aj-track 2600ms ease-in-out 900ms 2 alternate both;
+  }
+  .aj-stage:not([data-intro]) .aj-box:nth-child(even)[data-shown] {
+    animation-name: aj-track-b;
+  }
+  /* The match plays along the timeline. */
+  .aj-stage:not([data-intro]) .aj-playhead > i {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    inset-inline-start: 0;
+    width: 2px;
+    background: var(--mark);
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 30%, transparent);
+  }
+  .aj-stage:not([data-intro]) .aj-playhead[data-shown] > i {
+    animation: aj-play 6000ms linear 600ms both;
+  }
+  /* Switches flip on, one after another. */
+  .aj-stage:not([data-intro]) .aj-switch-row[data-shown] .aj-switch[data-on] {
+    animation: aj-switch-bg 320ms var(--ease-burst) calc(400ms + var(--i, 0) * 160ms) both;
+  }
+  .aj-stage:not([data-intro]) .aj-switch-row[data-shown] .aj-switch[data-on] > i {
+    animation: aj-knob 320ms var(--ease-burst) calc(400ms + var(--i, 0) * 160ms) both;
+  }
+  /* The access log fills in. */
+  .aj-stage:not([data-intro]) .aj-log-line[data-shown] {
+    animation: aj-rise 360ms var(--ease-burst) calc(400ms + var(--i, 0) * 260ms) both;
+  }
+  .aj-stage:not([data-intro]) .aj-marker[data-shown] {
+    animation: aj-pop 360ms var(--ease-burst) 1300ms both;
+  }
+
+  @keyframes aj-lock {
+    from {
+      transform: translateY(-35%) rotate(-16deg);
+      color: var(--muted);
+    }
+    to {
+      transform: none;
+      color: var(--mark);
+    }
+  }
+  @keyframes aj-locked {
+    from {
+      background: var(--surface);
+    }
+    to {
+      background: var(--accent-soft);
+      color: var(--accent-soft-foreground);
+    }
+  }
+  @keyframes aj-dot-on {
+    from {
+      background: var(--border);
+      transform: scale(0.6);
+    }
+    to {
+      background: var(--mark);
+      transform: none;
+    }
+  }
+  @keyframes aj-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes aj-ink {
+    from {
+      color: var(--muted);
+    }
+    to {
+      color: var(--foreground);
+    }
+  }
+  @keyframes aj-type {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  [dir="rtl"] .aj-draft[data-shown] > p:not(:nth-of-type(4)) {
+    animation-name: aj-type-rtl;
+  }
+  @keyframes aj-type-rtl {
+    from {
+      clip-path: inset(0 0 0 100%);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @keyframes aj-grow {
+    from {
+      transform: skewX(var(--lean)) scaleX(0);
+    }
+    to {
+      transform: skewX(var(--lean)) scaleX(1);
+    }
+  }
+  @keyframes aj-press {
+    0% {
+      transform: none;
+    }
+    40% {
+      transform: scale(var(--press-scale, 0.97));
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes aj-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes aj-in {
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes aj-track {
+    to {
+      transform: translate(calc(var(--aj-dir) * 3%), -2%);
+    }
+  }
+  @keyframes aj-track-b {
+    to {
+      transform: translate(calc(var(--aj-dir) * -2.5%), 1.5%);
+    }
+  }
+  @keyframes aj-play {
+    from {
+      inset-inline-start: 0;
+    }
+    to {
+      inset-inline-start: 100%;
+    }
+  }
+  @keyframes aj-switch-bg {
+    from {
+      background: var(--border);
+      box-shadow: none;
+    }
+  }
+  @keyframes aj-knob {
+    from {
+      inset-inline-start: 0.15em;
+    }
+  }
+
+  /* ── phones and tablets ────────────────────────────────────────────────────────────────────── */
   @media (max-width: 1099px) {
-    .aj {
-      --aj-stage: min(100%, 40svh, 420px);
-    }
-    .aj-grid {
+    .aj-player-body {
       grid-template-columns: minmax(0, 1fr);
-      gap: 0;
     }
-    .aj-rail {
-      position: static;
-      margin-bottom: 8px;
+    .aj-stage-box {
+      width: min(100%, 560px);
+      margin-inline: auto;
+    }
+    .aj-player-top {
+      margin-inline: calc(-1 * var(--ld-gutter));
+      padding-inline: var(--ld-gutter);
       overflow-x: auto;
       scrollbar-width: none;
     }
-    .aj-rail-list {
-      flex-direction: row;
-      gap: 6px;
+    .aj-cases {
+      overflow: visible;
     }
-    .aj-rail-steps,
-    .aj-rail-time {
-      display: none;
+    .aj-sports {
+      flex-wrap: wrap;
     }
-    .aj-rail-chapter {
-      flex-wrap: nowrap;
-      white-space: nowrap;
-      min-height: 44px;
-      align-items: center;
-      border: 1px solid var(--separator);
+    .aj-hero-cards {
+      inset-block: auto 0;
+      width: 100%;
+      aspect-ratio: 4 / 3;
     }
-    .aj-rail-chapter[data-current] {
-      background: var(--accent-soft);
-      color: var(--accent-soft-foreground);
-      border-color: transparent;
-    }
-    .aj-stage-col {
-      position: sticky;
-      top: var(--ld-header-h);
-      z-index: 2;
-      margin-inline: calc(-1 * var(--ld-gutter));
-      padding: 10px var(--ld-gutter) 6px;
-      background: var(--background);
-      box-shadow: 0 1px 0 var(--separator);
-    }
-    .aj-stage-sticky {
-      position: static;
-    }
-    .aj-caption {
-      margin-top: 6px;
-      text-align: center;
-    }
-    .aj-chapter-head {
-      min-height: 0;
-      padding-block: 48px 8px;
-    }
-    .aj-chapter:first-child .aj-chapter-head {
-      min-height: 0;
-      padding-top: 32px;
-    }
-    .aj-step {
-      min-height: 62svh;
-      justify-content: flex-start;
-      padding-block: 32px;
-    }
-    .aj-chapter,
-    .aj-step {
-      scroll-margin-top: calc(var(--ld-header-h) + min(40svh, 420px) + 56px);
+    .aj-hero-card {
+      bottom: auto;
+      top: 12px;
     }
   }
 
@@ -1031,8 +1436,27 @@
     .aj-stage[data-scene="vision-detect"] .aj-frame[data-shown] {
       transition: none;
     }
-    .aj-rail-link {
+    .aj-sport,
+    .aj-case,
+    .aj-play,
+    .aj-step-btn,
+    .aj-hero-photo {
       transition: none;
+    }
+    .aj-sport[data-pressed],
+    .aj-case[data-pressed],
+    .aj-play[data-pressed] {
+      transform: none;
+    }
+    /* Every picture is shown in its final state, with no motion. */
+    .aj-hero-card,
+    .aj-case-panel,
+    .aj-step-more,
+    .aj-stage *,
+    .aj-stage *::before {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+      animation-iteration-count: 1 !important;
     }
   }
 }

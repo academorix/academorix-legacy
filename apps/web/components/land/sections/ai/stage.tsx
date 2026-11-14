@@ -10,10 +10,13 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import type { IllustrationShape } from "@academorix/brand/illustrations";
+
 import type { AiSceneKey } from "@/lib/marketing/content/schema/land/ai";
 
 import { Field, readPalette } from "./field";
 import { formationsFor, type PhotoGrid } from "./formations";
+import { shapeFormation, swarm } from "./shapes";
 import { Scenes } from "./scenes";
 
 /** Bars on the stage: fewer on small screens. */
@@ -53,8 +56,17 @@ export function Stage({
   credits,
   photoSrc,
   caption,
+  intro,
+  introKey,
 }: {
   scene: AiSceneKey;
+  /**
+   * The brand illustration the bars take the shape of when a case starts (the football, the
+   * Sidekick mark …): data swarms in, locks into the shape, then becomes the case's picture.
+   */
+  intro?: readonly IllustrationShape[] | null;
+  /** Changes when a new case starts (its index), which plays the intro again. */
+  introKey?: number;
   /** The stage words by key, numbers already filled. */
   text: Readonly<Record<string, string>>;
   /** Sidekick credits a month per plan (Starter → Enterprise), for the credits picture. */
@@ -67,10 +79,13 @@ export function Stage({
   const canvas = useRef<HTMLCanvasElement>(null);
   const field = useRef<Field | null>(null);
   const photo = useRef<PhotoGrid | null>(null);
-  const timer = useRef<number>(0);
+  const timers = useRef<number[]>([]);
+  const lastIntro = useRef<number | undefined>(undefined);
   const [ready, setReady] = useState(false);
   /** The match photo loads only once the reader nears the vision chapter. */
   const [photoOn, setPhotoOn] = useState(false);
+  // The match photo: asked for from the agents case on, never before.
+  if (!photoOn && /^(agents|vision)/.test(scene)) setPhotoOn(true);
   const t = useMemo(() => (k: string) => text[k] ?? "", [text]);
 
   // Start the Field once the page is idle; follow size, theme, visibility and reduced motion.
@@ -139,25 +154,39 @@ export function Stage({
     };
   }, []);
 
-  // The match photo: asked for one chapter early (from the agents on), never before.
-  useEffect(() => {
-    if (!photoOn && /^(agents|vision|controls|safety)/.test(scene)) setPhotoOn(true);
-  }, [scene, photoOn]);
-
-  // Move the bars to the active step.
+  // Move the bars to the active step; a new case first swarms and takes the case's shape.
   useEffect(() => {
     const f = field.current;
-    if (!f || !ready) return;
-    window.clearTimeout(timer.current);
+    const el = root.current;
+    if (!f || !ready || !el) return;
+    for (const id of timers.current) window.clearTimeout(id);
+    timers.current = [];
+    const later = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms));
     const steps = formationsFor(scene, { n: f.count, photo: photo.current, figures: { credits } });
-    if (reduced()) {
+    const still = reduced();
+    const newCase = introKey !== lastIntro.current;
+    lastIntro.current = introKey;
+    if (still) {
+      delete el.dataset.intro;
       f.show(steps[steps.length - 1]!);
       return;
     }
-    f.show(steps[0]!);
-    if (steps.length > 1) timer.current = window.setTimeout(() => f.show(steps[1]!), 1150);
-    return () => window.clearTimeout(timer.current);
-  }, [scene, ready, credits]);
+    let at = 0;
+    if (newCase && intro?.length) {
+      el.dataset.intro = "";
+      f.show(swarm(f.count, (introKey ?? 0) + 5));
+      later(650, () => f.show(shapeFormation(intro, f.count)));
+      at = 2100;
+      later(at, () => {
+        delete el.dataset.intro;
+      });
+    }
+    later(at, () => f.show(steps[0]!));
+    if (steps.length > 1) later(at + 1150, () => f.show(steps[1]!));
+    return () => {
+      for (const id of timers.current) window.clearTimeout(id);
+    };
+  }, [scene, ready, credits, intro, introKey]);
 
   return (
     <div aria-hidden="true" className="aj-stage-box">

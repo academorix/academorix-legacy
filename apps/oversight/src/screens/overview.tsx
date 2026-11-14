@@ -219,7 +219,8 @@ function Expiring({ data }: { data: OverviewView }) {
           </li>
         ))}
       </ul>
-      {e.total > 0 ? (
+      {/* The list behind this button arrives with the academies screen. */}
+      {e.total > 0 && isBuilt("/academies") ? (
         <Button
           className="mt-4"
           size="sm"

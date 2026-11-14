@@ -205,9 +205,14 @@ for (const adapter of ADAPTERS) {
       it("gives null for every queue count the official may not see", async () => {
         const t = adapter.make();
         await t.signInAs("analyst");
-        const { counts, can } = await t.api.getSession();
-        expect(can.sections).not.toContain("alerts");
-        expect(counts).toEqual({ alerts: null, evidence: null, cases: null, requests: null });
+        const session = await t.api.getSession();
+        expect(session.can.sections).not.toContain("alerts");
+        expect(session.counts).toEqual({
+          alerts: null,
+          evidence: null,
+          cases: null,
+          requests: null,
+        });
       });
 
       it("answers not_found for an office or area outside reach, the same as for one that does not exist", async () => {

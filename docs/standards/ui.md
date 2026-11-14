@@ -974,7 +974,7 @@ What these rules replace, and when:
 | Section 3: tips and shell banners as `Notice` strips on the page | the notice places above | PR R1-10 |
 | Blurred sticky page headers, profile headers and drawer headers (`backdrop-blur` in 9 console files today) | glass only in the three places | PR R1-05 |
 
-## 5d. Oversight (`apps/oversight`)
+## 5f. Oversight (`apps/oversight`)
 
 The authorities' command centre is a sibling of the console and the ops console: the same stack,
 tokens and components. What is its own:

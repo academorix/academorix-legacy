@@ -82,7 +82,16 @@ const SPAN: Record<AppsCard, string> = {
   everywhere: "md:col-span-2 lg:col-span-1",
 };
 
+/** The same cards in one column, for the account drawer's "Get the apps" view. */
+export function AppsPanel() {
+  return <AppsCards layout="panel" />;
+}
+
 export function AppsPage() {
+  return <AppsCards layout="page" />;
+}
+
+function AppsCards({ layout }: { layout: "page" | "panel" }) {
   const { t } = useI18n();
   const track = useTrack();
   // The device does not change while the page is open.
@@ -98,19 +107,25 @@ export function AppsPage() {
     everywhere: <EverywhereCard click={click} inDesktopApp={inDesktopApp} />,
   };
 
+  const panel = layout === "panel";
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-8 pb-8">
-      <SubPageHeader title={t("console.appsPage.title")} />
-      <div className="mx-auto max-w-2xl space-y-3 text-center">
-        <h2 className="type-display text-balance">{t("console.appsPage.headline")}</h2>
-        <p className="type-body-lg text-balance text-muted">{t("console.appsPage.lead")}</p>
-      </div>
+    <div className={clsx("mx-auto w-full pb-8", panel ? "space-y-6" : "max-w-6xl space-y-8")}>
+      {panel ? null : <SubPageHeader title={t("console.appsPage.title")} />}
+      {panel ? null : (
+        <div className="mx-auto max-w-2xl space-y-3 text-center">
+          <h2 className="type-display text-balance">{t("console.appsPage.headline")}</h2>
+          <p className="type-body-lg text-balance text-muted">{t("console.appsPage.lead")}</p>
+        </div>
+      )}
       <ul
         aria-label={t("console.appsPage.cardsLabel")}
-        className="grid grid-flow-dense grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
+        className={clsx(
+          "grid grid-flow-dense grid-cols-1 gap-4",
+          panel ? "" : "md:grid-cols-2 lg:grid-cols-3",
+        )}
       >
         {appsCardOrder(platform).map((card) => (
-          <li key={card} className={clsx("flex min-w-0", SPAN[card])}>
+          <li key={card} className={clsx("flex min-w-0", panel ? "" : SPAN[card])}>
             {cards[card]}
           </li>
         ))}

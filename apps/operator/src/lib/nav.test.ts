@@ -58,6 +58,8 @@ test("every shipped route is in the model, once", () => {
     "/verification",
     "/operators",
     "/history",
+    "/ai/spend",
+    "/ai/feedback",
   ])
     assert.ok(paths.includes(p), p);
 });

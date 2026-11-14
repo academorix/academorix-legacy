@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   clientIpFrom,
   consume,
+  edgeClientFrom,
   WORKER_EGRESS_FACTOR,
   countMiss,
   hit,
@@ -65,6 +66,15 @@ describe("clientIpFrom", () => {
     expect(clientIpFrom({ "x-forwarded-for": "203.0.113.9" })).toBe("unknown");
     expect(clientIpFrom({ "x-real-ip": "192.0.2.7" })).toBe("unknown");
     expect(clientIpFrom({})).toBe("unknown");
+  });
+
+  it("trusted only with our Workers' proof; a wrong, short or unset secret is never trusted", () => {
+    const h = withProof({ "cf-connecting-ip": WORKER_IP, "x-forwarded-for": "203.0.113.9" });
+    expect(edgeClientFrom(h, PROOF)).toEqual({ ip: "203.0.113.9", trusted: true });
+    expect(edgeClientFrom(h, `${PROOF}-other`)).toEqual({ ip: WORKER_IP, trusted: false });
+    expect(edgeClientFrom(h, "short")).toEqual({ ip: WORKER_IP, trusted: false });
+    expect(edgeClientFrom(h, undefined)).toEqual({ ip: WORKER_IP, trusted: false });
+    expect(edgeClientFrom({ "cf-connecting-ip": WORKER_IP }, PROOF).trusted).toBe(false);
   });
 
   it("a stranger's Worker with a spoofed X-Forwarded-For is limited by the connecting address", () => {

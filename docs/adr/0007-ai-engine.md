@@ -9,6 +9,10 @@
 > operator flag `ai.anthropic.model` (default `claude-sonnet-5-5`). The Bedrock text below (Mantle
 > endpoint, "inference stays in Ireland") is historical and was never what `config.ts` did: that path
 > uses `bedrock-runtime` with the EU geo profile.
+>
+> **Amended again 2026-11-12 (owner decision): exactly two providers** — the Claude API through
+> `@ai-sdk/anthropic`, and Amazon Bedrock with **Z.ai GLM-5 only, in eu-north-1 only**, through the
+> Converse API. Claude on Bedrock is removed. See "Amendment 2026-11-12: exactly two providers".
 
 - Status: Accepted
 - Date: 2026-10-11
@@ -82,6 +86,36 @@ redaction of everything sent (tool results included), the question's budget (≤
 tokens ≤ `ai.agent.turnTokenCap`), limits, the credit (one per question) and one `ai_usage` row per
 step. The product drives the loop over `services/lib/ai/remote-model.ts`. `ai` still never calls a
 product service back and never executes a tool; the model's tool calls go back as stream parts.
+
+## Amendment 2026-11-12: exactly two providers (owner decision)
+
+1. **The Claude API (Anthropic)** through the plain Vercel AI SDK, `@ai-sdk/anthropic` 4.0.65, as
+   before (`AnthropicApiKey`, `inference_geo: "us"`). **Not** the Vercel AI Gateway: it would be a
+   new processor and a new secret.
+2. **Amazon Bedrock with Z.ai GLM-5 ONLY** (`zai.glm-5`) in **eu-north-1 ONLY**, through the
+   model-agnostic **Converse API** on `bedrock-runtime` with `@ai-sdk/amazon-bedrock` 5.0.97
+   (Apache-2.0, the same AI SDK major), the Bedrock long-term API key (`BedrockApiKey`) as the
+   bearer token. The small tier on Bedrock is GLM-5 itself.
+
+Removed: every other Bedrock path — Claude on Bedrock over the Anthropic Messages API, the
+`eu.anthropic.claude-sonnet-5-5` default, `BEDROCK_REGION = "eu-west-1"`. The operator flags
+`ai.bedrock.model` / `ai.bedrock.smallModel` are locked to ["zai.glm-5"] and `ai.bedrock.region` to
+["eu-north-1"] (`services/platform/ai/bedrock-policy.ts`); anything else is refused on the server.
+
+Which provider a call runs on is one pure, tested function (`provider-policy.ts`
+`resolveProvider`): `ai.provider.bedrock` off → the Claude API; else `ai.provider.byCapability` (JSON),
+else the academy's explicit choice (Settings → AI, only while Bedrock is allowed), else
+`ai.provider.default` (`anthropic` | `bedrock`, default `anthropic`). All global, read per call.
+
+The capability matrix (`provider-features.ts`) is enforced in the engine before any spend or call:
+web search, Claude vision (keyframes) and prompt caching are the Claude API's; on Bedrock a web
+step or a call that needs vision answers "… is not available with this AI provider", and no cache
+marker is sent. Text, streaming and client-side tool calling (the `ai.step` agent loop) work on
+both; GLM-5's tool calls arrive as Converse `toolUse` blocks and map to the same AI SDK tool calls.
+`inference_geo` applies to the Claude API only; each `ai_usage` row records the Bedrock Region
+(`region`, ai migration 8). GLM-5 is priced per Region in price version `2026-11-12.1`. Platform
+calls with no academy (operator assist, public help) stay on the Claude API. Details and the
+privacy facts: `docs/AI.md` §11.
 
 ## Revival trigger
 

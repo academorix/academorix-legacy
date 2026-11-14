@@ -9,6 +9,66 @@ tags: [tour, coach]
       NAME: Lina Park
       EMAIL: '${typeof EMAIL_LINA !== "undefined" ? EMAIL_LINA : typeof MAESTRO_EMAIL_LINA !== "undefined" ? MAESTRO_EMAIL_LINA : ""}'
       DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+- openLink: academorix://ai/connect
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-ai-connect
+- openLink: academorix://ai/connected-apps
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-ai-connected-apps
+- openLink: academorix://ai/permissions
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-ai-permissions
+- openLink: academorix://ai/settings
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-ai-settings
+- openLink: academorix://ai/usage
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-ai-usage
 - openLink: academorix://announcements
 - runFlow:
     when:
@@ -213,6 +273,42 @@ tags: [tour, coach]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-coach-development-gradings
+- openLink: academorix://development/skills/new
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-development-skills-new
+- openLink: academorix://development/skills/record
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-development-skills-record
+- openLink: academorix://development/skills
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-development-skills
 - openLink: academorix://documents/new
 - runFlow:
     when:
@@ -369,6 +465,18 @@ tags: [tour, coach]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-coach-help-access
+- openLink: academorix://help/chat
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-help-chat
 - openLink: academorix://help/contact
 - runFlow:
     when:
@@ -417,6 +525,18 @@ tags: [tour, coach]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-coach-invite-friend
+- openLink: academorix://match/highlights-queue
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-match-highlights-queue
 - openLink: academorix://medical/team
 - runFlow:
     when:
@@ -765,6 +885,18 @@ tags: [tour, coach]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-coach-share-academy
+- openLink: academorix://stories/drafts
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-stories-drafts
 - openLink: academorix://suspended
 - runFlow:
     when:

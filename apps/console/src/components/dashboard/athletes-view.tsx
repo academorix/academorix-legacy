@@ -816,6 +816,7 @@ export function AthletesView() {
             ? {
                 label: t("console.athletes.register.title"),
                 module: "M2",
+                guideId: "athletes.new",
                 onPress: () => void navigate("new"),
               }
             : undefined

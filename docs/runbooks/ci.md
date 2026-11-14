@@ -21,6 +21,7 @@ and `ci/scripts/production-approval.test.mjs`.
 | `release.yml` | Run workflow on `main` with `mobile` ticked (EAS Build + Submit, production profile) | `mobile-build` |
 | `desktop-release.yml` | Push a `desktop-v*` tag, or Run workflow with `channel` = `production` | `build`, `publish` |
 | `infra-platform.yml` (branch `feat/infra-platform`) | Push to `main` / `action=deploy` after staging | `deploy-production`, once adopted (below) |
+| `video-worker.yml` | Run workflow, env = prod | deploy-production |
 
 Staging runs never wait. Not covered, because it does not run in GitHub Actions: the EAS workflow
 `apps/mobile/.eas/workflows/production.yml` (started from the EAS CLI or dashboard by a human), the local

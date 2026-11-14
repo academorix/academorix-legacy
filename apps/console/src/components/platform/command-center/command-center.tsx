@@ -18,7 +18,6 @@ import {
   Magnifier,
   Plus,
   Receipt,
-  Sparkles,
   ClockArrowRotateLeft,
   CircleQuestion,
   Star,
@@ -53,6 +52,7 @@ import { readFrequent, readRecents, rememberFrequent, topFrequent } from "./rece
 import { usePageCommandGroups, type Command, type CommandShortcut } from "./registry";
 import { ShortcutKbd } from "./shortcut-kbd";
 import { useBuiltInCommands, type BuiltInHandlers } from "./use-commands";
+import { AiMark } from "../ai-mark";
 
 /*
  * The command center (spec 051 D7, spec 056 §3, X.5): ⌘K / Ctrl+K from anywhere. Raycast-like:
@@ -375,7 +375,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
     },
     assistant: {
       title: t("console.palette.cat.assistant"),
-      icon: <Sparkles aria-hidden className={`${catIcon} text-(--mark)`} />,
+      icon: <AiMark size={16} />,
     },
   };
   const catHeading = (c: PaletteCategory, title = category[c].title) => (
@@ -399,7 +399,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
         title: t("console.palette.askAbout", { text: typed }),
         description: t("console.palette.askAboutHint"),
         group: "action",
-        icon: <Sparkles aria-hidden className="size-4 shrink-0 text-(--mark)" />,
+        icon: <AiMark size={16} />,
         shortcut: undefined,
         run: () => assistant.open({ prompt: typed, send: true }),
       }

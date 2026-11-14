@@ -5,7 +5,7 @@
 - Deciders: the owner (UAE residency, self-hosting, Infisical-only secrets, "everything automated, zero manual
   deploys", the Lean cost profile), Claude (design)
 - Code: `infra/platform` (AWS CDK), `.github/workflows/infra-platform.yml`. Runbook: `docs/runbooks/infra-platform.md`.
-- Related: ADR 0004 (malware scanning), ADR 0008 (Sentry, replaced here by GlitchTip), ADR 0043 (video worker
+- Related: ADR 0004 (malware scanning), ADR 0008 (Sentry, replaced here by GlitchTip), ADR 0045 (video worker
   CDK app; same versions, conventions and OIDC pattern).
 
 ## Context
@@ -147,7 +147,7 @@ doesn't depend on the UAE region.
   recording; nine managed rules; no IAM types, which regions launched after 2022 can't record). Account-wide
   services that already exist are detected by `bootstrap.sh` and skipped. Account-level S3 Block Public Access is
   **not** set: Encore's `brand-assets` bucket is public by design.
-- **Budgets:** the account, each `component` tag (ops-apps, security, upload-scan, status, ci-cache) and Bedrock
+- **Budgets:** the account, each `component` tag (ops-apps, security, upload-scan, status, ci-cache, video-worker) and Bedrock
   usage, alerts at 50/80/100% actual and 100% forecast. The cost allocation tags are activated by a custom
   resource (best effort; AWS accepts a tag key only after billing has seen it).
 - **Bedrock:** IAM user `academorix-bedrock`, allowed `bedrock:InvokeModel` / `InvokeModelWithResponseStream` on
@@ -204,7 +204,7 @@ URL with a password in it, the container's shell builds it from those variables.
     prefixes without the boundary is a way round it until its app adopts the boundary (`bootstrap.sh` lists
     them). Review, the `/approve` step, the IAM-change alarm, Access Analyzer and the drift issue are the controls.
   - **Shared by every CDK app in the account.** The bootstrap roles are per account and region, so the video
-    worker's app (`infra/video-analysis`, ADR 0043) deploys under the same execution policy: it must set the
+    worker's app (`infra/video-analysis`, ADR 0045) deploys under the same execution policy: it must set the
     same boundary in its `cdk.json` and pin its CI roles to the immutable subject and its own workflow's
     `job_workflow_ref`.
 - **OIDC trust.** The repository uses GitHub's immutable subject (`repo:figentra@314302700/academorix-legacy@1394036842`,

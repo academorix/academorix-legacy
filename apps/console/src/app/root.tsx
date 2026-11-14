@@ -15,6 +15,8 @@ import {
 import { BootSplash, type SplashAcademy } from "@/components/boot-splash";
 import { ConfigGate, MemberConfigSync } from "@/components/config-gate";
 import { AssistantProvider } from "@/components/dashboard/assistant";
+import { UiToolsProvider } from "@/components/platform/ui-tools/runner";
+import { GuideHost } from "@/walkthroughs/guide-host";
 import { GetStartedCard, PageHelpProvider } from "@/components/dashboard/help";
 import { DesktopBridge } from "@/components/dashboard/desktop-menu-lazy";
 import { ConsoleRefine } from "@/components/dashboard/refine";
@@ -222,20 +224,24 @@ export function ConsoleGate() {
           <TableLayoutSync userId={me?.user.id ?? null} tenantId={me?.activeTenantId ?? null} />
           <LocaleSync />
           <AssistantProvider>
-            {/* A new account's journey opens before the home screen (spec 045). */}
-            <JourneyAutoOpen />
-            {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
-            <PageHelpProvider>
-              <ConsoleShell>
-                <Suspense fallback={<PageSkeleton />}>
-                  {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
-                  <RouteGate>
-                    <GetStartedCard />
-                    <Outlet />
-                  </RouteGate>
-                </Suspense>
-              </ConsoleShell>
-            </PageHelpProvider>
+            {/* ADR 0037: the runner for AI UI actions (live region, spotlight) and AI guides. */}
+            <UiToolsProvider>
+              <GuideHost />
+              {/* A new account's journey opens before the home screen (spec 045). */}
+              <JourneyAutoOpen />
+              {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
+              <PageHelpProvider>
+                <ConsoleShell>
+                  <Suspense fallback={<PageSkeleton />}>
+                    {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
+                    <RouteGate>
+                      <GetStartedCard />
+                      <Outlet />
+                    </RouteGate>
+                  </Suspense>
+                </ConsoleShell>
+              </PageHelpProvider>
+            </UiToolsProvider>
           </AssistantProvider>
         </AcademyTitle>
       </ConsoleTenancy>

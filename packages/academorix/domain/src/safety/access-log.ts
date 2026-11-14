@@ -12,7 +12,9 @@ export type AccessResource =
   | "photos"
   | "documents"
   | "incident"
-  | "safeguarding_case";
+  | "safeguarding_case"
+  /** Academorix AI drafted from the child's data for a member (phase 4 access-log line). */
+  | "ai_draft";
 
 export const ACCESS_RESOURCE_LABELS: Record<AccessResource, string> = {
   profile: "Profile",
@@ -21,6 +23,7 @@ export const ACCESS_RESOURCE_LABELS: Record<AccessResource, string> = {
   documents: "Documents",
   incident: "Incident report",
   safeguarding_case: "Safeguarding record",
+  ai_draft: "Academorix AI draft",
 };
 
 export type AccessAction = "view" | "edit" | "export";

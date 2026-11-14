@@ -9,6 +9,66 @@ tags: [tour, athlete]
       NAME: Zain Rahman
       EMAIL: '${typeof EMAIL_ZAIN !== "undefined" ? EMAIL_ZAIN : typeof MAESTRO_EMAIL_ZAIN !== "undefined" ? MAESTRO_EMAIL_ZAIN : ""}'
       DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+- openLink: academorix://ai/connect
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-ai-connect
+- openLink: academorix://ai/connected-apps
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-ai-connected-apps
+- openLink: academorix://ai/permissions
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-ai-permissions
+- openLink: academorix://ai/settings
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-ai-settings
+- openLink: academorix://ai/usage
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-ai-usage
 - openLink: academorix://announcements
 - runFlow:
     when:
@@ -201,6 +261,42 @@ tags: [tour, athlete]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-athlete-development-gradings
+- openLink: academorix://development/skills/new
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-development-skills-new
+- openLink: academorix://development/skills/record
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-development-skills-record
+- openLink: academorix://development/skills
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-development-skills
 - openLink: academorix://documents/new
 - runFlow:
     when:
@@ -357,6 +453,18 @@ tags: [tour, athlete]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-athlete-help-access
+- openLink: academorix://help/chat
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-help-chat
 - openLink: academorix://help/contact
 - runFlow:
     when:
@@ -405,6 +513,18 @@ tags: [tour, athlete]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-athlete-invite-friend
+- openLink: academorix://match/highlights-queue
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-match-highlights-queue
 - openLink: academorix://medical/team
 - runFlow:
     when:
@@ -753,6 +873,18 @@ tags: [tour, athlete]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-athlete-share-academy
+- openLink: academorix://stories/drafts
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-athlete-stories-drafts
 - openLink: academorix://suspended
 - runFlow:
     when:

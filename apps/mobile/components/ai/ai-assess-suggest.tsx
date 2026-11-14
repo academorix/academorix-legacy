@@ -1,10 +1,12 @@
 import type { AttributeSuggestion } from "@academorix/api";
 import * as Haptics from "@/lib/haptics";
 import { Button, TextArea, TextField } from "heroui-native";
-import { Check, Sparkles } from "lucide-react-native";
+import { Check } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
 
+import { AiAction } from "@/components/ui/ai-action";
+import { AiMark } from "@/components/ui/ai-mark";
 import { Icon } from "@/components/ui/icon";
 import { useI18n } from "@/lib/i18n";
 
@@ -42,7 +44,7 @@ export function AiAssessSuggest({
   return (
     <View className="gap-3 rounded-md border border-border bg-surface px-4 py-3">
       <View className="flex-row items-center gap-2">
-        <Icon as={Sparkles} size={16} color="muted" />
+        <AiMark size={16} />
         <Text className="flex-1 font-body-semibold text-base text-foreground">
           {t("mobile.coach.assess.suggestTitle")}
         </Text>
@@ -60,12 +62,13 @@ export function AiAssessSuggest({
       </TextField>
       {/* The note goes to the model as typed: say what must stay out (DPIA). */}
       <Text className="font-body text-xs text-muted">{t("mobile.ai.freeTextGuard")}</Text>
-      <Button
-        size="sm"
-        variant="secondary"
-        className="self-start"
+      {/* An AiAction (the AI edge, never a filled button): the sheet's Save stays the one Volt action. */}
+      <AiAction
+        action={t("mobile.coach.assess.suggestRun")}
         isDisabled={ai.state.status === "running"}
-        accessibilityLabel={t("mobile.coach.assess.suggestRun")}
+        working={ai.state.status === "running"}
+        used={ai.state.status === "done"}
+        testID="ai-assess-suggest-run"
         onPress={() =>
           ai.start({
             capability: "coach.assessment-wording",
@@ -74,11 +77,7 @@ export function AiAssessSuggest({
             text: note.trim() || null,
           })
         }
-      >
-        <Button.Label className="font-body-semibold">
-          {t("mobile.coach.assess.suggestRun")}
-        </Button.Label>
-      </Button>
+      />
       <AiResult state={ai.state} onRetry={ai.retry} />
       {ai.state.status === "done" && suggestions.length ? (
         <View className="gap-2">

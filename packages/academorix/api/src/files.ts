@@ -56,6 +56,7 @@ export const UPLOAD_PURPOSES = [
   "medical_media",
   "studio_prop_image",
   "goal_photo",
+  "story_media",
   // community (spec 055): a post's or story's photo.
   "community_media",
 ] as const;

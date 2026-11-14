@@ -158,6 +158,7 @@ describe("presence re-admission on every frame, and for silent clients (M4)", ()
       avatarRef: null,
       colour: 1,
       state: "editing",
+      agent: false,
     },
   });
 

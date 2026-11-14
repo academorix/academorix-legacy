@@ -11,7 +11,15 @@ import {
   useSetUserFlag,
   useSupportSession,
 } from "@academorix/api/react";
-import { ACADEMY_PLAN_IDS, ACADEMY_PLANS, type AcademyPlanId } from "@academorix/domain";
+import {
+  AI_CAPABILITY_SWITCHES,
+  capabilitySwitchedOff,
+  formatCapabilitySwitches,
+  parseCapabilitySwitches,
+  ACADEMY_PLAN_IDS,
+  ACADEMY_PLANS,
+  type AcademyPlanId,
+} from "@academorix/domain";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import {
   AlertDialog,
@@ -20,6 +28,7 @@ import {
   FieldError,
   Input,
   Label,
+  Chip,
   TextArea,
   TextField,
 } from "@heroui/react";
@@ -30,11 +39,13 @@ import { canDo } from "@/lib/capabilities";
 import { flagFormatHint, userOverridableKeys } from "@/lib/flag-values";
 import { useI18n } from "@/lib/i18n";
 import { hasOverride } from "@/lib/platform";
+import { AiMark } from "@/components/ai-mark";
 import {
   ActionError,
   LoadError,
   Loading,
   PageHeader,
+  ReasonDialog,
   RefreshAction,
   Section,
   SummaryTable,
@@ -147,6 +158,7 @@ export function FlagsScreen() {
           />
         </>
       )}
+      {q.data ? <CapabilitySwitches flags={q.data.flags} /> : null}
       <Section title={t("ops.limits.title")}>
         <SummaryTable
           caption={t("ops.limits.title")}
@@ -455,5 +467,88 @@ function UserFlagDialog({ onClose }: { onClose: () => void }) {
         </AlertDialog.Dialog>
       </AlertDialog.Container>
     </AlertDialog.Backdrop>
+  );
+}
+
+const SWITCH_KEY = "ai.capabilities.off";
+
+/**
+ * The operator's per-capability AI switches (`ai.capabilities.off`, plan ai-full-scope §11): one
+ * row per capability with its state in words, and Switch off / Switch on behind a reason (config
+ * keeps the history). A switched-off capability answers the AI-off message everywhere; nothing is
+ * spent. An academy's own additions to the list are on its page.
+ */
+function CapabilitySwitches({ flags }: { flags: readonly OperatorFlag[] }) {
+  const { t } = useI18n();
+  const set = useSetGlobalFlag();
+  const [target, setTarget] = useState<string | null>(null);
+  const flag = flags.find((f) => f.key === SWITCH_KEY);
+  if (!flag) return null;
+  const current = parseCapabilitySwitches(
+    String(typeof flag.override === "string" ? flag.override : flag.default),
+  );
+  const isOff = (c: string) => capabilitySwitchedOff(current, c);
+  const extra = current.filter((c) => !AI_CAPABILITY_SWITCHES.some((k) => k === c));
+  const turningOff = target !== null && !isOff(target);
+  const next = (c: string) => (isOff(c) ? current.filter((x) => x !== c) : [...current, c]);
+  const confirm = (reason: string) => {
+    if (!target) return;
+    const list = formatCapabilitySwitches(next(target));
+    set.mutate(
+      { key: SWITCH_KEY, value: list === "" ? null : list, reason },
+      { onSuccess: () => setTarget(null) },
+    );
+  };
+  return (
+    <Section title={t("ops.ai.switches.title")} actions={<AiMark height={18} width={18} />}>
+      <p className="text-sm text-muted">{t("ops.ai.switches.note")}</p>
+      <ul className="divide-y divide-separator">
+        {AI_CAPABILITY_SWITCHES.map((c) => (
+          <li key={c} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <div className="flex items-center gap-2">
+              <code dir="ltr">{c}</code>
+              <Chip color={isOff(c) ? "danger" : "success"} size="sm" variant="soft">
+                <Chip.Label>
+                  {isOff(c) ? t("ops.ai.switches.off") : t("ops.ai.switches.on")}
+                </Chip.Label>
+              </Chip>
+            </div>
+            <Button
+              aria-label={
+                isOff(c)
+                  ? t("ops.ai.switches.turnOnOf", { name: c })
+                  : t("ops.ai.switches.turnOffOf", { name: c })
+              }
+              size="sm"
+              variant={isOff(c) ? "secondary" : "danger-soft"}
+              onPress={() => setTarget(c)}
+            >
+              {isOff(c) ? t("ops.ai.switches.turnOn") : t("ops.ai.switches.turnOff")}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {extra.length > 0 ? (
+        <p className="text-xs text-muted">
+          {t("ops.ai.switches.extra")} <code dir="ltr">{extra.join(", ")}</code>
+        </p>
+      ) : null}
+      <ReasonDialog
+        body={turningOff ? t("ops.ai.switches.offBody") : t("ops.ai.switches.onBody")}
+        confirmLabel={turningOff ? t("ops.ai.switches.turnOff") : t("ops.ai.switches.turnOn")}
+        danger={turningOff}
+        error={set.error}
+        isOpen={target !== null}
+        isPending={set.isPending}
+        title={t(turningOff ? "ops.ai.switches.offTitle" : "ops.ai.switches.onTitle", {
+          name: target ?? "",
+        })}
+        onClose={() => {
+          set.reset();
+          setTarget(null);
+        }}
+        onConfirm={confirm}
+      />
+    </Section>
   );
 }

@@ -96,6 +96,24 @@ const brandImportPreview: EndpointSpec = {
   method: "POST",
 };
 
+/**
+ * Copy the website's logo into the academy's own files, from the server (safety finding #26):
+ * answers the stored file id for `useSaveTenantTheme`. The browser never opens the provider's
+ * logo address. Fails `failed_precondition` when the logo can't be copied (offer the upload).
+ */
+export const useBrandImportLogo = () =>
+  useEndpointMutation(
+    brandImportLogo,
+    (api, input: { website: string; idempotencyKey: string }): Promise<{ fileId: string }> =>
+      api.brandImportLogo(input),
+  );
+
+const brandImportLogo: EndpointSpec = {
+  resource: "brandImport",
+  op: "action",
+  method: "POST",
+};
+
 /** The member's saved appearance (null until they choose one). */
 export const useMyAppearance = (enabled = true) => {
   const api = useApi();

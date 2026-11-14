@@ -38,6 +38,8 @@ export const convertTrialCandidateFixture: Res<people.ServiceClient, "convertTri
     decide: false,
     convert: false,
   },
+  videoConsent: null,
+  canRecordVideoConsent: false,
 };
 
 /** `POST /people/trials/slots` (people.createTrialSlot) */
@@ -82,6 +84,8 @@ export const decideTrialCandidateFixture: Res<people.ServiceClient, "decideTrial
     decide: false,
     convert: false,
   },
+  videoConsent: null,
+  canRecordVideoConsent: false,
 };
 
 /** `POST /people/trials/candidates` (people.inviteTrialCandidate) */
@@ -110,6 +114,8 @@ export const inviteTrialCandidateFixture: Res<people.ServiceClient, "inviteTrial
     decide: false,
     convert: false,
   },
+  videoConsent: null,
+  canRecordVideoConsent: false,
 };
 
 /** `PUT /people/trials/candidates/:candidateId/attendance` (people.recordTrialAttendance) */
@@ -138,6 +144,8 @@ export const recordTrialAttendanceFixture: Res<people.ServiceClient, "recordTria
     decide: false,
     convert: false,
   },
+  videoConsent: null,
+  canRecordVideoConsent: false,
 };
 
 /** `GET /people/trials` (people.trialBoard) */
@@ -184,6 +192,8 @@ export const trialBoardFixture: Res<people.ServiceClient, "trialBoard"> = {
         decide: false,
         convert: false,
       },
+      videoConsent: null,
+      canRecordVideoConsent: false,
     },
   ],
   leadBookings: [

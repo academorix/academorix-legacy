@@ -180,7 +180,9 @@ export const STRINGS: Record<string, string> = {
   "AI assistants": "مساعد الذكاء الاصطناعي",
   // Academorix AI beta (row 5.11)
   "AI assistants (beta)": "مساعد الذكاء الاصطناعي (تجريبي)",
-  "AI credits a month (beta)": "نقاط الذكاء الاصطناعي شهرياً (تجريبي)",
+  "Sidekick AI credits a month (beta)": "نقاط Sidekick للذكاء الاصطناعي شهرياً (تجريبي)",
+  "Video Analytics: match videos a month (beta)":
+    "تحليل الفيديو: فيديوهات المباريات شهرياً (تجريبي)",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

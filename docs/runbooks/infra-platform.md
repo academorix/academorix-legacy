@@ -104,7 +104,7 @@ What it does:
    IAM-change alarm (§11), Access Analyzer and the nightly drift issue.
 
    **Every CDK app in this account is under the same rules.** The CDK bootstrap roles are shared, so any other
-   app deploying here (today: the video worker, `infra/video-analysis`, ADR 0043) must set
+   app deploying here (today: the video worker, `infra/video-analysis`, ADR 0045) must set
    `"@aws-cdk/core:permissionsBoundary": { "name": "academorix-cdk-boundary" }` in its `cdk.json`, name its
    roles `Academorix*` / `academorix-*`, and trust GitHub with the immutable subject plus `job_workflow_ref` of
    its own workflow on `main` (§3). Without the boundary its role creation is refused after this bootstrap.
@@ -132,7 +132,7 @@ subject of **every** workflow in the repository. Do it in this order:
      `repo:figentra@314302700/academorix-legacy@1394036842:*` (Infisical accepts `*` in the subject); or move the
      check to a bound claim (`repository` = `figentra/academorix-legacy`) and leave the subject as that pattern.
    - Save. A CI run that reads the vault must still pass afterwards.
-2. **Any other AWS role trusting this repository** (the video worker's `academorix-video-ci-*`, ADR 0043): its
+2. **Any other AWS role trusting this repository** (the video worker's `academorix-video-ci-*`, ADR 0045): its
    trust must use the immutable prefix and pin its own workflow, e.g.
    `repo:figentra@314302700/academorix-legacy@1394036842:environment:production:job_workflow_ref:figentra/academorix-legacy/.github/workflows/video-worker.yml@refs/heads/main`.
    A trust on the old form (`repo:figentra/academorix-legacy:environment:…`) matches nothing today, and an

@@ -5,6 +5,12 @@
 - Standings are never stored — `standingsOf()` computes them from fixtures on every read.
 - The schedule is scheduling's: publish `fixture-changed`, never write an event directly.
 - `test-world.ts` is for tests only.
+- Match Day (plan ai-full-scope §16, `match-events.ts`, `match-view.ts`): the match log is the
+  source of truth for the score; never store a score beside it. Every endpoint answers not_found
+  while `match.eventLog` is off (and `/live` while `match.live` is off) and publishes nothing.
+  Opponents are never recorded by player or name; `/live` is shaped per role in `match-view.ts`
+  (families: score, minute, own child; medical: injury flags; staff: the log). The
+  `match-events` topic carries ids and the kind only, never a name, note or score.
 
 ## PII
 
@@ -14,4 +20,6 @@
 | Guardian ↔ athlete links   | `comp_guardians`      | internal | which fixtures a family sees                      |
 | Other clubs' swimmer names | `fixtures.swims`      | pii      | as entered from the gala results sheet; name only |
 | Other clubs' names         | `competition_entries` | public   |                                                   |
+| Match events (goal, substitution, card, injury flag, minutes; ids only) | `match_events` | internal | staff of the team and scorers; families see only the score, minute and their own child; an injury flag reaches staff, medical staff and the child's guardians only |
+| Coach's match note (`note_text`) | `match_events` | pii | staff of the team only; never on a family view, a notification, the topic or a model prompt |
 | Ladder places and results  | `ladder_players`, `ladder_challenges` | internal | athlete ids only (names from `comp_athletes`); staff, and families / athletes on that ladder |

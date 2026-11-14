@@ -28,6 +28,7 @@ const p = (i: number) => ({
   avatarRef: null,
   colour: i % 8,
   state: "viewing" as const,
+  agent: false,
 });
 
 describe("rooms", () => {

@@ -185,13 +185,24 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
   });
 
   let snapshot: TenancySnapshot | null = null;
+  /** Route state held per person or academy (e.g. the settings sets), dropped on a reset. */
+  const resets: (() => void)[] = [];
+  const resetSession = () => {
+    for (const forget of resets) forget();
+  };
   const ctx: RouteContext = {
     enc,
     now: opts.now ?? Date.now,
     tenancyChanged(s) {
       const changed = snapshot?.tenant.id !== s.tenant.id;
       snapshot = s;
-      if (changed && auth.kind === "bearer") auth.invalidate?.();
+      if (!changed) return;
+      if (auth.kind === "bearer") auth.invalidate?.();
+      resetSession();
+    },
+    scopePath: () => opts.scopePath?.() ?? null,
+    onSessionReset(forget) {
+      resets.push(forget);
     },
   };
 
@@ -232,6 +243,7 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
     staticToken = t;
     // Whoever the pinned (or unpinned) token names, a JWT minted for someone else must not follow.
     if (auth.kind === "bearer") auth.invalidate?.();
+    resetSession();
   };
   out["signIn"] = async () => {
     // Signing in is Better Auth's (`@academorix/identity`): password, magic link, passkey.
@@ -243,6 +255,7 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
     snapshot = null;
     staticToken = null;
     if (auth.kind === "bearer") auth.invalidate?.();
+    resetSession();
   };
   out["demoAccounts"] = async (): Promise<readonly DemoAccount[]> => {
     if (!opts.localDevelopment) return [];

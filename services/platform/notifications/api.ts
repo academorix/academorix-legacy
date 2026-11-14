@@ -23,7 +23,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import { api, type Header, type Query } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { CronJob } from "encore.dev/cron";
-import { config, iam, identity, people, scheduling, tenancy } from "~encore/clients";
+import { config, iam, identity, people, scheduling, settings, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
@@ -117,9 +117,28 @@ export interface NotificationWire {
   actions: { kind: string; label: string; navigates: boolean }[];
   actedWith: string | null;
   data: Record<string, string | number | boolean | null>;
+  /**
+   * "Let AI draft this" (plan ai-full-scope §5): present only while `ai.hints` is on and the
+   * reader keeps "Suggest AI on tasks" on; attached at delivery only when the assistant allowed it.
+   */
+  ai: { kind: string; capability: string; recordRef: string | null } | null;
 }
 
-const noteWire = (n: NotificationE): NotificationWire => ({
+/**
+ * Whether the reader sees the hints their inbox items carry: `ai.hints` on for them and their own
+ * "Suggest AI on tasks" not switched off. Read only when a row carries one.
+ */
+async function inboxHintsShown(): Promise<boolean> {
+  try {
+    if (!(await config.capabilityFlag({ key: "ai.hints" })).on) return false;
+    const { entries } = await settings.userValuesInternal({ keys: ["ai.hints.suggest"] });
+    return entries[0]?.value !== false;
+  } catch {
+    return false;
+  }
+}
+
+const noteWire = (n: NotificationE, hints = false): NotificationWire => ({
   id: n.id,
   recipientUserId: n.recipientUserId,
   category: n.category,
@@ -135,6 +154,7 @@ const noteWire = (n: NotificationE): NotificationWire => ({
   actions: n.actions,
   actedWith: n.actedWith ?? null,
   data: n.data,
+  ai: hints && n.ai ? n.ai : null,
 });
 
 export interface NotificationCountsWire {
@@ -214,8 +234,9 @@ export const notifications = api(
           ),
         );
         const page = rows.slice(0, limit);
+        const hints = page.some((n) => !!n.ai) && (await inboxHintsShown());
         return {
-          items: page.map(noteWire),
+          items: page.map((n) => noteWire(n, hints)),
           nextCursor: rows.length > limit ? page.at(-1)!.createdAt.toISOString() : null,
           counts: await counts(em, a.userID, tenantUuid),
         };

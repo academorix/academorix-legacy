@@ -12,6 +12,12 @@ Product capabilities live in `services/insights/assistant`, which calls this ser
 | `ai.stepOnce`         | internal, **tests only** (refused elsewhere)            | the same step (`runStep`), its frames returned together: `encore test` can't open the authenticated `ai.step` stream |
 | `GET /ai/settings`    | any member (`enabled`); `settings.tenant.view` for more | switch, provider, which secrets are set, cap, month usage |
 | `PUT /ai/settings`    | `settings.tenant.edit` (owner / admin)                  | turn on/off, provider, monthly cap; idempotent; audited  |
+| `GET /ai/credits/me`  | any member                                              | this month: used, remaining, cap, allowance, `nearCap`, reset date |
+| `GET /ai/credits/academy` | `settings.tenant.edit` or `settings.billing.manage` | by capability, by member (names from identity per request), allowance, top-ups left, limits |
+| `PUT /ai/credits/member-caps/:userId` | `settings.tenant.edit`; token pricing on | one member's cap (0 = none, null = the academy's); Idempotency-Key; audited ids + numbers |
+| `ai.turnCredits`      | internal, as the caller                                 | a question's credits (turn id or call ids) + remaining, for the `done` frame / run result |
+| `ai.callPriceVersions` | internal; operators, or a support session for its academy | the price table each call was charged with (feedback review) |
+| `ai.aiOperatorSpend`  | internal; platform operators (second factor; never in a session), served by support as `GET /support/operator/ai/spend` | credits + provider cost per academy per month |
 
 Every call: academy switch on (no row = off) → provider secret set → 20 calls/min per user, 600/h
 per academy → this month's credits (`creditSource`: the plan's AI credits from `aiCreditAllowance`,
@@ -40,8 +46,54 @@ search (`web_search_20260209`, ≤ 3 uses) and web fetch (`web_fetch_20260318`, 
 `ai.webSearch.allowedDomains` (comma list, `services/lib/ai/web-domains.ts`), only while
 `ai.webSearch` is on for the academy and the list is not empty; otherwise `failed_precondition`
 "Web search is not available" before anything is spent. The call may hold system text and one
-question only; Bedrock answers "Web search runs on the Claude API only". `source` parts come back
+question only; with Bedrock in effect it answers "Web search is not available with this AI provider"
+before the credit. `source` parts come back
 (http(s) only); provider-run tool calls are counted into `server_tool_uses`, never forwarded.
+
+## Credits ledger (ADR 0038)
+
+Each `ai_usage` row stores `cost_micros` (tokens × the model's list price in `prices.ts`, cache
+reads / writes and server tool uses included, × 1.1 for the Claude API with `inference_geo`
+"us"), `price_version`, `credits` (the row's share of its question's charge: `charge(cost so far) −
+charge(cost before)`, `charge(c) = max(1, round(c / 10,000))` once answered; error / aborted rows
+are 0), `conversation_id` and `source` (plan | top_up). The title step and other side tasks run
+as more steps of the same turn, so they fold into the question they serve. The fold
+(`usage-fold.ts`) keeps credits and cost per month without the user id.
+
+`ai.credits.tokenPriced` (operator flag, off everywhere; an operator may turn it on for one academy
+first) switches the gate to credits: at a question's first step (or a one-shot call), under a
+transaction-scoped advisory lock per (tenant, month), the member and the academy each need ≥ 1
+credit left, counting open holds: member cap (`ai_member_caps` override, else the academy setting
+`ai.credits.memberCap`, default 150, 0 = none) → the academy's own `monthly_cap` → the plan's
+`aiTokenCreditAllowance` → purchased top-ups. A pause answers `resource_exhausted` with who can add
+credits and the reset date ("They reset on 1 December 2026"). Each charged row is paid from the
+plan while any is left, then from top-ups (`tenancy.consumeAiTopUp({ count })`, oldest-expiring
+pack first). Off, the legacy one-credit-per-answer count stays the gate and only the new columns
+are written.
+
+Alerts: after a charged row, crossing 80% or 100% of the month's credits (the smaller of the
+academy cap and the plan allowance) publishes `ai-credit-alert` once per (tenant, month,
+threshold); notifications tells owners / admins who can edit academy settings or billing in-app
+and by email (`account.ai_credits_low` / `account.ai_credits_used_up`), never by push. A member at
+80% of their own cap gets `nearCap` in the chat `done` frame instead (no notification).
+
+Two allowances (owner decision 2026-11-12, AI-OWNER-DECISIONS items 3 and 7): **Sidekick**
+credits a month (trial 300, Starter 500, Pro 1,000, Business 3,000, Enterprise 10,000; an operator
+raises one academy's figure with `ai.credits.contractAllowance`) and **Video Analytics** videos a
+month (trial 1, Starter 1, Pro 2, Business 6, Enterprise 20; `ai.video.contractAllowance`). One
+video is up to 120 minutes of footage; longer counts `ceil(minutes / 120)`. The video service calls
+`POST /internal/ai/video/reserve` when a job is accepted (academy cap
+`billing.credits.video.academyCap` → plan videos → video packs from tenancy, oldest first; refused
+with `resource_exhausted` and who can add videos), `/settle` when it finishes and `/release`
+(`failed` | `cancelled`) when it doesn't: the videos stop counting and pack videos go back to the
+packs they came from. Every call is idempotent per job id and the tenant comes from AuthData.
+`ai.video.allowance` off (the default) = a reserve writes nothing and answers `metered: false`.
+80% / 100% alerts are per pool (`ai_credit_alerts.pool`; `account.ai_video_low` /
+`account.ai_video_used_up`). `GET /ai/allowances` is Settings → AI's two meters (owners / admins;
+a pool switched off is null). Nothing rolls over.
+
+Operator switch: `ai.capabilities.off` (comma list; `coach` covers `coach.brief`) refuses a
+capability in `gate()` with the AI-off message. Runbook: `docs/runbooks/ai-operator.md`.
 
 Stable refusals: `failed_precondition` "Academorix AI is turned off for this academy",
 `failed_precondition` "AI provider <p> is not configured: set the <Secret> secret",
@@ -50,15 +102,19 @@ message, `unavailable` when the provider fails.
 
 ## Secrets and config
 
-- `BedrockApiKey` (default provider), `AnthropicApiKey` — `encore secret set --type <env> <Name>`.
-- `config.ts`: `BEDROCK_REGION` (`eu-west-1`, where the backend runs), `BEDROCK_BASE_URL` (Claude in
-  Amazon Bedrock: the Anthropic Messages API at `bedrock-runtime.eu-west-1.amazonaws.com/anthropic`)
-  and the model ids (`eu.anthropic.claude-sonnet-5-5` / `claude-sonnet-5-5`). Not secret. Sonnet 5.5
-  is not on `bedrock-mantle` in any EU Region and has no in-Region option in eu-west-1, so it runs
-  on the EU geo profile (requests stay in EU Regions) — see the
-  [model card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-5.html).
-  The Bedrock API key is sent as `x-api-key`; it needs `bedrock:InvokeModel` on the `eu.` inference
-  profile and its EU destination models, plus `bedrock:CallWithBearerToken`.
+- Two providers (owner decision 2026-11-12, `docs/AI.md` §11): the Claude API (`AnthropicApiKey`,
+  `@ai-sdk/anthropic`, no AI Gateway) and Amazon Bedrock with Z.ai GLM-5 only in eu-north-1 only
+  (`BedrockApiKey` as the bearer token, `@ai-sdk/amazon-bedrock`, the Converse API). Values live in
+  Infisical (`/services/backend`) and reach Encore through the owner's sync script; an empty value
+  means that provider is off (`docs/runbooks/integrations-and-secrets.md`).
+- Which provider: `provider-policy.ts` `resolveProvider` (`ai.provider.bedrock` off, or an
+  `AI_NOTICE_VERSION` older than `BEDROCK_NOTICE_FROM` — the first notice that names Bedrock in the
+  EU — → the Claude API, and saving "bedrock" is refused; else `ai.provider.byCapability`, the academy's choice, `ai.provider.default`). Bedrock's
+  model and Region are locked (`bedrock-policy.ts`: `zai.glm-5`, `eu-north-1`; anything else is
+  refused). What each provider can do: `provider-features.ts` (web search, vision and prompt
+  caching are the Claude API's). Each `ai_usage` row records the Bedrock Region (`region`).
+- Tests never call a provider: the Claude path uses the fake engine / scripted steps, the Bedrock
+  path the real Bedrock SDK over `lib/ai/bedrock-converse-fake.ts` (`fakeAi().scriptBedrock`).
 - A provider failure is logged with its HTTP status and error message (never the prompt) and the
   caller gets `unavailable`.
 - Owners / admins manage the switch, provider and monthly limit in the console at Settings → AI.

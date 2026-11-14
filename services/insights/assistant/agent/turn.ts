@@ -6,12 +6,26 @@ import {
   ShowBlocksInput,
   type AskRecordKind,
   type BlockInput,
+  isUiResult,
+  UI_ACTIONS_PER_TURN,
+  type UiActionName,
+  type UiApp,
+  type UiTier,
 } from "@academorix/domain";
 import { z } from "zod";
 
 import { blockWords } from "../blocks";
 import { canonicalArgs, type ConfirmBinding, type ConfirmedWrite } from "../confirm-rule";
+import { approvalEditRoute } from "./approval-edit";
 import { Handles, type HandleRecord } from "./handles";
+import { GUIDE_TOOL, guideWords } from "./tools/guide";
+import {
+  askFirstOptions,
+  askFirstQuestion,
+  resolveUiArgs,
+  screenActions,
+  UI_LIMIT,
+} from "./tools/ui";
 import type {
   AgentModel,
   AgentOutFrame,
@@ -22,6 +36,7 @@ import type {
   ToolContext,
   ToolResultOutput,
   ToolResultPart,
+  UiArgsWire,
   WriteTool,
 } from "./types";
 
@@ -40,6 +55,10 @@ import type {
  * - a write tool pauses on a server-built approval card bound to a single-use token; the write
  *   runs only when that token comes back from the person's press (`approve`) and the store
  *   accepts it. The token never enters the model's context; nothing the model writes approves.
+ * - a UI action (ADR 0037, tools/ui.ts) pauses on a `ui` frame for the person's app; its answer is
+ *   a status word (done / undone / declined / unavailable) passed to the model as just that. An
+ *   ask-first action first pauses on a server-built yes / no `ask`, and its `ui` frame goes out
+ *   only on yes. The tier is the catalogue's; at most UI_ACTIONS_PER_TURN per question.
  * A paused turn is plain JSON (`TurnState`), kept by the caller for 15 minutes.
  *
  * The final text is held until the output checks pass (checks.ts, via `deps.check`); a failing
@@ -103,6 +122,28 @@ interface PendingApproval {
   expiresAt: number;
 }
 
+/** An ask-first UI action waiting for the person's yes / no (a server-built question). */
+interface PendingUiAsk {
+  kind: "ui_ask";
+  askId: string;
+  toolCallId: string;
+  action: UiActionName;
+  tier: UiTier;
+  args: UiArgsWire;
+}
+
+/** A UI action sent to the person's app, waiting for its status word. */
+interface PendingUi {
+  kind: "ui";
+  uiId: string;
+  toolCallId: string;
+  action: UiActionName;
+  tier: UiTier;
+  args: UiArgsWire;
+}
+
+type Pending = PendingAsk | PendingApproval | PendingUiAsk | PendingUi;
+
 /** A question in progress (JSON; the caller keeps a paused one for 15 minutes). */
 export interface TurnState {
   v: 1;
@@ -121,9 +162,15 @@ export interface TurnState {
   records: number;
   /** The last step's tool results while one of them waits on the person (null = that slot). */
   results: (ToolResultPart | null)[];
-  pending: PendingAsk | PendingApproval | null;
+  pending: Pending | null;
   blocks: BlockInput[] | null;
   regenerated: boolean;
+  /** UI actions sent this question (ADR 0037; absent in turns saved before UI tools). */
+  ui?: number;
+  /** The UI actions the person's screen registered (catalogue names; updated by `uiResult`). */
+  screen?: string[];
+  /** The app asking ("console" | "mobile"), for guide anchors and spotlight. */
+  app?: UiApp | null;
 }
 
 export interface TurnDeps {
@@ -141,6 +188,8 @@ export interface TurnDeps {
   specialTerms(text: string): string[];
   /** The output checks (checks.ts `checkDraft`): pass or hold. */
   check(output: string, sent: string, attempt: number): boolean;
+  /** Whether the caller holds an IAM permission (guide anchors, spotlight); default: no. */
+  can?(permission: string): boolean;
   now?(): number;
 }
 
@@ -166,6 +215,9 @@ export interface NewTurn {
   question: string;
   /** Records already known (the record on screen). */
   handles?: readonly [string, HandleRecord][];
+  /** The UI actions the screen registered (`ask.context.uiActions`). */
+  screen?: readonly string[];
+  app?: UiApp | null;
 }
 
 export function newTurn(t: NewTurn): TurnState {
@@ -191,6 +243,9 @@ export function newTurn(t: NewTurn): TurnState {
     pending: null,
     blocks: null,
     regenerated: false,
+    ui: 0,
+    screen: screenActions(t.screen),
+    app: t.app ?? null,
   };
 }
 
@@ -336,7 +391,17 @@ function lastAnswerText(s: TurnState): string {
 
 type CallOutcome =
   | { kind: "result"; part: ToolResultPart }
-  | { kind: "pause"; pending: PendingAsk | PendingApproval; frame: AgentOutFrame };
+  | { kind: "pause"; pending: Pending; frame: AgentOutFrame };
+
+/** The `ui` frame for a UI action (the tier from the catalogue, via the tool). */
+const uiFrame = (s: TurnState, p: PendingUi): AgentOutFrame => ({
+  t: "ui",
+  turnId: s.turnId,
+  uiId: p.uiId,
+  action: p.action,
+  tier: p.tier,
+  args: p.args,
+});
 
 async function callTool(
   deps: TurnDeps,
@@ -412,6 +477,51 @@ async function callTool(
   const parsed = tool.input.safeParse(input);
   if (!parsed.success) return done(errorText(`Invalid input for ${tool.name}.`));
 
+  if (tool.kind === "ui") {
+    if ((s.ui ?? 0) >= UI_ACTIONS_PER_TURN) return done(errorText(UI_LIMIT));
+    if (pausing) return done(errorText(ONE_AT_A_TIME));
+    const r = resolveUiArgs(tool.action, parsed.data as Record<string, unknown>, {
+      handles,
+      app: s.app ?? null,
+      can: deps.can ?? (() => false),
+    });
+    if (!r.ok) return done(errorText(r.error));
+    s.ui = (s.ui ?? 0) + 1;
+    if (tool.tier === "ask_first") {
+      // The person's yes comes first, in this same question; the model can't answer it.
+      const askId = `ui${s.ui}`;
+      const question = askFirstQuestion(tool.action, r.args, s.locale);
+      return {
+        kind: "pause",
+        pending: {
+          kind: "ui_ask",
+          askId,
+          toolCallId: c.toolCallId,
+          action: tool.action,
+          tier: tool.tier,
+          args: r.args,
+        },
+        frame: {
+          t: "ask",
+          turnId: s.turnId,
+          askId,
+          question,
+          mode: "yes_no",
+          options: askFirstOptions(s.locale),
+        },
+      };
+    }
+    const pending: PendingUi = {
+      kind: "ui",
+      uiId: `ui${s.ui}`,
+      toolCallId: c.toolCallId,
+      action: tool.action,
+      tier: tool.tier,
+      args: r.args,
+    };
+    return { kind: "pause", pending, frame: uiFrame(s, pending) };
+  }
+
   if (tool.kind === "read") {
     try {
       const out = await tool.run(parsed.data, ctx);
@@ -458,6 +568,7 @@ async function callTool(
       tool: tool.name,
       preview: preview.preview,
       expiresAt: new Date(expiresAt).toISOString(),
+      edit: approvalEditRoute(tool.name, preview.subject),
     },
   };
 }
@@ -541,8 +652,10 @@ export async function advance(deps: TurnDeps, s: TurnState): Promise<TurnOutcome
 
     const text = r.text.trim() || lastAnswerText(s);
     if (!text) return { kind: "failed", state: s, code: "unavailable", message: TURN_BUDGET };
-    // Block labels and titles are the model's words too: checked with the text.
-    const words = [text, blockWords(s.blocks)].filter(Boolean).join("\n");
+    // Block labels and titles (and a guide's lines) are the model's words too: checked with it.
+    const words = [text, blockWords(s.blocks), guideWords(s.raws[GUIDE_TOOL])]
+      .filter(Boolean)
+      .join("\n");
     if (deps.check(words, sentText(s), attempts))
       return { kind: "answered", state: s, text, blocks: s.blocks, attempts };
     if (s.regenerated || s.steps >= MAX_STEPS) return { kind: "held", state: s, attempts };
@@ -577,6 +690,7 @@ export interface AskAnswer {
 /** The person answered the open question: validate it, then go on. */
 export async function answer(deps: TurnDeps, s: TurnState, a: AskAnswer): Promise<TurnOutcome> {
   const p = s.pending;
+  if (p?.kind === "ui_ask" && p.askId === a.askId) return answerUiAsk(deps, s, p, a);
   if (!p || p.kind !== "ask" || p.askId !== a.askId) throw new TurnInputError(NOT_OPEN);
   let output: ToolResultOutput;
   if (a.skip) output = json({ skipped: true });
@@ -653,6 +767,79 @@ export async function approve(
   }
   const slot = s.results.indexOf(null);
   s.results[slot] = result({ toolCallId: p.toolCallId, toolName: p.tool }, output);
+  s.pending = null;
+  flushResults(s);
+  return advance(deps, s);
+}
+
+// --- UI actions (ADR 0037) -----------------------------------------------------------------------
+
+/** The status word the model reads for a UI action (never permission, never page content). */
+const uiStatus = (status: string): ToolResultOutput => json({ status });
+
+/**
+ * The person's yes / no to an ask-first UI action. Yes sends its `ui` frame (only while the action
+ * is still offered: `ai.uiTools` and the person's permissions are read again for this resume);
+ * no (or skip) tells the model it was declined.
+ */
+async function answerUiAsk(
+  deps: TurnDeps,
+  s: TurnState,
+  p: PendingUiAsk,
+  a: AskAnswer,
+): Promise<TurnOutcome> {
+  const values = [...new Set(a.values ?? [])];
+  if (!a.skip && (values.length !== 1 || (values[0] !== "yes" && values[0] !== "no")))
+    throw new TurnInputError(ANSWER_INVALID);
+  const yes = !a.skip && values[0] === "yes";
+  const offered = deps.tools.some((t) => t.kind === "ui" && t.action === p.action);
+  if (yes && offered) {
+    const pending: PendingUi = {
+      kind: "ui",
+      uiId: p.askId,
+      toolCallId: p.toolCallId,
+      action: p.action,
+      tier: p.tier,
+      args: p.args,
+    };
+    s.pending = pending;
+    await deps.send(uiFrame(s, pending));
+    return { kind: "paused", state: s };
+  }
+  const slot = s.results.indexOf(null);
+  s.results[slot] = result(
+    { toolCallId: p.toolCallId, toolName: p.action },
+    uiStatus(yes ? "unavailable" : "declined"),
+  );
+  s.pending = null;
+  flushResults(s);
+  return advance(deps, s);
+}
+
+export interface UiResultInput {
+  uiId: string;
+  status?: unknown;
+  /** The UI actions the screen registers now (after a navigate); catalogue names only. */
+  uiActions?: unknown;
+}
+
+/**
+ * The person's app ran (or didn't run) the UI action. Only the status word goes back to the
+ * model: an unknown word reads as `unavailable`, and nothing else the client sent enters the
+ * turn. A new screen list (names only) replaces the old one for the next step; the server still
+ * offers only the catalogue ∩ that list ∩ the person's permissions.
+ */
+export async function uiResult(
+  deps: TurnDeps,
+  s: TurnState,
+  r: UiResultInput,
+): Promise<TurnOutcome> {
+  const p = s.pending;
+  if (!p || p.kind !== "ui" || p.uiId !== r.uiId) throw new TurnInputError(NOT_OPEN);
+  const status = isUiResult(r.status) ? r.status : "unavailable";
+  if (Array.isArray(r.uiActions)) s.screen = screenActions(r.uiActions);
+  const slot = s.results.indexOf(null);
+  s.results[slot] = result({ toolCallId: p.toolCallId, toolName: p.action }, uiStatus(status));
   s.pending = null;
   flushResults(s);
   return advance(deps, s);

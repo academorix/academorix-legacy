@@ -1,7 +1,7 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import { defineEntity, p } from "@mikro-orm/core";
 
-/* ai's tables (see migrations/1_ai.up.sql, 2_ai_usage_monthly.up.sql). None ever holds a prompt or an output. */
+/* ai's tables (see migrations/1_ai.up.sql … 6_ai_gpu_seconds.up.sql). None ever holds a prompt or an output. */
 
 const ts = () => p.datetime().columnType("timestamptz");
 
@@ -14,6 +14,7 @@ export const AiSettingsRow = defineEntity({
     id: p.uuid().primary(),
     ...tenantColumns(),
     enabled: p.boolean(),
+    /** default (follow `ai.provider.default`) | anthropic | bedrock (migration 8). */
     provider: p.text(),
     monthlyCap: p.integer().nullable(),
     updatedBy: publicIdRef("user"),
@@ -41,11 +42,23 @@ export const AiUsageRow = defineEntity({
     createdAt: ts(),
     /** A product tool loop's question (migration 3); null for a one-shot call. */
     turnId: p.uuid().nullable(),
-    /** The step within that question (1..6); credits count step 1 only. */
+    /** The step within that question (1..6; 0 = a side task such as the classifier, migration 9); credits count step 1 only. */
     step: p.integer().nullable(),
     cacheReadTokens: p.integer().default(0),
     cacheWriteTokens: p.integer().default(0),
     serverToolUses: p.integer().default(0),
+    /** Provider cost in whole micro-US$ (migration 4, ADR 0038), every outcome. */
+    costMicros: p.bigint("number").default(0),
+    /** The row's share of its question's rounded credits; 0 unless `outcome = 'ok'`. */
+    credits: p.integer().default(0),
+    /** The price table the row was charged with (prices.ts); null for rows before migration 4. */
+    priceVersion: p.text().nullable(),
+    /** The assistant conversation the question belongs to, when there is one. */
+    conversationId: p.uuid().nullable(),
+    /** Which pool paid: plan | top_up. */
+    source: p.text().default("plan"),
+    /** The Bedrock Region the call ran in (migration 8); null on the Claude API. */
+    region: p.text().nullable(),
   },
 });
 
@@ -67,7 +80,139 @@ export const AiUsageMonthlyRow = defineEntity({
     calls: p.integer(),
     inputTokens: p.integer(),
     outputTokens: p.integer(),
+    /** Credits and provider cost totals (migration 4), kept after the fold. */
+    credits: p.integer().default(0),
+    costMicros: p.bigint("number").default(0),
   },
 });
 
-export const ENTITIES = [AiSettingsRow, AiUsageRow, AiUsageMonthlyRow];
+/** An owner's per-member monthly cap override (credits; 0 = no cap). Migration 4. */
+export const AiMemberCapRow = defineEntity({
+  name: "AiMemberCapRow",
+  tableName: "ai_member_caps",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    cap: p.integer(),
+    updatedBy: publicIdRef("user"),
+    updatedAt: ts(),
+  },
+});
+
+/**
+ * One sent 80% / 100% alert per (tenant, month, pool, threshold). Migration 4; `pool` (credits |
+ * video) migration 7, so each allowance alerts on its own.
+ */
+export const AiCreditAlertRow = defineEntity({
+  name: "AiCreditAlertRow",
+  tableName: "ai_credit_alerts",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    ...tenantColumns(),
+    month: p.text(),
+    threshold: p.integer(),
+    sentAt: ts(),
+    pool: p.text().default("credits"),
+  },
+});
+
+/** A turn's 1-credit reservation until its first step is metered (expires after 10 min). */
+export const AiCreditHoldRow = defineEntity({
+  name: "AiCreditHoldRow",
+  tableName: "ai_credit_holds",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    turnId: p.uuid().nullable(),
+    source: p.text(),
+    createdAt: ts(),
+    expiresAt: ts(),
+  },
+});
+
+/**
+ * Platform metering (phase 4, migration 5): calls made for no academy — the operator's assist and
+ * the public help chat. Counts only; no tenant, user, IP, prompt or output. Access in code.
+ */
+export const AiPlatformUsageRow = defineEntity({
+  name: "AiPlatformUsageRow",
+  tableName: "ai_platform_usage",
+  properties: {
+    id: p.uuid().primary(),
+    bucket: p.text(),
+    capability: p.text(),
+    provider: p.text(),
+    model: p.text(),
+    inputTokens: p.integer(),
+    outputTokens: p.integer(),
+    costMicros: p.bigint("number"),
+    outcome: p.text(),
+    createdAt: ts(),
+  },
+});
+
+/**
+ * Work metered into AI credits that is not a model call (migration 6): a video job's GPU
+ * seconds. One row per job (`refId`); counts and integer micro-US$ only, no user id.
+ */
+export const AiExternalUsageRow = defineEntity({
+  name: "AiExternalUsageRow",
+  tableName: "ai_external_usage",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("aiExternalUsage"),
+    ...tenantColumns(),
+    capability: p.text(),
+    provider: p.text(),
+    refId: p.text(),
+    gpuSeconds: p.integer(),
+    costMicros: p.integer(),
+    credits: p.integer(),
+    priceVersion: p.text(),
+    createdAt: ts(),
+  },
+});
+
+/**
+ * One Video Analytics job's videos (migration 7): reserved when the job is accepted, settled when
+ * it finishes, released (no longer counted) when it fails or is cancelled. Counts and ids only.
+ */
+export const AiVideoUsageRow = defineEntity({
+  name: "AiVideoUsageRow",
+  tableName: "ai_video_usage",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    refId: p.text(),
+    minutes: p.integer(),
+    videos: p.integer(),
+    planVideos: p.integer(),
+    topUpVideos: p.integer(),
+    /** reserved | settled | released */
+    status: p.text(),
+    /** failed | cancelled | unpaid (released rows only). */
+    releaseReason: p.text().nullable(),
+    createdAt: ts(),
+    settledAt: ts().nullable(),
+    releasedAt: ts().nullable(),
+  },
+});
+
+export const ENTITIES = [
+  AiSettingsRow,
+  AiUsageRow,
+  AiUsageMonthlyRow,
+  AiMemberCapRow,
+  AiCreditAlertRow,
+  AiCreditHoldRow,
+  AiPlatformUsageRow,
+  AiExternalUsageRow,
+  AiVideoUsageRow,
+];

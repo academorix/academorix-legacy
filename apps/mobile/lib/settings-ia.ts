@@ -46,11 +46,16 @@ export const SETTINGS_GROUP_SECTION: Record<string, Placement> = {
   attendance: { section: "persona", personas: ["coach"] },
   // a coach's free / busy overlay on the agenda (row 2.8); console-only for now
   calendar: { section: "persona", personas: ["coach"] },
+  // "Live match alerts" (notifications.match.liveAlerts): its switch is on the live match screen
+  match: { section: "notifications" },
   // privacy and data
   analytics: { section: "privacy" },
   profile: { section: "privacy", personas: ["athlete"] },
   // support chat (Intercom) runs only after this consent (spec 046)
   chat: { section: "privacy" },
+  // Sidekick reply preferences, dictation and hints: their editor is the Sidekick settings sheet
+  // (app/ai/settings.tsx, from the assistant's gear)
+  preferences: { section: "help" },
 };
 
 /** Which of `groupIds` (spec 049 groups) `section` renders for `persona`, in the order above. */

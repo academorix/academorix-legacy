@@ -125,11 +125,17 @@ test("console origins: exactly this environment's consoles, never a site, a path
   ])
     assert.equal(isConsoleOrigin(o, "production"), false, String(o));
   assert.equal(isConsoleOrigin("https://app.academorix.com", "prod"), true);
-  // Staging: its one console host.
+  // Staging: the production host map on academorix.online.
   assert.equal(isConsoleOrigin(STAGING_CONSOLE, "staging"), true);
+  assert.equal(isConsoleOrigin("https://app.academorix.online", "staging"), true);
+  assert.equal(isConsoleOrigin("https://falcons.academorix.online", "staging"), true);
   for (const o of [
     "https://app.academorix.com",
     "https://falcons.academorix.com",
+    "https://falcons.sites.academorix.online",
+    "https://sites.academorix.online",
+    "https://api.academorix.online",
+    "https://x.staging.console.academorix.com",
     "http://localhost:3200",
   ])
     assert.equal(isConsoleOrigin(o, "staging"), false, o);

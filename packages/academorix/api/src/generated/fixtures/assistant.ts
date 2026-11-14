@@ -15,8 +15,19 @@ type Res<C, M extends keyof C> = C[M] extends (...args: never[]) => Promise<infe
 /** `GET /ai/settings` (ai.aiSettings) */
 export const aiSettingsFixture: Res<ai.ServiceClient, "aiSettings"> = {
   enabled: false,
+  noticeOutdated: false,
   canManage: false,
   provider: null,
+  providerChoice: null,
+  capabilityProviders: [
+    {
+      capability: "capability",
+      provider: "provider",
+    },
+  ],
+  defaultProvider: null,
+  canChooseProvider: false,
+  choices: ["choices"],
   monthlyCap: null,
   providers: [
     {
@@ -24,17 +35,78 @@ export const aiSettingsFixture: Res<ai.ServiceClient, "aiSettings"> = {
       configured: false,
       secretName: "secretName",
       model: "model",
+      region: null,
+      features: {
+        webSearch: false,
+        vision: false,
+        promptCaching: false,
+        inferenceGeo: false,
+      },
       modelStatus: "callable",
     },
   ],
   usage: null,
 };
 
+/** `POST /ai/settings/check` (ai.checkAiProvider) */
+export const checkAiProviderFixture: Res<ai.ServiceClient, "checkAiProvider"> = {
+  result: {
+    provider: "provider",
+    model: "model",
+    status: "callable",
+  },
+  settings: {
+    enabled: false,
+    noticeOutdated: false,
+    canManage: false,
+    provider: null,
+    providerChoice: null,
+    capabilityProviders: [
+      {
+        capability: "capability",
+        provider: "provider",
+      },
+    ],
+    defaultProvider: null,
+    canChooseProvider: false,
+    choices: ["choices"],
+    monthlyCap: null,
+    providers: [
+      {
+        id: "id",
+        configured: false,
+        secretName: "secretName",
+        model: "model",
+        region: null,
+        features: {
+          webSearch: false,
+          vision: false,
+          promptCaching: false,
+          inferenceGeo: false,
+        },
+        modelStatus: "callable",
+      },
+    ],
+    usage: null,
+  },
+};
+
 /** `PUT /ai/settings` (ai.updateAiSettings) */
 export const updateAiSettingsFixture: Res<ai.ServiceClient, "updateAiSettings"> = {
   enabled: false,
+  noticeOutdated: false,
   canManage: false,
   provider: null,
+  providerChoice: null,
+  capabilityProviders: [
+    {
+      capability: "capability",
+      provider: "provider",
+    },
+  ],
+  defaultProvider: null,
+  canChooseProvider: false,
+  choices: ["choices"],
   monthlyCap: null,
   providers: [
     {
@@ -42,6 +114,13 @@ export const updateAiSettingsFixture: Res<ai.ServiceClient, "updateAiSettings"> 
       configured: false,
       secretName: "secretName",
       model: "model",
+      region: null,
+      features: {
+        webSearch: false,
+        vision: false,
+        promptCaching: false,
+        inferenceGeo: false,
+      },
       modelStatus: "callable",
     },
   ],
@@ -75,11 +154,30 @@ export const assistantRunFixture: Res<assistant.ServiceClient, "assistantRun"> =
       },
     },
   ],
+  credits: null,
+  remaining: null,
+  allowance: null,
+  nearCap: false,
+};
+
+/** `GET /assistant/jobs` (assistant.myAssistantJobs) */
+export const myAssistantJobsFixture: Res<assistant.ServiceClient, "myAssistantJobs"> = {
+  jobs: [
+    {
+      id: "id",
+      kind: "kind",
+      status: "status",
+      startedAt: "startedAt",
+      link: null,
+    },
+  ],
 };
 
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const assistantFixtures = {
   "ai.aiSettings": { method: "GET", path: "/ai/settings", response: aiSettingsFixture },
+  "ai.checkAiProvider": { method: "POST", path: "/ai/settings/check", response: checkAiProviderFixture },
   "ai.updateAiSettings": { method: "PUT", path: "/ai/settings", response: updateAiSettingsFixture },
   "assistant.assistantRun": { method: "POST", path: "/assistant/run", response: assistantRunFixture },
+  "assistant.myAssistantJobs": { method: "GET", path: "/assistant/jobs", response: myAssistantJobsFixture },
 } as const;

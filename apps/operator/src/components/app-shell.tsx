@@ -28,6 +28,7 @@ import { Breadcrumbs, Button } from "@heroui/react";
 import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 import { useLocation, useNavigate } from "react-router";
 
+import { AiMark } from "@/components/ai-mark";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences";
 import { PageActionsSlot } from "@/components/page-actions";
 import { Wordmark } from "@/components/wordmark";
@@ -62,6 +63,7 @@ const ICONS: Record<NavIcon, Icon> = {
   verification: ShieldCheck,
   operators: ShieldKeyhole,
   history: Clock,
+  ai: AiMark,
 };
 
 function useRail(): boolean {

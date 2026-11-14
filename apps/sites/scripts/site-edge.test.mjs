@@ -276,6 +276,11 @@ test("slug hosts under academorix.com reach this Worker, not the console's wildc
     wrangler,
     /\{\s*"pattern":\s*"\*\.sites-staging\.academorix\.com\/\*",\s*"zone_name":\s*"academorix\.com"\s*\}/,
   );
+  // staging-aws: its own zone, never production's or staging's.
+  assert.match(
+    wrangler,
+    /\{\s*"pattern":\s*"\*\.sites\.academorix\.online\/\*",\s*"zone_name":\s*"academorix\.online"\s*\}/,
+  );
   const staging = wrangler.slice(wrangler.indexOf('"staging"'));
   assert.equal(
     /"\*\.sites\.academorix\.com\/\*"/.test(staging),

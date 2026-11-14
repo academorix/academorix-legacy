@@ -101,7 +101,7 @@ function operatorRow(t: Ticket): OperatorTicketWire {
   };
 }
 
-async function thread(em: EntityManager, t: Ticket): Promise<SupportTicketMessageWire[]> {
+export async function thread(em: EntityManager, t: Ticket): Promise<SupportTicketMessageWire[]> {
   const rows = (await em.find(
     SupportTicketMessageRow,
     { ticketId: t.id as never },
@@ -315,7 +315,7 @@ export const closeTicket = api(
 // --- Operator side -------------------------------------------------------------------------------
 
 /** Operator Flag + second factor + roster `support`; anyone else gets `not_found`. */
-async function requireSupportOperator(): Promise<AuthData> {
+export async function requireSupportOperator(): Promise<AuthData> {
   const a = caller();
   requireOperatorFlag(a);
   const roster = await withGlobal(await getOrm(), (em) =>
@@ -326,7 +326,7 @@ async function requireSupportOperator(): Promise<AuthData> {
   return a;
 }
 
-async function privilegedTicket(id: string): Promise<Ticket> {
+export async function privilegedTicket(id: string): Promise<Ticket> {
   if (!id.startsWith("stk_"))
     throw coded.notFound("support_request_not_found", "support request not found");
   const row = await withPrivileged((em) =>

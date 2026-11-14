@@ -22,6 +22,7 @@
  */
 import {
   ACADEMY_PLANS,
+  AI_TOKEN_CREDITS_PER_MONTH,
   ANNUAL_MONTHS_CHARGED,
   MOST_POPULAR_PLAN,
   TRIAL_DAYS,
@@ -30,6 +31,7 @@ import {
   quotedMonthlyMinor,
   quotedPeriodMinor,
   type AcademyPlanId,
+  VIDEO_ANALYSES_PER_MONTH,
   type PriceQuote,
 } from "@academorix/domain";
 
@@ -81,11 +83,19 @@ const storageGb = (plan: AcademyPlanId): number | null => {
   return bytes === null ? null : bytes / 1024 ** 3;
 };
 
-/** A plan's monthly AI credits from the platform price list ("2,000", "Unlimited"). */
+/**
+ * A plan's Sidekick credits a month from the platform price list (owner decision 2026-11-12:
+ * "500" … "10,000+"; Enterprise is a contracted figure, so it reads "from").
+ */
 const aiCredits = (plan: AcademyPlanId): string => {
-  const n = ACADEMY_PLANS[plan].aiCreditsPerMonth;
-  return n === null ? "Unlimited" : n.toLocaleString("en-US");
+  const n = AI_TOKEN_CREDITS_PER_MONTH[plan];
+  if (n === null) return "Unlimited";
+  return `${n.toLocaleString("en-US")}${plan === "enterprise" ? "+" : ""}`;
 };
+
+/** A plan's Video Analytics videos a month ("1" … "20+"; one video = up to 2 hours of footage). */
+const videoAnalyses = (plan: AcademyPlanId): string =>
+  `${VIDEO_ANALYSES_PER_MONTH[plan].toLocaleString("en-US")}${plan === "enterprise" ? "+" : ""}`;
 
 /** "1 branch" / "2 branches". */
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -354,8 +364,12 @@ export const PRICING_PAGES: PageDoc[] = [
               row("Trials, leads & waitlist", false, true, true, true),
               row("Private sessions", false, true, true, true),
               row(
-                "AI credits a month (beta)",
+                "Sidekick AI credits a month (beta)",
                 ...(["starter", "pro", "business", "enterprise"] as const).map(aiCredits),
+              ),
+              row(
+                "Video Analytics: match videos a month (beta)",
+                ...(["starter", "pro", "business", "enterprise"] as const).map(videoAnalyses),
               ),
               row("Reports", "Basic", "Full", "Full + export", "Custom"),
               row("Footbar & wearables", false, "Add-on", "Add-on", true),

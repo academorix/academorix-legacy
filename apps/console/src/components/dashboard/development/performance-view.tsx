@@ -4,6 +4,7 @@ import {
   useAdminTeams,
   useAthletePerformance,
   useDecidePbSuggestion,
+  useFlag,
   useNormTable,
   usePbSuggestions,
   useRecordTestResults,
@@ -90,15 +91,27 @@ export function PerformanceView() {
   };
   const pending = usePbSuggestions({ status: "pending" });
   const canRecord = useHolds()("development.tests.record");
+  // Skills challenges (AI scope wave 2): the coach's challenges, behind `video.skillsChallenges`.
+  const skills = useFlag("video.skillsChallenges") === true;
 
   return (
     <PageShell
       actions={
         canRecord ? (
-          <Button onPress={() => void navigate(`record${teamId ? `?team=${teamId}` : ""}`)}>
-            <Plus aria-hidden className="size-4" />
-            {t("console.development.performance.recordResults")}
-          </Button>
+          <>
+            {skills ? (
+              <Button
+                variant="secondary"
+                onPress={() => void navigate(`../skills${teamId ? `?team=${teamId}` : ""}`)}
+              >
+                {t("console.skills.link")}
+              </Button>
+            ) : null}
+            <Button onPress={() => void navigate(`record${teamId ? `?team=${teamId}` : ""}`)}>
+              <Plus aria-hidden className="size-4" />
+              {t("console.development.performance.recordResults")}
+            </Button>
+          </>
         ) : undefined
       }
       description={t("console.development.performance.description")}

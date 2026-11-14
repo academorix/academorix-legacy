@@ -1,14 +1,28 @@
+import { DEFAULT_AI_MEMBER_CAP, MAX_AI_MEMBER_CAP } from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
 
 /*
  * Academorix AI switches (row 2.8) as spec 049 keys: data only (the Settings Service's registry and
  * `pnpm settings:gen` import it). They replace ai's former `ai_settings` table. The engine stays off
  * until an admin turns it on; `ai.monthlyCap` is calls per calendar month, -1 = no academy cap.
+ *
+ * `ai.credits.memberCap` (ADR 0038 §6): AI credits each member may use per calendar month in this
+ * academy, 0 = no member cap. Read by the engine's credit gate only while
+ * `ai.credits.tokenPriced` is on; an owner can set a different cap for one member
+ * (`PUT /ai/credits/member-caps/:userId`). Top-ups never lift it.
  */
+
+export const MEMBER_CAP_KEY = "ai.credits.memberCap";
+
+export const memberCapError = (v: unknown): string | null =>
+  Number.isInteger(v) && Number(v) >= 0 && Number(v) <= MAX_AI_MEMBER_CAP
+    ? null
+    : `Choose a whole number from 0 to ${MAX_AI_MEMBER_CAP}`;
 
 const EDIT = { tenant: "settings.tenant.edit" } as const;
 
-export const AI_PROVIDER_IDS = ["bedrock", "anthropic"] as const;
+/** "default" follows the platform's `ai.provider.default` (provider-policy.ts PROVIDER_CHOICES). */
+export const AI_PROVIDER_IDS = ["default", "anthropic", "bedrock"] as const;
 
 /** The cap as the console and API see it: null = no cap (stored as -1). */
 export const capFromSetting = (v: unknown): number | null =>
@@ -59,7 +73,7 @@ export default defineSettings("ai", {
   },
   "ai.provider": {
     type: "enum",
-    default: "bedrock",
+    default: "default",
     scopes: ["tenant"],
     permission: EDIT,
     sensitivity: "public",
@@ -90,6 +104,24 @@ export default defineSettings("ai", {
     group: "engine",
     order: 3,
     ui: { customPage: "ai", min: -1, max: 1_000_000 },
+    surfaces: ["console"],
+  },
+  [MEMBER_CAP_KEY]: {
+    type: "integer",
+    default: DEFAULT_AI_MEMBER_CAP,
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    validate: memberCapError,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.ai.credits.memberCap",
+      description: "setting.ai.credits.memberCap.description",
+    },
+    keywords: ["ai", "credits", "cap", "limit", "member"],
+    page: "billing",
+    group: "credits",
+    order: 4,
+    ui: { control: "number", min: 0, max: MAX_AI_MEMBER_CAP, unit: "setting.unit.credits" },
     surfaces: ["console"],
   },
 });

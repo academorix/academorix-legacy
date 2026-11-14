@@ -55,9 +55,21 @@ async function openSignIn(page: Page) {
   if (await necessary.isVisible().catch(() => false)) await necessary.click();
 }
 
+/**
+ * Type the email: a fill that lands while the page is still settling (the consent banner, the
+ * academy's branding) can be dropped, so fill until the field holds it.
+ */
+async function typeEmail(page: Page, email: string) {
+  const field = page.getByLabel("Work email");
+  await expect(async () => {
+    await field.fill(email);
+    await expect(field).toHaveValue(email, { timeout: 1_000 });
+  }).toPass();
+}
+
 async function passwordSignIn(page: Page, email: string) {
   await openSignIn(page);
-  await page.getByLabel("Work email").fill(email);
+  await typeEmail(page, email);
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Password", { exact: true }).fill(password());
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -65,8 +77,18 @@ async function passwordSignIn(page: Page, email: string) {
 
 const origin = (page: Page) => ({ origin: new URL(page.url()).origin });
 
+/**
+ * Signed in: the front desk's own dashboard (role dashboards since b02a4b64b title it "Front desk
+ * today" rather than "Overview"). Every flow here signs in as the front desk.
+ */
+const deskDashboard = (page: Page) =>
+  page.getByRole("heading", { name: "Front desk today", level: 1 });
+
 test.describe("console authentication flows (real API)", () => {
   test.use({ persona: null });
+  // The passkey and two-step tests both change the front desk's account: run this group's tests
+  // one after another (a password sign-in during the other's enrolment sees its challenge).
+  test.describe.configure({ mode: "default" });
 
   test("an unknown email is answered exactly like a known one", async ({ page, request }) => {
     const ask = async (api: APIRequestContext, email: string) => {
@@ -83,7 +105,7 @@ test.describe("console authentication flows (real API)", () => {
     // And on screen: both land on the same method step, with the same controls.
     const methodStep = async (email: string) => {
       await openSignIn(page);
-      await page.getByLabel("Work email").fill(email);
+      await typeEmail(page, email);
       await page.getByRole("button", { name: "Continue" }).click();
       await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
       return page.getByRole("button").allInnerTexts();
@@ -100,6 +122,8 @@ test.describe("console authentication flows (real API)", () => {
   }) => {
     test.skip(browserName !== "chromium", "the CDP virtual authenticator is Chromium-only");
     test.skip(!hasDemoPassword(), NEEDS_PASSWORD);
+    // Two sign-ins, a sign-out and four console loads: more than the default minute when busy.
+    test.slow();
     const cdp = await context.newCDPSession(page);
     await cdp.send("WebAuthn.enable");
     await cdp.send("WebAuthn.addVirtualAuthenticator", {
@@ -114,27 +138,38 @@ test.describe("console authentication flows (real API)", () => {
     });
 
     await passwordSignIn(page, personas.frontDesk.email);
-    // The one-time offer (it does not show when this account already has a passkey).
-    const offer = page.getByTestId("passkey-offer");
-    await expect(offer).toBeVisible();
-    await offer.getByRole("button", { name: "Create a passkey" }).click();
-    await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
+    try {
+      // The one-time offer (it does not show when this account already has a passkey).
+      const offer = page.getByTestId("passkey-offer");
+      await expect(offer).toBeVisible();
+      await offer.getByRole("button", { name: "Create a passkey" }).click();
+      await expect(deskDashboard(page)).toBeVisible();
 
-    // Sign out, then sign in with the passkey from the email step.
-    await page.request.post(`${API_URL}/auth/sign-out`, { headers: origin(page), data: {} });
-    await openSignIn(page);
-    await page.getByRole("button", { name: "Use a passkey" }).click();
-    await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
-
-    // Undo: remove the passkey this test created.
-    const list = await page.request.get(`${API_URL}/auth/passkey/list-user-passkeys`, {
-      headers: origin(page),
-    });
-    for (const pk of (await list.json()) as { id: string }[])
-      await page.request.post(`${API_URL}/auth/passkey/delete-passkey`, {
-        headers: origin(page),
-        data: { id: pk.id },
-      });
+      // Sign out, then sign in with the passkey from the email step.
+      await page.request.post(`${API_URL}/auth/sign-out`, { headers: origin(page), data: {} });
+      await openSignIn(page);
+      await page.getByRole("button", { name: "Use a passkey" }).click();
+      await expect(deskDashboard(page)).toBeVisible();
+    } finally {
+      // Undo, also after a failure (a passkey left behind would hide the offer next run): with
+      // no session (the passkey sign-in failed), sign in through the API with the password first.
+      const passkeys = () =>
+        page.request.get(`${API_URL}/auth/passkey/list-user-passkeys`, { headers: origin(page) });
+      let list = await passkeys();
+      if (!list.ok()) {
+        await page.request.post(`${API_URL}/auth/sign-in/email`, {
+          headers: origin(page),
+          data: { email: personas.frontDesk.email, password: password() },
+        });
+        list = await passkeys();
+      }
+      if (list.ok())
+        for (const pk of (await list.json()) as { id: string }[])
+          await page.request.post(`${API_URL}/auth/passkey/delete-passkey`, {
+            headers: origin(page),
+            data: { id: pk.id },
+          });
+    }
   });
 
   test("magic link: emailed, opened from Mailpit, signs the browser in", async ({ page }) => {
@@ -142,7 +177,7 @@ test.describe("console authentication flows (real API)", () => {
     const email = personas.frontDesk.email;
     const since = Date.now();
     await openSignIn(page);
-    await page.getByLabel("Work email").fill(email);
+    await typeEmail(page, email);
     await page.getByRole("button", { name: "Continue" }).click();
     await page.getByRole("button", { name: "Email me a link" }).click();
     await expect(page.getByTestId("magic-sent")).toContainText(email);
@@ -166,17 +201,18 @@ test.describe("console authentication flows (real API)", () => {
     }).toPass({ timeout: 30_000 });
 
     await page.goto(link.replace(/&amp;/g, "&"));
-    await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
+    await expect(deskDashboard(page)).toBeVisible();
   });
 
   test("two-step verification: the challenge accepts a TOTP, and not a wrong code", async ({
     page,
   }) => {
     test.skip(!hasDemoPassword(), NEEDS_PASSWORD);
+    test.slow(); // two password sign-ins and a challenge
     const email = personas.frontDesk.email;
     // Enrol TOTP on a throwaway session, as the account's own settings page would.
     await passwordSignIn(page, email);
-    await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
+    await expect(deskDashboard(page)).toBeVisible();
     const headers = origin(page);
     const enable = await page.request.post(`${API_URL}/auth/two-factor/enable`, {
       headers,
@@ -205,15 +241,33 @@ test.describe("console authentication flows (real API)", () => {
       await expect(challenge.getByRole("alert")).toBeVisible();
       await expect(challenge).toBeVisible();
 
-      // The right code (typed, which submits on the sixth digit).
-      await code.fill(totp(secret));
-      await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
+      // The right code, typed key by key: the field submits on the sixth digit (a bulk fill over
+      // the wrong code does not count as completing it again).
+      await code.clear();
+      await code.pressSequentially(totp(secret));
+      await expect(deskDashboard(page)).toBeVisible();
     } finally {
-      // Undo: remove the second factor so the seed account signs in plainly again.
-      await page.request.post(`${API_URL}/auth/two-factor/disable`, {
-        headers: origin(page),
-        data: { password: password() },
-      });
+      // Undo: remove the second factor so the seed account signs in plainly again — also when
+      // the test stopped between sign-out and the challenge (no session): sign in through the
+      // API with the code first. A factor left behind blocks every later front-desk sign-in.
+      const disable = () =>
+        page.request.post(`${API_URL}/auth/two-factor/disable`, {
+          headers: origin(page),
+          data: { password: password() },
+        });
+      let off = await disable();
+      if (!off.ok()) {
+        await page.request.post(`${API_URL}/auth/sign-in/email`, {
+          headers: origin(page),
+          data: { email, password: password() },
+        });
+        await page.request.post(`${API_URL}/auth/two-factor/verify-totp`, {
+          headers: origin(page),
+          data: { code: totp(secret) },
+        });
+        off = await disable();
+      }
+      expect(off.ok(), `two-factor disable answered ${off.status()}`).toBe(true);
     }
   });
 });

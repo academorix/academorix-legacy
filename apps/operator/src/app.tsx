@@ -17,6 +17,8 @@ import { NAV_ITEMS } from "./lib/nav";
 import { SESSION_KEY } from "./lib/session";
 import { onOperatorSessionRefused } from "./lib/step-up";
 import { AccessScreen } from "./screens/access";
+import { AiFeedbackScreen } from "./screens/ai-feedback";
+import { AiSpendScreen } from "./screens/ai-spend";
 import { AnnouncementsScreen } from "./screens/announcements";
 import { DashboardScreen } from "./screens/dashboard";
 import { FlagsScreen } from "./screens/flags";
@@ -70,6 +72,8 @@ const SCREENS: Record<string, ReactNode> = {
   verification: <VerificationScreen />,
   operators: <OperatorsScreen />,
   history: <HistoryScreen />,
+  aiSpend: <AiSpendScreen />,
+  aiFeedback: <AiFeedbackScreen />,
 };
 
 const router = createBrowserRouter([

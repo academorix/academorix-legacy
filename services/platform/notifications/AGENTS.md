@@ -11,6 +11,23 @@
 - Public webhooks verify a signature before reading anything (Svix for Resend, X-Hub-Signature-256
   for Meta, per-provider for SMS); a missing secret answers 503 and logs an error.
 
+- The managed SMS / WhatsApp monthly allowance (`quota.ts`) never meters or blocks the owner's
+  never-metered list (the domain's `isBillingExemptNotice`: every safeguarding kind, the incident
+  reports, and the family's attendance / check-in notices `attendance.session_update`,
+  `checked_in`, `marked_absent`, `marked_late`): they go out over the limit and don't count toward
+  it; the console's usage figure reports them apart (`notCounted`). Their SMS / WhatsApp words are
+  Academorix's fixed wording (`fixedTextWording`): an academy override is refused on save and
+  ignored when sending, so nothing rides on them free of the allowance. It is billing only: quiet
+  hours, digests, mutes and opt-in are unchanged (an attendance text still needs the opt-in). The
+  check is made on SMS; WhatsApp never carries the child-safety kinds today (`TEXT_POLICY`), so
+  there the check is a backstop, while opted-in attendance texts do go by WhatsApp and are exempt
+  there too. A digest is metered unless every notice in it is on the list (`quota-safety.test.ts`).
+
+- Match Day alerts (`match-notices.ts`) follow competition's `match-events` (ids only); who gets
+  what is the pure `matchIntents` in `@academorix/domain`. Goal / full-time alerts need
+  `match.goalPush` and the member's "Live match alerts"; injury notices `match.live`. Only the
+  scorer's own guardians get a child's name.
+
 ## PII
 
 | Data                               | Table                          | Class                | Notes                                                                |
@@ -18,6 +35,7 @@
 | Expo push tokens                   | `push_devices.token`           | pii (device address) | revoked on DeviceNotRegistered                                       |
 | Browser push subscriptions (endpoint + keys) | `push_devices.token` (`webpush:…`, platform `web`) | pii (device address) | revoked on 404 / 410 and on console sign-out; endpoint limited to known push services |
 | Notification titles / bodies       | `notifications`                | internal             | ids and amounts in `data`; no card data                              |
+| "Let AI draft this" hint (`ai.hints`, off) | `notifications.ai` (kind, capability, public record id) | internal | attached at delivery only when `assistant.aiHintAllowed` says yes (flag, academy AI on, the recipient's grants, the child's AI consent; never safeguarding / medical / emergency); shown in the inbox only while the flag is on and the reader keeps "Suggest AI on tasks"; never in push, email, SMS or WhatsApp (`ai-hints.test.ts`) |
 | Preferences, quiet hours, timezone | `preferences`                  | internal             | per user                                                             |
 | Guardian ↔ athlete links           | `guardian_links`               | internal             | read model of people.guardian-linked                                 |
 | Announcement recipients            | `announcements.recipient_ids`  | internal             | user uuids resolved at send time                                     |
@@ -29,6 +47,8 @@
 | SMS numbers                        | `deliveries.to_hash`           | internal             | SHA-256 only; numbers read from people per send, never stored        |
 | BYO provider credentials           | settings `secret_values` (`notifications.providers.sms.<provider>.credentials`); former `provider_credentials` rows moved on first use | secret | sealed by settings under the academy data key; read only by this module (`settings.moduleSecret`); write-only, never returned or logged |
 | Suppressed email addresses         | `email_suppressions.to_hash`   | internal             | SHA-256 only (Resend hard bounce / complaint), per academy           |
+| Match alerts (Match Day, `match-notices.ts`) | `notifications`        | internal             | goal / full time to opted-in families with no child's name; the one named push (first name) to the scorer's own guardians; injury flags to medical staff + the child's guardians, no name or detail, never broadcast |
+| "Live match alerts" choice         | settings `notifications.match.liveAlerts` (user scope) | internal | the member's own opt-in; off by default                       |
 | WhatsApp numbers                   | `whatsapp_contacts.to_hash`, `deliveries.to_hash` | internal | SHA-256 only; window + STOP state; numbers read from people per send |
 | SMS STOP state (FOLLOWUP-G)        | `sms_contacts.to_hash`, `opted_out_at` | internal | SHA-256 only; a STOP stops every SMS from that academy to the number (transactional too) until START |
 | Family invite texts (NS11)         | `notifications` / `deliveries` (kind `announcements.family_invite`), `short_links` | internal | data: invite id, secure short link (its target holds the invite token: the credential), expiry; never in the inbox; kind-only words, never a child's name |

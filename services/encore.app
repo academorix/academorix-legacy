@@ -22,7 +22,16 @@
       "https://*.academorix.app",
       "https://*.academorix.com",
       "https://*.console.academorix.com",
-      "https://*.staging.console.academorix.com"
+      "https://*.staging.console.academorix.com",
+      "https://academorix.online",
+      "https://www.academorix.online",
+      "https://app.academorix.online",
+      "https://auth.academorix.online",
+      "https://console.academorix.online",
+      "https://ops.academorix.online",
+      "https://help.academorix.online",
+      "https://elite.academorix.online",
+      "https://ace.academorix.online"
     ]
   }
 }

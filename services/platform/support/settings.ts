@@ -5,12 +5,20 @@ import { defineSettings } from "@academorix/settings";
  * primitive; the Settings Service and `pnpm settings:gen` import it). Read at runtime through
  * `./settings-read.ts` (the Effective Values for the caller's academy).
  *
- *   support.chat.enabled     the academy turns the Intercom Messenger on for its staff (off by default)
- *   support.chat.mobile      operator flag for the mobile Messenger (guardian consent, spec 046 6.10)
+ *   support.chat.provider    which support chat the apps load: none | intercom | chatwoot (operator,
+ *                            default none: no chat anywhere until an operator picks one)
+ *   support.chat.enabled     the academy turns the support chat on for its staff AND its families
+ *                            (off by default; families also need support.chat.mobile + consent)
+ *   support.chat.mobile      operator switch for the mobile chat (guardian consent, spec 046 6.10).
+ *                            The ONLY copy: the app follows `GET /support/chat/identity`, and the
+ *                            flag catalogue has no key of this name
  *   support.chat.consent     the guardian's own consent to the mobile Messenger (user scope; its
  *                            history is the consent record: who + when)
  *   support.intercom.appId   the Messenger's public app id (Intercom › Settings › Installation)
  *   support.intercom.region  the Intercom data region (owner decision 2026-10-04: EU)
+ *   support.chatwoot.baseUrl the self-hosted Chatwoot (UAE), e.g. https://support.academorix.com
+ *   support.chatwoot.websiteToken  the Chatwoot website inbox's public token (like Intercom's app id;
+ *                            the inbox's identity HMAC token is the secret ChatwootIdentityValidationToken)
  *   support.helpCentre.url   where help articles live
  *   support.mailbox          where support tickets are e-mailed
  *   support.operator.sessionMaxAgeHours   how long an operator session keeps operator authority
@@ -32,8 +40,42 @@ const within = (v: unknown, b: { min: number; max: number }) =>
 
 const URL_RE = /^https:\/\/[^\s/$.?#].[^\s]*$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/**
+ * The pinned Chatwoot origins only (production, or a `support` host under the staging domain
+ * academorix.online): the console loads a script from it and the app hands it the member's
+ * identity, so an operator can never point it at another host. Same rule as
+ * `CHATWOOT_ORIGIN_PATTERN` in @academorix/api (policy.test.ts checks they agree).
+ */
+const CHATWOOT_URL_RE =
+  /^https:\/\/(?:support\.academorix\.com|support(?:\.[a-z0-9-]+)?\.academorix\.online)\/?$/;
+/** Chatwoot website tokens are short alphanumeric strings (the inbox's public id). */
+const CHATWOOT_TOKEN_RE = /^[A-Za-z0-9_-]{8,64}$/;
 
 export default defineSettings("support", {
+  "support.chat.provider": {
+    type: "enum",
+    default: "none",
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.support.chat.provider",
+      description: "setting.support.chat.provider.description",
+    },
+    keywords: ["chatwoot", "intercom", "chat", "provider"],
+    page: "support",
+    group: "chat",
+    order: 0,
+    ui: {
+      options: [
+        { id: "none", i18n: "setting.option.chatProvider.none" },
+        { id: "intercom", i18n: "setting.option.chatProvider.intercom" },
+        { id: "chatwoot", i18n: "setting.option.chatProvider.chatwoot" },
+      ],
+    },
+    surfaces: ["console"],
+  },
   "support.chat.enabled": {
     type: "boolean",
     default: false,
@@ -118,6 +160,46 @@ export default defineSettings("support", {
         { id: "au", i18n: "setting.option.intercomRegion.au" },
       ],
     },
+    surfaces: ["console"],
+  },
+  "support.chatwoot.baseUrl": {
+    type: "string",
+    default: "",
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      v === "" || CHATWOOT_URL_RE.test(String(v))
+        ? null
+        : "must be https://support.academorix.com (or a support host under academorix.online)",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.support.chatwoot.baseUrl",
+      description: "setting.support.chatwoot.baseUrl.description",
+    },
+    keywords: ["chatwoot", "chat", "address"],
+    page: "support",
+    group: "chat",
+    order: 6,
+    surfaces: ["console"],
+  },
+  "support.chatwoot.websiteToken": {
+    type: "string",
+    default: "",
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      v === "" || CHATWOOT_TOKEN_RE.test(String(v)) ? null : "not a Chatwoot website token",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.support.chatwoot.websiteToken",
+      description: "setting.support.chatwoot.websiteToken.description",
+    },
+    keywords: ["chatwoot", "chat", "website token", "inbox"],
+    page: "support",
+    group: "chat",
+    order: 7,
     surfaces: ["console"],
   },
   "support.helpCentre.url": {

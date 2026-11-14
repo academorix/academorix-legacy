@@ -61,10 +61,21 @@ const LOCAL_ORIGINS = [
 
 /** Origins allowed to use the cookie session and to be a callbackURL (console, workspace hosts). */
 export function authTrustedOrigins(): string[] {
+  return trustedOriginsFor(envConfig().trustedOrigins, isLocal());
+}
+
+/**
+ * The trusted origins of an environment (pure): the static list, that environment's own hosts
+ * (env-config `trustedOrigins`: `*.academorix.online` on staging-aws, the exact workers.dev
+ * consoles on dev and in a preview; never another environment's), the app scheme, and the local
+ * dev servers on a local run only.
+ */
+export function trustedOriginsFor(own: readonly string[], local: boolean): string[] {
   return [
     ...ACADEMORIX_AUTH_SERVER.trustedOrigins,
+    ...own,
     APP_SCHEME_ORIGIN,
-    ...(isLocal() ? LOCAL_ORIGINS : []),
+    ...(local ? LOCAL_ORIGINS : []),
   ];
 }
 
@@ -125,15 +136,12 @@ export function resetPageURL(): string {
 }
 
 /**
- * The ops console's origin (ADR 0014: `ops.` host, own operator session), per environment. The
- * only origin besides the sign-in host a reset link may open on; everything else gets the
- * sign-in host's page.
+ * The ops console's origin (ADR 0014: `ops.` host, own operator session), per environment
+ * (env-config `opsUrl`; "" in a preview, which has no ops console). The only origin besides the
+ * sign-in host a reset link may open on; everything else gets the sign-in host's page.
  */
 export function opsOrigin(): string {
-  const name = envConfig().name;
-  if (name === "production") return "https://ops.academorix.com";
-  if (name === "staging") return "https://staging.ops.academorix.com";
-  return "http://localhost:3300";
+  return envConfig().opsUrl;
 }
 
 /**

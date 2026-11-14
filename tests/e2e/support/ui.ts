@@ -48,7 +48,8 @@ const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * "Field: Value" under "Active filters". Desktop widths; phones put the filters in a sheet.
  */
 export async function setFilter(page: Page, field: string, value: string | RegExp) {
-  const fields = page.getByRole("menu", { name: "Filter", exact: true });
+  // The menu is named by its trigger, which also shows the "F" shortcut ("Filter F").
+  const fields = page.getByRole("menu", { name: /^Filter(\s+F)?$/ });
   if (!(await fields.isVisible().catch(() => false)))
     await page
       .getByRole("button", { name: /^Filter\b/ })

@@ -949,6 +949,20 @@ parts, footers, marketing pages, widgets or boards.
 - **Checked automatically where it can be:** the lint that already checks cursors and pressables also
   refuses a clickable non-control and a pressable without hover and focus styles.
 
+**Overlays: every drawer, dialog and sheet dims the page (owner, 14 Nov).** One behaviour on every surface
+(console, Ops, Oversight / Command Centre, website, academy sites, desktop, mobile):
+
+| Overlay | Behind it | Closes with | Notes |
+| --- | --- | --- | --- |
+| Route drawer (create, edit, a record: 560 / 760 / 1040 / full) | the scrim: the page dims (the backdrop glass of the "three places", `color-mix` of the page colour at 55 % plus a 6 px blur; solid under reduced transparency) and goes inert | Escape, the close button, a click on the scrim (a dirty form asks first, inside the drawer) | focus moves into the drawer and returns to what opened it; the address changes |
+| Stacked drawer | one scrim only; the drawer underneath steps back (slightly narrower and dimmed) | as above, one level at a time | never more than two visible levels |
+| Dialog, confirm, focus modal, search | the scrim | Escape, Cancel, the scrim (not for a destructive confirm in progress) | centred; focus trapped |
+| Phone sheet (bottom sheet, form sheet) | the platform's dim | swipe down, the close button | native presentation on mobile |
+| Side panels that work WITH the page (the Assistant, the live preview beside a drawer, the rail's flyout) | no scrim; they push the content or sit beside it | their own close | not modal; the page stays usable |
+
+A drawer that opens over the page without the scrim is a review BLOCK: the person must always see that
+the page behind is not where they are working.
+
 **Where a notice may appear.** One notice per level. If two compete, the more severe stays and the other
 goes to Activity. All of them are `Notice`.
 
@@ -1000,7 +1014,7 @@ rest as a count ("+4"), with every name in the accessible label.
 
 1. the sticky top bar;
 2. the floating bulk action bar;
-3. the backdrop behind search and dialogs.
+3. the backdrop behind search and every overlay (dialogs, drawers, focus modals; see "Overlays").
 
 Nothing else is translucent or blurred: no card, no drawer, no page header, no menu. The effect is set once
 in the shared shell parts. Under reduced transparency, more contrast, or no `backdrop-filter` support, all

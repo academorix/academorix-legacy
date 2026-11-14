@@ -863,6 +863,19 @@ part or the shared wrapper.
 | Page head and content | 16 |
 | Card padding | 16 or 20 |
 | Card and card | 12 or 16 |
+| Two stacked items in a menu, dropdown, select, listbox, command palette or sidebar (and its sub-items) | 4 |
+| Edge of such a panel and its first or last item | 6 |
+
+**Stacked items never touch.** In any vertical list of pressable items (dropdown and context menus, the
+language and branch switchers, select and combobox options, command palette results, the rail and its
+sub-menus, settings navigation, vertical tabs) each item keeps a 4 px gap to the next and the panel keeps
+6 px of padding round its items, so two highlighted states (the selected item and the one under the pointer
+or keyboard focus) always read as two separate shapes with their own rounded corners. The rule holds at
+every density, on phone and desktop, in light and dark and right to left; native menus that the platform
+draws (iOS and Android action sheets, context menus) are left as the platform draws them. Selected and
+hovered never look the same: the selected item carries its mark (a check or the accent tint) and the
+hovered one only the lighter surface. Put the gap on the list (`gap-1`, `p-1.5`), never as a margin on the
+items.
 
 - A button label never wraps and never truncates. Give the button its width or stack the buttons.
 - At the comfortable density a control is at least 32 px tall (small 28), a table row 44, a list row 40.

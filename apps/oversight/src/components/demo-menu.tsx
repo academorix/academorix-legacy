@@ -128,16 +128,12 @@ export function DemoMenu() {
               id="reset"
               textValue={t("oversight.demo.reset")}
               onAction={() =>
-                demo.reset.mutate(
-                  {},
-                  {
-                    onSuccess: () => {
-                      notify.success(t("oversight.demo.resetDone"));
-                      navigate("/");
-                    },
-                    onError: failed,
-                  },
-                )
+                // The reset signs the sample official out, which takes this menu off the page:
+                // the promise still settles, where a callback on `mutate` would be dropped.
+                void demo.reset.mutateAsync({}).then(() => {
+                  notify.success(t("oversight.demo.resetDone"));
+                  void navigate("/");
+                }, failed)
               }
             >
               <ArrowRotateLeft aria-hidden className="size-4 rtl:-scale-x-100" />

@@ -30,7 +30,8 @@ import { currentMode, rememberMode, savedMode, type Mode } from "./theme";
  * and a heading typeface. The same theme engine as an academy's (@academorix/theming) turns the
  * colour into tokens, with its contrast gate, for light and dark. Status colours, privacy marks,
  * the focus ring and data colours are not part of a brand and stay Academorix's: the engine never
- * moves a status colour, and the focus ring it derives from the brand is taken off again below.
+ * moves a status colour, and what it derives from the brand beyond the brand's own tokens (the
+ * tint of surfaces and lines, the focus ring) is taken off again below.
  */
 
 const DEFS: ThemeDefinitions = {
@@ -50,6 +51,9 @@ const HEADING_STACK: Record<AuthorityBrand["headingFont"], string> = {
   geist: `"Geist", "Changa", ${ACADEMORIX_FONT_BASELINE.sans}`,
   barlow: `"Barlow", "Tajawal", ${ACADEMORIX_FONT_BASELINE.sans}`,
 };
+
+/** The only tokens a brand may set (board CcBrandSystem, layer 3). */
+const BRAND_TOKENS = /^--(accent|academy-accent|link|mark|keyline)(-|$)/;
 
 interface BrandContextValue {
   mode: Mode;
@@ -85,12 +89,16 @@ export function BrandProvider({
       animate: !first.current,
       reducedMotion: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
     });
-    // The engine keeps the body face; only the heading face is the authority's.
+    // Put back last (board CcBrandSystem). A brand reaches the accent and its on-colour, links,
+    // the active page's mark and the heading face, and nothing else: surfaces, text, lines, the
+    // body face and the focus ring stay Academorix's in every authority, so the engine's tint of
+    // them is taken off again and the stylesheet's own values show.
     const root = document.documentElement;
-    root.style.removeProperty("--font-sans");
-    // Put back last (board CcBrandSystem): the focus ring never follows a brand, so keyboard
-    // users find their place in every authority's Oversight. The stylesheet's own value shows.
-    root.style.removeProperty("--focus");
+    // A copy first: the declaration is live, and removing while walking it skips names.
+    const set = Array.from(root.style);
+    for (const name of set) {
+      if (name.startsWith("--") && !BRAND_TOKENS.test(name)) root.style.removeProperty(name);
+    }
     root.style.setProperty("--font-display", HEADING_STACK[brand!.headingFont]);
     root.dataset.heading = brand!.headingFont;
     first.current = false;

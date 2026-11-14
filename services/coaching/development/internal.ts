@@ -136,20 +136,24 @@ export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync):
   await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [`dev_athlete:${x.id}`]);
   const row = await em.findOne(DevAthleteRow, { id: x.id as never });
   if (row && row.sourceSeq != null) {
-    // A versioned snapshot was applied: unversioned messages are older facts by definition.
-    if (x.seq === undefined) return false;
-    if (x.seq < row.sourceSeq) return false;
-    if (x.seq === row.sourceSeq) {
-      // Same version: a redelivery. Fail closed all the same: a withdrawal always lands.
+    if (x.seq !== undefined && x.seq > row.sourceSeq) {
+      // Strictly newer: applied below.
+    } else if (x.seq !== undefined && x.seq < row.sourceSeq) {
+      return false;
+    } else {
+      // Same version (a redelivery) or no version (an older people instance during a rolling
+      // deploy): never a grant, but a withdrawal always lands (fail closed).
       if (x.photoConsent !== false || !row.photoConsent) return false;
       row.photoConsent = false;
+      row.purgeOwed = true;
       row.updatedAt = new Date();
       await em.flush();
       return true;
     }
   }
   // X15: an older message arriving last must not undo a newer one (it once wiped selfUserId).
-  else if (row && isStaleAthleteFact(row.factsAt, x.at)) return false;
+  // A versioned message is ordered by its seq alone; the wall clock may not veto it.
+  else if (row && x.seq === undefined && isStaleAthleteFact(row.factsAt, x.at)) return false;
   if (row) {
     if (x.seq !== undefined) row.sourceSeq = x.seq;
     if (x.at) row.factsAt = x.at;
@@ -161,6 +165,7 @@ export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync):
     });
     if (x.gender) row.gender = x.gender;
     if (x.photoConsent !== undefined) row.photoConsent = x.photoConsent;
+    if (x.photoConsent === false) row.purgeOwed = true;
     if (x.selfUserId !== undefined) row.selfUserId = (x.selfUserId ?? null) as never;
     if (x.status) row.status = x.status;
   } else

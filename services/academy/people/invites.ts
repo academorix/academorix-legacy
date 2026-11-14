@@ -29,6 +29,8 @@ import {
   resolveGuardian,
   saveGuardian,
   publishAthleteUpdated,
+  lockAthletesInOrder,
+  retryOnDeadlock,
 } from "./core";
 import {
   AthleteRow,
@@ -725,39 +727,44 @@ export const declineFamilyInvite = api(
           const orm = await getOrm();
           const bound: AuthData & { tenantID: string } = { ...a, tenantID: tenantId };
           const now = new Date();
-          const r = await withTenant(orm, bound, async (em) => {
-            const inv = await em.findOne(FamilyInviteRow, { id: req.id as never });
-            if (!inv || inv.guardianUserId !== a.userID)
-              throw coded.notFound("people_invite_not_found", "invite not found");
-            if (inv.status === "accepted" || inv.status === "revoked")
-              throw coded.notFound("people_invite_not_found", "invite not found");
-            inv.status = "revoked";
-            inv.revokedAt = now;
-            inv.updatedAt = now;
-            const athleteIds = inv.athleteIds.map((u) => toPublicId("athlete", u) as string);
-            let scopePath = "";
-            const unlinked: string[] = [];
-            for (const athleteId of athleteIds) {
-              const links = await em.find(GuardianLinkRow, { athleteId: athleteId as never });
-              const mine = links.find((l) => l.userId === a.userID && l.status === "pending_claim");
-              if (!mine) continue;
-              unlinked.push(athleteId);
-              em.remove(mine);
-              renumber(links.filter((l) => l !== mine));
-              const x = await em.findOne(
-                AthleteRow,
-                { id: athleteId as never },
-                { filters: { scope: false } },
-              );
-              scopePath ||= x?.scopePath ?? "";
-            }
-            await em.nativeDelete(FamilyInviteInboxRow, { inviteId: inv.id });
-            await em.flush();
-            // No child left here: the contact record held an address that isn't theirs.
-            if ((await em.count(GuardianLinkRow, { userId: a.userID as never })) === 0)
-              await em.nativeDelete(GuardianRow, { userId: a.userID as never });
-            return { inv, scopePath, unlinked };
-          });
+          const r = await retryOnDeadlock(() =>
+            withTenant(orm, bound, async (em) => {
+              const inv = await em.findOne(FamilyInviteRow, { id: req.id as never });
+              if (!inv || inv.guardianUserId !== a.userID)
+                throw coded.notFound("people_invite_not_found", "invite not found");
+              if (inv.status === "accepted" || inv.status === "revoked")
+                throw coded.notFound("people_invite_not_found", "invite not found");
+              inv.status = "revoked";
+              inv.revokedAt = now;
+              inv.updatedAt = now;
+              const athleteIds = inv.athleteIds.map((u) => toPublicId("athlete", u) as string);
+              await lockAthletesInOrder(em, athleteIds);
+              let scopePath = "";
+              const unlinked: string[] = [];
+              for (const athleteId of athleteIds) {
+                const links = await em.find(GuardianLinkRow, { athleteId: athleteId as never });
+                const mine = links.find(
+                  (l) => l.userId === a.userID && l.status === "pending_claim",
+                );
+                if (!mine) continue;
+                unlinked.push(athleteId);
+                em.remove(mine);
+                renumber(links.filter((l) => l !== mine));
+                const x = await em.findOne(
+                  AthleteRow,
+                  { id: athleteId as never },
+                  { filters: { scope: false } },
+                );
+                scopePath ||= x?.scopePath ?? "";
+              }
+              await em.nativeDelete(FamilyInviteInboxRow, { inviteId: inv.id });
+              await em.flush();
+              // No child left here: the contact record held an address that isn't theirs.
+              if ((await em.count(GuardianLinkRow, { userId: a.userID as never })) === 0)
+                await em.nativeDelete(GuardianRow, { userId: a.userID as never });
+              return { inv, scopePath, unlinked };
+            }),
+          );
           // A removed link changes the athlete's snapshot (photo consent): publish after commit.
           for (const athleteId of r.unlinked) await publishAthleteUpdated(tenantId, athleteId);
           await recordAudit(bound, tenantId, {
@@ -1188,9 +1195,9 @@ export const changeFamilyInviteEmail = api(
           });
           for (const x of before.athletes) {
             await inviteGuardians(a.tenantID, x.id, { userId: a.userID, name: a.displayName }, a);
-            await afterGuardianLinked(a.tenantID, x.id, next.userId, "linked");
             // The link moved to another address: the snapshot (photo consent) may differ.
             await publishAthleteUpdated(a.tenantID, x.id);
+            await afterGuardianLinked(a.tenantID, x.id, next.userId, "linked");
           }
           await recordAudit(a, a.tenantID, {
             action: "family_invite.email_changed",
@@ -1328,13 +1335,13 @@ async function setLinkStatus(
         await em.flush();
         return athlete;
       });
+      await publishAthleteUpdated(a.tenantID, athlete.id);
       await afterGuardianLinked(
         a.tenantID,
         athlete.id,
         req.userId,
         to === "active" ? "linked" : "unlinked",
       );
-      await publishAthleteUpdated(a.tenantID, athlete.id);
       await recordAudit(a, a.tenantID, {
         action: to === "active" ? "guardian_link.reactivated" : "guardian_link.suspended",
         scopePath: athlete.scopePath,

@@ -10,7 +10,8 @@ import {
   type Relationship,
   type SquadRole,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { DeadlockException } from "@mikro-orm/core";
+import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { identity, tenancy } from "~encore/clients";
@@ -588,6 +589,72 @@ export async function publishAthleteUpdated(tenantId: string, athleteId: string)
     status: x.status,
     sourceSeq,
     occurredAt: new Date().toISOString(),
+  });
+  // Only after Pub/Sub accepted it: until then `facts_seq > facts_published_seq` stays true and
+  // the sweep republishes. Moving the published seq alone doesn't raise the facts seq (trigger).
+  await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute(
+      `UPDATE athletes SET facts_published_seq = ? WHERE id = ? AND facts_published_seq < ?`,
+      [sourceSeq, fromPublicId("athlete", x.id), sourceSeq],
+    ),
+  );
+}
+
+/**
+ * Take the athlete rows' locks in one global order (uuid ascending) before writing their guardian
+ * links: a link write locks its athlete row (the facts_seq trigger), so a writer touching several
+ * athletes (decline of a multi-child invite) and the bulk scope rebase would otherwise deadlock.
+ */
+export async function lockAthletesInOrder(
+  em: EntityManager,
+  athleteIds: readonly string[],
+): Promise<void> {
+  if (athleteIds.length === 0) return;
+  await em.execute(
+    `SELECT id FROM athletes WHERE id IN (${athleteIds.map(() => "?::uuid").join(", ")}) ORDER BY id FOR UPDATE`,
+    athleteIds.map((id) => fromPublicId("athlete", id)),
+  );
+}
+
+/** Run a write once more when Postgres picked it as a deadlock victim (SQLSTATE 40P01). */
+export async function retryOnDeadlock<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    if (e instanceof DeadlockException) return fn();
+    throw e;
+  }
+}
+
+/** Tenants with athletes whose snapshot is owed (global table of tenant ids; oldest first). */
+export async function tenantsOwingFacts(limit: number): Promise<string[]> {
+  const rows = await withGlobal(await getOrm(), (em) =>
+    em.execute<{ tenant_id: string }[]>(
+      `SELECT tenant_id FROM facts_owed_tenants ORDER BY since LIMIT ?`,
+      [limit],
+    ),
+  );
+  return rows.map((r) => toPublicId("tenant", r.tenant_id));
+}
+
+/**
+ * Athletes of one tenant whose snapshot is owed (a committed change nobody published yet: a
+ * crash or a failing step between commit and publish, a half-done scope rebase). When none is
+ * left the tenant leaves the global list.
+ */
+export async function athletesOwingFacts(tenantId: string, limit: number): Promise<string[]> {
+  return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const rows = await em.execute<{ id: string }[]>(
+      `SELECT id FROM athletes WHERE facts_seq > facts_published_seq ORDER BY updated_at LIMIT ?`,
+      [limit],
+    );
+    if (rows.length === 0)
+      await em.execute(
+        `DELETE FROM facts_owed_tenants f WHERE f.tenant_id = ?::uuid AND NOT EXISTS (
+           SELECT 1 FROM athletes a WHERE a.tenant_id = f.tenant_id AND a.facts_seq > a.facts_published_seq)`,
+        [fromPublicId("tenant", tenantId)],
+      );
+    return rows.map((r) => toPublicId("athlete", r.id) as string);
   });
 }
 

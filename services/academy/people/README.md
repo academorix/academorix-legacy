@@ -73,6 +73,11 @@ Consumed: `scope-changed` (tenancy).
 lapsed offers, auto-offers freed places to the next in line, completes approved transfers whose
 date has come. Writes that set a deadline or free a place mark their tenant due.
 
+`people-facts-sweep` (every 2m → `sweepOwedFacts`): `athletes.facts_seq` is raised in the writer's
+transaction (triggers), `facts_published_seq` after a successful `athlete-updated` publish; the
+sweep republishes athletes where the first is ahead (a crash between commit and publish, a scope
+rebase that died after commit), so a photo-consent withdrawal is never lost.
+
 ## Read models (interim)
 
 `team_refs` (structure owns teams, seasons, age rules, windows; commerce owns plans) and

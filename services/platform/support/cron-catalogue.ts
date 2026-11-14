@@ -291,6 +291,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/people/crm",
   },
   {
+    name: "people-facts-sweep",
+    title:
+      "Republish athlete snapshots (photo consent, name, status) that were committed but not published",
+    schedule: "every 2m",
+    service: "academy/people",
+  },
+  {
     name: "person-registry-link-expiry",
     title: "Expire Academorix ID link requests unanswered for 14 days",
     schedule: "15 3 * * *",

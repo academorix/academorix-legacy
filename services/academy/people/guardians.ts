@@ -272,8 +272,9 @@ export const removeGuardianLink = api(
             await em.flush();
             return athlete;
           });
-          await afterGuardianLinked(a.tenantID, athlete.id, req.userId, "unlinked");
+          // Publish first: a throw in a later step must not skip it (the owed marker is the net).
           await publishAthleteUpdated(a.tenantID, athlete.id);
+          await afterGuardianLinked(a.tenantID, athlete.id, req.userId, "unlinked");
           await recordAudit(a, a.tenantID, {
             action: "guardian_link.removed",
             scopePath: athlete.scopePath,
@@ -356,6 +357,8 @@ export const setConsents = api(
             await em.flush();
             return { athlete, target, before, after: { ...next.consents } };
           });
+          // Publish first (consent is the most sensitive field): an audit failure must not skip it.
+          await publishAthleteUpdated(a.tenantID, athlete.id);
           await recordAudit(a, a.tenantID, {
             action: "consent.changed",
             scopePath: athlete.scopePath,
@@ -374,7 +377,6 @@ export const setConsents = api(
             })),
             idempotencyKey: req.idempotencyKey,
           });
-          await publishAthleteUpdated(a.tenantID, athlete.id);
           await liveAthlete(a.tenantID, athlete);
           return viewOf(a.tenantID, athlete.id, target);
         },

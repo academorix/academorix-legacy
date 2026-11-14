@@ -30,7 +30,7 @@ const TENANT_TABLES = [
  * Global by design, ids only: tenant ids + due times for the scheduled sweep, and the invite
  * inbox (which academy holds an invite for which user, spec 052).
  */
-const GLOBAL_TABLES = ["family_invite_inbox", "sweep_schedule"];
+const GLOBAL_TABLES = ["facts_owed_tenants", "family_invite_inbox", "sweep_schedule"];
 
 describe("people migrations", () => {
   it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {

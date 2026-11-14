@@ -55,6 +55,14 @@ export const _scopeChanges = new Subscription(scopeChanged, "people-follow-scope
     const orm = await getOrm();
     let moved: string[] = [];
     await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
+      // Lock the athletes first, in uuid order (see lockAthletesInOrder): link writers lock their
+      // athlete row, so an unordered bulk UPDATE could deadlock with them.
+      await em.execute(
+        `SELECT id FROM athletes
+          WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND scope_path <@ ?::ltree
+          ORDER BY id FOR UPDATE`,
+        [msg.oldPath],
+      );
       for (const t of SCOPED_TABLES) {
         const rows = (await em.execute(
           `UPDATE ${t} SET scope_path = ${rebaseSql("scope_path")}

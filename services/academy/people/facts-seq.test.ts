@@ -2,7 +2,9 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { people } from "~encore/clients";
 
-import { publishAthleteUpdated } from "./core";
+import { DeadlockException } from "@mikro-orm/core";
+
+import { lockAthletesInOrder, publishAthleteUpdated, retryOnDeadlock } from "./core";
 import { athleteUpdated, type AthleteUpdatedV1 } from "./events";
 import { getOrm } from "./orm";
 import { buildTestWorld, draft, idem, type TestWorld } from "./testing";
@@ -152,5 +154,97 @@ describe("athletes.facts_seq", () => {
     );
     await Promise.all([second, third]);
     expect(await seqOf(id)).toBe(before + 3);
+  });
+});
+
+const ownedOf = async (athleteId: string) =>
+  (
+    (await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute(
+        `SELECT facts_seq::int AS s, facts_published_seq::int AS p FROM athletes WHERE id = ?`,
+        [fromPublicId("athlete", athleteId)],
+      ),
+    )) as { s: number; p: number }[]
+  )[0]!;
+
+describe("the owed-publish marker and its sweep", () => {
+  it("a committed withdrawal whose publish never happened is republished by the sweep", async () => {
+    const r = await child();
+    const id = r.athlete.id;
+    const mona = r.guardians[0]!.userId;
+    // Pub/Sub refuses once: the consent write commits, the endpoint fails, nothing is published.
+    spy.mockRejectedValueOnce(new Error("pubsub unavailable"));
+    spy.mockClear();
+    await expect(
+      people.setConsents(
+        { idempotencyKey: idem(), athleteId: id, consents: { photo: false } },
+        { authData: W.guardianAuth(mona, "Mona Nasser") },
+      ),
+    ).rejects.toBeTruthy();
+    const owed = await ownedOf(id);
+    expect(owed.s).toBeGreaterThan(owed.p); // the durable marker
+    expect(
+      spy.mock.calls.filter(
+        (c: [AthleteUpdatedV1]) => c[0].athleteId === id && c[0].photoConsent === false,
+      ),
+    ).toHaveLength(1); // the refused attempt
+
+    spy.mockClear();
+    const out = await people.sweepOwedFacts();
+    expect(out.republished).toBeGreaterThanOrEqual(1);
+    const mine = spy.mock.calls
+      .map((c: [AthleteUpdatedV1]) => c[0])
+      .filter((e: AthleteUpdatedV1) => e.athleteId === id);
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ photoConsent: false, sourceSeq: owed.s });
+    const after = await ownedOf(id);
+    expect(after.p).toBe(after.s); // cleared; and the marking didn't raise the seq itself
+    expect(after.s).toBe(owed.s);
+  });
+
+  it("a bulk scope rewrite (the rebase statement) leaves athletes owed, so a dead handler loses nothing", async () => {
+    const r = await child();
+    const id = r.athlete.id;
+    await people.sweepOwedFacts(); // the claim above moved link status: settle first
+    expect((await ownedOf(id)).p).toBe((await ownedOf(id)).s);
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute(`UPDATE athletes SET scope_path = scope_path WHERE id = ?`, [
+        fromPublicId("athlete", id),
+      ]),
+    );
+    const owed = await ownedOf(id);
+    expect(owed.s).toBeGreaterThan(owed.p);
+    spy.mockClear();
+    await people.sweepOwedFacts();
+    expect(
+      spy.mock.calls
+        .map((c: [AthleteUpdatedV1]) => c[0])
+        .find((e: AthleteUpdatedV1) => e.athleteId === id),
+    ).toMatchObject({ sourceSeq: owed.s });
+  });
+});
+
+describe("lock order and deadlock retry", () => {
+  it("writers locking the same athletes in opposite orders don't deadlock", async () => {
+    const a = (await child()).athlete.id;
+    const b = (await child()).athlete.id;
+    const orm = await getOrm();
+    const lock = (ids: string[]) =>
+      withTenant(orm, { tenantID: W.tenantId }, async (em) => {
+        await lockAthletesInOrder(em, ids);
+        await new Promise((res) => setTimeout(res, 150));
+      });
+    for (let i = 0; i < 4; i++) await Promise.all([lock([a, b]), lock([b, a])]);
+    expect(await seqOf(a)).toBeGreaterThan(0); // both finished: no deadlock victim
+  });
+
+  it("a deadlock victim is retried once", async () => {
+    let calls = 0;
+    const out = await retryOnDeadlock(async () => {
+      if (++calls === 1) throw new DeadlockException(new Error("deadlock detected"));
+      return "done";
+    });
+    expect(out).toBe("done");
+    expect(calls).toBe(2);
   });
 });

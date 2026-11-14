@@ -107,6 +107,39 @@ describe("development ← people.athlete-updated", () => {
     expect(await read()).toMatchObject({ photoConsent: false });
   });
 
+  it("H3: a versioned withdrawal isn't vetoed by a later-stamped unversioned grant on a NULL-seq row", async () => {
+    const tenantId = newPublicId("tenant");
+    const athleteId = newPublicId("athlete");
+    const base = {
+      version: 1 as const,
+      dedupeKey: "h3",
+      tenantId,
+      athleteId,
+      scopePath: "root",
+      firstName: "Hana",
+      lastName: "S",
+      dateOfBirth: "2014-02-02",
+      gender: "female",
+      photoConsent: true,
+      selfUserId: null,
+      status: "active",
+      occurredAt: new Date(Date.now() + 3_600_000).toISOString(), // stamped in the future
+    };
+    const read = async () =>
+      withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+        em.findOneOrFail(DevAthleteRow, { id: athleteId as never }),
+      );
+    await onAthleteUpdated(base); // unversioned: sourceSeq stays NULL, facts_at is the future
+    expect(await read()).toMatchObject({ photoConsent: true, sourceSeq: null });
+    await onAthleteUpdated({
+      ...base,
+      photoConsent: false,
+      sourceSeq: 3,
+      occurredAt: new Date().toISOString(),
+    });
+    expect(await read()).toMatchObject({ photoConsent: false, sourceSeq: 3 });
+  });
+
   it("ignores an unversioned event once a versioned snapshot was applied", async () => {
     const tenantId = newPublicId("tenant");
     const athleteId = newPublicId("athlete");

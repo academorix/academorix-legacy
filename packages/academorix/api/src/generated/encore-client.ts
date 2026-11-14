@@ -7874,6 +7874,13 @@ export namespace scheduling {
          */
         promoCode?: string | null
 
+        /**
+         * What this app can do (billing day 1, B2). `pay_sheet`: it opens the payment sheet for the
+         * answer's `paymentDue`. Without it, an academy taking pay as you go online refuses PAYG with
+         * `commerce_update_app_to_pay` ("Update the app to pay for this session").
+         */
+        clientCaps?: string[]
+
         idempotencyKey: string
     }
 
@@ -8449,6 +8456,10 @@ export namespace scheduling {
         paygAuthorized?: boolean
         prefer?: string
         promoCode?: string
+        /**
+         * What this app can do (B2): `pay_sheet` lets online pay as you go show as available.
+         */
+        clientCaps?: string[]
     }
 
     export interface RecurrenceDraftWire {
@@ -8927,6 +8938,7 @@ export namespace scheduling {
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
                 athleteId:      params.athleteId,
+                clientCaps:     params.clientCaps,
                 paygAuthorized: params.paygAuthorized,
                 prefer:         params.prefer,
                 promoCode:      params.promoCode,
@@ -9582,6 +9594,7 @@ export namespace scheduling {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 athleteId:      params.athleteId,
+                clientCaps:     params.clientCaps?.map((v) => v),
                 paygAuthorized: params.paygAuthorized === undefined ? undefined : String(params.paygAuthorized),
                 prefer:         params.prefer,
                 promoCode:      params.promoCode,
@@ -26060,7 +26073,7 @@ export namespace commerce {
         on: string
     }
 
-    export type EntitlementExceptionKind = "attendance_conflict" | "unresolved_reservation" | "payg_held" | "pack_reversed"
+    export type EntitlementExceptionKind = "attendance_conflict" | "unresolved_reservation" | "payg_held" | "pack_reversed" | "payment_pending"
 
     /**
      * `withdrawn` is the system's own: the fact went away (a correction released a held session), so
@@ -26113,7 +26126,7 @@ export namespace commerce {
         paymentMethods: SavedPaymentMethodWire[]
     }
 
-    export type FinanceAlertKind = "unmatched_payment" | "overpayment_credited" | "reconciliation_drift" | "dispute_funds" | "refund_payout_due" | "issuing_blocked"
+    export type FinanceAlertKind = "unmatched_payment" | "overpayment_credited" | "reconciliation_drift" | "dispute_funds" | "refund_payout_due" | "issuing_blocked" | "payg_balance_open"
 
     export interface FinanceAlertWire {
         id: string

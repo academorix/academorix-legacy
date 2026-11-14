@@ -34,6 +34,7 @@ const KIND_KEY = {
   dispute_funds: "console.money.alerts.kind.disputeFunds",
   refund_payout_due: "console.money.alerts.kind.refundPayoutDue",
   issuing_blocked: "console.money.alerts.kind.issuingBlocked",
+  payg_balance_open: "console.money.alerts.kind.paygBalanceOpen",
 } as const;
 
 /**
@@ -47,6 +48,7 @@ const BODY_KEY = {
   dispute_funds: "console.money.alerts.body.disputeFunds",
   refund_payout_due: "console.money.alerts.body.refundPayoutDue",
   issuing_blocked: "console.money.alerts.body.issuingBlocked",
+  payg_balance_open: "console.money.alerts.body.paygBalanceOpen",
 } as const;
 
 export function FinanceAlertsPanel() {

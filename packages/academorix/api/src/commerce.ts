@@ -429,7 +429,9 @@ export type FinanceAlertKind =
   | "reconciliation_drift"
   | "dispute_funds"
   | "refund_payout_due"
-  | "issuing_blocked";
+  | "issuing_blocked"
+  /** A cancelled part-paid pay-as-you-go invoice on a ZATCA issuer: credit its balance with a refund. */
+  | "payg_balance_open";
 
 /** A money fact staff must see (finance.manage): ids, integer minor units and one sentence. */
 export interface FinanceAlert {
@@ -1346,6 +1348,8 @@ export interface CommerceApi {
     paygAuthorized?: boolean;
     prefer?: string;
     promoCode?: string;
+    /** What this app can do: send `pay_sheet` only once it opens the payment sheet (D4). */
+    clientCaps?: string[];
   }): Promise<SessionBookingQuote>;
   /** Book one athlete (funded from their sessions when the academy says so). */
   bookSession(
@@ -1355,6 +1359,11 @@ export interface CommerceApi {
       paygAuthorized?: boolean;
       prefer?: string | null;
       promoCode?: string | null;
+      /**
+       * What this app can do. `pay_sheet` = it opens the payment sheet for `paymentDue`; without
+       * it an academy taking pay as you go online answers `commerce_update_app_to_pay`.
+       */
+      clientCaps?: string[];
     },
   ): Promise<BookedSession>;
   /** Cancel a booking (units back before the deadline, else the locked late-cancel rule). */

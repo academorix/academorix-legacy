@@ -31,20 +31,16 @@ describe("ROUTE_MODULES", () => {
     }
   });
 
-  it("globalIds and the pilot-off modules (owner decision P-2) are disabled in production; when globalIds goes live, drop it here and delete its redirect", () => {
+  it("no routed module is disabled in production: the launch scope is on (owner decision 2026-11-14)", () => {
+    // globalIds, wearables, medicalRecords, community, raiseConcern and the rest are on from launch.
+    // A module an operator turns off per academy still lands on the Coming soon screen.
     const disabledModules = new Set<keyof typeof MODULE_FLAGS>();
     for (const [_prefix, key] of ROUTE_MODULES) {
       if (!moduleEnabled(key, "production")) {
         disabledModules.add(key);
       }
     }
-    expect(Array.from(disabledModules)).toEqual([
-      "globalIds",
-      "wearables",
-      "medicalRecords",
-      "community",
-      "raiseConcern",
-    ]);
+    expect(Array.from(disabledModules)).toEqual([]);
   });
 
   it("for every enabled module, moduleForPath returns the key and does not redirect", () => {
@@ -63,6 +59,7 @@ describe("ROUTE_MODULES", () => {
   it("globalIds path returns globalIds, and the escape hatch works", () => {
     expect(moduleForPath("/academorix-id/lnk_1")).toBe("globalIds");
     expect(moduleEnabled("globalIds", "production", { on: "globalIds" })).toBe(true);
+    expect(moduleEnabled("globalIds", "production", { off: "globalIds" })).toBe(false);
   });
 
   it("paths with no module mapping return null", () => {

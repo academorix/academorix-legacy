@@ -6,11 +6,11 @@ import { statePath } from "./support/env";
 /*
  * Row 3.18 (ACA-488): one read-only check per module before it is relied on in production. Each
  * module's console page must open with its title, not the "module off" page and not "no access",
- * as the smoke owner. Paths follow `apps/console/src/lib/modules.ts`. Marketing stays off until
- * its launch, so it is not listed; `globalIds` stays off until 7.3. The modules owner decision
- * P-2 keeps off for pilot academies (`PILOT_OFF_MODULES`: medical records, safeguarding, raise a
- * concern, identity documents, wearables) are not listed either: they open only for an academy
- * an operator has turned them on for.
+ * as the smoke owner. Paths follow `apps/console/src/lib/modules.ts`. Since the owner's 2026-11-14
+ * launch-scope decision every module is on, so the ones that used to be off (marketing, globalIds,
+ * medical records, safeguarding, raise a concern, identity documents, wearables, community) are
+ * still not listed here only because they have no read-only page check yet; add one per module
+ * when its pages are walked on staging.
  */
 const MODULES: Array<[module: string, path: string]> = [
   ["bookings", "/schedule/facility-bookings"],

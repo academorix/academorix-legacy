@@ -1,7 +1,7 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { postgresStore } from "@academorix/workflows";
 import { describe, expect, it, beforeAll } from "vitest";
-import { files, tenancy } from "~encore/clients";
+import { files, iam, identity, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { FileRow } from "../files/entities";
@@ -423,10 +423,31 @@ describe("tenancy isolation — staff official photos", () => {
     return r.file.id;
   }
 
+  /** A real front-desk grant in `t` (iam decides who is staff), and the AuthData to match. */
+  async function deskIn(t: Awaited<ReturnType<typeof provision>>, userID?: string) {
+    const who = authAs({ tenantID: t.tenantId, userID, grants: [grant("front_desk", t.rootPath)] });
+    await identity.addMembership({
+      userId: who.userID,
+      tenantId: t.tenantId,
+      personas: [],
+      requireVerified: false,
+    });
+    await iam.createGrant(
+      {
+        idempotencyKey: idem(),
+        subjectUserId: who.userID,
+        role: "front_desk",
+        scopeId: t.rootScopeId,
+      },
+      { authData: t.owner },
+    );
+    return who;
+  }
+
   beforeAll(async () => {
     A = await provision("spia");
     B = await provision("spib");
-    deskA = authAs({ tenantID: A.tenantId, grants: [grant("front_desk", A.rootPath)] });
+    deskA = await deskIn(A);
     fileA = await cleanPhoto(deskA);
     staffA = (
       await tenancy.submitMyStaffPhoto(
@@ -477,16 +498,20 @@ describe("tenancy isolation — staff official photos", () => {
         { authData: B.owner },
       ),
     ).rejects.toMatchObject({ code: "not_found" });
+    // Adding a photo on A's staff member's behalf from B: not_found too.
+    const fromB = await cleanPhoto(B.owner);
+    await expect(
+      tenancy.setStaffPhoto(
+        { idempotencyKey: idem(), staffId: staffA, fileId: fromB },
+        { authData: B.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
     const still = await tenancy.staffPhotoLinks({ userIds: [deskA.userID] }, { authData: A.owner });
     expect(still.links).toHaveLength(1);
   });
 
   it("a B staff member can't submit a file uploaded in A", async () => {
-    const deskB = authAs({
-      tenantID: B.tenantId,
-      userID: deskA.userID,
-      grants: [grant("front_desk", B.rootPath)],
-    });
+    const deskB = await deskIn(B, deskA.userID);
     const another = await cleanPhoto(deskA);
     await expect(
       tenancy.submitMyStaffPhoto({ idempotencyKey: idem(), fileId: another }, { authData: deskB }),

@@ -1,7 +1,7 @@
 import { photoBlockedMessage } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { files, safety, settings, tenancy } from "~encore/clients";
+import { files, iam, identity, safety, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
@@ -20,6 +20,7 @@ const as = (a: AuthData) => ({ authData: a });
 let owner: AuthData;
 let tenantId: string;
 let rootPath: string;
+let rootScopeId: string;
 let cleared: { staffId: string; userId: string };
 let lapsed: { staffId: string; userId: string };
 
@@ -54,6 +55,7 @@ beforeAll(async () => {
   });
   tenantId = t.tenantId;
   rootPath = t.rootPath;
+  rootScopeId = t.rootScopeId;
   owner = authAs({ tenantID: tenantId, grants: [grant("owner", rootPath)], name: "Olivia" });
   cleared = await staff("Cleo Cleared");
   lapsed = await staff("Lars Lapsed");
@@ -99,6 +101,22 @@ describe("staffClearance and official photos", () => {
       userID: cleared.userId,
       grants: [grant("coach", rootPath)],
     });
+    // A real coach grant: tenancy asks iam who holds a staff role.
+    await identity.addMembership({
+      userId: cleared.userId,
+      tenantId,
+      personas: [],
+      requireVerified: false,
+    });
+    await iam.createGrant(
+      {
+        idempotencyKey: idem(),
+        subjectUserId: cleared.userId,
+        role: "coach",
+        scopeId: rootScopeId,
+      },
+      as(owner),
+    );
     const up = await files.requestUpload(
       {
         idempotencyKey: idem(),

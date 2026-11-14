@@ -2556,8 +2556,10 @@ export async function ensureOwnStaffRecord(
   em: EntityManager,
   a: Caller,
   req: { name: string; title: string; email: string | null; office: boolean },
+  /** The caller asked iam (`activeStaff`) already: custom-role staff pass too (staff photos). */
+  opts: { staffVerified?: boolean } = {},
 ): Promise<{ staffId: string }> {
-  if (!holdsStaffRole(a.grants))
+  if (!opts.staffVerified && !holdsStaffRole(a.grants))
     throw coded.permissionDenied(
       "tenancy_no_staff_role_in_this_academy",
       "no staff role in this academy",

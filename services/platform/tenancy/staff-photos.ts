@@ -12,14 +12,14 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Query } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
-import { files, iam, settings } from "~encore/clients";
+import { files, iam, identity, settings } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { memberAvatarMap, type MemberAvatar } from "../../lib/member-avatars";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { holdsStaffRole } from "../../lib/staff-role";
 import { authAs } from "../../lib/synthetic-auth";
 import { accountErased, type AccountErasedV1 } from "../identity/events";
 import { grantChanged, type GrantChangedV1 } from "../iam/events";
@@ -46,20 +46,36 @@ import { getOrm } from "./orm";
  * rejects it with a reason, and only the approved one is ever shown. A reviewer may also add a
  * photo on a staff member's behalf (`PUT /tenancy/staff/:staffId/photo`): it is approved at once.
  * Nobody approves their own photo unless they are the academy's only reviewer (audited
- * `selfApproved`).
+ * `selfApproved`); "reviewer" counts every active holder of the permission as iam resolves it,
+ * custom roles and direct grants included (`iam.effectiveHolders`).
+ *
+ * Being staff is iam's answer (`iam.activeStaff`): a built-in staff role or a custom role, started
+ * and not expired. AuthData can't answer it (a custom role reaches it as plain permissions; its
+ * grant dates are not applied there).
  *
  * Storage: `staff_official_photos` (RLS ENABLE + FORCE; ids, times and the rejection reason) and
  * the images as `staff_official_photo` file slots owned by the staff record. That purpose is
- * sealed from the generic download for everyone but its uploader: every read goes through this
- * file, which checks the reader and then signs the EXIF-free derived copy only (256 / 1024 px,
- * 5 minutes, `files.ownedFileUrls`), never the original and never a public URL. Read models carry
- * no file id and no URL: clients ask `POST /tenancy/staff/photos/links` with user ids.
+ * sealed from the generic download for everyone but its uploader, and a file belongs to one staff
+ * record for good: every read goes through this file, which checks the reader and then signs the
+ * EXIF-free derived copy only (256 / 1024 px, 5 minutes, `files.ownedFileUrls`), never the
+ * original and never a public URL. Read models carry no file id and no URL: clients ask
+ * `POST /tenancy/staff/photos/links` with user ids.
  *
- * Leaving: when a person holds no staff role in the academy any more (`iam.grant-changed`), the
- * photo stops being signed at once (`left_at`); a staff role given again within 30 days restores
- * it with no new approval; 30 days later `tenancy-staff-photo-purge` deletes the row and files.
- * Rejected and replaced files are deleted at once. Account erasure deletes the person's photos in
- * every academy; tenant erasure deletes the table (generic) and the schedule row (global).
+ * Deleting files: a file the row lets go of (replaced, rejected, withdrawn, removed, purged,
+ * erased) moves to `doomed_file_ids` in the same transaction, and leaves it only once the files
+ * service confirmed the deletion. A failure keeps it there and the purge sweep retries it; only
+ * ids captured under the row lock are ever deleted, never "every file of the record".
+ *
+ * Leaving: when a person holds no staff role in the academy any more (`iam.grant-changed`, and
+ * the sweep's reconciliation for grants that expire or start), the photo stops being signed
+ * (`left_at`); a staff role again within 30 days restores it with no new approval; 30 days later
+ * `tenancy-staff-photo-purge` claims the row under its lock, deletes the files and then the row.
+ * Account erasure deletes the person's photos in every academy; tenant erasure deletes the table
+ * (generic) and the schedule row (global).
+ *
+ * Idempotency: entries are bound to the caller (`op:<userId>`), authorisation runs before any
+ * stored outcome is replayed, and only the stable outcome is stored: every answer, replays
+ * included, is built fresh for the caller (today's state, new 5-minute links).
  *
  * No face detection, recognition or matching of any kind: a photo is only ever shown.
  * The audit records the staff id, status words, booleans and the rejection reason; never a file
@@ -69,10 +85,31 @@ import { getOrm } from "./orm";
 export const STAFF_PHOTO_PURPOSE = "staff_official_photo";
 /** Links handed out per request (one screen's avatars). */
 export const MAX_LINK_USER_IDS = 200;
+/** Files signed per `files.ownedFileUrls` call (its own limit). */
+export const SIGN_BATCH = 300;
+/** Users per `iam.activeStaff` call (its own limit). */
+const STAFF_BATCH = 1000;
 const SYSTEM = "Staff photos";
 const DAY_MS = 86_400_000;
 
 type Size = "256" | "1024";
+
+/** Points where two writers can interleave (see `_staffPhotoRace`). */
+export type StaffPhotoRacePoint =
+  | "submit:before-lock"
+  | "remove:after-commit"
+  | "purge:before-claim";
+
+/**
+ * Test seam, never set in production: awaited at each `StaffPhotoRacePoint`, so a race test can
+ * hold one request there (a barrier) while another runs.
+ */
+export const _staffPhotoRace: {
+  at?: (point: StaffPhotoRacePoint, tenantId: string) => Promise<void>;
+} = {};
+const raceAt = async (point: StaffPhotoRacePoint, tenantId: string) => {
+  await _staffPhotoRace.at?.(point, tenantId);
+};
 
 // --- wire ------------------------------------------------------------------------------------------
 
@@ -99,6 +136,8 @@ export interface StaffPhotoRowWire {
   userId: string;
   name: string;
   title: string;
+  /** Their drawn character (preset ids): the picture to show while there is no photo. */
+  avatar: MemberAvatar | null;
   status: StaffPhotoStatus;
   hasApproved: boolean;
   submittedAt: string | null;
@@ -149,6 +188,12 @@ const COLS = `staff_id::text, user_id::text, approved_file_id::text, approved_at
 const iso = (d: Date | string | null) => (d === null ? null : new Date(d).toISOString());
 const fileId = (uuid: string | null) => (uuid ? toPublicId("file", uuid) : null);
 const today = (now = new Date()) => now.toISOString().slice(0, 10);
+const opts = (as?: AuthData) => (as ? { authData: as } : undefined);
+const system = (tenantId: string) => authAs({ tenantID: tenantId, name: SYSTEM });
+
+/** A Postgres uuid[] literal of these raw uuids (nulls dropped). */
+const uuids = (ids: readonly (string | null | undefined)[]) =>
+  `{${ids.filter((u): u is string => !!u).join(",")}}`;
 
 /** Status as everyone else sees it: a leaver's approved photo no longer counts. */
 const statusOf = (r: PhotoRow | null | undefined) =>
@@ -191,12 +236,18 @@ async function lockedRow(
   return (await rowOf(em, staffId, true))!;
 }
 
-/** Keeps the global purge schedule at this tenant's earliest due leaver (or removes it). */
+/**
+ * Keeps the global purge schedule at this tenant's next due work (or removes it): the earliest
+ * leaver's 30th day, or today while any file waits to be deleted.
+ */
 async function reschedule(em: EntityManager, tenantId: string) {
   const uuid = fromPublicId("tenant", tenantId);
   const [r] = await em.execute<{ due: string | null }[]>(
-    `SELECT (min(left_at) + make_interval(days => ?))::date::text AS due
-       FROM staff_official_photos WHERE left_at IS NOT NULL`,
+    `SELECT LEAST(
+              (min(left_at) + make_interval(days => ?))::date,
+              CASE WHEN bool_or(cardinality(doomed_file_ids) > 0) THEN current_date END
+            )::text AS due
+       FROM staff_official_photos`,
     [STAFF_PHOTO_PURGE_DAYS],
   );
   // guard-queries: global staff_photo_purge_schedule holds tenant ids + due dates only.
@@ -209,6 +260,52 @@ async function reschedule(em: EntityManager, tenantId: string) {
   else await em.execute(`DELETE FROM staff_photo_purge_schedule WHERE tenant_id = ?::uuid`, [uuid]);
 }
 
+/**
+ * Delete the files this staff record's row let go of (`doomed_file_ids`), then forget exactly the
+ * ids the files service confirmed gone. False when it couldn't: they stay for the purge sweep,
+ * which is due today while any wait.
+ */
+async function flushDoomed(tenantId: string, staffId: string, as?: AuthData): Promise<boolean> {
+  const orm = await getOrm();
+  const ctx = { tenantID: tenantId };
+  const staffUuid = fromPublicId("staff", staffId);
+  const [r] = await withTenant(orm, ctx, (em) =>
+    em.execute<{ doomed: string[] | null }[]>(
+      `SELECT doomed_file_ids::text[] AS doomed FROM staff_official_photos WHERE staff_id = ?::uuid`,
+      [staffUuid],
+    ),
+  );
+  const ids = r?.doomed ?? [];
+  if (!ids.length) return true;
+  try {
+    await files.removeOwnedFiles(
+      {
+        ownerId: staffId,
+        purpose: STAFF_PHOTO_PURPOSE,
+        fileIds: ids.map((u) => toPublicId("file", u)),
+      },
+      opts(as),
+    );
+  } catch (e) {
+    warn("staff photo: file deletion failed; the purge sweep retries it", {
+      staffId,
+      files: ids.length,
+      reason: e instanceof Error ? e.message : String(e),
+    });
+    return false;
+  }
+  await withTenant(orm, ctx, async (em) => {
+    await em.execute(
+      `UPDATE staff_official_photos
+          SET doomed_file_ids = ARRAY(SELECT unnest(doomed_file_ids) EXCEPT SELECT unnest(?::uuid[]))
+        WHERE staff_id = ?::uuid`,
+      [uuids(ids), staffUuid],
+    );
+    await reschedule(em, tenantId);
+  });
+  return true;
+}
+
 // --- reads from other services ---------------------------------------------------------------------
 
 /** The academy's `staff.officialPhoto.missing` (unknown or unreadable values read as `warn`). */
@@ -217,36 +314,45 @@ async function modeOf(tenantId: string): Promise<StaffPhotoMode> {
   return staffPhotoMode(entries.find((e) => e.key === "staff.officialPhoto.missing")?.value);
 }
 
-/** Signed derived copies for (file, staff record) pairs: file id → link. Never the original. */
+/**
+ * Signed derived copies for (file, staff record) pairs: file id → link. Never the original.
+ * In batches of the files service's own limit, so no picture is silently left out.
+ */
 async function sign(items: { fileId: string; ownerId: string }[], size: Size, as?: AuthData) {
-  if (!items.length) return new Map<string, { url: string; expiresAt: string }>();
-  const { urls } = await files.ownedFileUrls(
-    { items, purpose: STAFF_PHOTO_PURPOSE, variant: size },
-    as ? { authData: as } : undefined,
+  const batches: (typeof items)[] = [];
+  for (let i = 0; i < items.length; i += SIGN_BATCH) batches.push(items.slice(i, i + SIGN_BATCH));
+  const answers = await Promise.all(
+    batches.map((batch) =>
+      files.ownedFileUrls({ items: batch, purpose: STAFF_PHOTO_PURPOSE, variant: size }, opts(as)),
+    ),
   );
-  return new Map(urls.map((u) => [u.fileId, { url: u.url, expiresAt: u.expiresAt }]));
+  return new Map(
+    answers.flatMap(({ urls }) =>
+      urls.map((u) => [u.fileId, { url: u.url, expiresAt: u.expiresAt }]),
+    ),
+  );
 }
 
-/** Delete files of the staff record (all of this purpose, or `fileIds`); best effort. */
-async function removeFiles(staffId: string, fileIds?: (string | null)[], as?: AuthData) {
-  const ids = fileIds?.filter((f): f is string => !!f);
-  if (ids && ids.length === 0) return;
-  try {
-    await files.removeOwnedFiles(
-      { ownerId: staffId, purpose: STAFF_PHOTO_PURPOSE, ...(ids ? { fileIds: ids } : {}) },
-      as ? { authData: as } : undefined,
-    );
-  } catch (e) {
-    // The row no longer points at it, so it is never signed again; the purge / erasure sweeps
-    // remove every file of the purpose the staff record still owns.
-    warn("staff photo: file removal failed", { staffId, reason: String(e) });
-  }
+/** Which of these users hold a staff role here now, as iam resolves it. */
+async function staffNow(userIds: readonly string[], as?: AuthData): Promise<Set<string>> {
+  const ids = [...new Set(userIds)];
+  const batches: string[][] = [];
+  for (let i = 0; i < ids.length; i += STAFF_BATCH) batches.push(ids.slice(i, i + STAFF_BATCH));
+  const answers = await Promise.all(
+    batches.map((batch) => iam.activeStaff({ userIds: batch }, opts(as))),
+  );
+  return new Set(answers.flatMap((a) => a.userIds));
 }
 
-/** Whether the caller is the academy's only `staff.photos.review` holder (self-approval rule). */
+const isStaffNow = async (a: Caller) => (await staffNow([a.userID])).has(a.userID);
+
+/**
+ * Whether the caller is the academy's only `staff.photos.review` holder (self-approval rule):
+ * every active holder counts, through a built-in role, a custom role or a direct grant.
+ */
 async function soleReviewer(a: Caller): Promise<boolean> {
-  const { holders } = await iam.permissionHolders({ permission: "staff.photos.review" });
-  return !holders.some((h) => h.userId !== a.userID);
+  const { userIds } = await iam.effectiveHolders({ permission: "staff.photos.review" });
+  return !userIds.some((u) => u !== a.userID);
 }
 
 async function rootPath(em: EntityManager) {
@@ -296,6 +402,19 @@ async function checkOwnUpload(a: Caller, id: string) {
     );
 }
 
+/**
+ * A staff photo file belongs to one staff record for good: a second record needs its own upload.
+ * (files' `attachFiles` enforces the same, atomically; this answers with a sentence first.)
+ */
+async function notUsedElsewhere(id: string, staffId: string) {
+  const [o] = (await files.fileOwners({ fileIds: [id] })).owners;
+  if (o?.ownerId && o.ownerId !== staffId)
+    throw coded.invalidArgument(
+      "tenancy_staff_photo_used_elsewhere",
+      "This photo is already another staff member's official photo; upload it again for this person",
+    );
+}
+
 // --- views -----------------------------------------------------------------------------------------
 
 async function myView(a: Caller): Promise<MyStaffPhotoWire> {
@@ -303,7 +422,7 @@ async function myView(a: Caller): Promise<MyStaffPhotoWire> {
     const staffId = await ownStaffId(em, a);
     return { staffId, row: staffId ? await rowOf(em, staffId) : null };
   });
-  const mode = await modeOf(a.tenantID);
+  const [mode, eligible] = await Promise.all([modeOf(a.tenantID), isStaffNow(a)]);
   const { status } = statusOf(row);
   const approvedId = row && !row.left_at ? fileId(row.approved_file_id) : null;
   const pendingId = row ? fileId(row.pending_file_id) : null;
@@ -317,7 +436,7 @@ async function myView(a: Caller): Promise<MyStaffPhotoWire> {
   const scan = info.files[0]?.status;
   const approvedLink = approvedId ? links.get(approvedId) : undefined;
   return {
-    eligible: holdsStaffRole(a.grants),
+    eligible,
     staffId,
     status,
     approved:
@@ -386,7 +505,14 @@ async function queueRows(
       ? [{ fileId: toPublicId("file", l.r.approved_file_id), ownerId: l.s.staffId }]
       : [],
   );
-  const [big, small] = await Promise.all([sign(pendingItems, "1024"), sign(approvedItems, "256")]);
+  const [big, small, avatars] = await Promise.all([
+    sign(pendingItems, "1024"),
+    sign(approvedItems, "256"),
+    memberAvatarMap(
+      shown.map((l) => l.s.userId),
+      (req) => identity.memberAvatars(req),
+    ),
+  ]);
   return {
     counts,
     rows: shown.map(({ s, r, status, hasApproved }) => {
@@ -397,6 +523,7 @@ async function queueRows(
         userId: s.userId!,
         name: s.name,
         title: staffTitle(s.title),
+        avatar: avatars.get(s.userId!) ?? null,
         status,
         hasApproved,
         submittedAt: iso(r?.submitted_at ?? null),
@@ -444,6 +571,12 @@ function stillWaiting(r: PhotoRow | null, pendingFileId: string): PhotoRow {
 
 const needReviewer = (a: Caller) => requirePermission(a, "staff.photos.review", null);
 
+const notOwnReview = () =>
+  coded.permissionDenied(
+    "tenancy_staff_photo_not_own_review",
+    "Another reviewer needs to approve your own photo",
+  );
+
 // --- endpoints: the staff member's own photo -------------------------------------------------------
 
 /** `GET /tenancy/staff/me/photo` — the caller's own official photo in this academy. */
@@ -455,108 +588,121 @@ export const myStaffPhoto = api(
 /**
  * `PUT /tenancy/staff/me/photo` — send a photo for approval (`fileId`: an image the caller
  * uploaded with purpose `staff_official_photo`), replacing any photo still waiting; or withdraw
- * the waiting photo (`null`). Needs a staff role here; the staff record is made on the first
- * photo if there is none (a founding owner). The approved photo keeps showing until a new one is
- * approved, and its owner can't remove it (a reviewer can).
+ * the waiting photo (`null`). Needs a staff role here (iam's answer: custom roles count, grant
+ * dates apply); the staff record is made on the first photo if there is none (a founding owner).
+ * The approved photo keeps showing until a new one is approved, and its owner can't remove it (a
+ * reviewer can). The answer is always the caller's photo as it is now, a retry included.
  */
 export const submitMyStaffPhoto = api(
   { expose: true, auth: true, method: "PUT", path: "/tenancy/staff/me/photo" },
   async (req: Idem & { fileId: string | null }): Promise<MyStaffPhotoWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (req.fileId !== null) fromPublicId("file", req.fileId);
-      return idempotent(
+      if (req.fileId !== null) {
+        fromPublicId("file", req.fileId);
+        // Authorised before any stored outcome is looked at.
+        if (!(await isStaffNow(a)))
+          throw coded.permissionDenied(
+            "tenancy_no_staff_role_in_this_academy",
+            "Only staff of this academy add an official photo",
+          );
+      }
+      await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "submitMyStaffPhoto", key: req.idempotencyKey },
+        { tenant: a.tenantID, op: `submitMyStaffPhoto:${a.userID}`, key: req.idempotencyKey },
         async () => {
-          if (req.fileId === null) return withdraw(a, req.idempotencyKey);
-          if (!holdsStaffRole(a.grants))
-            throw coded.permissionDenied(
-              "tenancy_no_staff_role_in_this_academy",
-              "Only staff of this academy add an official photo",
-            );
-          await checkOwnUpload(a, req.fileId);
-          const orm = await getOrm();
-          const { staffId } = await withTenant(orm, a, async (em) => {
-            const id = await ownStaffId(em, a);
-            return id
-              ? { staffId: id }
-              : ensureOwnStaffRecord(em, a, {
-                  name: a.displayName,
-                  ...titleFor(a),
-                  email: null,
-                });
-          });
-          const current = await withTenant(orm, a, (em) => rowOf(em, staffId));
-          const same = (u: string | null) => fileId(u) === req.fileId;
-          if (current && (same(current.pending_file_id) || same(current.approved_file_id)))
-            return myView(a);
-          await files.attachFiles({ fileIds: [req.fileId], ownerId: staffId, readers: [] });
-          const out = await withTenant(orm, a, async (em) => {
-            const r = await lockedRow(em, a.tenantID, staffId, a.userID);
-            await em.execute(
-              `UPDATE staff_official_photos
-                  SET pending_file_id = ?::uuid, submitted_at = now(), rejected_reason = NULL,
-                      rejected_at = NULL, rejected_by = NULL, left_at = NULL,
-                      version = version + 1, updated_at = now()
-                WHERE staff_id = ?::uuid`,
-              [fromPublicId("file", req.fileId!), fromPublicId("staff", staffId)],
-            );
-            await reschedule(em, a.tenantID);
-            return {
-              before: statusOf(r).status,
-              replaced: fileId(r.pending_file_id),
-              path: await rootPath(em),
-            };
-          });
-          await removeFiles(staffId, [out.replaced]);
-          await changed(a.tenantID, out.path, staffId);
-          await recordAudit(a, a.tenantID, {
-            action: "staff_photo.submitted",
-            scopePath: out.path,
-            target: { type: "staff", id: staffId, label: a.displayName },
-            changes: [
-              { field: "status", before: out.before, after: "pending", class: "public" },
-              { field: "replacedWaiting", after: out.replaced !== null, class: "public" },
-            ],
-            idempotencyKey: req.idempotencyKey,
-          });
-          return myView(a);
+          if (req.fileId === null) await withdraw(a, req.idempotencyKey);
+          else await submit(a, req.fileId, req.idempotencyKey);
+          return { done: true };
         },
       );
+      return myView(a);
     }),
 );
 
-async function withdraw(a: Caller, idempotencyKey: string): Promise<MyStaffPhotoWire> {
+async function submit(a: Caller, id: string, idempotencyKey: string) {
+  await checkOwnUpload(a, id);
+  const orm = await getOrm();
+  const { staffId } = await withTenant(orm, a, async (em) => {
+    const own = await ownStaffId(em, a);
+    return own
+      ? { staffId: own }
+      : ensureOwnStaffRecord(
+          em,
+          a,
+          { name: a.displayName, ...titleFor(a), email: null },
+          { staffVerified: true },
+        );
+  });
+  await notUsedElsewhere(id, staffId);
+  await raceAt("submit:before-lock", a.tenantID);
+  await files.attachFiles({ fileIds: [id], ownerId: staffId, readers: [] });
+  const out = await withTenant(orm, a, async (em) => {
+    const r = await lockedRow(em, a.tenantID, staffId, a.userID);
+    // Re-checked under the lock: a second submit of the same file changes nothing.
+    if (fileId(r.pending_file_id) === id || fileId(r.approved_file_id) === id) return null;
+    await em.execute(
+      `UPDATE staff_official_photos
+          SET pending_file_id = ?::uuid, submitted_at = now(), rejected_reason = NULL,
+              rejected_at = NULL, rejected_by = NULL, left_at = NULL,
+              doomed_file_ids = doomed_file_ids || ?::uuid[],
+              version = version + 1, updated_at = now()
+        WHERE staff_id = ?::uuid`,
+      [fromPublicId("file", id), uuids([r.pending_file_id]), fromPublicId("staff", staffId)],
+    );
+    // `left_at` cleared: iam has just said this person holds a staff role here.
+    await reschedule(em, a.tenantID);
+    return {
+      before: statusOf(r).status,
+      replaced: r.pending_file_id !== null,
+      path: await rootPath(em),
+    };
+  });
+  if (!out) return;
+  await flushDoomed(a.tenantID, staffId);
+  await changed(a.tenantID, out.path, staffId);
+  await recordAudit(a, a.tenantID, {
+    action: "staff_photo.submitted",
+    scopePath: out.path,
+    target: { type: "staff", id: staffId, label: a.displayName },
+    changes: [
+      { field: "status", before: out.before, after: "pending", class: "public" },
+      { field: "replacedWaiting", after: out.replaced, class: "public" },
+    ],
+    idempotencyKey,
+  });
+}
+
+async function withdraw(a: Caller, idempotencyKey: string) {
   const out = await withTenant(await getOrm(), a, async (em) => {
     const staffId = await ownStaffId(em, a);
     const r = staffId ? await rowOf(em, staffId, true) : null;
     if (!staffId || !r?.pending_file_id) return null;
     await em.execute(
       `UPDATE staff_official_photos
-          SET pending_file_id = NULL, submitted_at = NULL, version = version + 1, updated_at = now()
+          SET pending_file_id = NULL, submitted_at = NULL,
+              doomed_file_ids = doomed_file_ids || ?::uuid[],
+              version = version + 1, updated_at = now()
         WHERE staff_id = ?::uuid`,
-      [fromPublicId("staff", staffId)],
+      [uuids([r.pending_file_id]), fromPublicId("staff", staffId)],
     );
+    await reschedule(em, a.tenantID);
     return {
       staffId,
-      file: fileId(r.pending_file_id),
       after: statusOf({ ...r, pending_file_id: null }).status,
       path: await rootPath(em),
     };
   });
-  if (out) {
-    await removeFiles(out.staffId, [out.file]);
-    await changed(a.tenantID, out.path, out.staffId);
-    await recordAudit(a, a.tenantID, {
-      action: "staff_photo.withdrawn",
-      scopePath: out.path,
-      target: { type: "staff", id: out.staffId, label: a.displayName },
-      changes: [{ field: "status", before: "pending", after: out.after, class: "public" }],
-      idempotencyKey,
-    });
-  }
-  return myView(a);
+  if (!out) return;
+  await flushDoomed(a.tenantID, out.staffId);
+  await changed(a.tenantID, out.path, out.staffId);
+  await recordAudit(a, a.tenantID, {
+    action: "staff_photo.withdrawn",
+    scopePath: out.path,
+    target: { type: "staff", id: out.staffId, label: a.displayName },
+    changes: [{ field: "status", before: "pending", after: out.after, class: "public" }],
+    idempotencyKey,
+  });
 }
 
 // --- endpoints: reviewers --------------------------------------------------------------------------
@@ -564,7 +710,8 @@ async function withdraw(a: Caller, idempotencyKey: string): Promise<MyStaffPhoto
 /**
  * `GET /tenancy/staff/photos?status=needed|pending|approved|all` (default `needed`) — the review
  * queue with counts (`staff.photos.review`). Waiting photos first, then by name; active staff
- * records with a login only. Photos are 5-minute links to the derived copies.
+ * records with a login only; each row carries the person's drawn avatar for the fallback. Photos
+ * are 5-minute links to the derived copies (signed in batches, so every row gets its picture).
  */
 export const staffPhotoQueue = api(
   { expose: true, auth: true, method: "GET", path: "/tenancy/staff/photos" },
@@ -593,6 +740,7 @@ export const staffPhotoQueue = api(
  * `failed_precondition` (`tenancy_staff_photo_changed`). Approving one's own photo is refused
  * unless the caller is the academy's only reviewer (then audited `selfApproved`). A photo still
  * being checked can't be approved yet. Rejecting needs a reason and deletes the waiting file.
+ * The answer is the row as it is now (a retry included).
  */
 export const reviewStaffPhoto = api(
   { expose: true, auth: true, method: "POST", path: "/tenancy/staff/:staffId/photo/review" },
@@ -618,100 +766,110 @@ export const reviewStaffPhoto = api(
           throw coded.invalidArgument("tenancy_staff_photo_reason_needed", checked.error);
         rejectReason = checked.reason;
       }
-      return idempotent(
+      const { staffId } = await idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "reviewStaffPhoto", key: req.idempotencyKey },
-        async () => {
-          const orm = await getOrm();
-          const { s, path } = await withTenant(orm, a, async (em) => {
-            const x = await loadAcademy(em, a.tenantID);
-            const s = activeStaff(x, req.staffId);
-            // The optimistic check first (re-checked under the row lock below).
-            stillWaiting(await rowOf(em, s.staffId), req.pendingFileId);
-            return { s, path: x.root.path };
-          });
-          const own = s.userId === a.userID;
-          const selfApproved = req.decision === "approve" && own;
-          if (selfApproved && !(await soleReviewer(a)))
-            throw coded.permissionDenied(
-              "tenancy_staff_photo_not_own_review",
-              "Another reviewer needs to approve your own photo",
-            );
-          if (req.decision === "approve") {
-            const ready = await sign([{ fileId: req.pendingFileId, ownerId: s.staffId }], "256");
-            if (!ready.has(req.pendingFileId))
-              throw coded.failedPrecondition(
-                "tenancy_staff_photo_still_checking",
-                "This photo is still being checked; try again in a minute",
-              );
-          }
-          const out = await withTenant(orm, a, async (em) => {
-            const r = stillWaiting(await rowOf(em, s.staffId, true), req.pendingFileId);
-            if (req.decision === "approve")
-              await em.execute(
-                `UPDATE staff_official_photos
-                    SET approved_file_id = pending_file_id, approved_at = now(), approved_by = ?::uuid,
-                        pending_file_id = NULL, submitted_at = NULL, rejected_reason = NULL,
-                        rejected_at = NULL, rejected_by = NULL, version = version + 1, updated_at = now()
-                  WHERE staff_id = ?::uuid`,
-                [fromPublicId("user", a.userID), fromPublicId("staff", s.staffId)],
-              );
-            else
-              await em.execute(
-                `UPDATE staff_official_photos
-                    SET pending_file_id = NULL, submitted_at = NULL, rejected_reason = ?,
-                        rejected_at = now(), rejected_by = ?::uuid, version = version + 1, updated_at = now()
-                  WHERE staff_id = ?::uuid`,
-                [rejectReason, fromPublicId("user", a.userID), fromPublicId("staff", s.staffId)],
-              );
-            return {
-              // Approve: the previous approved file goes. Reject: the waiting one goes.
-              remove: req.decision === "approve" ? fileId(r.approved_file_id) : req.pendingFileId,
-              hadApproved: !!r.approved_file_id && !r.left_at,
-            };
-          });
-          await removeFiles(s.staffId, [out.remove]);
-          await changed(a.tenantID, path, s.staffId);
-          await recordAudit(a, a.tenantID, {
-            action: req.decision === "approve" ? "staff_photo.approved" : "staff_photo.rejected",
-            scopePath: path,
-            target: { type: "staff", id: s.staffId, label: s.name },
-            changes: [
-              {
-                field: "status",
-                before: "pending",
-                after:
-                  req.decision === "approve"
-                    ? "approved"
-                    : out.hadApproved
-                      ? "approved"
-                      : "rejected",
-                class: "public",
-              },
-              ...(req.decision === "approve"
-                ? [
-                    { field: "replacedApproved", after: out.hadApproved, class: "public" as const },
-                    { field: "selfApproved", after: selfApproved, class: "public" as const },
-                  ]
-                : []),
-            ],
-            reason: rejectReason,
-            idempotencyKey: req.idempotencyKey,
-          });
-          return oneRow(a, s.staffId);
-        },
+        { tenant: a.tenantID, op: `reviewStaffPhoto:${a.userID}`, key: req.idempotencyKey },
+        () => decide(a, req, rejectReason),
       );
+      return oneRow(a, staffId);
     }),
 );
+
+async function decide(
+  a: Caller,
+  req: Idem & { staffId: string; decision: "approve" | "reject"; pendingFileId: string },
+  rejectReason: string | null,
+): Promise<{ staffId: string }> {
+  const orm = await getOrm();
+  const { s, path } = await withTenant(orm, a, async (em) => {
+    const x = await loadAcademy(em, a.tenantID);
+    const s = activeStaff(x, req.staffId);
+    // The optimistic check first (re-checked under the row lock below).
+    stillWaiting(await rowOf(em, s.staffId), req.pendingFileId);
+    return { s, path: x.root.path };
+  });
+  const selfApproved = req.decision === "approve" && s.userId === a.userID;
+  if (selfApproved && !(await soleReviewer(a))) throw notOwnReview();
+  if (req.decision === "approve") {
+    const ready = await sign([{ fileId: req.pendingFileId, ownerId: s.staffId }], "256");
+    if (!ready.has(req.pendingFileId))
+      throw coded.failedPrecondition(
+        "tenancy_staff_photo_still_checking",
+        "This photo is still being checked; try again in a minute",
+      );
+  }
+  const out = await withTenant(orm, a, async (em) => {
+    const r = stillWaiting(await rowOf(em, s.staffId, true), req.pendingFileId);
+    // Approve: the previous approved file goes. Reject: the waiting one goes.
+    const doomed =
+      req.decision === "approve"
+        ? [r.approved_file_id !== r.pending_file_id ? r.approved_file_id : null]
+        : [r.pending_file_id];
+    if (req.decision === "approve")
+      await em.execute(
+        `UPDATE staff_official_photos
+            SET approved_file_id = pending_file_id, approved_at = now(), approved_by = ?::uuid,
+                pending_file_id = NULL, submitted_at = NULL, rejected_reason = NULL,
+                rejected_at = NULL, rejected_by = NULL,
+                doomed_file_ids = doomed_file_ids || ?::uuid[],
+                version = version + 1, updated_at = now()
+          WHERE staff_id = ?::uuid`,
+        [fromPublicId("user", a.userID), uuids(doomed), fromPublicId("staff", s.staffId)],
+      );
+    else
+      await em.execute(
+        `UPDATE staff_official_photos
+            SET pending_file_id = NULL, submitted_at = NULL, rejected_reason = ?,
+                rejected_at = now(), rejected_by = ?::uuid,
+                doomed_file_ids = doomed_file_ids || ?::uuid[],
+                version = version + 1, updated_at = now()
+          WHERE staff_id = ?::uuid`,
+        [
+          rejectReason,
+          fromPublicId("user", a.userID),
+          uuids(doomed),
+          fromPublicId("staff", s.staffId),
+        ],
+      );
+    await reschedule(em, a.tenantID);
+    return { hadApproved: !!r.approved_file_id && !r.left_at };
+  });
+  await flushDoomed(a.tenantID, s.staffId);
+  await changed(a.tenantID, path, s.staffId);
+  await recordAudit(a, a.tenantID, {
+    action: req.decision === "approve" ? "staff_photo.approved" : "staff_photo.rejected",
+    scopePath: path,
+    target: { type: "staff", id: s.staffId, label: s.name },
+    changes: [
+      {
+        field: "status",
+        before: "pending",
+        after: req.decision === "approve" ? "approved" : out.hadApproved ? "approved" : "rejected",
+        class: "public",
+      },
+      ...(req.decision === "approve"
+        ? [
+            { field: "replacedApproved", after: out.hadApproved, class: "public" as const },
+            { field: "selfApproved", after: selfApproved, class: "public" as const },
+          ]
+        : []),
+    ],
+    reason: rejectReason,
+    idempotencyKey: req.idempotencyKey,
+  });
+  return { staffId: s.staffId };
+}
 
 /**
  * `PUT /tenancy/staff/:staffId/photo` (`staff.photos.review`) — `null` removes the staff member's
  * official photo (approved and waiting files deleted, audited `staff_photo.removed`). A `fileId`
- * (an image the caller uploaded with purpose `staff_official_photo`, scanned and ready) adds a
- * photo on their behalf: it becomes the approved photo at once, replacing any approved or waiting
- * one, audited `staff_photo.approved` with `addedByReviewer`. One's own photo this way follows the
- * self-approval rule. The answer keeps its old shape; `photoFileId` is always null (no file id
- * leaves tenancy). Replaces the retired admin-set `profile_photo` (2026-11-14).
+ * (an image the caller uploaded with purpose `staff_official_photo`, scanned and ready, not
+ * already another staff member's) adds a photo on their behalf: it becomes the approved photo at
+ * once, replacing any approved or waiting one, audited `staff_photo.approved` with
+ * `addedByReviewer`. Only for someone who holds a staff role here now
+ * (`tenancy_staff_photo_not_staff` otherwise: a leaver, a guardian-only login). One's own photo
+ * this way follows the self-approval rule. The answer keeps its old shape; `photoFileId` is always
+ * null (no file id leaves tenancy). Replaces the retired admin-set `profile_photo` (2026-11-14).
  */
 export const setStaffPhoto = api(
   { expose: true, auth: true, method: "PUT", path: "/tenancy/staff/:staffId/photo" },
@@ -725,7 +883,7 @@ export const setStaffPhoto = api(
       if (req.fileId !== null) fromPublicId("file", req.fileId);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: "setStaffPhoto", key: req.idempotencyKey },
+        { tenant: a.tenantID, op: `setStaffPhoto:${a.userID}`, key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
           const { s, path } = await withTenant(orm, a, async (em) => {
@@ -744,17 +902,23 @@ async function removeAll(a: Caller, staffId: string, name: string, path: string,
   const r = await withTenant(await getOrm(), a, async (em) => {
     const r = await rowOf(em, staffId, true);
     if (!r || (!r.approved_file_id && !r.pending_file_id)) return null;
+    // Exactly the files this row holds now, captured under its lock: never a replacement that
+    // lands after this transaction.
     await em.execute(
       `UPDATE staff_official_photos
           SET approved_file_id = NULL, approved_at = NULL, approved_by = NULL,
-              pending_file_id = NULL, submitted_at = NULL, version = version + 1, updated_at = now()
+              pending_file_id = NULL, submitted_at = NULL,
+              doomed_file_ids = doomed_file_ids || ?::uuid[],
+              version = version + 1, updated_at = now()
         WHERE staff_id = ?::uuid`,
-      [fromPublicId("staff", staffId)],
+      [uuids([r.approved_file_id, r.pending_file_id]), fromPublicId("staff", staffId)],
     );
+    await reschedule(em, a.tenantID);
     return r;
   });
   if (!r) return;
-  await removeFiles(staffId);
+  await raceAt("remove:after-commit", a.tenantID);
+  await flushDoomed(a.tenantID, staffId);
   await changed(a.tenantID, path, staffId);
   await recordAudit(a, a.tenantID, {
     action: "staff_photo.removed",
@@ -777,13 +941,16 @@ async function addForStaff(
       "tenancy_failed_precondition",
       "This staff member has no login yet; add their photo once they have joined",
     );
-  const selfApproved = s.userId === a.userID;
-  if (selfApproved && !(await soleReviewer(a)))
-    throw coded.permissionDenied(
-      "tenancy_staff_photo_not_own_review",
-      "Another reviewer needs to approve your own photo",
+  // Only for someone who holds a staff role here now: never a leaver or a guardian-only login.
+  if (!(await staffNow([s.userId])).has(s.userId))
+    throw coded.failedPrecondition(
+      "tenancy_staff_photo_not_staff",
+      "This person holds no staff role in this academy; give them one before adding their photo",
     );
+  const selfApproved = s.userId === a.userID;
+  if (selfApproved && !(await soleReviewer(a))) throw notOwnReview();
   await checkOwnUpload(a, id);
+  await notUsedElsewhere(id, s.staffId);
   const orm = await getOrm();
   const current = await withTenant(orm, a, (em) => rowOf(em, s.staffId));
   if (current && fileId(current.approved_file_id) === id && !current.left_at) return;
@@ -794,24 +961,32 @@ async function addForStaff(
       "tenancy_staff_photo_still_checking",
       "This photo is still being checked; try again in a minute",
     );
+  const newUuid = fromPublicId("file", id);
   const out = await withTenant(orm, a, async (em) => {
     const r = await lockedRow(em, a.tenantID, s.staffId, s.userId!);
+    // `left_at` cleared: iam has just said this person holds a staff role here (a verified return).
     await em.execute(
       `UPDATE staff_official_photos
           SET approved_file_id = ?::uuid, approved_at = now(), approved_by = ?::uuid,
               pending_file_id = NULL, submitted_at = NULL, rejected_reason = NULL, rejected_at = NULL,
-              rejected_by = NULL, left_at = NULL, version = version + 1, updated_at = now()
+              rejected_by = NULL, left_at = NULL,
+              doomed_file_ids = doomed_file_ids || ?::uuid[],
+              version = version + 1, updated_at = now()
         WHERE staff_id = ?::uuid`,
-      [fromPublicId("file", id), fromPublicId("user", a.userID), fromPublicId("staff", s.staffId)],
+      [
+        newUuid,
+        fromPublicId("user", a.userID),
+        uuids([r.approved_file_id, r.pending_file_id].filter((f) => f !== newUuid)),
+        fromPublicId("staff", s.staffId),
+      ],
     );
     await reschedule(em, a.tenantID);
     return {
       before: statusOf(r).status,
-      remove: [fileId(r.approved_file_id), fileId(r.pending_file_id)].filter((f) => f !== id),
       hadApproved: !!r.approved_file_id && !r.left_at,
     };
   });
-  await removeFiles(s.staffId, out.remove);
+  await flushDoomed(a.tenantID, s.staffId);
   await changed(a.tenantID, path, s.staffId);
   await recordAudit(a, a.tenantID, {
     action: "staff_photo.approved",
@@ -844,14 +1019,14 @@ export const staffPhotoLinks = api(
     guard(async () => {
       const a = tenantCaller();
       const size: Size = req.size === "1024" ? "1024" : "256";
-      const uuids = [
+      const ids = [
         ...new Set(
           (req.userIds ?? [])
             .map((u) => (typeof u === "string" ? tryFromPublicId("user", u) : null))
             .filter((u): u is string => !!u),
         ),
       ].slice(0, MAX_LINK_USER_IDS);
-      if (!uuids.length) return { links: [] };
+      if (!ids.length) return { links: [] };
       const rows = await withTenant(await getOrm(), a, (em) =>
         em.execute<{ staff_id: string; user_id: string; approved_file_id: string }[]>(
           `SELECT p.staff_id::text, p.user_id::text, p.approved_file_id::text
@@ -859,7 +1034,7 @@ export const staffPhotoLinks = api(
              JOIN structure_staff s ON s.tenant_id = p.tenant_id AND s.staff_id = p.staff_id
             WHERE p.user_id = ANY(?::uuid[]) AND p.approved_file_id IS NOT NULL
               AND p.left_at IS NULL AND s.profile->>'status' = 'active'`,
-          [`{${uuids.join(",")}}`],
+          [uuids(ids)],
         ),
       );
       const items = rows.map((r) => ({
@@ -899,13 +1074,15 @@ export const staffPhotoClearance = api(
     guard(async () => {
       const a = tenantCaller();
       const ids = [...new Set(req.staffIds)];
-      const uuids = ids.map((id) => tryFromPublicId("staff", id)).filter((u): u is string => !!u);
-      const approved = uuids.length
+      const staffUuids = ids
+        .map((id) => tryFromPublicId("staff", id))
+        .filter((u): u is string => !!u);
+      const approved = staffUuids.length
         ? await withTenant(await getOrm(), a, (em) =>
             em.execute<{ staff_id: string }[]>(
               `SELECT staff_id::text FROM staff_official_photos
                 WHERE staff_id = ANY(?::uuid[]) AND approved_file_id IS NOT NULL AND left_at IS NULL`,
-              [`{${uuids.join(",")}}`],
+              [uuids(staffUuids)],
             ),
           )
         : [];
@@ -920,10 +1097,50 @@ export const staffPhotoClearance = api(
 // --- leavers, erasure and the purge ----------------------------------------------------------------
 
 /**
+ * Bring `left_at` in line with iam for these users (public ids) in one academy: set for anyone
+ * who holds no staff role now, cleared for anyone who does again within the 30 days (after that
+ * the row is the purge's; an erased account's rows are marked due at once, so they never come
+ * back). Each changed staff record
+ * publishes `record-changed`, so open screens drop (or show again) the photo.
+ */
+async function applyMembership(
+  tenantId: string,
+  userIds: readonly string[],
+  staff: ReadonlySet<string>,
+): Promise<{ left: number; back: number }> {
+  const stay = userIds.filter((u) => staff.has(u)).map((u) => fromPublicId("user", u));
+  const gone = userIds.filter((u) => !staff.has(u)).map((u) => fromPublicId("user", u));
+  const out = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const back = stay.length
+      ? await em.execute<{ staff_id: string }[]>(
+          `UPDATE staff_official_photos SET left_at = NULL, version = version + 1, updated_at = now()
+            WHERE user_id = ANY(?::uuid[]) AND left_at IS NOT NULL
+              AND left_at > now() - make_interval(days => ?) RETURNING staff_id::text`,
+          [uuids(stay), STAFF_PHOTO_PURGE_DAYS],
+        )
+      : [];
+    const left = gone.length
+      ? await em.execute<{ staff_id: string }[]>(
+          `UPDATE staff_official_photos SET left_at = now(), version = version + 1, updated_at = now()
+            WHERE user_id = ANY(?::uuid[]) AND left_at IS NULL RETURNING staff_id::text`,
+          [uuids(gone)],
+        )
+      : [];
+    if (!back.length && !left.length) return { back, left, path: "" };
+    await reschedule(em, tenantId);
+    return { back, left, path: await rootPath(em) };
+  });
+  for (const r of [...out.back, ...out.left])
+    await changed(tenantId, out.path, toPublicId("staff", r.staff_id));
+  return { left: out.left.length, back: out.back.length };
+}
+
+/**
  * Handler of `tenancy-staff-photo-leavers` (exported for tests: `encore test` doesn't deliver
- * Pub/Sub). A revoked grant that leaves the person with no staff role here stops their photo at
- * once (`left_at`) and plans its deletion; a staff role given again clears `left_at` (no new
- * approval). Only people with a photo row here cost an iam call.
+ * Pub/Sub). A grant change that leaves the person with no staff role here (iam's answer: custom
+ * roles count, dates apply) stops their photo at once (`left_at`) and plans its deletion; a staff
+ * role again clears `left_at` (no new approval). Only people with a photo row here cost an iam
+ * call. Grants that expire or start without an event are caught by the sweep's reconciliation.
  */
 export async function onStaffPhotoGrantChanged(
   msg: GrantChangedV1,
@@ -931,32 +1148,16 @@ export async function onStaffPhotoGrantChanged(
   if (msg.version !== 1) return { left: 0, back: 0 };
   const userUuid = tryFromPublicId("user", msg.userId);
   if (!userUuid) return { left: 0, back: 0 };
-  const orm = await getOrm();
-  const ctx = { tenantID: msg.tenantId };
-  const rows = await withTenant(orm, ctx, (em) =>
-    em.execute<PhotoRow[]>(`SELECT ${COLS} FROM staff_official_photos WHERE user_id = ?::uuid`, [
-      userUuid,
-    ]),
+  const rows = await withTenant(await getOrm(), { tenantID: msg.tenantId }, (em) =>
+    em.execute<{ n: number }[]>(
+      `SELECT count(*)::int AS n FROM staff_official_photos WHERE user_id = ?::uuid`,
+      [userUuid],
+    ),
   );
-  if (!rows.length) return { left: 0, back: 0 };
-  // The person's grants now, from iam (a redelivery or a late message reads the same answer).
-  const { grants } = await iam.resolve({ userID: msg.userId, tenantID: msg.tenantId });
-  const staff = holdsStaffRole(grants);
-  return withTenant(orm, ctx, async (em) => {
-    const r = staff
-      ? await em.execute<{ staff_id: string }[]>(
-          `UPDATE staff_official_photos SET left_at = NULL, version = version + 1, updated_at = now()
-            WHERE user_id = ?::uuid AND left_at IS NOT NULL RETURNING staff_id::text`,
-          [userUuid],
-        )
-      : await em.execute<{ staff_id: string }[]>(
-          `UPDATE staff_official_photos SET left_at = now(), version = version + 1, updated_at = now()
-            WHERE user_id = ?::uuid AND left_at IS NULL RETURNING staff_id::text`,
-          [userUuid],
-        );
-    if (r.length) await reschedule(em, msg.tenantId);
-    return staff ? { left: 0, back: r.length } : { left: r.length, back: 0 };
-  });
+  if (!rows[0]?.n) return { left: 0, back: 0 };
+  // The person's standing now, from iam (a redelivery or a late message reads the same answer).
+  const staff = await staffNow([msg.userId], system(msg.tenantId));
+  return applyMembership(msg.tenantId, [msg.userId], staff);
 }
 
 export const _staffPhotoLeavers = new Subscription(grantChanged, "tenancy-staff-photo-leavers", {
@@ -965,17 +1166,62 @@ export const _staffPhotoLeavers = new Subscription(grantChanged, "tenancy-staff-
   },
 });
 
-/** Delete the rows and files of these staff records in one academy (purge, erasure). */
-async function purgeRows(tenantId: string, rows: PhotoRow[], reason: string, dedupe: string) {
-  const as = authAs({ tenantID: tenantId, name: SYSTEM });
-  const orm = await getOrm();
+/** Reconcile one academy's photo rows with iam (grants that expired or started, lost events). */
+async function reconcile(tenantId: string): Promise<number> {
+  const users = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute<{ user_id: string }[]>(
+      `SELECT DISTINCT user_id::text AS user_id FROM staff_official_photos`,
+    ),
+  );
+  if (!users.length) return 0;
+  const ids = users.map((u) => toPublicId("user", u.user_id));
+  const r = await applyMembership(tenantId, ids, await staffNow(ids, system(tenantId)));
+  return r.left + r.back;
+}
+
+/**
+ * Take the files off rows matching `cond` under their lock: approved and waiting files move to
+ * `doomed_file_ids`; `erase` also marks the row due for the purge now. Returns the rows as they
+ * were. The purge's `cond` re-checks `left_at` inside the lock, so a member who came back first
+ * keeps their photo.
+ */
+async function claim(
+  em: EntityManager,
+  cond: string,
+  params: unknown[],
+  erase: boolean,
+): Promise<PhotoRow[]> {
+  return em.execute<PhotoRow[]>(
+    `WITH old AS (SELECT * FROM staff_official_photos WHERE ${cond} FOR UPDATE)
+     UPDATE staff_official_photos p
+        SET doomed_file_ids = p.doomed_file_ids
+              || array_remove(ARRAY[p.approved_file_id, p.pending_file_id], NULL),
+            approved_file_id = NULL, approved_at = NULL, approved_by = NULL,
+            pending_file_id = NULL, submitted_at = NULL,
+            ${erase ? "left_at = now() - make_interval(days => ?)," : ""}
+            version = p.version + 1, updated_at = now()
+       FROM old
+      WHERE p.tenant_id = old.tenant_id AND p.staff_id = old.staff_id
+     RETURNING old.staff_id::text AS staff_id, old.user_id::text AS user_id,
+               old.approved_file_id::text AS approved_file_id, old.approved_at,
+               old.pending_file_id::text AS pending_file_id, old.submitted_at,
+               old.rejected_reason, old.rejected_at, old.left_at`,
+    erase ? [...params, STAFF_PHOTO_PURGE_DAYS] : params,
+  );
+}
+
+/** Audit each claimed row that lost a photo (system actor; status words only). */
+async function auditClaimed(
+  tenantId: string,
+  path: string,
+  rows: PhotoRow[],
+  reason: string,
+  dedupe: string,
+) {
   for (const r of rows) {
+    if (!r.approved_file_id && !r.pending_file_id) continue;
     const staffId = toPublicId("staff", r.staff_id);
-    await removeFiles(staffId, undefined, as);
-    const path = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-      await em.execute(`DELETE FROM staff_official_photos WHERE staff_id = ?::uuid`, [r.staff_id]);
-      return rootPath(em);
-    });
+    await changed(tenantId, path, staffId);
     await recordSystemAudit(tenantId, SYSTEM, {
       action: "staff_photo.removed",
       scopePath: path,
@@ -985,12 +1231,43 @@ async function purgeRows(tenantId: string, rows: PhotoRow[], reason: string, ded
       dedupeKey: `staff_photo.removed:${dedupe}:${staffId}`,
     });
   }
-  await withTenant(orm, { tenantID: tenantId }, (em) => reschedule(em, tenantId));
+}
+
+/**
+ * Finish a claimed row: delete its files, then the row itself once nothing is left on it and it
+ * is still due (`cutoff`; null = the database's own 30 days ago). False when a file deletion
+ * failed: the row stays for the next sweep.
+ */
+async function finish(
+  tenantId: string,
+  staffUuid: string,
+  cutoff: string | null,
+  as: AuthData,
+): Promise<{ ok: boolean; deleted: boolean }> {
+  if (!(await flushDoomed(tenantId, toPublicId("staff", staffUuid), as)))
+    return { ok: false, deleted: false };
+  const gone = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const d = await em.execute<{ staff_id: string }[]>(
+      `DELETE FROM staff_official_photos
+        WHERE staff_id = ?::uuid AND left_at IS NOT NULL
+          AND left_at <= COALESCE(?::timestamptz, now() - make_interval(days => ?))
+          AND approved_file_id IS NULL AND pending_file_id IS NULL
+          AND cardinality(doomed_file_ids) = 0
+        RETURNING staff_id::text`,
+      [staffUuid, cutoff, STAFF_PHOTO_PURGE_DAYS],
+    );
+    if (d.length) await reschedule(em, tenantId);
+    return d.length > 0;
+  });
+  return { ok: true, deleted: gone };
 }
 
 /**
  * Handler of `tenancy-staff-photo-account-erased` (exported for tests): the erased person's
- * official photos in every academy — rows and files — are deleted.
+ * official photos in every academy — rows and files — are deleted. The photos stop showing at
+ * once; a file the files service couldn't delete keeps its row (due for the purge now) and the
+ * handler fails, so the message is redelivered and the sweep retries too. `removed` counts rows
+ * really gone.
  */
 export async function onStaffPhotoAccountErased(
   msg: AccountErasedV1,
@@ -1004,17 +1281,27 @@ export async function onStaffPhotoAccountErased(
     em.execute<{ id: string }[]>(`SELECT id::text FROM tenants`),
   );
   let removed = 0;
+  let failed = 0;
   for (const { id } of tenants) {
     const tenantId = toPublicId("tenant", id);
-    const rows = await withTenant(orm, { tenantID: tenantId }, (em) =>
-      em.execute<PhotoRow[]>(`SELECT ${COLS} FROM staff_official_photos WHERE user_id = ?::uuid`, [
-        userUuid,
-      ]),
-    );
+    const { rows, path } = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+      const rows = await claim(em, "user_id = ?::uuid", [userUuid], true);
+      if (rows.length) await reschedule(em, tenantId);
+      return { rows, path: rows.length ? await rootPath(em) : "" };
+    });
     if (!rows.length) continue;
-    await purgeRows(tenantId, rows, "The account was erased", `erased:${msg.userId}`);
-    removed += rows.length;
+    await auditClaimed(tenantId, path, rows, "The account was erased", `erased:${msg.userId}`);
+    const as = system(tenantId);
+    for (const r of rows) {
+      const done = await finish(tenantId, r.staff_id, null, as);
+      if (done.deleted) removed++;
+      if (!done.ok) failed++;
+    }
   }
+  if (failed)
+    throw new Error(
+      `staff photos of an erased account: ${failed} not deleted yet; retried by redelivery and the purge sweep`,
+    );
   return { removed };
 }
 
@@ -1029,39 +1316,85 @@ export const _staffPhotoAccountErased = new Subscription(
 );
 
 /**
- * The purge sweep (cron `tenancy-staff-photo-purge`, exported with a clock for tests): academies
- * whose schedule is due; photos of people who left 30 or more days ago are deleted.
+ * The purge sweep (cron `tenancy-staff-photo-purge`, exported with a clock for tests; `tenantIds`
+ * narrows it to some academies, for tests). First every academy's photo rows are reconciled with
+ * iam (grants that expired or started without an event). Then, in academies whose schedule is
+ * due: files waiting to be deleted are retried, and photos of people who left 30 or more days ago
+ * are claimed under their row lock (re-checked there), their files deleted, then the row.
+ * `removed` counts rows really gone; `failed` rows whose files couldn't be deleted (kept, retried
+ * next run).
  */
 export async function sweepStaffPhotoPurge(
   now = new Date(),
-): Promise<{ tenants: number; removed: number }> {
+  only: { tenantIds?: string[] } = {},
+): Promise<{ tenants: number; removed: number; failed: number; reconciled: number }> {
   const orm = await getOrm();
+  const out = { tenants: 0, removed: 0, failed: 0, reconciled: 0 };
+  const every =
+    only.tenantIds ??
+    (
+      await withGlobal(orm, (em) =>
+        // guard-queries: global the tenant registry (ids only) to visit each academy under its RLS.
+        em.execute<{ id: string }[]>(`SELECT id::text FROM tenants`),
+      )
+    ).map((t) => toPublicId("tenant", t.id));
+  for (const tenantId of every) {
+    try {
+      out.reconciled += await reconcile(tenantId);
+    } catch (e) {
+      error("staff photo reconciliation failed for a tenant", {
+        tenantId,
+        reason: e instanceof Error ? e.message : String(e),
+      });
+    }
+  }
   const due = await withGlobal(orm, (em) =>
     // guard-queries: global staff_photo_purge_schedule holds tenant ids + due dates only.
     em.execute<{ tenant_id: string }[]>(
-      `SELECT tenant_id::text FROM staff_photo_purge_schedule WHERE due_on <= ?::date LIMIT 100`,
-      [today(now)],
+      `SELECT tenant_id::text FROM staff_photo_purge_schedule
+        WHERE due_on <= ?::date ${only.tenantIds ? "AND tenant_id = ANY(?::uuid[])" : ""}
+        LIMIT 100`,
+      only.tenantIds
+        ? [today(now), uuids(only.tenantIds.map((t) => fromPublicId("tenant", t)))]
+        : [today(now)],
     ),
   );
-  const out = { tenants: 0, removed: 0 };
   const cutoff = new Date(now.getTime() - STAFF_PHOTO_PURGE_DAYS * DAY_MS).toISOString();
+  const reason = `No staff role in the academy for ${STAFF_PHOTO_PURGE_DAYS} days`;
   for (const { tenant_id } of due) {
     const tenantId = toPublicId("tenant", tenant_id);
+    const as = system(tenantId);
     try {
-      const rows = await withTenant(orm, { tenantID: tenantId }, (em) =>
-        em.execute<PhotoRow[]>(
-          `SELECT ${COLS} FROM staff_official_photos WHERE left_at IS NOT NULL AND left_at <= ?::timestamptz`,
-          [cutoff],
+      const work = await withTenant(orm, { tenantID: tenantId }, (em) =>
+        em.execute<{ staff_id: string; leaver: boolean }[]>(
+          `SELECT staff_id::text,
+                  (left_at IS NOT NULL AND left_at <= ?::timestamptz) AS leaver
+             FROM staff_official_photos
+            WHERE (left_at IS NOT NULL AND left_at <= ?::timestamptz)
+               OR cardinality(doomed_file_ids) > 0`,
+          [cutoff, cutoff],
         ),
       );
-      await purgeRows(
-        tenantId,
-        rows,
-        `No staff role in the academy for ${STAFF_PHOTO_PURGE_DAYS} days`,
-        `left:${today(now)}`,
-      );
+      await raceAt("purge:before-claim", tenantId);
+      for (const w of work) {
+        if (w.leaver) {
+          const { rows, path } = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+            const rows = await claim(
+              em,
+              "staff_id = ?::uuid AND left_at IS NOT NULL AND left_at <= ?::timestamptz",
+              [w.staff_id, cutoff],
+              false,
+            );
+            return { rows, path: rows.length ? await rootPath(em) : "" };
+          });
+          await auditClaimed(tenantId, path, rows, reason, `left:${today(now)}`);
+        }
+        const done = await finish(tenantId, w.staff_id, cutoff, as);
+        if (done.deleted) out.removed++;
+        if (!done.ok) out.failed++;
+      }
+      await withTenant(orm, { tenantID: tenantId }, (em) => reschedule(em, tenantId));
       out.tenants++;
-      out.removed += rows.length;
     } catch (e) {
       error("staff photo purge failed for a tenant", {
         tenantId,
@@ -1075,5 +1408,6 @@ export async function sweepStaffPhotoPurge(
 /** Internal (cron): the purge sweep. */
 export const staffPhotoPurgeSweep = api(
   { expose: false, method: "POST", path: "/internal/tenancy/staff-photos/purge" },
-  async (): Promise<{ tenants: number; removed: number }> => guard(() => sweepStaffPhotoPurge()),
+  async (): Promise<{ tenants: number; removed: number; failed: number; reconciled: number }> =>
+    guard(() => sweepStaffPhotoPurge()),
 );

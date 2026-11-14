@@ -45,6 +45,17 @@
   (`iam.grant-changed`, no staff role left) stop showing at once and are purged 30 days later
   (`tenancy-staff-photo-purge`, schedule in the global `staff_photo_purge_schedule`). No face
   detection, recognition or matching, ever.
+  - "Staff" is iam's answer (`iam.activeStaff`: built-in or custom role, dates applied), never
+    `holdsStaffRole(a.grants)`; "the only reviewer" counts every holder `iam.effectiveHolders`
+    returns (custom roles, direct grants). A reviewer adds a photo only for someone staff now.
+  - Files leave only through `doomed_file_ids`: set in the same locked transaction that lets a
+    file go, cleared per id once `files.removeOwnedFiles` confirmed it (strict for this purpose).
+    Never delete "every file of the staff record"; the sweep retries what failed (due today).
+  - The purge claims a row under its lock and re-checks `left_at` there; the sweep first
+    reconciles every academy's rows with iam (expired / started grants, lost events). A restore
+    happens only within the 30 days; erasure marks rows due at once.
+  - Idempotency for these routes is bound to the caller (`op:<userId>`), authorised before any
+    replay, stores only the stable outcome, and builds every answer fresh.
 - The vetting gate and photos: safety's `staffClearance` calls the internal
   `staffPhotoClearance`; with `staff.officialPhoto.missing` = `block` a staff member without an
   approved photo is refused for team, session and private-session assignment (code

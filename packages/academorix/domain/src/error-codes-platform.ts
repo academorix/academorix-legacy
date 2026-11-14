@@ -707,6 +707,8 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_choose_photo_uploaded_as_staff_photo",
   "tenancy_staff_photo_changed",
   "tenancy_staff_photo_not_own_review",
+  "tenancy_staff_photo_not_staff",
   "tenancy_staff_photo_reason_needed",
   "tenancy_staff_photo_still_checking",
+  "tenancy_staff_photo_used_elsewhere",
 ] as const;

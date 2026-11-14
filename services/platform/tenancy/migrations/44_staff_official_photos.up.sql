@@ -18,6 +18,9 @@ CREATE TABLE staff_official_photos (
   rejected_at      timestamptz,
   rejected_by      uuid,
   left_at          timestamptz,            -- holds no staff role here any more; purged 30 days later
+  -- fil_… the row let go of (replaced, rejected, withdrawn, removed, purged, erased) and not yet
+  -- confirmed deleted by platform/files; retried by the purge sweep until they are really gone.
+  doomed_file_ids  uuid[] NOT NULL DEFAULT '{}',
   version          integer NOT NULL DEFAULT 1,
   updated_at       timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, staff_id)

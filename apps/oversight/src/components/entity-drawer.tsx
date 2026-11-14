@@ -27,6 +27,7 @@ import {
   OfficialLine,
   useCaseWords,
 } from "@/components/case-kit";
+import { PublicRegisterLink } from "@/components/public-register-link";
 import { EntityLink } from "@/components/entity-link";
 import {
   BandChip,
@@ -123,7 +124,12 @@ function AcademyBody({ e }: { e: AcademyEntity }) {
         </div>
         <Facts>
           <Fact label={t("oversight.drawer.licenceNumber")}>
-            <span dir="ltr">{e.licence.number}</span>
+            <span dir="ltr">{e.licence.number}</span>{" "}
+            <PublicRegisterLink
+              className="ms-1"
+              licenceNumber={e.licence.number}
+              name={text(e.academy.name)}
+            />
           </Fact>
           <Fact label={t("oversight.drawer.where")}>
             <EntityLink entity={{ kind: "area", id: e.areaId }}>

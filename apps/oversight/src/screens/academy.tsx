@@ -19,6 +19,8 @@ import { Button, Tabs } from "@heroui/react";
 import { lazy, Suspense, useState, type ComponentType, type SVGProps } from "react";
 import { useNavigate, useParams } from "react-router";
 
+import { PublicRegisterLink } from "@/components/public-register-link";
+
 import { CredentialChip, PremisesChip, RequirementChip } from "@/components/academy-kit";
 import { Ltr, useCaseWords } from "@/components/case-kit";
 import { EntityLink } from "@/components/entity-link";
@@ -121,6 +123,12 @@ function Head({
                 {td(`oversight.through.${page.reportsThrough}`, page.reportsThrough)}
               </span>
               <AsOfLine at={page.workedOutAt} />
+            </p>
+            <p className="text-sm">
+              <PublicRegisterLink
+                licenceNumber={page.licence.number}
+                name={text(page.academy.name)}
+              />
             </p>
           </div>
         </div>

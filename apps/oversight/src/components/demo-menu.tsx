@@ -1,5 +1,11 @@
 import { useDemo, useSession, useSignOut } from "@academorix/oversight-api/react";
-import { ArrowRightFromSquare, ArrowRotateLeft, Sliders } from "@gravity-ui/icons";
+import {
+  ArrowRightFromSquare,
+  ArrowRotateLeft,
+  Briefcase,
+  Magnifier,
+  Sliders,
+} from "@gravity-ui/icons";
 import { Button, Dropdown, Header, Label, Separator } from "@heroui/react";
 import { useNavigate } from "react-router";
 
@@ -8,8 +14,8 @@ import { notify } from "@/lib/notify";
 
 /*
  * The demo menu: sign in as another sample official (so the role-based hiding shows), show the
- * sample world as the other invented authority (white label and jurisdiction), start the demo
- * again, sign out. It exists only while the session comes from the fixture adapter; on a real
+ * sample world as the other invented authority (white label and jurisdiction), open the two
+ * public surfaces (the register and the academy portal), start the demo again, sign out. It exists only while the session comes from the fixture adapter; on a real
  * server `useDemo().available` is false and this renders the sign-out button alone.
  */
 export function DemoMenu() {
@@ -95,6 +101,25 @@ export function DemoMenu() {
                 </div>
               </Dropdown.Item>
             ))}
+          </Dropdown.Section>
+          <Separator />
+          <Dropdown.Section>
+            <Dropdown.Item
+              id="public-register"
+              textValue={t("oversight.demo.openRegister")}
+              onAction={() => void navigate("/register")}
+            >
+              <Magnifier aria-hidden className="size-4" />
+              <Label>{t("oversight.demo.openRegister")}</Label>
+            </Dropdown.Item>
+            <Dropdown.Item
+              id="academy-portal"
+              textValue={t("oversight.demo.openPortal")}
+              onAction={() => void navigate("/portal")}
+            >
+              <Briefcase aria-hidden className="size-4" />
+              <Label>{t("oversight.demo.openPortal")}</Label>
+            </Dropdown.Item>
           </Dropdown.Section>
           <Separator />
           <Dropdown.Section>

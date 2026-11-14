@@ -69,7 +69,7 @@ export function TenantsScreen() {
   const [target, setTarget] = useState<OperatorTenant | null>(null);
   const [plan, setPlan] = useState<PlanFilter>("all");
   const [peek, setPeek] = useState<OperatorTenant | null>(null);
-  // ADR 0033: filter by the academy's home data region (the regions this list holds).
+  // ADR 0046: filter by the academy's home data region (the regions this list holds).
   const [region, setRegion] = useState<RegionFilter>("all");
   const regions = useMemo(() => distinctSorted((q.data ?? []).map((a) => a.dataRegion)), [q.data]);
   const byTenant = useMemo(

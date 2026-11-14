@@ -50,7 +50,7 @@ export default function Settings() {
   const staff = !!me?.consoleRole || persona === "coach";
   const payer = persona === "family" || persona === "athlete";
   const { t, locale, setLocale } = useI18n();
-  // ADR 0033: the academy's home data region, read-only, in the reader's locale.
+  // ADR 0046: the academy's home data region, read-only, in the reader's locale.
   const regionId = useTenant().tenant?.dataRegion;
   const regionEntry = regionId ? dataRegion(regionId) : undefined;
   const region = regionEntry ? dataRegionName(regionEntry, locale) : null;

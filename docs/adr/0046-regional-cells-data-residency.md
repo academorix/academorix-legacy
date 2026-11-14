@@ -1,4 +1,4 @@
-# 0033 — Regional cells: every academy's data in its home region
+# 0046 — Regional cells: every academy's data in its home region
 
 - Status: Proposed. **Phase 0 implemented** (2026-11-13, branch `feat/regions-phase0`); Phase 1 is planned in `docs/plans/regions-phase1.md`
 - Date: 2026-11-12
@@ -22,7 +22,9 @@
   switcher level, and there are no user-facing `uae.` / `ksa.` app hosts.
 - `env-config.ts` has `currentRegion()`. `apiBaseUrl` still comes from `PUBLIC_API_ORIGIN`; a test
   pins it equal to the registry's UAE origins. Moving it to the registry is Phase 1.
-- Tenancy migration 42 rewrote `primary` to `uae` and lists the registry's ids in the CHECK.
+- Tenancy migration 43 rewrote `primary` to `uae` and lists the registry's ids in the CHECK. The CHECK also keeps
+  `primary` for this release, because the previous release still writes it during a rollout or after a rollback;
+  the next release's migration drops it.
   `provisionTenant` and sign-up accept only the cell's own live region.
 - Sign-up's region choice exists behind `tenancy.signup.regionPicker` (off). The console shows the
   region in Settings → Data & privacy, on the academy switcher and on the organization's academy
@@ -330,8 +332,8 @@ steps.
   `services/platform/tenancy/{internal,entities,workspace-slug,founding-grants}.ts`, new
   `services/platform/tenancy/directory.ts`, `services/platform/tenancy/AGENTS.md`, new `apps/directory/` (Worker,
   `wrangler.jsonc` with a D1 binding, `migrations/0001_directory.sql`).
-- New: tenancy migration `NN_tenant_region_ids.up.sql` (drop the `IN ('primary')` check, add a format check,
-  `primary` → `uae`); D1 tables `regions`, `slugs`, `domains`, `claims`; Worker endpoints `GET /v1/regions`,
+- New: tenancy migration `43_tenant_region_ids.up.sql` (swap the `IN ('primary')` check for the registry ids, keeping
+  `primary` for one release; `primary` → `uae`); D1 tables `regions`, `slugs`, `domains`, `claims`; Worker endpoints `GET /v1/regions`,
   `GET /v1/resolve`, `POST /v1/claims`, `PUT|DELETE /v1/entries`; tenancy subscription and cron
   `tenancy-directory-sync`.
 - Tests: `regions.test.ts` (parse, exactly one default, tag round-trip, untagged → default);

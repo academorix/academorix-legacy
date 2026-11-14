@@ -223,7 +223,7 @@ export async function buildAccountExport(userId: string, exportId: string) {
       academy: {
         id: m.tenantId,
         name: summaries.get(m.tenantId)?.name ?? null,
-        // ADR 0033: where this academy's data lives.
+        // ADR 0046: where this academy's data lives.
         dataRegion: summaries.get(m.tenantId)?.dataRegion ?? null,
       },
       membership: { personas: [...m.personas], joinedAt: m.createdAt.toISOString() },
@@ -238,7 +238,7 @@ export async function buildAccountExport(userId: string, exportId: string) {
     format: "academorix.account-export",
     version: 1,
     generatedAt: new Date().toISOString(),
-    // ADR 0033: accounts are per region; this account and the data below are held in this region.
+    // ADR 0046: accounts are per region; this account and the data below are held in this region.
     dataRegion: currentRegion().id,
     account: {
       id: userId,

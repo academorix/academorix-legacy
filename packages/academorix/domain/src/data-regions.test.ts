@@ -16,7 +16,7 @@ import {
 } from "./data-regions";
 import { workspaceSlugProblem } from "./signup";
 
-/* ADR 0033 Phase 0: one live region (UAE), KSA coming soon. */
+/* ADR 0046 Phase 0: one live region (UAE), KSA coming soon. */
 
 describe("data-region registry", () => {
   it("is valid: one live default, ids unique, every live region complete", () => {
@@ -62,7 +62,7 @@ describe("data-region registry", () => {
     }
   });
 
-  it("keeps processors that would send UAE data abroad off or recorded (ADR 0033 §8)", () => {
+  it("keeps processors that would send UAE data abroad off or recorded (ADR 0046 §8)", () => {
     const p = dataRegion("uae")!.processors;
     expect(p.textract.use).toBe("off");
     expect(p.googleWallet.use).toBe("off");

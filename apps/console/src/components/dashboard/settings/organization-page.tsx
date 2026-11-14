@@ -323,7 +323,7 @@ function useAcademyColumns() {
         cell: (a: AcademyRow) => <span className="type-small">{a.businessTypeLabel}</span>,
       },
       {
-        // ADR 0033: where the academy's data lives (a property of the academy, read-only).
+        // ADR 0046: where the academy's data lives (a property of the academy, read-only).
         id: "region",
         header: t("console.settings.organization.region"),
         cell: (a: AcademyRow) => <DataRegionChip id={a.dataRegion} />,
@@ -503,7 +503,7 @@ export function OrganizationSettingsPage() {
   const rename = useUpdate<Account, HttpError>();
   const academies = useConsoleList<AcademyRow>("academies");
   const [name, setName] = useState<string | null>(null);
-  // ADR 0033: a region filter only when the organization's academies live in 2+ regions.
+  // ADR 0046: a region filter only when the organization's academies live in 2+ regions.
   const { locale } = useI18n();
   const [region, setRegion] = useState<string>("all");
   const academyRegions = useMemo(

@@ -180,7 +180,7 @@ export interface SandboxCopyResult {
 /** Everything people holds about one athlete (a JSON document for the person who asked). */
 export interface AthleteDataExport {
   generatedAt: string;
-  /** Where the academy holds this data (ADR 0033): its home region id, e.g. `uae`. */
+  /** Where the academy holds this data (ADR 0046): its home region id, e.g. `uae`. */
   dataRegion: string;
   athlete: Record<string, unknown> & { id: string; firstName: string; lastName: string };
   enrollments: readonly Record<string, unknown>[];

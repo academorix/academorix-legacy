@@ -94,8 +94,8 @@ export const TenantRow = defineEntity({
     /** The App Store review academy (the one fictional academy production holds): left out of
      *  the trial sweep, billing / dunning and marketing dispatch; labelled for operators. */
     isDemo: p.boolean().default(false),
-    /** Data residency (row 20.35, ADR 0033): the academy's home region, a registry id; fixed at
-     *  creation (`DATA_REGION_IDS`, migration 42). */
+    /** Data residency (row 20.35, ADR 0046): the academy's home region, a registry id; fixed at
+     *  creation (`DATA_REGION_IDS`, migration 43). */
     dataRegion: p.text().default("uae"),
     /** A sandbox academy: the live academy it belongs to (tenancy/sandbox.ts); null = live. */
     sandboxOf: publicIdRef("tenant").nullable(),

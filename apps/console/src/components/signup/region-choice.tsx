@@ -6,7 +6,7 @@ import { DataRegionFlag } from "@/components/platform/data-region";
 import { useI18n } from "@/lib/i18n";
 
 /*
- * Sign-up: "Where should your academy's data be stored?" (ADR 0033 Phase 0, flag
+ * Sign-up: "Where should your academy's data be stored?" (ADR 0046 Phase 0, flag
  * `tenancy.signup.regionPicker`). The regions any UI may show (`shownDataRegions`: live and
  * coming soon; planned ones never appear), as native radios drawn as chips like the language
  * choice beside it. Only `cellRegion` — the live region this server holds — can be picked; a

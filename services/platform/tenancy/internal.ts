@@ -138,7 +138,7 @@ export interface TenantSummary {
   setupMode: boolean;
   /** When the academy went live (left setup mode); null while in setup and for a sandbox. */
   liveAt: string | null;
-  /** The academy's home data region (ADR 0033): a registry id, e.g. `uae`. */
+  /** The academy's home data region (ADR 0046): a registry id, e.g. `uae`. */
   dataRegion: string;
 }
 
@@ -301,7 +301,7 @@ export interface ProvisionTenantRequest {
   defaultLocale?: string | null;
   /** The App Store review academy only (`tenants.is_demo`; tenancy/review-run.ts). */
   isDemo?: boolean;
-  /** Data residency (row 20.35, ADR 0033): this cell's region, the only one it accepts. */
+  /** Data residency (row 20.35, ADR 0046): this cell's region, the only one it accepts. */
   dataRegion?: DataRegion;
   /** A sandbox academy: the live academy it belongs to (tenancy/sandbox.ts). */
   sandboxOf?: string | null;
@@ -310,8 +310,8 @@ export interface ProvisionTenantRequest {
 }
 
 /**
- * Data regions an academy can live in (row 20.35, ADR 0033): the region registry's ids
- * (`DATA_REGION_REGISTRY` in @academorix/domain; migration 42 keeps the column's CHECK equal).
+ * Data regions an academy can live in (row 20.35, ADR 0046): the region registry's ids
+ * (`DATA_REGION_REGISTRY` in @academorix/domain; migration 43 keeps the column's CHECK equal).
  * A cell stores only its own region's academies: see `dataRegionProblem`.
  */
 export type DataRegion = DataRegionId;
@@ -320,7 +320,7 @@ export const DATA_REGIONS: readonly DataRegion[] = DATA_REGION_IDS;
 /**
  * Why `requested` can't be an academy's region in the cell serving `cell` (null = it can): an id
  * the registry doesn't hold is `unknown`; a region that isn't live, or another cell's region,
- * is `not_served` — a cell never stores another region's academy (ADR 0033 §2). Pure, so tests
+ * is `not_served` — a cell never stores another region's academy (ADR 0046 §2). Pure, so tests
  * can pass a two-region registry's entries.
  */
 export function dataRegionProblem(

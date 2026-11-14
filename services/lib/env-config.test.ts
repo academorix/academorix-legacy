@@ -188,7 +188,7 @@ describe("academy website hosts (ADR-0021 §4, owner decision 2026-11-11)", () =
   });
 });
 
-describe("regionFor (ADR 0033 Phase 0)", () => {
+describe("regionFor (ADR 0046 Phase 0)", () => {
   it("every environment we run today serves the UAE", () => {
     for (const env of ["staging-aws", "prod-aws", "staging", "prod", "local", "test", "pr42"])
       expect(regionFor(env).id).toBe("uae");

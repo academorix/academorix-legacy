@@ -1,6 +1,6 @@
 # Regional cells — Phase 1 plan
 
-Status: plan only. Nothing here is built. Phase 0 (ADR 0033 "Status notes") is implemented: the
+Status: plan only. Nothing here is built. Phase 0 (ADR 0046 "Status notes") is implemented: the
 region registry, `currentRegion()`, `tenants.data_region` as registry ids, the read-only region in
 the console, ops console, app and exports, and the sign-up choice behind
 `tenancy.signup.regionPicker`.
@@ -36,7 +36,7 @@ Hosts:
 
 Accounts and organizations:
 
-- Accounts are per region (ADR 0033 §5). A multi-country group is one academy per region under one
+- Accounts are per region (ADR 0046 §5). A multi-country group is one academy per region under one
   Organization.
 - Every sign-up already creates an organization (account) plus its first academy (ADR 0030, the way
   Stripe creates an account with its first business). A future **"Solo coach" profile** is the same
@@ -124,7 +124,7 @@ Accounts and organizations:
 - [ ] `docs/runbooks/open-a-region.md`: cloud account → Encore environment → API domain → scan
       bucket → secrets → registry entry → deploy → smoke test.
 
-### 7. Processors (ADR 0033 §8)
+### 7. Processors (ADR 0046 §8)
 
 - [ ] Enforce the registry's processor policy in code: `files/scan.ts`, `ocr/providers.ts`,
       `ai/config.ts`, `ai/inference-geo.ts` read the region's entry; a processor that is `off`

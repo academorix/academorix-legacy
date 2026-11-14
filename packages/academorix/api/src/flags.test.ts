@@ -253,7 +253,7 @@ describe("AI capability flags (plan 2026-11-11)", () => {
   });
 });
 
-describe("sign-up region picker (ADR 0033 Phase 0)", () => {
+describe("sign-up region picker (ADR 0046 Phase 0)", () => {
   it("is off everywhere and only a platform operator can turn it on", () => {
     for (const env of ["development", "staging", "production"] as const)
       expect(defaultFlags(env)["tenancy.signup.regionPicker"]).toBe(false);

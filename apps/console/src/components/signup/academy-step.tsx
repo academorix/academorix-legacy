@@ -70,7 +70,7 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
   // Invite-only: the operator-issued code is part of the form.
   const needsInvite = useSignupAvailability().data?.open === false;
   const [inviteCode, setInviteCode] = useState("");
-  // ADR 0033: the data-region choice, only with `tenancy.signup.regionPicker` on (the server's
+  // ADR 0046: the data-region choice, only with `tenancy.signup.regionPicker` on (the server's
   // answer). Off, nothing is shown or sent and the academy lives in the cell's own region.
   const regions = useSignupDataRegions().data;
   const regionPicker = regions?.pickerEnabled === true;

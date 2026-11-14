@@ -120,7 +120,7 @@ export const workspaceSlugAvailability = api(
     }),
 );
 
-/** The flag that shows the data-region step at sign-up (ADR 0033 Phase 0; off by default). */
+/** The flag that shows the data-region step at sign-up (ADR 0046 Phase 0; off by default). */
 export const REGION_PICKER_FLAG = "tenancy.signup.regionPicker";
 
 export interface SignupDataRegionsWire {
@@ -131,7 +131,7 @@ export interface SignupDataRegionsWire {
 }
 
 /**
- * `GET /signup/data-regions` — what the sign-up form needs to offer a data region (ADR 0033):
+ * `GET /signup/data-regions` — what the sign-up form needs to offer a data region (ADR 0046):
  * this cell's region and whether the choice is shown. The regions themselves (names, flags,
  * live / coming soon) are the registry the console bundles; only `cellRegion` is selectable.
  */
@@ -153,7 +153,7 @@ interface CreateAcademyRequest {
   language: string;
   slug: string;
   /**
-   * Where the academy's data is stored (ADR 0033): a region id. Optional — omitted means this
+   * Where the academy's data is stored (ADR 0046): a region id. Optional — omitted means this
    * cell's region. Any other region, or one that is not live, is refused
    * (`tenancy_data_region_not_served`): a cell never stores another region's academy.
    */
@@ -205,7 +205,7 @@ export interface FoundAcademyInput {
   country: string;
   language: string;
   slug: string;
-  /** The data region (ADR 0033); omitted = this cell's region. */
+  /** The data region (ADR 0046); omitted = this cell's region. */
   dataRegion?: string;
   attribution?: SignupAttribution;
   /** Operator-issued invitation code; required while sign-up is invite-only. */
@@ -244,7 +244,7 @@ export async function foundAcademy(
     );
   await hit(signupCounters, opts.userRule, a.userID);
   await hitIp(signupCounters, RULES.academyIp);
-  // ADR 0033: refuse another region's academy before anything is held (slug, invite).
+  // ADR 0046: refuse another region's academy before anything is held (slug, invite).
   const dataRegion = assertDataRegionServed(req.dataRegion);
 
   const slug = normalizeWorkspaceSlug(req.slug);

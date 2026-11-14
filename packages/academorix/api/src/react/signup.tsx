@@ -127,7 +127,7 @@ export const useWorkspaceSlugAvailability = (slug: string, enabled = true) => {
 };
 
 /**
- * The cell's data region and whether sign-up shows the region choice (ADR 0033). Signed-in
+ * The cell's data region and whether sign-up shows the region choice (ADR 0046). Signed-in
  * only (the academy step); `enabled` false skips the call.
  */
 export const useSignupDataRegions = (enabled = true) => {

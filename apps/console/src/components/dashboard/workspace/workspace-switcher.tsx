@@ -144,7 +144,7 @@ function SwitcherBody() {
                               : t("console.workspace.roleConsole")}
                         </span>
                       </span>
-                      {/* ADR 0033: the academy's home region, a property of the academy. */}
+                      {/* ADR 0046: the academy's home region, a property of the academy. */}
                       <DataRegionChip id={r.membership.tenant.dataRegion} />
                       {current ? (
                         <span className="type-small inline-flex shrink-0 items-center gap-1 font-medium">

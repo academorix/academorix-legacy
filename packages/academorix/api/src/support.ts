@@ -121,7 +121,7 @@ export interface OperatorTenant {
   trialEndsAt: Iso | null;
   /** ISO 3166-1 alpha-2; null when Academorix provisioned the academy. */
   country: string | null;
-  /** The academy's home data region (ADR 0033); `dataRegion(id)` gives its name and flag. */
+  /** The academy's home data region (ADR 0046); `dataRegion(id)` gives its name and flag. */
   dataRegion: DataRegionId;
   createdAt: Iso;
   /** Whether the academy is live (out of setup mode); null when it could not be read. */

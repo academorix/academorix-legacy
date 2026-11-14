@@ -4,7 +4,7 @@ import { AE, BH, SA } from "country-flag-icons/react/3x2";
 import { useI18n } from "@/lib/i18n";
 
 /*
- * An academy's home data region (ADR 0033): the country's flag (decorative, from
+ * An academy's home data region (ADR 0046): the country's flag (decorative, from
  * `country-flag-icons`; never an emoji) beside the region's name in the operator's language.
  * An id the registry does not hold is shown as the id itself, so nothing is hidden from ops.
  */

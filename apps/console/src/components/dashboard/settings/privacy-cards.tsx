@@ -40,7 +40,7 @@ import { SettingsRow, SettingsRows } from "./kit";
  */
 
 /**
- * Where the academy's data is stored (ADR 0033): its home region, read-only, with the help
+ * Where the academy's data is stored (ADR 0046): its home region, read-only, with the help
  * article. The region is the server's answer on the tenancy snapshot; nothing here edits it.
  */
 export function DataRegionRows() {

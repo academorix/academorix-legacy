@@ -94,7 +94,7 @@ export interface OperatorTenantWire {
   planStatus: string | null;
   trialEndsAt: string | null;
   country: string | null;
-  /** The academy's home data region (ADR 0033): a registry id, e.g. `uae`. */
+  /** The academy's home data region (ADR 0046): a registry id, e.g. `uae`. */
   dataRegion: string;
   createdAt: string;
   /**

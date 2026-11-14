@@ -666,7 +666,7 @@ export function shortLinkUrl(c: Pick<EnvConfig, "shortLinkOrigin" | "apiBaseUrl"
 }
 
 /**
- * ADR 0033 (regional cells, Phase 0): the data region an Encore environment serves, from the
+ * ADR 0046 (regional cells, Phase 0): the data region an Encore environment serves, from the
  * region registry in `@academorix/domain` (`DATA_REGION_REGISTRY`). Every UAE environment
  * (`staging-aws`, `prod-aws`, and Encore Cloud's `staging` demo and `prod` legacy ones) is the
  * UAE; local runs, `encore test` and previews resolve to the default region, so with one region

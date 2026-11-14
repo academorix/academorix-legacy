@@ -972,7 +972,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * ADR 0033 (regional cells), Phase 0: sign-up's "Where should your academy's data be stored?"
+   * ADR 0046 (regional cells), Phase 0: sign-up's "Where should your academy's data be stored?"
    * choice. On: the academy step lists the region registry — live regions selectable, coming-soon
    * ones disabled with a "notify me" note — and sends the choice; the API still accepts only this
    * cell's own region. Off (the default everywhere): no choice is shown and the academy is created

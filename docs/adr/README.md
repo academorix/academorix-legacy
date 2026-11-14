@@ -35,7 +35,7 @@ Decision, Consequences, Revival trigger.
 | [0029](0029-coach-studio-operations-and-board-comments.md) | Coach Studio: operation batches in the audit log, remote-delete conflicts, board comments (pins, coach readers) on Activity | Accepted |
 | [0030](0030-organizations-above-academies.md) | Organizations above academies: members layered on per-academy grants, an event-fed roll-up | Accepted |
 | [0031](0031-document-template-body-format.md) | Document template body format: plain text with a small Markdown subset (heading, bullet, bold) | Accepted |
-| [0033](0033-regional-cells-data-residency.md) | Regional cells: one Encore environment per region, accounts per region, a global slug/domain directory with no personal data | Proposed (Phase 0 implemented) |
+| [0046](0046-regional-cells-data-residency.md) | Regional cells: one Encore environment per region, accounts per region, a global slug/domain directory with no personal data | Proposed (Phase 0 implemented) |
 | [0033](0033-academy-community-service.md) | Academy community: a new service `services/comms/community`, rules in the domain package, messaging stays the only private channel | Proposed |
 | [0034](0034-video-provider-interface.md) | Community video: Cloudflare Stream behind a provider interface (signed playback, direct uploads, live inputs), with a fake for tests | Accepted |
 | [0035](0035-community-client-dependencies.md) | Community clients: an in-app emoji picker (no dependency) and `expo-video` | Proposed |

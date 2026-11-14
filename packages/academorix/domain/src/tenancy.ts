@@ -25,7 +25,7 @@ export interface Tenant {
   reportingCurrency: string;
   sports: readonly TenantSport[];
   /**
-   * Where the academy's data lives (ADR 0033): its home region in `DATA_REGION_REGISTRY`, fixed
+   * Where the academy's data lives (ADR 0046): its home region in `DATA_REGION_REGISTRY`, fixed
    * when the academy was created. Read-only everywhere.
    */
   dataRegion: DataRegionId;

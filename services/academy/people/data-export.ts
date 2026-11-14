@@ -41,7 +41,7 @@ import type {
 
 export interface AthleteDataExportWire {
   generatedAt: string;
-  /** Where the academy holds this data (ADR 0033): this cell's region id, e.g. `uae`. */
+  /** Where the academy holds this data (ADR 0046): this cell's region id, e.g. `uae`. */
   dataRegion: string;
   athlete: AthleteWire;
   enrollments: (EnrollmentWire & { team: TeamRefWire })[];
@@ -56,7 +56,7 @@ export function athleteExportOf(b: Bundle, athleteId: string, v: Viewer): Athlet
   const athlete = b.athletes.get(athleteId)!;
   return {
     generatedAt: new Date().toISOString(),
-    // A cell holds only its own region's academies (ADR 0033), so this is the academy's region.
+    // A cell holds only its own region's academies (ADR 0046), so this is the academy's region.
     dataRegion: currentRegion().id,
     athlete: athleteWire(athlete),
     enrollments: b.enrollments

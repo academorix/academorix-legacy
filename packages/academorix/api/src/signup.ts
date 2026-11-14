@@ -106,7 +106,7 @@ export interface CreateAcademyInput {
   language: SignupLanguage;
   slug: string;
   /**
-   * Where the academy's data is stored (ADR 0033); omitted = the cell's own region. The server
+   * Where the academy's data is stored (ADR 0046); omitted = the cell's own region. The server
    * accepts only its own live region (`tenancy_data_region_not_served` otherwise).
    */
   dataRegion?: DataRegionId;

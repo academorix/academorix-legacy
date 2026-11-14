@@ -26,7 +26,7 @@ export interface OperatorDirectoryEntry {
   trialEndsAt: string | null;
   /** ISO 3166-1 alpha-2 where a self-served academy is based; null when we provisioned it. */
   country: string | null;
-  /** The academy's home data region (ADR 0033): a registry id, e.g. `uae`. */
+  /** The academy's home data region (ADR 0046): a registry id, e.g. `uae`. */
   dataRegion: string;
   createdAt: string;
   branches: number | null;

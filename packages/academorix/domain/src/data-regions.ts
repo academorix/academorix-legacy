@@ -1,5 +1,5 @@
 /*
- * The data-region registry (ADR 0033, Phase 0): where an academy's data lives. A data region is a
+ * The data-region registry (ADR 0046, Phase 0): where an academy's data lives. A data region is a
  * "cell" — one Encore environment per stage, in its own cloud account and region, with its own
  * databases, buckets and secrets. Every academy has exactly one home region, fixed at sign-up
  * (`tenants.data_region`), and all its personal data stays there.
@@ -33,7 +33,7 @@ export type DataRegionStatus = "live" | "coming_soon" | "planned";
 export type DataRegionStage = "staging" | "production";
 
 /**
- * How a region may use an outside processor (ADR 0033 §8):
+ * How a region may use an outside processor (ADR 0046 §8):
  *   in_region          runs inside the region; nothing leaves it
  *   no_personal_data   receives no personal data (crash reports, consented product analytics)
  *   transfer_basis     receives personal data abroad under a DPA / transfer basis
@@ -55,7 +55,7 @@ export interface ProcessorPolicy {
   readonly note: string;
 }
 
-/** The processors ADR 0033 §8 lists, by key. */
+/** The processors ADR 0046 §8 lists, by key. */
 export type ProcessorKey =
   | "stripe"
   | "resend"
@@ -172,7 +172,7 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
       fileScan: {
         use: "in_region",
         location: "me-central-1",
-        note: "Malware scanning must run inside the region; the scan bucket moves into me-central-1 (ADR 0033 §8).",
+        note: "Malware scanning must run inside the region; the scan bucket moves into me-central-1 (ADR 0046 §8).",
       },
       sentry: {
         use: "no_personal_data",
@@ -197,7 +197,7 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
     default: false,
     cloud: "aws",
     // AWS has announced its Saudi region for December 2026 but publishes no region code yet:
-    // confirm the code (and Encore's support for it) at launch, then fill it in (ADR 0033).
+    // confirm the code (and Encore's support for it) at launch, then fill it in (ADR 0046).
     cloudRegion: null,
     environments: [],
     // Regional API hosts are `api.<region>.academorix.com`; today's `api.academorix.com` is the UAE.

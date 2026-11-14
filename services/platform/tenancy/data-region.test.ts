@@ -13,7 +13,7 @@ import { DATA_REGIONS, dataRegionProblem } from "./internal";
 import { getOrm } from "./orm";
 
 /*
- * Row 20.35 / ADR 0033 Phase 0: every academy records its home data region, a registry id. This
+ * Row 20.35 / ADR 0046 Phase 0: every academy records its home data region, a registry id. This
  * cell serves the UAE (the only live region); a cell never stores another region's academy.
  */
 
@@ -67,29 +67,43 @@ describe("tenant data region", () => {
       ).rejects.toThrow();
   });
 
-  it("the column's CHECK refuses anything outside the registry", async () => {
+  it("the column's CHECK refuses anything outside the registry (and the legacy 'primary')", async () => {
     const a = await tenancy.provisionTenant(base("region-check"));
     await expect(
       withGlobal(await getOrm(), (em) =>
-        em.nativeUpdate(TenantRow, { id: a.tenantId as never }, { dataRegion: "primary" }),
+        em.nativeUpdate(TenantRow, { id: a.tenantId as never }, { dataRegion: "eu-west" as never }),
       ),
     ).rejects.toThrow();
+    // 'primary' stays allowed by the CHECK for one release (deploy window, see migration 43); the
+    // service never writes it, and the wire type refuses it (test above).
+    await expect(
+      withGlobal(await getOrm(), (em) =>
+        em.nativeUpdate(TenantRow, { id: a.tenantId as never }, { dataRegion: "primary" as never }),
+      ),
+    ).resolves.toBeDefined();
+    await withGlobal(await getOrm(), (em) =>
+      em.nativeUpdate(TenantRow, { id: a.tenantId as never }, { dataRegion: "uae" }),
+    );
   });
 });
 
-describe("migration 42 and the registry", () => {
-  it("allows exactly the registry's ids", () => {
+describe("migration 43 and the registry", () => {
+  it("allows exactly the registry's ids, plus 'primary' for one release", () => {
     const sql = readFileSync(
-      join(__dirname, "migrations/42_tenant_region_ids.up.sql"),
+      join(__dirname, "migrations/43_tenant_region_ids.up.sql"),
       "utf8",
     ).replace(/--.*$/gm, "");
     const allowed = /CHECK \(data_region IN \(([^)]*)\)\)/.exec(sql)?.[1] ?? "";
-    expect(allowed.split(",").map((v) => v.trim().replace(/'/g, ""))).toEqual([...DATA_REGION_IDS]);
+    // 'primary' is the previous release's value; it leaves the CHECK in the next release.
+    expect(allowed.split(",").map((v) => v.trim().replace(/'/g, ""))).toEqual([
+      ...DATA_REGION_IDS,
+      "primary",
+    ]);
     expect(DATA_REGIONS).toEqual(DATA_REGION_IDS);
   });
 });
 
-describe("dataRegionProblem with two regions (ADR 0033)", () => {
+describe("dataRegionProblem with two regions (ADR 0046)", () => {
   const uae = DATA_REGION_REGISTRY.find((r) => r.id === "uae")!;
   const ksaLive: DataRegion = {
     ...DATA_REGION_REGISTRY.find((r) => r.id === "ksa")!,

@@ -31,7 +31,7 @@ export interface AccountAcademy {
   businessTypeLabel: string;
   status: AcademyStatus;
   brandColor: string;
-  /** The academy's home data region (ADR 0033); `dataRegion(id)` gives its name and flag. */
+  /** The academy's home data region (ADR 0046); `dataRegion(id)` gives its name and flag. */
   dataRegion: DataRegionId;
 }
 

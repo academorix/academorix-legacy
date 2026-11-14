@@ -33,7 +33,7 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `seedTestAcademy`           | POST   | `/internal/tenancy/seed-test-academy`      | internal | one labelled test academy; staging (explicit operator call), local, development — never production   |
 | `workspaceSlugAvailability` | GET    | `/signup/slug-availability`                | none     | format / reserved / taken + a suggestion; 120 / h per IP                                             |
 | `changeWorkspaceSlug`       | PUT    | `/tenancy/workspace-slug`                  | yes      | row 20.15, ADR 0014 §2: new `<slug>.` (`settings.tenant.edit`, sign-up's rules); the old slug still brands the academy for 90 days and counts as taken; audited `workspace.slug_changed`; `Idempotency-Key` |
-| `signupDataRegions`        | GET    | `/signup/data-regions`                     | yes      | ADR 0033: this cell's data region and whether sign-up shows the region choice (flag `tenancy.signup.regionPicker`, off by default) |
+| `signupDataRegions`        | GET    | `/signup/data-regions`                     | yes      | ADR 0046: this cell's data region and whether sign-up shows the region choice (flag `tenancy.signup.regionPicker`, off by default) |
 | `createAcademy`             | POST   | `/signup/academy`                          | yes      | verified account → academy on a 15-day Pro trial (see below); `Idempotency-Key`; 3 / day per account, 10 / day per IP |
 | `academyPlan`               | GET    | `/tenancy/plan`                            | yes      | the academy's plan, status (trialing / active / read_only), trial end, days left, limits, branch usage |
 | `choosePlan`                | POST   | `/tenancy/plan/choose`                     | yes      | Starter / Pro / Business (`settings.billing.manage`); record-only where Stripe isn't configured (refused where it is); works while read-only |
@@ -253,10 +253,10 @@ coach fails the vetting gate, whose blocked attempt is audited). A new head coac
 head on the team as assistant. Idempotent by key; one `team.updated` audit entry per batch (ids and
 the new value, never a name). A branch move is not offered: a team never changes branch by an edit.
 
-## Data regions (ADR 0033, Phase 0)
+## Data regions (ADR 0046, Phase 0)
 
 Every academy has a home data region, fixed when it is created: `tenants.data_region`, a region id
-from the registry in `@academorix/domain` (`DATA_REGION_REGISTRY`, `data-regions.ts`). Migration 42
+from the registry in `@academorix/domain` (`DATA_REGION_REGISTRY`, `data-regions.ts`). Migration 43
 rewrote the old placeholder `primary` to `uae` and keeps the column's CHECK equal to the registry's
 ids (`data-region.test.ts` compares them).
 

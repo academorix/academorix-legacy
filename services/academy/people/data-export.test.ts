@@ -58,7 +58,7 @@ describe("athlete data export", () => {
     expect(JSON.stringify(x.documents)).not.toContain("A1234 1937");
     expect(x.timeline.length).toBeGreaterThan(0);
     expect(Date.parse(x.generatedAt)).not.toBeNaN();
-    // ADR 0033: the document names the region the academy holds it in.
+    // ADR 0046: the document names the region the academy holds it in.
     expect(x.dataRegion).toBe("uae");
   });
 

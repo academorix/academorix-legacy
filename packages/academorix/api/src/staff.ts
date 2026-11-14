@@ -1,4 +1,5 @@
 import type {
+  AvatarConfigWire,
   CoachRole,
   Id,
   ImportJobFields,
@@ -147,6 +148,8 @@ export interface StaffPhotoRow {
   name: string;
   /** Title key (`head_coach`, `coach`, `assistant_coach`, `front_desk`, `admin`). */
   title: string;
+  /** Their drawn character (preset ids), the fallback while there is no photo; null = default. */
+  avatar: AvatarConfigWire | null;
   status: StaffPhotoStatus;
   /** "Photo needed" = `!hasApproved`. */
   hasApproved: boolean;

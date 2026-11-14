@@ -41808,6 +41808,11 @@ export namespace tenancy {
         userId: string
         name: string
         title: string
+        /**
+         * Their drawn character (preset ids): the picture to show while there is no photo.
+         */
+        avatar: lib.MemberAvatar | null
+
         status: src.StaffPhotoStatus
         hasApproved: boolean
         submittedAt: string | null
@@ -43836,6 +43841,7 @@ export namespace tenancy {
          * `failed_precondition` (`tenancy_staff_photo_changed`). Approving one's own photo is refused
          * unless the caller is the academy's only reviewer (then audited `selfApproved`). A photo still
          * being checked can't be approved yet. Rejecting needs a reason and deletes the waiting file.
+         * The answer is the row as it is now (a retry included).
          */
         public async reviewStaffPhoto(staffId: string, params: {
     idempotencyKey: string
@@ -44270,11 +44276,13 @@ export namespace tenancy {
         /**
          * `PUT /tenancy/staff/:staffId/photo` (`staff.photos.review`) — `null` removes the staff member's
          * official photo (approved and waiting files deleted, audited `staff_photo.removed`). A `fileId`
-         * (an image the caller uploaded with purpose `staff_official_photo`, scanned and ready) adds a
-         * photo on their behalf: it becomes the approved photo at once, replacing any approved or waiting
-         * one, audited `staff_photo.approved` with `addedByReviewer`. One's own photo this way follows the
-         * self-approval rule. The answer keeps its old shape; `photoFileId` is always null (no file id
-         * leaves tenancy). Replaces the retired admin-set `profile_photo` (2026-11-14).
+         * (an image the caller uploaded with purpose `staff_official_photo`, scanned and ready, not
+         * already another staff member's) adds a photo on their behalf: it becomes the approved photo at
+         * once, replacing any approved or waiting one, audited `staff_photo.approved` with
+         * `addedByReviewer`. Only for someone who holds a staff role here now
+         * (`tenancy_staff_photo_not_staff` otherwise: a leaver, a guardian-only login). One's own photo
+         * this way follows the self-approval rule. The answer keeps its old shape; `photoFileId` is always
+         * null (no file id leaves tenancy). Replaces the retired admin-set `profile_photo` (2026-11-14).
          */
         public async setStaffPhoto(staffId: string, params: {
     idempotencyKey: string
@@ -44360,7 +44368,8 @@ export namespace tenancy {
         /**
          * `GET /tenancy/staff/photos?status=needed|pending|approved|all` (default `needed`) — the review
          * queue with counts (`staff.photos.review`). Waiting photos first, then by name; active staff
-         * records with a login only. Photos are 5-minute links to the derived copies.
+         * records with a login only; each row carries the person's drawn avatar for the fallback. Photos
+         * are 5-minute links to the derived copies (signed in batches, so every row gets its picture).
          */
         public async staffPhotoQueue(params: {
     status?: string
@@ -44423,9 +44432,10 @@ export namespace tenancy {
         /**
          * `PUT /tenancy/staff/me/photo` — send a photo for approval (`fileId`: an image the caller
          * uploaded with purpose `staff_official_photo`), replacing any photo still waiting; or withdraw
-         * the waiting photo (`null`). Needs a staff role here; the staff record is made on the first
-         * photo if there is none (a founding owner). The approved photo keeps showing until a new one is
-         * approved, and its owner can't remove it (a reviewer can).
+         * the waiting photo (`null`). Needs a staff role here (iam's answer: custom roles count, grant
+         * dates apply); the staff record is made on the first photo if there is none (a founding owner).
+         * The approved photo keeps showing until a new one is approved, and its owner can't remove it (a
+         * reviewer can). The answer is always the caller's photo as it is now, a retry included.
          */
         public async submitMyStaffPhoto(params: {
     idempotencyKey: string

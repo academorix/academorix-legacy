@@ -264,9 +264,9 @@ export async function marksFor(em: Em, eventIds: readonly string[]) {
 
 /**
  * Today's sessions of these teams: those that start today in the academy's own time zone.
- * Scheduling narrows the read to the local day and to the teams, so a busy academy's other
- * sessions (yesterday's, other teams') can't push these past its limit; each start is checked
- * against the local date again here. The old UTC-day window dropped sessions just after UTC
+ * Scheduling narrows the read to the local day and to the teams, to avoid loading a busy
+ * academy's unrelated sessions (yesterday's, other teams'); the internal read pages every match.
+ * Each start is checked against the local date again here. The old UTC-day window dropped sessions just after UTC
  * midnight, which are still "today" for academies ahead of UTC (03:40–04:00 in Dubai).
  */
 export async function todaysSessions(

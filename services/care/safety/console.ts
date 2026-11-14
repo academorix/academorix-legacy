@@ -49,6 +49,11 @@ import {
   rememberTenant,
   saveSettings,
   sessionOr404,
+  sessionsByIds,
+  academyRootOf,
+  academyWide,
+  alertInReach,
+  sessionPaths,
   sessionRef,
   sessionsBetween,
   userNames,
@@ -71,6 +76,7 @@ import {
   AthleteRow,
   AthleteTeamRow,
   BroadcastRow,
+  type Broadcast,
   CaseRow,
   CredentialRow,
   DirectoryRow,
@@ -95,7 +101,7 @@ import {
   ratioFor,
   teamNameMap,
 } from "./views";
-import { UniqueConstraintViolationException, type InferEntity } from "@mikro-orm/core";
+import { UniqueConstraintViolationException, raw, type InferEntity } from "@mikro-orm/core";
 import type {
   AdminAccessLogRowWire,
   AdminPickupEventWire,
@@ -567,9 +573,11 @@ async function settingsView(em: Em, a: Caller): Promise<SafetySettingsWire> {
   const lead = new Map<string, string>();
   for (const d of office) lead.set(d.userId, d.name);
   for (const x of staff) if (x.userId) lead.set(x.userId, x.name);
-  const upcoming = (await sessionsBetween(new Date(), new Date(Date.now() + 2 * DAY)))
-    .filter((x) => x.event.status === "scheduled")
-    .slice(0, 8);
+  // A preview: the first 8 scheduled sessions only (never the whole two days).
+  const upcoming = await sessionsBetween(new Date(), new Date(Date.now() + 2 * DAY), {
+    first: 8,
+    scheduledOnly: true,
+  });
   const preview = [];
   for (const x of upcoming)
     preview.push({ session: sessionRef(x), ratio: (await ratioFor(em, x, s)).ratio });
@@ -1022,37 +1030,66 @@ export const recordRtpClearance = api(
 
 // --- emergency broadcasts -----------------------------------------------------------------------
 
-async function recipientsFor(em: Em, eventIds: readonly string[]) {
-  const out = new Map<
-    string,
-    { userId: string; name: string; role: string; athleteIds: Set<string> }
-  >();
-  for (const id of eventIds) {
-    const s = await sessionOr404(id);
-    const ids = s.roster.filter((r) => !s.declined.includes(r.athleteId)).map((r) => r.athleteId);
-    const g = await guardiansOf(em, ids);
-    for (const athleteId of ids)
-      for (const u of g.get(athleteId) ?? []) {
-        const cur = out.get(u) ?? {
-          userId: u,
-          name: "",
-          role: "guardian",
-          athleteIds: new Set<string>(),
-        };
+interface Recipient {
+  userId: string;
+  name: string;
+  role: string;
+  athleteIds: Set<string>;
+}
+
+/**
+ * Who an alert for each of these sessions reaches, per session: the guardians of the roster
+ * (minus the athletes who declined), then the session's coaches who have a login. Counted from
+ * the sessions in hand: one guardian lookup over every athlete and one staff lookup over every
+ * coach, whatever the number of sessions (the emergency list may hold hundreds).
+ */
+async function recipientsBySession(
+  em: Em,
+  sessions: readonly Session[],
+): Promise<Map<string, Map<string, Recipient>>> {
+  const athletesOf = (s: Session) =>
+    s.roster.filter((r) => !s.declined.includes(r.athleteId)).map((r) => r.athleteId);
+  const guardians = await guardiansOf(em, sessions.flatMap(athletesOf));
+  const coachIds = [...new Set(sessions.flatMap((s) => s.coachStaffIds))];
+  const staff = new Map(
+    (coachIds.length ? await em.find(StaffRow, { id: { $in: coachIds as never[] } }) : []).map(
+      (st) => [st.id as string, st],
+    ),
+  );
+  const out = new Map<string, Map<string, Recipient>>();
+  for (const s of sessions) {
+    const by = new Map<string, Recipient>();
+    for (const athleteId of athletesOf(s))
+      for (const u of guardians.get(athleteId) ?? []) {
+        const cur = by.get(u) ?? { userId: u, name: "", role: "guardian", athleteIds: new Set() };
         cur.athleteIds.add(athleteId);
-        out.set(u, cur);
+        by.set(u, cur);
       }
-    for (const st of s.coachStaffIds.length
-      ? await em.find(StaffRow, { id: { $in: s.coachStaffIds as never[] } })
-      : [])
-      if (st.userId && !out.has(st.userId))
-        out.set(st.userId, {
+    for (const id of s.coachStaffIds) {
+      const st = staff.get(id);
+      if (st?.userId && !by.has(st.userId))
+        by.set(st.userId, {
           userId: st.userId,
           name: st.name,
           role: "staff",
           athleteIds: new Set(),
         });
+    }
+    out.set(s.event.id, by);
   }
+  return out;
+}
+
+/** Everyone an alert for these sessions reaches, in session order, each person once, named. */
+async function recipientsFor(em: Em, sessions: readonly Session[]) {
+  const per = await recipientsBySession(em, sessions);
+  const out = new Map<string, Recipient>();
+  for (const s of sessions)
+    for (const r of per.get(s.event.id)?.values() ?? []) {
+      const cur = out.get(r.userId);
+      if (!cur) out.set(r.userId, { ...r, athleteIds: new Set(r.athleteIds) });
+      else for (const id of r.athleteIds) cur.athleteIds.add(id);
+    }
   const names = await userNames(em, [...out.keys()]);
   return [...out.values()].map((r) => ({
     ...r,
@@ -1072,20 +1109,73 @@ export const emergencyCandidates = api(
     guard(async () => {
       const a = tenantCaller();
       requireConsole(a);
-      const sessions = (await sessionsBetween(new Date(), new Date(Date.now() + 2 * DAY))).filter(
-        (x) => x.event.status === "scheduled",
-      );
+      // Keep the two-day emergency window, narrowed to the sender's own grants.
+      const sessions = (
+        await sessionsBetween(new Date(), new Date(Date.now() + 2 * DAY), { mine: true })
+      ).filter((x) => x.event.status === "scheduled");
       return withTenant(await getOrm(), a, async (em) => {
-        const out = [];
-        for (const s of sessions)
-          out.push({
+        const per = await recipientsBySession(em, sessions);
+        return {
+          candidates: sessions.map((s) => ({
             session: sessionRef(s),
-            recipients: (await recipientsFor(em, [s.event.id])).length,
-          });
-        return { candidates: out };
+            recipients: per.get(s.event.id)?.size ?? 0,
+          })),
+        };
       });
     }),
 );
+
+const LISTED_ALERTS = 50;
+const ALERT_PAGE = 200;
+
+/**
+ * The newest 50 alerts the caller may see in the console list (`alertInReach`): every alert for
+ * a caller with a grant on the whole academy; otherwise only alerts touching at least one session
+ * under the caller's own grants (the scope the candidate list uses). Others are simply absent: no
+ * count, no hint. Paged by (sent time to the millisecond, id), the cursor carried from the row as
+ * read, so an alert sent while the list is read can't push a row into the next page twice.
+ */
+async function visibleBroadcasts(a: Caller): Promise<Broadcast[]> {
+  const orm = await getOrm();
+  const page = (limit: number, after?: { sentAt: Date; id: string }) =>
+    withTenant(orm, a, (em) =>
+      em.find(
+        BroadcastRow,
+        after
+          ? {
+              $and: [
+                {
+                  [raw(
+                    (al) =>
+                      `(date_trunc('milliseconds', ${al}.sent_at), ${al}.id) < (?::timestamptz, ?::uuid)`,
+                    [after.sentAt.toISOString(), fromPublicId("emergencyBroadcast", after.id)],
+                  )]: [],
+                },
+              ],
+            }
+          : {},
+        {
+          orderBy: {
+            [raw((al) => `date_trunc('milliseconds', ${al}.sent_at)`)]: "desc",
+            id: "desc",
+          },
+          limit,
+        },
+      ),
+    );
+  if (academyWide(a)) return page(LISTED_ALERTS);
+  const out: Broadcast[] = [];
+  let after: { sentAt: Date; id: string } | undefined;
+  while (out.length < LISTED_ALERTS) {
+    const rows = await page(ALERT_PAGE, after);
+    const paths = await sessionPaths(rows.flatMap((b) => b.eventIds));
+    for (const b of rows) if (out.length < LISTED_ALERTS && alertInReach(a, b, paths)) out.push(b);
+    if (rows.length < ALERT_PAGE) break;
+    const last = rows[rows.length - 1]!;
+    after = { sentAt: last.sentAt, id: last.id as string };
+  }
+  return out;
+}
 
 export const emergencyBroadcasts = api(
   {
@@ -1099,10 +1189,10 @@ export const emergencyBroadcasts = api(
     guard(async () => {
       const a = tenantCaller();
       requireConsole(a);
+      const shown = await visibleBroadcasts(a);
       return withTenant(await getOrm(), a, async (em) => {
         const out = [];
-        for (const b of await em.find(BroadcastRow, {}, { orderBy: { sentAt: "desc" }, limit: 50 }))
-          out.push(await broadcastView(em, b));
+        for (const b of shown) out.push(await broadcastView(em, b));
         return { broadcasts: out };
       });
     }),
@@ -1112,6 +1202,32 @@ const freshView = async (a: Caller, id: string) =>
   withTenant(await getOrm(), a, async (em) =>
     broadcastView(em, await em.findOneOrFail(BroadcastRow, { id: id as never })),
   );
+
+/**
+ * Send again, Close and Discard act on an alert only inside the caller's own safety scope, like
+ * the send: `safety.manage` on every one of its sessions, or on the whole academy (an unscoped
+ * grant: no session read needed). Anything else answers exactly like an alert that doesn't exist
+ * (no existence leak). A session scheduling no longer has blocks Send again; Close and Discard
+ * pass it when at least one session remains and every remaining one is in scope.
+ */
+async function requireAlertInScope(
+  a: Caller,
+  b: { eventIds: readonly string[] },
+  opts: { goneSessionsOk?: boolean } = {},
+) {
+  const root = academyRootOf(a);
+  if (root && can(a, "safety.manage", root)) return;
+  const ids = [...new Set(b.eventIds)];
+  const found = await sessionsByIds(ids);
+  // Close and Discard: a session deleted from the schedule doesn't count against the sender, as
+  // long as at least one session remains and every remaining one is in scope.
+  const goneOk = opts.goneSessionsOk && found.length > 0;
+  if (
+    (!goneOk && found.length !== ids.length) ||
+    found.some((s) => !can(a, "safety.manage", s.scopePath))
+  )
+    throw coded.notFound("safety_alert_not_found", "alert not found");
+}
 
 /**
  * Hand an alert off from a request (send, Send again): the first chunk now (the alert is live at
@@ -1151,8 +1267,16 @@ export const sendEmergencyBroadcast = api(
       requirePermission(a, "safety.manage", null);
       if (!["weather", "lightning", "facility", "security", "other"].includes(req.kind))
         throw coded.invalidArgument("safety_choose_kind_of_alert", "Choose the kind of alert");
+      // Only sessions inside the sender's own safety scope: the set the candidate list shows.
+      // Another branch's session answers exactly like one that doesn't exist (no existence
+      // leak); an academy-wide alert needs safety.manage on the whole academy.
       const sessions: Session[] = [];
-      for (const id of req.eventIds) sessions.push(await sessionOr404(id));
+      for (const id of req.eventIds) {
+        const s = await sessionOr404(id);
+        if (!can(a, "safety.manage", s.scopePath))
+          throw coded.notFound("safety_session_not_found", "session not found");
+        sessions.push(s);
+      }
       const byKey = async () =>
         req.idempotencyKey
           ? withTenant(await getOrm(), a, (em) =>
@@ -1168,7 +1292,7 @@ export const sendEmergencyBroadcast = api(
             : null;
           if (earlier) return broadcastView(em, earlier);
           await rememberCaller(em, a, "staff");
-          const recipients = await recipientsFor(em, req.eventIds);
+          const recipients = await recipientsFor(em, sessions);
           const why = validateBroadcast({
             title: req.title,
             message: req.message,
@@ -1256,6 +1380,7 @@ export const resendEmergencyBroadcast = api(
         em.findOne(BroadcastRow, { id: req.id as never }),
       );
       if (!b) throw coded.notFound("safety_alert_not_found", "alert not found");
+      await requireAlertInScope(a, b);
       return deliverFromRequest(a, b.id);
     }),
 );
@@ -1290,6 +1415,7 @@ export const discardEmergencyBroadcast = api(
       // refuse and ask to try again (never discard an alert someone may have).
       const before = await marker();
       if (!before) throw coded.notFound("safety_alert_not_found", "alert not found");
+      await requireAlertInScope(a, before, { goneSessionsOk: true });
       if (!before.notifiedAt && before.handoffStartedAt) {
         const told = await anyoneTold(a, req.id);
         if (told === "unknown")
@@ -1371,8 +1497,13 @@ export const closeEmergencyBroadcast = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "safety.manage", null);
+      fromPublicId("emergencyBroadcast", req.id);
+      const target = await withTenant(await getOrm(), a, (em) =>
+        em.findOne(BroadcastRow, { id: req.id as never }),
+      );
+      if (!target) throw coded.notFound("safety_alert_not_found", "alert not found");
+      await requireAlertInScope(a, target, { goneSessionsOk: true });
       const out = await write(a, "closeEmergencyBroadcast", req.idempotencyKey, async (em) => {
-        fromPublicId("emergencyBroadcast", req.id);
         const b = await em.findOne(BroadcastRow, { id: req.id as never });
         if (!b) throw coded.notFound("safety_alert_not_found", "alert not found");
         if (!b.notifiedAt && !b.closedAt)

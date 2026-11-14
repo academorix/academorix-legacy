@@ -31,7 +31,7 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, type Header, type Query } from "encore.dev/api";
+import { APIError, api, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import {
   commerce,
@@ -50,7 +50,7 @@ import {
 } from "./expense-notices";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard, coded } from "../../lib/errors";
+import { guard, coded, withCode } from "../../lib/errors";
 import { sendIntents } from "../../lib/notify-intents";
 import { pushToStaff } from "../../lib/staff-push";
 import {
@@ -1090,13 +1090,25 @@ async function sessionsFor(
   now: Date,
   tenantUuid: string,
 ) {
-  let sessions: Awaited<ReturnType<typeof scheduling.sessionsBetween>>["sessions"] = [];
+  // Never pay a period as if it had no sessions: a read that fails or is refused stops payroll.
+  let sessions: Awaited<ReturnType<typeof scheduling.sessionsBetween>>["sessions"];
   try {
     sessions = (
       await scheduling.sessionsBetween({ from: `${from}T00:00:00Z`, to: `${to}T23:59:59Z` })
     ).sessions;
-  } catch {
-    sessions = [];
+  } catch (e) {
+    if ((e as { code?: string }).code === "resource_exhausted")
+      throw coded.resourceExhausted(
+        "finance_too_many_sessions_in_month",
+        "This month has more sessions than payroll can read at once (over 5,000). Contact support to run this month's pay.",
+      );
+    warn("payroll: the schedule could not be read", { error: String(e) });
+    throw withCode(
+      APIError.unavailable(
+        "The schedule couldn't be read, so session pay can't be worked out. Try again.",
+      ),
+      "finance_schedule_unavailable",
+    );
   }
   const regs = await em.execute<{ event_id: string; state: string }[]>(
     `SELECT event_id::text AS event_id, state FROM registers WHERE tenant_id = ?::uuid`,

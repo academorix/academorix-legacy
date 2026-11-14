@@ -539,6 +539,7 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_this_academy_pays_by_subscription",
   "tenancy_this_academy_pays_by_subscription_change",
   "tenancy_this_domain_cannot_be_verified",
+  "tenancy_custom_domain_after_trial",
   "tenancy_this_plan_has_no_price",
   "tenancy_this_region_already_has_invoices",
   "tenancy_time_zone_is_iana_name",

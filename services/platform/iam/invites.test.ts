@@ -325,9 +325,9 @@ describe("staff invites", () => {
     ).toBe("invalid_argument");
   });
 
-  it("Starter plan: owner + two pending invites fill its 3 logins — a third invite is refused", async () => {
+  it("Starter plan: owner + four pending invites fill its 5 logins (D24) — a fifth invite is refused", async () => {
     const F = await academy("invf", "starter");
-    for (const n of ["one", "two"])
+    for (const n of ["one", "two", "three", "four"])
       await iam.createStaffInvite(
         {
           idempotencyKey: idem(),
@@ -342,7 +342,7 @@ describe("staff invites", () => {
         {
           idempotencyKey: idem(),
           email: `${testSlug("f")}@example.test`,
-          name: "Third Desk",
+          name: "Fifth Desk",
           role: "front_desk",
         },
         { authData: F.owner },

@@ -265,8 +265,7 @@ export const STRINGS: Record<string, string> = {
   "{count} staff logins": "Входов для сотрудников: {count}",
   "Unlimited staff logins": "Без ограничения входов для сотрудников",
   "Extra athlete {price} / month": "Дополнительный спортсмен {price} / мес.",
-  "No extra athletes: upgrade instead":
-    "Без дополнительных спортсменов: перейдите на старший тариф",
+  "Extra athletes: coming soon": "Дополнительные спортсмены: скоро",
   "Extra athletes included": "Дополнительные спортсмены включены",
   "{fee} online payment fee": "Комиссия за онлайн-платёж {fee}",
   "Custom payment fee": "Индивидуальная комиссия за платежи",
@@ -280,7 +279,6 @@ export const STRINGS: Record<string, string> = {
   Storage: "Хранилище",
   "{size} GB": "{size} ГБ",
   Unlimited: "Без ограничений",
-  "Upgrade instead": "Перейдите на старший тариф",
   Included: "Включено",
   "Not included": "Не включено",
   "Your sport": "Ваш вид спорта",

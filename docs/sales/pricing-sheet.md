@@ -1,47 +1,71 @@
 # Academorix pricing — one page
 
-Prices as of 2026-10-17. Source: `ACADEMY_PLANS` (`@academorix/domain`) and the pricing page.
-VAT is not currently charged: Figentra Technologies FZ-LLC is not registered for VAT. If it
-registers, VAT will be added to fees where applicable.
+Prices from 2026-11-15 (owner decisions D1–D29; Gulf currencies confirmed 2026-11-14). Source: price book version 4 (`price-books.ts`)
+and `ACADEMY_PLANS` in `@academorix/domain`, and the pricing page. VAT is not currently charged:
+Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees
+where applicable. SAR uses the AED digits.
 
-## Plans (per academy, per month)
+**Rule for quoting:** quote only what an academy can get today (the first table). Everything under
+"Coming" is decided but not on sale yet: say "coming soon" and never quote its price.
+
+## Plans (per academy, per month) — on sale today
 
 | | Starter | Pro (most popular) | Business | Enterprise |
 | --- | --- | --- | --- | --- |
-| Monthly billing | AED 249 · SAR 249 · USD 68 | AED 449 · SAR 449 · USD 122 | AED 799 · SAR 799 · USD 218 | from AED 2,500 · SAR 2,500 · USD 681 |
-| Yearly billing (2 months free), per month | AED 207 · SAR 207 · USD 56 | AED 374 · SAR 374 · USD 101 | AED 665 · SAR 665 · USD 181 | agreed with you |
-| Athletes included | 50 | 200 | 750 | unlimited |
-| Each extra athlete, per month | AED 3 · SAR 3 · USD 1 | AED 2 · SAR 2 · USD 0.50 | AED 1.50 · SAR 1.50 · USD 0.40 | — |
+| Monthly billing | AED 249 · SAR 249 · USD 70 | AED 449 · SAR 449 · USD 126 | AED 1,099 · SAR 1,099 · USD 309 | from AED 3,299 · SAR 3,299 · USD 926 |
+| Yearly billing, per month | AED 207 · USD 59 | AED 374 · USD 105 | AED 915 · USD 257 | agreed with you |
+| Athletes included | 50 | 200 | 750 | 2,000 |
 | Branches | 1 | 2 | 5 | unlimited |
-| Staff logins (the owner counts) | 3 | 10 | unlimited | unlimited |
-| Online payment fee (Academorix Pay) | 1.5 % | 1 % | 0.75 % | agreed in the order form |
-| Storage | 10 GB | 50 GB | 200 GB | agreed |
+| Staff logins (the owner counts) | 5 | 15 | unlimited | unlimited |
+| Storage | 20 GB | 100 GB | 200 GB | 500 GB |
+| Own domain for sign-up (after the trial) | — | yes | yes | yes |
+| AI (Sidekick) credits a month, beta | 500 | 1,000 | 2,000 | 6,000 |
+| Video analysis, footage hours a month, beta | 2 | 4 | 8 | 24 |
+| Online payment fee (Academorix Pay) | 1.5 % | 1 % | 0.75 % | 0.5 % |
 | Support | Email | Email & chat | Priority | Dedicated |
-| Onboarding | Help center | Guided | Guided | Dedicated |
+| Minimum term | monthly | monthly | monthly | 12 months |
 
-Card processing fees charged by the payment provider apply on top of the Academorix payment fee.
-The academy is the merchant for its own family payments.
+- Qatar, Kuwait, Bahrain and Oman (confirmed by the owner, 2026-11-14): Business QAR 1,099,
+  KWD 92, BHD 113, OMR 115; Enterprise from QAR 3,299, KWD 280, BHD 340, OMR 350; Starter and Pro
+  unchanged (QAR 249 / 449, KWD 21 / 38, BHD 25 / 46, OMR 26 / 47). Countries outside the Gulf and
+  the lower-price markets are billed in USD.
+- A Business academy that subscribed before 15 November 2026 keeps AED 799 a month **while it stays
+  on Business**; choosing another plan, or subscribing again after cancelling, is today's price.
+- On a paid plan nothing stops when an academy passes its plan's athletes; extra athletes are not
+  billed yet. The free trial stops at 200 athletes.
+- Card processing fees charged by the payment provider apply on top of the Academorix payment fee.
+  The academy is the merchant for its own family payments. When an academy refunds a family, the
+  matching part of the Academorix fee is refunded.
 
 ## In every plan
 
 Schedule & attendance · family, coach & athlete apps · guardian safety & safe pickup · guardians see
 who opened their child's record · online payments & invoices · player cards · notifications ·
 memberships & payment plans · Coach Studio (tactics) · the academy's crest & colours in the apps ·
-AI assistants. Families never pay to use the apps.
+e-signatures for consents and pickup · AI assistants (beta). Families never pay to use the apps.
 
 ## What each step up adds
 
-- **Pro:** trials, leads & waitlist · private sessions · full reports · Footbar & wearables add-on.
+- **Pro:** trials, leads & waitlist · private sessions · full reports · own domain for sign-up.
 - **Business:** multi-branch & regions · finance, expenses & payroll · safeguarding case management
-  & full access log · API & integrations · custom domain for sign-up · reports with export.
-- **Enterprise:** single sign-on · choice of data location · SLA & dedicated manager · Footbar &
-  wearables included · custom reports · data migration and staff training.
+  & full access log · API & integrations · reports with export · priority support.
+- **Enterprise:** single sign-on · choice of data location · SLA & dedicated manager · guided
+  onboarding · Footbar & wearables · custom reports · 12-month agreement.
+
+## Coming — decided, not on sale yet (do not quote a price)
+
+Extra athletes · extra branches and academies · white label · own email sender · own WhatsApp
+number · live streaming (needs its DPIA first) · branded store app · premium support · guided
+onboarding outside Enterprise · payroll on Starter and Pro · wearables outside Enterprise ·
+identity and background checks · usage allowances for SMS, WhatsApp and bulk email, with usage
+packs. The decided prices are held in `pricing-catalogue.ts` and shown in Ops → Prices; they are
+published before each goes on sale.
 
 ## Getting started
 
-- **15-day free trial** of every Pro feature, no card. After the trial the academy is read-only
-  until a plan is chosen — nothing is deleted.
-- No setup fee. Monthly plans cancel any time.
+- **15-day free trial** of every Pro feature, no card. Own domains connect once a plan is chosen.
+  After the trial the academy is read-only until a plan is chosen — nothing is deleted.
+- No setup fee on any plan. Monthly plans cancel any time.
 - **Founding Academy programme:** the first 10 academies get Pro at AED 249 a month for 12 months,
   a named onboarding contact and a monthly founders' call.
   The offer ends on **31 December 2026** or when the tenth place is taken, whichever comes first.

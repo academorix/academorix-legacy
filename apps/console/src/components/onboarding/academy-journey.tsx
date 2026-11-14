@@ -27,7 +27,6 @@ import {
   money,
   MOST_POPULAR_PLAN,
   parseInviteEmails,
-  quotedPeriodMinor,
   roleAllowedFor,
   SELF_SERVE_PLANS,
   SIGNUP_COUNTRIES,
@@ -115,8 +114,7 @@ import {
 } from "./journey-runner";
 import { readPlanIntent } from "./plan-intent";
 import { planAnswers, planStepView, type OfferView } from "./plan-offer";
-import { planPrice } from "@/lib/plan-price";
-import { pricingQuote } from "../dashboard/settings/plan-shared";
+import { planPrice, serverListPrice } from "@/lib/plan-price";
 import { ErrorNote } from "../dashboard/ui";
 import { SecurityCards } from "./security-cards";
 import { StructureStep } from "./structure-step";
@@ -371,15 +369,15 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
       >
         {SELF_SERVE_PLANS.map((id) => {
           const p = ACADEMY_PLANS[id];
-          // L13 review: the same rule as Settings → Plan and Checkout: the academy's own price
-          // book and currency (`quotedPeriodMinor`), never the AED list for everyone.
-          const quote = pricingQuote(planQuery.data!);
+          // L13 review / H1: the same rule as Settings → Plan and Checkout: the server's charge
+          // for the plan (`prices`, in the academy's own book and currency), never worked out here.
+          const listed = serverListPrice(planQuery.data?.prices, id, "month");
           const figure = planPrice(
             planQuery.data?.offer,
             id,
             "month",
-            quotedPeriodMinor(quote, id, "month"),
-            quote.currency,
+            listed?.amountMinor,
+            listed?.currency ?? "",
           );
           return (
             <RadioCard

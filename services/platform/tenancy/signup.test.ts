@@ -69,7 +69,7 @@ describe("POST /signup/academy", () => {
         plan: "pro",
         status: "trialing",
         daysLeft: 15,
-        limits: { athletes: 200, athletesHardCap: true, branches: 2, staffLogins: 10 },
+        limits: { athletes: 200, athletesHardCap: true, branches: 2, staffLogins: 15 },
         usage: { branches: 1 },
       },
     });

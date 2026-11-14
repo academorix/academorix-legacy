@@ -192,7 +192,7 @@ const TERMS = legal({
       heading: "The Service and plans",
       body: [
         "We provide the Service under the plan you choose: Starter, Pro, Business or Enterprise. Each plan's features and limits are those described on our pricing page when you order, or in your Order Form.",
-        "A new Academy starts with a free trial of 15 days, with the features and limits of the Pro plan (currently 200 athletes, 2 branches and 10 staff logins). The trial is free of charge, needs no payment card and comes without a service level commitment. We remind you by email and in the console on day 10 and day 14 of the trial.",
+        "A new Academy starts with a free trial of 15 days, with the features and limits of the Pro plan (currently 200 athletes, 2 branches and 15 staff logins). The trial is free of charge, needs no payment card and comes without a service level commitment. We remind you by email and in the console on day 10 and day 14 of the trial.",
         "If no plan is chosen by the end of the trial, the Academy's account becomes read-only: Customer Data is kept and can still be viewed and exported, but changes are refused until a plan is chosen. We do not delete Customer Data because a trial has ended.",
         "We improve the Service over time and may change it. We will not materially reduce the core functionality of a paid plan during the paid period you have already bought, and we will give reasonable notice of material changes.",
         "Features marked “beta”, “preview” or “coming soon”, including AI features, are provided as they are, may change or be withdrawn, and are not covered by any service level commitment.",

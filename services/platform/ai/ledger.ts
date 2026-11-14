@@ -52,12 +52,20 @@ export async function tokenPricedOn(): Promise<boolean> {
 
 // --- allowances (owner decision 2026-11-12) ------------------------------------------------------
 
-/** The caller's plan and its status; a tenancy failure reads as no plan record (Pro's figures). */
-export async function planState(): Promise<{ plan: string | null; status: string | null }> {
+/**
+ * The caller's plan, its status and the running subscription's pinned price-book version (M5:
+ * a subscription pinned before version 4 keeps that version's allowances); a tenancy failure
+ * reads as no plan record (Pro's figures).
+ */
+export async function planState(): Promise<{
+  plan: string | null;
+  status: string | null;
+  pinnedVersion: number | null;
+}> {
   try {
     return await tenancy.planLimits();
   } catch {
-    return { plan: null, status: null };
+    return { plan: null, status: null, pinnedVersion: null };
   }
 }
 
@@ -76,25 +84,26 @@ async function contractFigure(
 
 /**
  * The academy's Sidekick credits this month (token-priced): the plan's (a trial 300, Starter 500,
- * Pro 1,000, Business 3,000, Enterprise 10,000), raised by an operator's contract figure.
+ * Pro 1,000, Business 2,000, Enterprise 6,000; a subscription pinned before price-book version 4
+ * keeps 3,000 / 10,000), raised by an operator's contract figure.
  */
 export async function sidekickAllowance(): Promise<number | null> {
   const p = await planState();
   return withContractAllowance(
-    aiTokenCreditAllowance(p.plan, p.status),
+    aiTokenCreditAllowance(p.plan, p.status, p.pinnedVersion),
     await contractFigure("ai.credits.contractAllowance"),
   );
 }
 
 /**
  * The academy's Video Analytics videos this month: the plan's (a trial 1, Starter 1, Pro 2,
- * Business 6, Enterprise 20), raised by an operator's contract figure.
+ * Business 4, Enterprise 12; pinned before version 4: 6 / 20), raised by a contract figure.
  */
 export async function videoAllowance(): Promise<number> {
   const p = await planState();
   return (
     withContractAllowance(
-      videoAnalysisAllowance(p.plan, p.status),
+      videoAnalysisAllowance(p.plan, p.status, p.pinnedVersion),
       await contractFigure("ai.video.contractAllowance"),
     ) ?? 0
   );

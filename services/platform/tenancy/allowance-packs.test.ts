@@ -110,7 +110,7 @@ describe("flags off (the default)", () => {
     expect(b.aiTopUps.packs.map((p) => p.id)).toEqual(["ai_100", "ai_500", "ai_2000"]);
     expect(b.videoTopUps).toEqual({ remaining: 0, nextExpiresAt: null, packs: [] });
     await expect(buyCredits(F, "sidekick_500")).rejects.toMatchObject({ code: "invalid_argument" });
-    await expect(buyVideos(F.owner, "video_1")).rejects.toMatchObject({
+    await expect(buyVideos(F.owner, "video_10h")).rejects.toMatchObject({
       code: "failed_precondition",
       message: VIDEO_PACKS_OFF,
     });
@@ -258,26 +258,25 @@ describe("Video Analytics packs (billing.packs.video)", () => {
     await flag(V.tenantId, "billing.packs.video", true);
   });
 
-  it("offers 1 / 5 / 20 videos at AED 29 / 119 / 399; billing managers only", async () => {
+  it("offers one pack, 10 footage hours (5 videos) at AED 269 (D5); billing managers only", async () => {
     expect((await billing(V)).videoTopUps.packs).toEqual([
-      { id: "video_1", videos: 1, price: { amountMinor: 2_900, currency: "AED" } },
-      { id: "video_5", videos: 5, price: { amountMinor: 11_900, currency: "AED" } },
-      { id: "video_20", videos: 20, price: { amountMinor: 39_900, currency: "AED" } },
+      { id: "video_10h", videos: 5, price: { amountMinor: 26_900, currency: "AED" } },
     ]);
-    await expect(buyVideos(V.coach, "video_1")).rejects.toMatchObject({
+    await expect(buyVideos(V.coach, "video_10h")).rejects.toMatchObject({
       code: "permission_denied",
     });
-    await expect(buyVideos(V.owner, "video_2")).rejects.toMatchObject({ code: "invalid_argument" });
+    // The retired packs (never sold) are refused.
+    await expect(buyVideos(V.owner, "video_5")).rejects.toMatchObject({ code: "invalid_argument" });
   });
 
   it("the fake provider grants at once; the same key grants once", async () => {
     const key = idem();
-    expect(await buyVideos(V.owner, "video_5", key)).toMatchObject({
+    expect(await buyVideos(V.owner, "video_10h", key)).toMatchObject({
       checkoutUrl: urls.successUrl,
       granted: true,
       videoTopUps: { remaining: 5 },
     });
-    await buyVideos(V.owner, "video_5", key);
+    await buyVideos(V.owner, "video_10h", key);
     expect(await videosLeft(V)).toBe(5);
   });
 
@@ -316,13 +315,13 @@ describe("Video Analytics packs (billing.packs.video)", () => {
       id: `cs_test_${randomBytes(8).toString("hex")}`,
       customer,
       payment_status: "paid",
-      amount_total: 2_900,
+      amount_total: 26_900,
       currency: "aed",
-      metadata: { tenant_id: V.tenantId, kind: "video_top_up", pack: "video_1" },
+      metadata: { tenant_id: V.tenantId, kind: "video_top_up", pack: "video_10h" },
     };
     expect(await sessionEvent(session)).toMatchObject({ status: 200, outcome: "applied" });
     expect(await sessionEvent(session)).toMatchObject({ status: 200, outcome: "ignored" });
-    expect(await videosLeft(V)).toBe(6);
+    expect(await videosLeft(V)).toBe(10);
     // An AI pack id on a video session is ignored; metadata naming W never grants on V's customer.
     expect(
       await sessionEvent({
@@ -341,13 +340,35 @@ describe("Video Analytics packs (billing.packs.video)", () => {
     expect(await videosLeft(W)).toBe(0);
   });
 
+  it("a paid session for a retired pack id is still granted its footage (L3)", async () => {
+    const before = await videosLeft(V);
+    const session = {
+      id: `cs_test_${randomBytes(8).toString("hex")}`,
+      customer: await customerOf(V.tenantId),
+      payment_status: "paid",
+      amount_total: 11_900,
+      currency: "aed",
+      metadata: { tenant_id: V.tenantId, kind: "video_top_up", pack: "video_5" },
+    };
+    expect(await sessionEvent(session)).toMatchObject({ status: 200, outcome: "applied" });
+    expect(await videosLeft(V)).toBe(before + 5);
+    // An id that never existed is still ignored.
+    expect(
+      await sessionEvent({
+        ...session,
+        id: `cs_test_${randomBytes(8).toString("hex")}`,
+        metadata: { ...session.metadata, pack: "video_2" },
+      }),
+    ).toMatchObject({ outcome: "ignored" });
+  });
+
   it("builds the video Checkout line with its own name and kind, priced inline in minor units", () => {
     const form = topUpSessionForm({
       customerRef: "cus_1",
       tenantId: "ten_1",
-      pack: "video_5",
+      pack: "video_10h",
       credits: 5,
-      amountMinor: 11_900,
+      amountMinor: 26_900,
       currency: "AED",
       purchasedBy: "usr_1",
       ...urls,
@@ -356,11 +377,12 @@ describe("Video Analytics packs (billing.packs.video)", () => {
     });
     expect(form).toMatchObject({
       mode: "payment",
-      "line_items[0][price_data][unit_amount]": 11_900,
-      "line_items[0][price_data][product_data][name]": "Academorix Video Analytics · 5 videos",
+      "line_items[0][price_data][unit_amount]": 26_900,
+      "line_items[0][price_data][product_data][name]":
+        "Academorix Video Analytics · 10 footage hours",
       "metadata[kind]": "video_top_up",
       "payment_intent_data[metadata][kind]": "video_top_up",
-      "metadata[pack]": "video_5",
+      "metadata[pack]": "video_10h",
     });
   });
 });

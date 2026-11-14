@@ -22,7 +22,7 @@ import {
  */
 
 /** Every exposed endpoint whose options carry `tag`, as "<service path> <name>". */
-function endpointsTagged(tag: string): string[] {
+function endpointsTagged(tag: string, opts: { methodNot?: string } = {}): string[] {
   const root = join(import.meta.dirname, "..");
   const found: string[] = [];
   const walk = (dir: string) => {
@@ -35,7 +35,11 @@ function endpointsTagged(tag: string): string[] {
         const src = readFileSync(p, "utf8");
         const re = /export const (\w+)\s*=\s*api(?:\.\w+)?\(\s*\{([^}]*)\}/g;
         for (let m = re.exec(src); m; m = re.exec(src))
-          if (m[2]!.includes(`"${tag}"`)) found.push(`${relative(root, p)} ${m[1]}`);
+          if (
+            m[2]!.includes(`"${tag}"`) &&
+            (!opts.methodNot || !m[2]!.includes(`method: "${opts.methodNot}"`))
+          )
+            found.push(`${relative(root, p)} ${m[1]}`);
       }
     }
   };
@@ -61,7 +65,14 @@ describe("SAFETY_ALWAYS", () => {
     expect(SAFETY_READ).toBe("safety-read");
     const suspended = "suspended";
     expect(refusedWhileSuspended({ tags: [SAFETY_ALWAYS], tenantStatus: suspended })).toBe(false);
-    expect(refusedWhileSuspended({ tags: [SAFETY_READ], tenantStatus: suspended })).toBe(false);
+    expect(
+      refusedWhileSuspended({ tags: [SAFETY_READ], tenantStatus: suspended, method: "GET" }),
+    ).toBe(false);
+    // The read tag opens reads only: a write carrying it, or a call with no method, stays refused.
+    expect(
+      refusedWhileSuspended({ tags: [SAFETY_READ], tenantStatus: suspended, method: "POST" }),
+    ).toBe(true);
+    expect(refusedWhileSuspended({ tags: [SAFETY_READ], tenantStatus: suspended })).toBe(true);
     expect(refusedWhileSuspended({ tags: [READ_ONLY_EXEMPT], tenantStatus: suspended })).toBe(
       false,
     );
@@ -139,15 +150,14 @@ describe("SAFETY_ALWAYS", () => {
 
 describe("SAFETY_READ", () => {
   it("is carried by exactly the reviewed reads the safety acts need, all of them GET", () => {
+    expect(endpointsTagged(SAFETY_READ, { methodNot: "GET" })).toEqual([]);
     expect(endpointsTagged(SAFETY_READ)).toEqual(
       [
         "academy/attendance/api.ts attendance",
-        "academy/attendance/api.ts athleteAttendance",
         "academy/attendance/api.ts registerSummaries",
         "academy/attendance/credentials.ts listCredentials",
         "academy/attendance/credentials.ts listGates",
         "academy/front-desk/reception.ts receptionBoard",
-        "academy/front-desk/reception.ts walkInLookupEndpoint",
         "academy/front-desk/station.ts stationBoard",
         "academy/front-desk/visitors.ts visitorLog",
         "care/medical/api.ts medicalCard",

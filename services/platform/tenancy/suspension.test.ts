@@ -130,7 +130,12 @@ describe("academy suspension", () => {
     expect(refusedWhileSuspended({ tags: ["safety-always"], tenantStatus: "suspended" })).toBe(
       false,
     );
-    expect(refusedWhileSuspended({ tags: ["safety-read"], tenantStatus: "suspended" })).toBe(false);
+    expect(
+      refusedWhileSuspended({ tags: ["safety-read"], tenantStatus: "suspended", method: "GET" }),
+    ).toBe(false);
+    expect(
+      refusedWhileSuspended({ tags: ["safety-read"], tenantStatus: "suspended", method: "POST" }),
+    ).toBe(true);
   });
 
   it("reinstating restores the academy; only a suspended one can be reinstated", async () => {

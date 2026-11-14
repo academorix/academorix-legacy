@@ -12917,9 +12917,7 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [
-    "safety-read"
-   ],
+   "tags": [],
    "pathParams": [
     "athleteId"
    ],
@@ -13981,7 +13979,7 @@
      "registers"
     ]
    },
-   "source": "services/academy/attendance/api.ts:1172"
+   "source": "services/academy/attendance/api.ts:1171"
   },
   {
    "service": "attendance",
@@ -117442,9 +117440,7 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [
-    "safety-read"
-   ],
+   "tags": [],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [

@@ -62,7 +62,7 @@ import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-
  *     Open while suspended: the READ_ONLY_EXEMPT ways out (choose a plan, billing portal) and,
  *     by the owner's decision of 2026-11-14, child safety: the SAFETY_ALWAYS acts and the
  *     reads those acts need, tagged SAFETY_READ (today's registers and the register itself,
- *     check-in boards and lookups, the visitor log, the medical card, profile, roster and team
+ *     check-in boards and the station lookup, the visitor log, the medical card, profile, roster and team
  *     status, the session's safety view and pickup photo, emergency alerts and their candidates,
  *     safeguarding cases and their evidence, incidents, consents and the access logs, a family's
  *     safety view, the notification inbox, an upload's status). A suspended academy keeps its
@@ -118,12 +118,16 @@ export function suspendedError(): APIError {
 export function refusedWhileSuspended(call: {
   tags: readonly string[];
   tenantStatus: string | undefined;
+  /** The HTTP method; SAFETY_READ only opens GET / HEAD / OPTIONS. */
+  method?: string;
 }): boolean {
+  const safeRead =
+    call.tags.includes(SAFETY_READ) && call.method !== undefined && SAFE_METHODS.has(call.method);
   return (
     call.tenantStatus === "suspended" &&
     !call.tags.includes(READ_ONLY_EXEMPT) &&
     !call.tags.includes(SAFETY_ALWAYS) &&
-    !call.tags.includes(SAFETY_READ)
+    !safeRead
   );
 }
 
@@ -212,7 +216,13 @@ export const readOnlyGuard = middleware(
     const meta = req.requestMeta;
     if (meta?.type === "api-call") {
       const a = getAuthData();
-      if (refusedWhileSuspended({ tags: meta.api.tags, tenantStatus: a?.tenantStatus }))
+      if (
+        refusedWhileSuspended({
+          tags: meta.api.tags,
+          tenantStatus: a?.tenantStatus,
+          method: meta.method,
+        })
+      )
         throw suspendedError();
       if (refusedForReadKey({ method: meta.method, access: a?.apiKeyAccess }))
         throw coded.permissionDenied("api_key_read_only", "This API key is read-only");
@@ -239,7 +249,11 @@ export const suspendedGuard = middleware(
     const meta = req.requestMeta;
     if (
       meta?.type === "api-call" &&
-      refusedWhileSuspended({ tags: meta.api.tags, tenantStatus: getAuthData()?.tenantStatus })
+      refusedWhileSuspended({
+        tags: meta.api.tags,
+        tenantStatus: getAuthData()?.tenantStatus,
+        method: meta.method,
+      })
     )
       throw suspendedError();
     return next(req);

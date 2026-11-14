@@ -1094,7 +1094,6 @@ export const correctMark = api(
 export const athleteAttendance = api(
   {
     expose: true,
-    tags: ["safety-read"],
     auth: true,
     method: "GET",
     path: "/attendance/athletes/:athleteId",

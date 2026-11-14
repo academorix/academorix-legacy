@@ -22,8 +22,23 @@ export interface AuthorityDefinition {
   unitLabel: LocalizedText;
   unitLabelPlural: LocalizedText;
   offices: Record<OfficeSlot, { id: string; name: LocalizedText }>;
-  /** The smallest areas, one per slot. `parent` names a wider area of `widerAreas`. */
-  leaves: Record<LeafSlot, { id: string; name: LocalizedText; centre: LngLat; parent?: string }>;
+  /**
+   * The smallest areas, one per slot. `parent` names a wider area of `widerAreas`. `inland` is
+   * the direction away from the sea at the area's centre (east, north), so sample cells and
+   * venues are laid out on land.
+   */
+  leaves: Record<
+    LeafSlot,
+    {
+      id: string;
+      name: LocalizedText;
+      centre: LngLat;
+      parent?: string;
+      inland: readonly [number, number];
+    }
+  >;
+  /** Places with children and no licensed venue nearby, in the order of the coverage analysis. */
+  gapPlaces: readonly { name: LocalizedText; at: LngLat }[];
   /** Areas of the levels above the smallest (empty when the geography has one level). */
   widerAreas: readonly { id: string; name: LocalizedText; centre: LngLat }[];
   /** The code of each smallest area inside a licence number. */
@@ -105,27 +120,56 @@ const NYSA: AuthorityDefinition = {
       id: "area_abu_dhabi",
       name: { en: "Abu Dhabi", ar: "أبوظبي" },
       centre: [54.3773, 24.4539],
+      inland: [0.7, -0.7],
     },
-    b1: { id: "area_dubai", name: { en: "Dubai", ar: "دبي" }, centre: [55.2708, 25.2048] },
-    c1: { id: "area_sharjah", name: { en: "Sharjah", ar: "الشارقة" }, centre: [55.5136, 25.2923] },
-    c2: { id: "area_ajman", name: { en: "Ajman", ar: "عجمان" }, centre: [55.5136, 25.4111] },
+    b1: {
+      id: "area_dubai",
+      name: { en: "Dubai", ar: "دبي" },
+      centre: [55.2708, 25.2048],
+      inland: [0.7, -0.7],
+    },
+    c1: {
+      id: "area_sharjah",
+      name: { en: "Sharjah", ar: "الشارقة" },
+      centre: [55.5136, 25.2923],
+      inland: [0.85, -0.5],
+    },
+    c2: {
+      id: "area_ajman",
+      name: { en: "Ajman", ar: "عجمان" },
+      centre: [55.5136, 25.4111],
+      inland: [0.9, -0.3],
+    },
     c3: {
       id: "area_umm_al_quwain",
       name: { en: "Umm Al Quwain", ar: "أم القيوين" },
       centre: [55.5533, 25.5647],
+      inland: [0.9, -0.4],
     },
     c4: {
       id: "area_ras_al_khaimah",
       name: { en: "Ras Al Khaimah", ar: "رأس الخيمة" },
       centre: [55.9432, 25.7895],
+      inland: [0.8, -0.6],
     },
     c5: {
       id: "area_fujairah",
       name: { en: "Fujairah", ar: "الفجيرة" },
       centre: [56.3264, 25.1288],
+      inland: [-1, 0],
     },
   },
   widerAreas: [],
+  gapPlaces: [
+    { name: { en: "Al Dhaid", ar: "الذيد" }, at: [55.8817, 25.2881] },
+    { name: { en: "Madinat Zayed", ar: "مدينة زايد" }, at: [53.7069, 23.6836] },
+    { name: { en: "Ruwais", ar: "الرويس" }, at: [52.7303, 24.1103] },
+    { name: { en: "Dibba Al Fujairah", ar: "دبا الفجيرة" }, at: [56.2613, 25.5925] },
+    { name: { en: "Hatta", ar: "حتّا" }, at: [56.1341, 24.7953] },
+    { name: { en: "Al Madam", ar: "المدام" }, at: [55.7833, 24.9667] },
+    { name: { en: "Masafi", ar: "مسافي" }, at: [56.1667, 25.3167] },
+    { name: { en: "Sweihan", ar: "سويحان" }, at: [55.3331, 24.4667] },
+  ],
   licenceCodes: { a1: "AUH", b1: "DXB", c1: "SHJ", c2: "AJM", c3: "UAQ", c4: "RAK", c5: "FUJ" },
   licencePrefix: "SP",
   applicationPrefix: "APP",
@@ -326,42 +370,49 @@ const CRYSO: AuthorityDefinition = {
       id: "area_faro",
       name: { en: "Faro" },
       centre: [-7.9304, 37.0194],
+      inland: [0, 1],
       parent: "area_algarve",
     },
     b1: {
       id: "area_lisboa",
       name: { en: "Lisboa" },
       centre: [-9.1393, 38.7223],
+      inland: [0.8, 0.6],
       parent: "area_lisboa_region",
     },
     c1: {
       id: "area_setubal",
       name: { en: "Setúbal" },
       centre: [-8.8882, 38.5244],
+      inland: [1, 0],
       parent: "area_lisboa_region",
     },
     c2: {
       id: "area_leiria",
       name: { en: "Leiria" },
       centre: [-8.8071, 39.7436],
+      inland: [1, 0],
       parent: "area_centro",
     },
     c3: {
       id: "area_aveiro",
       name: { en: "Aveiro" },
       centre: [-8.6455, 40.6405],
+      inland: [1, 0],
       parent: "area_centro",
     },
     c4: {
       id: "area_porto",
       name: { en: "Porto" },
       centre: [-8.6291, 41.1579],
+      inland: [1, 0],
       parent: "area_norte",
     },
     c5: {
       id: "area_viana",
       name: { en: "Viana do Castelo" },
       centre: [-8.8345, 41.6932],
+      inland: [1, 0],
       parent: "area_norte",
     },
   },
@@ -370,6 +421,16 @@ const CRYSO: AuthorityDefinition = {
     { id: "area_lisboa_region", name: { en: "Lisboa region" }, centre: [-9.05, 38.65] },
     { id: "area_centro", name: { en: "Centro" }, centre: [-8.5, 40.2] },
     { id: "area_norte", name: { en: "Norte" }, centre: [-8.4, 41.45] },
+  ],
+  gapPlaces: [
+    { name: { en: "Alcácer do Sal" }, at: [-8.5133, 38.3725] },
+    { name: { en: "Alcoutim" }, at: [-7.4717, 37.4708] },
+    { name: { en: "Aljezur" }, at: [-8.8033, 37.3194] },
+    { name: { en: "Melgaço" }, at: [-8.2583, 42.1139] },
+    { name: { en: "Sobral de Monte Agraço" }, at: [-9.1511, 39.0194] },
+    { name: { en: "Grândola" }, at: [-8.5678, 38.1761] },
+    { name: { en: "Paredes de Coura" }, at: [-8.5611, 41.9131] },
+    { name: { en: "Monchique" }, at: [-8.5553, 37.3192] },
   ],
   licenceCodes: { a1: "FAR", b1: "LIS", c1: "SET", c2: "LEI", c3: "AVE", c4: "POR", c5: "VIA" },
   licencePrefix: "RG",

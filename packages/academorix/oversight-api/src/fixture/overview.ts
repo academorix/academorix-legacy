@@ -94,7 +94,7 @@ export const TOP_ALERTS: readonly AlertSeed[] = [
   },
 ];
 
-const INSPECTIONS_TODAY: readonly {
+export const INSPECTIONS_TODAY: readonly {
   id: string;
   time: string;
   academy: AcademyKey;
@@ -171,10 +171,24 @@ function lateIn(world: World, leaves: readonly LeafSlot[]): WallView["late"] {
   return { count, first: named ? world.academyRef(named.key) : null };
 }
 
+/** Whether a view is as wide as an office or wider: every office it touches is in it whole. */
+export function wholeOffices(leaves: readonly LeafSlot[]): boolean {
+  return OFFICES.every((o) => {
+    const own = LEAVES.filter((l) => LEAF_OFFICE[l] === o);
+    const mine = own.filter((l) => leaves.includes(l));
+    return mine.length === 0 || mine.length === own.length;
+  });
+}
+
 function wall(caller: Caller, leaves: readonly LeafSlot[]): WallView {
   const { world } = caller;
   const f = figuresOf(leaves);
   const p = privacyFor(world.profile);
+  // Safety counts are exact from the office level up, banded below it.
+  const safety = (n: number) => p.banded(n, wholeOffices(leaves));
+  const offices = OFFICES.filter((o) =>
+    LEAVES.some((l) => LEAF_OFFICE[l] === o && leaves.includes(l)),
+  );
   const late = lateIn(world, leaves);
   return {
     asOf: { at: world.liveTick, lateAcademies: late.count },
@@ -204,6 +218,29 @@ function wall(caller: Caller, leaves: readonly LeafSlot[]): WallView {
       academies: LEAF_CLUSTERS[l].academies,
       bands: LEAF_CLUSTERS[l].bands,
     })),
+    offices: offices.map((o) => {
+      const own = leaves.filter((l) => LEAF_OFFICE[l] === o);
+      const total = own.reduce((n, l) => n + LEAF_CLUSTERS[l].academies, 0);
+      // The centre sits among the office's areas, pulled towards where its academies are.
+      const centre = [0, 1].map(
+        (i) =>
+          own.reduce((n, l) => n + world.areaOf[l].centre[i]! * LEAF_CLUSTERS[l].academies, 0) /
+          total,
+      ) as [number, number];
+      const sum = (band: keyof (typeof LEAF_CLUSTERS)["a1"]["bands"]) =>
+        own.reduce((n, l) => n + LEAF_CLUSTERS[l].bands[band], 0);
+      return {
+        officeId: world.officeOf[o].id,
+        centre,
+        academies: total,
+        bands: {
+          meets: sum("meets"),
+          improving: sum("improving"),
+          below: sum("below"),
+          provisional: sum("provisional"),
+        },
+      };
+    }),
     emergencies: EMERGENCIES.filter((e) => leaves.includes(world.academy(e.academy).leaf)).map(
       (e) => ({
         id: e.id,
@@ -249,7 +286,7 @@ function wall(caller: Caller, leaves: readonly LeafSlot[]): WallView {
       appeals: f.cases.appeals,
     },
     safeguarding: {
-      concernsRaised30Days: f.concerns30Days,
+      concernsRaised30Days: safety(f.concerns30Days),
       triagedOnTime: p.rate(f.triage.onTime, f.triage.of),
     },
     late,
@@ -283,6 +320,8 @@ function overview(
   const incidentTotal =
     incidents.injury + incidents.illness + incidents.behaviour + incidents.nearMiss;
   const whole = leaves.length === LEAVES.length;
+  // Safety counts are exact from the office level up, banded below it.
+  const safety = (n: number) => p.banded(n, wholeOffices(leaves));
   const offices = OFFICES.filter((o) =>
     LEAVES.filter((l) => LEAF_OFFICE[l] === o).every((l) => leaves.includes(l)),
   );
@@ -420,14 +459,20 @@ function overview(
       boysShare: p.share(boys, f.athletes),
     },
     safety: {
-      incidents: { total: incidentTotal, ...incidents },
+      incidents: {
+        total: safety(incidentTotal),
+        injury: safety(incidents.injury),
+        illness: safety(incidents.illness),
+        behaviour: safety(incidents.behaviour),
+        nearMiss: safety(incidents.nearMiss),
+      },
       signedOffInTime: p.rate(Math.round(f.incidents.signedOff * k), incidentTotal),
       sessionsWithinRatio: p.rate(f.ratio.within, f.ratio.sessions, 1),
       reportingAcademies: f.live.reportingAcademies,
-      concernsRaised30Days: f.concerns30Days,
+      concernsRaised30Days: safety(f.concerns30Days),
       triagedOnTime: p.rate(f.triage.onTime, f.triage.of),
-      referrals: { made: f.referrals, allWithinTime: true },
-      emergencyAlertsToday: f.emergencyAlertsToday,
+      referrals: { made: safety(f.referrals), allWithinTime: true },
+      emergencyAlertsToday: safety(f.emergencyAlertsToday),
       academiesWithLead: { withLead: f.withLead, of: f.academies },
     },
     inspections: {

@@ -3,6 +3,7 @@ import type {
   AgeBand,
   AlertLevel,
   AsOf,
+  BandedCount,
   BandMix,
   ClockTime,
   Count,
@@ -72,6 +73,14 @@ export interface InspectionToday {
   place: LngLat;
 }
 
+/**
+ * A safety count that is not a count of children as such (concerns raised, referrals, incidents,
+ * emergency alerts). Exact at the level of an office or the whole jurisdiction; below that it is
+ * banded around the authority's floor, as a per-academy safeguarding count is, because a 1 in a
+ * small place can point at a family. (DPO to confirm the level at which banding starts.)
+ */
+export type SafetyCount = BandedCount;
+
 /** One area on the map: how many academies and how they split by band. */
 export interface RegionCluster {
   areaId: string;
@@ -107,6 +116,16 @@ export interface WallView {
   /** Share of sessions run within the adult to child ratio, last 30 days. */
   sessionsWithinRatio: Rate;
   regions: readonly RegionCluster[];
+  /**
+   * The same academies grouped by office, for a view too far out to tell the areas apart (the
+   * wall, a country-wide zoom). The centre is among the office's areas.
+   */
+  offices: readonly {
+    officeId: string;
+    centre: LngLat;
+    academies: number;
+    bands: BandMix;
+  }[];
   emergencies: readonly { id: string; kind: "weather" | "facility" | "security"; place: LngLat }[];
   alerts: {
     open: number;
@@ -122,7 +141,7 @@ export interface WallView {
   cases: { open: number; appeals: number };
   /** Counts and times only. Never a case, a category or a name. */
   safeguarding: {
-    concernsRaised30Days: number;
+    concernsRaised30Days: SafetyCount;
     triagedOnTime: Rate;
   };
   /** Academies that did not report last night, for the "late" strip. Names for the first only. */
@@ -195,19 +214,19 @@ export interface OverviewView {
   byGender: { girls: Count; boys: Count; girlsShare: Rate; boysShare: Rate };
   safety: {
     incidents: {
-      total: number;
-      injury: number;
-      illness: number;
-      behaviour: number;
-      nearMiss: number;
+      total: SafetyCount;
+      injury: SafetyCount;
+      illness: SafetyCount;
+      behaviour: SafetyCount;
+      nearMiss: SafetyCount;
     };
     signedOffInTime: Rate;
     sessionsWithinRatio: Rate;
     reportingAcademies: number;
-    concernsRaised30Days: number;
+    concernsRaised30Days: SafetyCount;
     triagedOnTime: Rate;
-    referrals: { made: number; allWithinTime: boolean };
-    emergencyAlertsToday: number;
+    referrals: { made: SafetyCount; allWithinTime: boolean };
+    emergencyAlertsToday: SafetyCount;
     academiesWithLead: { withLead: number; of: number };
   };
   inspections: {

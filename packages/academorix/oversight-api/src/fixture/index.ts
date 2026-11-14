@@ -1,4 +1,6 @@
 import type { OversightApi } from "../contracts/api";
+import { entitiesFixture } from "./entities";
+import { mapFixture } from "./map";
 import { overviewFixture } from "./overview";
 import { FixtureRuntime, type FixtureOptions } from "./runtime";
 import { demoFixture, sessionFixture } from "./session";
@@ -13,5 +15,11 @@ export type { FixtureOptions, StorageLike } from "./runtime";
  */
 export function createFixtureOversightApi(options: FixtureOptions = {}): OversightApi {
   const rt = new FixtureRuntime(options);
-  return { ...sessionFixture(rt), ...overviewFixture(rt), demo: demoFixture(rt) };
+  return {
+    ...sessionFixture(rt),
+    ...overviewFixture(rt),
+    ...mapFixture(rt),
+    ...entitiesFixture(rt),
+    demo: demoFixture(rt),
+  };
 }

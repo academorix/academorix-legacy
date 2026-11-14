@@ -73,6 +73,8 @@ export interface WorldAcademy {
 }
 
 export interface World {
+  /** The authority's own definition (places, names, wording): the source of everything below. */
+  def: AuthorityDefinition;
   authority: Authority;
   profile: JurisdictionProfile;
   now: string;
@@ -203,6 +205,7 @@ function build(def: AuthorityDefinition): World {
   };
 
   return {
+    def,
     authority: def.authority,
     profile,
     now: at(LOCAL_NOW),

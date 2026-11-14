@@ -1,13 +1,15 @@
+import type { EntitiesApi } from "./entities";
+import type { MapApi } from "./map";
 import type { OverviewApi } from "./overview";
 import type { OversightDemoApi, SessionApi } from "./session";
 
 /** One switch per domain: `VITE_OVERSIGHT_DATA_<DOMAIN>=fixture|http`. */
-export const OVERSIGHT_DOMAINS = ["session", "overview"] as const;
+export const OVERSIGHT_DOMAINS = ["session", "overview", "map", "entities"] as const;
 export type OversightDomain = (typeof OVERSIGHT_DOMAINS)[number];
 export type OversightDataSource = "fixture" | "http";
 
 /** Every read and write of the product. Screens reach it only through the `./react` hooks. */
-export interface OversightCalls extends SessionApi, OverviewApi {}
+export interface OversightCalls extends SessionApi, OverviewApi, MapApi, EntitiesApi {}
 
 export interface OversightApi extends OversightCalls {
   /** The demo extension. `null` on a real server. */
@@ -22,6 +24,13 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   signOut: "session",
   getWall: "overview",
   getOverview: "overview",
+  getMapAcademies: "map",
+  listMapAreaAcademies: "map",
+  getHeatmap: "map",
+  getCoverage: "map",
+  getCoverageArea: "map",
+  saveLicencePlan: "map",
+  getEntity: "entities",
 } as const satisfies Record<keyof OversightCalls, OversightDomain>;
 
 /** Calls that change something: each carries an idempotency key. */

@@ -147,6 +147,8 @@ export interface Capabilities {
   sections: readonly OversightSection[];
   viewSafeguardingByAcademy: boolean;
   planInspections: boolean;
+  /** Choose the places the authority wants new licences in (coverage analysis). */
+  planLicences: boolean;
   issueCaseSteps: boolean;
   /** Second approval of fines and measures (four eyes). */
   approveMeasures: boolean;

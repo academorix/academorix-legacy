@@ -32,6 +32,8 @@ export interface FixtureState {
   authorityId: string;
   /** The signed-in sample official's id, or `null` when nobody is signed in. */
   officialId: string | null;
+  /** The places chosen for new licences (coverage analysis), with who saved them and when. */
+  licencePlan: { gapIds: string[]; savedBy: string; savedAt: string } | null;
 }
 
 const freshState = (authorityId?: string): FixtureState => ({
@@ -39,6 +41,7 @@ const freshState = (authorityId?: string): FixtureState => ({
   authorityId:
     WORLDS.find((w) => w.authority.id === authorityId)?.authority.id ?? WORLDS[0]!.authority.id,
   officialId: null,
+  licencePlan: null,
 });
 
 /** The signed-in official and the world as their authority sees it. */

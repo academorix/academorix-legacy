@@ -646,23 +646,121 @@ const DUNES_DOC = {
   locales: ["ar", "en"],
   design: { preset: "clean", mode: "light" },
   announcement: null,
-  pages: ELITE_DOC.pages.map((p) =>
-    p.id === "home"
-      ? {
-          ...p,
-          sections: p.sections.map((s) =>
-            s.kind === "hero"
-              ? {
-                  ...s,
-                  title: t("Swim and tennis for every age", "سباحة وتنس لكل الأعمار"),
-                  eyebrow: t("Abu Dhabi", "أبوظبي"),
-                }
-              : s,
-          ),
-        }
-      : p,
-  ),
+  pages: ELITE_DOC.pages.map((p) => ({
+    ...p,
+    sections: p.sections.map((s) =>
+      p.id === "home" && s.kind === "hero"
+        ? {
+            ...s,
+            title: t("Swim and tennis for every age", "سباحة وتنس لكل الأعمار"),
+            eyebrow: t("Abu Dhabi", "أبوظبي"),
+          }
+        : // Dunes keeps its fees to itself: the cards say "Ask us about fees".
+          s.kind === "programmes"
+          ? { ...s, showFee: false }
+          : s,
+    ),
+  })),
   seo: { title: t("Dunes Swim and Tennis", "الكثبان للسباحة والتنس") },
+};
+
+// Dunes shows the quiet states of the live sections: one place (no map filter), fees not shown on
+// the groups, a full group, no trial dates, a free first session among the fees.
+const DUNES_PROGRAMMES = [
+  prog(
+    "d1",
+    t("Learn to swim", "تعلّم السباحة", "Учимся плавать"),
+    4,
+    7,
+    [slot(0, "16:00", "16:45"), slot(2, "16:00", "16:45")],
+    null,
+    "few",
+    t(
+      "Water confidence and first strokes in the shallow pool.",
+      "الثقة في الماء وأولى ضربات السباحة في المسبح الضحل.",
+      "Уверенность в воде и первые гребки в мелком бассейне.",
+    ),
+  ),
+  prog(
+    "d2",
+    t("Stroke school", "مدرسة أساليب السباحة", "Школа стилей плавания"),
+    8,
+    11,
+    [slot(1, "17:00", "18:00"), slot(3, "17:00", "18:00")],
+    null,
+    "open",
+  ),
+  prog(
+    "d3",
+    t("Junior tennis", "التنس للناشئين", "Детский теннис"),
+    6,
+    10,
+    [slot(6, "09:00", "10:00")],
+    null,
+    "full",
+  ),
+];
+const DUNES_PLACE = {
+  key: "s1",
+  label: t("Saadiyat", "السعديات", "Саадият"),
+  description: t(
+    "Indoor pool and two hard courts.",
+    "مسبح داخلي وملعبان صلبان للتنس.",
+    "Крытый бассейн и два хардовых корта.",
+  ),
+  place: null,
+  address: t(
+    "Saadiyat Cultural District, Abu Dhabi",
+    "المنطقة الثقافية في السعديات، أبوظبي",
+    "Культурный район Саадият, Абу-Даби",
+  ),
+  sports: ["swimming", "tennis"],
+  location: { lat: 24.5398, lng: 54.4339 },
+};
+const DUNES_DATA = {
+  timeZone: "Asia/Dubai",
+  sections: [
+    ...["progs", "plist"].map((sectionId) => ({
+      sectionId,
+      kind: "programmes",
+      items: DUNES_PROGRAMMES,
+    })),
+    ...["sched", "tt"].map((sectionId) => ({
+      sectionId,
+      kind: "schedule",
+      items: DUNES_PROGRAMMES.map(
+        ({ fee: _f, availability: _a, minAge: _x, maxAge: _y, ...p }) => p,
+      ),
+    })),
+    { sectionId: "trials", kind: "trials", items: [] },
+    {
+      sectionId: "fees",
+      kind: "fees",
+      items: [
+        {
+          key: "g1",
+          label: t("First session", "الحصة الأولى", "Первое занятие"),
+          description: t("One session to try.", "حصة واحدة للتجربة.", "Одно пробное занятие."),
+          place: null,
+          address: null,
+          fee: { amountMinor: 0, currency: "AED", cadence: null },
+        },
+        {
+          key: "g2",
+          label: t("Monthly", "شهري", "Помесячно"),
+          description: t("Two sessions a week.", "حصتان في الأسبوع.", "Два занятия в неделю."),
+          place: null,
+          address: null,
+          fee: fee(48000),
+        },
+      ],
+    },
+    ...["where", "cbr"].map((sectionId) => ({
+      sectionId,
+      kind: "branches",
+      items: [DUNES_PLACE],
+    })),
+  ],
 };
 
 const academy = (slug, name, brandColor, defaultLocale, radius) => ({
@@ -684,7 +782,7 @@ const SITES = {
   dunes: {
     academy: academy("dunes", "Dunes Swim and Tennis", "#1D4E89", "ar", "lg"),
     doc: DUNES_DOC,
-    data: ELITE_DATA,
+    data: DUNES_DATA,
   },
 };
 

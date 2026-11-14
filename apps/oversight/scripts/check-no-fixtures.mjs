@@ -5,10 +5,8 @@
  *   node scripts/check-no-fixtures.mjs          source: only src/lib/backend.ts may import the
  *                                               fixture or the HTTP adapter; nothing calls fetch,
  *                                               XMLHttpRequest, WebSocket, EventSource or sendBeacon.
- *   node scripts/check-no-fixtures.mjs --dist   build: reports the size of the sample world in the
- *                                               bundle (it must be there while any domain is on the
- *                                               fixture adapter) and fails if a source map leaks
- *                                               outside dist/.
+ *   node scripts/check-no-fixtures.mjs --dist   build: fails when there is no dist/, or when a
+ *                                               source map was published in it.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -22,12 +20,12 @@ const DEEP = /["']@academorix\/oversight-api\/src\//;
 const NETWORK =
   /\bfetch\s*\(|\bXMLHttpRequest\b|\bnew\s+WebSocket\b|\bnew\s+EventSource\b|\bsendBeacon\s*\(/;
 
-function files(dir) {
+function files(dir, match = /\.(ts|tsx)$/) {
   const out = [];
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
-    if (statSync(p).isDirectory()) out.push(...files(p));
-    else if (/\.(ts|tsx)$/.test(name) && !name.endsWith(".test.ts")) out.push(p);
+    if (statSync(p).isDirectory()) out.push(...files(p, match));
+    else if (match.test(name) && !name.endsWith(".test.ts")) out.push(p);
   }
   return out;
 }
@@ -36,6 +34,13 @@ if (process.argv.includes("--dist")) {
   const dist = join(app, "dist");
   if (!existsSync(dist)) {
     console.error("check-no-fixtures: no dist/ (run the build first)");
+    process.exit(1);
+  }
+  const maps = files(dist, /\.map$/);
+  if (maps.length) {
+    console.error(
+      `check-no-fixtures: ${maps.length} source map(s) in dist/ (the demo address is public)`,
+    );
     process.exit(1);
   }
   console.log("check-no-fixtures: dist ok");

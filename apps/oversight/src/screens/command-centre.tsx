@@ -1,15 +1,16 @@
 import type { AlertSummary, OversightSession, WallView } from "@academorix/oversight-api";
 import { useWall } from "@academorix/oversight-api/react";
-import { ArrowUpRightFromSquare, CloudSlash, Xmark } from "@gravity-ui/icons";
+import { ArrowUpRightFromSquare, ListCheck, TriangleExclamation, Xmark } from "@gravity-ui/icons";
 import { Segment } from "@heroui-pro/react/segment";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 
 import { BetaStrip } from "@/components/beta-strip";
 import {
   AsOfLine,
+  BandShape,
   BandsBar,
   CountValue,
   InitialsTile,
@@ -19,6 +20,8 @@ import {
   VisitChip,
   usePrivacyText,
 } from "@/components/kit";
+import { KpiTile, KpiTiles } from "@/components/kpi";
+import { Notice } from "@/components/notice";
 import { LazyOversightMap, type MapCluster, type MapEvent } from "@/components/map";
 import { sameDay, useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -35,82 +38,45 @@ import { useAlertText, useNames } from "@/lib/names";
 
 const ALL = "all";
 
-function Tile({
-  label,
-  value,
-  hint,
-  wall,
-}: {
-  label: string;
-  value: ReactNode;
-  hint?: ReactNode;
-  wall: boolean;
-}) {
-  return (
-    <div
-      className={clsx("min-w-0 rounded-lg bg-surface shadow-surface", wall ? "px-5 py-4" : "p-4")}
-    >
-      <p className={clsx("text-muted", wall ? "text-lg" : "text-sm")}>{label}</p>
-      <p
-        className={clsx("leading-none font-semibold", wall ? "mt-1.5 text-5xl" : "mt-1.5 text-3xl")}
-      >
-        {value}
-      </p>
-      {hint ? (
-        <p className={clsx("text-muted", wall ? "mt-1.5 text-lg" : "mt-1.5 text-xs")}>{hint}</p>
-      ) : null}
-    </div>
-  );
-}
-
 function Counters({ data, wall }: { data: WallView; wall: boolean }) {
   const { t } = useI18n();
   const { n, pct, time } = useFmt();
   const stale = data.connection === "stale";
   const at = stale ? t("oversight.wall.atTime", { time: time(data.asOf.at) }) : null;
+  const liveFrom = at ?? t("oversight.wall.liveFrom", { count: data.live.reportingAcademies });
   return (
-    <div
-      className={clsx(
-        "grid content-start gap-3",
-        wall ? "grid-cols-1" : "grid-cols-2 xl:grid-cols-5",
-      )}
-    >
+    <KpiTiles label={t("oversight.wall.counters")} layout={wall ? "stack" : "row"}>
       {wall ? (
         // On the wall the two live counters share one tile, under the line that says where they come from.
-        <div className="min-w-0 rounded-lg bg-surface px-5 py-4 shadow-surface">
-          <p className="text-lg text-muted">
-            {at ?? t("oversight.wall.liveFrom", { count: data.live.reportingAcademies })}
-          </p>
-          <div className="mt-2 grid grid-cols-2 gap-4">
+        <KpiTile wall label={liveFrom}>
+          <div className="grid grid-cols-2 gap-4">
             <div>
-              <p className="text-5xl leading-none font-semibold">{n(data.live.sessionsNow)}</p>
-              <p className="mt-1.5 text-lg text-muted">{t("oversight.wall.sessionsNow")}</p>
+              <p className="kpi__value text-5xl leading-tight">{n(data.live.sessionsNow)}</p>
+              <p className="text-lg text-muted">{t("oversight.wall.sessionsNow")}</p>
             </div>
             <div>
-              <p className="text-5xl leading-none font-semibold">
+              <p className="kpi__value text-5xl leading-tight">
                 <CountValue value={data.live.athletesNow} />
               </p>
-              <p className="mt-1.5 text-lg text-muted">{t("oversight.wall.athletesNow")}</p>
+              <p className="text-lg text-muted">{t("oversight.wall.athletesNow")}</p>
             </div>
           </div>
-        </div>
+        </KpiTile>
       ) : (
         <>
-          <Tile
-            hint={at ?? t("oversight.wall.liveFrom", { count: data.live.reportingAcademies })}
+          <KpiTile
+            hint={liveFrom}
             label={t("oversight.wall.sessionsNow")}
             value={n(data.live.sessionsNow)}
-            wall={wall}
           />
-          <Tile
+          <KpiTile
             hint={at ?? t("oversight.wall.everyFive")}
             label={t("oversight.wall.athletesNow")}
             value={<CountValue value={data.live.athletesNow} />}
-            wall={wall}
           />
         </>
       )}
-      <Tile
+      <KpiTile
         hint={t("oversight.wall.licensedHint", {
           lapsed: data.licensed.lapsed,
           paused: data.licensed.pausedOrSuspended,
@@ -126,7 +92,7 @@ function Counters({ data, wall }: { data: WallView; wall: boolean }) {
         }
         wall={wall}
       />
-      <Tile
+      <KpiTile
         hint={t("oversight.wall.staffHint", {
           verified: n(data.staffVerified.verified),
           total: n(data.staffVerified.of),
@@ -135,13 +101,13 @@ function Counters({ data, wall }: { data: WallView; wall: boolean }) {
         value={pct(data.staffVerified.pct)}
         wall={wall}
       />
-      <Tile
+      <KpiTile
         hint={t("oversight.wall.last30")}
         label={t("oversight.wall.withinRatio")}
         value={<RateValue value={data.sessionsWithinRatio} />}
         wall={wall}
       />
-    </div>
+    </KpiTiles>
   );
 }
 
@@ -179,33 +145,23 @@ function useMapMarks(data: WallView): { clusters: MapCluster[]; events: MapEvent
 
 function MapKey({ wall }: { wall: boolean }) {
   const { t, band } = useI18n();
-  const dot = "inline-block size-2.5 shrink-0";
   return (
     <ul
       className={clsx("flex flex-wrap gap-x-5 gap-y-1.5 text-muted", wall ? "text-lg" : "text-xs")}
     >
+      {/* The same shape per band as the bands bar's legend: never colour alone. */}
+      {(["meets", "improving", "below", "provisional"] as const).map((b) => (
+        <li key={b} className="flex items-center gap-2">
+          <BandShape band={b} />
+          {band(b)}
+        </li>
+      ))}
       <li className="flex items-center gap-2">
-        <span aria-hidden className={`${dot} rounded-full bg-success`} />
-        {band("meets")}
-      </li>
-      <li className="flex items-center gap-2">
-        <span aria-hidden className={`${dot} rounded-sm bg-warning`} />
-        {band("improving")}
-      </li>
-      <li className="flex items-center gap-2">
-        <span aria-hidden className={`${dot} rotate-45 scale-90 rounded-sm bg-danger`} />
-        {band("below")}
-      </li>
-      <li className="flex items-center gap-2">
-        <span aria-hidden className={`${dot} rounded-full bg-muted`} />
-        {band("provisional")}
-      </li>
-      <li className="flex items-center gap-2">
-        <span aria-hidden className={`${dot} rounded-sm ring-[1.5px] ring-foreground`} />
+        <ListCheck aria-hidden className="size-3.5" />
         {t("oversight.map.key.inspection")}
       </li>
       <li className="flex items-center gap-2">
-        <span aria-hidden className={`${dot} rounded-sm bg-danger`} />
+        <TriangleExclamation aria-hidden className="size-3.5 text-danger" />
         {t("oversight.map.key.emergency")}
       </li>
     </ul>
@@ -345,62 +301,56 @@ function Headline({ data, wall }: { data: WallView; wall: boolean }) {
   const { t } = useI18n();
   const { n } = useFmt();
   const words = usePrivacyText();
-  const cell = clsx("min-w-0 rounded-lg bg-surface shadow-surface", wall ? "px-5 py-4" : "p-4");
-  const label = clsx("text-muted", wall ? "text-lg" : "text-sm");
-  const value = clsx("leading-none font-semibold", wall ? "mt-1.5 text-4xl" : "mt-1.5 text-2xl");
-  const hint = clsx("text-muted", wall ? "mt-1.5 text-lg" : "mt-1 text-xs");
   return (
-    <div
-      className={clsx(
-        "grid gap-3",
-        wall
-          ? "grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]"
-          : "lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))] grid-cols-2",
-      )}
+    <KpiTiles
+      className="grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]"
+      label={t("oversight.wall.headline")}
+      layout="grid"
     >
-      <div className={clsx(cell, "col-span-2 lg:col-span-1")}>
-        <p className={label}>
-          {t("oversight.wall.bands", {
-            scored: n(data.bands.scored),
-            median: n(data.bands.median),
-          })}
-        </p>
-        <div className={wall ? "mt-2" : "mt-3"}>
+      <KpiTile
+        className="col-span-2 lg:col-span-1"
+        label={t("oversight.wall.bands", {
+          scored: n(data.bands.scored),
+          median: n(data.bands.median),
+        })}
+        wall={wall}
+      >
+        <div className={wall ? "text-lg" : undefined}>
           <BandsBar mix={data.bands} />
         </div>
-      </div>
-      <div className={cell}>
-        <p className={label}>{t("oversight.wall.findings")}</p>
-        <p className={value}>{n(data.findings.open)}</p>
-        <p className={hint}>
-          {t("oversight.wall.findingsHint", {
-            critical: n(data.findings.critical),
-            major: n(data.findings.major),
-          })}
-        </p>
-      </div>
-      <div className={cell}>
-        <p className={label}>{t("oversight.wall.cases")}</p>
-        <p className={value}>{n(data.cases.open)}</p>
-        <p className={hint}>{t("oversight.wall.casesHint", { appeals: data.cases.appeals })}</p>
-      </div>
-      <div className={cell}>
-        <p className={label}>{t("oversight.wall.concerns")}</p>
-        <p className={value}>{n(data.safeguarding.concernsRaised30Days)}</p>
-        <p className={hint}>{t("oversight.wall.concernsHint")}</p>
-      </div>
-      <div className={cell}>
-        <p className={label}>{t("oversight.wall.triaged")}</p>
-        <p className={value}>
-          <RateValue value={data.safeguarding.triagedOnTime} />
-        </p>
-        <p className={hint}>
-          {data.safeguarding.triagedOnTime.kind === "value"
+      </KpiTile>
+      <KpiTile
+        hint={t("oversight.wall.findingsHint", {
+          critical: n(data.findings.critical),
+          major: n(data.findings.major),
+        })}
+        label={t("oversight.wall.findings")}
+        value={n(data.findings.open)}
+        wall={wall}
+      />
+      <KpiTile
+        hint={t("oversight.wall.casesHint", { appeals: data.cases.appeals })}
+        label={t("oversight.wall.cases")}
+        value={n(data.cases.open)}
+        wall={wall}
+      />
+      <KpiTile
+        hint={t("oversight.wall.concernsHint")}
+        label={t("oversight.wall.concerns")}
+        value={n(data.safeguarding.concernsRaised30Days)}
+        wall={wall}
+      />
+      <KpiTile
+        hint={
+          data.safeguarding.triagedOnTime.kind === "value"
             ? t("oversight.wall.triagedHint", { base: n(data.safeguarding.triagedOnTime.base) })
-            : words.rate(data.safeguarding.triagedOnTime)}
-        </p>
-      </div>
-    </div>
+            : words.rate(data.safeguarding.triagedOnTime)
+        }
+        label={t("oversight.wall.triaged")}
+        value={<RateValue value={data.safeguarding.triagedOnTime} />}
+        wall={wall}
+      />
+    </KpiTiles>
   );
 }
 
@@ -411,22 +361,25 @@ function Trouble({ data }: { data: WallView }) {
   return (
     <div className="space-y-2">
       {data.connection === "stale" ? (
-        <p
-          className="flex items-center gap-2 rounded-md bg-warning-soft px-3 py-2 text-sm font-medium text-warning-soft-foreground"
+        <Notice
+          kind="warning"
           role="status"
-        >
-          <CloudSlash aria-hidden className="size-4 shrink-0" />
-          {t("oversight.wall.stale", { time: time(data.asOf.at) })}
-        </p>
+          title={t("oversight.wall.stale", { time: time(data.asOf.at) })}
+        />
       ) : null}
-      {data.late.count > 0 && data.late.first ? (
-        <p className="rounded-md bg-surface-secondary px-3 py-2 text-sm">
-          {t("oversight.wall.late", {
-            count: data.late.count,
-            more: data.late.count - 1,
-            academy: text(data.late.first.name),
-          })}
-        </p>
+      {data.late.count > 0 ? (
+        <Notice
+          kind="info"
+          title={
+            data.late.first
+              ? t("oversight.wall.late", {
+                  count: data.late.count,
+                  more: data.late.count - 1,
+                  academy: text(data.late.first.name),
+                })
+              : t("oversight.wall.lateUnnamed", { count: data.late.count })
+          }
+        />
       ) : null}
     </div>
   );
@@ -449,19 +402,21 @@ function ScopeSegment({
   // One office in reach: there is nothing to choose between.
   if (offices.length < 2) return null;
   return (
-    <Segment
-      aria-label={t("oversight.scope.label")}
-      selectedKey={value}
-      size="sm"
-      onSelectionChange={(key) => onChange(String(key))}
-    >
-      <Segment.Item id={ALL}>{t("oversight.scope.all")}</Segment.Item>
-      {offices.map((o) => (
-        <Segment.Item key={o.id} id={o.id}>
-          {text(o.name)}
-        </Segment.Item>
-      ))}
-    </Segment>
+    <div className="max-w-full overflow-x-auto">
+      <Segment
+        aria-label={t("oversight.scope.label")}
+        selectedKey={value}
+        size="sm"
+        onSelectionChange={(key) => onChange(String(key))}
+      >
+        <Segment.Item id={ALL}>{t("oversight.scope.all")}</Segment.Item>
+        {offices.map((o) => (
+          <Segment.Item key={o.id} id={o.id}>
+            {text(o.name)}
+          </Segment.Item>
+        ))}
+      </Segment>
+    </div>
   );
 }
 
@@ -578,7 +533,7 @@ export function WallScreen({ session }: { session: OversightSession }) {
   const wall = useWall();
   return (
     <div className="wall flex h-screen min-h-[48rem] flex-col">
-      {session.environment === "beta" ? <BetaStrip /> : null}
+      {session.environment === "beta" ? <BetaStrip large /> : null}
       <div className="flex min-h-0 flex-1 flex-col gap-4 p-5">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-4">

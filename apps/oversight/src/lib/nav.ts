@@ -65,3 +65,8 @@ export function locate(pathname: string): NavItem | null {
 export function homeFor(sections: readonly OversightSection[]): string {
   return NAV_ITEMS.find((i) => sections.includes(i.section))?.to ?? "/";
 }
+
+/** Whether an app address has a screen in this build (a link to one that has none is not shown). */
+export function isBuilt(target: string): boolean {
+  return locate(target.split("?")[0] ?? target) !== null;
+}

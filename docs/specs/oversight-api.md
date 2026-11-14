@@ -26,8 +26,10 @@ privacy and law, model). Nothing here is legal advice; the lawyer questions of t
 3. **Privacy is decided by the server.** Counts of children arrive as `Count`, rates as `Rate`,
    per-academy safety counts as `BandedCount`. A screen prints what arrives and never computes
    suppression. The floor and the rate base come from the authority's profile (section 3).
-4. **Capabilities are answers.** `session.can.*` and per-row flags (`canOpen`, `restricted`) say what
-   the official may do. A screen hides what is false and never derives it from the role name.
+4. **Capabilities are answers, and the server enforces them.** `session.can.*` and per-row flags
+   (`canOpen`, `restricted`) say what the official may do. A screen hides what is false and never
+   derives it from the role name. Hiding is presentation: a call for a section the official's role
+   does not include answers `permission_denied`, whatever the app shows.
 5. **Writes are idempotent.** Every write carries `idempotencyKey`; a replay returns the first
    result and changes nothing. Writes are audited server-side.
 6. **Errors** use the `@academorix/api` model (Encore codes): `unauthenticated`,
@@ -55,11 +57,17 @@ Suppression (level C), applied before a figure leaves the academy's context:
 | Type | Rule |
 | --- | --- |
 | `Count` | under the profile's `minCount`: `{ kind: "suppressed", reason: "floor" }`; when exactly one cell of a row or column is hidden, the next smallest is sent as `reason: "secondary"` |
-| `Rate` | base under the profile's `rateBase`: `{ kind: "tooFew" }` |
-| `BandedCount` | per-academy safety counts: a band (`0`, `1-5`, `6+`) for everyone but the safeguarding role, who receives the exact count of alerts (never of cases) |
+| `Rate` | `{ kind: "tooFew" }` when the base is under the profile's `rateBase`, **and whenever the rate would give a hidden count back**: the part, or the rest of the base, is under the floor (0 and the whole base name nobody and are shown), or the cell the rate describes was hidden, by the floor or by secondary suppression |
+| `BandedCount` | per-academy safety counts: a band around the authority's own floor (`none`, `under`, `atLeast`, with the `floor`) for everyone but the safeguarding role, who receives the exact count of alerts (never of cases) |
 
 A filter that would isolate a suppressed group answers `failed_precondition` with reason
-`suppressed_group`. Exports carry the same suppression.
+`suppressed_group`. Exports carry the same suppression. (Not yet in the demo adapter: no call of
+milestone 1 takes such a filter. It arrives with the participation and map domains.)
+
+Open for the DPO before the backend is built: safety counts that are not counts of children as
+such (concerns raised, referrals, incidents, emergency alerts) are plain numbers today, and at a
+single area they fall to 0, 1 or 2. Whether they need a floor or banding below a certain scope is
+undecided.
 
 ## 3. Jurisdiction profile
 
@@ -72,7 +80,7 @@ the academy product reads sport wording from `sport(key)`.
 | --- | --- |
 | `country` | ISO 3166-1 alpha-2 |
 | `levels[]` | the levels of the jurisdiction's geography, widest first, each with its own label ("Emirate"; "Region", "District") |
-| `areas[]` | every area: `{ id, level, parentId, name, centre }`. Maps, figures and suppression work on areas |
+| `areas[]` | every area: `{ id, level, parentId, name, centre }`. Maps, figures and suppression work on areas. Names are `LocalizedText`: a map keyed by language tag, English always present |
 | `organisation` | the authority's word for a unit ("Office") and its offices `{ id, name, areaIds[] }`. Offices are organisation, not geography: an authority may reorganise them without the map changing |
 | `terms` | which preset word the law uses: licence / registration / accreditation; inspection / audit / visit; case / enforcement; warning / formal notice; the band words (standards or compliance set) |
 | `termOverrides?` | the authority's own word for a term when no preset fits; wins over the preset |
@@ -116,6 +124,12 @@ The demo extension (`api.demo`: list sample authorities and officials, sign in a
 authority, reset) exists only on the fixture adapter. It is not part of this contract and must
 never exist on the server.
 
+Going live: the real session and the real data arrive together.
+A fixture domain answers for the fixture's own sample official, so it cannot sit behind a real
+session; `composeOversightApi` refuses `session=http` unless every other domain is `http` too.
+Until then each other domain can move to the real API by itself, with the session on the fixture,
+which is how a domain is tried out as its endpoint ships.
+
 ### OVERVIEW (`VITE_OVERSIGHT_DATA_OVERVIEW`)
 
 | Method | Route | Level | Who | Write | Notes |
@@ -127,7 +141,9 @@ Details the server must honour:
 
 - `connection: "stale"` on the wall when the live counters could not be refreshed; `asOf.at` is then
   the time of the figures shown. The wall never shows a stale number as live.
-- Late academies keep their last figures in the totals; `late` and `asOf.lateAcademies` say how many.
+- Late academies keep their last figures in the totals; `late` and `asOf.lateAcademies` say how
+  many, counted inside the official's reach and the view only. `late.first` names one when the
+  view holds a named one, else `null`.
 - A safeguarding alert in the feed is `restricted` for everyone but the safeguarding role:
   `academy: null`, `canOpen: false`. Only the safeguarding role learns which academy.
 - `brief` is `null` when the official may not use the Assistant or the authority has not agreed in

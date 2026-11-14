@@ -131,7 +131,8 @@ function TopBar({ session }: { session: OversightSession }) {
   const { t } = useI18n();
   const { pathname } = useLocation();
   const { isOpen, isMobile, toggleSidebar } = useSidebar();
-  const item = locate(pathname);
+  const found = locate(pathname);
+  const item = found && session.can.sections.includes(found.section) ? found : null;
   const toggleLabel = isMobile
     ? t("oversight.shell.openNavigation")
     : isOpen

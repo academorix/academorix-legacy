@@ -207,7 +207,11 @@ export const OFFICE_FIGURES: Record<OfficeSlot, OfficeFigures> = {
 /** The national median is not the mean of the offices' medians: the board gives it as 74. */
 export const NATIONAL_MEDIAN = 74;
 
-/** Academies, athletes and the band mix of each smallest area, for the map's clusters. */
+/**
+ * Academies, athletes and the band mix of each smallest area, for the map's clusters. The mix
+ * counts scored and provisional academies only (applicants and lapsed licences have no band), so
+ * it adds up to the bands the same screens show.
+ */
 export const LEAF_CLUSTERS: Record<
   LeafSlot,
   { academies: number; athletes: number; bands: BandMix }
@@ -215,23 +219,26 @@ export const LEAF_CLUSTERS: Record<
   b1: {
     academies: 82,
     athletes: 7610,
-    bands: { meets: 52, improving: 13, below: 5, provisional: 12 },
+    bands: { meets: 52, improving: 13, below: 5, provisional: 9 },
   },
   a1: {
     academies: 61,
     athletes: 5480,
-    bands: { meets: 36, improving: 11, below: 5, provisional: 9 },
+    bands: { meets: 36, improving: 11, below: 5, provisional: 6 },
   },
   c1: {
     academies: 34,
     athletes: 2630,
-    bands: { meets: 16, improving: 8, below: 3, provisional: 7 },
+    bands: { meets: 16, improving: 8, below: 3, provisional: 4 },
   },
-  c4: { academies: 12, athletes: 940, bands: { meets: 6, improving: 3, below: 1, provisional: 2 } },
-  c2: { academies: 11, athletes: 690, bands: { meets: 5, improving: 3, below: 1, provisional: 2 } },
-  c5: { academies: 8, athletes: 610, bands: { meets: 4, improving: 2, below: 0, provisional: 2 } },
-  c3: { academies: 6, athletes: 500, bands: { meets: 2, improving: 1, below: 1, provisional: 2 } },
+  c4: { academies: 12, athletes: 940, bands: { meets: 6, improving: 3, below: 1, provisional: 1 } },
+  c2: { academies: 11, athletes: 690, bands: { meets: 5, improving: 3, below: 1, provisional: 1 } },
+  c5: { academies: 8, athletes: 610, bands: { meets: 4, improving: 2, below: 0, provisional: 1 } },
+  c3: { academies: 6, athletes: 500, bands: { meets: 2, improving: 1, below: 1, provisional: 1 } },
 };
+
+/** Academies whose report did not arrive last night, per smallest area (three in all). */
+export const LATE_BY_LEAF: Partial<Record<LeafSlot, number>> = { a1: 1, b1: 1, c5: 1 };
 
 export const TOP_SPORTS: readonly SportKey[] = [
   "football",
@@ -310,19 +317,39 @@ function shareOut(office: OfficeSlot): Record<string, OfficeFigures> {
     leaves.forEach((l, i) => write(out[l], path, floor[i]!));
   }
   for (const l of leaves) {
-    out[l]!.median = total.median;
-    // The board gives athletes per smallest area: keep its numbers, and scale the parts to them.
-    const k = LEAF_CLUSTERS[l].athletes / Math.max(1, out[l]!.athletes);
     const f = out[l]!;
+    f.median = total.median;
+    // Each number was shared out by itself, so parts that must add up are fitted again: the
+    // board's own academies, athletes and band mix per smallest area lead, the rest follow.
     const fit = (parts: Record<string, number>, sum: number) => {
       const keys = Object.keys(parts);
+      const before = keys.reduce((n, key) => n + parts[key]!, 0) || 1;
       let used = 0;
       keys.forEach((key, i) => {
-        parts[key] = i === keys.length - 1 ? sum - used : Math.round(parts[key]! * k);
+        parts[key] =
+          i === keys.length - 1
+            ? Math.max(0, sum - used)
+            : Math.round((parts[key]! * sum) / before);
         used += parts[key]!;
       });
     };
-    f.athletes = LEAF_CLUSTERS[l].athletes;
+    const cluster = LEAF_CLUSTERS[l];
+    f.academies = cluster.academies;
+    f.bands = {
+      meets: cluster.bands.meets,
+      improving: cluster.bands.improving,
+      below: cluster.bands.below,
+    };
+    f.provisional = cluster.bands.provisional;
+    f.scored = f.bands.meets + f.bands.improving + f.bands.below;
+    f.belowByGate = Math.min(f.belowByGate, f.bands.below);
+    const bins: Record<string, number> = Object.fromEntries(
+      f.histogram.map((n, i) => [String(i), n]),
+    );
+    fit(bins, f.scored);
+    f.histogram = Object.values(bins);
+    const k = cluster.athletes / Math.max(1, f.athletes);
+    f.athletes = cluster.athletes;
     f.girls = Math.round(f.girls * k);
     fit(f.ages, f.athletes);
     fit(f.sports, f.athletes);

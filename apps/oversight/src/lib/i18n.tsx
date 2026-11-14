@@ -19,7 +19,7 @@ import {
  *
  * The authority's profile decides which languages are offered, the time zone and the words of
  * its law: `useT()` fills every message with the profile's terms, so a screen writes
- * "{Licences} expiring" and never the word itself (lib/terms.ts is the list of what it may use).
+ * "{Licences} expiring" and never the word itself (`termValues` below lists what it may use).
  */
 
 export type AppKey = keyof typeof en;

@@ -1,9 +1,10 @@
 import { useDemo, useSession, useSignOut } from "@academorix/oversight-api/react";
 import { ArrowRightFromSquare, ArrowRotateLeft, Sliders } from "@gravity-ui/icons";
-import { Button, Dropdown, Header, Label, Separator, toast } from "@heroui/react";
+import { Button, Dropdown, Header, Label, Separator } from "@heroui/react";
 import { useNavigate } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
+import { notify } from "@/lib/notify";
 
 /*
  * The demo menu: sign in as another sample official (so the role-based hiding shows), show the
@@ -34,7 +35,7 @@ export function DemoMenu() {
     );
   }
 
-  const failed = () => toast.danger(t("oversight.state.error.title"));
+  const failed = () => notify.error(t("oversight.state.error.title"));
   const currentAuthority = demo.authorities.find((a) => a.current)?.id;
 
   return (
@@ -105,7 +106,7 @@ export function DemoMenu() {
                   {},
                   {
                     onSuccess: () => {
-                      toast.success(t("oversight.demo.resetDone"));
+                      notify.success(t("oversight.demo.resetDone"));
                       navigate("/");
                     },
                     onError: failed,

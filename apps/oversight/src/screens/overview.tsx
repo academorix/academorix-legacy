@@ -7,14 +7,13 @@ import type {
 import { useOverview } from "@academorix/oversight-api/react";
 import { AreaChart } from "@heroui-pro/react/area-chart";
 import { BarChart } from "@heroui-pro/react/bar-chart";
-import { KPI } from "@heroui-pro/react/kpi";
-import { KPIGroup } from "@heroui-pro/react/kpi-group";
 import { Segment } from "@heroui-pro/react/segment";
 import { Button } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { AiMark } from "@/components/ai-mark";
+import { KpiTile, KpiTiles } from "@/components/kpi";
 import {
   AsOfLine,
   BandsBar,
@@ -30,6 +29,7 @@ import {
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
+import { isBuilt } from "@/lib/nav";
 import { Clock } from "@gravity-ui/icons";
 
 /*
@@ -41,35 +41,14 @@ import { Clock } from "@gravity-ui/icons";
 const ALL = "all";
 const PERIODS: readonly OverviewPeriod[] = ["30d", "term", "year"];
 
-function Kpi({ label, value, hint }: { label: string; value: ReactNode; hint: ReactNode }) {
-  return (
-    <KPI className="min-w-0 bg-surface">
-      <KPI.Header>
-        <KPI.Title className="truncate">{label}</KPI.Title>
-      </KPI.Header>
-      <KPI.Content className="grid-cols-1">
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="kpi__value block truncate leading-tight" data-slot="kpi-value">
-            {value}
-          </span>
-          <span className="text-xs text-muted">{hint}</span>
-        </div>
-      </KPI.Content>
-    </KPI>
-  );
-}
-
 function Kpis({ data }: { data: OverviewView }) {
   const { t } = useI18n();
   const { n, pct } = useFmt();
   const words = usePrivacyText();
   const k = data.kpis;
   return (
-    <KPIGroup
-      aria-label={t("oversight.overview.kpis")}
-      className="grid grid-cols-2 gap-px bg-separator xl:flex xl:gap-0 xl:divide-x xl:divide-separator xl:bg-surface [&>*:last-child]:col-span-2 xl:[&>*:last-child]:col-auto"
-    >
-      <Kpi
+    <KpiTiles label={t("oversight.overview.kpis")}>
+      <KpiTile
         hint={t("oversight.overview.kpi.academiesHint", {
           count_licensed: n(k.academies.licensed),
           applicants: n(k.academies.applicants),
@@ -77,12 +56,12 @@ function Kpis({ data }: { data: OverviewView }) {
         label={t("oversight.overview.kpi.academies")}
         value={n(k.academies.total)}
       />
-      <Kpi
+      <KpiTile
         hint={t("oversight.overview.kpi.licensedHint", { count: k.licensed.expiringIn30Days })}
         label={t("oversight.overview.kpi.licensed")}
         value={n(k.licensed.licensed)}
       />
-      <Kpi
+      <KpiTile
         hint={t("oversight.overview.kpi.athletesHint", {
           girls: words.rate(k.athletes.girlsShare),
           boys: words.rate(k.athletes.boysShare),
@@ -90,7 +69,7 @@ function Kpis({ data }: { data: OverviewView }) {
         label={t("oversight.overview.kpi.athletes")}
         value={<CountValue value={k.athletes.total} />}
       />
-      <Kpi
+      <KpiTile
         hint={t("oversight.overview.kpi.staffHint", {
           verified: n(k.staffVerified.verified),
           total: n(k.staffVerified.of),
@@ -99,7 +78,7 @@ function Kpis({ data }: { data: OverviewView }) {
         label={t("oversight.overview.kpi.staff")}
         value={pct(k.staffVerified.pct)}
       />
-      <Kpi
+      <KpiTile
         hint={t("oversight.overview.kpi.medianHint", {
           scored: n(k.medianScore.scored),
           provisional: n(k.medianScore.provisional),
@@ -107,7 +86,7 @@ function Kpis({ data }: { data: OverviewView }) {
         label={t("oversight.overview.kpi.median")}
         value={n(k.medianScore.median)}
       />
-    </KPIGroup>
+    </KpiTiles>
   );
 }
 
@@ -150,9 +129,12 @@ function Brief({ brief }: { brief: NonNullable<OverviewView["brief"]> }) {
               className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5"
             >
               <p className="min-w-0 flex-1 basis-80">{s.text}</p>
-              <Button size="sm" variant="secondary" onPress={() => void navigate(item.target)}>
-                {s.action}
-              </Button>
+              {/* A headline opens its list once that list's screen is in this build. */}
+              {isBuilt(item.target) ? (
+                <Button size="sm" variant="secondary" onPress={() => void navigate(item.target)}>
+                  {s.action}
+                </Button>
+              ) : null}
             </li>
           );
         })}
@@ -315,6 +297,11 @@ function Participation({ data }: { data: OverviewView }) {
   const { t, td } = useI18n();
   const words = usePrivacyText();
   const share = (r: OverviewView["bySport"][number]["share"]) => (r.kind === "value" ? r.pct : 0);
+  // Bars are drawn against the largest row of their own list, so the longest fills the track.
+  const top = (rows: readonly { share: OverviewView["bySport"][number]["share"] }[]) =>
+    Math.max(1, ...rows.map((r) => share(r.share)));
+  const sportTop = top(data.bySport);
+  const ageTop = top(data.byAge);
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Panel title={t("oversight.overview.bySport")}>
@@ -332,7 +319,7 @@ function Participation({ data }: { data: OverviewView }) {
                 <span className="truncate">{name}</span>
                 <DataBar
                   label={t("oversight.overview.shareLabel", { name, share: words.rate(row.share) })}
-                  share={share(row.share) * 2.4}
+                  share={(share(row.share) / sportTop) * 100}
                 />
                 <span className="flex items-center gap-2 whitespace-nowrap">
                   <b className="font-semibold">
@@ -364,7 +351,7 @@ function Participation({ data }: { data: OverviewView }) {
                 <span>{name}</span>
                 <DataBar
                   label={t("oversight.overview.shareLabel", { name, share: words.rate(row.share) })}
-                  share={share(row.share) * 2.4}
+                  share={(share(row.share) / ageTop) * 100}
                 />
                 <span className="flex items-center gap-2 whitespace-nowrap">
                   <b className="font-semibold">
@@ -593,7 +580,7 @@ export function OverviewScreen({ session }: { session: OversightSession }) {
             ) : null}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex max-w-full flex-wrap items-center gap-3 overflow-x-auto">
           <Segment
             aria-label={t("oversight.overview.period")}
             selectedKey={period}

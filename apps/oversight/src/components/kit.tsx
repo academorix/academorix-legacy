@@ -195,7 +195,7 @@ export function InitialsTile({
         "inline-grid shrink-0 place-items-center rounded-md font-semibold tracking-wide",
         size === "sm" && "size-6 text-[10px]",
         size === "md" && "size-8 text-xs",
-        size === "lg" && "size-12 text-base",
+        size === "lg" && "size-14 text-lg",
         tone === "brand"
           ? "bg-accent text-accent-foreground"
           : "bg-surface-tertiary text-foreground",

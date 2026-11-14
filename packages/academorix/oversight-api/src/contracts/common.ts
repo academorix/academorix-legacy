@@ -13,10 +13,13 @@ export type IsoDateTime = string;
 /** `16:40` (24 hour, the authority's time zone). */
 export type ClockTime = string;
 
-/** A name kept in both languages by the authority. `ar` is absent when none was entered. */
+/**
+ * A name the authority keeps in its languages, keyed by language tag (`en`, `ar`, `pt` …).
+ * English is always there; another language is absent when none was entered.
+ */
 export interface LocalizedText {
   en: string;
-  ar?: string;
+  [language: string]: string;
 }
 
 /**
@@ -27,14 +30,21 @@ export type Count =
   | { kind: "value"; n: number }
   | { kind: "suppressed"; reason: "floor" | "secondary" };
 
-/** A rate about children. Sent as `tooFew` when its base is under 20. */
+/**
+ * A rate about children. Sent as `tooFew` when its base is under the profile's rate base, and
+ * also when the rate would give a hidden count back: the part, or the rest of the base, is under
+ * the floor, or the cell it describes was hidden by secondary suppression.
+ */
 export type Rate = { kind: "value"; pct: number; base: number } | { kind: "tooFew" };
 
 /**
  * A safety count for one academy. Everyone outside the authority's safeguarding role receives a
- * band; the safeguarding role receives the exact count (a count of alerts, never of cases).
+ * band around the authority's own floor (`none`, `under` the floor, `atLeast` the floor); the
+ * safeguarding role receives the exact count (a count of alerts, never of cases).
  */
-export type BandedCount = { kind: "band"; band: "0" | "1-5" | "6+" } | { kind: "exact"; n: number };
+export type BandedCount =
+  | { kind: "band"; band: "none" | "under" | "atLeast"; floor: number }
+  | { kind: "exact"; n: number };
 
 /** A cursor page (lists are cursor-paginated; `limit` ≤ 100). */
 export interface Page<T> {

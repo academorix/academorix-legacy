@@ -17,6 +17,7 @@ import {
 import {
   figuresOf,
   INCIDENT_PERIOD_FACTOR,
+  LATE_BY_LEAF,
   LEAF_CLUSTERS,
   MEDIAN_TREND,
   MORE_SPORTS,
@@ -163,13 +164,20 @@ function alertsFor({ world, official }: Caller, leaves: readonly LeafSlot[]): Al
   });
 }
 
+/** Academies in view whose report did not arrive last night, and the one the feed may name. */
+function lateIn(world: World, leaves: readonly LeafSlot[]): WallView["late"] {
+  const count = leaves.reduce((n, l) => n + (LATE_BY_LEAF[l] ?? 0), 0);
+  const named = world.academies.find((a) => a.figuresFrom && leaves.includes(a.leaf));
+  return { count, first: named ? world.academyRef(named.key) : null };
+}
+
 function wall(caller: Caller, leaves: readonly LeafSlot[]): WallView {
   const { world } = caller;
   const f = figuresOf(leaves);
   const p = privacyFor(world.profile);
-  const late = world.academies.filter((a) => a.figuresFrom && leaves.includes(a.leaf));
+  const late = lateIn(world, leaves);
   return {
-    asOf: { at: world.liveTick, lateAcademies: late.length ? 3 : 0 },
+    asOf: { at: world.liveTick, lateAcademies: late.count },
     workedOutAt: world.workedOutAt,
     connection: "live",
     live: {
@@ -244,10 +252,7 @@ function wall(caller: Caller, leaves: readonly LeafSlot[]): WallView {
       concernsRaised30Days: f.concerns30Days,
       triagedOnTime: p.rate(f.triage.onTime, f.triage.of),
     },
-    late: {
-      count: late.length ? 3 : 0,
-      first: late[0] ? world.academyRef(late[0].key) : null,
-    },
+    late,
   };
 }
 
@@ -296,6 +301,7 @@ function overview(
     OverviewView["byGender"]["girls"],
     OverviewView["byGender"]["boys"],
   ];
+  const swimming = sportCounts[TOP_SPORTS.indexOf("swimming")]!;
   const worstOffice = offices
     .map((o) => ({ o, n: officeFigures(o).correctiveOverdue }))
     .sort((x, y) => y.n - x.n)[0];
@@ -303,14 +309,14 @@ function overview(
   return {
     period: { key: period, from: PERIODS[period].from, to: PERIODS[period].to },
     scope,
-    asOf: { at: world.workedOutAt, lateAcademies: f.academies > 60 ? 3 : 0 },
+    asOf: { at: world.workedOutAt, lateAcademies: lateIn(world, leaves).count },
     kpis: {
       academies: { total: f.academies, licensed: f.licensed, applicants: f.applicants },
       licensed: { licensed: f.licensed, expiringIn30Days: f.expiringIn30Days },
       athletes: {
         total: p.count(f.athletes),
-        girlsShare: p.rate(f.girls, f.athletes),
-        boysShare: p.rate(f.athletes - f.girls, f.athletes),
+        girlsShare: p.share(girls, f.athletes),
+        boysShare: p.share(boys, f.athletes),
       },
       staffVerified: {
         verified: f.staff.verified,
@@ -347,12 +353,17 @@ function overview(
                 },
                 target: `/inspections?view=corrective&scope=${world.officeOf[worstOffice!.o].id}`,
               },
-              {
-                id: "brief_growth",
-                kind: "sport_growth",
-                params: { sport: "swimming", pct: 6, athletes: f.sports.swimming, academies: 38 },
-                target: "/academies?sport=swimming",
-              },
+              // A count of children is said only when it may be shown.
+              ...(swimming.kind === "value"
+                ? [
+                    {
+                      id: "brief_growth",
+                      kind: "sport_growth" as const,
+                      params: { sport: "swimming", pct: 6, athletes: swimming.n, academies: 38 },
+                      target: "/academies?sport=swimming",
+                    },
+                  ]
+                : []),
             ],
           }
         : null,
@@ -394,19 +405,19 @@ function overview(
       sport: r.sport,
       ...(r.sport === null ? { moreSports: MORE_SPORTS } : {}),
       athletes: sportCounts[i]!,
-      share: p.rate(r.n, f.athletes),
+      share: p.share(sportCounts[i]!, f.athletes),
       ...(r.sport === "swimming" ? { growthPct: 6 } : {}),
     })),
     byAge: ageKeys.map((band, i) => ({
       band,
       athletes: ageCounts[i]!,
-      share: p.rate(f.ages[band], f.athletes),
+      share: p.share(ageCounts[i]!, f.athletes),
     })),
     byGender: {
       girls,
       boys,
-      girlsShare: p.rate(f.girls, f.athletes),
-      boysShare: p.rate(f.athletes - f.girls, f.athletes),
+      girlsShare: p.share(girls, f.athletes),
+      boysShare: p.share(boys, f.athletes),
     },
     safety: {
       incidents: { total: incidentTotal, ...incidents },
@@ -461,12 +472,12 @@ export function overviewFixture(rt: FixtureRuntime): OverviewApi {
   return {
     getWall: (query = {}) =>
       rt.read("getWall", () => {
-        const caller = rt.caller();
+        const caller = rt.caller("wall");
         return wall(caller, rt.leavesFor(caller, query.scope));
       }),
     getOverview: (query = {}) =>
       rt.read("getOverview", () => {
-        const caller = rt.caller();
+        const caller = rt.caller("overview");
         const leaves = rt.leavesFor(caller, query.scope);
         return overview(caller, leaves, query.period ?? "30d", query.scope ?? null);
       }),

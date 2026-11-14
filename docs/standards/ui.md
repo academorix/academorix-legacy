@@ -974,6 +974,25 @@ What these rules replace, and when:
 | Section 3: tips and shell banners as `Notice` strips on the page | the notice places above | PR R1-10 |
 | Blurred sticky page headers, profile headers and drawer headers (`backdrop-blur` in 9 console files today) | glass only in the three places | PR R1-05 |
 
+## 5d. Oversight (`apps/oversight`)
+
+The authorities' command centre is a sibling of the console and the ops console: the same stack,
+tokens and components. What is its own:
+
+- **Officials are initials tiles, never a character or a photograph.** An official is an adult
+  named on their own authority's screens; the tile (`InitialsTile`) shows two letters on a neutral
+  ground. This is the one exception to "a person never gets initials instead of a character"
+  (Avatars, above): Oversight shows no member characters at all.
+- **An authority's brand is one colour and a heading face**, turned into tokens by the theming
+  package. Status chips, the privacy marks ("Fewer than N", "Hidden", "Too few to show a rate"),
+  the focus ring, data bars, map data colours and the Assistant's mark keep the Academorix colours
+  in every brand.
+- **Wall mode** (the command centre on a large screen): the same KPI, notice and list parts at a
+  larger size, nothing under 18px, no control that needs a pointer besides the way back.
+- **Words of a jurisdiction** (licence, inspection, case, warning, the band words, area and office
+  names) come from the authority's profile, never from a screen or the catalogue
+  (`apps/oversight/AGENTS.md`).
+
 ## 6. Copy
 
 Plain, short, sentence case. Say what happens and what to do next. Sport words from `sport(key)` /

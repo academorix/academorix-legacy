@@ -236,7 +236,12 @@ export function OversightMap({
         )}
         {children}
       </Map>
-      <p className="absolute end-2 bottom-1.5 z-10 rounded-sm bg-background/70 px-1.5 py-0.5 text-[10.5px] text-muted">
+      <p
+        className={clsx(
+          "absolute end-2 bottom-1.5 z-10 rounded-sm bg-background/70 px-1.5 py-0.5 text-muted",
+          wall ? "text-lg" : "text-[10.5px]",
+        )}
+      >
         {MAP_ATTRIBUTION}
       </p>
     </div>

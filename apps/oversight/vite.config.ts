@@ -52,7 +52,8 @@ export default defineConfig({
   worker: { format: "es" },
   build: {
     target: "es2022",
-    sourcemap: true,
+    // A public demo address: no source maps are published.
+    sourcemap: false,
     rollupOptions: {
       output: {
         manualChunks(id) {

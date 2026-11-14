@@ -1,5 +1,6 @@
 import type { OversightCalls } from "../contracts/api";
 import { ApiError, type ApiErrorCode } from "../core/errors";
+import type { OversightSection } from "../contracts/session";
 import { DEFAULT_OFFICIAL, type LeafSlot } from "./base";
 import { WORLDS, worldOf, type World, type WorldOfficial } from "./world";
 
@@ -16,6 +17,11 @@ export interface FixtureOptions {
   /** Where demo writes are kept between page loads. `null` keeps them in memory only. */
   storage?: StorageLike | null;
   storageKey?: string;
+  /**
+   * Which sample authority this host is (in production the host name decides). The first one
+   * when absent; the demo menu's switch overrides it for the stored demo.
+   */
+  authorityId?: string;
   /** Force a call to fail, to see a screen's error state: `{ getWall: "unavailable" }`. */
   failures?: Partial<Record<keyof OversightCalls, ApiErrorCode>>;
 }
@@ -28,9 +34,10 @@ export interface FixtureState {
   officialId: string | null;
 }
 
-const freshState = (): FixtureState => ({
+const freshState = (authorityId?: string): FixtureState => ({
   v: 1,
-  authorityId: WORLDS[0]!.authority.id,
+  authorityId:
+    WORLDS.find((w) => w.authority.id === authorityId)?.authority.id ?? WORLDS[0]!.authority.id,
   officialId: null,
 });
 
@@ -60,11 +67,11 @@ export class FixtureRuntime {
     try {
       const raw = this.storage?.getItem(this.key);
       const parsed = raw ? (JSON.parse(raw) as Partial<FixtureState>) : null;
-      if (parsed?.v === 1) return { ...freshState(), ...parsed };
+      if (parsed?.v === 1) return { ...freshState(this.options.authorityId), ...parsed };
     } catch {
       /* unreadable or blocked storage: start fresh */
     }
-    return freshState();
+    return freshState(this.options.authorityId);
   }
 
   save(): void {
@@ -76,7 +83,7 @@ export class FixtureRuntime {
   }
 
   reset(): void {
-    this.state = freshState();
+    this.state = freshState(this.options.authorityId);
     this.replays.clear();
     try {
       this.storage?.removeItem(this.key);
@@ -90,11 +97,16 @@ export class FixtureRuntime {
     return worldOf(this.state.authorityId);
   }
 
-  /** The signed-in official, or `unauthenticated`. */
-  caller(): Caller {
+  /**
+   * The signed-in official, or `unauthenticated`. With `section`, also the server's check that
+   * this official may open it: hiding a section in the app is presentation, this is the rule.
+   */
+  caller(section?: OversightSection): Caller {
     const world = this.world();
     const official = world.officials.find((o) => o.id === this.state.officialId);
     if (!official) throw new ApiError("unauthenticated", "Sign in to continue.");
+    if (section && !official.can.sections.includes(section))
+      throw new ApiError("permission_denied", "Your role does not include this section.");
     return { world, official };
   }
 

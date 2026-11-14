@@ -19,10 +19,13 @@ export interface PrivacyRules {
 export interface Privacy {
   count(n: number): Count;
   /**
-   * `part` of `base` as a percentage, or `tooFew` under the rate base. Whole numbers unless
-   * `decimals` asks for more (a rate near 100% needs one to say anything).
+   * `part` of `base` as a percentage. `tooFew` under the rate base, and whenever the rate would
+   * give a hidden count back (the part, or the rest of the base, is under the floor). Whole
+   * numbers unless `decimals` asks for more (a rate near 100% needs one to say anything).
    */
   rate(part: number, base: number, decimals?: number): Rate;
+  /** The share a cell is of a total: `tooFew` when the cell itself was hidden. */
+  share(cell: Count, total: number): Rate;
   banded(n: number, exact: boolean): BandedCount;
   /** One row of counts that add up to a published total. */
   line(values: readonly number[]): Count[];
@@ -76,20 +79,26 @@ export function privacyFor(rules: PrivacyRules): Privacy {
     return out;
   };
 
+  const rate = (part: number, base: number, decimals = 0): Rate => {
+    const rest = base - part;
+    // A part of 0 (or a rest of 0) names nobody; anything else under the floor would.
+    const reveals = (n: number) => n > 0 && n < floor;
+    if (base < rules.rateBase || reveals(part) || reveals(rest)) return { kind: "tooFew" };
+    return {
+      kind: "value",
+      pct: Math.round((part / base) * 100 * 10 ** decimals) / 10 ** decimals,
+      base,
+    };
+  };
+
   return {
     count,
-    rate: (part, base, decimals = 0) =>
-      base < rules.rateBase
-        ? { kind: "tooFew" }
-        : {
-            kind: "value",
-            pct: Math.round((part / base) * 100 * 10 ** decimals) / 10 ** decimals,
-            base,
-          },
+    rate,
+    share: (cell, total) => (cell.kind === "value" ? rate(cell.n, total) : { kind: "tooFew" }),
     banded: (n, exact) =>
       exact
         ? { kind: "exact", n }
-        : { kind: "band", band: n === 0 ? "0" : n < floor ? "1-5" : "6+" },
+        : { kind: "band", band: n === 0 ? "none" : n < floor ? "under" : "atLeast", floor },
     line,
     table,
   };

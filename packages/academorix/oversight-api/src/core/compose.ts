@@ -27,11 +27,22 @@ export function readOversightSwitches(
  * One client from two adapters: each call goes to the adapter its domain is switched to, so
  * screens go live one domain at a time. The demo extension exists only while the session domain
  * is on the fixture adapter.
+ *
+ * The session goes live first. A fixture domain answers for the fixture's own sample official,
+ * so it cannot sit behind a real session: with `session` on `http`, every other domain must be
+ * on `http` too, and this refuses anything else.
  */
 export function composeOversightApi(
   adapters: { fixture: OversightApi; http: OversightApi },
   switches: OversightSwitches = {},
 ): OversightApi {
+  if (switches.session === "http") {
+    const stray = OVERSIGHT_DOMAINS.filter((d) => switches[d] !== "http");
+    if (stray.length)
+      throw new Error(
+        `Oversight data switches: the session is on http, so ${stray.join(", ")} cannot stay on the fixture adapter.`,
+      );
+  }
   const pick = (d: OversightDomain) => (switches[d] === "http" ? adapters.http : adapters.fixture);
   const out: Record<string, unknown> = { demo: pick("session").demo };
   for (const [method, domain] of Object.entries(OVERSIGHT_METHOD_DOMAINS)) {

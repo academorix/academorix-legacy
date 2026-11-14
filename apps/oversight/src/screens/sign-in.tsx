@@ -4,7 +4,7 @@ import { ArrowRightToSquare, ShieldCheck } from "@gravity-ui/icons";
 import { Alert, Button } from "@heroui/react";
 
 import { BetaStrip } from "@/components/beta-strip";
-import { InitialsTile } from "@/components/kit";
+import { Notice } from "@/components/notice";
 import { PoweredBy } from "@/components/powered-by";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences";
 import { useI18n } from "@/lib/i18n";
@@ -106,10 +106,7 @@ export function SignInScreen({ context }: { context: SignInContext }) {
               <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
               {t("oversight.signIn.recorded")}
             </p>
-            <div className="flex items-start gap-2 rounded-md bg-surface-secondary p-3 text-sm">
-              <InitialsTile initials="i" size="sm" />
-              <p>{t("oversight.signIn.betaNote")}</p>
-            </div>
+            <Notice kind="info" title={t("oversight.signIn.betaNote")} />
           </div>
           <PoweredBy className="justify-center" />
         </main>

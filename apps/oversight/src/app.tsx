@@ -6,15 +6,16 @@ import {
 } from "@academorix/oversight-api/react";
 import { Toast } from "@heroui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { lazy, Suspense, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { createBrowserRouter, Navigate, Outlet, RouterProvider } from "react-router";
 
 import { AppShell } from "./components/app-shell";
 import { BetaStrip } from "./components/beta-strip";
 import { EntityDrawers } from "./components/entity-drawer";
 import { LoadError, Loading } from "./components/kit";
+import { PublicLayout } from "./components/public-layout";
 import { api } from "./lib/backend";
-import { BrandProvider } from "./lib/brand";
+import { BrandProvider, useMode } from "./lib/brand";
 import { OversightI18n } from "./lib/i18n";
 import { homeFor, NAV_ITEMS } from "./lib/nav";
 import { useSessionContext } from "./lib/session";
@@ -62,6 +63,18 @@ const RequestViewScreen = lazy(async () => ({
 const AssistantScreen = lazy(async () => ({
   default: (await import("./screens/assistant")).AssistantScreen,
 }));
+const PublicRegisterScreen = lazy(async () => ({
+  default: (await import("./screens/public-register")).PublicRegisterScreen,
+}));
+const PublicAcademyScreen = lazy(async () => ({
+  default: (await import("./screens/public-academy")).PublicAcademyScreen,
+}));
+const PortalHomeScreen = lazy(async () => ({
+  default: (await import("./screens/portal-home")).PortalHomeScreen,
+}));
+const PortalReportScreen = lazy(async () => ({
+  default: (await import("./screens/portal-report")).PortalReportScreen,
+}));
 const MapScreen = lazy(async () => ({ default: (await import("./screens/map")).MapScreen }));
 const OverviewScreen = lazy(async () => ({
   default: (await import("./screens/overview")).OverviewScreen,
@@ -72,6 +85,9 @@ const OverviewScreen = lazy(async () => ({
  * and with them the brand, the languages and the words. Then the session: signed out, any address
  * shows the sign-in in place, so a deep link survives it; signed in, the shell wraps the sections
  * the server granted. The wall is the one signed-in screen outside the shell.
+ *
+ * The public register and the academy portal sit above the gate: they need no session, have
+ * their own layout and open light, while the officials' screens open dark.
  */
 
 const queryClient = new QueryClient({
@@ -101,6 +117,9 @@ function Splash({ children }: { children: ReactNode }) {
 function Gate() {
   const context = useSignInContext();
   const session = useSession();
+  const { preferMode } = useMode();
+  // Officials' screens open dark unless the person chose a mode on this browser.
+  useEffect(() => preferMode("dark"), [preferMode]);
   if (context.isError || session.isError)
     return (
       <Splash>
@@ -150,6 +169,20 @@ function Section({
 }
 
 const router = createBrowserRouter([
+  {
+    element: <PublicLayout kind="register" />,
+    children: [
+      { path: "/register", element: <PublicRegisterScreen /> },
+      { path: "/register/:slug", element: <PublicAcademyScreen /> },
+    ],
+  },
+  {
+    element: <PublicLayout kind="portal" />,
+    children: [
+      { path: "/portal", element: <PortalHomeScreen /> },
+      { path: "/portal/report", element: <PortalReportScreen /> },
+    ],
+  },
   {
     element: <Gate />,
     children: [

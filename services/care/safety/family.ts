@@ -110,7 +110,7 @@ const read = async <T>(a: Caller, fn: (em: Em) => Promise<T>) => withTenant(awai
 // --- overview -----------------------------------------------------------------------------------
 
 export const familySafety = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/family" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/family" },
   async (): Promise<FamilySafetyWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -187,7 +187,13 @@ async function overview(em: Em, a: Caller, athleteId: string): Promise<PickupOve
 }
 
 export const pickupOverview = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/pickup-overview/:athleteId" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/pickup-overview/:athleteId",
+  },
   async ({ athleteId }: { athleteId: string }): Promise<PickupOverviewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -512,7 +518,13 @@ export const cancelPickupCode = api(
 // --- tracker, consents, access log --------------------------------------------------------------
 
 export const sessionTracker = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/tracker/:athleteId" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/tracker/:athleteId",
+  },
   async ({ athleteId }: { athleteId: string }): Promise<SessionTrackerWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -530,7 +542,13 @@ export const sessionTracker = api(
 );
 
 export const consentCenter = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/consents/:athleteId" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/consents/:athleteId",
+  },
   async ({ athleteId }: { athleteId: string }): Promise<ConsentCenterWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -684,7 +702,13 @@ export async function accessEntries(em: Em, where: Record<string, unknown>, limi
 
 /** "Who viewed my child's data" — safeguarding reads are withheld from the family view. */
 export const accessLog = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/access-log/:athleteId" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/access-log/:athleteId",
+  },
   async ({ athleteId }: { athleteId: string }): Promise<AccessLogWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -736,7 +760,7 @@ export async function incidentViews(
 }
 
 export const incidents = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/incidents" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/incidents" },
   async (q: { athleteId?: Query<string> }): Promise<{ incidents: IncidentWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -762,7 +786,7 @@ export const incidents = api(
 );
 
 export const incident = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/incidents/:id" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/incidents/:id" },
   async ({ id }: { id: string }): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -792,6 +816,7 @@ export const incident = api(
 export const incidentAttachmentUrl = api(
   {
     expose: true,
+    tags: ["safety-read"],
     auth: true,
     method: "GET",
     path: "/safety/incidents/:incidentId/attachments/:fileId",
@@ -882,7 +907,7 @@ export const signOffIncident = api(
 // --- emergency alerts -----------------------------------------------------------------------------
 
 export const myEmergencyAlerts = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/alerts/mine" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/alerts/mine" },
   async (): Promise<{ alerts: EmergencyAlertWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

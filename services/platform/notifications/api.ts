@@ -197,7 +197,7 @@ async function counts(
 
 /** `GET /notifications` — the caller's inbox (All / Unread / Read / Archived), newest first. */
 export const notifications = api(
-  { expose: true, auth: true, method: "GET", path: "/notifications" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/notifications" },
   async (req: {
     folder?: Query<"folder">;
     category?: Query<"category">;
@@ -246,7 +246,7 @@ export const notifications = api(
 
 /** `GET /notifications/counts` — for the bell. */
 export const notificationCounts = api(
-  { expose: true, auth: true, method: "GET", path: "/notifications/counts" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/notifications/counts" },
   async (): Promise<NotificationCountsWire> =>
     guard(async () => {
       const a = me();

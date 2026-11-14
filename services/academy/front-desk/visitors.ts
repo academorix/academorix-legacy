@@ -85,7 +85,7 @@ async function escortName(a: AuthData, userId: string): Promise<string> {
 
 /** On site, today's and recent entries (within retention), escorts and the next badge. */
 export const visitorLog = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/visitors" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/front-desk/visitors" },
   async (q: { date?: Query<"date"> }): Promise<VisitorLogWire> =>
     guard(async () => {
       const a = tenantCaller();

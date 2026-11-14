@@ -557,7 +557,7 @@ async function detectAbsenceStreaks(
 
 /** The register for a session (pre-filled from RSVPs until the first save). */
 export const attendance = api(
-  { expose: true, auth: true, method: "GET", path: "/attendance/:eventId" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/attendance/:eventId" },
   async ({ eventId }: { eventId: string }): Promise<AttendanceSheetWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1092,7 +1092,13 @@ export const correctMark = api(
  * isn't excused), whole percent; null when none recorded. Staff under their grants.
  */
 export const athleteAttendance = api(
-  { expose: true, auth: true, method: "GET", path: "/attendance/athletes/:athleteId" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/attendance/athletes/:athleteId",
+  },
   async (req: {
     athleteId: string;
     from?: Query<"from">;
@@ -1164,7 +1170,7 @@ export interface RegisterSummaryWire {
  * team) are answered — an unknown or out-of-reach id is simply absent (no register yet).
  */
 export const registerSummaries = api(
-  { expose: true, auth: true, method: "GET", path: "/attendance/registers" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/attendance/registers" },
   async (req: { eventIds: Query<string[]> }): Promise<{ registers: RegisterSummaryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

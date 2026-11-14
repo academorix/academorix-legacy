@@ -157,7 +157,13 @@ async function insertCredential(
 
 /** The academy's credentials (optionally one holder's), newest first. */
 export const listCredentials = api(
-  { expose: true, auth: true, method: "GET", path: "/attendance/credentials" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/attendance/credentials",
+  },
   async (req: { holderId?: Query<"holderId"> }): Promise<{ credentials: CredentialWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -344,7 +350,7 @@ export const replaceCredential = api(
 
 /** Gates the caller can check in at. */
 export const listGates = api(
-  { expose: true, auth: true, method: "GET", path: "/attendance/gates" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/attendance/gates" },
   async (): Promise<{ gates: GateWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

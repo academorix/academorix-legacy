@@ -223,7 +223,13 @@ async function sessionView(
 }
 
 export const sessionSafety = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/sessions/:eventId" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/sessions/:eventId",
+  },
   async ({ eventId }: { eventId: string }): Promise<SessionSafetyWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -241,6 +247,7 @@ export const sessionSafety = api(
 export const pickupPersonPhoto = api(
   {
     expose: true,
+    tags: ["safety-read"],
     auth: true,
     method: "GET",
     path: "/safety/sessions/:eventId/pickup-photo/:authorisationId",
@@ -1147,7 +1154,13 @@ export const raiseCommunityConcern = api(
 // --- emergency roll-call (coach view) -------------------------------------------------------------
 
 export const emergencyBroadcast = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/emergency-broadcasts/:id" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/emergency-broadcasts/:id",
+  },
   async ({ id }: { id: string }): Promise<EmergencyBroadcastWire> =>
     guard(async () => {
       const a = tenantCaller();

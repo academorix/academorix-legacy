@@ -639,7 +639,7 @@ export const downloadUrl = api(
  * this while a file is checked, so a file still scanning is an answer, not an error.
  */
 export const fileStatus = api(
-  { expose: true, auth: true, method: "GET", path: "/files/:fileId/status" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/files/:fileId/status" },
   async ({ fileId }: { fileId: string }): Promise<StoredFileWire> =>
     guard(async () => {
       const a = tenantCaller();

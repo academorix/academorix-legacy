@@ -13,7 +13,8 @@ import { careWorld, code, type CareWorld } from "./test-world";
  * academy is read-only (trial ended without a plan, or unpaid past the dunning threshold) the
  * safety acts tagged `safety-always` (lib/read-only.ts SAFETY_ALWAYS) still work through the real
  * guard, their notices still reach people, set-up stays refused with the read-only error, a
- * suspended academy is unchanged, and the tag never lets tenant B act on tenant A.
+ * suspended academy keeps the safety acts and their reads but nothing else (owner decision
+ * 2026-11-14), and the tag never lets tenant B act on tenant A.
  */
 
 let w: CareWorld;
@@ -322,8 +323,28 @@ describe("read-only academy: child-safety acts keep working", () => {
     }
   });
 
-  it("a suspended academy is unchanged: the tag lifts read-only only", async () => {
-    const e = await safety
+  it("a suspended academy keeps child safety, and nothing else", async () => {
+    const suspended = { authData: { ...w.headCoach, tenantStatus: "suspended" as const } };
+    // A safety act (safety-always) still works while the academy is suspended.
+    await expect(
+      safety.raiseConcern(
+        {
+          idempotencyKey: idem(),
+          athleteId: adam,
+          category: "welfare",
+          severity: "low",
+          summary: "Seemed withdrawn at the end of training today.",
+        },
+        suspended,
+      ),
+    ).resolves.toBeDefined();
+    // Set-up in the same service is not a safety act and stays refused with the suspension error.
+    const ownerSuspended = { authData: { ...w.owner, tenantStatus: "suspended" as const } };
+    const e = await safety.safetySettings(ownerSuspended).catch((x: unknown) => x);
+    expect(e).toMatchObject({ code: "failed_precondition" });
+    expect(fields(e)).toContainEqual({ field: "tenant_status", message: "academy_suspended" });
+    // Another academy's member, suspended or not, still cannot act on this academy's child.
+    const cross = await safety
       .raiseConcern(
         {
           idempotencyKey: idem(),
@@ -332,11 +353,10 @@ describe("read-only academy: child-safety acts keep working", () => {
           severity: "low",
           summary: "Seemed withdrawn at the end of training today.",
         },
-        { authData: { ...w.headCoach, tenantStatus: "suspended" as const } },
+        { authData: { ...B.headCoach, tenantStatus: "suspended" as const } },
       )
       .catch((x: unknown) => x);
-    expect(e).toMatchObject({ code: "failed_precondition" });
-    expect(fields(e)).toContainEqual({ field: "tenant_status", message: "academy_suspended" });
+    expect(cross).toMatchObject({ code: "not_found" });
   });
 });
 

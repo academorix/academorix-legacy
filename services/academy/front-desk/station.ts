@@ -71,7 +71,13 @@ const methodOf = (m: string): StationCheckInMethod => (m === "code" || m === "st
 
 /** Today's sessions for the station: counts and ids with a state, nothing that names a child. */
 export const stationBoard = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/station/board" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/front-desk/station/board",
+  },
   async (): Promise<StationBoardWire> =>
     guard(async () => {
       const a = tenantCaller();

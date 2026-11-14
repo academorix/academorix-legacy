@@ -401,7 +401,13 @@ const accessWire = (d: MedicalProfileAccess) => ({
 // --- the medical card (safety's contract) -------------------------------------------------------
 
 export const medicalCard = api(
-  { expose: true, auth: true, method: "GET", path: "/medical/cards/:athleteId" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/medical/cards/:athleteId",
+  },
   async (req: {
     athleteId: string;
     eventId?: Query<string>;
@@ -660,7 +666,13 @@ async function profileView(
 
 /** Every call is audited as `record.viewed`; coaches pass the session for the window. */
 export const medicalProfile = api(
-  { expose: true, auth: true, method: "GET", path: "/medical/profiles/:athleteId" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/medical/profiles/:athleteId",
+  },
   async (req: {
     athleteId: string;
     eventId?: Query<string>;
@@ -1024,7 +1036,7 @@ export const addInjuryEntry = api(
 // --- rosters ------------------------------------------------------------------------------------
 
 export const medicalRoster = api(
-  { expose: true, auth: true, method: "GET", path: "/medical/roster" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/medical/roster" },
   async (q: { q?: Query<string>; teamId?: Query<string> }): Promise<MedicalRosterWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1114,7 +1126,13 @@ export const medicalRoster = api(
 
 /** Coach roster / Studio: status words for a team the caller coaches (or console staff). */
 export const teamMedicalStatus = api(
-  { expose: true, auth: true, method: "GET", path: "/medical/teams/:teamId/status" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/medical/teams/:teamId/status",
+  },
   async ({ teamId }: { teamId: string }): Promise<{ athletes: TeamMedicalStatusWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

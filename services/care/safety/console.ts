@@ -159,7 +159,13 @@ async function readableCases(em: Em, a: Caller): Promise<Case[]> {
 }
 
 export const safeguardingCases = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/safeguarding/cases" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/safeguarding/cases",
+  },
   async (): Promise<SafeguardingQueueWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -213,7 +219,13 @@ async function detail(em: Em, c: Case): Promise<SafeguardingCaseDetailWire> {
 }
 
 export const safeguardingCase = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/safeguarding/cases/:id" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/safeguarding/cases/:id",
+  },
   async ({ id }: { id: string }): Promise<SafeguardingCaseDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -271,6 +283,7 @@ async function caseReporter(
 export const caseEvidenceUrl = api(
   {
     expose: true,
+    tags: ["safety-read"],
     auth: true,
     method: "GET",
     path: "/safety/safeguarding/cases/:caseId/evidence/:fileId",
@@ -453,7 +466,7 @@ export const updateSafeguardingCase = api(
 // --- credentials --------------------------------------------------------------------------------
 
 export const credentialBoard = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/credentials" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/credentials" },
   async (): Promise<CredentialBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -698,7 +711,7 @@ export const saveAutonomyPolicy = api(
 // --- boards -------------------------------------------------------------------------------------
 
 export const adminPickupEvents = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/admin/pickups" },
+  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/admin/pickups" },
   async (req: {
     cursor?: Query<string>;
     limit?: Query<number>;
@@ -833,7 +846,13 @@ export const adminPickupEvents = api(
 );
 
 export const consentReport = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/admin/consents" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/admin/consents",
+  },
   async (): Promise<ConsentReportWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -867,7 +886,13 @@ export const consentReport = api(
 );
 
 export const adminAccessLog = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/admin/access-log" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/admin/access-log",
+  },
   async (q: {
     athleteId?: Query<string>;
     actorUserId?: Query<string>;
@@ -905,7 +930,13 @@ export const adminAccessLog = api(
 );
 
 export const adminIncidents = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/admin/incidents" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/admin/incidents",
+  },
   async (): Promise<{ incidents: IncidentWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1030,7 +1061,13 @@ async function recipientsFor(em: Em, eventIds: readonly string[]) {
 }
 
 export const emergencyCandidates = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/emergency-candidates" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/emergency-candidates",
+  },
   async (): Promise<{ candidates: EmergencyCandidateWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1051,7 +1088,13 @@ export const emergencyCandidates = api(
 );
 
 export const emergencyBroadcasts = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/emergency-broadcasts" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/emergency-broadcasts",
+  },
   async (): Promise<{ broadcasts: EmergencyBroadcastWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

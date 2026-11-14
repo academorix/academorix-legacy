@@ -12586,7 +12586,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [
     "eventId"
    ],
@@ -12915,7 +12917,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [
     "athleteId"
    ],
@@ -13062,7 +13066,7 @@
     ],
     "name": "CheckInResultWire"
    },
-   "source": "services/academy/attendance/credentials.ts:430"
+   "source": "services/academy/attendance/credentials.ts:436"
   },
   {
    "service": "attendance",
@@ -13145,7 +13149,7 @@
     ],
     "name": "CredentialWire"
    },
-   "source": "services/academy/attendance/credentials.ts:304"
+   "source": "services/academy/attendance/credentials.ts:310"
   },
   {
    "service": "attendance",
@@ -13237,7 +13241,7 @@
     ],
     "name": "CredentialWire"
    },
-   "source": "services/academy/attendance/credentials.ts:337"
+   "source": "services/academy/attendance/credentials.ts:343"
   },
   {
    "service": "attendance",
@@ -13322,7 +13326,7 @@
     ],
     "name": "CredentialWire"
    },
-   "source": "services/academy/attendance/credentials.ts:311"
+   "source": "services/academy/attendance/credentials.ts:317"
   },
   {
    "service": "attendance",
@@ -13407,7 +13411,7 @@
     ],
     "name": "CredentialWire"
    },
-   "source": "services/academy/attendance/credentials.ts:325"
+   "source": "services/academy/attendance/credentials.ts:331"
   },
   {
    "service": "attendance",
@@ -13420,7 +13424,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -13598,7 +13604,7 @@
     ],
     "name": "CredentialWire"
    },
-   "source": "services/academy/attendance/credentials.ts:181"
+   "source": "services/academy/attendance/credentials.ts:187"
   },
   {
    "service": "attendance",
@@ -13611,7 +13617,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -13650,7 +13658,7 @@
      "gates"
     ]
    },
-   "source": "services/academy/attendance/credentials.ts:346"
+   "source": "services/academy/attendance/credentials.ts:352"
   },
   {
    "service": "attendance",
@@ -13719,7 +13727,7 @@
     ],
     "name": "GateWire"
    },
-   "source": "services/academy/attendance/credentials.ts:370"
+   "source": "services/academy/attendance/credentials.ts:376"
   },
   {
    "service": "attendance",
@@ -13899,7 +13907,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -13971,7 +13981,7 @@
      "registers"
     ]
    },
-   "source": "services/academy/attendance/api.ts:1166"
+   "source": "services/academy/attendance/api.ts:1172"
   },
   {
    "service": "attendance",
@@ -98472,7 +98482,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [
     "fileId"
    ],
@@ -112347,7 +112359,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -113631,7 +113645,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -113856,7 +113872,7 @@
     ],
     "name": "StationCheckInWire"
    },
-   "source": "services/academy/front-desk/station.ts:167"
+   "source": "services/academy/front-desk/station.ts:173"
   },
   {
    "service": "frontdesk",
@@ -113928,7 +113944,7 @@
      "matches"
     ]
    },
-   "source": "services/academy/front-desk/station.ts:112"
+   "source": "services/academy/front-desk/station.ts:118"
   },
   {
    "service": "frontdesk",
@@ -116882,7 +116898,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -117424,7 +117442,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -160858,7 +160878,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/api.ts:1156"
+   "source": "services/care/medical/api.ts:1174"
   },
   {
    "service": "medical",
@@ -160972,7 +160992,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [
     "athleteId"
    ],
@@ -161497,7 +161519,7 @@
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/api.ts:535"
+   "source": "services/care/medical/api.ts:541"
   },
   {
    "service": "medical",
@@ -162028,7 +162050,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:796"
+   "source": "services/care/medical/api.ts:808"
   },
   {
    "service": "medical",
@@ -162531,7 +162553,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:944"
+   "source": "services/care/medical/api.ts:956"
   },
   {
    "service": "medical",
@@ -163023,7 +163045,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:882"
+   "source": "services/care/medical/api.ts:894"
   },
   {
    "service": "medical",
@@ -163036,7 +163058,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [
     "athleteId"
    ],
@@ -163496,7 +163520,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:662"
+   "source": "services/care/medical/api.ts:668"
   },
   {
    "service": "medical",
@@ -164142,7 +164166,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:680"
+   "source": "services/care/medical/api.ts:692"
   },
   {
    "service": "medical",
@@ -164155,7 +164179,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -164280,7 +164306,7 @@
     ],
     "name": "MedicalRosterWire"
    },
-   "source": "services/care/medical/api.ts:1026"
+   "source": "services/care/medical/api.ts:1038"
   },
   {
    "service": "medical",
@@ -164293,7 +164319,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [
     "teamId"
    ],
@@ -164358,7 +164386,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/api.ts:1116"
+   "source": "services/care/medical/api.ts:1128"
   },
   {
    "service": "messaging",
@@ -174909,7 +174937,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -176407,7 +176437,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -216036,7 +216068,7 @@
      "reference"
     ]
    },
-   "source": "services/care/safety/coach.ts:1052"
+   "source": "services/care/safety/coach.ts:1059"
   },
   {
    "service": "safety",
@@ -217139,7 +217171,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [
     "athleteId"
    ],
@@ -217263,7 +217297,7 @@
     ],
     "name": "AccessLogWire"
    },
-   "source": "services/care/safety/family.ts:686"
+   "source": "services/care/safety/family.ts:704"
   },
   {
    "service": "safety",
@@ -217276,7 +217310,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -217372,7 +217408,7 @@
      "rows"
     ]
    },
-   "source": "services/care/safety/console.ts:869"
+   "source": "services/care/safety/console.ts:888"
   },
   {
    "service": "safety",
@@ -217385,7 +217421,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -217790,7 +217828,7 @@
     ],
     "name": "ConsentReportWire"
    },
-   "source": "services/care/safety/console.ts:835"
+   "source": "services/care/safety/console.ts:848"
   },
   {
    "service": "safety",
@@ -217803,7 +217841,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -218038,7 +218078,7 @@
      "incidents"
     ]
    },
-   "source": "services/care/safety/console.ts:907"
+   "source": "services/care/safety/console.ts:932"
   },
   {
    "service": "safety",
@@ -218051,7 +218091,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -218194,7 +218236,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/care/safety/console.ts:700"
+   "source": "services/care/safety/console.ts:713"
   },
   {
    "service": "safety",
@@ -218314,7 +218356,7 @@
     ],
     "name": "EmergencyAlertWire"
    },
-   "source": "services/care/safety/family.ts:909"
+   "source": "services/care/safety/family.ts:934"
   },
   {
    "service": "safety",
@@ -218327,7 +218369,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -218403,7 +218447,7 @@
      "alerts"
     ]
    },
-   "source": "services/care/safety/family.ts:884"
+   "source": "services/care/safety/family.ts:909"
   },
   {
    "service": "safety",
@@ -218496,7 +218540,7 @@
     ],
     "name": "ConcernReceiptWire"
    },
-   "source": "services/care/safety/coach.ts:928"
+   "source": "services/care/safety/coach.ts:935"
   },
   {
    "service": "safety",
@@ -218509,7 +218553,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [
     "athleteId"
    ],
@@ -218807,7 +218853,7 @@
     ],
     "name": "ConsentCenterWire"
    },
-   "source": "services/care/safety/family.ts:532"
+   "source": "services/care/safety/family.ts:544"
   },
   {
    "service": "safety",
@@ -219157,7 +219203,7 @@
     ],
     "name": "ConsentCenterWire"
    },
-   "source": "services/care/safety/family.ts:554"
+   "source": "services/care/safety/family.ts:572"
   },
   {
    "service": "safety",
@@ -219170,7 +219216,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -219284,7 +219332,7 @@
     ],
     "name": "CredentialBoardWire"
    },
-   "source": "services/care/safety/console.ts:455"
+   "source": "services/care/safety/console.ts:468"
   },
   {
    "service": "safety",
@@ -219437,7 +219485,7 @@
     ],
     "name": "CredentialRowWire"
    },
-   "source": "services/care/safety/console.ts:482"
+   "source": "services/care/safety/console.ts:495"
   },
   {
    "service": "safety",
@@ -219746,7 +219794,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1373"
+   "source": "services/care/safety/console.ts:1416"
   },
   {
    "service": "safety",
@@ -220055,7 +220103,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1295"
+   "source": "services/care/safety/console.ts:1338"
   },
   {
    "service": "safety",
@@ -220364,7 +220412,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1264"
+   "source": "services/care/safety/console.ts:1307"
   },
   {
    "service": "safety",
@@ -220377,7 +220425,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [
     "id"
    ],
@@ -220662,7 +220712,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/coach.ts:1149"
+   "source": "services/care/safety/coach.ts:1156"
   },
   {
    "service": "safety",
@@ -220675,7 +220725,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -220944,7 +220996,7 @@
      "broadcasts"
     ]
    },
-   "source": "services/care/safety/console.ts:1053"
+   "source": "services/care/safety/console.ts:1090"
   },
   {
    "service": "safety",
@@ -221290,7 +221342,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1158"
+   "source": "services/care/safety/console.ts:1201"
   },
   {
    "service": "safety",
@@ -221303,7 +221355,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -221363,7 +221417,7 @@
      "candidates"
     ]
    },
-   "source": "services/care/safety/console.ts:1032"
+   "source": "services/care/safety/console.ts:1063"
   },
   {
    "service": "safety",
@@ -221376,7 +221430,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -221566,7 +221622,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [
     "id"
    ],
@@ -221802,7 +221860,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/family.ts:764"
+   "source": "services/care/safety/family.ts:788"
   },
   {
    "service": "safety",
@@ -221815,7 +221873,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [
     "incidentId",
     "fileId"
@@ -221856,7 +221916,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/family.ts:792"
+   "source": "services/care/safety/family.ts:816"
   },
   {
    "service": "safety",
@@ -222134,7 +222194,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/console.ts:934"
+   "source": "services/care/safety/console.ts:965"
   },
   {
    "service": "safety",
@@ -222394,7 +222454,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/coach.ts:866"
+   "source": "services/care/safety/coach.ts:873"
   },
   {
    "service": "safety",
@@ -222673,7 +222733,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/family.ts:829"
+   "source": "services/care/safety/family.ts:854"
   },
   {
    "service": "safety",
@@ -222686,7 +222746,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [
@@ -222931,7 +222993,7 @@
      "incidents"
     ]
    },
-   "source": "services/care/safety/family.ts:738"
+   "source": "services/care/safety/family.ts:762"
   },
   {
    "service": "safety",
@@ -223284,7 +223346,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/coach.ts:715"
+   "source": "services/care/safety/coach.ts:722"
   },
   {
    "service": "safety",
@@ -223386,7 +223448,7 @@
     ],
     "name": "PickupCodeWire"
    },
-   "source": "services/care/safety/family.ts:466"
+   "source": "services/care/safety/family.ts:472"
   },
   {
    "service": "safety",
@@ -223489,7 +223551,7 @@
     ],
     "name": "PickupCodeWire"
    },
-   "source": "services/care/safety/family.ts:388"
+   "source": "services/care/safety/family.ts:394"
   },
   {
    "service": "safety",
@@ -223502,7 +223564,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [
     "athleteId"
    ],
@@ -223871,7 +223935,7 @@
     ],
     "name": "PickupPersonWire"
    },
-   "source": "services/care/safety/family.ts:343"
+   "source": "services/care/safety/family.ts:349"
   },
   {
    "service": "safety",
@@ -224060,7 +224124,7 @@
     ],
     "name": "PickupPersonWire"
    },
-   "source": "services/care/safety/family.ts:229"
+   "source": "services/care/safety/family.ts:235"
   },
   {
    "service": "safety",
@@ -224251,7 +224315,7 @@
     ],
     "name": "VerifyPickupResultWire"
    },
-   "source": "services/care/safety/coach.ts:474"
+   "source": "services/care/safety/coach.ts:481"
   },
   {
    "service": "safety",
@@ -224264,7 +224328,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [
     "caseId",
     "fileId"
@@ -224305,7 +224371,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/console.ts:271"
+   "source": "services/care/safety/console.ts:283"
   },
   {
    "service": "safety",
@@ -224526,7 +224592,7 @@
     ],
     "name": "SafeguardingCaseDetailWire"
    },
-   "source": "services/care/safety/console.ts:310"
+   "source": "services/care/safety/console.ts:323"
   },
   {
    "service": "safety",
@@ -224539,7 +224605,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [
     "id"
    ],
@@ -224687,7 +224755,7 @@
     ],
     "name": "SafeguardingCaseDetailWire"
    },
-   "source": "services/care/safety/console.ts:215"
+   "source": "services/care/safety/console.ts:221"
   },
   {
    "service": "safety",
@@ -224700,7 +224768,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [],
    "idempotencyKey": false,
    "fields": [],
@@ -224856,7 +224926,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [
     "eventId",
     "authorisationId"
@@ -224897,7 +224969,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/coach.ts:241"
+   "source": "services/care/safety/coach.ts:247"
   },
   {
    "service": "safety",
@@ -225321,7 +225393,7 @@
     ],
     "name": "SessionSafetyWire"
    },
-   "source": "services/care/safety/coach.ts:335"
+   "source": "services/care/safety/coach.ts:342"
   },
   {
    "service": "safety",
@@ -225334,7 +225406,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [
     "eventId"
    ],
@@ -225999,7 +226073,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/console.ts:662"
+   "source": "services/care/safety/console.ts:675"
   },
   {
    "service": "safety",
@@ -226293,7 +226367,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/console.ts:620"
+   "source": "services/care/safety/console.ts:633"
   },
   {
    "service": "safety",
@@ -226598,7 +226672,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/console.ts:585"
+   "source": "services/care/safety/console.ts:598"
   },
   {
    "service": "safety",
@@ -226855,7 +226929,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/console.ts:575"
+   "source": "services/care/safety/console.ts:588"
   },
   {
    "service": "safety",
@@ -226868,7 +226942,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "pathParams": [
     "athleteId"
    ],
@@ -226978,7 +227054,7 @@
     ],
     "name": "SessionTrackerWire"
    },
-   "source": "services/care/safety/family.ts:514"
+   "source": "services/care/safety/family.ts:520"
   },
   {
    "service": "scheduling",

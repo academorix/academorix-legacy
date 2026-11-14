@@ -51,15 +51,23 @@ import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-
  *     alert's "cancel sessions" is NOT done while read-only although a cancel also gives back:
  *     cancelling is a bulk administrative act on the schedule, outside the safety list; the alert
  *     itself always goes out. The acts' notices are internal `emitIntents` calls and Pub/Sub,
- *     which this guard does not check. The tag lifts the read-only refusal only: auth,
- *     permissions, RLS and SUSPENDED are unchanged. So a write-scoped academy API key (where the service admits keys: not safety,
+ *     which this guard does not check. The tag lifts the read-only refusal and, since the owner's
+ *     decision of 2026-11-14, the suspension refusal (below); auth, permissions and RLS are
+ *     unchanged. So a write-scoped academy API key (where the service admits keys: not safety,
  *     medical or messaging, which mount `humanOnly`) and a support session acting as a member reach
  *     these acts exactly as that person would.
  *   - A SUSPENDED academy (a platform operator's decision: tenancy `status = suspended`, read
  *     into `AuthData.tenantStatus`) has every call refused — reads too — with
  *     `failed_precondition` and `{ field: "tenant_status", message: "academy_suspended" }`.
- *     Only the READ_ONLY_EXEMPT ways out (choose a plan, billing portal) stay open; identity
- *     (sign-in, `me`, switching academies) does not mount the guard, so the apps can explain.
+ *     Open while suspended: the READ_ONLY_EXEMPT ways out (choose a plan, billing portal) and,
+ *     by the owner's decision of 2026-11-14, child safety: the SAFETY_ALWAYS acts and the
+ *     reads those acts need, tagged SAFETY_READ (today's registers and the register itself,
+ *     check-in boards and lookups, the visitor log, the medical card, profile, roster and team
+ *     status, the session's safety view and pickup photo, emergency alerts and their candidates,
+ *     safeguarding cases and their evidence, incidents, consents and the access logs, a family's
+ *     safety view, the notification inbox, an upload's status). A suspended academy keeps its
+ *     children safe; nothing else works. Identity (sign-in, `me`, switching academies) does not
+ *     mount the guard, so the apps can explain.
  *   - Public endpoints (auth: false: sign-up, webhooks) are untouched; identity (account-level:
  *     sessions, switching academies, profile) does not mount the guard.
  */
@@ -68,11 +76,18 @@ import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-
 export const READ_ONLY_EXEMPT = "read-only-exempt";
 
 /**
- * Tag for the child-safety acts that keep working while an academy is read-only (see the comment
- * above). Read-only only: a suspended academy still refuses them. Encore reads tags statically,
- * so endpoints spell it as the literal "safety-always".
+ * Tag for the child-safety acts that keep working while an academy is read-only or suspended (see
+ * the comment above). Encore reads tags statically, so endpoints spell it as the literal
+ * "safety-always".
  */
 export const SAFETY_ALWAYS = "safety-always";
+
+/**
+ * Tag for the reads the child-safety acts need while an academy is suspended (a read-only academy
+ * reads everything anyway). Only lifts the suspension; auth, permissions and RLS are unchanged.
+ * Endpoints spell it as the literal "safety-read".
+ */
+export const SAFETY_READ = "safety-read";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -96,12 +111,20 @@ export function suspendedError(): APIError {
   );
 }
 
-/** Whether a call is refused because the academy is suspended (reads and writes alike). */
+/**
+ * Whether a call is refused because the academy is suspended (reads and writes alike). The ways
+ * out and child safety stay open (owner decision 2026-11-14).
+ */
 export function refusedWhileSuspended(call: {
   tags: readonly string[];
   tenantStatus: string | undefined;
 }): boolean {
-  return call.tenantStatus === "suspended" && !call.tags.includes(READ_ONLY_EXEMPT);
+  return (
+    call.tenantStatus === "suspended" &&
+    !call.tags.includes(READ_ONLY_EXEMPT) &&
+    !call.tags.includes(SAFETY_ALWAYS) &&
+    !call.tags.includes(SAFETY_READ)
+  );
 }
 
 /** Whether a call is a write the read-only state refuses. */

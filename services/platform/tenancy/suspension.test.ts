@@ -119,13 +119,18 @@ describe("academy suspension", () => {
     await expect(wallet.listPasses({ authData: B.owner })).resolves.toMatchObject({ items: [] });
   });
 
-  it("the guard's rule: every method while suspended, the exempt tag excepted", () => {
+  it("the guard's rule: every method while suspended, the ways out and child safety excepted", () => {
     expect(refusedWhileSuspended({ tags: [], tenantStatus: "suspended" })).toBe(true);
     expect(refusedWhileSuspended({ tags: [], tenantStatus: undefined })).toBe(false);
     expect(refusedWhileSuspended({ tags: [], tenantStatus: "active" })).toBe(false);
     expect(refusedWhileSuspended({ tags: ["read-only-exempt"], tenantStatus: "suspended" })).toBe(
       false,
     );
+    // Owner decision 2026-11-14: a suspended academy keeps its child-safety acts and their reads.
+    expect(refusedWhileSuspended({ tags: ["safety-always"], tenantStatus: "suspended" })).toBe(
+      false,
+    );
+    expect(refusedWhileSuspended({ tags: ["safety-read"], tenantStatus: "suspended" })).toBe(false);
   });
 
   it("reinstating restores the academy; only a suspended one can be reinstated", async () => {

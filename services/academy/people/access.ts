@@ -35,6 +35,9 @@ export interface Viewer {
   selfAthleteId: string | null;
 }
 
+/** Athlete statuses whose own login no longer reaches the record (`left` is a legacy word). */
+const NO_SELF_ACCESS = ["archived", "left"] as const;
+
 /** Resolve the caller's relationships (inside withTenant / withScope). */
 export async function loadViewer(em: EntityManager, a: Caller): Promise<Viewer> {
   const tenantUuid = fromPublicId("tenant", a.tenantID);
@@ -44,7 +47,11 @@ export async function loadViewer(em: EntityManager, a: Caller): Promise<Viewer> 
     "SELECT id FROM team_refs WHERE tenant_id = ?::uuid AND ? = ANY (coach_user_ids)",
     [tenantUuid, a.userID],
   );
-  const self = await em.findOne(AthleteRow, { userId: a.userID as never });
+  // A leaver (archived) keeps their login for the rest of the app, but not their athlete record.
+  const self = await em.findOne(AthleteRow, {
+    userId: a.userID as never,
+    status: { $nin: [...NO_SELF_ACCESS] },
+  });
   return {
     a,
     childIds: new Set(links.map((l) => l.athleteId as string)),

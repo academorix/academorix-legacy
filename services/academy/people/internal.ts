@@ -16,6 +16,7 @@ import {
   TeamRefRow,
   TrialSessionRow,
 } from "./entities";
+import { recordAudit } from "./audit-publish";
 import { liveAthlete, publishAthleteUpdated } from "./core";
 import { getOrm } from "./orm";
 
@@ -32,6 +33,7 @@ import { getOrm } from "./orm";
  *                                 family admission)
  *   linkAthleteLogin              give an athlete their own login (`self` access); the dev seed
  *                                 links its adult / older demo athletes
+ *   unlinkAthleteLogin            take it away again (`athletes.edit`, audited)
  */
 
 export interface TeamSyncWire {
@@ -612,6 +614,44 @@ export const linkAthleteLogin = api(
         await liveAthlete(a.tenantID, { id: req.athleteId, scopePath: changed });
       }
       return { linked: changed !== null };
+    }),
+);
+
+/**
+ * Internal: take an athlete's own login away (the athlete left the family's device, the wrong
+ * account was linked). `athletes.edit` at the athlete's scope; clears `athletes.user_id`, so the
+ * login no longer reaches the record (`self`); audited as `athlete_login.unlinked` with ids only.
+ * Idempotent: an athlete with no login answers `{ unlinked: false }`.
+ */
+export const unlinkAthleteLogin = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/people/athletes/unlink-login" },
+  async (req: { athleteId: string; reason?: string | null }): Promise<{ unlinked: boolean }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("athlete", req.athleteId);
+      const orm = await getOrm();
+      const changed = await withTenant(orm, a, async (em) => {
+        const athlete = await em.findOne(AthleteRow, { id: req.athleteId });
+        if (!athlete) throw APIError.notFound("athlete not found");
+        requirePermission(a, "athletes.edit", athlete.scopePath);
+        const was = athlete.userId as string | null;
+        if (!was) return null;
+        athlete.userId = null;
+        athlete.updatedAt = new Date();
+        await em.flush();
+        return { scopePath: athlete.scopePath, userId: was };
+      });
+      if (changed === null) return { unlinked: false };
+      await recordAudit(a, a.tenantID, {
+        action: "athlete_login.unlinked",
+        scopePath: changed.scopePath,
+        target: { type: "athlete", id: req.athleteId, athleteId: req.athleteId },
+        changes: [{ field: "userId", before: changed.userId, after: null, class: "internal" }],
+        reason: req.reason?.trim() || null,
+      });
+      await publishAthleteUpdated(a.tenantID, req.athleteId);
+      await liveAthlete(a.tenantID, { id: req.athleteId, scopePath: changed.scopePath });
+      return { unlinked: true };
     }),
 );
 

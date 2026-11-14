@@ -57,6 +57,7 @@ import {
   type LeafSlot,
 } from "./base";
 import { caseIdOf, casesOfAcademy } from "./cases";
+import { openCasesOf } from "./cases-data";
 import { figuresOf, LEAF_CLUSTERS } from "./figures";
 import { inspectionNumber, visibleInspections } from "./inspections";
 import {
@@ -252,7 +253,9 @@ function licenceOf(caller: Caller, a: WorldAcademy, state: FixtureState): Academ
       ? {
           kind: a.licence.status === "paused" ? "pause_new_members" : "suspension",
           until: a.licence.date ?? LOCAL_TODAY,
-          appealInProgress: a.key === "karate",
+          appealInProgress: openCasesOf(state, a.key).some(
+            (c) => c.seed.appeal?.status === "in_progress",
+          ),
           caseId: withMeasure ? caseIdOf(world, withMeasure.seed) : undefined,
         }
       : undefined,

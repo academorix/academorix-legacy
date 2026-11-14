@@ -944,6 +944,7 @@ for (const adapter of ADAPTERS) {
           checklist: { items: 32, onFile: 18 },
         });
         expect(page.scoreHistory.map((m) => m.score)).toEqual([79, 81, 82, 84, 87, 86]);
+        expect(page.counts).toEqual({ inspections: 6, openFindings: 0, cases: 0 });
         expect(page.can).toEqual({ planInspection: true, requestRecords: true, openCase: true });
         // The paused academy carries its measure and the case it comes from.
         const paused = rows.find((r) => r.licence.status === "paused")!;

@@ -17,6 +17,9 @@
  *   pack_reversed           a session pack's money went back (refund, lost or accepted dispute)
  *                           after some of its credits were used or booked. The unused credits were
  *                           taken back; staff look at the ones that couldn't be and keep the result.
+ *   payment_pending         an online pay-as-you-go booking was still waiting for its payment when the
+ *                           register marked the athlete: nothing was consumed, forfeited or charged.
+ *                           Staff take the payment at the desk (or not) and keep the result.
  *
  * One exception per fact: the key is `conflict:<event>:<athlete>`, `unresolved:<booking>`,
  * `payg_held:<booking>` or `pack_reversed:<grant>`, so a second device, a replay or a rerun of the
@@ -27,12 +30,14 @@ export type EntitlementExceptionKind =
   | "attendance_conflict"
   | "unresolved_reservation"
   | "payg_held"
-  | "pack_reversed";
+  | "pack_reversed"
+  | "payment_pending";
 export const ENTITLEMENT_EXCEPTION_KINDS: readonly EntitlementExceptionKind[] = [
   "attendance_conflict",
   "unresolved_reservation",
   "payg_held",
   "pack_reversed",
+  "payment_pending",
 ];
 
 /**
@@ -56,6 +61,7 @@ export const EXCEPTION_RESOLUTIONS: Readonly<
   unresolved_reservation: ["release", "forfeit"],
   payg_held: ["invoice", "waive"],
   pack_reversed: ["keep"],
+  payment_pending: ["keep"],
 };
 
 export const entitlementExceptionKeys = {
@@ -63,12 +69,13 @@ export const entitlementExceptionKeys = {
   unresolved: (bookingId: string) => `unresolved:${bookingId}`,
   paygHeld: (bookingId: string) => `payg_held:${bookingId}`,
   packReversed: (grantId: string) => `pack_reversed:${grantId}`,
+  paymentPending: (bookingId: string) => `payment_pending:${bookingId}`,
 } as const;
 
 /**
- * Credits to take back from a pack lot whose money went back: the lot's share of the money
- * returned, rounded UP (a part refund never leaves a free session behind), never more than the
- * lot. `returnedMinor` / `paidMinor` are the whole invoice's; the lot's units are its own.
+ * Credits to take back from a pack lot whose money went back: the share of the lot's own invoice
+ * line that was returned, rounded UP (a part refund never leaves a free session behind), never
+ * more than the lot. `returnedMinor` is what went back for THAT line, `paidMinor` the line's gross.
  */
 export function packUnitsOwedBack(input: {
   lotUnits: number;
@@ -105,3 +112,24 @@ export function exceptionResolutionBlocker(
  */
 export const marksConflict = (a: string | null | undefined, b: string | null | undefined) =>
   !!a && !!b && a !== b;
+
+/**
+ * The part of a refund (or a lost dispute) that belongs to one invoice line. A refund tied to a
+ * return of a line belongs to that line only; one with no line (an amount on the whole invoice) is
+ * shared by the lines in proportion to their gross, rounded down so the shares never exceed it.
+ */
+export function lineShareOfReturn(input: {
+  amountMinor: number;
+  /** The line a return named; null = the whole invoice. */
+  returnLineId: string | null;
+  lineId: string;
+  lineGrossMinor: number;
+  invoiceGrossMinor: number;
+}): number {
+  const { amountMinor, returnLineId, lineId, lineGrossMinor, invoiceGrossMinor } = input;
+  if (amountMinor <= 0 || lineGrossMinor <= 0) return 0;
+  if (returnLineId !== null)
+    return returnLineId === lineId ? Math.min(amountMinor, lineGrossMinor) : 0;
+  if (invoiceGrossMinor <= 0) return 0;
+  return Math.min(lineGrossMinor, Math.floor((amountMinor * lineGrossMinor) / invoiceGrossMinor));
+}

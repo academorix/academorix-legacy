@@ -6,12 +6,14 @@ import {
   checkUnitException,
   extraDecisionBlocker,
   extraTreatment,
+  askParentForExtra,
   parentApprovalBlocker,
   type ExtraAuthorization,
 } from "./session-extras";
 import {
   EXCEPTION_RESOLUTIONS,
   exceptionResolutionBlocker,
+  lineShareOfReturn,
   packUnitsOwedBack,
 } from "./entitlement-exceptions";
 import {
@@ -216,31 +218,21 @@ describe("PAYG modes (E.22)", () => {
 describe("owner decisions 2026-11-14 (billing day 1)", () => {
   it("D7: a parent approves an extra only before its session starts", () => {
     const start = "2026-11-20T16:00:00.000Z";
-    expect(
-      parentApprovalBlocker({
-        sessionStartsAt: start,
-        attendedOn: "2026-11-20",
-        now: "2026-11-20T15:59:00.000Z",
-      }),
-    ).toBeNull();
-    expect(
-      parentApprovalBlocker({ sessionStartsAt: start, attendedOn: "2026-11-20", now: start }),
-    ).toMatch(/already started/);
-    // An older extra without a start: a previous day has started; the same day is unknown.
-    expect(
-      parentApprovalBlocker({
-        sessionStartsAt: null,
-        attendedOn: "2026-11-19",
-        now: "2026-11-20T08:00:00.000Z",
-      }),
-    ).toMatch(/already started/);
-    expect(
-      parentApprovalBlocker({
-        sessionStartsAt: null,
-        attendedOn: "2026-11-20",
-        now: "2026-11-20T08:00:00.000Z",
-      }),
-    ).toBeNull();
+    const tz = "Asia/Dubai";
+    const at = (now: string, startsAt: string | null, attendedOn = "2026-11-20") =>
+      parentApprovalBlocker({ sessionStartsAt: startsAt, attendedOn, now, timeZone: tz });
+    expect(at("2026-11-20T15:59:00.000Z", start)).toBeNull();
+    expect(at(start, start)).toMatch(/already started/);
+    // An older extra without a start: compared in the academy's zone, not UTC. 21:00 UTC on the
+    // 19th is already the 20th in Dubai, so a mark on the 19th has started…
+    expect(at("2026-11-19T21:00:00.000Z", null, "2026-11-19")).toMatch(/already started/);
+    // …while 19:00 UTC is still the 19th there: same day, unknown, allowed.
+    expect(at("2026-11-19T19:00:00.000Z", null, "2026-11-19")).toBeNull();
+    expect(askParentForExtra({ sessionStartsAt: start, now: "2026-11-20T15:00:00.000Z" })).toBe(
+      true,
+    );
+    expect(askParentForExtra({ sessionStartsAt: start, now: start })).toBe(false);
+    expect(askParentForExtra({ sessionStartsAt: null, now: start })).toBe(true);
   });
 
   it("a refunded pack owes back its share of credits, rounded up, never more than the lot", () => {
@@ -249,6 +241,14 @@ describe("owner decisions 2026-11-14 (billing day 1)", () => {
     expect(packUnitsOwedBack({ lotUnits: 3, returnedMinor: 10_000, paidMinor: 40_000 })).toBe(1);
     expect(packUnitsOwedBack({ lotUnits: 3, returnedMinor: 99_999, paidMinor: 40_000 })).toBe(3);
     expect(packUnitsOwedBack({ lotUnits: 3, returnedMinor: 0, paidMinor: 40_000 })).toBe(0);
+  });
+
+  it("a refund belongs to its own line: a return names it, an invoice-wide amount is shared", () => {
+    const line = { lineId: "l1", lineGrossMinor: 40_000, invoiceGrossMinor: 60_000 };
+    expect(lineShareOfReturn({ ...line, amountMinor: 20_000, returnLineId: "l2" })).toBe(0);
+    expect(lineShareOfReturn({ ...line, amountMinor: 20_000, returnLineId: "l1" })).toBe(20_000);
+    expect(lineShareOfReturn({ ...line, amountMinor: 30_000, returnLineId: null })).toBe(20_000);
+    expect(lineShareOfReturn({ ...line, amountMinor: 1, returnLineId: null })).toBe(0);
   });
 
   it("D6: a held pay-as-you-go session is invoiced or waived with a reason; withdrawn is the system's", () => {

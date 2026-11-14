@@ -1,3 +1,4 @@
+import { localDateIn } from "./amounts";
 import type { ExtrasMode } from "./booking-policy";
 
 /*
@@ -125,19 +126,31 @@ export const EXTRA_APPROVAL_AFTER_START =
 /**
  * Owner decision D7 (2026-11-14): a parent approves an extra session only BEFORE it starts; after
  * the start it goes to staff review. `sessionStartsAt` is the session's start when known; for an
- * older extra without one, an attendance day before today counts as started (same day: unknown,
- * allowed). Null = the parent may still approve.
+ * older extra without one, an attendance day before today IN THE ACADEMY'S TIME ZONE counts as
+ * started (same day: unknown, allowed). Null = the parent may still approve.
  */
 export function parentApprovalBlocker(input: {
   sessionStartsAt: string | null;
   attendedOn: string;
   now: string;
+  /** IANA zone of the academy (its billing entity's country). */
+  timeZone: string;
 }): string | null {
   if (input.sessionStartsAt)
     return Date.parse(input.now) >= Date.parse(input.sessionStartsAt)
       ? EXTRA_APPROVAL_AFTER_START
       : null;
-  return input.attendedOn < input.now.slice(0, 10) ? EXTRA_APPROVAL_AFTER_START : null;
+  const today = localDateIn(new Date(input.now), input.timeZone);
+  return input.attendedOn < today ? EXTRA_APPROVAL_AFTER_START : null;
+}
+
+/**
+ * D7 at creation: an extra made at or after its session's start can't be approved by the parent
+ * any more, so it goes straight to staff review (and the parent is never asked). Unknown start:
+ * as before.
+ */
+export function askParentForExtra(input: { sessionStartsAt: string | null; now: string }): boolean {
+  return !input.sessionStartsAt || Date.parse(input.now) < Date.parse(input.sessionStartsAt);
 }
 
 /** A staff decision on an open extra: which statuses accept which decision. */

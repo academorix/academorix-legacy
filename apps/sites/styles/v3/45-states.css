@@ -17,7 +17,6 @@
 .ax button.chip,
 .ax a.st-card,
 .ax a.st-sport,
-.ax a.st-dayrow,
 .ax .st-daypick > *,
 .ax .st-daycard,
 .ax .st-q > summary,
@@ -48,7 +47,6 @@
 .ax a.st-card:active,
 .ax a.st-sport:active,
 .ax .st-daycard:active,
-.ax a.st-dayrow:active,
 .ax .st-menubtn:active,
 .ax a.chip:active,
 .ax button.chip:active {
@@ -107,7 +105,7 @@
       0 0 0 1px var(--link),
       var(--surface-shadow);
   }
-  .ax a.st-dayrow:hover,
+
   .ax .st-daypick > a:hover,
   .ax .st-q > summary:hover {
     background: var(--st-ground-2);
@@ -170,7 +168,6 @@
   .ax a.st-card:active,
   .ax a.st-sport:active,
   .ax .st-daycard:active,
-  .ax a.st-dayrow:active,
   .ax .st-menubtn:active,
   .ax a.chip:active,
   .ax button.chip:active {

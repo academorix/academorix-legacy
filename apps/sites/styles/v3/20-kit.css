@@ -88,6 +88,12 @@
   --st-line-soft: var(--separator);
   --st-crest: var(--st-brand);
   --st-crest-ink: var(--st-on-brand);
+  /* surfaces (55-surfaces.css): the raised band, a card and an inset on it, a card's lift (the
+     theme's one card shadow, ui.md "Depth from surface levels and one hairline") */
+  --st-raised: color-mix(in oklab, var(--st-brand) 5%, var(--surface-secondary));
+  --st-card-up: var(--surface);
+  --st-inset-up: var(--surface);
+  --st-elev: var(--surface-shadow);
 }
 .ax .st-site {
   --st-brand: var(--tenant-accent, var(--volt));
@@ -122,6 +128,10 @@
   --st-line-soft: var(--separator);
   --st-crest: var(--tenant-fill-dark, var(--st-brand));
   --st-crest-ink: var(--ink);
+  --st-raised: color-mix(in oklab, var(--st-brand) 7%, var(--surface));
+  --st-card-up: var(--surface-secondary);
+  --st-inset-up: var(--surface-secondary);
+  --st-elev: none;
 }
 .ax .st-site.dark,
 .ax .dark.st-site {
@@ -234,8 +244,11 @@
 .ax .st-sec.st-roomy {
   padding-block: calc(var(--st-sec-pad) * 1.35);
 }
+/* the raised band: its cards and insets step up once more, so they stay apart from it */
 .ax .st-sec-alt {
-  background: var(--st-ground-2);
+  background: var(--st-raised);
+  --st-card: var(--st-card-up);
+  --st-ground-2: var(--st-inset-up);
 }
 .ax .st-sec-ink {
   background: var(--ink);
@@ -906,7 +919,7 @@
   color: var(--st-on-brand);
 }
 .ax .st-hero-plain {
-  background: var(--st-ground-2);
+  background: var(--st-raised);
 }
 .ax .st-hero-centre > .st-wrap {
   align-items: center;
@@ -1103,26 +1116,6 @@
   font: 500 var(--st-fs-meta)/1.4 var(--font-sans);
   color: var(--muted);
 }
-/* partners and accreditations (Stage 4): organisations' logos, no people */
-.ax .st-partners {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-.ax .st-logo-ph {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-width: 140px;
-  height: 56px;
-  padding: 0 16px;
-  border-radius: var(--st-radius-c);
-  border: 1px solid var(--st-line);
-  color: var(--muted);
-  font: 600 var(--st-fs-meta)/1.2 var(--font-sans);
-}
 /* call to action band: a title, a line, the built-in targets (Book a trial, Register) */
 .ax .st-cta > .st-wrap {
   display: flex;
@@ -1219,37 +1212,6 @@
   margin: 0;
   font: 600 var(--st-fs-small)/1.3 var(--font-sans);
 }
-/* news list: dated short announcements */
-.ax .st-news {
-  display: flex;
-  flex-direction: column;
-}
-.ax .st-news > li {
-  display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) auto;
-  gap: 16px;
-  align-items: baseline;
-  padding-block: 14px;
-  border-block-end: 1px solid var(--st-line-soft);
-}
-/* app download: the family app, found by the academy's name */
-.ax .st-store {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  height: 48px;
-  padding: 0 16px;
-  border-radius: var(--st-radius-c);
-  background: var(--foreground);
-  color: var(--st-ground);
-  text-decoration: none;
-  font: 600 var(--st-fs-small)/1.15 var(--font-sans);
-}
-.ax .st-store small {
-  display: block;
-  font: 500 11px/1.1 var(--font-sans);
-  opacity: 0.8;
-}
 
 /* ── 10 · cards ────────────────────────────────────────────────────────────────────────────────── */
 .ax .st-card {
@@ -1280,8 +1242,10 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+/* a full group steps back: no fill of its own, the ground shows through (the chip says why) */
 .ax .st-card.st-full {
-  background: var(--st-ground-2);
+  background: transparent;
+  box-shadow: none;
 }
 /* fact lines: icon and words on one line (ages, days, place) */
 .ax .st-facts {
@@ -1433,58 +1397,6 @@
 }
 
 /* ── 11 · timetable ────────────────────────────────────────────────────────────────────────────── */
-/* st-tt: today's renderer, a real table: one row per group, one column per day, "Rest" when empty.
-   The week starts on the site's own week start (Saturday for Elite). Caption for screen readers (.sr). */
-.ax .st-tt {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  font-size: var(--st-fs-small);
-  border: 1px solid var(--st-line);
-  border-radius: var(--st-radius);
-  overflow: hidden;
-  background: var(--st-card);
-}
-.ax .st-tt th,
-.ax .st-tt td {
-  padding: 12px 14px;
-  text-align: start;
-  vertical-align: top;
-  border-block-end: 1px solid var(--st-line-soft);
-}
-.ax .st-tt tr:last-child > * {
-  border-block-end: 0;
-}
-.ax .st-tt thead th {
-  font: 600 var(--st-fs-meta)/1.3 var(--font-sans);
-  color: var(--muted);
-  background: var(--st-ground-2);
-  white-space: nowrap;
-}
-.ax .st-tt tbody th {
-  font-weight: 600;
-  min-width: 200px;
-}
-.ax .st-tt tbody th small {
-  display: block;
-  font: 500 var(--st-fs-meta)/1.35 var(--font-sans);
-  color: var(--muted);
-  margin-block-start: 2px;
-}
-.ax .st-tt td {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.ax .st-tt .st-rest {
-  color: var(--muted);
-}
-.ax .st-tt .st-today {
-  background: color-mix(in oklab, var(--link) 7%, var(--st-card));
-}
-.ax .st-tt thead .st-today {
-  color: var(--foreground);
-  box-shadow: inset 0 -3px 0 var(--link);
-}
 /* st-week: day columns with group blocks in time order (two groups at one time stand one under the other) */
 .ax .st-week {
   display: grid;
@@ -1540,39 +1452,6 @@
   color: var(--muted);
   font-size: var(--st-fs-meta);
 }
-/* st-days: the day list (phone, and the timetable section's narrow form) */
-.ax .st-days {
-  display: flex;
-  flex-direction: column;
-}
-.ax .st-day-h {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 14px 0 8px;
-  border-block-end: 2px solid var(--st-line);
-  font: 600 var(--st-fs-body)/1.3 var(--font-sans);
-}
-.ax .st-dayrow {
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding-block: 8px;
-  border-block-end: 1px solid var(--st-line-soft);
-  text-decoration: none;
-  color: var(--foreground);
-}
-.ax .st-dayrow .st-tnum {
-  font-weight: 600;
-}
-.ax .st-dayrow .ic.dir {
-  width: 18px;
-  height: 18px;
-  color: var(--muted);
-}
 .ax .st-daypick {
   display: flex;
   gap: 6px;
@@ -1612,7 +1491,6 @@
 .ax a.chip,
 .ax a.st-sport,
 .ax a.st-card,
-.ax a.st-dayrow,
 .ax .st-daypick > a {
   text-decoration: none;
 } /* a chip or a card that is a link is never underlined */
@@ -1860,6 +1738,7 @@
   content: "";
   position: absolute;
   z-index: -1;
+  /* rtl-physical: a map never mirrors */
   left: 50%;
   bottom: -5px;
   width: 12px;
@@ -1986,25 +1865,6 @@
   text-decoration: none;
   outline: 2px solid var(--focus);
   outline-offset: 2px;
-}
-/* the test-key mark on a widget: forms check everything, store nothing, notify no one */
-.ax .st-testtag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: var(--radius-full);
-  background: var(--warning-soft);
-  color: var(--warning-soft-foreground);
-  font: 600 12px/1 var(--font-sans);
-  white-space: nowrap;
-  flex: none;
-}
-.ax .st-testtag .ic {
-  width: 12px;
-  height: 12px;
-  stroke-width: 2.8;
 }
 /* a hidden section as the editor's preview shows it (never on the public page) */
 .ax .st-edhidden {
@@ -2200,37 +2060,6 @@
 .ax .st-phone .st-actions > .st-btn {
   width: 100%;
 }
-.ax .st-phone .st-news > li {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
-}
-/* the bar that stays at the foot of the screen: place it with an inline top (the first screen ends at 844) */
-.ax .st-stickybar {
-  position: absolute;
-  z-index: 5;
-  inset-inline: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px 20px;
-  background: var(--st-ground);
-  box-shadow:
-    0 -1px 0 var(--st-line-soft),
-    0 -8px 24px -12px oklch(0.135 0.006 125 / 0.25);
-}
-/* a row that scrolls sideways inside the page (sport tiles, day picker); the page itself never scrolls sideways */
-.ax .st-scrollrow {
-  display: flex;
-  gap: 12px;
-  overflow: hidden;
-  margin-inline: calc(-1 * var(--st-gut));
-  padding-inline: var(--st-gut);
-  -webkit-mask-image: linear-gradient(90deg, var(--ink) 82%, transparent);
-  mask-image: linear-gradient(90deg, var(--ink) 82%, transparent);
-}
-.ax .st-scrollrow > * {
-  flex: 0 0 auto;
-}
 
 /* ── 18 · right to left ────────────────────────────────────────────────────────────────────────── */
 /* Everything above uses logical properties. These flip what has a direction of its own. */
@@ -2242,10 +2071,6 @@
 }
 .ax [dir="rtl"] .speed i {
   clip-path: polygon(0 0, 100% 0, 100% 100%, 5px 100%);
-}
-.ax [dir="rtl"] .st-scrollrow {
-  -webkit-mask-image: linear-gradient(270deg, var(--ink) 82%, transparent);
-  mask-image: linear-gradient(270deg, var(--ink) 82%, transparent);
 }
 .ax .st-ltr {
   direction: ltr;

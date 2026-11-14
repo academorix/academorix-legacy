@@ -110,18 +110,15 @@
 .ax .st-phone .st-ltrials .st-trial-b {
   flex-basis: calc(100% - 80px);
 }
-.ax .st-phone .st-ltrials .st-trial > :nth-child(3) {
+.ax .st-phone .st-ltrials .st-trial > :nth-child(n + 3) {
   margin-inline-start: 80px;
   align-self: center;
 }
 
-/* Places: the schematic map panel (no tiles: a quiet grid on the land colour), the list beside. */
+/* Places: the schematic map panel (no tiles: streets, water and parks drawn by media.tsx
+   `MapGround` in the kit's st-m palette), the list beside. */
 .ax .st-lmap {
   min-height: 380px;
-  background-image:
-    linear-gradient(var(--st-map-block) 1px, transparent 1px),
-    linear-gradient(90deg, var(--st-map-block) 1px, transparent 1px);
-  background-size: 44px 44px;
 }
 .ax .st-lmap-one {
   min-height: 320px;

@@ -237,14 +237,22 @@ export async function paygPaid(tx: Pick<Tx, "em">, bookingUuid: string): Promise
   return inv.status === "paid" && (await invoicePayments(tx.em, inv.id)).settled >= inv.totalMinor;
 }
 
-/** The live PAYG invoice of a booking (for the payment sheet): id + total; null when none. */
+/**
+ * The live PAYG invoice of a booking (for the payment sheet): id + what is still outstanding (the
+ * total less any part already paid or credited, integer minor units); null when none.
+ */
 export async function paygInvoiceDue(
   tx: Pick<Tx, "em">,
   bookingUuid: string,
 ): Promise<{ invoiceId: string; amountMinor: number; currency: string } | null> {
   const order = await livePaygOrder(tx, bookingUuid);
   if (!order?.invoiceId || order.status !== "pending_payment") return null;
-  return { invoiceId: order.invoiceId, amountMinor: order.totalMinor, currency: order.currency };
+  const paid = await invoicePayments(tx.em, order.invoiceId);
+  return {
+    invoiceId: order.invoiceId,
+    amountMinor: Math.max(0, order.totalMinor - paid.settled),
+    currency: order.currency,
+  };
 }
 
 /**

@@ -1359,8 +1359,18 @@ describe("S2: an unpaid online booking near or at its session", () => {
         expect((await awaiting()).waiting).toEqual([]);
         return;
       }
-      // The desk takes the payment: that same invoice is settled, once.
-      await payCash(w, held.paymentDue!.invoiceId, held.paymentDue!.amountMinor);
+      // A part payment leaves only what is outstanding to pay (integer minor units).
+      const part = Math.floor(held.paymentDue!.amountMinor / 3);
+      await payCash(w, held.paymentDue!.invoiceId, part);
+      expect((await awaiting()).waiting).toEqual([
+        expect.objectContaining({
+          invoiceId: held.paymentDue!.invoiceId,
+          amountMinor: held.paymentDue!.amountMinor - part,
+          attended: true,
+        }),
+      ]);
+      // The desk takes the rest: that same invoice is settled, once.
+      await payCash(w, held.paymentDue!.invoiceId, held.paymentDue!.amountMinor - part);
       const paid = await charges(w, paygKey(booking));
       expect(paid).toHaveLength(1);
       expect(paid[0]!.invoice_status).toBe("paid");

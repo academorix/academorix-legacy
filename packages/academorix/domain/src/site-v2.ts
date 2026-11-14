@@ -8,7 +8,12 @@
 // A v1 document is upgraded at read time (`upgradeSite`, pure); stored rows are never rewritten.
 // Two checks: `siteSafetyProblems` on every save (nothing unsafe is ever stored, half-typed work
 // is fine) and `siteV2Problems` before publish (complete). `publicSiteView` is the only shape that
-// leaves the API: the academy's choices of internal records (team, plan, branch ids) are removed.
+// leaves the API: the academy's choices of internal records (team, plan, branch, staff ids), who
+// is in a picture and who recorded a review's permission are removed.
+//
+// Sites revamp (content contract, 14 Nov 2026): pictures (a photo hero, a text section's image, a
+// `gallery`), reviews (`quotes`, authored, each with the guardian's permission recorded) and
+// `coaches` (live: the staff member's own "show me on the website" answer decides).
 
 import {
   SITE_EVENT_KINDS,
@@ -23,16 +28,24 @@ import {
   type SiteSeo,
   type SiteText,
 } from "./site";
+import {
+  SITE_IMAGE_PEOPLE,
+  isSiteImageKey,
+  type PublicSiteImage,
+  type SiteImage,
+} from "./site-image";
 
 // --- types ----------------------------------------------------------------------------------
 
 /** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
 export type SiteSpacing = "compact" | "regular" | "roomy";
 export type SitePreset = "bold" | "clean" | "night";
-export type SiteHeroBackground = "brand" | "pattern" | "plain";
+export type SiteHeroBackground = "brand" | "pattern" | "plain" | "photo";
 export type SiteHeroLayout = "start" | "center" | "split";
 export type SiteTone = "plain" | "dark" | "brand";
 export type SiteWeekStart = "sat" | "sun" | "mon";
+/** Which side of a text section its picture sits on (logical: start = left in English). */
+export type SiteImageSide = "start" | "end";
 
 /** The site-only look (brand colours, logo and name are the academy's branding, never here). */
 export interface SiteDesign {
@@ -54,11 +67,14 @@ export interface SiteAnnouncement {
  * and never leaves the API (`publicSiteView`); the public sees an opaque per-site key instead.
  */
 export interface SiteChoice {
-  /** `tea_…` (programmes, schedule), `evt_…` (trials), `pln_…` (fees), `scp_…` (branches). */
+  /**
+   * `tea_…` (programmes, schedule), `evt_…` (trials), `pln_…` (fees), `scp_…` (branches),
+   * `stf_…` (coaches: the staff member).
+   */
   ref: string;
-  /** The public name, per language. */
+  /** The public name, per language (coaches: the name the public sees, by default a first name). */
   label: SiteText;
-  /** Programmes and fees: the academy's own line. */
+  /** Programmes and fees: the academy's own line. Coaches: the role line ("Head football coach"). */
   description?: SiteText;
   /** Trials: where, in the academy's words. */
   place?: SiteText;
@@ -75,21 +91,64 @@ interface SectionBase {
   anchor?: string | null;
 }
 
-export interface SiteHeroSectionV2 extends SectionBase {
+interface HeroFields extends SectionBase {
   kind: "hero";
   eyebrow?: SiteText;
   title: SiteText;
   subtitle?: SiteText;
+  /** "photo" draws `image` (required to publish with it). */
   background?: SiteHeroBackground;
   layout?: SiteHeroLayout;
   cta?: SiteLink | null;
   secondary?: SiteLink | null;
 }
 
-export interface SiteTextSectionV2 extends SectionBase {
+export interface SiteHeroSectionV2 extends HeroFields {
+  /** The picture of a "photo" background. */
+  image?: SiteImage | null;
+}
+
+interface TextFields extends SectionBase {
   kind: "text";
   title?: SiteText;
   body: SiteText;
+  /** Where the picture sits (default start). */
+  imageSide?: SiteImageSide;
+}
+
+export interface SiteTextSectionV2 extends TextFields {
+  image?: SiteImage | null;
+}
+
+/** Pictures the academy chose (new kind `gallery`): at most `SITE_V2_LIMITS.galleryItems`. */
+export interface SiteGallerySection extends SectionBase {
+  kind: "gallery";
+  title?: SiteText;
+  intro?: SiteText;
+  items: SiteImage[];
+}
+
+/** Who confirmed the guardian's permission to show a review, and when (never public). */
+export interface SiteQuotePermission {
+  /** The member who confirmed it (`usr_…`). */
+  recordedBy: string;
+  /** ISO instant. */
+  recordedAt: string;
+}
+
+/** A review: the words and a role, never a name. */
+export interface SiteQuoteItem {
+  quote: SiteText;
+  /** "Parent of a U10 swimmer": a role, never a name. */
+  role: SiteText;
+  permission: SiteQuotePermission;
+}
+
+/** Reviews (new kind `quotes`, authored): at most `SITE_V2_LIMITS.quoteItems`. */
+export interface SiteQuotesSection extends SectionBase {
+  kind: "quotes";
+  title?: SiteText;
+  items: SiteQuoteItem[];
 }
 
 export interface SiteFeaturesSectionV2 extends SectionBase {
@@ -208,6 +267,22 @@ export interface SiteBranchesSection extends PublicBranchesSection {
   items: SiteChoice[];
 }
 
+/** Coaches as the public sees the section (the academy's choice of staff removed). */
+export interface PublicCoachesSection extends SectionBase {
+  kind: "coaches";
+  title?: SiteText;
+  intro?: SiteText;
+}
+
+/**
+ * Coaches (new kind `coaches`, live): each choice is a staff member (`stf_…`) with the name and
+ * role line the public sees. A coach appears only while their own "Show me on the academy
+ * website" answer is yes (`/sites/data` decides, never the document).
+ */
+export interface SiteCoachesSection extends PublicCoachesSection {
+  items: SiteChoice[];
+}
+
 export type SiteSectionV2 =
   | SiteHeroSectionV2
   | SiteTextSectionV2
@@ -217,11 +292,14 @@ export type SiteSectionV2 =
   | SiteCtaSectionV2
   | SiteContactSectionV2
   | SiteEventsSectionV2
+  | SiteGallerySection
+  | SiteQuotesSection
   | SiteProgrammesSection
   | SiteScheduleSection
   | SiteTrialsSection
   | SiteFeesSection
-  | SiteBranchesSection;
+  | SiteBranchesSection
+  | SiteCoachesSection;
 
 export type SiteSectionKindV2 = SiteSectionV2["kind"];
 export const SITE_V2_SECTION_KINDS = [
@@ -233,21 +311,25 @@ export const SITE_V2_SECTION_KINDS = [
   "cta",
   "contact",
   "events",
+  "gallery",
+  "quotes",
   "programmes",
   "schedule",
   "trials",
   "fees",
   "branches",
+  "coaches",
 ] as const satisfies readonly SiteSectionKindV2[];
 
 /** The sections whose content is read from the academy's records at render time. */
-export type SiteLiveKind = "programmes" | "schedule" | "trials" | "fees" | "branches";
+export type SiteLiveKind = "programmes" | "schedule" | "trials" | "fees" | "branches" | "coaches";
 export const SITE_LIVE_KINDS = [
   "programmes",
   "schedule",
   "trials",
   "fees",
   "branches",
+  "coaches",
 ] as const satisfies readonly SiteLiveKind[];
 
 export interface SitePageV2 {
@@ -283,6 +365,14 @@ export const SITE_V2_LIMITS = {
   /** The whole document as JSON, in bytes (UTF-8). */
   documentBytes: 256 * 1024,
   id: 24,
+  galleryItems: 24,
+  quoteItems: 12,
+  quote: 400,
+  quoteRole: 80,
+  /** A picture's description, per language. */
+  imageAlt: 200,
+  /** Athletes tagged in one picture. */
+  imageAthletes: 40,
 } as const;
 
 // --- the public live payload (GET /sites/data) -----------------------------------------------
@@ -331,7 +421,7 @@ export interface SiteLiveItem {
   description: SiteText | null;
   place: SiteText | null;
   address: SiteText | null;
-  /** Programmes. */
+  /** Programmes; trials (from the trial's programme, when it has them). */
   minAge?: number | null;
   maxAge?: number | null;
   /** Programmes, schedule. */
@@ -345,10 +435,28 @@ export interface SiteLiveItem {
   endsAt?: string;
   /** Trials: true = can be booked now (never a count). */
   bookable?: boolean;
-  /** Branches: sport keys. */
+  /** Branches, programmes, schedule, trials, coaches: sport keys from the registry. */
   sports?: string[];
+  /**
+   * Programmes, schedule, trials: the `key` of the branch this item runs at, as that branch's
+   * item in this site's branches sections carries it (stable for one published version). Null
+   * when the academy did not choose that branch for the site, or the item has no single branch.
+   */
+  branch?: string | null;
   /** Branches: rounded to 4 decimal places, or null. */
   location?: { lat: number; lng: number } | null;
+  /**
+   * Coaches: the approved official photo, served through `/sites/image` by its key; null = none
+   * (the site draws the staff default character).
+   */
+  photo?: SiteLivePhoto | null;
+}
+
+/** A picture in the live payload: its key for `/sites/image` and its size (no layout shift). */
+export interface SiteLivePhoto {
+  key: string;
+  width: number;
+  height: number;
 }
 
 export interface SiteLiveSection {
@@ -420,7 +528,30 @@ const REF: Record<SiteLiveKind, RegExp> = {
   trials: /^evt_[A-Za-z0-9]{6,40}$/,
   fees: /^pln_[A-Za-z0-9]{6,40}$/,
   branches: /^scp_[A-Za-z0-9]{6,40}$/,
+  coaches: /^stf_[A-Za-z0-9]{6,40}$/,
 };
+/** An athlete tagged in a picture, and the member who recorded a review's permission. */
+const ATHLETE = /^ath_[A-Za-z0-9]{6,40}$/;
+const USER = /^usr_[A-Za-z0-9]{6,40}$/;
+/** An ISO instant as `Date#toISOString` writes it (milliseconds optional). */
+const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
+
+/** A picture the academy uploaded (`img_…`); `stf_…` keys are coaches' photos, never in a document. */
+const isDocumentImageKey = (k: unknown): k is string => isSiteImageKey(k) && k.startsWith("img_");
+
+const unit = (n: unknown) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1;
+const isFocal = (f: unknown): f is { x: number; y: number } =>
+  !!f && typeof f === "object" && unit((f as { x: unknown }).x) && unit((f as { y: unknown }).y);
+
+/** A recorded permission is well formed: a member and a real instant. */
+export const isQuotePermission = (p: unknown): p is SiteQuotePermission =>
+  !!p &&
+  typeof p === "object" &&
+  typeof (p as SiteQuotePermission).recordedBy === "string" &&
+  USER.test((p as SiteQuotePermission).recordedBy) &&
+  typeof (p as SiteQuotePermission).recordedAt === "string" &&
+  INSTANT.test((p as SiteQuotePermission).recordedAt) &&
+  !Number.isNaN(Date.parse((p as SiteQuotePermission).recordedAt));
 /**
  * Never in a public link: an id that opens something elsewhere (`/people/public/:tenantId/…`
  * would hand out the tenant id, review F12), whatever the scheme.
@@ -530,6 +661,42 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
       text(`${at}.place`, c.place, SITE_LIMITS.title, false);
       text(`${at}.address`, c.address, SITE_LIMITS.title * 2, false);
     }
+  };
+
+  /**
+   * A picture as the document stores it. Who is in it is the editor's declaration and is checked
+   * on every save: a picture of athletes must tag them (untagged children are not allowed), and
+   * only a picture of athletes may tag anyone. Its description is needed to publish.
+   */
+  const image = (where: string, img: SiteImage | null | undefined, required: boolean) => {
+    if (img === undefined || img === null) {
+      if (required && full) out.push(`${where}: add a picture`);
+      return;
+    }
+    if (typeof img !== "object" || Array.isArray(img)) {
+      out.push(`${where}: not a picture`);
+      return;
+    }
+    if (!isDocumentImageKey(img.key)) out.push(`${where}.key: not a picture of this website`);
+    text(`${where}.alt`, img.alt, SITE_V2_LIMITS.imageAlt, true);
+    if (!(SITE_IMAGE_PEOPLE as readonly unknown[]).includes(img.people))
+      out.push(`${where}.people: say who is in the picture: nobody, staff or athletes`);
+    if (img.people === "athletes") {
+      const tagged = img.athletes;
+      if (!Array.isArray(tagged) || tagged.length === 0)
+        out.push(`${where}.athletes: tag every athlete in the picture`);
+      else {
+        if (tagged.length > SITE_V2_LIMITS.imageAthletes)
+          out.push(`${where}.athletes: at most ${SITE_V2_LIMITS.imageAthletes}`);
+        if (tagged.some((t) => typeof t !== "string" || !ATHLETE.test(t)))
+          out.push(`${where}.athletes: not an athlete`);
+        else if (new Set(tagged).size !== tagged.length)
+          out.push(`${where}.athletes: tagged twice`);
+      }
+    } else if (img.athletes !== undefined && !(Array.isArray(img.athletes) && !img.athletes.length))
+      out.push(`${where}.athletes: only a picture of athletes tags anyone`);
+    if (img.focal !== undefined && !isFocal(img.focal))
+      out.push(`${where}.focal: x and y between 0 and 1`);
   };
 
   const seo = (where: string, s: SiteSeo | undefined) => {
@@ -644,14 +811,57 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
         text(`${where}.eyebrow`, s.eyebrow, SITE_V2_LIMITS.eyebrow, false);
         text(`${where}.title`, s.title, SITE_LIMITS.title, true);
         text(`${where}.subtitle`, s.subtitle, SITE_LIMITS.title * 2, false);
-        oneOf(`${where}.background`, s.background, ["brand", "pattern", "plain"]);
+        oneOf(`${where}.background`, s.background, ["brand", "pattern", "plain", "photo"]);
         oneOf(`${where}.layout`, s.layout, ["start", "center", "split"]);
         link(`${where}.cta`, s.cta, false);
         link(`${where}.secondary`, s.secondary, false);
+        image(`${where}.image`, s.image, s.background === "photo");
         return;
       case "text":
         text(`${where}.title`, s.title, SITE_LIMITS.title, false);
         text(`${where}.body`, s.body, SITE_LIMITS.body, true);
+        image(`${where}.image`, s.image, false);
+        oneOf(`${where}.imageSide`, s.imageSide, ["start", "end"]);
+        return;
+      case "gallery": {
+        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        text(`${where}.intro`, s.intro, SITE_LIMITS.title * 2, false);
+        const keys = new Set<string>();
+        for (const [k, it] of list(
+          `${where}.items`,
+          s.items,
+          SITE_V2_LIMITS.galleryItems,
+          true,
+        ).entries()) {
+          image(`${where}.items[${k}]`, it, true);
+          if (it && typeof it === "object" && typeof it.key === "string") {
+            if (keys.has(it.key)) out.push(`${where}.items[${k}]: shown twice`);
+            keys.add(it.key);
+          }
+        }
+        return;
+      }
+      case "quotes":
+        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        for (const [k, it] of list(
+          `${where}.items`,
+          s.items,
+          SITE_V2_LIMITS.quoteItems,
+          true,
+        ).entries()) {
+          const at = `${where}.items[${k}]`;
+          if (!it || typeof it !== "object") {
+            out.push(`${at}: not a review`);
+            continue;
+          }
+          text(`${at}.quote`, it.quote, SITE_V2_LIMITS.quote, true);
+          text(`${at}.role`, it.role, SITE_V2_LIMITS.quoteRole, true);
+          // Never public without the guardian's permission, recorded by a member (who + when).
+          if (it.permission === undefined || it.permission === null) {
+            if (full) out.push(`${at}.permission: confirm you have permission to show it`);
+          } else if (!isQuotePermission(it.permission))
+            out.push(`${at}.permission: not a recorded permission`);
+        }
         return;
       case "features":
         text(`${where}.title`, s.title, SITE_LIMITS.title, false);
@@ -764,6 +974,11 @@ export function siteV2Problems(doc: SiteDocumentV2, opts: { complete: boolean })
         text(`${where}.title`, s.title, SITE_LIMITS.title, false);
         choices(where, "branches", s.items);
         return;
+      case "coaches":
+        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        text(`${where}.intro`, s.intro, SITE_LIMITS.title * 2, false);
+        choices(where, "coaches", s.items);
+        return;
       default:
         out.push(`${where}: unknown section ${String((s as { kind?: unknown }).kind)}`);
     }
@@ -807,21 +1022,53 @@ export const sitePublishProblems = (doc: SiteDocumentV2): string[] =>
 
 // --- public projection -------------------------------------------------------------------------
 
-/** A live section as the public sees it: the academy's choice of records removed. */
+/** A hero as the public sees it: the picture only for a "photo" background, and only once public. */
+export interface PublicHeroSection extends HeroFields {
+  image?: PublicSiteImage | null;
+}
+
+export interface PublicTextSection extends TextFields {
+  image?: PublicSiteImage | null;
+}
+
+/** The pictures that may be public now, in the academy's order. */
+export interface PublicGallerySection extends SectionBase {
+  kind: "gallery";
+  title?: SiteText;
+  intro?: SiteText;
+  items: PublicSiteImage[];
+}
+
+/** A review as the public sees it: words and a role; who recorded the permission stays behind. */
+export interface PublicQuoteItem {
+  quote: SiteText;
+  role: SiteText;
+}
+
+export interface PublicQuotesSection extends SectionBase {
+  kind: "quotes";
+  title?: SiteText;
+  items: PublicQuoteItem[];
+}
+
+/** A section as the public sees it: choices of records, people tags and permissions removed. */
 export type PublicSiteSection =
-  | SiteHeroSectionV2
-  | SiteTextSectionV2
+  | PublicHeroSection
+  | PublicTextSection
   | SiteFeaturesSectionV2
   | SiteNumbersSection
   | SiteFaqSection
   | SiteCtaSectionV2
   | SiteContactSectionV2
   | SiteEventsSectionV2
+  | PublicGallerySection
+  | PublicQuotesSection
   | PublicProgrammesSection
   | PublicScheduleSection
   | PublicTrialsSection
   | PublicFeesSection
-  | PublicBranchesSection;
+  | PublicBranchesSection
+  | PublicCoachesSection;
 
 export interface PublicSitePage {
   id: string;
@@ -848,8 +1095,21 @@ const COMMON = ["id", "kind", "spacing", "anchor"] as const;
 
 /** Per kind, the only keys that may leave the API (a whitelist: unknown stored keys never do). */
 const PUBLIC_KEYS: Record<SiteSectionKindV2, readonly string[]> = {
-  hero: [...COMMON, "eyebrow", "title", "subtitle", "background", "layout", "cta", "secondary"],
-  text: [...COMMON, "title", "body"],
+  hero: [
+    ...COMMON,
+    "eyebrow",
+    "title",
+    "subtitle",
+    "background",
+    "layout",
+    "cta",
+    "secondary",
+    "image",
+  ],
+  text: [...COMMON, "title", "body", "image", "imageSide"],
+  gallery: [...COMMON, "title", "intro", "items"],
+  quotes: [...COMMON, "title", "items"],
+  coaches: [...COMMON, "title", "intro"],
   features: [...COMMON, "title", "intro", "items", "tone"],
   numbers: [...COMMON, "items"],
   faq: [...COMMON, "title", "items"],
@@ -881,6 +1141,7 @@ const ITEM_KEYS: Partial<Record<SiteSectionKindV2, readonly string[]>> = {
   features: ["title", "body"],
   numbers: ["value", "label"],
   faq: ["question", "answer"],
+  quotes: ["quote", "role"],
   events: [
     "type",
     "title",
@@ -900,9 +1161,43 @@ const ITEM_KEYS: Partial<Record<SiteSectionKindV2, readonly string[]>> = {
 const cleanLink = (l: SiteLink | null | undefined): SiteLink | null =>
   l && typeof l === "object" ? only(l, LINK_KEYS) : null;
 
-function cleanSection(s: SiteSectionV2): PublicSiteSection {
+/**
+ * What the owning service knows of a stored picture (marketing's site images): its size when it
+ * may be public NOW (stored, scanned, and for a picture of athletes every tagged athlete's photo
+ * consent standing), else null. The projection asks for every picture it would show.
+ */
+export type SiteImageLookup = (image: SiteImage) => { width: number; height: number } | null;
+
+/** No lookup, no picture: nothing is public until the service vouches for it (fail closed). */
+const NO_IMAGES: SiteImageLookup = () => null;
+
+const positive = (n: unknown): n is number => Number.isInteger(n) && (n as number) > 0;
+
+/** A picture as it may leave the API, or null: never who is in it or who was tagged. */
+function publicImage(img: unknown, lookup: SiteImageLookup): PublicSiteImage | null {
+  if (!img || typeof img !== "object") return null;
+  const i = img as SiteImage;
+  if (!isDocumentImageKey(i.key)) return null;
+  if (!(SITE_IMAGE_PEOPLE as readonly unknown[]).includes(i.people)) return null;
+  // Untagged children are never public, whatever the lookup says.
+  if (i.people === "athletes" && !(Array.isArray(i.athletes) && i.athletes.length > 0)) return null;
+  const size = lookup(i);
+  if (!size || !positive(size.width) || !positive(size.height)) return null;
+  return {
+    key: i.key,
+    alt: i.alt && typeof i.alt === "object" ? i.alt : {},
+    width: size.width,
+    height: size.height,
+    ...(isFocal(i.focal) ? { focal: { x: i.focal.x, y: i.focal.y } } : {}),
+  };
+}
+
+function cleanSection(s: SiteSectionV2, images: SiteImageLookup): PublicSiteSection {
   const out = only(s, PUBLIC_KEYS[s.kind]) as unknown as Record<string, unknown>;
   for (const k of Object.keys(out)) if (LINK_FIELDS.has(k)) out[k] = cleanLink(out[k] as SiteLink);
+  if (s.kind === "quotes" && Array.isArray(out.items))
+    // A review without a recorded permission never leaves (the publish check refuses it too).
+    out.items = (out.items as SiteQuoteItem[]).filter((it) => isQuotePermission(it?.permission));
   const itemKeys = ITEM_KEYS[s.kind];
   if (itemKeys && Array.isArray(out.items))
     out.items = (out.items as object[]).map((it) => {
@@ -911,7 +1206,46 @@ function cleanSection(s: SiteSectionV2): PublicSiteSection {
         item.price = only(item.price as object, ["amountMinor", "currency"]);
       return item;
     });
+  if (s.kind === "gallery")
+    out.items = (Array.isArray(s.items) ? s.items : []).flatMap(
+      (it) => publicImage(it, images) ?? [],
+    );
+  if (s.kind === "hero") {
+    // The picture only for a photo background; a picture that isn't public: none (the site
+    // draws the brand illustration).
+    if (s.background === "photo") out.image = publicImage(s.image, images);
+    else delete out.image;
+  }
+  if (s.kind === "text") {
+    const img = publicImage(s.image, images);
+    if (img) out.image = img;
+    else delete out.image;
+  }
   return out as unknown as PublicSiteSection;
+}
+
+/**
+ * The pictures a document uses (pure): hero photos, text pictures and gallery items, in document
+ * order, once per key. `shown` keeps only what a visitor could see (visible pages and sections,
+ * a hero picture only with a photo background), for the service to look up before projecting;
+ * without it every stored picture counts (for the purge).
+ */
+export function siteImagesOf(doc: SiteDocumentV2, opts: { shown?: boolean } = {}): SiteImage[] {
+  const seen = new Map<string, SiteImage>();
+  const add = (img: SiteImage | null | undefined) => {
+    if (img && typeof img === "object" && isDocumentImageKey(img.key) && !seen.has(img.key))
+      seen.set(img.key, img);
+  };
+  for (const p of Array.isArray(doc?.pages) ? doc.pages : []) {
+    if (opts.shown && p.hidden) continue;
+    for (const s of Array.isArray(p.sections) ? p.sections : []) {
+      if (opts.shown && s.hidden) continue;
+      if (s.kind === "hero" && (!opts.shown || s.background === "photo")) add(s.image);
+      if (s.kind === "text") add(s.image);
+      if (s.kind === "gallery" && Array.isArray(s.items)) s.items.forEach(add);
+    }
+  }
+  return [...seen.values()];
 }
 
 function only<T extends object>(o: T, keys: readonly string[]): T {
@@ -926,9 +1260,13 @@ function only<T extends object>(o: T, keys: readonly string[]): T {
  * dropped, and only whitelisted keys kept, so every choice of an internal record (`items` of the
  * live sections, refs and labels) and anything unknown in the stored JSON stays behind.
  * The live content of those sections comes from `GET /sites/data`. Unknown section kinds are
- * dropped (never guessed).
+ * dropped (never guessed). Pictures: only those `images` vouches for (size known, may be public
+ * now); without a lookup none leaves. Reviews: only those with a recorded permission, without it.
  */
-export function publicSiteView(doc: SiteDocumentV2): PublicSiteDocument {
+export function publicSiteView(
+  doc: SiteDocumentV2,
+  images: SiteImageLookup = NO_IMAGES,
+): PublicSiteDocument {
   const a = doc.announcement;
   return {
     schema: 2,
@@ -952,7 +1290,7 @@ export function publicSiteView(doc: SiteDocumentV2): PublicSiteDocument {
         // reaches the public view (review L4).
         ...(p.seo ? { seo: only(p.seo, ["title", "description", "ogImage", "noIndex"]) } : {}),
         sections: p.sections.flatMap((s) =>
-          !s.hidden && PUBLIC_KEYS[s.kind] ? [cleanSection(s)] : [],
+          !s.hidden && Object.hasOwn(PUBLIC_KEYS, s.kind) ? [cleanSection(s, images)] : [],
         ),
       })),
     seo: only(doc.seo ?? {}, ["title", "description", "ogImage", "noIndex"]),
@@ -1078,6 +1416,7 @@ export const noSiteChanges = (c: SiteChanges): boolean =>
  */
 export function safePublicSiteView(
   doc: SiteDocumentV2,
+  images: SiteImageLookup = NO_IMAGES,
 ): { view: PublicSiteDocument; dropped: string[] } | null {
   const problems = siteSafetyProblems(doc);
   if (problems.some((p) => /^(schema|language|document|locales|design|pages:)/.test(p)))
@@ -1121,5 +1460,5 @@ export function safePublicSiteView(
     ...(failed("header.button") ? ["header.button"] : []),
     ...(failed("seo") ? ["seo"] : []),
   ];
-  return { view: publicSiteView(clean), dropped };
+  return { view: publicSiteView(clean, images), dropped };
 }

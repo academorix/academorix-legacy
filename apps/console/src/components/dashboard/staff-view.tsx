@@ -24,11 +24,12 @@ import { useConsoleList, type StaffRecord } from "./refine";
 import { COACH_TITLES } from "./labels";
 import type { ModuleId } from "./nav";
 import { SportTag } from "./programme";
-import { ResourceKpis } from "@/components/platform";
+import { AttentionChip, ResourceKpis } from "@/components/platform";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useT } from "@/lib/i18n";
+import { photoNeeded } from "@/lib/staff-photo";
 import { useStaffLabels } from "./staff/staff-labels";
-import { RoleAvatar } from "./role-avatar";
+import { StaffAvatar } from "./staff-avatar";
 
 type Translate = ReturnType<typeof useT>;
 type Labels = ReturnType<typeof useStaffLabels>;
@@ -43,15 +44,20 @@ const columns = (t: Translate, l: Labels): readonly ResourceColumn<AdminStaffRow
     value: (r) => r.staff.displayName,
     cell: (r) => (
       <span className="flex items-center gap-3">
-        <RoleAvatar
+        <StaffAvatar
           avatar={r.avatar}
           name={r.staff.displayName}
           role="coach"
           seed={r.staff.userId}
+          userId={r.staff.userId}
         />
         <span className="min-w-0">
-          <span className="block font-semibold">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
             <bdi dir="auto">{r.staff.displayName}</bdi>
+            {/* ui.md "Staff official photos": a chip beside the avatar, never a badge on it. */}
+            {photoNeeded(r.officialPhoto) ? (
+              <AttentionChip label={t("staffPhoto.needed")} status="warning" />
+            ) : null}
           </span>
           <span className="type-small block text-muted">{l.title(r.staff.title)}</span>
         </span>

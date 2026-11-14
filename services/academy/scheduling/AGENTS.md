@@ -34,6 +34,12 @@
   booking sheet's "Pay from" picker shows only when `parentOverride` is on, and `prefer` is
   honoured by commerce only then. The funding facts carry the session's `endsAt`, so commerce's
   unresolved-reservation sweep can wait 24 h after the end (E.28).
+- Billing day 1 (owner decisions 2026-11-14): `cancelSessionBooking` carries the read-only tag
+  `family-release` (D5): a family's own cancel works while the academy is read-only, a manager's
+  is refused in the handler. A cancel's `session-booking-changed` carries `billingPaused` at the
+  cancel. `bookSession` answers `paymentDue` (invoice, amount, `payBy`) when commerce holds an
+  online pay-as-you-go booking until it is paid (D4); an unpaid one is cancelled by commerce
+  through `cancelBookingsInternal` when its hold ends. The quote passes `paygAvailable` / `paygMode`.
 
 ## PII
 

@@ -7,14 +7,38 @@
   directly from a handler.
 - Refund / expense / payroll approvals are four-eyes; the domain's `*Blocker` functions decide.
 - A paused academy (read-only, unpaid past the threshold, suspended: `billing-pause.ts`
-  `mayIssueNewInvoices`) issues no NEW invoice. Registers stay open then (child safety), so the
-  attendance consumers (`entitlements/consumption.ts`) still consume units exactly as usual, but an
-  extra that would be invoiced at once waits in `pending_review` (Finance > Exceptions) and a
-  pay-as-you-go session stays `consumed` / `forfeited` with no `payg:<booking>` order. Nothing
-  catches those PAYG sessions up yet (follow-up: a sweep over such fundings once billing resumes).
-  Money going BACK is not paused (owner decision 2026-11-14): an excused mark or a correction may
-  still void an unpaid pay-as-you-go invoice, credit a paid one and grant a make-up — they favour
-  the family and record what happened. Only new charges wait.
+  `mayIssueNewInvoices`, rule in `lib/billing-pause.ts`) issues no NEW invoice. Billing follows the
+  pause state AT THE ACT: attendance and scheduling put `billingPaused` on `attendance-recorded` /
+  `-corrected` / `session-booking-changed` (`billingAtAct`); without it the state is read when the
+  message is handled. Registers stay open then (child safety), so the attendance consumers
+  (`entitlements/consumption.ts`) still consume units exactly as usual, but an extra that would be
+  invoiced at once waits in `pending_review` flagged `academy_paused`, and a pay-as-you-go session
+  owed then (used, or forfeited by a late cancel / no-show) becomes ONE `payg_held` exception per
+  booking (`entitlements/held.ts`, owner decision D6). Staff Invoice it (only while billing is not
+  paused) or Waive it with a reason (audited); a waived booking is never charged; a correction that
+  releases the session closes it as `withdrawn`. Money going BACK is not paused (owner decision
+  2026-11-14): an excused mark or a correction may still void an unpaid pay-as-you-go invoice,
+  credit a paid one and grant a make-up. A family may cancel its own booking while read-only (D5,
+  tag `family-release`); the locked policy still decides release or forfeit, only new charges wait.
+- One LIVE charge per fact (billing day 1, R1): a PAYG charge is keyed `payg:<booking>`, an extra
+  `extra:<athlete>:<event>`; a correction that gives it back voids it (unpaid) or credits it to the
+  wallet (paid), and a correction back raises a NEW order `<key>:r<n>` (`external-orders.ts`
+  `liveChargeOrder` / `nextChargeRef`). Never look an order up by the bare key alone.
+  `voidExternalOrder` never cancels an order with a payment on it; a part-paid PAYG release refunds
+  what was paid to the wallet, credits the unpaid rest (`creditInvoiceBalance`) and cancels the
+  order (`payg.ts`; a ZATCA invoice's balance is left for staff).
+- Online-at-booking PAYG (D4) is paid before it is confirmed: the funding stays `held` while the
+  family pays the invoice (`confirmFunding` answers `paymentDue`), `settleDependents` confirms it in
+  the payment's transaction (`payg-confirm.ts`), a failed payment ends the hold
+  (`payment-attempts.ts` → `endHoldOnFailedPayment`) and the hold sweeper releases units, voids or
+  credits the invoice and has scheduling cancel the booking. A waitlist offer's hold raises no
+  invoice; the family's acceptance does (refused while paused). The quote's `paygAvailable` is
+  true only when the policy, a rate, a family payer and (online) billing allow it.
+- A pack whose money goes back (any processed refund, a lost or accepted dispute) takes back its
+  unused credits (`pack-reversal.ts`, `pack-return:<grant>:<owed>` adjust txn + deferred revenue
+  released) and flags the used or booked ones as `pack_reversed` (never below zero).
+- A parent's answer to an extra (`extraId`) after its session started is refused and the extra goes
+  to staff review (D7, `parentApprovalBlocker`; `extra_sessions.session_starts_at`).
 - Academorix Pay is DIRECT charges (ADR 0006): every Stripe object of a family payment is created
   ON the academy's connected account (`Stripe-Account`), taken from its `connect_accounts` row —
   never from request input. A Connect event (`event.account`) only touches the academy owning that
@@ -60,7 +84,7 @@
 | Dispute evidence files (receipts, emails, registers) | platform/files `dispute_evidence`; Stripe Files on submit | internal / may contain PII | PDF / JPEG / PNG, ≤ 4.5 MB together, one per Stripe field; bytes read via `fileContent` and uploaded to the charge's account only on submit; `disputes.manage` staff may download |
 | Invoice payer note, void reason                  | `invoices.notes`, `invoices.void_reason`      | internal / may contain PII | staff-entered free text                                      |
 | Booking funding session facts (kind, programme path, coach / venue ids, start), locked PAYG price + promotion | `booking_fundings` | internal | ids and amounts only (spec 058 E.35 / E.41); reports aggregate them for `entitlements.view`; the per-session CSV carries no names |
-| Session-units exceptions (spec 058 E.28 / E.31) | `entitlement_exceptions` | internal | ids, attendance status codes, occurrence counts; the staff resolution reason is audit-mirrored and never reaches the family; the notices (`entitlement-notice`) carry ids, counts and amounts only — never a child's name |
+| Session-units exceptions (spec 058 E.28 / E.31; billing day 1 `payg_held`, `pack_reversed`) | `entitlement_exceptions` | internal | ids, attendance status codes, occurrence counts, a held session's locked price, a reversed lot's id / invoice id / credit count; the staff resolution reason is audit-mirrored and never reaches the family; the notices (`entitlement-notice`) carry ids, counts and amounts only — never a child's name |
 | Extra sessions + parent authorizations (spec 058 E.16) | `extra_sessions`, `extra_authorizations` | internal | ids, amounts, status / flag codes and the consent text version; the staff decision reason is audit-mirrored and never reaches the family; an authorization is only ever recorded before the attendance |
 | Deferred revenue lots + postings (spec 058 E.17) | `deferred_revenue_lots`, `deferred_revenue_postings` | internal | ids and integer minor units; append-only |
 | Family invoice links (invoice ↔ membership ↔ athlete) | `invoice_memberships` | internal | ids only (spec 058 E.34) |

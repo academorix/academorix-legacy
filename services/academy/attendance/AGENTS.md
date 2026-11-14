@@ -25,6 +25,9 @@
   v1 with `supersedesEventId` — `correctMark` (`attendance.correct`, reason mandatory, audited;
   the reason never leaves this service) or a coach's edit of a submitted, unconfirmed register.
   No outbox yet: publish happens after commit.
+  Both carry (additive, billing day 1) `billingPaused` — the academy's billing pause when the mark
+  was published (`lib/billing-pause.ts`, read once per publish), so commerce bills by the state at
+  the mark — and `sessionStartsAt` (a parent may approve an extra only before it, D7).
 - Spec 058 E.31: the mobile offline queue sends `recordedAt` (the tap time) with each mark. When
   another device recorded a different mark after that tap, or the register was confirmed before
   the mark arrived, `markAthlete` keeps the register as it is (so units move once, AC-09), answers

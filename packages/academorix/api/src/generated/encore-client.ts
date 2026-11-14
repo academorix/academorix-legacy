@@ -35451,8 +35451,11 @@ export namespace notifications {
      * * academy plan's `managedMessagesPerMonth` per channel (row 20.40; `null` = unlimited).
      * *
      * * The owner's never-metered list (`isBillingExemptNotice` in the domain: every safeguarding kind,
-     * * the incident reports and the family's attendance / check-in notices) is never counted toward
-     * * `managedUsed` and never blocked: those texts go out even when the academy is over its limit.
+     * * the incident reports, the family's attendance / check-in notices and the three account security
+     * * notices) is never counted toward `managedUsed` and never blocked: those texts go out even when
+     * * the academy is over its limit. "Never blocked" and "never metered" are one rule on purpose: a
+     * * notice that is sent over the limit but still counted would push the academy's ordinary texts
+     * * out instead.
      * * Their SMS / WhatsApp words are always Academorix's fixed wording (`fixedTextWording`), so no
      * * academy copy can ride on them free of the allowance. WhatsApp never carries the child-safety
      * * kinds today (`TEXT_POLICY`), so for them its check is a backstop; the opted-in attendance /
@@ -35468,8 +35471,9 @@ export namespace notifications {
         used: number
 
         /**
-         * Managed sends this month on the never-metered list (safety, check-in): sent and billed by the
-         * provider, but not counted toward the allowance. `used + notCounted` matches the provider bill.
+         * Managed sends this month on the never-metered list (safety, check-in, account security): sent
+         * and billed by the provider, but not counted toward the allowance. `used + notCounted` matches
+         * the provider bill.
          */
         notCounted: number
 

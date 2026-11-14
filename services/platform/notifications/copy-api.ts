@@ -89,12 +89,13 @@ export function checkSave(req: Omit<SaveTemplateCopyRequest, "idempotencyKey">):
       "notifications_email_for_this_notice_is_fixed",
       "The email for this notice is fixed: it never carries message text or incident detail. You can still change its push wording.",
     );
-  // Safety and check-in texts are never metered (quota.ts), so their SMS / WhatsApp words are
-  // Academorix's own: academy copy riding on them would go out free of the allowance.
+  // Safety, check-in and account security texts are never metered (quota.ts), so their SMS /
+  // WhatsApp words are Academorix's own: academy copy riding on them would go out free of the
+  // allowance.
   if (fixedTextWording(req.key, req.channel))
     throw coded.invalidArgument(
       "notifications_safety_text_wording_is_fixed",
-      "Safety messages by text use fixed wording, so this notice's SMS and WhatsApp text can't be changed. You can still change its email and push wording.",
+      "Safety and account security messages by text use fixed wording, so this notice's SMS and WhatsApp text can't be changed. You can still change its email and push wording.",
     );
   if (req.status !== "draft" && req.status !== "published")
     throw coded.invalidArgument(

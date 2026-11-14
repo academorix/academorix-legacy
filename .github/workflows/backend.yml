@@ -19,10 +19,12 @@
 #                               refused), GitHub Environment `dev`, then queue the demo-world seed
 #   push to main           → the FULL suite + ci.yml "verify" → deploy STAGING (by SHA): the Encore
 #                          environment `staging`, as before, until the owner sets the repository
-#                          variable STAGING_ENCORE_ENV=staging-aws (review-loop.md §4.7). The suite is
-#                          skipped only when this exact tree already passed the full suite in the
-#                          merged pull request's own run (see `changes`: same tree, the tested base
-#                          contained in the head, the run's proof artifact, all 24 shards green)
+#                          variable STAGING_ENCORE_ENV=staging-aws (review-loop.md §4.7). Always the
+#                          full suite, unless the owner has set the repository variable
+#                          ENCORE_REUSE_PROOF=true (OFF by default): then the suite is skipped when
+#                          this exact tree already passed it in the merged pull request's own run
+#                          (see `changes`: same tree, the tested base contained in the head, the
+#                          run's proof artifact, all 24 shards green)
 #   manual run   → full suite → deploy staging / dev (or deploy only: skip-tests input, for a redeploy
 #                                                  of a commit that already passed)
 #   rollback     → deploy only `sha`         (tools/scripts/rollback-backend.sh: a commit on main that
@@ -155,6 +157,9 @@ jobs:
           if git rev-parse -q --verify HEAD^2 >/dev/null; then
             { echo "merge=$(git rev-parse HEAD)"; echo "base=$(git rev-parse HEAD^1)"; echo "head=$(git rev-parse HEAD^2)"; } >> "$GITHUB_OUTPUT"
           fi
+      # OFF unless the repository variable ENCORE_REUSE_PROOF is exactly `true` (the owner turns it on,
+      # docs/runbooks/ci.md §4): without it this step is skipped, no proof is ever set, and every push
+      # to main runs the full 24 shards.
       # Push to main: was this exact tree already tested in full? GitHub returns no pull_requests for
       # a merged pull request's runs, so each pull request run records what it tested in an artifact
       # (`encore-proof`, written by "encore tests" only when it is green). Skipped only when all hold:
@@ -168,7 +173,7 @@ jobs:
       # Anything else runs the full suite again.
       - name: Already tested? (push to main)
         id: reuse
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENCORE_REUSE_PROOF == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           BEFORE: ${{ github.event.before }}
@@ -247,6 +252,7 @@ jobs:
               else plan
               fi ;;
             push)
+              # PROOF is only ever set by the step above, which needs ENCORE_REUSE_PROOF=true.
               if [ -n "$PROOF" ]; then skip reused "this tree already passed the full suite ($PROOF)"
               else plan --full "push to $GITHUB_REF_NAME"
               fi ;;

@@ -19,7 +19,7 @@ directly, and nobody force-pushes it. Nothing in CI below relies on the ruleset 
 | Pull request into `main` | the **full** suite, 24 shards (nothing only when every changed file is a note, `*.md`) | everything |
 | Push to `integrate/**` | the **full** suite, every commit, never cancelled | everything |
 | Push to `integrate/launch` | as above, then the **dev** deploy once both checks are green | everything |
-| Push to `main` | the **full** suite before the staging deploy, unless this exact tree already passed it (§4) | everything |
+| Push to `main` | the **full** suite before the staging deploy. Only with `ENCORE_REUSE_PROOF=true` (off by default, §4): skipped when this exact tree already passed it | everything |
 | Manual run | full suite, or none for a deploy-only run (`skip-tests` / `sha`), then the chosen deploy (staging, dev, prod) | everything |
 
 A pull request into `integrate/**` gets a fast, focused answer; everything that lands is still tested in full on the
@@ -46,7 +46,9 @@ quoted string that matches nothing; any path outside plain printable ASCII (or w
 runs the full suite. The same module chooses the local pre-push hook's nearest tests (`planEncoreTests`).
 
 **Full suite** when any of these changed (shared foundations every test stands on): `services/lib/**`,
-`services/scripts/**` (test runner, shard packing, weights), a file at the root of `services/` (`encore.app`,
+`services/scripts/**` (test runner, shard packing, weights), `services/platform/identity/auth.ts` (the one
+authHandler / Gateway: every authenticated endpoint runs behind it, and no import or client call leads to it),
+a file at the root of `services/` (`encore.app`,
 `package.json`, `tsconfig.json`, `vite.config.ts` …; not `endpoints.json` or `figentra.yaml`), a workspace
 package the backend depends on directly or through another package (today: `api`, `brand`, `domain`, `emails`,
 `footbar`, `audit`, `backend-kit`, `collaboration`, `db`, `forms`, `iam`, `identity`, `pdf`, `settings`, `theming`,
@@ -58,13 +60,13 @@ scripts themselves.
 
 1. every changed test file, and every test file of a changed service (nearest `encore.service.ts`);
 2. **tests that read the code base** (`ALWAYS` in the module: the audit, config and iam catalog-coverage tests,
-   AI sensitive endpoints, commerce financial tags, tenancy domain-connect and review-run scans, support ops jobs,
-   config sentinel, consent text, help corpus, the lib secret / error-code / provider-mode scans) run on any
-   backend change;
+   AI sensitive endpoints, commerce financial tags, tenancy domain-connect, review-run and erasure-services
+   scans, support ops jobs, config sentinel, consent and video-consent text, help corpus, the lib secret /
+   error-code / provider-mode / env-config scans) run on any backend change;
 3. **data read at run time outside `services/`** (`READS`): a change under `packages/figentra/i18n/locales/`,
-   `docs/domain-connect/`, `tests/e2e/preview/support/`, `apps/` or `packages/` runs the tests that read it,
-   even with no backend change. A guard test fails when a test starts reading the file system beyond its folder
-   without being listed;
+   `docs/domain-connect/`, `tests/e2e/preview/support/`, `apps/web/lib/marketing/` (the public help corpus),
+   `apps/` or `packages/` runs the tests that read it, even with no backend change. A guard test fails when a
+   test starts reading the file system beyond its folder without being listed;
 4. **imports**, at any depth: a file importing (static, re-export, side-effect or dynamic) an affected file is
    affected, including relative imports from `services/` into the rest of the repository;
 5. **service calls**, up to two deep (`MAX_CALL_HOPS`): an affected file affects the endpoints it declares
@@ -118,8 +120,20 @@ the illustration check always run in full. Pushes verify everything.
 
 ## 4. Push to main: one full run gating the deploy
 
-The deploy job needs **encore tests** green on the pushed commit. The `changes` job skips the suite (mode
-`reused`) only when it can prove this exact tree already passed it. GitHub lists no `pull_requests` on a merged
+The deploy job needs **encore tests** green on the pushed commit. **By default every push to `main` runs the full
+24 shards.**
+
+**The reuse mode is off.** It is behind the repository variable **`ENCORE_REUSE_PROOF`**: only the exact value
+`true` turns it on; unset, empty or anything else keeps the full suite on every push to `main`. The owner turns it
+on (Settings → Secrets and variables → Actions → Variables → New repository variable → Name `ENCORE_REUSE_PROOF`,
+Value `true`) and off again by deleting the variable or setting it to `false`; it applies from the next push. Turn
+it on only after a few green pull request runs into `main` each show an `encore-proof` artifact on their run page:
+the proof below has never run on GitHub (as of 2026-11-14). With the
+variable off, the "Already tested?" step is skipped and nothing can set mode `reused`. Pull request runs upload
+the `encore-proof` artifact either way, so the mode has proofs to read from the day it is turned on.
+
+With the variable on, the `changes` job skips the suite (mode `reused`) only when it can prove this exact tree
+already passed it. GitHub lists no `pull_requests` on a merged
 pull request's runs, so each pull request run records what it tested: when **encore tests** is green it uploads an
 artifact `encore-proof` (30 days) with `base_ref`, `base_sha` (the tested merge commit's first parent), `head_sha`
 (its second parent), `merge_sha`, `mode` and `shards`. The proof:
@@ -137,7 +151,27 @@ Tree equality also means the workflow that wrote the artifact is the one on `mai
 request that was behind `main`, a fork's pull request, an expired artifact) runs the full suite as before. The
 proof and its run id are in the job log and summary.
 
-## 5. Turbo remote cache (infra pending)
+## 5. Turbo remote cache (off; infra pending)
+
+**It is off, and stays off until the owner turns it on.** `ci.yml` uses the remote cache only when the repository
+variable **`TURBO_REMOTE_CACHE`** is exactly `true` **and** the secrets `TURBO_API` and `TURBO_TEAM` exist. Any of
+the three missing means the local cache only, so secrets arriving through the Infisical sync do not switch it on
+by themselves. Nothing else in the repository configures a remote cache for `verify` (`turbo.json` has no
+`remoteCache` block).
+
+**Two preconditions before setting `TURBO_REMOTE_CACHE=true`:**
+
+1. **The remote cache signature is on.** `remoteCache.signature: true` in `turbo.json`, and
+   `TURBO_REMOTE_CACHE_SIGNATURE_KEY` set as a repository secret (value set by a human) and passed to the
+   `verify` job. Turbo then signs every artifact it uploads (HMAC) and refuses one whose signature does not
+   match, so an object changed in the bucket, or uploaded by anything without the key, is a cache miss, not a
+   replayed result. Neither is in place today: it is a small change to `turbo.json` and `ci.yml`, made in the
+   same pull request that proves the server.
+2. **The gates of `main` do not read the remote cache.** A pull request into `main` and a push to `main` must
+   build and test the tree themselves. `ci.yml` already does this: a pull request into `main` uses the local
+   cache only, and a push to `main` writes to the remote cache but never reads it (`local:rw,remote:w`; local
+   only when it gets no write token). Check it in the first runs after enabling: the step "Turbo remote cache
+   (when configured)" prints the mode, and it must never print `remote:r` or `remote:rw` on those two events.
 
 A cache hit replays a task's result, so whoever can write the cache can make `verify` skip work. The rule: **no
 write credential ever reaches a pull request**, including pull requests from branches of this repository, whose
@@ -145,10 +179,12 @@ code can read every repository secret.
 
 | Run | Credential | Turbo |
 | --- | --- | --- |
-| Pull request | `TURBO_READ_TOKEN` (repository secret); the server must refuse every write with it | `TURBO_CACHE=local:rw,remote:r` |
-| Push to `main` / `integrate/launch` | a short-lived write token, traded for the job's GitHub OIDC token | `local:rw,remote:rw` |
+| `TURBO_REMOTE_CACHE` not `true`, or `TURBO_API` / `TURBO_TEAM` unset | none | local cache only (today) |
+| Pull request into `integrate/**` | `TURBO_READ_TOKEN` (repository secret); the server must refuse every write with it | `TURBO_CACHE=local:rw,remote:r` |
+| Pull request into `main` | none | local cache only (a gate never reads the remote cache) |
+| Push to `integrate/launch` | a short-lived write token, traded for the job's GitHub OIDC token | `local:rw,remote:rw` |
+| Push to `main` | the same write token | `local:rw,remote:w` (writes, never reads); no token: local cache only |
 | Push to another `integrate/*` branch | `TURBO_READ_TOKEN` (the exchange is refused) | `local:rw,remote:r` |
-| Anything unset | none | local cache only (a no-op until the infra exists) |
 
 The write exchange: the job (permission `id-token: write`) requests an OIDC token with audience `turbo-cache` and
 sends it as `Authorization: Bearer <jwt>` to `POST $TURBO_API/ci/token`, which answers `{"token": "<write token>"}`.
@@ -172,7 +208,8 @@ Stack for the CDK app on `feat/infra-platform` (account and region per the data-
 | Auth in front of it | it has one kind of token, so put an authorizer in front (API Gateway Lambda authorizer, or a small proxy): `GET` / `HEAD` artifact routes accept the read token or a write token; `PUT` / `POST` artifact routes accept a write token only; `POST /ci/token` does the OIDC exchange above |
 | IAM | the server's role: `s3:GetObject`, `s3:PutObject` on `arn:aws:s3:::<bucket>/*` and `s3:ListBucket` on the bucket; the authorizer needs none |
 | Secrets | Infisical `/ci`: `TURBO_API` (the server URL), `TURBO_TEAM` (e.g. `team_academorix`), `TURBO_READ_TOKEN`; synced to the repository's Actions secrets. The write-token signing key stays server-side only |
-| Optional | `TURBO_REMOTE_CACHE_SIGNATURE_KEY` with `remoteCache.signature: true` in `turbo.json` (HMAC-signed artifacts; detects tampering in the bucket) |
+| Required before enabling (precondition 1) | `TURBO_REMOTE_CACHE_SIGNATURE_KEY` with `remoteCache.signature: true` in `turbo.json` (HMAC-signed artifacts; detects tampering in the bucket) |
+| Switch | repository variable `TURBO_REMOTE_CACHE` = `true`, set by the owner last, after both preconditions |
 
 Fork pull requests get no secrets and no remote cache.
 

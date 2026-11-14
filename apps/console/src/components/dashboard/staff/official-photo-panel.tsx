@@ -35,10 +35,12 @@ export function useCheckingPoll(
   active: boolean,
   refetch: () => unknown,
   everyMs: number,
-  resetKey: unknown,
+  resetKey: string | number,
 ) {
+  // One run per send: a new key (or turning on again) restarts the interval and its count.
+  const run = active ? resetKey : null;
   useEffect(() => {
-    if (!active) return;
+    if (run === null) return;
     let done = 0;
     const id = window.setInterval(() => {
       if (!pollAgain(done)) return window.clearInterval(id);
@@ -46,7 +48,7 @@ export function useCheckingPoll(
       void refetch();
     }, everyMs);
     return () => window.clearInterval(id);
-  }, [active, refetch, everyMs, resetKey]);
+  }, [run, refetch, everyMs]);
 }
 
 /*

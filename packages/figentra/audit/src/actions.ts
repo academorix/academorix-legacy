@@ -1031,6 +1031,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // settings framework (spec 049): one key at one scope; values masked by sensitivity
   "setting.changed": a("Setting changed", "settings", "setting", "update"),
   "setting.reset": a("Setting reset to inherited", "settings", "setting", "update"),
+  // an operator's platform-scope or operator-only write (reason required; values masked)
+  "setting.platform_changed": a("Platform setting changed", "settings", "setting", "update"),
+  "setting.platform_reset": a("Platform setting reset", "settings", "setting", "update"),
   // self-serve sign-up: the founder creates the academy; its Academorix plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),

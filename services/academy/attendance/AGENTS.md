@@ -5,7 +5,9 @@
 - Check-in methods: manual (coach), qr, nfc, self (adult athlete).
 - Optimistic locking via version field; stale updates are `aborted`.
 - `GET /attendance/today` (safety-read): the caller's registers today (sessions starting today in
-  their own time zone whose register they may take), with state; the register read carries
+  their own time zone whose register they may take), with state; scheduling's read is narrowed to
+  the academy's local day and the caller's own grants (`startingToday`, `mine`), so a busy academy
+  never pushes the caller's sessions past its 300 limit; the register read carries
   `session` (name, time, venue, team) and `settings` (default status, close-after hours), so the
   coach's screens work where scheduling's event reads are closed (a suspended academy).
 - Read-only academy: taking and correcting a register is child safety (owner rule) and stays open

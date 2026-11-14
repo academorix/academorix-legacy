@@ -12178,9 +12178,11 @@ export namespace safety {
         /**
          * `GET /safety/athletes/:athleteId/name` — the display name a safety screen shows (concern,
          * incident) when it was opened for one child and not from a session: first name, last initial,
-         * team. Only for the child's coach on duty now (a session of theirs with the child, inside its
-         * duty window), the DSL rota, or the child's guardians; anyone else gets not_found. Safety read
-         * (it works while an academy is suspended, where people's profile does not).
+         * team. For the child's coaches (a coach of one of the child's teams, at any time: "Concerned"
+         * and an incident report are open to them whenever), the DSL rota, or the child's guardians;
+         * anyone else, another academy and an unknown id get the same not_found. The team is the
+         * caller's own team with the child where there is one, else the child's first team by name.
+         * Safety read (it works while an academy is suspended, where people's profile does not).
          */
         public async safetyAthleteName(athleteId: string): Promise<{
     athleteId: string
@@ -36107,6 +36109,9 @@ export namespace notifications {
 
         /**
          * `POST /notifications/mark` — read / unread / archive / unarchive (ids or "all"). Own rows only.
+         * Tagged `safety-always` so an emergency or safeguarding notice can be marked while the academy is
+         * read-only or suspended; then only the child-safety notices the suspended inbox shows are
+         * marked: "all" marks those, and a named id outside them gets the guard's own refusal.
          */
         public async markNotifications(params: {
     idempotencyKey: string

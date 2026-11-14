@@ -189,6 +189,13 @@ export async function teamsOf(em: Em, athleteId: string) {
   return em.find(AthleteTeamRow, { athleteId: athleteId as never });
 }
 
+/** The teams of these athletes (whose sessions a family's safety views show). */
+export async function teamIdsOfAthletes(em: Em, athleteIds: readonly string[]): Promise<string[]> {
+  if (!athleteIds.length) return [];
+  const rows = await em.find(AthleteTeamRow, { athleteId: { $in: [...athleteIds] as never[] } });
+  return [...new Set(rows.map((r) => r.teamId as string))];
+}
+
 /** The caller coaches one of the athlete's teams (own-teams: their grant covers the team node). */
 export async function coachesAthlete(em: Em, a: AuthData, athleteId: string): Promise<boolean> {
   for (const t of await teamsOf(em, athleteId))
@@ -308,8 +315,16 @@ export async function sessionOr404(eventId: string): Promise<Session> {
   }
 }
 
-export async function sessionsBetween(from: Date, to: Date): Promise<Session[]> {
-  const r = await scheduling.sessionsBetween({ from: from.toISOString(), to: to.toISOString() });
+export async function sessionsBetween(
+  from: Date,
+  to: Date,
+  narrow: { teamIds?: string[]; startingToday?: boolean } = {},
+): Promise<Session[]> {
+  const r = await scheduling.sessionsBetween({
+    from: from.toISOString(),
+    to: to.toISOString(),
+    ...narrow,
+  });
   return r.sessions;
 }
 

@@ -117,3 +117,97 @@ describe("a suspended academy's inbox shows the child-safety notices only (M1)",
     expect((await notifications.notifications({}, { authData: u })).items).toHaveLength(3);
   });
 });
+
+describe("a paused academy marks its child-safety notices read, nothing else", () => {
+  /** A guardian with an emergency alert and a message in the inbox. */
+  const inboxOfTwo = async () => {
+    const u = authAs({ tenantID: W.tenantId, grants: [grant("guardian", W.rootPath)] });
+    const at = new Date().toISOString();
+    await notifications.emitIntents(
+      {
+        intents: [
+          {
+            category: "safeguarding",
+            kind: "emergency_alert",
+            dedupeKey: `emergency_alert:${idem()}`,
+            recipientUserId: u.userID,
+            athleteId: null,
+            title: "Lightning",
+            body: "x",
+            createdAt: at,
+            data: { broadcastId: "emb_y", requiresAck: true },
+          },
+          {
+            category: "messages",
+            kind: "message",
+            dedupeKey: `message:${idem()}`,
+            recipientUserId: u.userID,
+            athleteId: null,
+            title: "Coach wrote",
+            body: "x",
+            createdAt: at,
+            data: { threadId: "thr_y" },
+          },
+        ],
+      },
+      { authData: u },
+    );
+    const items = (await notifications.notifications({}, { authData: u })).items;
+    const id = (category: string) => items.find((n) => n.category === category)!.id;
+    return { u, alert: id("safeguarding"), message: id("messages") };
+  };
+  const unread = async (u: AuthData) =>
+    (await notifications.notifications({ folder: "unread" }, { authData: u })).items
+      .map((n) => n.category)
+      .sort();
+
+  it("suspended: the alert is marked by id; a message is refused; 'all' marks safety only", async () => {
+    const { u, alert, message } = await inboxOfTwo();
+    const sus = { authData: { ...u, tenantStatus: "suspended" as const } };
+    const one = await notifications.markNotifications(
+      { idempotencyKey: idem(), ids: [alert], action: "read" },
+      sus,
+    );
+    expect(one.updated).toBe(1);
+    expect(await unread(u)).toEqual(["messages"]);
+    const e = await notifications
+      .markNotifications({ idempotencyKey: idem(), ids: [message], action: "read" }, sus)
+      .catch((x: unknown) => x);
+    expect(e).toMatchObject({ code: "failed_precondition" });
+    expect(fields(e)).toContainEqual({ field: "tenant_status", message: "academy_suspended" });
+    await notifications.markNotifications(
+      { idempotencyKey: idem(), ids: [alert], action: "unread" },
+      sus,
+    );
+    const all = await notifications.markNotifications(
+      { idempotencyKey: idem(), ids: "all", action: "read" },
+      sus,
+    );
+    expect(all.updated).toBe(1);
+    expect(await unread(u)).toEqual(["messages"]);
+  });
+
+  it("read-only: the same; a message keeps today's read-only refusal", async () => {
+    const { u, alert, message } = await inboxOfTwo();
+    expect(
+      (
+        await notifications.markNotifications(
+          { idempotencyKey: idem(), ids: "all", action: "read" },
+          ro(u),
+        )
+      ).updated,
+    ).toBe(1);
+    expect(await unread(u)).toEqual(["messages"]);
+    const e = await notifications
+      .markNotifications(
+        { idempotencyKey: idem(), ids: [alert, message], action: "archive" },
+        ro(u),
+      )
+      .catch((x: unknown) => x);
+    expect(e).toMatchObject({ code: "failed_precondition", message: READ_ONLY_REASON });
+    // Nothing was archived by the refused call.
+    expect(
+      (await notifications.notifications({ folder: "archived" }, { authData: u })).items,
+    ).toEqual([]);
+  });
+});

@@ -6,6 +6,9 @@
 - Calendar feeds carry revocable tokens (hash + last 4 stored; token shown once at creation).
 - Publish `session-changed` after every write; attendance and notifications subscribe.
 - Season calendar, breaks and the branch's time zone live here.
+- `sessionsBetween` (internal) is earliest first, at most 300. A caller that needs one day narrows
+  it: `startingToday` (the academy's local day), `teamIds`, `mine` (the caller's own grants, from
+  AuthData). Attendance's registers today and safety's family views do.
 - Session coaches (`createSessions`, `moveSession` with `coachStaffIds`): a coach who isn't one of
   the team's coaches (and wasn't already on the session) passes safety's vetting gate
   (`lib/staff-clearance.ts`, row 2.56) — refused `failed_precondition`, audited as

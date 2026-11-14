@@ -33,16 +33,21 @@
     made the alert live (once; the stored `cancel_sessions` decides); the rest is the
     `emergency-handoff` job (topic, keyed per broadcast, retried until done, resumes from
     `handed_off`).
-- Emergency broadcast states (migration 8): The "cancel sessions" step is claimed once
-  (`cancel_claimed_at`, `emergency-cancel.ts`) by whichever path first sees a confirmed delivery
-  (`sent_recorded_at`): the request, Send again, Close, or the job (acting with the sender's own
-  grants, read from iam; if that fails the view says `cancelPending` and the console offers
-  "Cancel the sessions", which runs it on Send again). While read-only or suspended nothing is
-  cancelled (`academy_read_only` / `academy_suspended`). Discard asks notifications whenever an
+- Emergency broadcast states (migration 8): The "cancel sessions" step runs after a confirmed
+  delivery (`sent_recorded_at`) from whichever path sees it first: the request, Send again, Close,
+  or the job (only when the step is due, then acting with the sender's own grants and iam's active
+  paths; if those can't be read the step stays pending and the console offers "Cancel the
+  sessions", which runs it on Send again). Its claim (`cancel_claimed_at`, `emergency-cancel.ts`)
+  is a 5-minute lease: a claim that never wrote `cancel_result` (a crash) is taken again after it,
+  and `cancelPending` is "asked, delivered, no result yet". A session whose state scheduling
+  can't give (anything but not_found) is listed `cancel_failed`, never skipped. While read-only
+  or suspended nothing is cancelled (`academy_read_only` / `academy_suspended`). Discard asks notifications whenever an
   attempt ever started and nobody is recorded as told; an unreadable answer refuses with
   `safety_alert_check_failed` (try again). `GET /safety/athletes/:athleteId/name` (safety-read):
   first name, last initial and team for a concern / incident screen opened for one child, only for
-  the child's on-duty coach, the DSL rota or a guardian. `notified_at` null = "Not sent" (nobody told: Send
+  the child's coaches (any time, as "Concerned" is), the DSL rota or a guardian; the team is the
+  caller's own with the child, else the first by name. Today's sessions for the family views
+  (`todaysSessions`) are read for the children's teams and the academy's local day only. `notified_at` null = "Not sent" (nobody told: Send
   again or Discard). `notified_at` set by the first confirmed chunk, or after a failed attempt
   when notifications holds any of the alert (`deliveredIntents`): live for coaches and families
   from then on. `handoff_completed_at` null with `notified_at` set = "Sending: n of N" (Send again

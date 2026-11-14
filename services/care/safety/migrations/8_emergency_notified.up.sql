@@ -11,16 +11,18 @@
 --                         ends); Discard is refused while it is above 0.
 --   handoff_started_at    when the latest attempt started (a marker older than 2 minutes is stale:
 --                         a crashed attempt; Discard checks notifications before trusting it).
---   sent_recorded_at      a confirmed delivery recorded `emergency.sent` and ran the cancel step
---                         (once). An alert assumed live after an unreadable check has notified_at
---                         but not this.
+--   sent_recorded_at      a confirmed delivery recorded `emergency.sent` (once); from then on the
+--                         cancel step is due. An alert assumed live after an unreadable check has
+--                         notified_at but not this.
 --   request_key           the idempotency key of the send that created it (unique per academy): a
 --                         retry finds its broadcast even after the idempotency record is gone.
---   cancel_sessions       the sender asked to cancel the sessions (run once, by the call that made
---                         the alert live).
---   cancel_claimed_at     the "cancel sessions" step was claimed (once, by whichever path first saw
---                         a confirmed delivery: the request, Send again, Close or the job).
---   cancel_result         what that step did: { "cancelled": n, "notCancelled": [...] }.
+--   cancel_sessions       the sender asked to cancel the sessions (the step runs after a confirmed
+--                         delivery, from whichever path sees it first: the request, Send again,
+--                         Close or the job).
+--   cancel_claimed_at     when a path last claimed that step: a lease (emergency-cancel.ts); a claim
+--                         older than the lease with no result is taken again.
+--   cancel_result         what that step did: { "cancelled": n, "notCancelled": [...] }. Null with
+--                         cancel_sessions and sent_recorded_at set = the step is still pending.
 --   discarded_at          staff discarded an alert nobody was told about.
 ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS notified_at timestamptz NULL;
 ALTER TABLE emergency_broadcasts ADD COLUMN IF NOT EXISTS handed_off integer NOT NULL DEFAULT 0;

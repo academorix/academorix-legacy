@@ -29,6 +29,7 @@ import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { readOnlyError, suspendedError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
 import { heartbeats, idempotencyStore } from "./cache";
 import { recordAnnouncementReads } from "./engagement";
@@ -176,6 +177,10 @@ const suspendedFilter = () => ({
   $or: [{ category: "safeguarding" }, { category: "staff", kind: { $in: SUSPENDED_STAFF_KINDS } }],
 });
 const isSuspended = (a: { tenantStatus?: string }) => a.tenantStatus === "suspended";
+/** One of the notices a suspended academy's inbox shows (SUSPENDED_SQL, row by row). */
+const isSafetyNotice = (n: { category: string; kind: string }) =>
+  n.category === "safeguarding" ||
+  (n.category === "staff" && SUSPENDED_STAFF_KINDS.includes(n.kind));
 
 async function counts(
   em: EntityManager,
@@ -276,9 +281,20 @@ export const notificationCounts = api(
     }),
 );
 
-/** `POST /notifications/mark` — read / unread / archive / unarchive (ids or "all"). Own rows only. */
+/**
+ * `POST /notifications/mark` — read / unread / archive / unarchive (ids or "all"). Own rows only.
+ * Tagged `safety-always` so an emergency or safeguarding notice can be marked while the academy is
+ * read-only or suspended; then only the child-safety notices the suspended inbox shows are
+ * marked: "all" marks those, and a named id outside them gets the guard's own refusal.
+ */
 export const markNotifications = api(
-  { expose: true, auth: true, method: "POST", path: "/notifications/mark" },
+  {
+    expose: true,
+    tags: ["safety-always"],
+    auth: true,
+    method: "POST",
+    path: "/notifications/mark",
+  },
   async (
     req: Idem & { ids: string[] | "all"; action: "read" | "unread" | "archive" | "unarchive" },
   ): Promise<{ updated: number }> =>
@@ -291,7 +307,13 @@ export const markNotifications = api(
           read(a, async (em) => {
             const where: Record<string, unknown> = { recipientUserId: a.userID };
             if (req.ids !== "all") where.id = { $in: req.ids };
-            const rows = await em.find(NotificationRow, where);
+            let rows = await em.find(NotificationRow, where);
+            // A paused academy: the child-safety notices only (the tag opened the endpoint).
+            if (isSuspended(a) || a.tenantReadOnly === true) {
+              if (req.ids !== "all" && rows.some((n) => !isSafetyNotice(n)))
+                throw isSuspended(a) ? suspendedError() : readOnlyError();
+              rows = rows.filter(isSafetyNotice);
+            }
             const now = new Date();
             for (const n of rows) {
               if (req.action === "read") n.readAt ??= now;

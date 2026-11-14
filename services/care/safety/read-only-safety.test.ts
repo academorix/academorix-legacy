@@ -4,7 +4,7 @@ import { attendance, medical, notifications, safety, scheduling } from "~encore/
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
-import { soonSession } from "../../academy/scheduling/test-world";
+import { sessionLaterToday, soonSession } from "../../academy/scheduling/test-world";
 import { intentsPort } from "./core";
 import { careWorld, code, type CareWorld } from "./test-world";
 
@@ -534,7 +534,8 @@ describe("a suspended academy, end to end (L4, L6)", () => {
   const suspendedFields = [{ field: "tenant_status", message: "academy_suspended" }];
 
   it("a coach marks a register", async () => {
-    const eventId = await soonSession(w, 20);
+    // Later today at any hour of the run ("now + 20 min" is tomorrow just before midnight).
+    const eventId = await sessionLaterToday(w);
     const kid = w.u10.athletes[3]!;
     const today = await attendance.myRegistersToday(sus(w.headCoach));
     expect(today.registers.map((r) => r.eventId)).toContain(eventId);
@@ -588,6 +589,15 @@ describe("a suspended academy, end to end (L4, L6)", () => {
       () => "refused",
     );
     expect(off).toBe("refused");
+    // The same head coach, for a session of their own team outside its duty window: no card.
+    const later = await soonSession(w, 300);
+    const notYet = await medical
+      .medicalCard({ athleteId: adam, eventId: later }, sus(w.headCoach))
+      .then(
+        (v) => (v.access.allowed ? "allowed" : "refused"),
+        () => "refused",
+      );
+    expect(notYet).toBe("refused");
   });
 
   it("a safeguarding case is read by the DSL rota only", async () => {

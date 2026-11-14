@@ -1,10 +1,5 @@
 import type { ConcernReceipt } from "@academorix/api";
-import {
-  useFileUpload,
-  useRaiseConcern,
-  useSafetyAthleteName,
-  useSessionSafety,
-} from "@academorix/api/react";
+import { useFileUpload, useRaiseConcern, useSessionSafety } from "@academorix/api/react";
 import {
   CONCERN_CATEGORIES,
   type ConcernCategory,
@@ -20,6 +15,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-na
 
 import { Illustration } from "@/components/brand/illustration";
 import { FilterChip } from "@/components/coach/filter-chip";
+import { KnownAthlete } from "@/components/safety/known-athlete";
 import { CONCERN_SEVERITIES, CONCERN_SEVERITY, errorText } from "@/components/safety/labels";
 import { PhotoField } from "@/components/shared/photo-field";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
@@ -248,19 +244,6 @@ export default function ConcernSheet() {
         </Button>
       </ScrollView>
     </KeyboardAvoidingView>
-  );
-}
-
-/**
- * The child this report is about, when the screen was opened for one child (not from a session):
- * the safety read (first name, last initial), which works while the academy is suspended.
- */
-function KnownAthlete({ athleteId }: { athleteId: Id<"athlete"> }) {
-  const q = useSafetyAthleteName(athleteId);
-  return (
-    <Text className="px-1 font-body-semibold text-base text-foreground">
-      {q.data ? `${q.data.firstName} ${q.data.lastInitial}${q.data.lastInitial ? "." : ""}` : "…"}
-    </Text>
   );
 }
 

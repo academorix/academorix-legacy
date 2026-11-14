@@ -4,10 +4,11 @@ import { iam, notifications, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { forgetLocalIdempotency } from "../../lib/idempotency";
-import { idem } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
 import { soonSession } from "../../academy/scheduling/test-world";
 import { idempotencyStore } from "./cache";
 import { emitIntentsOrThrow, intentsPort } from "./core";
+import { runCancelIfDue } from "./emergency-cancel";
 import { handoffHooks, onEmergencyHandoff } from "./emergency-handoff";
 import { emergencyHandoff } from "./events";
 import { BroadcastRow } from "./entities";
@@ -722,5 +723,188 @@ describe("review of 29f73639a: the cancel step and Discard's checks", () => {
     const now = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
     expect(now.discardedAt).toBeNull();
     expect(now.notifiedAt).not.toBeNull();
+  });
+});
+
+describe("review of 23fc2ae83: the cancel step is never silent and never stuck", () => {
+  type A = AuthData & { tenantID: string };
+  const owner = () => w.owner as A;
+  /** The job's message for an alert, as the topic would deliver it. */
+  const jobFor = (id: string) => ({
+    version: 1 as const,
+    dedupeKey: `emergency-handoff:${id}`,
+    tenantId: w.tenantId,
+    broadcastId: id,
+    occurredAt: new Date().toISOString(),
+  });
+  /** Set columns on the alert's row directly (the states a crash or a lost job leaves). */
+  const setRow = async (id: string, set: string) =>
+    withTenant(await getOrm(), w.owner, (em) =>
+      em.execute(`UPDATE emergency_broadcasts SET ${set} WHERE id = ?`, [
+        fromPublicId("emergencyBroadcast", id),
+      ]),
+    );
+  const view = (id: string) => safety.emergencyBroadcast({ id }, { authData: w.owner });
+  const status = async (eventId: string) =>
+    (await scheduling.sessionInfo({ eventId }, { authData: w.owner })).event.status;
+  /** An alert asking to cancel its session, with a confirmed delivery and no cancel run yet. */
+  const confirmed = async (title: string, eventId: string, extra = "") => {
+    const b = await sendFailing({ ...alert(eventId, title), cancelSessions: true });
+    await setRow(b.id, `notified_at = now(), sent_recorded_at = now()${extra}`);
+    return b;
+  };
+
+  it("M-A: scheduling can't be read: each session is listed as not cancelled and the console says so", async () => {
+    const later = await soonSession(w, 280);
+    const b = await sendFailing({
+      ...alert(later, "Gate closed — schedule down"),
+      cancelSessions: true,
+    });
+    const through = scheduling.sessionInfo.bind(scheduling);
+    const down = vi.spyOn(scheduling, "sessionInfo").mockImplementation((async (
+      req: { eventId: string },
+      opts?: unknown,
+    ) => {
+      if (req.eventId === later) throw new Error("scheduling unavailable");
+      return through(req, opts as never);
+    }) as never);
+    let sent: Awaited<ReturnType<typeof safety.resendEmergencyBroadcast>>;
+    try {
+      sent = await safety.resendEmergencyBroadcast(
+        { idempotencyKey: idem(), id: b.id },
+        { authData: w.owner },
+      );
+    } finally {
+      down.mockRestore();
+    }
+    expect(sent.notifiedAt).not.toBeNull();
+    expect(sent.sessionsCancelled).toBe(0);
+    expect(sent.notCancelled).toEqual([
+      {
+        eventId: later,
+        reason: "cancel_failed",
+        message: expect.stringMatching(/couldn't be reached/),
+      },
+    ]);
+    expect(sent.cancelPending).toBe(false);
+    // The console reads the same: not a plain "Alert sent".
+    const now = await view(b.id);
+    expect(now.notCancelled).toEqual(sent.notCancelled);
+    expect(now.cancelPending).toBe(false);
+    expect(await status(later)).toBe("scheduled");
+  });
+
+  it("M-A: a session gone from the schedule (not_found) is skipped, not listed", async () => {
+    const later = await soonSession(w, 285);
+    const b = await confirmed("Gate closed — session gone", later);
+    const gone = vi.spyOn(scheduling, "sessionInfo").mockImplementation((async () => {
+      throw Object.assign(new Error("session not found"), { code: "not_found" });
+    }) as never);
+    try {
+      expect(await runCancelIfDue(owner(), b.id)).toBe(true);
+    } finally {
+      gone.mockRestore();
+    }
+    const now = await view(b.id);
+    expect(now).toMatchObject({ sessionsCancelled: 0, notCancelled: [], cancelPending: false });
+  });
+
+  it("M-A: a claim with no result is pending; taken again only after the lease", async () => {
+    const later = await soonSession(w, 290);
+    // As a crashed run leaves it: claimed a minute ago, no result.
+    const b = await confirmed(
+      "Gate closed — stuck claim",
+      later,
+      ", cancel_claimed_at = now() - interval '1 minute'",
+    );
+    expect((await view(b.id)).cancelPending).toBe(true);
+    // Inside the lease nobody takes it (that run may still be going).
+    expect(await runCancelIfDue(owner(), b.id)).toBe(false);
+    expect(await status(later)).toBe("scheduled");
+    // After the lease the next path (here Close) takes it and finishes.
+    await setRow(b.id, "cancel_claimed_at = now() - interval '6 minutes'");
+    const closed = await safety.closeEmergencyBroadcast(
+      { idempotencyKey: idem(), id: b.id },
+      { authData: w.owner },
+    );
+    expect(closed).toMatchObject({ sessionsCancelled: 1, cancelPending: false });
+    expect(await status(later)).toBe("cancelled");
+    // Done is done: no path runs it again.
+    expect(await runCancelIfDue(owner(), b.id)).toBe(false);
+  });
+
+  it("M-A: two paths at once still cancel once", async () => {
+    const later = await soonSession(w, 300);
+    const b = await confirmed("Gate closed — two at once", later);
+    const cancels = vi.spyOn(scheduling, "cancelSession");
+    try {
+      const [first, second, closed] = await Promise.all([
+        runCancelIfDue(owner(), b.id),
+        runCancelIfDue(owner(), b.id),
+        safety.closeEmergencyBroadcast({ idempotencyKey: idem(), id: b.id }, { authData: w.owner }),
+      ]);
+      expect([first, second].filter(Boolean).length).toBeLessThanOrEqual(1);
+      expect(closed.closedAt).not.toBeNull();
+      expect(cancels.mock.calls.filter((c) => c[0].eventId === later)).toHaveLength(1);
+    } finally {
+      cancels.mockRestore();
+    }
+    expect(await view(b.id)).toMatchObject({ sessionsCancelled: 1, cancelPending: false });
+    expect(await status(later)).toBe("cancelled");
+  });
+
+  it("the job asks iam for the sender only when a cancel is due, and passes iam's paths through", async () => {
+    // A sender used for nothing else, so any iam call for them is the job's.
+    const sender = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("branch_manager", w.u10.path)],
+      name: "Mona Manager",
+    });
+    const resolve = vi.spyOn(iam, "resolve");
+    try {
+      const plain = await sendFailing(
+        alert(await soonSession(w, 310), "Gate closed — nothing to cancel"),
+        sender,
+      );
+      // Live for visibility, so the job delivers it and confirms the delivery itself.
+      await setRow(plain.id, "notified_at = now()");
+      await onEmergencyHandoff(jobFor(plain.id));
+      expect((await view(plain.id)).handoffCompletedAt).not.toBeNull();
+      expect(resolve.mock.calls.filter((c) => c[0].userID === sender.userID)).toEqual([]);
+    } finally {
+      resolve.mockRestore();
+    }
+    // Due: the sender's grants come from iam, and only iam's active paths are used. A grant on
+    // U12 that iam doesn't list as active (expired) can't cancel the U12 session.
+    const u10 = await soonSession(w, 320);
+    const u12 = await soonSession(w, 330, { teamId: w.u12.id });
+    const b = await sendFailing(
+      {
+        ...alert(u10, "Gate closed — expired grant"),
+        eventIds: [u10, u12],
+        cancelSessions: true,
+      },
+      w.owner,
+    );
+    await setRow(b.id, `notified_at = now(), sent_by = '${fromPublicId("user", sender.userID)}'`);
+    const expired = { ...grant("branch_manager", w.u12.path), expiresAt: "2020-01-01T00:00:00Z" };
+    const iamSpy = vi.spyOn(iam, "resolve").mockImplementation((async (req: { userID: string }) =>
+      req.userID === sender.userID
+        ? {
+            grants: [...sender.grants, expired],
+            grantedPaths: [w.u10.path],
+            version: 1,
+          }
+        : { grants: [], grantedPaths: [], version: 1 }) as never);
+    try {
+      await onEmergencyHandoff(jobFor(b.id));
+    } finally {
+      iamSpy.mockRestore();
+    }
+    expect(await status(u10)).toBe("cancelled");
+    expect(await status(u12)).toBe("scheduled");
+    const now = await view(b.id);
+    expect(now.sessionsCancelled).toBe(1);
+    expect(now.notCancelled.map((x) => x.eventId)).toEqual([u12]);
   });
 });

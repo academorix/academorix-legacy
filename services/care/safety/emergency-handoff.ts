@@ -11,7 +11,7 @@ import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import { emitIntentsOrThrow, INTENTS_PER_HANDOFF, iso, publishAlert } from "./core";
 import { BroadcastRow, RecipientRow } from "./entities";
-import { runCancelIfDue, senderAuth } from "./emergency-cancel";
+import { runJobCancel } from "./emergency-cancel";
 import { emergencyHandoff, type EmergencyHandoffV1 } from "./events";
 import { getOrm } from "./orm";
 
@@ -370,10 +370,9 @@ export async function onEmergencyHandoff(m: EmergencyHandoffV1): Promise<void> {
     if (code === "failed_precondition" || code === "not_found") return;
     throw e;
   }
-  // A delivery the job confirmed still gets its cancel step, with the sender's own authority
-  // (left pending for "Cancel the sessions" if that can't be read).
-  const sender = await senderAuth(m.tenantId, m.broadcastId);
-  if (sender) await runCancelIfDue(sender, m.broadcastId);
+  // A delivery the job confirmed still gets its cancel step when it is due, with the sender's
+  // own authority (left pending for "Cancel the sessions" if that can't be read).
+  await runJobCancel(m.tenantId, m.broadcastId);
   // Recipients left (a chunk failed after the alert went live): throw, so Pub/Sub retries.
   if (!r.complete) throw new Error("emergency hand-off incomplete; retrying");
 }

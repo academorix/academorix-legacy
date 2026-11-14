@@ -47,6 +47,7 @@ import {
   requireConsentDecider,
   requireGuardian,
   selfAthleteOf,
+  teamIdsOfAthletes,
   type Caller,
   type Em,
 } from "./core";
@@ -114,7 +115,10 @@ export const familySafety = api(
   async (): Promise<FamilySafetyWire> =>
     guard(async () => {
       const a = tenantCaller();
-      const sessions = await todaysSessions();
+      const teams = await read(a, async (em) =>
+        teamIdsOfAthletes(em, [...(await childIdsOf(em, a.userID))]),
+      );
+      const sessions = await todaysSessions(teams);
       return read(a, async (em) => {
         const kids = [
           ...(await athletesById(em, [...(await childIdsOf(em, a.userID))])).values(),
@@ -529,7 +533,10 @@ export const sessionTracker = api(
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("athlete", athleteId);
-      const sessions = await todaysSessions();
+      // The child's teams (read before the access check, used only after it).
+      const sessions = await todaysSessions(
+        await read(a, (em) => teamIdsOfAthletes(em, [athleteId])),
+      );
       return read(a, async (em) => {
         const mine =
           (await isGuardianOf(em, a.userID, athleteId)) ||

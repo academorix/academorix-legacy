@@ -1,7 +1,7 @@
 import { paygMoneyOnCancel } from "@academorix/domain";
 import { toPublicId } from "@academorix/db";
 import { raiseFinanceAlert } from "../alerts";
-import { applyTransition } from "../billing";
+import { applyTransition, invoiceDueMinor } from "../billing";
 import { InvoiceRow, OrderRow, type Invoice, type Order } from "../entities";
 import { liveChargeOrder, nextChargeRef, voidExternalOrder } from "../external-orders";
 import { resolveIssuer } from "../issuer";
@@ -247,10 +247,15 @@ export async function paygInvoiceDue(
 ): Promise<{ invoiceId: string; amountMinor: number; currency: string } | null> {
   const order = await livePaygOrder(tx, bookingUuid);
   if (!order?.invoiceId || order.status !== "pending_payment") return null;
-  const paid = await invoicePayments(tx.em, order.invoiceId);
+  const inv = await tx.em.findOne(
+    InvoiceRow,
+    { id: order.invoiceId as never },
+    { filters: { scope: false } },
+  );
+  if (!inv) return null;
   return {
     invoiceId: order.invoiceId,
-    amountMinor: Math.max(0, order.totalMinor - paid.settled),
+    amountMinor: await invoiceDueMinor(tx.em, inv),
     currency: order.currency,
   };
 }

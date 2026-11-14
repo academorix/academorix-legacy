@@ -1383,6 +1383,39 @@ describe("S2: an unpaid online booking near or at its session", () => {
     },
   );
 
+  it("a held booking part-paid before its pay-by time lists only the amount still outstanding, then confirms when the rest is paid", async () => {
+    const { w } = await academy("heldpart", { paygMode: "online" });
+    const req = ask(w);
+    const booking = newPublicId("sessionBooking");
+    const held = await commerce.reserveFunding(
+      { ...req, bookingId: booking },
+      { authData: w.family },
+    );
+    expect(held.status).toBe("held");
+    const due = held.paymentDue!;
+    const awaiting = async () =>
+      (await commerce.bookingsAwaitingPayment({ bookingIds: [booking] }, { authData: w.owner }))
+        .waiting;
+    expect(await awaiting()).toEqual([{ ...due, bookingId: booking }]);
+
+    const part = Math.floor(due.amountMinor / 3);
+    await payCash(w, due.invoiceId, part);
+    // Still held, still before its pay-by time: the same invoice and deadline, the rest to pay.
+    expect(await fundingStatus(w, booking)).toBe("held");
+    const [entry] = await awaiting();
+    expect(entry).toEqual({
+      ...due,
+      bookingId: booking,
+      amountMinor: due.amountMinor - part,
+    });
+    expect(entry).not.toHaveProperty("attended");
+    expect(Number.isInteger(entry!.amountMinor)).toBe(true);
+
+    await payCash(w, due.invoiceId, due.amountMinor - part);
+    expect(await fundingStatus(w, booking)).toBe("reserved");
+    expect(await awaiting()).toEqual([]);
+  });
+
   it("review M5: a late mark at the hold's end keeps the seat too", async () => {
     const { w } = await academy("m5late", { paygMode: "online" });
     const req = ask(w);

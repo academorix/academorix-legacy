@@ -193,7 +193,7 @@ drawer can be shared and closed with Back.
 
 | Method | Route | Level | Who | Write | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `getEntity({ kind, id })` | `GET /oversight/entities/:kind/:id` | A, B, C | any signed-in official | no | a summary of one thing with its own can-flags and the things it relates to |
+| `getEntity({ kind, id })` | `GET /oversight/entities/:kind/:id` | A, B, C | by kind: the section in the table below | no | a summary of one thing with its own can-flags and the things it relates to |
 
 Kinds today: `academy` (licence, band, score and the seven pillars, staff verified, open findings,
 cases and requests, incidents in 12 months as a `BandedCount`, last and next inspection, branches),
@@ -204,15 +204,37 @@ allows next, `can.issueStep`), `request` (a named record request: where it stand
 can-flags; the record itself is never in a drawer). Kinds to come with their domains: `finding`,
 `incident` (counts only, never a child).
 
-- **Outside reach or role is `not_found`, never `permission_denied`**: a drawer address can be
-  shared, so the existence of a thing must not leak. An alert is `not_found` for a role without the
-  alerts section, and a safeguarding alert is `not_found` for everyone but the safeguarding role.
+Who may open a kind. The server checks the section first, then reach, then the kind's own rules:
+
+| Kind | Section the role needs | In reach when |
+| --- | --- | --- |
+| `academy` | `academies` | the academy's MAIN area is in the caller's reach |
+| `area`, `office` | `map` or `overview` (either is enough) | every smallest area it covers is in the caller's reach |
+| `alert` | `alerts` | the area of its academy (its main area), or of the alert itself, is in reach |
+| `inspection` | `inspections` | the academy's main area, or the area of the branch visited, is in reach |
+| `case` | `cases` | the case's area is in reach (as `listCases`) |
+| `request` | `requests` | the academy is in reach (as `listRequests`) |
+
+- **Without the section, or outside reach, the answer is `not_found`, never `permission_denied`**,
+  with exactly the same message as an id that does not exist: a drawer address can be shared, so
+  the existence of a thing must not leak. A kind the server does not know answers the same. So an
+  official with the academies and alerts sections only gets `not_found` for every office, area,
+  inspection, case and request.
+- **One rule for an academy in reach: its main area.** An official who reaches only the area of
+  one of its branches sees that branch where branches are listed (the map, a visit to it), and
+  gets `not_found` for the academy entity. Clusters and inspections place an academy the same way.
+- On top of the table: a safeguarding alert is `not_found` for everyone but the safeguarding role,
+  and an unannounced `inspection` still to come is `not_found` for anyone without
+  `can.planInspections`.
+- **`related` and every `open.*` count hold only what this caller may open.** The server runs the
+  very check `getEntity` makes on each related reference and leaves out what would answer
+  `not_found`: an academy relates to its area and office only for a role with the map or the
+  overview, to its alerts only with the alerts section, to its visits only with the inspections
+  section, to its cases only with the cases section. `open.alerts`, `open.cases` and
+  `open.requests` count the same things (0 without the section); `open.findings` is a figure of
+  the academy, not a list of things to open. `lastInspection.id` is absent when the caller could
+  not open that visit; its date and findings stay.
 - No entity carries a child's name. An academy's safety figures are banded.
-- `related` lists only things the caller may open: an academy lists its cases only for a role with
-  the cases section, and its visits only as far as the caller may know of them.
-- A `case` is `not_found` outside reach and for a role without the cases section. An unannounced
-  `inspection` still to come is `not_found` for anyone without `can.planInspections`. A `request`
-  is `not_found` outside reach and for a role without the requests section.
 
 ### ACADEMIES (`VITE_OVERSIGHT_DATA_ACADEMIES`)
 

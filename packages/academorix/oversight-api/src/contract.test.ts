@@ -15,6 +15,8 @@ import {
   readOversightSwitches,
   type AssistantAnswer,
   type Count,
+  type EntityRef,
+  type EntityView,
   type OversightApi,
   type OversightTextKeyGroup,
   type Rate,
@@ -688,18 +690,221 @@ for (const adapter of ADAPTERS) {
         for (const id of ids) {
           const e = await t.api.getEntity({ kind: "academy", id });
           if (e.kind !== "academy") throw new Error("wrong kind");
-          if (e.pillars) {
-            expect(e.pillars.reduce((n, p) => n + p.points, 0)).toBe(e.score);
-            expect(e.pillars.reduce((n, p) => n + p.weight, 0)).toBe(100);
-            expect(e.pillars.every((p) => p.points <= p.weight)).toBe(true);
-            // A failed gate puts the academy in the lowest band whatever its score.
-            if (e.pillars.some((p) => p.gateFailed)) expect(e.band).toBe("below");
-          } else expect(e.score).toBeNull();
+          // Scored: the pillars add up to the score. Not scored yet: neither is there.
+          const pillars = e.pillars ?? [];
+          expect(e.pillars === null).toBe(e.score === null);
+          expect(pillars.reduce((n, p) => n + p.points, 0)).toBe(e.score ?? 0);
+          expect(pillars.reduce((n, p) => n + p.weight, 0)).toBe(e.pillars ? 100 : 0);
+          expect(pillars.every((p) => p.points <= p.weight)).toBe(true);
+          // A failed gate puts the academy in the lowest band whatever its score.
+          expect(pillars.some((p) => p.gateFailed) && e.band !== "below").toBe(false);
           expect(e.incidents12Months.kind).toBe("band");
           for (const node of walk(e))
             expect(node.path.split(".").pop()!, node.path).not.toMatch(CHILD_FIELDS);
-          // Everything it relates to opens.
-          for (const ref of e.related) expect((await t.api.getEntity(ref)).kind).toBe(ref.kind);
+        }
+      });
+
+      /** Every id of every kind in the sample world, as the head of licensing lists them. */
+      const everyRef = async (t: ReturnType<AdapterUnderTest["make"]>) => {
+        await t.signInAs("head_of_licensing");
+        const { profile } = await t.api.getSession();
+        const wall = await t.api.getWall();
+        const map = await t.api.getMapAcademies();
+        const visits = await t.api.listInspections({ from: "2026-10-01", to: "2026-12-31" });
+        const ids = (kind: EntityRef["kind"], list: readonly string[]): EntityRef[] =>
+          [...new Set(list)].map((id) => ({ kind, id }));
+        const refs = [
+          ...ids(
+            "academy",
+            map.branches.map((b) => b.academy.id),
+          ),
+          ...ids(
+            "office",
+            profile.organisation.offices.map((o) => o.id),
+          ),
+          ...ids(
+            "area",
+            profile.areas.map((a) => a.id),
+          ),
+          ...ids(
+            "alert",
+            wall.alerts.top.map((a) => a.id),
+          ),
+          ...ids(
+            "inspection",
+            visits.items.map((i) => i.id),
+          ),
+          ...ids(
+            "case",
+            [
+              ...(await t.api.listCases()).items,
+              ...(await t.api.listCases({ step: "closed" })).items,
+            ].map((c) => c.id),
+          ),
+          ...ids(
+            "request",
+            (await t.api.listRequests()).items.map((r) => r.id),
+          ),
+        ];
+        for (const kind of ["academy", "office", "area", "alert", "inspection", "case", "request"])
+          if (!refs.some((r) => r.kind === kind)) throw new Error(`no sample ${kind}`);
+        return refs;
+      };
+      /** The entity, or `null` when the answer is `not_found`; any other failure fails the test. */
+      const entityOrNull = async (api: OversightApi, ref: EntityRef) => {
+        try {
+          return await api.getEntity(ref);
+        } catch (e) {
+          if (isApiError(e, "not_found")) return null;
+          throw e;
+        }
+      };
+      const relatedOf = (e: EntityView): readonly EntityRef[] => ("related" in e ? e.related : []);
+      /** The alerts an official can list and open, or none when their role has no such list. */
+      const openableAlerts = async (api: OversightApi) => {
+        try {
+          return (await api.getWall()).alerts.top.filter((a) => a.canOpen);
+        } catch (e) {
+          if (isApiError(e, "permission_denied")) return [];
+          throw e;
+        }
+      };
+
+      it("relates only to things that open, for every sample official", async () => {
+        const t = adapter.make();
+        const refs = await everyRef(t);
+        const officials = await t.api.demo!.listDemoOfficials();
+        expect(officials.length).toBeGreaterThanOrEqual(7);
+        for (const official of officials) {
+          await t.api.demo!.signInAs({ officialId: official.id, idempotencyKey: key() });
+          const who = `${official.id} (${official.role})`;
+          let opened = 0;
+          for (const ref of refs) {
+            const e = await entityOrNull(t.api, ref);
+            if (!e) continue;
+            opened += 1;
+            expect(e.kind, who).toBe(ref.kind);
+            // Everything it relates to opens.
+            for (const r of relatedOf(e)) {
+              const target = await entityOrNull(t.api, r);
+              expect(
+                target?.kind,
+                `${who}: ${ref.kind} ${ref.id} relates to ${r.kind} ${r.id}`,
+              ).toBe(r.kind);
+            }
+          }
+          expect(opened, who).toBeGreaterThan(0);
+        }
+      });
+
+      it("counts as open on an academy only what the official can list", async () => {
+        const t = adapter.make();
+        const academies = (await everyRef(t)).filter((r) => r.kind === "academy");
+        for (const official of await t.api.demo!.listDemoOfficials()) {
+          await t.api.demo!.signInAs({ officialId: official.id, idempotencyKey: key() });
+          const who = `${official.id} (${official.role})`;
+          const { can } = await t.api.getSession();
+          const alerts = await openableAlerts(t.api);
+          const cases = can.sections.includes("cases") ? (await t.api.listCases()).items : [];
+          const visits = can.sections.includes("inspections")
+            ? (await t.api.listInspections({ from: "2026-10-01", to: "2026-12-31" })).items
+            : [];
+          for (const ref of academies) {
+            const e = await entityOrNull(t.api, ref);
+            if (!e) continue;
+            if (e.kind !== "academy") throw new Error("wrong kind");
+            const own = (kind: EntityRef["kind"]) => e.related.filter((r) => r.kind === kind);
+            // A role with the wall lists its alerts there; a role without the section has none.
+            const listed = alerts.filter((a) => a.academy?.id === ref.id);
+            const comparable = can.sections.includes("wall") || !can.sections.includes("alerts");
+            expect(!comparable || e.open.alerts === listed.length, who).toBe(true);
+            expect(own("alert").length, who).toBe(e.open.alerts);
+            expect(e.open.cases, who).toBe(cases.filter((c) => c.academy.id === ref.id).length);
+            expect(own("case").length, who).toBe(e.open.cases);
+            expect(
+              own("inspection").every((r) => visits.some((i) => i.id === r.id)),
+              who,
+            ).toBe(true);
+            expect(can.sections.includes("requests") || e.open.requests === 0, who).toBe(true);
+          }
+        }
+      });
+
+      it("gives the analyst's academies no alert to open: the role has no alerts section", async () => {
+        const t = adapter.make();
+        const refs = await everyRef(t);
+        await t.signInAs("analyst");
+        expect((await t.api.getSession()).can.sections).not.toContain("alerts");
+        let seen = 0;
+        for (const ref of refs.filter((r) => r.kind === "academy")) {
+          const e = await t.api.getEntity(ref);
+          if (e.kind !== "academy") throw new Error("wrong kind");
+          seen += 1;
+          expect(e.open.alerts).toBe(0);
+          expect(e.open.cases).toBe(0);
+          expect(e.open.requests).toBe(0);
+          expect(
+            e.related.map((r) => r.kind).filter((k) => k !== "area" && k !== "office"),
+          ).toEqual([]);
+          for (const r of e.related) expect((await t.api.getEntity(r)).kind).toBe(r.kind);
+        }
+        expect(seen).toBe(11);
+        for (const ref of refs.filter((r) => r.kind === "alert"))
+          expect(await entityOrNull(t.api, ref)).toBeNull();
+      });
+
+      it("answers the call centre not_found for every kind outside its two sections", async () => {
+        const t = adapter.make();
+        const refs = await everyRef(t);
+        await t.signInAs("call_centre");
+        const { can } = await t.api.getSession();
+        expect([...can.sections].sort()).toEqual(["academies", "alerts"]);
+        const messageOf = async (ref: EntityRef) => {
+          const e = await t.api.getEntity(ref).catch((x: unknown) => x);
+          if (!isApiError(e, "not_found")) throw new Error(`${ref.kind} ${ref.id} answered`);
+          return e.message;
+        };
+        for (const kind of ["office", "area", "inspection", "case", "request"] as const) {
+          const unknown = await messageOf({ kind, id: "none" });
+          for (const ref of refs.filter((r) => r.kind === kind))
+            expect(await messageOf(ref), `${kind} ${ref.id}`).toBe(unknown);
+        }
+        // Its own section: an academy opens, and relates to nothing the role cannot open.
+        for (const ref of refs.filter((r) => r.kind === "academy")) {
+          const e = await t.api.getEntity(ref);
+          if (e.kind !== "academy") throw new Error("wrong kind");
+          expect(e.related.filter((r) => r.kind !== "alert")).toEqual([]);
+          expect(e.open).toMatchObject({ cases: 0, requests: 0 });
+          expect(e.lastInspection?.id).toBeUndefined();
+        }
+      });
+
+      it("answers an inspector not_found for an academy outside reach, as for one that does not exist", async () => {
+        const t = adapter.make();
+        const refs = (await everyRef(t)).filter((r) => r.kind === "academy");
+        const officeOf = new Map<string, string>();
+        for (const ref of refs) {
+          const e = await t.api.getEntity(ref);
+          if (e.kind !== "academy") throw new Error("wrong kind");
+          officeOf.set(ref.id, e.officeId);
+        }
+        for (const nth of [0, 1]) {
+          await t.signInAs("inspector", nth);
+          const { reach } = await t.api.getSession();
+          const missing = await t.api
+            .getEntity({ kind: "academy", id: "aca_none" })
+            .catch((e: unknown) => e);
+          if (!isApiError(missing, "not_found")) throw new Error("an unknown id answered");
+          const outside = refs.filter((r) => !reach.officeIds.includes(officeOf.get(r.id)!));
+          const inside = refs.filter((r) => reach.officeIds.includes(officeOf.get(r.id)!));
+          if (!outside.length || !inside.length) throw new Error("the sample reach is not partial");
+          // The main area decides: a branch inside reach does not open an academy based elsewhere.
+          for (const ref of outside) {
+            const refused = await t.api.getEntity(ref).catch((e: unknown) => e);
+            if (!isApiError(refused, "not_found")) throw new Error(`${ref.id} answered`);
+            expect(refused.message).toBe(missing.message);
+          }
+          for (const ref of inside) expect((await t.api.getEntity(ref)).kind).toBe("academy");
         }
       });
 

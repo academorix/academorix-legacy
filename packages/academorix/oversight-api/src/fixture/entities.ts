@@ -1,3 +1,5 @@
+import type { OversightSection } from "../contracts/session";
+import { isApiError } from "../core/errors";
 import type {
   AcademyEntity,
   AlertEntity,
@@ -10,7 +12,7 @@ import type {
 import { pillarsOf } from "./academies";
 import { ACADEMY_STANDING, LEAF_OFFICE, LOCAL_TODAY, OFFICES, type LeafSlot } from "./base";
 import { caseEntity, caseIdOf, casesOfAcademy } from "./cases";
-import { caseFigures, openCasesOf } from "./cases-data";
+import { caseFigures } from "./cases-data";
 import { figuresOf } from "./figures";
 import { inspectionNumber, visibleInspections } from "./inspections";
 import {
@@ -25,18 +27,48 @@ import {
 import { academyRow, namedIn, participationOf } from "./map";
 import { TOP_ALERTS, wholeOffices } from "./overview";
 import { privacyFor } from "./privacy";
-import { academyInReach, inReach, notFound, scoreOn, sumFindings as sum } from "./reach";
+import { notFound, scoreOn, sumFindings as sum } from "./reach";
 import { openRequests, requestEntity } from "./requests";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
+import type { WorldAcademy } from "./world";
 
 /*
- * ENTITIES domain on sample data: the summary a drawer shows. Outside the caller's reach, or of
- * a kind their role may not see, an entity is `not_found`, the same as one that does not exist.
+ * ENTITIES domain on sample data: the summary a drawer shows. Every kind belongs to a section.
+ * Outside the caller's reach, or of a kind whose section their role lacks, an entity is
+ * `not_found`, the same as one that does not exist (a drawer address can be shared: it must not
+ * say that the thing is there). What an answer relates to, and what it counts as open, is only
+ * what this caller could open.
  */
+
+/** The section a kind belongs to (any one of them is enough). */
+const SECTIONS_OF: Record<EntityRef["kind"], readonly OversightSection[]> = {
+  academy: ["academies"],
+  area: ["map", "overview"],
+  office: ["map", "overview"],
+  alert: ["alerts"],
+  inspection: ["inspections"],
+  case: ["cases"],
+  request: ["requests"],
+};
+
+/** Whether the caller's role includes one of these sections. Never throws: the caller decides. */
+const has = ({ official }: Caller, ...sections: readonly OversightSection[]) =>
+  sections.some((s) => official.can.sections.includes(s));
+
+/**
+ * The one rule for an academy as an entity: its MAIN area is inside the caller's reach. Reaching
+ * only the area of one of its branches is not enough (the branch shows on the map, the academy
+ * does not open).
+ */
+function academyOf(caller: Caller, id: string): WorldAcademy {
+  const a = caller.world.academies.find((x) => x.id === id);
+  if (!a || !caller.official.leaves.includes(a.leaf)) throw notFound();
+  return a;
+}
 
 function academy(caller: Caller, id: string, state: FixtureState): AcademyEntity {
   const { world, official } = caller;
-  const a = academyInReach(caller, id);
+  const a = academyOf(caller, id);
   const p = privacyFor(world.profile);
   const standing = ACADEMY_STANDING[a.key];
   // Today's visits and the ones still to come, as far as this official may know of them.
@@ -46,9 +78,12 @@ function academy(caller: Caller, id: string, state: FixtureState): AcademyEntity
   const next = nextInspectionOf(state, a.key, official.can.planInspections);
   const last = lastInspectionOf(a.key);
   const cases = casesOfAcademy(caller, a.key, state).filter((c) => !c.closed);
-  const alerts = TOP_ALERTS.filter(
-    (x) => x.academy === a.key && (!x.safeguarding || official.can.viewSafeguardingByAcademy),
-  );
+  // The same three tests the alert entity makes: the section, reach (the academy's), the role.
+  const alerts = has(caller, "alerts")
+    ? TOP_ALERTS.filter(
+        (x) => x.academy === a.key && (!x.safeguarding || official.can.viewSafeguardingByAcademy),
+      )
+    : [];
   return {
     kind: "academy",
     academy: { id: a.id, name: a.name },
@@ -72,9 +107,10 @@ function academy(caller: Caller, id: string, state: FixtureState): AcademyEntity
     staff: standing.staff,
     open: {
       findings: sum(standing.findings),
-      cases: openCasesOf(state, a.key).length,
+      // Each count is of what this caller may open: none without the section.
+      cases: cases.length,
       // Waiting for an approver or the academy, or readable now: for the requests role only.
-      requests: official.can.sections.includes("requests")
+      requests: has(caller, "requests")
         ? Object.values(openRequests(state, a.key)).flat().length
         : 0,
       alerts: alerts.length,
@@ -93,7 +129,17 @@ function academy(caller: Caller, id: string, state: FixtureState): AcademyEntity
         nearMiss: p.banded(nearMiss, false),
       };
     })(),
-    lastInspection: last ? { id: last.id, date: last.date, findings: last.findings ?? {} } : null,
+    lastInspection: last
+      ? {
+          // The visit is a fact of the academy; its drawer is for those who may open it.
+          id:
+            last.id && opens(caller, { kind: "inspection", id: last.id }, state)
+              ? last.id
+              : undefined,
+          date: last.date,
+          findings: last.findings ?? {},
+        }
+      : null,
     nextInspection: next
       ? { id: next.id, date: next.date, time: next.time, kind: next.kind }
       : null,
@@ -105,7 +151,7 @@ function academy(caller: Caller, id: string, state: FixtureState): AcademyEntity
       ...cases.map((c) => ({ kind: "case" as const, id: caseIdOf(world, c.seed) })),
     ],
     can: {
-      openPage: official.can.sections.includes("academies"),
+      openPage: has(caller, "academies"),
       planInspection: official.can.planInspections && a.licence.status !== "applicant",
       requestRecords: official.can.requestRecords && a.licence.status !== "applicant",
     },
@@ -172,7 +218,7 @@ function place(
 function alert(caller: Caller, id: string): AlertEntity {
   const { world, official } = caller;
   const seed = TOP_ALERTS.find((a) => a.id === id);
-  if (!seed || !official.can.sections.includes("alerts")) throw notFound();
+  if (!seed) throw notFound();
   const leaf = seed.academy ? world.academy(seed.academy).leaf : seed.leaf!;
   if (!official.leaves.includes(leaf)) throw notFound();
   const restricted = Boolean(seed.safeguarding) && !official.can.viewSafeguardingByAcademy;
@@ -208,9 +254,10 @@ function inspection(caller: Caller, id: string, state: FixtureState): Inspection
   const visit = allInspections(state).find((i) => i.id === id);
   if (!visit) throw notFound();
   const a = world.academy(visit.academy);
-  // In reach by the academy or by the branch visited; an unannounced visit still to come is
-  // known only to those who plan inspections.
-  if (!inReach(caller, a) && !official.leaves.includes(inspectionLeaf(visit))) throw notFound();
+  // In reach by the academy's main area or by the branch visited; an unannounced visit still to
+  // come is known only to those who plan inspections.
+  if (!official.leaves.includes(a.leaf) && !official.leaves.includes(inspectionLeaf(visit)))
+    throw notFound();
   if (hiddenUntilArrival(visit) && !official.can.planInspections) throw notFound();
   const branch = a.branches[visit.branch]!;
   return {
@@ -234,29 +281,51 @@ function inspection(caller: Caller, id: string, state: FixtureState): Inspection
   };
 }
 
+/** One entity as its kind builds it: the section first, then reach, then the kind's own rules. */
+function build(caller: Caller, ref: EntityRef, state: FixtureState): EntityView {
+  // An unknown kind has no section: `not_found`, like an unknown id.
+  const sections = SECTIONS_OF[ref.kind] as readonly OversightSection[] | undefined;
+  if (!sections || !has(caller, ...sections)) throw notFound();
+  switch (ref.kind) {
+    case "academy":
+      return academy(caller, ref.id, state);
+    case "area":
+    case "office":
+      return place(caller, ref.kind, ref.id, state);
+    case "alert":
+      return alert(caller, ref.id);
+    case "inspection":
+      return inspection(caller, ref.id, state);
+    case "case":
+      return caseEntity(caller, ref.id, state);
+    case "request":
+      return requestEntity(caller, ref.id, state);
+    default:
+      throw notFound();
+  }
+}
+
+/** Whether this caller would get the entity: the very check `getEntity` makes, nothing looser. */
+function opens(caller: Caller, ref: EntityRef, state: FixtureState): boolean {
+  try {
+    build(caller, ref, state);
+    return true;
+  } catch (e) {
+    if (isApiError(e, "not_found")) return false;
+    throw e;
+  }
+}
+
 export function entitiesFixture(rt: FixtureRuntime): EntitiesApi {
   return {
     getEntity: (ref: EntityRef) =>
       rt.read("getEntity", (): EntityView => {
-        // A drawer opens from any section, so the kind, not a section, decides who may see it.
+        // A drawer opens from any screen, so the kind decides the section, not the screen.
         const caller = rt.caller();
-        switch (ref.kind) {
-          case "academy":
-            return academy(caller, ref.id, rt.state);
-          case "area":
-          case "office":
-            return place(caller, ref.kind, ref.id, rt.state);
-          case "alert":
-            return alert(caller, ref.id);
-          case "inspection":
-            return inspection(caller, ref.id, rt.state);
-          case "case":
-            return caseEntity(caller, ref.id, rt.state);
-          case "request":
-            return requestEntity(caller, ref.id, rt.state);
-          default:
-            throw notFound();
-        }
+        const entity = build(caller, ref, rt.state);
+        if (!("related" in entity)) return entity;
+        // Whatever a kind relates to, the answer lists only what this caller can open.
+        return { ...entity, related: entity.related.filter((r) => opens(caller, r, rt.state)) };
       }),
   };
 }

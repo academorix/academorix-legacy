@@ -3,7 +3,7 @@
 /**
  * When a carousel on the AI page may move on by itself (docs/standards/ui.md, Carousels): never under
  * reduced motion, and never while the pointer is over it, focus is inside it, it is off screen, the
- * tab is hidden or the person pressed Pause (a touch on a phone counts as Pause). The progress bar of the current tab is a CSS animation
+ * tab is hidden or the person pressed Pause (a tap on a phone counts as Pause). The progress bar of the current tab is a CSS animation
  * whose play state follows `running`; its end moves the carousel on, so the bar and the change can
  * never disagree.
  */
@@ -27,9 +27,14 @@ export function useAutoplay(root: RefObject<HTMLElement | null>) {
     const enter = (e: PointerEvent) => {
       if (e.pointerType === "mouse") setHover(true);
     };
-    // On a phone, a touch on the carousel pauses it (docs/standards/ui.md 5g.2).
+    // On a phone, a tap on the carousel pauses it (docs/standards/ui.md 5g.2); a scroll does not.
+    let down: { x: number; y: number } | null = null;
     const touch = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") setPlaying(false);
+      down = e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY };
+    };
+    const tap = (e: PointerEvent) => {
+      if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10) setPlaying(false);
+      down = null;
     };
     const leave = () => setHover(false);
     const fin = () => setFocus(el.matches(":focus-within"));
@@ -37,6 +42,7 @@ export function useAutoplay(root: RefObject<HTMLElement | null>) {
     el.addEventListener("pointerenter", enter);
     el.addEventListener("pointerleave", leave);
     el.addEventListener("pointerdown", touch);
+    el.addEventListener("pointerup", tap);
     el.addEventListener("focusin", fin);
     el.addEventListener("focusout", fout);
     const io = new IntersectionObserver(([e]) => setOnScreen(Boolean(e?.isIntersecting)), {
@@ -50,6 +56,7 @@ export function useAutoplay(root: RefObject<HTMLElement | null>) {
       el.removeEventListener("pointerenter", enter);
       el.removeEventListener("pointerleave", leave);
       el.removeEventListener("pointerdown", touch);
+      el.removeEventListener("pointerup", tap);
       el.removeEventListener("focusin", fin);
       el.removeEventListener("focusout", fout);
       io.disconnect();

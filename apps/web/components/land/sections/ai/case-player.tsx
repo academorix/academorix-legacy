@@ -189,6 +189,7 @@ export function CasePlayer({
                     return (
                       <li key={st.scene} className="aj-step-item" data-on={on ? "" : undefined}>
                         <Button
+                          aria-controls={`${c.anchor}-step-${si + 1}`}
                           aria-current={on ? "step" : undefined}
                           className="aj-step-btn"
                           onPress={() => setAt({ c: ci, s: si })}
@@ -230,6 +231,7 @@ export function CasePlayer({
                         aria-hidden={on ? undefined : true}
                         className="aj-step-more"
                         data-on={on ? "" : undefined}
+                        id={`${c.anchor}-step-${si + 1}`}
                         inert={!on}
                       >
                         <p>{st.body}</p>

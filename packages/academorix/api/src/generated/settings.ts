@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1bfiika";
+export const SETTINGS_REGISTRY_FINGERPRINT = "19eeeoi";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -147,6 +147,7 @@ export type SettingKey =
   | "marketing.referralRewardMonths"
   | "marketing.referralsEnabled"
   | "marketing.timezone"
+  | "marketing.website.showMe"
   | "memberships.cancel.effective"
   | "memberships.cancel.noticeDays"
   | "memberships.freeze.policy"
@@ -456,6 +457,7 @@ export interface SettingValues {
   "marketing.referralRewardMonths": number;
   "marketing.referralsEnabled": boolean;
   "marketing.timezone": string;
+  "marketing.website.showMe": boolean;
   "memberships.cancel.effective": "periodEnd" | "immediate";
   "memberships.cancel.noticeDays": number;
   "memberships.freeze.policy": unknown;
@@ -5928,6 +5930,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": true
+  },
+  "marketing.website.showMe": {
+    "key": "marketing.website.showMe",
+    "module": "marketing",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.marketing.website.showMe",
+    "description": "setting.marketing.website.showMe.description",
+    "keywords": [
+      "website",
+      "coach",
+      "public",
+      "profile",
+      "privacy"
+    ],
+    "page": "privacy",
+    "group": "website",
+    "order": 1,
+    "control": "custom",
+    "customPage": "profile",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": false
   },
   "memberships.cancel.effective": {
     "key": "memberships.cancel.effective",
@@ -13108,6 +13146,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "skills.leaderboard.showNames",
           "skills.clips.retentionDays"
         ]
+      },
+      {
+        "id": "website",
+        "keys": [
+          "marketing.website.showMe"
+        ]
       }
     ]
   },
@@ -13538,6 +13582,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.locale.timezone.description",
   "setting.locale.weekStart",
   "setting.locale.weekStart.description",
+  "setting.marketing.website.showMe",
+  "setting.marketing.website.showMe.description",
   "setting.memberships.cancel.effective",
   "setting.memberships.cancel.effective.description",
   "setting.memberships.cancel.noticeDays",

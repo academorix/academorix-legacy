@@ -190,4 +190,28 @@ export default defineSettings("marketing", {
       ],
     },
   },
+  /**
+   * Coaches on the academy website (sites revamp, content contract §4): the staff member's own
+   * "Show me on the academy website" answer, per academy (off until they turn it on). Nobody else
+   * may set it; an editor can choose a coach for the site, but `site-coaches.ts` shows them only
+   * while this is true. The key's history is the record of who answered and when.
+   */
+  "marketing.website.showMe": {
+    type: "boolean",
+    default: false,
+    scopes: ["user"],
+    permission: {},
+    perTenantUser: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.marketing.website.showMe",
+      description: "setting.marketing.website.showMe.description",
+    },
+    keywords: ["website", "coach", "public", "profile", "privacy"],
+    page: "privacy",
+    group: "website",
+    order: 1,
+    ui: { customPage: "profile" },
+    surfaces: ["console"],
+  },
 });

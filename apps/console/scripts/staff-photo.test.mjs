@@ -295,6 +295,7 @@ describe("error codes", () => {
     assert.equal(staffPhotoFailure(err("tenancy_staff_photo_reason_needed")), "reasonNeeded");
     assert.equal(staffPhotoFailure(err("tenancy_staff_photo_not_staff")), "notStaff");
     assert.equal(staffPhotoFailure(err("tenancy_staff_photo_used_elsewhere")), "usedElsewhere");
+    assert.equal(staffPhotoFailure(err("tenancy_staff_photo_clearing")), "clearing");
     assert.equal(staffPhotoFailure(err("tenancy_staff_photo_not_own_review")), "other");
     assert.equal(staffPhotoFailure(err("tenancy_choose_photo_uploaded_as_staff_photo")), "other");
     assert.equal(staffPhotoFailure(new Error("network")), "other");
@@ -314,6 +315,8 @@ describe("error codes", () => {
     );
     // Not staff here: retrying can't help, so no retry is offered.
     assert.deepEqual(staffPhotoFailureAction(err("tenancy_staff_photo_not_staff"), true), none);
+    // The previous photo is still being cleared: hours, not a moment, so no retry either.
+    assert.deepEqual(staffPhotoFailureAction(err("tenancy_staff_photo_clearing"), true), none);
   });
 
   test("a photo already another staff member's clears the upload and asks for a new one", () => {
@@ -332,6 +335,7 @@ describe("error codes", () => {
       "tenancy_staff_photo_not_staff",
       "tenancy_staff_photo_used_elsewhere",
       "tenancy_staff_photo_reason_needed",
+      "tenancy_staff_photo_clearing",
       "tenancy_choose_photo_uploaded_as_staff_photo",
       "tenancy_no_staff_role_in_this_academy",
     ])

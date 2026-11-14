@@ -23739,6 +23739,7 @@
   "error.code.tenancy_staff_photo_not_staff": "This person holds no staff role in this academy; give them one before adding their photo.",
   "error.code.tenancy_staff_photo_used_elsewhere": "This photo is already another staff member's official photo; upload it again for this person.",
   "error.code.tenancy_staff_photo_reason_needed": "Say why the photo is rejected, in one line (3 to 200 characters).",
+  "error.code.tenancy_staff_photo_clearing": "Your previous photo is still being cleared. Try again in a few hours.",
   "error.code.tenancy_choose_photo_uploaded_as_staff_photo": "This file wasn't uploaded as an official photo. Upload the photo here and try again.",
   "error.code.tenancy_no_staff_role_in_this_academy": "You don't have a staff role in this academy. Ask an admin to add you as staff.",
   "console.kiosk.signOutFailed.why": "The station couldn't sign out, so it stays locked. Check the connection, then try again.",

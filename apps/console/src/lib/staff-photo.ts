@@ -148,6 +148,8 @@ export type StaffPhotoFailure =
   | "notStaff"
   /** The upload is already another staff member's official photo: upload it again. */
   | "usedElsewhere"
+  /** Back after 30 days: the previous photo is still being deleted (hours, not a moment). */
+  | "clearing"
   /** Anything else: the toast says what the server said. */
   | "other";
 
@@ -163,6 +165,8 @@ export function staffPhotoFailure(e: unknown): StaffPhotoFailure {
       return "notStaff";
     case "tenancy_staff_photo_used_elsewhere":
       return "usedElsewhere";
+    case "tenancy_staff_photo_clearing":
+      return "clearing";
     default:
       return "other";
   }

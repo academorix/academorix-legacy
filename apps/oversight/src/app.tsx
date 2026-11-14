@@ -44,6 +44,12 @@ const CaseScreen = lazy(async () => ({ default: (await import("./screens/case"))
 const SafeguardingScreen = lazy(async () => ({
   default: (await import("./screens/safeguarding")).SafeguardingScreen,
 }));
+const ReportsScreen = lazy(async () => ({
+  default: (await import("./screens/reports")).ReportsScreen,
+}));
+const MinisterReportScreen = lazy(async () => ({
+  default: (await import("./screens/minister-report")).MinisterReportScreen,
+}));
 const MapScreen = lazy(async () => ({ default: (await import("./screens/map")).MapScreen }));
 const OverviewScreen = lazy(async () => ({
   default: (await import("./screens/overview")).OverviewScreen,
@@ -182,6 +188,16 @@ const router = createBrowserRouter([
             path: "/safeguarding",
             element: (
               <Section section="safeguarding">{(s) => <SafeguardingScreen session={s} />}</Section>
+            ),
+          },
+          {
+            path: "/reports",
+            element: <Section section="reports">{(s) => <ReportsScreen session={s} />}</Section>,
+          },
+          {
+            path: "/reports/minister",
+            element: (
+              <Section section="reports">{(s) => <MinisterReportScreen session={s} />}</Section>
             ),
           },
           { path: "*", element: <NotInBetaScreen /> },

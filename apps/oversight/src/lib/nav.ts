@@ -94,6 +94,7 @@ export const NAV: readonly NavGroup[] = [
         labelKey: "oversight.nav.safeguarding",
         icon: "safeguarding",
       },
+      { section: "reports", to: "/reports", labelKey: "oversight.nav.reports", icon: "reports" },
     ],
   },
 ];

@@ -6,6 +6,7 @@ import { directionsUrl, OUTBOUND_REL, sportNames } from "@/lib/v2-view";
 import { t, type SiteCtx } from "../ctx";
 import { Ic } from "../icons";
 import { sportName } from "../kit";
+import { MapGround } from "../media";
 import { filterClasses } from "./filters";
 import { generatedHref, words } from "./links";
 import { mapPins, type MapPin } from "./model";
@@ -13,11 +14,11 @@ import { SportTag } from "./sport";
 
 /*
  * Places on the public site (decision D, recommended option): a static map and a list. The map is
- * a calm schematic panel drawn by the stylesheet, with numbered pins placed by each place's
- * relative latitude and longitude inside the bounds of the places shown. No map tiles, no script,
- * no request to a map provider: nothing about the visitor leaves the page. "Get directions" opens
- * the visitor's own maps app in a new tab, marked. A place without a location keeps its number in
- * the list, hollow, and has no pin.
+ * a calm schematic panel (streets, water and parks drawn by `MapGround`) with numbered pins placed
+ * by each place's relative latitude and longitude inside the bounds of the places shown. No tiles,
+ * no script, no request to a map provider: nothing about the visitor leaves the page. "Get
+ * directions" opens the visitor's own maps app in a new tab, marked. A place without a location
+ * keeps its number in the list, hollow, and has no pin.
  */
 
 /** "Get directions" for a place: a plain https link, or null without an address or a pin. */
@@ -69,6 +70,7 @@ export function StaticMap({
       className={["st-map st-lmap", className].filter(Boolean).join(" ")}
       role="img"
     >
+      <MapGround />
       {placed.map((p) => (
         <span
           aria-hidden="true"

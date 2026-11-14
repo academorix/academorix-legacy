@@ -101,7 +101,7 @@ export function TrialsSection({
   const shown = all ? coming.slice(0, PREVIEW) : coming;
   const contact = contactPage(ctx);
   return (
-    <Section s={s}>
+    <Section ctx={ctx} s={s}>
       <SecHead
         ctx={ctx}
         end={

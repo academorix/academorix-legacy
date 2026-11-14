@@ -51,7 +51,7 @@ export function ProgrammesSection({
   );
   if (items === null)
     return (
-      <Section s={s}>
+      <Section ctx={ctx} s={s}>
         {head}
         <Unavailable ctx={ctx} />
       </Section>
@@ -60,7 +60,7 @@ export function ProgrammesSection({
     if (ctx.path === "/") return null;
     const contact = contactPage(ctx);
     return (
-      <Section s={s}>
+      <Section ctx={ctx} s={s}>
         {head}
         <div className="st-unavail">
           <Ic name="info" size={18} />
@@ -84,7 +84,7 @@ export function ProgrammesSection({
       ...items.filter((i) => i.availability === "full"),
     ].slice(0, PREVIEW);
     return (
-      <Section s={s}>
+      <Section ctx={ctx} s={s}>
         {head}
         <div className="st-grid st-c3">
           {shown.map((it) => (
@@ -117,7 +117,7 @@ export function ProgrammesSection({
   const marks = (it: (typeof items)[number]) =>
     filterClasses(ages.flatMap((b, i) => (inBand(it, b) ? [i + 1] : [])));
   return (
-    <Section s={s}>
+    <Section ctx={ctx} s={s}>
       {head}
       <div className={filtered ? "st-fl" : undefined}>
         {filtered ? <FilterBar groups={groups} sectionId={s.id} /> : null}

@@ -37,7 +37,7 @@ export function EventsSection({
   const items = upcomingSiteEvents(s.items, ctx.now);
   const titled = !!t(ctx, s.title);
   return (
-    <Section s={s}>
+    <Section ctx={ctx} s={s}>
       <FallbackLine ctx={ctx} s={s} />
       <Head ctx={ctx} first={first} title={s.title} />
       {items.length === 0 ? (

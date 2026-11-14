@@ -134,17 +134,22 @@ export type SectionTone = "plain" | "alt" | "ink" | "brand" | "second" | "line";
 
 /**
  * One section of a page: `data-section` is the editor's handle (the preview bridge finds the
- * section by comparing it), the anchor becomes `id="s-…"`, the spacing a rhythm class.
+ * section by comparing it), the anchor becomes `id="s-…"`, the spacing a rhythm class. Its content
+ * sits in the 1200 px column; a plain section's ground comes from the page's surface plan, so
+ * the page alternates base and raised bands (owner feedback, 14 Nov: never one flat colour).
  */
 export function Section({
   s,
-  tone = "plain",
+  ctx,
+  tone: own = "plain",
   label,
   className,
   wrap = true,
   children,
 }: {
   s: Pick<PublicSiteSection, "id" | "anchor" | "spacing">;
+  /** The page: a plain section takes its ground (base or raised) from the page's surface plan. */
+  ctx?: Pick<SiteCtx, "surfaces">;
   tone?: SectionTone;
   /** The section's accessible name when it has no heading of its own. */
   label?: string;
@@ -153,6 +158,8 @@ export function Section({
   wrap?: boolean;
   children: ReactNode;
 }) {
+  const planned = own === "plain" || own === "alt" ? ctx?.surfaces?.get(s.id) : undefined;
+  const tone: SectionTone = planned ? (planned === "raised" ? "alt" : "plain") : own;
   const cls = [
     "st-sec",
     s.spacing === "compact" ? "st-tight" : s.spacing === "roomy" ? "st-roomy" : null,

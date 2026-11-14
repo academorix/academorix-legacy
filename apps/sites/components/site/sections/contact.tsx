@@ -84,7 +84,7 @@ export function ContactSection({
     );
   if (cards.length === 0 && !t(ctx, s.title)) return null;
   return (
-    <Section s={s}>
+    <Section ctx={ctx} s={s}>
       <FallbackLine ctx={ctx} s={s} />
       <Head ctx={ctx} first={first} title={s.title} />
       {cards.length ? <ul className={`st-grid ${gridCols(cards.length)}`}>{cards}</ul> : null}

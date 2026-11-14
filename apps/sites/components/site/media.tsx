@@ -127,3 +127,36 @@ export function Photo({
     </div>
   );
 }
+
+/**
+ * The ground of the static map (canvas SiteHome "Where we train", kit `st-m-*`): water, parks,
+ * blocks and soft streets in the map palette, so the panel reads as a map. It is a schematic, the
+ * same for every academy: no place names, no tiles, no request anywhere. The pins on it are placed
+ * by the places' relative positions (live/map.tsx). A map never mirrors in right-to-left pages.
+ */
+export function MapGround() {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      preserveAspectRatio="xMidYMid slice"
+      viewBox="0 0 600 400"
+    >
+      <path className="st-m-water" d="M0 0H330L290 40 240 80 190 120 130 160 70 190 0 215Z" />
+      <path
+        className="st-m-park"
+        d="M250 150h46v34h-46zM420 90h64v44h-64zM120 250h50v40h-50zM500 280h60v40h-60z"
+      />
+      <path
+        className="st-m-block"
+        d="M200 170h36v28h-36zM310 200h48v30h-48zM360 120h40v30h-40zM230 260h50v34h-50zM380 300h44v34h-44zM150 200h30v26h-30zM440 170h40v32h-40zM60 300h44v30h-44z"
+      />
+      <path className="st-m-major" d="M40 260L250 170 400 220 600 330" />
+      <path className="st-m-road" d="M120 400L300 70M0 300L260 190M330 400L440 0M520 400L560 0" />
+      <path
+        className="st-m-minor"
+        d="M200 400l70-150M400 400l-40-120M480 0l-30 400M0 350l600-60M250 0l60 120M340 40l260 60"
+      />
+    </svg>
+  );
+}

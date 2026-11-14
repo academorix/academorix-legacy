@@ -8,9 +8,9 @@ import { Section } from "../kit";
 
 /*
  * Numbers (canvas SiteSectionsText "Numbers", SiteHome and SiteAbout): up to four of the academy's
- * own statements in a row ("1:10 Coach to athletes"), on a thin rule. Never a live count. The band
- * has no heading of its own, so it carries an accessible name. Tight unless the academy chose
- * roomy spacing.
+ * own statements in a row ("1:10 Coach to athletes") on a strip of their own surface, on the
+ * page's planned ground. Never a live count. The band has no heading of its own, so it carries an
+ * accessible name. Tight unless the academy chose roomy spacing.
  */
 export function NumbersSection({
   s,
@@ -26,9 +26,9 @@ export function NumbersSection({
   return (
     <Section
       className={s.spacing === "roomy" || s.spacing === "compact" ? undefined : "st-tight"}
+      ctx={ctx}
       label={SECTIONS[ctx.locale].numbers}
       s={s}
-      tone="line"
     >
       <FallbackLine ctx={ctx} s={s} />
       <ul className={`st-nums st-n${n}`}>

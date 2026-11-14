@@ -8,10 +8,10 @@ import { Btn, Section, type SectionTone } from "../kit";
  * Call to action (canvas SiteSectionsText "Call to action", the band that ends SiteHome, SiteAbout,
  * SiteEvents and SiteContact): the academy's question and line at the start, one or two buttons at
  * the end. Brand by default; on the brand or ink band the first button turns light and the second
- * is a line, on a plain ground they are filled and ghost.
+ * is a line, on a plain ground (raised by the page's surface plan) they are filled and ghost.
  */
 const TONE: Record<NonNullable<SiteCtaSectionV2["tone"]>, SectionTone> = {
-  plain: "alt",
+  plain: "plain",
   dark: "ink",
   brand: "brand",
 };
@@ -29,7 +29,7 @@ export function CtaSection({
   const band = tone !== "plain";
   const H = first ? "h1" : "h2";
   return (
-    <Section className="st-cta" s={s} tone={TONE[tone]}>
+    <Section className="st-cta" ctx={ctx} s={s} tone={TONE[tone]}>
       <FallbackLine ctx={ctx} s={s} />
       <div className="st-cta-words">
         {t(ctx, s.title) ? (

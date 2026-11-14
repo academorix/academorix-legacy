@@ -1,4 +1,10 @@
-import type { PublicSiteDocument, SiteLiveData, SiteLocale, SiteText } from "@academorix/domain";
+import type {
+  PublicSiteDocument,
+  PublicSiteSection,
+  SiteLiveData,
+  SiteLocale,
+  SiteText,
+} from "@academorix/domain";
 import type { ReactNode } from "react";
 
 import { LABELS } from "@/lib/labels";
@@ -10,7 +16,7 @@ import { FRAME } from "@/lib/strings/frame";
 import { V2_LABELS } from "@/lib/v2-labels";
 import { coursesLd, faqLd, liveItems, pageAt, placesLd, tx } from "@/lib/v2-view";
 
-import type { SiteCtx } from "./ctx";
+import type { SiteCtx, Surface } from "./ctx";
 import { Announcement, SiteFooter, SiteHeader, SkipLink } from "./frame";
 import { SiteSection } from "./sections";
 
@@ -52,6 +58,7 @@ export function AcademyPage(props: {
     path: page.path,
     preview: props.preview,
   };
+  ctx.surfaces = planSurfaces(page.sections, (s) => leavesPage(ctx, s));
   const origin = siteOrigin(found.primaryHost);
   const org = { id: organizationId(origin), name: found.academy.name, url: `${origin}/` };
   const tt = (v: Parameters<typeof tx>[0]) => tx(v, locale, fallback);
@@ -92,6 +99,71 @@ export function AcademyPage(props: {
       ))}
     </AcademyShell>
   );
+}
+
+/*
+ * The surface plan (owner feedback, 14 Nov: "either it's too dark or it's too light"). A page never
+ * shows one flat colour: its plain sections alternate the base ground and the raised band, and
+ * the bands the academy chose (a brand or pattern hero, a brand or dark features or call to
+ * action) keep theirs. A pale hero counts as raised. Between two such bands the plain sections
+ * alternate strictly, so two raised (or two base) never touch; the run starts on whichever ground
+ * puts more of the sections that read best raised (features, reviews, a plain call to action) on
+ * the raised band, raised when it is a tie, base right after a pale hero. A page of text only (a
+ * policy) stays on the base ground, read as one document. Sections that draw nothing
+ * (`leavesPage`) are skipped, so the rhythm holds on the page as seen.
+ */
+type Ground = Surface | "band";
+
+const PREFERS_RAISED = new Set<string>(["features", "quotes", "cta"]);
+
+/** The ground a section keeps whatever the plan: a hero or a band in a colour of its own. */
+function ownGround(s: PublicSiteSection): Ground | null {
+  if (s.kind === "hero") return (s.background ?? "brand") === "plain" ? "raised" : "band";
+  if (s.kind === "features") return (s.tone ?? "plain") === "plain" ? null : "band";
+  if (s.kind === "cta") return (s.tone ?? "brand") === "plain" ? null : "band";
+  return null;
+}
+
+/** Sections that render nothing on this page (each section file says when). */
+function leavesPage(ctx: SiteCtx, s: PublicSiteSection): boolean {
+  const tt = (v: SiteText | null | undefined) => tx(v, ctx.locale, ctx.fallback);
+  if (s.kind === "numbers") return !s.items.some((i) => tt(i.value) || tt(i.label));
+  const items = liveItems(ctx.live, s.id);
+  if (s.kind === "branches") return items !== null && items.length === 0;
+  if (s.kind === "programmes") return items !== null && items.length === 0 && ctx.path === "/";
+  return false;
+}
+
+export function planSurfaces(
+  sections: readonly PublicSiteSection[],
+  hidden: (s: PublicSiteSection) => boolean = () => false,
+): Map<string, Surface> {
+  const plan = new Map<string, Surface>();
+  if (sections.every((s) => s.kind === "text")) return plan;
+  let before: Ground = "band";
+  let run: PublicSiteSection[] = [];
+  const close = () => {
+    if (run.length) {
+      // raised on the even places or on the odd ones: count the preferring sections each way
+      const prefer = (start: 0 | 1) =>
+        run.filter((s, i) => i % 2 === start && PREFERS_RAISED.has(s.kind)).length;
+      const raisedFirst = before !== "raised" && prefer(0) >= prefer(1);
+      run.forEach((s, i) => plan.set(s.id, (i % 2 === 0) === raisedFirst ? "raised" : "base"));
+    }
+    run = [];
+  };
+  for (const s of sections) {
+    if (hidden(s)) continue;
+    const own = ownGround(s);
+    if (!own) {
+      run.push(s);
+      continue;
+    }
+    close();
+    before = own;
+  }
+  close();
+  return plan;
 }
 
 /**

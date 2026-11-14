@@ -29,7 +29,7 @@ export function FeesSection({
   const cols =
     items && items.length >= 4 ? "st-c4" : items && items.length === 2 ? "st-c2" : "st-c3";
   return (
-    <Section s={s}>
+    <Section ctx={ctx} s={s}>
       <SecHead ctx={ctx} first={first} title={s.title} />
       {items === null ? (
         <Unavailable ctx={ctx} />

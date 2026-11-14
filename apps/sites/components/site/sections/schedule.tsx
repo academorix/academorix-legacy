@@ -31,7 +31,7 @@ export function ScheduleSection({
   const all = previewOf(ctx, "schedule");
   const { days } = sectionWeek(ctx, s.weekStart);
   return (
-    <Section s={s}>
+    <Section ctx={ctx} s={s}>
       <SecHead
         ctx={ctx}
         end={

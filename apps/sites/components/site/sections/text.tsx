@@ -1,4 +1,4 @@
-import type { SiteTextSectionV2 } from "@academorix/domain";
+import type { PublicTextSection } from "@academorix/domain";
 
 import { SECTIONS } from "@/lib/strings/sections";
 
@@ -21,7 +21,7 @@ export function TextSection({
   ctx,
   first,
 }: {
-  s: SiteTextSectionV2;
+  s: PublicTextSection;
   ctx: SiteCtx;
   first: boolean;
 }) {
@@ -34,7 +34,7 @@ export function TextSection({
     </div>
   );
   return (
-    <Section s={s}>
+    <Section ctx={ctx} s={s}>
       <FallbackLine ctx={ctx} s={s} />
       {titled ? (
         <div className="st-split st-narrow st-top">
@@ -48,7 +48,7 @@ export function TextSection({
   );
 }
 
-function Heading({ s, ctx, first }: { s: SiteTextSectionV2; ctx: SiteCtx; first: boolean }) {
+function Heading({ s, ctx, first }: { s: PublicTextSection; ctx: SiteCtx; first: boolean }) {
   const H = first ? "h1" : "h2";
   return (
     <div className="st-sec-h">
@@ -60,19 +60,19 @@ function Heading({ s, ctx, first }: { s: SiteTextSectionV2; ctx: SiteCtx; first:
 }
 
 /** The page's text sections, when the page is a document: text only, two or more with a title. */
-function documentParts(ctx: SiteCtx): SiteTextSectionV2[] | null {
+function documentParts(ctx: SiteCtx): PublicTextSection[] | null {
   const all = ctx.page.sections;
   if (all.length < 2 || !all.every((x) => x.kind === "text")) return null;
-  const parts = all as SiteTextSectionV2[];
+  const parts = all as PublicTextSection[];
   return parts.filter((x) => shownIn(ctx, x.title)).length >= 2 ? parts : null;
 }
 
 const isDocument = (ctx: SiteCtx) => documentParts(ctx) !== null;
 
 /** The anchor of a document section's heading (the contents list links to it). */
-const headingId = (s: SiteTextSectionV2) => `t-${s.id}`;
+const headingId = (s: PublicTextSection) => `t-${s.id}`;
 
-function DocumentPart({ s, ctx, first }: { s: SiteTextSectionV2; ctx: SiteCtx; first: boolean }) {
+function DocumentPart({ s, ctx, first }: { s: PublicTextSection; ctx: SiteCtx; first: boolean }) {
   const parts = documentParts(ctx) ?? [];
   const lead = parts[0]?.id === s.id;
   const titled = parts.filter((x) => shownIn(ctx, x.title));
@@ -85,7 +85,7 @@ function DocumentPart({ s, ctx, first }: { s: SiteTextSectionV2; ctx: SiteCtx; f
     </h2>
   ) : null;
   return (
-    <Section className={lead ? "st-doc-sec" : "st-doc-sec st-doc-next"} s={s}>
+    <Section className={lead ? "st-doc-sec" : "st-doc-sec st-doc-next"} ctx={ctx} s={s}>
       {lead ? (
         <>
           <FallbackLine ctx={ctx} page s={s} />

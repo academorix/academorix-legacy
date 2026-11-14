@@ -30,7 +30,7 @@ export function BranchesSection({
   const items = liveItems(ctx.live, s.id);
   if (items === null)
     return (
-      <Section s={s}>
+      <Section ctx={ctx} s={s}>
         <SecHead ctx={ctx} first={first} title={s.title} />
         <Unavailable ctx={ctx} />
       </Section>
@@ -62,7 +62,7 @@ export function BranchesSection({
   const rows = <PlaceRows ctx={ctx} items={items} marks={marks} pins={pins} />;
   const located = pins.some((p) => p.x !== null);
   return (
-    <Section s={s}>
+    <Section ctx={ctx} s={s}>
       <SecHead ctx={ctx} first={first} title={s.title} />
       <div className={marks ? "st-fl" : undefined}>
         {marks ? <FilterBar groups={groups} sectionId={s.id} /> : null}

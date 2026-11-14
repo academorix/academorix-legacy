@@ -33,7 +33,7 @@ export function FaqSection({ s, ctx, first }: { s: SiteFaqSection; ctx: SiteCtx;
     </div>
   );
   return (
-    <Section s={s}>
+    <Section ctx={ctx} s={s}>
       <FallbackLine ctx={ctx} s={s} />
       {t(ctx, s.title) ? (
         <div className="st-split st-narrow st-top">

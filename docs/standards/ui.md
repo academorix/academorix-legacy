@@ -251,10 +251,11 @@ Emoji picker (community reactions): built from HeroUI components (search field +
   flags from `country-flag-icons`. No new icon libraries, no emoji as icons, no stock illustration packs.
   AI is never a sparkle icon: use the Academorix AI mark.
 - **Avatars** (owner decisions, 2026-11-11: characters drawn by us, no third-party avatar library, so no
-  licence or attribution; two looks, and each person builds their own). A person shows their photo
-  only where the screen already shows one (photo consent, 7.8) and a real photo, where one exists and
-  is allowed, always wins; otherwise their **character**, never a grey circle, a stock silhouette or a
-  one-off tile. Console: `RoleAvatar` (`components/dashboard/role-avatar`), with `AvatarDefs` mounted
+  licence or attribution; two looks, and each person builds their own; 2026-11-14: staff official
+  photos). A real photo, where one exists and is allowed, always wins: an athlete's only where the
+  screen already shows one (photo consent, 7.8), a staff member's approved official photo wherever
+  they are shown in a staff role ("Staff official photos" below). Otherwise their **character**,
+  never a grey circle, a stock silhouette or a one-off tile. Console: `RoleAvatar` (`components/dashboard/role-avatar`), with `AvatarDefs` mounted
   once in the shell; mobile: `Avatar` / `RoleAvatar` (`components/ui`); same props on both (`name`,
   `role`, `seed`, `sportKey`, `avatar`, `initials`, `shape`, `decorative`, `season`, `badge`).
   `defaultAvatar()` in `@academorix/domain` decides who wears what; `@academorix/brand/avatars` is the
@@ -293,11 +294,34 @@ Emoji picker (community reactions): built from HeroUI components (search field +
     all of that except the adult parts, plus the kit colourway or a generic top, the belt colour, the
     background and whether their badge shows; their guardians edit it in the family app (child profile
     › "Avatar"), and an athlete with their own login edits their own. Presets only: no free text, no
-    upload. The server checks every value against the allow-list (`parseAvatarConfig`) and refuses
+    upload (a staff member's official photo is a separate slot, below; it never changes the
+    character). The server checks every value against the allow-list (`parseAvatarConfig`) and refuses
     the rest; reads ignore anything unknown. The builder has steps for look, face, hair, outfit and
     extras, a large live preview and "Surprise me".
   - **Everywhere they appear.** Read models other people see carry the avatar (staff lists, rosters,
     family views, message threads); pass it as `avatar`. Without it the person's default shows.
+  - **Staff official photos** (owner decision 2026-11-14). Everyone with a staff role in an academy
+    (owner, admin, branch manager, coach, front desk, finance, medical, DSL, viewer, custom staff
+    roles) has one official photo there. They add it themselves (console "My profile" › "Official
+    photo", mobile Me › "Official photo"), and a holder of `staff.photos.review` (owners, admins)
+    approves it or rejects it with a reason (a reviewer may also add one on their behalf, from
+    Users and access › Photos; it is approved at once). It belongs to the staff record in that academy, never to
+    the account: another academy never sees it, and someone who works at two academies adds one in
+    each. It shows only once approved, through `StaffAvatar` (console
+    `components/dashboard/staff-avatar`, mobile `components/ui/staff-avatar`), which reads
+    `useStaffPhoto(userId)` (one batched request per screen; a 5-minute signed link to the EXIF-free
+    256 / 1024 px copy, never a public URL) and draws the character while there is none or the image
+    fails. Round mask; a small verified mark at the bottom end corner (console `CircleCheckFill`,
+    mobile `BadgeCheck`, `text-success` on a `background` ring, 12 px under 40 px, 16 px above); the
+    accessible name becomes "<name>, official photo", so the mark is never the only signal. A new
+    photo waits for approval while the approved one keeps showing; the waiting one is shown only to
+    its owner and the reviewers. Without an approved photo the character shows as today, and staff
+    lists add a "Photo needed" warning chip beside the avatar (a chip, not a badge). Only where the
+    person appears in a staff role: a guardian who is also staff keeps their character in family
+    views (household, child profile, guardians list). Families and athletes never get a photo slot or
+    an upload; their avatar stays the character described here. Never in the avatar builder preview,
+    the contact sheet, an email, a PDF, a notification, analytics or a model prompt; never generated
+    from, compared with or matched to anything (no face detection or recognition).
   - **Seasonal themes** (`activeAvatarSeason`): a background, a small prop in a top corner and a ring,
     inside a date window. The academy turns them on or off and picks which apply (settings
     `avatars.seasonal.*`; default New Year, its country's national day, season kick-off; Ramadan,

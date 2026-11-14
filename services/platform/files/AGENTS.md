@@ -24,6 +24,10 @@
   that fails that check, never add an element or attribute to the allow-lists without a security
   review, and never publish the vector itself to `brand-assets` (only its PNG / WebP copies go
   public). Do not turn the flag on before the review in `README.md` "SVG logos" is signed off.
+- Staff official photos (`staff_official_photo`, 2026-11-14): sealed like `community_media` — not
+  in `mayRead`'s allow list, so `downloadUrl` answers its uploader only; tenancy attaches it to the
+  staff record and signs only a derived copy through `ownedFileUrl(s)` (`ownedFileUrl` without a
+  variant, or before the copy exists, is `failed_precondition`). Derived like the other photos.
 - A file is downloadable only when `clean`; never mark a file clean without a verdict from a `ScanProvider` (`scan.ts`).
 - Match video (`match_video`, video analysis phase 5a, ADR 0041; `video-upload.ts`, `video-storage.ts`):
   only `coaching/video-analysis` asks for the slot (internal `requestVideoUpload` /
@@ -47,6 +51,7 @@
 | -------------------- | ------- | -------- | ------------------------------------------------------------------------------------ |
 | File names, uploader | `files` | pii      | the bytes (scans, photos, attachments) are in the bucket and may be special category |
 | Readers (user ids)   | `files` | internal |                                                                                      |
+| Staff official photo (one adult staff member's face) | files (staff_official_photo) | pii | owner = the tenancy staff record; never downloadable except by its uploader; deleted on rejection, replacement, 30 days after leaving, erasure |
 | Match video (raw, children on the pitch) | `files` (`match_video`) + parts `<objectKey>/p/<n>` in `care-files` | special-category risk | never downloadable or public; purged after 30 days by video-analysis; no faces are derived from it |
 | Highlight clips / reels (blurred, no audio) | `files` (`highlight_clip`, `highlight_reel`) | special-category risk | one featured child; everyone else blurred; signed only through video-analysis; deleted on withdrawal and at the season's end |
 | Trial clips (blurred, no audio, one trialist) | `files` (`trial_clip`) | special-category risk | owned by a video-analysis trial assessment; signed only through video-analysis for `registrations.review` staff while the trialist's consent stands; deleted at the trial's retention date or on withdrawal |

@@ -122,7 +122,7 @@ export const NAV_PREVIEW_KINDS = ["persona", "sport", "screen"];
 /** `NavBanner.visual` — the drawing of a menu banner (2026-11 header). */
 export const NAV_BANNER_VISUALS = ["assistant", "photo", "residency"];
 /** `ProductShot.frame`. */
-export const SHOT_FRAMES = ["browser", "phone", "detail"];
+export const SHOT_FRAMES = ["browser", "window", "phone", "android", "tablet", "detail", "stage"];
 /** `ShipStatus` — whether a part of the product is on sale today. */
 export const SHIP_STATUSES = ["shipped", "beta", "coming"];
 /** `RoleKey` — who a part of the platform is for. */

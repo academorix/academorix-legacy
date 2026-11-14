@@ -7,19 +7,15 @@ import { LOCALES, LOCALE_META, localeOfPath, switchLocalePath } from "@/lib/i18n
 import { useSiteCopy } from "../site/site-copy";
 import { PreferencePicker, type PickerOption } from "./preferences/picker";
 
-/** English is spoken across many countries: a globe. Arabic: the Arabic-language flag (ض). Russian: the RU flag. */
-const LANGUAGE_FLAG = { en: "globe", ar: "arabic", ru: "RU" } as const;
-
 const OPTIONS: PickerOption[] = LOCALES.map((l) => ({
   id: l,
-  flag: LANGUAGE_FLAG[l],
   label: LOCALE_META[l].label,
   lang: LOCALE_META[l].htmlLang,
   textValue: LOCALE_META[l].label,
 }));
 
 /**
- * Language picker (footer and mobile menu). Rows show each language in its own script.
+ * Language picker (footer). Rows show each language in its own script, never a flag or an icon.
  * Choosing one loads this page in that language (`switchLocalePath`), keeping the query and
  * hash. A full document load by design: each locale is a separate root layout (`lang`/`dir`).
  */

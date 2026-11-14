@@ -1,4 +1,49 @@
-/* Styles of the "company" area that Tailwind utilities and styles/land.css do not cover (keyframes, a
-   bespoke drawing). Tokens only; logical properties; everything inside @layer components. */
+/* Styles of the "company" area (/about, /contact, /careers) that Tailwind utilities and
+   styles/land.css do not cover: the story's pull line on its dark tile. Tokens only; logical
+   properties; everything inside @layer components. Boards: LandAboutP1, P2, LandContact. */
 @layer components {
+  /* the story's pull line: always a dark tile (the class `dark` on it), its line in display type */
+  .ld-co-pull {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 24px;
+    min-width: 0;
+    min-height: 420px;
+    margin: 0;
+    padding: 40px;
+    border-radius: var(--radius-lg);
+    background: var(--background);
+    color: var(--foreground);
+    overflow: hidden;
+  }
+  /* on a dark page the tile steps up one surface so it still reads as a tile */
+  .dark .ld-co-pull {
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--separator);
+  }
+  .ld-co-pull q {
+    display: block;
+    font: italic 900 var(--ld-h2-size) / 0.95 var(--font-display);
+    text-transform: uppercase;
+    quotes: none;
+  }
+  [lang="ar"] .ld-co-pull q {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    font-weight: 800;
+    text-transform: none;
+    line-height: 1.3;
+  }
+  [lang="ru"] .ld-co-pull q {
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  @media (max-width: 767px) {
+    .ld-co-pull {
+      min-height: 320px;
+      padding: 24px;
+    }
+  }
 }

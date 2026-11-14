@@ -96,7 +96,7 @@ function GroupColumn({
       ) : null}
       <ul
         className={cn(
-          "grid gap-x-2 gap-y-0.5",
+          "grid gap-x-2 gap-y-1",
           cols === 2 && "grid-cols-2",
           cols === 3 && "grid-cols-3",
         )}
@@ -155,7 +155,7 @@ export function MegaPanel({
           {banners.map((b) => (
             <Link
               key={b.key}
-              className="group flex flex-col gap-2 rounded-(--radius-lg) focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
+              className="group flex flex-col gap-2 rounded-(--radius-lg) hover:opacity-90 active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
               href={b.link.href}
             >
               <BannerArt banner={b} locale={locale} />

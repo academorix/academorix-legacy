@@ -5,5 +5,13 @@
 import type { ComponentType } from "react";
 
 import type { SectionProps } from "../types";
+import { WlHero } from "./hero";
+import { WlApps, WlLooks, WlSurfaces, WlTry } from "./sections";
 
-export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {};
+export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
+  wlHero: WlHero,
+  wlLooks: WlLooks,
+  wlTry: WlTry,
+  wlSurfaces: WlSurfaces,
+  wlApps: WlApps,
+} as Record<string, ComponentType<SectionProps<never>>>;

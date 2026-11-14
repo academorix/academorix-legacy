@@ -1,4 +1,935 @@
-/* Styles of the "coach-studio" area that Tailwind utilities and styles/land.css do not cover (keyframes, a
-   bespoke drawing). Tokens only; logical properties; everything inside @layer components. */
+/* Styles of the "coach-studio" area (the Coach Studio page, /product/coach-studio) that Tailwind
+   utilities and styles/land.css do not cover: the loops (frames that cross-fade, the surface picker
+   that follows them, the pause switch), the week bento, the drill wall, the line from the board to
+   match day, the season plan and the demo board. Tokens only; logical properties; motion is opacity
+   and transform only and stops under reduced motion. Everything inside @layer components. */
 @layer components {
+  /* ── loops ─────────────────────────────────────────────────────────────────────────────────────── */
+  /* the frames of a loop, stacked in one cell: the first is the still, the others fade in in turn */
+  .cs-frames {
+    display: grid;
+    overflow: hidden;
+  }
+  .cs-frames > img {
+    grid-area: 1 / 1;
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .cs-f {
+    opacity: 0;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+  .cs-f[data-n="2"] {
+    animation-name: cs-fade-2;
+  }
+  .cs-f[data-n="3"] {
+    animation-name: cs-fade-3;
+  }
+  .cs-f[data-n="4"] {
+    animation-name: cs-fade-4;
+  }
+  .cs-f[data-n="5"] {
+    animation-name: cs-fade-5;
+  }
+  /* a frame shows for its share of the cycle (1/n), with a short cross-fade at each end */
+  @keyframes cs-fade-2 {
+    0% {
+      opacity: 0;
+    }
+    5%,
+    50% {
+      opacity: 1;
+    }
+    55%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes cs-fade-3 {
+    0% {
+      opacity: 0;
+    }
+    4%,
+    33.3% {
+      opacity: 1;
+    }
+    37.3%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes cs-fade-4 {
+    0% {
+      opacity: 0;
+    }
+    3%,
+    25% {
+      opacity: 1;
+    }
+    28%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes cs-fade-5 {
+    0% {
+      opacity: 0;
+    }
+    3%,
+    20% {
+      opacity: 1;
+    }
+    23%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  /* the pause switch: a checkbox dressed as a small pill button */
+  .cs-pause {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding-inline: 12px 14px;
+    border-radius: 9999px;
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow: var(--surface-shadow);
+    font: 600 13px/1 var(--font-sans);
+    white-space: nowrap;
+    transition: background-color 140ms ease-out;
+  }
+  .cs-pause:hover {
+    background: var(--surface-secondary);
+  }
+  .cs-pause:has(input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .cs-pause > span:not(.sr-only) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .cs-pause svg {
+    width: 14px;
+    height: 14px;
+  }
+  .cs-pause .cs-pause-off,
+  .cs-pause:has(input:checked) .cs-pause-on {
+    display: none;
+  }
+  .cs-pause:has(input:checked) .cs-pause-off {
+    display: inline-flex;
+  }
+  .cs-loop:has(.cs-pause input:checked) :is(.cs-f, .cs-tab),
+  .cs-loop:has(.cs-pause input:checked) .cs-tab::before {
+    animation-play-state: paused;
+  }
+  [lang="ar"] .cs-pause {
+    font-family: var(--font-arabic);
+  }
+
+  /* the surfaces: the board on its stage, a picker that follows the turn, the tiles under it */
+  .cs-stage {
+    border-radius: var(--radius-lg);
+    box-shadow: var(--overlay-shadow);
+  }
+  .cs-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .cs-tab {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding-inline: 16px;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--foreground);
+    font: 600 14px/1 var(--font-sans);
+    transition: background-color 140ms ease-out;
+    animation: cs-tab-ink var(--cs-t, 15s) steps(1, end) var(--cs-d, 0s) infinite;
+  }
+  /* the selected pill: a layer under the word, so the label's own hover surface still shows */
+  .cs-tab::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--accent);
+    opacity: 0;
+    animation: cs-tab-pill var(--cs-t, 15s) steps(1, end) var(--cs-d, 0s) infinite;
+  }
+  .cs-tab:hover {
+    background: var(--surface-secondary);
+  }
+  .cs-tab:active {
+    background: var(--surface-tertiary);
+  }
+  .cs-tab:has(input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* the turn: a state swap in steps (opacity of the pill, the word's ink), not a movement */
+  .cs-tab[data-n="5"] {
+    animation-name: cs-tab-ink-5;
+  }
+  .cs-tab[data-n="5"]::before {
+    animation-name: cs-tab-pill-5;
+  }
+  .cs-tab[data-n="4"] {
+    animation-name: cs-tab-ink-4;
+  }
+  .cs-tab[data-n="4"]::before {
+    animation-name: cs-tab-pill-4;
+  }
+  .cs-tab[data-n="3"] {
+    animation-name: cs-tab-ink-3;
+  }
+  .cs-tab[data-n="3"]::before {
+    animation-name: cs-tab-pill-3;
+  }
+  @keyframes cs-tab-ink-5 {
+    0% {
+      color: var(--accent-foreground);
+    }
+    20%,
+    100% {
+      color: var(--foreground);
+    }
+  }
+  @keyframes cs-tab-pill-5 {
+    0% {
+      opacity: 1;
+    }
+    20%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes cs-tab-ink-4 {
+    0% {
+      color: var(--accent-foreground);
+    }
+    25%,
+    100% {
+      color: var(--foreground);
+    }
+  }
+  @keyframes cs-tab-pill-4 {
+    0% {
+      opacity: 1;
+    }
+    25%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes cs-tab-ink-3 {
+    0% {
+      color: var(--accent-foreground);
+    }
+    33.3%,
+    100% {
+      color: var(--foreground);
+    }
+  }
+  @keyframes cs-tab-pill-3 {
+    0% {
+      opacity: 1;
+    }
+    33.3%,
+    100% {
+      opacity: 0;
+    }
+  }
+  /* a surface picked by hand: the turn stops and that surface shows */
+  .cs-loop:has(.cs-tabs input:checked) :is(.cs-f, .cs-tab),
+  .cs-loop:has(.cs-tabs input:checked) .cs-tab::before {
+    animation: none;
+  }
+  .cs-loop .cs-tab:has(input:checked) {
+    color: var(--accent-foreground);
+  }
+  .cs-loop .cs-tab:has(input:checked)::before {
+    opacity: 1;
+  }
+  .cs-loop:has(.cs-tabs input:checked) .cs-f {
+    opacity: 0;
+  }
+  .cs-loop:has(input[data-pick="1"]:checked) .cs-f[data-i="1"],
+  .cs-loop:has(input[data-pick="2"]:checked) .cs-f[data-i="2"],
+  .cs-loop:has(input[data-pick="3"]:checked) .cs-f[data-i="3"],
+  .cs-loop:has(input[data-pick="4"]:checked) .cs-f[data-i="4"] {
+    opacity: 1;
+  }
+  .cs-tiles {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cs-tile-pic img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+  }
+
+  /* ── the week ──────────────────────────────────────────────────────────────────────────────────── */
+  .cs-bento {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .cs-cell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    grid-column: span var(--cs-span, 6);
+    padding: 24px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+    overflow: hidden;
+    min-width: 0;
+  }
+  .cs-day {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font: 600 13px/1 var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .cs-day b {
+    font: italic 900 28px/0.9 var(--font-display);
+    letter-spacing: 0;
+    color: var(--mark);
+  }
+  [lang="ar"] .cs-day,
+  [lang="ar"] .cs-day b {
+    font-family: var(--font-arabic);
+    font-style: normal;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .cs-pic img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+  }
+  /* the athlete's app on a phone the card cuts at the bottom, on purpose */
+  .cs-cut {
+    position: relative;
+    height: 380px;
+    margin-block-start: auto;
+    overflow: hidden;
+  }
+  .cs-cut-phone {
+    width: min(300px, 100%);
+    margin-inline: auto;
+  }
+  .cs-tlbar {
+    display: flex;
+    gap: 2px;
+    height: 10px;
+    border-radius: 9999px;
+    overflow: hidden;
+  }
+  .cs-tlbar i {
+    display: block;
+    flex-basis: 0;
+    background: var(--surface-tertiary);
+  }
+  .cs-tlbar i.on {
+    background: var(--mark);
+  }
+  .cs-tlrow {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 6px 12px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  .cs-tlrow.full {
+    grid-template-columns: 96px minmax(0, 1fr) 56px;
+    gap: 12px;
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+  .cs-tlrow.on {
+    background: var(--default);
+  }
+  .cs-kit {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cs-kit li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+    font-size: 13px;
+    color: var(--muted);
+    min-width: 0;
+  }
+  .cs-kit b {
+    font: 600 20px/1.1 var(--font-sans);
+    color: var(--foreground);
+    font-variant-numeric: tabular-nums;
+  }
+  /* a sport or team tag in its programme colour */
+  .cs-tag {
+    --cs-tag: var(--programme-team-tag);
+    --cs-tag-fg: var(--programme-team-tag-foreground);
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding-inline: 8px;
+    border-radius: 9999px;
+    background: var(--cs-tag);
+    color: var(--cs-tag-fg);
+    font: 600 12px/1 var(--font-sans);
+    white-space: nowrap;
+  }
+  .cs-tag[data-programme="aquatic"] {
+    --cs-tag: var(--programme-aquatic-tag);
+    --cs-tag-fg: var(--programme-aquatic-tag-foreground);
+  }
+  .cs-tag[data-programme="individual"] {
+    --cs-tag: var(--programme-individual-tag);
+    --cs-tag-fg: var(--programme-individual-tag-foreground);
+  }
+  .cs-tag[data-programme="academic"] {
+    --cs-tag: var(--programme-academic-tag);
+    --cs-tag-fg: var(--programme-academic-tag-foreground);
+  }
+  .cs-tag[data-programme="combat"] {
+    --cs-tag: var(--programme-combat-tag);
+    --cs-tag-fg: var(--programme-combat-tag-foreground);
+  }
+  .cs-tag[data-programme="youth"] {
+    --cs-tag: var(--programme-youth-tag);
+    --cs-tag-fg: var(--programme-youth-tag-foreground);
+  }
+  .cs-tag[data-programme="community"] {
+    --cs-tag: var(--programme-community-tag);
+    --cs-tag-fg: var(--programme-community-tag-foreground);
+  }
+  [lang="ar"] .cs-tag {
+    font-family: var(--font-arabic);
+  }
+  /* the score of a match */
+  .cs-score {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+  }
+  .cs-score.compact {
+    gap: 8px;
+    padding: 12px 14px;
+  }
+  .cs-sc {
+    font: italic 900 52px/0.9 var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+  .cs-score.compact .cs-sc {
+    font-size: 40px;
+  }
+  .cs-evs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cs-evs li {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 48px;
+    padding-inline: 8px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+    font: 600 14px/1 var(--font-sans);
+    min-width: 0;
+  }
+  .cs-evs li.on {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  .cs-evs svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  .cs-log {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cs-log li {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    border-block-end: 1px solid var(--separator);
+    font-size: 14px;
+  }
+  .cs-log b {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── the drill wall ────────────────────────────────────────────────────────────────────────────── */
+  .cs-wall {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cs-drill {
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+    overflow: hidden;
+    min-width: 0;
+  }
+  .cs-drill > img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* ── the line from the board to match day ──────────────────────────────────────────────────────── */
+  .cs-line {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cs-line::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 22px;
+    inset-inline: 40px;
+    height: 3px;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+  }
+  .cs-stop {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .cs-node {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 9999px;
+    background: var(--accent);
+    color: var(--accent-foreground);
+    font: italic 900 24px/1 var(--font-display);
+    box-shadow: 0 0 0 6px var(--background);
+  }
+  .alt .cs-node {
+    box-shadow: 0 0 0 6px var(--surface-secondary);
+  }
+  .cs-scr {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 250px;
+    padding: 16px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--overlay-shadow);
+    overflow: hidden;
+  }
+  .cs-scr.pic {
+    padding: 0;
+  }
+  .cs-scr.pic > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .cs-hand {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font: 600 13px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+  .cs-hand svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
+  }
+  [lang="ar"] .cs-hand {
+    font-family: var(--font-arabic);
+  }
+
+  /* ── two-column bands: words beside a picture (4 : 7 on the boards) ───────────────────────────── */
+  .ld-frow.cs-frow {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  }
+
+  /* ── the season plan ───────────────────────────────────────────────────────────────────────────── */
+  .cs-season-row {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    gap: var(--ld-col-gap);
+    align-items: center;
+  }
+  .cs-season {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cs-season li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .cs-wk {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    padding: 10px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .cs-wk b {
+    font: 600 13px/1.2 var(--font-sans);
+    color: var(--foreground);
+  }
+  .cs-phase {
+    display: block;
+    height: 8px;
+    border-radius: 9999px;
+    background: var(--surface-tertiary);
+  }
+  .cs-phase.on {
+    background: var(--mark);
+  }
+
+  /* ── the demo board ────────────────────────────────────────────────────────────────────────────── */
+  .cs-sand {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .cs-sbox {
+    position: relative;
+    container-type: size;
+    width: 100%;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--overlay-shadow);
+    touch-action: none;
+    user-select: none;
+  }
+  .cs-spitch {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  /* everything on the pitch is placed by transform from the top start corner (the box is left to right) */
+  .cs-tok,
+  .cs-sball,
+  .cs-send,
+  .cs-sarrow,
+  .cs-hint {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+  }
+  .cs-tok {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin-block-start: -16px;
+    margin-inline-start: -16px;
+    border: 2px solid var(--ink);
+    border-radius: 9999px;
+    font: 700 13px/1 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    cursor: grab;
+    transition: box-shadow 140ms ease-out;
+    z-index: 2;
+  }
+  .cs-tok:active {
+    cursor: grabbing;
+  }
+  .cs-tok.us {
+    background: var(--volt);
+    color: var(--ink);
+  }
+  .cs-tok.them {
+    background: var(--programme-combat);
+    color: var(--programme-combat-foreground);
+  }
+  .cs-tok.locked {
+    cursor: default;
+  }
+  .cs-sarrow {
+    height: 3px;
+    margin-block-start: -1.5px;
+    background: var(--chalk);
+    transform-origin: 0 50%;
+    pointer-events: none;
+    z-index: 1;
+  }
+  /* the arrow's head at its far end */
+  .cs-sarrow::after {
+    content: "";
+    position: absolute;
+    inset-block-start: -5px;
+    inset-inline-end: 0;
+    width: 10px;
+    height: 10px;
+    border-block-start: 3px solid var(--chalk);
+    border-inline-end: 3px solid var(--chalk);
+    transform: rotate(45deg);
+  }
+  .cs-sball {
+    width: 12px;
+    height: 12px;
+    margin-block-start: 6px;
+    margin-inline-start: 6px;
+    border: 1.5px solid var(--ink);
+    border-radius: 9999px;
+    background: var(--white);
+    pointer-events: none;
+    z-index: 3;
+  }
+  .cs-send {
+    width: 24px;
+    height: 24px;
+    margin-block-start: -12px;
+    margin-inline-start: -12px;
+    border: 2px dashed var(--volt);
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--volt) 25%, transparent);
+    cursor: grab;
+    z-index: 4;
+  }
+  .cs-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    margin-block-start: 22px;
+    margin-inline-start: -44px;
+    padding-inline: 10px;
+    border-radius: 9999px;
+    background: color-mix(in oklch, var(--ink) 80%, transparent);
+    color: var(--white);
+    font: 600 12px/1 var(--font-sans);
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .cs-hint svg {
+    width: 12px;
+    height: 12px;
+  }
+  [lang="ar"] .cs-hint {
+    font-family: var(--font-arabic);
+  }
+  .cs-sand.playing .cs-sball {
+    animation: cs-move 3s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  }
+  .cs-sand.playing .cs-tok.run {
+    animation: cs-move 3s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  }
+  @keyframes cs-move {
+    0%,
+    15% {
+      transform: var(--from);
+    }
+    60%,
+    90% {
+      transform: var(--to);
+    }
+    100% {
+      transform: var(--from);
+    }
+  }
+  .cs-sbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .cs-tbtn svg {
+    width: 16px;
+    height: 16px;
+  }
+  .cs-tbtn[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 2px var(--mark);
+  }
+
+  /* ── tablet and phone ──────────────────────────────────────────────────────────────────────────── */
+  @media (max-width: 1099px) {
+    .cs-cell {
+      grid-column: span 12;
+    }
+    .cs-wall {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .cs-line {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: 40px;
+    }
+    .cs-line::before {
+      display: none;
+    }
+    /* stacked, a screen keeps its picture whole instead of a shared height */
+    .cs-scr {
+      height: auto;
+      min-height: 200px;
+    }
+    .cs-scr.pic > img {
+      height: auto;
+    }
+    .cs-tiles {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 899px) {
+    .ld-frow.cs-frow,
+    .cs-season-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 767px) {
+    .cs-cell {
+      padding: 20px;
+    }
+    .cs-wall,
+    .cs-line {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .cs-tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .cs-evs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .cs-kit {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .cs-tlrow.full {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .cs-tlrow.full > :first-child {
+      grid-column: 1 / -1;
+    }
+    .cs-sc {
+      font-size: 40px;
+    }
+    .cs-season {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .cs-cut {
+      height: 320px;
+    }
+    .cs-tok {
+      width: 28px;
+      height: 28px;
+      margin-block-start: -14px;
+      margin-inline-start: -14px;
+      font-size: 12px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cs-f,
+    .cs-tab,
+    .cs-tab::before {
+      animation: none;
+    }
+    .cs-loop:not(:has(.cs-tabs input:checked)) .cs-f {
+      opacity: 0;
+    }
+    .cs-loop:not(:has(.cs-tabs input:checked)) .cs-tab[data-i="0"] {
+      color: var(--accent-foreground);
+    }
+    .cs-loop:not(:has(.cs-tabs input:checked)) .cs-tab[data-i="0"]::before {
+      opacity: 1;
+    }
+    .cs-pause {
+      display: none;
+    }
+    .cs-sand.playing :is(.cs-sball, .cs-tok.run) {
+      animation: none;
+      transform: var(--to);
+    }
+    .cs-pause,
+    .cs-tab {
+      transition: none;
+    }
+  }
 }

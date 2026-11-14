@@ -43,6 +43,12 @@ export interface SafetyTrackerSection extends SectionBase {
   /** Honesty caption under the mockup, e.g. "Illustrative example". */
   caption: string;
   bullets?: string[];
+  /** 2026-11 design: the family app's pickup code beside the title (the steps run below it). */
+  shot?: import("./land").ProductShot;
+  /** 2026-11 design: one line under the actions ("In every plan. …"). */
+  note?: string;
+  /** 2026-11 design: the small heading over the steps ("One session, as a guardian follows it"). */
+  stepsLabel?: string;
 }
 
 export interface SafePickupSection extends SectionBase {
@@ -56,6 +62,8 @@ export interface SafePickupSection extends SectionBase {
   /** Unknown pickup: blocked, and who is alerted. */
   blocked: { title: string; detail: string; alerted: string };
   points: SafetyPoint[];
+  /** 2026-11 design: the pickup check at the desk, beside the points. */
+  shot?: import("./land").ProductShot;
 }
 
 export interface AccessLogSection extends SectionBase {
@@ -71,6 +79,8 @@ export interface AccessLogSection extends SectionBase {
   }[];
   points: SafetyPoint[];
   note?: string;
+  /** 2026-11 design: the family app's Who viewed page, beside the points. */
+  shot?: import("./land").ProductShot;
 }
 
 export interface PhotoConsentSection extends SectionBase {
@@ -80,6 +90,8 @@ export interface PhotoConsentSection extends SectionBase {
   /** Consent center toggles, each with its last change. */
   toggles: { label: string; on: boolean; changed: string }[];
   points: SafetyPoint[];
+  /** 2026-11 design: the consents page of the console, beside the points. */
+  shot?: import("./land").ProductShot;
 }
 
 export type CredentialStatus = "valid" | "expiring" | "expired";
@@ -94,6 +106,8 @@ export interface VerifiedCoachesSection extends SectionBase {
   /** Warning shown for a coach whose credential has lapsed. */
   blockedMessage: string;
   points: SafetyPoint[];
+  /** 2026-11 design: staff credentials in the console, beside the points. */
+  shot?: import("./land").ProductShot;
 }
 
 export interface RatioGuardSection extends SectionBase {
@@ -102,6 +116,10 @@ export interface RatioGuardSection extends SectionBase {
   session: { name: string; time: string; athletes: number; coaches: number; required: number };
   blockedMessage: string;
   points: SafetyPoint[];
+  /** 2026-11 design: the label over the rules ("Example rules"). */
+  rulesLabel?: string;
+  /** 2026-11 design: the chip beside that label ("Each academy sets its own"). */
+  rulesNote?: string;
 }
 
 export interface MedicalCardSection extends SectionBase {
@@ -114,6 +132,8 @@ export interface MedicalCardSection extends SectionBase {
   /** Shown on the locked state outside the session window. */
   lockedMessage: string;
   points: SafetyPoint[];
+  /** 2026-11 design: the coach's phone with the card locked, beside the points. */
+  shot?: import("./land").ProductShot;
 }
 
 export interface ConcernButtonSection extends SectionBase {
@@ -123,6 +143,8 @@ export interface ConcernButtonSection extends SectionBase {
   steps: { title: string; body: string }[];
   caseLog: { reference: string; status: string; access: string[] };
   points: SafetyPoint[];
+  /** 2026-11 design: the safeguarding case log as the owner sees it, beside the points. */
+  shot?: import("./land").ProductShot;
 }
 
 export interface MessagingRulesSection extends SectionBase {
@@ -131,6 +153,8 @@ export interface MessagingRulesSection extends SectionBase {
   participants: { name: string; role: string }[];
   thread: { from: string; role: string; text: string; time: string }[];
   rules: SafetyPoint[];
+  /** 2026-11 design: a staff thread with an athlete under 18, beside the rules. */
+  shot?: import("./land").ProductShot;
 }
 
 export interface EmergencyBroadcastSection extends SectionBase {
@@ -138,6 +162,8 @@ export interface EmergencyBroadcastSection extends SectionBase {
   alert: { kind: string; title: string; body: string; time: string; action: string };
   rollCall: { name: string; confirmed: boolean }[];
   points: SafetyPoint[];
+  /** 2026-11 design: the emergency roll-call, beside the points. */
+  shot?: import("./land").ProductShot;
 }
 
 export interface AutonomyLadderSection extends SectionBase {
@@ -151,9 +177,16 @@ export interface DataProtectionSection extends SectionBase {
   /** Example child record: which fields are kept and which are never collected. */
   record: { field: string; kept: boolean }[];
   pillars: SafetyPoint[];
-  rights: { title: string; body: string }[];
+  /** `kind` picks the right's icon (2026-11 design). */
+  rights: { title: string; body: string; kind?: DataRightKind }[];
   link?: LinkRef;
+  /** 2026-11 design: the headings over the two columns of `record` ("Kept", "Never"). */
+  keptLabel?: string;
+  neverLabel?: string;
 }
+
+/** A family's right over its data, by what it does (picks the icon). */
+export type DataRightKind = "export" | "correct" | "delete";
 
 /* -------------------------------------------------------------------- home */
 
@@ -165,6 +198,10 @@ export interface SafetyHighlightSection extends SectionBase {
   stages: string[];
   points: SafetyPoint[];
   link: LinkRef;
+  /** The family app's pickup screen (the 2026-11 design), beside the points. */
+  shot?: import("./land").ProductShot;
+  /** One line under the points ("In every plan. Child safety is never counted …"). */
+  note?: string;
 }
 
 /* ------------------------------------------------------------------ /trust */
@@ -180,13 +217,18 @@ export interface DataResidencySection extends SectionBase {
   stores: string[];
   points: SafetyPoint[];
   note: string;
+  /** 2026-11 design: the residency map and its list (`schema/land/trust.ts`). */
+  map?: import("./land/trust").TrustResidencyMap;
 }
 
 export interface SubProcessorsSection extends SectionBase {
   _type: "subProcessors";
   columns: string[];
-  /** One row per purpose; `vendor` names the provider (the section `status` shows when absent). */
-  rows: { purpose: string; data: string; region: string; vendor?: string }[];
+  /**
+   * One row per purpose; `vendor` names the provider (the section `status` shows when absent).
+   * 2026-11 design: `country` (ISO code in lower case, `ae`, `us`, `eu`) draws a flag beside the region.
+   */
+  rows: { purpose: string; data: string; region: string; vendor?: string; country?: string }[];
   status: string;
   note: string;
 }
@@ -197,12 +239,16 @@ export interface CertRoadmapSection extends SectionBase {
   _type: "certRoadmap";
   items: { name: string; status: RoadmapStatus; body: string }[];
   note: string;
+  /** 2026-11 design: the chip's word for each status ("Planned", "In preparation"). */
+  statusLabels?: Record<RoadmapStatus, string>;
 }
 
 export interface DpaRequestSection extends SectionBase {
   _type: "dpaRequest";
   points: string[];
   links: LinkRef[];
+  /** 2026-11 design: one line beside the form's button ("Takes a minute. …"). */
+  formNote?: string;
 }
 
 export interface DisclosureSection extends SectionBase {

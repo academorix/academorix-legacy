@@ -9,7 +9,8 @@ import { Flag, type FlagCode } from "./flag";
 
 export interface PickerOption {
   id: string;
-  flag: FlagCode;
+  /** A country flag (currencies). Languages have none: a language is shown in its own script. */
+  flag?: FlagCode;
   /** Primary text, e.g. "العربية" or "AED". */
   label: string;
   /** Secondary text after the label, e.g. "UAE dirham". */
@@ -62,7 +63,7 @@ export function PreferencePicker({
       <Label className="sr-only">{label}</Label>
       <Select.Trigger
         className={cn(
-          "h-11 min-h-11 items-center gap-2 rounded-full border border-separator bg-surface py-0 ps-3.5 pe-3 text-sm font-semibold text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.06)]",
+          "h-11 min-h-11 items-center gap-2 rounded-(--radius) border border-field-border bg-field-background py-0 ps-3 pe-2.5 text-sm font-semibold text-foreground md:h-9 md:min-h-9",
           "hover:border-foreground/25 data-[hovered=true]:bg-surface",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-[focus-visible=true]:outline-2 data-[focus-visible=true]:outline-offset-2 data-[focus-visible=true]:outline-focus",
         )}
@@ -72,7 +73,7 @@ export function PreferencePicker({
           {() =>
             current ? (
               <>
-                <Flag code={current.flag} />
+                {current.flag ? <Flag code={current.flag} /> : null}
                 <span lang={current.lang}>
                   {triggerText ? triggerText(current) : current.label}
                 </span>
@@ -84,30 +85,34 @@ export function PreferencePicker({
       </Select.Trigger>
       <Select.Popover
         className={cn(
-          "w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-separator bg-overlay p-0 text-foreground",
+          "w-72 max-w-[calc(100vw-2rem)] rounded-(--radius-lg) bg-overlay p-0 text-foreground shadow-(--overlay-shadow)",
           popoverClassName,
         )}
-        placement="top start"
+        // A select opens below its field (4px) and flips above near the bottom of the screen.
+        offset={4}
+        placement="bottom start"
       >
         <p aria-hidden className="type-label border-b border-separator px-4 pt-3.5 pb-3 text-muted">
           {label}
         </p>
-        <ListBox className="p-1.5 [&>*+*]:mt-0">
+        {/* Stacked items never touch: 4px gap, 6px panel padding, each row its own corners. */}
+        <ListBox className="flex flex-col gap-1 p-1.5 [&>*+*]:mt-0">
           {options.map((o) => (
             <ListBox.Item
               key={o.id}
               className={cn(
-                "min-h-12 gap-3 rounded-xl px-3 py-3 pe-10",
-                "relative after:absolute after:inset-x-3 after:-bottom-px after:h-px after:bg-separator last:after:hidden",
-                "data-[selected=true]:font-semibold",
+                // Labels start-aligned, the check at the end of the row (mirrors in right-to-left).
+                "min-h-11 justify-start gap-3 rounded-(--radius) px-3 py-2 text-start",
+                // Selected carries its mark (tint + check); hovered only the lighter surface.
+                "data-[selected=true]:bg-accent-soft data-[selected=true]:font-semibold data-[selected=true]:text-accent-soft-foreground",
               )}
               id={o.id}
               textValue={o.textValue}
             >
               {({ isSelected }) => (
                 <>
-                  <Flag code={o.flag} />
-                  <span className="flex min-w-0 items-baseline gap-1.5 text-sm">
+                  {o.flag ? <Flag code={o.flag} /> : null}
+                  <span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-sm">
                     <span lang={o.lang}>{o.label}</span>
                     {o.detail ? (
                       <>
@@ -119,10 +124,7 @@ export function PreferencePicker({
                     ) : null}
                   </span>
                   {isSelected ? (
-                    <Check
-                      aria-hidden
-                      className="absolute end-3 top-1/2 size-4 -translate-y-1/2 text-mark"
-                    />
+                    <Check aria-hidden className="ms-auto size-4 shrink-0 text-mark" />
                   ) : null}
                 </>
               )}

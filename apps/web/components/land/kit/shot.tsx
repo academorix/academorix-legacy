@@ -1,11 +1,13 @@
-import { Lock } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import Image from "next/image";
 
 import type { ProductShot, ShipStatus } from "@/lib/marketing/content";
 import { sanityLoader, urlFor } from "@/lib/sanity/image";
 
+import { SHOT_THEMES } from "@/lib/marketing/shot-themes";
+
 import { Cap, Status } from "./base";
+import { BrowserFrame, PhoneFrame, Stage, TabletFrame, WindowFrame } from "./frames";
 
 /** The words of the status chips, from `siteSettings.land.status`. */
 export interface StatusWords {
@@ -58,35 +60,48 @@ export function Shot({
       width={shot.width}
     />
   );
+  const theme = shot.theme ?? SHOT_THEMES[shot.src];
+  const corner = <StatusCorner status={shot.status} words={words} />;
   return (
     <figure className={cn("ld-shot", className)}>
       {shot.frame === "browser" ? (
-        <div className="ld-browser">
-          <div aria-hidden="true" className="ld-bbar">
-            <span className="ld-windots">
-              <i />
-              <i />
-              <i />
-            </span>
-            {shot.url ? (
-              <span className="ld-url" dir="ltr">
-                <Lock />
-                {shot.url}
-              </span>
-            ) : null}
-          </div>
-          <div className="ld-screen">{img}</div>
-          <StatusCorner status={shot.status} words={words} />
+        <div className="relative">
+          <BrowserFrame theme={theme} url={shot.url}>
+            {img}
+          </BrowserFrame>
+          {corner}
         </div>
-      ) : shot.frame === "phone" ? (
-        <div className="relative mx-auto w-full max-w-[300px]">
-          <div className="ld-device">{img}</div>
-          <StatusCorner status={shot.status} words={words} />
+      ) : shot.frame === "window" ? (
+        <div className="relative">
+          <WindowFrame theme={theme} title={shot.url}>
+            {img}
+          </WindowFrame>
+          {corner}
+        </div>
+      ) : shot.frame === "phone" || shot.frame === "android" ? (
+        <div className="relative mx-auto w-full max-w-[320px]">
+          <PhoneFrame platform={shot.frame === "android" ? "android" : "ios"} theme={theme}>
+            {img}
+          </PhoneFrame>
+          {corner}
+        </div>
+      ) : shot.frame === "tablet" ? (
+        <div className="relative">
+          <TabletFrame theme={theme}>{img}</TabletFrame>
+          {corner}
         </div>
       ) : (
-        <div className="ld-detail">
-          {img}
-          <StatusCorner status={shot.status} words={words} />
+        // No device. "detail": a fragment captured bare, set on the stage here. "stage": a
+        // composition captured with its own stage panel, shown as it is.
+        <div className="relative">
+          {shot.frame === "stage" ? (
+            <div className="overflow-hidden rounded-[16px] [&>img]:block [&>img]:h-auto [&>img]:w-full">
+              {img}
+            </div>
+          ) : (
+            <Stage>{img}</Stage>
+          )}
+          {corner}
         </div>
       )}
       {caption && shot.caption ? <Cap>{shot.caption}</Cap> : null}

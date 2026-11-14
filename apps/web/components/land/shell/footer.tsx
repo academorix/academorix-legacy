@@ -13,21 +13,30 @@ import {
   LanguageSwitch,
   PrivacyChoicesButton,
 } from "../util/preferences";
-import { SmartLink } from "../util/smart-link";
+import { FooterLink } from "./footer-link";
 import { ThemeSwitch } from "./theme-switch";
 
 // Evaluated once per process; the footer is rendered on the server.
 const COPYRIGHT_YEAR = new Date().getFullYear();
 
 /** "Personal data stored in the UAE", with the flag (a country, so a flag is right here). */
-export function DataResidencyLine({ settings }: { settings: SiteSettingsDoc }) {
+export function DataResidencyLine({
+  settings,
+  locale,
+}: {
+  settings: SiteSettingsDoc;
+  locale: Locale;
+}) {
   return (
-    <p className="flex items-center gap-2 text-[13px] font-medium">
+    <Link
+      className="flex items-center gap-2 self-start rounded-(--radius) text-[13px] font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      href={localePath("/trust", locale)}
+    >
       <span className="block h-3.5 w-[21px] shrink-0 overflow-hidden rounded-[2px] shadow-[inset_0_0_0_1px_var(--border)]">
         <AE aria-label={settings.land.uaeFlag} className="block size-full" role="img" />
       </span>
       {settings.land.dataResidency}
-    </p>
+    </Link>
   );
 }
 
@@ -53,13 +62,13 @@ export function LandFooter({
           <div className="flex min-w-0 flex-col gap-4">
             <Link
               aria-label={chrome.homeLabel}
-              className="self-start rounded-(--radius) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="self-start hover:opacity-80 active:opacity-70 rounded-(--radius) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               href={localePath("/", locale)}
             >
               <Wordmark className="h-7 w-auto" locale={locale} />
             </Link>
             <p className="max-w-xs text-sm leading-relaxed text-muted">{footer.tagline}</p>
-            <DataResidencyLine settings={settings} />
+            <DataResidencyLine locale={locale} settings={settings} />
             <address className="flex flex-col gap-1 text-sm not-italic">
               <a
                 className="self-start rounded-(--radius) underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -86,7 +95,7 @@ export function LandFooter({
                   <li key={s.url}>
                     <a
                       aria-label={s.label}
-                      className="rounded-(--radius) text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                      className="rounded-(--radius) text-muted hover:text-foreground active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                       href={s.url}
                       rel="noopener noreferrer"
                       target="_blank"
@@ -107,10 +116,10 @@ export function LandFooter({
                 <ul>
                   {col.items.map((l) => (
                     <li key={l.href + l.title}>
-                      <SmartLink href={l.href}>
+                      <FooterLink href={l.href}>
                         {l.title}
                         {l.badge ? <Status kind="beta">{l.badge}</Status> : null}
-                      </SmartLink>
+                      </FooterLink>
                     </li>
                   ))}
                 </ul>

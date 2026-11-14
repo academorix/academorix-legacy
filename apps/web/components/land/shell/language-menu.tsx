@@ -61,8 +61,8 @@ export function LanguageMenu({ className }: { className?: string }) {
       </button>
       <ul
         className={cn(
-          "absolute end-0 top-[calc(100%+6px)] z-50 w-52 rounded-(--radius-lg) bg-overlay p-1.5 shadow-(--overlay-shadow)",
-          !open && "hidden",
+          "absolute end-0 top-[calc(100%+8px)] z-50 w-max min-w-full flex-col gap-1 rounded-(--radius-lg) bg-overlay p-1.5 shadow-(--overlay-shadow)",
+          open ? "flex" : "hidden",
         )}
         id={id}
       >
@@ -71,18 +71,28 @@ export function LanguageMenu({ className }: { className?: string }) {
             <a
               aria-current={l === locale ? "true" : undefined}
               className={cn(
-                "flex min-h-11 items-center gap-2 rounded-(--radius) px-3 text-[15px] hover:bg-default focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
-                l === locale && "bg-default font-semibold",
+                "flex min-h-10 items-center gap-2 rounded-(--radius) ps-3 pe-4 text-[15px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
+                // Selected carries its mark (tint + check); hovered only the lighter surface.
+                l === locale
+                  ? "bg-accent-soft font-semibold text-accent-soft-foreground"
+                  : "hover:bg-default",
               )}
               href={switchLocalePath(pathname, l)}
               hrefLang={LOCALE_META[l].htmlLang}
               lang={LOCALE_META[l].htmlLang}
+              // Keep the query and the #section when the language changes (the href alone drops them).
+              onClick={(e) => {
+                const { search, hash } = window.location;
+                if (!search && !hash) return;
+                e.preventDefault();
+                window.location.assign(`${switchLocalePath(pathname, l)}${search}${hash}`);
+              }}
             >
               <span className="grid size-4 place-items-center">
                 {l === locale ? <Check aria-hidden="true" className="size-4 text-mark" /> : null}
               </span>
               {LOCALE_META[l].label}
-              <span className="ms-auto text-xs font-medium text-muted uppercase" lang="en">
+              <span className="ms-auto ps-6 text-xs font-medium text-muted uppercase" lang="en">
                 {l}
               </span>
             </a>

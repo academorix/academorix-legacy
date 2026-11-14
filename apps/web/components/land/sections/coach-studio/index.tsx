@@ -5,5 +5,22 @@
 import type { ComponentType } from "react";
 
 import type { SectionProps } from "../types";
+import { StudioDrills } from "./drills";
+import { StudioHero } from "./hero";
+import { StudioLine } from "./line";
+import { StudioLive } from "./live";
+import { StudioSandbox } from "./sandbox";
+import { StudioSeason } from "./season";
+import { StudioSurfaces } from "./surfaces";
+import { StudioWeek } from "./week";
 
-export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {};
+export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
+  studioHero: StudioHero,
+  studioSurfaces: StudioSurfaces,
+  studioWeek: StudioWeek,
+  studioLive: StudioLive,
+  studioDrills: StudioDrills,
+  studioLine: StudioLine,
+  studioSandbox: StudioSandbox,
+  studioSeason: StudioSeason,
+} as Record<string, ComponentType<SectionProps<never>>>;

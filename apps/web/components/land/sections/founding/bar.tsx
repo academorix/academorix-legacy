@@ -1,0 +1,95 @@
+"use client";
+
+import { ArrowRight, Xmark } from "@gravity-ui/icons";
+import { useSyncExternalStore } from "react";
+
+import { SmartLink } from "../../util/smart-link";
+
+/** Where a visitor's "dismissed" is kept (this browser only). Holds the offer key it was for. */
+const STORAGE_KEY = "ax.founding.bar";
+/** Fired in this tab when the bar is dismissed (the `storage` event covers other tabs). */
+const CHANGED = "ax:founding-bar";
+
+function read(): string | null {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function subscribe(notify: () => void) {
+  window.addEventListener("storage", notify);
+  window.addEventListener(CHANGED, notify);
+  return () => {
+    window.removeEventListener("storage", notify);
+    window.removeEventListener(CHANGED, notify);
+  };
+}
+
+/** Dismissed in this page view when storage is blocked. */
+let dismissedHere = false;
+
+/**
+ * The founding announcement bar (client part of `home-bar.tsx`): slim and dark, never lime, one
+ * sentence, the places clause only when the server returned a number, a link and a close button.
+ * Closing hides it in this browser until the offer changes; past the closing instant it is gone.
+ */
+export function FoundingBarView({
+  chip,
+  text,
+  places,
+  link,
+  label,
+  dismiss,
+  offerKey,
+  closesAt,
+}: {
+  chip: string;
+  text: string;
+  /** "3 places left." or null when the count is unknown. */
+  places: string | null;
+  link: { label: string; href: string };
+  label: string;
+  dismiss: string;
+  offerKey: string;
+  closesAt: string;
+}) {
+  const hidden = useSyncExternalStore(
+    subscribe,
+    () => dismissedHere || read() === offerKey || Date.now() > new Date(closesAt).getTime(),
+    () => false,
+  );
+
+  if (hidden) return null;
+
+  const close = () => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, offerKey);
+    } catch {
+      // Storage blocked: hidden for this page view only.
+      dismissedHere = true;
+    }
+    window.dispatchEvent(new Event(CHANGED));
+  };
+
+  return (
+    <div aria-label={label} className="dark fd-bar" role="region">
+      <p className="fd-bar-in">
+        <span className="ld-st new">{chip}</span>
+        <span>
+          {text}
+          {places ? <b> {places}</b> : null}
+        </span>
+        <SmartLink className="fd-bar-link" href={link.href} icon={false}>
+          {link.label}
+          {/* rtl-physical: mirrored with rtl:-scale-x-100 */}
+          <ArrowRight aria-hidden="true" className="rtl:-scale-x-100" />
+        </SmartLink>
+      </p>
+      <button aria-label={dismiss} className="fd-x" type="button" onClick={close}>
+        <Xmark aria-hidden="true" />
+      </button>
+    </div>
+  );
+}

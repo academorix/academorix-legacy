@@ -16,6 +16,7 @@ import {
   typedList,
 } from "../helpers";
 import { HERO_VISUALS, PATTERNS } from "../lists";
+import { demoBookingCopy } from "./land/demo";
 
 const columns = num("columns", { list: [2, 3, 4] });
 
@@ -61,6 +62,7 @@ export const demoBooking = defineSection(
     text("body", { required: true }),
     str("expectTitle", { required: true, title: "What-to-expect heading" }),
     strList("expect", { required: true, title: "What to expect" }),
+    demoBookingCopy,
   ],
   {
     requireTitle: true,

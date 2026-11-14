@@ -24,7 +24,7 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
     motto: "Train · Learn · Compete · Belong",
     copyright: "© {year} Figentra Technologies FZ-LLC. All rights reserved.",
     legalNotice:
-      "Academorix is a brand of Figentra Technologies FZ-LLC, a free zone company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ), Services Licence No. 47034892. Registered address: VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.",
+      "Academorix is a brand of Figentra Technologies FZ-LLC (RAKEZ licence 47034892), Ras Al Khaimah, UAE.",
   },
   chrome: {
     skipToContent: "Skip to content",

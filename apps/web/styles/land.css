@@ -314,7 +314,6 @@
     -webkit-backdrop-filter: blur(16px) saturate(1.2);
   }
   .ld-header-in {
-    position: relative;
     display: flex;
     align-items: center;
     gap: 16px;
@@ -354,6 +353,11 @@
   .ld-menu > :is(.on, [aria-expanded="true"], [aria-current="page"]) {
     font-weight: 600;
   }
+  /* AI is a branded item: the brand tint, never the grey box */
+  .ld-menu > .ai:is(:hover, [aria-current="page"]) {
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
   .ld-menu > [aria-expanded="true"] svg {
     transform: rotate(180deg);
   }
@@ -364,18 +368,33 @@
   [lang="ar"] .ld-menu > * {
     font-family: var(--font-arabic);
   }
+  /* A mega menu is a full-width panel docked to the header's bottom edge, over the page; its
+     content sits on the header's container grid (docs/standards/ui.md, "where menus open"). */
   .ld-mega {
     position: absolute;
     z-index: 41;
-    inset-inline: var(--ld-gutter);
-    top: calc(var(--ld-header-h) - 4px);
-    display: grid;
-    gap: 32px;
-    padding: 24px;
-    border-radius: var(--radius-lg);
+    inset-inline: 0;
+    top: 100%;
     background: var(--overlay);
     color: var(--foreground);
-    box-shadow: var(--overlay-shadow);
+    border-block: 1px solid var(--separator);
+    box-shadow: 0 24px 32px -24px oklch(0 0 0 / 0.28);
+    max-height: calc(100dvh - var(--ld-header-h));
+    overflow-y: auto;
+  }
+  .ld-mega-in {
+    max-width: calc(var(--ld-wrap) + 2 * var(--ld-gutter));
+    margin-inline: auto;
+    padding: 24px var(--ld-gutter) 32px;
+  }
+  /* the page behind an open mega menu dims slightly */
+  .ld-mega-dim {
+    position: absolute;
+    z-index: 40;
+    inset-inline: 0;
+    top: 100%;
+    height: 100dvh;
+    background: oklch(0 0 0 / 0.28);
   }
   .ld-mcol {
     display: flex;
@@ -400,8 +419,14 @@
   .ld-mlink.plain {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ld-mlink:is(:hover, .on, [aria-current="page"]) {
+  /* Stacked pressable items never touch (docs/standards/ui.md): the list carries a 4px gap, each
+     item keeps its own corners, and the current item (accent tint) never looks like the hovered one. */
+  .ld-mlink:hover {
     background: var(--default);
+  }
+  .ld-mlink:is(.on, [aria-current="page"]) {
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
   }
   .ld-mlink:focus-visible {
     outline: 2px solid var(--focus);
@@ -615,8 +640,9 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    border-radius: var(--radius-lg);
+    border-radius: 12px;
     background: var(--surface);
+    color: var(--foreground);
     box-shadow: var(--overlay-shadow);
     overflow: hidden;
   }
@@ -641,7 +667,8 @@
     border-radius: 9999px;
     background: var(--surface-tertiary);
   }
-  .ld-url {
+  .ld-url,
+  .ld-wtitle {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -650,12 +677,17 @@
     height: 22px;
     margin-inline: auto;
     padding-inline: 12px;
-    border-radius: var(--radius);
+    border-radius: 9999px;
     background: var(--background);
     color: var(--muted);
     font: 500 11.5px/1 var(--font-endorse);
     white-space: nowrap;
     overflow: hidden;
+  }
+  .ld-wtitle {
+    background: transparent;
+    font-weight: 600;
+    color: var(--foreground);
   }
   .ld-url svg {
     width: 10px;
@@ -668,32 +700,235 @@
     flex: none;
   }
   .ld-screen > img,
-  .ld-detail > img,
-  .ld-device > img {
+  .ld-stage > img,
+  .ld-phonescreen > img {
     display: block;
     width: 100%;
     height: auto;
   }
-  /* a phone: the hardware is the one larger radius on the site */
-  .ld-device {
-    border-radius: 32px;
-    box-shadow:
-      0 0 0 8px var(--surface-tertiary),
-      var(--overlay-shadow);
-    overflow: hidden;
-    background: var(--background);
-    display: flex;
-    flex-direction: column;
-    margin: 8px;
-  }
-  /* a cropped detail: one part of a screen, larger than life */
-  .ld-detail {
+  /* The one phone frame (docs/standards/ui.md, "Frames"): true iPhone proportions that scale with the
+     frame's width (cqw), a thin even titanium bezel with an inner edge, slim side buttons, the Dynamic
+     Island, the 9:41 status line, the home indicator and one soft two-layer shadow. No glare. */
+  .ld-phoneframe {
     position: relative;
-    border-radius: var(--radius-lg);
+    container-type: inline-size;
+  }
+  .ld-phonebody {
+    position: relative;
+    padding: 2.7cqw;
+    border-radius: 16.4cqw;
+    /* hardware, not interface: titanium edge, black bezel in both themes */
+    background: #0b0b0c;
+    box-shadow:
+      inset 0 0 0 0.45cqw color-mix(in oklch, #8a8a86 70%, #0b0b0c),
+      inset 0 0 0 0.75cqw #1b1b1c,
+      0 1px 2px oklch(0 0 0 / 0.18),
+      0 24px 48px -16px oklch(0 0 0 / 0.38);
+  }
+  .dark .ld-phonebody {
+    box-shadow:
+      inset 0 0 0 0.45cqw color-mix(in oklch, #a9a9a4 80%, #0b0b0c),
+      inset 0 0 0 0.75cqw #242425,
+      0 1px 2px oklch(0 0 0 / 0.3),
+      0 24px 48px -16px oklch(0 0 0 / 0.6);
+  }
+  /* side buttons: volume on one edge, power on the other (physical sides: hardware never mirrors) */
+  .ld-phonebody::before,
+  .ld-phonebody::after {
+    content: "";
+    position: absolute;
+    width: 0.9cqw;
+    border-radius: 0.45cqw;
+    background: color-mix(in oklch, #8a8a86 70%, #0b0b0c);
+  }
+  .ld-phonebody::before {
+    /* rtl-physical: device hardware does not mirror */
+    left: -0.7cqw;
+    top: 24cqw;
+    height: 22cqw;
+    clip-path: polygon(0 0, 100% 0, 100% 42%, 0 42%, 0 58%, 100% 58%, 100% 100%, 0 100%);
+  }
+  .ld-phonebody::after {
+    /* rtl-physical: device hardware does not mirror */
+    right: -0.7cqw;
+    top: 32cqw;
+    height: 15cqw;
+  }
+  .ld-phonescreen {
+    position: relative;
+    overflow: hidden;
+    border-radius: 13.8cqw;
     background: var(--background);
     color: var(--foreground);
+  }
+  .ld-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    /* over the top of the screen picture, whose top inset is left empty for it */
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    inset-inline: 0;
+    height: 13.4cqw;
+    padding: 2.4cqw 8cqw 0;
+    font: 600 4.1cqw/1 var(--font-sans);
+  }
+  .ld-status-icons {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.5cqw;
+  }
+  .ld-status-icons i {
+    display: block;
+    background: currentColor;
+  }
+  .ld-signal {
+    width: 4.6cqw;
+    height: 2.9cqw;
+    clip-path: polygon(
+      0 100%,
+      0 70%,
+      19% 70%,
+      19% 100%,
+      27% 100%,
+      27% 48%,
+      46% 48%,
+      46% 100%,
+      54% 100%,
+      54% 24%,
+      73% 24%,
+      73% 100%,
+      81% 100%,
+      81% 0,
+      100% 0,
+      100% 100%
+    );
+  }
+  .ld-wifi {
+    width: 4.1cqw;
+    height: 2.9cqw;
+    clip-path: polygon(50% 100%, 0 28%, 18% 10%, 50% 0, 82% 10%, 100% 28%);
+  }
+  .ld-battery {
+    width: 6.6cqw;
+    height: 3.1cqw;
+    border-radius: 0.9cqw;
+  }
+  .ld-island {
+    position: absolute;
+    top: 2.9cqw;
+    inset-inline: 0;
+    margin-inline: auto;
+    width: 32cqw;
+    height: 9.4cqw;
+    border-radius: 9999px;
+    background: #0b0b0c;
+  }
+  /* the home indicator: over the bottom of the screen */
+  .ld-homebar {
+    position: absolute;
+    bottom: 2.1cqw;
+    inset-inline: 0;
+    margin-inline: auto;
+    width: 35cqw;
+    height: 1.3cqw;
+    border-radius: 9999px;
+    background: var(--foreground);
+    opacity: 0.85;
+    pointer-events: none;
+  }
+  /* Android: a thin even bezel, a punch-hole camera, a gesture bar, buttons on one edge; no maker's mark */
+  .ld-phoneframe.android .ld-phonebody {
+    padding: 1.9cqw;
+    border-radius: 10.5cqw;
+  }
+  .ld-phoneframe.android .ld-phonebody::before {
+    display: none;
+  }
+  .ld-phoneframe.android .ld-phonebody::after {
+    top: 22cqw;
+    height: 26cqw;
+    clip-path: polygon(0 0, 100% 0, 100% 52%, 0 52%, 0 64%, 100% 64%, 100% 100%, 0 100%);
+  }
+  .ld-phoneframe.android .ld-phonescreen {
+    border-radius: 8.8cqw;
+  }
+  .ld-phoneframe.android .ld-island {
+    width: 3.4cqw;
+    height: 3.4cqw;
+    top: 3.6cqw;
+  }
+  .ld-phoneframe.android .ld-homebar {
+    width: 28cqw;
+    height: 1cqw;
+  }
+  /* the tablet (front-desk station, kiosk): landscape, an even bezel, no island, no status line */
+  .ld-phoneframe.tablet .ld-phonebody {
+    padding: 2.2cqw;
+    border-radius: 4.6cqw;
+  }
+  .ld-phoneframe.tablet .ld-phonebody::before,
+  .ld-phoneframe.tablet .ld-phonebody::after {
+    display: none;
+  }
+  .ld-phoneframe.tablet .ld-phonescreen {
+    border-radius: 2.6cqw;
+  }
+  .ld-phoneframe.tablet .ld-homebar {
+    width: 18cqw;
+    height: 0.5cqw;
+    bottom: 0.9cqw;
+  }
+  /* an email: a quiet card with sender, subject and preheader above the message */
+  .ld-email {
+    border-radius: 12px;
+    background: var(--surface);
     box-shadow: var(--overlay-shadow);
     overflow: hidden;
+  }
+  .ld-email-head {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 16px 20px;
+    border-block-end: 1px solid var(--separator);
+  }
+  /* the stage: a component or a fragment without a device, on a surface panel in the page's theme */
+  .ld-stage {
+    position: relative;
+    padding: 24px;
+    border-radius: 16px;
+    background: var(--surface-secondary);
+    color: var(--foreground);
+    overflow: hidden;
+  }
+  .ld-stage > img {
+    border-radius: var(--radius-lg);
+    box-shadow: var(--surface-shadow);
+  }
+  .ld-stage.grid-dots {
+    background-image: radial-gradient(
+      color-mix(in oklch, var(--muted) 28%, transparent) 1px,
+      transparent 1px
+    );
+    background-size: 16px 16px;
+  }
+  @media (max-width: 767px) {
+    .ld-bbar {
+      height: 20px;
+    }
+    .ld-bbar .ld-url,
+    .ld-bbar .ld-wtitle {
+      display: none;
+    }
+    .ld-windots i {
+      width: 6px;
+      height: 6px;
+    }
+    .ld-stage {
+      padding: 16px;
+    }
   }
   /* the corner tag on a shot of something not shipped: holds a status chip */
   .ld-corner {
@@ -1343,7 +1578,99 @@
     }
   }
 
+  /* ── 14b · overlays (docs/standards/ui.md, "Overlays") ─────────────────────────────────────────────
+     Every dialog, drawer, focus modal and search opens over the scrim: the page colour at 55% with a
+     6px blur. A native <dialog> opened with showModal() gets it here (and makes the page inert,
+     closes on Escape and returns focus by itself); anything else uses .ld-scrim behind its panel. */
+  dialog::backdrop,
+  .ld-scrim {
+    background: color-mix(in oklch, var(--background) 55%, transparent);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .ld-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 49;
+  }
+
+  /* ── 15 · interaction states (docs/standards/ui.md, "Every interactive element has every state") ──
+     One place for what every pressable of the marketing layer shows: hover (pointer devices only),
+     pressed, focus visible, current. Components add nothing for these classes; a bespoke pressable
+     uses a HeroUI component or spells out hover:, active: and focus-visible: itself. */
+  :where(.ld-page, dialog) :where(a, button, summary, [role="radio"], [role="tab"]) {
+    transition:
+      color 140ms ease-out,
+      background-color 140ms ease-out,
+      box-shadow 140ms ease-out;
+  }
+  /* text links in the footer and the legal row: muted at rest, foreground on hover, current marked */
+  .ld-fcol a {
+    color: var(--muted);
+    text-underline-offset: 3px;
+  }
+  .ld-fcol a[aria-current="page"] {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .ld-fcol a:active,
+  .ld-legal a:active {
+    color: var(--foreground);
+    opacity: 0.8;
+  }
+  @media (hover: hover) {
+    .ld-fcol a:hover,
+    .ld-legal a:hover {
+      color: var(--foreground);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .ld-more:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .ld-faq-q:hover {
+      color: var(--mark);
+    }
+    a.ld-chip:hover,
+    button.ld-chip:hover {
+      background: var(--default);
+    }
+    a.ld-fcard:hover {
+      background: var(--default);
+    }
+  }
+  /* pressed: one step further than hover; buttons and pressable cards give a little */
+  .ld-menu > :active,
+  .ld-mlink:active,
+  a.ld-chip:active,
+  button.ld-chip:active {
+    background: var(--surface-tertiary);
+  }
+  .ld-faq-q:active {
+    opacity: 0.8;
+  }
+  .ld-page :where(.button, a.ld-feat, a.ld-fcard):active,
+  dialog :where(.button):active {
+    transform: scale(0.98);
+  }
+  a.ld-feat:active {
+    box-shadow:
+      var(--surface-shadow),
+      0 0 0 1px var(--field-border);
+  }
+  a.ld-chip:focus-visible,
+  button.ld-chip:focus-visible,
+  a.ld-fcard:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
   @media (prefers-reduced-motion: reduce) {
+    .ld-page :where(.button, a.ld-feat, a.ld-fcard):active,
+    dialog :where(.button):active {
+      transform: none;
+    }
     .ld-more svg,
     .ld-menu > * svg,
     .ld-faq-q svg,

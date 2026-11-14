@@ -1,7 +1,108 @@
 /**
- * New section types of the "demo" area of the 2026-11 redesign. Each is `{ _type, _key, ...fields }`
- * extending `SectionBase`; add it to the union below, mirror it in
- * `apps/studio/schemaTypes/sections/land/demo.ts` and give it a component in
- * `apps/web/components/land/sections/demo/`.
+ * The "demo" area of the 2026-11 redesign (`/demo`, boards LandDemo and LandDemoDone). It adds no
+ * section type: the page is still one `demoBooking` section (`../core.ts`), which gains the
+ * optional `booking` words below (mirrored in `apps/studio/schemaTypes/sections/land/demo.ts`
+ * as `demoBookingCopy` and drawn by `apps/web/components/land/sections/demo/`).
+ *
+ * The form's field labels, options and messages stay in `siteSettings.forms` (shared with the
+ * founding application); these are the words around the form: what happens next, the done state
+ * with the acknowledgement email, and the three ways a request may not go through.
+ *
+ * Tokens the components fill: `{name}` (the visitor's first name), `{email}` (the address they
+ * typed), `{academy}`, `{address}` (our contact address, `siteSettings.contact.email`) and
+ * `{reference}` (the short reference of the request, shown only when the server returns it).
  */
+import type { LinkRef } from "../core";
+
+/** The acknowledgement email as it lands (`@academorix/emails` `lead-acknowledged`, kind demo). */
+export interface DemoAckEmailCopy {
+  /** Sender line: "Academorix · forms@academorix.com". */
+  from: string;
+  subject: string;
+  /** "To {email}". */
+  to: string;
+  eyebrow: string;
+  title: string;
+  intro: string;
+  /** "Reference" beside the request's reference. */
+  reference: string;
+  reply: string;
+  /** Why the visitor got the email. */
+  reason: string;
+  /** What the picture shows, for people who cannot see it (`{email}`). */
+  alt: string;
+  caption: string;
+}
+
+/** The done state: the hero says thanks, the email shows how the acknowledgement lands. */
+export interface DemoDoneCopy {
+  /** Status chip: "Request received". */
+  chip: string;
+  /** "Reference" before the request's reference. */
+  reference: string;
+  /** "Thanks, {name}" (the name is painted on the lime slab). */
+  title: string;
+  /** "We'll email {email} to find a time that suits {academy}. …" */
+  body: string;
+  primary: LinkRef;
+  more: LinkRef;
+  /** "No email from us yet? Check your spam folder, or write to {address} with your reference." */
+  help: string;
+  /** The same line for a request whose reference is not known. */
+  helpNoReference: string;
+  ack: DemoAckEmailCopy;
+}
+
+/** One way a request may not go through: the alert's bold start, its action and its note. */
+export interface DemoFailureCopy {
+  /** Bold start of the alert ("We couldn't send that just now."). */
+  lead: string;
+  /** The rest of the alert. `{address}`. */
+  body: string;
+  /** The action's label. `{address}`. */
+  action: string;
+  /** A short line beside the action (optional). */
+  aside?: string;
+  /** The line under the action. `{address}`. */
+  fine: string;
+}
+
+/** The words of `demoBooking` in the 2026-11 design, beside the form copy of `siteSettings.forms`. */
+export interface DemoBookingCopy {
+  /** "What happens next" and its three steps (the same steps as the acknowledgement email). */
+  nextTitle: string;
+  next: string[];
+  /** "Rather try it yourself first?" before the trial link. */
+  trialPrompt: string;
+  /** "Start 15-day free trial" → `console:/sign-up`. */
+  trial: LinkRef;
+  /** The form's heading: "Tell us about your academy". */
+  formTitle: string;
+  /** The consent box's name in the error summary ("Permission to contact you"). */
+  consentName: string;
+  /** "We use these details only to arrange your demo, and store them in the UAE. Read the {link}." */
+  privacy: string;
+  privacyLink: LinkRef;
+  /** Accessible name of the UAE flag beside the privacy line. */
+  flag: string;
+  done: DemoDoneCopy;
+  /** Shown in place of the form when the request did not go through. */
+  failed: {
+    /** "Your answers are still here." */
+    kept: string;
+    /* The kept answers are labelled with the form's own labels (siteSettings.forms). */
+    /** "Change my answers": back to the form, nothing lost. */
+    edit: string;
+    /** The email could not be sent, or the connection dropped: try again. */
+    retry: DemoFailureCopy;
+    /** Offline: the alert's words (the action and lines are `retry`'s). */
+    offline: { lead: string; body: string };
+    /** Too many requests: the button waits. */
+    wait: DemoFailureCopy;
+    /** The form is switched off: write to us instead. */
+    mail: DemoFailureCopy;
+  };
+}
+
+/** The demo area adds no section type of its own. */
 export type LandDemoSection = never;

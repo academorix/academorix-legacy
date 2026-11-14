@@ -91,6 +91,8 @@ export interface AiTeaserSection extends SectionBase {
   summary: string;
   assistants: { name: string; line: string; icon: IconKey }[];
   link: LinkRef;
+  /** Short promises under the cards ("Every answer shows where it came from"), each with an icon. */
+  promises?: { text: string; icon?: IconKey }[];
 }
 
 export type AiSection = AiEngineSection | AiTeaserSection;

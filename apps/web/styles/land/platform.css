@@ -1,4 +1,40 @@
 /* Styles of the "platform" area that Tailwind utilities and styles/land.css do not cover (keyframes, a
    bespoke drawing). Tokens only; logical properties; everything inside @layer components. */
 @layer components {
+  /* a band's number ("01") beside its eyebrow */
+  .pf-num {
+    font: italic 900 20px/1 var(--font-display);
+    color: var(--mark);
+    font-variant-numeric: tabular-nums;
+  }
+  [lang="ar"] .pf-num {
+    font-style: normal;
+    font-family: var(--font-arabic-display);
+  }
+  /* a part's features: a row of four under the words and shots, each under a hairline */
+  .pf-feats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px;
+    margin-block-start: 48px;
+  }
+  .pf-feats > li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-block-start: 14px;
+    border-block-start: 1px solid var(--separator);
+  }
+  @media (max-width: 1099px) {
+    .pf-feats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 767px) {
+    .pf-feats {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      margin-block-start: 32px;
+    }
+  }
 }

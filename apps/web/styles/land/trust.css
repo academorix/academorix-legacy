@@ -1,4 +1,600 @@
 /* Styles of the "trust" area that Tailwind utilities and styles/land.css do not cover (keyframes, a
-   bespoke drawing). Tokens only; logical properties; everything inside @layer components. */
+   bespoke drawing). Tokens only; logical properties; everything inside @layer components.
+
+   The residency map (`components/land/sections/trust/residency-map.tsx`) is geography: it is
+   `dir="ltr"` and never mirrors, so its points and labels are placed with physical sides on
+   purpose. Its card, legend and list follow the page's direction. */
 @layer components {
+  /* ── the map: a crop of the 1200 × 643 world, chosen per width (the phone shows the Gulf) ── */
+  .tm-map {
+    --tm-x0: 0;
+    --tm-y0: 0;
+    --tm-w: 1200;
+    --tm-h: 643;
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: var(--tm-w) / var(--tm-h);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+  }
+  @media (max-width: 767px) {
+    .tm-map {
+      --tm-x0: 540;
+      --tm-y0: 80;
+      --tm-w: 470;
+      --tm-h: 402;
+    }
+  }
+  /* the whole world, moved and scaled so the crop fills the map; points sit in it by percentage */
+  .tm-world {
+    position: absolute;
+    /* rtl-physical: geography, the map never mirrors */
+    left: calc(var(--tm-x0) / var(--tm-w) * -100%);
+    top: calc(var(--tm-y0) / var(--tm-h) * -100%);
+    width: calc(1200 / var(--tm-w) * 100%);
+    height: calc(643 / var(--tm-h) * 100%);
+  }
+  .tm-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .tm-dot {
+    fill: color-mix(in oklch, var(--foreground) 26%, transparent);
+  }
+  .tm-landbg {
+    fill: color-mix(in oklch, var(--foreground) 4%, transparent);
+  }
+  .tm-arc {
+    fill: none;
+    stroke-width: 2.5;
+    vector-effect: non-scaling-stroke;
+    stroke-linecap: round;
+  }
+  .tm-arc.st {
+    stroke: var(--mark);
+  }
+  .tm-arc.ai {
+    stroke: var(--foreground);
+    stroke-dasharray: 7 7;
+    opacity: 0.7;
+    animation: tm-march 1.4s linear infinite;
+  }
+  .tm-comet {
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 5 95;
+    vector-effect: non-scaling-stroke;
+    animation: tm-flow 3s linear infinite;
+  }
+  .tm-comet.ai {
+    stroke: var(--foreground);
+    stroke-width: 4;
+    stroke-dasharray: 3 97;
+    animation-duration: 5s;
+  }
+  @keyframes tm-march {
+    to {
+      stroke-dashoffset: -14;
+    }
+  }
+  @keyframes tm-flow {
+    from {
+      stroke-dashoffset: 100;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes tm-pulse {
+    from {
+      transform: scale(0.7);
+      opacity: 0.9;
+    }
+    to {
+      transform: scale(2.6);
+      opacity: 0;
+    }
+  }
+
+  /* a place: a 32px target centred on its point, its label beside it */
+  .tm-mk {
+    position: absolute;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin: -16px 0 0 -16px;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--foreground);
+    transition: background-color 140ms ease-out;
+  }
+  .tm-mk:hover {
+    background: color-mix(in oklch, var(--foreground) 10%, transparent);
+  }
+  .tm-mk:active {
+    background: color-mix(in oklch, var(--foreground) 16%, transparent);
+  }
+  .tm-mk:focus-visible,
+  .tm-home:focus-visible,
+  .tm-edge:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .tm-mk[aria-expanded="true"] .tm-lab {
+    box-shadow:
+      inset 0 0 0 1.5px var(--mark),
+      var(--surface-shadow);
+  }
+  .tm-core {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    background: var(--volt);
+    box-shadow:
+      inset 0 0 0 2px var(--volt-700),
+      0 0 0 4px color-mix(in oklch, var(--volt) 30%, transparent),
+      0 0 24px 6px color-mix(in oklch, var(--volt) 50%, transparent);
+  }
+  .tm-ring {
+    position: absolute;
+    inset: 9px;
+    border-radius: 9999px;
+    border: 2px solid var(--volt);
+    animation: tm-pulse 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+  .tm-aip {
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    border: 2px dashed var(--foreground);
+    background: var(--surface);
+  }
+  .tm-sq {
+    width: 9px;
+    height: 9px;
+    background: var(--muted);
+    transform: rotate(45deg);
+  }
+  .tm-fut {
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    border: 2px dashed var(--muted);
+  }
+  .tm-lab {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 9999px;
+    background: color-mix(in oklch, var(--background) 86%, transparent);
+    box-shadow: var(--surface-shadow);
+    font: 600 13px/1 var(--font-sans);
+    white-space: nowrap;
+    pointer-events: none;
+    transition: box-shadow 140ms ease-out;
+  }
+  .tm-lab .ld-st {
+    height: 20px;
+  }
+  /* rtl-physical: geography, a label sits on the same side of its point in every language */
+  .tm-lab.r {
+    left: 28px; /* rtl-physical: geography, the map never mirrors */
+    top: 2px;
+  }
+  /* rtl-physical: geography */
+  .tm-lab.l {
+    right: 28px; /* rtl-physical: geography, the map never mirrors */
+    top: 2px;
+  }
+  /* rtl-physical: centring under the point */
+  .tm-lab.b {
+    top: 30px;
+    left: 50%; /* rtl-physical: geography, the map never mirrors */
+    transform: translateX(-50%);
+  }
+  @media (max-width: 767px) {
+    .tm-lab.r {
+      left: 24px; /* rtl-physical: geography, the map never mirrors */
+      top: 1px;
+    }
+    .tm-lab.l {
+      right: 24px; /* rtl-physical: geography, the map never mirrors */
+      top: 1px;
+    }
+    .tm-lab.b {
+      top: 26px;
+    }
+    /* the crop is narrow: a label keeps its name only (the live region keeps its role) */
+    .tm-lab:not(.keep) :is(.tm-role, .tm-sep, .ld-st) {
+      display: none;
+    }
+    .tm-lab.p-r {
+      top: 1px;
+      right: auto; /* rtl-physical: geography, the map never mirrors */
+      left: 24px; /* rtl-physical: geography */
+      transform: none;
+    }
+    .tm-lab.p-b {
+      top: 26px;
+      right: auto; /* rtl-physical: geography, the map never mirrors */
+      left: 50%; /* rtl-physical: centring under the point */
+      transform: translateX(-50%);
+    }
+  }
+  .tm-sep {
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .tm-role {
+    color: var(--muted);
+    font-weight: 500;
+  }
+  /* "Your academy": the origin of every arc */
+  .tm-home {
+    position: absolute;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--foreground);
+    color: var(--background);
+    font: 600 14px/1 var(--font-sans);
+    white-space: nowrap;
+    transform: translate(-50%, -50%);
+    box-shadow: var(--overlay-shadow);
+    transition: opacity 140ms ease-out;
+  }
+  .tm-home:hover {
+    opacity: 0.9;
+  }
+  .tm-home:active {
+    opacity: 0.8;
+  }
+  .tm-home svg {
+    width: 16px;
+    height: 16px;
+  }
+  /* the pill in the middle of an AI arc */
+  .tm-pill {
+    position: absolute;
+    z-index: 1;
+    transform: translate(-50%, -50%);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--field-border);
+    color: var(--foreground);
+    pointer-events: none;
+  }
+  /* a place outside the phone's crop: a chip at the map's edge */
+  .tm-edge {
+    position: absolute;
+    z-index: 2;
+    /* rtl-physical: geography, the Americas are to the left */
+    left: 8px;
+    display: none;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 9999px;
+    background: color-mix(in oklch, var(--background) 86%, transparent);
+    box-shadow: var(--surface-shadow);
+    color: var(--foreground);
+    font: 600 12px/1 var(--font-sans);
+    white-space: nowrap;
+    transform: translateY(-50%);
+  }
+  .tm-edge:hover {
+    background: var(--surface-secondary);
+  }
+  .tm-edge:active {
+    background: var(--surface-tertiary);
+  }
+  .tm-edge svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* motion: off under reduced motion and when paused (the arcs stay drawn) */
+  @media (prefers-reduced-motion: reduce) {
+    .tm-map * {
+      animation: none !important;
+    }
+    .tm-map .tm-comet,
+    .tm-map .tm-ring {
+      display: none;
+    }
+  }
+  .tm-still * {
+    animation: none !important;
+  }
+  .tm-still .tm-comet,
+  .tm-still .tm-ring {
+    display: none;
+  }
+
+  /* the open place's card: over the map's top end on wide screens, under it below that */
+  .tm-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border-radius: var(--radius-lg);
+    background: var(--overlay);
+    color: var(--foreground);
+    box-shadow: var(--overlay-shadow);
+    text-align: start;
+  }
+  .tm-card[hidden] {
+    display: none;
+  }
+  @media (min-width: 1100px) {
+    .tm-card {
+      position: absolute;
+      z-index: 3;
+      top: 16px;
+      right: 8px; /* rtl-physical: the card sits east, over the ocean, in every language */
+      width: 256px;
+      max-height: calc(100% - 32px);
+      overflow: auto;
+    }
+  }
+  @media (max-width: 1099px) {
+    .tm-card {
+      margin-top: 16px;
+    }
+  }
+  .tm-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tm-rows li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .tm-rows svg {
+    width: 16px;
+    height: 16px;
+    margin-top: 1px;
+    flex: none;
+    color: var(--mark);
+  }
+  .tm-cfoot {
+    padding-top: 10px;
+    border-top: 1px solid var(--separator);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .tm-code {
+    font: 500 12px/1 var(--font-mono);
+    white-space: nowrap;
+    unicode-bidi: isolate;
+  }
+
+  /* legend and controls */
+  .tm-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px 28px;
+    flex-wrap: wrap;
+  }
+  .tm-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  .tm-keyg {
+    width: 44px;
+    height: 16px;
+    flex: none;
+    overflow: visible;
+  }
+  .tm-keyg .k-st {
+    stroke: var(--mark);
+    stroke-width: 2.5;
+    fill: none;
+  }
+  .tm-keyg .k-ai {
+    stroke: var(--foreground);
+    stroke-width: 2.5;
+    fill: none;
+    stroke-dasharray: 6 5;
+    opacity: 0.7;
+  }
+  .tm-keyg .k-core {
+    fill: var(--volt);
+    stroke: var(--volt-700);
+    stroke-width: 2;
+  }
+  .tm-keyg .k-ring {
+    fill: var(--surface);
+    stroke: var(--foreground);
+    stroke-width: 2;
+    stroke-dasharray: 3 2.5;
+  }
+  .tm-keyg .k-sq {
+    fill: var(--muted);
+  }
+  .tm-keyg .k-fut {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 2;
+    stroke-dasharray: 3 2.5;
+  }
+  .tm-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .tm-hint svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* the list version: cards on wide screens, disclosures on a phone */
+  .tm-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  @media (max-width: 1099px) {
+    .tm-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .tm-list .ld-feat {
+    gap: 10px;
+    padding: 20px;
+  }
+  .tm-list .ld-checks {
+    gap: 6px;
+  }
+  .tm-list .ld-checks > li {
+    font-size: 14px;
+  }
+  .tm-acc {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tm-acc details {
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+  }
+  .tm-acc summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 8px 14px;
+    border-radius: var(--radius-lg);
+    font: 600 15px/1.3 var(--font-sans);
+    list-style: none;
+    transition: background-color 140ms ease-out;
+  }
+  .tm-acc summary::-webkit-details-marker {
+    display: none;
+  }
+  .tm-acc summary:hover {
+    background: var(--surface-secondary);
+  }
+  .tm-acc summary:active {
+    background: var(--surface-tertiary);
+  }
+  .tm-acc summary:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .tm-acc .tm-chev {
+    width: 16px;
+    height: 16px;
+    color: var(--muted);
+    flex: none;
+    transition: transform 160ms ease-out;
+  }
+  .tm-acc details[open] .tm-chev {
+    transform: rotate(180deg);
+  }
+  .tm-acc .tm-accb {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 0 14px 14px;
+  }
+  @media (max-width: 767px) {
+    .tm-list {
+      display: none;
+    }
+    .tm-acc {
+      display: flex;
+    }
+    .tm-card {
+      display: none;
+    }
+    .tm-edge {
+      display: inline-flex;
+    }
+    .tm-lab {
+      height: 26px;
+      padding: 0 8px;
+      font-size: 12px;
+    }
+    .tm-mk {
+      width: 28px;
+      height: 28px;
+      margin: -14px 0 0 -14px;
+    }
+    .tm-pill,
+    .tm-hint {
+      display: none;
+    }
+  }
+  @media (min-width: 768px) and (max-width: 1099px) {
+    .tm-lab .tm-role,
+    .tm-lab .tm-sep,
+    .tm-pill {
+      display: none;
+    }
+  }
+  .tm-more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    align-items: center;
+    padding: 16px 20px;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+    font-size: 14px;
+  }
+  .tm-more svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  .tm-more b {
+    font-weight: 600;
+  }
+
+  /* the sub-processor table reads from the start, top aligned */
+  .tr-subs th,
+  .tr-subs td {
+    text-align: start;
+    vertical-align: top;
+    height: auto;
+    padding-block: 14px;
+  }
+  .tr-subs thead th {
+    font: 600 12px/1.3 var(--font-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  [lang="ar"] .tr-subs thead th {
+    letter-spacing: 0;
+  }
 }

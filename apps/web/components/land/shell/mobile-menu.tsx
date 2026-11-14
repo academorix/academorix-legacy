@@ -5,23 +5,24 @@ import { cn } from "@heroui/styles";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { localePath, type Locale } from "@/lib/i18n/locale";
+import { LOCALES, LOCALE_META, localePath, switchLocalePath, type Locale } from "@/lib/i18n/locale";
 import type { NavMenu, NavigationDoc } from "@/lib/marketing/content";
 import { CONSOLE_AVAILABLE } from "@/lib/marketing/site";
 
+import { AiMark } from "../brand/ai-mark";
 import { Icon } from "../brand/icon";
 import { Pictogram } from "../brand/pictogram";
 import { Wordmark } from "../brand/wordmark";
 import { MoreLabel, Status } from "../kit/base";
 import { Cta } from "../kit/cta";
 import { isActiveHref } from "../util/nav-utils";
-import { CurrencyPicker, LanguageSwitch } from "../util/preferences";
+import { CurrencyPicker } from "../util/preferences";
 import { SmartLink } from "../util/smart-link";
 import { useSiteCopy } from "../util/site-copy";
 import { ThemeSwitch } from "./theme-switch";
 
 const rowCls =
-  "flex min-h-14 w-full items-center justify-between gap-3 text-start text-[17px] font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
+  "rounded-(--radius) hover:text-mark active:opacity-80 flex min-h-14 w-full items-center justify-between gap-3 text-start text-[17px] font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
 
 /** One menu as an accordion row: its groups, two links a row, then each group's own link. */
 function MenuSection({ menu, pathname }: { menu: NavMenu; pathname: string }) {
@@ -60,12 +61,12 @@ function MenuSection({ menu, pathname }: { menu: NavMenu; pathname: string }) {
             {group.tagline && group.badge ? (
               <p className="text-sm leading-snug text-muted">{group.tagline}</p>
             ) : null}
-            <ul className="grid grid-cols-2 gap-x-3">
+            <ul className="grid grid-cols-2 gap-x-3 gap-y-1">
               {group.items.map((item) => (
                 <li key={item.href + item.title}>
                   <SmartLink
                     aria-current={isActiveHref(pathname, item.href) ? "page" : undefined}
-                    className="flex min-h-11 items-center gap-2.5 rounded-(--radius) text-[15px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-[current=page]:font-semibold"
+                    className="flex min-h-11 items-center gap-2.5 rounded-(--radius) text-[15px] hover:bg-default active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold aria-[current=page]:text-accent-soft-foreground"
                     href={item.href}
                     icon={false}
                   >
@@ -86,7 +87,7 @@ function MenuSection({ menu, pathname }: { menu: NavMenu; pathname: string }) {
             </ul>
             {group.module ? (
               <Link
-                className="flex flex-col gap-1 rounded-(--radius-lg) bg-surface-secondary p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="flex flex-col gap-1 rounded-(--radius-lg) bg-surface-secondary p-3 hover:bg-default active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 href={group.module.link.href}
               >
                 <span className="flex flex-wrap items-center gap-2 text-[15px] font-semibold">
@@ -97,7 +98,10 @@ function MenuSection({ menu, pathname }: { menu: NavMenu; pathname: string }) {
               </Link>
             ) : null}
             {group.link ? (
-              <Link className="self-start" href={group.link.href}>
+              <Link
+                className="self-start rounded-(--radius) hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                href={group.link.href}
+              >
                 <MoreLabel className="min-h-11">{group.link.label}</MoreLabel>
               </Link>
             ) : null}
@@ -124,7 +128,7 @@ export function MobileMenu({
 }) {
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  const { chrome } = useSiteCopy().settings;
+  const { chrome, preferences } = useSiteCopy().settings;
 
   useEffect(() => {
     const d = dialog.current;
@@ -150,20 +154,20 @@ export function MobileMenu({
       <dialog
         ref={dialog}
         aria-label={chrome.menuLabel}
-        className="dark m-0 h-dvh max-h-none w-screen max-w-none bg-background p-0 text-foreground backdrop:bg-night/60 open:flex open:flex-col"
+        className="dark m-0 h-dvh max-h-none w-screen max-w-none bg-background p-0 text-foreground open:flex open:flex-col"
         onClose={() => setOpen(false)}
       >
         <div className="flex h-(--ld-header-h) shrink-0 items-center gap-2 border-b border-separator px-(--ld-gutter)">
           <Link
             aria-label={chrome.homeLabel}
-            className="rounded-(--radius) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="hover:opacity-80 active:opacity-70 rounded-(--radius) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             href={localePath("/", locale)}
           >
             <Wordmark className="h-6 w-auto" locale={locale} />
           </Link>
           {CONSOLE_AVAILABLE ? (
             <Link
-              className="ms-auto inline-flex h-11 items-center rounded-(--radius) px-2.5 text-[15px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="ms-auto inline-flex h-11 items-center rounded-(--radius) px-2.5 text-[15px] font-medium hover:bg-default active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               data-cta="cta.menu.signIn"
               href={nav.ctas.signIn.href}
             >
@@ -193,7 +197,10 @@ export function MobileMenu({
                     className={rowCls}
                     href={menu.href ?? "/"}
                   >
-                    {menu.title}
+                    <span className="flex items-center gap-2">
+                      {menu.key === "ai" ? <AiMark className="size-5 text-(--ai-ink)" /> : null}
+                      {menu.title}
+                    </span>
                     {/* rtl-physical: mirrored with rtl:-scale-x-100 */}
                     <ArrowRight aria-hidden="true" className="size-4 text-muted rtl:-scale-x-100" />
                   </Link>
@@ -203,22 +210,36 @@ export function MobileMenu({
           </ul>
         </nav>
         <div className="flex shrink-0 flex-col gap-3 border-t border-separator px-(--ld-gutter) pt-4 pb-[max(16px,env(safe-area-inset-bottom))]">
-          <div className="grid grid-cols-2 gap-2">
-            <Cta block href={nav.ctas.demo.href} size="lg" track="cta.menu.demo">
-              {nav.ctas.demo.label}
-            </Cta>
-            <Cta
-              block
-              href={nav.ctas.startTrial.href}
-              size="lg"
-              track="cta.menu.startTrial"
-              variant="outline"
-            >
-              <span className="truncate">{nav.ctas.startTrial.label}</span>
-            </Cta>
-          </div>
+          <Cta block href={nav.ctas.demo.href} size="lg" track="cta.menu.demo">
+            {nav.ctas.demo.label}
+          </Cta>
           <div className="flex flex-wrap items-center gap-2">
-            <LanguageSwitch popoverClassName="dark" />
+            {/* No floating menu at phone width: the three languages are plain links in a row. */}
+            <ul
+              aria-label={preferences.languageLabel}
+              className="inline-flex gap-1 rounded-(--radius) bg-field-background p-0.5 shadow-[inset_0_0_0_1px_var(--field-border)]"
+            >
+              {LOCALES.map((l) => (
+                <li key={l}>
+                  <a
+                    aria-current={l === locale ? "true" : undefined}
+                    className="inline-flex h-9 items-center rounded-[3px] px-2.5 text-[13px] font-medium text-muted hover:text-foreground active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-[current=true]:bg-accent-soft aria-[current=true]:font-semibold aria-[current=true]:text-accent-soft-foreground"
+                    href={switchLocalePath(pathname, l)}
+                    hrefLang={LOCALE_META[l].htmlLang}
+                    lang={LOCALE_META[l].htmlLang}
+                    // Keep the query and the #section when the language changes (the href alone drops them).
+                    onClick={(e) => {
+                      const { search, hash } = window.location;
+                      if (!search && !hash) return;
+                      e.preventDefault();
+                      window.location.assign(`${switchLocalePath(pathname, l)}${search}${hash}`);
+                    }}
+                  >
+                    {LOCALE_META[l].label}
+                  </a>
+                </li>
+              ))}
+            </ul>
             <CurrencyPicker popoverClassName="dark" />
             <ThemeSwitch />
           </div>

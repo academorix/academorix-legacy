@@ -10,6 +10,7 @@ import {
   str,
   strList,
   text,
+  typed,
 } from "../helpers";
 import { INTEGRATION_STATUSES, SOLUTION_KINDS, SOLUTION_MOCKUPS } from "../lists";
 
@@ -36,6 +37,10 @@ export const solutionHero = defineSection(
       },
     ),
     str("note", { description: 'Small print under the actions, e.g. "Free for families".' }),
+    typed("shot", "productShot", {
+      description:
+        "The screen this person works in, beside the words (replaces the pictogram card).",
+    }),
   ],
   { requireTitle: true },
 );
@@ -97,9 +102,16 @@ export const procurement = defineSection("procurement", "Procurement", [
     ],
     { required: true },
   ),
-  obj("checklist", [str("heading", { required: true }), strList("items", { required: true })], {
-    description: "What to have ready.",
-  }),
+  obj(
+    "checklist",
+    [
+      str("heading", { required: true }),
+      strList("items", { required: true }),
+      text("note", { description: "Small print under the list." }),
+      typed("link", "linkRef", { description: 'A link under the list, e.g. "See pricing".' }),
+    ],
+    { description: "What to have ready." },
+  ),
 ]);
 
 export const solutionIntegrations = defineSection("solutionIntegrations", "Integrations", [
@@ -129,6 +141,24 @@ export const solutionIndex = defineSection(
     }),
     bool("large", { description: "Large cards (the roles grid)." }),
     str("exploreLabel", { required: true, description: 'Visible "more" label on each card.' }),
+    str("label", { description: 'A small label over the cards ("By role").' }),
+    bool("compact", {
+      description: "Draw the title as a small label, close under the section before.",
+    }),
+    objList(
+      "cards",
+      "solutionIndexCard",
+      [
+        str("slug", { required: true, description: "The solution page's slug." }),
+        str("line", { description: "A short line under the title (else the page's summary)." }),
+        str("linkLabel", { description: 'The link\'s words, e.g. "For coaches".' }),
+        str("status", { list: ["beta", "coming"] }),
+      ],
+      {
+        description: "Which pages, in this order. Pages not listed follow.",
+        preview: { select: { title: "slug", subtitle: "line" } },
+      },
+    ),
   ],
   {
     requireTitle: true,

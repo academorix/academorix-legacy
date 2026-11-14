@@ -1,11 +1,32 @@
 /** Sport-page sections — mirrors `content/schema/sports.ts`. */
-import { ctaList, defineSection, objList, str, strList, text } from "../helpers";
+import {
+  ctaList,
+  defineSection,
+  iconField,
+  objList,
+  pictogramField,
+  str,
+  strList,
+  text,
+  typed,
+  typedList,
+} from "../helpers";
 import { PERSONAS } from "../lists";
 
 const sport = str("sport", { required: true, description: "Sport registry key / card slug." });
 
 export const cardGallery = defineSection("cardGallery", "Card gallery", [
   strList("sports", { required: true, description: "Card slugs in display order." }),
+  typed("shot", "productShot", { description: "Several cards side by side, as one shot." }),
+  objList(
+    "points",
+    "cardGalleryPoint",
+    [str("title", { required: true }), text("body", { required: true, rows: 2 })],
+    { description: "Short points under the shot.", preview: { select: { title: "title" } } },
+  ),
+  str("cardAlt", {
+    description: "Alt text of each sport's sample card; {sport} is the sport's name.",
+  }),
 ]);
 
 export const sportHero = defineSection(
@@ -16,6 +37,16 @@ export const sportHero = defineSection(
     text("body", { required: true }),
     ctaList("ctas", { required: true }),
     strList("bullets", { required: true }),
+    typedList("links", "linkRef", {
+      max: 2,
+      description:
+        "Two quiet text links shown in place of the actions (the header's Book a demo stays the one lime action).",
+    }),
+    typed("shot", "productShot", {
+      description:
+        "A console shot beside the words, or a card (frame detail or stage) over the sport's illustration.",
+    }),
+    typed("parent", "linkRef", { description: 'The breadcrumb\'s parent page, e.g. "Sports".' }),
   ],
   { requireTitle: true },
 );
@@ -27,6 +58,7 @@ export const sportRoles = defineSection("sportRoles", "Sport roles", [
     "sportRole",
     [
       str("role", { required: true, list: PERSONAS }),
+      str("label", { description: 'Renames the role on this page, e.g. "Instructors".' }),
       str("headline", { required: true }),
       strList("points", { required: true }),
     ],
@@ -41,16 +73,37 @@ export const sportTerminology = defineSection("sportTerminology", "Sport termino
     description:
       "Example sentence using the sport's words, e.g. \"Saturday's {event} on {venue} 2\".",
   }),
+  str("exampleCaption", {
+    description: 'The line under the example, e.g. "How a match reminder reads for football".',
+  }),
+  str("columnLabel", { description: 'The heading of the sport\'s column, e.g. "In football".' }),
 ]);
 
 export const sportAttributes = defineSection("sportAttributes", "Sport attributes", [
   sport,
   strList("howAssessed", { required: true }),
+  objList(
+    "cards",
+    "sportAttributeCard",
+    [
+      str("title", { required: true }),
+      text("body", { required: true, rows: 2 }),
+      iconField(),
+      pictogramField(),
+    ],
+    {
+      description: "What is measured, as cards. Empty: the registry's attribute list.",
+      preview: { select: { title: "title" } },
+    },
+  ),
 ]);
 
 export const playerCard = defineSection("playerCard", "Player card", [
   sport,
   strList("points", { required: true }),
+  text("body", { rows: 2 }),
+  text("ageRule", { rows: 2, description: "The line after the points: who sees numbers by age." }),
+  typed("shot", "productShot", { description: "The card as staff or a family see it." }),
 ]);
 
 export const SPORT_SECTIONS = [

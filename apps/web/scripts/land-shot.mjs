@@ -12,8 +12,9 @@
  *   mise exec -- node apps/web/scripts/land-shot.mjs grab <Board> <index> <area>/<name>
  *       saves frame <index> to apps/web/public/shots/<area>/<name>.webp and prints the
  *       `{ frame, src, width, height }` to paste into the content document
- *   mise exec -- node apps/web/scripts/land-shot.mjs grab <Board> --selector "<css>" [--nth n] <area>/<name>
- *       the same for any element (a bespoke drawing that is not a standard frame)
+ *   mise exec -- node apps/web/scripts/land-shot.mjs grab <Board> --selector "<css>" [--nth n] [--frame phone|tablet|browser|stage] <area>/<name>
+ *       the same for any element (a bespoke drawing, or a "Shot*" board that is a bare screen:
+ *       --selector .ax --frame phone)
  *   mise exec -- node apps/web/scripts/land-shot.mjs view <Board> [--scale 0.5] [--slice 1600] [--out dir]
  *       saves the whole board as PNG slices to look at (default: a temp folder, printed)
  *
@@ -21,7 +22,7 @@
  * Run from the repository root. Needs the Playwright browsers the e2e tests use.
  */
 import { createRequire } from "node:module";
-import { mkdirSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,7 +31,7 @@ const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = resolve(WEB, "../..");
 const CANVAS =
   process.env.LAND_CANVAS ??
-  "/Users/akouta/Projects/figentra/academorix-landing-design/canvas/project";
+  "/Users/akouta/Projects/figentra/academorix-landing-design/canvas-v18/project";
 const require = createRequire(join(REPO, "tests/e2e/package.json"));
 const { chromium } = require("@playwright/test");
 // sharp comes with Next (its image optimiser), not as a dependency of this app.
@@ -49,10 +50,54 @@ const opt = (k, d) => {
 };
 const positional = rest.filter((a, i) => !a.startsWith("--") && !rest[i - 1]?.startsWith("--"));
 
-/** Frames the site redraws itself, and what to photograph inside each. */
-const FRAMES = `
-  .ld-browser .ld-screen, .ld-shot .device, .ld-shot > .ld-detail, .ld-detail, .device
-`;
+/**
+ * Frames the site redraws itself (components/land/kit/frames.tsx), and what to photograph inside
+ * each: the page inside a browser or window, the screen inside a phone or tablet, a whole stage
+ * (only when it holds no device). Canvas v18 draws them with `fr-*` classes; the earlier `ld-*`
+ * ones are still understood.
+ */
+const DEVICES = [
+  [".fr-browser .fr-view, .ld-browser .ld-screen", "browser"],
+  [".fr-window .fr-view", "window"],
+  [".fr-iphone .fr-screen, .ld-shot .device, .device", "phone"],
+  [".fr-android .fr-screen", "android"],
+  [".fr-ipad .fr-screen", "tablet"],
+];
+const STAGES = ".fr-stage, .ld-shot > .ld-detail, .ld-detail";
+/** Hardware and chrome the site's own frames draw: left out of the picture. */
+const HIDE =
+  ".ld-corner,.fr-corner{visibility:hidden!important}" +
+  ".device>.ld-sbar{display:none!important}" +
+  ".fr-island,.fr-sbar,.fr-homeind,.fr-btns{visibility:hidden!important}";
+
+/**
+ * The boards address pictures as `/_blob/<id>` (the canvas's own store). Locally they come from:
+ * the photo library (`<canvas>/../assets-landing.json` maps `img-0NN` → blob id) and, for drawn
+ * avatars and anything else, a folder of files named `<id>.<ext>` (`LAND_BLOBS`, default
+ * `<canvas>/../blobs`). A blob with no local file is reported once, so a capture with a missing
+ * picture is never mistaken for a good one.
+ */
+const BLOB_DIR = process.env.LAND_BLOBS ?? resolve(CANVAS, "..", "blobs");
+const blobFile = new Map();
+try {
+  const lib = JSON.parse(readFileSync(resolve(CANVAS, "..", "assets-landing.json"), "utf8"));
+  for (const [img, addr] of Object.entries(lib))
+    blobFile.set(String(addr).split("/").pop(), join(WEB, "public", "photos", `${img}.webp`));
+} catch {
+  // no library map beside the canvas: only LAND_BLOBS is used
+}
+if (existsSync(BLOB_DIR))
+  for (const name of readdirSync(BLOB_DIR))
+    blobFile.set(name.replace(/\.[a-z0-9]+$/i, ""), join(BLOB_DIR, name));
+const missingBlobs = new Set();
+const serveBlobs = (page) =>
+  page.route(/\/_blob\/[a-f0-9]+/, (route) => {
+    const id = route.request().url().split("/").pop();
+    const file = blobFile.get(id);
+    if (file && existsSync(file)) return route.fulfill({ path: file });
+    missingBlobs.add(id);
+    return route.abort();
+  });
 
 const browser = await chromium.launch();
 const open = async (scale) => {
@@ -67,41 +112,52 @@ const open = async (scale) => {
     viewport: { width: size.w, height: Math.min(size.h, 1200) },
     deviceScaleFactor: scale,
   });
+  await serveBlobs(page);
   await page.goto(`file://${CANVAS}/${board}.dc.html`);
   await page.waitForLoadState("networkidle").catch(() => {});
   await page.evaluate(() => document.fonts.ready);
   return { page, size };
 };
 
-/** Top-level frames only (a `.device` inside a `.ld-detail` is part of that detail). */
 const frames = (page) =>
-  page.evaluate((sel) => {
-    const all = [...document.querySelectorAll(sel)];
-    const top = all.filter((el) => !all.some((o) => o !== el && o.contains(el)));
-    return top.map((el, i) => {
-      el.setAttribute("data-land-shot", String(i));
-      const r = el.getBoundingClientRect();
-      const fig = el.closest(".ld-shot, figure") ?? el.parentElement;
-      const kind = el.classList.contains("ld-screen")
-        ? "browser"
-        : el.classList.contains("device")
-          ? "phone"
-          : "detail";
-      const labelled = el.closest("[aria-label]");
-      return {
-        i,
-        kind,
-        w: Math.round(r.width),
-        h: Math.round(r.height),
-        y: Math.round(r.top + window.scrollY),
-        label: labelled?.getAttribute("aria-label") ?? "",
-        url: fig?.querySelector(".ld-url")?.textContent?.trim() ?? "",
-        caption: fig?.querySelector(".ld-cap")?.textContent?.trim() ?? "",
-        coming: Boolean(fig?.querySelector(".ld-corner")),
-        dark: Boolean(el.closest(".dark")),
-      };
-    });
-  }, FRAMES);
+  page.evaluate(
+    ({ devices, stages }) => {
+      const found = [];
+      for (const [sel, kind] of devices)
+        for (const el of document.querySelectorAll(sel)) found.push({ el, kind });
+      const deviceEls = found.map((f) => f.el);
+      for (const el of document.querySelectorAll(stages))
+        if (!deviceEls.some((d) => el.contains(d))) found.push({ el, kind: "stage" });
+      // top-level only, in page order
+      const top = found
+        .filter((f) => !found.some((o) => o.el !== f.el && o.el.contains(f.el)))
+        .sort((a, b) =>
+          a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+        );
+      return top.map(({ el, kind }, i) => {
+        el.setAttribute("data-land-shot", String(i));
+        const r = el.getBoundingClientRect();
+        const fig = el.closest(".ld-shot, figure") ?? el.parentElement;
+        const labelled = el.closest("[aria-label]");
+        return {
+          i,
+          kind,
+          w: Math.round(r.width),
+          h: Math.round(r.height),
+          y: Math.round(r.top + window.scrollY),
+          label: labelled?.getAttribute("aria-label") ?? "",
+          url:
+            fig?.querySelector(".fr-url, .ld-url")?.textContent?.trim() ??
+            fig?.querySelector(".fr-window-bar")?.textContent?.trim() ??
+            "",
+          caption: fig?.querySelector(".fr-cap, .ld-cap")?.textContent?.trim() ?? "",
+          coming: Boolean(fig?.querySelector(".ld-corner, .fr-corner")),
+          dark: Boolean(el.closest(".dark")),
+        };
+      });
+    },
+    { devices: DEVICES, stages: STAGES },
+  );
 
 if (cmd === "list") {
   const { page } = await open(1);
@@ -116,10 +172,11 @@ if (cmd === "list") {
     console.error("grab needs <area>/<name> in kebab-case, e.g. home/owner-overview");
     process.exit(2);
   }
-  const { page } = await open(2);
+  const { page } = await open(3);
   const selector = opt("--selector", "");
   let el;
-  let meta = { kind: "detail" };
+  // --frame names the frame of a --selector grab (a "Shot*" board is a bare screen: --selector .ax).
+  let meta = { kind: opt("--frame", "stage") };
   if (selector) el = page.locator(selector).nth(Number(opt("--nth", "0")));
   else {
     const list = await frames(page);
@@ -130,18 +187,21 @@ if (cmd === "list") {
     }
     el = page.locator(`[data-land-shot="${meta.i}"]`);
   }
-  // A phone's status chip corner and a browser's own bar are drawn by the site: hide chips on the board.
-  await page.addStyleTag({ content: ".ld-corner{visibility:hidden!important}" });
+  await page.addStyleTag({ content: HIDE });
   const png = await el.screenshot({ type: "png" });
   const out = join(WEB, "public", "shots", `${target}.webp`);
   mkdirSync(dirname(out), { recursive: true });
-  const info = await sharp(png).webp({ quality: 82 }).toFile(out);
+  const info = await sharp(png)
+    .resize({ width: 1600, withoutEnlargement: true })
+    .webp({ quality: 82 })
+    .toFile(out);
   console.log(
     JSON.stringify({
       frame: meta.kind,
       src: `/shots/${target}.webp`,
       width: info.width,
       height: info.height,
+      ...(meta.dark ? { theme: "dark" } : {}),
       ...(meta.url ? { url: meta.url } : {}),
       ...(meta.label ? { alt: meta.label } : {}),
       ...(meta.caption ? { caption: meta.caption } : {}),
@@ -166,4 +226,8 @@ if (cmd === "list") {
   console.error(`unknown command ${cmd}`);
   process.exit(2);
 }
+if (missingBlobs.size)
+  console.error(
+    `land-shot: ${missingBlobs.size} picture(s) of this board have no local file (${[...missingBlobs].join(", ")}); put them in ${BLOB_DIR} as <id>.<ext>`,
+  );
 await browser.close();

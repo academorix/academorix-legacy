@@ -38,8 +38,11 @@ export function ThemeSwitch({ className }: { className?: string }) {
             key={id}
             aria-checked={on}
             className={cn(
-              "inline-flex h-9 items-center gap-1.5 rounded-[3px] px-2.5 text-[13px] font-medium whitespace-nowrap text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:h-7",
-              on && "bg-default font-semibold text-default-foreground",
+              "inline-flex h-9 items-center gap-1.5 rounded-[3px] px-2.5 text-[13px] font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:h-7",
+              // Selected keeps its tint (and its filled look) while hovered; the others show hover and press.
+              on
+                ? "bg-accent-soft font-semibold text-accent-soft-foreground"
+                : "text-muted hover:bg-default hover:text-foreground active:bg-surface-tertiary",
             )}
             role="radio"
             type="button"

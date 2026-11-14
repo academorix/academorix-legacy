@@ -59,6 +59,7 @@ export const STRINGS: Record<string, string> = {
   "Licences, coaches and inspections across an area":
     "التراخيص والمدرّبون وزيارات التفتيش في منطقة كاملة",
   "All solutions": "كل الحلول",
+  "By sport": "حسب الرياضة",
   "Each person gets their own screens and sees only what their role allows.":
     "لكل شخص شاشاته الخاصة، ولا يرى إلا ما يسمح به دوره.",
   "A sport we have not built a card for runs on the universal profile.":

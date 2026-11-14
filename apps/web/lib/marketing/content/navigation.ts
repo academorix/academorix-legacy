@@ -394,6 +394,7 @@ export const NAVIGATION: NavigationDoc = {
         },
       ],
     },
+    { key: "ai", title: "AI", href: "/ai" },
     {
       key: "solutions",
       title: "Solutions",
@@ -403,45 +404,19 @@ export const NAVIGATION: NavigationDoc = {
           key: "organisations",
           title: "By organisation",
           layout: "list",
-          columns: 2,
           items: ORGANISATIONS,
           link: { label: "All solutions", href: "/solutions" },
         },
-      ],
-      banners: [
-        {
-          key: "owner",
-          visual: "photo",
-          photo: "img-033",
-          title: "Each person gets their own screens and sees only what their role allows.",
-          link: { label: "Academorix for academy owners", href: "/solutions/academy-owners" },
-        },
-      ],
-    },
-    {
-      key: "sports",
-      title: "Sports",
-      groups: [
         {
           key: "sports",
-          title: "Every sport, its own card",
+          title: "By sport",
           layout: "list",
-          columns: 3,
+          columns: 2,
           items: SPORTS,
           link: { label: "All sports", href: "/sports" },
         },
       ],
-      banners: [
-        {
-          key: "any-sport",
-          visual: "photo",
-          photo: "img-020",
-          title: "A sport we have not built a card for runs on the universal profile.",
-          link: { label: "Any other sport", href: "/sports#any-sport" },
-        },
-      ],
     },
-    { key: "ai", title: "AI", href: "/ai" },
     { key: "pricing", title: "Pricing", href: "/pricing" },
     {
       key: "resources",

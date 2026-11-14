@@ -13,7 +13,9 @@ import {
   typedList,
 } from "../helpers";
 import { CREDENTIAL_STATUSES, ROADMAP_STATUSES } from "../lists";
+import { residencyMapField } from "./land/trust";
 
+const DATA_RIGHT_KINDS = ["export", "correct", "delete"];
 const points = (name = "points") => typedList(name, "safetyPoint", { required: true });
 const childName = str("childName", {
   required: true,
@@ -63,6 +65,11 @@ export const safetyTracker = defineSection(
     ),
     str("caption", { required: true }),
     strList("bullets"),
+    typed("shot", "productShot", {
+      description: "2026-11 design: the family app's pickup code beside the title.",
+    }),
+    text("note", { rows: 2, description: "One line under the actions (In every plan …)." }),
+    str("stepsLabel", { description: "The small heading over the steps." }),
   ],
   { requireTitle: true },
 );
@@ -82,6 +89,7 @@ export const safePickup = defineSection("safePickup", "Safe pickup", [
     { required: true },
   ),
   points(),
+  typed("shot", "productShot", { description: "2026-11 design: the pickup check at the desk." }),
 ]);
 
 export const accessLog = defineSection("accessLog", "Access log", [
@@ -100,6 +108,9 @@ export const accessLog = defineSection("accessLog", "Access log", [
   ),
   points(),
   text("note"),
+  typed("shot", "productShot", {
+    description: "2026-11 design: the family app's Who viewed page.",
+  }),
 ]);
 
 export const photoConsent = defineSection("photoConsent", "Photo consent", [
@@ -123,6 +134,9 @@ export const photoConsent = defineSection("photoConsent", "Photo consent", [
     { required: true, preview: { select: { title: "label", subtitle: "changed" } } },
   ),
   points(),
+  typed("shot", "productShot", {
+    description: "2026-11 design: the consents page of the console.",
+  }),
 ]);
 
 export const verifiedCoaches = defineSection("verifiedCoaches", "Verified coaches", [
@@ -147,6 +161,9 @@ export const verifiedCoaches = defineSection("verifiedCoaches", "Verified coache
   ),
   str("blockedMessage", { required: true }),
   points(),
+  typed("shot", "productShot", {
+    description: "2026-11 design: staff credentials in the console.",
+  }),
 ]);
 
 export const ratioGuard = defineSection("ratioGuard", "Ratio guard", [
@@ -172,6 +189,8 @@ export const ratioGuard = defineSection("ratioGuard", "Ratio guard", [
   ),
   str("blockedMessage", { required: true }),
   points(),
+  str("rulesLabel", { description: 'The label over the rules ("Example rules").' }),
+  str("rulesNote", { description: 'The chip beside that label ("Each academy sets its own").' }),
 ]);
 
 export const medicalCard = defineSection("medicalCard", "Medical card", [
@@ -182,6 +201,9 @@ export const medicalCard = defineSection("medicalCard", "Medical card", [
   nameRelation("contacts", "medicalContact"),
   str("lockedMessage", { required: true }),
   points(),
+  typed("shot", "productShot", {
+    description: "2026-11 design: the coach's phone with the card locked.",
+  }),
 ]);
 
 export const concernButton = defineSection("concernButton", "Concern button", [
@@ -197,6 +219,9 @@ export const concernButton = defineSection("concernButton", "Concern button", [
     { required: true },
   ),
   points(),
+  typed("shot", "productShot", {
+    description: "2026-11 design: the safeguarding case log as the owner sees it.",
+  }),
 ]);
 
 export const messagingRules = defineSection("messagingRules", "Messaging rules", [
@@ -222,6 +247,9 @@ export const messagingRules = defineSection("messagingRules", "Messaging rules",
     { required: true, preview: { select: { title: "from", subtitle: "text" } } },
   ),
   points("rules"),
+  typed("shot", "productShot", {
+    description: "2026-11 design: a staff thread with an athlete under 18.",
+  }),
 ]);
 
 export const emergencyBroadcast = defineSection("emergencyBroadcast", "Emergency broadcast", [
@@ -246,6 +274,7 @@ export const emergencyBroadcast = defineSection("emergencyBroadcast", "Emergency
     },
   ),
   points(),
+  typed("shot", "productShot", { description: "2026-11 design: the emergency roll-call." }),
 ]);
 
 export const autonomyLadder = defineSection("autonomyLadder", "Autonomy ladder", [
@@ -275,8 +304,23 @@ export const dataProtection = defineSection("dataProtection", "Data protection",
     },
   ),
   points("pillars"),
-  titleBodyList("rights", "right"),
+  objList(
+    "rights",
+    "right",
+    [
+      str("title", { required: true }),
+      text("body", { required: true }),
+      str("kind", {
+        list: DATA_RIGHT_KINDS,
+        radio: true,
+        description: "What the right does (picks its icon).",
+      }),
+    ],
+    { required: true },
+  ),
   typed("link", "linkRef"),
+  str("keptLabel", { description: 'Heading over the kept fields ("Kept").' }),
+  str("neverLabel", { description: 'Heading over the fields never collected ("Never").' }),
 ]);
 
 export const safetyHighlight = defineSection("safetyHighlight", "Safety highlight (home)", [
@@ -293,6 +337,8 @@ export const safetyHighlight = defineSection("safetyHighlight", "Safety highligh
   strList("stages", { required: true }),
   points(),
   typed("link", "linkRef", { required: true }),
+  typed("shot", "productShot", { description: "The family app's pickup screen." }),
+  text("note", { rows: 2, description: "One line under the points." }),
 ]);
 
 export const trustPractices = defineSection("trustPractices", "Trust practices", [points("items")]);
@@ -301,6 +347,7 @@ export const dataResidency = defineSection("dataResidency", "Data residency", [
   strList("stores", { required: true, description: "What stays in-region." }),
   points(),
   text("note", { required: true }),
+  residencyMapField,
 ]);
 
 export const subProcessors = defineSection("subProcessors", "Sub-processors", [
@@ -313,6 +360,10 @@ export const subProcessors = defineSection("subProcessors", "Sub-processors", [
       str("data", { required: true }),
       str("region", { required: true }),
       str("vendor", { description: "The provider's name. The section status shows when empty." }),
+      str("country", {
+        description: "2026-11 design: ISO code in lower case (ae, us, eu) for the region's flag.",
+        regex: { pattern: /^[a-z]{2}$/, name: "country code" },
+      }),
     ],
     {
       required: true,
@@ -336,11 +387,17 @@ export const certRoadmap = defineSection("certRoadmap", "Certification roadmap",
     { required: true, preview: { select: { title: "name", subtitle: "status" } } },
   ),
   text("note", { required: true }),
+  obj(
+    "statusLabels",
+    [str("planned", { required: true }), str("inPreparation", { required: true })],
+    { description: "2026-11 design: the chip's word for each status." },
+  ),
 ]);
 
 export const dpaRequest = defineSection("dpaRequest", "DPA request", [
   strList("points", { required: true }),
   typedList("links", "linkRef", { required: true }),
+  str("formNote", { description: "2026-11 design: one line beside the form's button." }),
 ]);
 
 export const disclosure = defineSection("disclosure", "Responsible disclosure", [

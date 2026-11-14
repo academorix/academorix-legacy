@@ -18,10 +18,10 @@ import { localePath, type Locale } from "@/lib/i18n/locale";
 import type { NavMenu, NavigationDoc } from "@/lib/marketing/content";
 import { CONSOLE_AVAILABLE } from "@/lib/marketing/site";
 
+import { AiMark } from "../brand/ai-mark";
 import { Wordmark } from "../brand/wordmark";
 import { Cta } from "../kit/cta";
 import { isActiveHref } from "../util/nav-utils";
-import { useSignedInHint } from "../util/signed-in-hint";
 import { useSiteCopy } from "../util/site-copy";
 import { LanguageMenu } from "./language-menu";
 import { MobileMenu } from "./mobile-menu";
@@ -103,7 +103,6 @@ export function LandHeader({
   const base = useId();
   const { chrome, land } = useSiteCopy().settings;
   const volt = useHeaderVolt(pathname, open !== null);
-  const signedIn = useSignedInHint() && CONSOLE_AVAILABLE;
   const href = (path: string) => localePath(path, locale);
 
   const clear = () => {
@@ -182,10 +181,11 @@ export function LandHeader({
 
   return (
     <header className="ld-header">
+      {openMenu ? <div aria-hidden="true" className="ld-mega-dim max-[1099px]:hidden" /> : null}
       <div className="ld-header-in">
         <Link
           aria-label={chrome.homeLabel}
-          className="shrink-0 rounded-(--radius) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="shrink-0 hover:opacity-80 active:opacity-70 rounded-(--radius) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           href={href("/")}
         >
           <Wordmark className="h-6 w-auto" locale={locale} />
@@ -204,9 +204,12 @@ export function LandHeader({
               const active = menuActive(pathname, menu);
               if (!menu.groups) {
                 return (
+                  // states: styled by `.ld-menu > *` in land.css
                   <Link
                     key={menu.key}
                     aria-current={active ? "page" : undefined}
+                    // AI is a branded item: the Academorix AI mark before the word, brand tint on hover.
+                    className={menu.key === "ai" ? "ai" : undefined}
                     data-top=""
                     href={menu.href ?? href("/")}
                     onKeyDown={(e) => onTriggerKey(e, menu)}
@@ -214,12 +217,14 @@ export function LandHeader({
                       if (open && !pinned.current) schedule(close, OPEN_DELAY);
                     }}
                   >
+                    {menu.key === "ai" ? <AiMark className="size-4! text-(--ai-ink)!" /> : null}
                     {menu.title}
                   </Link>
                 );
               }
               const expanded = open === menu.key;
               return (
+                // states: styled by `.ld-menu > *` in land.css
                 <button
                   key={menu.key}
                   aria-controls={`${base}-panel`}
@@ -258,53 +263,30 @@ export function LandHeader({
             onKeyDown={onPanelKey}
             onPointerEnter={clear}
           >
-            {openMenu ? panels[openMenu.key] : null}
+            <div className="ld-mega-in">{openMenu ? panels[openMenu.key] : null}</div>
           </div>
         </nav>
 
         <div className="ms-auto flex items-center gap-1 md:gap-2">
           <LanguageMenu className="hidden min-[1100px]:block" />
-          {signedIn ? (
-            <Cta
-              href={nav.ctas.dashboard.href}
-              size="sm"
-              track="cta.header.dashboard"
-              variant={volt ? "primary" : "outline"}
+          {CONSOLE_AVAILABLE ? (
+            <Link
+              className="inline-flex h-10 items-center rounded-(--radius) px-2.5 text-[15px] font-medium whitespace-nowrap hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              data-cta="cta.header.signIn"
+              href={nav.ctas.signIn.href}
             >
-              {nav.ctas.dashboard.label}
-            </Cta>
-          ) : (
-            <>
-              {CONSOLE_AVAILABLE ? (
-                <Link
-                  className="inline-flex h-10 items-center rounded-(--radius) px-2.5 text-[15px] font-medium whitespace-nowrap hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                  data-cta="cta.header.signIn"
-                  href={nav.ctas.signIn.href}
-                >
-                  {nav.ctas.signIn.label}
-                </Link>
-              ) : null}
-              <Cta
-                // Arabic and Russian labels run longer: the trial action waits for a wider bar.
-                className={locale === "en" ? "max-[1279px]:hidden" : "max-[1599px]:hidden"}
-                href={nav.ctas.startTrial.href}
-                size="sm"
-                track="cta.header.startTrial"
-                variant="outline"
-              >
-                {nav.ctas.startTrial.label}
-              </Cta>
-              <Cta
-                className="max-md:hidden"
-                href={nav.ctas.demo.href}
-                size="sm"
-                track="cta.header.demo"
-                variant={volt ? "primary" : "outline"}
-              >
-                {nav.ctas.demo.label}
-              </Cta>
-            </>
-          )}
+              {nav.ctas.signIn.label}
+            </Link>
+          ) : null}
+          <Cta
+            className="max-md:hidden"
+            href={nav.ctas.demo.href}
+            size="sm"
+            track="cta.header.demo"
+            variant={volt ? "primary" : "outline"}
+          >
+            {nav.ctas.demo.label}
+          </Cta>
           <MobileMenu locale={locale} nav={nav} pathname={pathname} />
         </div>
       </div>

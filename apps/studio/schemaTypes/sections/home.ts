@@ -21,11 +21,13 @@ export const personaHero = defineSection(
     text("body", { required: true }),
     ctaList("ctas", { required: true }),
     strList("bullets"),
+    str("note", { description: 'One quiet line under the actions ("The trial needs no card.").' }),
+    str("personasLabel", { description: 'Small label over the persona tabs ("See it as").' }),
     objList(
       "personas",
       "persona",
       [
-        str("key", { required: true, list: PERSONAS }),
+        str("key", { required: true, list: [...PERSONAS, "frontDesk", "medical"] }),
         str("label", { required: true }),
         str("headline", { required: true }),
         strList("points", { required: true }),
@@ -43,6 +45,9 @@ export const personaHero = defineSection(
         str("linkLabel", {
           description:
             'The link\'s words, written whole for this persona and language ("Academorix for coaches"). Empty: the link shows the label.',
+        }),
+        typed("shot", "productShot", {
+          description: "The screen this persona sees, beside the tabs (the 2026-11 design).",
         }),
       ],
       { required: true, preview: { select: { title: "label", subtitle: "headline" } } },
@@ -70,12 +75,28 @@ export const dayTimeline = defineSection("dayTimeline", "Day timeline", [
 export const sportSwitcher = defineSection("sportSwitcher", "Sport switcher", [
   strList("sports", { required: true, description: "Sport slugs in switcher order." }),
   typed("link", "linkRef"),
+  objList(
+    "cards",
+    "switcherCard",
+    [
+      str("sport", { required: true, description: "Sport registry key, or generic." }),
+      str("label", { required: true, description: "The chip's words." }),
+      typed("shot", "productShot"),
+      text("note", { rows: 2, description: "Shown instead of a shot (the universal profile)." }),
+    ],
+    {
+      description: "The 2026-11 design: one chip per card, in this order.",
+      preview: { select: { title: "label", subtitle: "sport" } },
+    },
+  ),
 ]);
 
 export const sportGrid = defineSection("sportGrid", "Sport grid", [typed("link", "linkRef")]);
 
 export const academyCharts = defineSection("academyCharts", "Academy charts", [
   text("note", { required: true }),
+  typed("shot", "productShot", { description: "The charts as a shot; the note is its caption." }),
+  typed("link", "linkRef"),
 ]);
 
 export const roiCalculator = defineSection("roiCalculator", "ROI calculator", [
@@ -104,6 +125,7 @@ export const roiCalculator = defineSection("roiCalculator", "ROI calculator", [
 
 export const rtlDemo = defineSection("rtlDemo", "RTL demo", [
   strList("points", { required: true }),
+  typed("shot", "productShot", { description: "A screen in Arabic, right to left." }),
 ]);
 
 /**

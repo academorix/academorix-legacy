@@ -20,8 +20,15 @@ export type ShipStatus = "shipped" | "beta" | "coming";
  * site (`/shots/<name>.webp`); an `image` uploaded in Sanity replaces it.
  */
 export interface ProductShot {
-  /** `browser`: a console screen in a window; `phone`: an app screen in a handset; `detail`: one part of a screen, cropped. */
-  frame: "browser" | "phone" | "detail";
+  /**
+   * The frame, by what is shown (docs/standards/ui.md, "Frames"): `browser` a web page of the
+   * console or an academy site; `window` the desktop app; `phone` the app on an iPhone; `android`
+   * only for something only Android has; `tablet` the front-desk station; `detail` / `stage` a
+   * component or a fragment of a screen, shown on the stage without a device.
+   */
+  frame: "browser" | "window" | "phone" | "android" | "tablet" | "detail" | "stage";
+  /** The screenshot's own theme (the frame's chrome follows it). Unset: read from the picture. */
+  theme?: "light" | "dark";
   src: string;
   image?: SanityImageRef;
   /** Pixel size of `src` (for the layout box; the picture scales to its column). */

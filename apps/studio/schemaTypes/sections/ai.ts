@@ -160,6 +160,10 @@ export const aiTeaser = defineSection(
       { required: true, preview: { select: { title: "name", subtitle: "line" } } },
     ),
     typed("link", "linkRef", { required: true }),
+    objList("promises", "teaserPromise", [str("text", { required: true }), iconField("icon")], {
+      description: "Short promises under the cards.",
+      preview: { select: { title: "text" } },
+    }),
   ],
   { requireTitle: true },
 );

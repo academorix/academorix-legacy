@@ -1,5 +1,18 @@
 # `components/land` — the 2026-11 landing design
 
+> **STOP if your area is "ai"** (owner decision, 14 Nov 2026): the `/ai` page is built by a
+> dedicated session on its own branch. If you were asked to build, review or fix the area "ai" (the
+> `/ai` route, `components/land/sections/ai`, `docs/land/ai.ts`, `schema/land/ai.ts`, the studio
+> `land/ai.ts`, `styles/land/ai.css`, `app/[locale]/ai`, `components/marketing/ai`), change nothing
+> and finish at once, reporting "handed to the AI journey session" (a reviewer answers PASS with
+> that note). Every other area: never edit those paths. `/product/ai` (the short tour) is not
+> affected.
+
+> **If your area's files already hold work** (an earlier run was interrupted): read them first and
+> continue from there; do not start over or re-capture shots that exist. Then read the rule sections
+> at the end of this file (UI standard, interaction states, overlays, frames): they are newer than
+> your brief and they win.
+
 The public site's presentation, rebuilt from the design canvas ("land.css" boards). The plumbing did
 not change: routes, locales, the content loader and the Sanity model, metadata, forms and route
 handlers are where they were.
@@ -108,3 +121,101 @@ can look at it.
   text; no real academy, club, school, authority or sportswear brand.
 - Personal data is stored in the UAE; AI processing in the EU or US is the one exception. Say it in
   those words wherever hosting or AI appears.
+- Stacked pressable items never touch (owner rule, 2026-11-14): in any vertical list of pressable
+  items (menus, options, vertical tabs, accordion rows of links) the list carries a 4px gap
+  (`gap-1`) and 6px padding to the panel edge (`p-1.5`), never margins on the items; every item
+  keeps its own rounded corners; the selected item carries its mark (a check or the accent tint)
+  and never looks the same as the hovered one (hover is only the lighter surface).
+
+## The UI standard is mandatory (owner, 14 Nov 2026)
+
+`docs/standards/ui.md` is not advice: a breach is a review BLOCK. The current version is on a branch
+not merged here yet; read it with
+`git show docs/ui-stacked-spacing-2026-11-14:docs/standards/ui.md` (at least the top, section 4's
+spacing table and "Where a menu opens", and section 5f). For the website that means, beyond the
+rules above:
+
+- Menus: a small menu opens 8px below its button, lined up with it (end edge in the end half of a
+  bar), never covering it; a select opens 4px below its field; a tooltip 6px above. At phone width
+  nothing floats: small menus and selects are bottom sheets.
+- Stat tiles are KPI components, never hand-made cards, where a page shows live figures (a static
+  marketing fact strip uses `ld-stats`).
+- A standalone link is a quiet action link (`More`) or a link card, never underlined body text.
+- Keyboard keys are never printed on buttons. No annotations (notes, pins, legends) on a screen.
+- Staff appear with their photo from the library; families and athletes in product shots keep
+  drawn avatars. Marketing pictures are realistic photos of the fictional cast.
+- The accent is the brand lime, never a sport's colour; sport colours appear on tags, stripes and
+  dots only.
+- AI leads (it shows a summary or a prepared draft, not "ask me anything"), and its visuals are
+  the brand AI mark; in navigation AI is a branded item with its mark.
+- The header is fixed by the standard: Product · AI · Solutions (by role, organisation, sport) ·
+  Pricing · Resources · Company; right side language · Sign in · Book a demo. Do not add a trial
+  button to the header; the help chat is the floating launcher at the bottom end corner.
+
+## Every interactive element has every state (owner, 14 Nov evening; mandatory, a breach is a BLOCK)
+
+Read `git show docs/ui-interaction-states-2026-11-14:docs/standards/ui.md`, section "Every
+interactive element has every state". For this app:
+
+- A pressable is a HeroUI / HeroUI Pro component, a kit part (`Cta`, `More`) or a real `a` /
+  `button` / `summary`; never a clickable `div`, `span` or `li`.
+- States: rest; hover (pointer devices; one step lighter or darker surface; a text link goes from
+  muted to foreground, underline offset 3px allowed); pressed (one step further; buttons and
+  pressable cards scale to 0.98, not under reduced motion); focus visible (2px ring, 2px offset);
+  selected / current (accent tint and its mark, strong weight, never the same as hover);
+  disabled (50% opacity, no hover); loading (spinner in place, size unchanged); invalid (danger edge
+  and a message under the field).
+- Groups (tabs, segmented controls, radio tabs) show hover and pressed on each unselected option;
+  the selected one keeps its tint while hovered.
+- Transitions 120 to 160 ms on colour, background and shadow only.
+- `styles/land.css` section 15 gives these states to the marketing classes (`ld-more`, `ld-feat`
+  as a link, `ld-fcard`, `ld-mlink`, `ld-chip` as a link or button, `ld-faq-q`, footer links, HeroUI
+  `button` classes). Anything else you make pressable spells out `hover:`, `active:` and
+  `focus-visible:` classes itself.
+- `node scripts/check-states.mjs components/land/sections/<area>` must pass (it fails on a link or
+  button with neither a stateful class nor its own hover and focus-visible classes).
+
+## Overlays (owner, 14 Nov; mandatory)
+
+Every dialog, drawer, focus modal, lightbox and search opens over the scrim (page colour at 55% +
+6px blur), with the page behind inert; Escape, the close button and a press on the scrim close it;
+focus moves in and returns to what opened it. Use a native `<dialog>` with `showModal()` (land.css
+styles its `::backdrop` as the scrim; add a scrim-press close) or a HeroUI modal / drawer given the
+same scrim; a hand-made overlay uses `.ld-scrim` and must do all of the above itself. Phone bottom
+sheets use the native dim. Only a side panel that works with the page (the help chat) sits beside
+the content without a scrim.
+
+## Frames: how a screen is presented (owner, 14 Nov; mandatory)
+
+One set of frames on the whole site, in `components/land/kit/frames.tsx`, chosen by what is shown;
+`<Shot>` picks the frame from `shot.frame`:
+
+| What is shown | `frame` | Component |
+| --- | --- | --- |
+| A console, Ops, Oversight or academy-site page | `browser` (with `url`: the real host) | `BrowserFrame` |
+| The desktop app | `window` | `WindowFrame` |
+| The app on a phone | `phone` (iPhone, the default) | `PhoneFrame` |
+| Something only Android has, or iPhone and Android side by side | `android` | `PhoneFrame platform="android"` |
+| The front-desk station or a kiosk | `tablet` | `TabletFrame` |
+| An email | (compose it) | `EmailFrame` |
+| A component or a fragment: a card, a chart, a KPI, a table slice, the player card | `detail` or `stage` | `Stage` |
+
+Never a hand-made device, never a dark box posing as a screen, never two different phone or browser
+frames. A fragment goes on the stage in the page's own theme. The chrome follows the screenshot's
+theme (`lib/marketing/shot-themes.ts`, regenerated by `node apps/web/scripts/land-shot-themes.mjs`
+after you add shots). Captions sit under the frame. A phone frame shows 260 to 360 px wide on
+desktop. Real cast names inside a screen, never grey bars (where a board still draws a grey bar,
+capture it as it is and report it: the board is being redrawn).
+
+## People in what we draw (owner, 14 Nov; mandatory)
+
+Wherever a section draws a person in code (a list row, a card, a message, a mock screen): never a
+grey bar instead of a name and never a generic person glyph. Staff show their official photo from
+the library (`<Photo>` with the headshot ids in `lib/marketing/photos.ts`: owner img-034, admin 036,
+coach 038 / 040, medical 042, front desk 048, marketing 050, finance 052); families and athletes
+show a drawn avatar from the brand package (`@academorix/brand/avatars`), never a photo of a child
+inside a product screen. Names are the fictional cast's (first name only for a child).
+
+Three parts are being redesigned on the canvas and must not be polished now (build them simply, or
+leave the current version): the player card (an interactive holo card is coming), the Coach Studio
+showcase (rich feature illustrations are coming) and the persona cards (photo + mini product shot).

@@ -11,6 +11,7 @@ import type { PictogramName } from "@academorix/brand/pictograms";
 
 import type { IconKey } from "./icons";
 import type { PhotoRef, ProductShot } from "./land";
+import type { DemoBookingCopy } from "./land/demo";
 
 export interface Seo {
   title: string;
@@ -240,6 +241,8 @@ export interface DemoBookingSection extends SectionBase {
   body: string;
   expectTitle: string;
   expect: string[];
+  /** The 2026-11 design's words around the form (next steps, done and failed states). */
+  booking?: DemoBookingCopy;
 }
 
 /**

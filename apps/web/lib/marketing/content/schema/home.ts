@@ -2,6 +2,7 @@
 import type { PictogramName } from "@academorix/brand/pictograms";
 
 import type { Cta, LinkRef, SanityImageRef, SectionBase } from "./core";
+import type { ProductShot } from "./land";
 
 export type PersonaKey = "owner" | "coach" | "parent" | "athlete";
 
@@ -11,8 +12,13 @@ export interface PersonaHeroSection extends SectionBase {
   body: string;
   ctas: Cta[];
   bullets?: string[];
+  /** One quiet line under the actions ("The trial needs no card."). */
+  note?: string;
+  /** Small label over the persona tabs ("See it as"). */
+  personasLabel?: string;
   personas: {
-    key: PersonaKey;
+    /** The four app personas, plus the two console roles the 2026-11 design adds. */
+    key: PersonaKey | "frontDesk" | "medical";
     label: string;
     headline: string;
     points: string[];
@@ -26,6 +32,8 @@ export interface PersonaHeroSection extends SectionBase {
      * never built from `label`. Absent until the dataset has it: the link then shows `label`.
      */
     linkLabel?: string;
+    /** The screen this persona sees, beside the tabs (the 2026-11 design). */
+    shot?: ProductShot;
   }[];
 }
 
@@ -46,6 +54,11 @@ export interface SportSwitcherSection extends SectionBase {
   /** Sport slugs (registry keys + roadmap card previews) in switcher order. */
   sports: string[];
   link?: LinkRef;
+  /**
+   * The 2026-11 design: one chip per card, in this order, each with its words and a shot of the
+   * card. A card without a shot (the universal profile) shows its `note` instead.
+   */
+  cards?: { sport: string; label: string; shot?: ProductShot; note?: string }[];
 }
 
 export interface SportGridSection extends SectionBase {
@@ -56,11 +69,16 @@ export interface SportGridSection extends SectionBase {
 export interface AcademyChartsSection extends SectionBase {
   _type: "academyCharts";
   note: string;
+  /** The charts as a product shot (the 2026-11 design); `note` is then its caption. */
+  shot?: ProductShot;
+  link?: LinkRef;
 }
 
 export interface RtlDemoSection extends SectionBase {
   _type: "rtlDemo";
   points: string[];
+  /** A screen in Arabic, right to left (the 2026-11 design). */
+  shot?: ProductShot;
 }
 
 /**

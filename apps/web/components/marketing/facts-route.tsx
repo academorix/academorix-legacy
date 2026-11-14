@@ -8,7 +8,6 @@
  * `FACTS_DRAFT_LOCALES` (none today) stays `noindex` until its headings have a native read.
  */
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -22,9 +21,9 @@ import { renderOgCard, OG_CONTENT_TYPE, OG_SIZE } from "@/lib/marketing/og";
 import { defineShareMeta } from "@/lib/marketing/share-meta";
 import { INDEXABLE, SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/marketing/site";
 
-import { Display } from "./display";
+import { More, Slab, Title } from "@/components/land/kit/base";
+
 import { JsonLd } from "./json-ld";
-import { textLinkCls } from "./sections/shell";
 
 type Params = { params: Promise<{ locale: string }> };
 
@@ -36,11 +35,14 @@ const INDEXED = LOCALES.filter((l) => !isDraft(l));
 
 function Block({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={`${id}-heading`} className="flex flex-col gap-3">
-      <h2 className="type-h2" id={`${id}-heading`}>
+    <section
+      aria-labelledby={`${id}-heading`}
+      className="grid gap-3 border-t border-separator py-8 md:grid-cols-[14rem_minmax(0,1fr)] md:gap-10"
+    >
+      <h2 className="ld-h4 font-semibold" id={`${id}-heading`}>
         {title}
       </h2>
-      {children}
+      <div className="ld-body flex min-w-0 flex-col items-start gap-3">{children}</div>
     </section>
   );
 }
@@ -51,13 +53,11 @@ const onSite = (url: string): string =>
 
 function Links({ items }: { items: FactLink[] }) {
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="flex w-full flex-col gap-3">
       {items.map((l) => (
-        <li key={l.url}>
-          <Link className={textLinkCls} href={onSite(l.url)}>
-            {l.title}
-          </Link>
-          {l.summary ? <span className="text-muted"> — {l.summary}</span> : null}
+        <li key={l.url} className="flex flex-col items-start gap-0.5">
+          <More href={onSite(l.url)}>{l.title}</More>
+          {l.summary ? <span className="ld-small text-muted">{l.summary}</span> : null}
         </li>
       ))}
     </ul>
@@ -103,31 +103,34 @@ export function factsRoute() {
       });
       return (
         <>
-          <article
-            aria-labelledby="facts-title"
-            className="px-4 pt-10 pb-16 sm:px-6 md:pt-14 md:pb-24 lg:px-10"
-          >
-            <div className="mx-auto flex max-w-3xl flex-col gap-10">
-              <header className="flex flex-col gap-4">
-                <Display as="h1" id="facts-title">
+          <section className="ld-hero">
+            <Slab tone="soft" />
+            <div className="ld-wrap">
+              <div className="flex max-w-3xl flex-col items-start gap-6">
+                <Title as="h1" id="facts-title" size="display">
                   {labels.title}
-                </Display>
-                <p className="type-body-lg text-muted">{labels.lede}</p>
-              </header>
-
+                </Title>
+                <p className="ld-lead text-muted">{labels.lede}</p>
+              </div>
+            </div>
+          </section>
+          <div className="ld-sec tight flush-top">
+            <article aria-labelledby="facts-title" className="ld-narrow flex flex-col">
               <Block id="what" title={labels.what}>
                 <p>
                   {facts.tagline} {facts.summary}
                 </p>
-                <p>{facts.description}</p>
+                <p className="text-muted">{facts.description}</p>
               </Block>
 
               {facts.glance.length ? (
                 <Block id="glance" title={labels.glance}>
-                  <ul className="flex list-disc flex-col gap-1 ps-5">
+                  <ul className="ld-checks">
                     {facts.glance.map((g) => (
                       <li key={g.label}>
-                        <strong className="font-semibold">{g.value}</strong> {g.label}
+                        <span>
+                          <strong className="font-semibold">{g.value}</strong> {g.label}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -153,8 +156,8 @@ export function factsRoute() {
 
               {facts.plans.length ? (
                 <Block id="pricing" title={labels.pricing}>
-                  <p className="text-muted">{labels.pricesNote}</p>
-                  <ul className="flex list-disc flex-col gap-2 ps-5">
+                  <p className="ld-small text-muted">{labels.pricesNote}</p>
+                  <ul className="ld-checks">
                     {facts.plans.map((p) => (
                       <li key={p.name}>{planLine(p, labels).replace(/\*\*/g, "")}</li>
                     ))}
@@ -163,20 +166,16 @@ export function factsRoute() {
                       <li key={n}>{n}</li>
                     ))}
                   </ul>
-                  <p>
-                    <Link className={textLinkCls} href={onSite(facts.pricingUrl)}>
-                      {labels.seePricing}
-                    </Link>
-                  </p>
+                  <More href={onSite(facts.pricingUrl)}>{labels.seePricing}</More>
                 </Block>
               ) : null}
 
               {facts.regions.length ? (
                 <Block id="countries" title={labels.countries}>
                   <p>{labels.countriesLede}</p>
-                  <ul className="flex list-disc flex-col gap-1 ps-5">
+                  <ul className="flex flex-wrap gap-2">
                     {facts.regions.map((r) => (
-                      <li key={r.currency}>
+                      <li key={r.currency} className="ld-chip">
                         {r.region} ({r.currency})
                       </li>
                     ))}
@@ -195,11 +194,9 @@ export function factsRoute() {
               </Block>
 
               <Block id="contact" title={labels.contact}>
-                <p>
-                  <a className={textLinkCls} href={`mailto:${facts.contactEmail}`}>
-                    {facts.contactEmail}
-                  </a>
-                </p>
+                <a className="ld-more" dir="ltr" href={`mailto:${facts.contactEmail}`}>
+                  {facts.contactEmail}
+                </a>
               </Block>
 
               {facts.legal.length ? (
@@ -207,8 +204,8 @@ export function factsRoute() {
                   <Links items={facts.legal} />
                 </Block>
               ) : null}
-            </div>
-          </article>
+            </article>
+          </div>
           <JsonLd
             data={breadcrumbLd([
               crumb(SITE_NAME, "/"),

@@ -1,7 +1,518 @@
 /**
  * Documents of the "trust" area in the 2026-11 redesign (part of the local snapshot, the seed of
  * the Sanity dataset). A document here with the same type and slug as an earlier one replaces it.
+ *
+ * `/trust` replaces the trust page of `docs/safety.ts`: every earlier section is kept (practices,
+ * residency, sub-processors, certifications, DPA, disclosure, closing band), the residency moves to
+ * the UAE with its map, and the boards add a "who can see what" band.
+ *
+ * Every claim is checked against the repo: the data-region registry (`@academorix/domain`
+ * `data-regions.ts`, ADR 0046) for where data is stored and which outside processors a region uses,
+ * the AI notice texts (`docs/policies/ai-consent-texts.md` A9) for AI processing, and the PII table
+ * in AGENTS.md. Nothing here claims a certification, audit or regulator approval. What could not be
+ * checked stays off the page (see the trust area's hand-over notes).
  */
-import type { AnyDoc } from "../../schema";
+import type { AnyDoc, PageDoc } from "../../schema";
 
-export const DOCS: AnyDoc[] = [];
+const TBC = "To be confirmed";
+
+const TRUST: PageDoc = {
+  _type: "page",
+  _id: "page.trust",
+  slug: "trust",
+  path: "/trust",
+  title: "Trust centre",
+  seo: {
+    title: "Trust centre: security, residency and privacy",
+    description:
+      "How Academorix protects academy and family data: security, UAE hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.",
+  },
+  sections: [
+    {
+      _type: "trustHero",
+      _key: "hero",
+      tone: "night",
+      eyebrow: "Trust centre",
+      title: "How we look after your data",
+      titleMark: "your data",
+      body: "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we're working towards. Academorix is a brand of Figentra Technologies FZ-LLC.",
+      ctas: [
+        { label: "Request a DPA", href: "#dpa", variant: "secondary" },
+        { label: "Guardian safety features", href: "/safety", variant: "tertiary" },
+      ],
+      card: {
+        title: "Stored in the UAE",
+        body: "Athlete, family and staff records, attendance, payments, documents, photos and backups.",
+        lines: [
+          { icon: "shield", text: "Isolated per academy, checked again by the database" },
+          { icon: "eye", text: "Families can read who opened their child's records" },
+          { icon: "lock", text: "Encrypted in transit and at rest" },
+        ],
+      },
+    },
+    {
+      _type: "trustPractices",
+      _key: "practices",
+      anchor: "security",
+      eyebrow: "Security practices",
+      title: "What we do, every day",
+      titleMark: "every day",
+      lede: "These are our working practices and commitments. Where something is still being built, we say so.",
+      items: [
+        {
+          icon: "lock",
+          title: "Encryption in transit and at rest",
+          body: "Traffic uses TLS. Databases, backups and file storage are encrypted at rest.",
+        },
+        {
+          icon: "key",
+          title: "Least-privilege access",
+          body: "Staff access to production is limited to named people who need it, is time-bound, and is reviewed.",
+        },
+        {
+          icon: "file",
+          title: "Audit logging",
+          body: "Access to athlete records is written to an audit log. Families can read the part about their own child.",
+        },
+        {
+          icon: "database",
+          title: "Backups and recovery",
+          body: "Data is backed up automatically in the UAE.",
+        },
+        {
+          icon: "persons",
+          title: "Tenant isolation",
+          body: "Each academy's data is isolated in the application and again in the database by row-level security, so a missed filter returns nothing.",
+        },
+        {
+          icon: "fingerprint",
+          title: "Strong sign-in",
+          body: "Accounts support two-step sign-in and passkeys, and academies can require two-step sign-in for every admin.",
+        },
+      ],
+    },
+    {
+      _type: "dataResidency",
+      _key: "residency",
+      anchor: "residency",
+      tone: "night",
+      eyebrow: "Data residency",
+      title: "Your data is stored in the UAE",
+      titleMark: "UAE",
+      lede: "Academy records, files and backups are stored in the United Arab Emirates, in the UAE region of Amazon Web Services (AWS). If an academy turns AI on, AI requests are processed outside the UAE: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.",
+      stores: [
+        "Athlete, family and staff records",
+        "Attendance and payments",
+        "Documents, photos and files",
+        "Backups",
+        "Audit log",
+      ],
+      points: [
+        {
+          icon: "globe",
+          title: "No silent moves.",
+          body: "We don't move a customer's data to another region without telling them first.",
+        },
+        {
+          icon: "eyeOff",
+          title: "Analytics without children.",
+          body: "Product analytics receive opaque ids only, never children's names, photos or medical notes.",
+        },
+        {
+          icon: "server",
+          title: "One region per academy.",
+          body: "Each region has its own databases, files and backups. Each academy sees its region in Settings, under Data and privacy.",
+        },
+        {
+          icon: "file",
+          title: "Yours to take.",
+          body: "Members can export their own data and their children's, and every export names the region it is stored in.",
+        },
+      ],
+      note: "Some sub-processors, such as email delivery and analytics, process limited data outside the UAE. They're listed below.",
+      map: {
+        label: "Map: where academy data is stored and processed",
+        arcLabel: "Processing only",
+        home: {
+          label: "Your academy",
+          body: "The console, the apps and your academy website.",
+          points: [
+            "What you enter is stored in the UAE",
+            "AI requests leave the UAE only if your academy turns AI on",
+            "Switch AI off at any time: AI processing outside the UAE stops and everything else keeps working",
+          ],
+        },
+        storedLabel: "Stored here",
+        places: [
+          {
+            key: "uae",
+            kind: "stored",
+            name: "United Arab Emirates",
+            short: "UAE",
+            role: "Stored here",
+            chip: "Live",
+            where: "Amazon Web Services, UAE region ({cloudRegion})",
+            points: [
+              "Encrypted in transit and at rest",
+              "Each academy isolated in the app, and again by the database",
+              "Backed up automatically in the UAE",
+            ],
+            foot: "We tell every academy before its data moves to another region.",
+          },
+          {
+            key: "us-ai",
+            kind: "ai",
+            name: "United States",
+            short: "United States",
+            role: "AI processing",
+            chip: "Processing only",
+            where: "AI processing: Anthropic, through the Claude API",
+            points: [
+              "Only when an academy turns AI on",
+              "Email addresses and ID numbers removed before sending; never medical or safeguarding records",
+              "A child's data only with their family's AI consent",
+              "Not used to train AI models",
+            ],
+            foot: "The answer comes back. Your academy's records stay stored in the UAE.",
+          },
+          {
+            key: "se-ai",
+            kind: "ai",
+            name: "Sweden, EU",
+            short: "Sweden",
+            role: "AI processing",
+            chip: "If we switch",
+            where: "AI processing: Amazon Bedrock in Stockholm, running the GLM-5 model",
+            points: [
+              "Used only if we switch to it, and we tell customers first",
+              "Same rules as the United States: contact details removed, never medical or safeguarding records",
+              "Your academy's records stay stored in the UAE",
+            ],
+          },
+          {
+            key: "us-subs",
+            kind: "sub",
+            name: "United States",
+            short: "US",
+            role: "Sub-processors",
+            chip: "Sub-processors",
+            where: "Resend, Twilio and Sentry",
+            points: [
+              "Resend: email delivery. Recipient email address and message",
+              "Twilio: text messages, when an academy turns them on. Recipient phone number and message",
+              "Sentry: error reports, with no personal data",
+            ],
+          },
+          {
+            key: "eu-subs",
+            kind: "sub",
+            name: "European Union",
+            short: "EU",
+            role: "Sub-processors",
+            chip: "Sub-processors",
+            where: "PostHog and Intercom",
+            points: [
+              "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data",
+              "Intercom: support chat for academy staff, only if we use it instead of our own chat in the UAE",
+            ],
+          },
+          {
+            key: "ksa",
+            kind: "future",
+            name: "Saudi Arabia",
+            short: "Saudi Arabia",
+            chip: "Coming",
+            where: "A region of its own",
+            points: [
+              "Not open yet",
+              "An academy there will keep its records, files and backups in that region",
+            ],
+          },
+          {
+            key: "demo",
+            kind: "demo",
+            name: "Demo",
+            short: "Demo",
+            chip: "Fake data only",
+            where: "Sales demos and screenshots",
+            points: ["Holds made-up academies only, never a real academy's data"],
+          },
+        ],
+        legend: {
+          stored: "Stored in the UAE: records, files, backups",
+          ai: "AI processing: processed there, stored in the UAE",
+          sub: "Sub-processor location",
+          future: "Future region",
+        },
+        hint: "Use Tab to move between places",
+        pause: "Pause animation",
+        play: "Play animation",
+        listTitle: "Every place on the map, as a list",
+        more: [
+          {
+            icon: "globe",
+            lead: "Global network:",
+            text: "Cloudflare, website delivery, no academy data",
+          },
+          {
+            icon: "server",
+            lead: "Deployment platform:",
+            text: "Encore Cloud, deploying into Figentra's own AWS account, no academy data stored",
+          },
+          {
+            icon: "clock",
+            lead: "Location to be confirmed:",
+            text: "Stripe, Expo, Footbar, Unifonic, Better Stack, Sanity, Google Analytics 4",
+          },
+          {
+            icon: "eyeOff",
+            lead: "Off for now:",
+            text: "reading scanned documents (Amazon Textract), Google Wallet passes and video streaming (Cloudflare Stream)",
+          },
+        ],
+        link: { label: "All sub-processors", href: "#sub-processors" },
+      },
+    },
+    {
+      _type: "trustAccess",
+      _key: "access",
+      anchor: "access",
+      eyebrow: "Who can see what",
+      title: "Every look is limited, and logged",
+      titleMark: "logged",
+      rows: [
+        {
+          eyebrow: "Roles",
+          title: "People see what their role allows",
+          body: "Owners choose each person's role and the branches or teams it covers. A coach sees the athletes they coach; a medical record needs a medical role, which an owner or admin does not get by default.",
+          checks: [
+            "Roles scoped to the academy, a branch, a team or a person",
+            "Medical and safeguarding records only for the roles that need them",
+            "Academorix support can see an academy only after the academy allows it, for a set time",
+          ],
+          shot: {
+            frame: "detail",
+            src: "/shots/trust/step-up-confirm.webp",
+            width: 1122,
+            height: 1122,
+            alt: "Confirm it's you before a sensitive action: exporting November pay with full bank details asks for a passkey or an authenticator code, and is recorded in the audit log.",
+            caption: "Before an export with bank details, staff confirm it's them.",
+            status: "coming",
+          },
+        },
+        {
+          eyebrow: "Audit log",
+          title: "Changes recorded, values masked",
+          body: "Every change is written to the audit log with who made it and when. Personal and special-category values stay hidden in the list; revealing them needs the right permission and a reason, and the reveal is logged too.",
+          checks: [
+            "Owners and admins read the audit log",
+            "Families read who opened their own child's medical card, photos and reports",
+            "Log lines can't be edited or deleted",
+          ],
+          shot: {
+            frame: "detail",
+            src: "/shots/trust/audit-masked.webp",
+            width: 1322,
+            height: 500,
+            alt: "An audit log entry for a safeguarding case update: status, assigned to and readers are hidden as special category, with a Reveal values button.",
+            caption: "Special-category values stay hidden until someone gives a reason.",
+            status: "coming",
+          },
+        },
+      ],
+    },
+    {
+      _type: "subProcessors",
+      _key: "sub-processors",
+      anchor: "sub-processors",
+      tone: "muted",
+      eyebrow: "Sub-processors",
+      title: "Who helps us run the service",
+      titleMark: "helps us",
+      lede: 'The providers we use. Entries marked "To be confirmed" are not final; we publish the confirmed list before general availability.',
+      columns: ["Purpose", "Data involved", "Where", "Provider"],
+      rows: [
+        {
+          purpose: "Application hosting, databases, file storage and backups",
+          data: "All academy data",
+          region: "UAE (me-central-1)",
+          country: "ae",
+          vendor: "Amazon Web Services (AWS)",
+        },
+        {
+          purpose: "Deployment and tracing of the application",
+          data: "Deployment settings and trace metadata; no academy data stored",
+          region: TBC,
+          vendor: "Encore Cloud",
+        },
+        {
+          purpose: "Academorix AI, when an academy turns it on",
+          data: "The facts a request needs, with contact details removed",
+          region: "United States",
+          country: "us",
+          vendor: "Anthropic (Claude API)",
+        },
+        {
+          purpose: "Academorix AI (if Academorix switches to Amazon Bedrock)",
+          data: "The facts a request needs, with contact details removed",
+          region: "EU (Sweden)",
+          country: "eu",
+          vendor: "Amazon Web Services (Amazon Bedrock)",
+        },
+        {
+          purpose: "Card payments",
+          data: "Payer billing details, academy payout details",
+          region: TBC,
+          vendor: "Stripe",
+        },
+        {
+          purpose: "Email delivery",
+          data: "Recipient email address, message content",
+          region: "United States",
+          country: "us",
+          vendor: "Resend",
+        },
+        {
+          purpose: "Push notifications",
+          data: "Device push token, notification text",
+          region: TBC,
+          vendor: "Expo",
+        },
+        {
+          purpose: "Text messages, when an academy turns them on",
+          data: "Recipient phone number, message text",
+          region: "United States",
+          country: "us",
+          vendor: "Twilio",
+        },
+        {
+          purpose: "Text messages, when an academy turns them on",
+          data: "Recipient phone number, message text",
+          region: TBC,
+          vendor: "Unifonic",
+        },
+        {
+          purpose: "Wearables, with a guardian's consent",
+          data: "Training sessions from the athlete's device",
+          region: TBC,
+          vendor: "Footbar",
+        },
+        {
+          purpose: "Product analytics, with consent",
+          data: "Opaque ids and usage events, never children's personal data",
+          region: "EU",
+          country: "eu",
+          vendor: "PostHog",
+        },
+        {
+          purpose: "Error reports",
+          data: "Crash reports with no personal data",
+          region: "United States",
+          country: "us",
+          vendor: "Sentry",
+        },
+        {
+          purpose:
+            "In-app support chat (academy staff), only if we use Intercom instead of our own chat in the UAE",
+          data: "Staff user id, role, academy name and plan, conversation",
+          region: "EU",
+          country: "eu",
+          vendor: "Intercom",
+        },
+        {
+          purpose: "Status page",
+          data: "Email address, if you subscribe to updates",
+          region: TBC,
+          vendor: "Better Stack",
+        },
+        {
+          purpose: "Website delivery",
+          data: "Website traffic, no academy data",
+          region: "Global network",
+          vendor: "Cloudflare",
+        },
+        {
+          purpose: "Website content",
+          data: "No academy data",
+          region: TBC,
+          vendor: "Sanity",
+        },
+        {
+          purpose: "Website analytics, with consent",
+          data: "Website usage, no academy data",
+          region: TBC,
+          vendor: "Google Analytics 4",
+        },
+      ],
+      status: TBC,
+      note: "We tell customers before adding or replacing a sub-processor.",
+    },
+    {
+      _type: "certRoadmap",
+      _key: "roadmap",
+      anchor: "roadmap",
+      eyebrow: "Certifications",
+      title: "Where we're heading",
+      titleMark: "heading",
+      lede: "We don't hold a security certification today. SOC 2 Type I is the first we plan to pursue, and we'll update this page when it moves.",
+      items: [
+        {
+          name: "SOC 2 Type I",
+          status: "planned",
+          body: "Controls design reviewed by an independent auditor. Planned, with no date yet.",
+        },
+      ],
+      note: "A security questionnaire is available on request.",
+      statusLabels: { planned: "Planned", inPreparation: "In preparation" },
+    },
+    {
+      _type: "dpaRequest",
+      _key: "dpa",
+      anchor: "dpa",
+      tone: "muted",
+      eyebrow: "Data processing agreement",
+      title: "Request our DPA",
+      titleMark: "DPA",
+      lede: "Academies are the data controller; we process data on their behalf. Our DPA sets out how, including the UAE and Saudi personal data protection laws and GDPR-style terms.",
+      points: [
+        "Processing only on the academy's instructions",
+        "Sub-processor notice before changes",
+        "Help with guardians' access, export and erasure requests",
+        "Breach notification without undue delay",
+        "DPA and full sub-processor list on request",
+      ],
+      links: [
+        { label: "Privacy policy", href: "/legal/privacy" },
+        { label: "DPA summary", href: "/legal/dpa" },
+      ],
+      formNote: "Takes a minute. We send the DPA to your work email.",
+    },
+    {
+      _type: "disclosure",
+      _key: "disclosure",
+      anchor: "disclosure",
+      eyebrow: "Responsible disclosure",
+      title: "Found a vulnerability?",
+      titleMark: "vulnerability",
+      lede: "We welcome reports from researchers and will work with you in good faith.",
+      contact: "security@academorix.com",
+      guidelines: [
+        "Give us reasonable time to fix an issue before disclosing it.",
+        "Never access, change or keep data that isn't yours, especially children's data.",
+        "Don't run tests that degrade the service for academies or families.",
+        "Tell us how to reproduce it; we'll keep you updated as we fix it.",
+      ],
+      links: [{ label: "Privacy policy", href: "/legal/privacy" }],
+    },
+    {
+      _type: "cta",
+      _key: "cta",
+      title: "Have a security questionnaire?",
+      body: "We answer security questionnaires on request. Bring yours to a demo and we'll go through it with you, line by line.",
+      primary: { label: "Book a demo", href: "/demo" },
+      secondary: { label: "Guardian safety", href: "/safety" },
+    },
+  ],
+};
+
+export const DOCS: AnyDoc[] = [TRUST];

@@ -305,8 +305,13 @@ export const productShot = defineType({
     str("frame", {
       required: true,
       list: SHOT_FRAMES,
-      radio: true,
-      description: "browser: a console screen in a window · phone: an app screen · detail: a crop",
+      description:
+        "browser: a web page · window: the desktop app · phone: the app on an iPhone · android: Android-only things · tablet: the station · detail / stage: a fragment, no device",
+    }),
+    str("theme", {
+      list: ["light", "dark"],
+      description:
+        "The screenshot's own theme (the frame follows it). Empty: read from the picture.",
     }),
     str("src", {
       required: true,

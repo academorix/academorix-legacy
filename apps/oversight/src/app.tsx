@@ -41,6 +41,9 @@ const CasesScreen = lazy(async () => ({
   default: (await import("./screens/cases")).CasesScreen,
 }));
 const CaseScreen = lazy(async () => ({ default: (await import("./screens/case")).CaseScreen }));
+const SafeguardingScreen = lazy(async () => ({
+  default: (await import("./screens/safeguarding")).SafeguardingScreen,
+}));
 const MapScreen = lazy(async () => ({ default: (await import("./screens/map")).MapScreen }));
 const OverviewScreen = lazy(async () => ({
   default: (await import("./screens/overview")).OverviewScreen,
@@ -174,6 +177,12 @@ const router = createBrowserRouter([
           {
             path: "/cases/:caseId",
             element: <Section section="cases">{(s) => <CaseScreen session={s} />}</Section>,
+          },
+          {
+            path: "/safeguarding",
+            element: (
+              <Section section="safeguarding">{(s) => <SafeguardingScreen session={s} />}</Section>
+            ),
           },
           { path: "*", element: <NotInBetaScreen /> },
         ],

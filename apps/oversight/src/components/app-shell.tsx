@@ -4,10 +4,13 @@ import {
   Briefcase,
   ChartColumn,
   Display,
+  Envelope,
+  FileText,
   LayoutList,
   LayoutSideContentLeft,
   ListCheck,
   MapPin,
+  ShieldCheck,
 } from "@gravity-ui/icons";
 import { AppLayout } from "@heroui-pro/react/app-layout";
 import { Sidebar, useSidebar } from "@heroui-pro/react/sidebar";
@@ -16,6 +19,7 @@ import { useEffect, type ComponentType, type ReactNode, type SVGProps } from "re
 import { useLocation, useNavigate } from "react-router";
 
 import { BetaStrip } from "@/components/beta-strip";
+import { AiMark } from "@/components/ai-mark";
 import { DemoMenu } from "@/components/demo-menu";
 import { InitialsTile } from "@/components/kit";
 import { PoweredBy } from "@/components/powered-by";
@@ -40,6 +44,11 @@ const ICONS: Record<NavIcon, Icon> = {
   map: MapPin,
   inspections: ListCheck,
   cases: Briefcase,
+  requests: Envelope,
+  safeguarding: ShieldCheck,
+  reports: FileText,
+  // The Assistant keeps the brand's AI mark in every authority's brand, never a stock glyph.
+  assistant: AiMark,
 };
 
 function useRail(): boolean {

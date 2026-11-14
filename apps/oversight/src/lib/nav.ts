@@ -9,7 +9,17 @@ import type { AppKey } from "./i18n";
  * in `app.tsx`.
  */
 
-export type NavIcon = "wall" | "overview" | "register" | "map" | "inspections" | "cases";
+export type NavIcon =
+  | "wall"
+  | "overview"
+  | "register"
+  | "map"
+  | "inspections"
+  | "cases"
+  | "requests"
+  | "safeguarding"
+  | "reports"
+  | "assistant";
 
 export interface NavItem {
   section: OversightSection;
@@ -71,6 +81,18 @@ export const NAV: readonly NavGroup[] = [
         labelKey: "oversight.nav.cases",
         icon: "cases",
         count: "cases",
+      },
+    ],
+  },
+  {
+    id: "insight",
+    labelKey: "oversight.nav.insight",
+    items: [
+      {
+        section: "safeguarding",
+        to: "/safeguarding",
+        labelKey: "oversight.nav.safeguarding",
+        icon: "safeguarding",
       },
     ],
   },

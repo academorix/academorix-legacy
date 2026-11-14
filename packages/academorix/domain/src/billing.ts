@@ -96,7 +96,8 @@ export function formatMoney(m: Money, locale = "en"): string {
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: m.currency,
-    minimumFractionDigits: m.amountMinor % 10 ** exp === 0 ? 0 : exp,
+    // Always the currency's own digits (billing day 1, item 11): "AED 100.00", never "AED 100".
+    minimumFractionDigits: exp,
     maximumFractionDigits: exp,
   }).format(m.amountMinor / 10 ** exp);
 }

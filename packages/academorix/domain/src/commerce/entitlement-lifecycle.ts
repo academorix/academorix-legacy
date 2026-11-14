@@ -207,3 +207,28 @@ export function dunningUnitsEffect(stage: DunningState["stage"]): DunningUnitsEf
   const suspended = stage === "suspended";
   return { canReserve: !suspended, releaseFutureReservations: suspended };
 }
+
+// --- free trial (billing day 1, item 6) ------------------------------------------------------------
+
+/** Settings `trial.sessions`: the academy default and the programmes (scope paths) that differ. */
+export interface TrialSessionsSetting {
+  default: number;
+  programmes: Record<string, number>;
+}
+
+/**
+ * The free trial sessions a child of `programmePath` may have (the SOW's free trial): the most
+ * specific programme in the setting that contains the path, else the academy default; 0 = none.
+ * A trial is used once per athlete (commerce keys its lot `trial:<athlete>`) and is never charged.
+ */
+export function trialSessionsFor(setting: unknown, programmePath: string): number {
+  const s = setting as Partial<TrialSessionsSetting> | null | undefined;
+  const ok = (n: unknown): n is number =>
+    Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 10;
+  let best: { len: number; n: number } | null = null;
+  for (const [path, n] of Object.entries(s?.programmes ?? {}))
+    if ((programmePath === path || programmePath.startsWith(`${path}.`)) && ok(n))
+      if (!best || path.length > best.len) best = { len: path.length, n };
+  if (best) return best.n;
+  return ok(s?.default) ? s!.default! : 0;
+}

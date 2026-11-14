@@ -481,6 +481,79 @@ for (const adapter of ADAPTERS) {
         );
       });
 
+      it("filters the map as the register does, and adds every ring's number up by office", async () => {
+        const t = adapter.make();
+        await t.signInAs("head_of_licensing");
+        const all = await t.api.getMapAcademies();
+        // The band and licence filters keep what the register keeps.
+        for (const filter of [
+          { band: "below" as const },
+          { licenceStatus: "expiring" as const },
+          { licenceStatus: "any_licensed" as const },
+          { band: "improving" as const, sport: "football" as const },
+        ]) {
+          const map = await t.api.getMapAcademies(filter);
+          const register = await t.api.listAcademies(filter);
+          expect(map.matching).toBe(register.total);
+          expect(map.matching).toBeLessThan(all.matching);
+          expect(map.branches.every((b) => !filter.band || b.band === filter.band)).toBe(true);
+          for (const a of map.areas) {
+            const bands = a.bands.meets + a.bands.improving + a.bands.below + a.bands.provisional;
+            expect(bands).toBeLessThanOrEqual(a.academies);
+          }
+        }
+        const below = await t.api.getMapAcademies({ band: "below" });
+        expect(below.areas.every((a) => a.bands.meets === 0 && a.bands.improving === 0)).toBe(true);
+        const expiring = await t.api.getMapAcademies({ licenceStatus: "expiring" });
+        expect(expiring.areas.every((a) => a.licences.lapsed === 0)).toBe(true);
+        // An office's ring carries the sum of its areas, for every number a layer can show.
+        const { profile } = await t.api.getSession();
+        for (const office of all.offices) {
+          const areaIds = profile.organisation.offices.find(
+            (o) => o.id === office.officeId,
+          )!.areaIds;
+          const own = all.areas.filter((a) => areaIds.includes(a.areaId));
+          const sum = (pick: (a: (typeof own)[number]) => number) =>
+            own.reduce((n, a) => n + pick(a), 0);
+          expect(office.academies).toBe(sum((a) => a.academies));
+          expect(office.openFindings).toBe(sum((a) => a.openFindings));
+          expect(office.correctiveOverdue).toBe(sum((a) => a.correctiveOverdue));
+          expect(office.openCases).toBe(sum((a) => a.openCases));
+          expect(office.inspectionsDue).toBe(sum((a) => a.inspectionsDue));
+          expect(office.licences.needsAttention).toBe(sum((a) => a.licences.needsAttention));
+          // Overdue inspections are exact for a whole office.
+          expect(office.inspectionsOverdue.kind).toBe("exact");
+        }
+        expect(all.work.openFindings).toBe(all.areas.reduce((n, a) => n + a.openFindings, 0));
+        expect(all.work.criticalFindings).toBeLessThanOrEqual(all.work.openFindings);
+        expect(all.work.inspectionsToday).toBe(all.inspections.length);
+        expect(all.work.inspectionsOverdue).toEqual({ kind: "exact", n: 19 });
+        // Below office level a small count shows as a band.
+        expect(all.areas.some((a) => a.inspectionsOverdue.kind === "band")).toBe(true);
+        // A pin says what its drawer would: the office, the score and the licence state.
+        for (const b of all.branches) {
+          expect(profile.organisation.offices.some((o) => o.id === b.officeId)).toBe(true);
+          expect(typeof b.licence).toBe("string");
+        }
+        // A layer shown by area comes by office too; a layer of cells does not.
+        const incidents = await t.api.getHeatmap({ metric: "incidents" });
+        expect(incidents.offices.map((o) => o.officeId).sort()).toEqual(
+          all.offices.map((o) => o.officeId).sort(),
+        );
+        for (const o of incidents.offices)
+          expect(
+            o.incidents!.kind === "value" ? o.value !== undefined : o.value === undefined,
+          ).toBe(true);
+        expect((await t.api.getHeatmap({ metric: "participation" })).offices).toEqual([]);
+        // A whole office's concerns are exact; an area's stay banded for this role.
+        const concerns = await t.api.getHeatmap({ metric: "safeguarding" });
+        expect(concerns.offices.every((o) => o.concerns!.kind === "exact")).toBe(true);
+        await t.signInAs("inspector");
+        const mine = await t.api.getHeatmap({ metric: "incidents" });
+        const session = await t.api.getSession();
+        expect(mine.offices.map((o) => o.officeId)).toEqual(session.reach.officeIds);
+      });
+
       it("lists an area's academies lowest band first, in pages, and nothing outside reach", async () => {
         const t = adapter.make();
         await t.signInAs("head_of_licensing");

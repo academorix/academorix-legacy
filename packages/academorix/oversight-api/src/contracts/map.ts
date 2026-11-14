@@ -1,3 +1,4 @@
+import type { RegisterLicenceFilter } from "./academies";
 import type {
   AcademyRef,
   AgeBand,
@@ -66,6 +67,26 @@ export interface MapAreaCluster {
   /** Work in this area, for the layers that show it. */
   alerts: number;
   inspectionsDue: number;
+  /** Past the date the risk plan set. Exact from the office level up, banded below it. */
+  inspectionsOverdue: BandedCount;
+  openFindings: number;
+  correctiveOverdue: number;
+  openCases: number;
+}
+
+/**
+ * The same academies grouped by office, for a view too far out to tell the areas apart: every
+ * number a ring can carry, added up by the server. The centre is among the office's areas.
+ */
+export interface MapOfficeCluster {
+  officeId: string;
+  centre: LngLat;
+  academies: number;
+  athletes: Count;
+  bands: BandMix;
+  licences: MapAreaCluster["licences"];
+  inspectionsDue: number;
+  inspectionsOverdue: BandedCount;
   openFindings: number;
   correctiveOverdue: number;
   openCases: number;
@@ -77,8 +98,12 @@ export interface MapBranchPin {
   academy: AcademyRef;
   name: LocalizedText;
   areaId: string;
+  officeId: string;
   at: LngLat;
   band: Band;
+  /** `null` while the academy has no score yet. */
+  score: number | null;
+  licence: LicenceStatus;
 }
 
 export interface MapAcademiesView {
@@ -87,11 +112,17 @@ export interface MapAcademiesView {
   total: number;
   matching: number;
   areas: readonly MapAreaCluster[];
-  /**
-   * The same academies grouped by office, for a view too far out to tell the areas apart. The
-   * centre is among the office's areas.
-   */
-  offices: readonly { officeId: string; centre: LngLat; academies: number; bands: BandMix }[];
+  offices: readonly MapOfficeCluster[];
+  /** The work in view as one line per layer: the totals the layer list prints. */
+  work: {
+    openFindings: number;
+    criticalFindings: number;
+    correctiveOverdue: number;
+    inspectionsToday: number;
+    inspectionsOverdue: BandedCount;
+    openCases: number;
+    licencesExpiring: number;
+  };
   /** Branches of the academies the official may open by name (the rest are in the clusters). */
   branches: readonly MapBranchPin[];
   /** Today's inspections in view, for the inspections layer. */
@@ -135,6 +166,9 @@ export interface MapAcademiesQuery {
   scope?: string;
   sport?: SportKey;
   reportsThrough?: ReportsThrough;
+  /** The register's band and licence filters, so the map and the register show the same set. */
+  band?: Band;
+  licenceStatus?: RegisterLicenceFilter;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -199,6 +233,13 @@ export interface HeatAreaRow {
   concerns?: BandedCount;
 }
 
+/** A layer shown by area, grouped by office for a view too far out to tell the areas apart. */
+export interface HeatOfficeRow extends Omit<HeatAreaRow, "areaId"> {
+  officeId: string;
+  /** Among the office's areas. */
+  centre: LngLat;
+}
+
 export interface HeatmapQuery {
   metric: HeatMetric;
   /** `cells` (the hexagon grid) or `areas`. Incidents and safeguarding are always by area. */
@@ -227,6 +268,8 @@ export interface HeatmapView {
   cellKm2: number;
   cells: readonly HeatCell[];
   areas: readonly HeatAreaRow[];
+  /** The rows of `areas` by office (empty for a layer shown as cells). Worked out by the server. */
+  offices: readonly HeatOfficeRow[];
   /** How many cells or areas are hidden, for the line under the legend. */
   hidden: number;
 }

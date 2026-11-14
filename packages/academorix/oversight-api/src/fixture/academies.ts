@@ -66,7 +66,7 @@ import {
   lastInspectionOf,
   nextInspectionOf,
 } from "./inspections-data";
-import { BAND_ORDER, filtered, namedIn } from "./map";
+import { BAND_ORDER, filtered, licenceMatches, namedIn } from "./map";
 import { privacyFor } from "./privacy";
 import {
   academyInitials,
@@ -93,54 +93,12 @@ type PillarKey = PillarScore["key"];
 // The register
 // ---------------------------------------------------------------------------------------------
 
-const ANY_LICENSED: readonly LicenceStatus[] = ["licensed", "conditions", "expiring"];
-
-const licenceMatches = (status: LicenceStatus, filter: AcademiesQuery["licenceStatus"]) =>
-  filter === undefined ||
-  (filter === "any_licensed"
-    ? ANY_LICENSED.includes(status)
-    : filter === "paused_or_suspended"
-      ? status === "paused" || status === "suspended"
-      : status === filter);
-
 /**
  * How many academies of one smallest area a filter keeps. The sample world names twelve
  * academies; the others exist as figures, so a filter is answered from the area's figures. Two
  * filters together are an estimate (each one's share of the area, multiplied).
  */
-function countIn(leaf: LeafSlot, q: AcademiesQuery): number {
-  const f = figuresOf([leaf]);
-  const all = LEAF_CLUSTERS[leaf].academies;
-  let n = filtered({ sport: q.sport, reportsThrough: q.reportsThrough })[leaf].academies;
-  if (q.band) {
-    const byBand: Record<Band, number> = {
-      meets: f.bands.meets,
-      improving: f.bands.improving,
-      below: f.bands.below,
-      provisional: f.provisional,
-      none: Math.max(0, all - f.scored - f.provisional),
-    };
-    n = (n * byBand[q.band]) / all;
-  }
-  if (q.licenceStatus) {
-    const office = LEAF_OFFICE[leaf];
-    const byStatus: Record<NonNullable<AcademiesQuery["licenceStatus"]>, number> = {
-      any_licensed: f.licensed,
-      licensed: Math.max(0, f.licensed - f.withConditions - f.expiringIn30Days),
-      conditions: f.withConditions,
-      expiring: f.expiringIn30Days,
-      lapsed: f.lapsed,
-      paused_or_suspended: f.pausedOrSuspended,
-      // The sample world's pause is in the first office and its suspension in the third.
-      paused: office === "a" ? f.pausedOrSuspended : 0,
-      suspended: office === "c" ? f.pausedOrSuspended : 0,
-      revoked: 0,
-      applicant: f.applicants,
-    };
-    n = (n * byStatus[q.licenceStatus]) / all;
-  }
-  return Math.round(n);
-}
+const countIn = (leaf: LeafSlot, q: AcademiesQuery): number => filtered(q)[leaf].academies;
 
 function registerRow(caller: Caller, a: WorldAcademy): RegisterRow {
   const { world, official } = caller;

@@ -1,4 +1,4 @@
-import type { Band, Count, LngLat, SportKey } from "../contracts/common";
+import type { Band, Count, LicenceStatus, LngLat, SportKey } from "../contracts/common";
 import type {
   CoverageAreaView,
   CoverageGap,
@@ -10,17 +10,20 @@ import type {
   HeatCellState,
   HeatmapQuery,
   HeatmapView,
+  HeatOfficeRow,
   MapAcademiesQuery,
   MapAcademiesView,
   MapAcademyRow,
   MapApi,
   MapAreaCluster,
+  MapOfficeCluster,
 } from "../contracts/map";
 import { ApiError } from "../core/errors";
 import { LEAF_OFFICE, LEAVES, LOCAL_TODAY, OFFICES, type LeafSlot } from "./base";
 import { caseFigures } from "./cases-data";
 import { figuresOf, LEAF_CLUSTERS } from "./figures";
 import { allInspections, inspectionFigures, inspectionLeaf } from "./inspections-data";
+import { wholeOffices } from "./overview";
 import { privacyFor, type Privacy } from "./privacy";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
 import type { World, WorldAcademy } from "./world";
@@ -69,7 +72,56 @@ function shareOver(total: number, weights: readonly number[]): number[] {
   return out;
 }
 
-/** The part of every area's academies and athletes a filter keeps, as two per-area lists. */
+const ANY_LICENSED: readonly LicenceStatus[] = ["licensed", "conditions", "expiring"];
+
+export const licenceMatches = (status: LicenceStatus, filter: MapAcademiesQuery["licenceStatus"]) =>
+  filter === undefined ||
+  (filter === "any_licensed"
+    ? ANY_LICENSED.includes(status)
+    : filter === "paused_or_suspended"
+      ? status === "paused" || status === "suspended"
+      : status === filter);
+
+/** The share of one smallest area's academies a band and a licence filter keep. */
+function shareIn(leaf: LeafSlot, q: Pick<MapAcademiesQuery, "band" | "licenceStatus">): number {
+  const f = figuresOf([leaf]);
+  const all = LEAF_CLUSTERS[leaf].academies;
+  let share = 1;
+  if (q.band) {
+    const byBand: Record<Band, number> = {
+      meets: f.bands.meets,
+      improving: f.bands.improving,
+      below: f.bands.below,
+      provisional: f.provisional,
+      none: Math.max(0, all - f.scored - f.provisional),
+    };
+    share *= byBand[q.band] / all;
+  }
+  if (q.licenceStatus) {
+    const office = LEAF_OFFICE[leaf];
+    const byStatus: Record<NonNullable<MapAcademiesQuery["licenceStatus"]>, number> = {
+      any_licensed: f.licensed,
+      licensed: Math.max(0, f.licensed - f.withConditions - f.expiringIn30Days),
+      conditions: f.withConditions,
+      expiring: f.expiringIn30Days,
+      lapsed: f.lapsed,
+      paused_or_suspended: f.pausedOrSuspended,
+      // The sample world's pause is in the first office and its suspension in the third.
+      paused: office === "a" ? f.pausedOrSuspended : 0,
+      suspended: office === "c" ? f.pausedOrSuspended : 0,
+      revoked: 0,
+      applicant: f.applicants,
+    };
+    share *= byStatus[q.licenceStatus] / all;
+  }
+  return share;
+}
+
+/**
+ * The part of every area's academies and athletes a filter keeps. A sport and a route are shared
+ * out so the parts add up exactly; a band or a licence state is each area's own share. Two
+ * filters together are an estimate (each one's share of the area, multiplied).
+ */
 export function filtered(
   query: MapAcademiesQuery,
 ): Record<LeafSlot, { academies: number; athletes: number }> {
@@ -84,13 +136,38 @@ export function filtered(
     LEAVES.map((l) => LEAF_CLUSTERS[l].athletes),
   );
   return Object.fromEntries(
-    LEAVES.map((l, i) => [l, { academies: academyParts[i]!, athletes: athletes[i]! }]),
+    LEAVES.map((l, i) => {
+      const share = shareIn(l, query);
+      return [
+        l,
+        {
+          academies: Math.round(academyParts[i]! * share),
+          athletes: Math.round(athletes[i]! * share),
+        },
+      ];
+    }),
   ) as Record<LeafSlot, { academies: number; athletes: number }>;
 }
 
 export const matches = (a: WorldAcademy, q: MapAcademiesQuery) =>
   (!q.sport || a.sports.includes(q.sport)) &&
-  (!q.reportsThrough || a.reportsThrough === q.reportsThrough);
+  (!q.reportsThrough || a.reportsThrough === q.reportsThrough) &&
+  (!q.band || a.band === q.band) &&
+  licenceMatches(a.licence.status, q.licenceStatus);
+
+/**
+ * Inspections past the date the risk plan set, by smallest area (the board's office totals:
+ * seven, six and six).
+ */
+const OVERDUE_INSPECTIONS: Record<LeafSlot, number> = {
+  a1: 6,
+  b1: 7,
+  c1: 2,
+  c2: 1,
+  c3: 0,
+  c4: 2,
+  c5: 1,
+};
 
 /** Whether a sample academy has a branch on the map (an applicant has no location yet). */
 const onMap = (a: WorldAcademy) => a.licence.status !== "applicant";
@@ -126,8 +203,10 @@ function academies(
   const { world } = caller;
   const p = privacyFor(world.profile);
   const part = filtered(query);
-  const isFiltered = Boolean(query.sport || query.reportsThrough);
-  const areas: MapAreaCluster[] = leaves
+  const isFiltered = Boolean(
+    query.sport || query.reportsThrough || query.band || query.licenceStatus,
+  );
+  const rows = leaves
     .map((l) => {
       const cluster = LEAF_CLUSTERS[l];
       const f = figuresOf([l]);
@@ -135,64 +214,127 @@ function academies(
       const k = part[l].academies / cluster.academies;
       const scale = (n: number) => (isFiltered ? Math.round(n * k) : n);
       const named = world.academies.filter((a) => a.leaf === l && matches(a, query));
+      // A band filter leaves that band only; a licence filter that state only.
+      const band = (b: "meets" | "improving" | "below" | "provisional") =>
+        query.band ? (query.band === b ? part[l].academies : 0) : scale(cluster.bands[b]);
+      // A licence filter leaves the states it names; the others are not in the view at all.
+      const other = filtered({ ...query, licenceStatus: undefined })[l].academies;
+      const licence = (
+        covered: readonly NonNullable<MapAcademiesQuery["licenceStatus"]>[],
+        n: number,
+      ) =>
+        !query.licenceStatus
+          ? scale(n)
+          : covered.includes(query.licenceStatus)
+            ? Math.min(part[l].academies, Math.round((n * other) / cluster.academies))
+            : 0;
       const licences = {
-        licensed: scale(f.licensed - f.expiringIn30Days),
-        expiring: scale(f.expiringIn30Days),
-        lapsed: scale(f.lapsed),
-        pausedOrSuspended: scale(f.pausedOrSuspended),
-        applicants: scale(f.applicants),
+        licensed: licence(
+          ["any_licensed", "licensed", "conditions"],
+          f.licensed - f.expiringIn30Days,
+        ),
+        expiring: licence(["any_licensed", "expiring"], f.expiringIn30Days),
+        lapsed: licence(["lapsed"], f.lapsed),
+        pausedOrSuspended: licence(
+          ["paused_or_suspended", "paused", "suspended"],
+          f.pausedOrSuspended,
+        ),
+        applicants: licence(["applicant"], f.applicants),
       };
       return {
-        areaId: world.areaOf[l].id,
-        centre: world.areaOf[l].centre,
-        academies: part[l].academies,
-        athletes: p.count(part[l].athletes),
-        bands: {
-          meets: scale(cluster.bands.meets),
-          improving: scale(cluster.bands.improving),
-          below: scale(cluster.bands.below),
-          provisional: scale(cluster.bands.provisional),
-        },
-        notOnMap: named.filter((a) => !onMap(a)).length,
-        licences: {
-          ...licences,
-          needsAttention: licences.expiring + licences.lapsed + licences.pausedOrSuspended,
-        },
-        alerts: scale(f.alerts.serious + f.alerts.warning + f.alerts.info),
-        inspectionsDue: scale(visits.thisMonth - visits.done),
-        openFindings: scale(f.findings.critical + f.findings.major + f.findings.minor),
-        correctiveOverdue: scale(f.correctiveOverdue),
-        openCases: scale(caseFigures(state, [l]).open),
+        leaf: l,
+        critical: scale(f.findings.critical),
+        overdue: scale(OVERDUE_INSPECTIONS[l]),
+        today: visits.today,
+        athletes: part[l].athletes,
+        cluster: {
+          areaId: world.areaOf[l].id,
+          centre: world.areaOf[l].centre,
+          academies: part[l].academies,
+          athletes: p.count(part[l].athletes),
+          bands: {
+            meets: band("meets"),
+            improving: band("improving"),
+            below: band("below"),
+            provisional: band("provisional"),
+          },
+          notOnMap: named.filter((a) => !onMap(a)).length,
+          licences: {
+            ...licences,
+            needsAttention: licences.expiring + licences.lapsed + licences.pausedOrSuspended,
+          },
+          alerts: scale(f.alerts.serious + f.alerts.warning + f.alerts.info),
+          inspectionsDue: scale(visits.thisMonth - visits.done),
+          // Exact from the office level up, banded below it.
+          inspectionsOverdue: p.banded(scale(OVERDUE_INSPECTIONS[l]), wholeOffices([l])),
+          openFindings: scale(f.findings.critical + f.findings.major + f.findings.minor),
+          correctiveOverdue: scale(f.correctiveOverdue),
+          openCases: scale(caseFigures(state, [l]).open),
+        } satisfies MapAreaCluster,
       };
     })
-    .filter((a) => a.academies > 0);
+    .filter((r) => r.cluster.academies > 0);
+  const areas = rows.map((r) => r.cluster);
+  const sumOf = (own: readonly (typeof rows)[number][], pick: (a: MapAreaCluster) => number) =>
+    own.reduce((n, r) => n + pick(r.cluster), 0);
+  const today = allInspections(state).filter(
+    (i) => i.date === LOCAL_TODAY && leaves.includes(inspectionLeaf(i)),
+  );
   return {
     asOf: { at: world.workedOutAt, lateAcademies: 0 },
     total: leaves.reduce((n, l) => n + LEAF_CLUSTERS[l].academies, 0),
     matching: areas.reduce((n, a) => n + a.academies, 0),
     areas,
-    offices: OFFICES.map((o) => {
-      const own = areas.filter((a) =>
-        leaves.some((l) => LEAF_OFFICE[l] === o && world.areaOf[l].id === a.areaId),
-      );
-      const total = own.reduce((n, a) => n + a.academies, 0);
-      const sum = (band: "meets" | "improving" | "below" | "provisional") =>
-        own.reduce((n, a) => n + a.bands[band], 0);
+    offices: OFFICES.map((o): MapOfficeCluster => {
+      const own = rows.filter((r) => LEAF_OFFICE[r.leaf] === o);
+      const total = sumOf(own, (a) => a.academies);
       return {
         officeId: world.officeOf[o].id,
         // The centre sits among the office's areas, pulled towards where its academies are.
         centre: [0, 1].map(
-          (i) => own.reduce((n, a) => n + a.centre[i]! * a.academies, 0) / Math.max(1, total),
+          (i) =>
+            own.reduce((n, r) => n + r.cluster.centre[i]! * r.cluster.academies, 0) /
+            Math.max(1, total),
         ) as [number, number],
         academies: total,
+        athletes: p.count(own.reduce((n, r) => n + r.athletes, 0)),
         bands: {
-          meets: sum("meets"),
-          improving: sum("improving"),
-          below: sum("below"),
-          provisional: sum("provisional"),
+          meets: sumOf(own, (a) => a.bands.meets),
+          improving: sumOf(own, (a) => a.bands.improving),
+          below: sumOf(own, (a) => a.bands.below),
+          provisional: sumOf(own, (a) => a.bands.provisional),
         },
+        licences: {
+          licensed: sumOf(own, (a) => a.licences.licensed),
+          expiring: sumOf(own, (a) => a.licences.expiring),
+          lapsed: sumOf(own, (a) => a.licences.lapsed),
+          pausedOrSuspended: sumOf(own, (a) => a.licences.pausedOrSuspended),
+          applicants: sumOf(own, (a) => a.licences.applicants),
+          needsAttention: sumOf(own, (a) => a.licences.needsAttention),
+        },
+        inspectionsDue: sumOf(own, (a) => a.inspectionsDue),
+        // An office's own count is exact only when all of it is in view.
+        inspectionsOverdue: p.banded(
+          own.reduce((n, r) => n + r.overdue, 0),
+          wholeOffices(own.map((r) => r.leaf)),
+        ),
+        openFindings: sumOf(own, (a) => a.openFindings),
+        correctiveOverdue: sumOf(own, (a) => a.correctiveOverdue),
+        openCases: sumOf(own, (a) => a.openCases),
       };
     }).filter((o) => o.academies > 0),
+    work: {
+      openFindings: sumOf(rows, (a) => a.openFindings),
+      criticalFindings: rows.reduce((n, r) => n + r.critical, 0),
+      correctiveOverdue: sumOf(rows, (a) => a.correctiveOverdue),
+      inspectionsToday: today.length,
+      inspectionsOverdue: p.banded(
+        rows.reduce((n, r) => n + r.overdue, 0),
+        wholeOffices(rows.map((r) => r.leaf)),
+      ),
+      openCases: sumOf(rows, (a) => a.openCases),
+      licencesExpiring: sumOf(rows, (a) => a.licences.expiring),
+    },
     branches: world.academies
       .filter((a) => onMap(a) && matches(a, query))
       .flatMap((a) =>
@@ -201,21 +343,22 @@ function academies(
           academy: { id: a.id, name: a.name },
           name: b.name,
           areaId: b.areaId,
+          officeId: a.officeId,
           at: b.at,
           band: a.band,
+          score: a.score,
+          licence: a.licence.status,
         })),
       )
       .filter((b) => leaves.some((l) => world.areaOf[l].id === b.areaId)),
-    inspections: allInspections(state)
-      .filter((i) => i.date === LOCAL_TODAY && leaves.includes(inspectionLeaf(i)))
-      .map((i) => ({
-        id: i.id,
-        at: world.academy(i.academy).branches[i.branch]!.at,
-        academy: world.academyRef(i.academy),
-        time: i.time,
-        kind: i.kind,
-        status: i.status,
-      })),
+    inspections: today.map((i) => ({
+      id: i.id,
+      at: world.academy(i.academy).branches[i.branch]!.at,
+      academy: world.academyRef(i.academy),
+      time: i.time,
+      kind: i.kind,
+      status: i.status,
+    })),
   };
 }
 
@@ -421,6 +564,30 @@ function participationCells(
   });
 }
 
+/** The rows of a layer shown by area, grouped by office: one row per office with an area in view. */
+function byOffice(
+  world: World,
+  leaves: readonly LeafSlot[],
+  rowOf: (own: readonly LeafSlot[]) => Omit<HeatOfficeRow, "officeId" | "centre">,
+): HeatOfficeRow[] {
+  return OFFICES.flatMap((o) => {
+    const own = leaves.filter((l) => LEAF_OFFICE[l] === o);
+    if (!own.length) return [];
+    const weight = own.reduce((n, l) => n + LEAF_CLUSTERS[l].academies, 0);
+    return [
+      {
+        officeId: world.officeOf[o].id,
+        centre: [0, 1].map(
+          (i) =>
+            own.reduce((n, l) => n + world.areaOf[l].centre[i]! * LEAF_CLUSTERS[l].academies, 0) /
+            Math.max(1, weight),
+        ) as [number, number],
+        ...rowOf(own),
+      },
+    ];
+  });
+}
+
 function heatmap(caller: Caller, leaves: readonly LeafSlot[], query: HeatmapQuery): HeatmapView {
   const { world, official } = caller;
   const p = privacyFor(world.profile);
@@ -452,7 +619,15 @@ function heatmap(caller: Caller, leaves: readonly LeafSlot[], query: HeatmapQuer
       value: c.children,
       level: levelOf(CHILDREN_BINS, c.children),
     }));
-    return { ...base, unit: "count", bins: CHILDREN_BINS, cells, areas: [], hidden: 0 };
+    return {
+      ...base,
+      unit: "count",
+      bins: CHILDREN_BINS,
+      cells,
+      areas: [],
+      offices: [],
+      hidden: 0,
+    };
   }
 
   if (query.metric === "participation") {
@@ -464,6 +639,7 @@ function heatmap(caller: Caller, leaves: readonly LeafSlot[], query: HeatmapQuer
         bins: PARTICIPATION_BINS,
         cells,
         areas: [],
+        offices: [],
         hidden: cells.filter((c) => c.state !== "value").length,
       };
     const share = query.sport ? SPORTS[query.sport].athletes / ALL_ATHLETES : 1;
@@ -484,12 +660,25 @@ function heatmap(caller: Caller, leaves: readonly LeafSlot[], query: HeatmapQuer
         athletes: counts[i]!,
       };
     });
+    const offices = byOffice(world, leaves, (own) => {
+      const n = own.reduce((sum, l) => sum + totals[leaves.indexOf(l)]!, 0);
+      const children = cellsOf(world, own).reduce((sum, c) => sum + c.children, 0);
+      const count = p.count(n);
+      const value = count.kind === "value" ? Math.round((n / children) * 10000) / 10 : undefined;
+      return {
+        state: stateOf(count),
+        value,
+        level: value === undefined ? undefined : levelOf(PARTICIPATION_BINS, value),
+        athletes: count,
+      };
+    });
     return {
       ...base,
       unit: "per1000Children",
       bins: PARTICIPATION_BINS,
       cells: [],
       areas,
+      offices,
       hidden: areas.filter((a) => a.state !== "value").length,
     };
   }
@@ -516,24 +705,38 @@ function heatmap(caller: Caller, leaves: readonly LeafSlot[], query: HeatmapQuer
         incidents: counts[i]!,
       };
     });
+    const offices = byOffice(world, leaves, (own) => {
+      const n = own.reduce((sum, l) => sum + totals[leaves.indexOf(l)]!, 0);
+      const athletes = own.reduce((sum, l) => sum + LEAF_CLUSTERS[l].athletes, 0);
+      const count = p.count(n);
+      const value = count.kind === "value" ? Math.round((n / athletes) * 10000) / 10 : undefined;
+      return {
+        state: stateOf(count),
+        value,
+        level: value === undefined ? undefined : levelOf(INCIDENT_BINS, value),
+        athletes: p.count(athletes),
+        incidents: count,
+      };
+    });
     return {
       ...base,
       unit: "per1000Athletes",
       bins: INCIDENT_BINS,
       cells: [],
       areas,
+      offices,
       hidden: areas.filter((a) => a.state !== "value").length,
     };
   }
 
   // Safeguarding: counts of concern alerts per area, banded for everyone but the safeguarding role.
   const exact = official.can.viewSafeguardingByAcademy;
-  const areas: HeatAreaRow[] = leaves.map((l) => {
-    const n = Math.max(0, figuresOf([l]).concerns30Days - ((monthIndex + l.charCodeAt(1)) % 2));
-    const concerns = p.banded(n, exact);
+  const concernsIn = (l: LeafSlot) =>
+    Math.max(0, figuresOf([l]).concerns30Days - ((monthIndex + l.charCodeAt(1)) % 2));
+  const row = (n: number, isExact: boolean) => {
+    const concerns = p.banded(n, isExact);
     return {
-      areaId: world.areaOf[l].id,
-      state: "value",
+      state: "value" as const,
       value: concerns.kind === "exact" ? concerns.n : undefined,
       level:
         concerns.kind === "exact"
@@ -541,8 +744,19 @@ function heatmap(caller: Caller, leaves: readonly LeafSlot[], query: HeatmapQuer
           : { none: 0, under: 1, atLeast: 3 }[concerns.band],
       concerns,
     };
-  });
-  return { ...base, unit: "count", bins: CONCERN_BINS, cells: [], areas, hidden: 0 };
+  };
+  const areas: HeatAreaRow[] = leaves.map((l) => ({
+    areaId: world.areaOf[l].id,
+    ...row(concernsIn(l), exact),
+  }));
+  // A small safety count is exact from the office level up: an office all in view shows its own.
+  const offices = byOffice(world, leaves, (own) =>
+    row(
+      own.reduce((sum, l) => sum + concernsIn(l), 0),
+      exact || wholeOffices(own),
+    ),
+  );
+  return { ...base, unit: "count", bins: CONCERN_BINS, cells: [], areas, offices, hidden: 0 };
 }
 
 /** Athletes per 1,000 children in a set of areas, as the heat map would show it for the latest month. */

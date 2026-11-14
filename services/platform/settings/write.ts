@@ -10,11 +10,13 @@ import {
 } from "@academorix/settings";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
-import { config } from "~encore/clients";
+import { error as logError } from "encore.dev/log";
+import { config, support } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission } from "../../lib/authz";
 import { idempotent } from "../../lib/idempotency";
+import { requireOperatorStepUp, validOperatorReason } from "../../lib/operator-authority";
 import { publishChanged, recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { buildChain, parseSelector, type Chain } from "./chain";
@@ -30,9 +32,18 @@ import { coded, withCode } from "../../lib/errors";
  * Writes and resets (spec 049, Requirements 2.3, 3.1, 4, 6). Order of checks — each refusal
  * leaves every row untouched (Property 4):
  *
- *   key in the Registry → scope allowed → permission at the scope (Operator Flag for platform
- *   and operator-only keys, own user for user scope) → plan gate → not locked above →
- *   type check → stricter-only bound → the definition's own rule.
+ *   key in the Registry → scope allowed → permission at the scope (own user for user scope;
+ *   for the platform scope and operator-only keys the operator rules below) → plan gate → not
+ *   locked above → type check → stricter-only bound → the definition's own rule.
+ *
+ * An operator write (the platform scope, or an operator-only key) changes how the platform
+ * behaves for every academy, so it needs, in this order: operator authority (the Operator Flag,
+ * a second factor on this sign-in, a live operator session), the roster capability
+ * `platform_config` (read from support on every write), a second factor proved in the last few
+ * minutes (`operator_step_up_required`, lib/operator-authority.ts) and a typed reason of 10–500
+ * characters. The reason is stored with the history row, and the change — masked by the key's
+ * sensitivity — is written to the operator trail, which is the audit record of a platform value
+ * (the audit log itself is per academy and has no row for "no academy").
  *
  * Then, idempotently per (author, key, scope, Idempotency-Key): one transaction upserts the row
  * (version + 1, a fresh settings_seq, `expectedVersion` checked under a row lock) and appends
@@ -49,7 +60,16 @@ export interface WriteInput {
   expectedVersion?: number;
   idempotencyKey: string | undefined;
   reset: boolean;
+  /** Why (10–500 characters): required for an operator write, ignored otherwise. */
+  reason?: string;
 }
+
+/** The roster capability an operator write of a setting needs. */
+export const SETTINGS_OPERATOR_CAPABILITY = "platform_config";
+
+/** Whether writing `def` at `scope` is an operator write (the rules in the header apply). */
+export const isOperatorWrite = (def: SettingDefinition, scope: string): boolean =>
+  !!def.operatorOnly || scope === "platform";
 
 interface Persisted {
   changed: boolean;
@@ -69,14 +89,21 @@ function checkVersion(current: number, expected: number | undefined) {
     );
 }
 
-function authorise(a: AuthData, def: SettingDefinition, chain: Chain) {
+async function authorise(a: AuthData, def: SettingDefinition, chain: Chain) {
   const scope = chain.target.scope;
-  if (def.operatorOnly || scope === "platform") {
+  if (isOperatorWrite(def, scope)) {
     if (!isOperator(a))
       throw coded.permissionDenied(
         "settings_is_changed_by_operators_only",
         `${def.key} is changed by operators only`,
       );
+    const { capabilities } = await support.operatorCapabilities({ userId: a.userID });
+    if (!capabilities.includes(SETTINGS_OPERATOR_CAPABILITY))
+      throw coded.permissionDenied(
+        "operator_capability_required",
+        `${def.key} is changed by operators with the platform configuration capability`,
+      );
+    requireOperatorStepUp(a);
     return;
   }
   if (scope === "user") {
@@ -156,8 +183,8 @@ async function persistPlatform(
   );
   const before = row && !row.cleared ? row.value : null;
   await em.execute(
-    `INSERT INTO global_history (id, layer, ref, key, before, after, version, actor, at)
-     VALUES (?::uuid, 'platform', '', ?, ?::jsonb, ?::jsonb, ?, ?, now())`,
+    `INSERT INTO global_history (id, layer, ref, key, before, after, version, actor, reason, at)
+     VALUES (?::uuid, 'platform', '', ?, ?::jsonb, ?::jsonb, ?, ?, ?, now())`,
     [
       uuidv7(),
       def.key,
@@ -165,6 +192,7 @@ async function persistPlatform(
       json(maskForAudit(def, value)),
       version,
       a.userID,
+      input.reason ?? null,
     ],
   );
   return { changed: true, before, after: value, version, seq: Number(out!.seq) };
@@ -368,6 +396,47 @@ async function requireModuleOn(a: AuthData, key: string, scope: string): Promise
   if (!on) throw coded.failedPrecondition("settings_module_is_off", MODULE_OFF_SETTING(module));
 }
 
+/**
+ * The operator trail's row for an operator write (support owns the trail). The value and its
+ * history row (with the reason) are already committed, so a trail that can't be written is
+ * tried once more and then logged as an error, never thrown: failing the request would make the
+ * operator write the value a second time.
+ */
+async function trailOperatorWrite(
+  a: AuthData,
+  w: {
+    tenantId: string | null;
+    reset: boolean;
+    key: string;
+    selector: string;
+    before: unknown;
+    after: unknown;
+    reason: string;
+  },
+): Promise<void> {
+  const entry = {
+    tenantId: w.tenantId,
+    action: w.reset ? "setting.platform_reset" : "setting.platform_changed",
+    body: `${w.key} @ ${w.selector} — ${w.reason}`,
+    key: w.key,
+    before: w.before ?? null,
+    after: w.after ?? null,
+  };
+  for (let attempt = 1; attempt <= 2; attempt++)
+    try {
+      await support.recordOperatorAction(entry, { authData: a });
+      return;
+    } catch (e) {
+      if (attempt === 2)
+        logError("settings: operator write not in the operator trail", {
+          key: w.key,
+          scope: w.selector,
+          operator: a.userID,
+          error: e instanceof Error ? e.name : "unknown",
+        });
+    }
+}
+
 export async function writeValue(a: AuthData, input: WriteInput): Promise<EffectiveEntryWire> {
   const def = definitionOf(input.key);
   // A key its module writes through its own endpoint (with checks of its own) is never
@@ -389,7 +458,11 @@ export async function writeValue(a: AuthData, input: WriteInput): Promise<Effect
       "a user-scope value cannot be locked",
     );
   const chain = await buildChain(a, sel);
-  authorise(a, def, chain);
+  await authorise(a, def, chain);
+  const operatorWrite = isOperatorWrite(def, sel.scope);
+  // After the authority checks, so only an operator who may make the change is asked for one.
+  const reason = operatorWrite ? validOperatorReason(input.reason) : undefined;
+  input = { ...input, reason };
   await requireModuleOn(a, def.key, sel.scope);
   if (!input.reset && def.planGate && !chain.planHas(def.planGate))
     throw withCode(
@@ -471,6 +544,16 @@ export async function writeValue(a: AuthData, input: WriteInput): Promise<Effect
               },
             ],
             idempotencyKey: input.idempotencyKey ?? null,
+          });
+        if (operatorWrite)
+          await trailOperatorWrite(a, {
+            tenantId: sel.scope === "platform" ? null : chain.tenantId,
+            reset: input.reset,
+            key: def.key,
+            selector,
+            before: maskForAudit(def, p.before),
+            after: maskForAudit(def, p.after),
+            reason: reason!,
           });
         await publishChanged({
           version: 1,

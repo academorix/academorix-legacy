@@ -1,9 +1,10 @@
 import { ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
 import { newPublicId, withGlobal } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
-import { info } from "encore.dev/log";
+import { error as logError, info } from "encore.dev/log";
 import { commerce, identity, tenancy } from "~encore/clients";
 
+import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
@@ -15,6 +16,7 @@ import {
   OperatorRosterRow,
   SupportGrantRow,
 } from "./entities";
+import { operatorWith } from "./authority";
 import { auditTarget } from "./lifecycle";
 import { notifyGrantor } from "./notify";
 import { getOrm } from "./orm";
@@ -274,11 +276,7 @@ async function changeTenantStatus(
   req: TenantStatusRequest,
   suspend: boolean,
 ): Promise<{ status: string }> {
-  const a = caller();
-  requireOperatorFlag(a);
-  const roster = await rosterOf(a.userID);
-  if (!roster?.capabilities.includes("support"))
-    throw coded.notFound("support_not_found", "not found");
+  const a = await operatorWith("support", { stepUp: true });
   const reason = req.reason?.trim();
   if (!reason) throw coded.invalidArgument("support_reason_is_required", "a reason is required");
   return idempotent(
@@ -315,6 +313,11 @@ async function changeTenantStatus(
           req.id,
           suspend ? "tenant.suspended" : "tenant.reinstated",
           reason,
+          {
+            key: "status",
+            before: suspend ? "active" : "suspended",
+            after: suspend ? "suspended" : "active",
+          },
         );
         info("support: operator changed academy status", {
           operator: a.userID,
@@ -353,11 +356,7 @@ export const holdDunning = api(
   { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/dunning-hold" },
   async (req: DunningHoldRequest): Promise<{ holdUntil: string | null; stage: string | null }> =>
     guard(async () => {
-      const a = caller();
-      requireOperatorFlag(a);
-      const roster = await rosterOf(a.userID);
-      if (!roster?.capabilities.includes("support"))
-        throw coded.notFound("support_not_found", "not found");
+      const a = await operatorWith("billing", { stepUp: true });
       const reason = req.reason?.trim();
       if (!reason)
         throw coded.invalidArgument("support_reason_is_required", "a reason is required");
@@ -380,6 +379,11 @@ export const holdDunning = api(
             ],
             reason,
             idempotencyKey: req.idempotencyKey,
+          });
+          // The operator trail too (it was only in the academy's audit log before).
+          await logOperatorAction(a, req.id, "billing.dunning_hold_changed", reason, {
+            key: "dunning_hold_until",
+            after: r.holdUntil ?? "none",
           });
           info("support: operator changed dunning hold", {
             operator: a.userID,
@@ -414,11 +418,7 @@ export const resolveCountryReview = api(
   },
   async (req: BillingReviewRequest): Promise<{ priceBook: string | null }> =>
     guard(async () => {
-      const a = caller();
-      requireOperatorFlag(a);
-      const roster = await rosterOf(a.userID);
-      if (!roster?.capabilities.includes("support"))
-        throw coded.notFound("support_not_found", "not found");
+      const a = await operatorWith("billing", { stepUp: true });
       const reason = req.reason?.trim();
       if (!reason)
         throw coded.invalidArgument("support_reason_is_required", "a reason is required");
@@ -452,6 +452,11 @@ export const resolveCountryReview = api(
             reason,
             idempotencyKey: req.idempotencyKey,
           });
+          // The operator trail too (it was only in the academy's audit log before).
+          await logOperatorAction(a, req.id, `billing.country_review.${req.action}`, reason, {
+            key: "price_book",
+            after: r.priceBook,
+          });
           info("support: operator resolved a billing country review", {
             operator: a.userID,
             tenant: req.id,
@@ -463,6 +468,26 @@ export const resolveCountryReview = api(
     }),
 );
 
+/**
+ * The operator trail row of a session start / end, written AFTER the academy's audit record: the
+ * audit row is the record a session exists for, so a trail failure is logged, never thrown (it
+ * must not leave a session active without its `support_session.*` audit row).
+ */
+async function trailSession(
+  a: Pick<AuthData, "userID" | "displayName">,
+  tenantId: string | null,
+  action: string,
+  body: string,
+): Promise<void> {
+  await logOperatorAction(a, tenantId, action, body).catch((e: unknown) =>
+    logError("support: session change not in the operator trail", {
+      action,
+      operator: a.userID,
+      error: e instanceof Error ? e.name : "unknown",
+    }),
+  );
+}
+
 interface EnterRequest {
   id: string;
   idempotencyKey: Header<"Idempotency-Key">;
@@ -472,11 +497,8 @@ export const enterGrant = api(
   { expose: true, auth: true, method: "POST", path: "/support/grants/:id/enter", sensitive: true },
   async (req: EnterRequest): Promise<EnteredSessionWire> =>
     guard(async () => {
-      const a = caller();
-      requireOperatorFlag(a);
-      const roster = await rosterOf(a.userID);
-      if (!roster?.capabilities.includes("support"))
-        throw coded.notFound("support_not_found", "not found");
+      // Starting an Impersonation Session: `support` and a fresh second factor.
+      const a = await operatorWith("support", { stepUp: true });
       return idempotent(
         idempotencyStore,
         { tenant: null, op: `enterGrant:${a.userID}:${req.id}`, key: req.idempotencyKey },
@@ -528,12 +550,41 @@ export const enterGrant = api(
             );
             throw e;
           }
+          const target = auditTarget(g);
+          if (!target) {
+            // An account grant has no academy audit row: the trail is the only record, so a
+            // failed trail write fails the entry, and the session just opened is ended.
+            try {
+              await logOperatorAction(
+                a,
+                null,
+                "support_session.entered",
+                `Entered ${g.scope} grant ${g.id} (session ${sessionId})`,
+              );
+            } catch (e) {
+              await withGlobal(await getOrm(), (em) =>
+                em.nativeUpdate(
+                  ImpersonationSessionRow,
+                  { id: sessionId as never },
+                  { status: "failed", endedAt: new Date(), endReason: "failed" },
+                ),
+              );
+              await identity
+                .endImpersonation({ impersonationIds: [sessionId] })
+                .catch((x: unknown) =>
+                  logError("support: failed entry's session not ended", {
+                    session: sessionId,
+                    error: x instanceof Error ? x.name : "unknown",
+                  }),
+                );
+              throw e;
+            }
+          }
           await notifyGrantor(g, "entered", {
             operatorName: a.displayName,
             sessionId,
             at: now,
           });
-          const target = auditTarget(g);
           if (target)
             await recordAudit(a, target.tenantId, {
               action: "support_session.entered",
@@ -545,6 +596,15 @@ export const enterGrant = api(
                 parent: { type: "support_grant", id: g.id },
               },
             });
+          // The operator trail for an academy grant, after the audit row (account grants were
+          // trailed above, as their only record).
+          if (target)
+            await trailSession(
+              a,
+              g.tenantId,
+              "support_session.entered",
+              `Entered ${g.scope} grant ${g.id} (session ${sessionId})`,
+            );
           return {
             sessionId,
             token,
@@ -593,6 +653,13 @@ export const exitSession = api(
           },
           changes: [{ field: "status", before: "active", after: "ended", class: "public" }],
         });
+      // The operator trail after the audit row (a trail failure is logged, never thrown).
+      await trailSession(
+        { userID: s.operatorUserId as string, displayName: s.operatorName },
+        (s.tenantId as string | null) ?? null,
+        "support_session.ended",
+        `Left session ${req.id} (grant ${s.grantId as string})`,
+      );
       return { ended: true };
     }),
 );

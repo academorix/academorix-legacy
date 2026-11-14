@@ -6,6 +6,7 @@ import {
   useOperatorTenantAction,
   useOperatorTenantPayments,
   useSetAcademySuspended,
+  useSupportSession,
   type OperatorTenantAction,
 } from "@academorix/api/react";
 import {
@@ -38,6 +39,7 @@ import { Picker } from "@/components/picker";
 import { ToneChip } from "@/components/tone-chip";
 import { FoundingOfferSection } from "@/components/founding-offer";
 import { ModuleFlags } from "@/components/module-flags";
+import { canDo } from "@/lib/capabilities";
 import { liveNoticeKey, reasonOk as reasonValid, type LiveResult } from "@/lib/go-live";
 import { useI18n } from "@/lib/i18n";
 import { accountActions, billingOf, lifecycleOf, liveLine } from "@/lib/lifecycle";
@@ -78,6 +80,8 @@ export function TenantDetailScreen() {
   const { t, format } = useI18n();
   const { id = "" } = useParams();
   const q = useOperatorTenant(id);
+  // What this operator is offered (presentation; the server checks the roster on every write).
+  const caps = useSupportSession().data?.capabilities;
   const health = useOperatorAcademyAiHealth();
   const [open, setOpen] = useState<{ kind: Kind; owner?: OperatorOwner } | null>(null);
   // The server's answer to "Mark live" in this visit, for the notice (marked now, or live
@@ -116,7 +120,7 @@ export function TenantDetailScreen() {
                 >
                   {/* Only the actions the server would accept for this academy (lib/lifecycle.ts). */}
                   {(["trial", "plan", "credit", "accessRequest"] as const)
-                    .filter((k) => k === "accessRequest" || can[k])
+                    .filter((k) => canDo(caps, k) && (k === "accessRequest" || can[k]))
                     .map((k) => (
                       <Dropdown.Item key={k} id={k} textValue={t(`ops.detail.action.${k}`)}>
                         <Label>{t(`ops.detail.action.${k}`)}</Label>
@@ -125,12 +129,12 @@ export function TenantDetailScreen() {
                 </Dropdown.Menu>
               </Dropdown.Popover>
             </Dropdown>
-            {can.markLive && !live ? (
+            {can.markLive && !live && canDo(caps, "live") ? (
               <Button size="sm" variant="primary" onPress={() => setOpen({ kind: "live" })}>
                 {t("ops.detail.action.live")}
               </Button>
             ) : null}
-            {can.suspend ? (
+            {!canDo(caps, "suspend") ? null : can.suspend ? (
               <Button size="sm" variant="danger-soft" onPress={() => setOpen({ kind: "suspend" })}>
                 {t("ops.tenants.suspend")}
               </Button>
@@ -377,7 +381,7 @@ export function TenantDetailScreen() {
           )}
         </Section>
         <Section title={t("ops.detail.modules")}>
-          <ModuleFlags flags={d.flags} tenantId={d.tenant.id} />
+          <ModuleFlags canEdit={canDo(caps, "flags")} flags={d.flags} tenantId={d.tenant.id} />
           <p className="text-xs text-muted">{t("ops.detail.modulesHint")}</p>
         </Section>
         <Section title={t("ops.detail.flags")}>

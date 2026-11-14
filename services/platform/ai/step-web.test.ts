@@ -149,7 +149,7 @@ describe("ai.step web mode (item 11)", () => {
 
   it("on: the provider gets its web tools for the operator's domains only, and nothing else", async () => {
     await tenantFlag("ai.webSearch", true);
-    await globalFlag("ai.webSearch.allowedDomains", "theifab.com, https://bad.example/x");
+    await globalFlag("ai.webSearch.allowedDomains", "theifab.com");
     llm.scriptSteps([
       {
         text: "A player is offside when nearer the goal line than the ball and the second-last opponent.",

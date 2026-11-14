@@ -8,6 +8,7 @@ import { hit, type RateLimitRule } from "../../lib/rate-limit";
 import { getAuth } from "./better-auth";
 import { idempotencyStore, signupAttempts } from "./cache";
 import { db } from "./db";
+import { lockOperatorSession } from "./operator-session";
 
 /*
  * Step-up (docs/policies/tenant-erasure.md, row 7.10): a signed-in member proves a second factor
@@ -102,5 +103,24 @@ export const stepUp = api(
           return { confirmedAt: new Date(stamped.at).toISOString() };
         },
       );
+    }),
+);
+
+/**
+ * `POST /identity/me/operator-session/lock` — lock this session's operator authority now (the
+ * Ops app calls it when its idle timer fires, and from "Lock" in its menu). Until the session
+ * proves a second factor again (step-up above, or a passkey sign-in), every operator surface
+ * refuses it (`AuthData.operatorSession.state = "idle"`, operator-session.ts); the account's
+ * member use is untouched. Anyone may lock their own session; for a non-operator it changes
+ * nothing. Naturally idempotent (the key is accepted so the write hooks stay uniform).
+ */
+export const lockOperatorAuthority = api(
+  { expose: true, auth: true, method: "POST", path: "/identity/me/operator-session/lock" },
+  async (_req: { idempotencyKey?: Header<"Idempotency-Key"> }): Promise<{ locked: boolean }> =>
+    guard(async () => {
+      const a = caller();
+      if (a.actingFor || !a.sessionID) return { locked: false };
+      await lockOperatorSession(a.sessionID);
+      return { locked: true };
     }),
 );

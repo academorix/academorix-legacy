@@ -7,7 +7,13 @@ import settingsService from "./encore.service";
 import { noStore } from "./no-store";
 import { etagOf } from "./read";
 import type { ChainNode } from "./chain";
-import { asOperator, installTestDefinitions, provisionAcademy } from "./test-fixtures";
+import {
+  asOperator,
+  installTestDefinitions,
+  OPERATOR_REASON,
+  provisionAcademy,
+  rosterOperator,
+} from "./test-fixtures";
 
 /*
  * The Settings Service end to end (spec 049): resolution through the real chain (platform →
@@ -44,10 +50,23 @@ const put = (
   scope: string,
   key: string,
   value: unknown,
-  extra: { enforced?: boolean; expectedVersion?: number; idempotencyKey?: string } = {},
+  extra: {
+    enforced?: boolean;
+    expectedVersion?: number;
+    idempotencyKey?: string;
+    reason?: string;
+  } = {},
 ) =>
   settings.putValue(
-    { idempotencyKey: extra.idempotencyKey ?? idem(), scope, key, value, ...extra },
+    // The reason is read for an operator write only (platform scope, operator-only keys).
+    {
+      idempotencyKey: extra.idempotencyKey ?? idem(),
+      scope,
+      key,
+      value,
+      reason: OPERATOR_REASON,
+      ...extra,
+    },
     { authData },
   );
 
@@ -55,14 +74,15 @@ beforeAll(async () => {
   installTestDefinitions();
   A = await provisionAcademy("sa");
   B = await provisionAcademy("sb");
+  await rosterOperator(A.owner);
 });
 
 afterAll(async () => {
   // platform values are global: leave the floor where the other tests expect it
   for (const key of ["security.password.minLength"])
     await code(
-      settings.resetValue(
-        { idempotencyKey: idem(), scope: "platform", key },
+      settings.resetValueWithReason(
+        { idempotencyKey: idem(), scope: "platform", key, reason: OPERATOR_REASON },
         { authData: asOperator(A.owner) },
       ),
     );
@@ -327,8 +347,13 @@ describe("platform scope and stricter-only clamps", () => {
     await put(op, "platform", "security.password.minLength", 11);
     const e = await entry(A.owner, "security.password.minLength");
     expect(e).toMatchObject({ value: 11, source: "platform", clamped: true, overridden: true });
-    await settings.resetValue(
-      { idempotencyKey: idem(), scope: "platform", key: "security.password.minLength" },
+    await settings.resetValueWithReason(
+      {
+        idempotencyKey: idem(),
+        scope: "platform",
+        key: "security.password.minLength",
+        reason: OPERATOR_REASON,
+      },
       { authData: op },
     );
     expect(await entry(A.owner, "security.password.minLength")).toMatchObject({

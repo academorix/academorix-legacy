@@ -13,6 +13,7 @@ import {
   Key,
   LayoutSideContentLeft,
   ListCheck,
+  Lock,
   Megaphone,
   Pulse,
   Rocket,
@@ -22,6 +23,7 @@ import {
 } from "@gravity-ui/icons";
 import { AppLayout } from "@heroui-pro/react/app-layout";
 import { Sidebar, useSidebar } from "@heroui-pro/react/sidebar";
+import { useLockOperatorSession } from "@academorix/api/react";
 import { Breadcrumbs, Button } from "@heroui/react";
 import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -60,7 +62,7 @@ const ICONS: Record<NavIcon, Icon> = {
   support: Key,
   verification: ShieldCheck,
   operators: ShieldKeyhole,
-  trail: Clock,
+  history: Clock,
   ai: AiMark,
 };
 
@@ -71,6 +73,8 @@ function useRail(): boolean {
 
 function NavPanel({ caps, onSignOut }: { caps: readonly string[]; onSignOut: () => void }) {
   const { t } = useI18n();
+  // "Lock": the server withholds operator authority until the second factor is proved again.
+  const lock = useLockOperatorSession();
   const { pathname } = useLocation();
   const rail = useRail();
   const current = locate(pathname)?.item.id;
@@ -121,6 +125,18 @@ function NavPanel({ caps, onSignOut }: { caps: readonly string[]; onSignOut: () 
             </p>
           </div>
         )}
+        <Button
+          fullWidth={!rail}
+          isIconOnly={rail}
+          aria-label={t("ops.lock.now")}
+          isPending={lock.isPending}
+          size="sm"
+          variant="tertiary"
+          onPress={() => lock.mutate()}
+        >
+          <Lock aria-hidden className="size-4" />
+          {rail ? null : t("ops.lock.now")}
+        </Button>
         <Button
           fullWidth={!rail}
           isIconOnly={rail}

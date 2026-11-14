@@ -27,9 +27,12 @@ import { LoadError, Loading, ReasonDialog, SummaryTable } from "@/ui";
 export function ModuleFlags({
   tenantId,
   flags,
+  canEdit,
 }: {
   tenantId: string;
   flags: readonly AcademyFlagLike[];
+  /** The operator holds `platform_config` (the server checks again): show the control. */
+  canEdit: boolean;
 }) {
   const { t } = useI18n();
   const catalogue = useOperatorFlags();
@@ -86,25 +89,29 @@ export function ModuleFlags({
                 ? t("ops.module.followsPlatform", { state: stateText(r.platform) })
                 : t("ops.module.override"),
           },
-          {
-            id: "actions",
-            header: t("ops.tenants.col.actions"),
-            align: "end",
-            cell: (r: ModuleRow) => (
-              <Button
-                aria-label={t("ops.flags.setOf", { name: r.label })}
-                size="sm"
-                variant="secondary"
-                onPress={() => {
-                  act.reset();
-                  setPick(null);
-                  setTarget(r);
-                }}
-              >
-                {t("ops.flags.set")}
-              </Button>
-            ),
-          },
+          ...(canEdit
+            ? [
+                {
+                  id: "actions",
+                  header: t("ops.tenants.col.actions"),
+                  align: "end" as const,
+                  cell: (r: ModuleRow) => (
+                    <Button
+                      aria-label={t("ops.flags.setOf", { name: r.label })}
+                      size="sm"
+                      variant="secondary"
+                      onPress={() => {
+                        act.reset();
+                        setPick(null);
+                        setTarget(r);
+                      }}
+                    >
+                      {t("ops.flags.set")}
+                    </Button>
+                  ),
+                },
+              ]
+            : []),
         ]}
         getRowId={(r: ModuleRow) => r.key}
         minWidth={560}

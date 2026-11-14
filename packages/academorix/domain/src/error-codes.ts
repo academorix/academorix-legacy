@@ -32,6 +32,12 @@ export const ERROR_CODES = [
   "idempotency_key_required",
   "idempotency_key_invalid",
   "step_up_required",
+  // operator authority (services/lib/operator-authority.ts, lib/support-access.ts)
+  "operator_step_up_required",
+  "operator_reason_must_be_characters",
+  "operator_capability_required",
+  "operator_session_locked",
+  "operator_session_expired",
   "api_key_not_allowed",
   "api_key_read_only",
   // background jobs (services/lib/queued-jobs.ts, V3): `details` also carries the running job's id

@@ -323,6 +323,12 @@ export interface CoreApi {
    * code — so a destructive action (closing the academy) goes through for a few minutes.
    */
   confirmSecondFactor(input: Idempotent & { code: string }): Promise<{ confirmedAt: string }>;
+  /**
+   * Lock this session's operator authority now (the Ops app's idle timer, or "Lock"): every
+   * operator route refuses it until a second factor is proved again. The account's member use is
+   * untouched; for a non-operator it changes nothing.
+   */
+  lockOperatorSession(input: Idempotent): Promise<{ locked: boolean }>;
   /** Profile completion (spec 057 V.35): the caller's own preferred name; null clears it. */
   saveMyProfile(
     input: Idempotent & { preferredName: string | null },

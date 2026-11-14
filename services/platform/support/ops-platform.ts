@@ -2,20 +2,25 @@ import type { ConfigPlatform } from "@academorix/api";
 import { withGlobal } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 import { info } from "encore.dev/log";
-import { config, identity, tenancy } from "~encore/clients";
+import { config, identity, settings, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
-import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { OperatorRosterChangeRow, OperatorRosterRow, OperatorTenantLogRow } from "./entities";
+import { capabilitiesOf, operatorWith } from "./authority";
 import { rosterAdd, rosterRemove } from "./internal";
 import { rosterOf } from "./operator";
 import { logOperatorAction, operatorFor } from "./operator-console";
 import { getOrm } from "./orm";
-import { requireOperatorFlag, validReason, type OperatorCapability } from "./policy";
-import type { OperatorReleaseWire, OperatorRosterEntryWire, OperatorTrailEntryWire } from "./wire";
+import { validReason } from "./policy";
+import type {
+  OperatorChangeSource,
+  OperatorChangeWire,
+  OperatorReleaseWire,
+  OperatorRosterEntryWire,
+  OperatorTrailEntryWire,
+} from "./wire";
 
 /*
  * The ops console's platform modules (ACA-505): releases (minimum / force-update versions per
@@ -26,14 +31,6 @@ import type { OperatorReleaseWire, OperatorRosterEntryWire, OperatorTrailEntryWi
  */
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
-
-async function withCapability(cap: OperatorCapability): Promise<AuthData> {
-  const a = caller();
-  requireOperatorFlag(a);
-  const roster = await rosterOf(a.userID);
-  if (!roster?.capabilities.includes(cap)) throw coded.notFound("support_not_found", "not found");
-  return a;
-}
 
 /** Display names for user ids (identity's directory); unknown ids map to "". */
 async function namesOf(ids: readonly string[]): Promise<Map<string, string>> {
@@ -81,7 +78,7 @@ export const setOperatorRelease = api(
   { expose: true, auth: true, method: "PUT", path: "/support/operator/releases/:platform" },
   async (req: ReleaseWrite): Promise<OperatorReleaseWire> =>
     guard(async () => {
-      const a = await withCapability("releases");
+      const a = await operatorWith("releases", { stepUp: true });
       const reason = validReason(req.reason);
       // Forcing an update above the "update available" line would skip the soft notice.
       if (versionBelow(req.minimumVersion.trim(), req.forceUpdateBelow.trim()))
@@ -99,18 +96,21 @@ export const setOperatorRelease = api(
             minimumVersion: req.minimumVersion,
             forceUpdateBelow: req.forceUpdateBelow,
             updateUrl: req.updateUrl?.trim() || null,
+            reason,
           });
+          const p = r.policy;
           await logOperatorAction(
             a,
             null,
             "release.policy_changed",
-            `${r.platform}: minimum ${r.minimumVersion}, force below ${r.forceUpdateBelow} — ${reason}`,
+            `${p.platform}: minimum ${p.minimumVersion}, force below ${p.forceUpdateBelow} — ${reason}`,
+            { key: `release.${p.platform}`, before: r.before, after: p },
           );
           info("support: operator changed a release policy", {
             operator: a.userID,
-            platform: r.platform,
+            platform: p.platform,
           });
-          return r;
+          return p;
         },
       );
     }),
@@ -122,7 +122,7 @@ export const operatorRoster = api(
   { expose: true, auth: true, method: "GET", path: "/support/operator/roster" },
   async (): Promise<{ operators: OperatorRosterEntryWire[] }> =>
     guard(async () => {
-      const a = await withCapability("roster");
+      const a = await operatorWith("roster");
       const rows = await withGlobal(await getOrm(), (em) =>
         em.find(OperatorRosterRow, {}, { orderBy: { addedAt: "asc" } }),
       );
@@ -149,7 +149,7 @@ export const setOperatorRoster = api(
   { expose: true, auth: true, method: "PUT", path: "/support/operator/roster/:userId" },
   async (req: RosterWrite): Promise<{ userId: string; capabilities: string[] }> =>
     guard(async () => {
-      const a = await withCapability("roster");
+      const a = await operatorWith("roster", { stepUp: true });
       return idempotent(
         idempotencyStore,
         { tenant: null, op: `setOperatorRoster:${a.userID}`, key: req.idempotencyKey },
@@ -170,7 +170,7 @@ export const removeOperatorRoster = api(
   { expose: true, auth: true, method: "PUT", path: "/support/operator/roster/:userId/remove" },
   async (req: Idem & { userId: string; reason: string }): Promise<{ removed: boolean }> =>
     guard(async () => {
-      const a = await withCapability("roster");
+      const a = await operatorWith("roster", { stepUp: true });
       return idempotent(
         idempotencyStore,
         { tenant: null, op: `removeOperatorRoster:${a.userID}`, key: req.idempotencyKey },
@@ -198,7 +198,7 @@ export const resetOperatorFactor = api(
     req: Idem & { userId: string; reason: string },
   ): Promise<{ totpRemoved: boolean; passkeysRemoved: number; sessionsEnded: number }> =>
     guard(async () => {
-      const a = await withCapability("roster");
+      const a = await operatorWith("roster", { stepUp: true });
       const reason = validReason(req.reason);
       if (req.userId === a.userID)
         throw coded.failedPrecondition(
@@ -241,7 +241,7 @@ export const operatorTrail = api(
   { expose: true, auth: true, method: "GET", path: "/support/operator/trail" },
   async (req: { limit?: Query<number> }): Promise<{ entries: OperatorTrailEntryWire[] }> =>
     guard(async () => {
-      const a = await withCapability("roster");
+      const a = await operatorWith("roster");
       const limit = Math.max(1, Math.min(500, req.limit ?? 200));
       const [actions, changes] = await withGlobal(await getOrm(), (em) =>
         Promise.all([
@@ -289,5 +289,192 @@ export const operatorTrail = api(
         .slice(0, limit);
       info("support: operator read the trail", { operator: a.userID, count: entries.length });
       return { entries };
+    }),
+);
+
+// --- Change history ------------------------------------------------------------------------------
+
+const CHANGE_SOURCES: readonly OperatorChangeSource[] = ["flags", "settings", "platform", "trail"];
+
+interface ChangeHistoryRequest {
+  /** flags | settings | platform | trail */
+  source: Query<string>;
+  /** A key (`ai.engine`, `support.mailbox`, `release.ios`), or a prefix ending in `*`. */
+  key?: Query<string>;
+  /** `ten_…`: changes made for this academy. */
+  tenantId?: Query<string>;
+  /** `usr_…`: changes made by this operator. */
+  actorId?: Query<string>;
+  limit?: Query<number>;
+}
+
+const jsonText = (v: unknown): string | null =>
+  v === null || v === undefined ? null : JSON.stringify(v);
+
+/** Whether a stored key matches the filter (exact, or a prefix when the filter ends with `*`). */
+export function keyMatches(filter: string | undefined, key: string | null): boolean {
+  const f = filter?.trim();
+  if (!f) return true;
+  if (key === null) return false;
+  return f.endsWith("*") ? key.startsWith(f.slice(0, -1)) : key === f;
+}
+
+/**
+ * "Change history": what was changed, by whom, why and when, filterable by key, academy and
+ * actor. One reader over the four records that exist:
+ *
+ *   flags      config's `override_history` — every flag override change, all three layers
+ *   settings   settings' `global_history` — platform-scope setting changes (values masked)
+ *   platform   config's `platform_change_history` — release policy and platform status
+ *   trail      the operator trail — every operator action and roster change (needs `roster`,
+ *              as before; the others are open to every operator, like the flag list itself)
+ *
+ * Read-only. Academy names come from tenancy's directory and operator names from identity;
+ * nothing else about a person or an academy is read.
+ */
+export const operatorChangeHistory = api(
+  { expose: true, auth: true, method: "GET", path: "/support/operator/change-history" },
+  async (
+    req: ChangeHistoryRequest,
+  ): Promise<{ entries: OperatorChangeWire[]; sources: OperatorChangeSource[] }> =>
+    guard(async () => {
+      const a = await operatorFor(false);
+      const caps = await capabilitiesOf(a.userID);
+      const sources = CHANGE_SOURCES.filter((s) => s !== "trail" || caps.includes("roster"));
+      const source = req.source as OperatorChangeSource;
+      // A source the caller may not read answers like one that does not exist.
+      if (!sources.includes(source)) throw coded.notFound("support_not_found", "not found");
+      const limit = Math.max(1, Math.min(500, Math.trunc(req.limit ?? 200)));
+      const key = req.key?.trim() || undefined;
+      const tenantId = req.tenantId?.trim() || undefined;
+      const actorId = req.actorId?.trim() || undefined;
+
+      type Raw = Omit<OperatorChangeWire, "tenantName" | "actorName"> & { actorName?: string };
+      let raw: Raw[] = [];
+      if (source === "flags" || source === "platform") {
+        const r = await config.configHistory({ source, key, tenantId, actorId, limit });
+        // A user-layer row says which account has which preview: only `platform_config` may see
+        // that (the same rule as `GET /support/operator/users/:userId/flags`).
+        const mayReadUsers = caps.includes("platform_config");
+        raw = r.entries
+          .filter((e) => mayReadUsers || e.layer !== "user")
+          .map((e) => ({
+            id: e.id,
+            source,
+            action: null,
+            key: e.key,
+            layer: e.layer,
+            tenantId: e.layer === "tenant" ? e.subject : null,
+            subjectUserId: e.layer === "user" ? e.subject : null,
+            actorId: e.actorId,
+            before: e.before,
+            after: e.after,
+            reason: e.reason,
+            at: e.at,
+          }));
+      } else if (source === "settings") {
+        // Platform values belong to no academy: an academy filter matches nothing.
+        const r = tenantId
+          ? { entries: [] }
+          : await settings.platformHistoryInternal({ key, actorId, limit });
+        raw = r.entries.map((e) => ({
+          id: `${e.key}:${e.version}:${e.at}`,
+          source,
+          action: null,
+          key: e.key,
+          layer: null,
+          tenantId: null,
+          subjectUserId: null,
+          actorId: e.actorId,
+          before: e.before,
+          after: e.after,
+          reason: e.reason ?? "",
+          at: e.at,
+        }));
+      } else {
+        const [actions, changes] = await withGlobal(await getOrm(), (em) =>
+          Promise.all([
+            em.find(
+              OperatorTenantLogRow,
+              {
+                kind: "action",
+                ...(tenantId ? { tenantId: tenantId as never } : {}),
+                ...(actorId ? { operatorUserId: actorId as never } : {}),
+                ...(key
+                  ? key.endsWith("*")
+                    ? { subjectKey: { $like: `${key.slice(0, -1).replace(/[\\%_]/g, "\\$&")}%` } }
+                    : { subjectKey: key }
+                  : {}),
+              },
+              { orderBy: { createdAt: "desc" }, limit },
+            ),
+            // Roster changes have no academy; their key is `roster`.
+            tenantId || !keyMatches(key, "roster")
+              ? Promise.resolve([])
+              : em.find(OperatorRosterChangeRow, actorId ? { changedBy: actorId as never } : {}, {
+                  orderBy: { changedAt: "desc" },
+                  limit,
+                }),
+          ]),
+        );
+        const names = await namesOf(changes.map((c) => c.userId as string));
+        raw = [
+          ...actions.map((r): Raw => ({
+            id: r.id as string,
+            source,
+            action: r.action ?? "",
+            key: r.subjectKey ?? null,
+            layer: null,
+            tenantId: (r.tenantId as string | null) ?? null,
+            subjectUserId: null,
+            actorId: r.operatorUserId as string,
+            actorName: r.operatorName,
+            before: jsonText(r.before),
+            after: jsonText(r.after),
+            reason: r.body,
+            at: r.createdAt.toISOString(),
+          })),
+          ...changes.map((c): Raw => ({
+            id: c.id as string,
+            source,
+            action: `roster.${c.change}`,
+            key: "roster",
+            layer: null,
+            tenantId: null,
+            subjectUserId: c.userId as string,
+            actorId: (c.changedBy as string | null) ?? null,
+            before: null,
+            after: jsonText(c.change === "removed" ? [] : c.capabilities),
+            reason: `${names.get(c.userId as string) || (c.userId as string)}: ${c.reason}`,
+            at: c.changedAt.toISOString(),
+          })),
+        ]
+          .sort((x, y) => y.at.localeCompare(x.at))
+          .slice(0, limit);
+      }
+
+      const tenantIds = [...new Set(raw.map((e) => e.tenantId).filter((t): t is string => !!t))];
+      const [{ tenants }, actorNames] = await Promise.all([
+        tenantIds.length
+          ? tenancy
+              .operatorDirectory({ ids: tenantIds, limit: tenantIds.length })
+              .catch(() => ({ tenants: [] as { id: string; name: string }[] }))
+          : Promise.resolve({ tenants: [] as { id: string; name: string }[] }),
+        namesOf(raw.filter((e) => !e.actorName).map((e) => e.actorId ?? "")),
+      ]);
+      const tenantName = new Map(tenants.map((t) => [t.id, t.name]));
+      info("support: operator read the change history", {
+        operator: a.userID,
+        source,
+        count: raw.length,
+      });
+      return {
+        sources,
+        entries: raw.map((e) => ({
+          ...e,
+          tenantName: e.tenantId ? (tenantName.get(e.tenantId) ?? null) : null,
+          actorName: e.actorName || (e.actorId ? actorNames.get(e.actorId) || "" : ""),
+        })),
+      };
     }),
 );

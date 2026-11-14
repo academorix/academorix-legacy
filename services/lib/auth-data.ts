@@ -90,6 +90,16 @@ export interface AuthData {
    */
   secondFactorAt?: string | null;
   /**
+   * Present only for a roster member's own session (never an API key or an Impersonation
+   * Session): where that session stands against the operator session policy
+   * (identity/operator-session.ts — a maximum age and an idle timeout that are shorter than a
+   * member session's). `idle` and `expired` take operator authority away
+   * (lib/support-access.ts `operatorFactorSatisfied`) while the session itself keeps working for
+   * the account's member use. Set only by the authHandler; absent = no policy applied (AuthData
+   * the server built itself).
+   */
+  operatorSession?: OperatorSessionInfo | null;
+  /**
    * Present only on an AuthData issued to a system job by `identity.memberAuthData` (plan
    * 2026-11-11 C10: the scheduled AI workflows): the allow-listed purpose it was issued for
    * (`ai.workflow.coach_brief` …). Never set by the authHandler. An AuthData carrying a purpose
@@ -108,6 +118,16 @@ export interface AuthData {
    * the session's impersonation record, never from client input.
    */
   actingFor?: ActingFor | null;
+}
+
+/** A roster member's session against the operator session policy (identity/operator-session.ts). */
+export interface OperatorSessionInfo {
+  /** `active`, or why operator authority is withheld: `idle` (prove a factor again) / `expired` (sign in again). */
+  state: string;
+  /** When the session passes the operator maximum age, ISO 8601. */
+  expiresAt: string;
+  /** The idle timeout that applies, in minutes (the Ops app's lock timer reads it). */
+  idleMinutes: number;
 }
 
 /** The Acting-For Marker of an Impersonation Session (spec 046). */

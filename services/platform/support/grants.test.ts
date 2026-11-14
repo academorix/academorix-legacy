@@ -285,12 +285,12 @@ describe("support grants", () => {
 
     const put = (key: string, value: unknown) =>
       settings.putValue(
-        { idempotencyKey: idem(), scope: "platform", key, value },
+        { idempotencyKey: idem(), scope: "platform", key, value, reason: "Support chat test" },
         { authData: W.operator },
       );
     const reset = (key: string) =>
-      settings.resetValue(
-        { idempotencyKey: idem(), scope: "platform", key },
+      settings.resetValueWithReason(
+        { idempotencyKey: idem(), scope: "platform", key, reason: "Support chat test" },
         { authData: W.operator },
       );
     // `settings-changed` drops support's cached set asynchronously: poll until it moves.

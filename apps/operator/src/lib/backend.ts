@@ -1,6 +1,8 @@
 import { createHttpClient } from "@academorix/api/http";
 import { createWebIdentityClient } from "@academorix/identity/web";
 
+import { operatorSessionRefused, stepUp } from "./step-up";
+
 /*
  * The ops console only calls its own origin: `/api/*` is proxied to the Encore API by the Worker
  * (production) or Vite (development), which keep the operator session in host-only cookies
@@ -11,6 +13,19 @@ const base = `${window.location.origin}/api`;
 export const api = createHttpClient({
   baseURL: base,
   auth: { kind: "cookie" },
+  // A sensitive write refused for want of a fresh second factor opens "Confirm it's you"; once
+  // confirmed the client sends the same request again with the same Idempotency-Key. A locked or
+  // expired operator session is the shell's to show (lock screen / sign-in), not a dialog.
+  stepUp: {
+    confirm: (reason) => {
+      if (reason === "locked") {
+        operatorSessionRefused();
+        return Promise.resolve(false);
+      }
+      return stepUp.request();
+    },
+    onExpired: operatorSessionRefused,
+  },
   // `identity`: the public password-reset endpoints (forgot / reset); the page never calls anything
   // else there, and the sign-in itself goes through the identity client below.
   services: ["support", "verification", "identity"],

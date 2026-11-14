@@ -1,5 +1,6 @@
 import {
   FLAG_CATALOGUE,
+  flagValueProblem,
   isVersion,
   overrideRefusal,
   type ConfigPlatform,
@@ -7,19 +8,21 @@ import {
   type PlatformStatus,
   type ReleasePolicy,
 } from "@academorix/api";
-import { fromPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
-import { api, type Header } from "encore.dev/api";
+import { fromPublicId, toPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
+import { api, APIError, type Header } from "encore.dev/api";
 import { error, info } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 import { community, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { coded, guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { validOperatorReason } from "../../lib/operator-authority";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
 import { publishOverrideChanged, recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
+  changeHistory,
   effectiveFlags,
   flagEnv,
   inLayer,
@@ -41,6 +44,13 @@ import {
  *   POST /internal/config/overrides/list    the overrides stored at one layer / subject
  *   POST /internal/config/release-policy    one platform's minimum / force-update versions
  *   POST /internal/config/status            operational | maintenance (+ message, until)
+ *   POST /internal/config/history           flag override history, or release / status history
+ *
+ * Who may make which change (roster capability), the fresh second factor and the 10–500
+ * character reason of a flag are decided where the operator's request arrives: support's exposed
+ * endpoints (support/authority.ts). Nothing here is reachable from outside the backend. The
+ * release policy and the platform status check their reason here too, because the history row
+ * they append is the only record of it.
  *
  * An override write is closed over the catalogue (unknown key → invalid_argument naming it; a
  * layer the key doesn't allow → failed_precondition), appends a history row in the same
@@ -158,6 +168,20 @@ export const setFlagOverride = api(
         );
       const reason = req.reason.trim();
       if (!reason) throw coded.invalidArgument("config_reason_is_required", "a reason is required");
+      // A text flag that is really a value (a model id, a token cap, a domain list) is checked
+      // against its shape: a typo is refused here, with the field named, instead of being read
+      // as "unset" later by the code that uses the flag.
+      const problem = flagValueProblem(
+        FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE],
+        req.value,
+      );
+      if (problem)
+        throw withCode(
+          APIError.invalidArgument(`flag "${req.key}": ${problem}`).withDetails({
+            fields: [{ field: "value", message: problem }],
+          }),
+          "config_flag_value_invalid",
+        );
       // DPIA condition 2: AI inference in any geography needs the assessment revised first.
       if (
         req.key === "ai.anthropic.inferenceGeo" &&
@@ -277,13 +301,18 @@ export interface ReleasePolicyRequest extends Idem {
   minimumVersion: string;
   forceUpdateBelow: string;
   updateUrl: string | null;
+  /** Why (10–500 characters): kept in `platform_change_history`. */
+  reason: string;
 }
 
 export const setReleasePolicy = api(
   { expose: false, auth: true, method: "POST", path: "/internal/config/release-policy" },
-  async (req: ReleasePolicyRequest): Promise<ReleasePolicy> =>
+  async (
+    req: ReleasePolicyRequest,
+  ): Promise<{ policy: ReleasePolicy; before: ReleasePolicy | null }> =>
     guard(async () => {
       const a = operator();
+      const reason = validOperatorReason(req.reason);
       if (!isPlatform(req.platform))
         throw coded.invalidArgument("config_unknown_platform", "unknown platform");
       if (!isVersion(req.minimumVersion) || !isVersion(req.forceUpdateBelow))
@@ -303,9 +332,15 @@ export const setReleasePolicy = api(
             forceUpdateBelow: req.forceUpdateBelow.trim(),
             updateUrl: req.updateUrl,
           };
-          await writeReleasePolicy({ ...policy, actorUuid: fromPublicId("user", a.userID) });
+          const { before } = await writeReleasePolicy({
+            ...policy,
+            actorUuid: fromPublicId("user", a.userID),
+            reason,
+            idempotencyKey: req.idempotencyKey,
+            historyId: uuidv7(),
+          });
           info("config: release policy changed", { ...policy, by: a.userID });
-          return policy;
+          return { policy, before };
         },
       );
     }),
@@ -315,13 +350,18 @@ export interface PlatformStatusRequest extends Idem {
   state: "operational" | "maintenance";
   message: string | null;
   until: string | null;
+  /** Why (10–500 characters): kept in `platform_change_history`. */
+  reason: string;
 }
 
 export const setPlatformStatus = api(
   { expose: false, auth: true, method: "POST", path: "/internal/config/status" },
-  async (req: PlatformStatusRequest): Promise<PlatformStatus> =>
+  async (
+    req: PlatformStatusRequest,
+  ): Promise<{ status: PlatformStatus; before: PlatformStatus | null }> =>
     guard(async () => {
       const a = operator();
+      const reason = validOperatorReason(req.reason);
       if (req.state !== "operational" && req.state !== "maintenance")
         throw coded.invalidArgument(
           "config_state_must_be_operational_or_maintenance",
@@ -338,9 +378,15 @@ export const setPlatformStatus = api(
             message: req.message?.trim() || null,
             until: req.until ? new Date(req.until).toISOString() : null,
           };
-          await writePlatformStatus({ ...status, actorUuid: fromPublicId("user", a.userID) });
+          const { before } = await writePlatformStatus({
+            ...status,
+            actorUuid: fromPublicId("user", a.userID),
+            reason,
+            idempotencyKey: req.idempotencyKey,
+            historyId: uuidv7(),
+          });
           info("config: platform status changed", { state: status.state, by: a.userID });
-          return status;
+          return { status, before };
         },
       );
     }),
@@ -505,5 +551,74 @@ export const opsConfigState = api(
       operator();
       const [status, releases] = await Promise.all([platformStatus(), releasePolicies()]);
       return { status, env: flagEnv(), releases };
+    }),
+);
+
+export interface ConfigHistoryRequest {
+  /** `flags` = every flag override change; `platform` = release policy and platform status. */
+  source: "flags" | "platform";
+  /** A key (`ai.engine`, `release.ios`, `platform.status`), or a prefix ending in `*`. */
+  key?: string;
+  /** `ten_…`: flag changes made for this academy. */
+  tenantId?: string;
+  /** `usr_…`: changes made by this operator. */
+  actorId?: string;
+  limit?: number;
+}
+
+export interface ConfigHistoryEntry {
+  id: string;
+  kind: "flag" | "release_policy" | "platform_status";
+  key: string;
+  layer: FlagLayer | null;
+  /** `ten_…` for an academy override, `usr_…` for a user override, else null. */
+  subject: string | null;
+  /** JSON text of the value before / after (null = none / removed). */
+  before: string | null;
+  after: string | null;
+  reason: string;
+  /** `usr_…` of the operator. */
+  actorId: string;
+  at: string;
+}
+
+/**
+ * The change history config keeps (append-only): every flag override change (`override_history`)
+ * and every release-policy / platform-status change (`platform_change_history`), newest first,
+ * filtered by key, academy and actor. Operators only; never served to an academy.
+ */
+export const configHistory = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/history" },
+  async (req: ConfigHistoryRequest): Promise<{ entries: ConfigHistoryEntry[] }> =>
+    guard(async () => {
+      operator();
+      if (req.source !== "flags" && req.source !== "platform")
+        throw coded.invalidArgument("config_unknown_history_source", "unknown history source");
+      const tenantUuid = req.tenantId ? tryFromPublicId("tenant", req.tenantId) : null;
+      const actorUuid = req.actorId ? tryFromPublicId("user", req.actorId) : null;
+      // A filter that is not an id matches nothing (never "no filter").
+      if ((req.tenantId && !tenantUuid) || (req.actorId && !actorUuid)) return { entries: [] };
+      const rows = await changeHistory({
+        source: req.source,
+        key: req.key ?? null,
+        tenantUuid,
+        actorUuid,
+        limit: Math.max(1, Math.min(500, Math.trunc(req.limit ?? 200))),
+      });
+      const text = (v: unknown) => (v === null || v === undefined ? null : JSON.stringify(v));
+      return {
+        entries: rows.map((r) => ({
+          id: r.id,
+          kind: r.kind as ConfigHistoryEntry["kind"],
+          key: r.key,
+          layer: (r.layer as FlagLayer | null) ?? null,
+          subject: r.subject ? toPublicId(r.layer === "user" ? "user" : "tenant", r.subject) : null,
+          before: text(r.before),
+          after: text(r.after),
+          reason: r.reason,
+          actorId: toPublicId("user", r.actor),
+          at: r.at,
+        })),
+      };
     }),
 );

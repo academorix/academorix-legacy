@@ -24,7 +24,7 @@ export type NavIcon =
   | "support"
   | "verification"
   | "operators"
-  | "trail"
+  | "history"
   | "ai";
 
 export interface NavItem {
@@ -81,6 +81,8 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     id: "platform",
     labelKey: "ops.section.platform",
     items: [
+      // Every operator reads the flags and the release policy; changing them needs
+      // `platform_config` / `releases` (the screens hide the controls, the server refuses).
       { id: "flags", to: "/flags", labelKey: "ops.nav.flags", icon: "flags" },
       { id: "releases", to: "/releases", labelKey: "ops.nav.releases", icon: "releases" },
       {
@@ -88,7 +90,12 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         to: "/announcements",
         labelKey: "ops.nav.announcements",
         icon: "announcements",
+        // The screen is the form that sets the platform status: `platform_config` only.
+        cap: "platform_config",
       },
+      // Change history: flags, platform settings, releases and status for every operator; its
+      // operator-trail source needs `roster` (the screen offers only what the server allows).
+      { id: "history", to: "/history", labelKey: "ops.nav.history", icon: "history" },
       { id: "health", to: "/health", labelKey: "ops.nav.health", icon: "health" },
       { id: "jobs", to: "/jobs", labelKey: "ops.nav.jobs", icon: "jobs" },
     ],
@@ -132,7 +139,6 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         icon: "operators",
         cap: "roster",
       },
-      { id: "trail", to: "/trail", labelKey: "ops.nav.trail", icon: "trail", cap: "roster" },
     ],
   },
 ];

@@ -6,6 +6,8 @@ import { identity } from "~encore/clients";
 import { caller, can } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { hasFreshSecondFactor } from "../../lib/step-up";
+import { operatorFactorPresent, operatorSessionBlock } from "../../lib/support-access";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -24,7 +26,6 @@ import {
   isAcademyOwner,
   isGrantHours,
   isSpecialRoute,
-  operatorFactorSatisfied,
   refuseInsideSession,
   rootPathOf,
   seesAcademyGrants,
@@ -330,6 +331,7 @@ export const supportSession = api(
           operatorFactor: false,
           capabilities: [],
           self: null,
+          operatorSession: null,
           actingFor: {
             operatorUserId: a.actingFor.operatorUserID,
             operatorName: a.actingFor.operatorName,
@@ -348,6 +350,7 @@ export const supportSession = api(
           capabilities: [],
           self: null,
           actingFor: null,
+          operatorSession: null,
         };
       const row = await withGlobal(await getOrm(), (em) =>
         em.findOne(OperatorRosterRow, { userId: a.userID as never }),
@@ -364,10 +367,23 @@ export const supportSession = api(
         operator: !!row,
         // Criterion 5.3: whether this sign-in completed a second factor; the console shows the
         // enrol / sign-in-again state when it did not (the operator endpoints refuse anyway).
-        operatorFactor: !!row && operatorFactorSatisfied(a),
+        // (`operatorFactorPresent`: the factor alone. Whether the session is idle-locked or past
+        // its maximum age is `operatorSession.state`, so the app can tell the three apart.)
+        operatorFactor: !!row && operatorFactorPresent(a),
         capabilities: row?.capabilities ?? [],
         self: row ? { name: row.name || a.displayName, email } : null,
         actingFor: null,
+        operatorSession: row
+          ? {
+              state: operatorSessionBlock(a) ?? "active",
+              // AuthData the authHandler built always carries the policy; the fallbacks only
+              // keep the shape for AuthData built by the server itself (tests).
+              expiresAt:
+                a.operatorSession?.expiresAt ?? new Date(Date.now() + 3_600_000).toISOString(),
+              idleMinutes: a.operatorSession?.idleMinutes ?? 30,
+              freshFactor: hasFreshSecondFactor(a),
+            }
+          : null,
       };
     }),
 );

@@ -9,6 +9,7 @@ import { opsWriteRefreshes, supportKeys } from "./support";
  */
 
 const trail = ["opsTrail"];
+const history = supportKeys.operatorChangeHistory;
 /** The trail list's key prefix, as the generated hooks build it (`invalidates: ["opsTrail"]`). */
 const trailWrite: EndpointSpec = {
   resource: "opsTrail",
@@ -30,6 +31,7 @@ describe("opsWriteRefreshes", () => {
       supportKeys.operatorSubscriptions,
       supportKeys.operatorLeads,
       trail,
+      history,
     ]);
   });
 
@@ -38,20 +40,24 @@ describe("opsWriteRefreshes", () => {
       supportKeys.operatorTenants,
       supportKeys.operatorTenant("ten_1"),
       trail,
+      history,
     ]);
   });
 
   it("a platform-wide flag or banner refreshes its screen, health and the trail", () => {
-    expect(opsWriteRefreshes("globalFlag")).toEqual([supportKeys.operatorFlags, trail]);
+    expect(opsWriteRefreshes("globalFlag")).toEqual([supportKeys.operatorFlags, trail, history]);
     expect(opsWriteRefreshes("announcement")).toEqual([
       supportKeys.operatorAnnouncement,
       supportKeys.operatorHealth,
       trail,
+      history,
     ]);
   });
 
-  it("every ops write refreshes the trail", () => {
-    for (const w of ["tenantAction", "suspend", "globalFlag", "announcement"] as const)
+  it("every ops write refreshes the trail and the change history", () => {
+    for (const w of ["tenantAction", "suspend", "globalFlag", "announcement"] as const) {
       expect(opsWriteRefreshes(w, "ten_1")).toContainEqual(trail);
+      expect(opsWriteRefreshes(w, "ten_1")).toContainEqual(history);
+    }
   });
 });

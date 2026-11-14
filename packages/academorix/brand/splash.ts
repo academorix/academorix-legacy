@@ -25,7 +25,14 @@ export const SPLASH_PERIOD_MS = 1200;
 export const SPLASH_BOOTSTRAP_KEY = "academorix.config.bootstrap";
 
 export const SPLASH_CSS = [
-  ".boot-splash{display:grid;min-height:100dvh;place-items:center;background:var(--background,#f9fbf5);color:var(--foreground,#090b08);font:600 14px/1.2 system-ui,sans-serif;--boot-mark:var(--brand-mark,#3a7411)}",
+  // Before the stylesheet arrives the document itself is already the theme surface and has no
+  // margin, so nothing lighter than the splash can show around it (`:where` keeps these at zero
+  // specificity: the app's own tokens and an academy theme win as soon as they load).
+  ":where(html){background:#f9fbf5;color-scheme:light}",
+  ":where(html.dark){background:#090b08;color-scheme:dark}",
+  ":where(body){margin:0}",
+  // The backdrop is fixed to the viewport and never moves or scales; only the track animates.
+  ".boot-splash{position:fixed;inset:0;display:grid;place-items:center;background:var(--background,#f9fbf5);color:var(--foreground,#090b08);font:600 14px/1.2 system-ui,sans-serif;--boot-mark:var(--brand-mark,#3a7411)}",
   "html.dark .boot-splash{background:var(--background,#090b08);color:var(--foreground,#f9fbf5);--boot-mark:var(--brand-mark,#b5ff56)}",
   ".boot-stack{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px}",
   ".boot-mark{display:block;width:44px;height:44px;fill:var(--boot-mark)}",

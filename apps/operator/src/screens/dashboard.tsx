@@ -787,7 +787,7 @@ function Activity() {
   return (
     <Section
       actions={
-        <Link className="text-sm text-link hover:underline" to="/trail">
+        <Link className="text-sm text-link hover:underline" to="/history?source=trail">
           {t("ops.dash.openTrail")}
         </Link>
       }

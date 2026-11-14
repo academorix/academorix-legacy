@@ -126,9 +126,38 @@ export const OPERATOR_FACTOR_REQUIRED = "the operator console needs a second fac
  * sign-in does not count. Fails closed: no Operator Flag, an Impersonation Session, or a missing
  * / unknown factor answers false.
  */
-export function operatorFactorSatisfied(
+export function operatorFactorPresent(
   a: Pick<AuthData, "operator" | "actingFor" | "secondFactor">,
 ): boolean {
   if (a.operator !== true || a.actingFor) return false;
   return typeof a.secondFactor === "string" && OPERATOR_FACTORS.includes(a.secondFactor);
+}
+
+/** Stable messages of the operator session policy's refusals (identity/operator-session.ts). */
+export const OPERATOR_SESSION_LOCKED = "the operator session is locked: confirm your second factor";
+export const OPERATOR_SESSION_EXPIRED = "the operator session has ended: sign in again";
+
+/**
+ * Why the operator session policy withholds operator authority from this request, or null: the
+ * session sat idle past the timeout (`idle`: a fresh second factor unlocks it) or outlived the
+ * operator maximum age (`expired`: sign in again). Set by the authHandler only.
+ */
+export function operatorSessionBlock(
+  a: Pick<AuthData, "operatorSession">,
+): "idle" | "expired" | null {
+  const s = a.operatorSession?.state;
+  if (!s || s === "active") return null;
+  // Any state this build doesn't know withholds authority too (fail closed).
+  return s === "idle" ? "idle" : "expired";
+}
+
+/**
+ * Whether the request may use operator authority: the factor rule above AND the operator session
+ * policy (not idle-locked, not past the operator maximum age). Every operator surface — support,
+ * settings, config, verification review, ai, system workflow runs — asks this one question.
+ */
+export function operatorFactorSatisfied(
+  a: Pick<AuthData, "operator" | "actingFor" | "secondFactor" | "operatorSession">,
+): boolean {
+  return operatorFactorPresent(a) && operatorSessionBlock(a) === null;
 }

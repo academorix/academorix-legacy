@@ -262610,7 +262610,7 @@
      "missingStaffIds"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1064"
+   "source": "services/platform/tenancy/staff-photos.ts:1075"
   },
   {
    "service": "tenancy",
@@ -262650,7 +262650,7 @@
      "reconciled"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1409"
+   "source": "services/platform/tenancy/staff-photos.ts:1443"
   },
   {
    "service": "tenancy",
@@ -277326,7 +277326,7 @@
     ],
     "name": "StaffPhotoRowWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:745"
+   "source": "services/platform/tenancy/staff-photos.ts:751"
   },
   {
    "service": "tenancy",
@@ -277390,7 +277390,7 @@
      "photoFileId"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:874"
+   "source": "services/platform/tenancy/staff-photos.ts:880"
   },
   {
    "service": "tenancy",
@@ -278059,7 +278059,7 @@
    "endpoint": "staffPhotoLinks",
    "kind": "typed",
    "methods": [
-    "POST"
+    "GET"
    ],
    "path": "/tenancy/staff/photos/links",
    "auth": true,
@@ -278072,7 +278072,7 @@
     {
      "name": "userIds",
      "wireName": "userIds",
-     "in": "body",
+     "in": "query",
      "required": true,
      "schema": {
       "type": "array",
@@ -278084,14 +278084,10 @@
     {
      "name": "size",
      "wireName": "size",
-     "in": "body",
+     "in": "query",
      "required": false,
      "schema": {
-      "type": "string",
-      "enum": [
-       "1024",
-       "256"
-      ]
+      "type": "string"
      }
     }
    ],
@@ -278130,7 +278126,7 @@
      "links"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1013"
+   "source": "services/platform/tenancy/staff-photos.ts:1024"
   },
   {
    "service": "tenancy",
@@ -278327,7 +278323,7 @@
     ],
     "name": "StaffPhotoQueueWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:716"
+   "source": "services/platform/tenancy/staff-photos.ts:722"
   },
   {
    "service": "tenancy",

@@ -17,6 +17,7 @@ import {
   OperatorRosterRow,
   SupportGrantRow,
 } from "./entities";
+import { closeEnrolment } from "./internal";
 import { auditTarget, endGrant, grantTarget } from "./lifecycle";
 import { notifyGrantor } from "./notify";
 import { getOrm } from "./orm";
@@ -356,6 +357,8 @@ export const supportSession = api(
         em.findOne(OperatorRosterRow, { userId: a.userID as never }),
       );
       if (!row) warn("support: operator flag without a roster row");
+      // First use of Ops with a second factor ends the "invited, not yet enrolled" state.
+      if (row?.enrolUntil && operatorFactorPresent(a)) await closeEnrolment(a.userID);
       // The operator's own name and address, for the console's header (I3). Never anyone else's.
       const email = row
         ? await identity

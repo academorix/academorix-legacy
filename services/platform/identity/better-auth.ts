@@ -37,6 +37,7 @@ import { markAppSession, noteSignIn, sessionClientOf } from "./sign-in-alert";
 import { signInLockoutPlugin } from "./sign-in-lockout";
 import { siteOriginGuardPlugin } from "./site-origin-guard";
 import { consoleHandoffPlugin } from "./console-handoff-redeem";
+import { operatorSignInPlugin } from "./operator-sign-in";
 import { refuseDeletedAccount } from "./account-deleted-check";
 
 /*
@@ -365,6 +366,13 @@ function create() {
       bearer(),
       // Row 4.39: the mobile app's one-time "Open in console" token → a console cookie session.
       consoleHandoffPlugin(),
+      // Passwordless Ops: email link + code, the enrolment guard and the enrolment upgrade.
+      operatorSignInPlugin({
+        opsOrigin,
+        counter: signupAttempts,
+        limits: !isLocal(),
+        clientIp: (headers) => headers?.get(CLIENT_IP_HEADER)?.trim() || "unknown",
+      }),
       jwt({
         jwt: {
           definePayload: ({ user, session }) => ({
@@ -384,7 +392,10 @@ function create() {
       }),
       // rpID is the console's registrable domain, not the API host (baseURL) — see envConfig.
       passkey({ rpName: "Academorix", rpID: envConfig().passkeyRpId }),
-      twoFactor({ issuer: "Academorix" }),
+      // allowPasswordless: an account with no password (an operator signs in to Ops with a
+      // passkey or an email link) can still turn two-step verification on; an account that has
+      // a password is still asked for it. For an operator, operator-sign-in.ts decides first.
+      twoFactor({ issuer: "Academorix", allowPasswordless: true }),
       magicLink({
         expiresIn: 15 * 60,
         sendMagicLink: async ({ email, url, token }) => {

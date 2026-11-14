@@ -31235,9 +31235,13 @@ export namespace identity {
     }
 
     export interface SignupOutboxResponse {
+        /**
+         * `code`: the Ops sign-in email's six-digit code (kind `operator_sign_in` only).
+         */
         entry: {
-            kind: "verify_email" | "magic_link"
+            kind: "verify_email" | "magic_link" | "operator_sign_in"
             url: string
+            code?: string
         } | null
     }
 
@@ -35167,6 +35171,11 @@ export namespace support {
          * The caller's own entry (they cannot take `roster` from themselves).
          */
         you: boolean
+
+        /**
+         * "Invited, not yet enrolled" until this time; null = established (or the invite lapsed).
+         */
+        invitedUntil: string | null
     }
 
     /**
@@ -35423,6 +35432,14 @@ export namespace support {
     }
 
     export interface RevokeGrantRequest {
+        idempotencyKey: string
+    }
+
+    export interface RosterInvite {
+        email: string
+        name: string
+        capabilities: string[]
+        reason: string
         idempotencyKey: string
     }
 
@@ -35708,6 +35725,7 @@ export namespace support {
             this.help = this.help.bind(this)
             this.holdDunning = this.holdDunning.bind(this)
             this.intercomIdentity = this.intercomIdentity.bind(this)
+            this.inviteOperator = this.inviteOperator.bind(this)
             this.issueAcademyInvite = this.issueAcademyInvite.bind(this)
             this.listGrants = this.listGrants.bind(this)
             this.listTickets = this.listTickets.bind(this)
@@ -36037,6 +36055,41 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/intercom/identity`, undefined, {query})
             return await resp.json() as IntercomIdentityWire
+        }
+
+        /**
+         * Invite an operator by email (passwordless Ops): the account is created if the address has none
+         * (no password; identity is idempotent on the address) and put on the roster "invited, not yet
+         * enrolled": for 7 days they can sign in to Ops with an email link and set up a passkey or
+         * two-step verification. Roster `roster`, a fresh second factor, a reason; one
+         * `operator_roster_changes` row. Nothing is mailed from here except identity's own
+         * address-confirmation mail for a new account; tell the person to open Ops.
+         */
+        public async inviteOperator(params: RosterInvite): Promise<{
+    userId: string
+    capabilities: string[]
+    enrolUntil: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                capabilities: params.capabilities,
+                email:        params.email,
+                name:         params.name,
+                reason:       params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/roster/invite`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    userId: string
+    capabilities: string[]
+    enrolUntil: string | null
+}
         }
 
         public async issueAcademyInvite(params: IssueInviteRequest): Promise<{

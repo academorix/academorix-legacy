@@ -449,6 +449,111 @@ describe("ops auth hardening (support)", () => {
     ]);
   });
 
+  // --- passwordless Ops: invite, reset, the invited state ------------------------------------
+
+  it("inviting an operator by email: roster only, step-up, a reason; the entry is invited for 7 days", async () => {
+    const email = `${testSlug("newop")}@example.test`;
+    const invite = (a: AuthData, key = idem(), reason = "New support operator for launch") =>
+      support.inviteOperator(
+        { email, name: "Nadia New", capabilities: ["support"], reason, idempotencyKey: key },
+        { authData: a },
+      );
+    expect(await outcome(invite(await operatorWithCapabilities(["support"])))).toBe(
+      "not_found/support_not_found",
+    );
+    const key = idem();
+    expect(await outcome(invite(stale, key))).toBe(STEP_UP);
+    expect(await outcome(invite(W.operator, idem(), "short"))).toMatch(/^invalid_argument\//);
+    expect(
+      await outcome(
+        support.inviteOperator(
+          {
+            email: "not-an-email",
+            name: "X",
+            capabilities: ["support"],
+            reason: REASON,
+            idempotencyKey: idem(),
+          },
+          { authData: W.operator },
+        ),
+      ),
+    ).toBe("invalid_argument/support_operator_invite_needs_email_and_name");
+    const r = await invite(W.operator, key);
+    expect(r.capabilities).toEqual(["support"]);
+    expect(Date.parse(r.enrolUntil!) - Date.now()).toBeGreaterThan(6.9 * 86_400_000);
+    expect(Date.parse(r.enrolUntil!) - Date.now()).toBeLessThanOrEqual(7 * 86_400_000);
+    const roster = await support.isOperator({ userId: r.userId });
+    expect(roster).toMatchObject({ operator: true, capabilities: ["support"] });
+    expect(roster.enrolUntil).toBe(r.enrolUntil);
+    const listed = (await support.operatorRoster({ authData: W.operator })).operators.find(
+      (o) => o.userId === r.userId,
+    );
+    expect(listed).toMatchObject({ name: "Nadia New", invitedUntil: r.enrolUntil });
+    // Inviting the same address again finds the same account (no second one).
+    expect((await invite(W.operator)).userId).toBe(r.userId);
+    const { entries } = await support.operatorChangeHistory(
+      { source: "trail", key: "roster" },
+      { authData: W.operator },
+    );
+    expect(entries.some((e) => e.action === "roster.added" && e.subjectUserId === r.userId)).toBe(
+      true,
+    );
+    // The world's own operator was put on the roster directly: established, not invited.
+    expect((await support.isOperator({ userId: W.operator.userID })).enrolUntil).toBeNull();
+  });
+
+  it("factor reset: roster only, step-up, a reason, a trail line, and the operator is invited again", async () => {
+    const target = await operatorWithCapabilities(["support"], { name: "Lina Lost" });
+    expect((await support.isOperator({ userId: target.userID })).enrolUntil).toBeNull();
+    const reset = (a: AuthData, key = idem(), reason = "Lost phone, verified on a video call") =>
+      support.resetOperatorFactor(
+        { userId: target.userID, idempotencyKey: key, reason },
+        { authData: a },
+      );
+    // Not the roster capability (even with every other one): not_found.
+    expect(
+      await outcome(
+        reset(
+          await operatorWithCapabilities(["support", "platform_config", "billing", "releases"]),
+        ),
+      ),
+    ).toBe("not_found/support_not_found");
+    // Never from the target's own account, and never by a member.
+    expect(await outcome(reset(target))).toBe("not_found/support_not_found");
+    expect(await outcome(reset(W.owner))).toBe("not_found/support_not_found");
+    // A roster holder without a fresh second factor is asked for one; nothing changed yet.
+    const key = idem();
+    expect(await outcome(reset(stale, key))).toBe(STEP_UP);
+    expect((await support.isOperator({ userId: target.userID })).enrolUntil).toBeNull();
+    expect(await outcome(reset(W.operator, idem(), "short"))).toMatch(/^invalid_argument\//);
+    // Never for oneself.
+    expect(
+      await outcome(
+        support.resetOperatorFactor(
+          { userId: W.operator.userID, idempotencyKey: idem(), reason: REASON },
+          { authData: W.operator },
+        ),
+      ),
+    ).toMatch(/^failed_precondition\//);
+    // Confirmed, and the same request goes through.
+    expect(await reset(W.operator, key)).toMatchObject({ totpRemoved: false, passkeysRemoved: 0 });
+    const after = await support.isOperator({ userId: target.userID });
+    expect(after.operator).toBe(true);
+    expect(Date.parse(after.enrolUntil!) - Date.now()).toBeGreaterThan(6.9 * 86_400_000);
+    const { entries } = await support.operatorChangeHistory(
+      { source: "trail", actorId: W.operator.userID },
+      { authData: W.operator },
+    );
+    const line = entries.find((e) => e.action === "operator.factor_reset")!;
+    expect(line).toMatchObject({ actorId: W.operator.userID, tenantId: null });
+    expect(line.reason).toContain("Lina Lost");
+    expect(line.reason).toContain("Lost phone, verified on a video call");
+    expect(line.reason).not.toContain("@");
+    // Using Ops with a factor again ends the invited state.
+    await support.supportSession({ authData: target });
+    expect((await support.isOperator({ userId: target.userID })).enrolUntil).toBeNull();
+  });
+
   // --- 5 / 6. history -----------------------------------------------------------------------
 
   it("release policy and platform status keep before, after, actor, reason and time", async () => {

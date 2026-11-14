@@ -42,13 +42,28 @@ import { logOperatorAction } from "./trail";
 
 export const isOperator = api(
   { expose: false, method: "POST", path: "/internal/support/is-operator" },
-  async (req: { userId: string }): Promise<{ operator: boolean; capabilities: string[] }> =>
+  async (req: {
+    userId: string;
+  }): Promise<{
+    operator: boolean;
+    capabilities: string[];
+    /**
+     * Set while the entry is "invited, not yet enrolled" (ISO time it lapses): identity lets an
+     * account with no second factor enrol one only inside it (operator-sign-in.ts).
+     */
+    enrolUntil: string | null;
+  }> =>
     guard(async () => {
-      if (!req.userId.startsWith("usr_")) return { operator: false, capabilities: [] };
+      if (!req.userId.startsWith("usr_"))
+        return { operator: false, capabilities: [], enrolUntil: null };
       const row = await withGlobal(await getOrm(), (em) =>
         em.findOne(OperatorRosterRow, { userId: req.userId as never }),
       );
-      return { operator: !!row, capabilities: row?.capabilities ?? [] };
+      return {
+        operator: !!row,
+        capabilities: row?.capabilities ?? [],
+        enrolUntil: row?.enrolUntil ? row.enrolUntil.toISOString() : null,
+      };
     }),
 );
 
@@ -266,6 +281,34 @@ export async function assertRosterAuthority(): Promise<string | null> {
   return a.userID;
 }
 
+/** How long an invited (or reset) operator may enrol a first second factor. */
+export const OPERATOR_ENROL_WINDOW_MS = 7 * 86_400_000;
+
+/**
+ * Put an operator back in "invited, not yet enrolled" (after a roster holder reset their
+ * factors): they may enrol a new factor for 7 days. False when they are not on the roster.
+ */
+export async function reopenEnrolment(userId: string, now = new Date()): Promise<boolean> {
+  return withGlobal(await getOrm(), async (em) => {
+    const row = await em.findOne(OperatorRosterRow, { userId: userId as never });
+    if (!row) return false;
+    row.enrolUntil = new Date(now.getTime() + OPERATOR_ENROL_WINDOW_MS);
+    await em.flush();
+    return true;
+  });
+}
+
+/** The operator used Ops with a second factor: enrolment is over (idempotent). */
+export async function closeEnrolment(userId: string): Promise<void> {
+  await withGlobal(await getOrm(), (em) =>
+    em.nativeUpdate(
+      OperatorRosterRow,
+      { userId: userId as never, enrolUntil: { $ne: null } },
+      { enrolUntil: null },
+    ),
+  );
+}
+
 function validCapabilities(caps: string[] | undefined): string[] {
   const list = [...new Set(caps ?? ["support"])];
   if (
@@ -305,6 +348,8 @@ export async function rosterAdd(
         capabilities,
         addedBy: by as never,
         addedAt: now,
+        // Invited, not yet enrolled: the new operator may set up a first factor for 7 days.
+        enrolUntil: new Date(now.getTime() + OPERATOR_ENROL_WINDOW_MS),
       });
     em.create(OperatorRosterChangeRow, {
       id: newPublicId("event") as never,
@@ -471,6 +516,8 @@ export const devAddOperator = api(
           capabilities,
           addedBy: null,
           addedAt: now,
+          // Local only: the dev operator may enrol a factor (or use POST /dev/sign-in's).
+          enrolUntil: new Date(now.getTime() + OPERATOR_ENROL_WINDOW_MS),
         });
         em.create(OperatorRosterChangeRow, {
           id: newPublicId("event") as never,

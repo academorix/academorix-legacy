@@ -139,6 +139,7 @@ export const ensurePreviewOperator = api(
           capabilities: PREVIEW_OPERATOR_CAPABILITIES,
           addedBy: null,
           addedAt: now,
+          enrolUntil: null,
         });
         em.create(OperatorRosterChangeRow, {
           id: newPublicId("event") as never,

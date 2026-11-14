@@ -518,6 +518,8 @@ export interface OperatorRosterEntryWire {
   addedAt: string;
   /** The caller's own entry (they cannot take `roster` from themselves). */
   you: boolean;
+  /** "Invited, not yet enrolled" until this time; null = established (or the invite lapsed). */
+  invitedUntil: string | null;
 }
 
 /** One operator-trail line: an operator action (academy or platform-wide) or a roster change. */

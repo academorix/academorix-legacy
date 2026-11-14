@@ -1,6 +1,6 @@
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { ageOn } from "@academorix/domain";
-import { api } from "encore.dev/api";
+import { api, APIError } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";

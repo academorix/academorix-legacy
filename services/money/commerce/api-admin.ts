@@ -29,7 +29,14 @@ import { decodeCursor, encodeCursor, fromPublicId, newPublicId, pageLimit } from
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
 import { guard, coded } from "../../lib/errors";
-import { applyPayment, applyTransition, invoiceWire, money, PAYABLE } from "./billing";
+import {
+  applyPayment,
+  applyTransition,
+  invoiceDueMinor,
+  invoiceWire,
+  money,
+  PAYABLE,
+} from "./billing";
 import {
   CaseRow,
   DiscountRow,
@@ -82,7 +89,7 @@ import {
 import { registryRows } from "./numbering";
 import { methodBlocker } from "./refund-cancel-rules";
 import { refundCancelPolicyAt, salesPolicyAt } from "./tax-policy";
-import { dropCachedSettings, loadSettings, nextNumber } from "./settings";
+import { dropCachedSettings, loadSettings, nextNumber, type Settings } from "./settings";
 import { moveTenantSettings } from "./settings-move";
 import {
   DISPUTE_FILE_MIMES,
@@ -129,6 +136,7 @@ import { checkRegionPrices, type RegionPriceJson } from "./region-price";
 import type {
   BulkResultWire,
   CaseOutcomeWire,
+  CommerceSettingsPatch,
   CommerceSettingsWire,
   DiscountWire,
   InvoiceWire,
@@ -626,7 +634,7 @@ export const recordDeskPayment = api(
               "commerce_this_invoice_is_not_payable",
               "This invoice is not payable",
             );
-          const due = (await invoiceWire(tx.em, inv)).amountDue.amountMinor;
+          const due = await invoiceDueMinor(tx.em, inv);
           const off = methodBlocker(
             await refundCancelPolicyAt(tx.actor, o.scopeId),
             req.method === "cash" ? "cash" : "terminal",
@@ -1928,7 +1936,7 @@ export const createPaymentPlan = api(
               "commerce_this_invoice_already_has_active_plan",
               "This invoice already has an active plan",
             );
-          const owed = (await invoiceWire(tx.em, inv)).amountDue;
+          const owed = money(await invoiceDueMinor(tx.em, inv), inv.currency);
           const promo = req.promoCode?.trim()
             ? await registrationPromo(tx.em, {
                 code: req.promoCode,
@@ -2189,9 +2197,7 @@ export const commerceSettings = api(
 /** `PATCH /commerce/admin/settings` — tax.manage. */
 export const updateCommerceSettings = api(
   { expose: true, auth: true, method: "PATCH", path: "/commerce/admin/settings" },
-  async (
-    req: Idem & { patch: Partial<Omit<CommerceSettingsWire, "can">> },
-  ): Promise<CommerceSettingsWire> =>
+  async (req: Idem & { patch: CommerceSettingsPatch }): Promise<CommerceSettingsWire> =>
     guard(async () => {
       const a = me();
       staff(a, "tax.manage");
@@ -2203,7 +2209,27 @@ export const updateCommerceSettings = api(
         { op: "updateCommerceSettings", key: req.idempotencyKey, request: req },
         async (tx) => {
           const before = await loadSettings(tx.em);
-          const next = { ...before, ...req.patch };
+          // Review M4: the suspension day is `graceDays`; a `suspendAfterDays` an older client
+          // still sends in the policy is dropped, never stored.
+          const patch: CommerceSettingsPatch = { ...req.patch };
+          if (patch.dunning) {
+            const { suspendAfterDays: _drop, ...policy } = patch.dunning as typeof patch.dunning & {
+              suspendAfterDays?: unknown;
+            };
+            patch.dunning = policy;
+          }
+          const graceDays = patch.graceDays ?? before.graceDays;
+          if (!Number.isInteger(graceDays) || graceDays < 0 || graceDays > 60)
+            throw coded.invalidArgument(
+              "commerce_grace_days_0_60",
+              "Renewal grace: 0–60 whole days after the due date",
+            );
+          const next: Settings = {
+            ...before,
+            ...patch,
+            graceDays,
+            dunning: { ...before.dunning, ...patch.dunning, suspendAfterDays: graceDays },
+          };
           if (
             !Number.isSafeInteger(next.refundApprovalThreshold.amountMinor) ||
             next.refundApprovalThreshold.amountMinor < 0
@@ -2238,14 +2264,14 @@ export const updateCommerceSettings = api(
           // Every field lives in the Settings Service (spec 049 task 9): written there as the
           // member, after this form's own permission check and validation (the Registry checks
           // each value again against its definition).
-          const rows = registryRows(a.tenantID, req.patch);
+          const rows = registryRows(a.tenantID, patch);
           if (rows.length) await settings.importLegacyOverrides({ rows, actor: a.userID });
           dropCachedSettings(a.tenantID);
           await tx.audit({
             action: "settings.updated",
             scopePath: await tenantRoot(tx),
             target: { type: "settings", id: "commerce", label: "Invoicing & payments" },
-            changes: Object.keys(req.patch).map((k) => ({
+            changes: Object.keys(patch).map((k) => ({
               field: k,
               before: (before as unknown as Record<string, unknown>)[k],
               after: (next as unknown as Record<string, unknown>)[k],

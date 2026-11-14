@@ -8,7 +8,7 @@ import { tenancy } from "~encore/clients";
 
 import { envConfig } from "../../lib/env-config";
 import { guard, coded } from "../../lib/errors";
-import { invoiceWire, PAYABLE } from "./billing";
+import { invoiceDueMinor, invoiceWire, PAYABLE } from "./billing";
 import { methodBlocker } from "./refund-cancel-rules";
 import { refundCancelPolicyAt } from "./tax-policy";
 import { InvoiceRow, OrderRow, PaymentIntentRow, type Invoice } from "./entities";
@@ -287,7 +287,7 @@ export const createMyInvoicePayLink = api(
                 "This invoice is not payable",
               );
           }
-          if ((await invoiceWire(tx.em, inv)).amountDue.amountMinor <= 0)
+          if ((await invoiceDueMinor(tx.em, inv)) <= 0)
             throw coded.failedPrecondition(
               "commerce_this_invoice_is_not_payable",
               "This invoice is not payable",
@@ -378,7 +378,7 @@ export const reminderPayLink = api(
       return withTenant(await getOrm(), a, async (em) => {
         const inv = await payableLinkInvoice(em, req.invoiceId).catch(() => null);
         if (!inv || inv.payerUserId !== req.payerUserId) return none;
-        if ((await invoiceWire(em, inv)).amountDue.amountMinor <= 0) return none;
+        if ((await invoiceDueMinor(em, inv)) <= 0) return none;
         // shortcut: no audit row per reminder link (the dunning step is already recorded); add
         // one if staff need system-minted links in the invoice's history.
         const { token, expiresAt } = await insertPayLink(em, a.tenantID, inv.id, null, new Date());
@@ -471,7 +471,7 @@ export const payLinkIntent = api(
         > => {
           const { em } = tx;
           const inv = await payableLinkInvoice(em, link.invoiceId);
-          const due = (await invoiceWire(em, inv)).amountDue.amountMinor;
+          const due = await invoiceDueMinor(em, inv);
           if (due <= 0) throw gone();
           const off = methodBlocker(await refundCancelPolicyAt(tx.actor, inv.scopeId), "payLink");
           if (off) throw coded.failedPrecondition("commerce_pay_links_not_allowed_now", off);

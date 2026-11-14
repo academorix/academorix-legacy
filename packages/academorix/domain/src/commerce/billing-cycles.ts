@@ -86,31 +86,58 @@ export interface WeekShare {
 /** 0 = Sunday … 6 = Saturday, the way plan terms spell `allowedDays`. */
 const weekday = (d: IsoDate) => new Date(`${d}T00:00:00Z`).getUTCDay();
 
-/** Weekly-frequency units for the cycle `[start, end]` (inclusive), week by week. */
+/**
+ * Weekly-frequency units for the cycle `[start, end]` (inclusive), week by week (weeks run Monday
+ * to Sunday). Review M3 (owner decision): a week cut by a cycle boundary belongs to the cycle that
+ * holds its Monday, so two neighbouring cycles add up to the weekly number — never more.
+ *
+ *   whole week inside the cycle             the weekly number
+ *   cut at the end (its Monday is inside)   the weekly number; with allowed days, the allowed days
+ *                                           inside this cycle, at most the weekly number
+ *   cut at the start (Monday in the cycle   nothing; with allowed days, the allowed days inside this
+ *   before)                                 cycle, at most what the cycle before left of the week
+ *   cut at the start of the OPENING cycle   no cycle before holds the Monday: the days inside, as a
+ *   (`opening`: the membership starts here) share of the week rounded up; with allowed days, the
+ *                                           allowed days inside, at most the weekly number
+ */
 export function weeklyAllowanceUnits(input: {
   perWeek: number;
   start: IsoDate;
   end: IsoDate;
   allowedDays?: readonly number[];
+  /** The membership's first cycle (it starts on `start`): no earlier cycle holds a cut week. */
+  opening?: boolean;
 }): { units: number; weeks: WeekShare[] } {
   const { perWeek, start, end } = input;
   const allowed = input.allowedDays ?? [];
   const weeks: WeekShare[] = [];
   if (perWeek <= 0 || end < start) return { units: 0, weeks };
+  const allowedIn = (from: IsoDate, to: IsoDate) => {
+    let n = 0;
+    for (let d = from; d <= to; d = addDaysIso(d, 1)) if (allowed.includes(weekday(d))) n++;
+    return n;
+  };
   let from = start;
   while (from <= end) {
-    // The week's Sunday (weeks run Monday to Sunday), cut at the cycle's end.
-    const toSunday = (7 - weekday(from)) % 7;
-    const sunday = addDaysIso(from, toSunday);
+    const monday = addDaysIso(from, -((weekday(from) + 6) % 7));
+    const sunday = addDaysIso(monday, 6);
     const to = sunday < end ? sunday : end;
-    const days = daysFrom(from, to) + 1;
     let units: number;
-    if (days === 7) units = perWeek;
-    else if (allowed.length) {
-      let n = 0;
-      for (let d = from; d <= to; d = addDaysIso(d, 1)) if (allowed.includes(weekday(d))) n++;
-      units = Math.min(perWeek, n);
-    } else units = Math.ceil((perWeek * days) / 7);
+    if (monday < start) {
+      // Cut at the start: the Monday belongs to the cycle before (or to nobody when opening).
+      const days = daysFrom(from, to) + 1;
+      if (input.opening)
+        units = allowed.length
+          ? Math.min(perWeek, allowedIn(from, to))
+          : Math.ceil((perWeek * days) / 7);
+      else if (allowed.length) {
+        const before = Math.min(perWeek, allowedIn(monday, addDaysIso(start, -1)));
+        units = Math.min(perWeek - before, allowedIn(from, to));
+      } else units = 0;
+    } else if (to < sunday) {
+      // Cut at the end: the Monday is ours.
+      units = allowed.length ? Math.min(perWeek, allowedIn(from, to)) : perWeek;
+    } else units = perWeek;
     weeks.push({ from, to, units });
     from = addDaysIso(to, 1);
   }

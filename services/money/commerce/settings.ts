@@ -26,9 +26,10 @@ export const DEFAULT_SETTINGS: Settings = {
   dunning: {
     reminderDays: [...DEFAULT_DUNNING_POLICY.reminderDays],
     retryDays: [...DEFAULT_DUNNING_POLICY.retryDays],
-    suspendAfterDays: DEFAULT_DUNNING_POLICY.suspendAfterDays,
+    suspendAfterDays: DEFAULT_GRACE_DAYS,
     autopayNoticeDays: 3,
   },
+  graceDays: DEFAULT_GRACE_DAYS,
   prorateFirstPeriod: true,
   maxInstalments: 6,
   makeUpCreditExpiryDays: 90,
@@ -53,6 +54,8 @@ export function settingsFromValues(values: ReadonlyMap<string, unknown>): Settin
   const currency = get(SETTING_KEYS.currency, str, d.currency);
   const makeUp = get(SETTING_KEYS.makeUp, int, 90);
   const reporting = get(SETTING_KEYS.reporting, str, "");
+  // Billing day 1 (item 10, review M4): the ONE grace setting gives the suspension day and "Pay by".
+  const graceDays = get(SETTING_KEYS.graceDays, int, DEFAULT_GRACE_DAYS);
   return {
     currency,
     refundApprovalThreshold: {
@@ -64,9 +67,9 @@ export function settingsFromValues(values: ReadonlyMap<string, unknown>): Settin
     dunning: {
       ...d.dunning,
       ...get(SETTING_KEYS.dunning, obj<Settings["dunning"]>, d.dunning),
-      // Billing day 1 (item 10): the ONE grace setting gives the suspension day (and "Pay by").
-      suspendAfterDays: get(SETTING_KEYS.graceDays, int, DEFAULT_GRACE_DAYS),
+      suspendAfterDays: graceDays,
     },
+    graceDays,
     prorateFirstPeriod: get(SETTING_KEYS.prorate, bool, d.prorateFirstPeriod),
     maxInstalments: get(SETTING_KEYS.instalments, int, d.maxInstalments),
     makeUpCreditExpiryDays: makeUp === 0 ? null : makeUp,

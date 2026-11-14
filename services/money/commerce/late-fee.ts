@@ -3,7 +3,7 @@ import { APIError, ErrCode } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
 import { authAs } from "../../lib/synthetic-auth";
-import { invoiceWire, issueInvoice } from "./billing";
+import { invoiceDueMinor, issueInvoice } from "./billing";
 import { InvoiceRow } from "./entities";
 import { resolveIssuer } from "./issuer";
 import { lateFeeMinor, policyFrom, type LateFeePolicy } from "./late-fee-rules";
@@ -65,7 +65,7 @@ export async function runLateFeesFor(tenantId: string, day: string): Promise<num
         let policy = policies.get(inv.scopeId);
         if (!policy) policies.set(inv.scopeId, (policy = await policyAt(actor, inv.scopeId)));
         if (policy.mode === "off") continue;
-        const due = (await invoiceWire(em, inv)).amountDue.amountMinor;
+        const due = await invoiceDueMinor(em, inv);
         const fee = lateFeeMinor(policy, inv.dueOn, due, day);
         if (fee === 0) continue;
         const taken = await em.execute<{ n: number }[]>(

@@ -19,7 +19,15 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { coded, guard } from "../../lib/errors";
-import { applyPayment, invoiceWire, money, PAYABLE, syncInvoiceUnderLock } from "./billing";
+import {
+  applyPayment,
+  invoiceDueMinor,
+  invoiceWire,
+  money,
+  PAYABLE,
+  syncInvoiceUnderLock,
+  vatIncludedSetting,
+} from "./billing";
 import { chargeIntent, createIntentRow, type ChargeParams } from "./intents";
 import { attachNoteFiles, noteFiles } from "./case-files";
 import { methodBlocker } from "./refund-cancel-rules";
@@ -348,6 +356,8 @@ export const myInvoices = api(
   async (): Promise<{ invoices: InvoiceWire[] }> =>
     guard(async () => {
       const a = me();
+      // Review L2: the VAT-included setting once, before the read.
+      const vat = await vatIncludedSetting(a.tenantID);
       return read(a, async (em) => {
         const rows = await em.find(
           InvoiceRow,
@@ -355,7 +365,7 @@ export const myInvoices = api(
           // Same-day invoices tie on issuedOn: newest created first, so a new one is never cut off.
           { orderBy: { issuedOn: "desc", createdAt: "desc" }, limit: 100 },
         );
-        return { invoices: await Promise.all(rows.map((i) => invoiceWire(em, i))) };
+        return { invoices: await Promise.all(rows.map((i) => invoiceWire(em, i, vat))) };
       });
     }),
 );
@@ -506,7 +516,7 @@ export const payWithSplit = api(
               "commerce_this_invoice_is_not_payable",
               "This invoice is not payable",
             );
-          const due = (await invoiceWire(em, inv)).amountDue.amountMinor;
+          const due = await invoiceDueMinor(em, inv);
           if (req.walletMinor > due)
             throw coded.invalidArgument(
               "commerce_that_s_more_credit_than_amount",

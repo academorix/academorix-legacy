@@ -25,7 +25,7 @@ import { withoutDemoTenants } from "../../lib/demo-tenants";
 import { guard, coded } from "../../lib/errors";
 import {
   invoiceEvent,
-  invoiceWire,
+  invoiceDueMinor,
   issueInvoice,
   linkFamilyInvoice,
   membershipsOfInvoice,
@@ -280,14 +280,17 @@ export async function startMembershipCore(
             periodStart,
             periodEnd,
             partial && { days: partial.days, ofDays: partial.ofDays },
+            true,
           )
         : null;
+      // Review M3: the opening cycle — a week cut at its start is counted (no cycle before).
       await grantAllowanceForCycle(
         tx,
         m,
         periodStart,
         periodEnd,
         partial && { days: partial.days, ofDays: partial.ofDays },
+        true,
       );
       const working = partial
         ? firstCycleWorking({
@@ -740,7 +743,7 @@ async function dunningInvoiceStep(
   const s = await loadSettings(em);
   let n = 0;
   let charge: ChargeParams | null = null;
-  const due = (await invoiceWire(em, inv)).amountDue.amountMinor;
+  const due = await invoiceDueMinor(em, inv);
   if (due === 0) return { steps: 0, charge: null };
   if (inv.dueOn < day && inv.status !== "overdue") {
     inv.status = "overdue";
@@ -793,7 +796,7 @@ async function dunningInvoiceStep(
             ? addDaysIso(inv.dueOn, firstCharge)
             : undefined,
           // Item 10: "Pay by" = due date + the renewal grace (the suspension day).
-          payByDate(inv.dueOn, s.dunning.suspendAfterDays),
+          payByDate(inv.dueOn, s.graceDays),
         ),
       });
     else if (step.action === "retry" && card) {

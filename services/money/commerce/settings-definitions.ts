@@ -102,11 +102,14 @@ export const freezePolicyError = (v: unknown): string | null => {
   return v.minDays > v.maxDays ? "The shortest freeze cannot be longer than the longest" : null;
 };
 
-/** `payments.dunning.policy`: reminder and retry offsets, the suspension day, the autopay heads-up. */
+/**
+ * `payments.dunning.policy`: reminder and retry offsets and the autopay heads-up. The suspension
+ * day is `commerce.dunning.graceDays` (review M4); a `suspendAfterDays` left in an older value is
+ * ignored (it was copied into the grace setting once, `settings-move.ts`).
+ */
 export const dunningPolicyError = (v: unknown): string | null => {
   if (!isObject(v) || !dayList(v.reminderDays) || !dayList(v.retryDays))
     return "Give reminder and retry days as whole-day lists";
-  if (!isInt(v.suspendAfterDays, 0, 365)) return "Suspend after 0–365 days";
   if (v.autopayNoticeDays !== undefined && !isInt(v.autopayNoticeDays, 1, 14))
     return "Autopay heads-up: 1–14 days before the charge";
   return null;
@@ -683,12 +686,11 @@ export default defineSettings("commerce", {
     default: {
       reminderDays: [...DEFAULT_DUNNING_POLICY.reminderDays],
       retryDays: [...DEFAULT_DUNNING_POLICY.retryDays],
-      suspendAfterDays: DEFAULT_DUNNING_POLICY.suspendAfterDays,
       autopayNoticeDays: 3,
     },
     validate: dunningPolicyError,
     i18n: label("payments.dunning.policy"),
-    keywords: ["dunning", "reminder", "retry", "overdue", "suspend"],
+    keywords: ["dunning", "reminder", "retry", "overdue"],
   },
   "billing.prorateFirstPeriod": {
     ...former(5, "billing"),

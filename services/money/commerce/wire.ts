@@ -529,10 +529,19 @@ export interface CommerceSettingsWire {
   dunning: {
     reminderDays: number[];
     retryDays: number[];
+    /**
+     * Read-only (review M4): the suspension day is `graceDays`, the one renewal grace setting.
+     * Shown here for the dunning schedule; a patch never writes it.
+     */
     suspendAfterDays: number;
     /** Spec 057 V.25: autopay heads-up this many days before the first card charge (1–14). */
     autopayNoticeDays?: number;
   };
+  /**
+   * Billing day 1 (item 10, review M4): `commerce.dunning.graceDays` — days after the due date
+   * that reminders give as "Pay by" and on which an unpaid membership is suspended (0–60).
+   */
+  graceDays: number;
   prorateFirstPeriod: boolean;
   maxInstalments: number;
   makeUpCreditExpiryDays: number | null;
@@ -549,6 +558,14 @@ export interface CommerceSettingsWire {
   /** `instalments: false` — instalment plans are not available yet: hide the option (money audit J-L4). */
   can: { edit: boolean; instalments?: boolean };
 }
+
+/**
+ * `PATCH /commerce/admin/settings` (review M4): every field but `can`; the dunning policy without
+ * `suspendAfterDays` — the suspension day is `graceDays`.
+ */
+export type CommerceSettingsPatch = Partial<Omit<CommerceSettingsWire, "can" | "dunning">> & {
+  dunning?: Omit<CommerceSettingsWire["dunning"], "suspendAfterDays">;
+};
 
 // --- pilot billing (api-billing.ts) ---------------------------------------------------------------
 

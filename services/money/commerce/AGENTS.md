@@ -27,7 +27,15 @@
   `voidExternalOrder` never cancels an order with a payment on it; a part-paid PAYG release refunds
   what was paid to the wallet, credits the unpaid rest (`creditInvoiceBalance`) and cancels the
   order (`payg.ts`; a ZATCA invoice's balance stays open and raises the finance alert
-  `payg_balance_open` for staff to credit with a refund).
+  `payg_balance_open` for staff to credit with a refund). The academy's walk-in payer is never
+  credited to its shared wallet: a walk-in visitor's cancel raises held staff refunds the way they
+  paid (cash, card, transfer, terminal) and the alert `walk_in_refund_due` (review M2).
+- The payer of a booking (review H1, `checkPayer`): the caller themself (a family), or — only with
+  desk pay as you go (`paygCollect`) — a guardian whose link is active or pending, never suspended
+  (`guardians.ts` `isPayingGuardian`). Staff naming any other payer is `permission_denied`.
+- An online PAYG hold that ends while the register shows the child present or late keeps the seat
+  and the invoice; only `payment_pending` is raised and the sweeper leaves it until the payment or
+  a corrected mark (review M5).
 - Lock order for a PAYG charge (review B1): the invoice lock (`lockPaygInvoice` / `lockInvoice`),
   then the athlete's unit lock, then the funding row — the order a payment takes them in
   (`applyPayment` → `settleDependents` → `confirmPaidPaygBooking`). `voidExternalOrder` re-reads
@@ -78,8 +86,14 @@
   Saudi include VAT unless set); quotes (`familyPrice`), offers and invoices (`pricesVatIncluded`,
   each line's `tax`) show it. Display only: invoice maths and ZATCA documents are unchanged.
 - Renewal grace: ONE setting `commerce.dunning.graceDays` (default 7) is the suspension day
-  (replaces `payments.dunning.policy` `suspendAfterDays`) and the reminders' "Pay by"
-  (`invoice-changed` `payBy`). The child attends during it (D2); registers are never blocked.
+  and the reminders' "Pay by" (`invoice-changed` `payBy`). The child attends during it (D2);
+  registers are never blocked. `payments.dunning.policy` no longer carries `suspendAfterDays`
+  (review M4): an academy's old value is copied into the grace once (`moveSuspendAfterDays`, run
+  with the settings move); the settings patch drops it; the wire's `dunning.suspendAfterDays` is
+  read-only and equals `graceDays`.
+- Weekly-frequency allowances: a week cut by a renewal belongs to the cycle holding its Monday;
+  with allowed days the two cycles split it by the allowed days in each, adding up to at most the
+  weekly number; only the opening cycle counts a week cut at its start (review M3).
 - Academorix Pay is DIRECT charges (ADR 0006): every Stripe object of a family payment is created
   ON the academy's connected account (`Stripe-Account`), taken from its `connect_accounts` row —
   never from request input. A Connect event (`event.account`) only touches the academy owning that

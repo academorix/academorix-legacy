@@ -5,6 +5,7 @@ import { settings } from "~encore/clients";
 import { authAs } from "../../lib/synthetic-auth";
 import type { Actor } from "./op";
 import { nextNumber, settingsRows, type Settings } from "./settings";
+import type { SettingsInput } from "./settings-keys";
 
 /*
  * Document numbering and due days from the Settings Registry (settings audit 2026-10-18, slice 2).
@@ -162,7 +163,7 @@ export async function withRegistryNumbering<S extends Settings>(actor: Actor, s:
  */
 export function registryRows(
   tenantId: string,
-  patch: Partial<Settings>,
+  patch: SettingsInput,
 ): { layer: "tenant"; tenantId: string; key: string; value: unknown }[] {
   return settingsRows(tenantId, patch);
 }

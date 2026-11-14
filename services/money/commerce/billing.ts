@@ -264,10 +264,33 @@ export async function invoiceEventReporting(
   };
 }
 
-export async function invoiceWire(em: EntityManager, inv: Invoice): Promise<InvoiceWire> {
+/**
+ * Review L2: the academy's `commerce.prices.vatIncluded` value, read ONCE per request and outside
+ * any transaction (a settings read is a service call), then handed to every `invoiceWire`.
+ */
+export interface VatIncludedSetting {
+  value: unknown;
+}
+
+export async function vatIncludedSetting(tenantId: string): Promise<VatIncludedSetting> {
+  const values = await tenantValues(tenantId).catch(() => null);
+  return { value: values?.get(VAT_INCLUDED_KEY) };
+}
+
+/** What is still owed on an invoice (minor units, ≥ 0) — no settings read. */
+export async function invoiceDueMinor(em: EntityManager, inv: Invoice): Promise<number> {
+  return Math.max(0, inv.totalMinor - (await invoicePayments(em, inv.id)).settled);
+}
+
+export async function invoiceWire(
+  em: EntityManager,
+  inv: Invoice,
+  /** Review L2: pass the request's pre-read value; without it the value is read here. */
+  vat?: VatIncludedSetting,
+): Promise<InvoiceWire> {
   const paid = await invoicePayments(em, inv.id);
   const c = inv.currency;
-  const pricesVatIncluded = await invoiceShowsVatIncluded(em, inv);
+  const pricesVatIncluded = await invoiceShowsVatIncluded(em, inv, vat);
   return {
     id: inv.id,
     number: inv.number,
@@ -299,13 +322,20 @@ export async function invoiceWire(em: EntityManager, inv: Invoice): Promise<Invo
 }
 
 /** Item 9: whether the invoice's entity shows family prices with VAT included. */
-async function invoiceShowsVatIncluded(em: EntityManager, inv: Invoice): Promise<boolean> {
-  const [row] = await em.execute<{ t: string | null }[]>(
-    `SELECT NULLIF(current_setting('app.tenant_id', true), '') AS t`,
-  );
-  const values = row?.t ? await tenantValues(toPublicId("tenant", row.t)).catch(() => null) : null;
+async function invoiceShowsVatIncluded(
+  em: EntityManager,
+  inv: Invoice,
+  vat?: VatIncludedSetting,
+): Promise<boolean> {
+  let setting = vat;
+  if (!setting) {
+    const [row] = await em.execute<{ t: string | null }[]>(
+      `SELECT NULLIF(current_setting('app.tenant_id', true), '') AS t`,
+    );
+    setting = row?.t ? await vatIncludedSetting(toPublicId("tenant", row.t)) : { value: undefined };
+  }
   return vatIncludedFor(
-    values?.get(VAT_INCLUDED_KEY),
+    setting.value,
     inv.entityId ?? null,
     invoiceCountry(inv.snapshot?.supplier?.country, inv.currency),
   );

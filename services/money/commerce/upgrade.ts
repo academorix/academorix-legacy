@@ -1,4 +1,4 @@
-import { planChangeTiming, prorate, upgradeAllowanceUnits } from "@academorix/domain";
+import { addMonthsIso, planChangeTiming, prorate, upgradeAllowanceUnits } from "@academorix/domain";
 import { fromPublicId } from "@academorix/db";
 
 import { issueInvoice } from "./billing";
@@ -14,6 +14,8 @@ import { grantUnits, priceInEffect } from "./entitlements/units";
  * extra sessions for the days left are granted as an allowance lot ending with the cycle.
  * Downgrades and cadence changes stay "from the next period" (the scheduled plan change).
  */
+
+const CADENCE_MONTHS = { monthly: 1, termly: 4, annual: 12 } as const;
 
 /** Sessions per cycle of a plan's version in effect on `on` (0 = no fixed allowance). */
 async function cycleUnits(tx: Tx, planId: string | null | undefined, on: string) {
@@ -48,7 +50,12 @@ export async function upgradeNow(
   if (timing !== "now") return null;
   const start = m.currentPeriodStart;
   const end = m.currentPeriodEnd;
-  const chargedMinor = prorate(Math.max(0, newPriceMinor - m.priceMinor), start, end, tx.today);
+  // Review L1: the prices are per FULL cycle. In a prorated first cycle (a calendar-month plan
+  // started on the 13th) the days left are a share of the whole cycle (1st → end), not of the
+  // shorter first period — else the upgrade charged the full difference for half a month.
+  const months = CADENCE_MONTHS[m.cadence as keyof typeof CADENCE_MONTHS] ?? 1;
+  const fullStart = m.nextBillOn ? [addMonthsIso(m.nextBillOn, -months), start].sort()[0]! : start;
+  const chargedMinor = prorate(Math.max(0, newPriceMinor - m.priceMinor), fullStart, end, tx.today);
   if (chargedMinor > 0)
     await issueInvoice(tx, {
       issuer,
@@ -70,7 +77,7 @@ export async function upgradeNow(
   const extraUnits = upgradeAllowanceUnits({
     fromUnits: from.units,
     toUnits: to.units,
-    periodStart: start,
+    periodStart: fullStart,
     periodEnd: end,
     today: tx.today,
   });

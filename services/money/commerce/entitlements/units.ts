@@ -376,14 +376,17 @@ export async function grantAllowanceForCycle(
   end: string,
   /** D1: a first, partial cycle — fixed-cycle sessions prorated by days, rounded up. */
   firstCycle?: { days: number; ofDays: number } | null,
+  /** Review M3: the membership's first cycle (a week cut at its start is still counted). */
+  opening = false,
 ): Promise<boolean> {
-  return (await allowanceForCycle(tx, m, start, end, firstCycle)).granted;
+  return (await allowanceForCycle(tx, m, start, end, firstCycle, opening)).granted;
 }
 
 /**
  * The units a plan's cycle `[start, end]` grants: fixed cycle → `sessionsPerCycle` (a first partial
- * cycle prorated, rounded up); weekly frequency → the weeks it touches (`weeklyAllowanceUnits`,
- * partial weeks at the edges). With the full cycle's number, for showing the working.
+ * cycle prorated, rounded up); weekly frequency → the weeks whose Monday it holds
+ * (`weeklyAllowanceUnits`, review M3; the opening cycle also counts a week cut at its start). With
+ * the full cycle's number, for showing the working.
  */
 export async function allowanceUnitsFor(
   em: EntityManager,
@@ -391,6 +394,7 @@ export async function allowanceUnitsFor(
   start: string,
   end: string,
   firstCycle?: { days: number; ofDays: number } | null,
+  opening = false,
 ): Promise<{ units: number; ofUnits: number; version: PriceVersionRow } | null> {
   const version = await priceInEffect(em, "plan", planUuid, start);
   if (!version) return null;
@@ -399,7 +403,7 @@ export async function allowanceUnitsFor(
     const perWeek = int(t.sessionsPerWeek, 1);
     if (!perWeek) return null;
     const allowedDays = Array.isArray(t.allowedDays) ? (t.allowedDays as number[]) : [];
-    const units = weeklyAllowanceUnits({ perWeek, start, end, allowedDays }).units;
+    const units = weeklyAllowanceUnits({ perWeek, start, end, allowedDays, opening }).units;
     // A full cycle for comparison: the same length from the cycle start of a whole month.
     const ofUnits = firstCycle
       ? weeklyAllowanceUnits({
@@ -431,9 +435,17 @@ async function allowanceForCycle(
   start: string,
   end: string,
   firstCycle?: { days: number; ofDays: number } | null,
+  opening = false,
 ): Promise<{ granted: boolean; units: number }> {
   if (!m.planId) return { granted: false, units: 0 };
-  const a = await allowanceUnitsFor(tx.em, fromPublicId("plan", m.planId), start, end, firstCycle);
+  const a = await allowanceUnitsFor(
+    tx.em,
+    fromPublicId("plan", m.planId),
+    start,
+    end,
+    firstCycle,
+    opening,
+  );
   if (!a || a.units <= 0) return { granted: false, units: 0 };
   const { units, version } = a;
   const membershipUuid = fromPublicId("membership", m.id);

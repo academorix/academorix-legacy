@@ -155,6 +155,7 @@ export const childOffers = api(
             day,
             first.periodEnd,
             prorated ? { days: first.days, ofDays: first.ofDays } : null,
+            true,
           );
           planRows.push({ p, t, anchor, first, prorated, units });
         }
@@ -184,6 +185,20 @@ export const childOffers = api(
         }
         return { policy, planRows, packRows };
       });
+      // Review L5: a pack is priced in its own currency (its price version's, else the product's),
+      // through that currency's issuer — never the academy currency's VAT and symbol on another
+      // currency's amount. A currency no business entity issues in is not offered.
+      const pricers = new Map<string, typeof pricer | null>([[pricer.currency, pricer]]);
+      for (const { p, v } of rows.packRows) {
+        const cur = v?.currency ?? p.currency;
+        if (!pricers.has(cur))
+          pricers.set(
+            cur,
+            await familyPricerAt(userActor(a), athlete.scopeId, cur)
+              .then((x) => (x.currency === cur ? x : null))
+              .catch(() => null),
+          );
+      }
 
       return {
         athleteId: req.athleteId,
@@ -230,14 +245,20 @@ export const childOffers = api(
             },
           };
         }),
-        packs: rows.packRows.map(({ p, v, credits }) => ({
-          id: toPublicId("product", p.id),
-          name: p.name,
-          description: p.description,
-          price: pricer.price(v ? v.priceMinor : Number(p.price_minor)),
-          credits,
-          validityDays: posInt(v?.terms.validityDays) ?? rows.policy.creditExpiryDays,
-        })),
+        packs: rows.packRows.flatMap(({ p, v, credits }) => {
+          const packPricer = pricers.get(v?.currency ?? p.currency);
+          if (!packPricer) return [];
+          return [
+            {
+              id: toPublicId("product", p.id),
+              name: p.name,
+              description: p.description,
+              price: packPricer.price(v ? v.priceMinor : Number(p.price_minor)),
+              credits,
+              validityDays: posInt(v?.terms.validityDays) ?? rows.policy.creditExpiryDays,
+            },
+          ];
+        }),
         policy: {
           cancelWindowHours: rows.policy.cancelWindowHours,
           lateCancel: rows.policy.lateCancel,

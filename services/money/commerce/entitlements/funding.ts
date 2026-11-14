@@ -24,6 +24,8 @@ import {
   type Promotion,
   type RateSelector,
   type SessionFacts,
+  fundingInvoiceMoment,
+  type PaygCollect,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -35,6 +37,10 @@ import { people } from "~encore/clients";
 import { tenantCaller } from "../../../lib/authz";
 import { guard, coded } from "../../../lib/errors";
 import { mayIssueNewInvoices } from "../billing-pause";
+import { familyPriceAt } from "../family-price";
+import type { FamilyPriceWire } from "../wire";
+import { holds } from "../shared";
+import { ensureWalkInPayer } from "../walk-in";
 import { systemActor, tenantRoot, userActor, writeOp, type Tx } from "../op";
 import { getOrm } from "../orm";
 import { DiscountRow } from "../entities";
@@ -127,6 +133,13 @@ export interface FundingQuoteRequest {
    * app"), never held and silently released.
    */
   clientCaps?: string[] | null;
+  /**
+   * Billing day 1 (item 7): the desk books pay as you go FOR a family — collected at the desk now
+   * (`desk`: invoiced with the booking) or when the child arrives (`arrival`). Staff only; the
+   * payer is the named guardian of the athlete (`payerUserId`), or the walk-in payer when a visitor
+   * pays on the spot (`desk`, no payer named).
+   */
+  paygCollect?: PaygCollect | null;
 }
 
 export interface FundingDrawWire {
@@ -177,6 +190,11 @@ export interface FundingQuote {
   paygAvailable: boolean;
   /** When pay as you go is paid (the policy in effect). */
   paygMode: "online" | "on_arrival" | "invoice_after";
+  /**
+   * Item 9: a pay-as-you-go price as the family sees it — VAT included (and the VAT part) when the
+   * session's business entity shows prices that way. Null when the source isn't pay as you go.
+   */
+  familyPrice: FamilyPriceWire | null;
 }
 
 /** D4: what an online pay-as-you-go booking waits for before it is confirmed. */
@@ -204,6 +222,11 @@ export interface FundingWire {
   override: boolean;
   /** D4: the funding is held until this invoice is paid; null when nothing waits for payment. */
   paymentDue: FundingPaymentDueWire | null;
+  /**
+   * Item 7: a desk pay-as-you-go booking collected at the desk — the invoice to take now (cash,
+   * card terminal or a card link). The booking is confirmed; null otherwise.
+   */
+  invoiceToCollect: { invoiceId: string; amountMinor: number; currency: string } | null;
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -433,6 +456,12 @@ function paygGate(
   billing: boolean,
   offer: boolean,
 ): "open" | "closed" | PaygBlock {
+  // Item 7: the desk collects it itself (no payment sheet, no payment window). A desk invoice now
+  // is a new charge (refused while billing is paused); on arrival it is billed by the register.
+  if (req.paygCollect)
+    return paygBookingAllowed(policy) && (billing || req.paygCollect === "arrival")
+      ? "open"
+      : "closed";
   if (!paygBookingAllowed(policy) || req.payerUserId == null) return "closed";
   if (policy.paygMode !== "online") return "open";
   if (!billing) return "closed";
@@ -564,6 +593,7 @@ function quoteWire(q: Quoted, startsAt: string, policy: BookingPolicy): FundingQ
     })),
     paygAvailable: q.paygOpen,
     paygMode: policy.paygMode,
+    familyPrice: null,
   };
 }
 
@@ -617,6 +647,7 @@ interface FundingRow {
   session_scope_path: string | null;
   session_starts_at: string | Date | null;
   pending_mark: string | null;
+  payg_collect: PaygCollect | null;
   policy_terms: Record<string, unknown>;
 }
 
@@ -624,7 +655,7 @@ const FUNDING_SELECT = `SELECT f.id::text AS id, f.booking_id::text AS booking_i
        f.athlete_id::text AS athlete_id, f.status, f.source, f.draws, f.units, f.amount_minor,
        f.currency, f.cancel_deadline, f.hold_expires_at, f.parent_override,
        f.payer_user_id::text AS payer_user_id, f.session_scope_path::text AS session_scope_path,
-       f.session_starts_at, f.pending_mark, p.terms AS policy_terms
+       f.session_starts_at, f.pending_mark, f.payg_collect, p.terms AS policy_terms
   FROM booking_fundings f
   JOIN policy_versions p ON p.tenant_id = f.tenant_id AND p.id = f.policy_version_id
  WHERE f.tenant_id = ${T}`;
@@ -642,6 +673,7 @@ const iso = (v: string | Date | null) => (v === null ? null : new Date(v).toISOS
 const fundingWire = (
   r: FundingRow,
   paymentDue: FundingPaymentDueWire | null = null,
+  invoiceToCollect: FundingWire["invoiceToCollect"] = null,
 ): FundingWire => ({
   id: toPublicId("bookingFunding", r.id),
   bookingId: toPublicId("sessionBooking", r.booking_id),
@@ -658,16 +690,29 @@ const fundingWire = (
   holdExpiresAt: iso(r.hold_expires_at),
   override: r.parent_override,
   paymentDue,
+  invoiceToCollect,
 });
 
 /**
  * D4: an online pay-as-you-go funding confirms only once its invoice is paid — when there IS
  * something to pay (B3: a fully discounted session, amount 0, confirms at once).
  */
-const waitsForPayment = (r: Pick<FundingRow, "source" | "policy_terms" | "amount_minor">) =>
+const waitsForPayment = (
+  r: Pick<FundingRow, "source" | "policy_terms" | "amount_minor" | "payg_collect">,
+) =>
   r.source === "payg" &&
+  r.payg_collect === null &&
   Number(r.amount_minor ?? 0) > 0 &&
   paygInvoiceMoment(bookingPolicy(r.policy_terms)) === "booking";
+
+/** Item 7: the invoice a desk booking collected at the desk is to be paid with (null otherwise). */
+async function toCollectOf(
+  tx: Pick<Tx, "em">,
+  r: FundingRow,
+): Promise<FundingWire["invoiceToCollect"]> {
+  if (r.source !== "payg" || r.payg_collect !== "desk") return null;
+  return paygInvoiceDue(tx, r.booking_id);
+}
 
 /** The invoice a held online-PAYG funding waits for, as the booking sheet shows it. */
 async function paymentDueOf(
@@ -778,7 +823,7 @@ export const quoteFunding = api(
     guard(async () => {
       const a = tenantCaller();
       const billing = await mayIssueNewInvoices(a.tenantID);
-      return withTenant(await getOrm(), a, async (em) => {
+      const quote = await withTenant(await getOrm(), a, async (em) => {
         const policy = await currentPolicy(em, a.tenantID);
         return quoteWire(
           await quoteWith(em, a.tenantID, req, policy, false, billing),
@@ -786,6 +831,15 @@ export const quoteFunding = api(
           policy,
         );
       });
+      // Item 9: the price as the family sees it (outside the read: it asks tenancy).
+      if (quote.source === "payg" && quote.amountMinor !== null && quote.currency)
+        quote.familyPrice = await familyPriceAt(
+          userActor(a),
+          { path: req.session.scopePath },
+          quote.amountMinor,
+          quote.currency,
+        ).catch(() => null);
+      return quote;
     }),
 );
 
@@ -832,6 +886,8 @@ export const reserveFunding = api(
       // Read before the transaction (no service call while a connection is held): may a NEW
       // charge be raised now (waitlist gate, item 6; D6)?
       const billing = await mayIssueNewInvoices(a.tenantID);
+      // Item 7: only staff book pay as you go for a family, and only for the athlete's own guardian.
+      if (req.paygCollect) await checkDeskPayg(a, req);
       return writeOp(
         userActor(a),
         {
@@ -936,17 +992,24 @@ export const reserveFunding = api(
                 ? "allowance"
                 : (q.grants.find((g) => g.id === draws[0]!.grantId)?.source ?? "pack");
           // A desk booking names no payer: the lot's payer owns it; PAYG needs a named payer.
+          // Item 7: a visitor paying on the spot at the desk, with no guardian named: the walk-in payer.
+          const walkIn =
+            c.source === "payg" && req.paygCollect === "desk" && !req.payerUserId
+              ? await ensureWalkInPayer(tx.em)
+              : null;
           const payerUuid = req.payerUserId
             ? fromPublicId("user", req.payerUserId)
-            : draws.length
-              ? (
-                  await tx.em.execute<{ p: string }[]>(
-                    `SELECT payer_user_id::text AS p FROM entitlement_grants
+            : walkIn
+              ? fromPublicId("user", walkIn)
+              : draws.length
+                ? (
+                    await tx.em.execute<{ p: string }[]>(
+                      `SELECT payer_user_id::text AS p FROM entitlement_grants
                       WHERE tenant_id = ${T} AND id = ?`,
-                    [draws[0]!.grantId],
-                  )
-                )[0]?.p
-              : undefined;
+                      [draws[0]!.grantId],
+                    )
+                  )[0]?.p
+                : undefined;
           if (!payerUuid)
             throw coded.failedPrecondition(
               "commerce_pay_as_you_go_needs_family",
@@ -960,9 +1023,9 @@ export const reserveFunding = api(
                policy_version_id, cancel_deadline, hold_expires_at, parent_override, created_at,
                updated_at, list_minor, sibling_minor, promotion_id, promotion_minor, session_kind,
                session_scope_path, session_coach_ids, session_resource_ids, session_starts_at,
-               session_ends_at)
+               session_ends_at, payg_collect)
              VALUES (?, ${T}, ?, ?, ?, ?, 'held', ?, ?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-               ?, ?, ?, ?, ?, ?::ltree, ?::text[], ?::text[], ?, ?)`,
+               ?, ?, ?, ?, ?, ?::ltree, ?::text[], ?::text[], ?, ?, ?)`,
             [
               id,
               bookingUuid,
@@ -979,7 +1042,7 @@ export const reserveFunding = api(
               cancellationDeadline(new Date(req.session.startsAt).toISOString(), policy),
               holdUntil !== null
                 ? new Date(holdUntil).toISOString()
-                : c.source === "payg" && paygInvoiceMoment(policy) === "booking"
+                : c.source === "payg" && !req.paygCollect && paygInvoiceMoment(policy) === "booking"
                   ? paymentHoldEnd(now, req.session.startsAt, policy)
                   : holdExpiresAt(now, policy),
               c.override,
@@ -998,6 +1061,7 @@ export const reserveFunding = api(
               req.session.endsAt && !Number.isNaN(Date.parse(req.session.endsAt))
                 ? new Date(req.session.endsAt).toISOString()
                 : null,
+              c.source === "payg" ? (req.paygCollect ?? null) : null,
             ],
           );
           // The code is spent on this booking (one redemption per booking, whatever the retries).
@@ -1021,7 +1085,8 @@ export const reserveFunding = api(
           // E.22 online: the invoice exists with the funding, for the family to pay before the
           // booking is confirmed (D4). A waitlist offer's hold raises none: the offer is not a
           // booking yet (and no charge is raised by a job while the academy is paused, item 6).
-          if (c.source === "payg" && paygInvoiceMoment(policy) === "booking" && holdUntil === null)
+          const moment = fundingInvoiceMoment(policy, c.source === "payg" ? req.paygCollect : null);
+          if (c.source === "payg" && moment === "booking" && holdUntil === null)
             await raisePaygInvoice(tx, {
               bookingId: bookingUuid,
               athleteId: athleteUuid,
@@ -1031,7 +1096,7 @@ export const reserveFunding = api(
               sessionScopePath: q.facts.scopePath,
             });
           const row = (await fundingOf(tx.em, bookingUuid))!;
-          return fundingWire(row, await paymentDueOf(tx, row));
+          return fundingWire(row, await paymentDueOf(tx, row), await toCollectOf(tx, row));
         },
       );
     }),
@@ -1139,7 +1204,7 @@ export const releaseFunding = api(
           // A forfeit uses the session up: its pack revenue is earned, its PAYG money is kept.
           if (r.draws.length) await recogniseDraws(tx, r.draws, `recognise:forfeit:${bookingUuid}`);
           if (r.source === "payg") {
-            if (paygInvoiceMoment(policy) === "attendance")
+            if (fundingInvoiceMoment(policy, r.payg_collect) === "attendance")
               await ensurePaygCharge(
                 tx,
                 {
@@ -1258,6 +1323,42 @@ export async function expireHold(
 }
 
 /**
+ * Item 12: which of these bookings (sbk_…) are waiting for their payment (online pay as you go,
+ * still held) and what they wait for — the "waiting for payment" state of booking lists.
+ */
+export const bookingsAwaitingPayment = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/commerce/funding/awaiting-payment",
+  },
+  async (req: {
+    bookingIds: string[];
+  }): Promise<{ waiting: (FundingPaymentDueWire & { bookingId: string })[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.bookingIds)].slice(0, 500).flatMap((b) => {
+        const u = tryFromPublicId("sessionBooking", b);
+        return u ? [u] : [];
+      });
+      if (!ids.length) return { waiting: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const rows = await em.execute<FundingRow[]>(
+          `${FUNDING_SELECT} AND f.status = 'held' AND f.source = 'payg' AND f.booking_id = ANY(?::uuid[])`,
+          [`{${ids.join(",")}}`],
+        );
+        const out: (FundingPaymentDueWire & { bookingId: string })[] = [];
+        for (const r of rows) {
+          const due = await paymentDueOf({ em }, r);
+          if (due) out.push({ ...due, bookingId: toPublicId("sessionBooking", r.booking_id) });
+        }
+        return { waiting: out };
+      });
+    }),
+);
+
+/**
  * S9: the payment a booking waits for (D4), read-only — what `bookSession` answers again when a
  * retried request finds its booking already made (the `confirm:<booking>` result may be older).
  */
@@ -1305,3 +1406,45 @@ export const _fundingHolds = new CronJob("commerce-funding-holds", {
   every: "1m",
   endpoint: sweepFundingHolds,
 });
+
+/**
+ * Item 7: a desk pay-as-you-go booking — staff only (`orders.manage`), and the named payer must be a
+ * guardian of the athlete (people's links, active or still pending). `arrival` always needs a named
+ * payer (the invoice follows the register); `desk` without one is a visitor paying on the spot.
+ */
+async function checkDeskPayg(
+  a: ReturnType<typeof tenantCaller>,
+  req: FundingQuoteRequest,
+): Promise<void> {
+  if (req.paygCollect !== "desk" && req.paygCollect !== "arrival")
+    throw coded.invalidArgument(
+      "commerce_payg_collect_desk_or_arrival",
+      "paygCollect is desk or arrival",
+    );
+  if (!holds(a, "orders.manage"))
+    throw coded.permissionDenied(
+      "commerce_missing_permission_orders_manage",
+      "missing permission orders.manage",
+    );
+  if (!req.payerUserId) {
+    if (req.paygCollect === "arrival")
+      throw coded.failedPrecondition(
+        "commerce_desk_payg_needs_payer",
+        "Name the paying guardian to collect when the child arrives",
+      );
+    return;
+  }
+  const [active, inactive] = await Promise.all(
+    [false, true].map((x) =>
+      people
+        .guardianChildrenInternal({ tenantId: a.tenantID, userId: req.payerUserId!, inactive: x })
+        .catch(() => ({ links: [] as { athleteId: string }[] })),
+    ),
+  );
+  const linked = [...active!.links, ...inactive!.links].some((l) => l.athleteId === req.athleteId);
+  if (!linked)
+    throw coded.failedPrecondition(
+      "commerce_desk_payg_payer_not_guardian",
+      "The payer must be a guardian of this child: find the guardian, or take payment on the spot",
+    );
+}

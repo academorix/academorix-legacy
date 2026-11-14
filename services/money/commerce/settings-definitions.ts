@@ -2,6 +2,7 @@ import {
   BOOKING_POLICY_LIMITS as LIMITS,
   DEFAULT_BOOKING_POLICY as POLICY,
   DEFAULT_DUNNING_POLICY,
+  DEFAULT_GRACE_DAYS,
   DEFAULT_FREEZE_POLICY,
   DEFAULT_LOW_UNITS_AT,
   DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR,
@@ -108,6 +109,25 @@ export const dunningPolicyError = (v: unknown): string | null => {
   if (!isInt(v.suspendAfterDays, 0, 365)) return "Suspend after 0–365 days";
   if (v.autopayNoticeDays !== undefined && !isInt(v.autopayNoticeDays, 1, 14))
     return "Autopay heads-up: 1–14 days before the charge";
+  return null;
+};
+
+/** `commerce.prices.vatIncluded`: business entity id (ent_…) → whether families see VAT-included prices. */
+export const vatIncludedError = (v: unknown): string | null => {
+  if (!isObject(v)) return "Give a map of business entity to true / false";
+  for (const [k, x] of Object.entries(v))
+    if (!/^ent_[A-Za-z0-9]{6,40}$/.test(k) || typeof x !== "boolean")
+      return "Each entry is a business entity id (ent_…) and true or false";
+  return null;
+};
+
+/** `trial.sessions`: the free trial sessions per programme (scope path), and the academy default. */
+export const trialSessionsError = (v: unknown): string | null => {
+  if (!isObject(v) || !isInt(v.default, 0, 10) || !isObject(v.programmes))
+    return "Give the default number of trial sessions (0–10) and a programme map";
+  for (const [k, n] of Object.entries(v.programmes))
+    if (!/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/.test(k) || !isInt(n, 0, 10))
+      return "Each programme is a scope path with 0–10 trial sessions";
   return null;
 };
 
@@ -709,5 +729,37 @@ export default defineSettings("commerce", {
     validate: reportingCurrencyError,
     i18n: label("reporting.currency"),
     keywords: ["reporting", "currency", "convert", "FX"],
+  },
+  // Billing day 1 (item 10, owner decision D2): ONE renewal grace — the "Pay by" date in reminders
+  // is the due date plus these days, and an unpaid membership is suspended on that day (it replaces
+  // `payments.dunning.policy`'s suspendAfterDays). The child may attend meanwhile.
+  "commerce.dunning.graceDays": {
+    ...former(10, "dunning"),
+    type: "integer",
+    default: DEFAULT_GRACE_DAYS,
+    i18n: label("commerce.dunning.graceDays"),
+    keywords: ["grace", "renewal", "pay by", "suspend", "dunning", "overdue"],
+    ui: { customPage: "commerce-settings", min: 0, max: 60, unit: "setting.unit.days" },
+  },
+  // Billing day 1 (item 9): per business entity, whether families see prices with VAT included
+  // (and the VAT part shown). An entity not listed follows its country: UAE and Saudi entities
+  // include VAT (a ZATCA issuer's documents keep their own rules), others don't.
+  "commerce.prices.vatIncluded": {
+    ...former(11, "tax"),
+    type: "json",
+    default: {},
+    validate: vatIncludedError,
+    i18n: label("commerce.prices.vatIncluded"),
+    keywords: ["VAT", "tax", "inclusive", "price", "entity", "family"],
+  },
+  // Billing day 1 (item 6): free trial sessions a child may have, once, per programme (the most
+  // specific programme path wins, else the default; 0 = no trial).
+  "trial.sessions": {
+    ...former(12, "billing"),
+    type: "json",
+    default: { default: 0, programmes: {} },
+    validate: trialSessionsError,
+    i18n: label("trial.sessions"),
+    keywords: ["trial", "free", "taster", "first session"],
   },
 });

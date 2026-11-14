@@ -53,6 +53,11 @@ export interface InvoiceChangedV1 {
   dayOffset: number;
   /** A reminder before the first autopay charge: the day the saved card is charged (spec 057 G8). */
   autopayOn?: string;
+  /**
+   * Additive (billing day 1, item 10): a reminder's "Pay by" date — the due date plus the academy's
+   * renewal grace (`commerce.dunning.graceDays`), the day an unpaid membership is suspended.
+   */
+  payBy?: string;
   /** `total` and `amountDue` in the reporting currency at the rates frozen per movement. */
   reporting?: (ReportingFxV1 & { totalMinor: number; amountDueMinor: number }) | null;
   occurredAt: string;

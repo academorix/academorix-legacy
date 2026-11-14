@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "19lkzfc";
+export const SETTINGS_REGISTRY_FINGERPRINT = "17eqwyb";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -70,6 +70,8 @@ export type SettingKey =
   | "coach.rsvpSummary.at"
   | "coach.session.defaultMinutes"
   | "coach.session.reminderMinutes"
+  | "commerce.dunning.graceDays"
+  | "commerce.prices.vatIncluded"
   | "community.blockedWords"
   | "community.externalPublishing"
   | "community.externalPublishing.buffer.token"
@@ -307,6 +309,7 @@ export type SettingKey =
   | "tax.vat.period"
   | "tours.autoplay"
   | "tours.seen"
+  | "trial.sessions"
   | "ui.dismissals"
   | "ui.onboardingChecklist.dismissed"
   | "ui.supportNotice.dismissed"
@@ -374,6 +377,8 @@ export interface SettingValues {
   "coach.rsvpSummary.at": "60" | "120" | "240" | "1440";
   "coach.session.defaultMinutes": number;
   "coach.session.reminderMinutes": "0" | "15" | "30" | "60" | "120";
+  "commerce.dunning.graceDays": number;
+  "commerce.prices.vatIncluded": unknown;
   "community.blockedWords": string;
   "community.externalPublishing": boolean;
   "community.externalPublishing.buffer.token": string | null;
@@ -611,6 +616,7 @@ export interface SettingValues {
   "tax.vat.period": "quarterly" | "monthly";
   "tours.autoplay": boolean;
   "tours.seen": unknown;
+  "trial.sessions": unknown;
   "ui.dismissals": unknown;
   "ui.onboardingChecklist.dismissed": boolean;
   "ui.supportNotice.dismissed": string[];
@@ -3042,6 +3048,80 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "lockable": false,
     "stricterOnly": null,
     "perTenantUser": true,
+    "operatorOnly": false
+  },
+  "commerce.dunning.graceDays": {
+    "key": "commerce.dunning.graceDays",
+    "module": "commerce",
+    "type": "integer",
+    "default": 7,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.commerce.dunning.graceDays",
+    "description": "setting.commerce.dunning.graceDays.description",
+    "keywords": [
+      "grace",
+      "renewal",
+      "pay by",
+      "suspend",
+      "dunning",
+      "overdue"
+    ],
+    "page": "payments",
+    "group": "dunning",
+    "order": 10,
+    "control": "custom",
+    "customPage": "commerce-settings",
+    "options": [],
+    "min": 0,
+    "max": 60,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "commerce.prices.vatIncluded": {
+    "key": "commerce.prices.vatIncluded",
+    "module": "commerce",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.commerce.prices.vatIncluded",
+    "description": "setting.commerce.prices.vatIncluded.description",
+    "keywords": [
+      "VAT",
+      "tax",
+      "inclusive",
+      "price",
+      "entity",
+      "family"
+    ],
+    "page": "payments",
+    "group": "tax",
+    "order": 11,
+    "control": "custom",
+    "customPage": "commerce-settings",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
     "operatorOnly": false
   },
   "community.blockedWords": {
@@ -9412,7 +9492,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         3,
         7
       ],
-      "suspendAfterDays": 14,
+      "suspendAfterDays": 7,
       "autopayNoticeDays": 3
     },
     "scopes": [
@@ -11995,6 +12075,44 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "trial.sessions": {
+    "key": "trial.sessions",
+    "module": "commerce",
+    "type": "json",
+    "default": {
+      "default": 0,
+      "programmes": {}
+    },
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.trial.sessions",
+    "description": "setting.trial.sessions.description",
+    "keywords": [
+      "trial",
+      "free",
+      "taster",
+      "first session"
+    ],
+    "page": "payments",
+    "group": "billing",
+    "order": 12,
+    "control": "custom",
+    "customPage": "commerce-settings",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "ui.dismissals": {
     "key": "ui.dismissals",
     "module": "identity",
@@ -12718,7 +12836,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "billing.prorateFirstPeriod",
           "payments.instalments.max",
           "credits.makeUp.expiryDays",
-          "recommendations.plans.enabled"
+          "recommendations.plans.enabled",
+          "trial.sessions"
         ]
       },
       {
@@ -12752,7 +12871,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "dunning",
         "keys": [
-          "payments.dunning.policy"
+          "payments.dunning.policy",
+          "commerce.dunning.graceDays"
         ]
       },
       {
@@ -12797,6 +12917,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "sibling",
         "keys": [
           "pricing.sibling.rule"
+        ]
+      },
+      {
+        "id": "tax",
+        "keys": [
+          "commerce.prices.vatIncluded"
         ]
       }
     ]
@@ -13201,6 +13327,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.coach.session.defaultMinutes.description",
   "setting.coach.session.reminderMinutes",
   "setting.coach.session.reminderMinutes.description",
+  "setting.commerce.dunning.graceDays",
+  "setting.commerce.dunning.graceDays.description",
+  "setting.commerce.prices.vatIncluded",
+  "setting.commerce.prices.vatIncluded.description",
   "setting.community.blockedWords",
   "setting.community.blockedWords.description",
   "setting.community.externalPublishing",
@@ -13715,6 +13845,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.tours.autoplay",
   "setting.tours.autoplay.description",
   "setting.tours.seen",
+  "setting.trial.sessions",
+  "setting.trial.sessions.description",
   "setting.ui.dismissals",
   "setting.ui.onboardingChecklist.dismissed",
   "setting.ui.supportNotice.dismissed",

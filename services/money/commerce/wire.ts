@@ -9,11 +9,26 @@ export interface Money {
   currency: string;
 }
 
+/** Billing day 1 (item 9): a price as the family sees it — VAT included or not, and the VAT part. */
+export interface FamilyPriceWire {
+  vatIncluded: boolean;
+  rateBps: number;
+  /** The headline: VAT included when `vatIncluded`, else before VAT. */
+  amountMinor: number;
+  netMinor: number;
+  vatMinor: number;
+  /** What the family pays. */
+  totalMinor: number;
+  currency: string;
+}
+
 export interface InvoiceLineWire {
   description: string;
   quantity: number;
   unit: Money;
   total: Money;
+  /** Item 9: the VAT part of the line's total. */
+  tax: Money;
 }
 
 export interface InvoiceWire {
@@ -37,6 +52,11 @@ export interface InvoiceWire {
   orderId: string | null;
   issuerEntityId: string | null;
   rateBps: number;
+  /**
+   * Item 9: this invoice's entity shows family prices with VAT included (`commerce.prices
+   * .vatIncluded`): show each line's total with "incl. VAT" and its `tax`; else net plus VAT.
+   */
+  pricesVatIncluded: boolean;
 }
 
 export interface OrderLineWire {
@@ -400,6 +420,29 @@ export interface MembershipWire {
   currentPeriodEnd: string;
   nextBillOn: string | null;
   siblingDiscountBps: number;
+  /**
+   * Billing day 1 (D1): on the answer that starts a membership, how its first cycle was worked out
+   * (calendar-month plans starting after the 1st pay the rest of the month). Absent elsewhere.
+   */
+  firstCycle?: FirstCycleWire;
+}
+
+/** D1: a first, partial cycle — days paid of the cycle, price and sessions, and the working. */
+export interface FirstCycleWire {
+  periodStart: string;
+  periodEnd: string;
+  nextBillOn: string;
+  days: number;
+  ofDays: number;
+  prorated: boolean;
+  /** The plan's price for the period (before discounts), and the full cycle's. */
+  priceMinor: number;
+  ofPriceMinor: number;
+  /** Fixed-cycle or weekly-frequency sessions granted for the period, and a full cycle's (null = none). */
+  sessions: number | null;
+  ofSessions: number | null;
+  /** "18 of 30 days: 5 of 8 sessions". */
+  working: string;
 }
 
 export interface BulkResultWire {

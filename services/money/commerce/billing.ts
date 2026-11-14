@@ -19,6 +19,7 @@ import {
   type Order as DomainOrder,
   type ZatcaAddress,
   type ZatcaParty,
+  vatIncludedFor,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -42,6 +43,8 @@ import { salesPolicyAt } from "./tax-policy";
 import { loadSettings, type Settings } from "./settings";
 import { stamp } from "./zatca/einvoice";
 import { confirmPaidPaygBooking } from "./entitlements/payg-confirm";
+import { invoiceCountry, VAT_INCLUDED_KEY } from "./family-price";
+import { tenantValues } from "./settings-read";
 import { grantPacksForInvoice } from "./entitlements/units";
 import type { InvoiceChangedV1, ReportingFxV1 } from "./events";
 import type { InvoiceWire, Money } from "./wire";
@@ -210,6 +213,7 @@ export async function invoiceEvent(
   dayOffset = 0,
   dedupe?: string,
   autopayOn?: string,
+  payBy?: string,
 ) {
   return {
     version: 1 as const,
@@ -226,6 +230,7 @@ export async function invoiceEvent(
     dueOn: inv.dueOn,
     dayOffset,
     ...(autopayOn ? { autopayOn } : {}),
+    ...(payBy ? { payBy } : {}),
     reporting: await invoiceEventReporting(tx.em, inv),
     occurredAt: tx.now.toISOString(),
   };
@@ -262,6 +267,7 @@ export async function invoiceEventReporting(
 export async function invoiceWire(em: EntityManager, inv: Invoice): Promise<InvoiceWire> {
   const paid = await invoicePayments(em, inv.id);
   const c = inv.currency;
+  const pricesVatIncluded = await invoiceShowsVatIncluded(em, inv);
   return {
     id: inv.id,
     number: inv.number,
@@ -276,6 +282,7 @@ export async function invoiceWire(em: EntityManager, inv: Invoice): Promise<Invo
       quantity: l.quantity,
       unit: money(l.unitMinor, c),
       total: money(l.netMinor + l.taxMinor, c),
+      tax: money(l.taxMinor, c),
     })),
     subtotal: money(inv.subtotalMinor, c),
     discount: money(inv.discountMinor, c),
@@ -287,7 +294,21 @@ export async function invoiceWire(em: EntityManager, inv: Invoice): Promise<Invo
     orderId: inv.orderId ?? null,
     issuerEntityId: inv.entityId ?? null,
     rateBps: inv.rateBps,
+    pricesVatIncluded,
   };
+}
+
+/** Item 9: whether the invoice's entity shows family prices with VAT included. */
+async function invoiceShowsVatIncluded(em: EntityManager, inv: Invoice): Promise<boolean> {
+  const [row] = await em.execute<{ t: string | null }[]>(
+    `SELECT NULLIF(current_setting('app.tenant_id', true), '') AS t`,
+  );
+  const values = row?.t ? await tenantValues(toPublicId("tenant", row.t)).catch(() => null) : null;
+  return vatIncludedFor(
+    values?.get(VAT_INCLUDED_KEY),
+    inv.entityId ?? null,
+    invoiceCountry(inv.snapshot?.supplier?.country, inv.currency),
+  );
 }
 
 export const PAYABLE = new Set(["issued", "partially_paid", "overdue"]);

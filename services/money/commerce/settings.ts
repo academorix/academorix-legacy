@@ -1,5 +1,6 @@
 import {
   DEFAULT_DUNNING_POLICY,
+  DEFAULT_GRACE_DAYS,
   DEFAULT_FREEZE_POLICY,
   DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR,
   DEFAULT_SIBLING_RULE,
@@ -60,7 +61,12 @@ export function settingsFromValues(values: ReadonlyMap<string, unknown>): Settin
     },
     sibling: { ...d.sibling, ...get(SETTING_KEYS.sibling, obj<Settings["sibling"]>, d.sibling) },
     freeze: { ...d.freeze, ...get(SETTING_KEYS.freeze, obj<Settings["freeze"]>, d.freeze) },
-    dunning: { ...d.dunning, ...get(SETTING_KEYS.dunning, obj<Settings["dunning"]>, d.dunning) },
+    dunning: {
+      ...d.dunning,
+      ...get(SETTING_KEYS.dunning, obj<Settings["dunning"]>, d.dunning),
+      // Billing day 1 (item 10): the ONE grace setting gives the suspension day (and "Pay by").
+      suspendAfterDays: get(SETTING_KEYS.graceDays, int, DEFAULT_GRACE_DAYS),
+    },
     prorateFirstPeriod: get(SETTING_KEYS.prorate, bool, d.prorateFirstPeriod),
     maxInstalments: get(SETTING_KEYS.instalments, int, d.maxInstalments),
     makeUpCreditExpiryDays: makeUp === 0 ? null : makeUp,

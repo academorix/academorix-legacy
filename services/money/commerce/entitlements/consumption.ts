@@ -14,6 +14,8 @@ import {
   type BookingPolicy,
   type EntitlementTxnKind,
   type UnitEntry,
+  fundingInvoiceMoment,
+  type PaygCollect,
 } from "@academorix/domain";
 import { toPublicId, tryFromPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -103,6 +105,7 @@ interface FundingRow {
   attendance_revision: number | null;
   applied_txn_id: string | null;
   hold_expires_at: string | Date | null;
+  payg_collect: PaygCollect | null;
   terms: Partial<BookingPolicy>;
 }
 
@@ -165,7 +168,7 @@ const SELECT_FUNDING = `SELECT f.id::text AS id, f.booking_id::text AS booking_i
        f.session_id::text AS session_id, f.athlete_id::text AS athlete_id, f.payer_user_id::text AS payer_user_id, f.status, f.draws,
        f.units, f.source, f.amount_minor, f.currency, f.session_scope_path::text AS session_scope_path,
        f.cancel_deadline, f.attendance_event_id, f.attendance_revision,
-       f.applied_txn_id::text AS applied_txn_id, f.hold_expires_at, p.terms
+       f.applied_txn_id::text AS applied_txn_id, f.hold_expires_at, f.payg_collect, p.terms
   FROM booking_fundings f JOIN policy_versions p ON p.id = f.policy_version_id
  WHERE f.tenant_id = ${TENANT}`;
 
@@ -440,7 +443,8 @@ export async function applyAttendance(
   if (f.source === "payg") {
     if (
       (move === "consume" || move === "forfeit") &&
-      (paygInvoiceMoment(policyOf(f)) === "attendance" || f.attendance_revision !== null)
+      (fundingInvoiceMoment(policyOf(f), f.payg_collect) === "attendance" ||
+        f.attendance_revision !== null)
     )
       await ensurePaygCharge(tx, paygOf(f), gate, msg.status);
     else if (move === "release") {
@@ -563,6 +567,7 @@ const AFTER = { consume: "consumed", forfeit: "forfeited", release: "released" }
 /** D4 / B3: an online pay-as-you-go funding with something to pay is confirmed by its payment. */
 const awaitsPayment = (f: FundingRow) =>
   f.source === "payg" &&
+  f.payg_collect === null &&
   Number(f.amount_minor ?? 0) > 0 &&
   paygInvoiceMoment(policyOf(f)) === "booking";
 
@@ -644,7 +649,7 @@ export async function applyBookingCancelled(
   if (f.source === "payg") {
     // A forfeited PAYG session is still owed: invoice it now if the mode waits for attendance
     // (held for staff while the academy's billing was paused at the cancel, D5 / D6).
-    if (units === "forfeit" && paygInvoiceMoment(policyOf(f)) === "attendance")
+    if (units === "forfeit" && fundingInvoiceMoment(policyOf(f), f.payg_collect) === "attendance")
       await ensurePaygCharge(tx, paygOf(f), gate, null);
     await settlePaygOnCancel(tx, f.booking_id, "family", units);
   }
@@ -687,7 +692,7 @@ export async function settleUnresolvedReservation(
   if (outcome === "forfeit" && f.draws.length)
     await recogniseDraws(tx, f.draws, `recognise:forfeit:${bookingUuid}`);
   if (f.source === "payg") {
-    if (outcome === "forfeit" && paygInvoiceMoment(policyOf(f)) === "attendance")
+    if (outcome === "forfeit" && fundingInvoiceMoment(policyOf(f), f.payg_collect) === "attendance")
       await ensurePaygCharge(tx, paygOf(f), gate, null);
     await settlePaygOnCancel(tx, f.booking_id, "family", outcome);
   }

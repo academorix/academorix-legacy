@@ -23,6 +23,7 @@ export const SETTING_KEYS = {
   orderPrefix: "invoicing.numbering.orderPrefix",
   recommendations: "recommendations.plans.enabled",
   reporting: "reporting.currency",
+  graceDays: "commerce.dunning.graceDays",
 } as const;
 
 /** `importLegacyOverrides` rows for the fields present in `patch` (academy scope). */

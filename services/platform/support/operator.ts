@@ -550,12 +550,41 @@ export const enterGrant = api(
             );
             throw e;
           }
+          const target = auditTarget(g);
+          if (!target) {
+            // An account grant has no academy audit row: the trail is the only record, so a
+            // failed trail write fails the entry, and the session just opened is ended.
+            try {
+              await logOperatorAction(
+                a,
+                null,
+                "support_session.entered",
+                `Entered ${g.scope} grant ${g.id} (session ${sessionId})`,
+              );
+            } catch (e) {
+              await withGlobal(await getOrm(), (em) =>
+                em.nativeUpdate(
+                  ImpersonationSessionRow,
+                  { id: sessionId as never },
+                  { status: "failed", endedAt: new Date(), endReason: "failed" },
+                ),
+              );
+              await identity
+                .endImpersonation({ impersonationIds: [sessionId] })
+                .catch((x: unknown) =>
+                  logError("support: failed entry's session not ended", {
+                    session: sessionId,
+                    error: x instanceof Error ? x.name : "unknown",
+                  }),
+                );
+              throw e;
+            }
+          }
           await notifyGrantor(g, "entered", {
             operatorName: a.displayName,
             sessionId,
             at: now,
           });
-          const target = auditTarget(g);
           if (target)
             await recordAudit(a, target.tenantId, {
               action: "support_session.entered",
@@ -567,14 +596,15 @@ export const enterGrant = api(
                 parent: { type: "support_grant", id: g.id },
               },
             });
-          // The operator trail: every session start, academy or account grant (ids only — the
-          // member's name stays in the grant and the academy's audit log). After the audit row.
-          await trailSession(
-            a,
-            g.scope === "academy" ? g.tenantId : null,
-            "support_session.entered",
-            `Entered ${g.scope} grant ${g.id} (session ${sessionId})`,
-          );
+          // The operator trail for an academy grant, after the audit row (account grants were
+          // trailed above, as their only record).
+          if (target)
+            await trailSession(
+              a,
+              g.tenantId,
+              "support_session.entered",
+              `Entered ${g.scope} grant ${g.id} (session ${sessionId})`,
+            );
           return {
             sessionId,
             token,

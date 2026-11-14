@@ -1,4 +1,5 @@
 import { newPublicId, withGlobal } from "@academorix/db";
+import { error as logError } from "encore.dev/log";
 
 import type { AuthData } from "../../lib/auth-data";
 import { OperatorTenantLogRow } from "./entities";
@@ -41,4 +42,21 @@ export async function logOperatorAction(
     });
     await em.flush();
   });
+}
+
+/**
+ * The same row, for an action whose change is already committed (and recorded elsewhere): a
+ * trail failure is logged, never thrown, so the caller doesn't answer 500 for a change that
+ * happened.
+ */
+export async function logOperatorActionQuietly(
+  ...args: Parameters<typeof logOperatorAction>
+): Promise<void> {
+  await logOperatorAction(...args).catch((e: unknown) =>
+    logError("support: operator action not in the operator trail", {
+      action: args[2],
+      operator: args[0].userID,
+      error: e instanceof Error ? e.name : "unknown",
+    }),
+  );
 }

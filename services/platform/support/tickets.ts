@@ -26,7 +26,7 @@ import {
   validMessage,
   type TicketAuthor,
 } from "./ticket-policy";
-import { logOperatorAction } from "./trail";
+import { logOperatorActionQuietly } from "./trail";
 import type {
   OperatorTicketWire,
   SupportTicketDetailWire,
@@ -417,7 +417,12 @@ export const operatorReply = api(
             await em.flush();
           });
           // The operator trail: that a reply was sent (ids only, never the text).
-          await logOperatorAction(a, t.tenantId, "support_ticket.replied", `Replied to ${t.id}`);
+          await logOperatorActionQuietly(
+            a,
+            t.tenantId,
+            "support_ticket.replied",
+            `Replied to ${t.id}`,
+          );
           await notifyReply(t, id);
           return {
             id,
@@ -455,7 +460,7 @@ export const operatorResolveTicket = api(
         idempotencyKey: req.idempotencyKey,
         dedupeKey: `support-ticket:${t.id}:resolved:${now.getTime()}`,
       });
-      await logOperatorAction(a, t.tenantId, "support_ticket.resolved", `Resolved ${t.id}`, {
+      await logOperatorActionQuietly(a, t.tenantId, "support_ticket.resolved", `Resolved ${t.id}`, {
         key: "status",
         before: t.status,
         after: status,

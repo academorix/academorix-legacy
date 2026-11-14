@@ -1,11 +1,12 @@
-import { newPublicId, withTenant } from "@academorix/db";
-import { AI_NOTICE_VERSION } from "@academorix/domain";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { AI_NOTICE_VERSION, errorCodeOf } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ai, config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { bufferedStepSocket, remoteModel, type RemoteStepDone } from "../../lib/ai/remote-model";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { getOrm as configOrm } from "../config/orm";
 import { AI_PLATFORM_OFF, BEDROCK_OFF } from "./api";
 import { AiUsageRow } from "./entities";
 import { fakeAi } from "./fake-ai";
@@ -40,6 +41,20 @@ const globalFlag = (key: string, value: boolean | string | null) =>
   config.setFlagOverride(
     { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
     { authData: operator },
+  );
+/**
+ * Store a flag value straight into config's table, past the format check: the rows an operator
+ * saved before the formats existed. The server must still refuse them (second line of defence).
+ */
+const legacyGlobalFlag = async (key: string, value: string) =>
+  withGlobal(await configOrm(), (em) =>
+    em.execute(
+      `INSERT INTO flag_overrides_global (key, value, updated_by, updated_at)
+       VALUES (?, ?::jsonb, ?, now())
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+      [key, JSON.stringify(value), fromPublicId("user", operator.userID)],
+      "run",
+    ),
   );
 const tenantFlag = (tenantId: string, key: string, value: boolean | null) =>
   config.setFlagOverride(
@@ -497,7 +512,19 @@ describe("Bedrock is locked to GLM-5 in eu-north-1", () => {
   it("any other model id (main or small) or Region is refused on the server; nothing is called", async () => {
     llm.scriptBedrock([{ text: "should not run" }]);
     const before = await rows(B.tenantId);
-    await globalFlag("ai.bedrock.model", "eu.anthropic.claude-sonnet-5-5");
+    // At the door: config refuses these values now, so nothing new can be stored.
+    for (const [key, value] of [
+      ["ai.bedrock.model", "eu.anthropic.claude-sonnet-5-5"],
+      ["ai.bedrock.region", "eu-west-1"],
+      ["ai.bedrock.smallModel", "zai.glm-4.7"],
+    ] as const) {
+      const e = await globalFlag(key, value).then(
+        () => null,
+        (x: { details?: unknown }) => x,
+      );
+      expect(errorCodeOf(e?.details), key).toBe("config_flag_value_invalid");
+    }
+    await legacyGlobalFlag("ai.bedrock.model", "eu.anthropic.claude-sonnet-5-5");
     try {
       await expect(gen(B.coach)).rejects.toMatchObject({
         code: "failed_precondition",
@@ -508,7 +535,7 @@ describe("Bedrock is locked to GLM-5 in eu-north-1", () => {
     } finally {
       await globalFlag("ai.bedrock.model", null);
     }
-    await globalFlag("ai.bedrock.region", "eu-west-1");
+    await legacyGlobalFlag("ai.bedrock.region", "eu-west-1");
     try {
       await expect(gen(B.coach)).rejects.toMatchObject({
         code: "failed_precondition",
@@ -518,7 +545,7 @@ describe("Bedrock is locked to GLM-5 in eu-north-1", () => {
       await globalFlag("ai.bedrock.region", null);
     }
     await globalFlag("ai.routing.smallModel", true);
-    await globalFlag("ai.bedrock.smallModel", "zai.glm-4.7");
+    await legacyGlobalFlag("ai.bedrock.smallModel", "zai.glm-4.7");
     try {
       await expect(gen(B.coach, "title", { tier: "small" })).rejects.toMatchObject({
         code: "failed_precondition",

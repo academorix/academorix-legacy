@@ -644,6 +644,11 @@ describe("ops auth hardening (support)", () => {
     ])
       expect(all, action).toContain(action);
 
+    // A user-layer flag line never names the account (roster holders read the trail).
+    const userLines = (await trail()).filter((e) => e.action === "feature_flag.user_overridden");
+    expect(userLines.length).toBeGreaterThan(0);
+    expect(userLines.every((e) => !/usr_/.test(`${e.reason}${e.before}${e.after}`))).toBe(true);
+
     const plan = (await trail({ key: "plan", tenantId: W.tenantId }))[0]!;
     expect(plan).toMatchObject({
       action: "plan.changed",

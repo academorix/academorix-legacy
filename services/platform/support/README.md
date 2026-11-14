@@ -49,6 +49,19 @@ platform change tables are append-only (migration 8 adds the refusal triggers); 
 /support/operator/change-history?source=flags|settings|platform|trail` reads them (`trail` needs
 `roster`; user-layer flag rows need `platform_config`).
 
+Things to know when operating it:
+
+1. A cache outage locks every operator session until the cache answers again: the lock and
+   activity marks are read from the cluster cache and an unreadable cache reads as locked (fail
+   closed, there is no break-glass).
+2. The idle timeout is refreshed by any request the session makes while unlocked, so the maximum
+   age (12 hours by default, 24 at most) is the hard limit for a stolen session.
+3. Platform-scope and operator-only setting writes (`PUT /settings/values`, `POST
+   /settings/values/reset`) need a reason, `platform_config` and a fresh second factor. No app
+   screen sends them yet.
+4. The operator trail is immutable and has no erasure path (append-only triggers, nothing purges
+   it), so operator notes and reasons must not hold personal data.
+
 ## How a session is enforced
 
 1. `enterGrant` writes the session row, then identity's internal `impersonate` inserts a Better

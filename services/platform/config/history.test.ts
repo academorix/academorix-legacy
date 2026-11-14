@@ -284,9 +284,6 @@ describe("typed validation of text flags", () => {
     expect(await refusal("ai.anthropic.model", "gpt-4o")).toMatch(
       /^invalid_argument\/config_flag_value_invalid\/not a recognised id/,
     );
-    expect(await refusal("ai.anthropic.model", "")).toMatch(
-      /config_flag_value_invalid\/enter a value/,
-    );
     expect(await refusal("ai.bedrock.model", "eu.anthropic.claude-sonnet-5-5")).toMatch(
       /config_flag_value_invalid/,
     );

@@ -37,7 +37,6 @@ describe("flagValueProblem", () => {
       "claude",
       "Claude-Sonnet-5",
       "claude-sonnet 5",
-      "",
       "claude-" + "a".repeat(200),
     ])
       expect(flagValueProblem(a, bad), bad).not.toBeNull();
@@ -61,6 +60,10 @@ describe("flagValueProblem", () => {
     const region = def("ai.bedrock.region");
     expect(flagValueProblem(region, "eu-north-1")).toBeNull();
     expect(flagValueProblem(region, "us-east-1")).not.toBeNull();
+    // Empty reads as the default on the server, so it is accepted (and as "remove the override").
+    expect(flagValueProblem(region, "")).toBeNull();
+    expect(flagValueProblem(def("ai.anthropic.model"), "")).toBeNull();
+    expect(flagValueProblem(def("ai.capabilities.off"), "Studio")).toMatch(/canonical form/);
     const provider = def("ai.provider.default");
     for (const ok of ["anthropic", "bedrock"]) expect(flagValueProblem(provider, ok)).toBeNull();
     expect(flagValueProblem(provider, "openai")).not.toBeNull();

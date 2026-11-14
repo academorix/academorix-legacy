@@ -748,9 +748,9 @@ async function writeFlag(
     a,
     subject.tenantId ?? null,
     layer === "user" ? "feature_flag.user_overridden" : "feature_flag.overridden",
-    `${req.key} = ${req.value === null ? "default" : String(req.value)}${
-      subject.userId ? ` for ${subject.userId}` : ""
-    } — ${reason}`,
+    // No account id for a user-layer change: roster holders without `platform_config` read the
+    // trail; config's history keeps the full row for those who may.
+    `${req.key} = ${req.value === null ? "default" : String(req.value)} — ${reason}`,
     { key: req.key, before: r.before, after: r.after },
   );
   info("support: operator set a flag", { operator: a.userID, layer, key: req.key });

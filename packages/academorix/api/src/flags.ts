@@ -296,7 +296,7 @@ export type FlagFormat =
   /** A whole number written as text, inside the bounds. */
   | { kind: "integer"; min: number; max: number }
   /** One of a few words. */
-  | { kind: "enum"; values: readonly string[] }
+  | { kind: "enum"; values: readonly string[]; allowEmpty?: boolean }
   /** A comma list of plain public hostnames ("" = none), at most `max`. */
   | { kind: "domains"; max: number }
   /** A comma list of keys that each match `itemPattern` ("" = none), no repeats, at most `max`. */
@@ -368,6 +368,7 @@ export function flagValueProblem(def: FlagDefinition, value: unknown): string | 
         ? null
         : `enter a whole number from ${f.min} to ${f.max}`;
     case "enum":
+      if (v === "" && f.allowEmpty) return null;
       return f.values.includes(v) ? null : `must be one of: ${f.values.join(", ")}`;
     case "list": {
       if (v === "") return null;
@@ -375,7 +376,7 @@ export function flagValueProblem(def: FlagDefinition, value: unknown): string | 
       const re = new RegExp(f.itemPattern);
       const bad = items.find((i) => !re.test(i));
       if (bad !== undefined)
-        return `"${bad.slice(0, 60)}" is not a valid entry; write a list like ${f.example}, lower case, separated by commas with no spaces`;
+        return `"${bad.slice(0, 60)}" is not a valid entry; the list is kept in one canonical form: ${f.example}, lower case, separated by commas with no spaces`;
       if (new Set(items).size !== items.length) return "an entry is listed twice";
       return items.length <= f.max ? null : `at most ${f.max} entries`;
     }
@@ -618,7 +619,7 @@ export const CAPABILITY_FLAGS = {
     kind: "capability",
     type: "string",
     default: { development: "eu-north-1", staging: "eu-north-1", production: "eu-north-1" },
-    format: { kind: "enum", values: ["eu-north-1"] },
+    format: { kind: "enum", values: ["eu-north-1"], allowEmpty: true },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -697,7 +698,12 @@ export const CAPABILITY_FLAGS = {
       staging: "claude-sonnet-5-5",
       production: "claude-sonnet-5-5",
     },
-    format: { kind: "pattern", pattern: ANTHROPIC_MODEL_ID, example: "claude-sonnet-5-5" },
+    format: {
+      kind: "pattern",
+      pattern: ANTHROPIC_MODEL_ID,
+      example: "claude-sonnet-5-5",
+      allowEmpty: true,
+    },
     tenantOverridable: false,
     userOverridable: false,
   },

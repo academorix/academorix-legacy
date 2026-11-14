@@ -14,6 +14,323 @@ component docs). A screen that invents its own style is a review BLOCK, even if 
 - Design boards follow the same rules as code; where a board and this file disagree, this file wins and the
   board is redrawn.
 
+## Rules index
+
+Every rule in this file on one line, grouped by topic. **MUST**: missing it is a defect and a review BLOCK.
+**SHOULD**: the default; a PR that differs says why. **MAY**: an allowed option. The link opens the section that
+holds the detail; the section wins if a line here reads differently.
+
+**Sources and stack**
+
+| Tag | Rule | See |
+| --- | --- | --- |
+| MUST | Brand, then this file, then spec 051, then component docs; look a component up before using it | [§1](#1-sources-of-truth-in-order) |
+| MUST | One component stack per surface (HeroUI / Pro on web, HeroUI Native / Native Pro on mobile, emails and PDFs from their packages) | [§2](#2-one-stack-per-surface) |
+| MUST | Choose a component in order: platform primitive, HeroUI Pro, HeroUI, a composition, then a new primitive used by two screens | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
+| MUST | Fixed choices: `ResourceTable`, `SummaryTable`, `CreateFlow` and route drawers, `SuccessState`, `notify`, `Notice`, status chips, `DashboardStudio`, `EmptyState` / `ErrorState`, `KpiGroup`, `ShortcutKbd`, `ContextMenu`, colour and date pickers, dropzone, `ChoiceCards`, `MultiChoiceCards`, `DisclosureSection` | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
+| MUST | A pattern not in this file is added here first, then built | [top](#ui-standard--one-look-across-every-surface), [§7](#7-how-it-is-enforced) |
+
+**Foundations**
+
+| Tag | Rule | See |
+| --- | --- | --- |
+| MUST | Tokens only: no hex, rgb or arbitrary colour outside token files and charts | [§4](#4-visual-rules) |
+| MUST | Colour roles: page `background`, cards `surface`, nested `surface-secondary` / `-tertiary`, overlays `overlay`; never `surface` inside `surface` | [5g.1](#5g1-foundations), [§4](#4-visual-rules) |
+| MUST | Volt is a fill; on a light ground use `mark`, `link`, `text-warning-text`; never Volt text, icon, border or ring there | [§4](#4-visual-rules) |
+| MUST | Warning is never small text in light; danger text on a dark solid fill is `ink` | [5g.1](#5g1-foundations) |
+| MUST | A count for you is filled, an overdue count is an outline | [5g.1](#5g1-foundations) |
+| MUST | Programme colours only on tags, stripes, dots, calendar blocks, chart series; a tag under 3:1 takes a keyline | [Accent and sport](#accent-and-sport), [5g.1](#5g1-foundations) |
+| MUST | The accent follows the academy's brand (lime when none), never the sport; the logo, illustrations and AI mark stay Academorix lime | [Accent and sport](#accent-and-sport), [§4](#4-visual-rules) |
+| MUST | A colliding status colour moves, never the academy's brand colour; the owner is told as information | [§4](#4-visual-rules) |
+| MUST | No gradient on a UI surface (artwork exceptions: AI edge, card tier frame, soft3d avatars) | [5g.1](#5g1-foundations) |
+| MUST | Type from the type classes only; Barlow Condensed italic capitals only name a place (page title, dialog title, stage heading, big-number caption) | [5g.1](#5g1-foundations), [§4](#4-visual-rules) |
+| MUST | Sentence case; forms 16 px, tables 14 px; tabular figures for numbers | [5g.1](#5g1-foundations) |
+| MUST | Arabic is Changa / Tajawal, upright, never capitals; Latin digits by default | [5g.1](#5g1-foundations), [5g.9](#5g9-content) |
+| MUST | The lean only on the title, the current-page tick, the speed bar and the slash; illustrations and the highlight marker lean 10 degrees | [5g.1](#5g1-foundations) |
+| MUST | Highlight marker: one per headline, only its own word (0.08em above cap height to 0.12em below baseline, 0.12em ends), never over another line, mirrors in RTL, never on body text, buttons or links | [5g.1](#5g1-foundations) |
+| SHOULD | One title and at most two heading levels below it per page | [5g.1](#5g1-foundations) |
+| MUST | Gaps from the scale 4 to 48 and the gap table; marketing-only `space-16` to `space-20` | [Spacing scale](#spacing-scale) |
+| MUST | Corners by role: mark 2, control 4, surface 6, pill full; screens write only `rounded-control`, `rounded-surface`, `rounded-full` | [Radius roles](#radius-roles) |
+| MUST | Tags (kind) are 4 px, chips (state) are pills; they never swap | [Radius roles](#radius-roles) |
+| MUST | Depth from surface levels and one hairline; `surface-shadow` on cards, `overlay-shadow` on overlays; no other shadow | [5g.1](#5g1-foundations) |
+| MUST | Glass only on the top bar, the bulk bar and the overlay backdrop; solid under reduced transparency | [Glass](#glass-in-three-places-only) |
+| MUST | Icons: Gravity on web, Lucide on mobile, brand pictograms, `country-flag-icons`; no emoji or new icon sets | [§4](#4-visual-rules) |
+| MUST | An icon and its words share one line; icon-only buttons have a name and a matching tooltip | [5g.1](#5g1-foundations) |
+| MUST | Directional icons mirror in RTL, non-directional never | [5g.1](#5g1-foundations) |
+| MUST | Illustrations only from the brand set, in its grammar; none drawn in a screen | [§4](#4-visual-rules) |
+| MUST | Brand patterns from `brand-pattern-*`, faded; the slash field on stages only | [5g.1](#5g1-foundations) |
+| MUST | People show their character avatar (photo where consented and allowed); initials only for a household | [§4](#4-visual-rules) |
+| MUST | Staff show the approved official photo with a verified mark; families and athletes keep drawn avatars | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | Three or more people in one place: `AvatarGroup` with "+N" and every name in the label | [Avatar group](#avatar-group) |
+| MUST | A country name has its flag; a language never does | [Flags](#flags) |
+| MUST | A child's photo only with photo consent, from the derived variant on a signed URL | [5g.1](#5g1-foundations) |
+| MUST | Marketing and boards use realistic photos of a fictional cast; no real child, academy or sportswear brand | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+
+**Layout and responsive**
+
+| Tag | Rule | See |
+| --- | --- | --- |
+| MUST | Layouts change only at the listed breakpoints (640, 768, 900, 1024, 1100, 1180, 1280; mobile 600, 900) | [5g.2](#5g2-layout-and-responsive) |
+| MUST | Mobile keys on the window width class, never the device type | [5g.2](#5g2-layout-and-responsive) |
+| MUST | No sideways page scroll down to 320 px; check 375 and 1440 | [5g.2](#5g2-layout-and-responsive) |
+| MUST | Page widths: document 720, list and canvas up to 1600, drawer fields 560, tooltip 320, public 1200 / 960 / 680 | [5g.2](#5g2-layout-and-responsive) |
+| MUST | One `PageShell` frame per page, matching its nav item's kind; one `PageHeader` | [5g.2](#5g2-layout-and-responsive), [§4](#4-visual-rules) |
+| SHOULD | Reading text at most about 70 characters a line | [5g.2](#5g2-layout-and-responsive) |
+| MUST | Dashboards on the `DashboardStudio` grid, never a fixed per-role layout | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
+| MUST | Phones get their own layout: one column, card lists, sheets, the primary at the bottom, 44 px targets | [5g.2](#5g2-layout-and-responsive), [§5](#5-behaviour-every-screen-has) |
+| MUST | A phone hero is its own composition in the first screen (eyebrow, two-line headline, one sentence, CTAs in a row, one visual) | [5g.2](#5g2-layout-and-responsive) |
+| SHOULD | No autoplay video in a phone hero; MAY a muted loop under 1 MB with a poster, never under reduced motion or data saver | [5g.2](#5g2-layout-and-responsive) |
+| MUST | Density (comfortable, compact, dense) is the person's preference and every screen works in all three | [§4](#4-visual-rules), [5g.2](#5g2-layout-and-responsive) |
+| MUST | Settings pages use the centred settings column; editors with a live result are two panes | [§4](#4-visual-rules), [Editors](#editors-with-a-live-result-brand-editor) |
+
+**Navigation**
+
+| Tag | Rule | See |
+| --- | --- | --- |
+| MUST | A sidebar group only opens or closes; only a page navigates; the collapsed rail opens a flyout | [§4](#4-visual-rules) |
+| MUST | Sidebar "Automatic": full at 1280 and up, the rail below, hover expands it | [§4](#4-visual-rules) |
+| MUST | Three rail styles (Grouped default, Two-level, Workspace) with the same pages, chosen per person | [Navigation style](#navigation-style) |
+| MUST | Rail head: academy switcher and compose pencil, then search with ⌘K; `/` focuses search; C composes | [5g.3](#5g3-navigation), [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | Back and Forward before the breadcrumb in every top bar; history is not in the rail | [5g.3](#5g3-navigation) |
+| MUST | Breadcrumbs from 1024 px, from the nav registry only | [5g.3](#5g3-navigation) |
+| MUST | The current page, tab or step has `aria-current` and a visible mark | [5g.3](#5g3-navigation) |
+| MUST | Tabs move between parts and change the address; segments choose a view of the same content (2 to 4); never both at one level, never tabs in tabs | [Tabs or segments](#tabs-or-segments) |
+| MUST | A page with no sidebar place opens with `SubPageHeader` | [Sub-pages](#sub-pages-the-back-header) |
+| MUST | A record drawer from a list steps through it with `RecordPager` (J / K) | [Record drawers](#record-drawers-previous-and-next) |
+| MUST | One command menu (Recent, Navigation, Create, Commands, Help, `?` shortcuts) | [5g.3](#5g3-navigation) |
+| MUST | Every page, tab, view, filter, drawer, step and layer has an address; addresses carry ids only, never names or values | [5g.3](#5g3-navigation) |
+| MUST | A deep link to something not allowed shows the no-access state | [5g.3](#5g3-navigation) |
+| MUST | Console navigation never opens a new tab; leaving carries the new-tab mark and "(opens in a new tab)" | [Action links](#action-links-and-the-new-tab-mark) |
+| MUST | Language shown in its own script, never a flag | [§4](#4-visual-rules) |
+
+**Actions**
+
+| Tag | Rule | See |
+| --- | --- | --- |
+| MUST | One accent (primary) button per view, with a shortcut in its tooltip | [5g.4](#5g4-actions), [Keyboard keys](#keyboard-keys) |
+| MUST | Button hierarchy: primary, secondary, quiet, danger at rest (outlined, last, apart), danger solid only to confirm, `AiAction` never filled | [5g.4](#5g4-actions), [Danger actions](#danger-actions) |
+| MUST | A button starts with a verb and says what happens; never "OK" or "Submit" | [5g.4](#5g4-actions), [§6](#6-copy) |
+| MUST | A button label never wraps or truncates | [Spacing scale](#spacing-scale) |
+| MUST | Footer order: Back at the start, quiet actions, the primary at the end | [5g.4](#5g4-actions) |
+| MUST | A pressed button shows loading and ignores repeat presses; writes carry an idempotency key | [5g.4](#5g4-actions) |
+| MUST | Hide what the person may not do (server answer); disable only with a reason | [5g.4](#5g4-actions) |
+| MUST | Confirm by cost: dialog for irreversible, press-again for cheap discards, inline confirm for leaving dirty, Undo for reversible | [Confirming](#confirming-one-rule) |
+| MUST | Major changes ask for step-up confirmation | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | Reversible actions offer Undo in the toast; Undo names what it undoes | [5g.4](#5g4-actions) |
+| SHOULD | A toast with Undo pauses while hovered or focused | [5g.4](#5g4-actions) |
+| MUST | Key caps in menus, tooltips, search and the shortcuts sheet only, never on a button face | [Keyboard keys](#keyboard-keys) |
+| MUST | Single-letter shortcuts never fire in a field; the innermost ⌘↵ wins | [5g.4](#5g4-actions) |
+| MUST | Right-click and long-press show the same actions as the `•••` menu | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
+| MUST | Row swipe on phones only | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | A standalone link is a quiet action link, never underlined text; three or more action cards put the icon above | [Action links](#action-links-and-the-new-tab-mark) |
+
+**Interaction states**
+
+| Tag | Rule | See |
+| --- | --- | --- |
+| MUST | Every interactive element has rest, hover, pressed, focus visible, selected, disabled, loading, invalid and dragging | [States](#every-interactive-element-has-every-state-owner-14-nov) |
+| MUST | Built from the kit or the shared React Aria pressable; a clickable `div` is a BLOCK | [States](#every-interactive-element-has-every-state-owner-14-nov) |
+| MUST | Selected never looks like hover (mark plus tint versus lighter surface) | [States](#every-interactive-element-has-every-state-owner-14-nov), [Stacked items](#stacked-items-never-touch) |
+| MUST | Hover only on hover devices; transitions 120 to 160 ms on colour, background and shadow only | [States](#every-interactive-element-has-every-state-owner-14-nov) |
+| MUST | The hand cursor means a click does something; disabled never shows it | [§4](#4-visual-rules) |
+| MUST | Toggles, checkboxes and radio cards use the shared control (one click, one toggle) | [§5](#5-behaviour-every-screen-has) |
+| MUST | Stacked items in menus, lists and the rail keep 4 px gaps and 6 px panel padding | [Stacked items](#stacked-items-never-touch) |
+| MUST | Boards define every state for every interactive class | [States](#every-interactive-element-has-every-state-owner-14-nov) |
+
+**Overlays and layering**
+
+| Tag | Rule | See |
+| --- | --- | --- |
+| MUST | Pick the overlay by need: page, route drawer, focus modal, dialog (yes or no only), popover, menu, tooltip, side panel, phone sheet | [5g.5](#5g5-overlays-and-layering) |
+| MUST | Every drawer, dialog and focus modal dims the page (scrim) and makes it inert; side panels that work with the page do not | [Overlays](#overlays-every-drawer-dialog-and-sheet-dims-the-page-owner-14-nov) |
+| MUST | Create and edit open as route drawers: 560, 760, 1040 or full; resizable, remembered; standard below 1100 px | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026), [5g.5](#5g5-overlays-and-layering) |
+| MUST | Drawer anatomy: head, step strip, one notice slot, one field column, sticky foot | [5g.5](#5g5-overlays-and-layering) |
+| MUST | Stacks: at most three layers, two visible; results return chosen and marked "Added"; Escape closes the top | [5g.5](#5g5-overlays-and-layering), [Overlays](#overlays-every-drawer-dialog-and-sheet-dims-the-page-owner-14-nov) |
+| MUST | Flows with drafts never ask on close; forms without drafts ask inside the overlay | [5g.5](#5g5-overlays-and-layering), [Confirming](#confirming-one-rule) |
+| MUST | Each layer is a named modal dialog; focus in, back to the opener on close; ⌘↵ and ⌘[ act on the top layer | [5g.5](#5g5-overlays-and-layering) |
+| MUST | Drawers open from the inline end (left in Arabic); on phones they are full-height sheets and stacks push | [5g.5](#5g5-overlays-and-layering) |
+| MUST | Anything with a visible result opens a live preview beside the drawer, no scrim over it | [5g.5](#5g5-overlays-and-layering) |
+| MUST | Builders open as focus modals | [5g.5](#5g5-overlays-and-layering) |
+| MUST | Menus open in one placement per kind, never over their button; phones get bottom sheets | [Where a menu opens](#where-a-menu-opens) |
+| MUST | Tooltips hold names, hints and shortcuts only; never the only place information lives | [5g.5](#5g5-overlays-and-layering) |
+| MUST | The info icon is `InlineHelp` beside its label; a lock is `LockedReason` | [5a](#5a-inline-help-the-info-icon) |
+| MUST | The Assistant, Activity and Help share one docked slot; one open at a time | [The Assistant's fixed places](#the-assistants-fixed-places), [§4](#4-visual-rules) |
+| MUST | Z-order: page, sticky bars, docked panels, drawers, dialogs, popovers and tooltips, toasts; screens never write `z-index` | [5g.5](#5g5-overlays-and-layering) |
+| MUST | One modal layer takes input at a time; never open an overlay while another closes | [5g.5](#5g5-overlays-and-layering) |
+| SHOULD | No overlay opens on page load unless the address asks for it | [5g.5](#5g5-overlays-and-layering) |
+
+**Forms**
+
+| Tag | Rule | See |
+| --- | --- | --- |
+| MUST | One field look: 1 px edge, field fill, 4 px corners, 2 px focus ring; no raw `<input>` | [One field look](#one-field-look) |
+| MUST | A visible label above every field; the placeholder is never the label; the hint under the field | [5g.6](#5g6-forms) |
+| MUST | Required fields pass `isRequired`; SHOULD mark "optional" where most fields are required | [5g.6](#5g6-forms) |
+| MUST | Validate on blur and on Continue or Save, never on the first keystroke; re-check while fixing | [5g.6](#5g6-forms) |
+| MUST | Errors under the field with icon and words, saying how to fix; form errors in a `Notice` under the header; focus the first field; never clear input | [5g.6](#5g6-forms) |
+| MUST | Saving by kind: Your settings as you go with Undo; Academy settings on Save; editors autosave; drafts; plain forms on the primary | [5g.6](#5g6-forms) |
+| MUST | Leaving a dirty page or drawer asks first | [Confirming](#confirming-one-rule) |
+| MUST | One Picker, chosen by case: segments (2 to 4), radio cards, plain list (up to 7), search (more than 7 or server), multiple, custom value | [Picker](#choosing-a-value-one-picker-chosen-by-case) |
+| MUST | Picker rules: check at the end, start-aligned, 4 px gaps, icons only when all have one, no flag for a language, virtualised long lists, bottom sheet on phones | [Picker](#choosing-a-value-one-picker-chosen-by-case) |
+| MUST | Picker states: counts, skeleton, search spinner, loading more, end of list, empty, no matches, error, offline, scroll fades, multiple mode, field states | [Picker](#choosing-a-value-one-picker-chosen-by-case) |
+| MUST | No raw `<select>`, HeroUI `Select` or `NativeSelect` (lint) | [Picker](#choosing-a-value-one-picker-chosen-by-case) |
+| MUST | A choice whose result can be seen is picture choice cards (2 to 4 options) | [Picture choices](#choosing-how-something-looks-picture-choices) |
+| MUST | Dates and times from HeroUI date and time fields; never a browser input; display in the person's formats and the academy's zone | [5g.6](#5g6-forms), [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
+| MUST | Money in minor units through `formatMoney` with the currency code; currencies never added | [5g.6](#5g6-forms) |
+| MUST | Phone numbers and emails left to right and isolated; masked where the PII table says | [5g.6](#5g6-forms) |
+| MUST | Uploads through the Pro dropzone with types, size, progress, scan state and retry; private files only | [5g.6](#5g6-forms), [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
+| MUST | One rich text editor for more than a line; text messages and push stay plain with a counter | [5g.6](#5g6-forms), [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | Inputs 16 px on phones; the keyboard never hides the field or the primary | [5g.6](#5g6-forms) |
+| SHOULD | About 8 fields a step; correct `autocomplete` and keyboard types | [5g.6](#5g6-forms) |
+| MUST | Settings show the result, never a provider dropdown | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | Settings rows from the settings registry; a default with a personal twin shows `AudienceNote` | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
+
+**Data display**
+
+| Tag | Rule | See |
+| --- | --- | --- |
+| MUST | Record lists are `ResourceTable` (card list on phones, `ListScreen` on mobile); fixed tables are `SummaryTable` | [5g.7](#5g7-data-display), [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
+| MUST | Page sizes 10 / 20 / 50 / 100; widths, order, page, search, filters and sort remembered | [5g.7](#5g7-data-display) |
+| MUST | Record lists page; feeds load more on scroll with a "Load more" button | [5g.7](#5g7-data-display) |
+| MUST | Sortable headers show direction with an arrow and `aria-sort` | [5g.7](#5g7-data-display) |
+| MUST | One Filters control with a count, removable chips, "Clear all" | [5g.7](#5g7-data-display) |
+| MUST | Search filters as you type (250 ms) and says what it searched | [5g.7](#5g7-data-display) |
+| MUST | Bulk bar with the count, "Select all N", actions, "Ask about these N"; destructive bulk confirms with the count | [5g.7](#5g7-data-display) |
+| MUST | Export as a menu item under permission; large exports run as jobs | [5g.7](#5g7-data-display) |
+| MUST | Names truncate at their end with the full text available; numbers, money, dates and buttons never truncate | [5g.7](#5g7-data-display) |
+| MUST | Cards: one target when the card is a link, no button inside it, equal heights in a row | [5g.7](#5g7-data-display) |
+| MUST | Stat tiles are `Kpi` / `KpiGroup`; change chips name their comparison; "No figures yet", never 0; whole units; one spoken sentence | [5g.7](#5g7-data-display) |
+| MUST | Charts from HeroUI Pro with token colours, a worded legend, time left to right, and "Show as table" | [5g.7](#5g7-data-display) |
+| MUST | Maps through `LazyVenueMap`, pins are places never homes, attribution, a list beside the map | [5g.7](#5g7-data-display) |
+| MUST | Loading skeleton, refreshing keeps data, empty (what, why, action), filtered empty, error with next step, no access, partial, offline, module off | [5g.7](#5g7-data-display), [§5](#5-behaviour-every-screen-has) |
+| MUST | Status as `LifecycleChip` / `EligibilityChip` / `AttentionChip`: icon and word, never colour alone | [§3](#3-choosing-a-component-stop-at-the-first-that-fits), [§4](#4-visual-rules) |
+| MUST | Every record page has the same `ActivityTimeline` with the staff comment box | [The record timeline](#the-record-timeline) |
+| MUST | Instant writes patch the cache with `optimisticUpdate` | [§5](#5-behaviour-every-screen-has) |
+| MUST | Message bubbles: derived pictures, voice on Play, link cards, ticks with words, queued and refused states | [§5](#5-behaviour-every-screen-has) |
+
+**Feedback**
+
+| Tag | Rule | See |
+| --- | --- | --- |
+| MUST | Toasts through `notify`: 4 s success and info, 6 s warning, danger until dismissed; bottom centre; results only | [5g.8](#5g8-feedback), [Notices](#where-a-notice-may-appear) |
+| MUST | One notice per level (app strip, page, section, overlay, field, toast, Activity); the more severe stays | [Notices](#where-a-notice-may-appear) |
+| MUST | Notices are `Notice`: icon and soft tint, one sentence and one action; blocking notices cannot be dismissed | [§3](#3-choosing-a-component-stop-at-the-first-that-fits), [Notices](#where-a-notice-may-appear) |
+| MUST | Progress is the speed bar with its value as text; long work says where it is in words | [5g.8](#5g8-feedback) |
+| MUST | The last step of a drawer or wizard is `SuccessState`; it closes itself only when nothing failed | [Success state](#the-last-step-one-success-state) |
+| MUST | Guided journeys show done, to finish, current, upcoming from `stepState` | [Guided journeys](#guided-journeys-four-step-states) |
+| MUST | Confetti once, at the end of a guided journey only | [5c](#5c-celebration-confetti-once) |
+| MUST | No sound except the desktop app's first-run welcome | [§4](#4-visual-rules) |
+| MUST | Set-up mode is one app strip; the set-up guide floats from the rail footer | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+
+**Content**
+
+| Tag | Rule | See |
+| --- | --- | --- |
+| MUST | Plain, short, sentence case; you and your; one sentence then one action | [§6](#6-copy) |
+| MUST | Errors say what is wrong and how to fix it; switches read true when on; one word, one meaning | [§6](#6-copy) |
+| MUST | No emoji, exclamation marks, em dashes, filler or lorem ipsum; fictional sample data | [§6](#6-copy) |
+| MUST | Sport and level words from `sport(key)`, `terminology()` and the scope tree; never hard-coded | [§6](#6-copy) |
+| MUST | Latin digits, thousands separators, tabular figures; "14 Nov 2026", "16:40", "AED 1,250" | [5g.9](#5g9-content), [5g.6](#5g6-forms) |
+| MUST | Plurals through the i18n plural rules; never glued sentences | [5g.9](#5g9-content) |
+| MUST | Every string in en, ar and ru; room for 30 % longer text | [5g.9](#5g9-content) |
+| MUST | Logical properties only; mixed content isolated; physical only with a reason | [5g.9](#5g9-content) |
+| MUST | No annotations on product screens or screen boards | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| SHOULD | Assistant wording per the AI voice guide; Arabic terms per the glossary | [§6](#6-copy) |
+
+**Accessibility**
+
+| Tag | Rule | See |
+| --- | --- | --- |
+| MUST | WCAG 2.2 AA everywhere; text 4.5:1, large text, icons, edges and rings 3:1, in both themes and every academy | [5g.10](#5g10-accessibility) |
+| MUST | Visible 2 px focus ring, never removed; focus order follows the visual order; focus moves predictably | [5g.10](#5g10-accessibility) |
+| MUST | Everything works by keyboard; nothing depends on dragging | [5g.10](#5g10-accessibility) |
+| MUST | Accessible names on every pressable; decorative art hidden; landmarks; headings in order; polite live regions | [5g.10](#5g10-accessibility), [§5](#5-behaviour-every-screen-has) |
+| MUST | Targets 44 px on touch, 24 px on desktop | [5g.10](#5g10-accessibility) |
+| MUST | Reduced motion, reduced transparency and more contrast honoured | [5g.10](#5g10-accessibility), [5g.11](#5g11-motion) |
+| MUST | 200 % zoom on the web; largest text size on mobile with nothing clipped | [5g.10](#5g10-accessibility) |
+| MUST | Time limits pause and stop; nothing flashes | [5g.10](#5g10-accessibility) |
+| MUST | AI changes are announced, focus moves predictably, AI content carries the mark and words | [AI accessibility](#accessibility-of-ai-content-plan-10-item-10) |
+
+**Motion**
+
+| Tag | Rule | See |
+| --- | --- | --- |
+| MUST | Durations and easing from the motion tokens only; transform and opacity only, no layout animation | [5g.11](#5g11-motion), [§4](#4-visual-rules) |
+| MUST | Mobile uses interruptible springs, except linear progress | [§4](#4-visual-rules) |
+| MUST | Under reduced motion everything is 0 ms except sprint and sweep at 120 ms; nothing counts, slides, tilts or loops | [5g.11](#5g11-motion) |
+| MUST | Nothing loops except real progress and the AI streak; motion never carries meaning alone | [5g.11](#5g11-motion) |
+| MUST | AI motion: only the streak and one edge sweep | [§4](#4-visual-rules) |
+| MUST | Carousels reserve a fixed box, change every 5 to 7 s with progress tied to tabs, pause on hover, focus and off screen, at most 6 slides; reduced motion shows slide one with manual tabs | [5g.11](#5g11-motion) |
+| MUST | The logo handover plays once per academy per device and never blocks | [5b](#5b-logo-handover) |
+
+**Theming**
+
+| Tag | Rule | See |
+| --- | --- | --- |
+| MUST | Light, dark and "Match device"; every screen works in both and inside any academy's colours | [5g.12](#5g12-theming-and-platforms) |
+| MUST | Academy theming comes from `packages/figentra/theming`; never compute a colour in a screen | [§1](#1-sources-of-truth-in-order) |
+| MUST | The academy's look loads before the first paint | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | Presets never change status colours, the AI lime, keylines, corners or fonts; academies never choose corners | [5g.12](#5g12-theming-and-platforms) |
+| MUST | AI is shown by one mark and one edge in brand lime; never a sparkle, purple or a glow | [§4](#4-visual-rules), [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | The Assistant has fixed places per page type; what it would send or change is a draft | [The Assistant's fixed places](#the-assistants-fixed-places) |
+| MUST | AI-made text carries the AI draft label until a person edits or approves it | [§4](#4-visual-rules) |
+| MUST | Assistant answers render only the fixed block catalogue, never model markup | [Assistant answers](#assistant-answers-blocks-questions-approvals) |
+| MUST | AI moves around the app only through catalogued UI actions and guide anchors | [AI-driven changes](#ai-driven-changes-and-guides-adr-0037-plan-ai-full-scope-6-15) |
+| SHOULD | New design work uses the approved dark, lifted surfaces | [5g.12](#5g12-theming-and-platforms) |
+
+**Media**
+
+| Tag | Rule | See |
+| --- | --- | --- |
+| MUST | One set of frames by what is shown (browser, desktop window, iPhone, generic Android, tablet, email, stage, none) | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
+| MUST | Frames are shared components with real screens inside; the hardware never mirrors | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
+| MUST | Images and video reserve their box (no layout shift) | [5g.13](#5g13-performance-that-the-person-feels) |
+| SHOULD | Images sized for their slot, WebP, lazy below the fold | [5g.13](#5g13-performance-that-the-person-feels) |
+| MUST | The player card is a real flip card (a crossfade under reduced motion) | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | Coach Studio v2 frame: header, tool rail, context bar, the to-scale board, session strip, side panel | [Coach Studio v2](#coach-studio-v2-studiolayoutv2) |
+
+**Platforms**
+
+| Tag | Rule | See |
+| --- | --- | --- |
+| MUST | Web: one lazy chunk per route behind a skeleton; links out with `noopener` and the new-tab mark | [5g.12](#5g12-theming-and-platforms) |
+| MUST | Desktop app: app feel under `html[data-desktop]`, no white flash, title-bar classes, links out in the system browser | [Desktop shell feel](#desktop-shell-feel) |
+| MUST | Desktop first-run welcome: one pattern, under five seconds, skippable, permissions asked only with a reason | [§4](#4-visual-rules) |
+| MUST | Mobile: native stack headers, `NativeTabs`, `formSheet`, pull to refresh | [5g.12](#5g12-theming-and-platforms) |
+| MUST | Haptics through `@/lib/haptics`, always with a visible change | [5g.12](#5g12-theming-and-platforms) |
+| MUST | Safe areas on every edge; platform menus drawn by the platform | [5g.12](#5g12-theming-and-platforms) |
+| MUST | Privacy cover on special-category screens; the app-switcher snapshot hides them | [5g.12](#5g12-theming-and-platforms) |
+| MUST | Mobile offers "Open in console" for what it does not handle | [5g.12](#5g12-theming-and-platforms) |
+| MUST | Full-screen editors (Website editor) reuse the 5d frame | [5d](#5d-full-screen-editors-with-a-live-preview-the-website-editor) |
+
+**Performance**
+
+| Tag | Rule | See |
+| --- | --- | --- |
+| MUST | The console first load stays inside its locked gzip budget; heavy parts load lazily | [5g.13](#5g13-performance-that-the-person-feels) |
+| MUST | The landing keeps its Lighthouse budgets | [5g.13](#5g13-performance-that-the-person-feels) |
+| MUST | No layout shift; a press answers within a frame; long lists virtualise | [5g.13](#5g13-performance-that-the-person-feels) |
+
+**Privacy in the interface**
+
+| Tag | Rule | See |
+| --- | --- | --- |
+| MUST | Masked values stay masked; a reveal asks a reason and says it is logged | [5g.14](#5g14-privacy-in-the-interface) |
+| MUST | Special-category data never in notifications, previews, other families' lists, AI answers, URLs or analytics; not cached | [5g.14](#5g14-privacy-in-the-interface) |
+| MUST | No access is a plain state that says who can see it | [5g.14](#5g14-privacy-in-the-interface) |
+| MUST | No child's name or person-linked amount in a push, URL, analytics event or promotion | [5g.14](#5g14-privacy-in-the-interface) |
+| MUST | Avatars are never a likeness and never derived from personal data | [§4](#4-visual-rules) |
+| MUST | Replays and analytics masked and off on medical and safeguarding routes | [5g.14](#5g14-privacy-in-the-interface) |
+
+**Enforcement**
+
+| Tag | Rule | See |
+| --- | --- | --- |
+| MUST | Lints: `check-platform`, `check-info-icons`, `check-pickers`, `check-cursors`, `check-rtl`, `check-illustrations`, `check-ai-mark`, the corner ratchet | [§7](#7-how-it-is-enforced) |
+| MUST | Tests: contrast pairs, field edges, density tokens, axe and RTL projects; budgets on every build | [§7](#7-how-it-is-enforced) |
+| MUST | Every UI PR carries its checklist and passes `platform-reviewer`; a MUST breach is a BLOCK | [§7](#7-how-it-is-enforced) |
+| MUST | Briefs name this file; owner decisions are written here the same day; boards follow it | [top](#ui-standard--one-look-across-every-surface) |
+
 ## 1. Sources of truth (in order)
 
 1. **Brand** — `packages/academorix/brand` (`README.md`, `LOGO.md`, `tokens.css`, `native.css`,

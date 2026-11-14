@@ -250,7 +250,12 @@ function useColumns(): Column<RegisterRow>[] {
 export function AcademiesScreen({ session }: { session: OversightSession }) {
   const { t, td, band: bandWord } = useI18n();
   const { n } = useFmt();
-  const { filters, set } = useRegisterFilters();
+  const [limit, setLimit] = useState(PAGE);
+  const { filters, set: write } = useRegisterFilters();
+  const set: typeof write = (changes) => {
+    setLimit(PAGE);
+    write(changes);
+  };
   const columns = useColumns();
 
   // Typing searches after a short pause; the address keeps the word.
@@ -262,11 +267,6 @@ export function AcademiesScreen({ session }: { session: OversightSession }) {
     // `set` is new each render; the pause depends only on what was typed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typed, filters.q]);
-
-  // "Show more" asks for a longer first page of the same list; a changed filter starts over.
-  const [limit, setLimit] = useState(PAGE);
-  const signature = JSON.stringify(filters);
-  useEffect(() => setLimit(PAGE), [signature]);
 
   const query: AcademiesQuery = {
     ...(filters.q ? { q: filters.q } : {}),

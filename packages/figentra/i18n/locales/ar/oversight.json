@@ -116,7 +116,7 @@
   "oversight.case.issuedAt": "صدر في {when}",
   "oversight.case.legal": "المرجع القانوني",
   "oversight.case.legalPack": "{pack}، الإصدار {version}",
-  "oversight.case.neverAChild": "لا تذكر {theCase} اسم أي طفل. سجلات الأطفال لا تُطلب إلا بطلب سجل مسمّى.",
+  "oversight.case.neverAChild": "لا تذكر {theCases} اسم أي طفل. سجلات الأطفال لا تُطلب إلا بطلب سجل مسمّى.",
   "oversight.case.neverEdited": "القيود لا تُعدَّل أبدًا. التصحيح قيد جديد مع سببه.",
   "oversight.case.noDeadline": "لا موعد محدّد",
   "oversight.case.openInspection": "فتح {theInspection}",

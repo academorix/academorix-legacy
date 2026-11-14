@@ -116,7 +116,7 @@
   "oversight.case.issuedAt": "issued {when}",
   "oversight.case.legal": "Legal reference",
   "oversight.case.legalPack": "{pack}, version {version}",
-  "oversight.case.neverAChild": "A {case} never names a child. Records about children are reached only through a named record request.",
+  "oversight.case.neverAChild": "{Cases} never name a child. Records about children are reached only through a named record request.",
   "oversight.case.neverEdited": "Entries are never edited. A correction is a new entry with its reason.",
   "oversight.case.noDeadline": "None set",
   "oversight.case.openInspection": "Open {theInspection}",

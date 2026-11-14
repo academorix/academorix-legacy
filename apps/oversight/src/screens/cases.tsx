@@ -2,7 +2,7 @@ import type { CaseRow, CaseStep, OversightSession } from "@academorix/oversight-
 import { useCases } from "@academorix/oversight-api/react";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Button } from "@heroui/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import {
@@ -157,7 +157,10 @@ export function CasesScreen({ session }: { session: OversightSession }) {
   const step = STEPS.find((s) => s === params.get("step"));
   const scope = params.get("scope") ?? undefined;
   const columns = useColumns();
-  const set = (changes: Record<string, string | null>) =>
+  // "Show more" asks for a longer first page of the same list; a changed filter starts over.
+  const [limit, setLimit] = useState(PAGE);
+  const set = (changes: Record<string, string | null>) => {
+    setLimit(PAGE);
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -169,9 +172,8 @@ export function CasesScreen({ session }: { session: OversightSession }) {
       },
       { replace: true },
     );
+  };
 
-  const [limit, setLimit] = useState(PAGE);
-  useEffect(() => setLimit(PAGE), [step, scope]);
   const cases = useCases({ ...(step ? { step } : {}), ...(scope ? { scope } : {}), limit });
 
   return (

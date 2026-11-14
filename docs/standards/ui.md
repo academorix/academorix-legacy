@@ -881,6 +881,26 @@ items.
 - At the comfortable density a control is at least 32 px tall (small 28), a table row 44, a list row 40.
   Compact and dense follow `DENSITY_TOKENS`.
 
+**Where a menu opens.** One placement per kind, everywhere (web, console, sites, Ops, desktop).
+
+| Kind | Opens | Lines up with | Width |
+| --- | --- | --- | --- |
+| Small menu from a button (language, account on web, branch switcher, row actions, "More") | below the button, 8 px gap; above it only when there is no room below | the button's start edge; a button in the end half of the bar lines up with its end edge, so the menu never runs off the screen | fits its items, at least the button's width |
+| Select, combobox, date picker | below the field, 4 px gap; flips above near the bottom of the screen | the field's start edge | the field's width or wider, never narrower |
+| Mega menu (the website header's Product, Solutions, Sports, Resources, Company) | a full-width panel docked to the bottom edge of the header, no gap, over the page; the trigger shows its open state | its content sits on the page grid (the header's container), not under the trigger | the container width; the page behind dims slightly |
+| Sub-menu of a menu item | to the side of the item (end side; start side in Arabic), its first item level with the parent | the parent item's top | fits its items |
+| Rail and settings navigation | expands in place, indented, inside the rail; the collapsed rail opens a flyout beside the item | the item's top | fits its items |
+| Context menu (right click, long press on desktop) | at the pointer, kept inside the window | the pointer | fits its items |
+| Tooltip and info popover | above the element, 6 px gap; below when there is no room | centred on the element | at most 320 px |
+
+- A menu never covers the button that opened it and never opens "on the line" of the header: it floats
+  below (small menus) or docks to the header's bottom edge (mega menus).
+- Phone width: no floating menus. Small menus, selects and the account menu become bottom sheets; the
+  website's mega menus become the full-screen phone menu with sections.
+- Open on click or tap (keyboard: Enter, Space, arrow down). A mega menu may also open on hover after a
+  short delay on a pointer device, and stays open while the pointer travels to it. Escape and a click
+  outside close it, and focus returns to the button.
+
 **Where a notice may appear.** One notice per level. If two compete, the more severe stays and the other
 goes to Activity. All of them are `Notice`.
 

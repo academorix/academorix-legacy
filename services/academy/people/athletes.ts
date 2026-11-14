@@ -95,12 +95,12 @@ import {
   athleteEligibility,
   athleteWire,
   consentSummary,
-  documentAlertsOf,
   documentViews,
   eligibilityFor,
   enrollmentWire,
   guardianViews,
   loadBundle,
+  viewerParts,
   statusActions,
   teamRefWire,
   timelineOf,
@@ -323,12 +323,11 @@ export const athleteProfile = api(
         const { athlete, kind } = await visibleAthlete(em, v, id);
         const b = await loadBundle(em, [athlete.id]);
         const guardian = kind === "guardian";
-        const medical = kind === "staff" || guardian || kind === "self";
+        // What this viewer may read of the record is decided once, in `viewerParts` (the account
+        // data export reuses it).
+        const parts = viewerParts(b, athlete.id, kind, v, new Date());
         return {
-          athlete: {
-            ...athleteWire(athlete),
-            medicalNotes: medical ? (athlete.medicalNotes ?? null) : null,
-          },
+          athlete: parts.athlete,
           age: ageOn(athlete.dateOfBirth, new Date()),
           enrollments: b.enrollments
             .filter((e) => !e.endedOn)
@@ -344,14 +343,11 @@ export const athleteProfile = api(
               seasonName: b.teams.get(e.teamId)?.seasonName ?? "",
             }))
             .sort((x, y) => x.startedOn.localeCompare(y.startedOn)),
-          // Custody notes are for staff and coaches (who hand children over), not families.
-          guardians: guardianViews(b, athlete.id).map((g) =>
-            kind === "staff" || kind === "coach" ? g : { ...g, custodyNote: null },
-          ),
-          consents: consentSummary(b, athlete.id),
-          documents: documentViews(b, athlete.id, v),
-          documentAlerts: documentAlertsOf(b, athlete.id),
-          eligibility: athleteEligibility(b, athlete.id),
+          guardians: parts.guardians,
+          consents: parts.consents,
+          documents: parts.documents,
+          documentAlerts: parts.documentAlerts,
+          eligibility: parts.eligibility,
           viewer: kind,
           can: {
             editConsents: guardian,
@@ -374,9 +370,9 @@ export const athleteTimeline = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
-        const { athlete } = await visibleAthlete(em, v, id);
+        const { athlete, kind } = await visibleAthlete(em, v, id);
         const b = await loadBundle(em, [athlete.id], { history: true });
-        return { entries: timelineOf(b, athlete.id) };
+        return { entries: timelineOf(b, athlete.id, { withoutReasons: kind === "self" }) };
       });
     }),
 );

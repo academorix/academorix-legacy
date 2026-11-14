@@ -91,6 +91,12 @@ export interface SyncAthleteRequest {
   status?: string;
   /** The athlete's own login, when they have one. */
   athleteUserId?: string | null;
+  /**
+   * people's `athletes.facts_seq` (athlete-updated `sourceSeq`). Once one was applied to an
+   * athlete, the facts below change only for a strictly newer seq: an older / equal snapshot and
+   * any write without a seq (athlete-registered, the sync endpoint) leave them alone.
+   */
+  sourceSeq?: number;
   guardians?: { userId: string; name?: string | null; isPrimary: boolean }[];
   teams?: { teamId: string; teamName: string; teamPath: string }[];
 }
@@ -100,7 +106,7 @@ export interface SyncAthleteRequest {
  * same athlete concurrently; their find-then-insert paths race on athlete_guardians' primary key.
  * A transaction-scoped advisory lock per athlete orders them (released at commit / rollback).
  */
-async function lockAthlete(em: Em, athleteId: string) {
+export async function lockAthlete(em: Em, athleteId: string) {
   await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
     `safety:athlete:${athleteId}`,
   ]);
@@ -128,10 +134,15 @@ export async function upsertAthlete(
       status: req.status ?? "active",
       athleteUserId: (req.athleteUserId ?? null) as never,
       medicalAlert: false,
+      sourceSeq: req.sourceSeq ?? null,
       updatedAt: now,
     });
-  else
+  else if (x.sourceSeq != null && (req.sourceSeq === undefined || req.sourceSeq <= x.sourceSeq)) {
+    // A newer (or any versioned) snapshot already stands: keep its facts. Guardians and teams
+    // below are not part of the snapshot and still follow.
+  } else
     Object.assign(x, {
+      ...(req.sourceSeq !== undefined ? { sourceSeq: req.sourceSeq } : {}),
       scopePath: req.scopePath,
       firstName: req.firstName,
       lastName: req.lastName,

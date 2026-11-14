@@ -68,6 +68,12 @@ export interface DevAthleteSync {
   status?: string;
   /** When these facts were true (a dated message); an older one than stored changes nothing. */
   at?: Date;
+  /**
+   * people's `athletes.facts_seq` (athlete-updated `sourceSeq`): commit-ordered. Older or equal
+   * to the stored one is ignored (an equal one that withdraws photo consent still applies the
+   * withdrawal); once one was applied, a message without a seq changes nothing.
+   */
+  seq?: number;
 }
 
 export interface DevEnrollmentSync {
@@ -123,12 +129,40 @@ export async function applyTeam(em: Em, tenantId: string, t: DevTeamSync) {
   await em.flush();
 }
 
-export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync) {
+/** Returns false when the snapshot was stale and ignored. */
+export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync): Promise<boolean> {
   fromPublicId("athlete", x.id);
+  // Concurrent snapshots of one athlete queue here, so the version check sees the latest write.
+  await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [`dev_athlete:${x.id}`]);
   const row = await em.findOne(DevAthleteRow, { id: x.id as never });
+  if (row && row.sourceSeq != null) {
+    if (x.seq !== undefined && x.seq > row.sourceSeq) {
+      // Strictly newer: applied below.
+    } else if (x.seq !== undefined && x.seq < row.sourceSeq) {
+      return false;
+    } else {
+      // Same version (a redelivery) or no version (an older people instance during a rolling
+      // deploy): never a grant, but a withdrawal always lands (fail closed).
+      if (x.photoConsent !== false || !row.photoConsent) return false;
+      row.photoConsent = false;
+      row.purgeOwedAt = new Date();
+      row.updatedAt = new Date();
+      await em.flush();
+      return true;
+    }
+  }
   // X15: an older message arriving last must not undo a newer one (it once wiped selfUserId).
-  if (row && isStaleAthleteFact(row.factsAt, x.at)) return;
+  // A row with no seq yet may hold a newer state written by an older people instance (clock
+  // only): an unversioned message obeys the clock; a versioned one does too when it would GRANT
+  // photo consent (a withdrawal always applies). Once a seq is stored the seq alone orders.
+  else if (
+    row &&
+    isStaleAthleteFact(row.factsAt, x.at) &&
+    (x.seq === undefined || x.photoConsent !== false)
+  )
+    return false;
   if (row) {
+    if (x.seq !== undefined) row.sourceSeq = x.seq;
     if (x.at) row.factsAt = x.at;
     Object.assign(row, {
       firstName: x.firstName,
@@ -138,6 +172,7 @@ export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync) 
     });
     if (x.gender) row.gender = x.gender;
     if (x.photoConsent !== undefined) row.photoConsent = x.photoConsent;
+    if (x.photoConsent === false) row.purgeOwedAt = new Date();
     if (x.selfUserId !== undefined) row.selfUserId = (x.selfUserId ?? null) as never;
     if (x.status) row.status = x.status;
   } else
@@ -153,8 +188,10 @@ export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync) 
       status: x.status ?? "active",
       updatedAt: new Date(),
       factsAt: x.at ?? null,
+      sourceSeq: x.seq ?? null,
     });
   await em.flush();
+  return true;
 }
 
 export async function applyEnrollment(em: Em, tenantId: string, e: DevEnrollmentSync) {

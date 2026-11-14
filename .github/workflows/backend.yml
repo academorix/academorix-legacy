@@ -3,20 +3,32 @@
 # environments (Encore → app → Settings → Git: no auto-deploy), so this is the only path. Which URL
 # shows what: docs/runbooks/review-loop.md.
 #
-#   pull_request              → test → "encore tests"   (gate for merging; required check). The PR's
-#                               own Encore preview environment (pr<N>) is Encore's, not this file's.
-#   push to integrate/**      → test → "encore tests"   (every commit that lands; never cancelled)
+#   pull_request into integrate/** → the AFFECTED tests → "encore tests"  (early answer; the
+#                          `changes` job picks them with ci/scripts/encore-affected.mjs and spreads
+#                          them over as few shards as they need, one per ~5 minutes of measured time;
+#                          shared foundations — services/lib, a backend package, the lockfile, the
+#                          app's config, the test runner, this file — run the full suite)
+#   pull_request into main → the FULL suite, 24 shards → "encore tests"  (the gate for merging; listed
+#                          as required in main's ruleset, which GitHub Free does NOT enforce on this
+#                          private repo: never merge on red; skipped, green, only for notes, *.md).
+#                          The PR's own Encore preview environment (pr<N>) is Encore's, not this file's.
+#   push to integrate/**   → the FULL suite → "encore tests"   (every commit that lands; never cancelled)
 #   push to integrate/launch  → … + ci.yml "verify" → deploy DEV: the Encore environment named
 #                               by the repository variable DEV_ENCORE_ENV (a separate environment,
 #                               `dev`; UNSET = the dev job skips with a notice, and `staging` is
 #                               refused), GitHub Environment `dev`, then queue the demo-world seed
-#   push to main              → test → "encore tests" + ci.yml "verify" → deploy STAGING: the Encore
-#                               environment `staging`, as before, until the owner sets the repository
-#                               variable STAGING_ENCORE_ENV=staging-aws (review-loop.md §4.7)
-#   manual run   → test → deploy staging / dev (or deploy only: skip-tests input, for a redeploy of
-#                                            a commit that already passed)
+#   push to main           → the FULL suite + ci.yml "verify" → deploy STAGING (by SHA): the Encore
+#                          environment `staging`, as before, until the owner sets the repository
+#                          variable STAGING_ENCORE_ENV=staging-aws (review-loop.md §4.7). Always the
+#                          full suite, unless the owner has set the repository variable
+#                          ENCORE_REUSE_PROOF=true (OFF by default): then the suite is skipped when
+#                          this exact tree already passed it in the merged pull request's own run
+#                          (see `changes`: same tree, the tested base contained in the head, the
+#                          run's proof artifact, all 24 shards green)
+#   manual run   → full suite → deploy staging / dev (or deploy only: skip-tests input, for a redeploy
+#                                                  of a commit that already passed)
 #   rollback     → deploy only `sha`         (tools/scripts/rollback-backend.sh: a commit on main that
-#                                            already passed; docs/runbooks/incident.md §3)
+#                                             already passed; docs/runbooks/incident.md §3)
 #
 # Production: the Encore environment `prod` (Encore Cloud) until the owner sets the repository variable
 # PROD_ENCORE_ENV=prod-aws (AWS me-central-1, UAE); only those two values are accepted. Until
@@ -28,6 +40,7 @@
 # approval); dev rolls out from integrate/launch only (the job's `if`, and the environment's
 # deployment-branch rule).
 # `encore test` runs on a GitHub-hosted runner (ubuntu-latest, or vars.CI_RUNNER); the rollout job is API calls only.
+# docs/runbooks/ci.md explains the selection and how to read a run.
 #
 # Secrets by NAME only — ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET: an Encore OAuth client
 # (Encore → Settings → OAuth Clients) in the Infisical vault /ci, env staging, via GitHub OIDC.
@@ -37,19 +50,31 @@ name: backend
 
 on:
   # integrate/** too: agent branches merge into an integration branch first, and CI (not the
-  # laptop's pre-push hook) is the gate that runs the whole suite. No `paths` on pull requests: a
-  # required check must always report, so the `changes` job decides instead and "encore tests"
-  # passes when nothing the backend depends on changed.
+  # laptop's pre-push hook) is the gate that runs the whole suite. No `paths` on pull requests: the
+  # gate check must always report, so the `changes` job decides instead and "encore tests" passes
+  # when nothing the backend depends on changed.
   pull_request:
     branches: [main, "integrate/**"]
   push:
     branches: [main, "integrate/**"]
+    # Everything an Encore test reads: the backend, the packages, and the data tests scan at run time
+    # (apps/ and packages/ catalogs, locales, docs/domain-connect, tests/e2e fixtures).
     paths:
       - services/**
       - packages/**
+      - apps/**
+      - docs/**
+      - tools/**
+      - tests/**
+      - ci/scripts/**
+      - package.json
       - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .npmrc
       - .github/workflows/backend.yml
       - .github/actions/**
+      # Notes change no test outcome (last: it excludes what the patterns above include).
+      - "!**/*.md"
   workflow_dispatch:
     inputs:
       skip-tests:
@@ -92,55 +117,170 @@ env:
   DEV_ENCORE_ENV: ${{ vars.DEV_ENCORE_ENV }}
 
 jobs:
-  # Does this pull request touch anything the backend depends on? (Pushes are filtered by `paths`
-  # and always test.) Reads the PR's file list from the API: no checkout, a few seconds.
+  # What this run tests: `mode` is full (24 shards), affected (the files in `files`, over `shards`
+  # shards), none (no backend change in the pull request), reused (push to main: this tree already
+  # passed the full suite) or skipped (a deploy-only manual run). On a pull request the checkout is
+  # GitHub's merge commit, so HEAD^1..HEAD is exactly what the tested tree changes on its base.
   changes:
     name: backend changes
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
+      actions: read # push to main: read the merged pull request's backend run
       pull-requests: read
     outputs:
-      backend: ${{ steps.files.outputs.backend }}
+      mode: ${{ steps.plan.outputs.mode }}
+      files: ${{ steps.plan.outputs.files }}
+      shards: ${{ steps.plan.outputs.shards }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      reason: ${{ steps.plan.outputs.reason }}
+      # Pull requests: the merge commit tested, its base (first parent) and the head (second parent),
+      # recorded in the run's proof artifact by "encore tests".
+      tested-merge: ${{ steps.tested.outputs.merge }}
+      tested-base: ${{ steps.tested.outputs.base }}
+      tested-head: ${{ steps.tested.outputs.head }}
     steps:
-      - id: files
+      - uses: actions/checkout@v4
+        with:
+          # The merge commit and its base (a pull request), or main's history without file contents
+          # (a push to main: the tested-tree proof compares trees and ancestry).
+          fetch-depth: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && '0' || '2' }}
+          filter: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'blob:none' || '' }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Tested commit (pull request)
+        id: tested
+        if: github.event_name == 'pull_request'
+        run: |
+          if git rev-parse -q --verify HEAD^2 >/dev/null; then
+            { echo "merge=$(git rev-parse HEAD)"; echo "base=$(git rev-parse HEAD^1)"; echo "head=$(git rev-parse HEAD^2)"; } >> "$GITHUB_OUTPUT"
+          fi
+      # OFF unless the repository variable ENCORE_REUSE_PROOF is exactly `true` (the owner turns it on,
+      # docs/runbooks/ci.md §4): without it this step is skipped, no proof is ever set, and every push
+      # to main runs the full 24 shards.
+      # Push to main: was this exact tree already tested in full? GitHub returns no pull_requests for
+      # a merged pull request's runs, so each pull request run records what it tested in an artifact
+      # (`encore-proof`, written by "encore tests" only when it is green). Skipped only when all hold:
+      #   1. the push merged a pull request into main; main before the push (github.event.before) is
+      #      an ancestor of its head, and this commit's tree is the head's tree;
+      #   2. a backend.yml run on that head carries an `encore-proof` with base_ref main, mode full,
+      #      24 shards and head_sha = the head, and its base_sha (the tested merge commit's first
+      #      parent) is an ancestor of the head, so the tree it tested is the head's tree;
+      #   3. that run's latest attempt has every shard number 1-24 of "encore test (n/24)" and
+      #      "encore tests" green.
+      # Anything else runs the full suite again.
+      - name: Already tested? (push to main)
+        id: reuse
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENCORE_REUSE_PROOF == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then echo "backend=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename')
-          if grep -qE '^(services/|packages/|pnpm-lock\.yaml$|\.github/workflows/backend\.yml$|\.github/actions/)' <<<"$files"; then
-            echo "backend=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "backend=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No backend change in this pull request: the Encore suite is skipped."
-          fi
+          set -euo pipefail
+          prove() {
+            [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [[ ! "$BEFORE" =~ ^0+$ ]] || { echo "no previous main commit"; return 1; }
+            pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+              --jq '[.[] | select(.base.ref == "main" and .merged_at != null)][0] // empty')
+            [ -n "$pr" ] || { echo "no merged pull request into main for $GITHUB_SHA"; return 1; }
+            number=$(jq -r .number <<<"$pr"); head=$(jq -r .head.sha <<<"$pr")
+            [[ "$number" =~ ^[0-9]+$ && "$head" =~ ^[0-9a-f]{40}$ ]] || { echo "unexpected pull request data"; return 1; }
+            git fetch --no-tags --quiet --filter=blob:none origin "refs/pull/$number/head" || return 1
+            [ "$(git rev-parse FETCH_HEAD)" = "$head" ] || { echo "#$number moved since it merged"; return 1; }
+            git merge-base --is-ancestor "$BEFORE" "$head" \
+              || { echo "#$number was not up to date with main: its tested merge is not this tree"; return 1; }
+            [ "$(git rev-parse "$GITHUB_SHA^{tree}")" = "$(git rev-parse "$head^{tree}")" ] \
+              || { echo "this tree is not #$number's head tree"; return 1; }
+            for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/backend.yml/runs?event=pull_request&head_sha=$head&per_page=30" \
+              --jq '.workflow_runs[] | select(.path == ".github/workflows/backend.yml") | .id'); do
+              # The run's own record of what it tested (works while the run is still going).
+              url=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" \
+                --jq '[.artifacts[] | select(.name == "encore-proof" and .expired == false)][0].archive_download_url // empty')
+              [ -n "$url" ] || continue
+              dir="$RUNNER_TEMP/proof-$run"; mkdir -p "$dir"
+              if ! gh api "$url" > "$dir/proof.zip" || ! unzip -oq "$dir/proof.zip" -d "$dir"; then continue; fi
+              p="$dir/encore-proof.json"; [ -f "$p" ] || continue
+              if [ "$(jq -r .base_ref "$p")" != main ] || [ "$(jq -r .mode "$p")" != full ] \
+                || [ "$(jq -r .shards "$p")" != 24 ] || [ "$(jq -r .head_sha "$p")" != "$head" ]; then
+                echo "run $run: not a full run of $head into main"; continue
+              fi
+              base=$(jq -r .base_sha "$p")
+              [[ "$base" =~ ^[0-9a-f]{40}$ ]] || continue
+              git cat-file -e "$base^{commit}" 2>/dev/null \
+                || git fetch --no-tags --quiet --filter=blob:none origin "$base" || continue
+              git merge-base --is-ancestor "$base" "$head" \
+                || { echo "run $run tested a merge with a base outside the head: not this tree"; continue; }
+              jobs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest&per_page=100" \
+                --jq '.jobs[] | "\(.name)\t\(.conclusion)"')
+              # Every shard number 1..24 green (distinct numbers, not just 24 green lines).
+              shards=$(sed -nE $'s/^encore test \\(([0-9]+)\\/24\\)\tsuccess$/\\1/p' <<<"$jobs" | sort -un | paste -sd' ' -)
+              gate=$(grep -cE $'^encore tests\tsuccess$' <<<"$jobs" || true)
+              if [ "$shards" = "$(seq 1 24 | paste -sd' ' -)" ] && [ "$gate" = 1 ]; then
+                echo "tree $(git rev-parse "$GITHUB_SHA^{tree}") passed the full suite in run $run (#$number)"
+                echo "proof=run $run of #$number" >> "$GITHUB_OUTPUT"
+                return 0
+              fi
+            done
+            echo "no backend.yml run of #$number at $head passed all 24 shards"; return 1
+          }
+          prove || echo "::notice::Full suite on this push: the tree's earlier full run could not be proven."
+      - name: Plan
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          SKIP: ${{ inputs.skip-tests || inputs.sha != '' }}
+          PROOF: ${{ steps.reuse.outputs.proof }}
+        run: |
+          set -euo pipefail
+          plan() { node ci/scripts/encore-affected.mjs --github-output "$@"; }
+          skip() {
+            d="EOF_$(openssl rand -hex 12)"
+            for kv in "mode=$1" "reason=$2" "files=" "shards=0" "matrix=[]"; do
+              printf '%s<<%s\n%s\n%s\n' "${kv%%=*}" "$d" "${kv#*=}" "$d" >> "$GITHUB_OUTPUT"
+            done
+            echo "### Encore tests: $1"$'\n\n'"$2" >> "$GITHUB_STEP_SUMMARY"
+          }
+          case "$EVENT" in
+            pull_request)
+              # The checkout must be GitHub's merge commit (two parents); otherwise test everything.
+              if ! git rev-parse -q --verify HEAD^2 >/dev/null; then plan --full "no merge commit to compare with its base"
+              # Into main: the whole suite for anything but notes (tests read catalogs, locales and
+              # docs far beyond what a selection sees).
+              elif [ "$BASE_REF" = main ]; then plan --full-unless-notes "pull request into main"
+              else plan
+              fi ;;
+            push)
+              # PROOF is only ever set by the step above, which needs ENCORE_REUSE_PROOF=true.
+              if [ -n "$PROOF" ]; then skip reused "this tree already passed the full suite ($PROOF)"
+              else plan --full "push to $GITHUB_REF_NAME"
+              fi ;;
+            workflow_dispatch)
+              if [ "$SKIP" = true ]; then skip skipped "manual deploy-only run (skip-tests or sha)"
+              else plan --full "manual run"
+              fi ;;
+            *) plan --full "$EVENT" ;;
+          esac
 
-  # The whole suite on every pull request, every push to main or integrate/** and a manual run that
-  # asks for it. 24 duration-balanced shards take about 6 minutes, so a push to main tests again
-  # before it deploys (two pull requests that pass apart can still break together).
+  # The shards. Full mode: the whole suite over 24 duration-balanced shards (about 115 minutes of
+  # tests, run 43200484971, against about one minute of start-up per job: checkout, install, Encore
+  # build and Postgres), so 24 shards of about 5 minutes. Affected mode: only `files`, over as many
+  # shards as their measured minutes need. Either way each shard packs the same file list by measured
+  # duration (services/scripts/test-shards.ts, weights in services/scripts/test-weights.json) and
+  # takes its own share, so the shards never overlap and never miss a file. The full shard count is
+  # FULL_SHARDS in ci/scripts/encore-affected.mjs.
   test:
     needs: changes
-    if: >-
-      needs.changes.outputs.backend == 'true' && (
-      github.event_name == 'pull_request' || github.event_name == 'push' ||
-      (github.event_name == 'workflow_dispatch' && !inputs.skip-tests && inputs.sha == ''))
-    name: encore test (${{ matrix.shard }}/${{ strategy.job-total }})
+    if: needs.changes.outputs.shards != '0' && needs.changes.outputs.shards != ''
+    # Full-mode shards are named "encore test (n/24)": the push-to-main proof above counts them.
+    name: encore test ${{ needs.changes.outputs.mode == 'affected' && 'affected ' || '' }}(${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      # Vitest runs the files one at a time (they share each service's test database): about 115
-      # minutes of tests in all (run 43200484971), against about one minute of start-up per job
-      # (checkout, install, Encore build and Postgres). So more shards pay off: 24 shards of about
-      # 5 minutes each. The shard COUNT is this list's length (strategy.job-total): add or remove
-      # numbers here and nothing else. Files are packed by measured duration, not by count
-      # (services/scripts/test-shards.ts, weights in services/scripts/test-weights.json), so the
-      # shards finish together; a new file is spread automatically.
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
+        shard: ${{ fromJSON(needs.changes.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
       # No licence tokens here: the backend needs neither Pro package, and without a token the
@@ -156,16 +296,20 @@ jobs:
         run: |
           shim="$RUNNER_TEMP/pnpm-shim"; mkdir -p "$shim"
           real="$(command -v pnpm)"
-          # shellcheck disable=SC2016 # the shim's own $* / $PWD expand when it runs, not here
+          # The shim's own $* / $@ / $PWD must stay literal: they expand when Encore runs it.
+          # shellcheck disable=SC2016
           printf '#!/usr/bin/env bash\necho "pnpm $* (cwd: $PWD)" >> "%s/encore-pnpm.log"\n"%s" "$@" 2>&1 | tee -a "%s/encore-pnpm.log"\nexit ${PIPESTATUS[0]}\n' "$RUNNER_TEMP" "$real" "$RUNNER_TEMP" > "$shim/pnpm"
           chmod +x "$shim/pnpm"; echo "$shim" >> "$GITHUB_PATH"
-      - name: encore test (all services)
+      - name: encore test (${{ needs.changes.outputs.mode == 'affected' && 'affected files' || 'all services' }})
         working-directory: services
         env:
           # pnpm asks before it rebuilds node_modules, and fails without a terminal in CI.
           npm_config_confirm_modules_purge: "false"
           # Read by services/scripts/test.mjs, which hands it to Vitest as --shard.
           VITEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+          MODE: ${{ needs.changes.outputs.mode }}
+          # Affected mode: the test files (relative to services/, space-separated); empty = all.
+          ENCORE_TEST_FILES: ${{ needs.changes.outputs.files }}
         # Unlink the app for the run: a linked app makes `encore test` fetch its secrets from
         # Encore Cloud (CI is not logged in). Tests need zero secrets.
         # The seed-coverage suite runs on its own afterwards: it wipes every app table
@@ -173,15 +317,22 @@ jobs:
         # in the same test databases (dev-seed, care flows) when it shares the run.
         run: |
           sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
+          read -r -a files <<<"$ENCORE_TEST_FILES"
+          case "$MODE" in
+            full) [ "${#files[@]}" -eq 0 ] || { echo "::error::full mode with a file list"; exit 1; } ;;
+            affected) [ "${#files[@]}" -gt 0 ] || { echo "::error::affected mode without test files"; exit 1; }
+              echo "Shard $VITEST_SHARD of ${#files[@]} affected test files (each shard runs its share)" ;;
+            *) echo "::error::unexpected mode '$MODE'"; exit 1 ;;
+          esac
           # The Encore daemon sometimes fails to start on a fresh runner ("dialing daemon: context
           # deadline exceeded") before any test runs. Retry once for that case only. pipefail keeps
           # a failing `encore test` failing through the tee.
           set -o pipefail
-          if ! encore test 2>&1 | tee "$RUNNER_TEMP/encore-test.log"; then
+          if ! encore test "${files[@]}" 2>&1 | tee "$RUNNER_TEMP/encore-test.log"; then
             if grep -q "dialing daemon" "$RUNNER_TEMP/encore-test.log"; then
               echo "::warning::Encore daemon did not start; retrying once"
               sleep 20
-              encore test
+              encore test "${files[@]}"
             else
               exit 1
             fi
@@ -190,10 +341,12 @@ jobs:
         if: failure()
         run: tail -80 "$RUNNER_TEMP/encore-pnpm.log" 2>/dev/null || echo "Encore did not call pnpm"
 
-  # The one check to require (branch protection on main and integrate/launch): its name doesn't
-  # change with the shard count. Green when every shard passed, or when the suite was not needed
-  # (no backend change in the pull request, or a deploy-only manual run); red when any shard failed
-  # or was cancelled, or when the changes job itself failed.
+  # The one gate check (listed as required in main's ruleset, which GitHub Free does not enforce on
+  # this private repo): its name doesn't change with the shard count or mode.
+  # Green only when the `changes` job succeeded and either every planned shard passed (full or
+  # affected mode) or no shard was due (no backend change in the pull request, a tree already proven
+  # in full on main, or a deploy-only manual run). Red when any shard failed or was cancelled, when
+  # shards were due but did not run, or when the changes job itself failed.
   encore-tests:
     name: encore tests
     needs: [changes, test]
@@ -203,14 +356,44 @@ jobs:
     steps:
       - env:
           CHANGES: ${{ needs.changes.result }}
+          MODE: ${{ needs.changes.outputs.mode }}
+          SHARDS: ${{ needs.changes.outputs.shards }}
+          REASON: ${{ needs.changes.outputs.reason }}
           TEST: ${{ needs.test.result }}
         run: |
-          echo "changes: $CHANGES, shards: $TEST"
+          echo "changes: $CHANGES — $MODE, $SHARDS shard(s): $REASON"
+          echo "shards: $TEST"
           [ "$CHANGES" = success ] || { echo "::error::the changes job did not succeed ($CHANGES)"; exit 1; }
-          case "$TEST" in
-            success|skipped) exit 0 ;;
-            *) echo "::error::Encore test shards: $TEST"; exit 1 ;;
+          case "$MODE" in
+            full|affected)
+              [ "$TEST" = success ] || { echo "::error::Encore test shards ($MODE): $TEST"; exit 1; } ;;
+            none|reused|skipped)
+              [ "$TEST" = skipped ] || { echo "::error::no shard was due ($MODE) but the shards report $TEST"; exit 1; } ;;
+            *) echo "::error::unknown test mode '$MODE'"; exit 1 ;;
           esac
+      # A green pull request run records what it tested, for the push-to-main proof in `changes`.
+      - name: Record what this run tested
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ needs.changes.outputs.tested-base }}
+          HEAD_SHA: ${{ needs.changes.outputs.tested-head }}
+          MERGE_SHA: ${{ needs.changes.outputs.tested-merge }}
+          MODE: ${{ needs.changes.outputs.mode }}
+          SHARDS: ${{ needs.changes.outputs.shards }}
+        run: |
+          jq -n --arg base_ref "$BASE_REF" --arg base_sha "$BASE_SHA" --arg head_sha "$HEAD_SHA" \
+            --arg merge_sha "$MERGE_SHA" --arg mode "$MODE" --arg shards "$SHARDS" --arg run "$GITHUB_RUN_ID" \
+            '{base_ref: $base_ref, base_sha: $base_sha, head_sha: $head_sha, merge_sha: $merge_sha, mode: $mode, shards: $shards, run: $run}' \
+            > "$RUNNER_TEMP/encore-proof.json"
+          cat "$RUNNER_TEMP/encore-proof.json"
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: encore-proof
+          path: ${{ runner.temp }}/encore-proof.json
+          retention-days: 30
+          if-no-files-found: error
 
   # The demo seed coverage check loads the whole demo world three times: hours on a standard runner.
   # It is its own job so the staging deploy never waits for it, and it reports without failing the run.
@@ -218,7 +401,8 @@ jobs:
   # up to four hours, and the next push's tests and staging deploy waited behind it.
   seed-coverage:
     needs: changes
-    if: github.event_name == 'pull_request' && needs.changes.outputs.backend == 'true'
+    # The release pull request into main only: hours of runner time per run, and it gates nothing.
+    if: github.event_name == 'pull_request' && github.base_ref == 'main' && needs.changes.outputs.mode == 'full'
     name: encore test (seed)
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 240

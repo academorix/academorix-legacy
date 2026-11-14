@@ -1,6 +1,6 @@
 import { newPublicId } from "@academorix/db";
 import { defineSettings } from "@academorix/settings";
-import { tenancy } from "~encore/clients";
+import { support, tenancy } from "~encore/clients";
 
 import { authAs, grant, testSlug } from "../../lib/testing";
 import { addTestDefinitions } from "./registry";
@@ -118,6 +118,23 @@ export async function provisionAcademy(label: string) {
   return { ...t, owner, manager, coach, branch, team };
 }
 
-/** An operator (spec 046) who signed in with a second factor (criterion 5.3). */
+/**
+ * An operator (spec 046) who signed in with a second factor (criterion 5.3) and proved it just
+ * now (the step-up an operator write asks for). `rosterOperator` puts the same user on the
+ * roster with `platform_config`, which an operator write also needs.
+ */
 export const asOperator = <T extends object>(a: T): T =>
-  ({ ...a, operator: true, secondFactor: "totp" }) as T;
+  ({
+    ...a,
+    operator: true,
+    secondFactor: "totp",
+    secondFactorAt: new Date().toISOString(),
+  }) as T;
+
+/** Put `a` on the operator roster (support, platform_config, billing) for a test. */
+export async function rosterOperator(a: { userID: string }): Promise<void> {
+  await support.ensurePreviewOperator({ userId: a.userID });
+}
+
+/** A reason that fits the 10–500 character rule of an operator write. */
+export const OPERATOR_REASON = "settings test: operator write";

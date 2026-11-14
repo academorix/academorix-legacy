@@ -10,7 +10,7 @@ and `enrollment.ts`; their tests are ported to `athletes.test.ts`, `enrollment.t
 
 | File                                            | What                                                                                                                                                                |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entities.ts`, `migrations/1_people.up.sql`     | 17 tables (16 tenant-owned, RLS ENABLE + FORCE; `sweep_schedule` global by design)                                                                                  |
+| `entities.ts`, `migrations/1_people.up.sql`     | 22 tables (20 tenant-owned, RLS ENABLE + FORCE; `sweep_schedule` and `family_invite_inbox` global by design, ids only)|
 | `access.ts`                                     | who the caller is to an athlete: staff (iam permission at the athlete's scope), guardian / coach / self (`own-children`, `own-teams`, `self` via people's own rows) |
 | `views.ts`, `wire.ts`                           | rows → read models (field-for-field the `@academorix/api` contract, checked in `lib/contracts.test.ts`)                                                             |
 | `core.ts`                                       | shared writes: home scope, guardian resolution (identity account reuse), links + consents, enrollment rules, events                                                 |
@@ -72,6 +72,13 @@ Consumed: `scope-changed` (tenancy).
 `people-enrollment-sweep` (every 5m → `sweep`): visits tenants due in `sweep_schedule`; expires
 lapsed offers, auto-offers freed places to the next in line, completes approved transfers whose
 date has come. Writes that set a deadline or free a place mark their tenant due.
+
+`people-facts-sweep` (every 2m → `sweepOwedFacts`): `athletes.facts_seq` is raised in the writer's
+transaction (triggers), `facts_published_seq` after a successful `athlete-updated` publish; the
+sweep republishes athletes where the first is ahead (a crash between commit and publish, a scope
+rebase that died after commit), so a photo-consent withdrawal is never lost. It finds the tenants
+from the partial index (`athletes_owing_facts_tenants()`, no marker table) and a row that keeps
+failing is skipped for the rest of the run.
 
 ## Read models (interim)
 

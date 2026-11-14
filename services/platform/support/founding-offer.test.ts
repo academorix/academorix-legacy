@@ -75,15 +75,20 @@ describe("founding offer in the ops console", () => {
       expect(rows[0]!.body).not.toContain(email);
       expect(rows[0]!.body).not.toContain("Oryx");
       expect(rows[0]!.body).not.toMatch(/249|AED/);
-      // An invite without the offer is not a price grant: no trail row.
+      // An invite without the offer is not a price grant, but it is an operator write: one
+      // plain trail row (the invite id only, never the address or an offer).
+      const plainEmail = `${testSlug("foplain")}@example.test`;
       const plain = await support.issueAcademyInvite(
-        { email: `${testSlug("foplain")}@example.test` },
+        { email: plainEmail },
         { authData: W.operator },
       );
-      const none = await withGlobal(await getOrm(), (em) =>
-        em.count(OperatorTenantLogRow, { body: { $like: `%${plain.invite.id}%` } }),
+      const plainRows = await withGlobal(await getOrm(), (em) =>
+        em.find(OperatorTenantLogRow, { body: { $like: `%${plain.invite.id}%` } }),
       );
-      expect(none).toBe(0);
+      expect(plainRows).toHaveLength(1);
+      expect(plainRows[0]).toMatchObject({ kind: "action", action: "academy_invite.issued" });
+      expect(plainRows[0]!.body).not.toContain(plainEmail);
+      expect(plainRows[0]!.body).not.toContain(KEY);
     } finally {
       await support.revokeAcademyInvite({ id: r.invite.id }, { authData: W.operator });
     }

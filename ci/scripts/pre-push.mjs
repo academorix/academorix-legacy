@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 /*
- * The local pre-push gate (lefthook.yml). CI is the full gate: backend.yml runs every Encore test
- * over its shards and ci.yml runs `verify`, on pull requests and on pushes to main and
- * integrate/**. Locally a push checks only what it changes:
+ * The local pre-push gate (lefthook.yml). CI is the gate: backend.yml runs the Encore tests a pull
+ * request into integrate/** reaches and the whole suite on pull requests into main and on pushes to
+ * main and integrate/**; ci.yml runs `verify` (affected workspaces on pull requests, everything on
+ * pushes). Locally a push checks only what it changes:
  *
  *   1. typecheck of the affected workspaces (turbo --affected);
  *   2. the unit tests of the affected workspaces, the Encore suite left out;
- *   3. Encore test files, closest first, up to PRE_PUSH_ENCORE_MAX (default 20):
+ *   3. Encore test files, closest first, up to PRE_PUSH_ENCORE_MAX (default 20), chosen by
+ *      planEncoreTests in encore-affected.mjs (the module CI's backend.yml selects with too):
  *        - targeted: every changed test file, the x.test.ts next to a changed x.ts, and the test
  *          files that import a changed file (shared code under services/lib included);
  *        - then every test file of the changed services, when all of it fits under the cap.
@@ -32,9 +34,25 @@
  * on CI; and runs unlocked with a warning when the script is missing.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join, posix } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  planEncoreTests,
+  serviceOfFactory,
+  testsForFactory,
+  testsInFactory,
+} from "./encore-affected.mjs";
+
+// The Encore test selection lives in encore-affected.mjs (shared with CI's backend.yml); re-exported
+// for this script's tests.
+export {
+  planEncoreTests,
+  relativeImports,
+  serviceOfFactory,
+  testsForFactory,
+  testsInFactory,
+} from "./encore-affected.mjs";
 
 const FALLBACK_BASES = ["origin/integrate/launch", "origin/main"];
 const ZERO = /^0+$/;
@@ -101,124 +119,6 @@ export function ancestorIsHeavy(startPid = process.ppid, ps = psOne) {
     pid = p.ppid;
   }
   return false;
-}
-
-/**
- * Which Encore test files a change set should run locally.
- * @param {string[]} changed repo-relative paths (forward slashes)
- * @param {{ serviceOf: (servicesPath: string) => string | null,
- *           testsIn: (serviceDir: string) => string[],
- *           testsFor: (servicesPath: string) => string[],
- *           exists: (servicesPath: string) => boolean,
- *           max: number }} io paths relative to services/; testsFor = x.test.ts next to x.ts
- *           plus the test files importing it
- * @returns {{ files: string[], services: string[], shared: string[], deferred: number, reason: string | null }}
- */
-export function planEncoreTests(changed, io) {
-  const services = new Set();
-  const targeted = new Set();
-  const shared = new Set();
-  for (const file of changed) {
-    if (!file.startsWith("services/")) continue;
-    const rel = file.slice("services/".length);
-    if (rel.endsWith(".md")) continue; // notes and AGENTS.md change no test outcome
-    if (rel.endsWith(".test.ts")) {
-      if (io.exists(rel)) targeted.add(rel);
-    } else for (const t of io.testsFor(rel)) targeted.add(t);
-    const service = io.serviceOf(rel);
-    if (service) services.add(service);
-    else if (!rel.endsWith(".test.ts")) shared.add(rel.split("/").slice(0, 2).join("/"));
-  }
-  const all = new Set(targeted);
-  for (const s of services) for (const t of io.testsIn(s)) all.add(t);
-  const sorted = (set) => [...set].sort();
-  const base = { services: sorted(services), shared: sorted(shared) };
-  if (all.size <= io.max) return { ...base, files: sorted(all), deferred: 0, reason: null };
-  if (targeted.size > 0 && targeted.size <= io.max)
-    return {
-      ...base,
-      files: sorted(targeted),
-      deferred: all.size - targeted.size,
-      reason: `the changed services have ${all.size} test files (over ${io.max}), so only the ${targeted.size} for the changed files run here`,
-    };
-  return {
-    ...base,
-    files: [],
-    deferred: all.size,
-    reason: `${all.size} Encore test files touched, ${targeted.size} of them for the changed files (over ${io.max})`,
-  };
-}
-
-/** The nearest directory (relative to services/) holding an encore.service.ts, or null. */
-export function serviceOfFactory(servicesDir) {
-  const cache = new Map();
-  return (rel) => {
-    let dir = posix.dirname(rel);
-    while (dir && dir !== ".") {
-      if (!cache.has(dir)) cache.set(dir, existsSync(join(servicesDir, dir, "encore.service.ts")));
-      if (cache.get(dir)) return dir;
-      dir = posix.dirname(dir);
-    }
-    return null;
-  };
-}
-
-export function testsInFactory(servicesDir) {
-  const walk = (dir) => {
-    const abs = dir ? join(servicesDir, dir) : servicesDir;
-    if (!existsSync(abs)) return [];
-    return readdirSync(abs, { withFileTypes: true }).flatMap((e) => {
-      if (e.name === "node_modules" || e.name === "encore.gen" || e.name.startsWith(".")) return [];
-      const rel = dir ? `${dir}/${e.name}` : e.name;
-      if (e.isDirectory()) return walk(rel);
-      return e.name.endsWith(".test.ts") ? [rel] : [];
-    });
-  };
-  return walk;
-}
-
-const moduleKey = (p) => p.replace(/\.(m|c)?[jt]sx?$/, "").replace(/\/index$/, "");
-
-/**
- * Map a test file's relative imports to module keys (path without extension or /index).
- * @param {string} testRel test file path relative to services/
- * @param {string} source its text
- */
-export function relativeImports(testRel, source) {
-  const keys = new Set();
-  const re = /(?:from\s+|import\s*\(\s*|import\s+)["'](\.{1,2}\/[^"']+)["']/g;
-  for (const m of source.matchAll(re))
-    keys.add(moduleKey(posix.normalize(posix.join(posix.dirname(testRel), m[1]))));
-  return keys;
-}
-
-/** testsFor(rel): x.test.ts next to x.ts, and every test file that imports rel directly. */
-export function testsForFactory(servicesDir, allTests) {
-  let importers;
-  const index = () => {
-    if (importers) return importers;
-    importers = new Map();
-    for (const t of allTests()) {
-      let src;
-      try {
-        src = readFileSync(join(servicesDir, t), "utf8");
-      } catch {
-        continue;
-      }
-      for (const k of relativeImports(t, src)) {
-        if (!importers.has(k)) importers.set(k, new Set());
-        importers.get(k).add(t);
-      }
-    }
-    return importers;
-  };
-  return (rel) => {
-    const out = new Set();
-    const sibling = rel.replace(/\.(m|c)?[jt]sx?$/, ".test.ts");
-    if (sibling !== rel && existsSync(join(servicesDir, sibling))) out.add(sibling);
-    if (/\.(m|c)?[jt]sx?$/.test(rel)) for (const t of index().get(moduleKey(rel)) ?? []) out.add(t);
-    return [...out];
-  };
 }
 
 function git(args, cwd) {
@@ -380,7 +280,7 @@ function main() {
   if (plan.services.length) console.log(`Encore services changed: ${plan.services.join(", ")}`);
   if (plan.shared.length)
     console.log(`Shared backend code changed (${plan.shared.join(", ")}): CI runs the full suite`);
-  if (plan.reason) console.log(`Encore tests: ${plan.reason}; CI runs the full suite`);
+  if (plan.reason) console.log(`Encore tests: ${plan.reason}; CI runs the rest`);
   else if (plan.deferred) console.log(`Encore tests: ${plan.deferred} more run in CI`);
   if (plan.files.length) console.log(`Encore test files to run here (${plan.files.length}):`);
   for (const f of plan.files) console.log(`  services/${f}`);

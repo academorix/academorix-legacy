@@ -6,7 +6,7 @@ import {
   toPublicId,
   withTenant,
 } from "@academorix/db";
-import { check, type AcademorixPermission } from "@academorix/iam";
+import { check, type AcademorixGrant, type AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { coded } from "../../lib/errors";
 
@@ -14,6 +14,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, toIamGrants } from "../../lib/authz";
 import { staffReadScope, type StaffReadScope } from "../../lib/coach-scope";
 import { AthleteRow, GuardianLinkRow, type Athlete } from "./entities";
+import { NO_SELF_ACCESS } from "./self-access";
 
 /*
  * Who the caller is to an athlete. Staff hold a permission unconditionally at the athlete's
@@ -44,7 +45,11 @@ export async function loadViewer(em: EntityManager, a: Caller): Promise<Viewer> 
     "SELECT id FROM team_refs WHERE tenant_id = ?::uuid AND ? = ANY (coach_user_ids)",
     [tenantUuid, a.userID],
   );
-  const self = await em.findOne(AthleteRow, { userId: a.userID as never });
+  // A leaver (archived) keeps their login for the rest of the app, but not their athlete record.
+  const self = await em.findOne(AthleteRow, {
+    userId: a.userID as never,
+    status: { $nin: [...NO_SELF_ACCESS] },
+  });
   return {
     a,
     childIds: new Set(links.map((l) => l.athleteId as string)),
@@ -68,6 +73,12 @@ export function relationTo(
 ): ViewerKind | null {
   if (can(v.a, permission, athlete.scopePath)) return "staff";
   const grants = toIamGrants(v.a);
+  // The athlete's own login is a relationship people resolves from its own row (staff linked it
+  // with `athletes.edit`, linkAthleteLogin); nothing issues a stored `athlete` role grant for it.
+  // The link itself confers the athlete role on that one record, so its `self` conditions decide
+  // what the athlete may do — no more, and never on another athlete.
+  if (v.selfAthleteId !== null && v.selfAthleteId === athlete.id)
+    grants.push(ownLoginGrant(v.a.userID, athlete.scopePath));
   const subject = {
     id: v.a.userID,
     childIds: [...v.childIds],
@@ -84,6 +95,11 @@ export function relationTo(
   if (v.childIds.has(athlete.id)) return "guardian";
   if (placements.some((p) => v.teamIds.has(p.teamId))) return "coach";
   return "self";
+}
+
+/** The `athlete` role an athlete's own login holds on their own record (see `relationTo`). */
+function ownLoginGrant(userId: string, scopePath: string): AcademorixGrant {
+  return { id: "own-login", subjectId: userId, role: "athlete", scopePath };
 }
 
 /** Active placements (team + team path) of one athlete. */

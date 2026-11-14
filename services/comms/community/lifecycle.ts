@@ -38,6 +38,7 @@ import {
   reconcileExternal,
   sendTakeDownNotices,
 } from "./external-records";
+import { factsMode } from "./athlete-order";
 import { hub } from "./fanout";
 import { lockFacts } from "./context";
 import { communityOnForAcademy, forgetTenant } from "./gate";
@@ -102,24 +103,70 @@ type AthleteFactsUpdate = Pick<
   | "selfUserId"
   | "status"
   | "occurredAt"
+  | "sourceSeq"
 >;
 
-/** One athlete's facts from people applied: the copy, and the holds when consent is gone. */
+/**
+ * One athlete's facts from people applied: the copy, and the holds when consent is gone.
+ *
+ * Order. Pub/Sub has no order, so a versioned message (`sourceSeq`, people's commit-ordered
+ * `athletes.facts_seq`) is ordered by that number alone, never by the wall clock, exactly as
+ * development and safety do; the last applied one is kept per athlete in `athlete_facts.source_seq`:
+ *  - seq greater than the stored one: applied in full;
+ *  - seq equal (a redelivery): never turns consent back on, only a "no" lands (fail closed);
+ *  - seq smaller: ignored.
+ * An unversioned message (an older people instance during a rolling deploy) keeps the old clock
+ * rule: one older than what is on file is ignored (even a "no"; the stored state is what the side
+ * effects follow, and a newer versioned "no" is already applied), a newer one is applied; and once
+ * a versioned snapshot was applied it may never grant consent over it. The periodic re-read and
+ * the first-use copy are versioned (they carry `athletes.facts_seq`, read with the data).
+ *
+ * Side effects (holding posts, dropping replays, taking down shared posts) follow the consent
+ * that is STORED after the order check, not the one this message carries. A late withdrawal that
+ * is older than a newer grant is ignored and therefore must not hold posts that the newest state
+ * allows; a late or redelivered message while the stored state is withdrawn runs them again (they
+ * are idempotent, and it retries a step that failed after the row committed); a stale grant
+ * arriving after a withdrawal finds consent withdrawn and changes nothing. Holds are never
+ * released by a grant here. With no row on file (the community is off for the academy and
+ * nothing is copied) there is no stored state to order against: the message is acted on as it is.
+ */
 async function applyAthleteFacts(msg: AthleteFactsUpdate): Promise<{ held: number }> {
   const posters: { postId: string; userId: string }[] = [];
   let withdrawnFor: { scopePath: string; teamPaths: readonly string[] } | null = null;
-  // Set once the message is known not to be older than what is on file: nothing after the
-  // transaction (replays, posts shared outside) acts on a stale or out-of-order message.
-  let applied = false;
+  // What is true for this athlete after the order check (stored state, else this message).
+  let effective = { photoConsent: msg.photoConsent, status: msg.status };
   let noFacts = false;
   await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
     const tenant = fromPublicId("tenant", msg.tenantId);
     const at = new Date(msg.occurredAt);
+    // One handler per athlete at a time: the seq check and the write below are one step.
+    await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
+      `community_athlete:${msg.athleteId}`,
+    ]);
     const cur = await em.findOne(AthleteFactRow, { athleteId: msg.athleteId as never });
-    // An older message redelivered after a newer one changes nothing.
-    if (cur && cur.updatedAt > at) return;
-    applied = true;
+    const stored = cur?.sourceSeq ?? null;
+    const mode = factsMode(cur, msg.sourceSeq, at, msg.photoConsent);
     noFacts = cur === null;
+    if (cur && mode !== "full") {
+      if (mode === "withdraw" && !msg.photoConsent && cur.photoConsent) {
+        cur.photoConsent = false;
+        cur.updatedAt = at > cur.updatedAt ? at : cur.updatedAt;
+      }
+      effective = { photoConsent: cur.photoConsent, status: cur.status };
+      if (!effective.photoConsent) {
+        const tagged = await em.find(PostRow, {
+          state: "published",
+          taggedAthleteIds: { $overlap: [msg.athleteId] },
+        });
+        for (const p of tagged) {
+          holdForConsent(p);
+          posters.push({ postId: p.id, userId: p.authorUserId as string });
+        }
+        withdrawnFor = { scopePath: cur.scopePath, teamPaths: cur.teamPaths ?? [] };
+      }
+      await em.flush();
+      return;
+    }
     // A new copy (review 2026-11-12, L1 / F7): only while the academy's own answer, read afresh
     // under the facts lock, is on. A 30-second cached "on" (another instance's, cleared on one
     // instance only) could otherwise put a child's name and date of birth back right after the
@@ -135,15 +182,23 @@ async function applyAthleteFacts(msg: AthleteFactsUpdate): Promise<{ held: numbe
       await em.execute("UPDATE known_tenants SET facts_synced_at = NULL WHERE tenant_id = ?", [
         tenant,
       ]);
+    // Unversioned over a versioned state never grants.
+    const photoConsent =
+      cur && msg.sourceSeq === undefined && stored !== null
+        ? cur.photoConsent && msg.photoConsent
+        : msg.photoConsent;
+    effective = { photoConsent, status: msg.status };
     const facts = {
       scopePath: msg.scopePath,
       firstName: msg.firstName,
       lastName: msg.lastName,
       dateOfBirth: msg.dateOfBirth,
-      photoConsent: msg.photoConsent,
+      photoConsent,
       selfUserId: msg.selfUserId as never,
       status: msg.status,
       updatedAt: at,
+      // An unversioned message leaves the stored version alone.
+      ...(msg.sourceSeq !== undefined ? { sourceSeq: msg.sourceSeq } : {}),
     };
     if (cur) Object.assign(cur, facts);
     else if (copy) {
@@ -154,7 +209,7 @@ async function applyAthleteFacts(msg: AthleteFactsUpdate): Promise<{ held: numbe
         teamPaths: [],
       });
     }
-    if (!msg.photoConsent) {
+    if (!photoConsent) {
       const tagged = await em.find(PostRow, {
         state: "published",
         taggedAthleteIds: { $overlap: [msg.athleteId] },
@@ -181,8 +236,9 @@ async function applyAthleteFacts(msg: AthleteFactsUpdate): Promise<{ held: numbe
     },
     async () => {
       // An archived athlete has no consent either (`communityMediaConsent`): a post already out
-      // on a social channel must come down. Never for a message that was dropped as stale.
-      if (applied && (!msg.photoConsent || msg.status === "archived"))
+      // on a social channel must come down. Keyed on the stored truth (see above): never for a
+      // message that is older than a newer grant, again for a redelivery while withdrawn.
+      if (!effective.photoConsent || effective.status === "archived")
         await withdrawExternal(msg.tenantId, msg.athleteId, "photo", msg.dedupeKey);
     },
   ]);
@@ -595,8 +651,13 @@ export async function reconcileAthleteFacts(
   const { athletes } = await people.athleteFacts(system(tenantId));
   for (const x of athletes) {
     const f = by.get(x.athleteId);
-    if (!f || (f.photoConsent === x.photoConsent && f.status === x.status)) continue;
-    if (f.updatedAt > readAt) continue;
+    if (!f) continue;
+    // Ordered by people's seq, read with the data: an equal or older read changes nothing (and
+    // runs no side effect again); a greater one applies in full, a missed grant included. A row
+    // with no version yet is only touched when its consent or status differs.
+    if (f.sourceSeq != null) {
+      if (x.factsSeq <= f.sourceSeq) continue;
+    } else if (f.photoConsent === x.photoConsent && f.status === x.status) continue;
     const r = await applyAthleteFacts({
       dedupeKey: `reconcile:athlete:${x.athleteId}:${x.photoConsent}:${x.status}:${readAt.getTime()}`,
       tenantId,
@@ -608,7 +669,7 @@ export async function reconcileAthleteFacts(
       photoConsent: x.photoConsent,
       selfUserId: x.selfUserId,
       status: x.status,
-      // The read's own time: an event published after it is newer and is kept.
+      sourceSeq: x.factsSeq,
       occurredAt: readAt.toISOString(),
     });
     out.applied++;

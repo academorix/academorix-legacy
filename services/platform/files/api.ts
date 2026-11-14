@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { storageAllowance, validateFile } from "@academorix/domain";
+import { storageRefusalBytes, validateFile } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
@@ -307,7 +307,7 @@ export const requestUpload = api(
         async () => {
           const id = newPublicId("file");
           const key = `${fromPublicId("tenant", a.tenantID)}/${fromPublicId("file", id)}`;
-          const allowance = storageAllowance((await tenancy.planLimits()).plan);
+          const allowance = storageRefusalBytes((await tenancy.planLimits()).plan);
           const prior = await withTenant(await getOrm(), a, (em) =>
             em.findOne(FileRow, {
               uploadedBy: a.userID as never,
@@ -835,7 +835,7 @@ export const storeGenerated = api(
         );
       const id = newPublicId("file");
       const key = `${fromPublicId("tenant", a.tenantID)}/${fromPublicId("file", id)}`;
-      const allowance = isExport ? null : storageAllowance((await tenancy.planLimits()).plan);
+      const allowance = isExport ? null : storageRefusalBytes((await tenancy.planLimits()).plan);
       await careFiles.upload(key, bytes, { contentType: req.mime });
       let event: FileUploadedV1 | null = null;
       const f = await withTenant(await getOrm(), a, async (em) => {

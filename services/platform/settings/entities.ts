@@ -54,6 +54,8 @@ export const GlobalHistoryRow = defineEntity({
     after: jsonb(),
     version: p.integer(),
     actor: p.text(),
+    /** The operator's reason (platform layer only; null for user rows and older rows). */
+    reason: p.text().nullable(),
     at: ts(),
   },
 });

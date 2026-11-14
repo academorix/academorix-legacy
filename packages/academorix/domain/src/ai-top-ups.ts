@@ -58,21 +58,25 @@ export interface SidekickPack {
   prices: Readonly<Record<string, number>>;
 }
 
+/**
+ * AED and SAR unchanged by D1–D29 (2026-11-15); USD re-authored by rule R10 (D12: AED ÷ 3.6725 ×
+ * 1.0298, up to the dollar): 13 / 46 / 189 → 14 / 48 / 197.
+ */
 export const SIDEKICK_PACKS: Readonly<Record<SidekickPackId, SidekickPack>> = {
   sidekick_500: {
     id: "sidekick_500",
     credits: 500,
-    prices: { AED: 4_900, SAR: 4_900, USD: 1_300 },
+    prices: { AED: 4_900, SAR: 4_900, USD: 1_400 },
   },
   sidekick_2000: {
     id: "sidekick_2000",
     credits: 2_000,
-    prices: { AED: 16_900, SAR: 16_900, USD: 4_600 },
+    prices: { AED: 16_900, SAR: 16_900, USD: 4_800 },
   },
   sidekick_10000: {
     id: "sidekick_10000",
     credits: 10_000,
-    prices: { AED: 69_900, SAR: 69_900, USD: 18_900 },
+    prices: { AED: 69_900, SAR: 69_900, USD: 19_700 },
   },
 };
 
@@ -105,21 +109,49 @@ export function aiCreditPackPriceMinor(pack: AiCreditPackId, currency: string): 
 export const legacyAnswersToCredits = (answers: number): number =>
   Math.floor((Math.max(0, Math.trunc(answers)) * 5) / 2);
 
-export const VIDEO_PACK_IDS = ["video_1", "video_5", "video_20"] as const;
+/**
+ * D5 (2026-11-15): one pack, 10 footage hours for AED 269 (USD 76), until 100 measured GPU jobs
+ * re-price it (R9). It replaces video_1 / _5 / _20 (29 / 119 / 399), never sold (the
+ * `billing.packs.video` flag was off everywhere). The pool counts 120-minute videos, so 10 hours
+ * is 5 videos.
+ */
+export const VIDEO_PACK_IDS = ["video_10h"] as const;
 export type VideoPackId = (typeof VIDEO_PACK_IDS)[number];
 
 export interface VideoPack {
   id: VideoPackId;
+  /** Footage hours the pack holds (D5). */
+  footageHours: number;
+  /** The same in the pool's unit: 120-minute videos. */
   videos: number;
   /** currency → price in minor units. */
   prices: Readonly<Record<string, number>>;
 }
 
 export const VIDEO_PACKS: Readonly<Record<VideoPackId, VideoPack>> = {
-  video_1: { id: "video_1", videos: 1, prices: { AED: 2_900, SAR: 2_900, USD: 800 } },
-  video_5: { id: "video_5", videos: 5, prices: { AED: 11_900, SAR: 11_900, USD: 3_200 } },
-  video_20: { id: "video_20", videos: 20, prices: { AED: 39_900, SAR: 39_900, USD: 10_900 } },
+  video_10h: {
+    id: "video_10h",
+    footageHours: 10,
+    videos: 5,
+    prices: { AED: 26_900, SAR: 26_900, USD: 7_600 },
+  },
 };
+
+/**
+ * The retired video packs (never on sale; the flag was off), kept so a paid Checkout for one that
+ * reaches the webhook late is granted the same footage: videos of 2 hours each.
+ */
+export const RETIRED_VIDEO_PACK_VIDEOS: Readonly<Record<string, number>> = {
+  video_1: 1,
+  video_5: 5,
+  video_20: 20,
+};
+
+/** Videos a paid video pack grants: a current pack, or a retired one (webhook only); else null. */
+export function videoPackGrant(pack: string): number | null {
+  if (isVideoPack(pack)) return VIDEO_PACKS[pack].videos;
+  return RETIRED_VIDEO_PACK_VIDEOS[pack] ?? null;
+}
 
 export function isVideoPack(v: unknown): v is VideoPackId {
   return typeof v === "string" && (VIDEO_PACK_IDS as readonly string[]).includes(v);

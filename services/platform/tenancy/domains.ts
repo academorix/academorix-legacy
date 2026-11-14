@@ -409,7 +409,15 @@ export const addCustomDomain = api(
           const id = uuidv7();
           const tenantUuid = fromPublicId("tenant", a.tenantID);
           const row = await withTenant(await getOrm(), a, async (em) => {
-            assertPlanFeature((await planOf(em))?.plan ?? null, "customDomains");
+            const state = await planOf(em);
+            // A trial has no card on file yet: the academy works on its academorix.com address
+            // until it chooses a plan (pricing review 2026-11-14), then own domains open up.
+            if (state?.status === "trialing")
+              throw coded.failedPrecondition(
+                "tenancy_custom_domain_after_trial",
+                "Your own domain can be connected once you choose a plan. During the free trial your academy uses its academorix.com address.",
+              );
+            assertPlanFeature(state?.plan ?? null, "customDomains");
             const [count] = await em.execute<{ n: number }[]>(
               `SELECT count(*)::int AS n FROM custom_domains WHERE tenant_id = ?::uuid`,
               [tenantUuid],

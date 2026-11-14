@@ -7,6 +7,7 @@ import Client from "../generated/encore-client";
 import type { TenancySnapshot } from "../tenancy";
 import { toApiError } from "./errors";
 import { retryingFetch, type RetryOptions, type UrlFetch } from "./retry";
+import { stepUpFetch, type StepUpOptions } from "./step-up";
 import { DEFAULT_HTTP_SERVICES, HTTP_ROUTES, type HttpRoutes, type RouteContext } from "./routes";
 
 /*
@@ -79,6 +80,13 @@ export interface HttpClientOptions {
    * without making a request. The app wires it to its Bootstrap Config's platform status.
    */
   blocked?: () => string | null;
+  /**
+   * Step-up (the Ops app): when a request is refused for want of a fresh second factor
+   * (`operator_step_up_required`) or because the operator session is locked, `confirm` asks the
+   * person to prove one, and the same request is sent again with the same Idempotency-Key
+   * (http/step-up.ts). Absent = the refusal reaches the caller as it came.
+   */
+  stepUp?: StepUpOptions;
 }
 
 /**
@@ -146,7 +154,7 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
     return res;
   };
 
-  const retrying = retryingFetch(authFetch, opts.retry);
+  const retrying = stepUpFetch(retryingFetch(authFetch, opts.retry), opts.stepUp);
   /** The generated client calls `fetcher(url, init)`; any other input shape is normalised. */
   const fetcher: typeof fetch = (input, init) => {
     const hint = opts.tenantHint?.();

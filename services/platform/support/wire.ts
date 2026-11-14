@@ -83,6 +83,21 @@ export interface SupportSessionWire {
   self: { name: string; email: string | null } | null;
   /** Present inside an Impersonation Session: drives the Impersonation Banner. */
   actingFor: ActingForWire | null;
+  /**
+   * The operator session policy for this session (null when not an operator): `idle` = locked
+   * until a second factor is proved again (the Ops app shows its lock screen), `expired` = past
+   * the operator maximum age (it signs out). The server refuses every operator route in both
+   * states; this only tells the app which screen to show and when to lock itself.
+   */
+  operatorSession: {
+    state: "active" | "idle" | "expired";
+    /** When the session passes the operator maximum age, ISO 8601. */
+    expiresAt: string;
+    /** The idle timeout in minutes (the app's own lock timer). */
+    idleMinutes: number;
+    /** A second factor was proved in the last few minutes (a sensitive write would pass now). */
+    freshFactor: boolean;
+  } | null;
 }
 
 export interface OperatorTenantWire {
@@ -555,6 +570,37 @@ export interface OperatorTrailEntryWire {
   operatorName: string;
   /** The reason / summary; operator free text — never member data. */
   body: string;
+  at: string;
+}
+
+/** Which record a Change history line comes from. */
+export type OperatorChangeSource = "flags" | "settings" | "platform" | "trail";
+
+/**
+ * One Change history line: a flag override change (config `override_history`), a platform-scope
+ * setting change (settings `global_history`), a release-policy or platform-status change (config
+ * `platform_change_history`), or an operator-trail line (operator actions and roster changes).
+ * Values are JSON text, masked by the owning service where the key is sensitive.
+ */
+export interface OperatorChangeWire {
+  id: string;
+  source: OperatorChangeSource;
+  /** The trail's action (`plan.changed`, `roster.changed` …); null for the other sources. */
+  action: string | null;
+  /** The flag / setting key, `release.<platform>`, `platform.status`; null when the line has none. */
+  key: string | null;
+  /** A flag change's layer (global | tenant | user); null otherwise. */
+  layer: string | null;
+  tenantId: string | null;
+  tenantName: string | null;
+  /** The account a user-layer flag change was for (`usr_…`); null otherwise. */
+  subjectUserId: string | null;
+  actorId: string | null;
+  actorName: string;
+  before: string | null;
+  after: string | null;
+  /** The typed reason (or the trail line's text). Operator free text — never member data. */
+  reason: string;
   at: string;
 }
 

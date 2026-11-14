@@ -9,18 +9,27 @@ test("an operator without capabilities does not see the gated items", () => {
   const seen = ids([]);
   assert.ok(seen.includes("tenants"));
   assert.ok(seen.includes("health"));
-  for (const hidden of ["invites", "tickets", "operators", "trail"])
+  // Change history is for every operator (its trail source alone needs `roster`).
+  assert.ok(seen.includes("history"));
+  assert.ok(seen.includes("flags"));
+  for (const hidden of ["invites", "tickets", "operators", "announcements"])
     assert.ok(!seen.includes(hidden), hidden);
 });
 
 test("each capability shows exactly its items", () => {
   const support = ids(["support"]);
   assert.ok(support.includes("invites") && support.includes("tickets"));
-  assert.ok(!support.includes("operators") && !support.includes("trail"));
+  // `support` no longer carries the platform status: that is `platform_config`.
+  assert.ok(!support.includes("operators") && !support.includes("announcements"));
   const roster = ids(["roster"]);
-  assert.ok(roster.includes("operators") && roster.includes("trail"));
-  assert.ok(!roster.includes("invites"));
-  assert.equal(ids(["support", "roster"]).length, NAV_ITEMS.length);
+  assert.ok(roster.includes("operators"));
+  assert.ok(!roster.includes("invites") && !roster.includes("announcements"));
+  const config = ids(["platform_config"]);
+  assert.ok(config.includes("announcements"));
+  assert.ok(!config.includes("operators") && !config.includes("tickets"));
+  // `billing` gates actions on an academy's page, not a navigation item.
+  assert.deepEqual(ids(["billing"]), ids([]));
+  assert.equal(ids(["support", "roster", "platform_config"]).length, NAV_ITEMS.length);
 });
 
 test("a section left with no item is dropped", () => {
@@ -48,7 +57,7 @@ test("every shipped route is in the model, once", () => {
     "/jobs",
     "/verification",
     "/operators",
-    "/trail",
+    "/history",
     "/ai/spend",
     "/ai/feedback",
   ])

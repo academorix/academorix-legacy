@@ -10,12 +10,13 @@
  * Every amount is integer minor units, per currency (not FX-converted at runtime). AED, SAR and
  * the Gulf currencies (QAR / KWD / BHD / OMR, owner decision 2026-10-18) come from the price book
  * version in force in `@academorix/domain` (`PRICE_BOOK_VERSIONS`), the same list academies are
- * billed on; USD is authored from the AED peg (÷ 3.6725, whole dollars; yearly = monthly × 10 ÷
- * 12, rounded down). Plan names and limits (athletes, branches, staff logins), the trial length
- * and the trial plan come from the same module, so the landing cannot drift from what the backend
- * enforces; so do the payment fee and storage (row 20.40, `scripts/pricing-catalogue.test.mjs`
- * checks it). The
- * overage rate is a landing-only commercial term, authored here.
+ * billed on; so does USD from version 4 (owner decisions D1–D29, 2026-11-15), with the authored
+ * USD below as the fallback while an older version is in force. Plan names and limits
+ * (athletes, branches, staff logins), the trial length and the trial plan come from the same
+ * module, so the landing cannot drift from what the backend enforces; so do the payment fee and
+ * storage (row 20.40, `scripts/pricing-catalogue.test.mjs` checks it). Only what an academy can
+ * get today is offered: anything priced but not purchasable yet reads "Coming soon", with no price
+ * (pricing review 2026-11-14).
  *
  * Figentra Technologies FZ-LLC is not VAT-registered: wherever prices are shown, the copy says
  * VAT is not currently charged (`VAT_NOTE`).
@@ -28,6 +29,7 @@ import {
   TRIAL_DAYS,
   TRIAL_PLAN,
   priceBookVersionAt,
+  quotableVersionAt,
   quotedMonthlyMinor,
   quotedPeriodMinor,
   type AcademyPlanId,
@@ -41,15 +43,31 @@ import type { PageDoc, PriceTable, PricingCell } from "../schema";
 /** The currencies the price book carries for the Gulf (`high`) book, in the page's order. */
 const BOOK_CURRENCIES = ["AED", "SAR", "QAR", "KWD", "BHD", "OMR"] as const;
 
-/** The price book version in force when the page is built. */
-const BOOK_VERSION = priceBookVersionAt(new Date()).version;
+/** When the page is built: the moment its prices are quoted at. */
+const BUILT_AT = new Date();
 
-/** A price table from the price book (`amount` per quote) plus the authored `usd` in cents. */
+/**
+ * The version a currency is quoted on when the page is built: the one checkouts use (a currency
+ * the owner hasn't confirmed yet stays on the version before; QAR, KWD, BHD and OMR were confirmed
+ * on 2026-11-14, `GULF_V4_CONFIRMED`).
+ */
+const versionFor = (currency: string): number | null =>
+  quotableVersionAt(BUILT_AT, "high", currency)?.version ?? null;
+
+/**
+ * A price table from the price book (`amount` per quote), each currency on the version checkouts
+ * quote it on. USD comes from the book where the Gulf book authors it (version 4 on), else the
+ * authored `usd` in cents.
+ */
 const fromBook = (usd: number, amount: (q: PriceQuote) => number | null): PriceTable => {
-  const table: PriceTable = { AED: 0, SAR: 0, USD: usd };
+  const usdVersion = versionFor("USD");
+  const bookUsd =
+    usdVersion === null ? null : amount({ book: "high", version: usdVersion, currency: "USD" });
+  const table: PriceTable = { AED: 0, SAR: 0, USD: bookUsd ?? usd };
   for (const currency of BOOK_CURRENCIES) {
-    const minor = amount({ book: "high", version: BOOK_VERSION, currency });
-    if (minor === null) throw new Error(`price book v${BOOK_VERSION} has no ${currency} price`);
+    const version = versionFor(currency) ?? priceBookVersionAt(BUILT_AT).version;
+    const minor = amount({ book: "high", version, currency });
+    if (minor === null) throw new Error(`price book v${version} has no ${currency} price`);
     table[currency] = minor;
   }
   return table;
@@ -66,16 +84,13 @@ const yearly = (plan: AcademyPlanId, usd: number): PriceTable =>
     return year === null ? null : year / 12;
   });
 
-/** Gulf overage points beside AED / SAR, in minor units (three decimals for KWD / BHD / OMR). */
-type Gulf = Pick<Required<PriceTable>, "QAR" | "KWD" | "BHD" | "OMR">;
-
-/** Per-athlete overage, a landing-only commercial term: AED (= SAR), the Gulf points (row 5.16) and USD. */
-const p = (aed: number, gulf: Gulf, USD: number): PriceTable => ({
-  AED: aed,
-  SAR: aed,
-  ...gulf,
-  USD,
-});
+/**
+ * Extra athletes are not billed yet (pricing review 2026-11-14): the page shows no extra-athlete
+ * price until billing for them is live (the catalogue holds the decided D1–D29 prices,
+ * `PLAN_CATALOGUE[plan].athleteOverage`). Until then every plan's `overage` is null and the
+ * card reads "Extra athletes: coming soon".
+ */
+const NOT_BILLED_YET = null;
 
 /** A plan's file storage in GB from the platform price list (null = unlimited). */
 const storageGb = (plan: AcademyPlanId): number | null => {
@@ -84,8 +99,8 @@ const storageGb = (plan: AcademyPlanId): number | null => {
 };
 
 /**
- * A plan's Sidekick credits a month from the platform price list (owner decision 2026-11-12:
- * "500" … "10,000+"; Enterprise is a contracted figure, so it reads "from").
+ * A plan's Sidekick credits a month from the platform price list (D3, 2026-11-15: "500" …
+ * "6,000+"; Enterprise is a contracted figure, so it reads "+").
  */
 const aiCredits = (plan: AcademyPlanId): string => {
   const n = AI_TOKEN_CREDITS_PER_MONTH[plan];
@@ -93,12 +108,13 @@ const aiCredits = (plan: AcademyPlanId): string => {
   return `${n.toLocaleString("en-US")}${plan === "enterprise" ? "+" : ""}`;
 };
 
-/** A plan's Video Analytics videos a month ("1" … "20+"; one video = up to 2 hours of footage). */
+/** A plan's Video Analytics footage hours a month ("2" … "24+"; one video = 2 hours, D5). */
 const videoAnalyses = (plan: AcademyPlanId): string =>
-  `${VIDEO_ANALYSES_PER_MONTH[plan].toLocaleString("en-US")}${plan === "enterprise" ? "+" : ""}`;
+  `${(VIDEO_ANALYSES_PER_MONTH[plan] * 2).toLocaleString("en-US")}${plan === "enterprise" ? "+" : ""}`;
 
-/** "1 branch" / "2 branches". */
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** "1 branch" / "2 branches" / "2,000 athletes". */
+const count = (n: number, one: string, many: string) =>
+  `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
 /** A plan's limits from the platform price list: the card's numeric fields and its summary line. */
 const limits = (plan: AcademyPlanId) => {
@@ -106,7 +122,7 @@ const limits = (plan: AcademyPlanId) => {
   const unlimited = athletes === null && branches === null && staffLogins === null;
   const parts = [
     athletes === null ? null : count(athletes, "athlete", "athletes"),
-    branches === null ? null : count(branches, "branch", "branches"),
+    branches === null ? "unlimited branches" : count(branches, "branch", "branches"),
     staffLogins === null
       ? "unlimited staff logins"
       : count(staffLogins, "staff login", "staff logins"),
@@ -131,6 +147,9 @@ const TRIAL_STAFF = count(TRIAL_LIMITS.staffLogins ?? 0, "staff login", "staff l
 /** The VAT line every price display carries: Figentra is not VAT-registered. */
 export const VAT_NOTE =
   "VAT is not currently charged: Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees where applicable.";
+
+/** The site's "Coming soon" chip text: priced by the owner, not purchasable yet. */
+const SOON = "Coming soon";
 
 /** A comparison row: ✓ = "yes", — = "no", anything else is text. */
 const row = (feature: string, ...cells: (boolean | string)[]) => ({
@@ -213,7 +232,7 @@ export const PRICING_PAGES: PageDoc[] = [
             monthly: monthly("starter", 68_00),
             yearly: yearly("starter", 56_00),
             ...limits("starter"),
-            overage: p(3_00, { QAR: 3_00, KWD: 250, BHD: 310, OMR: 310 }, 1_00),
+            overage: NOT_BILLED_YET,
             paymentFeeBps: ACADEMY_PLANS.starter.payFeeBps,
             storageGb: storageGb("starter"),
             features: [
@@ -225,6 +244,7 @@ export const PRICING_PAGES: PageDoc[] = [
               "Memberships & payment plans",
               "Coach Studio (tactics)",
               "Your crest & colours in the apps",
+              "E-signatures for consents and pickup",
               "AI assistants (beta)",
               "Email support",
             ],
@@ -237,7 +257,7 @@ export const PRICING_PAGES: PageDoc[] = [
             monthly: monthly("pro", 122_00),
             yearly: yearly("pro", 101_00),
             ...limits("pro"),
-            overage: p(2_00, { QAR: 2_00, KWD: 170, BHD: 200, OMR: 210 }, 50),
+            overage: NOT_BILLED_YET,
             paymentFeeBps: ACADEMY_PLANS.pro.payFeeBps,
             storageGb: storageGb("pro"),
             features: [
@@ -245,7 +265,8 @@ export const PRICING_PAGES: PageDoc[] = [
               "Trials, leads & waitlist",
               "Private sessions",
               "Full reports",
-              "Footbar & wearables add-on",
+              "Your own domain for sign-up",
+              "Footbar & wearables (coming soon)",
               "Email & chat support",
             ],
             cta: { label: "Start free trial", href: `${START_TRIAL_HREF}?plan=pro` },
@@ -260,7 +281,7 @@ export const PRICING_PAGES: PageDoc[] = [
             monthly: monthly("business", 218_00),
             yearly: yearly("business", 181_00),
             ...limits("business"),
-            overage: p(1_50, { QAR: 1_50, KWD: 130, BHD: 150, OMR: 160 }, 40),
+            overage: NOT_BILLED_YET,
             paymentFeeBps: ACADEMY_PLANS.business.payFeeBps,
             storageGb: storageGb("business"),
             features: [
@@ -269,7 +290,6 @@ export const PRICING_PAGES: PageDoc[] = [
               "Finance, expenses & payroll",
               "Safeguarding case management & full access log",
               "API & integrations",
-              "Custom domain for sign-up",
               "Reports with export",
               "Priority support",
             ],
@@ -283,23 +303,24 @@ export const PRICING_PAGES: PageDoc[] = [
             yearly: null,
             fromPrice: monthly("enterprise", 681_00),
             ...limits("enterprise"),
-            overage: null,
-            paymentFeeBps: null,
+            overage: NOT_BILLED_YET,
+            paymentFeeBps: ACADEMY_PLANS.enterprise.payFeeBps,
             storageGb: storageGb("enterprise"),
             features: [
               "Everything in Business",
               "SSO & choice of data location",
               "SLA & dedicated manager",
+              "Guided onboarding included",
               "Footbar & wearables included",
               "Custom reports",
-              "Dedicated support",
+              "12-month agreement",
             ],
             cta: { label: "Contact sales", href: "/demo?plan=enterprise" },
           },
         ],
         assurances: [
           `${TRIAL_DAYS}-day free trial, no card needed`,
-          "No setup fee",
+          "No setup fee on any plan",
           "Monthly plans cancel any time",
           "Free for families to use",
         ],
@@ -317,7 +338,7 @@ export const PRICING_PAGES: PageDoc[] = [
         eyebrow: "Estimator",
         title: "Estimate your monthly price",
         titleMark: "monthly price",
-        lede: "Move the sliders to your size. We pick the lowest-cost plan that fits, counting extra athletes where that costs less than moving up a plan.",
+        lede: "Move the sliders to your size. We pick the lowest-cost plan that fits your athletes and branches.",
         athletes: { label: "Athletes", min: 5, max: 1000, step: 5, initial: 180 },
         branches: { label: "Branches", min: 1, max: 12, step: 1, initial: 1 },
         note: "Estimate only, before the online payment fee and card processing fees. VAT is not currently charged. Your quote is confirmed on the demo call.",
@@ -336,7 +357,7 @@ export const PRICING_PAGES: PageDoc[] = [
         eyebrow: "Compare plans",
         title: "Everything in each plan",
         titleMark: "each plan",
-        lede: "Limits are per academy account. Extra athletes are billed monthly at each plan's rate.",
+        lede: "Limits are per academy account. Items marked “Coming soon” aren't on sale yet.",
         planIds: ["starter", "pro", "business", "enterprise"],
         limitsTitle: "Plan limits",
         limitsPictogram: "venue",
@@ -355,6 +376,7 @@ export const PRICING_PAGES: PageDoc[] = [
               row("Memberships & payment plans", true, true, true, true),
               row("Coach Studio (tactics)", true, true, true, true),
               row("Academy crest & colours in the apps", true, true, true, true),
+              row("E-signatures (consents, pickup authorisations)", true, true, true, true),
             ],
           },
           {
@@ -368,11 +390,11 @@ export const PRICING_PAGES: PageDoc[] = [
                 ...(["starter", "pro", "business", "enterprise"] as const).map(aiCredits),
               ),
               row(
-                "Video Analytics: match videos a month (beta)",
+                "Video Analytics: footage hours a month (beta)",
                 ...(["starter", "pro", "business", "enterprise"] as const).map(videoAnalyses),
               ),
               row("Reports", "Basic", "Full", "Full + export", "Custom"),
-              row("Footbar & wearables", false, "Add-on", "Add-on", true),
+              row("Footbar & wearables", SOON, SOON, SOON, true),
             ],
           },
           {
@@ -380,10 +402,15 @@ export const PRICING_PAGES: PageDoc[] = [
             pictogram: "report",
             rows: [
               row("Multi-branch & regions", false, false, true, true),
-              row("Finance, expenses & payroll", false, false, true, true),
+              row("Finance, expenses & payroll", SOON, SOON, true, true),
               row("Safeguarding case management & full access log", false, false, true, true),
               row("API & integrations", false, false, true, true),
-              row("Custom domain for sign-up", false, false, true, true),
+              row("Your own domain for sign-up", SOON, true, true, true),
+              row("White label (your brand only)", false, SOON, SOON, SOON),
+              row("Your own email sender", SOON, SOON, SOON, SOON),
+              row("Your own WhatsApp number", SOON, SOON, SOON, SOON),
+              row("Live streaming", false, SOON, SOON, SOON),
+              row("Branded app in the App Store and Google Play", false, false, SOON, SOON),
             ],
           },
           {
@@ -392,11 +419,73 @@ export const PRICING_PAGES: PageDoc[] = [
             rows: [
               row("SSO & choice of data location", false, false, false, true),
               row("SLA & dedicated manager", false, false, false, true),
-              row("Onboarding", "Help center", "Guided", "Guided", "Dedicated"),
+              row("Onboarding", "Help center", "Help center", "Help center", "Guided, included"),
               row("Support", "Email", "Email & chat", "Priority", "Dedicated"),
             ],
           },
         ],
+      },
+      {
+        // Priced by the owner (D1–D29) but not purchasable yet: listed as coming, with no price
+        // promise (pricing review 2026-11-14). Prices are published before each goes on sale.
+        _type: "pricingAddOns",
+        _key: "addons",
+        anchor: "add-ons",
+        eyebrow: "Add-ons",
+        title: "Coming to your plan",
+        titleMark: "Coming",
+        lede: "Extras you will be able to add without moving up a plan. They aren't on sale yet; we'll publish each price before it is.",
+        items: [
+          {
+            id: "extra-athletes",
+            name: "Extra athletes",
+            body: "Coming soon: grow past your plan's athletes without moving up. Until this is live, extra athletes on a paid plan are not billed.",
+            price: null,
+            badge: SOON,
+            pictogram: "athlete",
+          },
+          {
+            id: "extra-branches",
+            name: "Extra branches and academies",
+            body: "Coming soon: add a branch or another academy to the plan you are on.",
+            price: null,
+            badge: SOON,
+            pictogram: "venue",
+          },
+          {
+            id: "white-label",
+            name: "White label",
+            body: "Coming soon: show only your academy's brand in the apps and on your pages.",
+            price: null,
+            badge: SOON,
+            pictogram: "class",
+          },
+          {
+            id: "own-senders",
+            name: "Your own email sender and WhatsApp number",
+            body: "Coming soon: messages to families come from your academy's own address and number.",
+            price: null,
+            badge: SOON,
+            pictogram: "guardian",
+          },
+          {
+            id: "live-streaming",
+            name: "Live streaming",
+            body: "Coming soon: stream matches to your families and keep the replays.",
+            price: null,
+            badge: SOON,
+            pictogram: "report",
+          },
+          {
+            id: "branded-app",
+            name: "Your own app",
+            body: "Coming soon: your academy's own app in the App Store and Google Play.",
+            price: null,
+            badge: SOON,
+            pictogram: "athlete",
+          },
+        ],
+        note: "Prices are published before each add-on goes on sale.",
       },
       {
         _type: "pricingEnterprise",
@@ -405,7 +494,7 @@ export const PRICING_PAGES: PageDoc[] = [
         eyebrow: "Schools & enterprise",
         title: "Running schools, federations or several brands?",
         titleMark: "several brands",
-        body: "Enterprise has no limits on athletes, branches or staff, and we price it with you: single sign-on, your choice of data location, an SLA and a dedicated manager.",
+        body: "Enterprise starts with 2,000 athletes and unlimited branches and staff, and we price it with you: single sign-on, your choice of data location, an SLA and a dedicated manager, on a 12-month agreement.",
         points: [
           "School partnerships and after-school programmes",
           "Federations and multi-brand groups",
@@ -425,7 +514,7 @@ export const PRICING_PAGES: PageDoc[] = [
         items: [
           {
             q: "Is there a free trial?",
-            a: `Yes. Every new academy gets ${TRIAL_DAYS} days free with every ${TRIAL_PLAN_NAME} feature: up to ${TRIAL_ATHLETES}, ${TRIAL_BRANCHES} and ${TRIAL_STAFF}, and no card needed to start. We remind you by email and in the app on day 10 and day 14, and you can choose a plan at any time during the trial.`,
+            a: `Yes. Every new academy gets ${TRIAL_DAYS} days free with every ${TRIAL_PLAN_NAME} feature: up to ${TRIAL_ATHLETES}, ${TRIAL_BRANCHES} and ${TRIAL_STAFF}, and no card needed to start. Your own domain can be connected once you choose a plan. We remind you by email and in the app on day 10 and day 14, and you can choose a plan at any time during the trial.`,
           },
           {
             q: "What happens when the trial ends?",
@@ -433,11 +522,11 @@ export const PRICING_PAGES: PageDoc[] = [
           },
           {
             q: "What happens when I pass my athlete limit?",
-            a: `On Starter, Pro and Business nothing stops: each athlete above your plan's allowance is billed monthly at your plan's extra-athlete rate, and you can move up a plan whenever that costs less. The free trial stops at ${TRIAL_ATHLETES}, so you choose a plan to add more. Enterprise has no athlete limit.`,
+            a: `On a paid plan nothing stops when you pass your plan's athletes. Billing for extra athletes is coming: we'll publish its price and give you notice before it starts. The free trial stops at ${TRIAL_ATHLETES}, so you choose a plan to add more.`,
           },
           {
             q: "What is the payment fee?",
-            a: "A percentage of each online payment families make to your academy through Academorix: 1.5% on Starter, 1% on Pro, 0.75% on Business, and agreed with you on Enterprise. Card processing fees charged by the payment provider apply on top of the Academorix payment fee, and are shown before you switch payments on.",
+            a: "A percentage of each online payment families make to your academy through Academorix: 1.5% on Starter, 1% on Pro, 0.75% on Business and 0.5% on Enterprise. Card processing fees charged by the payment provider apply on top of the Academorix payment fee, and are shown before you switch payments on. When you refund a family, the matching part of our fee is refunded too.",
           },
           {
             q: "Can I switch plans?",
@@ -465,7 +554,7 @@ export const PRICING_PAGES: PageDoc[] = [
           },
           {
             q: "Is there a setup fee?",
-            a: "No. Every plan includes self-serve onboarding and the help center. Pro and above add guided onboarding, and Enterprise gets dedicated onboarding.",
+            a: "No setup fee on any plan. Every plan includes self-serve onboarding and the help center. Guided onboarding (data import and two trainings) is included on Enterprise and is coming soon for the other plans.",
           },
         ],
       },

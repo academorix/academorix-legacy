@@ -103,8 +103,8 @@ describe("academy plan limits", () => {
     expect(isAcademyPlanId("free")).toBe(false);
     expect(academyPlanMonthlyPrice("starter")).toEqual({ amountMinor: 24_900, currency: "AED" });
     expect(academyPlanMonthlyPrice("pro").amountMinor).toBe(44_900);
-    expect(academyPlanMonthlyPrice("business").amountMinor).toBe(79_900);
-    expect(academyPlanMonthlyPrice("enterprise").amountMinor).toBe(250_000);
+    expect(academyPlanMonthlyPrice("business").amountMinor).toBe(109_900);
+    expect(academyPlanMonthlyPrice("enterprise").amountMinor).toBe(329_900);
     expect(ACADEMY_PLANS.enterprise.priceFrom).toBe(true);
     expect(academyPlanAnnualMonthlyPrice("starter").amountMinor).toBe(20_700);
     expect(isSelfServePlan("enterprise")).toBe(false);

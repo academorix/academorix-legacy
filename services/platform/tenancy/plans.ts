@@ -10,6 +10,11 @@ import {
   isSelfServePlan,
   parseId,
   priceQuote,
+  quoteForPlanChange,
+  quotedPeriodMinor,
+  SELF_SERVE_PLANS,
+  BILLING_INTERVALS,
+  type BillingInterval,
   trialDay,
   trialDaysLeft,
   trialEndsAt,
@@ -136,6 +141,53 @@ export function newTrial(now: Date) {
 /** The quote an academy is priced on, and the billing country it is bound to. */
 export type PricingQuote = PriceQuote & { billingCountry: string | null };
 
+let priceClock: () => Date = () => new Date();
+
+/** The time prices are quoted at (tests move it across a price-book version's start). */
+export const priceNow = (): Date => priceClock();
+
+/** Tests only: quote prices as of `now` (null restores the real clock). */
+export function overridePriceClock(now: (() => Date) | null): void {
+  priceClock = now ?? (() => new Date());
+}
+
+/** Stripe statuses of a subscription that is still running (billing.ts uses the same set). */
+export const LIVE_SUBSCRIPTION = new Set(["active", "trialing", "past_due"]);
+
+/** The plan of the academy's running subscription, or null when none runs. */
+export function livePlanOf(row: SubscriptionRow | null | undefined): AcademyPlanId | null {
+  return row?.subscription_ref &&
+    row.status &&
+    LIVE_SUBSCRIPTION.has(row.status) &&
+    isAcademyPlanId(row.plan)
+    ? row.plan
+    : null;
+}
+
+/**
+ * The quote a checkout or plan change for `plan` is charged on (D1, M6): a running subscription
+ * keeps its pinned price for the plan it is on; any other plan, or a new subscription, is the
+ * version in force. The plan view prices every plan with this too, so the console shows exactly
+ * what `subscribeAcademyPlan` charges (H1).
+ */
+export function chargeQuote(
+  pinned: PricingQuote,
+  row: SubscriptionRow | null | undefined,
+  plan: AcademyPlanId,
+  now: Date,
+): PricingQuote {
+  return { ...pinned, ...quoteForPlanChange(pinned, livePlanOf(row), plan, now) };
+}
+
+/**
+ * The price-book version whose allowances apply (M5): the pin of a running subscription; null
+ * (the current figures) without one.
+ */
+export function allowanceVersionOf(row: SubscriptionRow | null | undefined): number | null {
+  if (!livePlanOf(row)) return null;
+  return row!.price_book_version ?? (row!.price_book ? null : 1);
+}
+
 /**
  * The price-book quote of the tenant `em` is bound to (row 20.17): the one pinned on its
  * subscription (grandfathered), else the quote for its billing country — the country it signed
@@ -144,7 +196,7 @@ export type PricingQuote = PriceQuote & { billingCountry: string | null };
 export async function pricingQuoteOf(
   em: EntityManager,
   row?: SubscriptionRow | null,
-  now = new Date(),
+  now = priceNow(),
 ): Promise<PricingQuote> {
   const r = row === undefined ? await subscriptionRow(em) : row;
   const billingCountry =
@@ -228,6 +280,38 @@ export interface AcademyPlanWire {
     version: number;
     currency: string;
   };
+  /**
+   * H1: what choosing each self-serve plan charges now, per interval, in integer minor units —
+   * the same quote `subscribeAcademyPlan` uses (`chargeQuote`). `held` is true on the plan a
+   * running subscription is on when its pinned price is below today's list (a grandfathered
+   * price kept while the academy stays on that plan). A founding offer, when it applies, is in
+   * `offer` and wins over these figures.
+   */
+  prices: {
+    plan: string;
+    interval: BillingInterval;
+    amountMinor: number | null;
+    currency: string;
+    held: boolean;
+  }[];
+}
+
+/** H1: the charge for every self-serve plan and interval (see `AcademyPlanWire.prices`). */
+export function planPrices(
+  quote: PricingQuote,
+  row: SubscriptionRow | null | undefined,
+  now: Date,
+): AcademyPlanWire["prices"] {
+  return SELF_SERVE_PLANS.flatMap((plan) =>
+    BILLING_INTERVALS.map((interval) => {
+      const q = chargeQuote(quote, row, plan, now);
+      const amountMinor = quotedPeriodMinor(q, plan, interval);
+      const today = quotedPeriodMinor(chargeQuote(quote, null, plan, now), plan, interval);
+      const held =
+        livePlanOf(row) === plan && amountMinor !== null && today !== null && amountMinor < today;
+      return { plan, interval, amountMinor, currency: q.currency, held };
+    }),
+  );
 }
 
 export async function planView(em: EntityManager, now = new Date()): Promise<AcademyPlanWire> {
@@ -235,7 +319,8 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
   const def = s ? ACADEMY_PLANS[s.plan] : null;
   const trialing = s?.status === "trialing";
   const sub = await subscriptionRow(em);
-  const quote = await pricingQuoteOf(em, sub, now);
+  const priceAt = priceNow();
+  const quote = await pricingQuoteOf(em, sub, priceAt);
   return {
     plan: s?.plan ?? null,
     name: def?.name ?? "Custom",
@@ -259,6 +344,7 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
       version: quote.version,
       currency: quote.currency,
     },
+    prices: planPrices(quote, sub, priceAt),
   };
 }
 
@@ -415,11 +501,24 @@ export const choosePlan = api(
 /** Internal: the caller's academy plan and its status (people / iam enforce its limits). */
 export const planLimits = api(
   { expose: false, auth: true, method: "POST", path: "/internal/tenancy/plan-limits" },
-  async (): Promise<{ plan: string | null; status: string | null }> =>
+  async (): Promise<{
+    plan: string | null;
+    status: string | null;
+    /** M5: the running subscription's pinned price-book version (its allowances); null = current. */
+    pinnedVersion: number | null;
+  }> =>
     guard(async () => {
       const a = tenantCaller();
-      const s = await withTenant(await getOrm(), a, (em) => planOf(em));
-      return { plan: s?.plan ?? null, status: s?.status ?? null };
+      const [s, row] = await withTenant(
+        await getOrm(),
+        a,
+        async (em) => [await planOf(em), await subscriptionRow(em)] as const,
+      );
+      return {
+        plan: s?.plan ?? null,
+        status: s?.status ?? null,
+        pinnedVersion: allowanceVersionOf(row),
+      };
     }),
 );
 

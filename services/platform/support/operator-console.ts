@@ -14,8 +14,9 @@ import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { OperatorTenantLogRow, SupportGrantRow } from "./entities";
-import { liveStates, paymentsOf, rosterOf, tenantWire } from "./operator";
+import { liveStates, paymentsOf, tenantWire } from "./operator";
 import { getOrm } from "./orm";
+import { capabilitiesOf, operatorWith } from "./authority";
 import { requireOperatorFlag, validReason } from "./policy";
 import { fromAcademy, withPrivileged } from "./store";
 import { logOperatorAction } from "./trail";
@@ -50,15 +51,16 @@ interface TenantAction extends Idem {
   reason: string;
 }
 
-/** Operator Flag + second factor; `write` also needs the roster's `support` capability. */
+/**
+ * Operator Flag + second factor + a live operator session; `write` also needs the roster's
+ * `support` capability. Writes that need another capability or a fresh second factor go through
+ * `operatorWith` (authority.ts).
+ */
 export async function operatorFor(write: boolean): Promise<AuthData> {
   const a = caller();
   requireOperatorFlag(a);
-  if (write) {
-    const roster = await rosterOf(a.userID);
-    if (!roster?.capabilities.includes("support"))
-      throw coded.notFound("support_not_found", "not found");
-  }
+  if (write && !(await capabilitiesOf(a.userID)).includes("support"))
+    throw coded.notFound("support_not_found", "not found");
   return a;
 }
 
@@ -84,7 +86,11 @@ async function recordAction(
   change: { field: string; before: unknown; after: unknown },
   extra: { field: string; after: unknown; class: "public" | "internal" }[] = [],
 ): Promise<void> {
-  await logOperatorAction(a, tenantId, action, reason);
+  await logOperatorAction(a, tenantId, action, reason, {
+    key: change.field,
+    before: change.before,
+    after: change.after,
+  });
   await recordAudit(a, tenantId, {
     action,
     scopePath: "root",
@@ -326,7 +332,7 @@ export const extendTrial = api(
   { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/trial" },
   async (req: TenantAction & { days: number }): Promise<{ trialEndsAt: string }> =>
     guard(async () => {
-      const a = await operatorFor(true);
+      const a = await operatorWith("billing", { stepUp: true });
       const reason = reasonOf(req.reason);
       await academyOf(req.id);
       return idempotent(
@@ -355,7 +361,7 @@ export const markAcademyLive = api(
   { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/go-live" },
   async (req: TenantAction): Promise<{ liveAt: string; changed: boolean }> =>
     guard(async () => {
-      const a = await operatorFor(true);
+      const a = await operatorWith("support", { stepUp: true });
       const reason = reasonOf(req.reason);
       await academyOf(req.id);
       return idempotent(
@@ -379,7 +385,7 @@ export const changeTenantPlan = api(
   { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/plan" },
   async (req: TenantAction & { plan: string }): Promise<{ plan: string }> =>
     guard(async () => {
-      const a = await operatorFor(true);
+      const a = await operatorWith("billing", { stepUp: true });
       const reason = reasonOf(req.reason);
       await academyOf(req.id);
       return idempotent(
@@ -417,7 +423,7 @@ export const setTenantFoundingOffer = api(
     req: TenantAction & { offer: string | null },
   ): Promise<{ offer: OperatorFoundingOfferWire | null; changed: boolean }> =>
     guard(async () => {
-      const a = await operatorFor(true);
+      const a = await operatorWith("billing", { stepUp: true });
       const reason = reasonOf(req.reason);
       if (req.offer !== null && typeof req.offer !== "string")
         throw coded.invalidArgument(
@@ -473,7 +479,7 @@ export const applyTenantCredit = api(
     req: TenantAction & { amountMinor: number },
   ): Promise<{ amountMinor: number; currency: string }> =>
     guard(async () => {
-      const a = await operatorFor(true);
+      const a = await operatorWith("billing", { stepUp: true });
       const reason = reasonOf(req.reason);
       await academyOf(req.id);
       return idempotent(
@@ -715,28 +721,37 @@ interface FlagWrite extends Idem {
   reason: string;
 }
 
+type FlagWritten = { key: string; value: boolean | number | string | null };
+
+/**
+ * One flag override (global, one academy, or one user). `platform_config` + a fresh second
+ * factor (the callers' `operatorWith`), a reason of 10–500 characters; config validates the key,
+ * the layer and the value's shape, keeps `override_history` and audits an academy override in
+ * the academy's log; the operator trail keeps the operator's side with before / after.
+ */
 async function writeFlag(
   a: AuthData,
   layer: FlagLayer,
   req: FlagWrite,
-  tenantId?: string,
-): Promise<{ key: string; value: boolean | number | string | null }> {
+  subject: { tenantId?: string; userId?: string } = {},
+): Promise<FlagWritten> {
   const reason = reasonOf(req.reason);
   const r = await config.setFlagOverride({
     idempotencyKey: req.idempotencyKey,
     layer,
-    ...(tenantId ? { tenantId } : {}),
+    ...subject,
     key: req.key,
     value: req.value,
     reason,
   });
-  // config audits a tenant override in the academy's log; the trail keeps the operator's side
-  // (a platform-wide override too, with no academy).
   await logOperatorAction(
     a,
-    tenantId ?? null,
-    "feature_flag.overridden",
+    subject.tenantId ?? null,
+    layer === "user" ? "feature_flag.user_overridden" : "feature_flag.overridden",
+    // No account id for a user-layer change: roster holders without `platform_config` read the
+    // trail; config's history keeps the full row for those who may.
     `${req.key} = ${req.value === null ? "default" : String(req.value)} — ${reason}`,
+    { key: req.key, before: r.before, after: r.after },
   );
   info("support: operator set a flag", { operator: a.userID, layer, key: req.key });
   return { key: r.key, value: r.after };
@@ -744,19 +759,62 @@ async function writeFlag(
 
 export const setGlobalFlag = api(
   { expose: true, auth: true, method: "PUT", path: "/support/operator/flags" },
-  async (req: FlagWrite): Promise<{ key: string; value: boolean | number | string | null }> =>
-    guard(async () => writeFlag(await operatorFor(true), "global", req)),
+  async (req: FlagWrite): Promise<FlagWritten> =>
+    guard(async () =>
+      writeFlag(await operatorWith("platform_config", { stepUp: true }), "global", req),
+    ),
 );
 
 export const setTenantFlag = api(
   { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/flags" },
-  async (
-    req: FlagWrite & { id: string },
-  ): Promise<{ key: string; value: boolean | number | string | null }> =>
+  async (req: FlagWrite & { id: string }): Promise<FlagWritten> =>
     guard(async () => {
-      const a = await operatorFor(true);
+      const a = await operatorWith("platform_config", { stepUp: true });
       await academyOf(req.id);
-      return writeFlag(a, "tenant", req, req.id);
+      return writeFlag(a, "tenant", req, { tenantId: req.id });
+    }),
+);
+
+/*
+ * User-layer overrides (config's third layer; today only `earlyAccess` allows it, read by the
+ * mobile pay screen and the console sign-in). The operator names an account by its id (`usr_…`);
+ * it must exist, and nothing about it is returned but the overrides themselves. Reads need
+ * `platform_config` too: which preview one person has is not for every operator.
+ */
+
+/** The account id, or `not_found` (a malformed id, or no such account). */
+async function accountOf(userId: string): Promise<string> {
+  if (!tryFromPublicId("user", userId))
+    throw coded.notFound("support_account_not_found", "account not found");
+  const { users } = await identity.userDirectory({ userIds: [userId] });
+  if (!users.some((u) => u.userId === userId))
+    throw coded.notFound("support_account_not_found", "account not found");
+  return userId;
+}
+
+export const operatorUserFlags = api(
+  { expose: true, auth: true, method: "GET", path: "/support/operator/users/:userId/flags" },
+  async (req: {
+    userId: string;
+  }): Promise<{
+    userId: string;
+    overrides: { key: string; value: boolean | number | string | null; updatedAt: string }[];
+  }> =>
+    guard(async () => {
+      await operatorWith("platform_config");
+      const userId = await accountOf(req.userId);
+      const { overrides } = await config.listFlagOverrides({ layer: "user", userId });
+      return { userId, overrides };
+    }),
+);
+
+export const setUserFlag = api(
+  { expose: true, auth: true, method: "PUT", path: "/support/operator/users/:userId/flags" },
+  async (req: FlagWrite & { userId: string }): Promise<FlagWritten> =>
+    guard(async () => {
+      const a = await operatorWith("platform_config", { stepUp: true });
+      const userId = await accountOf(req.userId);
+      return writeFlag(a, "user", req, { userId });
     }),
 );
 
@@ -780,13 +838,16 @@ export const operatorAnnouncement = api(
 
 /**
  * Set the platform banner (state `operational` + a message: an in-app banner for every academy
- * until `until`) or maintenance. config keeps the history (who, when); the change is logged.
+ * until `until`) or maintenance. `platform_config` + a fresh second factor and a reason of
+ * 10–500 characters; config keeps the history (before, after, who, why, when) and the change is
+ * in the operator trail.
  */
 export const setAnnouncement = api(
   { expose: true, auth: true, method: "PUT", path: "/support/operator/announcement" },
-  async (req: Idem & AnnouncementWire): Promise<AnnouncementWire> =>
+  async (req: Idem & AnnouncementWire & { reason: string }): Promise<AnnouncementWire> =>
     guard(async () => {
-      const a = await operatorFor(true);
+      const a = await operatorWith("platform_config", { stepUp: true });
+      const reason = reasonOf(req.reason);
       const message = req.message?.trim() || null;
       if (message && message.length > 280)
         throw coded.invalidArgument(
@@ -798,15 +859,20 @@ export const setAnnouncement = api(
         state: req.state,
         message,
         until: req.until ?? null,
+        reason,
       });
       await logOperatorAction(
         a,
         null,
         "platform.status_changed",
-        `${r.state}${r.message ? ` — ${r.message}` : ""}`,
+        `${r.status.state}${r.status.message ? ` — ${r.status.message}` : ""} — ${reason}`,
+        { key: "platform.status", before: r.before, after: r.status },
       );
-      info("support: operator set the platform banner", { operator: a.userID, state: r.state });
-      return r;
+      info("support: operator set the platform banner", {
+        operator: a.userID,
+        state: r.status.state,
+      });
+      return r.status;
     }),
 );
 

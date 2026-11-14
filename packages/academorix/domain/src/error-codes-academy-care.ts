@@ -333,6 +333,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_unknown_squad_role",
   "people_unknown_stage",
   "people_unknown_trial_outcome",
+  "people_unlink_reason_invalid",
   "people_waitlist_entry_not_found",
   "people_write_message",
   "people_write_what_happened",

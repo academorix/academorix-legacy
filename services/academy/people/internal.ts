@@ -16,8 +16,10 @@ import {
   TeamRefRow,
   TrialSessionRow,
 } from "./entities";
+import { recordAudit } from "./audit-publish";
 import { liveAthlete, publishAthleteUpdated } from "./core";
 import { getOrm } from "./orm";
+import { selfLoginOf } from "./self-access";
 
 /*
  * Internal endpoints (expose: false): callable only from other services of this app.
@@ -32,6 +34,7 @@ import { getOrm } from "./orm";
  *                                 family admission)
  *   linkAthleteLogin              give an athlete their own login (`self` access); the dev seed
  *                                 links its adult / older demo athletes
+ *   unlinkAthleteLogin            take it away again (`athletes.edit`, audited)
  */
 
 export interface TeamSyncWire {
@@ -331,6 +334,9 @@ export const athleteSummaries = api(
     }),
 );
 
+/** At most this many athletes per answer. */
+const ATHLETE_FACTS_LIMIT = 5000;
+
 export interface AthleteFactWire {
   athleteId: string;
   scopePath: string;
@@ -342,6 +348,13 @@ export interface AthleteFactWire {
   selfUserId: string | null;
   status: string;
   updatedAt: string;
+  /**
+   * The athlete's `facts_seq` (the `athlete-updated` ordering version), read BEFORE the data in
+   * the same transaction: the data is at least as new as the seq says, so a reader that stores
+   * it and orders by it never keeps an older state under a newer number (the event for a write
+   * that landed in between has a greater seq and applies after it).
+   */
+  factsSeq: number;
   /** The nodes of the athlete's active enrolments (their teams). */
   teamPaths: string[];
   /** The active enrolments themselves (id + team node), so a consumer can follow ends by id. */
@@ -359,7 +372,21 @@ export const athleteFacts = api(
     guard(async () => {
       const a = tenantCaller();
       return withTenant(await getOrm(), a, async (em) => {
-        const rows = await em.find(AthleteRow, {}, { filters: { scope: false }, limit: 5000 });
+        // The versions first (see `factsSeq`), then exactly those athletes' data: one id set for
+        // both reads, so no athlete can be missing a version however many there are.
+        const versions = (await em.execute(
+          `SELECT id, facts_seq::text AS s FROM athletes ORDER BY id LIMIT ${ATHLETE_FACTS_LIMIT}`,
+        )) as { id: string; s: string }[];
+        const seqs = new Map(
+          versions.map((r) => [toPublicId("athlete", r.id) as string, Number(r.s)]),
+        );
+        const rows = versions.length
+          ? await em.find(
+              AthleteRow,
+              { id: { $in: [...seqs.keys()] as never[] } },
+              { filters: { scope: false } },
+            )
+          : [];
         const links = rows.length
           ? await em.find(GuardianLinkRow, {
               athleteId: { $in: rows.map((x) => x.id) as never[] },
@@ -389,7 +416,11 @@ export const athleteFacts = api(
           enrolmentsOf.set(e.athleteId as string, list);
         }
         return {
-          athletes: rows.map((x) => {
+          athletes: rows.flatMap((x) => {
+            // No version known for it (cannot happen: the ids come from the version read): left
+            // out, never given a made-up number a reader could order by.
+            const factsSeq = seqs.get(x.id);
+            if (factsSeq === undefined) return [];
             const said = byAthlete.get(x.id) ?? [];
             return {
               athleteId: x.id,
@@ -398,9 +429,10 @@ export const athleteFacts = api(
               lastName: x.lastName,
               dateOfBirth: x.dateOfBirth,
               photoConsent: said.length > 0 && said.every(Boolean),
-              selfUserId: (x.userId as string | null) ?? null,
+              selfUserId: selfLoginOf(x),
               status: x.status,
               updatedAt: x.updatedAt.toISOString(),
+              factsSeq,
               teamPaths: [...(teamsOf.get(x.id) ?? [])],
               enrolments: enrolmentsOf.get(x.id) ?? [],
             };
@@ -726,6 +758,64 @@ export const linkAthleteLogin = api(
         await liveAthlete(a.tenantID, { id: req.athleteId, scopePath: changed });
       }
       return { linked: changed !== null };
+    }),
+);
+
+/** Why an own login was unlinked: a code, never free text (an audit record holds no names). */
+export const UNLINK_REASONS = ["wrong_account", "athlete_request", "other"] as const;
+
+/**
+ * Internal: take an athlete's own login away (the wrong account was linked, the athlete asked).
+ * `athletes.edit` at the athlete's scope; clears `athletes.user_id`, so the login no longer
+ * reaches the record (`self`). Audited as `athlete_login.unlinked` with ids and a reason code
+ * only. The audit is published first, under a key of athlete + login, so a retry after a failed
+ * write publishes it again without duplicating it, and the unlink can never happen unrecorded.
+ * Idempotent: an athlete with no login answers `{ unlinked: false }`.
+ */
+export const unlinkAthleteLogin = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/people/athletes/unlink-login",
+    tags: ["writes-as-caller"],
+  },
+  async (req: {
+    athleteId: string;
+    reason?: "wrong_account" | "athlete_request" | "other" | null;
+  }): Promise<{ unlinked: boolean }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("athlete", req.athleteId);
+      if (req.reason != null && !(UNLINK_REASONS as readonly string[]).includes(req.reason))
+        throw coded.invalidArgument(
+          "people_unlink_reason_invalid",
+          `reason is one of ${UNLINK_REASONS.join(", ")}`,
+        );
+      const orm = await getOrm();
+      const changed = await withTenant(orm, a, async (em) => {
+        const athlete = await em.findOne(AthleteRow, { id: req.athleteId });
+        if (!athlete) throw coded.notFound("people_athlete_not_found", "athlete not found");
+        requirePermission(a, "athletes.edit", athlete.scopePath);
+        const was = athlete.userId as string | null;
+        if (!was) return null;
+        await recordAudit(a, a.tenantID, {
+          action: "athlete_login.unlinked",
+          scopePath: athlete.scopePath,
+          target: { type: "athlete", id: req.athleteId, athleteId: req.athleteId },
+          changes: [{ field: "userId", before: was, after: null, class: "internal" }],
+          reason: req.reason ?? null,
+          idempotencyKey: `athlete-login-unlinked:${req.athleteId}:${was}`,
+        });
+        athlete.userId = null;
+        athlete.updatedAt = new Date();
+        await em.flush();
+        return { scopePath: athlete.scopePath };
+      });
+      if (changed === null) return { unlinked: false };
+      await publishAthleteUpdated(a.tenantID, req.athleteId);
+      await liveAthlete(a.tenantID, { id: req.athleteId, scopePath: changed.scopePath });
+      return { unlinked: true };
     }),
 );
 

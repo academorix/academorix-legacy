@@ -8,7 +8,7 @@ import { idem } from "../../lib/testing";
 import { careFiles } from "../../platform/files/bucket";
 import { onFileUploaded } from "../../platform/files/scan";
 import { _setAvatarProvider } from "./api-avatars";
-import { CardAvatarRow } from "./entities";
+import { CardAvatarRow, DevAthleteRow } from "./entities";
 import { getOrm } from "./orm";
 import { onAthleteUpdated } from "./subscriptions";
 import { code, devWorld, type DevWorld } from "./test-world";
@@ -181,5 +181,147 @@ describe("an uploaded card photo (row 15.30)", () => {
       { authData: W.coach },
     );
     expect(signed.url).toBeTruthy();
+  });
+});
+
+describe("a consent withdrawal whose purge failed (B1)", () => {
+  it("is finished by the redelivery of the same versioned message", async () => {
+    const fake = fakeAvatarProvider();
+    let failed = false;
+    _setAvatarProvider({
+      ...fake,
+      remove: async (ref: string) => {
+        if (!failed) {
+          failed = true;
+          throw new Error("avatar provider unavailable");
+        }
+        return fake.remove(ref);
+      },
+    } as AvatarProvider);
+    const kid = W.u10.athletes[1]!;
+    await create(kid, await photo(W.coach), W.coach);
+    expect(await avatarRow(kid)).not.toBeNull();
+    const withdrawn = {
+      version: 1 as const,
+      dedupeKey: idem(),
+      tenantId: W.tenantId,
+      athleteId: kid,
+      scopePath: W.rootPath,
+      firstName: "Kid",
+      lastName: "Family",
+      dateOfBirth: "2017-03-01",
+      gender: "male",
+      photoConsent: false,
+      selfUserId: null,
+      status: "active",
+      sourceSeq: 50,
+      occurredAt: new Date().toISOString(),
+    };
+    // The row commits (consent false, seq 50), then the purge throws: the handler fails.
+    await expect(onAthleteUpdated(withdrawn)).rejects.toThrow("unavailable");
+    expect(await avatarRow(kid)).not.toBeNull();
+    // Redelivery: the version check ignores it (equal seq), yet the purge runs again.
+    await onAthleteUpdated(withdrawn);
+    expect(await avatarRow(kid)).toBeNull();
+    expect(fake.removed).toEqual([`fake-avatar-${kid}`]);
+  });
+});
+
+describe("withdrawals that must still purge (L1, H2)", () => {
+  const msg = (kid: string, over: Record<string, unknown>) => ({
+    version: 1 as const,
+    dedupeKey: idem(),
+    tenantId: W.tenantId,
+    athleteId: kid,
+    scopePath: W.rootPath,
+    firstName: "Kid3",
+    lastName: "Family3",
+    dateOfBirth: "2017-03-01",
+    gender: "male",
+    photoConsent: true,
+    selfUserId: null,
+    status: "active",
+    occurredAt: new Date().toISOString(),
+    ...over,
+  });
+  const devRow = async (athleteId: string) =>
+    withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.findOneOrFail(DevAthleteRow, { id: athleteId as never }),
+    );
+  const kid = () => W.u10.athletes[3]!;
+
+  it("L1: a re-grant applied before the redelivery doesn't keep the pre-withdrawal avatar", async () => {
+    const fake = fakeAvatarProvider();
+    let failed = false;
+    _setAvatarProvider({
+      ...fake,
+      remove: async (ref: string) => {
+        if (!failed) {
+          failed = true;
+          throw new Error("avatar provider unavailable");
+        }
+        return fake.remove(ref);
+      },
+    } as AvatarProvider);
+    await create(kid(), await photo(W.coach), W.coach);
+    await onAthleteUpdated(msg(kid(), { sourceSeq: 70 }));
+    // Withdrawal at 71: the row commits, the purge throws.
+    await expect(
+      onAthleteUpdated(msg(kid(), { photoConsent: false, sourceSeq: 71 })),
+    ).rejects.toThrow("unavailable");
+    expect(await devRow(kid())).toMatchObject({
+      photoConsent: false,
+      purgeOwedAt: expect.any(Date),
+    });
+    // A re-grant at 72 lands before the redelivery of 71 (which is older now).
+    await onAthleteUpdated(msg(kid(), { photoConsent: true, sourceSeq: 72 }));
+    expect(await avatarRow(kid())).toBeNull();
+    expect(await devRow(kid())).toMatchObject({ photoConsent: true, purgeOwedAt: null });
+    await onAthleteUpdated(msg(kid(), { photoConsent: false, sourceSeq: 71 })); // ignored, older
+    expect(await devRow(kid())).toMatchObject({ photoConsent: true, sourceSeq: 72 });
+  });
+
+  it("H2: an unversioned withdrawal (an older people instance) still purges; it never grants", async () => {
+    const fake = fakeAvatarProvider();
+    _setAvatarProvider(fake);
+    await create(kid(), await photo(W.coach), W.coach);
+    await onAthleteUpdated(msg(kid(), { sourceSeq: 80 }));
+    await onAthleteUpdated(msg(kid(), { photoConsent: false })); // no sourceSeq
+    expect(await devRow(kid())).toMatchObject({ photoConsent: false, sourceSeq: 80 });
+    expect(await avatarRow(kid())).toBeNull();
+    expect(fake.removed).toEqual([`fake-avatar-${kid()}`]);
+    await onAthleteUpdated(msg(kid(), { photoConsent: true })); // unversioned grant: ignored
+    expect(await devRow(kid())).toMatchObject({ photoConsent: false });
+  });
+
+  it("L2: an avatar made after the re-grant is not purged by a late redelivery of the owed purge", async () => {
+    const fake = fakeAvatarProvider();
+    let removes = 0;
+    _setAvatarProvider({
+      ...fake,
+      remove: async (ref: string) => {
+        // The first two purges fail (the withdrawal's, then the re-grant's retry).
+        if (++removes <= 2) throw new Error("avatar provider unavailable");
+        return fake.remove(ref);
+      },
+    } as AvatarProvider);
+    const k = kid();
+    await onAthleteUpdated(msg(k, { sourceSeq: 100 }));
+    await create(k, await photo(W.coach), W.coach);
+    await expect(onAthleteUpdated(msg(k, { photoConsent: false, sourceSeq: 101 }))).rejects.toThrow(
+      "unavailable",
+    );
+    const grant = msg(k, { photoConsent: true, sourceSeq: 102 });
+    await expect(onAthleteUpdated(grant)).rejects.toThrow("unavailable");
+    expect(await devRow(k)).toMatchObject({ photoConsent: true, purgeOwedAt: expect.any(Date) });
+    // Consent is on again: a new avatar is made (the remake removes the stale one first).
+    await create(k, await photo(W.coach), W.coach);
+    const made = await avatarRow(k);
+    expect(made).not.toBeNull();
+    // The grant is redelivered: the owed purge only covers what existed at the withdrawal.
+    await onAthleteUpdated(grant);
+    expect(await avatarRow(k)).not.toBeNull();
+    expect((await avatarRow(k))!.createdAt).toEqual(made!.createdAt);
+    expect(await devRow(k)).toMatchObject({ photoConsent: true, purgeOwedAt: null });
   });
 });

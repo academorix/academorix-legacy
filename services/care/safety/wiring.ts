@@ -120,6 +120,8 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
   if (msg.version !== 1) return;
   await inTenant(msg.tenantId, async (em) => {
     await rememberTenant(em, msg.tenantId);
+    // Pub/Sub has no order: upsertAthlete ignores a snapshot older than or equal to the last
+    // applied seq (and an unversioned one once a versioned one was applied).
     await upsertAthlete(em, msg.tenantId, {
       athleteId: msg.athleteId,
       scopePath: msg.scopePath,
@@ -132,6 +134,7 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
       // link-login event since Pub/Sub has no order. Clearing it left a 13+ athlete without a
       // login here, so coaches lost them as a messaging contact.
       athleteUserId: msg.selfUserId ?? undefined,
+      sourceSeq: msg.sourceSeq,
     });
     await em.flush();
   });

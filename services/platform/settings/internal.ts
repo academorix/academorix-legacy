@@ -14,6 +14,8 @@ import { caller, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { publishChanged } from "./audit-publish";
 import { parseSelector } from "./chain";
+import { platformHistory } from "./history";
+import { isOperator } from "./operator";
 import { getOrm } from "./orm";
 import { effectiveSet } from "./read";
 import { definitionOf, REGISTRY } from "./registry";
@@ -208,6 +210,87 @@ export const tenantValues = api(
       return { tenants };
     }),
 );
+
+/**
+ * The platform-scope values of public keys (the stored platform value, else the default), for
+ * work that has no academy behind it: identity's authHandler reading the operator session
+ * policy. System-only; pii and secret keys are refused, and a key that has no platform scope is
+ * `invalid_argument`.
+ */
+export const platformValues = api(
+  { expose: false, method: "POST", path: "/internal/settings/platform-values" },
+  async (req: { keys: string[] }): Promise<{ values: Record<string, unknown> }> =>
+    guard(async () => {
+      const defs = req.keys.map(definitionOf);
+      for (const d of defs)
+        if (d.sensitivity !== "public" || !(d.scopes as readonly string[]).includes("platform"))
+          throw coded.invalidArgument(
+            "settings_is_not_public_setting",
+            `${d.key} is not a public platform setting`,
+          );
+      const rows = await withGlobal(await getOrm(), (em) =>
+        em.execute<{ key: string; value: unknown }[]>(
+          `SELECT key, value FROM platform_values WHERE key = ANY(?::text[]) AND NOT cleared`,
+          [`{${defs.map((d) => d.key).join(",")}}`],
+        ),
+      );
+      const stored = new Map(rows.map((r) => [r.key, r.value]));
+      return {
+        values: Object.fromEntries(
+          defs.map((d) => [d.key, stored.has(d.key) ? stored.get(d.key) : d.default]),
+        ),
+      };
+    }),
+);
+
+/**
+ * The platform layer's change history across keys, for the operator's Change history (support
+ * composes it with config's and its own trail). The caller's AuthData must carry operator
+ * authority; values are the masked ones the history stores.
+ */
+export const platformHistoryInternal = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/settings/platform-history" },
+  async (req: {
+    key?: string;
+    actorId?: string;
+    limit?: number;
+  }): Promise<{ entries: PlatformHistoryWire[] }> =>
+    guard(async () => {
+      if (!isOperator(caller()))
+        throw coded.permissionDenied(
+          "settings_platform_settings_are_for_operators",
+          "platform settings are for operators",
+        );
+      const rows = await platformHistory({
+        key: req.key ?? null,
+        actor: req.actorId ?? null,
+        limit: req.limit ?? 200,
+      });
+      const text = (v: unknown) => (v === null || v === undefined ? null : JSON.stringify(v));
+      return {
+        entries: rows.map((r) => ({
+          key: r.key,
+          before: text(r.before),
+          after: text(r.after),
+          version: r.version,
+          actorId: r.actor,
+          at: r.at,
+          reason: r.reason,
+        })),
+      };
+    }),
+);
+
+export interface PlatformHistoryWire {
+  key: string;
+  /** JSON text of the masked value before / after (null = none / reset). */
+  before: string | null;
+  after: string | null;
+  version: number;
+  actorId: string;
+  at: string;
+  reason: string | null;
+}
 
 const SYSTEM_READER = "00000000-0000-7000-8000-000000000000";
 

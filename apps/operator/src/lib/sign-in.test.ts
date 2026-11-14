@@ -70,6 +70,22 @@ test("access follows the server's answer: roster first, then the second factor",
   assert.equal(accessOf({ operator: false, operatorFactor: false }), "not_operator");
   assert.equal(accessOf({ operator: true, operatorFactor: false }), "factor_required");
   assert.equal(accessOf({ operator: true, operatorFactor: true }), "ready");
+  // The operator session policy: idle = locked (prove the factor), expired = sign in again.
+  const at = (state: string) => ({
+    operator: true,
+    operatorFactor: true,
+    operatorSession: { state },
+  });
+  assert.equal(accessOf(at("active")), "ready");
+  assert.equal(accessOf(at("idle")), "locked");
+  assert.equal(accessOf(at("expired")), "expired");
+  assert.equal(accessOf(at("something-new")), "expired");
+  assert.equal(accessOf({ operator: true, operatorFactor: true, operatorSession: null }), "ready");
+  // The factor comes first: without one there is nothing to unlock.
+  assert.equal(
+    accessOf({ operator: true, operatorFactor: false, operatorSession: { state: "idle" } }),
+    "factor_required",
+  );
   // Inside a support session the operator console stays shut.
   assert.equal(
     accessOf({ operator: true, operatorFactor: true, actingFor: { id: "x" } }),

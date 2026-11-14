@@ -182,6 +182,8 @@ export async function saveGuardianLinkAs(
     await em.flush();
     return { before, isNew: !prev };
   });
+  // The link (its photo consent, above all) is part of the athlete snapshot: publish after commit.
+  await publishAthleteUpdated(a.tenantID, athlete.id);
   if (isNew) {
     await afterGuardianLinked(a.tenantID, athlete.id, g.userId, "linked");
     await inviteGuardians(a.tenantID, athlete.id, { userId: a.userID, name: a.displayName }, a, {
@@ -270,6 +272,8 @@ export const removeGuardianLink = api(
             await em.flush();
             return athlete;
           });
+          // Publish first: a throw in a later step must not skip it (the owed marker is the net).
+          await publishAthleteUpdated(a.tenantID, athlete.id);
           await afterGuardianLinked(a.tenantID, athlete.id, req.userId, "unlinked");
           await recordAudit(a, a.tenantID, {
             action: "guardian_link.removed",
@@ -353,6 +357,8 @@ export const setConsents = api(
             await em.flush();
             return { athlete, target, before, after: { ...next.consents } };
           });
+          // Publish first (consent is the most sensitive field): an audit failure must not skip it.
+          await publishAthleteUpdated(a.tenantID, athlete.id);
           await recordAudit(a, a.tenantID, {
             action: "consent.changed",
             scopePath: athlete.scopePath,
@@ -371,7 +377,6 @@ export const setConsents = api(
             })),
             idempotencyKey: req.idempotencyKey,
           });
-          await publishAthleteUpdated(a.tenantID, athlete.id);
           await liveAthlete(a.tenantID, athlete);
           return viewOf(a.tenantID, athlete.id, target);
         },

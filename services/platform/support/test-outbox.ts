@@ -35,6 +35,9 @@ import { getOrm } from "./orm";
  * only — so the Playwright run has an operator to sign in as (tenancy/preview-seed.ts).
  */
 
+/** What the preview operator could do before the capabilities were split, and no more. */
+const PREVIEW_OPERATOR_CAPABILITIES = ["support", "platform_config", "billing"];
+
 function admitEnvironment() {
   if (!fakesAllowed(appMeta().environment)) throw coded.notFound("support_not_found", "not found");
 }
@@ -119,7 +122,7 @@ export const clearTestOutbox = api(
 
 /**
  * Previews only: put `userId` (the preview operator, services/lib/seed/preview-operator.ts) on the
- * roster with `support`. Idempotent; refused (`not_found`) anywhere fakes are refused.
+ * roster with `support`, `platform_config` and `billing`. Idempotent; refused (`not_found`) anywhere fakes are refused.
  */
 export const ensurePreviewOperator = api(
   { expose: false, method: "POST", path: "/internal/support/preview-operator" },
@@ -133,7 +136,7 @@ export const ensurePreviewOperator = api(
         em.create(OperatorRosterRow, {
           userId: req.userId as never,
           name: "Preview Operator",
-          capabilities: ["support"],
+          capabilities: PREVIEW_OPERATOR_CAPABILITIES,
           addedBy: null,
           addedAt: now,
         });
@@ -141,7 +144,7 @@ export const ensurePreviewOperator = api(
           id: newPublicId("event") as never,
           userId: req.userId as never,
           change: "added",
-          capabilities: ["support"],
+          capabilities: PREVIEW_OPERATOR_CAPABILITIES,
           changedBy: null,
           reason: "preview operator for the recorded inbox (row 14.25)",
           changedAt: now,

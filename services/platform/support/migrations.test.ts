@@ -35,6 +35,27 @@ describe("support migrations (criterion 8.1)", () => {
     );
   });
 
+  it("the operator trail tables are append-only in the database", async () => {
+    const conn = (await getOrm()).em.fork().getConnection();
+    await conn.execute(`
+      INSERT INTO operator_tenant_log (id, tenant_id, operator_user_id, operator_name, kind, action, body, created_at)
+      VALUES (gen_random_uuid(), null, gen_random_uuid(), 'Trail Test', 'action', 'test.append_only', 'append-only test row', now())
+    `);
+    await conn.execute(`
+      INSERT INTO operator_roster_changes (id, user_id, change, capabilities, changed_by, reason, changed_at)
+      VALUES (gen_random_uuid(), gen_random_uuid(), 'added', ARRAY['support'], null, 'append-only test row', now())
+    `);
+    for (const [table, column] of [
+      ["operator_tenant_log", "body"],
+      ["operator_roster_changes", "reason"],
+    ] as const) {
+      await expect(conn.execute(`UPDATE ${table} SET ${column} = 'rewritten'`)).rejects.toThrow(
+        /append-only/,
+      );
+      await expect(conn.execute(`DELETE FROM ${table}`)).rejects.toThrow(/append-only/);
+    }
+  });
+
   it("entities and migrations agree", async () => {
     expect(await schemaDrift(await getOrm())).toBe("");
   });

@@ -192,10 +192,17 @@ export const organizationBilling = api(
         usage,
         addOnSeats: addOnSeats(plan, usage),
         nextAddOn: {
-          academy: addOnQuote(plan, usage, "academy", 1, interval),
-          branch: addOnQuote(plan, usage, "branch", 1, interval),
+          // L4: seats in the academy's own price-book currency, never AED digits.
+          academy: addOnQuote(plan, usage, "academy", 1, interval, active.quote.currency),
+          branch: addOnQuote(plan, usage, "branch", 1, interval, active.quote.currency),
         },
-        invoices: organizationInvoices(plan, interval, planPeriod, academies),
+        invoices: organizationInvoices(
+          plan,
+          interval,
+          planPeriod,
+          academies,
+          active.quote.currency,
+        ),
       };
     }),
 );

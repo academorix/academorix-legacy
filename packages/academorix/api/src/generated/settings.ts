@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "19lkzfc";
+export const SETTINGS_REGISTRY_FINGERPRINT = "ftbpi3";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -298,6 +298,8 @@ export type SettingKey =
   | "support.intercom.appId"
   | "support.intercom.region"
   | "support.mailbox"
+  | "support.operator.idleMinutes"
+  | "support.operator.sessionMaxAgeHours"
   | "tables.layouts"
   | "tables.sharedViews"
   | "tax.display.prices"
@@ -602,6 +604,8 @@ export interface SettingValues {
   "support.intercom.appId": string;
   "support.intercom.region": "us" | "eu" | "au";
   "support.mailbox": string;
+  "support.operator.idleMinutes": number;
+  "support.operator.sessionMaxAgeHours": number;
   "tables.layouts": unknown;
   "tables.sharedViews": unknown;
   "tax.display.prices": "inclusive" | "exclusive";
@@ -11641,6 +11645,77 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "support.operator.idleMinutes": {
+    "key": "support.operator.idleMinutes",
+    "module": "support",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.support.operator.idleMinutes",
+    "description": "setting.support.operator.idleMinutes.description",
+    "keywords": [
+      "operator",
+      "idle",
+      "lock",
+      "timeout",
+      "ops"
+    ],
+    "page": "support",
+    "group": "operators",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 5,
+    "max": 120,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "support.operator.sessionMaxAgeHours": {
+    "key": "support.operator.sessionMaxAgeHours",
+    "module": "support",
+    "type": "integer",
+    "default": 12,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.support.operator.sessionMaxAgeHours",
+    "description": "setting.support.operator.sessionMaxAgeHours.description",
+    "keywords": [
+      "operator",
+      "session",
+      "sign out",
+      "ops"
+    ],
+    "page": "support",
+    "group": "operators",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 24,
+    "unit": "setting.unit.hours",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "tables.layouts": {
     "key": "tables.layouts",
     "module": "identity",
@@ -13033,6 +13108,13 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "support.helpCentre.url",
           "support.mailbox"
         ]
+      },
+      {
+        "id": "operators",
+        "keys": [
+          "support.operator.sessionMaxAgeHours",
+          "support.operator.idleMinutes"
+        ]
       }
     ]
   },
@@ -13700,6 +13782,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.support.intercom.appId.description",
   "setting.support.intercom.region",
   "setting.support.mailbox",
+  "setting.support.operator.idleMinutes",
+  "setting.support.operator.idleMinutes.description",
+  "setting.support.operator.sessionMaxAgeHours",
+  "setting.support.operator.sessionMaxAgeHours.description",
   "setting.tables.layouts",
   "setting.tables.sharedViews",
   "setting.tax.display.prices",

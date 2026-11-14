@@ -1,9 +1,12 @@
-import { fromPublicId, withTenant } from "@academorix/db";
+import { randomUUID } from "node:crypto";
+
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, people, scheduling, settings, tenancy } from "~encore/clients";
 
 import { forgetLocalIdempotency } from "../../lib/idempotency";
 import { idem } from "../../lib/testing";
+import { onAttendanceRecorded } from "../../money/commerce/entitlements/consumption";
 import { expireHolds, PAY_SHEET } from "../../money/commerce/entitlements/funding";
 import type { SessionBookingReleaseV1 } from "../../money/commerce/events";
 import { onSessionBookingRelease } from "./bookings";
@@ -166,6 +169,107 @@ describe("D4: pay as you go online at booking", () => {
       ),
     );
     expect(inv[0]!.status).toBe("void");
+  });
+
+  it("C-08: staff keep an attended, unpaid booking: the list says attended, still owed, until paid", async () => {
+    const session = await bookableSession(13);
+    const athleteId = w.u10.athletes[0]!;
+    const b = await scheduling.bookSession(
+      {
+        idempotencyKey: idem(),
+        id: session,
+        athleteId,
+        paygAuthorized: true,
+        clientCaps: [PAY_SHEET],
+      },
+      { authData: w.guardian },
+    );
+    const due = b.paymentDue!;
+    const entry = async () =>
+      (await scheduling.sessionBookings({ id: session }, { authData: w.owner })).bookings.find(
+        (x) => x.id === b.id,
+      )?.waitingForPayment;
+    // Held: a countdown, no `attended` flag.
+    expect(await entry()).toMatchObject({ invoiceId: due.invoiceId });
+    expect(await entry()).not.toHaveProperty("attended");
+
+    // The child is marked present before the family paid: payment_pending, then staff keep it.
+    const id = `aev-${randomUUID()}`;
+    await onAttendanceRecorded({
+      version: 1,
+      dedupeKey: id,
+      attendanceEventId: id,
+      tenantId: w.tenantId,
+      eventId: session,
+      athleteId,
+      teamId: w.u10.id,
+      scopePath: w.rootPath,
+      status: "present",
+      chargeable: true,
+      revision: 1,
+      occurredAt: new Date().toISOString(),
+    });
+    const end = Date.now() + 11 * 60_000;
+    expect(await expireHolds(w.tenantId, new Date(end))).toBe(0);
+    const [ex] = await withTenant(await commerceOrm(), { tenantID: w.tenantId }, (em) =>
+      em.execute<{ id: string }[]>(
+        `SELECT id::text AS id FROM entitlement_exceptions
+          WHERE tenant_id = ${T} AND booking_id = ? AND kind = 'payment_pending'`,
+        [fromPublicId("sessionBooking", b.id)],
+      ),
+    );
+    await commerce.resolveEntitlementException(
+      {
+        idempotencyKey: idem(),
+        id: toPublicId("entitlementException", ex!.id),
+        resolution: "keep",
+        reason: "Collect it at the desk next session",
+      },
+      { authData: w.owner },
+    );
+    expect(await expireHolds(w.tenantId, new Date(end + 60_000))).toBe(1);
+    expect(await fundingOf(b.id)).toBe("consumed");
+
+    // The pass-through to `GET /events/:id/bookings` carries `attended: true`, the same invoice
+    // and amount, and the seat is kept.
+    const listed = await scheduling.sessionBookings({ id: session }, { authData: w.owner });
+    expect(listed.seats.booked).toBe(1);
+    expect(listed.bookings.find((x) => x.id === b.id)?.waitingForPayment).toMatchObject({
+      invoiceId: due.invoiceId,
+      amountMinor: due.amountMinor,
+      currency: due.currency,
+      attended: true,
+    });
+
+    // Part paid: the list shows what is still owed, in integer minor units.
+    const part = Math.floor(due.amountMinor / 3);
+    await commerce.recordInvoicePayment(
+      {
+        id: due.invoiceId,
+        idempotencyKey: idem(),
+        method: "cash",
+        amountMinor: part,
+        reference: "RCPT-C08-PART",
+      },
+      { authData: w.owner },
+    );
+    const owed = await entry();
+    expect(owed).toMatchObject({ invoiceId: due.invoiceId, attended: true });
+    expect(owed!.amountMinor).toBe(due.amountMinor - part);
+    expect(Number.isInteger(owed!.amountMinor)).toBe(true);
+
+    // Paid in full: it leaves the list.
+    await commerce.recordInvoicePayment(
+      {
+        id: due.invoiceId,
+        idempotencyKey: idem(),
+        method: "cash",
+        amountMinor: due.amountMinor - part,
+        reference: "RCPT-C08-REST",
+      },
+      { authData: w.owner },
+    );
+    expect(await entry()).toBeNull();
   });
 });
 

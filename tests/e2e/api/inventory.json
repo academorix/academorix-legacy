@@ -48931,6 +48931,9 @@
         "payBy": {
          "type": "string"
         },
+        "attended": {
+         "type": "boolean"
+        },
         "bookingId": {
          "type": "string"
         }
@@ -48949,7 +48952,7 @@
      "waiting"
     ]
    },
-   "source": "services/money/commerce/entitlements/funding.ts:1410"
+   "source": "services/money/commerce/entitlements/funding.ts:1412"
   },
   {
    "service": "commerce",
@@ -49055,6 +49058,9 @@
        },
        "payBy": {
         "type": "string"
+       },
+       "attended": {
+        "type": "boolean"
        }
       },
       "required": [
@@ -49104,7 +49110,7 @@
     ],
     "name": "FundingWire"
    },
-   "source": "services/money/commerce/entitlements/funding.ts:1114"
+   "source": "services/money/commerce/entitlements/funding.ts:1116"
   },
   {
    "service": "commerce",
@@ -49148,6 +49154,9 @@
        },
        "payBy": {
         "type": "string"
+       },
+       "attended": {
+        "type": "boolean"
        }
       },
       "required": [
@@ -49164,7 +49173,7 @@
      "paymentDue"
     ]
    },
-   "source": "services/money/commerce/entitlements/funding.ts:1446"
+   "source": "services/money/commerce/entitlements/funding.ts:1473"
   },
   {
    "service": "commerce",
@@ -49521,7 +49530,7 @@
     ],
     "name": "FundingQuote"
    },
-   "source": "services/money/commerce/entitlements/funding.ts:822"
+   "source": "services/money/commerce/entitlements/funding.ts:824"
   },
   {
    "service": "commerce",
@@ -49636,6 +49645,9 @@
        },
        "payBy": {
         "type": "string"
+       },
+       "attended": {
+        "type": "boolean"
        }
       },
       "required": [
@@ -49685,7 +49697,7 @@
     ],
     "name": "FundingWire"
    },
-   "source": "services/money/commerce/entitlements/funding.ts:1165"
+   "source": "services/money/commerce/entitlements/funding.ts:1167"
   },
   {
    "service": "commerce",
@@ -49936,6 +49948,9 @@
        },
        "payBy": {
         "type": "string"
+       },
+       "attended": {
+        "type": "boolean"
        }
       },
       "required": [
@@ -49985,7 +50000,7 @@
     ],
     "name": "FundingWire"
    },
-   "source": "services/money/commerce/entitlements/funding.ts:866"
+   "source": "services/money/commerce/entitlements/funding.ts:868"
   },
   {
    "service": "commerce",
@@ -50013,7 +50028,7 @@
      "expired"
     ]
    },
-   "source": "services/money/commerce/entitlements/funding.ts:1468"
+   "source": "services/money/commerce/entitlements/funding.ts:1495"
   },
   {
    "service": "commerce",
@@ -230176,7 +230191,7 @@
     ],
     "name": "SessionSeatsWire"
    },
-   "source": "services/academy/scheduling/bookings.ts:204"
+   "source": "services/academy/scheduling/bookings.ts:205"
   },
   {
    "service": "scheduling",
@@ -230523,7 +230538,7 @@
     ],
     "name": "SessionBookingQuoteWire"
    },
-   "source": "services/academy/scheduling/bookings.ts:634"
+   "source": "services/academy/scheduling/bookings.ts:635"
   },
   {
    "service": "scheduling",
@@ -230634,6 +230649,9 @@
           },
           "payBy": {
            "type": "string"
+          },
+          "attended": {
+           "type": "boolean"
           }
          },
          "required": [
@@ -230678,7 +230696,7 @@
     ],
     "name": "SessionBookingsWire"
    },
-   "source": "services/academy/scheduling/bookings.ts:273"
+   "source": "services/academy/scheduling/bookings.ts:274"
   },
   {
    "service": "scheduling",
@@ -230805,6 +230823,9 @@
        },
        "payBy": {
         "type": "string"
+       },
+       "attended": {
+        "type": "boolean"
        }
       },
       "required": [
@@ -230880,6 +230901,9 @@
        },
        "payBy": {
         "type": "string"
+       },
+       "attended": {
+        "type": "boolean"
        }
       },
       "required": [
@@ -230906,7 +230930,7 @@
     ],
     "name": "BookedSessionWire"
    },
-   "source": "services/academy/scheduling/bookings.ts:362"
+   "source": "services/academy/scheduling/bookings.ts:363"
   },
   {
    "service": "scheduling",
@@ -232189,7 +232213,7 @@
      "cancelled"
     ]
    },
-   "source": "services/academy/scheduling/bookings.ts:907"
+   "source": "services/academy/scheduling/bookings.ts:908"
   },
   {
    "service": "scheduling",
@@ -232261,7 +232285,7 @@
      "starts"
     ]
    },
-   "source": "services/academy/scheduling/bookings.ts:825"
+   "source": "services/academy/scheduling/bookings.ts:826"
   },
   {
    "service": "scheduling",
@@ -233505,7 +233529,7 @@
      "athleteId"
     ]
    },
-   "source": "services/academy/scheduling/bookings.ts:792"
+   "source": "services/academy/scheduling/bookings.ts:793"
   },
   {
    "service": "scheduling",
@@ -240460,6 +240484,9 @@
        },
        "payBy": {
         "type": "string"
+       },
+       "attended": {
+        "type": "boolean"
        }
       },
       "required": [
@@ -240484,7 +240511,7 @@
     ],
     "name": "SessionBookingWire"
    },
-   "source": "services/academy/scheduling/bookings.ts:686"
+   "source": "services/academy/scheduling/bookings.ts:687"
   },
   {
    "service": "scheduling",

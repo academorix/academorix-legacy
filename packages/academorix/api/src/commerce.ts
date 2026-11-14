@@ -741,21 +741,27 @@ export interface SessionBooking {
   bookedAt: string;
   cancelledAt: string | null;
   cancelReason: string | null;
-  /** Item 12: on booking lists, the payment this booking still waits for (online PAYG), or null. */
+  /** Online PAYG payment still owed: a held place or an attended session kept by staff. */
   waitingForPayment?: BookingPaymentDue | null;
 }
 
 /**
  * Owner decision D4 (2026-11-14): an online pay-as-you-go booking is paid BEFORE it is confirmed.
- * Open the ordinary invoice payment sheet for `invoiceId`; unpaid by `payBy` (or a failed payment)
- * releases the seat.
+ * Open the ordinary invoice payment sheet for `invoiceId`.
+ *
+ * A held row (`attended` absent) has a countdown: unpaid by `payBy` (or a failed payment) releases
+ * the seat. A row with `attended: true` is "attended, still owed": staff kept the attended session,
+ * `payBy` is the invoice's due date, and there is no countdown and no seat release. Show it as
+ * owed, never with release copy.
  */
 export interface BookingPaymentDue {
   invoiceId: string;
-  /** VAT included, integer minor units. */
+  /** VAT included, integer minor units: what is still outstanding on the invoice (less any part paid). */
   amountMinor: number;
   currency: string;
   payBy: string;
+  /** Staff kept an attended session whose invoice is still owed; absent for a held place. */
+  attended?: boolean;
 }
 
 /** `POST /events/:id/bookings`: the booking and the payment it waits for (D4), if any. */

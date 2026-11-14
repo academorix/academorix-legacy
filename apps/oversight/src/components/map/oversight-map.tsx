@@ -50,13 +50,50 @@ export interface OversightMapProps {
   children?: ReactNode;
 }
 
-/** Re-centres when the authority (and so the jurisdiction's view) changes. */
-function FollowView({ centre, zoom }: { centre: LngLat; zoom: number }) {
+/**
+ * Keeps what the map shows in view: every mark when there are several (so any jurisdiction fits,
+ * whatever its shape), the profile's own view otherwise. It also tells MapLibre when its box
+ * changes size, which a lazy chunk inside a grid does after the first paint.
+ */
+function FitView({
+  centre,
+  zoom,
+  points,
+  wall,
+}: {
+  centre: LngLat;
+  zoom: number;
+  points: readonly LngLat[];
+  wall: boolean;
+}) {
   const { map, isLoaded } = useMap();
+  const key = points.map((p) => p.join(",")).join("|");
   const [lng, lat] = centre;
   useEffect(() => {
-    if (map && isLoaded) map.jumpTo({ center: [lng, lat], zoom });
-  }, [map, isLoaded, lng, lat, zoom]);
+    if (!map || !isLoaded) return;
+    const fit = () => {
+      map.resize();
+      if (points.length < 2) {
+        map.jumpTo({ center: [lng, lat], zoom });
+        return;
+      }
+      const lngs = points.map((p) => p[0]);
+      const lats = points.map((p) => p[1]);
+      map.fitBounds(
+        [
+          [Math.min(...lngs), Math.min(...lats)],
+          [Math.max(...lngs), Math.max(...lats)],
+        ],
+        { padding: wall ? 120 : 64, maxZoom: 10, duration: 0 },
+      );
+    };
+    fit();
+    const box = map.getContainer();
+    const observer = new ResizeObserver(fit);
+    observer.observe(box);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` summarises `points`
+  }, [map, isLoaded, key, lng, lat, zoom, wall]);
   return null;
 }
 
@@ -96,7 +133,12 @@ export function OversightMap({
         workerUrl={mapWorkerUrl}
         zoom={view.zoom}
       >
-        <FollowView centre={view.centre} zoom={view.zoom} />
+        <FitView
+          centre={view.centre}
+          points={[...clusters.map((c) => c.at), ...events.map((e) => e.at)]}
+          wall={wall}
+          zoom={view.zoom}
+        />
         {clusters.map((c) => {
           // Three sizes by share of the largest cluster, so a small area is still readable.
           const share = c.academies / largest;
@@ -112,34 +154,48 @@ export function OversightMap({
               onClick={() => onSelectCluster?.(c.id)}
             >
               <Map.MarkerContent>
-                <span
-                  aria-label={t("oversight.map.cluster", { name: c.name, count: c.academies, mix })}
-                  className={clsx(
-                    "grid place-items-center rounded-full shadow-md ring-2 ring-surface",
-                    wall
-                      ? { l: "size-24", m: "size-16", s: "size-12" }[size]
-                      : { l: "size-14", m: "size-11", s: "size-9" }[size],
-                    c.id === selectedId && "outline-2 outline-offset-2 outline-mark",
-                  )}
-                  role="img"
-                  style={{ background: ringOf(c.bands) }}
-                >
-                  <b
+                <span className="flex flex-col items-center gap-1">
+                  <span
+                    aria-label={t("oversight.map.cluster", {
+                      name: c.name,
+                      count: c.academies,
+                      mix,
+                    })}
                     className={clsx(
-                      "grid place-items-center rounded-full bg-foreground font-bold text-background",
+                      "grid place-items-center rounded-full shadow-md ring-2 ring-surface",
                       wall
-                        ? {
-                            l: "size-[4.5rem] text-3xl",
-                            m: "size-12 text-xl",
-                            s: "size-9 text-lg",
-                          }[size]
-                        : { l: "size-10 text-base", m: "size-8 text-sm", s: "size-6 text-xs" }[
-                            size
-                          ],
+                        ? { l: "size-20", m: "size-14", s: "size-11" }[size]
+                        : { l: "size-14", m: "size-11", s: "size-9" }[size],
+                      c.id === selectedId && "outline-2 outline-offset-2 outline-mark",
+                    )}
+                    role="img"
+                    style={{ background: ringOf(c.bands) }}
+                  >
+                    <b
+                      className={clsx(
+                        "grid place-items-center rounded-full bg-foreground font-bold text-background",
+                        wall
+                          ? { l: "size-14 text-2xl", m: "size-10 text-lg", s: "size-8 text-lg" }[
+                              size
+                            ]
+                          : { l: "size-10 text-base", m: "size-8 text-sm", s: "size-6 text-xs" }[
+                              size
+                            ],
+                      )}
+                    >
+                      {n(c.academies)}
+                    </b>
+                  </span>
+                  {/* The area's own name, from the authority's profile (the base map may differ). */}
+                  <span
+                    aria-hidden
+                    className={clsx(
+                      "rounded-sm bg-overlay/90 px-1.5 font-medium whitespace-nowrap text-foreground shadow-sm",
+                      wall ? "text-lg" : "text-xs",
                     )}
                   >
-                    {n(c.academies)}
-                  </b>
+                    {c.name}
+                  </span>
                 </span>
               </Map.MarkerContent>
               <Map.MarkerTooltip>

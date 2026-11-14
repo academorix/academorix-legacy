@@ -6,8 +6,8 @@ import { flagEnvFor } from "./store";
 
 /*
  * Which catalogue environment each Encore environment reads (by name and by type), and the
- * platform AI kill switch's default there with no stored override (owner rule 2026-11-12: AI is
- * for US-region academies only; every academy is UAE at launch, so it starts off).
+ * platform AI kill switch's default there with no stored override (owner decision 2026-11-14: on
+ * from launch; the engine still trusts it only when read from the flag store, so it fails closed).
  */
 
 const ENVIRONMENTS = [
@@ -30,20 +30,20 @@ describe("flag environment per Encore environment", () => {
 });
 
 describe("ai.engine with no stored override", () => {
-  for (const { env, flags } of ENVIRONMENTS)
-    it(`is ${flags === "development" ? "on" : "off"} in ${env.name}`, () => {
+  for (const { env } of ENVIRONMENTS)
+    it(`is on in ${env.name} (owner decision 2026-11-14: AI from day 1)`, () => {
       const values = layerFlags(FLAG_CATALOGUE, flagEnvFor(selectEnvName(env)), { global: {} });
-      expect(values["ai.engine"]).toBe(flags === "development");
+      expect(values["ai.engine"]).toBe(true);
     });
 
-  it("a global override is the only way on in production", () => {
-    expect(layerFlags(FLAG_CATALOGUE, "production", { global: {} })["ai.engine"]).toBe(false);
+  it("a global override is the way off in production; an academy cannot change it", () => {
+    expect(layerFlags(FLAG_CATALOGUE, "production", { global: {} })["ai.engine"]).toBe(true);
     expect(
-      layerFlags(FLAG_CATALOGUE, "production", { global: { "ai.engine": true } })["ai.engine"],
-    ).toBe(true);
-    // An academy cannot switch it on for itself.
-    expect(
-      layerFlags(FLAG_CATALOGUE, "production", { tenant: { "ai.engine": true } })["ai.engine"],
+      layerFlags(FLAG_CATALOGUE, "production", { global: { "ai.engine": false } })["ai.engine"],
     ).toBe(false);
+    // An academy cannot switch it off (or on) for itself.
+    expect(
+      layerFlags(FLAG_CATALOGUE, "production", { tenant: { "ai.engine": false } })["ai.engine"],
+    ).toBe(true);
   });
 });

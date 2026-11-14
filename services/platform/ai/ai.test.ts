@@ -267,10 +267,8 @@ describe("platform kill switch (ai.engine)", () => {
     });
   });
 
-  it("a fresh production environment: off with no stored override, even with the academy on and the notice accepted", async () => {
+  it("a fresh production environment: the platform switch is on with no stored override (owner decision 2026-11-14), but the academy's own switch and notice still decide", async () => {
     const P = await academy("aiprod");
-    // The academy's own switch on, with the current AI notice accepted (set() sends both).
-    expect((await set(P.owner)).enabled).toBe(true);
     await flag(null); // no stored override: the catalogue default decides
     const llm = fakeAi();
     const usageRows = async () =>
@@ -278,27 +276,31 @@ describe("platform kill switch (ai.engine)", () => {
     flagEnvForTest("production");
     try {
       expect(await config.capabilityFlag({ key: "ai.engine" }, { authData: P.coach })).toEqual({
-        on: false,
+        on: true,
         source: "store",
       });
+      // The academy has not turned AI on (or accepted the notice): nothing is sent or metered.
+      await expect(gen(P.coach)).rejects.toMatchObject({ code: "failed_precondition" });
+      expect(await ai.availability({ authData: P.coach })).toMatchObject({
+        on: false,
+        reason: "academy_off",
+      });
+      llm.assertNothingSent(); // no provider call
+      expect(await usageRows()).toBe(0); // nothing metered
+
+      // The academy's own switch on, with the current AI notice accepted (set() sends both).
+      expect((await set(P.owner)).enabled).toBe(true);
+      expect((await gen(P.coach)).aiGenerated).toBe(true);
+      llm.assertSentCount(1);
+      expect(await usageRows()).toBe(1);
+
+      // An explicit operator override still turns the platform off, whatever the academy says.
+      await flag(false);
       await expect(gen(P.coach)).rejects.toMatchObject({
         code: "failed_precondition",
         message: AI_PLATFORM_OFF,
       });
-      expect(await ai.availability({ authData: P.coach })).toEqual({
-        on: false,
-        reason: "platform_off",
-        message: AI_PLATFORM_OFF,
-      });
-      llm.assertNothingSent(); // no provider call
-      expect(await usageRows()).toBe(0); // nothing metered
-      expect((await ai.aiSettings({ authData: P.owner })).usage?.calls ?? 0).toBe(0);
-
-      // Only an explicit operator override turns it on.
-      await flag(true);
-      expect((await gen(P.coach)).aiGenerated).toBe(true);
-      llm.assertSentCount(1);
-      expect(await usageRows()).toBe(1);
+      llm.assertSentCount(1); // no second provider call
     } finally {
       flagEnvForTest(null);
       llm.restore();

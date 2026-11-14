@@ -34,7 +34,7 @@ import { withdrawCardAvatar } from "./api-avatars";
 import { settleAfterWrite } from "./api-goals";
 import { grantGoalAwards, grantStreakAwards } from "./auto-awards";
 import { goalAchieved } from "./events";
-import { DevEnrollmentRow } from "./entities";
+import { DevAthleteRow, DevEnrollmentRow } from "./entities";
 import { getOrm } from "./orm";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
 import { rebaseParams, rebaseSql } from "../../lib/ltree";
@@ -44,7 +44,7 @@ import { rebaseParams, rebaseSql } from "../../lib/ltree";
  * keyed on the owner's ids, so at-least-once redelivery is safe.
  */
 
-const inTenant = async (tenantId: string, fn: (em: Em) => Promise<void>) =>
+const inTenant = async <T>(tenantId: string, fn: (em: Em) => Promise<T>) =>
   withTenant(await getOrm(), { tenantID: tenantId }, fn);
 
 export const onAthleteRegistered = async (msg: AthleteRegisteredV1) =>
@@ -225,9 +225,10 @@ export const _seasons = new Subscription(seasonChanged, "development-seasons", {
  */
 export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
   if (msg.version !== 1) return;
-  await retryOnConflict(() =>
-    inTenant(msg.tenantId, (em) =>
-      applyAthlete(em, msg.tenantId, {
+  // Pub/Sub has no order: an older snapshot (esp. photoConsent: true after a withdrawal) is ignored.
+  const seen = await retryOnConflict(() =>
+    inTenant(msg.tenantId, async (em) => {
+      await applyAthlete(em, msg.tenantId, {
         id: msg.athleteId,
         firstName: msg.firstName,
         lastName: msg.lastName,
@@ -240,11 +241,37 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
         selfUserId: msg.selfUserId ?? undefined,
         status: msg.status,
         at: new Date(msg.occurredAt),
-      }),
-    ),
+        seq: msg.sourceSeq,
+      });
+      // The truth after the version check: what is stored, not what this message says.
+      const row = await em.findOne(DevAthleteRow, { id: msg.athleteId as never });
+      return row
+        ? { consent: row.photoConsent, owedAt: row.purgeOwedAt, seq: row.sourceSeq }
+        : null;
+    }),
   );
-  // A withdrawn photo consent takes the stylised avatar with it (row 12.25).
-  if (!msg.photoConsent) await withdrawCardAvatar(msg.tenantId, msg.athleteId);
+  // A withdrawn photo consent takes the stylised avatar with it (row 12.25). Keyed on what is
+  // STORED (consent false, or a purge still owed from an applied withdrawal), never on whether
+  // this message applied: a purge that failed after the row committed is retried by the
+  // redelivery (ignored by the version check) or by any later message, even after a re-grant.
+  // The purge is idempotent; the owed marker is cleared only once it succeeded.
+  if (seen && (seen.consent === false || seen.owedAt)) {
+    // Consent withdrawn now: any avatar goes. Only an owed purge after a re-grant: only an avatar
+    // that existed at the withdrawal (one made after the grant is newer and stays).
+    await withdrawCardAvatar(
+      msg.tenantId,
+      msg.athleteId,
+      seen.consent === false ? undefined : { madeBefore: seen.owedAt! },
+    );
+    await inTenant(msg.tenantId, (em) =>
+      // Not if a newer withdrawal landed meanwhile: it owes its own purge.
+      em.nativeUpdate(
+        DevAthleteRow,
+        { id: msg.athleteId as never, sourceSeq: seen.seq ?? null },
+        { purgeOwedAt: null },
+      ),
+    );
+  }
 }
 
 export const _athleteFacts = new Subscription(athleteUpdated, "development-athlete-facts", {

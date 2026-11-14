@@ -9,7 +9,9 @@
  *     sessions to `app_rls` when the platform connects with one.
  *   - The policy reads `current_setting('app.tenant_id', true)`; unset ⇒ NULL ⇒ zero rows.
  *   - Backfills: a second, permissive policy keyed on `app.bypass_rls = 'on'`, which only a
- *     migration sets (`SET LOCAL app.bypass_rls = 'on'`). Application code never sets it.
+ *     migration sets (`SET LOCAL app.bypass_rls = 'on'`). Application code never sets it, with one
+ *     exception: `athletes_owing_facts_tenants()` (people migration 18) sets it transaction-local
+ *     inside the function, returns tenant ids only, and turns it off before it returns.
  *   - System rows (`systemRows: true`, BL 14.19): rows with `tenant_id NULL` that belong to no
  *     tenant (system workflow runs). A third policy admits them only when the transaction set
  *     `app.system_run = 'on'` (withSystem). It never admits a tenant's row, and a tenant

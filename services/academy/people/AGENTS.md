@@ -38,3 +38,8 @@
 
 Retention and erasure of children's records follow the academy's policy (not built yet): archive
 keeps history; hard deletion needs the DPO decision.
+
+RLS bypass: application code never sets `app.bypass_rls`. The single exception is the SQL function
+`athletes_owing_facts_tenants()` (migration 18, used by the `people-facts-sweep` cron): it sets the
+bypass transaction-local, returns tenant ids only (no athlete data), and turns it off before it
+returns; the sweep then visits each tenant under its own RLS context.

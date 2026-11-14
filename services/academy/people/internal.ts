@@ -333,6 +333,9 @@ export const athleteSummaries = api(
     }),
 );
 
+/** At most this many athletes per answer. */
+const ATHLETE_FACTS_LIMIT = 5000;
+
 export interface AthleteFactWire {
   athleteId: string;
   scopePath: string;
@@ -344,6 +347,13 @@ export interface AthleteFactWire {
   selfUserId: string | null;
   status: string;
   updatedAt: string;
+  /**
+   * The athlete's `facts_seq` (the `athlete-updated` ordering version), read BEFORE the data in
+   * the same transaction: the data is at least as new as the seq says, so a reader that stores
+   * it and orders by it never keeps an older state under a newer number (the event for a write
+   * that landed in between has a greater seq and applies after it).
+   */
+  factsSeq: number;
   /** The nodes of the athlete's active enrolments (their teams). */
   teamPaths: string[];
   /** The active enrolments themselves (id + team node), so a consumer can follow ends by id. */
@@ -361,7 +371,21 @@ export const athleteFacts = api(
     guard(async () => {
       const a = tenantCaller();
       return withTenant(await getOrm(), a, async (em) => {
-        const rows = await em.find(AthleteRow, {}, { filters: { scope: false }, limit: 5000 });
+        // The versions first (see `factsSeq`), then exactly those athletes' data: one id set for
+        // both reads, so no athlete can be missing a version however many there are.
+        const versions = (await em.execute(
+          `SELECT id, facts_seq::text AS s FROM athletes ORDER BY id LIMIT ${ATHLETE_FACTS_LIMIT}`,
+        )) as { id: string; s: string }[];
+        const seqs = new Map(
+          versions.map((r) => [toPublicId("athlete", r.id) as string, Number(r.s)]),
+        );
+        const rows = versions.length
+          ? await em.find(
+              AthleteRow,
+              { id: { $in: [...seqs.keys()] as never[] } },
+              { filters: { scope: false } },
+            )
+          : [];
         const links = rows.length
           ? await em.find(GuardianLinkRow, {
               athleteId: { $in: rows.map((x) => x.id) as never[] },
@@ -391,7 +415,11 @@ export const athleteFacts = api(
           enrolmentsOf.set(e.athleteId as string, list);
         }
         return {
-          athletes: rows.map((x) => {
+          athletes: rows.flatMap((x) => {
+            // No version known for it (cannot happen: the ids come from the version read): left
+            // out, never given a made-up number a reader could order by.
+            const factsSeq = seqs.get(x.id);
+            if (factsSeq === undefined) return [];
             const said = byAthlete.get(x.id) ?? [];
             return {
               athleteId: x.id,
@@ -403,6 +431,7 @@ export const athleteFacts = api(
               selfUserId: (x.userId as string | null) ?? null,
               status: x.status,
               updatedAt: x.updatedAt.toISOString(),
+              factsSeq,
               teamPaths: [...(teamsOf.get(x.id) ?? [])],
               enrolments: enrolmentsOf.get(x.id) ?? [],
             };

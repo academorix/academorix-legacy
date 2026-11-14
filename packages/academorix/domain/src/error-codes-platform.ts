@@ -706,6 +706,7 @@ export const PLATFORM_ERROR_CODES = [
   // staff official photos (2026-11-14, tenancy/staff-photos.ts)
   "tenancy_choose_photo_uploaded_as_staff_photo",
   "tenancy_staff_photo_changed",
+  "tenancy_staff_photo_clearing",
   "tenancy_staff_photo_not_own_review",
   "tenancy_staff_photo_not_staff",
   "tenancy_staff_photo_reason_needed",

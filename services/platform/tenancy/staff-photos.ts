@@ -653,9 +653,10 @@ async function submit(a: Caller, id: string, idempotencyKey: string) {
           { name: a.displayName, ...titleFor(a), email: null },
           { staffVerified: true },
         );
-    await ensureRow(em, a.tenantID, record.staffId, a.userID);
     return record;
   });
+  await clearIfDue(a.tenantID, staffId);
+  await withTenant(orm, a, (em) => ensureRow(em, a.tenantID, staffId, a.userID));
   await notUsedElsewhere(id, staffId);
   await files.attachFiles({ fileIds: [id], ownerId: staffId, readers: [] });
   await raceAt("submit:before-lock", a.tenantID);
@@ -982,6 +983,7 @@ async function addForStaff(
   const orm = await getOrm();
   const current = await withTenant(orm, a, (em) => rowOf(em, s.staffId));
   if (current && fileId(current.approved_file_id) === id && !current.left_at) return;
+  await clearIfDue(a.tenantID, s.staffId);
   await withTenant(orm, a, (em) => ensureRow(em, a.tenantID, s.staffId, s.userId!));
   await files.attachFiles({ fileIds: [id], ownerId: s.staffId, readers: [] });
   // Approved at once, so it must be checked and its copies made: never an unready photo.
@@ -1175,8 +1177,9 @@ async function applyMembership(
 }
 
 /**
- * Handler of `tenancy-staff-photo-leavers` (exported for tests: `encore test` doesn't deliver
- * Pub/Sub). A grant change that leaves the person with no staff role here (iam's answer: custom
+ * Handler of `tenancy-staff-photo-leavers` (exported for tests, which call it directly; `encore
+ * test` also delivers the event to the subscription, asynchronously, so the outcome is the same
+ * whichever runs first: it reads iam's answer now). A grant change that leaves the person with no staff role here (iam's answer: custom
  * roles count, dates apply) stops their photo at once (`left_at`) and plans its deletion; a staff
  * role again clears `left_at` (no new approval). Only people with a photo row here cost an iam
  * call. Grants that expire or start without an event are caught by the sweep's reconciliation.
@@ -1322,6 +1325,36 @@ async function finish(
   });
 }
 
+const PURGE_REASON = `No staff role in the academy for ${STAFF_PHOTO_PURGE_DAYS} days`;
+
+/**
+ * Before a write for someone iam has just confirmed is staff: if their row is past its purge date
+ * (back more than 30 days after leaving, the sweep not run yet), finish the purge for that one row
+ * now — the same claim, audit and locked delete-all as the sweep — so the new photo starts on a
+ * fresh row. It runs before the write attaches its own file, and every delete-all holds the row
+ * lock, so it can't remove the new file. `tenancy_staff_photo_clearing` when the files service
+ * couldn't delete the old files yet (the sweep keeps retrying).
+ */
+async function clearIfDue(tenantId: string, staffId: string) {
+  const staffUuid = fromPublicId("staff", staffId);
+  const { rows, path } = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const rows = await claim(
+      em,
+      "staff_id = ?::uuid AND left_at IS NOT NULL AND left_at <= now() - make_interval(days => ?)",
+      [staffUuid, STAFF_PHOTO_PURGE_DAYS],
+      false,
+    );
+    return { rows, path: rows.length ? await rootPath(em) : "" };
+  });
+  if (!rows.length) return;
+  await auditClaimed(tenantId, path, rows, PURGE_REASON, `left:${today()}`);
+  if (!(await finish(tenantId, staffUuid, null, system(tenantId))).ok)
+    throw coded.failedPrecondition(
+      "tenancy_staff_photo_clearing",
+      "Your previous photo is still being cleared. Try again in a few hours.",
+    );
+}
+
 /**
  * Handler of `tenancy-staff-photo-account-erased` (exported for tests): the erased person's
  * official photos in every academy — rows and files — are deleted. The photos stop showing at
@@ -1422,7 +1455,7 @@ export async function sweepStaffPhotoPurge(
     ),
   );
   const cutoff = new Date(now.getTime() - STAFF_PHOTO_PURGE_DAYS * DAY_MS).toISOString();
-  const reason = `No staff role in the academy for ${STAFF_PHOTO_PURGE_DAYS} days`;
+  const reason = PURGE_REASON;
   for (const { tenant_id } of due) {
     const tenantId = toPublicId("tenant", tenant_id);
     const as = system(tenantId);

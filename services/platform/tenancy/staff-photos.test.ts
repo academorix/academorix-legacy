@@ -477,10 +477,10 @@ describe("leavers, the purge and account erasure", () => {
     expect(await links(guardianA, [L.userId])).toHaveLength(1);
 
     await iam.revokeGrant({ id: L.grantId }, as(A.owner));
-    expect(await onStaffPhotoGrantChanged(grantMsg(A, "revoked", L.userId, "front_desk"))).toEqual({
-      left: 1,
-      back: 0,
-    });
+    // `encore test` also delivers the event to the real subscription, which may handle it first:
+    // the outcome is checked, not which of the two calls made the change.
+    await onStaffPhotoGrantChanged(grantMsg(A, "revoked", L.userId, "front_desk"));
+    expect(await leftAt(A, staffId)).not.toBeNull();
     expect(await links(guardianA, [L.userId])).toEqual([]);
     const q = await queue(admin.auth, "all");
     expect(q.rows.map((r) => r.staffId)).not.toContain(staffId);
@@ -495,10 +495,8 @@ describe("leavers, the purge and account erasure", () => {
       },
       as(A.owner),
     );
-    expect(await onStaffPhotoGrantChanged(grantMsg(A, "given", L.userId, "front_desk"))).toEqual({
-      left: 0,
-      back: 1,
-    });
+    await onStaffPhotoGrantChanged(grantMsg(A, "given", L.userId, "front_desk"));
+    expect(await leftAt(A, staffId)).toBeNull();
     expect(await links(guardianA, [L.userId])).toHaveLength(1);
 
     await iam.revokeGrant({ id: again.id }, as(A.owner));
@@ -961,10 +959,8 @@ describe("review M2 / M4 / M5: races, each lined up with a barrier", () => {
       },
       as(P.owner),
     );
-    expect(await onStaffPhotoGrantChanged(grantMsg(P, "given", R.userId, "front_desk"))).toEqual({
-      left: 0,
-      back: 1,
-    });
+    await onStaffPhotoGrantChanged(grantMsg(P, "given", R.userId, "front_desk"));
+    expect(await leftAt(P, R.staffId)).toBeNull();
     hold.release();
     await sweeping;
     expect(await rowCount(P, R.userId)).toBe(1);
@@ -1197,31 +1193,63 @@ describe("final check (a): a refused first add is reached by erasure", () => {
 describe("final check (b): a row past its purge date is the purge's", () => {
   const changed = { code: "failed_precondition", stable: "tenancy_staff_photo_changed" };
 
-  it("submit and reviewer add are refused until the purge has taken the row", async () => {
-    const P = await academy("sphfb");
-    const rev = await member(P, "admin", "Rhea Reviewer");
-    const R = await approvedStaff(P, rev.auth, "front_desk", "Dev Due");
-    // Left 31 days ago by the database's clock; a staff role again, but the event not seen yet.
-    await withTenant(await getOrm(), { tenantID: P.tenantId }, async (em) => {
+  /** Make `staffId`'s row 31 days past leaving by the database's clock, and its academy due. */
+  async function pastDue(t: Academy, staffId: string) {
+    await withTenant(await getOrm(), { tenantID: t.tenantId }, async (em) => {
       await em.execute(
         `UPDATE staff_official_photos SET left_at = now() - interval '31 days' WHERE staff_id = ?::uuid`,
-        [fromPublicId("staff", R.staffId)],
+        [fromPublicId("staff", staffId)],
       );
       await em.execute(
         `INSERT INTO staff_photo_purge_schedule (tenant_id, due_on) VALUES (?::uuid, current_date)
          ON CONFLICT (tenant_id) DO UPDATE SET due_on = EXCLUDED.due_on`,
-        [fromPublicId("tenant", P.tenantId)],
+        [fromPublicId("tenant", t.tenantId)],
       );
     });
-    expect(await fail(submit(R.auth, await upload(R.auth)))).toMatchObject(changed);
+  }
+
+  it("a member back after 30 days adds a photo at once: the old row is purged first", async () => {
+    const P = await academy("sphfb");
+    const rev = await member(P, "admin", "Rhea Reviewer");
+    // Staff again (their grant stands) but left 31 days ago, the sweep not run yet.
+    const R = await approvedStaff(P, rev.auth, "front_desk", "Dev Due");
+    await pastDue(P, R.staffId);
+    expect(await links(rev.auth, [R.userId])).toEqual([]);
+    const audits = vi.spyOn(auditRecorded, "publish");
+    const mine = await submit(R.auth, await upload(R.auth));
+    expect(mine).toMatchObject({ status: "pending", approved: null, rejection: null });
+    expect(await fileExists(rev.auth, R.file)).toBe(false);
+    expect(await rowCount(P, R.userId)).toBe(1);
+    expect(
+      audits.mock.calls.some(
+        ([m]) => m.action === "staff_photo.removed" && m.target.id === R.staffId,
+      ),
+    ).toBe(true);
+
+    // The reviewer route too: added for someone back after 30 days, approved at once.
+    const Q = await approvedStaff(P, rev.auth, "coach", "Quinn Back");
+    await pastDue(P, Q.staffId);
+    const g = await upload(rev.auth);
+    await setPhoto(rev.auth, Q.staffId, g);
+    expect(await fileExists(rev.auth, Q.file)).toBe(false);
+    expect(await links(rev.auth, [Q.userId])).toHaveLength(1);
+  });
+
+  it("when the old files can't be deleted yet, the add says so (tenancy_staff_photo_clearing)", async () => {
+    const P = await academy("sphfc");
+    const rev = await member(P, "admin", "Rhea Reviewer");
+    const R = await approvedStaff(P, rev.auth, "front_desk", "Cleo Clearing");
+    await pastDue(P, R.staffId);
+    vi.spyOn(files, "removeOwnedFiles").mockRejectedValue(new Error("files unavailable"));
+    const clearing = { code: "failed_precondition", stable: "tenancy_staff_photo_clearing" };
+    expect(await fail(submit(R.auth, await upload(R.auth)))).toMatchObject(clearing);
     expect(await fail(setPhoto(rev.auth, R.staffId, await upload(rev.auth)))).toMatchObject(
-      changed,
+      clearing,
     );
     expect(await links(rev.auth, [R.userId])).toEqual([]);
-    await sweepStaffPhotoPurge(new Date(), { tenantIds: [P.tenantId] });
-    expect(await rowCount(P, R.userId)).toBe(0);
-    expect(await fileExists(rev.auth, R.file)).toBe(false);
+    vi.restoreAllMocks();
     expect((await submit(R.auth, await upload(R.auth))).status).toBe("pending");
+    expect(await fileExists(rev.auth, R.file)).toBe(false);
   });
 
   it("a submit racing the purge's delete-all is refused, never left on a deleted file", async () => {

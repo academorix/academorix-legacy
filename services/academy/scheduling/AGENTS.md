@@ -38,8 +38,11 @@
   `family-release` (D5): a family's own cancel works while the academy is read-only, a manager's
   is refused in the handler. A cancel's `session-booking-changed` carries `billingPaused` at the
   cancel. `bookSession` answers `paymentDue` (invoice, amount, `payBy`) when commerce holds an
-  online pay-as-you-go booking until it is paid (D4); an unpaid one is cancelled by commerce
-  through `cancelBookingsInternal` when its hold ends. The quote passes `paygAvailable` / `paygMode`.
+  online pay-as-you-go booking until it is paid (D4), and the same payment again on a retried request
+  whose booking was already made (S9). Requests carry `clientCaps` (`pay_sheet` = the app opens the
+  payment sheet); without it online PAYG is refused (`commerce_update_app_to_pay`). An unpaid booking
+  is cancelled when commerce's `session-booking-release` arrives (`onSessionBookingRelease`,
+  idempotent per booking, `cancelBookingsFor`). The quote passes `paygAvailable` / `paygMode`.
 
 ## PII
 

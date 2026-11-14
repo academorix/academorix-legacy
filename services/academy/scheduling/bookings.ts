@@ -8,6 +8,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
 import { api, APIError, ErrCode, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
+import { Subscription } from "encore.dev/pubsub";
 import { commerce, tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
@@ -15,6 +16,7 @@ import { billingPausedNow } from "../../lib/billing-pause";
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { readOnlyError } from "../../lib/read-only";
+import { sessionBookingRelease, type SessionBookingReleaseV1 } from "../../money/commerce/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { sessionBookingChanged } from "./events";
@@ -313,6 +315,12 @@ interface BookSessionRequest extends Idem {
   prefer?: string | null;
   /** A promotion code for a pay-as-you-go booking (spec 058 E.35). */
   promoCode?: string | null;
+  /**
+   * What this app can do (billing day 1, B2). `pay_sheet`: it opens the payment sheet for the
+   * answer's `paymentDue`. Without it, an academy taking pay as you go online refuses PAYG with
+   * `commerce_update_app_to_pay` ("Update the app to pay for this session").
+   */
+  clientCaps?: string[];
 }
 
 /**
@@ -352,7 +360,7 @@ export const bookSession = api(
               if (!(await mayActFor(em, a, e, resumed.athleteId)))
                 throw coded.notFound("scheduling_session_not_found", "session not found");
               const names = await rosterNames(em, e.teamId, [resumed.athleteId]);
-              return { b: resumed, e, names, created: false, funded: false };
+              return { b: resumed, e, names, created: false, funded: false, resumed: true };
             }
             // The seat check and the insert are atomic: one booking at a time per session.
             const e = await em.findOne(
@@ -445,9 +453,10 @@ export const bookSession = api(
                 paygAuthorized: req.paygAuthorized === true,
                 prefer: req.prefer ?? null,
                 promoCode: req.promoCode ?? null,
+                clientCaps: req.clientCaps ?? [],
               });
             const names = await rosterNames(em, e.teamId, [b.athleteId]);
-            return { b, e, names, created: true, funded };
+            return { b, e, names, created: true, funded, resumed: false };
           });
           // D4: an online pay-as-you-go booking stays held until it is paid; commerce answers the
           // invoice to pay and the time the hold ends.
@@ -464,6 +473,13 @@ export const bookSession = api(
                 });
                 return null;
               });
+          // S9: a retried request that finds its booking made answers the same payment, read
+          // fresh from commerce (not the first confirm's stored answer).
+          if (out.resumed && (await fundsBookings(a.tenantID).catch(() => false)))
+            paymentDue = await commerce
+              .bookingPaymentDue({ bookingId: out.b.id })
+              .then((r) => r.paymentDue)
+              .catch(() => null);
           if (out.created) await publishBookingChange(a.tenantID, out.b, out.e, out.funded);
           if (out.created)
             await recordAudit(a, a.tenantID, {
@@ -552,6 +568,8 @@ interface QuoteRequest {
   paygAuthorized?: boolean;
   prefer?: string;
   promoCode?: string;
+  /** What this app can do (B2): `pay_sheet` lets online pay as you go show as available. */
+  clientCaps?: string[];
 }
 
 /**
@@ -589,6 +607,7 @@ export const sessionBookingQuote = api(
         paygAuthorized: req.paygAuthorized === true,
         prefer: req.prefer ?? null,
         promoCode: req.promoCode ?? null,
+        clientCaps: req.clientCaps ?? [],
       });
       return { funded: true, seats, quote };
     }),
@@ -783,6 +802,47 @@ export const futureBookingsInternal = api(
 );
 
 /**
+ * Cancel these live bookings (a system release): started sessions are left alone; each cancel
+ * publishes `session-booking-changed` (commerce has already settled the funding, so the late-cancel
+ * rule doesn't apply) with the seat notice, and the freed seats go to the waitlist. Idempotent: a
+ * booking already cancelled is skipped.
+ */
+export async function cancelBookingsFor(
+  tenantId: string,
+  bookingIds: readonly string[],
+  reason: string,
+): Promise<string[]> {
+  if (!bookingIds.length) return [];
+  const done = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const out: { b: SessionBooking; e: Event }[] = [];
+    for (const b of await em.find(
+      SessionBookingRow,
+      { id: { $in: bookingIds as never[] }, status: "booked" },
+      { filters: { scope: false } },
+    )) {
+      const e = await em.findOne(
+        EventRow,
+        { id: b.eventId as never },
+        { lockMode: LockMode.PESSIMISTIC_WRITE, filters: { scope: false } },
+      );
+      if (!e || e.startsAt.getTime() <= Date.now()) continue;
+      b.status = "cancelled";
+      b.cancelReason = reason.slice(0, 500);
+      b.cancelledAt = new Date();
+      out.push({ b, e });
+    }
+    await em.flush();
+    return out;
+  });
+  // Commerce released these fundings itself (no per-booking notice): the seat notice tells
+  // the family the seat is gone.
+  for (const { b, e } of done) await publishBookingChange(tenantId, b, e, false);
+  for (const id of new Set(done.map((x) => x.e.id)))
+    await offerFreeSeats(tenantId, id).catch(() => undefined);
+  return done.map((x) => x.b.id);
+}
+
+/**
  * Internal (commerce's dunning): cancel these bookings because the membership funding them was
  * suspended. Started sessions are left alone; each cancel publishes `session-booking-changed`
  * (commerce has already released the funding, so the late-cancel rule doesn't apply).
@@ -794,34 +854,22 @@ export const cancelBookingsInternal = api(
     bookingIds: string[];
     reason: string;
   }): Promise<{ cancelled: string[] }> =>
-    guard(async () => {
-      if (!req.bookingIds.length) return { cancelled: [] };
-      const done = await withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
-        const out: { b: SessionBooking; e: Event }[] = [];
-        for (const b of await em.find(
-          SessionBookingRow,
-          { id: { $in: req.bookingIds as never[] }, status: "booked" },
-          { filters: { scope: false } },
-        )) {
-          const e = await em.findOne(
-            EventRow,
-            { id: b.eventId as never },
-            { lockMode: LockMode.PESSIMISTIC_WRITE, filters: { scope: false } },
-          );
-          if (!e || e.startsAt.getTime() <= Date.now()) continue;
-          b.status = "cancelled";
-          b.cancelReason = req.reason.slice(0, 500);
-          b.cancelledAt = new Date();
-          out.push({ b, e });
-        }
-        await em.flush();
-        return out;
-      });
-      // Commerce released these fundings itself (no per-booking notice): the seat notice tells
-      // the family the seat is gone.
-      for (const { b, e } of done) await publishBookingChange(req.tenantId, b, e, false);
-      for (const id of new Set(done.map((x) => x.e.id)))
-        await offerFreeSeats(req.tenantId, id).catch(() => undefined);
-      return { cancelled: done.map((x) => x.b.id) };
-    }),
+    guard(async () => ({
+      cancelled: await cancelBookingsFor(req.tenantId, req.bookingIds, req.reason),
+    })),
+);
+
+/**
+ * Billing day 1 (D4 / S4): commerce's hold on an online pay-as-you-go booking ended unpaid — the
+ * booking is cancelled and its seat goes back. Delivered from commerce's outbox (at least once,
+ * retried on failure); cancelling an already cancelled booking does nothing.
+ */
+export async function onSessionBookingRelease(msg: SessionBookingReleaseV1): Promise<void> {
+  await cancelBookingsFor(msg.tenantId, [msg.bookingId], msg.reason);
+}
+
+export const _sessionBookingRelease = new Subscription(
+  sessionBookingRelease,
+  "scheduling-session-booking-release",
+  { handler: onSessionBookingRelease },
 );

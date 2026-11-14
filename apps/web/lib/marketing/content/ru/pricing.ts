@@ -28,7 +28,7 @@ export const STRINGS: Record<string, string> = {
   "Player cards and notifications": "Карточки игроков и уведомления",
   Starter: "Starter",
   "Small academies getting off spreadsheets.": "Небольшим академиям, которые уходят от таблиц.",
-  "50 athletes · 1 branch · 3 staff logins": "50 спортсменов · 1 филиал · 3 входа для сотрудников",
+  "50 athletes · 1 branch · 5 staff logins": "50 спортсменов · 1 филиал · 5 входов для сотрудников",
   "Memberships & payment plans": "Абонементы и планы оплаты",
   "Coach Studio (tactics)": "Coach Studio (тактика)",
   "Your crest & colours in the apps": "Ваш герб и цвета в приложениях",
@@ -36,8 +36,8 @@ export const STRINGS: Record<string, string> = {
   Pro: "Pro",
   "Growing academies with more squads and programmes.":
     "Растущим академиям с большим числом составов и программ.",
-  "200 athletes · 2 branches · 10 staff logins":
-    "200 спортсменов · 2 филиала · 10 входов для сотрудников",
+  "200 athletes · 2 branches · 15 staff logins":
+    "200 спортсменов · 2 филиала · 15 входов для сотрудников",
   "Everything in Starter": "Всё из Starter",
   "Trials, leads & waitlist": "Пробные занятия, заявки и лист ожидания",
   "Private sessions": "Индивидуальные занятия",
@@ -56,22 +56,23 @@ export const STRINGS: Record<string, string> = {
   "Safeguarding case management & full access log":
     "Ведение дел по защите детей и полный журнал доступа",
   "API & integrations": "API и интеграции",
-  "Custom domain for sign-up": "Свой домен для регистрации",
+  "Your own domain for sign-up": "Свой домен для регистрации",
   "Reports with export": "Отчёты с экспортом",
   "Priority support": "Приоритетная поддержка",
   Enterprise: "Enterprise",
   "Groups, federations and schools.": "Группам, федерациям и школам.",
-  "Unlimited athletes, branches and staff logins":
-    "Без ограничения спортсменов, филиалов и входов для сотрудников",
+  "2,000 athletes · unlimited branches · unlimited staff logins":
+    "2 000 спортсменов · без ограничения филиалов · без ограничения входов для сотрудников",
   "Everything in Business": "Всё из Business",
   "SSO & choice of data location": "SSO и выбор места хранения данных",
   "SLA & dedicated manager": "SLA и персональный менеджер",
-  "Footbar & wearables included": "Footbar и носимые устройства включены",
+  "Footbar & wearables for 100 athletes included":
+    "Footbar и носимые устройства для 100 спортсменов включены",
   "Custom reports": "Индивидуальные отчёты",
-  "Dedicated support": "Выделенная поддержка",
+  "12-month agreement": "Договор на 12 месяцев",
   "Contact sales": "Связаться с отделом продаж",
   "15-day free trial, no card needed": "15-дневный бесплатный пробный период, карта не нужна",
-  "No setup fee": "Без платы за подключение",
+  "No setup fee on any plan": "Без платы за подключение на любом тарифе",
   "Monthly plans cancel any time": "Помесячные тарифы можно отменить в любой момент",
   "Free for families to use": "Бесплатно для семей",
   "VAT is not currently charged: Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees where applicable. Card processing fees charged by the payment provider apply on top of the Academorix payment fee.":
@@ -86,13 +87,13 @@ export const STRINGS: Record<string, string> = {
   "Estimate only, before the online payment fee and card processing fees. VAT is not currently charged. Your quote is confirmed on the demo call.":
     "Только оценка, без комиссии за онлайн-платежи и обработку карт. НДС в настоящее время не взимается. Точная цена подтверждается на демонстрации.",
   "You're Enterprise-sized": "Вам подходит Enterprise",
-  "More than five branches is an Enterprise plan. We price it with you, based on your branches, programmes and rollout.":
-    "Более пяти филиалов — это тариф Enterprise. Мы рассчитаем цену вместе с вами с учётом филиалов, программ и внедрения.",
+  "More than five branches: Business adds a branch for AED 79 a month, and Enterprise has no branch limit. We price it with you, based on your branches, programmes and rollout.":
+    "Более пяти филиалов: в Business дополнительный филиал стоит 79 AED в месяц, а в Enterprise филиалы не ограничены. Мы рассчитаем цену вместе с вами с учётом филиалов, программ и внедрения.",
   "Get an exact quote": "Получить точное предложение",
   "Compare plans": "Сравнить тарифы",
   "Everything in each plan": "Всё, что входит в каждый тариф",
-  "Limits are per academy account. Extra athletes are billed monthly at each plan's rate.":
-    "Лимиты действуют на аккаунт академии. Дополнительные спортсмены оплачиваются ежемесячно по ставке тарифа.",
+  "Limits are per academy account. Athletes up to 5 % over your plan are free; past that, each extra athlete is billed monthly at your plan's rate, counted on the busiest day of the month.":
+    "Лимиты действуют на аккаунт академии. До 5 % сверх лимита тарифа — бесплатно; дальше каждый дополнительный спортсмен оплачивается ежемесячно по ставке тарифа, по самому загруженному дню месяца.",
   "Plan limits": "Лимиты тарифа",
   "Every plan": "Каждый тариф",
   "Player cards": "Карточки игроков",
@@ -119,8 +120,8 @@ export const STRINGS: Record<string, string> = {
   "Schools & enterprise": "Школы и крупные организации",
   "Running schools, federations or several brands?":
     "Управляете школами, федерациями или несколькими брендами?",
-  "Enterprise has no limits on athletes, branches or staff, and we price it with you: single sign-on, your choice of data location, an SLA and a dedicated manager.":
-    "В Enterprise нет ограничений по спортсменам, филиалам и сотрудникам, а цену мы рассчитываем вместе с вами: единый вход (SSO), выбор места хранения данных, SLA и персональный менеджер.",
+  "Enterprise starts with 2,000 athletes and five academies, unlimited branches and staff, and we price it with you: single sign-on, your choice of data location, an SLA and a dedicated manager, on a 12-month agreement.":
+    "Enterprise начинается с 2 000 спортсменов и пяти академий, без ограничения филиалов и сотрудников, а цену мы рассчитываем вместе с вами: единый вход (SSO), выбор места хранения данных, SLA и персональный менеджер, по договору на 12 месяцев.",
   "School partnerships and after-school programmes":
     "Партнёрства со школами и внешкольные программы",
   "Federations and multi-brand groups": "Федерации и группы с несколькими брендами",
@@ -128,17 +129,17 @@ export const STRINGS: Record<string, string> = {
   "Invoiced billing on an annual contract": "Оплата по счетам по годовому договору",
   "Pricing questions": "Вопросы о ценах",
   "Is there a free trial?": "Есть ли бесплатный пробный период?",
-  "Yes. Every new academy gets 15 days free with every Pro feature: up to 200 athletes, 2 branches and 10 staff logins, and no card needed to start. We remind you by email and in the app on day 10 and day 14, and you can choose a plan at any time during the trial.":
-    "Да. Каждая новая академия получает 15 дней бесплатно со всеми функциями Pro: до 200 спортсменов, 2 филиала и 10 входов для сотрудников, карта для старта не нужна. Мы напомним вам по e-mail и в приложении на 10-й и 14-й день, а выбрать тариф можно в любой момент пробного периода.",
+  "Yes. Every new academy gets 15 days free with every Pro feature: up to 200 athletes, 2 branches and 15 staff logins, and no card needed to start. We remind you by email and in the app on day 10 and day 14, and you can choose a plan at any time during the trial.":
+    "Да. Каждая новая академия получает 15 дней бесплатно со всеми функциями Pro: до 200 спортсменов, 2 филиала и 15 входов для сотрудников, карта для старта не нужна. Мы напомним вам по e-mail и в приложении на 10-й и 14-й день, а выбрать тариф можно в любой момент пробного периода.",
   "What happens when the trial ends?": "Что будет, когда пробный период закончится?",
   "If you haven't chosen a plan after 15 days, your academy becomes read-only. All your data is kept and everything stays readable, from schedules and athletes to invoices and reports. Changes are paused with a “Choose a plan to keep working” message until you choose a plan, and then you carry on where you left off. Nothing is deleted.":
     "Если через 15 дней вы не выберете тариф, академия перейдёт в режим только для чтения. Все данные сохраняются и остаются доступными для просмотра — от расписания и спортсменов до счетов и отчётов. Изменения приостанавливаются с сообщением «Выберите тариф, чтобы продолжить работу», пока вы не выберете тариф, а затем вы продолжите с того же места. Ничего не удаляется.",
   "What happens when I pass my athlete limit?": "Что будет, если я превышу лимит спортсменов?",
-  "On Starter, Pro and Business nothing stops: each athlete above your plan's allowance is billed monthly at your plan's extra-athlete rate, and you can move up a plan whenever that costs less. The free trial stops at 200 athletes, so you choose a plan to add more. Enterprise has no athlete limit.":
-    "На тарифах Starter, Pro и Business ничего не блокируется: каждый спортсмен сверх лимита тарифа оплачивается ежемесячно по ставке за дополнительного спортсмена, а перейти на старший тариф можно в любой момент, когда это выгоднее. Пробный период ограничен 200 спортсменами — чтобы добавить больше, выберите тариф. В Enterprise нет лимита спортсменов.",
+  "Nothing stops. Up to 5 % over your plan's athletes is free; past that, each extra athlete is billed monthly at your plan's extra-athlete rate, counted on the busiest day of the month. If moving up a plan would cost less, your invoice is capped at the higher plan's price. The free trial stops at 200 athletes, so you choose a plan to add more.":
+    "Ничего не блокируется. До 5 % сверх лимита спортсменов тарифа — бесплатно; дальше каждый дополнительный спортсмен оплачивается ежемесячно по ставке тарифа, по самому загруженному дню месяца. Если переход на старший тариф обошёлся бы дешевле, счёт ограничивается ценой старшего тарифа. Пробный период ограничен 200 спортсменами — чтобы добавить больше, выберите тариф.",
   "What is the payment fee?": "Что такое комиссия за платежи?",
-  "A percentage of each online payment families make to your academy through Academorix: 1.5% on Starter, 1% on Pro, 0.75% on Business, and agreed with you on Enterprise. Card processing fees charged by the payment provider apply on top of the Academorix payment fee, and are shown before you switch payments on.":
-    "Процент от каждого онлайн-платежа, который семьи вносят вашей академии через Academorix: 1.5% на Starter, 1% на Pro, 0.75% на Business и по договорённости на Enterprise. Комиссии за обработку карт, взимаемые платёжным провайдером, взимаются сверх комиссии Academorix и показываются до того, как вы включите платежи.",
+  "A percentage of each online payment families make to your academy through Academorix: 1.5% on Starter, 1% on Pro, 0.75% on Business and 0.5% on Enterprise. Card processing fees charged by the payment provider apply on top of the Academorix payment fee, and are shown before you switch payments on. When you refund a family, the matching part of our fee is refunded too.":
+    "Процент от каждого онлайн-платежа, который семьи вносят вашей академии через Academorix: 1.5% на Starter, 1% на Pro, 0.75% на Business и 0.5% на Enterprise. Комиссии за обработку карт, взимаемые платёжным провайдером, взимаются сверх комиссии Academorix и показываются до того, как вы включите платежи. Если вы возвращаете деньги семье, соответствующая часть нашей комиссии тоже возвращается.",
   "Can I switch plans?": "Можно ли сменить тариф?",
   "Yes. Upgrades apply straight away and are prorated; downgrades apply at the end of your billing period. Your data, history and settings come with you.":
     "Да. Повышение тарифа применяется сразу с пересчётом стоимости, понижение — в конце расчётного периода. Ваши данные, история и настройки сохраняются.",
@@ -159,8 +160,8 @@ export const STRINGS: Record<string, string> = {
   "Academies are billed in their local currency in the UAE (AED), Saudi Arabia (SAR), Qatar (QAR), Kuwait (KWD), Bahrain (BHD) and Oman (OMR), and elsewhere in USD. VAT is not currently charged: Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees where applicable.":
     "Академиям счета выставляются в местной валюте: в ОАЭ — в AED, в Саудовской Аравии — в SAR, в Катаре — в QAR, в Кувейте — в KWD, в Бахрейне — в BHD, в Омане — в OMR, в остальных странах — в USD. НДС в настоящее время не взимается: Figentra Technologies FZ-LLC не зарегистрирована в качестве плательщика НДС. В случае регистрации НДС будет добавляться к платежам, где это применимо.",
   "Is there a setup fee?": "Есть ли плата за подключение?",
-  "No. Every plan includes self-serve onboarding and the help center. Pro and above add guided onboarding, and Enterprise gets dedicated onboarding.":
-    "Нет. Каждый тариф включает самостоятельное подключение и справочный центр. Начиная с Pro — подключение с сопровождением, а в Enterprise — персональное подключение.",
+  "No setup fee on any plan. Every plan includes self-serve onboarding and the help center. Guided onboarding (data import and two trainings) is included on Enterprise and can be added to any other plan.":
+    "Ни на одном тарифе нет платы за подключение. Каждый тариф включает самостоятельное подключение и справочный центр. Подключение с сопровождением (импорт данных и два обучения) входит в Enterprise и доступно как дополнение к любому другому тарифу.",
   "Get a price for your academy": "Узнайте цену для вашей академии",
   "Start your 15-day free trial, or book a demo: we'll size the plan to your athletes and branches, and show you the app with your own sports.":
     "Начните 15-дневный бесплатный пробный период или запишитесь на демонстрацию: мы подберём тариф под ваших спортсменов и филиалы и покажем приложение на ваших видах спорта.",
@@ -170,7 +171,33 @@ export const STRINGS: Record<string, string> = {
   // Academorix AI beta (row 5.11)
   "AI assistants (beta)": "ИИ-ассистенты (бета)",
   "Sidekick AI credits a month (beta)": "ИИ-кредиты Sidekick в месяц (бета)",
-  "Video Analytics: match videos a month (beta)": "Видеоаналитика: видео матчей в месяц (бета)",
+  "Video Analytics: footage hours a month (beta)": "Видеоаналитика: часов записи в месяц (бета)",
+  // Owner pricing decisions D1–D29 (2026-11-15)
+  "E-signatures for consents and pickup": "Электронные подписи для согласий и передачи детей",
+  "Up to 3 academies, multi-branch & regions": "До 3 академий, несколько филиалов и регионов",
+  "Finance, expenses & payroll for 25 staff": "Финансы, расходы и зарплата для 25 сотрудников",
+  "White label: your brand only": "White label: только ваш бренд",
+  "Your own email sender and WhatsApp number": "Свой отправитель писем и номер WhatsApp",
+  "Developer API (100,000 requests a month)": "API для разработчиков (100 000 запросов в месяц)",
+  "5 academies, unlimited branches": "5 академий, без ограничения филиалов",
+  "SLA & dedicated manager, 4-hour response":
+    "SLA и персональный менеджер, ответ в течение 4 часов",
+  "Live streaming and guided onboarding included":
+    "Прямые трансляции и подключение с сопровождением включены",
+  "E-signatures (consents, pickup authorisations)":
+    "Электронные подписи (согласия, доверенности на передачу детей)",
+  "100 athletes included": "100 спортсменов включено",
+  "Academies included": "Академий включено",
+  "25 staff included": "25 сотрудников включено",
+  "100 staff included": "100 сотрудников включено",
+  "White label (your brand only)": "White label (только ваш бренд)",
+  "Your own email sender": "Свой отправитель писем",
+  "Your own WhatsApp number": "Свой номер WhatsApp",
+  "Live streaming": "Прямые трансляции",
+  "Branded app in the App Store and Google Play":
+    "Брендированное приложение в App Store и Google Play",
+  "Guided, included": "С сопровождением, включено",
+  "Dedicated, 4-hour response": "Персональная, ответ в течение 4 часов",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

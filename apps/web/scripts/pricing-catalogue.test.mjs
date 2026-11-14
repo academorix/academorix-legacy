@@ -12,6 +12,7 @@ import "../../../tools/scripts/ts-resolve.mjs";
 const D = "../../../packages/academorix/domain/src";
 const { ACADEMY_PLAN_IDS, ACADEMY_PLANS } = await import(`${D}/academy-plans.ts`);
 const { priceBookVersionAt, quotedPeriodMinor } = await import(`${D}/price-books.ts`);
+const { PLAN_CATALOGUE } = await import(`${D}/pricing-catalogue.ts`);
 const { PRICING_PAGES } = await import("../lib/marketing/content/docs/pricing.ts");
 
 const section = PRICING_PAGES.flatMap((p) => p.sections).find((s) => s._type === "pricingPlans");
@@ -28,13 +29,23 @@ test("the pricing document lists exactly the catalogue's plans, in order", () =>
 for (const plan of plans) {
   const def = ACADEMY_PLANS[plan.id];
 
-  test(`${plan.id}: name, limits, storage and payment fee match the catalogue`, () => {
+  test(`${plan.id}: name, limits, storage, payment fee and extra-athlete price match the catalogue`, () => {
     assert.equal(plan.name, def.name);
     assert.equal(plan.includedAthletes, def.limits.athletes);
     assert.equal(plan.maxBranches, def.limits.branches);
     assert.equal(plan.staffLogins, def.limits.staffLogins);
     assert.equal(plan.storageGb, def.storageBytes === null ? null : def.storageBytes / 1024 ** 3);
     if (plan.paymentFeeBps !== null) assert.equal(plan.paymentFeeBps, def.payFeeBps);
+    // D1–D29: AED 3 / 2 / 2 / 1.25 (SAR the same digits; USD 0.85 / 0.57 / 0.57 / 0.36).
+    for (const currency of ["AED", "SAR", "USD"])
+      assert.equal(plan.overage?.[currency], PLAN_CATALOGUE[plan.id].athleteOverage[currency]);
+  });
+
+  test(`${plan.id}: USD comes from the price book where the version in force authors it`, () => {
+    const usd = book.books.high.USD?.[plan.id];
+    if (usd === undefined) return;
+    const shown = def.priceFrom ? plan.fromPrice : plan.monthly;
+    assert.equal(shown?.USD, usd);
   });
 
   test(`${plan.id}: price-book amounts match price book version ${book.version}`, () => {
@@ -143,11 +154,11 @@ test("the Sidekick credits row in the comparison matches the catalogue", () => {
   );
 });
 
-test("the Video Analytics row in the comparison matches the catalogue", () => {
+test("the Video Analytics row in the comparison shows footage hours from the catalogue (D5)", () => {
   const { row, planIds } = compareRow("Video Analytics");
   assert.deepEqual(
     row.values,
-    planIds.map((id) => ({ text: `${VIDEO_ANALYSES_PER_MONTH[id]}${plus(id)}` })),
+    planIds.map((id) => ({ text: `${VIDEO_ANALYSES_PER_MONTH[id] * 2}${plus(id)}` })),
   );
 });
 
@@ -156,7 +167,7 @@ test("the AI page's plan answer names every plan's credits and videos", () => {
     const name = ACADEMY_PLANS[id].name;
     const credits = AI_TOKEN_CREDITS_PER_MONTH[id].toLocaleString("en-US");
     assert.ok(AI_PLAN_CREDITS_ANSWER.includes(`${name} ${credits}`), `${id}: ${credits}`);
-    assert.ok(AI_PLAN_CREDITS_ANSWER.includes(`${name} ${VIDEO_ANALYSES_PER_MONTH[id]}`), id);
+    assert.ok(AI_PLAN_CREDITS_ANSWER.includes(`${name} ${VIDEO_ANALYSES_PER_MONTH[id] * 2}`), id);
   }
 });
 

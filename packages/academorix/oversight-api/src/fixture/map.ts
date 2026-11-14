@@ -17,7 +17,7 @@ import type {
   MapAreaCluster,
 } from "../contracts/map";
 import { ApiError } from "../core/errors";
-import { LEAVES, type LeafSlot } from "./base";
+import { LEAF_OFFICE, LEAVES, OFFICES, type LeafSlot } from "./base";
 import { figuresOf, LEAF_CLUSTERS } from "./figures";
 import { INSPECTIONS_TODAY } from "./overview";
 import { privacyFor, type Privacy } from "./privacy";
@@ -166,6 +166,28 @@ function academies(
     total: leaves.reduce((n, l) => n + LEAF_CLUSTERS[l].academies, 0),
     matching: areas.reduce((n, a) => n + a.academies, 0),
     areas,
+    offices: OFFICES.map((o) => {
+      const own = areas.filter((a) =>
+        leaves.some((l) => LEAF_OFFICE[l] === o && world.areaOf[l].id === a.areaId),
+      );
+      const total = own.reduce((n, a) => n + a.academies, 0);
+      const sum = (band: "meets" | "improving" | "below" | "provisional") =>
+        own.reduce((n, a) => n + a.bands[band], 0);
+      return {
+        officeId: world.officeOf[o].id,
+        // The centre sits among the office's areas, pulled towards where its academies are.
+        centre: [0, 1].map(
+          (i) => own.reduce((n, a) => n + a.centre[i]! * a.academies, 0) / Math.max(1, total),
+        ) as [number, number],
+        academies: total,
+        bands: {
+          meets: sum("meets"),
+          improving: sum("improving"),
+          below: sum("below"),
+          provisional: sum("provisional"),
+        },
+      };
+    }).filter((o) => o.academies > 0),
     branches: world.academies
       .filter((a) => onMap(a) && matches(a, query))
       .flatMap((a) =>
@@ -518,14 +540,16 @@ function heatmap(caller: Caller, leaves: readonly LeafSlot[], query: HeatmapQuer
   return { ...base, unit: "count", bins: CONCERN_BINS, cells: [], areas, hidden: 0 };
 }
 
-/** The participation rate of a set of areas, as the heat map would show it for the latest month. */
-export function participationOf(world: World, leaves: readonly LeafSlot[]) {
-  const p = privacyFor(world.profile);
+/** Athletes per 1,000 children in a set of areas, as the heat map would show it for the latest month. */
+export function participationOf(
+  world: World,
+  leaves: readonly LeafSlot[],
+): { kind: "value"; per1000: number } | { kind: "tooFew" } {
   const athletes = leaves.reduce((n, l) => n + LEAF_CLUSTERS[l].athletes, 0);
   const children = cellsOf(world, leaves).reduce((n, c) => n + c.children, 0);
   return athletes < Math.max(6, world.profile.minCount) || children < world.profile.rateBase
-    ? ({ kind: "tooFew" } as const)
-    : p.rate(athletes, children, 1);
+    ? { kind: "tooFew" }
+    : { kind: "value", per1000: Math.round((athletes / children) * 10000) / 10 };
 }
 
 // ---------------------------------------------------------------------------------------------

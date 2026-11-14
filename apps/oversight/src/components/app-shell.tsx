@@ -1,5 +1,5 @@
 import type { OversightSession } from "@academorix/oversight-api";
-import { Bars, ChartColumn, Display, LayoutSideContentLeft } from "@gravity-ui/icons";
+import { Bars, ChartColumn, Display, LayoutSideContentLeft, MapPin } from "@gravity-ui/icons";
 import { AppLayout } from "@heroui-pro/react/app-layout";
 import { Sidebar, useSidebar } from "@heroui-pro/react/sidebar";
 import { Button, Chip } from "@heroui/react";
@@ -27,6 +27,7 @@ type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 const ICONS: Record<NavIcon, Icon> = {
   wall: Display,
   overview: ChartColumn,
+  map: MapPin,
 };
 
 function useRail(): boolean {

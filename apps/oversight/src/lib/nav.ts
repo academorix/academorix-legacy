@@ -9,7 +9,7 @@ import type { AppKey } from "./i18n";
  * in `app.tsx`.
  */
 
-export type NavIcon = "wall" | "overview";
+export type NavIcon = "wall" | "overview" | "map";
 
 export interface NavItem {
   section: OversightSection;
@@ -39,6 +39,7 @@ export const NAV: readonly NavGroup[] = [
         labelKey: "oversight.nav.overview",
         icon: "overview",
       },
+      { section: "map", to: "/map", labelKey: "oversight.nav.map", icon: "map" },
     ],
   },
 ];

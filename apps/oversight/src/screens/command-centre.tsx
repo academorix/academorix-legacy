@@ -17,12 +17,15 @@ import {
   LevelChip,
   QueryState,
   RateValue,
+  SafetyValue,
   VisitChip,
   usePrivacyText,
 } from "@/components/kit";
+import { EntityLink } from "@/components/entity-link";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { Notice } from "@/components/notice";
-import { LazyOversightMap, type MapCluster, type MapEvent } from "@/components/map";
+import { LazyOversightMap, type MapCluster, type MapPin } from "@/components/map";
+import { useDrawers } from "@/lib/drawer";
 import { sameDay, useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useAlertText, useNames } from "@/lib/names";
@@ -111,20 +114,31 @@ function Counters({ data, wall }: { data: WallView; wall: boolean }) {
   );
 }
 
-function useMapMarks(data: WallView): { clusters: MapCluster[]; events: MapEvent[] } {
+function useMapMarks(data: WallView): {
+  wide: MapCluster[];
+  clusters: MapCluster[];
+  pins: MapPin[];
+} {
   const { t, td, text } = useI18n();
   const names = useNames();
   return {
+    wide: data.offices.map((o) => ({
+      id: o.officeId,
+      name: names.office(o.officeId),
+      at: o.centre,
+      count: o.academies,
+      bands: o.bands,
+    })),
     clusters: data.regions.map((r) => ({
       id: r.areaId,
       name: names.area(r.areaId),
       at: r.centre,
-      academies: r.academies,
+      count: r.academies,
       bands: r.bands,
     })),
-    events: [
+    pins: [
       ...data.inspectionsToday.map((i) => ({
-        id: i.id,
+        id: `inspection:${i.id}`,
         at: i.place,
         kind: "inspection" as const,
         label: t("oversight.map.inspection", {
@@ -134,7 +148,7 @@ function useMapMarks(data: WallView): { clusters: MapCluster[]; events: MapEvent
         }),
       })),
       ...data.emergencies.map((e) => ({
-        id: e.id,
+        id: `emergency:${e.id}`,
         at: e.place,
         kind: "emergency" as const,
         label: td(`oversight.map.emergency.${e.kind}`, t("oversight.map.emergency.weather")),
@@ -187,7 +201,13 @@ function AlertRow({ alert, now, wall }: { alert: AlertSummary; now: string; wall
       ) : null}
       <LevelChip level={alert.level} size={wall ? "lg" : "sm"} />
       <div className="min-w-0">
-        <p className="truncate font-semibold">{title}</p>
+        <p className="truncate font-semibold">
+          {alert.canOpen && !wall ? (
+            <EntityLink entity={{ kind: "alert", id: alert.id }}>{title}</EntityLink>
+          ) : (
+            title
+          )}
+        </p>
         <p className={clsx("text-muted", wall ? "truncate text-lg" : "text-xs")}>
           {alert.restricted ? t("oversight.alert.restricted") : detail}
         </p>
@@ -271,7 +291,15 @@ function InspectionsToday({ data, wall }: { data: WallView; wall: boolean }) {
                 {i.time}
               </span>
               <div className="min-w-0">
-                <p className="truncate font-semibold">{text(i.academy.name)}</p>
+                <p className="truncate font-semibold">
+                  {wall ? (
+                    text(i.academy.name)
+                  ) : (
+                    <EntityLink entity={{ kind: "inspection", id: i.id }}>
+                      {text(i.academy.name)}
+                    </EntityLink>
+                  )}
+                </p>
                 <p
                   className={clsx(
                     "flex items-center gap-1.5 text-muted",
@@ -337,7 +365,7 @@ function Headline({ data, wall }: { data: WallView; wall: boolean }) {
       <KpiTile
         hint={t("oversight.wall.concernsHint")}
         label={t("oversight.wall.concerns")}
-        value={n(data.safeguarding.concernsRaised30Days)}
+        value={<SafetyValue value={data.safeguarding.concernsRaised30Days} />}
         wall={wall}
       />
       <KpiTile
@@ -473,6 +501,7 @@ function WallBody({
   wall: boolean;
 }) {
   const { t } = useI18n();
+  const { open } = useDrawers();
   const marks = useMapMarks(data);
   const map = (
     <div className={clsx("flex min-w-0 flex-col gap-3", wall ? "h-full" : "")}>
@@ -480,9 +509,16 @@ function WallBody({
         <LazyOversightMap
           ariaLabel={t("oversight.wall.mapLabel", { authority: session.authority.shortName })}
           clusters={marks.clusters}
-          events={marks.events}
+          pins={marks.pins}
           view={session.profile.map}
           wall={wall}
+          wide={marks.wide}
+          onSelect={(kind, id) => {
+            if (kind === "wide") open({ kind: "office", id });
+            else if (kind === "cluster") open({ kind: "area", id });
+            else if (id.startsWith("inspection:"))
+              open({ kind: "inspection", id: id.slice("inspection:".length) });
+          }}
         />
       </div>
       <MapKey wall={wall} />

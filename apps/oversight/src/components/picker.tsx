@@ -1,0 +1,114 @@
+import {
+  Autocomplete,
+  Description,
+  FieldError,
+  Label,
+  ListBox,
+  SearchField,
+  type Key,
+} from "@heroui/react";
+import { useMemo, useState, type ReactNode } from "react";
+
+import { useI18n } from "@/lib/i18n";
+import { matchesQuery, type PickerOption } from "@/lib/picker";
+
+/*
+ * The one way to choose a value in Oversight: a select-style trigger that opens a list with a
+ * search field (HeroUI `Autocomplete`), whatever the length of the list. Never a raw `Select`
+ * (`pnpm lint` fails on it). Type to filter (case and diacritic insensitive), arrow keys move, Esc
+ * closes, "No matches" when nothing fits; RTL follows the document. The search input is 16px on
+ * narrow screens so the page doesn't zoom, and the popover stays above the on-screen keyboard.
+ */
+export function Picker({
+  label,
+  options,
+  value,
+  onChange,
+  className,
+  description,
+  errorMessage,
+  isRequired,
+  isDisabled,
+  isInvalid,
+}: {
+  label: string;
+  options: readonly PickerOption[];
+  value: string | null;
+  onChange: (id: string | null) => void;
+  className?: string;
+  description?: ReactNode;
+  errorMessage?: ReactNode;
+  isRequired?: boolean;
+  isDisabled?: boolean;
+  isInvalid?: boolean;
+}) {
+  const { t } = useI18n();
+  const [query, setQuery] = useState("");
+  const visible = useMemo(() => options.filter((o) => matchesQuery(o, query)), [options, query]);
+  const selected = options.find((o) => o.id === value);
+  return (
+    <Autocomplete<object, "single">
+      allowsEmptyCollection
+      className={className ?? "w-full"}
+      fullWidth
+      isDisabled={isDisabled}
+      isInvalid={isInvalid}
+      isRequired={isRequired}
+      placeholder={t("oversight.picker.choose")}
+      selectionMode="single"
+      value={value}
+      onChange={(k: Key | Key[] | null) =>
+        onChange(k === null || Array.isArray(k) ? null : String(k))
+      }
+      onOpenChange={(open) => {
+        if (open && query) setQuery("");
+      }}
+    >
+      <Label>{label}</Label>
+      <Autocomplete.Trigger>
+        <Autocomplete.Value>
+          {({ defaultChildren }) =>
+            selected ? <span className="truncate">{selected.label}</span> : defaultChildren
+          }
+        </Autocomplete.Value>
+        <Autocomplete.Indicator />
+      </Autocomplete.Trigger>
+      {description ? <Description>{description}</Description> : null}
+      {errorMessage ? <FieldError>{errorMessage}</FieldError> : null}
+      <Autocomplete.Popover className="min-w-64">
+        <Autocomplete.Filter inputValue={query} onInputChange={setQuery}>
+          <SearchField
+            autoFocus
+            aria-label={t("oversight.picker.searchLabel", { label })}
+            variant="secondary"
+          >
+            <SearchField.Group>
+              <SearchField.SearchIcon />
+              <SearchField.Input
+                className="text-base sm:text-sm"
+                placeholder={t("oversight.picker.search")}
+              />
+              <SearchField.ClearButton />
+            </SearchField.Group>
+          </SearchField>
+          <ListBox
+            aria-label={label}
+            className="max-h-80 overflow-y-auto"
+            renderEmptyState={() => (
+              <div className="px-3 py-2 text-sm text-muted" role="status">
+                {t("oversight.picker.noMatches")}
+              </div>
+            )}
+          >
+            {visible.map((o) => (
+              <ListBox.Item key={o.id} id={o.id} textValue={o.label}>
+                {o.label}
+                <ListBox.ItemIndicator />
+              </ListBox.Item>
+            ))}
+          </ListBox>
+        </Autocomplete.Filter>
+      </Autocomplete.Popover>
+    </Autocomplete>
+  );
+}

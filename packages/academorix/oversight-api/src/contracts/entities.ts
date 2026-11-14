@@ -14,7 +14,6 @@ import type {
   LngLat,
   LocalizedText,
   OfficialRef,
-  Rate,
   ReportsThrough,
   SportKey,
 } from "./common";
@@ -117,8 +116,8 @@ export interface PlaceEntity {
     incidents30Days: SafetyCount;
     concerns30Days: SafetyCount;
   };
-  /** Participation per 1,000 children here, as the heat map shows it. */
-  participation: Rate;
+  /** Athletes per 1,000 children here, as the heat map shows it; `tooFew` when it may not be shown. */
+  participation: { kind: "value"; per1000: number } | { kind: "tooFew" };
   /** The academies the official may open by name, lowest band first, and how many there are in all. */
   academies: { items: readonly MapAcademyRow[]; total: number };
 }

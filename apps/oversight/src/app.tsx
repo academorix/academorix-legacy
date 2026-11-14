@@ -11,6 +11,7 @@ import { createBrowserRouter, Navigate, Outlet, RouterProvider } from "react-rou
 
 import { AppShell } from "./components/app-shell";
 import { BetaStrip } from "./components/beta-strip";
+import { EntityDrawers } from "./components/entity-drawer";
 import { LoadError, Loading } from "./components/kit";
 import { api } from "./lib/backend";
 import { BrandProvider } from "./lib/brand";
@@ -27,6 +28,7 @@ const CommandCentreScreen = lazy(async () => ({
 const WallScreen = lazy(async () => ({
   default: (await import("./screens/command-centre")).WallScreen,
 }));
+const MapScreen = lazy(async () => ({ default: (await import("./screens/map")).MapScreen }));
 const OverviewScreen = lazy(async () => ({
   default: (await import("./screens/overview")).OverviewScreen,
 }));
@@ -91,6 +93,7 @@ function InShell() {
   return (
     <AppShell session={session}>
       <Outlet context={session} />
+      <EntityDrawers />
     </AppShell>
   );
 }
@@ -130,6 +133,10 @@ const router = createBrowserRouter([
           {
             path: "/overview",
             element: <Section section="overview">{(s) => <OverviewScreen session={s} />}</Section>,
+          },
+          {
+            path: "/map",
+            element: <Section section="map">{(s) => <MapScreen session={s} />}</Section>,
           },
           { path: "*", element: <NotInBetaScreen /> },
         ],

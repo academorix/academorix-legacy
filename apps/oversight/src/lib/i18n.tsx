@@ -180,6 +180,8 @@ export interface OversightI18nValue {
   td: (key: string, fallback: string, values?: MessageValues) => string;
   /** A name the authority keeps in both languages, in the active one. */
   text: (value: LocalizedText) => string;
+  /** A catalogue word put inside a sentence: lower case where the language has case. */
+  inSentence: (word: string) => string;
   format: Formatters;
   /** The band word of the authority's set ("Meets standards" or "Compliant"). */
   band: (band: string) => string;
@@ -198,6 +200,7 @@ export function useI18n(): OversightI18nValue {
       t: (key, values) => base.t(key, { ...terms, ...values }),
       td: (key, fallback, values) => base.t.dynamic(key, fallback, { ...terms, ...values }),
       text: (value) => value[locale] ?? value.en,
+      inSentence: (word) => lower(word, locale),
       format: base.format,
       band: (band) =>
         base.t.dynamic(`oversight.band.${profile?.terms.bands ?? "standards"}.${band}`, band),

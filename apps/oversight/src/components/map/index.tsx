@@ -3,9 +3,9 @@ import { lazy, Suspense } from "react";
 
 import { useT } from "@/lib/i18n";
 
-import type { MapCluster, MapEvent, OversightMapProps } from "./oversight-map";
+import type { MapCluster, MapPin, MapShape, OversightMapProps } from "./oversight-map";
 
-export type { MapCluster, MapEvent, OversightMapProps };
+export type { MapCluster, MapPin, MapShape, OversightMapProps };
 
 const MapChunk = lazy(async () => ({ default: (await import("./oversight-map")).OversightMap }));
 

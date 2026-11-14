@@ -13,6 +13,7 @@ import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
 import { AiMark } from "@/components/ai-mark";
+import { EntityLink } from "@/components/entity-link";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import {
   AsOfLine,
@@ -22,9 +23,11 @@ import {
   Panel,
   QueryState,
   RateValue,
+  SafetyValue,
   Stat,
   ToneChip,
   usePrivacyText,
+  useSafetyText,
 } from "@/components/kit";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -189,7 +192,11 @@ function Expiring({ data }: { data: OverviewView }) {
       {e.featured ? (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-surface-secondary p-3">
           <div className="min-w-0">
-            <p className="font-semibold">{text(e.featured.academy.name)}</p>
+            <p className="font-semibold">
+              <EntityLink entity={{ kind: "academy", id: e.featured.academy.id }}>
+                {text(e.featured.academy.name)}
+              </EntityLink>
+            </p>
             <p className="text-xs text-muted">
               {names.area(e.featured.areaId)} ·{" "}
               {td(`oversight.sport.${e.featured.sport}`, e.featured.sport)} ·{" "}
@@ -256,7 +263,11 @@ function ScoresByOffice({ data }: { data: OverviewView }) {
         {data.scoresByOffice.map((o) => (
           <div key={o.officeId} className="min-w-0">
             <div className="flex items-baseline justify-between gap-2">
-              <p className="truncate font-semibold">{names.office(o.officeId)}</p>
+              <p className="truncate font-semibold">
+                <EntityLink entity={{ kind: "office", id: o.officeId }}>
+                  {names.office(o.officeId)}
+                </EntityLink>
+              </p>
               <p className="text-sm whitespace-nowrap">
                 <span className="text-muted">{t("oversight.overview.median")}</span>{" "}
                 <b className="font-semibold">{n(o.median)}</b>
@@ -387,6 +398,7 @@ function Participation({ data }: { data: OverviewView }) {
 function Safety({ data }: { data: OverviewView }) {
   const { t } = useI18n();
   const { n } = useFmt();
+  const words = useSafetyText();
   const s = data.safety;
   return (
     <Panel title={t("oversight.overview.safety")}>
@@ -396,16 +408,16 @@ function Safety({ data }: { data: OverviewView }) {
       <div className="grid grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-3">
         <Stat
           hint={t("oversight.overview.incidentsHint", {
-            injury: n(s.incidents.injury),
-            illness: n(s.incidents.illness),
-            behaviour: n(s.incidents.behaviour),
-            nearMiss: n(s.incidents.nearMiss),
+            injury: words(s.incidents.injury),
+            illness: words(s.incidents.illness),
+            behaviour: words(s.incidents.behaviour),
+            nearMiss: words(s.incidents.nearMiss),
           })}
           label={t("oversight.overview.incidents")}
-          value={n(s.incidents.total)}
+          value={<SafetyValue value={s.incidents.total} />}
         />
         <Stat
-          hint={t("oversight.overview.signedOffHint", { total: n(s.incidents.total) })}
+          hint={t("oversight.overview.signedOffHint", { total: words(s.incidents.total) })}
           label={t("oversight.overview.signedOff")}
           value={<RateValue value={s.signedOffInTime} />}
         />
@@ -417,7 +429,7 @@ function Safety({ data }: { data: OverviewView }) {
         <Stat
           hint={t("oversight.wall.last30")}
           label={t("oversight.wall.concerns")}
-          value={n(s.concernsRaised30Days)}
+          value={<SafetyValue value={s.concernsRaised30Days} />}
         />
         <Stat
           hint={
@@ -431,12 +443,12 @@ function Safety({ data }: { data: OverviewView }) {
         <Stat
           hint={s.referrals.allWithinTime ? t("oversight.overview.referralsHint") : null}
           label={t("oversight.overview.referrals")}
-          value={n(s.referrals.made)}
+          value={<SafetyValue value={s.referrals.made} />}
         />
       </div>
       <p className="mt-4 text-xs text-muted">
         {t("oversight.overview.safetyFoot", {
-          alerts: s.emergencyAlertsToday,
+          alerts: words(s.emergencyAlertsToday),
           withLead: n(s.academiesWithLead.withLead),
           total: n(s.academiesWithLead.of),
         })}

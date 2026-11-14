@@ -1,9 +1,12 @@
 import type {
   AlertLevel,
   Band,
+  BandedCount,
   BandMix,
   Count,
   InspectionStatus,
+  LicenceStatus,
+  PillarScore,
   Rate,
 } from "@academorix/oversight-api";
 import {
@@ -14,7 +17,10 @@ import {
   CircleExclamation,
   CircleInfo,
   Clock,
+  CircleMinus,
+  CirclePause,
   EyeSlash,
+  FileText,
   OctagonXmark,
   TriangleExclamation,
   ArrowUpRight,
@@ -176,6 +182,127 @@ export function usePrivacyText() {
     rate: (value: Rate) =>
       value.kind === "value" ? pct(value.pct) : t("oversight.privacy.tooFew"),
   };
+}
+
+/**
+ * A safety count as the server sent it: the number at an office and above, a band around the
+ * authority's floor below that ("None", "Fewer than 6", "6 or more").
+ */
+export function SafetyValue({ value }: { value: BandedCount }) {
+  const t = useT();
+  const { n } = useFmt();
+  if (value.kind === "exact") return <>{n(value.n)}</>;
+  if (value.band === "none") return <>{t("oversight.privacy.band.none")}</>;
+  return (
+    <Mark>
+      {value.band === "under"
+        ? t("oversight.privacy.band.under", { floor: value.floor })
+        : t("oversight.privacy.band.atLeast", { floor: value.floor })}
+    </Mark>
+  );
+}
+
+/** A safety count as plain words, for a sentence. */
+export function useSafetyText() {
+  const t = useT();
+  const { n } = useFmt();
+  return (value: BandedCount) =>
+    value.kind === "exact"
+      ? n(value.n)
+      : value.band === "none"
+        ? t("oversight.privacy.band.none")
+        : value.band === "under"
+          ? t("oversight.privacy.band.under", { floor: value.floor })
+          : t("oversight.privacy.band.atLeast", { floor: value.floor });
+}
+
+const LICENCE: Record<LicenceStatus, { tone: Tone; icon: Icon }> = {
+  licensed: { tone: "success", icon: CircleCheck },
+  conditions: { tone: "success", icon: CircleExclamation },
+  expiring: { tone: "warning", icon: Clock },
+  lapsed: { tone: "danger", icon: CircleMinus },
+  paused: { tone: "warning", icon: CirclePause },
+  suspended: { tone: "danger", icon: CirclePause },
+  revoked: { tone: "danger", icon: Xmark },
+  applicant: { tone: "default", icon: FileText },
+};
+
+/** A licence's state: the same icon and word in every authority's brand. */
+export function LicenceChip({ status }: { status: LicenceStatus }) {
+  const t = useT();
+  return (
+    <ToneChip
+      icon={LICENCE[status].icon}
+      label={t(`oversight.licence.status.${status}`)}
+      tone={LICENCE[status].tone}
+    />
+  );
+}
+
+/** The date that goes with a licence's state: valid to, paused until, or submitted on. */
+export function useLicenceLine() {
+  const t = useT();
+  const { date } = useFmt();
+  return (licence: { status: LicenceStatus; validTo?: string; date?: string }) => {
+    if (licence.status === "applicant" && licence.date)
+      return t("oversight.licence.submitted", { date: date(licence.date) });
+    if (licence.status === "paused" && licence.date)
+      return t("oversight.licence.until", { date: date(licence.date) });
+    return licence.validTo ? t("oversight.licence.validTo", { date: date(licence.validTo) }) : "";
+  };
+}
+
+/**
+ * The scorecard's pillars (design canvas cc-pillars): the track's length is the pillar's weight,
+ * the fill its points. A failed gate is said in words beside the pillar, never by colour alone.
+ */
+export function PillarBars({ pillars }: { pillars: readonly PillarScore[] }) {
+  const t = useT();
+  const { n } = useFmt();
+  const widest = Math.max(...pillars.map((p) => p.weight));
+  return (
+    <ul className="space-y-2">
+      {pillars.map((p) => {
+        const name = t(`oversight.pillar.${p.key}`);
+        return (
+          <li
+            key={p.key}
+            className="grid grid-cols-[minmax(0,1fr)_minmax(0,9rem)_auto] items-center gap-3 text-sm"
+          >
+            <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+              <span className="truncate">{name}</span>
+              {p.gateFailed ? (
+                <span className="rounded-sm bg-danger px-1.5 text-xs font-semibold text-danger-foreground">
+                  {t("oversight.pillar.gateFailed")}
+                </span>
+              ) : null}
+            </span>
+            <span
+              aria-label={t("oversight.pillar.points", {
+                name,
+                points: p.points,
+                weight: p.weight,
+              })}
+              className="block h-2.5 overflow-hidden rounded-sm bg-surface-tertiary"
+              role="img"
+              style={{ width: `${(p.weight / widest) * 100}%` }}
+            >
+              <span
+                className={clsx("block h-full", p.gateFailed ? "bg-danger" : "bg-(--brand-mark)")}
+                style={{ width: `${(p.points / p.weight) * 100}%` }}
+              />
+            </span>
+            <span className="whitespace-nowrap">
+              <b className="font-semibold">{n(p.points)}</b>{" "}
+              <span className="text-muted">
+                {t("oversight.common.ofTotal", { total: n(p.weight) })}
+              </span>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 /** Initials for an adult named on their own authority's screens. Never a photograph. */

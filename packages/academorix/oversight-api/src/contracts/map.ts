@@ -82,6 +82,11 @@ export interface MapAcademiesView {
   total: number;
   matching: number;
   areas: readonly MapAreaCluster[];
+  /**
+   * The same academies grouped by office, for a view too far out to tell the areas apart. The
+   * centre is among the office's areas.
+   */
+  offices: readonly { officeId: string; centre: LngLat; academies: number; bands: BandMix }[];
   /** Branches of the academies the official may open by name (the rest are in the clusters). */
   branches: readonly MapBranchPin[];
   /** Today's inspections in view, for the inspections layer. */

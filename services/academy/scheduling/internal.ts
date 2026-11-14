@@ -601,9 +601,9 @@ export const staffUsers = api(
 );
 
 /**
- * Sessions overlapping [from, to) (front desk's day board), earliest first, at most 300. A caller
- * that needs one day's sessions narrows the read so a busy academy's other sessions can't push
- * its own past the limit:
+ * Sessions overlapping [from, to) (front desk's day board), earliest first. Read every page
+ * in batches of 300, ordered by start and id so equal start times cannot drop sessions. Callers
+ * narrow the read to avoid loading unrelated sessions:
  *   - `startingToday`: only sessions that start on the academy's local today (its calendar time
  *     zone), so yesterday's sessions in a wide window don't come first;
  *   - `teamIds`: only these teams' sessions (the caller resolved them from its own records);
@@ -622,7 +622,7 @@ export const sessionsBetween = api(
     guard(async () => {
       const a = tenantCaller();
       const orm = await getOrm();
-      const teamIds = req.teamIds ? [...new Set(req.teamIds)].slice(0, 200) : null;
+      const teamIds = req.teamIds ? [...new Set(req.teamIds)] : null;
       if (teamIds && !teamIds.length) return { sessions: [] };
       let startsAt: Record<string, Date> = { $lt: new Date(req.to) };
       if (req.startingToday) {
@@ -634,21 +634,35 @@ export const sessionsBetween = api(
         startsAt = { $gte: dayStart, $lt: dayEnd < to ? dayEnd : to };
       }
       return withTenant(orm, a, async (em) => {
-        const rows = await em.find(
-          EventRow,
-          {
-            startsAt,
-            endsAt: { $gt: new Date(req.from) },
-            ...(teamIds ? { teamId: { $in: teamIds as never[] } } : {}),
-          },
-          {
-            orderBy: { startsAt: "asc" },
-            limit: 300,
-            // The caller's own grants only (never the active scope view filter, never input).
-            ...(req.mine ? { filters: { scope: { paths: [...a.grantedPaths] } } } : {}),
-          },
-        );
-        return { sessions: await sessionInfos(em, a.tenantID, rows) };
+        const sessions: SessionInfo[] = [];
+        let after: Pick<Event, "startsAt" | "id"> | undefined;
+        for (;;) {
+          const rows = await em.find(
+            EventRow,
+            {
+              startsAt,
+              endsAt: { $gt: new Date(req.from) },
+              ...(teamIds ? { teamId: { $in: teamIds as never[] } } : {}),
+              ...(after
+                ? {
+                    $or: [
+                      { startsAt: { $gt: after.startsAt } },
+                      { startsAt: after.startsAt, id: { $gt: after.id } },
+                    ],
+                  }
+                : {}),
+            },
+            {
+              orderBy: { startsAt: "asc", id: "asc" },
+              limit: 300,
+              // The caller's own grants only (never the active scope view filter, never input).
+              ...(req.mine ? { filters: { scope: { paths: [...a.grantedPaths] } } } : {}),
+            },
+          );
+          sessions.push(...(await sessionInfos(em, a.tenantID, rows)));
+          if (rows.length < 300) return { sessions };
+          after = rows[rows.length - 1]!;
+        }
       });
     }),
 );

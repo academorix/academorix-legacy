@@ -643,8 +643,7 @@ export const myRegistersToday = api(
       const a = tenantCaller();
       const now = Date.now();
       // Today's sessions only (the academy's local day) and only under the caller's own grants:
-      // a busy academy's other sessions, yesterday's or other teams', can't push the caller's own
-      // past the read's limit.
+      // avoid loading a busy academy's unrelated sessions. The internal read pages every match.
       const { sessions } = await scheduling.sessionsBetween({
         from: new Date(now - 26 * 3_600_000).toISOString(),
         to: new Date(now + 26 * 3_600_000).toISOString(),

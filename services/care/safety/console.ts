@@ -1072,9 +1072,10 @@ export const emergencyCandidates = api(
     guard(async () => {
       const a = tenantCaller();
       requireConsole(a);
-      const sessions = (await sessionsBetween(new Date(), new Date(Date.now() + 2 * DAY))).filter(
-        (x) => x.event.status === "scheduled",
-      );
+      // Keep the two-day emergency window, narrowed to the sender's own grants.
+      const sessions = (
+        await sessionsBetween(new Date(), new Date(Date.now() + 2 * DAY), { mine: true })
+      ).filter((x) => x.event.status === "scheduled");
       return withTenant(await getOrm(), a, async (em) => {
         const out = [];
         for (const s of sessions)

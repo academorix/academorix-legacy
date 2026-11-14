@@ -318,7 +318,7 @@ export async function sessionOr404(eventId: string): Promise<Session> {
 export async function sessionsBetween(
   from: Date,
   to: Date,
-  narrow: { teamIds?: string[]; startingToday?: boolean } = {},
+  narrow: { teamIds?: string[]; startingToday?: boolean; mine?: boolean } = {},
 ): Promise<Session[]> {
   const r = await scheduling.sessionsBetween({
     from: from.toISOString(),

@@ -1,0 +1,118 @@
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { beforeAll, describe, expect, it } from "vitest";
+
+import { onAccountErased } from "./member-erasure";
+import { getOrm } from "./orm";
+
+/*
+ * Account erased: the member's push device tokens and marketing-consent read model are deleted
+ * and the SMS number hash on their deliveries is cleared, in every academy; the delivery rows,
+ * the inbox and other users' rows stay; a redelivery changes nothing.
+ */
+const tA = newPublicId("tenant");
+const tB = newPublicId("tenant");
+const erased = newPublicId("user");
+const other = newPublicId("user");
+const tag = Math.random().toString(36).slice(2, 8);
+
+const q = async <T>(tenant: string, sql: string, p: unknown[] = []) =>
+  withTenant(await getOrm(), { tenantID: tenant }, (em) => em.execute<T[]>(sql, p));
+const u = (id: string) => fromPublicId("user", id);
+
+async function seed(tenant: string) {
+  const t = fromPublicId("tenant", tenant);
+  const orm = await getOrm();
+  await orm.em
+    .fork()
+    .getConnection()
+    .execute(
+      `INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?::uuid, now()) ON CONFLICT DO NOTHING`,
+      [t],
+    );
+  for (const id of [erased, other]) {
+    const ntf = fromPublicId("notification", newPublicId("notification"));
+    await q(
+      tenant,
+      `INSERT INTO push_devices (id, tenant_id, user_id, platform, token, created_at)
+       VALUES (?::uuid, ?::uuid, ?::uuid, 'ios', ?, now())`,
+      [
+        fromPublicId("pushDevice", newPublicId("pushDevice")),
+        t,
+        u(id),
+        `ExponentPushToken[sentinel-${tag}-${id}-never-printed]`,
+      ],
+    );
+    await q(
+      tenant,
+      `INSERT INTO marketing_consents (tenant_id, user_id, channel, value, at) VALUES (?::uuid, ?::uuid, 'sms', 'opt_in', now())`,
+      [t, u(id)],
+    );
+    await q(
+      tenant,
+      `INSERT INTO notifications (id, tenant_id, recipient_user_id, category, kind, title, body, data, actions, mandatory, in_inbox, dedupe_key, created_at)
+       VALUES (?::uuid, ?::uuid, ?::uuid, 'general', 'x', 'Title', 'Body', '{}', '[]', false, true, ?, now())`,
+      [ntf, t, u(id), `d-${tag}-${id}`],
+    );
+    await q(
+      tenant,
+      `INSERT INTO deliveries (id, tenant_id, notification_id, recipient_user_id, channel, mode, status, attempts, send_at, created_at, updated_at, to_hash)
+       VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, 'sms', 'instant', 'sent', '[]', now(), now(), now(), 'a1b2c3')`,
+      [fromPublicId("delivery", newPublicId("delivery")), t, ntf, u(id)],
+    );
+  }
+}
+
+const state = (tenant: string) =>
+  q<{ devices: number; consents: number; hashed: number; deliveries: number; inbox: number }>(
+    tenant,
+    `SELECT (SELECT count(*) FROM push_devices WHERE user_id = ?::uuid)::int AS devices,
+            (SELECT count(*) FROM marketing_consents WHERE user_id = ?::uuid)::int AS consents,
+            (SELECT count(*) FROM deliveries WHERE recipient_user_id = ?::uuid AND to_hash IS NOT NULL)::int AS hashed,
+            (SELECT count(*) FROM deliveries WHERE recipient_user_id = ?::uuid)::int AS deliveries,
+            (SELECT count(*) FROM notifications WHERE recipient_user_id = ?::uuid)::int AS inbox`,
+    [u(erased), u(erased), u(erased), u(erased), u(erased)],
+  ).then((r) => r[0]!);
+const otherState = (tenant: string) =>
+  q(tenant, `SELECT token FROM push_devices WHERE user_id = ?::uuid`, [u(other)]).then(
+    async (d) => ({
+      d,
+      c: await q(tenant, `SELECT * FROM marketing_consents WHERE user_id = ?::uuid`, [u(other)]),
+      h: await q(tenant, `SELECT to_hash FROM deliveries WHERE recipient_user_id = ?::uuid`, [
+        u(other),
+      ]),
+    }),
+  );
+
+beforeAll(async () => {
+  await seed(tA);
+  await seed(tB);
+});
+
+describe("notifications: account erased", () => {
+  it("deletes tokens and consent copies, clears number hashes, keeps the rest", async () => {
+    const otherBefore = { A: await otherState(tA), B: await otherState(tB) };
+    expect(await state(tA)).toEqual({
+      devices: 1,
+      consents: 1,
+      hashed: 1,
+      deliveries: 1,
+      inbox: 1,
+    });
+    await onAccountErased({ version: 1, userId: erased });
+    for (const t of [tA, tB])
+      expect(await state(t)).toEqual({
+        devices: 0,
+        consents: 0,
+        hashed: 0,
+        deliveries: 1,
+        inbox: 1,
+      });
+    expect({ A: await otherState(tA), B: await otherState(tB) }).toEqual(otherBefore);
+    expect((await otherState(tA)).d).toHaveLength(1);
+  });
+
+  it("a redelivery changes nothing", async () => {
+    const out = await onAccountErased({ version: 1, userId: erased });
+    expect(out.devices + out.consents + out.hashes).toBe(0);
+  });
+});

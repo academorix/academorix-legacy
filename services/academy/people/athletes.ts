@@ -2,6 +2,7 @@ import {
   acceptedBirthRange,
   ageOn,
   checkAthleteStatusChange,
+  isMinor,
   OPEN_TRANSFER_STATUSES,
   statusAfter,
   validateAthleteDraft,
@@ -101,6 +102,7 @@ import {
   enrollmentWire,
   guardianViews,
   loadBundle,
+  selfGuardianViews,
   statusActions,
   teamRefWire,
   timelineOf,
@@ -323,7 +325,11 @@ export const athleteProfile = api(
         const { athlete, kind } = await visibleAthlete(em, v, id);
         const b = await loadBundle(em, [athlete.id]);
         const guardian = kind === "guardian";
-        const medical = kind === "staff" || guardian || kind === "self";
+        const self = kind === "self";
+        // The athlete's own login sees their medical notes only as an adult (as medical's
+        // `isSelfAdult`); a minor's are their guardians' and staff's.
+        const medical =
+          kind === "staff" || guardian || (self && !isMinor(athlete.dateOfBirth, new Date()));
         return {
           athlete: {
             ...athleteWire(athlete),
@@ -345,12 +351,16 @@ export const athleteProfile = api(
             }))
             .sort((x, y) => x.startedOn.localeCompare(y.startedOn)),
           // Custody notes are for staff and coaches (who hand children over), not families.
-          guardians: guardianViews(b, athlete.id).map((g) =>
-            kind === "staff" || kind === "coach" ? g : { ...g, custodyNote: null },
-          ),
-          consents: consentSummary(b, athlete.id),
-          documents: documentViews(b, athlete.id, v),
-          documentAlerts: documentAlertsOf(b, athlete.id),
+          guardians: self
+            ? selfGuardianViews(b, athlete.id)
+            : guardianViews(b, athlete.id).map((g) =>
+                kind === "staff" || kind === "coach" ? g : { ...g, custodyNote: null },
+              ),
+          // The athlete sees what stands (granted or not), not who decided or when.
+          consents: consentSummary(b, athlete.id, { withoutWho: self }),
+          // Identity documents (numbers, files) are the family's and staff's, not the athlete's.
+          documents: self ? [] : documentViews(b, athlete.id, v),
+          documentAlerts: self ? { expiring: 0, expired: 0 } : documentAlertsOf(b, athlete.id),
           eligibility: athleteEligibility(b, athlete.id),
           viewer: kind,
           can: {
@@ -374,9 +384,9 @@ export const athleteTimeline = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
-        const { athlete } = await visibleAthlete(em, v, id);
+        const { athlete, kind } = await visibleAthlete(em, v, id);
         const b = await loadBundle(em, [athlete.id], { history: true });
-        return { entries: timelineOf(b, athlete.id) };
+        return { entries: timelineOf(b, athlete.id, { hideStatusReasons: kind === "self" }) };
       });
     }),
 );

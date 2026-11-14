@@ -411,7 +411,6 @@ function Coaches({ detail }: { detail: EventDetail }) {
                 role="coach"
                 firstName={first}
                 lastName={rest.join(" ")}
-                fallbackPhotoUrl={c.avatarUrl}
                 seed={c.id}
               />
               <View className="flex-1">

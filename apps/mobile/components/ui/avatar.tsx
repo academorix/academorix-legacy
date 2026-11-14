@@ -1,4 +1,4 @@
-import type { AvatarRole } from "@academorix/domain";
+import type { AvatarRole, AvatarShape } from "@academorix/domain";
 import { Avatar as HeroAvatar } from "heroui-native";
 import { BadgeCheck } from "lucide-react-native";
 import { useState } from "react";
@@ -52,6 +52,11 @@ export interface AvatarProps {
    * the disk cache); other photos keep the default disk cache keyed by object.
    */
   photoCachePolicy?: "memory";
+  /**
+   * The character's mask while there is no photo (a photo is always round). Default: the
+   * rounded square; `StaffAvatar` passes `circle` so a staff member keeps one shape either way.
+   */
+  shape?: AvatarShape;
 }
 
 /**
@@ -73,6 +78,7 @@ export function Avatar({
   joinedOn,
   verified = false,
   photoCachePolicy,
+  shape,
 }: AvatarProps) {
   const t = useT();
   const s = SIZES[size];
@@ -82,7 +88,7 @@ export function Avatar({
   // across a renewal and goes the moment a load fails.
   const photoKey = photoUrl ? (imageCacheKey(photoUrl) ?? photoUrl) : null;
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
-  if (!photoUrl) return <RoleAvatar name={label} {...art} className={s.box} />;
+  if (!photoUrl) return <RoleAvatar name={label} {...art} shape={shape} className={s.box} />;
   const marked = verified && loadedKey === photoKey;
   return (
     <View className={s.box}>

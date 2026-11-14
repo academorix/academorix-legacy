@@ -98,9 +98,12 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
           role={avatarRoleForAny(me.grants.map((g) => g.role))}
           firstName={me.user.firstName}
           lastName={me.user.lastName}
-          photoUrl={official?.approved?.url ?? me.user.avatarUrl}
+          // A staff persona shows the approved official photo or the character (round either
+          // way), never the sign-in picture; other personas keep what they had.
+          photoUrl={staff ? official?.approved?.url : me.user.avatarUrl}
           verified={!!official?.approved}
           photoCachePolicy={official?.approved ? "memory" : undefined}
+          shape={staff ? "circle" : undefined}
           size="xl"
           seed={me.user.id}
           avatar={me.user.avatar}

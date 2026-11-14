@@ -10,6 +10,7 @@ import { isStaffPersona } from "@/lib/staff-photo";
 import { scriptFonts } from "@/lib/typography";
 
 import { AssistantButton } from "./ai/assistant-button";
+import { Avatar } from "./ui/avatar";
 import { StaffAvatar } from "./ui/staff-avatar";
 
 type StackOptions = NonNullable<ComponentProps<typeof Stack.Screen>["options"]>;
@@ -59,12 +60,21 @@ export const HOME_SCREEN_OPTIONS: StackOptions = { headerShown: false };
 
 /**
  * Header avatar → profile switcher sheet (roles, academy, sign out). In a staff persona it shows
- * the member's own approved official photo in this academy; in the family or athlete app, never.
+ * the member's own approved official photo in this academy, else their character (never the
+ * sign-in picture); in the family or athlete app, never an official photo.
  */
 export function ProfileAvatarButton() {
   const { me, persona } = useSession();
   const t = useT();
   if (!me) return null;
+  const person = {
+    role: avatarRoleForAny(me.grants.map((g) => g.role)),
+    firstName: me.user.firstName,
+    lastName: me.user.lastName,
+    size: "md" as const,
+    seed: me.user.id,
+    avatar: me.user.avatar,
+  };
   return (
     <Pressable
       testID="header.profile"
@@ -73,16 +83,11 @@ export function ProfileAvatarButton() {
       hitSlop={8}
       onPress={() => router.push("/switch-profile")}
     >
-      <StaffAvatar
-        userId={isStaffPersona(persona) ? me.user.id : null}
-        role={avatarRoleForAny(me.grants.map((g) => g.role))}
-        firstName={me.user.firstName}
-        lastName={me.user.lastName}
-        fallbackPhotoUrl={me.user.avatarUrl}
-        size="md"
-        seed={me.user.id}
-        avatar={me.user.avatar}
-      />
+      {isStaffPersona(persona) ? (
+        <StaffAvatar {...person} userId={me.user.id} />
+      ) : (
+        <Avatar {...person} photoUrl={me.user.avatarUrl} />
+      )}
     </Pressable>
   );
 }

@@ -1,7 +1,7 @@
 # api-e2e — the generated API sweeps + scenarios (tests/e2e/api) against a real `encore run`.
 #
-#   pull_request → paths that can change the API surface
-#   manual run   → optionally restrict to some services / GETs only
+#   manual run only (workflow_dispatch) → optionally restrict to some services / GETs only.
+#   Not a pull-request gate (see `on:` below): it isn't part of #875's or any PR's checks.
 #
 # Needs no application secret: the demo password is generated per run, and sessions come from the
 # local-only POST /dev/sign-in. No licence token and no vault either: the backend needs neither Pro
@@ -46,10 +46,7 @@ jobs:
       # No licence tokens here: the backend needs neither Pro package, and without a token the
       # installers skip (tools/scripts/heroui-pro-install.mjs), so this job spends no licence downloads.
       - uses: ./.github/actions/setup
-      - name: Encore CLI
-        run: |
-          command -v encore >/dev/null || curl -fsSL https://encore.dev/install.sh | bash
-          echo "$HOME/.encore/bin" >> "$GITHUB_PATH"
+      - uses: ./.github/actions/encore-cli
       - name: Inventory is current
         run: node tools/scripts/api-inventory.mjs --check
       - name: Unlink the app (a linked app fetches its secrets from Encore Cloud)

@@ -1,0 +1,170 @@
+# Video analysis worker
+
+Phase 5a of the video plan (`docs/adr/0041-video-analysis-pipeline.md`). One Python batch worker:
+a job spec in, a `VideoResultV1` JSON out. It is not a web service. The Encore backend
+(`services/coaching/video-analysis`) owns the API, permissions, tenancy, consent and credits; this
+worker never sees an athlete id, a name or a face.
+
+**Status: fake detector by default; the real pipeline runs on a developer machine.** The backend's
+runner flag `video.analysis.runner` is `"fake"` everywhere. `"rfdetr"` runs this worker's real
+pipeline (`worker/real.py`: ffmpeg → RF-DETR Small → ByteTrack → PaddleOCR → calibration → stats) as
+a subprocess of a local venv, and is refused on every cloud. GPU runs in me-central-1 stay off until
+the owner signs off the video DPIA (`docs/policies/dpia-video-analysis.md`, DRAFT) and the detector
+licence (`docs/adr/0042-object-detector-licence.md`).
+
+## Stages
+
+| Stage | File | Skeleton | Production |
+| --- | --- | --- | --- |
+| Frames | `worker/stages/frames.py` | frame times, no pixels | `ffmpeg_frames`: ffmpeg subprocess decodes at the analysis rate into RGB arrays over a pipe (nothing on disk) |
+| Detect | `worker/detectors/` | `FakeDetector` (scripted boxes) | `RfDetrDetector`: RF-DETR Small, the owner's fine-tuned weights, per-class thresholds; `kit.py` reads the shirt colour |
+| Track | `worker/stages/track.py` / `worker/real.py` | greedy foot-point tracker within kit colour | supervision ByteTrack (0.29.x; the Apache-2.0 `trackers` package is the follow-up) |
+| Identity | `worker/stages/identity.py` | kit-colour k-means, fake shirt reader | `kmeans2_farthest` over outfield kits, goalkeepers by the half they defend; `ocr.py`: PaddleOCR on the shirt area about once a second per track, our side narrowed to the squad's numbers; the coach confirms who is who |
+| Pitch | `worker/stages/pitch.py` | DLT homography from the four corners | `homography_from_calibration`: the coach's venue landmarks (shares of the frame → metres); none → whole-frame guess and every confidence halved |
+| Events | `worker/stages/events.py` | rules: sprints, passes, possession, shots | the same rules with the sport's thresholds from the job spec |
+| Metrics | `worker/stages/metrics.py`, `stats.py` | distance, high-speed distance, top speed, counts | plus minutes on the pitch, involvements and a heat map; paths smoothed over one second first |
+
+## Skills challenges (`worker/skills/`, AI scope wave 2)
+
+A second, separate job for one player and one ball in a phone clip of up to 60 s
+(`python -m worker.skills.run --job job.json`): `sources.py` turns the clip into keypoints
+(`FixtureSource` reads a recorded `KeypointClip`; `RtmposeSource` — ffmpeg decode, RTMPose COCO-17
+keypoints via rtmlib / onnxruntime, the Apache-2.0 ball detector from ADR 0042 — refuses until the
+video DPIA section 16 is signed), `counters.py` counts keep-ups (the longest run of touches between
+drops), bounces and wall passes inside the window, or times the cone dribble line to line, in body
+heights so the rules hold at any size, and `schema.py` mirrors `SkillResultV1`
+(`packages/academorix/domain/src/video/skills.ts`). Keypoints never leave the job; the result is a
+number, a confidence, the counted moments and the doubt flags. Tests run on the recorded keypoint
+clips in `tests/fixtures/skills/` (scripted movements with seeded noise; `make_fixtures.py`
+regenerates them) — no video and no model. Weights, when they exist, live under
+`~/.cache/academorix/video-models`, never in the repository.
+
+Regenerate the shared skills fixture after a deliberate change:
+
+```bash
+.venv/bin/python -m worker.skills.run --job <a job naming tests/fixtures/skills/keepups.json> \
+  --out ../../packages/academorix/domain/src/video/fixtures/skill-result-v1.json
+```
+
+## Rules
+
+- **No face recognition.** No face crops, no appearance embeddings, no photos. Identity is shirt
+  number plus a coach's confirmation, and only athletes with a current video-analysis consent can be
+  assigned (the backend enforces this). The result schema forbids extra fields, so a result with a
+  face or an athlete field is invalid on both sides.
+- **No frames or video leave the job.** Frames are temporary files; the result is numbers only.
+- **Licences: Apache-2.0, MIT or BSD only.** Never `ultralytics` or BoxMOT (AGPL-3.0), LangChain /
+  LangGraph, Kafka clients, graph database drivers or vLLM. `ci/scripts/check-ai-deps.mjs` fails the
+  build if any appears in `pyproject.toml` or a `package.json`.
+
+| Dependency | Licence |
+| --- | --- |
+| numpy | BSD-3-Clause |
+| pydantic | MIT |
+| pytest (tests) | MIT |
+| RTMPose via rtmlib + onnxruntime (skills, production only; not installed yet) | Apache-2.0 / MIT |
+
+The real pipeline adds `requirements-ml.txt` (pinned; installed only into the local venv, never in CI):
+
+| Dependency | Licence |
+| --- | --- |
+| rfdetr 1.12.1 (RF-DETR Small code) | Apache-2.0 |
+| supervision 0.29.1 (ByteTrack, detections) | MIT |
+| torch 2.15.0, torchvision 0.29.2 | BSD-3-Clause |
+| transformers 5.22.2 (rfdetr's backbone code) | Apache-2.0 |
+| opencv-python-headless 5.0.0.93 | Apache-2.0 |
+| paddleocr 3.7.0, paddlepaddle 3.3.1 (and the PP-OCRv5 mobile recogniser it downloads) | Apache-2.0 |
+| ffmpeg / ffprobe (subprocess, not a Python dependency) | LGPL build in the image |
+| Fine-tuned weights (`rfdetr-small-football-v2`) | ours, from the Apache-2.0 RF-DETR Small base; see ADR 0042 "Components and licences" |
+
+## Highlight clip step (`video.highlights`)
+
+`worker/clips.py` + `worker/highlights_main.py`: a `HighlightJobSpecV1` (mirror of
+`packages/academorix/domain/src/video/highlights.ts`: reels, clip windows, the track ids to keep;
+never an athlete id or a name), the raw video inside the job and the tracking stage's person boxes
+(`TrackBoxes`, built with `boxes_from_tracks` from the analysis' numbered tracks plus the detections
+no track took) in; blurred MP4 clips, one joined reel per player and a `HighlightResultV1` out.
+
+- Everyone not on the keep list is blurred (box blur over the padded box, joined per track over
+  one-second buckets); people matched to no track are blurred; a moment with no box data is blurred
+  as a whole picture; audio is dropped.
+- `check_result` refuses a result that left anyone visible who was not kept, or blurred the featured
+  player (the backend checks the same with `checkHighlightResult` and stores nothing of a refused
+  result).
+- ffmpeg runs as a subprocess (LGPL build). Encoders: `libopenh264` (BSD), `h264_nvenc`, else
+  `mpeg4`; never `libx264` / `libx265` (GPL).
+- The backend's `BatchClipRunner` refuses until the video DPIA (section 14) is signed; locally the
+  tests cut synthetic `testsrc2` video only, never academy footage.
+
+```bash
+.venv/bin/python -m worker.highlights_main --job spec.json --video match.mp4 --boxes boxes.json --out-dir out/
+```
+
+## Contract
+
+- Input: a job spec (`tests/job-spec-v1.json` is the fixture): job id, private object key, duration,
+  analysis fps, frame size, pitch size (from `sport(key)` and the academy's pitch record), detector
+  (`"fake"` only), optional home kit colour.
+- Output: `VideoResultV1` (`worker/schema.py`, the pydantic mirror of
+  `packages/academorix/domain/src/video/result-schema.ts`). The shared fixture
+  `packages/academorix/domain/src/video/fixtures/result-v1.json` is this pipeline's output for the
+  fixture spec; vitest and pytest both check it.
+
+## Run
+
+```bash
+cd workers/video-analysis
+uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e ".[test]"
+.venv/bin/python -I -m pytest
+.venv/bin/python -m worker.main --job tests/job-spec-v1.json --out /tmp/result.json
+```
+
+Regenerate the shared fixture after a deliberate change to the fake pipeline:
+
+```bash
+.venv/bin/python -m worker.main --job tests/job-spec-v1.json \
+  --out ../../packages/academorix/domain/src/video/fixtures/result-v1.json
+node ../../packages/academorix/domain/src/video/fixtures/mirror.mjs
+(cd ../.. && pnpm exec oxfmt packages/academorix/domain/src/video/fixtures/result-v1.ts)
+```
+
+### Real pipeline on this machine (runner "rfdetr")
+
+Nothing of this is in the repo: the venv, the weights and the sample live under `~/.cache/academorix/`.
+
+```bash
+# One venv for the worker (through the shared heavy.sh when other agents are running).
+uv venv --python 3.12 ~/.cache/academorix/video-venv
+~/.cache/academorix/video-venv/bin/python -m ensurepip
+~/.cache/academorix/video-venv/bin/python -m pip install -r requirements-ml.txt
+~/.cache/academorix/video-venv/bin/python -m pip install --no-deps -e .
+# Weights: ~/.cache/academorix/video-models/rfdetr-small-football-v2/weights.pt (from the owner).
+# Sample: ~/.cache/academorix/video-samples/sample-adult-football-17s.{webm,mp4} — adult
+# professional football only, licence in LICENCE.txt next to it.
+~/.cache/academorix/video-venv/bin/python -I -m pytest tests/test_e2e_rfdetr.py   # opt-in, skips without them
+```
+
+`tests/test_e2e_rfdetr.py` writes `last-run-report.json` next to the sample (frames per second,
+detections per class, tracking stability). The backend's opt-in `rfdetr-e2e.test.ts` runs the same
+worker through the job API (`video.analysis.runner` = "rfdetr").
+
+
+## AWS Batch (ADR 0045)
+
+`worker/batch.py` (`academorix-video-batch`) is the container's entrypoint on AWS Batch: its `start`
+call (signed with the job's enrol token, the only key in its environment, accepted once per Batch
+attempt) returns this attempt's key, the spec and presigned URLs to the video in the UAE bucket; it
+checks the model weights' sha256, runs `worker.main`, uploads the result through a presigned PUT,
+reports the outcome (signed with the attempt key, held in memory only) and deletes its temporary
+directory, also on Batch's SIGTERM (timeout, cancel, spot reclaim). It never holds bucket
+credentials. `tests/test_batch.py` covers it with the network faked.
+
+The `Dockerfile` is multi-stage: `runtime` (CUDA 13.2, the pinned `requirements-gpu.txt`, ffmpeg,
+`tini` as PID 1 so SIGTERM reaches the worker, non-root, health check) is built and pushed by `.github/workflows/video-worker.yml`, never on a
+laptop; `test` is a small CPU image for the unit tests. No weights in any image. Infrastructure:
+`infra/video-analysis`; owner steps: `docs/runbooks/video-worker.md`.
+
+GPU image dependencies (`requirements-gpu.txt`, pinned): torch / torchvision (BSD-3-Clause), rfdetr
+(Apache-2.0), supervision (MIT), transformers (Apache-2.0), opencv-python-headless (Apache-2.0),
+paddleocr / paddlepaddle (Apache-2.0), numpy (BSD-3-Clause), pydantic (MIT), boto3 (Apache-2.0,
+weights download only).

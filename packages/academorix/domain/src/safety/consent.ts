@@ -12,7 +12,12 @@ export type ConsentCenterKind =
   | "medical_sharing"
   | "data_sharing"
   | "marketing"
-  | "ai";
+  | "ai"
+  | "video_analysis"
+  // Skills challenges (AI scope wave 2, video.skillsChallenges): first name on team leaderboards.
+  | "leaderboard_name"
+  // Skills challenges: filming at home on a phone, the count, and the team's anonymous ranks.
+  | "skills_challenges";
 
 export const CONSENT_CENTER_KINDS: readonly ConsentCenterKind[] = [
   "photo",
@@ -21,6 +26,9 @@ export const CONSENT_CENTER_KINDS: readonly ConsentCenterKind[] = [
   "data_sharing",
   "marketing",
   "ai",
+  "video_analysis",
+  "leaderboard_name",
+  "skills_challenges",
 ];
 
 export const CONSENT_CENTER_LABELS: Record<
@@ -57,9 +65,126 @@ export const CONSENT_CENTER_LABELS: Record<
   ai: {
     label: "Academorix AI",
     description:
-      "Your child's first name, age, teams, squad role and shirt number, attendance and register status, assessment results, and your session balances and invoice lines may be sent to Academorix AI (Anthropic's Claude API, in the United States). It drafts briefs and suggestions for coaches, and answers you read directly in the app. Never medical, safeguarding or message records, and never used to train AI.",
+      "Your child's first name, age, teams, squad role and shirt number, attendance and register status, assessment results, and your session balances and invoice lines may be sent to Academorix AI, outside the UAE: Anthropic's Claude API in the United States, or Amazon Bedrock in the EU (Sweden) if Academorix switches to it. The data itself stays stored in the UAE. It drafts briefs and suggestions for coaches, and answers you read directly in the app. Never medical, safeguarding or message records, and never used to train AI.",
+  },
+  // Phase 5a (ADR 0041, docs/policies/ai-consent-texts.md part B1): opt-in, apart from photo,
+  // video and AI; a guardian decides it per child, an adult athlete for themselves. No decision
+  // = no (videoAnalysisGranted). Wording VIDEO_ANALYSIS_CONSENT_TEXT_VERSION: stored only in the
+  // UAE, processing may run in Ireland where nothing is kept (B1 as updated 2026-11-12).
+  video_analysis: {
+    label: "Video analysis",
+    description:
+      "Cameras at the field may record your child's training and matches so the academy can measure movement, such as distance, speed and sprints, and make short clips for your child's coaches and you. Players are found by shirt number and confirmed by a coach, never by face. Video is stored only in the UAE; if it is processed in Ireland (EU), nothing is kept there. Raw video is deleted after 30 days.",
+  },
+  // Skills challenges (AI scope wave 2; docs/policies/dpia-video-analysis.md section 16): opt-in,
+  // a guardian decides it per child, an adult athlete for themselves. Without it other families
+  // see an anonymous rank, even when the academy shows names (leaderboardNameGranted).
+  leaderboard_name: {
+    label: "Name on skills leaderboards",
+    description:
+      "When the academy shows names on a team's skills challenge leaderboard, your child's first name may appear next to their score for teammates' families. Without this, other families see only an anonymous rank. Coaches always see the whole team.",
+  },
+  // Skills challenges (AI scope wave 2; docs/policies/ai-consent-texts.md part B11, DPIA section
+  // 16): its own opt-in, because a phone clip filmed at home, its sound and a team rank are not
+  // what the field-camera `video_analysis` text covers. A guardian decides it per child, an adult
+  // athlete for themselves. No decision = no (skillsChallengesGranted).
+  skills_challenges: {
+    label: "Skills challenges",
+    description:
+      "You may film your child doing a skills challenge their coach sets, such as keep-ups, on your own phone, up to 60 seconds each. The clip may show your home in the background. Its sound is removed before it is measured and is never listened to. Only a count or time is measured, from your child's movement and the ball, never by face or voice. Your child's coaches see every result. Teammates' families see your child's score only as an anonymous rank on the team leaderboard, with a first name only if you also allow \"Name on skills leaderboards\". Clips are stored only in the UAE; if they are processed in Ireland (EU), nothing is kept there. Clips are deleted within 30 days.",
   },
 };
+
+/**
+ * Phase 5a (ADR 0041, docs/policies/ai-consent-texts.md part B): may this athlete be identified in
+ * match video and get measured stats? Opt-in: a current `video_analysis` yes (its own kind, apart
+ * from photo and AI) AND a current `video` yes (they may appear in coaching video). An adult
+ * athlete decides `video_analysis` for themselves and has no guardian to decide `video`, so for an
+ * adult (`adult: true`) the `video_analysis` yes alone is enough. Without it the athlete stays
+ * unidentified.
+ */
+export function videoAnalysisGranted(
+  entries: readonly ConsentEntry[],
+  athleteId: string,
+  adult = false,
+): boolean {
+  const c = currentConsents(entries, athleteId);
+  return c.video_analysis.granted && (adult || c.video.granted);
+}
+
+/**
+ * The version of the AI consent wording (the guardian's text above and the adult athlete's own,
+ * `mobile.safety.consentKind.ai.description` / `.descriptionSelf`). Every new "ai" decision records
+ * it, so a yes can be matched to the words the person read. Bump it whenever either text changes.
+ * 2026-11-13.1 (docs/policies/ai-consent-texts.md A9): stored in the UAE, processed outside it by
+ * the Claude API (United States) or Amazon Bedrock (EU, Sweden). Decisions made before versions
+ * were recorded carry none.
+ */
+export const AI_CONSENT_TEXT_VERSION = "2026-11-13.1";
+
+/**
+ * The version of the video analysis consent wording (`CONSENT_CENTER_LABELS.video_analysis` and
+ * `mobile.safety.consentKind.video_analysis.description`). Every new `video_analysis` decision
+ * records it, so a yes can be matched to the words the person read. Bump it whenever the text
+ * changes. 2026-11-13.1 (docs/policies/ai-consent-texts.md B1, updated 2026-11-12): "stored only in
+ * the UAE; if it is processed in Ireland (EU), nothing is kept there" replaced "Video stays in the
+ * UAE". Decisions made before versions were recorded carry none.
+ */
+export const VIDEO_ANALYSIS_CONSENT_TEXT_VERSION = "2026-11-13.1";
+
+/**
+ * The version of the skills challenges consent wording (texts B11). Bump it with the text.
+ * 2026-11-13.2: "may pick up sound" became "its sound is removed before it is measured" (the
+ * worker decodes frames only, `-an`).
+ */
+export const SKILLS_CHALLENGES_CONSENT_TEXT_VERSION = "2026-11-13.2";
+
+/** The wording version per consent kind; a kind not listed has no versioned text yet. */
+export const CONSENT_TEXT_VERSIONS: Readonly<Partial<Record<ConsentCenterKind, string>>> = {
+  ai: AI_CONSENT_TEXT_VERSION,
+  video_analysis: VIDEO_ANALYSIS_CONSENT_TEXT_VERSION,
+  skills_challenges: SKILLS_CHALLENGES_CONSENT_TEXT_VERSION,
+};
+
+/** The wording version a new decision of this kind is given against; null when unversioned. */
+export function consentTextVersion(kind: ConsentCenterKind): string | null {
+  return CONSENT_TEXT_VERSIONS[kind] ?? null;
+}
+
+/** Consent kinds an adult athlete (18+) decides for themselves; a guardian decides every kind. */
+export const SELF_DECIDED_CONSENT_KINDS: readonly ConsentCenterKind[] = [
+  "ai",
+  "video_analysis",
+  "leaderboard_name",
+  "skills_challenges",
+];
+
+/**
+ * Skills challenges: may this athlete record attempts, be scored and appear (anonymously) on the
+ * team leaderboard? Opt-in: a current `skills_challenges` yes AND, for a child, a current `video`
+ * yes (they appear in video used for coaching). An adult decides for themselves, so for an adult
+ * (`adult: true`) the `skills_challenges` yes alone is enough. The `video_analysis` consent does
+ * not cover it: its text is about cameras at the field, with no sound and no rank.
+ */
+export function skillsChallengesGranted(
+  entries: readonly ConsentEntry[],
+  athleteId: string,
+  adult = false,
+): boolean {
+  const c = currentConsents(entries, athleteId);
+  return c.skills_challenges.granted && (adult || c.video.granted);
+}
+
+/**
+ * Skills challenges: may this athlete's first name appear on a team leaderboard other families
+ * see? Opt-in: only a current `leaderboard_name` yes (and only while the academy shows names).
+ */
+export function leaderboardNameGranted(
+  entries: readonly ConsentEntry[],
+  athleteId: string,
+): boolean {
+  return currentConsents(entries, athleteId).leaderboard_name.granted;
+}
 
 /** C9: may this child's data be sent to Academorix AI? Opt-in: only an explicit, current yes. */
 export function aiConsentGranted(entries: readonly ConsentEntry[], athleteId: string): boolean {
@@ -76,6 +201,11 @@ export interface ConsentEntry {
   byName: string;
   at: Iso;
   note: string | null;
+  /**
+   * The wording version the decision was given against (`consentTextVersion`); null for a kind
+   * without a versioned text and for decisions recorded before versions were kept.
+   */
+  textVersion: string | null;
 }
 
 export interface ConsentState {

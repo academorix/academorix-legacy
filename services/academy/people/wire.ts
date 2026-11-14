@@ -35,6 +35,8 @@ export interface AthleteWire {
   status: string;
   personId: string | null;
   medicalNotes: string | null;
+  /** Optimistic lock of the profile fields: pass it back to `updateAthlete` as `expectedVersion`. */
+  version: number;
 }
 
 export interface TeamRefWire {
@@ -816,6 +818,23 @@ export interface TrialCandidateViewWire {
   registrationId: string | null;
   invitedAt: string;
   can: { attend: boolean; decide: boolean; convert: boolean };
+  // --- additive (AI scope wave 2, video.trialDay): the trial's video consent.
+  /**
+   * The recorded video consent (null: never asked, which counts as no). `valid`: granted, by the
+   * right person for the trialist's age today, against the current text. Who recorded it is
+   * kept server-side (the audit), not sent.
+   */
+  videoConsent?: TrialVideoConsentWire | null;
+  /** May the caller record the video consent (`leads.manage` or `registrations.review` there). */
+  canRecordVideoConsent?: boolean;
+}
+
+export interface TrialVideoConsentWire {
+  granted: boolean;
+  /** guardian | trialist */
+  givenBy: string;
+  recordedAt: string;
+  valid: boolean;
 }
 
 export interface TrialBoardWire {

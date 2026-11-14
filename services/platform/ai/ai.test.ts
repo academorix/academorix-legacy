@@ -21,7 +21,7 @@ import { AI_MODEL_UNAVAILABLE, AI_REFUSED } from "./provider-status";
 import { AiUsageMonthlyRow, AiUsageRow } from "./entities";
 import { ERASED_USER, onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
-import { flagStoreUnreachableForTest } from "../config/store";
+import { flagEnvForTest, flagStoreUnreachableForTest } from "../config/store";
 
 /*
  * The engine (api.ts): off until an admin turns it on, settings need settings.tenant.edit,
@@ -207,7 +207,7 @@ describe("AI credits gate (row 20.32)", () => {
       { authData: S.owner },
     );
     await expect(gen(S.coach)).resolves.toMatchObject({ aiGenerated: true });
-    expect((await tenancy.aiTopUpBalance({ authData: S.owner })).remaining).toBe(99);
+    expect((await tenancy.aiTopUpBalance({}, { authData: S.owner })).remaining).toBe(99);
 
     // The admin's own cap still stops it, top-ups or not.
     await set(S.owner, { monthlyCap: 101 });
@@ -267,6 +267,45 @@ describe("platform kill switch (ai.engine)", () => {
     });
   });
 
+  it("a fresh production environment: off with no stored override, even with the academy on and the notice accepted", async () => {
+    const P = await academy("aiprod");
+    // The academy's own switch on, with the current AI notice accepted (set() sends both).
+    expect((await set(P.owner)).enabled).toBe(true);
+    await flag(null); // no stored override: the catalogue default decides
+    const llm = fakeAi();
+    const usageRows = async () =>
+      withTenant(await getOrm(), { tenantID: P.tenantId }, (em) => em.count(AiUsageRow, {}));
+    flagEnvForTest("production");
+    try {
+      expect(await config.capabilityFlag({ key: "ai.engine" }, { authData: P.coach })).toEqual({
+        on: false,
+        source: "store",
+      });
+      await expect(gen(P.coach)).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: AI_PLATFORM_OFF,
+      });
+      expect(await ai.availability({ authData: P.coach })).toEqual({
+        on: false,
+        reason: "platform_off",
+        message: AI_PLATFORM_OFF,
+      });
+      llm.assertNothingSent(); // no provider call
+      expect(await usageRows()).toBe(0); // nothing metered
+      expect((await ai.aiSettings({ authData: P.owner })).usage?.calls ?? 0).toBe(0);
+
+      // Only an explicit operator override turns it on.
+      await flag(true);
+      expect((await gen(P.coach)).aiGenerated).toBe(true);
+      llm.assertSentCount(1);
+      expect(await usageRows()).toBe(1);
+    } finally {
+      flagEnvForTest(null);
+      llm.restore();
+      await flag(null);
+    }
+  });
+
   it("off: every call is refused before the provider and nothing is metered; on again: works", async () => {
     const K = await academy("aiks");
     expect((await set(K.owner)).enabled).toBe(true); // the academy's own switch stays on
@@ -287,7 +326,7 @@ describe("platform kill switch (ai.engine)", () => {
       // No provider call reached metering: no usage row at all.
       expect((await ai.aiSettings({ authData: K.owner })).usage?.calls ?? 0).toBe(0);
     } finally {
-      await flag(null); // back to the default (on), so other tests are unaffected
+      await flag(null); // back to the default (on under encore test), so other tests are unaffected
     }
     expect((await gen(K.coach)).aiGenerated).toBe(true);
     expect(await ai.availability({ authData: K.coach })).toEqual({
@@ -310,7 +349,7 @@ describe("the kill switch fails closed when the flag store can't be read (review
     expect((await set(U.owner)).enabled).toBe(true);
     flagStoreUnreachableForTest(true);
     try {
-      // ai.engine defaults to on in the catalogue; a default is never trusted by the kill switch.
+      // ai.engine defaults to on in development (encore test); a default is never trusted.
       await expect(gen(U.coach)).rejects.toMatchObject({
         code: "failed_precondition",
         message: AI_PLATFORM_OFF,
@@ -458,6 +497,47 @@ describe("the model declines (stop_reason refusal)", () => {
   });
 });
 
+describe("credits per question (C2, ai.step)", () => {
+  it("a question's later steps cost nothing; its first step is the one credit", async () => {
+    const Q = await academy("aiturn");
+    await set(Q.owner, { monthlyCap: 1 });
+    const orm = await getOrm();
+    const turnId = "4b0f6a2e-8c1d-4e5f-9a7b-2c3d4e5f6a7b";
+    const row = (step: number) => ({
+      id: newPublicId("aiCall"),
+      tenantId: Q.tenantId,
+      userId: Q.coach.userID,
+      capability: "assistant.chat",
+      provider: "test",
+      model: "test-steps",
+      inputTokens: 10,
+      outputTokens: 5,
+      redactions: 0,
+      contextRecords: 0,
+      outcome: "ok",
+      createdAt: new Date(),
+      turnId,
+      step,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      serverToolUses: 0,
+    });
+    await withTenant(orm, { tenantID: Q.tenantId }, async (em) => {
+      for (const step of [2, 3, 4, 5, 6]) em.create(AiUsageRow, row(step));
+      await em.flush();
+    });
+    // Five later steps of a question: under a cap of one credit, a call still goes ahead.
+    await expect(gen(Q.coach)).resolves.toMatchObject({ aiGenerated: true });
+    // That one-shot call was the credit: the next is refused.
+    await expect(gen(Q.coach)).rejects.toMatchObject({ message: AI_CAP_REACHED });
+    // Settings → AI counts credits (questions), tokens of every step.
+    await set(Q.owner, { monthlyCap: null });
+    const s = await ai.aiSettings({ authData: Q.owner });
+    expect(s.usage?.calls).toBe(1);
+    expect(s.usage?.inputTokens).toBeGreaterThanOrEqual(50);
+  });
+});
+
 describe("the academy switch lives in the Settings Service, behind the notice (review F1, F6)", () => {
   const putSetting = (who: AuthData, key: string, value: unknown) =>
     settings.putValue({ idempotencyKey: idem(), scope: "tenant", key, value }, { authData: who });
@@ -512,23 +592,48 @@ describe("the academy switch lives in the Settings Service, behind the notice (r
     ).rejects.toMatchObject({ message: AI_NOTICE_REQUIRED });
   });
 
-  it("a new notice version needs a new acceptance", async () => {
+  it("a new notice version needs a new acceptance (addendum D3)", async () => {
     const V = await academy("aibump");
-    expect((await set(V.owner)).enabled).toBe(true);
+    const on = await set(V.owner);
+    expect(on).toMatchObject({ enabled: true, noticeOutdated: false });
     expect((await ai.availability({ authData: V.coach })).on).toBe(true);
-    // The notice changed since the admin accepted it (an older version is stored).
-    await saveDirect(V.tenantId, { "ai.noticeAccepted": "2020-01-01.1" });
+    // The notice changed since the admin accepted it: the version before the A9 wording
+    // (two providers, stored in the UAE) is what academies accepted until 2026-11-13.
+    expect(AI_NOTICE_VERSION).not.toBe("2026-11-11.3");
+    await saveDirect(V.tenantId, { "ai.noticeAccepted": "2026-11-11.3" });
     expect(await ai.availability({ authData: V.coach })).toEqual(off);
     await expect(gen(V.coach)).rejects.toMatchObject({ message: AI_OFF });
-    // Saving without accepting the current notice is refused; accepting it turns AI back on.
-    await expect(
-      ai.updateAiSettings(
-        { idempotencyKey: idem(), enabled: true, provider: "anthropic", monthlyCap: null },
-        { authData: V.owner },
-      ),
-    ).rejects.toMatchObject({ message: AI_NOTICE_REQUIRED });
-    expect((await set(V.owner)).enabled).toBe(true);
+    // Settings → AI tells owners and staff why: the switch is on, the notice is outdated.
+    expect(await ai.aiSettings({ authData: V.owner })).toMatchObject({
+      enabled: false,
+      noticeOutdated: true,
+      canManage: true,
+    });
+    expect((await ai.aiSettings({ authData: V.coach })).noticeOutdated).toBe(true);
+    // Saving without accepting the current notice is refused, so is accepting the old one;
+    // accepting the current one turns AI back on.
+    for (const acceptedNotice of [undefined, "2026-11-11.3"])
+      await expect(
+        ai.updateAiSettings(
+          {
+            idempotencyKey: idem(),
+            enabled: true,
+            provider: "anthropic",
+            monthlyCap: null,
+            ...(acceptedNotice ? { acceptedNotice } : {}),
+          },
+          { authData: V.owner },
+        ),
+      ).rejects.toMatchObject({ message: AI_NOTICE_REQUIRED });
+    expect(await set(V.owner)).toMatchObject({ enabled: true, noticeOutdated: false });
     expect((await gen(V.coach)).aiGenerated).toBe(true);
+    // An academy that turned AI off is off, not outdated: nothing to re-accept.
+    await set(V.owner, { enabled: false });
+    await saveDirect(V.tenantId, { "ai.noticeAccepted": "2026-11-11.3" });
+    expect(await ai.aiSettings({ authData: V.owner })).toMatchObject({
+      enabled: false,
+      noticeOutdated: false,
+    });
   });
 
   it("an academy that had AI on in the former table and turns it off after the move is off", async () => {

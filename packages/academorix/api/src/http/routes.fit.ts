@@ -312,6 +312,8 @@ export const ROUTE_SERVES = {
     fits<Serves<Wire<"commerce", "createInvoicePaymentLink">, Out<"createInvoicePaymentLink">>>(
       true,
     ),
+  createMyInvoicePayLink:
+    fits<Serves<Wire<"commerce", "createMyInvoicePayLink">, Out<"createMyInvoicePayLink">>>(true),
   openCase: fits<Serves<Wire<"commerce", "openCase">, Out<"openCase">>>(true),
   replyToCase: fits<Serves<Wire<"commerce", "replyToCase">, Out<"replyToCase">>>(true),
   addDisputeEvidence:
@@ -371,6 +373,9 @@ export const ROUTE_SERVES = {
   // theming (spec 043)
   tenantTheme: fits<Serves<Wire<"tenancy", "tenantTheme">, Out<"tenantTheme">>>(true),
   saveTenantTheme: fits<Serves<Wire<"tenancy", "saveTenantTheme">, Out<"saveTenantTheme">>>(true),
+  brandImportPreview:
+    fits<Serves<Wire<"tenancy", "brandImportPreview">, Out<"brandImportPreview">>>(true),
+  brandImportLogo: fits<Serves<Wire<"tenancy", "brandImportLogo">, Out<"brandImportLogo">>>(true),
   myAppearance: fits<Serves<Wire<"identity", "myAppearance">, Out<"myAppearance">>>(true),
   mySecurity: fits<Serves<Wire<"identity", "mySecurity">, Out<"mySecurity">>>(true),
   mySignInHistory: fits<Serves<Wire<"identity", "mySignInHistory">, Out<"mySignInHistory">>>(true),

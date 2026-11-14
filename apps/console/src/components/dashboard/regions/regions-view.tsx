@@ -35,7 +35,7 @@ import { DrawerSection, ResourceDrawer, RouteDrawer, RouteOverlayForm } from "..
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { useOpenPageHelp } from "../help/page-help";
 import { fieldHelp } from "../help/registry";
-import { useI18n, useT } from "@/lib/i18n";
+import { useDeferredCatalog, useI18n, useT } from "@/lib/i18n";
 import { formatBps } from "../format";
 import { EnumCombobox } from "../pickers";
 import { ToneChip } from "../tone-chip";
@@ -312,6 +312,7 @@ function LevelOff({ board }: { board: RegionsBoard }) {
   const [busy, setBusy] = useState(false);
   const openHelp = useOpenPageHelp();
   const { t } = useI18n();
+  const helpReady = useDeferredCatalog("help");
   const enable = async () => {
     const config = tenancy.data?.scopeConfig;
     const enabled = new Set<string>([...(config?.enabled ?? []), "region"]);
@@ -369,13 +370,15 @@ function LevelOff({ board }: { board: RegionsBoard }) {
             {t("console.regions.regions.ownersAndAdminsCanTurn")}
           </p>
         )}
-        <Link
-          className="inline-flex min-h-11 items-center px-2 type-small font-medium text-link sm:min-h-9"
-          to="/settings/structure"
-        >
-          {t("help.related.structureSettings.label")}
-        </Link>
-        {openHelp ? (
+        {helpReady ? (
+          <Link
+            className="inline-flex min-h-11 items-center px-2 type-small font-medium text-link sm:min-h-9"
+            to="/settings/structure"
+          >
+            {t("help.related.structureSettings.label")}
+          </Link>
+        ) : null}
+        {openHelp && helpReady ? (
           <Button
             className="min-h-11 sm:min-h-9"
             variant="ghost"

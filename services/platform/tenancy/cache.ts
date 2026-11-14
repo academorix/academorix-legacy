@@ -49,6 +49,12 @@ export const brandingCache = new StructKeyspace<BrandingCacheKey, BrandingCacheE
   defaultExpiry: expireInMinutes(5),
 });
 
+/** Brand import previews (plan 2026-11-11 item 12): per-academy counters (hashed keys). */
+export const brandImportCounters = new IntKeyspace<RateLimitKey>(strictCluster, {
+  keyPattern: "tenancy/brand-import/:bucket/:key/:window",
+  defaultExpiry: expireInHours(2),
+});
+
 /** A queued import's input until its worker claims it (row 20.14; `lib/queued-jobs.ts`). */
 export const jobInputs = new StructKeyspace<JobInputKey, JobInputRecord>(cluster, {
   keyPattern: "tenancy/job-input/:tenant/:job",

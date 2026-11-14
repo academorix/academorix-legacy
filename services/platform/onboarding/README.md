@@ -1,6 +1,7 @@
 # onboarding
 
-Spec 045 (`.agents/specs/045-onboarding/`) defines two journeys, and spec 057 §6.3 a third:
+Spec 045 (onboarding; its folder was never part of this repo) defines two journeys, and spec 057
+§6.3 (`docs/specs/057-app-icons-branding-persona-settings/brief.md`) a third:
 
 - the **personal journey**, which every member runs on first sign-in;
 - the **academy journey**, which the founder runs after sign-up;

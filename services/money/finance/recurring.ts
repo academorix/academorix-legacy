@@ -1,11 +1,11 @@
 import { dueOccurrences, validateExpenseDraft, type RecurrenceCadence } from "@academorix/domain";
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { CategoryRow, RecurringRow, VendorRow, type Recurring } from "./entities";
@@ -141,10 +141,16 @@ export const saveRecurringExpense = api(
       const a = tenantCaller();
       requirePermission(a, "expenses.manage", null);
       if (req.id && !/^rex_[0-9a-z]{26}$/.test(req.id))
-        throw APIError.invalidArgument("Expected a recurring expense id (rex_…)");
+        throw coded.invalidArgument(
+          "finance_expected_recurring_expense_id_rex",
+          "Expected a recurring expense id (rex_…)",
+        );
       fromPublicId("expenseCategory", req.categoryId);
       if (!CADENCES.includes(req.cadence as RecurrenceCadence))
-        throw APIError.invalidArgument("Cadence is monthly, quarterly or yearly");
+        throw coded.invalidArgument(
+          "finance_cadence_is_monthly_quarterly_or_yearly",
+          "Cadence is monthly, quarterly or yearly",
+        );
       const errors = validateExpenseDraft(
         {
           branchScopeId: req.branchScopeId,
@@ -161,29 +167,32 @@ export const saveRecurringExpense = api(
       );
       if (req.endsOn && req.endsOn < req.startsOn) errors.endsOn = "Ends before it starts.";
       const first = Object.values(errors)[0];
-      if (first) throw APIError.invalidArgument(first);
+      if (first) throw coded.invalidArgument("finance_recurring_invalid_input", first);
       const scope = await tenancy.resolveScope({ scopeId: req.branchScopeId });
       requirePermission(a, "expenses.manage", scope.path);
       const d = await loadDirectory();
       const staff = req.payee.kind === "staff" ? d.staffEntry(req.payee.staffId) : undefined;
       if (req.payee.kind === "staff" && !staff && d.staff.length > 0)
-        throw APIError.invalidArgument("Unknown staff member");
+        throw coded.invalidArgument("finance_unknown_staff_member", "Unknown staff member");
       const id = await writeOp(
         a,
         { op: "saveRecurringExpense", key: req.idempotencyKey, request: req },
         async (tx) => {
           const cat = await tx.em.findOne(CategoryRow, { id: req.categoryId as never });
-          if (!cat) throw APIError.invalidArgument("Unknown category");
+          if (!cat) throw coded.invalidArgument("finance_unknown_category", "Unknown category");
           if (
             req.payee.kind === "vendor" &&
             !(await tx.em.findOne(VendorRow, { id: req.payee.vendorId as never }))
           )
-            throw APIError.invalidArgument("Unknown vendor");
+            throw coded.invalidArgument("finance_unknown_vendor", "Unknown vendor");
           const existing = req.id
             ? await tx.em.findOne(RecurringRow, { id: req.id }, { filters: { scope: false } })
             : null;
           if (req.id && (!existing || !can(a, "expenses.manage", existing.scopePath)))
-            throw APIError.notFound("recurring expense not found");
+            throw coded.notFound(
+              "finance_recurring_expense_not_found",
+              "recurring expense not found",
+            );
           const docs = await nextDocuments(
             a.userID,
             req.documentFileIds,
@@ -243,7 +252,8 @@ export const saveRecurringExpense = api(
       const row = await withTenant(await getOrm(), a, (em) =>
         em.findOne(RecurringRow, { id }, { filters: { scope: false } }),
       );
-      if (!row) throw APIError.notFound("recurring expense not found");
+      if (!row)
+        throw coded.notFound("finance_recurring_expense_not_found", "recurring expense not found");
       // After the transaction commits, so a rollback never leaves a phantom notice.
       await announce(
         recordChanged.publish(

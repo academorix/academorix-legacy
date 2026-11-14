@@ -212,6 +212,8 @@ export const ConsentRow = defineEntity({
     byName: p.text(),
     at: ts(),
     note: p.text().nullable(),
+    /** The wording version the decision was given against (A9); null if unversioned or older. */
+    textVersion: p.text().nullable(),
   },
 });
 
@@ -244,7 +246,8 @@ export const CaseRow = defineEntity({
     id: publicIdPk("safeguardingCase"),
     ...tenantColumns(),
     reference: p.text(),
-    athleteId: publicIdRef("athlete"),
+    /** Null: a concern from the community about an item with no tagged athlete (M1). */
+    athleteId: publicIdRef("athlete").nullable(),
     category: p.text(),
     severity: p.text(),
     summary: p.text(),

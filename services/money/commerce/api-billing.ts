@@ -10,21 +10,23 @@ import {
   type ManualPaymentMethod,
   type PayerMembershipAction,
 } from "@academorix/domain";
-import { fromPublicId, toPublicId } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { people, tenancy } from "~encore/clients";
 
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { applyPayment, invoiceEvent, invoiceWire, issueInvoice, money, PAYABLE } from "./billing";
 import { cancelNoticeBlocker, methodBlocker } from "./refund-cancel-rules";
 import { pdfTextAt, refundCancelPolicyAt } from "./tax-policy";
 import {
+  CreditNoteRow,
   InvoiceRow,
   MembershipRow,
   PaymentMethodRow,
   PlanRow,
+  type CreditNoteE,
   type Invoice,
   type Membership,
   type Plan,
@@ -35,8 +37,10 @@ import { upgradeNow } from "./upgrade";
 import { letterheadLogo, letterheadOf } from "./pdf/invoice-document";
 import { renderInvoicePdf, type InvoiceLang, type InvoicePdfData } from "./pdf/invoice-pdf";
 import { invoicePayments } from "./ledger";
-import { voidInvoice } from "./refunds";
-import { loadNames, type Names } from "./names";
+import { creditInvoiceBalance, voidInvoice } from "./refunds";
+import { loadNames, scopeNames, type Names } from "./names";
+import { getOrm } from "./orm";
+import { buildSnapshot, type InvoiceSnapshot } from "./snapshot";
 import { systemActor, userActor, writeOp, type Actor } from "./op";
 import { loadSettings } from "./settings";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
@@ -76,8 +80,8 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 function changeError(e: unknown): never {
   if (e instanceof MembershipChangeError)
     throw e.code === "invalid_argument"
-      ? APIError.invalidArgument(e.message)
-      : APIError.failedPrecondition(e.message);
+      ? coded.invalidArgument("commerce_api_billing_invalid_input", e.message)
+      : coded.failedPrecondition("commerce_api_billing_not_allowed_now", e.message);
   throw e;
 }
 
@@ -115,7 +119,7 @@ async function openDueByMembership(
                 SELECT SUM(-e.amount_minor) FROM ledger_transactions t
                   JOIN ledger_entries e ON e.txn_id = t.id
                  WHERE t.tenant_id = ?::uuid AND t.invoice_id = i.id AND e.account LIKE 'receivable:%'
-                   AND t.kind IN ('card_payment', 'wallet_payment', 'desk_payment')), 0) AS due
+                   AND t.kind IN ('card_payment', 'wallet_payment', 'desk_payment', 'payment_reversal', 'invoice_credit')), 0) AS due
          FROM invoices i
         WHERE i.status IN ('issued', 'partially_paid', 'overdue'))
      SELECT x.mid::text AS mid, x.currency, SUM(x.due)::text AS due FROM (
@@ -276,7 +280,10 @@ function deskChange(req: DeskChangeRequest): DeskMembershipChange {
     case "change_plan":
       return { kind: "change_plan", planId: req.planId ?? "" };
     default:
-      throw APIError.invalidArgument("kind is pause, resume, cancel or change_plan");
+      throw coded.invalidArgument(
+        "commerce_kind_is_pause_resume_cancel_or_change",
+        "kind is pause, resume, cancel or change_plan",
+      );
   }
 }
 
@@ -304,9 +311,9 @@ export const adminUpdateMembership = api(
             : null;
         return { m, plan };
       });
-      if (!pre.m) throw APIError.notFound("membership not found");
+      if (!pre.m) throw coded.notFound("commerce_membership_not_found", "membership not found");
       if (change.kind === "change_plan" && change.planId && !pre.plan)
-        throw APIError.invalidArgument("Choose a plan");
+        throw coded.invalidArgument("commerce_choose_plan", "Choose a plan");
       let planAllowed: boolean | string = true;
       if (pre.plan?.teamId) {
         const names = await loadNames([pre.m.athleteId], []);
@@ -329,7 +336,7 @@ export const adminUpdateMembership = api(
         { op: "adminUpdateMembership", key: req.idempotencyKey, request: req },
         async (tx) => {
           const m = await tx.em.findOne(MembershipRow, { id: req.id as never });
-          if (!m) throw APIError.notFound("membership not found");
+          if (!m) throw coded.notFound("commerce_membership_not_found", "membership not found");
           const plans = await tx.em.find(PlanRow, {});
           const before = {
             status: m.status,
@@ -438,7 +445,7 @@ export const adminUpdateMembership = api(
       );
       const b = await boardRows(a, [req.id]);
       const row = b.out[0];
-      if (!row) throw APIError.notFound("membership not found");
+      if (!row) throw coded.notFound("commerce_membership_not_found", "membership not found");
       return row;
     }),
 );
@@ -459,18 +466,22 @@ export const payerUpdateMembership = api(
       const a = me();
       fromPublicId("membership", req.id);
       if (!["pause", "resume", "cancel_at_period_end", "reactivate"].includes(req.action))
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "commerce_action_is_pause_resume_cancel_at_period",
           "action is pause, resume, cancel_at_period_end or reactivate",
         );
       const found = await read(a, (em) =>
         em.findOne(MembershipRow, { id: req.id as never }, { filters: { scope: false } }),
       );
-      if (!found) throw APIError.notFound("membership not found");
+      if (!found) throw coded.notFound("commerce_membership_not_found", "membership not found");
       if (found.payerUserId !== a.userID) {
         const kids = await myChildIds();
         if (kids.includes(found.athleteId))
-          throw APIError.permissionDenied("Only the payer can change this membership");
-        throw APIError.notFound("membership not found");
+          throw coded.permissionDenied(
+            "commerce_only_payer_can_change_this_membership",
+            "Only the payer can change this membership",
+          );
+        throw coded.notFound("commerce_membership_not_found", "membership not found");
       }
       return writeOp(
         userActor(a),
@@ -480,13 +491,13 @@ export const payerUpdateMembership = api(
             id: req.id as never,
             payerUserId: a.userID as never,
           });
-          if (!m) throw APIError.notFound("membership not found");
+          if (!m) throw coded.notFound("commerce_membership_not_found", "membership not found");
           const before = { status: m.status, cancelAtPeriodEnd: m.cancelAtPeriodEnd };
           let next;
           const cancel = await refundCancelPolicyAt(tx.actor, m.scopeId);
           if (req.action === "cancel_at_period_end" && cancel.cancelEffective === "periodEnd") {
             const late = cancelNoticeBlocker(cancel.cancelNoticeDays, m.currentPeriodEnd, tx.today);
-            if (late) throw APIError.failedPrecondition(late);
+            if (late) throw coded.failedPrecondition("commerce_api_billing_not_allowed_now", late);
           }
           try {
             next = applyPayerMembershipAction(
@@ -588,7 +599,13 @@ export const familyBilling = api(
 
 /** `GET /commerce/family/invoices` — every invoice of the caller's children and those they pay. */
 export const familyInvoices = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/family/invoices" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/family/invoices",
+    tags: ["read-only-exempt"],
+  },
   async (req: { status?: Query<"status"> }): Promise<{ invoices: InvoiceWire[] }> =>
     guard(async () => {
       const a = me();
@@ -611,7 +628,13 @@ export const familyInvoices = api(
 
 /** `GET /commerce/family/invoices/:id` — one invoice of a child (payer or guardian); else not_found. */
 export const familyInvoice = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/family/invoices/:id" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/family/invoices/:id",
+    tags: ["read-only-exempt"],
+  },
   async ({ id }: { id: string }): Promise<InvoiceWire> =>
     guard(async () => {
       const a = me();
@@ -619,11 +642,11 @@ export const familyInvoice = api(
       const inv = await read(a, (em) =>
         em.findOne(InvoiceRow, { id: id as never }, { filters: { scope: false } }),
       );
-      if (!inv) throw APIError.notFound("invoice not found");
+      if (!inv) throw coded.notFound("commerce_invoice_not_found", "invoice not found");
       if (inv.payerUserId !== a.userID) {
         const kids = await myChildIds();
         if (!inv.athleteId || !kids.includes(inv.athleteId))
-          throw APIError.notFound("invoice not found");
+          throw coded.notFound("commerce_invoice_not_found", "invoice not found");
       }
       return read(a, (em) => invoiceWire(em, inv));
     }),
@@ -641,7 +664,7 @@ export const invoicePdf = api(
       const a = me();
       fromPublicId("invoice", req.id);
       if (req.lang && req.lang !== "en" && req.lang !== "ar")
-        throw APIError.invalidArgument("lang is en or ar");
+        throw coded.invalidArgument("commerce_lang_is_en_or_ar", "lang is en or ar");
       const lang: InvoiceLang = req.lang === "ar" ? "ar" : "en";
       const got = await read(a, async (em) => {
         const inv = await em.findOne(
@@ -651,14 +674,50 @@ export const invoicePdf = api(
         );
         return inv && { inv, wire: await invoiceWire(em, inv) };
       });
-      if (!got) throw APIError.notFound("invoice not found");
+      if (!got) throw coded.notFound("commerce_invoice_not_found", "invoice not found");
       const { inv, wire } = got;
       if (inv.payerUserId !== a.userID && !holds(a, "finance.manage", inv.scopePath)) {
         const kids = await myChildIds();
         if (!inv.athleteId || !kids.includes(inv.athleteId))
-          throw APIError.notFound("invoice not found");
+          throw coded.notFound("commerce_invoice_not_found", "invoice not found");
       }
       return invoiceFile(userActor(a), inv, wire, lang);
+    }),
+);
+
+/**
+ * `GET /commerce/credit-notes/:id/pdf` — a credit note as a document (en / ar): "Tax Credit Note"
+ * when VAT applies, the original invoice's number and date, the reason, negative amounts. Readable
+ * by the payer, a guardian of the athlete and finance staff of the scope; anyone else not_found.
+ */
+export const creditNotePdf = api(
+  { expose: true, auth: true, method: "GET", path: "/commerce/credit-notes/:id/pdf" },
+  async (req: { id: string; lang?: Query<"lang"> }): Promise<InvoiceFileWire> =>
+    guard(async () => {
+      const a = me();
+      fromPublicId("creditNote", req.id);
+      if (req.lang && req.lang !== "en" && req.lang !== "ar")
+        throw coded.invalidArgument("commerce_lang_is_en_or_ar", "lang is en or ar");
+      const lang: InvoiceLang = req.lang === "ar" ? "ar" : "en";
+      const got = await read(a, async (em) => {
+        const cn = await em.findOne(CreditNoteRow, { id: req.id as never });
+        const inv = cn
+          ? await em.findOne(
+              InvoiceRow,
+              { id: cn.invoiceId as never },
+              { filters: { scope: false } },
+            )
+          : null;
+        return cn && inv && { cn, inv, wire: await invoiceWire(em, inv) };
+      });
+      if (!got) throw coded.notFound("commerce_credit_note_not_found", "credit note not found");
+      const { cn, inv, wire } = got;
+      if (inv.payerUserId !== a.userID && !holds(a, "finance.manage", inv.scopePath)) {
+        const kids = await myChildIds();
+        if (!inv.athleteId || !kids.includes(inv.athleteId))
+          throw coded.notFound("commerce_credit_note_not_found", "credit note not found");
+      }
+      return invoiceFile(userActor(a), inv, wire, lang, cn);
     }),
 );
 
@@ -681,11 +740,44 @@ export const invoicePdfAttachment = api(
         );
         return inv && { inv, wire: await invoiceWire(em, inv) };
       });
-      if (!got) throw APIError.notFound("invoice not found");
+      if (!got) throw coded.notFound("commerce_invoice_not_found", "invoice not found");
       const lang: InvoiceLang = req.lang === "ar" ? "ar" : "en";
       return invoiceFile(systemActor(a.tenantID, "notifications"), got.inv, got.wire, lang);
     }),
 );
+
+/**
+ * Fill the snapshot of an invoice issued before it existed, once, from the entity as it is now. The
+ * database allows setting it only from NULL; a concurrent render that loses the race reads the
+ * winner's value.
+ */
+async function freezeSnapshot(actor: Actor, inv: Invoice): Promise<InvoiceSnapshot> {
+  const [issuer, names, branches] = await Promise.all([
+    resolveIssuer(actor, inv.scopeId, inv.currency),
+    loadNames([], [inv.payerUserId]),
+    scopeNames().catch(() => null),
+  ]);
+  const snap = buildSnapshot(
+    issuer,
+    names.payer(inv.payerUserId).name,
+    branches?.get(inv.scopeId) ?? null,
+  );
+  const orm = await getOrm();
+  const stored = await withTenant(orm, { tenantID: actor.tenantID }, async (em) => {
+    const rows = await em.execute<{ snapshot: InvoiceSnapshot }[]>(
+      `UPDATE invoices SET snapshot = ?::jsonb
+        WHERE id = ? AND snapshot IS NULL RETURNING snapshot`,
+      [JSON.stringify(snap), fromPublicId("invoice", inv.id)],
+    );
+    if (rows[0]) return rows[0].snapshot;
+    const cur = await em.execute<{ snapshot: InvoiceSnapshot | null }[]>(
+      `SELECT snapshot FROM invoices WHERE id = ?`,
+      [fromPublicId("invoice", inv.id)],
+    );
+    return cur[0]?.snapshot ?? snap;
+  });
+  return stored;
+}
 
 /** One invoice row rendered to its PDF file (issuer entity, names, lines) in `lang`. */
 async function invoiceFile(
@@ -693,9 +785,13 @@ async function invoiceFile(
   inv: Invoice,
   wire: InvoiceWire,
   lang: InvoiceLang,
+  /** A credit note of this invoice: the document is the credit note (money audit D-L1). */
+  credit?: CreditNoteE | null,
 ): Promise<InvoiceFileWire> {
-  const [issuer, names, text, branding] = await Promise.all([
-    resolveIssuer(actor, inv.scopeId, inv.currency),
+  // The supplier and payer as issued (money audit D-B2). An invoice from before the snapshot is
+  // filled once from the entity as it is now, then frozen too.
+  const frozen = inv.snapshot ?? (await freezeSnapshot(actor, inv));
+  const [names, text, branding] = await Promise.all([
     loadNames([inv.athleteId], [inv.payerUserId]),
     // Read at the issuing branch; the registry being unreachable must not stop the PDF.
     pdfTextAt(actor, inv.scopeId, lang).catch(() => ({
@@ -715,11 +811,15 @@ async function invoiceFile(
     issuedOn: inv.issuedOn,
     dueOn: inv.dueOn,
     currency: inv.currency,
-    lines: wire.lines.map((l) => ({
+    lines: wire.lines.map((l, i) => ({
       description: l.description,
       quantity: l.quantity,
       unitMinor: l.unit.amountMinor,
       totalMinor: l.total.amountMinor,
+      // As stored at issue: discount, net before VAT and VAT per line (money audit D-L3).
+      discountMinor: inv.lines[i]?.discountMinor,
+      netMinor: inv.lines[i]?.netMinor,
+      taxMinor: inv.lines[i]?.taxMinor,
     })),
     subtotalMinor: inv.subtotalMinor,
     discountMinor: inv.discountMinor,
@@ -728,23 +828,53 @@ async function invoiceFile(
     amountDueMinor: wire.amountDue.amountMinor,
     rateBps: inv.rateBps,
     notes: inv.notes ?? null,
-    payerName: names.payer(inv.payerUserId).name,
+    payerName: frozen.payer.name || names.payer(inv.payerUserId).name,
     athleteName: inv.athleteId ? names.athleteName(inv.athleteId) : null,
-    issuer: issuer.entity && {
-      legalName: issuer.entity.legalName,
-      address: issuer.entity.address,
-      vatNumber: text.showTaxNumber ? issuer.entity.vatNumber : null,
-      crNumber: issuer.entity.crNumber,
+    issuer: frozen.supplier && {
+      legalName: frozen.supplier.legalName,
+      address: frozen.supplier.address,
+      vatNumber: text.showTaxNumber ? frozen.supplier.vatNumber : null,
+      crNumber: frozen.supplier.crNumber,
     },
     zatcaQr: typeof inv.zatca?.qr === "string" ? inv.zatca.qr : null,
     footerText: text.footer,
     refundPolicy: text.refundPolicy,
     academy: letterheadOf(branding),
   };
+  if (credit) {
+    // The credit note on the original's frozen supplier and payer: its own number and date, the
+    // original's number and date, the reason, and the credited net / VAT / total (printed negative).
+    data.number = credit.number;
+    data.issuedOn = credit.issuedOn;
+    data.status = "issued";
+    data.lines = [
+      {
+        description: `${credit.reason} · ${inv.number}`,
+        quantity: 1,
+        unitMinor: credit.netMinor,
+        discountMinor: 0,
+        netMinor: credit.netMinor,
+        taxMinor: credit.taxMinor,
+        totalMinor: credit.totalMinor,
+      },
+    ];
+    data.subtotalMinor = credit.netMinor;
+    data.discountMinor = 0;
+    data.taxMinor = credit.taxMinor;
+    data.totalMinor = credit.totalMinor;
+    data.amountDueMinor = credit.totalMinor;
+    data.notes = null;
+    data.zatcaQr = null;
+    data.creditNote = {
+      originalNumber: inv.number,
+      originalDate: String(inv.issuedOn),
+      reason: credit.reason,
+    };
+  }
   if (data.academy) data.academy.logo = await letterheadLogo(branding);
   const bytes = await renderInvoicePdf(data, lang);
   return {
-    filename: `${inv.number}-${lang}.pdf`,
+    filename: `${credit?.number ?? inv.number}-${lang}.pdf`,
     contentType: "application/pdf",
     content: Buffer.from(bytes).toString("base64"),
   };
@@ -798,7 +928,13 @@ async function adminInvoiceRows(a: Caller, ids: readonly string[]): Promise<Admi
  * walk-in payment (spec 054 B4). Rows stay limited to the caller's granted scopes.
  */
 export const adminInvoices = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/invoices" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/invoices",
+    tags: ["read-only-exempt"],
+  },
   async (req: {
     status?: Query<"status">;
     payerUserId?: Query<"payerUserId">;
@@ -839,7 +975,13 @@ interface IssueInvoiceRequest extends Idem {
 
 /** `POST /commerce/admin/invoices` — a one-off invoice (finance.manage). Posts to the ledger. */
 export const issueOneOffInvoice = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/invoices" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/invoices",
+    tags: ["financial"],
+  },
   async (req: IssueInvoiceRequest): Promise<AdminInvoiceRowWire> =>
     guard(async () => {
       const a = me();
@@ -848,12 +990,22 @@ export const issueOneOffInvoice = api(
       if (req.payerUserId) fromPublicId("user", req.payerUserId);
       const description = req.description?.trim() ?? "";
       if (!description || description.length > 200)
-        throw APIError.invalidArgument("Describe the charge (at most 200 characters)");
+        throw coded.invalidArgument(
+          "commerce_describe_charge_at_most_200_characters",
+          "Describe the charge (at most 200 characters)",
+        );
       if (!Number.isSafeInteger(req.amountMinor) || req.amountMinor <= 0)
-        throw APIError.invalidArgument("Amount must be a positive whole number of minor units");
+        throw coded.invalidArgument(
+          "commerce_amount_must_be_positive_whole_number",
+          "Amount must be a positive whole number of minor units",
+        );
       if (!ISO_DATE.test(req.dueOn) || req.dueOn < today())
-        throw APIError.invalidArgument("Due date must be today or later (YYYY-MM-DD)");
-      if ((req.notes ?? "").length > 1000) throw APIError.invalidArgument("Notes are too long");
+        throw coded.invalidArgument(
+          "commerce_due_date_must_be_today_or_later",
+          "Due date must be today or later (YYYY-MM-DD)",
+        );
+      if ((req.notes ?? "").length > 1000)
+        throw coded.invalidArgument("commerce_notes_are_too_long", "Notes are too long");
       const names = await loadNames([req.athleteId], []);
       const athlete = names.athlete(req.athleteId);
       const membership = await read(a, (em) =>
@@ -864,10 +1016,14 @@ export const issueOneOffInvoice = api(
         ),
       );
       const scopeId = membership?.scopeId ?? athlete?.scopeId;
-      if (!scopeId) throw APIError.notFound("athlete not found");
+      if (!scopeId) throw coded.notFound("commerce_athlete_not_found", "athlete not found");
       const payerUserId =
         req.payerUserId ?? membership?.payerUserId ?? athlete?.payerUserId ?? null;
-      if (!payerUserId) throw APIError.invalidArgument("Choose who pays this invoice");
+      if (!payerUserId)
+        throw coded.invalidArgument(
+          "commerce_choose_who_pays_this_invoice",
+          "Choose who pays this invoice",
+        );
       const settings = await read(a, (em) => loadSettings(em));
       const issuer = await resolveIssuer(userActor(a), scopeId, settings.currency);
       staff(a, "finance.manage", issuer.scopePath);
@@ -891,7 +1047,7 @@ export const issueOneOffInvoice = api(
         },
       );
       const [row] = await adminInvoiceRows(a, [inv.id]);
-      if (!row) throw APIError.notFound("invoice not found");
+      if (!row) throw coded.notFound("commerce_invoice_not_found", "invoice not found");
       return row;
     }),
 );
@@ -907,17 +1063,23 @@ interface VoidRequest extends Idem {
  * order's invoice is voided by cancelling the order.
  */
 export const voidInvoices = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/invoices/void" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/invoices/void",
+    tags: ["financial"],
+  },
   async (req: VoidRequest): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
       const ids = [...new Set(req.invoiceIds)];
       if (!ids.length || req.invoiceIds.length > MAX_BULK)
-        throw APIError.invalidArgument(`Choose 1–${MAX_BULK} invoices`);
+        throw coded.invalidArgument("commerce_choose_1", `Choose 1–${MAX_BULK} invoices`);
       for (const id of ids) fromPublicId("invoice", id);
       const reason = req.reason?.trim() ?? "";
-      if (!reason) throw APIError.invalidArgument("Give a reason");
+      if (!reason) throw coded.invalidArgument("commerce_give_reason", "Give a reason");
       return writeOp(
         userActor(a),
         { op: "voidInvoices", key: req.idempotencyKey, request: req },
@@ -947,6 +1109,50 @@ export const voidInvoices = api(
 );
 
 /**
+ * `POST /commerce/admin/invoices/:id/credit-balance` — credit the unpaid balance of a part-paid
+ * invoice (finance.manage at its scope, reason required): a credit note for the balance, no money
+ * moves, dunning stops. An invoice with nothing paid is voided instead.
+ */
+export const creditInvoiceBalanceEndpoint = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/invoices/:id/credit-balance",
+    tags: ["financial"],
+  },
+  async (
+    req: Idem & { id: string; reason: string },
+  ): Promise<{ creditNoteId: string | null; balance: Money; status: string }> =>
+    guard(async () => {
+      const a = me();
+      staff(a, "finance.manage");
+      fromPublicId("invoice", req.id);
+      const reason = req.reason?.trim() ?? "";
+      if (reason.length < 5 || reason.length > 300)
+        throw coded.invalidArgument(
+          "commerce_say_why_balance_is_credited_5_300",
+          "Say why the balance is credited (5–300 characters)",
+        );
+      return writeOp(
+        userActor(a),
+        { op: "creditInvoiceBalance", key: req.idempotencyKey, request: { id: req.id, reason } },
+        async (tx) => {
+          const inv = await tx.em.findOne(InvoiceRow, { id: req.id as never });
+          if (!inv || !holds(a, "finance.manage", inv.scopePath))
+            throw coded.notFound("commerce_invoice_not_found", "invoice not found");
+          const r = await creditInvoiceBalance(tx, inv, reason);
+          return {
+            creditNoteId: r.creditNoteId,
+            balance: money(r.balanceMinor, inv.currency),
+            status: inv.status,
+          };
+        },
+      );
+    }),
+);
+
+/**
  * `POST /commerce/admin/invoices/remind` — send the payer a reminder for open invoices
  * (finance.manage). Emits `invoice-changed` (kind `reminder`) for notifications; one reminder
  * per invoice per day (a second the same day succeeds without sending again).
@@ -959,7 +1165,7 @@ export const remindInvoices = api(
       staff(a, "finance.manage");
       const ids = [...new Set(req.invoiceIds)];
       if (!ids.length || ids.length > MAX_BULK)
-        throw APIError.invalidArgument(`Choose 1–${MAX_BULK} invoices`);
+        throw coded.invalidArgument("commerce_choose_1", `Choose 1–${MAX_BULK} invoices`);
       for (const id of ids) fromPublicId("invoice", id);
       return writeOp(
         userActor(a),
@@ -985,7 +1191,7 @@ export const remindInvoices = api(
               out.ok.push(id);
               continue;
             }
-            const due = inv.totalMinor - (await invoicePayments(tx.em, inv.id)).total;
+            const due = inv.totalMinor - (await invoicePayments(tx.em, inv.id)).settled;
             inv.remindedAt = tx.now;
             inv.updatedAt = tx.now;
             await tx.emit({
@@ -1038,19 +1244,28 @@ export const recordInvoicePayment = api(
     auth: true,
     method: "POST",
     path: "/commerce/admin/invoices/:id/payments",
-    tags: ["financial"],
+    tags: ["financial", "read-only-exempt"],
   },
   async (req: RecordPaymentRequest): Promise<AdminInvoiceRowWire> =>
     guard(async () => {
       const a = me();
       if (!holds(a, "finance.manage") && !holds(a, "payments.record_desk"))
-        throw APIError.permissionDenied("Your role can't record payments");
+        throw coded.permissionDenied(
+          "commerce_your_role_cannot_record_payments",
+          "Your role can't record payments",
+        );
       fromPublicId("invoice", req.id);
       if (!MANUAL_PAYMENT_METHODS.includes(req.method))
-        throw APIError.invalidArgument("method is transfer or cash");
+        throw coded.invalidArgument(
+          "commerce_method_is_transfer_or_cash",
+          "method is transfer or cash",
+        );
       const reference = req.reference?.trim() ?? "";
       if (!reference || reference.length > 80)
-        throw APIError.invalidArgument("Give the transfer reference or receipt number");
+        throw coded.invalidArgument(
+          "commerce_give_transfer_reference_or_receipt_number",
+          "Give the transfer reference or receipt number",
+        );
       await writeOp(
         userActor(a),
         { op: "recordInvoicePayment", key: req.idempotencyKey, request: req },
@@ -1061,12 +1276,12 @@ export const recordInvoicePayment = api(
             (!holds(a, "finance.manage", inv.scopePath) &&
               !holds(a, "payments.record_desk", inv.scopePath))
           )
-            throw APIError.notFound("invoice not found");
+            throw coded.notFound("commerce_invoice_not_found", "invoice not found");
           const off = methodBlocker(
             await refundCancelPolicyAt(tx.actor, inv.scopeId),
             req.method === "cash" ? "cash" : "bankTransfer",
           );
-          if (off) throw APIError.failedPrecondition(off);
+          if (off) throw coded.failedPrecondition("commerce_api_billing_not_allowed_now", off);
           await applyPayment(
             tx,
             inv,
@@ -1078,7 +1293,7 @@ export const recordInvoicePayment = api(
         },
       );
       const [row] = await adminInvoiceRows(a, [req.id]);
-      if (!row) throw APIError.notFound("invoice not found");
+      if (!row) throw coded.notFound("commerce_invoice_not_found", "invoice not found");
       return row;
     }),
 );

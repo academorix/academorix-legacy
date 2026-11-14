@@ -3,11 +3,12 @@ import { useProposeStudioBoardChanges } from "@academorix/api/react";
 import type { BoardContent, StudioAiOp } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { Button, Input, TextField } from "heroui-native";
-import { Send, Sparkles, X } from "lucide-react-native";
+import { Send, X } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 
 import { AiResult, type AiRunState } from "@/components/ai/ai-result";
+import { AiMark } from "@/components/ui/ai-mark";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Card } from "@/components/ui/section";
@@ -19,16 +20,27 @@ import { useToast } from "@/lib/toast";
  * Reject. The coach describes a change; the server answers with typed ops validated against this
  * board plus a preview, which the screen draws in place of the board (read-only) until the coach
  * decides. Apply hands the ops back (one undoable edit, saved like any other); Reject discards.
- * Nothing is saved from here.
+ * Nothing is saved from here. An instruction the assistant suggested (item 13) only fills the
+ * field; the coach sends it.
  */
 export function StudioAiPanel({
   content,
+  initialInstruction,
+  fromAssistant = false,
   onPreview,
   onApply,
   onClose,
 }: {
   /** The board on screen (unsaved edits included). */
   content: BoardContent;
+  /**
+   * What the field starts with (item 13): the assistant's hand-off, or a link's `ai` param while
+   * ai.studio.agent is on (studio-handoff.ts). It is never sent on its own: the coach reads it
+   * and presses Send.
+   */
+  initialInstruction?: string;
+  /** Only an instruction the assistant handed over in the app says it came from the assistant. */
+  fromAssistant?: boolean;
   /** Show this board instead of the real one (null = stop previewing). */
   onPreview: (preview: BoardContent | null) => void;
   onApply: (ops: readonly StudioAiOp[]) => void;
@@ -37,7 +49,8 @@ export function StudioAiPanel({
   const { t, locale } = useI18n();
   const { toast } = useToast();
   const propose = useProposeStudioBoardChanges();
-  const [draft, setDraft] = useState("");
+  const suggested = initialInstruction?.trim().slice(0, 500) ?? "";
+  const [draft, setDraft] = useState(suggested);
   const [state, setState] = useState<AiRunState>({ status: "idle" });
   const [proposal, setProposal] = useState<StudioAiProposal | null>(null);
   const last = useRef("");
@@ -80,7 +93,7 @@ export function StudioAiPanel({
     <Card className="gap-3">
       <View className="flex-row items-center justify-between gap-2">
         <View className="flex-row items-center gap-1.5">
-          <Icon as={Sparkles} size={16} color="accent" />
+          <AiMark size={16} />
           <Text accessibilityRole="header" className="font-heading text-base text-foreground">
             {t("mobile.studio.ai.title")}
           </Text>
@@ -134,6 +147,10 @@ export function StudioAiPanel({
             <Text className="font-body text-sm text-muted">{t("mobile.studio.ai.empty")}</Text>
           )}
         </View>
+      ) : null}
+
+      {fromAssistant && suggested && !proposal && draft === suggested ? (
+        <Text className="font-body text-xs text-muted">{t("mobile.studio.ai.fromAssistant")}</Text>
       ) : null}
 
       <View className="flex-row items-end gap-2">

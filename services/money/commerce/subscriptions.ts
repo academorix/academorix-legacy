@@ -72,7 +72,7 @@ export async function onAthleteRegistered(msg: AthleteRegisteredV1): Promise<voi
       { orderBy: { createdAt: "asc" }, filters: { scope: false } },
     );
     if (!inv) return null;
-    const paid = (await invoicePayments(em, inv.id)).total;
+    const paid = (await invoicePayments(em, inv.id)).settled;
     return { inv, due: Math.max(0, inv.totalMinor - paid) };
   });
   if (!first) return;

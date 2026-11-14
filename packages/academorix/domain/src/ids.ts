@@ -120,6 +120,16 @@ export const ID_PREFIX = {
   competitionEntry: "cen",
   /** Competition: one fixture (a match, a tie, a gala session). */
   fixture: "fxt",
+  // --- Match Day (plan ai-full-scope §16) ---
+  /** Competition: one entry of a match event log (goal, substitution, card …). */
+  matchEvent: "mle",
+  /** Assistant: a per-role match report draft waiting for (or past) the coach's approval. */
+  matchReportDraft: "mrp",
+  /** Development: a match milestone (first goal, 10 appearances, hat-trick) awarded once. */
+  milestoneAward: "mms",
+  // --- Auto stories (plan ai-full-scope §17) ---
+  /** Assistant: an auto story draft (score card, milestone …) waiting for (or past) approval. */
+  storyDraft: "sdr",
   /** IAM: an access grant (a role or one permission on a scope path). */
   grant: "grt",
   /** IAM: an academy-defined role (ADR 0032). */
@@ -132,6 +142,16 @@ export const ID_PREFIX = {
   thread: "thr",
   /** Messaging (M10): one message in a thread. */
   message: "msg",
+  /** Community (spec 055): a feed post, status post, story or share. */
+  communityPost: "cpo",
+  /** Community: a comment or a reply on a post or a live session. */
+  communityComment: "ccm",
+  /** Community: a member's report of a post, comment or live session. */
+  communityReport: "crp",
+  /** Community: one moderator decision (approve, remove, restore, escalate). */
+  communityModeration: "cma",
+  /** Community: a live stream session. */
+  communityLive: "clv",
   /** Documents: an uploaded file slot (`services/platform/files`, private bucket). */
   file: "fil",
   /** Documents: a waiver / consent form template in the template library. */
@@ -177,6 +197,8 @@ export const ID_PREFIX = {
   paymentIntent: "pit",
   /** Commerce: one provider outcome (succeeded / failed) for a payment intent, kept for reports. */
   paymentAttempt: "pat",
+  /** Commerce: a finance alert (an unmatched payment, a drift) staff must look at. */
+  financeAlert: "fal",
   /** Finance: an expense or reimbursement claim. */
   expense: "exp",
   /** Finance: an expense category. */
@@ -266,6 +288,18 @@ export const ID_PREFIX = {
   aiDraft: "aid",
   /** Assistant: one verdict on an AI draft (useful / wrong / not needed / tone). */
   aiFeedback: "aif",
+  /** Assistant (saved conversations): one chat thread, the owner's own. */
+  aiThread: "ait",
+  /** Assistant (saved conversations): one message in a chat thread. */
+  aiMessage: "aim",
+  /** Assistant (scheduled workflows): one member's opt-in to a workflow (morning brief, weekly summary). */
+  aiWorkflowOptIn: "awo",
+  /** Assistant (scheduled workflows): one run for one recipient and period (idempotency record). */
+  aiWorkflowRun: "awr",
+  /** Assistant (outside assistants): one member's consent for one connected app (scopes, 90 days). */
+  aiConnectorGrant: "acg",
+  /** Assistant (AI guides): one curated walkthrough staff saved from an AI guide after review. */
+  aiSavedGuide: "agd",
   /** Onboarding (045): one member's (or one academy's) progress through a journey. */
   onboardingRun: "onr",
   /** Onboarding (045): one "start with sample data" load and its removal. */
@@ -377,6 +411,48 @@ export const ID_PREFIX = {
   formDefinition: "fdf",
   /** Structure: an academy-defined custom field on an enrollment (row 2.52b). */
   customAttribute: "caf",
+  // --- video analysis (phase 5a, ADR 0041; services/coaching/video-analysis) ---
+  /** Video: one recorded match under analysis (a fixture's video, its status and retention). */
+  videoMatch: "vmt",
+  /** Video: one analysis job (stage, runner, attempts, GPU seconds). */
+  videoJob: "vjb",
+  /** Video: one tracked player's identity (team side, shirt number, the athlete a coach confirmed). */
+  videoTrackIdentity: "vti",
+  /** Video: one detected event (sprint, pass, shot …) at a time and pitch position. */
+  videoEvent: "vme",
+  /** Video: one per-player metric from a job (distance, top speed …) with its confidence. */
+  videoMetric: "vpm",
+  /** Video: one track's heat map grid (player stats, w2). */
+  videoHeatmap: "vhm",
+  /** Video: one venue's pitch calibration (marked landmarks, w2). */
+  videoCalibration: "vcl",
+  /** Video: one track's (or the ball's) sampled positions, for Coach Studio moments (w2). */
+  videoTrackPath: "vtk",
+  /** AI: one externally metered unit of work (GPU seconds for a video job), priced in credits. */
+  aiExternalUsage: "aex",
+  // --- player highlight reels (AI scope wave 2, video.highlights) ---
+  /** Video: one player's highlight reel from an analysed match (coach-approved before families see it). */
+  highlightReel: "vhr",
+  /** Video: one clip of a highlight reel (a window around one moment, others blurred). */
+  highlightClip: "vhc",
+  /** Video: one athlete featured in or left visible in a highlight reel (consent re-checked). */
+  highlightPerson: "vhp",
+  // --- trial-day assessment from video (AI scope wave 2, video.trialDay) ---
+  /** Video: one trial session's footage (a trial slot's video, its status and raw retention). */
+  videoTrialSession: "vts",
+  /** Video: one tracked person in trial footage (bib number, the trialist staff linked). */
+  videoTrialTrack: "vtk",
+  /** Video: one per-track metric from a trial session's analysis, with its confidence. */
+  videoTrialMetric: "vtm",
+  /** Video: one trialist's assessment from a trial session (their clips; purged per retention). */
+  videoTrialAssessment: "vta",
+  /** Video: one clip of a trialist's assessment (a window around one moment, everyone else blurred). */
+  videoTrialClip: "vtc",
+  // --- skills challenges counted from a phone video (AI scope wave 2; video.skillsChallenges) ---
+  /** Skills: one challenge a coach set for a team (keep-ups, wall passes in 30 s, cone dribble …). */
+  skillChallenge: "skc",
+  /** Skills: one recorded attempt at a challenge (a short clip, its scoring and result). */
+  skillAttempt: "ska",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

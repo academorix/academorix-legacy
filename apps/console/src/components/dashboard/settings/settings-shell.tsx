@@ -8,6 +8,8 @@ import { Link, Navigate, Outlet, useLocation } from "react-router";
 
 import { OnboardingResumeCard } from "@/components/onboarding/resume-card";
 import { useCanOpen } from "@/lib/access";
+import { moduleOn } from "@/lib/config";
+import { useLiveModulesVersion } from "@/lib/remote-config";
 import { useI18n, useLabel, useT } from "@/lib/i18n";
 
 import { useMediaQuery } from "../crud/use-media-query";
@@ -30,6 +32,7 @@ import {
   searchSettings,
   settingsRouteOf,
 } from "./framework/model";
+import { settingOffered } from "./framework/module-gate";
 import { lastRoute } from "./last-route";
 
 /*
@@ -137,6 +140,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
   // Account-level items are the owner's and admin's; scope-level ones follow the picked scope.
   const shown = visible.filter((i) => (i.level === "scope" || showTenant) && matches(i, q, label));
   const branchCount = structure?.organizations.reduce((n, o) => n + o.branches.length, 0) ?? 0;
+  const modulesVersion = useLiveModulesVersion();
   // Spec 049 search: individual settings by label / description / keywords, in this language.
   const hits = useMemo(
     () =>
@@ -147,8 +151,10 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
           ...FRAMEWORK_PAGES,
           ...SALES_SECTIONS.filter((s) => !s.groups).map((s) => s.page),
         ]),
+        // Not the settings of a module that is off for this academy (the community's, F2).
+        (k) => settingOffered(k, moduleOn),
       ),
-    [filter, t],
+    [filter, t, modulesVersion],
   );
   const track = useTrack();
   const miss = !!q && !shown.length && !hits.length;
@@ -222,7 +228,8 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
             options={scopes.map((s) => ({
               id: s.id,
               label: s.name,
-              group: s.kind === "branch" ? "Branches" : "Academy",
+              // The academy's own level words, never a hard-coded "Branches" (AGENTS.md rule 10).
+              group: s.kind === "branch" ? t("scope.branch.other") : t("scope.academy.one"),
             }))}
             value={scope?.id ?? null}
             onChange={(k) => k !== null && setScope(k)}

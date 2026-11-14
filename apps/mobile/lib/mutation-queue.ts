@@ -48,6 +48,11 @@ export type QueuePayload =
       athleteId: Id<"athlete">;
       status: RsvpStatus;
       note: string | null;
+      /**
+       * The invitation's version the screen showed when the answer was given. A replay after
+       * someone else answered is refused (`aborted`) and lands in the conflict list.
+       */
+      expectedVersion?: number;
     }
   | {
       kind: "desk.checkIn";
@@ -145,6 +150,15 @@ export function wipeableQueueStorage(storage: QueueStorage) {
   };
 }
 
+/**
+ * When the person made the change (ISO), sent with a replayed attendance mark: the entry's
+ * enqueue time, never the send time. A newer mark for the same athlete replaces the entry (and
+ * its time); `retry` keeps it, so retrying can't push an old mark over a newer correction.
+ */
+export function observedAtOf(entry: Pick<QueueEntry, "createdAt">): string {
+  return new Date(entry.createdAt).toISOString();
+}
+
 /** Exponential backoff with a cap: min(2000 * 2^attempts, 60000). */
 export function nextDelayMs(attempts: number): number {
   return Math.min(2000 * Math.pow(2, attempts), 60000);
@@ -217,8 +231,11 @@ function validatePayload(payload: unknown): QueuePayload | null {
     const note = p.note;
     if (note !== null && typeof note !== "string") return null;
     if (typeof note === "string" && note.length > MAX_NOTE_LENGTH) return null;
+    const version = p.expectedVersion;
+    if (version !== undefined && (!Number.isInteger(version) || (version as number) < 0))
+      return null;
     // Reject extra fields
-    const allowed = ["kind", "eventId", "athleteId", "status", "note"];
+    const allowed = ["kind", "eventId", "athleteId", "status", "note", "expectedVersion"];
     const keys = Object.keys(p);
     if (keys.some((k) => !allowed.includes(k))) return null;
     return {
@@ -227,6 +244,7 @@ function validatePayload(payload: unknown): QueuePayload | null {
       athleteId: p.athleteId,
       status: p.status,
       note: note as string | null,
+      ...(version !== undefined ? { expectedVersion: version as number } : {}),
     };
   }
 

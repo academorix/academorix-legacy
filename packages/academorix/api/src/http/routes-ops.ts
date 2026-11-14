@@ -41,6 +41,12 @@ export const OPS_ROUTES: HttpRoutes = {
     endpoint: "GET /notifications/jobs",
     impl: (c) => () => wire(c.enc.notifications.backgroundJobs()),
   },
+  retryBackgroundJob: {
+    service: "notifications",
+    endpoint: "POST /notifications/jobs/:id/retry",
+    impl: (c) => (i) =>
+      wire(c.enc.notifications.retryBackgroundJob(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
   markNotifications: {
     service: "notifications",
     endpoint: "POST /notifications/mark",
@@ -609,7 +615,14 @@ export const OPS_ROUTES: HttpRoutes = {
 export async function uploadFile(
   enc: Client,
   key: string,
-  purpose: "document" | "signature" | "pickup_photo" | "template" | "message" | "card_photo",
+  purpose:
+    | "document"
+    | "signature"
+    | "pickup_photo"
+    | "template"
+    | "message"
+    | "card_photo"
+    | "community_media",
   file: FileInput,
 ): Promise<string> {
   // Already uploaded through `useFileUpload` (the console dropzone): only its id travels.
@@ -625,6 +638,8 @@ export async function uploadFile(
     // A voice note carries its length (message attachments only).
     ...(file.durationSeconds != null ? { durationSeconds: file.durationSeconds } : {}),
   });
+  // M11: the caller's identical recent upload was reused; nothing to send or confirm.
+  if (slot.reused || slot.uploadUrl === null) return slot.file.id;
   const bytes = await (await fetch(file.url)).blob();
   const put = await fetch(slot.uploadUrl, {
     method: "PUT",

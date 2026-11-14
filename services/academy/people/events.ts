@@ -196,6 +196,8 @@ export interface TransferChangedV1 {
   toBranchName: string;
   effectiveOn: string;
   requestedByName: string;
+  /** The requester's user id (NL3: told of the decision); optional, so older messages still parse. */
+  requestedByUserId?: string | null;
   requestedAt: string;
   occurredAt: string;
 }
@@ -306,3 +308,22 @@ export const leadChanged = new Topic<LeadChangedV1>("lead-changed", {
 export const peopleJobRequested = new Topic<JobRequestedV1>("people-job-requested", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * `people.trial-video-consent-changed` v1 (AI scope wave 2, `video.trialDay`) — a trialist's video
+ * consent on the trial registration was refused or withdrawn. video-analysis subscribes and
+ * deletes that trialist's trial clips and stats (and unlinks their track). Ids only: no name.
+ */
+export interface TrialVideoConsentChangedV1 {
+  version: 1;
+  tenantId: string;
+  candidateId: string;
+  slotId: string;
+  granted: boolean;
+  occurredAt: string;
+}
+
+export const trialVideoConsentChanged = new Topic<TrialVideoConsentChangedV1>(
+  "trial-video-consent-changed",
+  { deliveryGuarantee: "at-least-once" },
+);

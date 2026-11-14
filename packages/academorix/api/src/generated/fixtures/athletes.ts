@@ -37,6 +37,7 @@ export const athleteProfileFixture: Res<people.ServiceClient, "athleteProfile"> 
     status: "status",
     personId: null,
     medicalNotes: null,
+    version: 1,
   },
   age: 1,
   enrollments: [
@@ -228,6 +229,7 @@ export const createAthleteFixture: Res<people.ServiceClient, "createAthlete"> = 
     status: "status",
     personId: null,
     medicalNotes: null,
+    version: 1,
   },
   guardians: [
     {
@@ -300,6 +302,7 @@ export const getAthleteFixture: Res<people.ServiceClient, "getAthlete"> = {
     status: "status",
     personId: null,
     medicalNotes: null,
+    version: 1,
   },
   age: 1,
   lastStatusChange: null,
@@ -579,6 +582,7 @@ export const listAthletesFixture: Res<people.ServiceClient, "listAthletes"> = {
         status: "status",
         personId: null,
         medicalNotes: null,
+        version: 1,
       },
       age: 1,
       teams: [
@@ -639,6 +643,7 @@ export const quickAddAthleteFixture: Res<people.ServiceClient, "quickAddAthlete"
     status: "status",
     personId: null,
     medicalNotes: null,
+    version: 1,
   },
   guardians: [
     {
@@ -710,6 +715,7 @@ export const setAthleteStatusFixture: Res<people.ServiceClient, "setAthleteStatu
   status: "status",
   personId: null,
   medicalNotes: null,
+  version: 1,
 };
 
 /** `PATCH /people/athletes/:id` (people.updateAthlete) */
@@ -725,6 +731,7 @@ export const updateAthleteFixture: Res<people.ServiceClient, "updateAthlete"> = 
   status: "status",
   personId: null,
   medicalNotes: null,
+  version: 1,
 };
 
 /** Every fixture of the domain by registry name, with the route that returns it. */

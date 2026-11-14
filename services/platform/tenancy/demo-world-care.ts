@@ -9,7 +9,7 @@ import {
   tenancy,
 } from "~encore/clients";
 
-import type { DemoAreaSeed } from "./demo-world-context";
+import { blockRunner, type DemoAreaSeed } from "./demo-world-context";
 import type { TeamSnapshotV1 } from "./events";
 
 /*
@@ -41,7 +41,6 @@ const OFFSET_MS = 4 * 3_600_000; // Asia/Dubai, no daylight saving
 
 const localDate = (now: Date, days: number) =>
   new Date(now.getTime() + OFFSET_MS + days * DAY).toISOString().slice(0, 10);
-const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** A short drawn signature (SVG path) — the shape a signature pad sends. */
 const SIGNATURE_PATH =
   "M 10 40 C 20 10, 35 10, 42 32 C 50 50, 60 58, 72 30 L 80 22 Q 92 14, 104 34 L 118 30";
@@ -52,16 +51,7 @@ const DEMO_FAMILY = new Set(["Adam", "Layla", "Yousef", "Zain", "Maya"]);
 type Snapshot = TeamSnapshotV1;
 
 export const seedCare: DemoAreaSeed = async (ctx) => {
-  const failures: string[] = [];
-  const done: string[] = [];
-  const block = async (name: string, fn: () => Promise<string | null>) => {
-    try {
-      const r = await fn();
-      if (r) done.push(r);
-    } catch (e) {
-      failures.push(`${name}: ${errText(e)}`);
-    }
-  };
+  const { block, done, failures } = blockRunner(ctx, "care");
   // Reem, the academy's owner, does the academy-side writes (her name is on leads, broadcasts …).
   const owner = ctx.as("reem@elite.academy", [["owner", ctx.rootPath]]);
   const root = ctx.rootPath;
@@ -516,10 +506,13 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
     const view = await medical.medicalProfile({ athleteId: adam.athleteId }, noor);
     if (view.profile?.immunisations.length) return null;
 
+    // Saves name the version they replace (0 on a fresh record): read it, never assume it.
+    const adamCard = await medical.medicalCard({ athleteId: adam.athleteId }, sara);
     await medical.updateMedicalCard(
       {
         idempotencyKey: ctx.key("care-card", "adam"),
         athleteId: adam.athleteId,
+        expectedVersion: adamCard.card?.version ?? 0,
         allergies: [
           {
             name: "Peanuts",
@@ -538,13 +531,16 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
       sara,
     );
 
-    const profile = async (athleteId: string, key: string, notes: string, withCard: boolean) =>
-      medical.updateMedicalProfile(
+    const profile = async (athleteId: string, key: string, notes: string, withCard: boolean) => {
+      const loaded = (await medical.medicalProfile({ athleteId }, noor)).profile;
+      return medical.updateMedicalProfile(
         {
           idempotencyKey: ctx.key("care-profile", key),
           athleteId,
+          expectedVersion: loaded?.version ?? 0,
           ...(withCard
             ? {
+                expectedCardVersion: loaded?.cardVersion ?? 0,
                 card: {
                   allergies: [],
                   conditions: [],
@@ -586,6 +582,7 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
         },
         noor,
       );
+    };
     await profile(
       adam.athleteId,
       "adam",
@@ -894,6 +891,23 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
       ctx.as("zain@student.elite.academy", [["athlete", team("Advanced Swim Squad").scopePath]]),
     );
     return "1 edited message, 1 reaction";
+  });
+
+  // Khalid opens the coach's thread (read marks: the first time he read each message).
+  await block("messaging (read marks)", async () => {
+    const rows = new Map(
+      (await messaging.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
+        t.table,
+        t.rows,
+      ]),
+    );
+    if (rows.get("message_reads")) return null;
+    const thread = (await messaging.messageInbox({}, khalid)).threads.find(
+      (t) => t.subject === "Adam — passport photo for the tournament",
+    );
+    if (!thread) throw new Error("the coach ↔ guardians thread is missing");
+    await messaging.messageThread({ threadId: thread.id }, khalid);
+    return "read marks";
   });
 
   if (failures.length) throw new Error(failures.join("; "));

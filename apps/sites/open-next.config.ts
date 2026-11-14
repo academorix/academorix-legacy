@@ -1,8 +1,8 @@
 // OpenNext adapter config for Cloudflare Workers (ADR-0021 §1), same shape as apps/web.
 //
 // Page cache: a visit must not call the API. Every page reads `GET /sites/resolve` through
-// Next's fetch cache (lib/site.ts: 60 s, tagged `site:<host>`); these overrides keep that cache
-// in Cloudflare instead of per-isolate memory.
+// Next's data cache (lib/site.ts `unstable_cache`: keyed by host, 60 s, tagged `site:<host>`);
+// these overrides keep that cache in Cloudflare instead of per-isolate memory.
 //   incrementalCache  KV (NEXT_INC_CACHE_KV): the cached `sites/resolve` answers.
 //   tagCache          D1 (NEXT_TAG_CACHE_D1): revalidateTag timestamps, so a publish
 //                     (POST /api/revalidate from marketing) makes exactly that academy's hosts stale.

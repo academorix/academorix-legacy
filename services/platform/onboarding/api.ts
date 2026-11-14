@@ -7,11 +7,11 @@ import {
   type JourneyId,
 } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { JourneyRunRow } from "./entities";
@@ -63,7 +63,8 @@ export const startOnboardingRun = api(
   async (req: StartRequest): Promise<JourneyRunWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!isJourneyId(req.journey)) throw APIError.invalidArgument("unknown journey");
+      if (!isJourneyId(req.journey))
+        throw coded.invalidArgument("onboarding_unknown_journey", "unknown journey");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: `startOnboardingRun:${a.userID}`, key: req.idempotencyKey },
@@ -94,7 +95,11 @@ export const saveOnboardingDraft = api(
       const a = tenantCaller();
       assertSafeAnswers(req.answers);
       const at = Date.parse(req.updatedAt);
-      if (Number.isNaN(at)) throw APIError.invalidArgument("updatedAt must be an ISO time");
+      if (Number.isNaN(at))
+        throw coded.invalidArgument(
+          "onboarding_updatedat_must_be_iso_time",
+          "updatedAt must be an ISO time",
+        );
       // A clock far ahead would pin a draft forever: clamp to now.
       const updatedAt = new Date(Math.min(at, Date.now() + 60_000)).toISOString();
       return idempotent(
@@ -362,9 +367,11 @@ export const onboardingAnalytics = api(
   async (req: AnalyticsRequest): Promise<JourneyFunnelWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!isJourneyId(req.journey)) throw APIError.invalidArgument("unknown journey");
+      if (!isJourneyId(req.journey))
+        throw coded.invalidArgument("onboarding_unknown_journey", "unknown journey");
       if (!can(a, "settings.tenant.edit", null))
-        throw APIError.permissionDenied(
+        throw coded.permissionDenied(
+          "onboarding_only_academy_owner_or_admin_sees",
           "Only the academy's owner or an admin sees onboarding analytics",
         );
       const journey = req.journey;

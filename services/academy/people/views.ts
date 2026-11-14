@@ -175,6 +175,7 @@ export function athleteWire(a: Athlete): AthleteWire {
     status: a.status,
     personId: (a.personId as string | null) ?? null,
     medicalNotes: a.medicalNotes ?? null,
+    version: a.version ?? 0,
   };
 }
 

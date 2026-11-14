@@ -50,6 +50,11 @@ export const MarkRow = defineEntity({
     revision: p.integer().default(0),
     /** The status last published to commerce; null until the register is submitted. */
     recordedStatus: p.text().nullable(),
+    /**
+     * When the mark as it stands was observed: the device's time for a queued mark, the server's
+     * for everything else. Null until someone marks the athlete (pre-filled rows).
+     */
+    observedAt: ts().nullable(),
     updatedBy: publicIdRef("user"),
     updatedAt: ts(),
   },

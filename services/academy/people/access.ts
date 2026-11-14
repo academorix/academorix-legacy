@@ -8,7 +8,7 @@ import {
 } from "@academorix/db";
 import { check, type AcademorixGrant, type AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
+import { coded } from "../../lib/errors";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, toIamGrants } from "../../lib/authz";
@@ -133,10 +133,10 @@ export async function visibleAthlete(
 }> {
   fromPublicId("athlete", id);
   const athlete = await em.findOne(AthleteRow, { id: id as never }, { filters: { scope: false } });
-  if (!athlete) throw APIError.notFound("athlete not found");
+  if (!athlete) throw coded.notFound("people_athlete_not_found", "athlete not found");
   const placements = await placementsOf(em, fromPublicId("tenant", v.a.tenantID), athlete.id);
   const kind = relationTo(v, athlete, placements);
-  if (!kind) throw APIError.notFound("athlete not found");
+  if (!kind) throw coded.notFound("people_athlete_not_found", "athlete not found");
   return { athlete, kind, placements, activeTeamIds: placements.map((p) => p.teamId) };
 }
 
@@ -150,7 +150,10 @@ export async function visibleAthlete(
 export function athleteReach(a: Caller): StaffReadScope {
   const reach = staffReadScope(a, "athletes.view");
   if (!reach.staff.length && !reach.coach.length)
-    throw APIError.permissionDenied("missing permission athletes.view");
+    throw coded.permissionDenied(
+      "people_missing_permission_athletes_view",
+      "missing permission athletes.view",
+    );
   return reach;
 }
 
@@ -161,7 +164,11 @@ export function athleteReach(a: Caller): StaffReadScope {
  */
 export function householdReach(a: Caller): StaffReadScope {
   const r = staffReadScope(a, "households.view");
-  if (!r.staff.length) throw APIError.permissionDenied("missing permission households.view");
+  if (!r.staff.length)
+    throw coded.permissionDenied(
+      "people_missing_permission_households_view",
+      "missing permission households.view",
+    );
   const inStaff = (p: string) => r.staff.some((s) => isWithin(p, s));
   return { staff: r.staff, coach: [], paths: r.paths.filter(inStaff) };
 }
@@ -218,7 +225,7 @@ export function requireStaff(
   what: string,
 ): void {
   if (!can(v.a, permission, athlete.scopePath))
-    throw APIError.permissionDenied(`your role can't ${what}`);
+    throw coded.permissionDenied("people_your_role_cannot", `your role can't ${what}`);
 }
 
 /**
@@ -233,5 +240,8 @@ export function guardianOrStaff(
 ): "guardian" | "staff" {
   if (v.childIds.has(athlete.id)) return "guardian";
   if (can(v.a, staffPermission, athlete.scopePath)) return "staff";
-  throw APIError.permissionDenied(`only the athlete's guardians or staff can ${what}`);
+  throw coded.permissionDenied(
+    "people_only_athlete_s_guardians",
+    `only the athlete's guardians or staff can ${what}`,
+  );
 }

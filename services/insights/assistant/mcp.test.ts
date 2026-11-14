@@ -5,7 +5,11 @@ import { ai, safety, scheduling } from "~encore/clients";
 import { idem } from "../../lib/testing";
 import { oneOff, type OpsWorld } from "../../academy/scheduling/test-world";
 import { careWorld } from "../../care/safety/test-world";
-import { AI_CONSENT_MISSING } from "./ai-consent-rule";
+import type { AuthData } from "../../lib/auth-data";
+import { BOOKING_NOT_FOUND, cancelSubject, runCancel } from "./agent/tools/billing";
+import { canonicalArgs } from "./confirm-rule";
+import { consumeConfirmation, issueConfirmation } from "./confirmations";
+import { AI_CONSENT_MISSING } from "./ai-consent";
 import { handleMcp, MCP_AI_OFF, MCP_PROTOCOL_VERSION } from "./mcp";
 import { flagStoreUnreachableForTest } from "../../platform/config/store";
 
@@ -14,7 +18,12 @@ import { flagStoreUnreachableForTest } from "../../platform/config/store";
  * tools/call), reads as the signed-in person, and never writes on the first call: a write answers
  * a preview + single-use token bound to the same arguments, and only the second call with that
  * token books or cancels — through the product's own endpoints and permission checks.
+ *
+ * The world is the care world (the ops world with its athletes in safety); the guardian's child
+ * has an AI "yes" in the Consent Centre (C9) until the C9 block withdraws it.
  */
+
+type Caller = AuthData & { tenantID: string; userID: string };
 
 let w: OpsWorld;
 let session = "";
@@ -30,6 +39,10 @@ const call = async (a: OpsWorld["guardian"], name: string, args: Record<string, 
     structuredContent?: { confirmationToken?: string; needsConfirmation?: boolean };
   };
 };
+/** A write tool's result fields (C9: never the child's name or id, never a reason). */
+const fields = (r: { structuredContent?: unknown }) =>
+  Object.keys(r.structuredContent as Record<string, unknown>).sort();
+const WRITE_FIELDS = ["cancelledAt", "id", "status"];
 
 const aiSwitch = (enabled: boolean) =>
   ai.updateAiSettings(
@@ -119,6 +132,8 @@ describe("billing MCP server", () => {
     expect(other.isError || other.structuredContent?.needsConfirmation).toBeTruthy();
     const done = await call(w.guardian, "book_session", { ...args, confirmationToken: token });
     expect(done.content[0]!.text).toMatch(/^Booked/);
+    expect(fields(done)).toEqual(WRITE_FIELDS);
+    expect(JSON.stringify(done)).not.toContain("Adam");
     const booked = await scheduling.sessionBookings({ id: session }, { authData: w.guardian });
     expect(booked.bookings).toHaveLength(1);
     // The token is spent: using it again only previews.
@@ -132,6 +147,9 @@ describe("billing MCP server", () => {
       confirmationToken: ask.structuredContent!.confirmationToken!,
     });
     expect(cancel.content[0]!.text).toMatch(/^Cancelled/);
+    expect(fields(cancel)).toEqual(WRITE_FIELDS);
+    expect(cancel.structuredContent).toMatchObject({ id: bookingId, status: "cancelled" });
+    expect(JSON.stringify(cancel)).not.toContain("Adam");
   });
 
   it("another person can't use someone's token", async () => {
@@ -142,6 +160,56 @@ describe("billing MCP server", () => {
       confirmationToken: preview.structuredContent!.confirmationToken!,
     });
     expect(stolen.content[0]!.text).not.toMatch(/^Booked/);
+  });
+});
+
+describe("cancel_booking re-checks the child's AI consent (C9)", () => {
+  // The guardian withdraws the child's AI "yes" (a withdrawal applies to the next request).
+  it("no card for a child without consent; runCancel refuses inside the write too", async () => {
+    await aiConsent(false);
+    try {
+      const later = await oneOff(w, 5, "18:00");
+      await scheduling.setSessionBooking(
+        { idempotencyKey: idem(), id: later, bookable: true, capacity: 4 },
+        { authData: w.owner },
+      );
+      const booking = await scheduling.bookSession(
+        {
+          idempotencyKey: idem(),
+          id: later,
+          athleteId: w.u10.athletes[0]!,
+          paygAuthorized: false,
+          promoCode: null,
+        },
+        { authData: w.guardian },
+      );
+      const args = { bookingId: booking.id };
+      const refused = await call(w.guardian, "cancel_booking", args);
+      expect(refused).toMatchObject({ isError: true, content: [{ text: AI_CONSENT_MISSING }] });
+      expect(refused.structuredContent?.confirmationToken).toBeUndefined();
+
+      // Even holding a valid confirmation (a token issued before a withdrawal), nothing is cancelled.
+      const a = w.guardian as Caller;
+      const binding = {
+        channel: "mcp" as const,
+        tool: "cancel_booking",
+        args: canonicalArgs(args),
+        subject: canonicalArgs(cancelSubject(booking.id)),
+      };
+      const { token } = await issueConfirmation(a, binding);
+      const confirmed = await consumeConfirmation(a, token, binding);
+      expect(confirmed).not.toBeNull();
+      await expect(runCancel(a, booking.id, confirmed)).rejects.toThrow(AI_CONSENT_MISSING);
+      const still = await scheduling.sessionBookings({ id: later }, { authData: w.owner });
+      expect(JSON.stringify(still)).toContain(booking.id);
+      expect(JSON.stringify(still)).not.toContain('"cancelled"');
+
+      // Someone else's booking: not found, never a card.
+      const other = await call(w.otherGuardian, "cancel_booking", args);
+      expect(other).toMatchObject({ isError: true, content: [{ text: BOOKING_NOT_FOUND }] });
+    } finally {
+      await aiConsent(true);
+    }
   });
 });
 
@@ -195,5 +263,83 @@ describe("billing MCP server obeys per-child AI consent (C9)", () => {
       athleteId: w.u10.athletes[0],
     });
     expect(q.isError).toBeUndefined();
+  });
+
+  it("without the child's AI consent a cancel shows no card, and an earlier token cancels nothing (review R1)", async () => {
+    const b = await scheduling.bookSession(
+      {
+        idempotencyKey: idem(),
+        id: session,
+        athleteId: w.u10.athletes[0]!,
+        paygAuthorized: false,
+        promoCode: null,
+      },
+      { authData: w.guardian },
+    );
+    const live = async () =>
+      (await scheduling.sessionBookings({ id: session }, { authData: w.guardian })).bookings.find(
+        (x) => x.id === b.id,
+      )?.status;
+    // With consent, the person was shown the card and holds a token…
+    const ask = await call(w.guardian, "cancel_booking", { bookingId: b.id });
+    const token = ask.structuredContent!.confirmationToken!;
+    expect(token).toBeTruthy();
+    await aiConsent(false);
+    try {
+      // …then consent is withdrawn: no card, and the earlier token cancels nothing.
+      const again = await call(w.guardian, "cancel_booking", { bookingId: b.id });
+      expect(again.isError).toBe(true);
+      expect(again.content[0]!.text).toBe(AI_CONSENT_MISSING);
+      expect(again.structuredContent).toBeUndefined();
+      const run = await call(w.guardian, "cancel_booking", {
+        bookingId: b.id,
+        confirmationToken: token,
+      });
+      expect(run.isError).toBe(true);
+      expect(run.content[0]!.text).toBe(AI_CONSENT_MISSING);
+      expect(await live()).toBe("booked");
+    } finally {
+      await aiConsent(true);
+    }
+    // With consent back the cancel runs, and answers only the booking's id, status and time.
+    const ok = await call(w.guardian, "cancel_booking", { bookingId: b.id });
+    const done = await call(w.guardian, "cancel_booking", {
+      bookingId: b.id,
+      confirmationToken: ok.structuredContent!.confirmationToken!,
+    });
+    expect(fields(done)).toEqual(WRITE_FIELDS);
+    expect((done.structuredContent as { status?: string }).status).toBe("cancelled");
+    // The live list shows booked places only, so the cancelled booking has left it.
+    expect(await live()).toBeUndefined();
+  });
+
+  it("someone else's booking answers not_found, with no card (review R1)", async () => {
+    const b = await scheduling.bookSession(
+      {
+        idempotencyKey: idem(),
+        id: session,
+        athleteId: w.u10.athletes[0]!,
+        paygAuthorized: false,
+        promoCode: null,
+      },
+      { authData: w.guardian },
+    );
+    try {
+      const theirs = await call(w.otherGuardian, "cancel_booking", { bookingId: b.id });
+      expect(theirs.isError).toBe(true);
+      expect(theirs.content[0]!.text).toMatch(/not found/i);
+      expect(theirs.structuredContent).toBeUndefined();
+      await expect(
+        scheduling.sessionBookingAthlete({ id: b.id }, { authData: w.otherGuardian }),
+      ).rejects.toMatchObject({ code: "not_found" });
+      expect(
+        await scheduling.sessionBookingAthlete({ id: b.id }, { authData: w.guardian }),
+      ).toEqual({ athleteId: w.u10.athletes[0] });
+    } finally {
+      await scheduling.cancelSessionBooking(
+        { idempotencyKey: idem(), id: b.id },
+        { authData: w.guardian },
+      );
+    }
   });
 });

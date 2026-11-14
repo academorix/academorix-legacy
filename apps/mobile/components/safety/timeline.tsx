@@ -28,12 +28,16 @@ export function SessionTimeline({ steps }: { steps: readonly TimelineStep[] }) {
   return (
     <Timeline accessibilityRole="list" animation="disable-all">
       {steps.map((s) => {
-        const stageLabel = t(SESSION_STAGE_KEYS[s.stage]);
+        // An arrival typed in at the check-in station carries the note "station": say so (S6).
+        const atStation = s.stage === "arrived" && s.note === "station";
+        const stageLabel = atStation
+          ? t("mobile.safety.stage.arrivedAtStation")
+          : t(SESSION_STAGE_KEYS[s.stage]);
         const label = t("mobile.safety.timeline.a11y", {
           label: stageLabel,
           state: t(STATE_WORD[s.state]),
           at: s.at ? time(s.at) : "none",
-          note: s.note ?? "none",
+          note: atStation ? "none" : (s.note ?? "none"),
         });
         return (
           <Timeline.Item

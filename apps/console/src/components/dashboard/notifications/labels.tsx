@@ -1,5 +1,5 @@
 import type { DeliveryStatus, NotificationCategory, NotificationChannel } from "@academorix/domain";
-import { CATEGORY_INFO, CHANNEL_INFO } from "@academorix/domain";
+import { CATEGORY_INFO, CHANNEL_INFO, notificationCategoryOffered } from "@academorix/domain";
 import {
   CircleCheck,
   CircleExclamation,
@@ -11,7 +11,9 @@ import {
 import { Chip } from "@heroui/react";
 import { useMemo } from "react";
 
+import { moduleOn } from "@/lib/config";
 import { useI18n } from "@/lib/i18n";
+import { useLiveModulesVersion } from "@/lib/remote-config";
 
 const STATUS: Record<
   DeliveryStatus,
@@ -27,6 +29,16 @@ const STATUS: Record<
   failed: { tone: "warning", icon: TriangleExclamation, label: "Failed" }, // i18n-ignore: fallback for t.dynamic
   bounced: { tone: "danger", icon: CircleExclamation, label: "Bounced" }, // i18n-ignore: fallback for t.dynamic
 };
+
+/**
+ * Whether a notification category is listed for this academy: a module's own category (the
+ * community's) is left out while that module is off. Re-read when the module set changes.
+ */
+export function useCategoryOffered(): (category: string) => boolean {
+  const version = useLiveModulesVersion();
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- `version` is what changes `moduleOn`
+  return useMemo(() => (category) => notificationCategoryOffered(category, moduleOn), [version]);
+}
 
 /**
  * Category, channel and delivery-status words from the catalog (English from the domain as

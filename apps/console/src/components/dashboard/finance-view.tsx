@@ -14,6 +14,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { useMemo, useState } from "react";
 
 import { SummaryTable } from "@/components/platform";
+import { GuideAnchor } from "@/components/platform/guide-anchor";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useI18n } from "@/lib/i18n";
 import { saveFile } from "@/lib/save-file";
@@ -41,6 +42,7 @@ import {
   useInvoiceCan,
   useRemind,
 } from "./commerce/invoice-actions";
+import { CreditBalanceDialog, InvoicePaymentsSection } from "./commerce/invoice-money";
 
 const STATUSES: readonly InvoiceStatus[] = [
   "overdue",
@@ -147,6 +149,7 @@ function InvoiceDetail({
   const open = OPEN.has(row.status);
   const remind = useRemind();
   const pdf = useInvoicePdf();
+  const [crediting, setCrediting] = useState(false);
   // The server answers finance.manage (or the payer / a guardian) only, so the button follows it.
   const downloadPdf = async () => {
     try {
@@ -157,129 +160,153 @@ function InvoiceDetail({
     }
   };
   return (
-    <ResourceDetail
-      isOpen
-      actions={
-        open || can.manage ? (
-          <>
-            {can.manage ? (
-              <Button
-                isPending={pdf.isPending}
-                size="sm"
-                variant="secondary"
-                onPress={() => void downloadPdf()}
-              >
-                <ArrowDownToLine aria-hidden className="size-4" />
-                {t("console.finance.invoices.downloadPdf")}
-              </Button>
-            ) : null}
-            {open && can.record ? (
-              <Button size="sm" variant="secondary" onPress={() => onRecord(row)}>
-                {t("console.finance.invoices.recordPayment")}
-              </Button>
-            ) : null}
-            {open && can.manage ? (
-              <Button
-                isPending={remind.isPending}
-                size="sm"
-                variant="secondary"
-                onPress={() => void remind([row])}
-              >
-                {t("console.finance.invoices.sendReminder")}
-              </Button>
-            ) : null}
-            {open && can.manage ? (
-              <Button size="sm" variant="danger-soft" onPress={() => onVoid(row)}>
-                {t("console.finance.invoices.void")}
-              </Button>
-            ) : null}
-          </>
-        ) : undefined
-      }
-      sections={[
-        {
-          title: t("console.finance.invoices.detail.summary"),
-          fields: [
-            {
-              label: t("console.finance.invoices.detail.status"),
-              value: <InvoiceChip status={row.status} />,
-            },
-            {
-              label: t("console.finance.invoices.detail.amountDue"),
-              value: <span className="type-data">{money(row.amountDue)}</span>,
-            },
-            { label: t("console.finance.invoices.detail.issued"), value: formatDate(row.issuedOn) },
-            { label: t("console.finance.invoices.detail.due"), value: formatDate(row.dueOn) },
-            { label: t("console.finance.invoices.detail.athlete"), value: row.athleteName },
-            { label: t("console.finance.invoices.detail.payer"), value: row.payerName },
-            ...(row.paidOn
-              ? [
+    <>
+      <ResourceDetail
+        isOpen
+        actions={
+          open || can.manage ? (
+            <>
+              {can.manage ? (
+                <Button
+                  isPending={pdf.isPending}
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => void downloadPdf()}
+                >
+                  <ArrowDownToLine aria-hidden className="size-4" />
+                  {t("console.finance.invoices.downloadPdf")}
+                </Button>
+              ) : null}
+              {open && can.record ? (
+                <Button size="sm" variant="secondary" onPress={() => onRecord(row)}>
+                  {t("console.finance.invoices.recordPayment")}
+                </Button>
+              ) : null}
+              {open && can.manage ? (
+                // A guide step on it waits for the person's own press (the AI never sends it).
+                <GuideAnchor guideId="invoices.sendReminder">
+                  <Button
+                    isPending={remind.isPending}
+                    size="sm"
+                    variant="secondary"
+                    onPress={() => void remind([row])}
+                  >
+                    {t("console.finance.invoices.sendReminder")}
+                  </Button>
+                </GuideAnchor>
+              ) : null}
+              {row.status === "partially_paid" && can.manage ? (
+                <Button size="sm" variant="secondary" onPress={() => setCrediting(true)}>
+                  {t("console.money.creditBalance.action")}
+                </Button>
+              ) : null}
+              {open && can.manage ? (
+                <Button size="sm" variant="danger-soft" onPress={() => onVoid(row)}>
+                  {t("console.finance.invoices.void")}
+                </Button>
+              ) : null}
+            </>
+          ) : undefined
+        }
+        sections={[
+          {
+            title: t("console.finance.invoices.detail.summary"),
+            fields: [
+              {
+                label: t("console.finance.invoices.detail.status"),
+                value: <InvoiceChip status={row.status} />,
+              },
+              {
+                label: t("console.finance.invoices.detail.amountDue"),
+                value: <span className="type-data">{money(row.amountDue)}</span>,
+              },
+              {
+                label: t("console.finance.invoices.detail.issued"),
+                value: formatDate(row.issuedOn),
+              },
+              { label: t("console.finance.invoices.detail.due"), value: formatDate(row.dueOn) },
+              { label: t("console.finance.invoices.detail.athlete"), value: row.athleteName },
+              { label: t("console.finance.invoices.detail.payer"), value: row.payerName },
+              ...(row.paidOn
+                ? [
+                    {
+                      label: t("console.finance.invoices.detail.paidOn"),
+                      value: formatDate(row.paidOn),
+                    },
+                  ]
+                : []),
+            ],
+          },
+          {
+            title: t("console.finance.invoices.detail.lines"),
+            content: (
+              <SummaryTable
+                caption={t("console.finance.invoices.detail.linesCaption")}
+                columns={[
                   {
-                    label: t("console.finance.invoices.detail.paidOn"),
-                    value: formatDate(row.paidOn),
+                    id: "item",
+                    header: t("console.finance.invoices.detail.item"),
+                    cell: (l) => l.description,
                   },
-                ]
-              : []),
-          ],
-        },
-        {
-          title: t("console.finance.invoices.detail.lines"),
-          content: (
-            <SummaryTable
-              caption={t("console.finance.invoices.detail.linesCaption")}
-              columns={[
+                  {
+                    id: "qty",
+                    header: t("console.finance.invoices.detail.qty"),
+                    align: "end",
+                    cell: (l) => l.quantity,
+                  },
+                  {
+                    id: "amount",
+                    header: t("console.finance.invoices.detail.amount"),
+                    align: "end",
+                    cell: (l) => money(l.total),
+                  },
+                ]}
+                getRowId={(_, i) => String(i)}
+                minWidth={320}
+                rows={row.lines}
+                totals={[
+                  ...(row.discount.amountMinor
+                    ? [
+                        {
+                          id: "discount",
+                          label: t("console.finance.invoices.detail.discount"),
+                          value: `−${money(row.discount)}`,
+                        },
+                      ]
+                    : []),
+                  {
+                    id: "tax",
+                    label: t("console.finance.invoices.detail.tax"),
+                    value: money(row.tax),
+                  },
+                  {
+                    id: "total",
+                    label: t("console.finance.invoices.detail.total"),
+                    value: money(row.total),
+                    tone: "strong" as const,
+                  },
+                ]}
+              />
+            ),
+          },
+          ...(can.record || can.manage
+            ? [
                 {
-                  id: "item",
-                  header: t("console.finance.invoices.detail.item"),
-                  cell: (l) => l.description,
+                  title: t("console.money.payments.title"),
+                  content: <InvoicePaymentsSection canReverse={can.manage} invoice={row} />,
                 },
-                {
-                  id: "qty",
-                  header: t("console.finance.invoices.detail.qty"),
-                  align: "end",
-                  cell: (l) => l.quantity,
-                },
-                {
-                  id: "amount",
-                  header: t("console.finance.invoices.detail.amount"),
-                  align: "end",
-                  cell: (l) => money(l.total),
-                },
-              ]}
-              getRowId={(_, i) => String(i)}
-              minWidth={320}
-              rows={row.lines}
-              totals={[
-                ...(row.discount.amountMinor
-                  ? [
-                      {
-                        id: "discount",
-                        label: t("console.finance.invoices.detail.discount"),
-                        value: `−${money(row.discount)}`,
-                      },
-                    ]
-                  : []),
-                {
-                  id: "tax",
-                  label: t("console.finance.invoices.detail.tax"),
-                  value: money(row.tax),
-                },
-                {
-                  id: "total",
-                  label: t("console.finance.invoices.detail.total"),
-                  value: money(row.total),
-                  tone: "strong" as const,
-                },
-              ]}
-            />
-          ),
-        },
-      ]}
-      record={{ type: "invoice", id: row.id, history: "invoice" }}
-      subtitle={`${row.athleteName} · ${row.payerName}`}
-      title={t("console.finance.invoices.detail.title", { number: row.number })}
-      onOpenChange={(o) => !o && onClose()}
-    />
+              ]
+            : []),
+        ]}
+        record={{ type: "invoice", id: row.id, history: "invoice" }}
+        subtitle={`${row.athleteName} · ${row.payerName}`}
+        title={t("console.finance.invoices.detail.title", { number: row.number })}
+        onOpenChange={(o) => !o && onClose()}
+      />
+      {can.manage ? (
+        <CreditBalanceDialog invoice={row} isOpen={crediting} onOpenChange={setCrediting} />
+      ) : null}
+    </>
   );
 }
 
@@ -389,6 +416,7 @@ export function FinanceView() {
             ? {
                 label: t("console.finance.invoices.new"),
                 module: "M6",
+                guideId: "invoices.new",
                 onPress: () => void navigate("new"),
               }
             : undefined
@@ -472,6 +500,8 @@ export function FinanceView() {
 
       <ResourceTable
         ariaLabel={t("console.finance.invoices.title")}
+        filtersGuideId="invoices.statusFilter"
+        rowGuideId="invoices.row"
         bulkActions={
           can.manage
             ? [

@@ -4,7 +4,7 @@ import { error as logError, info, warn } from "encore.dev/log";
 import { attendance, commerce, notifications, people, scheduling, tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { purgeSampleRows } from "../../lib/seed/sample-data";
 import { mapLimit, DEMO_RPC_LIMIT } from "../../lib/seed/map-limit";
 import { SERVICES } from "./demo-run";
@@ -99,12 +99,21 @@ async function record(tenantId: string, recordId: string, service: string, kind:
 }
 
 export const seedSampleTenant = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/tenancy/sample/seed" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/tenancy/sample/seed",
+    tags: ["writes-as-caller"],
+  },
   async (req: { size: SampleEngineSize; jobId?: string | null }): Promise<SampleEngineResult> =>
     guard(async () => {
       const a = tenantCaller();
       if (!["none", "minimal", "full"].includes(req.size))
-        throw APIError.invalidArgument("size must be none, minimal or full");
+        throw coded.invalidArgument(
+          "tenancy_size_must_be_none_minimal",
+          "size must be none, minimal or full",
+        );
       const counts: Record<string, number> = {};
       if (req.size === "none") return { counts };
       let done = 0;
@@ -135,11 +144,12 @@ export const seedSampleTenant = api(
         tenant: await em.findOne(TenantRow, { id: a.tenantID as never }),
         levels: (await loadConfig(em)).enabled,
       }));
-      if (!tenant) throw APIError.notFound("academy not found");
+      if (!tenant) throw coded.notFound("tenancy_academy_not_found", "academy not found");
       const sportKey =
         tenant.sports.find((s) => s.enabled)?.sportKey ?? tenant.sports[0]?.sportKey ?? null;
       if (!sportKey)
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "tenancy_choose_your_academy_sports_before_loading",
           "Choose your academy's sports before loading sample data",
         );
       const currency = tenant.reportingCurrency;
@@ -341,7 +351,13 @@ export const seedSampleTenant = api(
 );
 
 export const removeSampleData = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/tenancy/sample/remove" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/tenancy/sample/remove",
+    tags: ["writes-as-caller"],
+  },
   async (): Promise<SampleEngineResult & { rowsDeleted: number }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -394,9 +410,12 @@ export const removeSampleData = api(
         );
       if (conflicts.length) {
         info("tenancy: sample removal refused", { conflicts: conflicts.slice(0, 50) });
-        throw APIError.failedPrecondition(
-          "Records you added use the sample data (a team under the sample branch, an athlete on a sample team or plan). Move or delete them first, then remove the sample data.",
-        ).withDetails({ conflicts: conflicts.length });
+        throw withCode(
+          APIError.failedPrecondition(
+            "Records you added use the sample data (a team under the sample branch, an athlete on a sample team or plan). Move or delete them first, then remove the sample data.",
+          ).withDetails({ conflicts: conflicts.length }),
+          "tenancy_records_you_added_use_sample_data",
+        );
       }
       let rowsDeleted = 0;
       // Dependants first; tenancy's own rows (the scope nodes, the registry) last.

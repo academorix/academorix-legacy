@@ -115,7 +115,16 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
   competition: [["competition"]],
   fixture: [["competition"], ["family"]],
   // Family feed (row 2.63): matches and standings for their athletes' teams.
-  match: [["competition"], ["events"], ["event"], ["family"]],
+  // Match Day (plan §16): the match log, the role-shaped live view and the match reports too.
+  match: [
+    ["competition"],
+    ["events"],
+    ["event"],
+    ["family"],
+    ["matchLog"],
+    ["matchLive"],
+    ["matchReports"],
+  ],
   standing: [["competition"]],
   registration_window: [
     ["admin", "structure"],
@@ -146,6 +155,8 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
   // Member-targeted (`memberChange`): only the recipient's own connection hears these.
   // The notification inbox, its unread badge and the member's alerts.
   notification: [["notifications"]],
+  // One of the member's own background jobs moved (V2): the jobs centre and the bell's group.
+  background_job: [["notifications", "jobs"]],
   // A payer's own invoice or payment changed (family pay screens, wallet, receipts).
   payer_invoice: [["commerce"], ["family"]],
 };

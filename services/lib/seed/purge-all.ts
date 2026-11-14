@@ -1,7 +1,8 @@
 import { RLS_STATE_SQL, withGlobal } from "@academorix/db";
 import type { EntityManager, MikroORM } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
-import { APIError } from "encore.dev/api";
+
+import { coded } from "../errors";
 
 import { resetAllowed, reviewSeedAllowed, type SeedEnvironment } from "./policy";
 import { REVIEW_TENANT } from "./review-world";
@@ -29,7 +30,7 @@ import { purgeOneTenantRows, purgeTenantRows, type DemoDataOptions } from "./ten
 
 /** Refuses (as not_found) a wipe this environment must never run — production, always. */
 export function assertResetAllowed(env: SeedEnvironment = appMeta().environment): void {
-  if (!resetAllowed(env)) throw APIError.notFound("not found");
+  if (!resetAllowed(env)) throw coded.notFound("seed_not_available", "not found");
 }
 
 export interface PurgeAllRequest {
@@ -122,9 +123,12 @@ export async function purgeReviewTenantRows(
   opts: DemoDataOptions = {},
   env: SeedEnvironment = appMeta().environment,
 ): Promise<PurgeAllResponse> {
-  if (!reviewSeedAllowed(env)) throw APIError.notFound("not found");
+  if (!reviewSeedAllowed(env)) throw coded.notFound("seed_not_available", "not found");
   if (req.slug !== REVIEW_TENANT.slug)
-    throw APIError.failedPrecondition("only the review academy may be purged this way");
+    throw coded.failedPrecondition(
+      "seed_review_purge_only",
+      "only the review academy may be purged this way",
+    );
   const r = await purgeOneTenantRows(orm, req.tenantId, opts);
   return { service, deleted: r.deleted, retained: [...r.retained].sort() };
 }

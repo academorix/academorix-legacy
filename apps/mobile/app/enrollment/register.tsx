@@ -16,6 +16,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
+import { familySafeMessage } from "@/components/commerce/feedback";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { LocalizedFormField } from "@/components/shared/localized-form-field";
 import { StoredFormFields, type StoredFormHandle } from "@/components/shared/stored-form-fields";
@@ -120,12 +121,20 @@ export default function RequestPlace() {
     } catch (e) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       if (isApiError(e, "invalid_argument") && e.details.length) {
+        let shown = 0;
         for (const [path, message] of Object.entries(serverErrorToFieldErrors(e)))
-          if (SERVER_PATHS[path]) form.setError(SERVER_PATHS[path], { message });
+          if (SERVER_PATHS[path]) {
+            form.setError(SERVER_PATHS[path], { message });
+            shown++;
+          }
+        // No field this form shows: the server's message, never silence.
+        if (!shown) setServerError(e.message);
       } else {
         // The academy changed its questions while this was open: load the current ones.
         if (isApiError(e, "failed_precondition")) void options.refetch();
-        setServerError(isApiError(e) ? e.message : t("mobile.auth.error.generic"));
+        setServerError(
+          familySafeMessage(e) ?? (isApiError(e) ? e.message : t("mobile.auth.error.generic")),
+        );
       }
     }
   });

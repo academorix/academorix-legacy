@@ -5,7 +5,7 @@ import {
   type FoundingOfferKey,
   type OfferGrantRefusal,
 } from "@academorix/domain";
-import { APIError } from "encore.dev/api";
+import { coded } from "../../lib/errors";
 
 import { db } from "./db";
 import { TenantPlanRow, TenantRow } from "./entities";
@@ -81,7 +81,11 @@ export async function assertGrantable(
   exclude: { inviteId?: string | null; tenantId?: string | null } = {},
 ): Promise<FoundingOfferKey> {
   const refusal = offerGrantRefusal(key, await offersHeld(tx, key, exclude), now);
-  if (refusal) throw APIError.failedPrecondition(offerRefusalMessage(key, refusal));
+  if (refusal)
+    throw coded.failedPrecondition(
+      "tenancy_founding_grants_failed_precondition",
+      offerRefusalMessage(key, refusal),
+    );
   return key as FoundingOfferKey;
 }
 

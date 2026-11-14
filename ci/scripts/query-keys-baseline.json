@@ -1,6 +1,5 @@
 {
   "apps/console/src/components/auth/policy-checklist.tsx": 1,
-  "apps/console/src/components/dashboard/assistant/assistant-panel.tsx": 1,
   "apps/console/src/components/dashboard/bulk/bulk-message-sheet.tsx": 1,
   "apps/console/src/components/dashboard/commerce/cases-view.tsx": 2,
   "apps/console/src/components/dashboard/commerce/discounts-view.tsx": 1,
@@ -50,6 +49,7 @@
   "packages/academorix/api/src/react/batched-refresh.ts": 1,
   "packages/academorix/api/src/react/commerce.tsx": 3,
   "packages/academorix/api/src/react/competition.tsx": 2,
+  "packages/academorix/api/src/react/community.tsx": 2,
   "packages/academorix/api/src/react/development.tsx": 2,
   "packages/academorix/api/src/react/dismissals.ts": 1,
   "packages/academorix/api/src/react/documents.tsx": 2,

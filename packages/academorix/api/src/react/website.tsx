@@ -1,0 +1,257 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import type { AcademorixClient } from "../client";
+import { withIdempotencyKey } from "../endpoint-registry";
+import type {
+  SaveSiteV2Input,
+  SiteEditorV2View,
+  SitePreviewToken,
+  SitePreviewView,
+  SitePublishV2View,
+  SiteReferenceKind,
+} from "../marketing";
+import { useApi } from "./api-context";
+import { configKeys, useFlag } from "./config";
+import { marketingKeys } from "./marketing";
+
+/*
+ * The Website editor (plan sites-builder-2026-11-12 §3, §10), behind `sites.builder`; the server
+ * checks the flag on every call, so these hooks never decide it.
+ *
+ *   useSiteEditorV2()      the draft as v2 + what is live (`GET /marketing/site/v2`)
+ *   useSaveSiteV2()        autosave (`PUT /marketing/site/v2`, optimistic version; `aborted` =
+ *                          someone else saved: reload)
+ *   usePublishSiteV2()     the site and a staged brand together; the answer reports each half
+ *   useRevertSiteV2()      back to the classic site (live and as the draft)
+ *   useUnpublishSite()     take the website offline
+ *   useSiteReferences(k)   which records of a kind the published site names (the chips)
+ *   useSitePreview()       a short-lived preview token for the iframe: minted on mount, renewed
+ *                          before it expires, ended on unmount (and at sign-out:
+ *                          `endSitePreviewIfOpen`); a renewal sends the held token so the same
+ *                          grant is extended
+ *   useMintPreviewView()   a one-minute frame handle for the held token: the iframe's address is
+ *                          `/~preview/<handle>/…`, so the token itself never appears in a URL
+ *
+ * Every write carries an idempotency key (`withIdempotencyKey`). The editor's key sits under
+ * "marketing", so any marketing write refreshes it; a save writes its answer into the cache
+ * instead of refetching, so the screen never jumps while someone types.
+ */
+
+export const websiteKeys = {
+  editor: ["marketing", "site-v2"] as const,
+  /** Under "marketing": a publish, revert or unpublish refreshes the chips. */
+  references: (kind: SiteReferenceKind) => ["marketing", "site-references", kind] as const,
+};
+
+/** The tenancy snapshot (switchers, logo, brand colour) — refreshed when a brand goes live. */
+const TENANT_ROOT = ["tenant"] as const;
+/** Every theming read (the saved theme, a staged theme draft) — refreshed when a brand goes live. */
+const THEMING_ROOT = ["theming"] as const;
+
+type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
+
+/** The draft and what is live. Not refetched on focus: the editor owns the draft while open. */
+export const useSiteEditorV2 = (opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: websiteKeys.editor,
+    queryFn: () => api.siteEditorV2(),
+    enabled: opts.enabled ?? true,
+    refetchOnWindowFocus: false,
+  });
+};
+
+/** Autosave. The answer replaces the cached view (new version), nothing refetches. */
+export const useSaveSiteV2 = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: WithoutKey<SaveSiteV2Input>) => api.saveSiteV2(withIdempotencyKey(input)),
+    onSuccess: (view: SiteEditorV2View) => {
+      qc.setQueryData(websiteKeys.editor, view);
+      // The old editor's GET answers read-only once a v2 draft exists (F4).
+      void qc.invalidateQueries({ queryKey: marketingKeys.site, exact: true });
+    },
+  });
+};
+
+/**
+ * Publish the saved draft (and a brand staged in the editor). Resolves with each half's outcome
+ * (`result.site`, `result.brand`); a refusal before anything changed rejects as usual.
+ */
+export const usePublishSiteV2 = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: WithoutKey<{ version: number; idempotencyKey: string }>) =>
+      api.publishSiteV2(withIdempotencyKey(input)),
+    onSuccess: (view: SitePublishV2View) => {
+      qc.setQueryData(websiteKeys.editor, view);
+      if (view.result.brand === "ok") brandChanged(qc);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: marketingKeys.all }),
+  });
+};
+
+/** A brand that went live with a Publish: the same refresh as saving it on the Branding page. */
+function brandChanged(qc: ReturnType<typeof useQueryClient>) {
+  void qc.invalidateQueries({ queryKey: THEMING_ROOT });
+  void qc.invalidateQueries({ queryKey: TENANT_ROOT });
+  void qc.invalidateQueries({ queryKey: configKeys.member });
+}
+
+/** Back to the classic site: the classic copy goes live and becomes the draft again. */
+export const useRevertSiteV2 = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { idempotencyKey?: string } = {}) =>
+      api.revertSiteV2(withIdempotencyKey(input)),
+    onSuccess: (view: SiteEditorV2View) => qc.setQueryData(websiteKeys.editor, view),
+    onSettled: () => qc.invalidateQueries({ queryKey: marketingKeys.all }),
+  });
+};
+
+/** Take the website offline now (visitors get "not found"); the draft stays. */
+export const useUnpublishSite = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { idempotencyKey?: string } = {}) =>
+      api.unpublishSite(withIdempotencyKey(input)),
+    onSettled: () => qc.invalidateQueries({ queryKey: marketingKeys.all }),
+  });
+};
+
+/**
+ * The records of a kind the published website names ("Shown on the website" chips on the team,
+ * plan, trial and branch screens), as a set of public ids the caller may read. Asks nothing while
+ * `sites.builder` is off (the server would answer an empty list anyway).
+ */
+export const useSiteReferences = (kind: SiteReferenceKind) => {
+  const api = useApi();
+  const on = useFlag("sites.builder");
+  return useQuery({
+    queryKey: websiteKeys.references(kind),
+    queryFn: () => api.siteReferences(kind),
+    // A Set is derived per render, never cached: the query cache may be persisted as JSON.
+    select: (r: { ids: string[] }) => new Set(r.ids),
+    enabled: on,
+    staleTime: 60_000,
+  });
+};
+
+// --- preview token ---------------------------------------------------------------------------
+
+/** Renew this long before the token runs out (the server keeps it 10 minutes). */
+const RENEW_BEFORE_MS = 90_000;
+/** Never renew more often than this, whatever the clock says. */
+const MIN_RENEW_MS = 30_000;
+
+/** True while an editor holds a preview token in this tab (so sign-out knows to end it). */
+let previewOpen = false;
+/**
+ * Editors mounted in this tab. An editor that remounts (a reload after a conflict) keeps the
+ * token: ending it on the way out would race the new mount's renewal and could end the new one.
+ */
+let holders = 0;
+
+/**
+ * End the preview token if an editor opened one. Called by sign-out while the session still
+ * works; failures are ignored (the token expires on its own within 10 minutes).
+ */
+export async function endSitePreviewIfOpen(api: AcademorixClient): Promise<void> {
+  if (!previewOpen) return;
+  previewOpen = false;
+  await api.endSitePreview().catch(() => undefined);
+}
+
+export interface SitePreviewState {
+  token: string | null;
+  expiresAt: string | null;
+  /** The last mint failed (flag off, no permission, a console origin the server refused). */
+  error: unknown;
+  /** Mint again now: a publish ends the token (the server's rule), so the editor asks after one. */
+  renew: () => void;
+}
+
+/** When to renew a token expiring at `expiresAt` (ms from `now`; pure, exported for tests). */
+export function previewRenewIn(expiresAt: string, now: number): number {
+  const at = Date.parse(expiresAt);
+  if (!Number.isFinite(at)) return MIN_RENEW_MS;
+  return Math.max(MIN_RENEW_MS, at - now - RENEW_BEFORE_MS);
+}
+
+/**
+ * The editor's preview token while `enabled`: minted at once, renewed before it runs out and
+ * when the tab comes back after it ran out, ended when the editor closes. The token is bound
+ * server-side to this academy, this person and this console origin; it is never stored.
+ */
+export function useSitePreview(enabled: boolean): SitePreviewState {
+  const api = useApi();
+  const [state, setState] = useState<Omit<SitePreviewState, "renew">>({
+    token: null,
+    expiresAt: null,
+    error: null,
+  });
+  const expires = useRef<string | null>(null);
+  // The token in memory only: never a URL, storage or log.
+  const held = useRef<string | null>(null);
+  const mintNow = useRef<() => void>(() => undefined);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const mint = async () => {
+      try {
+        // Renewing: the held token travels in a header (never a URL) so the grant is extended.
+        const t: SitePreviewToken = await api.mintSitePreview(held.current ?? undefined);
+        if (!alive) return;
+        previewOpen = true;
+        expires.current = t.expiresAt;
+        held.current = t.token;
+        setState({ token: t.token, expiresAt: t.expiresAt, error: null });
+        clearTimeout(timer);
+        timer = setTimeout(() => void mint(), previewRenewIn(t.expiresAt, Date.now()));
+      } catch (error) {
+        if (alive) setState({ token: null, expiresAt: null, error });
+      }
+    };
+    // A sleeping laptop skips timers: when the tab is back and the token ran out, mint again.
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      const at = expires.current ? Date.parse(expires.current) : 0;
+      if (at - Date.now() < RENEW_BEFORE_MS) void mint();
+    };
+    holders++;
+    mintNow.current = () => void mint();
+    void mint();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+      mintNow.current = () => undefined;
+      document.removeEventListener("visibilitychange", onVisible);
+      holders--;
+      // After this commit: a remount has registered by then and keeps the token.
+      setTimeout(() => {
+        if (holders === 0) void endSitePreviewIfOpen(api);
+      }, 0);
+    };
+  }, [api, enabled]);
+
+  const renew = useCallback(() => mintNow.current(), []);
+  return { ...state, renew };
+}
+
+/**
+ * Mint a fresh one-minute frame handle for the preview token (`POST /marketing/site/v2/preview/view`).
+ * Call it every time the frame (re)loads; the handle, not the token, goes in the address. A failure
+ * rejects, so the caller can show its error state.
+ */
+export function useMintPreviewView(): (token: string) => Promise<SitePreviewView> {
+  const api = useApi();
+  return useCallback((token: string) => api.mintSitePreviewView(token), [api]);
+}

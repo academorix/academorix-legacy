@@ -1,9 +1,9 @@
 import { applyAiOps, STUDIO_AI_TOOL_NAME, studioAiToolInputSchema } from "@academorix/domain";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { ai, safety } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { boardFacts, linkedAthleteIds } from "./ai-facts";
 import { idempotencyStore } from "./cache";
@@ -111,18 +111,28 @@ export const proposeStudioBoardChanges = api(
       requireStaff(a);
       const content = validContent(req.content);
       if (content.mode !== "field" || !content.surfaceId)
-        throw APIError.failedPrecondition("Studio AI works on field boards");
+        throw coded.failedPrecondition(
+          "studio_ai_works_on_field_boards",
+          "Studio AI works on field boards",
+        );
       const instruction = (req.instruction ?? "").trim();
       if (!instruction || instruction.length > MAX_INSTRUCTION)
-        throw APIError.invalidArgument(`Describe the change in 1–${MAX_INSTRUCTION} characters`);
+        throw coded.invalidArgument(
+          "studio_describe_change_in_1",
+          `Describe the change in 1–${MAX_INSTRUCTION} characters`,
+        );
       const locale = (req.locale ?? "").slice(0, 2).toLowerCase();
-      if (!(locale in LANGUAGE)) throw APIError.invalidArgument("locale must be en, ar or ru");
+      if (!(locale in LANGUAGE))
+        throw coded.invalidArgument(
+          "studio_locale_must_be_en_ar_or_ru",
+          "locale must be en, ar or ru",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "proposeStudioBoardChanges", key: req.idempotencyKey },
         async () => {
-          // C9: a linked athlete's name goes to the model only with a current AI "yes" (asked
-          // on every call, so a withdrawal counts at once); otherwise role and shirt number.
+          // C9: a linked athlete's name and shirt number go to the model only with a current AI
+          // "yes" (asked on every call, so a withdrawal counts at once); otherwise the slot role.
           const linked = linkedAthleteIds(content);
           const consented = new Set(
             linked.length ? (await safety.aiConsents({ athleteIds: linked })).allowed : [],

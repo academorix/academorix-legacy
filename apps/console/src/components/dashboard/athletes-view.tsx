@@ -81,7 +81,7 @@ import {
   writeMemory,
   type TableView,
 } from "./crud/table-memory";
-import { OverlaySheet, ResourceDrawer } from "./drawer";
+import { OverlaySheet, ResourceDrawer, usePublishListOrder } from "./drawer";
 import { ALL, FilterSelect, SearchFilter, useDebounced } from "./filters";
 import { formatDate, percent } from "./format";
 import { SportTag } from "./programme";
@@ -442,7 +442,9 @@ export function AthletesView() {
   // --- selection (kept across pages) -----------------------------------------------------
   const [selected, setSelected] = useState<Map<string, AdminAthleteRow>>(new Map());
   useEffect(() => setSelected(new Map()), [baseKey]);
-  const pageIds = (rows ?? []).map((r) => r.athlete.id as string);
+  const pageIds = useMemo(() => (rows ?? []).map((r) => r.athlete.id as string), [rows]);
+  // The athlete drawer steps through this page of the list, as filtered and sorted (T18).
+  usePublishListOrder("athletes", pageIds);
   const toggle = (list: readonly AdminAthleteRow[], on: boolean) =>
     setSelected((s) => {
       const n = new Map(s);
@@ -814,6 +816,7 @@ export function AthletesView() {
             ? {
                 label: t("console.athletes.register.title"),
                 module: "M2",
+                guideId: "athletes.new",
                 onPress: () => void navigate("new"),
               }
             : undefined

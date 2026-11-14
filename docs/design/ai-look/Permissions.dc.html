@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Academorix AI permissions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:oklch(0.5 0.14 136)}a:hover{color:oklch(0.33 0.09 138)}
+.paper{--bg:oklch(0.985 0.008 120);--surface:oklch(1 0 0);--surface2:oklch(0.955 0.008 120);--fg:oklch(0.2 0.012 120);--muted:oklch(0.46 0.012 120);--border:oklch(0.87 0.008 120);--mark:oklch(0.5 0.14 136);--volt:oklch(0.92 0.209 130);--onvolt:oklch(0.2 0.012 120);--keyline:oklch(0.2 0.012 120);--ring:0 0 0 1px oklch(0.135 0.006 125 / 0.06),0 1px 2px 0 oklch(0.135 0.006 125 / 0.06);--overlay:0 0 0 1px oklch(0.135 0.006 125 / 0.08),0 8px 24px -4px oklch(0.135 0.006 125 / 0.14)}
+.seg{flex:1;height:58px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--muted);font:600 13px Barlow,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.seg.on{border:1.5px solid var(--keyline);color:var(--fg);background:var(--surface2)}
+.sw{width:36px;height:20px;border-radius:9999px;background:var(--mark);position:relative;flex-shrink:0;border:0}
+.sw span{position:absolute;top:3px;inset-inline-end:3px;width:14px;height:14px;border-radius:50%;background:#fff}
+.sw.off{background:var(--border)}
+.sw.off span{inset-inline-end:auto;inset-inline-start:3px}
+.grp{display:flex;align-items:center;gap:10px;padding:11px 12px;border-top:1px solid var(--border);font-size:14px}
+.lbl{margin:0;font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+</style>
+</helmet>
+<div class="paper" style="width:1440px;height:900px;box-sizing:border-box;background:var(--bg);color:var(--fg);font-family:Barlow,ui-sans-serif,system-ui,sans-serif;display:flex;gap:28px;padding:24px">
+
+<section aria-label="Sidekick settings, Permissions tab" style="position:relative;width:820px;flex-shrink:0;border-radius:8px;background:oklch(0.93 0.008 120);overflow:hidden;box-shadow:var(--ring)">
+<p class="lbl" style="position:absolute;top:14px;left:16px">Coach · console · Sidekick settings</p>
+<aside aria-label="Academorix AI settings" style="position:absolute;top:44px;right:8px;bottom:8px;width:500px;border-radius:8px;background:var(--surface);box-shadow:var(--overlay);display:flex;flex-direction:column">
+<header style="display:flex;align-items:center;gap:6px;padding:12px 10px 12px 8px;border-bottom:1px solid var(--border)">
+<button type="button" aria-label="Back to the conversation" style="width:36px;height:36px;border:0;border-radius:4px;background:none;color:var(--fg);display:grid;place-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+<div style="flex:1"><p style="margin:0;font-size:12px;color:var(--muted)">Academorix AI · Settings</p><strong style="font-size:15.5px">What AI may do for me</strong></div>
+</header>
+<div role="tablist" aria-label="Settings sections" style="display:flex;gap:2px;margin:12px 16px 0;padding:3px;border-radius:6px;background:var(--surface2);font:600 13px Barlow,sans-serif">
+<button type="button" role="tab" aria-selected="false" style="flex:1;height:30px;border:0;border-radius:4px;background:none;color:var(--muted);font:inherit">Me</button>
+<button type="button" role="tab" aria-selected="true" style="flex:1;height:30px;border:0;border-radius:4px;background:var(--surface);color:var(--fg);font:inherit;box-shadow:var(--ring)">Permissions</button>
+<button type="button" role="tab" aria-selected="false" style="flex:1;height:30px;border:0;border-radius:4px;background:none;color:var(--muted);font:inherit">Usage</button>
+<button type="button" role="tab" aria-selected="false" style="flex:1;height:30px;border:0;border-radius:4px;background:none;color:var(--muted);font:inherit">History</button>
+</div>
+<div style="flex:1;overflow:hidden;padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+<div role="radiogroup" aria-label="Preset" style="display:flex;gap:8px">
+<button type="button" role="radio" aria-checked="false" class="seg"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>Read only</button>
+<button type="button" role="radio" aria-checked="true" class="seg on"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"></path><path d="M9 12l2 2 4-4"></path></svg>Ask before acting</button>
+<button type="button" role="radio" aria-checked="false" class="seg"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"></path><circle cx="16" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg>Custom</button>
+</div>
+<p style="margin:0;font-size:12.5px;color:var(--muted)">14 permissions · reads, and actions behind your approval. AI never does more than you can.</p>
+<label style="display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border:1px solid var(--border);border-radius:4px"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color:var(--muted)"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search permissions</span><input type="text" placeholder="Search permissions…" style="flex:1;border:0;outline:none;background:none;font:400 14px Barlow,sans-serif;color:var(--fg);min-width:0"></label>
+<div style="border-radius:6px;box-shadow:var(--ring);overflow:hidden">
+<div class="grp" style="border-top:0"><span style="flex:1;font-weight:600">Schedule &amp; attendance</span><span style="font-size:12.5px;color:var(--muted)">3</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></div>
+<div class="grp" style="background:var(--surface2)"><span style="flex:1;font-weight:600">Athletes &amp; development</span><span style="font-size:12.5px;color:var(--muted)">3</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 15l-6-6-6 6"></path></svg></div>
+<div class="grp" style="padding-inline-start:24px"><span style="flex:1">Read profiles and attendance <span style="color:var(--muted)">· children with AI consent only</span></span><button type="button" role="switch" aria-checked="true" aria-label="Read profiles and attendance" class="sw"><span></span></button></div>
+<div class="grp" style="padding-inline-start:24px"><span style="flex:1">Draft assessment wording <span style="color:var(--muted)">· you approve</span></span><button type="button" role="switch" aria-checked="true" aria-label="Draft assessment wording" class="sw"><span></span></button></div>
+<div class="grp" style="padding-inline-start:24px"><span style="flex:1">Draft notes to guardians <span style="color:var(--muted)">· sending is your press</span></span><button type="button" role="switch" aria-checked="false" aria-label="Draft notes to guardians" class="sw off"><span></span></button></div>
+<div class="grp"><span style="flex:1;font-weight:600">Studio</span><span style="font-size:12.5px;color:var(--muted)">2</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></div>
+<div class="grp"><span style="flex:1;font-weight:600">Reports</span><span style="font-size:12.5px;color:var(--muted)">2</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></div>
+<div class="grp"><span style="flex:1;font-weight:600">App control <span style="font-weight:400;color:var(--muted)">· pages, drawers, dark mode</span></span><span style="font-size:12.5px;color:var(--muted)">3</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></div>
+<div class="grp"><span style="flex:1;font-weight:600">Messages</span><span style="font-size:12.5px;color:var(--muted)">drafts only · never reads message text</span></div>
+<div class="grp"><span style="flex:1;font-weight:600;color:var(--muted)">Web search</span><span style="font-size:12.5px;color:var(--muted)">off by the academy</span></div>
+</div>
+<p style="margin:auto 0 0;font-size:12.5px;color:var(--muted)">Never on any setting: paying, deleting, or sending for you. Changes are logged.</p>
+</div>
+</aside>
+</section>
+
+<section aria-label="Connect an outside assistant" style="flex:1;display:flex;flex-direction:column;gap:16px">
+<div style="border-radius:8px;background:var(--surface);box-shadow:var(--overlay);padding:22px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:center;gap:12px"><span aria-hidden="true" style="width:44px;height:44px;border-radius:6px;background:var(--surface2);display:grid;place-items:center;color:var(--mark)"><svg viewBox="0 0 24 24" width="22" height="22"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg></span><div><p class="lbl">Guardian · connect an assistant</p><h2 style="margin:2px 0 0;font-size:19px;font-weight:700">Let "My assistant" use Northfield Academy</h2></div></div>
+<p style="margin:0;font-size:13.5px;color:var(--muted);line-height:1.5">Your own AI assistant asks to read and act as you, only for your children. Choose what it may do.</p>
+<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px"><input type="checkbox" checked="checked" style="width:18px;height:18px;margin-top:1px;accent-color:oklch(0.5 0.14 136)"><span><strong>Read balances and invoices</strong><span style="display:block;color:var(--muted);font-size:12.5px">Sessions left, reservations, invoices. Children by first name.</span></span></label>
+<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px"><input type="checkbox" checked="checked" style="width:18px;height:18px;margin-top:1px;accent-color:oklch(0.5 0.14 136)"><span><strong>Book and cancel sessions</strong><span style="display:block;color:var(--muted);font-size:12.5px">Each booking shows you a preview and needs your yes.</span></span></label>
+<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--muted)"><input type="checkbox" disabled="disabled" style="width:18px;height:18px;margin-top:1px"><span><strong>Pay invoices</strong><span style="display:block;font-size:12.5px">Not available to assistants. You pay in the app.</span></span></label>
+<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--muted)"><span>Expires in 90 days · revoke any time</span><span>2 permissions</span></div>
+<div style="display:flex;gap:8px"><button type="button" style="flex:1;height:44px;border-radius:4px;border:1.5px solid var(--keyline);background:var(--volt);color:var(--onvolt);font:600 15px Barlow,sans-serif">Allow</button><button type="button" style="height:44px;padding:0 18px;border-radius:4px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font:600 15px Barlow,sans-serif">Cancel</button></div>
+</div>
+<div style="border-radius:8px;background:var(--surface);box-shadow:var(--ring);padding:16px 18px;display:flex;flex-direction:column;gap:2px">
+<p class="lbl" style="margin-bottom:6px">Connected apps</p>
+<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border)"><div style="flex:1"><strong style="font-size:14.5px">My assistant</strong><p style="margin:1px 0 0;font-size:12.5px;color:var(--muted)">Read balances · Book and cancel · since 3 Nov · last used today</p></div><button type="button" style="height:34px;padding:0 12px;border-radius:4px;border:1px solid oklch(0.6 0.18 28);background:var(--surface);color:oklch(0.5 0.18 28);font:600 13.5px Barlow,sans-serif">Revoke</button></div>
+<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border)"><div style="flex:1"><strong style="font-size:14.5px">Family calendar helper</strong><p style="margin:1px 0 0;font-size:12.5px;color:var(--muted)">Read balances · since 20 Oct · expires 18 Jan</p></div><button type="button" style="height:34px;padding:0 12px;border-radius:4px;border:1px solid oklch(0.6 0.18 28);background:var(--surface);color:oklch(0.5 0.18 28);font:600 13.5px Barlow,sans-serif">Revoke</button></div>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

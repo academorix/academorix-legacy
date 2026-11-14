@@ -1,9 +1,9 @@
-import { Spinner } from "@heroui/react";
-import { createContext, Suspense, useContext, useEffect, useMemo, type ReactNode } from "react";
+import { createContext, Suspense, useContext, useEffect, useState, type ReactNode } from "react";
 import { RouterProvider as AriaRouterProvider } from "react-aria-components";
 import {
   isRouteErrorResponse,
   Link,
+  Navigate,
   Outlet,
   useHref,
   useLocation,
@@ -12,8 +12,11 @@ import {
   type NavigateOptions,
 } from "react-router";
 
+import { BootSplash, type SplashAcademy } from "@/components/boot-splash";
 import { ConfigGate, MemberConfigSync } from "@/components/config-gate";
 import { AssistantProvider } from "@/components/dashboard/assistant";
+import { UiToolsProvider } from "@/components/platform/ui-tools/runner";
+import { GuideHost } from "@/walkthroughs/guide-host";
 import { GetStartedCard, PageHelpProvider } from "@/components/dashboard/help";
 import { DesktopBridge } from "@/components/dashboard/desktop-menu-lazy";
 import { ConsoleRefine } from "@/components/dashboard/refine";
@@ -33,11 +36,20 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CONFIG_ERROR } from "@/lib/config";
 import { useConsoleActivityBeacon } from "@/lib/desk-idle";
 import { reportError } from "@/lib/error-reporting";
+import {
+  clearDeviceStationSignOutNote,
+  deviceStationOwner,
+  heldFor,
+  routeErrorEscape,
+  stationRedirect,
+} from "@/lib/kiosk-guard";
+import { identity } from "@/lib/identity";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
 import { ConsoleTenancy } from "@/lib/tenancy";
 import { useAppActivityPing } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
+import { clearAcademyBrand, storedBrandTenant } from "@/lib/theme";
 import { ThemeSync } from "@/lib/theme-sync";
 
 declare module "react-aria-components" {
@@ -75,6 +87,41 @@ export function AppRoot() {
   return CONFIG_ERROR ? <ConfigErrorScreen reason={CONFIG_ERROR} /> : <ConfiguredRoot />;
 }
 
+/**
+ * While a check-in station is open on this device for the signed-in member and academy, every route
+ * but the station and the sign-in pages is the station (review N3, P3). It sits at the root, so the
+ * routes outside the console gate (`onboarding/*`, `invite/accept`, `handoff`, `custom-host`) are
+ * held too. Where the session provider loads no member (sign-up, invite) the hold asks identity
+ * who is signed in and matches the member alone, and renders nothing until it knows. The flag is
+ * in this origin's storage, so another console host has none.
+ */
+function StationHold() {
+  const { me } = useConsoleSession();
+  const pathname = useLocation().pathname;
+  const owner = deviceStationOwner();
+  const loaded = me?.activeTenantId ? { userId: me.user.id, tenantId: me.activeTenantId } : null;
+  // Where no member is loaded (sign-up, invite, custom-host) ask identity who is signed in, once;
+  // nothing renders until that is known, so a page can't start its work while held (review S5).
+  const [sessionUserId, setSessionUserId] = useState<string | null | undefined>(undefined);
+  const needSession = owner !== null && loaded === null;
+  useEffect(() => {
+    if (!needSession) return;
+    let live = true;
+    void identity
+      .session()
+      .then((s) => live && setSessionUserId(s?.userId ?? null))
+      .catch(() => live && setSessionUserId(null));
+    return () => {
+      live = false;
+    };
+  }, [needSession]);
+  if (needSession && sessionUserId === undefined) return <FullScreenSpinner />;
+  const held = heldFor(owner, { me: loaded, sessionUserId: sessionUserId ?? null })
+    ? stationRedirect(pathname, true)
+    : null;
+  return held ? <Navigate replace to={held} /> : <Outlet />;
+}
+
 function ConfiguredRoot() {
   const navigate = useNavigate();
   return (
@@ -85,9 +132,9 @@ function ConfiguredRoot() {
         <DesktopWelcomeGate>
           <ConfigGate>
             <ConsoleSessionProvider>
+              <StationHold />
               {/* Desktop app only: native menus, links opened in the app, updates. */}
               <DesktopBridge />
-              <Outlet />
               {/* Row 20.7: the enrolment prompt a refused money moment opens. */}
               <SecondFactorPromptHost />
             </ConsoleSessionProvider>
@@ -99,70 +146,68 @@ function ConfiguredRoot() {
 }
 
 /**
- * The academy's public branding for the first-load screen, before the session answers: the last
- * Bootstrap Config this browser stored, else the device-remembered academy for the workspace hint.
+ * The academy for the loading screen: the Bootstrap Config this browser had stored when the page
+ * started, which is what the page's own boot markup read (index.html). Taken once, so the screen
+ * shows the same academy (or Academorix) from first paint until the console is ready.
  */
-function useLoaderBrand(): { name: string; light: string | null; dark: string | null } | null {
-  const remembered = useAuthAcademy();
-  const cached = useMemo(() => cachedBootstrap()?.payload.academy ?? null, []);
-  if (cached) return { name: cached.name, light: cached.logo.light, dark: cached.logo.dark };
-  return remembered ? { name: remembered.name, ...remembered.logo } : null;
-}
+const BOOT_ACADEMY: SplashAcademy | null = (() => {
+  const a = cachedBootstrap()?.payload.academy;
+  if (!a?.name) return null;
+  const https = (v: string | null | undefined) => (v?.startsWith("https://") ? v : null);
+  return { name: a.name, light: https(a.logo?.light), dark: https(a.logo?.dark) };
+})();
 
 function FullScreenSpinner({ label }: { label?: string }) {
   const t = useT();
-  const brand = useLoaderBrand();
   const welcome = new URLSearchParams(window.location.search).get("welcome") === "1";
-  const light = brand?.light ?? brand?.dark;
-  const dark = brand?.dark ?? brand?.light;
-  // #16: a lone logo sits on a tile of the background it was made for in the other mode.
-  const lightTile = !brand?.light && brand?.dark ? "bg-zinc-900 p-1" : "";
-  const darkTile = !brand?.dark && brand?.light ? "bg-white p-1" : "";
+  // One loading screen (W1): the same markup the page itself paints before React (index.html).
   return (
-    <div aria-busy="true" className="grid min-h-dvh place-items-center bg-background" role="status">
-      <div className="flex flex-col items-center gap-4">
-        {light && dark ? (
-          <>
-            <img
-              alt=""
-              className={`size-14 rounded-xl object-contain dark:hidden ${lightTile}`}
-              src={light}
-            />
-            <img
-              alt=""
-              className={`hidden size-14 rounded-xl object-contain dark:block ${darkTile}`}
-              src={dark}
-            />
-          </>
-        ) : null}
-        {brand ? <p className="type-small font-semibold">{brand.name}</p> : null}
-        <Spinner aria-label={label ?? t("console.state.loading")} />
-        {welcome ? <p className="type-small text-muted">{t("boot.settingUp")}</p> : null}
-      </div>
-    </div>
+    <BootSplash
+      academy={BOOT_ACADEMY}
+      label={label ?? t("console.state.loading")}
+      note={welcome ? t("boot.settingUp") : undefined}
+    />
   );
+}
+
+/** Where a signed-out visitor goes, keeping the way back (spec 044 Requirement 9). */
+function useSignedOutRedirect() {
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const { status, me, ended } = useConsoleSession();
+  useEffect(() => {
+    if (status !== "signed_out") return;
+    const next = encodeURIComponent(pathname + search);
+    // An expired / revoked session keeps the way back; a sign-out ends on the signed-out screen.
+    if (ended === "expired") void navigate(`/session-expired?next=${next}`, { replace: true });
+    else if (ended === "signed_out") void navigate("/signed-out", { replace: true });
+    else void navigate(`/sign-in?next=${next}`, { replace: true });
+  }, [status, ended, pathname, search, navigate]);
+  return { status, me };
 }
 
 /** Every route except /sign-in requires a console session. */
 export function ConsoleGate() {
   const t = useT();
-  const { pathname, search } = useLocation();
-  const navigate = useNavigate();
-  const { status, me, ended } = useConsoleSession();
+  const { status, me } = useSignedOutRedirect();
   // A new Member Config module set re-renders the shell, nav and route gate (spec 042, 5.5).
   useLiveModulesVersion();
   // The time this tab was last used, for the desk view's idle sign-out (spec 057 V.28).
   useConsoleActivityBeacon();
-
+  // The station hold (review N3, P2, P3) is `StationHold`, at the root above every gate.
+  // A ready session means someone signed in by hand: the station sign-out note is spent (R3).
   useEffect(() => {
-    if (status !== "signed_out") return;
-    const next = encodeURIComponent(pathname + search);
-    // Spec 044 Requirement 9: an expired / revoked session keeps the way back; a sign-out ends
-    // on the signed-out screen.
-    if (ended === "expired") void navigate(`/session-expired?next=${next}`, { replace: true });
-    else if (ended === "signed_out") void navigate("/signed-out", { replace: true });
-    else void navigate(`/sign-in?next=${next}`, { replace: true });
-  }, [status, ended, pathname, search, navigate]);
+    if (status === "ready") clearDeviceStationSignOutNote();
+  }, [status]);
+
+  // A stored brand that is not this session's academy (B signed in on the sign-in host and landed
+  // here with A's record) is dropped; ThemeSync stores the right one.
+  const activeTenant = me?.activeTenantId ?? null;
+  useEffect(() => {
+    if (status !== "ready" || !activeTenant) return;
+    const stored = storedBrandTenant();
+    if (stored && stored !== activeTenant) clearAcademyBrand();
+  }, [status, activeTenant]);
 
   // Before any table mounts: saved views are keyed by user and academy (idempotent).
   setMemoryScope(me?.user.id ?? null, me?.activeTenantId ?? null);
@@ -179,21 +224,55 @@ export function ConsoleGate() {
           <TableLayoutSync userId={me?.user.id ?? null} tenantId={me?.activeTenantId ?? null} />
           <LocaleSync />
           <AssistantProvider>
-            {/* A new account's journey opens before the home screen (spec 045). */}
-            <JourneyAutoOpen />
-            {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
-            <PageHelpProvider>
-              <ConsoleShell>
-                <Suspense fallback={<PageSkeleton />}>
-                  {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
-                  <RouteGate>
-                    <GetStartedCard />
-                    <Outlet />
-                  </RouteGate>
-                </Suspense>
-              </ConsoleShell>
-            </PageHelpProvider>
+            {/* ADR 0037: the runner for AI UI actions (live region, spotlight) and AI guides. */}
+            <UiToolsProvider>
+              <GuideHost />
+              {/* A new account's journey opens before the home screen (spec 045). */}
+              <JourneyAutoOpen />
+              {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
+              <PageHelpProvider>
+                <ConsoleShell>
+                  <Suspense fallback={<PageSkeleton />}>
+                    {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
+                    <RouteGate>
+                      <GetStartedCard />
+                      <Outlet />
+                    </RouteGate>
+                  </Suspense>
+                </ConsoleShell>
+              </PageHelpProvider>
+            </UiToolsProvider>
           </AssistantProvider>
+        </AcademyTitle>
+      </ConsoleTenancy>
+    </ConsoleRefine>
+  );
+}
+
+/**
+ * The front-desk check-in station (backlog 3D.7): the console's session, academy theme, language
+ * and route gate (role + module switch), but no shell: no nav, no assistant, no page help, so the
+ * whole screen is the station and nothing on it leads elsewhere.
+ */
+export function KioskGate() {
+  const { status, me } = useSignedOutRedirect();
+  useLiveModulesVersion();
+  // No `useConsoleActivityBeacon` here (review M3): people passing the station are not staff using
+  // the console, so what happens on this screen must not keep a desk tab or window signed in.
+  if (status !== "ready") return <FullScreenSpinner />;
+  return (
+    <ConsoleRefine>
+      <MemberConfigSync key={me?.activeTenantId ?? "none"} tenantId={me?.activeTenantId ?? null} />
+      <ConsoleTenancy>
+        <AcademyTitle>
+          <ThemeSync />
+          <PreferencesSync />
+          <LocaleSync />
+          <Suspense fallback={<FullScreenSpinner />}>
+            <RouteGate>
+              <Outlet />
+            </RouteGate>
+          </Suspense>
         </AcademyTitle>
       </ConsoleTenancy>
     </ConsoleRefine>
@@ -312,6 +391,9 @@ export { FullScreenSpinner };
 export function RouteError() {
   const t = useT();
   const error = useRouteError();
+  // The check-in station is family-facing: its way out of an error is its own lock screen, never
+  // a link into the console (review H2). A full page load, so the station opens locked.
+  const escape = routeErrorEscape(useLocation().pathname);
   const notFound = isRouteErrorResponse(error) && error.status === 404;
   useEffect(() => {
     // A route response (404, a thrown Response) is an answer; anything else is a fault.
@@ -328,9 +410,15 @@ export function RouteError() {
         <p className="type-small text-muted">
           {notFound ? t("console.routeError.notFoundBody") : t("console.routeError.errorBody")}
         </p>
-        <Link className="font-semibold underline underline-offset-4" to="/">
-          {t("console.routeError.back")}
-        </Link>
+        {escape.station ? (
+          <a className="font-semibold underline underline-offset-4" href={escape.to}>
+            {t("console.routeError.backToStation")}
+          </a>
+        ) : (
+          <Link className="font-semibold underline underline-offset-4" to={escape.to}>
+            {t("console.routeError.back")}
+          </Link>
+        )}
       </div>
     </div>
   );

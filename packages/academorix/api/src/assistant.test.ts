@@ -4,6 +4,7 @@ import {
   AI_CAP_MESSAGE,
   AI_OFF_MESSAGE,
   aiFailure,
+  aiNotForRole,
   assistantLocale,
   ASSISTANT_DENIED_KINDS,
   createAssistantContextRegistry,
@@ -123,5 +124,17 @@ describe("assistant failures and locale", () => {
     expect(assistantLocale("ru")).toBe("ru");
     expect(assistantLocale("en-XA")).toBe("en");
     expect(assistantLocale("ar-XB")).toBe("ar");
+  });
+});
+
+describe("AI not for this role (plan ai-full-scope §2)", () => {
+  it("only the role reasons say 'not for this role'; a switch that is off does not", () => {
+    expect(aiNotForRole({ reason: "minor_athlete" })).toBe(true);
+    expect(aiNotForRole({ reason: "role_excluded" })).toBe(true);
+    expect(aiNotForRole({ reason: "platform_off" })).toBe(false);
+    expect(aiNotForRole({ reason: "academy_off" })).toBe(false);
+    expect(aiNotForRole({ reason: null })).toBe(false);
+    // Before the server answers, never claim the role has no AI.
+    expect(aiNotForRole(undefined)).toBe(false);
   });
 });

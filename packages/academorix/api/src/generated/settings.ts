@@ -6,12 +6,21 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1fquyvm";
+export const SETTINGS_REGISTRY_FINGERPRINT = "19lkzfc";
 
 export type SettingKey =
+  | "ai.academy.features"
+  | "ai.credits.memberCap"
+  | "ai.dictation"
   | "ai.enabled"
+  | "ai.hints.state"
+  | "ai.hints.suggest"
   | "ai.monthlyCap"
   | "ai.noticeAccepted"
+  | "ai.permissions"
+  | "ai.preferences.language"
+  | "ai.preferences.length"
+  | "ai.preferences.tone"
   | "ai.provider"
   | "appearance.appIcon"
   | "appearance.density"
@@ -33,6 +42,7 @@ export type SettingKey =
   | "avatars.seasonal.themes"
   | "billing.credits.ai.academyCap"
   | "billing.credits.sms.academyCap"
+  | "billing.credits.video.academyCap"
   | "billing.credits.whatsapp.academyCap"
   | "billing.dunning.readOnlyDays"
   | "billing.dunning.suspendDays"
@@ -52,6 +62,7 @@ export type SettingKey =
   | "branding.push.academyName"
   | "branding.shortName"
   | "branding.theme"
+  | "branding.themeDraft"
   | "calendar.breaks"
   | "calendar.overlay.enabled"
   | "calendar.season"
@@ -59,6 +70,20 @@ export type SettingKey =
   | "coach.rsvpSummary.at"
   | "coach.session.defaultMinutes"
   | "coach.session.reminderMinutes"
+  | "community.blockedWords"
+  | "community.externalPublishing"
+  | "community.externalPublishing.buffer.token"
+  | "community.keepLeaverPosts"
+  | "community.live.replayDays"
+  | "community.minors.comments"
+  | "community.minors.holdForApproval"
+  | "community.moderationContact"
+  | "community.posting.athletes"
+  | "community.posting.guardians"
+  | "community.preModeration"
+  | "community.reportThreshold"
+  | "console.autoClose"
+  | "console.singleKeyShortcuts"
   | "credits.excusedMakeUp"
   | "credits.expiryDays"
   | "credits.lowBalanceAt"
@@ -138,6 +163,7 @@ export type SettingKey =
   | "modules.awards"
   | "modules.bookings"
   | "modules.coaches"
+  | "modules.community"
   | "modules.competition"
   | "modules.consents"
   | "modules.credentials"
@@ -181,10 +207,14 @@ export type SettingKey =
   | "modules.wearables"
   | "notifications.delivery"
   | "notifications.digestAt"
+  | "notifications.familyInvites.sms"
+  | "notifications.familyInvites.whatsapp"
+  | "notifications.match.liveAlerts"
   | "notifications.preferences"
   | "notifications.providers.sms.twilio.credentials"
   | "notifications.providers.sms.unifonic.credentials"
   | "notifications.quietHours"
+  | "notifications.urgentAccountIgnoresQuietHours"
   | "notifications.weeklyDigest.assessEveryDays"
   | "notifications.weeklyDigest.at"
   | "notifications.weeklyDigest.day"
@@ -253,11 +283,17 @@ export type SettingKey =
   | "security.password.minLength"
   | "security.session.maxAgeHours"
   | "security.staff.requireVerifiedIdentity"
+  | "skills.clips.retentionDays"
+  | "skills.leaderboard.showNames"
+  | "stories.autoPublishScoreCards"
   | "studio.eventMaps.purge.enabled"
   | "studio.eventMaps.retentionMonths"
   | "support.chat.consent"
   | "support.chat.enabled"
   | "support.chat.mobile"
+  | "support.chat.provider"
+  | "support.chatwoot.baseUrl"
+  | "support.chatwoot.websiteToken"
   | "support.helpCentre.url"
   | "support.intercom.appId"
   | "support.intercom.region"
@@ -277,10 +313,19 @@ export type SettingKey =
   | "units.system";
 
 export interface SettingValues {
+  "ai.academy.features": unknown;
+  "ai.credits.memberCap": number;
+  "ai.dictation": boolean;
   "ai.enabled": boolean;
+  "ai.hints.state": unknown;
+  "ai.hints.suggest": boolean;
   "ai.monthlyCap": number;
   "ai.noticeAccepted": string;
-  "ai.provider": "bedrock" | "anthropic";
+  "ai.permissions": unknown;
+  "ai.preferences.language": "auto" | "en" | "ar" | "ru";
+  "ai.preferences.length": "short" | "detailed";
+  "ai.preferences.tone": "friendly" | "formal";
+  "ai.provider": "default" | "anthropic" | "bedrock";
   "appearance.appIcon": "default" | "paper" | "night" | "mono";
   "appearance.density": "comfortable" | "compact" | "dense";
   "appearance.digits": "latn" | "arab";
@@ -301,6 +346,7 @@ export interface SettingValues {
   "avatars.seasonal.themes": ("new-year" | "national-day" | "season-kickoff" | "anniversary" | "ramadan" | "eid" | "halloween" | "winter-holidays")[];
   "billing.credits.ai.academyCap": number;
   "billing.credits.sms.academyCap": number;
+  "billing.credits.video.academyCap": number;
   "billing.credits.whatsapp.academyCap": number;
   "billing.dunning.readOnlyDays": number;
   "billing.dunning.suspendDays": number;
@@ -320,6 +366,7 @@ export interface SettingValues {
   "branding.push.academyName": boolean;
   "branding.shortName": string;
   "branding.theme": unknown;
+  "branding.themeDraft": unknown;
   "calendar.breaks": unknown;
   "calendar.overlay.enabled": boolean;
   "calendar.season": unknown;
@@ -327,6 +374,20 @@ export interface SettingValues {
   "coach.rsvpSummary.at": "60" | "120" | "240" | "1440";
   "coach.session.defaultMinutes": number;
   "coach.session.reminderMinutes": "0" | "15" | "30" | "60" | "120";
+  "community.blockedWords": string;
+  "community.externalPublishing": boolean;
+  "community.externalPublishing.buffer.token": string | null;
+  "community.keepLeaverPosts": boolean;
+  "community.live.replayDays": number;
+  "community.minors.comments": boolean;
+  "community.minors.holdForApproval": boolean;
+  "community.moderationContact": string;
+  "community.posting.athletes": boolean;
+  "community.posting.guardians": boolean;
+  "community.preModeration": boolean;
+  "community.reportThreshold": number;
+  "console.autoClose": "off" | "5" | "10" | "20";
+  "console.singleKeyShortcuts": "on" | "off";
   "credits.excusedMakeUp": boolean;
   "credits.expiryDays": number;
   "credits.lowBalanceAt": number;
@@ -406,6 +467,7 @@ export interface SettingValues {
   "modules.awards": boolean;
   "modules.bookings": boolean;
   "modules.coaches": boolean;
+  "modules.community": boolean;
   "modules.competition": boolean;
   "modules.consents": boolean;
   "modules.credentials": boolean;
@@ -449,10 +511,14 @@ export interface SettingValues {
   "modules.wearables": boolean;
   "notifications.delivery": "instant" | "digest";
   "notifications.digestAt": string;
+  "notifications.familyInvites.sms": boolean;
+  "notifications.familyInvites.whatsapp": boolean;
+  "notifications.match.liveAlerts": boolean;
   "notifications.preferences": unknown;
   "notifications.providers.sms.twilio.credentials": string | null;
   "notifications.providers.sms.unifonic.credentials": string | null;
   "notifications.quietHours": unknown;
+  "notifications.urgentAccountIgnoresQuietHours": boolean;
   "notifications.weeklyDigest.assessEveryDays": number;
   "notifications.weeklyDigest.at": string;
   "notifications.weeklyDigest.day": "off" | "sat" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri";
@@ -521,11 +587,17 @@ export interface SettingValues {
   "security.password.minLength": number;
   "security.session.maxAgeHours": number;
   "security.staff.requireVerifiedIdentity": boolean;
+  "skills.clips.retentionDays": number;
+  "skills.leaderboard.showNames": boolean;
+  "stories.autoPublishScoreCards": boolean;
   "studio.eventMaps.purge.enabled": boolean;
   "studio.eventMaps.retentionMonths": number;
   "support.chat.consent": boolean;
   "support.chat.enabled": boolean;
   "support.chat.mobile": boolean;
+  "support.chat.provider": "none" | "intercom" | "chatwoot";
+  "support.chatwoot.baseUrl": string;
+  "support.chatwoot.websiteToken": string;
   "support.helpCentre.url": string;
   "support.intercom.appId": string;
   "support.intercom.region": "us" | "eu" | "au";
@@ -575,6 +647,123 @@ export interface SettingFormMeta {
 }
 
 export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
+  "ai.academy.features": {
+    "key": "ai.academy.features",
+    "module": "assistant",
+    "type": "json",
+    "default": {
+      "chat": true,
+      "familyBilling": true,
+      "studio": true,
+      "scheduledBriefs": true,
+      "webSearch": true,
+      "uiTools": true,
+      "guides": true
+    },
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.academy.features",
+    "description": "setting.ai.academy.features.description",
+    "keywords": [
+      "ai",
+      "academy",
+      "features",
+      "web search",
+      "studio",
+      "briefs"
+    ],
+    "page": "assistant",
+    "group": "academy",
+    "order": 8,
+    "control": "custom",
+    "customPage": "sidekick",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.credits.memberCap": {
+    "key": "ai.credits.memberCap",
+    "module": "ai",
+    "type": "integer",
+    "default": 150,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.credits.memberCap",
+    "description": "setting.ai.credits.memberCap.description",
+    "keywords": [
+      "ai",
+      "credits",
+      "cap",
+      "limit",
+      "member"
+    ],
+    "page": "billing",
+    "group": "credits",
+    "order": 4,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 1000000,
+    "unit": "setting.unit.credits",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.dictation": {
+    "key": "ai.dictation",
+    "module": "assistant",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.dictation",
+    "description": "setting.ai.dictation.description",
+    "keywords": [
+      "ai",
+      "dictation",
+      "voice",
+      "microphone",
+      "speech"
+    ],
+    "page": "assistant",
+    "group": "preferences",
+    "order": 4,
+    "control": "custom",
+    "customPage": "sidekick",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "ai.enabled": {
     "key": "ai.enabled",
     "module": "ai",
@@ -602,6 +791,81 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "unit": null,
     "surfaces": [
       "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.hints.state": {
+    "key": "ai.hints.state",
+    "module": "assistant",
+    "type": "json",
+    "default": {
+      "v": 1,
+      "kinds": {},
+      "day": "",
+      "today": 0
+    },
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.hints.state",
+    "description": null,
+    "keywords": [
+      "ai",
+      "hints"
+    ],
+    "page": "assistant",
+    "group": "preferences",
+    "order": 6,
+    "control": "custom",
+    "customPage": "sidekick",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.hints.suggest": {
+    "key": "ai.hints.suggest",
+    "module": "assistant",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.hints.suggest",
+    "description": "setting.ai.hints.suggest.description",
+    "keywords": [
+      "ai",
+      "hints",
+      "suggest",
+      "tasks"
+    ],
+    "page": "assistant",
+    "group": "preferences",
+    "order": 5,
+    "control": "custom",
+    "customPage": "sidekick",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
     ],
     "planGate": null,
     "lockable": false,
@@ -677,11 +941,194 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "ai.permissions": {
+    "key": "ai.permissions",
+    "module": "assistant",
+    "type": "json",
+    "default": {
+      "preset": "ask_first",
+      "custom": {}
+    },
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.permissions",
+    "description": "setting.ai.permissions.description",
+    "keywords": [
+      "ai",
+      "permissions",
+      "read only",
+      "ask before acting"
+    ],
+    "page": "assistant",
+    "group": "preferences",
+    "order": 7,
+    "control": "custom",
+    "customPage": "sidekick",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.preferences.language": {
+    "key": "ai.preferences.language",
+    "module": "assistant",
+    "type": "enum",
+    "default": "auto",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.preferences.language",
+    "description": "setting.ai.preferences.language.description",
+    "keywords": [
+      "ai",
+      "language",
+      "arabic",
+      "english",
+      "russian"
+    ],
+    "page": "assistant",
+    "group": "preferences",
+    "order": 3,
+    "control": "custom",
+    "customPage": "sidekick",
+    "options": [
+      {
+        "id": "auto",
+        "i18n": "setting.option.aiLanguage.auto"
+      },
+      {
+        "id": "en",
+        "i18n": "setting.option.locale.en"
+      },
+      {
+        "id": "ar",
+        "i18n": "setting.option.locale.ar"
+      },
+      {
+        "id": "ru",
+        "i18n": "setting.option.locale.ru"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.preferences.length": {
+    "key": "ai.preferences.length",
+    "module": "assistant",
+    "type": "enum",
+    "default": "short",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.preferences.length",
+    "description": "setting.ai.preferences.length.description",
+    "keywords": [
+      "ai",
+      "length",
+      "short",
+      "detailed"
+    ],
+    "page": "assistant",
+    "group": "preferences",
+    "order": 2,
+    "control": "custom",
+    "customPage": "sidekick",
+    "options": [
+      {
+        "id": "short",
+        "i18n": "setting.option.aiLength.short"
+      },
+      {
+        "id": "detailed",
+        "i18n": "setting.option.aiLength.detailed"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.preferences.tone": {
+    "key": "ai.preferences.tone",
+    "module": "assistant",
+    "type": "enum",
+    "default": "friendly",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.preferences.tone",
+    "description": "setting.ai.preferences.tone.description",
+    "keywords": [
+      "ai",
+      "tone",
+      "formal",
+      "friendly"
+    ],
+    "page": "assistant",
+    "group": "preferences",
+    "order": 1,
+    "control": "custom",
+    "customPage": "sidekick",
+    "options": [
+      {
+        "id": "friendly",
+        "i18n": "setting.option.aiTone.friendly"
+      },
+      {
+        "id": "formal",
+        "i18n": "setting.option.aiTone.formal"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "ai.provider": {
     "key": "ai.provider",
     "module": "ai",
     "type": "enum",
-    "default": "bedrock",
+    "default": "default",
     "scopes": [
       "tenant"
     ],
@@ -700,12 +1147,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "customPage": "ai",
     "options": [
       {
-        "id": "bedrock",
-        "i18n": "setting.option.aiProvider.bedrock"
+        "id": "default",
+        "i18n": "setting.option.aiProvider.default"
       },
       {
         "id": "anthropic",
         "i18n": "setting.option.aiProvider.anthropic"
+      },
+      {
+        "id": "bedrock",
+        "i18n": "setting.option.aiProvider.bedrock"
       }
     ],
     "min": null,
@@ -1554,6 +2005,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "billing.credits.video.academyCap": {
+    "key": "billing.credits.video.academyCap",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 0,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.billing.credits.video.academyCap",
+    "description": "setting.billing.credits.academyCap.description",
+    "keywords": [
+      "credits",
+      "cap",
+      "limit",
+      "organization",
+      "video"
+    ],
+    "page": "billing",
+    "group": "credits",
+    "order": 4,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "billing.credits.whatsapp.academyCap": {
     "key": "billing.credits.whatsapp.academyCap",
     "module": "tenancy",
@@ -2236,6 +2723,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "branding.themeDraft": {
+    "key": "branding.themeDraft",
+    "module": "tenancy",
+    "type": "json",
+    "default": null,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.themeDraft",
+    "description": "setting.branding.themeDraft.description",
+    "keywords": [
+      "branding",
+      "theme",
+      "website",
+      "staged",
+      "draft"
+    ],
+    "page": "branding",
+    "group": "theme",
+    "order": 1,
+    "control": "custom",
+    "customPage": "website",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "calendar.breaks": {
     "key": "calendar.breaks",
     "module": "scheduling",
@@ -2519,6 +3042,527 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "lockable": false,
     "stricterOnly": null,
     "perTenantUser": true,
+    "operatorOnly": false
+  },
+  "community.blockedWords": {
+    "key": "community.blockedWords",
+    "module": "community",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.blockedWords",
+    "description": "setting.community.blockedWords.description",
+    "keywords": [
+      "community",
+      "filter",
+      "words",
+      "profanity",
+      "moderation"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 7,
+    "control": "textarea",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.externalPublishing": {
+    "key": "community.externalPublishing",
+    "module": "community",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.externalPublishing",
+    "description": "setting.community.externalPublishing.description",
+    "keywords": [
+      "community",
+      "social",
+      "buffer",
+      "publish",
+      "share",
+      "instagram",
+      "facebook"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 11,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.externalPublishing.buffer.token": {
+    "key": "community.externalPublishing.buffer.token",
+    "module": "community",
+    "type": "string",
+    "default": null,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "secret",
+    "label": "setting.community.externalPublishing.buffer.token",
+    "description": "setting.community.externalPublishing.buffer.token.description",
+    "keywords": [
+      "community",
+      "social",
+      "buffer",
+      "token",
+      "connect"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 12,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.keepLeaverPosts": {
+    "key": "community.keepLeaverPosts",
+    "module": "community",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.keepLeaverPosts",
+    "description": "setting.community.keepLeaverPosts.description",
+    "keywords": [
+      "community",
+      "leave",
+      "posts"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 9,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.live.replayDays": {
+    "key": "community.live.replayDays",
+    "module": "community",
+    "type": "integer",
+    "default": 7,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.live.replayDays",
+    "description": "setting.community.live.replayDays.description",
+    "keywords": [
+      "community",
+      "live",
+      "stream",
+      "replay",
+      "video"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 10,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 30,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.minors.comments": {
+    "key": "community.minors.comments",
+    "module": "community",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.minors.comments",
+    "description": "setting.community.minors.comments.description",
+    "keywords": [
+      "community",
+      "child",
+      "minor",
+      "comment"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 4,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.minors.holdForApproval": {
+    "key": "community.minors.holdForApproval",
+    "module": "community",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.minors.holdForApproval",
+    "description": "setting.community.minors.holdForApproval.description",
+    "keywords": [
+      "community",
+      "child",
+      "minor",
+      "approval",
+      "safeguarding"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 3,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.moderationContact": {
+    "key": "community.moderationContact",
+    "module": "community",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.moderationContact",
+    "description": "setting.community.moderationContact.description",
+    "keywords": [
+      "community",
+      "moderation",
+      "contact",
+      "report"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 8,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.posting.athletes": {
+    "key": "community.posting.athletes",
+    "module": "community",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.posting.athletes",
+    "description": "setting.community.posting.athletes.description",
+    "keywords": [
+      "community",
+      "post",
+      "athlete"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 2,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.posting.guardians": {
+    "key": "community.posting.guardians",
+    "module": "community",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.posting.guardians",
+    "description": "setting.community.posting.guardians.description",
+    "keywords": [
+      "community",
+      "post",
+      "guardian",
+      "parent"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.preModeration": {
+    "key": "community.preModeration",
+    "module": "community",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.preModeration",
+    "description": "setting.community.preModeration.description",
+    "keywords": [
+      "community",
+      "moderation",
+      "approval"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 5,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.reportThreshold": {
+    "key": "community.reportThreshold",
+    "module": "community",
+    "type": "integer",
+    "default": 3,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.reportThreshold",
+    "description": "setting.community.reportThreshold.description",
+    "keywords": [
+      "community",
+      "report",
+      "moderation"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 6,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 20,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "console.autoClose": {
+    "key": "console.autoClose",
+    "module": "identity",
+    "type": "enum",
+    "default": "10",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.console.autoClose",
+    "description": "setting.console.autoClose.description",
+    "keywords": [
+      "close",
+      "drawer",
+      "wizard",
+      "timer",
+      "seconds"
+    ],
+    "page": "appearance",
+    "group": "layout",
+    "order": 3,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "off",
+        "i18n": "setting.option.autoClose.off"
+      },
+      {
+        "id": "5",
+        "i18n": "setting.option.autoClose.5"
+      },
+      {
+        "id": "10",
+        "i18n": "setting.option.autoClose.10"
+      },
+      {
+        "id": "20",
+        "i18n": "setting.option.autoClose.20"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "console.singleKeyShortcuts": {
+    "key": "console.singleKeyShortcuts",
+    "module": "identity",
+    "type": "enum",
+    "default": "on",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.console.singleKeyShortcuts",
+    "description": "setting.console.singleKeyShortcuts.description",
+    "keywords": [
+      "keyboard",
+      "shortcuts",
+      "keys",
+      "speech input",
+      "accessibility"
+    ],
+    "page": "appearance",
+    "group": "layout",
+    "order": 4,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "on",
+        "i18n": "setting.option.singleKeyShortcuts.on"
+      },
+      {
+        "id": "off",
+        "i18n": "setting.option.singleKeyShortcuts.off"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
     "operatorOnly": false
   },
   "credits.excusedMakeUp": {
@@ -5466,6 +6510,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "modules.community": {
+    "key": "modules.community",
+    "module": "config",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "platform",
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.modules.community",
+    "description": null,
+    "keywords": [
+      "module",
+      "flag",
+      "community"
+    ],
+    "page": "modules",
+    "group": "catalogue",
+    "order": 0,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "modules.competition": {
     "key": "modules.competition",
     "module": "config",
@@ -7021,6 +8101,113 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": true,
     "operatorOnly": true
   },
+  "notifications.familyInvites.sms": {
+    "key": "notifications.familyInvites.sms",
+    "module": "notifications",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.familyInvites.sms",
+    "description": "setting.notifications.familyInvites.sms.description",
+    "keywords": [
+      "invite",
+      "family",
+      "guardian",
+      "sms",
+      "text"
+    ],
+    "page": "notifications",
+    "group": "familyInvites",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "notifications.familyInvites.whatsapp": {
+    "key": "notifications.familyInvites.whatsapp",
+    "module": "notifications",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.familyInvites.whatsapp",
+    "description": "setting.notifications.familyInvites.whatsapp.description",
+    "keywords": [
+      "invite",
+      "family",
+      "guardian",
+      "whatsapp"
+    ],
+    "page": "notifications",
+    "group": "familyInvites",
+    "order": 2,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "notifications.match.liveAlerts": {
+    "key": "notifications.match.liveAlerts",
+    "module": "notifications",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.match.liveAlerts",
+    "description": "setting.notifications.match.liveAlerts.description",
+    "keywords": [
+      "match",
+      "goal",
+      "live",
+      "score",
+      "alerts"
+    ],
+    "page": "notifications",
+    "group": "match",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": false
+  },
   "notifications.preferences": {
     "key": "notifications.preferences",
     "module": "notifications",
@@ -7082,25 +8269,32 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "sms": false,
         "whatsapp": false
       },
+      "community": {
+        "in_app": true,
+        "push": true,
+        "email": false,
+        "sms": false,
+        "whatsapp": false
+      },
       "staff": {
         "in_app": true,
         "push": true,
         "email": true,
-        "sms": false,
+        "sms": true,
         "whatsapp": false
       },
       "safeguarding": {
         "in_app": true,
         "push": true,
         "email": true,
-        "sms": false,
+        "sms": true,
         "whatsapp": false
       },
       "account": {
         "in_app": true,
         "push": true,
         "email": true,
-        "sms": false,
+        "sms": true,
         "whatsapp": false
       },
       "marketing": {
@@ -7252,6 +8446,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": true,
     "operatorOnly": true
+  },
+  "notifications.urgentAccountIgnoresQuietHours": {
+    "key": "notifications.urgentAccountIgnoresQuietHours",
+    "module": "notifications",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.urgentAccountIgnoresQuietHours",
+    "description": "setting.notifications.urgentAccountIgnoresQuietHours.description",
+    "keywords": [
+      "quiet hours",
+      "night",
+      "failed payment",
+      "billing",
+      "account",
+      "urgent"
+    ],
+    "page": "notifications",
+    "group": "urgentNotices",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
   },
   "notifications.weeklyDigest.assessEveryDays": {
     "key": "notifications.weeklyDigest.assessEveryDays",
@@ -8065,7 +9296,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "key": "payments.autopay.allowed",
     "module": "commerce",
     "type": "boolean",
-    "default": true,
+    "default": false,
     "scopes": [
       "tenant"
     ],
@@ -9857,6 +11088,115 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "skills.clips.retentionDays": {
+    "key": "skills.clips.retentionDays",
+    "module": "video-analysis",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.skills.clips.retentionDays",
+    "description": "setting.skills.clips.retentionDays.description",
+    "keywords": [
+      "skills",
+      "clip",
+      "video",
+      "retention",
+      "delete"
+    ],
+    "page": "privacy",
+    "group": "skills",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 30,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "skills.leaderboard.showNames": {
+    "key": "skills.leaderboard.showNames",
+    "module": "video-analysis",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.skills.leaderboard.showNames",
+    "description": "setting.skills.leaderboard.showNames.description",
+    "keywords": [
+      "skills",
+      "challenge",
+      "leaderboard",
+      "names",
+      "privacy"
+    ],
+    "page": "privacy",
+    "group": "skills",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "stories.autoPublishScoreCards": {
+    "key": "stories.autoPublishScoreCards",
+    "module": "assistant",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.stories.autoPublishScoreCards",
+    "description": "setting.stories.autoPublishScoreCards.description",
+    "keywords": [
+      "stories",
+      "score card",
+      "community",
+      "auto",
+      "publish",
+      "full time"
+    ],
+    "page": "general",
+    "group": "stories",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "studio.eventMaps.purge.enabled": {
     "key": "studio.eventMaps.purge.enabled",
     "module": "studio",
@@ -10021,6 +11361,123 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "chat",
     "order": 2,
     "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "support.chat.provider": {
+    "key": "support.chat.provider",
+    "module": "support",
+    "type": "enum",
+    "default": "none",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.support.chat.provider",
+    "description": "setting.support.chat.provider.description",
+    "keywords": [
+      "chatwoot",
+      "intercom",
+      "chat",
+      "provider"
+    ],
+    "page": "support",
+    "group": "chat",
+    "order": 0,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "none",
+        "i18n": "setting.option.chatProvider.none"
+      },
+      {
+        "id": "intercom",
+        "i18n": "setting.option.chatProvider.intercom"
+      },
+      {
+        "id": "chatwoot",
+        "i18n": "setting.option.chatProvider.chatwoot"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "support.chatwoot.baseUrl": {
+    "key": "support.chatwoot.baseUrl",
+    "module": "support",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.support.chatwoot.baseUrl",
+    "description": "setting.support.chatwoot.baseUrl.description",
+    "keywords": [
+      "chatwoot",
+      "chat",
+      "address"
+    ],
+    "page": "support",
+    "group": "chat",
+    "order": 6,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "support.chatwoot.websiteToken": {
+    "key": "support.chatwoot.websiteToken",
+    "module": "support",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.support.chatwoot.websiteToken",
+    "description": "setting.support.chatwoot.websiteToken.description",
+    "keywords": [
+      "chatwoot",
+      "chat",
+      "website token",
+      "inbox"
+    ],
+    "page": "support",
+    "group": "chat",
+    "order": 7,
+    "control": "text",
     "customPage": null,
     "options": [],
     "min": null,
@@ -10729,7 +12186,9 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "layout",
         "keys": [
           "appearance.density",
-          "appearance.sidebar"
+          "appearance.sidebar",
+          "console.autoClose",
+          "console.singleKeyShortcuts"
         ]
       },
       {
@@ -10765,6 +12224,29 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "assistant",
+    "groups": [
+      {
+        "id": "academy",
+        "keys": [
+          "ai.academy.features"
+        ]
+      },
+      {
+        "id": "preferences",
+        "keys": [
+          "ai.preferences.tone",
+          "ai.preferences.length",
+          "ai.preferences.language",
+          "ai.dictation",
+          "ai.hints.suggest",
+          "ai.hints.state",
+          "ai.permissions"
+        ]
+      }
+    ]
+  },
+  {
     "id": "billing",
     "groups": [
       {
@@ -10772,7 +12254,9 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "billing.credits.ai.academyCap",
           "billing.credits.sms.academyCap",
-          "billing.credits.whatsapp.academyCap"
+          "billing.credits.whatsapp.academyCap",
+          "ai.credits.memberCap",
+          "billing.credits.video.academyCap"
         ]
       }
     ]
@@ -10808,7 +12292,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "theme",
         "keys": [
-          "branding.theme"
+          "branding.theme",
+          "branding.themeDraft"
         ]
       }
     ]
@@ -11022,6 +12507,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "stories",
+        "keys": [
+          "stories.autoPublishScoreCards"
+        ]
+      },
+      {
         "id": "units",
         "keys": [
           "units.system"
@@ -11119,6 +12610,7 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "modules.awards",
           "modules.bookings",
           "modules.coaches",
+          "modules.community",
           "modules.competition",
           "modules.consents",
           "modules.credentials",
@@ -11179,6 +12671,25 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "notifications.quietHours",
           "notifications.delivery",
           "notifications.digestAt"
+        ]
+      },
+      {
+        "id": "familyInvites",
+        "keys": [
+          "notifications.familyInvites.sms",
+          "notifications.familyInvites.whatsapp"
+        ]
+      },
+      {
+        "id": "match",
+        "keys": [
+          "notifications.match.liveAlerts"
+        ]
+      },
+      {
+        "id": "urgentNotices",
+        "keys": [
+          "notifications.urgentAccountIgnoresQuietHours"
         ]
       },
       {
@@ -11345,6 +12856,23 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "community",
+        "keys": [
+          "community.posting.guardians",
+          "community.posting.athletes",
+          "community.minors.holdForApproval",
+          "community.minors.comments",
+          "community.preModeration",
+          "community.reportThreshold",
+          "community.blockedWords",
+          "community.moderationContact",
+          "community.keepLeaverPosts",
+          "community.live.replayDays",
+          "community.externalPublishing",
+          "community.externalPublishing.buffer.token"
+        ]
+      },
+      {
         "id": "dataExport",
         "keys": [
           "privacy.dataExport.cooldownHours",
@@ -11373,6 +12901,13 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "retention.safeguarding.yearsAfterClose",
           "retention.audit.years",
           "retention.ai.usageMonths"
+        ]
+      },
+      {
+        "id": "skills",
+        "keys": [
+          "skills.leaderboard.showNames",
+          "skills.clips.retentionDays"
         ]
       }
     ]
@@ -11482,11 +13017,14 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "chat",
         "keys": [
+          "support.chat.provider",
           "support.chat.enabled",
           "support.chat.mobile",
           "support.intercom.appId",
           "support.intercom.region",
-          "support.chat.consent"
+          "support.chat.consent",
+          "support.chatwoot.baseUrl",
+          "support.chatwoot.websiteToken"
         ]
       },
       {
@@ -11545,12 +13083,29 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "marketing.settings.frequencyCap",
   "marketing.settings.quietHours",
   "marketing.settings.timezone",
+  "setting.ai.academy.features",
+  "setting.ai.academy.features.description",
+  "setting.ai.credits.memberCap",
+  "setting.ai.credits.memberCap.description",
+  "setting.ai.dictation",
+  "setting.ai.dictation.description",
   "setting.ai.enabled",
   "setting.ai.enabled.description",
+  "setting.ai.hints.state",
+  "setting.ai.hints.suggest",
+  "setting.ai.hints.suggest.description",
   "setting.ai.monthlyCap",
   "setting.ai.monthlyCap.description",
   "setting.ai.noticeAccepted",
   "setting.ai.noticeAccepted.description",
+  "setting.ai.permissions",
+  "setting.ai.permissions.description",
+  "setting.ai.preferences.language",
+  "setting.ai.preferences.language.description",
+  "setting.ai.preferences.length",
+  "setting.ai.preferences.length.description",
+  "setting.ai.preferences.tone",
+  "setting.ai.preferences.tone.description",
   "setting.ai.provider",
   "setting.ai.provider.description",
   "setting.appearance.appIcon",
@@ -11592,6 +13147,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.billing.credits.academyCap.description",
   "setting.billing.credits.ai.academyCap",
   "setting.billing.credits.sms.academyCap",
+  "setting.billing.credits.video.academyCap",
   "setting.billing.credits.whatsapp.academyCap",
   "setting.billing.dunning.readOnlyDays",
   "setting.billing.dunning.readOnlyDays.description",
@@ -11629,6 +13185,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.branding.shortName.description",
   "setting.branding.theme",
   "setting.branding.theme.description",
+  "setting.branding.themeDraft",
+  "setting.branding.themeDraft.description",
   "setting.calendar.breaks",
   "setting.calendar.breaks.description",
   "setting.calendar.overlay.enabled",
@@ -11643,6 +13201,34 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.coach.session.defaultMinutes.description",
   "setting.coach.session.reminderMinutes",
   "setting.coach.session.reminderMinutes.description",
+  "setting.community.blockedWords",
+  "setting.community.blockedWords.description",
+  "setting.community.externalPublishing",
+  "setting.community.externalPublishing.buffer.token",
+  "setting.community.externalPublishing.buffer.token.description",
+  "setting.community.externalPublishing.description",
+  "setting.community.keepLeaverPosts",
+  "setting.community.keepLeaverPosts.description",
+  "setting.community.live.replayDays",
+  "setting.community.live.replayDays.description",
+  "setting.community.minors.comments",
+  "setting.community.minors.comments.description",
+  "setting.community.minors.holdForApproval",
+  "setting.community.minors.holdForApproval.description",
+  "setting.community.moderationContact",
+  "setting.community.moderationContact.description",
+  "setting.community.posting.athletes",
+  "setting.community.posting.athletes.description",
+  "setting.community.posting.guardians",
+  "setting.community.posting.guardians.description",
+  "setting.community.preModeration",
+  "setting.community.preModeration.description",
+  "setting.community.reportThreshold",
+  "setting.community.reportThreshold.description",
+  "setting.console.autoClose",
+  "setting.console.autoClose.description",
+  "setting.console.singleKeyShortcuts",
+  "setting.console.singleKeyShortcuts.description",
   "setting.credits.excusedMakeUp",
   "setting.credits.excusedMakeUp.description",
   "setting.credits.expiryDays",
@@ -11770,6 +13356,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.modules.awards",
   "setting.modules.bookings",
   "setting.modules.coaches",
+  "setting.modules.community",
   "setting.modules.competition",
   "setting.modules.consents",
   "setting.modules.credentials",
@@ -11815,6 +13402,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.notifications.delivery.description",
   "setting.notifications.digestAt",
   "setting.notifications.digestAt.description",
+  "setting.notifications.familyInvites.sms",
+  "setting.notifications.familyInvites.sms.description",
+  "setting.notifications.familyInvites.whatsapp",
+  "setting.notifications.familyInvites.whatsapp.description",
+  "setting.notifications.match.liveAlerts",
+  "setting.notifications.match.liveAlerts.description",
   "setting.notifications.preferences",
   "setting.notifications.preferences.description",
   "setting.notifications.quietHours",
@@ -11822,14 +13415,22 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.notifications.smsCredentials.description",
   "setting.notifications.smsCredentials.twilio",
   "setting.notifications.smsCredentials.unifonic",
+  "setting.notifications.urgentAccountIgnoresQuietHours",
+  "setting.notifications.urgentAccountIgnoresQuietHours.description",
   "setting.notifications.weeklyDigest.assessEveryDays",
   "setting.notifications.weeklyDigest.assessEveryDays.description",
   "setting.notifications.weeklyDigest.at",
   "setting.notifications.weeklyDigest.at.description",
   "setting.notifications.weeklyDigest.day",
   "setting.notifications.weeklyDigest.day.description",
+  "setting.option.aiLanguage.auto",
+  "setting.option.aiLength.detailed",
+  "setting.option.aiLength.short",
   "setting.option.aiProvider.anthropic",
   "setting.option.aiProvider.bedrock",
+  "setting.option.aiProvider.default",
+  "setting.option.aiTone.formal",
+  "setting.option.aiTone.friendly",
   "setting.option.analytics.denied",
   "setting.option.analytics.granted",
   "setting.option.analytics.unset",
@@ -11840,6 +13441,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.attendanceDefault.absent",
   "setting.option.attendanceDefault.present",
   "setting.option.attendanceDefault.rsvp",
+  "setting.option.autoClose.10",
+  "setting.option.autoClose.20",
+  "setting.option.autoClose.5",
+  "setting.option.autoClose.off",
   "setting.option.avatarSeason.anniversary",
   "setting.option.avatarSeason.eid",
   "setting.option.avatarSeason.halloween",
@@ -11852,6 +13457,9 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.bookingFunding.off",
   "setting.option.calendar.gregory",
   "setting.option.calendar.islamicUmalqura",
+  "setting.option.chatProvider.chatwoot",
+  "setting.option.chatProvider.intercom",
+  "setting.option.chatProvider.none",
   "setting.option.coachLead.0",
   "setting.option.coachLead.120",
   "setting.option.coachLead.1440",
@@ -11929,6 +13537,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.sidebar.auto",
   "setting.option.sidebar.collapsed",
   "setting.option.sidebar.expanded",
+  "setting.option.singleKeyShortcuts.off",
+  "setting.option.singleKeyShortcuts.on",
   "setting.option.taxDisplayPrices.exclusive",
   "setting.option.taxDisplayPrices.inclusive",
   "setting.option.taxPriceEntry.gross",
@@ -12064,6 +13674,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.session.maxAgeHours.description",
   "setting.security.staff.requireVerifiedIdentity",
   "setting.security.staff.requireVerifiedIdentity.description",
+  "setting.skills.clips.retentionDays",
+  "setting.skills.clips.retentionDays.description",
+  "setting.skills.leaderboard.showNames",
+  "setting.skills.leaderboard.showNames.description",
+  "setting.stories.autoPublishScoreCards",
+  "setting.stories.autoPublishScoreCards.description",
   "setting.studio.eventMaps.purge.enabled",
   "setting.studio.eventMaps.purge.enabled.description",
   "setting.studio.eventMaps.retentionMonths",
@@ -12073,6 +13689,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.support.chat.enabled",
   "setting.support.chat.enabled.description",
   "setting.support.chat.mobile",
+  "setting.support.chat.provider",
+  "setting.support.chat.provider.description",
+  "setting.support.chatwoot.baseUrl",
+  "setting.support.chatwoot.baseUrl.description",
+  "setting.support.chatwoot.websiteToken",
+  "setting.support.chatwoot.websiteToken.description",
   "setting.support.helpCentre.url",
   "setting.support.intercom.appId",
   "setting.support.intercom.appId.description",
@@ -12097,6 +13719,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.ui.onboardingChecklist.dismissed",
   "setting.ui.supportNotice.dismissed",
   "setting.unit.basisPoints",
+  "setting.unit.credits",
   "setting.unit.days",
   "setting.unit.hours",
   "setting.unit.minorUnits",

@@ -19,7 +19,8 @@ import { CONSOLE_URL as LIVE_CONSOLE_URL } from "./support/live/env";
  *   2. load the dev seed once with a demo password from your shell:
  *        curl -X POST http://localhost:4000/dev/seed -H 'content-type: application/json' \
  *          -d "{\"demoPassword\":\"$ACADEMORIX_DEMO_PASSWORD\"}"
- *   3. keep ACADEMORIX_DEMO_PASSWORD exported — the journeys sign in with it.
+ *   3. keep ACADEMORIX_DEMO_PASSWORD exported — the journeys sign in with it. Without it (a seed
+ *      loaded with `{}`), a LOCAL API signs the personas in password-less (support/dev-session.ts).
  * Writes persist in the local database between runs (re-seed, or reset the local DB, for a
  * clean slate). The console has no fixture mode.
  *

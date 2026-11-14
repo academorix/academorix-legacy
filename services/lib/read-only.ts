@@ -7,7 +7,8 @@ import {
 import { APIError, middleware } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 
-import { coded } from "./errors";
+import { coded, withCode } from "./errors";
+import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-rule";
 
 /*
  * Read-only academies (owner decision 2026-10-03). When an academy's 15-day trial ends without a
@@ -38,16 +39,22 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /** The refusal every write gets while the academy is read-only. */
 export function readOnlyError(): APIError {
-  return APIError.failedPrecondition(READ_ONLY_REASON).withDetails({
-    fields: [{ field: PLAN_STATUS_FIELD, message: "read_only" }],
-  });
+  return withCode(
+    APIError.failedPrecondition(READ_ONLY_REASON).withDetails({
+      fields: [{ field: PLAN_STATUS_FIELD, message: "read_only" }],
+    }),
+    "academy_read_only",
+  );
 }
 
 /** The refusal every call gets while the academy is suspended. */
 export function suspendedError(): APIError {
-  return APIError.failedPrecondition(SUSPENDED_REASON).withDetails({
-    fields: [{ field: TENANT_STATUS_FIELD, message: "academy_suspended" }],
-  });
+  return withCode(
+    APIError.failedPrecondition(SUSPENDED_REASON).withDetails({
+      fields: [{ field: TENANT_STATUS_FIELD, message: "academy_suspended" }],
+    }),
+    "academy_suspended",
+  );
 }
 
 /** Whether a call is refused because the academy is suspended (reads and writes alike). */
@@ -69,8 +76,8 @@ export function refusedWhileReadOnly(call: {
 
 /**
  * For services that are a person's own (identity: sessions, switching academies, the account,
- * API keys themselves) or realtime collaboration (presence, live, studio-sync): an academy API
- * key may not call them at all.
+ * API keys themselves) or realtime collaboration (presence, live, studio-sync, site-sync): an
+ * academy API key may not call them at all.
  */
 export const humanOnly = middleware({ target: { expose: true, auth: true } }, async (req, next) => {
   if (getAuthData()?.method === "api_key")
@@ -82,6 +89,55 @@ export const humanOnly = middleware({ target: { expose: true, auth: true } }, as
 export function refusedForReadKey(call: { method: string; access: string | undefined }): boolean {
   return call.access === "read" && !SAFE_METHODS.has(call.method);
 }
+
+// --- read-only AuthData (system jobs reading as a member, plan 2026-11-11 C10) -------------------
+
+export {
+  isReadOnlyAuth,
+  READ_ONLY_AUTH_REASON,
+  refusedForReadOnlyAuth,
+  WRITES_AS_CALLER,
+} from "./read-only-auth-rule";
+
+const methodOf = (req: { requestMeta?: unknown; rawRequest?: { method?: string } }): string => {
+  const meta = req.requestMeta as { type?: string; method?: string } | undefined;
+  if (meta?.type === "api-call" && meta.method) return meta.method;
+  return req.rawRequest?.method ?? "POST";
+};
+
+const tagsOf = (req: { requestMeta?: unknown }): string[] =>
+  (req.requestMeta as { api?: { tags?: string[] } } | undefined)?.api?.tags ?? [];
+
+/** Every exposed endpoint, every service: a read-only AuthData may only read. */
+export const readOnlyAuthExposed = middleware({ target: { expose: true } }, async (req, next) => {
+  if (
+    refusedForReadOnlyAuth({
+      exposed: true,
+      method: methodOf(req),
+      tags: tagsOf(req),
+      auth: getAuthData(),
+    })
+  )
+    throw coded.permissionDenied("read_only_auth", READ_ONLY_AUTH_REASON);
+  return next(req);
+});
+
+/** Internal endpoints that write as their caller (tagged WRITES_AS_CALLER), every service. */
+export const readOnlyAuthInternal = middleware(
+  { target: { tags: ["writes-as-caller"] } },
+  async (req, next) => {
+    if (
+      refusedForReadOnlyAuth({
+        exposed: false,
+        method: methodOf(req),
+        tags: tagsOf(req),
+        auth: getAuthData(),
+      })
+    )
+      throw coded.permissionDenied("read_only_auth", READ_ONLY_AUTH_REASON);
+    return next(req);
+  },
+);
 
 export const readOnlyGuard = middleware(
   { target: { expose: true, auth: true } },

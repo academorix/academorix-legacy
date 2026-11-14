@@ -1,21 +1,17 @@
 import {
   attendance,
   calendar_sync,
+  competition,
   facilities,
   people,
   scheduling,
   tenancy,
 } from "~encore/clients";
 
-import {
-  buildDemoWorld,
-  DEMO_RESOURCES,
-  demoResourceOf,
-  demoVenueOf,
-} from "../../lib/seed/demo-world";
+import { DEMO_RESOURCES, demoResourceOf, demoVenueOf } from "../../lib/seed/demo-world";
 import { DEMO_RPC_LIMIT, mapLimit } from "../../lib/seed/map-limit";
 import type { SessionDraftWire } from "../../academy/scheduling/wire";
-import type { DemoAreaSeed } from "./demo-world-context";
+import { blockRunner, type DemoAreaSeed } from "./demo-world-context";
 import type { TeamSnapshotV1 } from "./events";
 
 /*
@@ -65,8 +61,6 @@ function nextWeekday(now: Date, wd: number, minDays: number): string {
   return localDate(now, minDays);
 }
 
-const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
-
 /** A stable 0..1 per (athlete, session index): the register mix without a PRNG. */
 function mark(athleteId: string, i: number): number {
   let h = 2166136261;
@@ -80,16 +74,7 @@ const DEMO_FAMILY = new Set(["Adam", "Layla", "Yousef", "Zain", "Maya"]);
 type Snapshot = TeamSnapshotV1;
 
 export const seedOperations: DemoAreaSeed = async (ctx) => {
-  const failures: string[] = [];
-  const done: string[] = [];
-  const block = async (name: string, fn: () => Promise<string | null>) => {
-    try {
-      const r = await fn();
-      if (r) done.push(r);
-    } catch (e) {
-      failures.push(`${name}: ${errText(e)}`);
-    }
-  };
+  const { block, done, failures } = blockRunner(ctx, "operations");
   // Reem, the academy's owner, does the academy-side writes (her name is on leads, broadcasts …).
   const owner = ctx.as("reem@elite.academy", [["owner", ctx.rootPath]]);
 
@@ -421,7 +406,7 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
   // have data. All submitted except the U12 Girls' latest: a draft the coach still has to finish.
   let registers = 0;
   await block("past sessions", async () => {
-    const world = buildDemoWorld(ctx.now);
+    const world = ctx.world;
     const from = ctx.now.getTime() - 56 * DAY;
     // Up to yesterday: today's sessions are the dev seed's (booked ahead), and a session that
     // ends between two runs mustn't turn into a second, "past" copy on the rerun.
@@ -862,6 +847,95 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
         hessa,
       );
     return "gate, credentials, 1 check-in";
+  });
+
+  // --- 11. a weekly hire of Pitch 2 (facilities: one booking per Tuesday evening) -------------
+  await block("hire series", async () => {
+    const pitch2 = resourceIds.get("pitch-2");
+    if (!pitch2) throw new Error("Pitch 2 is not known");
+    if ((await facilities.facilityHireSeries({}, owner)).items.length) return null;
+    await facilities.createFacilityHireSeries(
+      {
+        idempotencyKey: ctx.key("ops-facility-series", "pitch-2"),
+        resourceId: pitch2,
+        title: "Gulf Logistics FC — Tuesday training",
+        headcount: 14,
+        customer: {
+          kind: "external",
+          name: "Gulf Logistics FC",
+          email: "bookings@example.com",
+          phone: "+971 50 123 4567",
+        },
+        rule: {
+          weekdays: [2],
+          from: "20:30",
+          to: "21:30",
+          firstDate: localDate(ctx.now, 8),
+          lastDate: localDate(ctx.now, 8 + 5 * 7),
+          everyWeeks: 1,
+        },
+        skipClashes: true,
+        acknowledgeWarnings: true,
+      },
+      owner,
+    );
+    return "weekly pitch hire";
+  });
+
+  // --- 12. a ladder for the junior tennis group (competition): a played challenge, an open one --
+  await block("tennis ladder", async () => {
+    if ((await competition.ladders({}, owner)).ladders.length) return null;
+    const tennis = team("Junior Tennis Group");
+    const roster = (await people.teamRosterEntries({ teamId: tennis.teamId }, owner)).entries;
+    if (roster.length < 5) throw new Error("the tennis group has fewer than five players");
+    const created = await competition.createLadder(
+      {
+        idempotencyKey: ctx.key("ops-ladder", "tennis"),
+        name: "Junior tennis ladder",
+        sportKey: "tennis",
+        athleteIds: roster.slice(0, 6).map((e) => e.athlete.id),
+      },
+      owner,
+    );
+    const player = (pos: number) => created.players.find((p) => p.position === pos)!;
+    // The third-placed player beats the second in straight sets and takes their place.
+    const first = await competition.challengeLadderPlayer(
+      {
+        idempotencyKey: ctx.key("ops-ladder-challenge", "1"),
+        id: created.ladder.id,
+        challengerId: player(3).id,
+        defenderId: player(2).id,
+      },
+      owner,
+    );
+    const open = first.challenges.find((c) => c.status === "open");
+    if (!open) throw new Error("the first ladder challenge did not open");
+    await competition.enterLadderResult(
+      {
+        idempotencyKey: ctx.key("ops-ladder-result", "1"),
+        challengeId: open.id,
+        version: open.version,
+        result: {
+          kind: "sets",
+          sets: [
+            { home: 6, away: 3 },
+            { home: 6, away: 4 },
+          ],
+        },
+      },
+      owner,
+    );
+    // The fifth challenges the fourth: still waiting to be played.
+    await competition.challengeLadderPlayer(
+      {
+        idempotencyKey: ctx.key("ops-ladder-challenge", "2"),
+        id: created.ladder.id,
+        challengerId: player(5).id,
+        defenderId: player(4).id,
+      },
+      owner,
+    );
+    return "tennis ladder, 1 played + 1 open challenge";
   });
 
   if (failures.length) throw new Error(failures.join("; "));

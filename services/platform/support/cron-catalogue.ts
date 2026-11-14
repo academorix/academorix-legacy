@@ -15,15 +15,63 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/ai",
   },
   {
+    name: "ai-video-reservation-expiry",
+    title: "Give back Video Analytics reservations a lost job never settled or released",
+    schedule: "every 1h",
+    service: "platform/ai",
+  },
+  {
+    name: "assistant-coach-brief",
+    title: "Academorix AI: coach morning brief (opted-in coaches, flag off by default)",
+    schedule: "0 4 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-connector-expiry",
+    title: "Purge outside assistant consents 30 days after they expired or were revoked",
+    schedule: "40 3 * * *",
+    service: "insights/assistant",
+  },
+  {
     name: "assistant-draft-retention",
     title: "Purge AI drafts older than 90 days",
     schedule: "45 3 * * *",
     service: "insights/assistant",
   },
   {
+    name: "assistant-family-weekly",
+    title: "Academorix AI: family weekly summary (opted-in guardians, flag off by default)",
+    schedule: "0 15 * * 0",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-match-report-retention",
+    title: "Purge match report drafts after 90 days and approved reports after a year",
+    schedule: "57 3 * * *",
+    service: "insights/assistant",
+  },
+  {
     name: "assistant-prompt-retention",
     title: "Purge saved AI chat prompts older than 90 days",
     schedule: "50 3 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-story-draft-retention",
+    title: "Purge auto story drafts older than 90 days",
+    schedule: "59 3 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-thread-retention",
+    title: "Purge saved AI conversations idle for more than 90 days",
+    schedule: "55 3 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-workflow-run-retention",
+    title: "Purge AI workflow run records older than 90 days",
+    schedule: "58 3 * * *",
     service: "insights/assistant",
   },
   {
@@ -106,6 +154,20 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "money/commerce",
   },
   {
+    name: "community-consent-reconcile",
+    title:
+      "Community: re-read people's photo consent and the Consent Centre's answers (a lost event)",
+    schedule: "every 15m",
+    service: "comms/community",
+  },
+  {
+    name: "community-purge",
+    title:
+      "Community: expire stories, drop removed media, purge past retention, delete old replays",
+    schedule: "10 * * * *",
+    service: "comms/community",
+  },
+  {
     name: "development-goals-daily",
     title: "Goals: auto-achieve, mark missed, due-soon notices",
     schedule: "30 3 * * *",
@@ -155,6 +217,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/front-desk",
   },
   {
+    name: "iam-invite-reminder-sweep",
+    title: "Remind inviters and invitees once before a staff invite expires",
+    schedule: "every 1h",
+    service: "platform/iam",
+  },
+  {
     name: "identity-breach-recheck",
     title: "Re-check passwords accepted while the breach lookup was unavailable",
     schedule: "17 * * * *",
@@ -177,6 +245,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title: "Delete account data export files whose download link has expired",
     schedule: "23 3 * * *",
     service: "platform/identity",
+  },
+  {
+    name: "marketing-crm-leads-sync",
+    title: "Send website leads to the Twenty CRM (retry with backoff + 30-day purge)",
+    schedule: "every 5m",
+    service: "comms/marketing",
   },
   {
     name: "marketing-dispatch",
@@ -202,6 +276,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title: "Purge messages past retention (7 years with a minor, 2 years otherwise)",
     schedule: "30 3 * * *",
     service: "comms/messaging",
+  },
+  {
+    name: "notifications-background-jobs",
+    title: "Background jobs: resume a queued import / export whose worker stopped, or fail it",
+    schedule: "every 1m",
+    service: "platform/notifications",
   },
   {
     name: "notifications-deliveries",
@@ -295,6 +375,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/scheduling",
   },
   {
+    name: "skills-clip-retention",
+    title: "Skills challenges: purge raw clips after the academy's retention (30 days at most)",
+    schedule: "25 3 * * *",
+    service: "coaching/video-analysis",
+  },
+  {
     name: "studio-event-map-retention",
     title: "Shot & event maps: delete events past each academy's retention window",
     schedule: "20 3 * * *",
@@ -307,9 +393,21 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/support",
   },
   {
+    name: "support-health-sample",
+    title: "Keep an hourly sample of the platform health counts for the ops dashboard",
+    schedule: "every 1h",
+    service: "platform/support",
+  },
+  {
     name: "tenancy-custom-domain-sweep",
     title: "Re-check custom domains that aren't live yet",
     schedule: "every 10m",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-demo-seed-recover",
+    title: "Republish a lost demo-world seed step (up to 4 times) before the run reads interrupted",
+    schedule: "every 5m",
     service: "platform/tenancy",
   },
   {
@@ -359,6 +457,30 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title: "Identity checks: delete provider-held evidence past its retention deadline",
     schedule: "30 3 * * *",
     service: "platform/verification",
+  },
+  {
+    name: "video-batch-poll",
+    title: "Video analysis: reconcile AWS Batch jobs (timeouts, lost callbacks, leftover outputs)",
+    schedule: "every 10m",
+    service: "coaching/video-analysis",
+  },
+  {
+    name: "video-highlights-retention",
+    title: "Video highlights: delete reels after the season ends",
+    schedule: "45 3 * * *",
+    service: "coaching/video-analysis",
+  },
+  {
+    name: "video-raw-retention",
+    title: "Video analysis: purge raw match video 30 days after upload",
+    schedule: "15 3 * * *",
+    service: "coaching/video-analysis",
+  },
+  {
+    name: "video-trial-retention",
+    title: "Trial-day video: delete trialists' clips and stats after the trial closes",
+    schedule: "55 3 * * *",
+    service: "coaching/video-analysis",
   },
   {
     name: "webhooks-purge-deliveries",

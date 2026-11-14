@@ -20,7 +20,9 @@ const DONE: Partial<Record<RsvpStatus, AcademorixMessageKey>> = {
 /**
  * One RSVP write with the app's feedback conventions: success haptic + toast,
  * server errors surfaced verbatim as a danger toast. The state machine is the
- * server's — callers only offer transitions `canTransitionRsvp` allows.
+ * server's — callers only offer transitions `canTransitionRsvp` allows. `expectedVersion` is
+ * the invitation's version the screen showed: if someone else answered since (the other
+ * guardian, another device), the server refuses with `aborted` and the screen reloads.
  */
 export function useRsvpAction() {
   const m = useRespondRsvp();
@@ -37,6 +39,8 @@ export function useRsvpAction() {
       athleteName: string;
       status: RsvpStatus;
       note?: string;
+      /** The invitation's `version` as shown (`Rsvp.version`). */
+      expectedVersion?: number;
       /** "You" wording for the athlete persona. */
       self?: boolean;
       /** training / match / … — analytics only. */
@@ -50,6 +54,9 @@ export function useRsvpAction() {
           athleteId: input.athleteId,
           status: input.status,
           note: input.note ?? null,
+          ...(input.expectedVersion !== undefined
+            ? { expectedVersion: input.expectedVersion }
+            : {}),
         });
         track("rsvp_answered", {
           event_id: input.eventId,
@@ -72,6 +79,9 @@ export function useRsvpAction() {
           athleteId: input.athleteId,
           status: input.status,
           ...(input.note ? { note: input.note } : {}),
+          ...(input.expectedVersion !== undefined
+            ? { expectedVersion: input.expectedVersion }
+            : {}),
         });
         track("rsvp_answered", {
           event_id: input.eventId,
@@ -96,6 +106,12 @@ export function useRsvpAction() {
         });
         return true;
       } catch (e) {
+        if (isApiError(e, "aborted")) {
+          // Answered elsewhere first: the write hook has already asked for the fresh invitation.
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+          toast.show({ variant: "warning", label: t("mobile.labels.error.aborted") });
+          return false;
+        }
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         toast.show({
           variant: "danger",

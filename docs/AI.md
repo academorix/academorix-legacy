@@ -428,6 +428,54 @@ API notes, which matter because the current models changed:
 - Silent invalidators to avoid: timestamps, request ids, or unsorted JSON in the system prompt.
   Put dates in the user turn.
 
+**Built (2026-11-12, plan 2026-11-11 items 7 and 8; every flag off by default):**
+
+- **Model routing** (`ai.routing.smallModel`, global, off): a product marks a short task
+  `tier: "small"` on `ai.generate` / `ai.step`; the engine (`services/platform/ai/routing.ts`)
+  runs it on `ai.anthropic.smallModel` (`claude-haiku-5-5`) or `ai.bedrock.smallModel` (empty =
+  main model) only while the flag is on; otherwise the main model, exactly as before. Haiku-class
+  models get no `fallbacks` (C8). First use: a new saved conversation's title, one more step of
+  the same question (`assistant.title`, no tools, no extra credit).
+- **Prompt caching** (`ai.promptCaching`, global, off): on each agent step the engine marks the
+  stable prefix with `cache_control` (ephemeral): the last tool definition (tools sorted by name),
+  each system block (instructions, the help block) and the last message, at most four
+  breakpoints (`step-call.ts` `assembleStep`). A question's token budget counts cache reads at a
+  tenth. One-shot capabilities are not marked (their system text is below the minimum cacheable
+  size).
+- **Help answers** (`ai.helpDocs`, tenant-overridable, off): a how-to question (local EN / AR / RU
+  guess, no model call) carries the public in-product help of the person's language
+  (`services/insights/assistant/generated/help-corpus.ts`, generated from the `help.page.*` /
+  `help.field.*` catalog keys and the Help Centre's MDX articles in `apps/docs/content/docs`, the
+  single source of help.academorix.com; special-category lines left out) as the engine's `cachedContext`
+  system block, labelled as reference text.
+
+**Built (2026-11-12, plan item 11; off by default):**
+
+- **Web search** (`ai.webSearch`, tenant-overridable, off; `ai.webSearch.allowedDomains`, global,
+  empty): a question asked "on the web" runs in the no-record mode. The engine adds the Claude
+  API's web search / fetch server tools for the operator's domains only, and refuses the step
+  unless it carries the instructions and one question (no record tool, write tool, earlier
+  message, tool result or help block). The assistant sends only the question (no page facts, no
+  history), never stores the answer in a saved conversation, and drops a web answer from any later
+  question's history. The answer shows its sources; server tool uses are metered. Claude API only.
+
+**Built (2026-11-12, plan items 12 and 13; off by default):**
+
+- **Brand import** (`branding.import.contextDev`, global, off): `POST
+  /tenancy/branding/import-preview` asks context.dev for the public brand of the academy's own
+  website (bare domain only) and answers a proposal; nothing is saved. Not an AI feature and no
+  model call. DRAFT DPIA + sub-processor row in `docs/policies/dpia-brand-import-context-dev.md`,
+  not live until the owner signs; the branding / onboarding UI is not wired yet (another worker).
+- **Coach Studio proposals** (`ai.studio.agent`, tenant-overridable, off; staff only): the agent
+  gets one more read tool, `my_boards` (the coach's boards from the studio service as the coach:
+  title, team, mode, last update by handle; a title with health / safeguarding words is left
+  out), and may answer with a `studio_proposal` action (a board handle from that tool and an
+  instruction of at most 500 characters that passes the special-category check). The app opens the
+  board in Coach Studio with the instruction in the Studio AI box; the editor runs the existing
+  `POST /studio/ai/proposals` on the board on screen when the coach presses Send, and the coach
+  applies or rejects. The assistant never calls the proposal endpoint, nothing auto-applies and
+  nothing is metered twice. Off: no tool, no instruction line, every studio action dropped.
+
 **Batch API** for the family summary (weekly, not latency-sensitive) costs 50% less and stacks
 with caching. The cron submits one batch per tenant (per region) on Sunday night, and a poller
 collects the results into `ai_drafts`.
@@ -462,9 +510,9 @@ Whatever the choice:
   (Anthropic's commercial terms; AWS Bedrock does not share inputs with model providers).
 - Request **zero data retention** where offered, and document the retention period that does
   apply.
-- The API keys are an application secret declared with `secret("AnthropicApiKey")` in
-  `services/platform/ai`, and a human sets the value. Bedrock uses the task's IAM role, which needs no
-  secret.
+- The API keys are application secrets declared with `secret("AnthropicApiKey")` and
+  `secret("BedrockApiKey")` in `services/platform/ai`, and a human sets the values (Infisical →
+  sync to Encore). Superseded on providers by §11 (owner decision 2026-11-12).
 
 ### 2.9 Streaming to console and mobile
 
@@ -480,6 +528,23 @@ Whatever the choice:
   updating). A socket only knows its own instance.
 - Non-streaming read: `GET /ai/drafts/:id` for reopening, and for the batch-generated family
   summaries.
+
+- **Chat protocol v2 (2026-11-12, `ai.agent`)**: the console / mobile chat runs a tool-calling agent
+  (`services/insights/assistant/chat-agent.ts`). The socket stays open for the question: `step`
+  frames show progress (tool names only), `ask` frames carry the question picker, `approval` frames
+  the server-built approval card, and the answer text is still sent once, after the checks, then
+  resolved `blocks` and `done` (with the `ai_drafts` id for thumbs up / down). A paused question is
+  kept 15 minutes. See docs/plans/ai-assistant-phases-2026-11-11.md §2.3.
+
+- **Scheduled workflows (2026-11-12, plan item 9; `ai.workflows.coachBrief` /
+  `ai.workflows.familyWeekly`, off everywhere, tenant-overridable)**: the coach morning brief
+  (cron 04:00 UTC) and the family weekly summary (Sundays 15:00 UTC) for members who opted in
+  (`GET` / `PUT /assistant/workflows`). One engine call per recipient and period, as the member
+  (internal `identity.memberAuthData`, system jobs only, audited), metered as `workflow.*`,
+  idempotent through `assistant_workflow_runs`; consented children only, never an athlete under
+  18, nothing sent when the checks hold the text. Delivered as an in-app inbox row with the text
+  and a push that only says it is ready. Not the Batch API yet (one call per recipient). Needs the
+  security review of `memberAuthData` before a flag turns on.
 
 ### 2.10 Storage: tenant-owned, RLS
 
@@ -515,11 +580,16 @@ RLS. The access log lets a guardian see "the AI assistant read your child's atte
 
 | Level    | Control                                                           | Effect                                                                             |
 | -------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Platform | `ai.engine` config flag (trusted only when read from the flag store: fails closed) + per-provider circuit breaker | stops all calls in seconds, the operator model check too; surfaces fall back to "not available right now" |
+| Platform | `ai.engine` config flag (trusted only when read from the flag store: fails closed) + per-provider circuit breaker. Off by default in staging and production (`staging-aws`, `prod-aws` and previews too); on only in development. On only by an operator's global override (operator app → Flags) | stops all calls in seconds, the operator model check too; surfaces fall back to "not available right now" |
 | Platform | monthly spend cap (USD), alert at 50/80/100%                      | at 100% only paid-allowance traffic continues; free trials pause                   |
 | Academy  | Settings `ai.enabled` + `ai.noticeAccepted` = current notice (written only by `PUT /ai/settings`) | engine off for the tenant unless both hold; every other feature unchanged (matches the landing FAQ) |
 | Academy  | per-assistant toggles; family summaries `off/opt_in/on`           | granular                                                                           |
 | Academy  | `monthly_cap_actions` below the plan allowance                    | cost control for the academy                                                       |
+| Question | `ai.agent.turnTokenCap` (default 60 000 tokens), ≤ 6 steps        | one agent question stops with "This question used its AI budget"; one credit per question; prompt-cache reads count at a tenth |
+| Platform | `ai.routing.smallModel`, `ai.promptCaching` (global, off)          | small model for short tasks; cache markers on agent steps                          |
+| Academy  | `ai.helpDocs`, `ai.workflows.coachBrief`, `ai.workflows.familyWeekly` (tenant-overridable, off) | help block for how-to questions; scheduled briefs / summaries for opted-in members |
+| Academy  | `ai.webSearch` (tenant-overridable, off) + `ai.webSearch.allowedDomains` (global, empty) | web questions in the no-record mode, operator's domains only                       |
+| Academy  | `ai.studio.agent` (tenant-overridable, off)                        | Coach Studio proposals from the assistant (the coach applies them in Studio)       |
 | Guardian | per-child opt-out of family summaries and of AI processing (§7.3) | athlete dropped from all contexts                                                  |
 
 ---
@@ -665,6 +735,41 @@ Usage figures are **counts**, not AED amounts, because the academy buys actions,
 The console also gets a `ai.actions_used` / `ai.allowance_remaining` pair of metrics, added to
 `ANALYTICS.md` first per its rule 6.
 
+
+### 4.5 Token-priced credits (built, behind `ai.credits.tokenPriced`; ADR 0038)
+
+What §4.1–§4.4 proposed is now built as an integer credits ledger, off by default everywhere
+(`docs/adr/0038-ai-credits-ledger.md`, `services/platform/ai/README.md` "Credits ledger"):
+
+- **Unit.** One credit = US$0.01 (10,000 micro-US$) of provider cost at list price, after the 1.1×
+  US inference multiplier. A question's credits = its cost ÷ 10,000, rounded to the nearest, at
+  least 1 once anything was answered. Prices per model id live in `services/platform/ai/prices.ts`
+  (micro-US$ per million input / output / cache-read / cache-write tokens, per server tool use, a
+  `gpuSecondMicros` placeholder for video), versioned (`priceVersion` + source date) and stamped on
+  every row. A model that is not in the table cannot run.
+- **Recording.** `ai_usage` stays the append-only source of truth: each step's row carries its cost
+  and its share of the question's rounded credits (`charge(cost so far) − charge(cost before)`), so
+  the rows of a question always add up to its credits. Only `ok` rows are charged; errors, held
+  drafts and Stop cost the member nothing (their cost is kept for the operator). Side tasks
+  (conversation titles, the help corpus) run as more steps of the same turn.
+- **Order of checks.** Member cap → academy cap → plan allowance → top-ups, at the start of a
+  question (≥ 1 credit left at every level that applies), under a per-(tenant, month) advisory lock
+  with a 1-credit hold per turn; settled per step. Top-ups never lift a cap.
+- **Allowances.** Plan allowance `aiTokenCreditAllowance` (working default 1,000 on every plan until
+  the owner sets per-plan values); member cap `ai.credits.memberCap` (academy setting, default 150, 0
+  = none) with per-member overrides (`PUT /ai/credits/member-caps/:userId`); the academy's own
+  monthly cap (Settings → AI, now in credits). Reset at 00:00 UTC on the 1st.
+- **Pause.** `resource_exhausted` with who can add credits and the reset date.
+- **Alerts.** Owners / admins at 80% and 100% of the month's credits, once per month each, in-app and
+  email, never push, numbers only. A member at 80% of their own cap sees a line under the reply
+  (`nearCap` in the `done` frame).
+- **Where it shows.** The chat `done` frame and the one-shot run result carry `credits`, `remaining`
+  and `allowance` from the ledger; Settings → AI shows "My AI credits" and, for owners / admins, the
+  academy's month by feature and by member with each member's cap; the operator app shows credits
+  and provider cost per academy per month (AI spend) and feedback per capability / model / price
+  version (AI feedback). Runbook: `docs/runbooks/ai-operator.md`.
+- **Flag off.** The legacy one-credit-per-answer count (§4.1) stays the gate; the cost and credit
+  columns are still written, so turning the flag on carries this month's figures over.
 ---
 
 ## 5. Quality and safety
@@ -691,6 +796,18 @@ Scoring:
 
 The evals run in CI on prompt or model changes (a nightly job with a budget), not on every
 commit.
+
+**Built (2026-11-12, plan item 10): the rule evals.** `services/insights/assistant/evals/`:
+golden cases in `cases/*.json` (prompt, scripted model steps, the person's presses, expected
+properties) run by a pure harness against the fake model with the real rules (minors gate, local
+health / safeguarding answer, instructions per language, the loop core, output checks, approval
+tokens, consent split, block resolver). Sets: safeguarding, minors, consent, languages, blocks,
+ask limits, approval, help. They run on every commit with the service tests (and
+`pnpm --filter @academorix/backend evals`); no provider, no secret. The first run caught a real
+gap: the agent's leak and language checks counted its own instructions and the answer being
+checked as "sent", so an answer that introduced "injury" or was in the wrong language passed;
+fixed (`agent/turn.ts` `sentText`). The model-quality evals
+above (real model, judge) stay a manual operator task.
 
 **Release bar per assistant:**
 
@@ -960,3 +1077,150 @@ That is **about 22 engineer-weeks** in total, with M2 reachable about 8 weeks af
 | Coaches ignore it or distrust it                     | Medium     | Medium       | brief is short and cited; feedback loop per academy; measure approve/edit/reject and time saved in the pilot                                                           |
 | Prompt injection through free-text fields            | Medium     | Medium       | only allowlisted fields; text fields delimited as data; structured output; checks; no tools with side effects                                                          |
 | Guardian complaint about AI use                      | Low        | Medium       | opt-in, clear "Drafted with AI, reviewed by coach" label, access-log visibility, easy opt-out                                                                          |
+
+## 10. Infrastructure decisions for AI and video (2026-11-12)
+
+Recorded from `docs/plans/ai-full-scope-2026-11-11.md` §18 (owner session, 2026-11-12). Each holds
+until a later ADR replaces it; the drafts in `docs/adr/0037`–`0042` (Proposed) carry the detail.
+
+| Question | Decision | Why, and when to revisit |
+| --- | --- | --- |
+| Graph database | **No.** | Players, teams, sessions and match events are relational and already in Postgres per service. |
+| Vectors | Later and small: pgvector for consented clip search only. | Structured event queries come first (phase 5). |
+| vLLM / a self-hosted LLM | **No.** Language stays on the Claude API (US inference, owner decision 2026-11-11) or Z.ai GLM-5 on Amazon Bedrock in eu-north-1 (§11). | Revisit only for a UAE-only data requirement or a volume where self-hosting is cheaper. |
+| Vision models | Self-hosted, open licences (RF-DETR, ByteTrack, PaddleOCR, RTMPose) as batch jobs (PyTorch / ONNX / TensorRT); Triton only for live (5b / 5c). | No face recognition; detector licence in ADR 0042. |
+| Python | **One video worker only**: a container in ECR on AWS Batch (`g6` GPUs, me-central-1). A worker, not a web service. | The Encore backend owns the API, permissions, tenancy, consent and credits; the worker only turns video into structured events (ADR 0041). |
+| Kafka | **No.** Encore pub/sub plus an AWS Batch queue; live video on MediaConnect → MediaLive → MediaPackage. | Revisit Kinesis Data Streams or MSK Serverless only at 5b, if per-frame events need many real-time consumers. |
+| LangChain / LangGraph | **No.** | The language side has its own audited agent loop (AI SDK, `ai.step`) with our safety rules; a framework would add a second, unaudited path. The video side is a deterministic pipeline. |
+| Time series | Postgres; TimescaleDB only if volume needs it. | Per-player series from video and wearables. |
+
+Flags for the work that builds on these (all off in development, staging and production; registered
+in `packages/academorix/api/src/flags.ts`): `video.analysis`, `video.analysis.runner` ("fake" until the
+video DPIA and ADR 0042 are signed off) and `ai.video.summaries`.
+
+`ci/scripts/check-ai-deps.mjs` (in the backend lint; self-test `pnpm ai-deps:test`) fails the build
+when any `package.json` or the video worker's Python manifest names LangChain / LangGraph, a Kafka
+client, a graph database driver, vLLM, Ultralytics or BoxMOT (both AGPL-3.0).
+
+### 10.1 Video analysis, phase 5a as built (fake runner only)
+
+- `services/coaching/video-analysis` owns matches, jobs, identities, events and per-player
+  metrics (RLS ENABLE + FORCE, no frames or video in the database). The coach of the fixture's team
+  uploads the recorded match to a private `match_video` file slot (signed single-use part URLs;
+  never downloadable; purged after 30 days).
+- The job runs through `runner.ts`: `LocalFakeRunner` returns the shared fixture result (the Python
+  worker's fake pipeline output, `packages/academorix/domain/src/video/fixtures/result-v1.json`);
+  `BatchRunner` refuses until the video DPIA is signed. Results are validated against the strict
+  `VideoResultV1` (zod in the domain, pydantic in `workers/video-analysis`).
+- Identity: shirt number plus the coach's confirmation, only for athletes with the `video_analysis`
+  consent (`safety.videoConsents`); a withdrawal unlinks tracks and deletes their numbers.
+- Families see numbers only after the coach approves, only at or above 0.7 confidence; approved
+  numbers become `video.*` metric readings and coach-approved card suggestions in development.
+- A match analysis is paid from the Video Analytics allowance (videos of up to 120 minutes:
+  reserved when the job is accepted, settled when the result loads, released on failure, timeout
+  or deletion; `ai.reserveVideo` / `settleVideo` / `releaseVideo`). Its GPU seconds are kept on the
+  job for cost tracking only. The clip step, trial-day analysis and skills attempts are still
+  metered into credits through `ai.meterExternal` (`ai_external_usage`) until the owner sets their
+  unit in the pool.
+- Language: `video.match-summary` (flag `ai.video.summaries`) reads the approved numbers per
+  persona through video-analysis; a child without AI consent is only counted; numbers come from the
+  read, never from model text; no frame or image reaches a model.
+
+## 11. Providers (owner decision 2026-11-12)
+
+Exactly **two** providers. Nothing else is a path in code.
+
+| Provider | Model | Where inference runs | SDK | Secret |
+| --- | --- | --- | --- | --- |
+| **Claude API (Anthropic)**, the launch provider | `claude-sonnet-5-5` (small tier `claude-haiku-5-5`) | Anthropic, `inference_geo: "us"` (owner decision 2026-11-11, flag `ai.anthropic.inferenceGeo`) | the plain Vercel AI SDK, `@ai-sdk/anthropic` 4.0.65. **Not** the Vercel AI Gateway (that would be a new processor and a new secret) | `AnthropicApiKey` |
+| **Amazon Bedrock** | **Z.ai GLM-5 only** (`zai.glm-5`, also the small tier) | AWS **eu-north-1 (Stockholm) only**, In-Region (GLM-5 has no geo or global inference profile) | `@ai-sdk/amazon-bedrock` 5.0.97 (Apache-2.0; same AI SDK major: it depends on exactly `@ai-sdk/anthropic` 4.0.65), the **Converse API** on `bedrock-runtime`, the key as the bearer token | `BedrockApiKey` |
+
+Claude on Bedrock (the Anthropic Messages API on `bedrock-runtime`, the `eu.anthropic.*` EU geo
+profile, eu-west-1) is **removed**: the owner's AWS accounts can't use it. IAM credentials for
+Bedrock are supported by the SDK (`credentialProvider` / access keys) but not wired: the API key
+is the only Bedrock credential, so no new secret exists.
+
+### 11.1 Switching (operator flags, global, read per call — no deploy)
+
+The provider a call runs on is decided by one pure function, `resolveProvider`
+(`services/platform/ai/provider-policy.ts`, tested): **`ai.provider.bedrock` off → the Claude API**,
+whatever anything else says. Otherwise: an operator's per-capability override
+(`ai.provider.byCapability`, JSON, e.g. `{"assistant.web":"anthropic"}`), else the academy's
+explicit choice in Settings → AI, else the platform default (`ai.provider.default`,
+`anthropic` | `bedrock`, default `anthropic`). Academies may choose ("Platform default", "Claude
+API", "Amazon Bedrock") only while `ai.provider.bedrock` is on. AI migration 8 turned every stored
+"anthropic" into "default" in the former `ai_settings` table (no academy could choose before), so
+the platform default applies to them and nothing changed at deploy. The choice now lives in the
+Settings Service (`ai.provider`: "default" | "anthropic" | "bedrock", default "default"); an academy
+that never saved one follows the platform. A value already saved there is kept as an explicit
+choice: an academy that saved "anthropic" stays on the Claude API whatever the platform default
+says (never moved to Bedrock without choosing it).
+
+Bedrock is **locked** (`services/platform/ai/bedrock-policy.ts`): `ai.bedrock.model` and
+`ai.bedrock.smallModel` accept only `zai.glm-5` (empty = GLM-5) and `ai.bedrock.region` only
+`eu-north-1` (empty = eu-north-1). Any other value is **refused** (failed_precondition, before
+Bedrock is called), never replaced silently; Settings → AI then shows Bedrock as not callable.
+
+### 11.2 Capability matrix (enforced on the server, shown in Settings → AI)
+
+| | Claude API | Bedrock (GLM-5) |
+| --- | --- | --- |
+| Text, streaming, client-side tool calling (the agent loop, `ai.step`) | yes | yes |
+| Video "Ask about this match" and summaries (text over structured stats) | yes | yes |
+| Web search / fetch (server tools) | yes | **no**: a web step answers "Web search is not available with this AI provider" before the credit and before any call; the assistant hides the web choice |
+| Vision (Claude on a few consented keyframes, ADR 0041) | yes | **no**: a call that `needs: ["vision"]` answers "Image understanding is not available with this AI provider" |
+| Prompt caching | yes | **no**: no cache marker is sent (silent: an optimisation, not an answer) |
+| `inference_geo` | yes | n/a: the Region is the endpoint, recorded on each `ai_usage` row (`region`, ai migration 8) |
+| Server-side `fallbacks` | yes (Sonnet) | n/a: a refusal or filtered answer is final |
+
+### 11.3 Prices
+
+Price version `2026-11-12.1` (`services/platform/ai/prices.ts`): GLM-5 in eu-north-1, On-Demand,
+**US$1.20 per million input tokens, US$3.84 per million output tokens** (no cache prices; no geo
+multiplier). Source: <https://aws.amazon.com/bedrock/pricing/> (Z AI › GLM 5, "Europe
+(Stockholm)"), read 2026-11-12. A model or Region missing from the table can't run while
+`ai.credits.tokenPriced` is on. The Claude prices are unchanged.
+
+### 11.4 Safety parity
+
+The system prompts, the minors gate, the local answer to health / safeguarding questions (no model
+call), redaction, the per-child consent split, the output checks, the turn budget and the kill
+switch (`ai.engine`) all run **before** the provider call, in the product or the engine, whichever
+provider it is. Tests prove it on both: `services/platform/ai/bedrock.test.ts` (the real Bedrock
+SDK over a Converse-shaped fake, `services/lib/ai/bedrock-converse-fake.ts`) and the eval harness,
+which now runs every golden case on the Bedrock path too (`evals.test.ts`). GLM-5's tool calls
+arrive as Converse `toolUse` blocks, which the SDK maps to the same AI SDK tool calls.
+
+The owner's opt-in live check against the real provider (never CI, never an agent):
+`infisical run --env=dev --path=/services/backend -- pnpm --filter @academorix/backend ai:live -- --provider anthropic|bedrock`
+— one plain question, one tool-using question and the safeguarding eval cases; prints pass / fail
+and token counts only (`services/scripts/ai-live.ts`).
+
+### 11.5 For the DPIA
+
+Facts for the owner's privacy assessment (do not treat this section as the DPIA; the policies live
+in `docs/policies`):
+
+- **Where Bedrock processes data:** AWS eu-north-1 (Stockholm, Sweden) only. GLM-5 is In-Region:
+  the model card lists no geo or global inference profile, so a request is not routed to another
+  Region. Not in the UAE: GLM-5 is not offered in me-central-1 (model card, read 2026-11-12:
+  <https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5.html>). The Claude API
+  runs inference in the US (`inference_geo: "us"`).
+- **AWS does not share Bedrock inputs or outputs with the model provider (Z.ai):** "Model providers
+  don't have any access to those accounts … they don't have access to Amazon Bedrock logs or to
+  customer prompts and completions" (Amazon Bedrock user guide, *Data protection*,
+  <https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html>, read 2026-11-12). The
+  *Data retention* page adds that under the `default` mode "AWS may retain the data for safety and
+  abuse-prevention purposes. The model provider does not receive it", and that "Amazon Bedrock does
+  not share your content with model providers today"; `none` is zero data retention
+  (<https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html>). Owner item: decide the
+  account's retention mode in eu-north-1 (`none` if GLM-5 allows it).
+- **Model licence:** Z.ai GLM-5 is under the **Apache License 2.0**, "Copyright 2026 Z.AI Co., Ltd"
+  (<https://github.com/zai-org/GLM-5/blob/main/LICENSE>, the end-user licence the model card links).
+- **Processors:** Anthropic (Claude API) and Amazon Web Services (Bedrock). Z.ai is the model's
+  author, not a processor: it gets no access to the data.
+- **What reaches either provider:** only the allow-listed, redacted context (`redactPii` on every
+  text, tool results included), never a minor athlete's question, never a health or safeguarding
+  question (answered locally), never an athlete without AI consent. Per row, Academorix stores counts
+  and the Bedrock Region only, never a prompt or an output.
+

@@ -19,7 +19,9 @@ const PAGES = [
     path: "/academy/regions",
     heading: "Regions",
     slug: "regions",
-    ready: /part of your structure yet/,
+    // The empty state's title, anchored at the end: the "Get started" tip above the page starts
+    // "If regions aren't part of your structure yet, press …" and must not be the match.
+    ready: /part of your structure yet$/,
   },
   { path: "/teams/rosters", heading: "Rosters", slug: "rosters", ready: "grid:Roster" },
   { path: "/teams/trials", heading: "Trials", slug: "trials", ready: "cards:Invited trialists" },

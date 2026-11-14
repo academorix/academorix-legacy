@@ -20,6 +20,24 @@ Everything is exported from the root `@academorix/collaboration`:
 | `presence-session.ts`   | Presence session: who is viewing or editing a record                   |
 | `doc-session.ts`        | Live-document session: applies and emits document updates              |
 
+## Merge rules of the keyed document (spec 047)
+
+A client writes the difference between the content it last saw (`before`) and its content now.
+Only what that client changed is written:
+
+- **Deleted remotely, untouched here:** an element another client deleted and this client did not
+  change stays deleted; a stale copy never brings it back.
+- **Edited here, deleted remotely:** an element this client edited while another client deleted it
+  is written back with this client's values (the edit wins over the delete). The client that
+  deleted it gets no sign: the element simply reappears on its board. (When the edit had already
+  been sent before the delete arrived, the element stays deleted and the board editor offers to
+  put it back: "Deleted while you were editing".)
+- **Order:** an element's order (`__o`) changes only when this client added or moved it; a reorder
+  made by another client survives an edit elsewhere in the same collection.
+- **Batching:** an editor flushes its edits at most once per 50 ms. Reading a remote update
+  writes the pending edits first and drops the queued batch, so a batch never runs against
+  content from before the merge.
+
 ## Test
 
 ```bash

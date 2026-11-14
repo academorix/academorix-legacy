@@ -6,22 +6,26 @@ import {
   type SportKey,
 } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard, rowFailureReason } from "../../lib/errors";
+import { coded, guard, rowFailureReason } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import {
-  failOnRowProblems,
+  contentKey,
+  failOnRunProblems,
   JobFailure,
   queueJob,
+  resumeQueuedJob,
+  rowRun,
   runInline,
   runQueuedJob,
   type JobOutcome,
   type JobProgress,
 } from "../../lib/queued-jobs";
+import { backgroundJobResume } from "../notifications/events";
 import { jobs } from "./job-ports";
 import { idempotencyStore, jobInputs } from "./cache";
 import { checkTeamInput, loadAcademy, saveTeamAs } from "./console";
@@ -36,7 +40,9 @@ import { getOrm } from "./orm";
  * a retry after a partial failure is safe too: rows already created now read as duplicates.
  * A commit is a background job (row 20.14; `lib/queued-jobs.ts`): a small file finishes inside
  * the request; a larger one is queued, runs on the worker below as the same member and reports
- * progress in the notification centre.
+ * progress in the notification centre. V2 / V3: a queued import that loses its worker carries on
+ * from its last row; the same file is refused while it is already importing, and one team import
+ * runs at a time in an academy (`job_already_running` / `job_scope_locked`).
  */
 
 const MAX_CSV_BYTES = 500_000;
@@ -83,7 +89,11 @@ async function teamImportReport(a: Caller, csv: string) {
   const branches = x.branches.filter(
     (b) => can(a, "teams.create", b.path) || can(a, "structure.edit", b.path),
   );
-  if (!branches.length) throw APIError.permissionDenied("missing permission teams.create");
+  if (!branches.length)
+    throw coded.permissionDenied(
+      "tenancy_missing_permission_teams_create",
+      "missing permission teams.create",
+    );
   const report = validateTeamImport(csv, {
     branches,
     sports: x.tenantSports
@@ -107,11 +117,16 @@ async function commitTeamImport(
   { report, seasons }: TeamImport,
   idempotencyKey: string,
   progress: JobProgress,
+  rows = rowRun(progress, report.valid),
 ): Promise<{ created: string[]; failed: { line: number; reason: string }[] }> {
   const created: string[] = [];
   const failed: { line: number; reason: string }[] = [];
   for (const r of report.rows) {
+    // V2: rows an earlier attempt of this job finished are skipped on a resume.
+    if (rows.run.finishedEarlier(r.line, r.row !== null)) continue;
     if (!r.row) continue;
+    await rows.step(rows.run.begin(r.line), false);
+    let problem: string | null = null;
     try {
       // The file may name a season (J7). People only enrols into a team that is in a season,
       // so a team imported without one could not take athletes: place it in the academy's
@@ -125,12 +140,21 @@ async function commitTeamImport(
       const team = await saveTeamAs(a, input, `${idempotencyKey}:${r.line}`);
       created.push(team.id);
     } catch (e) {
-      failed.push({ line: r.line, reason: rowFailureReason(e, "importTeams row") });
+      problem = rowFailureReason(e, "importTeams row");
+      failed.push({ line: r.line, reason: problem });
     }
-    await progress.report(created.length + failed.length);
+    await rows.step(
+      problem === null ? rows.run.imported(r.line) : rows.run.problem(r.line, problem),
+    );
   }
   return { created, failed };
 }
+
+/** V3: the same file is one job at a time; one team import runs at a time per academy. */
+const importKeys = (csv: string) => ({
+  dedupeKey: `importTeams:${contentKey(csv)}`,
+  lockKey: "importTeams",
+});
 
 /** The background run of a queued team import (`jobs.ts`), as the member who started it. */
 export async function runTeamImportJob(
@@ -141,9 +165,11 @@ export async function runTeamImportJob(
   // Validated again: the structure may have changed between the request and the run.
   const loaded = await teamImportReport(a, input.csv);
   if (loaded.report.fileErrors.length) throw new JobFailure(loaded.report.fileErrors[0]!);
-  if (!loaded.report.valid) throw new JobFailure("No valid rows to import");
-  const { created, failed } = await commitTeamImport(a, loaded, input.idempotencyKey, progress);
-  failOnRowProblems(created.length, loaded.report.valid, failed);
+  const rows = rowRun(progress, loaded.report.valid);
+  // A resume may find every row it had left already created (they now read as duplicates).
+  if (!loaded.report.valid && !rows.run.resumed) throw new JobFailure("No valid rows to import");
+  await commitTeamImport(a, loaded, input.idempotencyKey, progress, rows);
+  failOnRunProblems(rows.run);
   return { link: IMPORT_LINK };
 }
 
@@ -153,7 +179,10 @@ export const importTeams = api(
     guard(async () => {
       const a = tenantCaller();
       if (req.csv.length > MAX_CSV_BYTES)
-        throw APIError.invalidArgument("the file is too large (500 KB max)");
+        throw coded.invalidArgument(
+          "tenancy_file_is_too_large_500_kb",
+          "the file is too large (500 KB max)",
+        );
       const run = async (): Promise<TeamImportResultWire> => {
         const loaded = await teamImportReport(a, req.csv);
         const { report } = loaded;
@@ -171,8 +200,13 @@ export const importTeams = api(
         };
         if (req.dryRun)
           return { ...wire, dryRun: true, created: [], failed: [], jobId: null, queued: false };
-        if (report.fileErrors.length) throw APIError.failedPrecondition(report.fileErrors[0]!);
-        if (!report.valid) throw APIError.failedPrecondition("No valid rows to import");
+        if (report.fileErrors.length)
+          throw coded.failedPrecondition("tenancy_failed_precondition", report.fileErrors[0]!);
+        if (!report.valid)
+          throw coded.failedPrecondition(
+            "tenancy_no_valid_rows_to_import",
+            "No valid rows to import",
+          );
         if (runsInBackground(report.valid)) {
           const jobId = await queueJob({
             jobs,
@@ -182,6 +216,8 @@ export const importTeams = api(
             label: IMPORT_LABEL,
             total: report.valid,
             link: IMPORT_LINK,
+            service: "tenancy",
+            ...importKeys(req.csv),
             op: "importTeams",
             input: { csv: req.csv, idempotencyKey: req.idempotencyKey },
             publish: (m) => tenancyJobRequested.publish(m),
@@ -190,7 +226,13 @@ export const importTeams = api(
         }
         const { jobId, value } = await runInline(
           jobs,
-          { kind: "import", label: IMPORT_LABEL, total: report.valid, link: IMPORT_LINK },
+          {
+            kind: "import",
+            label: IMPORT_LABEL,
+            total: report.valid,
+            link: IMPORT_LINK,
+            ...importKeys(req.csv),
+          },
           (progress) => commitTeamImport(a, loaded, req.idempotencyKey, progress),
         );
         return { ...wire, dryRun: false, ...value, jobId, queued: false };
@@ -208,7 +250,7 @@ export const importTeams = api(
 /** Run one queued tenancy job as its starter. Internal: only tenancy's own worker calls it. */
 export const runTenancyJob = api(
   { expose: false, auth: true, method: "POST", path: "/internal/tenancy/jobs/run" },
-  async (req: { jobId: string }): Promise<void> =>
+  async (req: { jobId: string; attempt?: number }): Promise<void> =>
     guard(async () => {
       const a = tenantCaller();
       await runQueuedJob({
@@ -216,6 +258,7 @@ export const runTenancyJob = api(
         store: jobInputs,
         actor: a,
         jobId: req.jobId,
+        attempt: req.attempt,
         handlers: {
           importTeams: (body, progress) => runTeamImportJob(a, JSON.parse(body), progress),
         },
@@ -227,8 +270,21 @@ export const _jobWorker = new Subscription(tenancyJobRequested, "tenancy-jobs", 
   handler: async (msg) => {
     await tenancy.runTenancyJob({ jobId: msg.jobId }, { authData: msg.actor });
   },
-  // Never retried blindly: a redelivery finds the input claimed and returns; a lost worker
-  // shows as a failed (stale) job the member retries (rows already created read as duplicates).
+  // Never retried blindly: a redelivery finds the attempt already leased and returns; a lost
+  // worker is resumed below from its last row (V2; rows already created read as duplicates).
+  ackDeadline: "10m",
+  retryPolicy: { maxRetries: 0 },
+});
+
+/** V2: the next attempt of one of tenancy's jobs (a resume or a member's retry). */
+export const _jobResume = new Subscription(backgroundJobResume, "tenancy-job-resume", {
+  handler: (msg) =>
+    resumeQueuedJob({
+      service: "tenancy",
+      store: jobInputs,
+      msg,
+      run: (actor, req) => tenancy.runTenancyJob(req, { authData: actor }),
+    }),
   ackDeadline: "10m",
   retryPolicy: { maxRetries: 0 },
 });

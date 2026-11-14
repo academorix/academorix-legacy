@@ -15,7 +15,10 @@ import { describe, expect, it } from "vitest";
  * Reads (client-side): `useFlag("<key>")` in apps/console/src, apps/mobile,
  *   packages/academorix/api/src/react.
  * Reads (server-side): `flags.values["<key>"]` in services/, consumed by
- *   `enabledModules(allowed, flags.values)` in compose.ts.
+ *   `enabledModules(allowed, flags.values)` in compose.ts; an owning service's
+ *   `config.capabilityFlag({ key: "<key>" })`, the assistant's `flagOn(caller, "<key>")`, and a
+ *   named key constant (`const …_FLAG = "<key>"`) passed to one of those. A computed key is
+ *   listed in RESERVED with where it is read.
  * Module flags (`MODULE_KEYS`) are consumed generically by the module gate
  *   (`enabledModules`) and are exempt from the unused check.
  */
@@ -27,11 +30,32 @@ const PACKAGES = join(ROOT, "packages");
 
 const USE_FLAG_LITERAL = /useFlag\("([a-zA-Z0-9_.]+)"/g;
 const VALUES_LITERAL = /\.values\["([a-zA-Z0-9_.]+)"\]/g;
-/**
- * An owning service's server-side read: `config.capabilityFlag({ key: "<key>" })`, or
- * `config.capabilityText({ key })` for a text capability (e.g. an AI model id).
- */
-const CAPABILITY_CALL = /capability(?:Flag|Text)\(\{ key: "([a-zA-Z0-9_.]+)"/g;
+/** An owning service's server-side check: `config.capabilityFlag({ key: "<key>" })`. */
+const CAPABILITY_CALL = /capabilityFlag\(\{ key: "([a-zA-Z0-9_.]+)"/g;
+/** A string capability read: `config.capabilityText({ key: "<key>" })` (e.g. an AI model id). */
+const CAPABILITY_TEXT_CALL = /capabilityText\(\{ key: "([a-zA-Z0-9_.]+)"/g;
+/** A number capability read: `config.capabilityNumber({ key: "<key>" })`. */
+const CAPABILITY_NUMBER_CALL = /capabilityNumber\(\{ key: "([a-zA-Z0-9_.]+)"/g;
+/** A batch read: `config.capabilityFlags({ keys: ["<key>", …] })` (literal keys only). */
+const CAPABILITY_BATCH_CALL = /capabilityFlags\(\s*\{\s*keys:\s*\[([^\]]*)\]/g;
+const QUOTED = /"([a-zA-Z0-9_.]+)"/g;
+/** The assistant's server-side helper over `capabilityFlag`: `flagOn(caller, "<key>")`. */
+const FLAG_ON_CALL = /flagOn\(\w+, "([a-zA-Z0-9_.]+)"\)/g;
+/** A named key an owning service reads through a call: `const BRAND_IMPORT_FLAG = "<key>"`. */
+const FLAG_CONSTANT = /const [A-Z0-9_]+_FLAG = "([a-zA-Z0-9_.]+)"/g;
+
+/** Every key a source reads through one of the server-side calls above. */
+function serverReads(src: string): string[] {
+  const keys: string[] = [];
+  for (const m of src.matchAll(CAPABILITY_CALL)) keys.push(m[1]!);
+  for (const m of src.matchAll(CAPABILITY_TEXT_CALL)) keys.push(m[1]!);
+  for (const m of src.matchAll(CAPABILITY_NUMBER_CALL)) keys.push(m[1]!);
+  for (const m of src.matchAll(CAPABILITY_BATCH_CALL))
+    for (const q of m[1]!.matchAll(QUOTED)) keys.push(q[1]!);
+  for (const m of src.matchAll(FLAG_ON_CALL)) keys.push(m[1]!);
+  for (const m of src.matchAll(FLAG_CONSTANT)) keys.push(m[1]!);
+  return keys;
+}
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -48,15 +72,24 @@ function flagReads(src: string): string[] {
   const keys = new Set<string>();
   for (const m of src.matchAll(USE_FLAG_LITERAL)) keys.add(m[1]!);
   for (const m of src.matchAll(VALUES_LITERAL)) keys.add(m[1]!);
-  for (const m of src.matchAll(CAPABILITY_CALL)) keys.add(m[1]!);
+  for (const k of serverReads(src)) keys.add(k);
   return [...keys];
 }
+
+/**
+ * `*_FLAG` constants that name something other than a config flag, so the server-read scan skips
+ * them: tenancy's per-academy marks in `tenants.flags` (platform/tenancy/dev-seed.ts).
+ */
+const NOT_CONFIG_FLAGS: Record<string, string> = {
+  demoWorld: "tenancy dev-seed.ts DEMO_WORLD_FLAG: a mark in the academy's tenants.flags",
+  demoSeeded: "tenancy dev-seed.ts DEMO_SEEDED_FLAG: a mark in the academy's tenants.flags",
+};
 
 function undeclared(src: string, known: Set<string>): string[] {
   const missing: string[] = [];
   for (const m of src.matchAll(USE_FLAG_LITERAL)) if (!known.has(m[1]!)) missing.push(m[1]!);
   for (const m of src.matchAll(VALUES_LITERAL)) if (!known.has(m[1]!)) missing.push(m[1]!);
-  for (const m of src.matchAll(CAPABILITY_CALL)) if (!known.has(m[1]!)) missing.push(m[1]!);
+  for (const k of serverReads(src)) if (!known.has(k) && !(k in NOT_CONFIG_FLAGS)) missing.push(k);
   return [...new Set(missing)];
 }
 
@@ -69,8 +102,55 @@ const RESERVED: Record<string, string> = {
   // services/platform/ai/api.ts modelIdFor picks the key per provider (a computed key the scan can't see).
   "ai.anthropic.model": "Read per call by services/platform/ai/api.ts modelIdFor (computed key).",
   "ai.bedrock.model": "Read per call by services/platform/ai/api.ts modelIdFor (computed key).",
+  "ai.anthropic.smallModel":
+    "Read per call through services/platform/ai/routing.ts smallModelFlag (computed key).",
+  "ai.bedrock.smallModel":
+    "Read per call through services/platform/ai/routing.ts smallModelFlag (computed key).",
+  "ai.workflows.coachBrief":
+    "Read by services/insights/assistant/workflows/api.ts flagOn via WORKFLOW_FLAG (computed key).",
+  "ai.workflows.familyWeekly":
+    "Read by services/insights/assistant/workflows/api.ts flagOn via WORKFLOW_FLAG (computed key).",
   earlyAccess:
     "Platform switch (spec 042): support turns it on without a code change for pilot academies; no screen reads it directly at 2026-10-13.",
+  "ai.personas.coach":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the coach persona additions when it lands.",
+  "ai.personas.family":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the family persona additions when it lands.",
+  "ai.personas.athlete":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the adult athlete persona additions when it lands.",
+  "ai.personas.owner":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the owner persona additions when it lands.",
+  "ai.personas.finance":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the finance persona additions when it lands.",
+  "ai.workflows.termReports":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the term reports workflow when it lands.",
+  "ai.operator.assist":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by operator assist when it lands.",
+  "ai.publicHelp":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the public help chat when it lands.",
+  "match.live":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by Match Day M1 (live scoreboard) when it lands.",
+  "match.goalPush":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by Match Day M1 (goal push) when it lands.",
+  "match.realtimeProfiles":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by Match Day M1 (profiles) when it lands.",
+  "match.fairMinutes":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by Match Day M2 (fair minutes) when it lands.",
+  "ai.match.halfTime":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by Match Day M2 (half-time points) when it lands.",
+  "ai.match.reports":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by Match Day M2 (reports) when it lands.",
+  "ai.stories.captions":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the auto stories captions slice when it lands.",
+  "video.analysis.runner":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the video analysis slice (fake runner) when it lands.",
+  // Read through a helper or a constant, so the literal-key scan can't see the read:
+  "ai.agent.writeTools":
+    'Read by insights/assistant/chat-agent.ts through its flagOn(a, "ai.agent.writeTools") helper.',
+  "ai.helpDocs":
+    "Read by insights/assistant/chat-agent.ts as flagOn(a, HELP_FLAG); HELP_FLAG is in insights/assistant/help.ts.",
+  "ai.video.summaries":
+    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the video summaries slice when it lands.",
 };
 
 describe("flag catalogue coverage", () => {

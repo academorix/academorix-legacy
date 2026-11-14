@@ -4,7 +4,7 @@ One place for every AI idea agreed with the owner in the backlog-3 session: the 
 AI across every app and persona, the AI look, credits, AI driving the interface, AI on Live Boards, and
 the future video and performance phase. It is the scope, not a build order for one sprint.
 
-- Preview of the look and the key screens (private canvas, owner): https://claude.ai/artifact/RgNoz58XrzwMZgWW9pA5nH
+- Preview of the look and the key screens (private canvas, owner): https://claude.ai/artifact/95iixBWoDpCAcAQmaZwq5w
 - Detailed design of phases 1–3: `docs/plans/ai-assistant-phases-2026-11-11.md` (written by the running workflow).
 - Engine decisions: `docs/AI.md`, `docs/adr/0007-ai-engine.md`.
 
@@ -232,6 +232,129 @@ Owner decisions (recommended default in brackets; work starts on the default):
 | Workflow | Contents |
 | --- | --- |
 | `ai-assistant-phases` (running) | phases 1–3 above, one test pass, safety review |
-| Phase 4 (next) | brand AI mark + `AiAction`, hints, credits ledger and screens, client UI tools, AI participant on Live Boards, persona additions, access-log line, preferences, operator feedback and spend views; one test pass, safety review |
+| Phase 4 (next) | brand AI mark + `AiAction`, hints, credits ledger and screens, client UI tools, AI participant on Live Boards, persona additions, access-log line, preferences, operator feedback and spend views, Coach Studio redesign (section 13), AI permissions (section 14), guide anchors and AI guides (section 15); one test pass, safety review |
+| Match Day (after launch) | sections 16 and 17: event log, match mode, live distribution, real-time profiles, reports per role, auto stories (with the community session) |
 | Drafts | section 10 documents, written as drafts for the owner |
 | Phase 5 | starts with the video DPIA, the detector licence decision and a labelled test set; then 5a |
+
+## 13. Coach Studio redesign (owner request, 2026-11-11)
+
+The owner approved the fresh Studio look in the preview canvas (artboard "Coach Studio"): keep every
+existing tool (players, opponents, coach, ball, cones, pass / run / dribble / shot arrows, zones, draw,
+text, measure, formation picker, inspector, roster, plan, lineup, replay, Live Boards, comments,
+export) and move them into the new layout:
+
+- Header: session title, mode tabs (Board · Plan · Lineup · Replay), presence avatars (people + AI),
+  Undo / Redo, Share, Export.
+- Left tool rail grouped by kind, with the AI tool at the bottom on the `AiAction` edge.
+- Context bar over the board: pitch type and size, shape (formation) chips, AI status.
+- A realistic pitch drawn to scale (105 x 68 m and the other sports' grounds from `sport(key)`):
+  regulation markings, goals with nets, mowing stripes, subtle grain and floodlight shading; tokens with
+  depth, numbers and first names; real cone shapes; curved pass / run arrows; selection handles with a
+  live position readout in metres; zoom and Fit controls; a legend.
+- Session strip under the board (warm-up and drills as steps, play through).
+- Side panel tabs: Inspector · Roster · AI · Comments; AI drafts on its own layer with Keep / Stop.
+- Live cursors for people and for Academorix AI (section 7).
+
+Pitch paint stays content (fixed colours in light and dark, `palette.ts`), so exports match the screen.
+
+## 14. AI permissions: what Academorix AI may do for me (owner request, 2026-11-12)
+
+A Permissions tab in the Sidekick settings (gear → stacked drawer). It can only narrow what the AI does;
+the AI never does more than the person can.
+
+- Presets: **Read only** (answers and drafts, no actions), **Ask before acting** (default: actions behind
+  the server-built approval card) and **Custom** (area by area, with search and a count per group). There is
+  no "act without asking" for anything that affects other people (messages, bookings, money).
+- Groups shown by role: schedule and attendance, athletes and development (children with AI consent only),
+  messages (drafts only, never reads message text), billing for families (read; book or cancel with
+  approval; never pays), Studio (its own draft layer), reports, app control (section 6 tiers), web search
+  (academy switch), scheduled briefs (opt-in).
+- Three layers: the academy's ceiling (owners, Academy tab) → the person's role and grants (the AI runs as
+  them) → their own AI permissions. Per-child consent stays in the Consent Centre.
+- Outside assistants (the billing MCP connector): a consent screen with scopes before a guardian connects
+  their own assistant ("Read balances and invoices", "Book and cancel sessions with confirmation"; paying is
+  never a scope), a Connected apps list with Revoke, expiry (proposed 90 days), audit of every grant.
+- Enforcement: stored in the person's settings; the agent's tool list is filtered by them before the model
+  sees a tool; approvals stay server-side.
+
+## 15. AI guides: walkthroughs built from guide anchors (owner request, 2026-11-12)
+
+The Sidekick never reads the page's markup (it holds personal data and changes every release). It builds
+guides from a map the code publishes.
+
+- **Guide anchors:** stable names on key elements (`guideId="invoices.sendReminder"`), set in the shared
+  wrappers (buttons, drawer headers, tabs, table rows, fields). A build step collects every anchor and the
+  route registry into a manifest: route, label (i18n key), drawer / tab, required permission. Mobile uses
+  the same names through `nativeID` / `testID`.
+- **Runtime:** while a guide runs, the app reports which anchors are visible (names only).
+- **`compose_guide` tool:** the agent returns a plan of steps (navigate, spotlight, wait for the person's
+  action) using manifest anchors only; unknown anchors and steps the person has no permission for are
+  dropped; write steps wait for the person's own press (ADR 0037 "never" tier). About 1–2 credits to
+  compose, replays free.
+- **One guide player** for stories, the welcome tour, coach marks and AI guides: spotlight, bubble, dots,
+  Back / Next / Later, route changes, waiting for an anchor, RTL, reduced motion, screen-reader
+  announcements.
+- **Kept working:** a CI check that every saved guide's anchors exist; Playwright tests use the same
+  anchors; staff can save a good AI guide as a curated walkthrough after review.
+
+## 16. Match Day: live matches, coach assistant, real-time profiles and reports (owner request, 2026-11-12)
+
+One match event log is the source of truth; everything else follows from it. Builds on
+`services/academy/competition`, `services/platform/live` and the realtime relay, `presence`,
+`notifications`, `coaching/development`, `coaching/wearables`, `insights/reports` and Encore pub/sub
+(no Kafka).
+
+- **Event log:** kickoff, goal (scorer, assist), substitution, card, injury flag, period end, full time,
+  coach notes. Entered with one tap by the coach or a scorer role; later suggested by video (5b) and
+  confirmed by the coach. Offline-first with idempotent sync. The score is computed from the log; full
+  time fills the existing result entry after one confirmation.
+- **Coach match mode:** clock, score, event pad, fair minutes per player with reminders (rules first),
+  AI half-time talk points from the events and the Studio plan, AI match report after the match; later live
+  heart rate and plan-versus-play from video.
+- **Distribution (privacy first):** staff screens update live; the team's families get a live scoreboard
+  and an opt-in goal push without a child's name; the scorer's own guardians get a named push; opponents
+  are never named; an injury flag goes to medical staff and the guardians only, never broadcast; quiet
+  hours and bundling apply.
+- **Real-time profiles:** development updates appearances, minutes, goals, assists and clean sheets, the
+  season stats and the PlayerCard as events arrive; milestones (first goal, 10 appearances, hat-trick)
+  become awards with a celebration; Footbar data joins after sync; video measurements later.
+- **Reports per role after full time:** coach (minutes, events, plan versus play, next-session ideas),
+  guardian (own child, own language), athlete 18+ (self), owner / admin (results, fair-minutes
+  compliance), medical (injury follow-ups only). AI drafts; a coach approves before families see them.
+- **Phasing (after launch):** M1 capture + live scoreboard + pushes + auto result + profile stats; M2
+  fair minutes + AI half-time + reports + feed posts + milestones; M3 live wearables, video events, live
+  Studio changes.
+
+## 17. Auto stories (owner request, 2026-11-12)
+
+Built on spec 055 (community: 24-hour stories, photo-consent gating, no face recognition, moderation),
+which the community session owns; auto stories create drafts through one internal "create story draft"
+endpoint there.
+
+- **Triggers:** lineup confirmed, goal, half time, full time (with a Victory frame on a win), player of the
+  match (coach's pick), milestones, other sports (swimming PB, athletics time, belt grading, gymnastics
+  medal, tournament win), training highlights from the coach's own media, the Studio drill of the week.
+- **Draft → check → review → publish:** a branded template in the academy's colours with the Academorix
+  frame and set illustrations; AI captions in each family's language; the server checks photo consent for
+  every child tagged in the media (left out, or the media dropped); a child is named only with consent;
+  opponents never named. Score cards with no child can auto-publish (academy setting); anything with a
+  child's face or name needs a coach or media admin. Audience: the team or the academy, never public by
+  default; 24-hour expiry; save to season highlights.
+- **Notifications:** only the moments that matter (full time; milestones for the child's own guardians),
+  bundled, quiet hours, no child's name in pushes to other families.
+- **Phasing:** with Match Day M2; score cards and milestones first, media stories once spec 055's
+  consent-gated media is live, video-cut highlights with 5b.
+
+## 18. Infrastructure decisions for AI and video (2026-11-12)
+
+| Question | Decision |
+| --- | --- |
+| Graph database | No: the data is relational in Postgres |
+| Vectors | Later and small: pgvector for consented clip search |
+| vLLM / self-hosted LLM | No: language on the Claude API (US); revisit only for a UAE-only requirement or volume |
+| Vision models | Self-hosted, open licences (RF-DETR, ByteTrack, PaddleOCR, RTMPose) as batch jobs (PyTorch / ONNX / TensorRT); Triton only for live (5b / 5c) |
+| Python | One video worker only: a container in ECR, AWS Batch on `g6` GPUs in me-central-1; a worker, not a web service; the Encore backend owns API, permissions, tenancy, consent and credits |
+| Kafka | No: Encore pub/sub and an AWS Batch queue; live video on MediaConnect → MediaLive → MediaPackage; revisit Kinesis Data Streams or MSK Serverless only at 5b if per-frame events need many real-time consumers |
+| LangChain / LangGraph | No |
+| Time series | Postgres; TimescaleDB only if volume needs it |

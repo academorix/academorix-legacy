@@ -9,6 +9,7 @@ import {
   notifications,
   people,
   safety,
+  studio,
   tenancy,
 } from "~encore/clients";
 
@@ -17,10 +18,10 @@ import {
   renderDemoDocumentPdf,
   type DemoDocumentKind,
 } from "../../lib/seed/demo-pdf";
-import { buildDemoWorld, DEMO_ELIGIBILITY_GAPS } from "../../lib/seed/demo-world";
+import { DEMO_ELIGIBILITY_GAPS } from "../../lib/seed/demo-world";
 import { castOf, portraitSlug, readPortrait } from "../../lib/seed/portraits";
 import type { AdminAthleteRowWire } from "../../academy/people/wire";
-import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
+import { blockRunner, type DemoAreaSeed, type DemoSeedContext } from "./demo-world-context";
 
 /*
  * Demo world — records area (tenancy/demo-run.ts runs it for Elite last, after care): what a
@@ -53,7 +54,6 @@ import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
 type Caller = { authData: DemoSeedContext["owner"]["authData"] };
 
 const DAY = 86_400_000;
-const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** A stable 0..1 per (string, salt). */
 function hash01(s: string, salt = 0): number {
@@ -90,7 +90,7 @@ async function upload(
     },
     as,
   );
-  if (r.file.status === "pending") {
+  if (r.file.status === "pending" && r.uploadUrl) {
     await files.seedDemoUpload({
       uploadUrl: r.uploadUrl,
       mime: f.mime,
@@ -105,16 +105,7 @@ async function upload(
 }
 
 export const seedRecords: DemoAreaSeed = async (ctx) => {
-  const failures: string[] = [];
-  const done: string[] = [];
-  const block = async (name: string, fn: () => Promise<string | null>) => {
-    try {
-      const r = await fn();
-      if (r) done.push(`${name}: ${r}`);
-    } catch (e) {
-      failures.push(`${name}: ${errText(e)}`);
-    }
-  };
+  const { block, done, failures } = blockRunner(ctx, "records", { format: (n, r) => `${n}: ${r}` });
   const root = ctx.rootPath;
   const owner = ctx.as("reem@elite.academy", [["owner", root]]);
   const hessa = ctx.as("hessa@elite.academy", [["front_desk", root]]);
@@ -122,7 +113,7 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
   const karim = ctx.as("karim@elite.academy", [["finance", root]]);
   const guardian = (email: string) => ctx.as(email, [["guardian", root]]);
   const day = (d: number) => new Date(ctx.now.getTime() + d * DAY).toISOString().slice(0, 10);
-  const world = buildDemoWorld(ctx.now);
+  const world = ctx.world;
 
   // --- the academy's athletes (the console list: guardians, teams, eligibility) -------------------
   const rows: AdminAthleteRowWire[] = [];
@@ -736,6 +727,141 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
       owner,
     );
     return "2 comments, 1 reaction, 1 QR code";
+  });
+
+  // --- people: a visiting child with a guest pass (spec 058 E.21) ------------------------------
+  await block("guest visit", async () => {
+    const rows = new Map(
+      (await people.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
+        t.table,
+        t.rows,
+      ]),
+    );
+    if (rows.get("guest_visits")) return null;
+    await people.registerGuestAthlete(
+      {
+        idempotencyKey: ctx.key("rec-guest", "dana"),
+        athlete: {
+          firstName: "Dana",
+          lastName: "Haddad",
+          dateOfBirth: `${ctx.now.getUTCFullYear() - 9}-05-14`,
+          gender: "female",
+        },
+        guardian: {
+          email: "guest.family@example.com",
+          firstName: "Samir",
+          lastName: "Haddad",
+          relationship: "father",
+        },
+        consent: { version: "visitor-2026-10", terms: true, photo: true, medical: true },
+        validUntil: null,
+      },
+      owner,
+    );
+    return "1 guest visit";
+  });
+
+  // --- studio: a curriculum of the academy's drills and a prop made from a reference image ------
+  await block("studio curriculum", async () => {
+    const rows = new Map(
+      (await studio.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
+        t.table,
+        t.rows,
+      ]),
+    );
+    if (rows.get("curricula")) return null;
+    const { drills } = await studio.studioDrills({ sportKey: "football" }, owner);
+    const rondo = drills.find((d) => d.title === "Rondo 4v2");
+    if (!rondo) throw new Error("the academy's Rondo drill is missing");
+    await studio.saveStudioCurriculum(
+      {
+        idempotencyKey: ctx.key("rec-curriculum", "u10-football"),
+        sportKey: "football",
+        title: "U10 football programme",
+        level: "",
+        ageGroup: "U10",
+        status: "published",
+        summary: "Eight weeks of first touch, passing under pressure and finishing.",
+        units: [
+          {
+            id: "unit-1",
+            title: "Week 1 — first touch",
+            focus: "Receiving on the half-turn with either foot",
+            drills: [{ drillId: rondo.id, durationMin: 15, notes: "Two touches, then one" }],
+          },
+          {
+            id: "unit-2",
+            title: "Week 2 — passing under pressure",
+            focus: "Scanning before the ball arrives",
+            drills: [{ drillId: rondo.id, durationMin: null, notes: null }],
+          },
+        ],
+      },
+      owner,
+    );
+    return "1 curriculum";
+  });
+
+  await block("studio prop", async () => {
+    const rows = new Map(
+      (await studio.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
+        t.table,
+        t.rows,
+      ]),
+    );
+    if (rows.get("studio_props")) return null;
+    // A 1×1 PNG stands in for the reference photo of the object (never a person).
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "base64",
+    );
+    const imageId = await upload(ctx, owner, "studio-prop-cones", {
+      purpose: "studio_prop_image",
+      name: "training-cones.png",
+      mime: "image/png",
+      bytes: png,
+    });
+    // The prop provider reads the image only once the virus scan has marked it clean.
+    let status = "";
+    for (let i = 0; i < 30 && status !== "clean"; i++) {
+      status = (await files.fileInfo({ fileIds: [imageId] }, owner)).files[0]?.status ?? "";
+      if (status !== "clean") await new Promise((r) => setTimeout(r, 2_000));
+    }
+    if (status !== "clean") throw new Error(`the prop's reference image is still ${status}`);
+    await studio.createStudioProp(
+      {
+        idempotencyKey: ctx.key("rec-studio-prop", "cones"),
+        kind: "cones",
+        name: "Training cones",
+        imageFileId: imageId,
+      },
+      owner,
+    );
+    return "1 studio prop";
+  });
+
+  // --- tenancy: a new squad, so scope provisioning runs as a durable workflow (BL 14.15) -------
+  await block("new squad", async () => {
+    const { teams } = await tenancy.adminTeams(owner);
+    const name = "U8 Mini Kickers";
+    if (teams.some((t) => t.team.name === name)) return null;
+    const u10 = teams.find((t) => t.team.name === "U10 Boys");
+    if (!u10) throw new Error('no team "U10 Boys"');
+    await tenancy.upsertTeam(
+      {
+        idempotencyKey: ctx.key("rec-team", "u8-mini"),
+        branchScopeId: u10.team.branchScopeId,
+        seasonId: u10.team.seasonId || null,
+        name,
+        sportKey: "football",
+        ageGroup: "U8",
+        level: "development",
+        capacity: 12,
+        coaches: [],
+      },
+      owner,
+    );
+    return "1 new squad";
   });
 
   if (failures.length) throw new Error(failures.join("; "));

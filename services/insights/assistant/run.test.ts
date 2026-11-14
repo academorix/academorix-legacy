@@ -1,6 +1,7 @@
+import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
-import { ai, assistant, people, safety } from "~encore/clients";
+import { ai, assistant, config, people, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
@@ -14,6 +15,10 @@ import { parseAttributeSuggestions } from "./capabilities";
  * AI capabilities (run.ts): context is read from the owning services as the caller and only
  * allow-listed fields reach the engine. The test engine echoes the prompt it was sent, so these
  * assert exactly what a provider would have seen.
+ *
+ * Nothing about an athlete is read for AI without their AI "yes" (C9): Tariq's guardian gives it
+ * in the Consent Centre (safety's read model gets Tariq and that guardian through its sync feed,
+ * as people's events would deliver them).
  */
 
 let A: OpsWorld;
@@ -142,13 +147,15 @@ describe("assistant run", () => {
     );
     await aiConsent(false);
     // The subscription's handler (delivered at least once; run here directly, twice).
+    const occurredAt = new Date().toISOString();
     const msg = {
       version: 1 as const,
+      dedupeKey: `consent:${athlete}:ai:${occurredAt}`,
       tenantId: A.tenantId,
       athleteId: athlete,
       kind: "ai",
       granted: false,
-      occurredAt: new Date().toISOString(),
+      occurredAt,
     };
     await onConsentChanged(msg);
     expect(await onConsentChanged(msg)).toEqual({ drafts: 0 });
@@ -268,11 +275,56 @@ describe("assistant run", () => {
 
   it("another academy cannot reach A's athlete through the assistant", async () => {
     await enable(B);
-    // B's consent lookup finds no "yes" for an athlete it cannot see (the same answer as for an
-    // id that doesn't exist), so the call stops before anything is read.
+    // B has no AI "yes" for A's athlete (C9 is checked first, in B's academy): refused exactly as
+    // an athlete that doesn't exist, so nothing is read and nothing tells A's athlete exists.
+    const refused = { code: "failed_precondition", message: AI_CONSENT_MISSING };
     await expect(
       run(B.owner, "coach.player-summary", { subjectId: athlete }),
-    ).rejects.toMatchObject({ code: "failed_precondition", message: AI_CONSENT_MISSING });
+    ).rejects.toMatchObject(refused);
+    await expect(
+      run(B.owner, "coach.player-summary", { subjectId: newPublicId("athlete") }),
+    ).rejects.toMatchObject(refused);
+  });
+});
+
+describe("credits on the run result (ADR 0038, ai.credits.tokenPriced)", () => {
+  const operator: AuthData = {
+    ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
+    secondFactor: "totp",
+  };
+  const tokenPriced = (value: boolean | null) =>
+    config.setFlagOverride(
+      {
+        idempotencyKey: idem(),
+        layer: "tenant",
+        tenantId: A.tenantId,
+        key: "ai.credits.tokenPriced",
+        value,
+        reason: "test",
+      },
+      { authData: operator },
+    );
+
+  it("off: no credit figures; on: the answer's credits and what is left, from the ledger", async () => {
+    await enable(A);
+    await tokenPriced(false);
+    try {
+      const off = await run(A.owner, "coach.brief");
+      expect(off).toMatchObject({
+        credits: null,
+        remaining: null,
+        allowance: null,
+        nearCap: false,
+      });
+      await tokenPriced(true);
+      const on = await run(A.owner, "coach.brief");
+      expect(on.credits).toBeGreaterThanOrEqual(1);
+      const me = await ai.myAiCredits({ authData: A.owner });
+      expect(on.remaining).toBe(me.remaining);
+      expect(on.allowance).toBe(me.allowance);
+    } finally {
+      await tokenPriced(null);
+    }
   });
 });
 

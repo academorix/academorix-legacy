@@ -11,6 +11,8 @@ export interface PaymentReceiptEmailProps {
   payerFirstName: string;
   kind: "payment" | "refund_approved" | "refund_declined" | "wallet_credit";
   amount: string;
+  /** A part payment: what is still owed on the invoice after it (pre-formatted); null = paid in full. */
+  balance?: string | null;
   /** Invoice number (payment), refund / credit reference. */
   reference?: string | null;
   athleteName?: string | null;
@@ -57,6 +59,7 @@ const copy = bilingual({
         `Hi ${n}, credit was added to your account. It's used automatically on your next invoice.`,
     } satisfies Record<Kind, (n: string) => string>,
     amount: "Amount",
+    balance: "Balance left",
     reference: "Reference",
     athlete: "Athlete",
     date: "Date",
@@ -93,6 +96,7 @@ const copy = bilingual({
         `مرحباً ${n}، أُضيف رصيد إلى حسابك وسيُستخدم تلقائياً في فاتورتك القادمة.`,
     } satisfies Record<Kind, (n: string) => string>,
     amount: "المبلغ",
+    balance: "الرصيد المتبقي",
     reference: "المرجع",
     athlete: "الرياضي",
     date: "التاريخ",
@@ -130,6 +134,7 @@ const copy = bilingual({
         `Привет, ${n}! Кредит зачислен на ваш счёт и будет автоматически использован для следующего счёта.`,
     } satisfies Record<Kind, (n: string) => string>,
     amount: "Сумма",
+    balance: "Остаток к оплате",
     reference: "Референс",
     athlete: "Спортсмен",
     date: "Дата",
@@ -144,6 +149,7 @@ export default function PaymentReceiptEmail(p: PaymentReceiptEmailProps) {
   const t = copy(p.locale);
   const rows: (readonly [string, string])[] = [
     [t.amount, p.amount],
+    ...(p.balance ? [[t.balance, p.balance] as const] : []),
     ...(p.reference ? [[t.reference, p.reference] as const] : []),
     ...(p.athleteName ? [[t.athlete, p.athleteName] as const] : []),
     ...(p.on ? [[t.date, p.on] as const] : []),

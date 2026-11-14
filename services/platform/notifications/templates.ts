@@ -280,6 +280,42 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "trial-reminder",
   },
   {
+    key: "account.ai_credits_low",
+    category: "account",
+    name: "AI credits at 80%",
+    description:
+      "Owners and admins: the academy used 80% of this month's AI credits (numbers only, never push)",
+    channels: ["in_app", "email"],
+    emailTemplate: "announcement",
+  },
+  {
+    key: "account.ai_credits_used_up",
+    category: "account",
+    name: "AI credits used up",
+    description:
+      "Owners and admins: the academy used all of this month's AI credits and AI is paused (numbers only, never push)",
+    channels: ["in_app", "email"],
+    emailTemplate: "announcement",
+  },
+  {
+    key: "account.ai_video_low",
+    category: "account",
+    name: "Video Analytics at 80%",
+    description:
+      "Owners and admins: the academy used 80% of this month's Video Analytics videos (numbers only, never push)",
+    channels: ["in_app", "email"],
+    emailTemplate: "announcement",
+  },
+  {
+    key: "account.ai_video_used_up",
+    category: "account",
+    name: "Video Analytics used up",
+    description:
+      "Owners and admins: the academy used all of this month's Video Analytics videos (numbers only, never push)",
+    channels: ["in_app", "email"],
+    emailTemplate: "announcement",
+  },
+  {
     key: "marketing.promotion",
     category: "marketing",
     name: "Camps & offers",
@@ -333,6 +369,14 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     category: "account",
     name: "Invite accepted",
     description: "The person who invited: the invitee joined",
+    channels: ["in_app"],
+    emailTemplate: null,
+  },
+  {
+    key: "account.invite_expiring",
+    category: "account",
+    name: "Invite expiring",
+    description: "The person who invited: a staff invite expires soon and wasn't accepted",
     channels: ["in_app"],
     emailTemplate: null,
   },
@@ -457,6 +501,22 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     description: "The payer: staff paused a membership",
     channels: ["in_app", "email"],
     emailTemplate: "event-notice",
+  },
+  {
+    key: "payments.order_updated",
+    category: "payments",
+    name: "Order update",
+    description: "The payer: a shop order was fulfilled, completed or cancelled",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "payments.return_updated",
+    category: "payments",
+    name: "Return update",
+    description: "The payer: a return was approved, declined, received or exchanged",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
   },
   {
     key: "progress.return_to_play_update",

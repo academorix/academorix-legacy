@@ -1,10 +1,10 @@
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { ageOn } from "@academorix/domain";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
 import { loadViewer } from "./access";
 import {
@@ -77,7 +77,10 @@ export async function applyTeamRef(
   fromPublicId("scope", t.branchScopeId);
   fromPublicId("season", t.seasonId);
   if (!Number.isInteger(t.capacity) || t.capacity < 0)
-    throw APIError.invalidArgument("capacity must be a whole number");
+    throw coded.invalidArgument(
+      "people_capacity_must_be_whole_number",
+      "capacity must be a whole number",
+    );
   const orm = await getOrm();
   return withTenant(orm, { tenantID: tenantId }, async (em) => {
     const row = await em.findOne(TeamRefRow, { id: t.id as never }, { filters: { scope: false } });
@@ -330,6 +333,85 @@ export const athleteSummaries = api(
     }),
 );
 
+export interface AthleteFactWire {
+  athleteId: string;
+  scopePath: string;
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  /** Every linked guardian said yes to photos (none linked = false): one refusing wins. */
+  photoConsent: boolean;
+  selfUserId: string | null;
+  status: string;
+  updatedAt: string;
+  /** The nodes of the athlete's active enrolments (their teams). */
+  teamPaths: string[];
+  /** The active enrolments themselves (id + team node), so a consumer can follow ends by id. */
+  enrolments: { id: string; path: string }[];
+}
+
+/**
+ * Every athlete of the caller's academy with the facts `people.athlete-updated` carries — for
+ * a service that starts keeping them after athletes already exist (community's first use in an
+ * academy). The same answer the event would give for each athlete; at most 5,000.
+ */
+export const athleteFacts = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/people/athlete-facts" },
+  async (): Promise<{ athletes: AthleteFactWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => {
+        const rows = await em.find(AthleteRow, {}, { filters: { scope: false }, limit: 5000 });
+        const links = rows.length
+          ? await em.find(GuardianLinkRow, {
+              athleteId: { $in: rows.map((x) => x.id) as never[] },
+            })
+          : [];
+        const byAthlete = new Map<string, boolean[]>();
+        for (const l of links) {
+          const cur = byAthlete.get(l.athleteId as string) ?? [];
+          cur.push(l.consents.photo === true);
+          byAthlete.set(l.athleteId as string, cur);
+        }
+        const enrolments = rows.length
+          ? await em.find(
+              EnrollmentRow,
+              { athleteId: { $in: rows.map((x) => x.id) as never[] }, endedOn: null },
+              { filters: { scope: false } },
+            )
+          : [];
+        const teamsOf = new Map<string, Set<string>>();
+        const enrolmentsOf = new Map<string, { id: string; path: string }[]>();
+        for (const e of enrolments) {
+          const cur = teamsOf.get(e.athleteId as string) ?? new Set<string>();
+          cur.add(String(e.scopePath));
+          teamsOf.set(e.athleteId as string, cur);
+          const list = enrolmentsOf.get(e.athleteId as string) ?? [];
+          list.push({ id: e.id as string, path: String(e.scopePath) });
+          enrolmentsOf.set(e.athleteId as string, list);
+        }
+        return {
+          athletes: rows.map((x) => {
+            const said = byAthlete.get(x.id) ?? [];
+            return {
+              athleteId: x.id,
+              scopePath: String(x.scopePath),
+              firstName: x.firstName,
+              lastName: x.lastName,
+              dateOfBirth: x.dateOfBirth,
+              photoConsent: said.length > 0 && said.every(Boolean),
+              selfUserId: (x.userId as string | null) ?? null,
+              status: x.status,
+              updatedAt: x.updatedAt.toISOString(),
+              teamPaths: [...(teamsOf.get(x.id) ?? [])],
+              enrolments: enrolmentsOf.get(x.id) ?? [],
+            };
+          }),
+        };
+      });
+    }),
+);
+
 /**
  * The caller's own athlete record's age (the server's date of birth), or null when the caller has
  * no athlete record here. For the assistant's minors rule (DPIA C10); no other field leaves.
@@ -353,13 +435,30 @@ export const selfAthleteAge = api(
 /** The caller's relationships in the active tenant (for iam conditions elsewhere). */
 export const relationships = api(
   { expose: false, auth: true, method: "GET", path: "/internal/people/relationships" },
-  async (): Promise<{ childIds: string[]; teamIds: string[]; athleteId: string | null }> =>
+  async (): Promise<{
+    childIds: string[];
+    teamIds: string[];
+    athleteId: string | null;
+    /** Athletes the caller is linked to with a link that is NOT active (pending or suspended). */
+    inactiveChildIds: string[];
+  }> =>
     guard(async () => {
       const a = tenantCaller();
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
-        return { childIds: [...v.childIds], teamIds: [...v.teamIds], athleteId: v.selfAthleteId };
+        const inactive = await em.find(GuardianLinkRow, {
+          userId: a.userID as never,
+          status: { $ne: "active" },
+        });
+        return {
+          childIds: [...v.childIds],
+          teamIds: [...v.teamIds],
+          athleteId: v.selfAthleteId,
+          inactiveChildIds: [...new Set(inactive.map((l) => l.athleteId as string))].filter(
+            (id) => !v.childIds.has(id),
+          ),
+        };
       });
     }),
 );
@@ -579,7 +678,13 @@ export const ownLoginMinAge = (v: unknown): number =>
  * `failed_precondition`. Publishes `athlete-updated` so read models learn `selfUserId`.
  */
 export const linkAthleteLogin = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/people/athletes/link-login" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/people/athletes/link-login",
+    tags: ["writes-as-caller"],
+  },
   async (req: { athleteId: string; userId: string }): Promise<{ linked: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -594,16 +699,25 @@ export const linkAthleteLogin = api(
       const orm = await getOrm();
       const changed = await withTenant(orm, a, async (em) => {
         const athlete = await em.findOne(AthleteRow, { id: req.athleteId });
-        if (!athlete) throw APIError.notFound("athlete not found");
+        if (!athlete) throw coded.notFound("people_athlete_not_found", "athlete not found");
         requirePermission(a, "athletes.edit", athlete.scopePath);
         if (athlete.userId === req.userId) return null;
-        if (athlete.userId) throw APIError.alreadyExists("this athlete already has a login");
+        if (athlete.userId)
+          throw coded.alreadyExists(
+            "people_this_athlete_already_has_login",
+            "this athlete already has a login",
+          );
         if (ageOn(athlete.dateOfBirth) < minAge)
-          throw APIError.failedPrecondition(
+          throw coded.failedPrecondition(
+            "people_athletes_get_their_own_login",
             `Athletes get their own login from age ${minAge} at this academy`,
           );
         const other = await em.findOne(AthleteRow, { userId: req.userId });
-        if (other) throw APIError.alreadyExists("that login belongs to another athlete");
+        if (other)
+          throw coded.alreadyExists(
+            "people_that_login_belongs_to_another_athlete",
+            "that login belongs to another athlete",
+          );
         athlete.userId = req.userId;
         athlete.updatedAt = new Date();
         await em.flush();
@@ -735,6 +849,11 @@ export const guardianChildrenInternal = api(
     tenantId: string;
     /** One guardian only (usr_…): their children, for the sibling order (spec 058 E.35). */
     userId?: string;
+    /**
+     * The links that are NOT active instead (pending or suspended), ids only: for a service that
+     * must stop addressing a guardian whose link was suspended (community follows, M5).
+     */
+    inactive?: boolean;
   }): Promise<{
     links: { userId: string; athleteId: string; enrolledOn: string | null; active: boolean }[];
   }> =>
@@ -742,7 +861,7 @@ export const guardianChildrenInternal = api(
       if (req.userId) fromPublicId("user", req.userId);
       return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
         const rows = await em.find(GuardianLinkRow, {
-          status: "active",
+          status: req.inactive ? { $ne: "active" } : "active",
           ...(req.userId ? { userId: req.userId as never } : {}),
         });
         // The athlete's record date stands for the enrolment date; archived athletes aren't live.
@@ -764,7 +883,7 @@ export const guardianChildrenInternal = api(
               userId: r.userId,
               athleteId: r.athleteId,
               enrolledOn: x ? x.createdAt.toISOString().slice(0, 10) : null,
-              active: athletes ? !!x && x.status !== "archived" : true,
+              active: req.inactive ? false : athletes ? !!x && x.status !== "archived" : true,
             };
           }),
         };

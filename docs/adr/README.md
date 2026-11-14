@@ -35,3 +35,17 @@ Decision, Consequences, Revival trigger.
 | [0029](0029-coach-studio-operations-and-board-comments.md) | Coach Studio: operation batches in the audit log, remote-delete conflicts, board comments (pins, coach readers) on Activity | Accepted |
 | [0030](0030-organizations-above-academies.md) | Organizations above academies: members layered on per-academy grants, an event-fed roll-up | Accepted |
 | [0031](0031-document-template-body-format.md) | Document template body format: plain text with a small Markdown subset (heading, bullet, bold) | Accepted |
+| [0046](0046-regional-cells-data-residency.md) | Regional cells: one Encore environment per region, accounts per region, a global slug/domain directory with no personal data | Proposed (Phase 0 implemented) |
+| [0033](0033-academy-community-service.md) | Academy community: a new service `services/comms/community`, rules in the domain package, messaging stays the only private channel | Proposed |
+| [0034](0034-video-provider-interface.md) | Community video: Cloudflare Stream behind a provider interface (signed playback, direct uploads, live inputs), with a fake for tests | Accepted |
+| [0035](0035-community-client-dependencies.md) | Community clients: an in-app emoji picker (no dependency) and `expo-video` | Proposed |
+| [0036](0036-kiosk-pin-lock-in-the-webview.md) | The check-in station's PIN lock lives in the webview: a salted PBKDF2 hash per member and academy, one implementation for the desktop app and the browser | Accepted |
+| [0037](0037-ai-client-ui-tools.md) | AI moves around the app: client UI tools in four tiers, a typed route and drawer registry, the person's own session | Proposed |
+| [0038](0038-ai-credits-ledger.md) | AI credits ledger: integer credits per step from tokens × model price, allowances, caps, alerts and pause | Proposed |
+| [0039](0039-ai-live-board-participant.md) | Academorix AI on Live Boards: a participant for one member, drafting on its own layer | Proposed |
+| [0040](0040-background-job-resume-and-locks.md) | Background jobs resume from a checkpoint after a lost worker; duplicate jobs refused; same-kind jobs on one scope hold an exclusive lock | Accepted |
+| [0041](0041-video-analysis-pipeline.md) | Video analysis pipeline: deterministic computer vision first, language only over structured stats | Proposed |
+| [0042](0042-object-detector-licence.md) | Object detector licence: an Apache-2.0 detector (RF-DETR first), not Ultralytics YOLO, unless an enterprise licence is bought | Proposed |
+| [0043](0043-ai-model-routing-and-prompt-caching.md) | Model routing and prompt caching: the small model for short tasks, the main model for chat, operator flags | Proposed |
+| [0044](0044-platform-infrastructure-self-hosted-ops.md) | Platform infrastructure as code: self-hosted Chatwoot, Twenty and GlitchTip in the UAE, security baseline, upload scanning, status page, CI cache; zero manual deploys | Proposed |
+| [0045](0045-video-worker-deployment.md) | Video worker deployment: AWS Batch on GPU spot in me-central-1, presigned URLs only, keyless submit, CDK in `infra/video-analysis` | Proposed |

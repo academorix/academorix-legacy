@@ -22,14 +22,14 @@ import {
   toPublicId,
 } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { notifications, tenancy } from "~encore/clients";
 
 import { can, requirePermission } from "../../lib/authz";
 import { withoutDemoTenants } from "../../lib/demo-tenants";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hit } from "../../lib/rate-limit";
 import { announce, recordChange } from "../../lib/realtime/changes";
@@ -78,16 +78,21 @@ const TEST_LIMIT = { bucket: "campaign-test", max: 20, windowMs: 3_600_000 };
 function checkChannels(channels: readonly string[]): MarketingChannel[] {
   const out = [...new Set(channels)].filter(isMarketingChannel);
   if (out.length === 0 || out.length !== new Set(channels).size)
-    throw APIError.invalidArgument("Pick at least one channel: email, push, in-app or SMS");
-  if (out.length !== channels.length) throw APIError.invalidArgument("List each channel once");
+    throw coded.invalidArgument(
+      "marketing_pick_at_least_one_channel_email_push",
+      "Pick at least one channel: email, push, in-app or SMS",
+    );
+  if (out.length !== channels.length)
+    throw coded.invalidArgument("marketing_list_each_channel_once", "List each channel once");
   return out;
 }
 
 function checkContent(content: MarketingContent | null | undefined): MarketingContent {
   if (!content || typeof content !== "object" || !content.default)
-    throw APIError.invalidArgument("Write the message");
+    throw coded.invalidArgument("marketing_write_message", "Write the message");
   const problems = validateContent(content);
-  if (problems.length) throw APIError.invalidArgument(problems[0]!);
+  if (problems.length)
+    throw coded.invalidArgument("marketing_api_campaigns_invalid_input", problems[0]!);
   return content;
 }
 
@@ -163,7 +168,7 @@ async function mustLoad(em: EntityManager, id: string): Promise<CampaignRecord> 
   } catch {
     c = null; // a malformed / foreign id is simply not found
   }
-  if (!c) throw APIError.notFound("campaign not found");
+  if (!c) throw coded.notFound("marketing_campaign_not_found", "campaign not found");
   return c;
 }
 
@@ -285,7 +290,7 @@ export const campaigns = api(
       try {
         cursor = decodeCursor(req.cursor);
       } catch {
-        throw APIError.invalidArgument("invalid cursor");
+        throw coded.invalidArgument("marketing_invalid_cursor", "invalid cursor");
       }
       return inTenant(a, async (em) => {
         const where: string[] = [];
@@ -403,7 +408,7 @@ async function audienceFrom(
     } catch {
       rows = [];
     }
-    if (!rows[0]) throw APIError.notFound("audience not found");
+    if (!rows[0]) throw coded.notFound("marketing_audience_not_found", "audience not found");
     return {
       audienceId: input.audienceId,
       filters: cleanFilters(rows[0].filters),
@@ -426,7 +431,7 @@ async function templateExists(em: EntityManager, id: string | null | undefined) 
   } catch {
     // fall through
   }
-  throw APIError.notFound("template not found");
+  throw coded.notFound("marketing_template_not_found", "template not found");
 }
 
 /** `POST /marketing/campaigns` — a draft (bulk, or single for a household). */
@@ -437,11 +442,15 @@ export const createCampaign = api(
       const a = me();
       manage(a);
       const name = req.name.trim();
-      if (name.length < 2 || name.length > 120) throw APIError.invalidArgument("Name the campaign");
+      if (name.length < 2 || name.length > 120)
+        throw coded.invalidArgument("marketing_name_campaign", "Name the campaign");
       if (req.kind !== "bulk" && req.kind !== "single")
-        throw APIError.invalidArgument("kind is bulk or single");
+        throw coded.invalidArgument("marketing_kind_is_bulk_or_single", "kind is bulk or single");
       if (req.kind === "single" && !req.audience?.userIds?.length)
-        throw APIError.invalidArgument("A single send names the household's people");
+        throw coded.invalidArgument(
+          "marketing_single_send_names_household_s",
+          "A single send names the household's people",
+        );
       const channels = checkChannels(req.channels);
       const content = checkContent(req.content);
       return idempotent(
@@ -520,12 +529,18 @@ export const updateCampaign = api(
           inTenant(a, async (em) => {
             const c = await mustLoad(em, req.campaignId);
             if (c.version !== req.version)
-              throw APIError.aborted("The campaign changed — reload and try again");
+              throw coded.aborted(
+                "marketing_campaign_changed_reload_and_try_again",
+                "The campaign changed — reload and try again",
+              );
             if (!campaignEditable(c.state))
-              throw APIError.failedPrecondition("A scheduled or sent campaign can't be edited");
+              throw coded.failedPrecondition(
+                "marketing_scheduled_or_sent_campaign_cannot",
+                "A scheduled or sent campaign can't be edited",
+              );
             const name = req.name !== undefined ? req.name.trim() : c.name;
             if (name.length < 2 || name.length > 120)
-              throw APIError.invalidArgument("Name the campaign");
+              throw coded.invalidArgument("marketing_name_campaign", "Name the campaign");
             const channels = req.channels ? checkChannels(req.channels) : c.channels;
             const content = req.content ? checkContent(req.content) : c.content;
             const aud =
@@ -533,7 +548,10 @@ export const updateCampaign = api(
                 ? await audienceFrom(em, a, req)
                 : { audienceId: c.audienceId, filters: c.audience, label: c.audienceLabel };
             if (c.kind === "single" && !aud.filters.userIds?.length)
-              throw APIError.invalidArgument("A single send names the household's people");
+              throw coded.invalidArgument(
+                "marketing_single_send_names_household_s",
+                "A single send names the household's people",
+              );
             const templateId =
               req.templateId !== undefined
                 ? await templateExists(em, req.templateId)
@@ -632,7 +650,11 @@ interface ScheduleWire extends Idem {
 
 function firstSend(schedule: CampaignSchedule, settings: MarketingSettings, now: Date): Date {
   const t = sendTimes(schedule, settings, now, 1)[0];
-  if (!t) throw APIError.invalidArgument("The schedule has no send time left");
+  if (!t)
+    throw coded.invalidArgument(
+      "marketing_schedule_has_no_send_time_left",
+      "The schedule has no send time left",
+    );
   return t;
 }
 
@@ -649,7 +671,8 @@ export const scheduleCampaign = api(
       manage(a);
       const now = new Date();
       const problems = validateSchedule(req.schedule, now);
-      if (problems.length) throw APIError.invalidArgument(problems[0]!);
+      if (problems.length)
+        throw coded.invalidArgument("marketing_api_campaigns_invalid_input", problems[0]!);
       await hit(sendLimits, SCHEDULE_LIMIT, a.tenantID);
       const out = await idempotent(
         idempotencyStore,
@@ -658,21 +681,31 @@ export const scheduleCampaign = api(
           inTenant(a, async (em) => {
             const c = await mustLoad(em, req.campaignId);
             if (c.version !== req.version)
-              throw APIError.aborted("The campaign changed — reload and try again");
+              throw coded.aborted(
+                "marketing_campaign_changed_reload_and_try_again",
+                "The campaign changed — reload and try again",
+              );
             if (c.state !== "draft")
-              throw APIError.failedPrecondition("Only a draft can be scheduled");
+              throw coded.failedPrecondition(
+                "marketing_only_draft_can_be_scheduled",
+                "Only a draft can be scheduled",
+              );
             checkContent(c.content);
             const settings = await readSettings(em);
             const ev = await evaluate(em, c.audience, c.channels, a);
             const reachable = new Set(ev.pairs.map((p) => p.recipient.userId)).size;
             if (reachable === 0)
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "marketing_no_one_in_this_audience_has_opted",
                 "No one in this audience has opted in on the chosen channels",
               );
             const approval = needsApproval(reachable, settings.approvalThreshold);
             const state: CampaignState = approval ? "awaiting_approval" : "scheduled";
             if (!canTransitionCampaign(c.state, state))
-              throw APIError.failedPrecondition("The campaign can't be scheduled now");
+              throw coded.failedPrecondition(
+                "marketing_campaign_cannot_be_scheduled_now",
+                "The campaign can't be scheduled now",
+              );
             const at = firstSend(req.schedule, settings, now);
             await em.execute(
               `UPDATE campaigns SET state = ?, schedule = ?::jsonb, recipients = ?, next_send_at = ?,
@@ -736,11 +769,20 @@ export const approveCampaign = api(
           inTenant(a, async (em) => {
             const c = await mustLoad(em, req.campaignId);
             if (c.version !== req.version)
-              throw APIError.aborted("The campaign changed — reload and try again");
+              throw coded.aborted(
+                "marketing_campaign_changed_reload_and_try_again",
+                "The campaign changed — reload and try again",
+              );
             if (c.state !== "awaiting_approval")
-              throw APIError.failedPrecondition("This campaign isn't waiting for approval");
+              throw coded.failedPrecondition(
+                "marketing_this_campaign_is_not_waiting_for_approval",
+                "This campaign isn't waiting for approval",
+              );
             if (c.requestedBy === a.userID || (!c.requestedBy && c.createdBy === a.userID))
-              throw APIError.permissionDenied("Another member must approve a campaign you sent");
+              throw coded.permissionDenied(
+                "marketing_another_member_must_approve_campaign_you",
+                "Another member must approve a campaign you sent",
+              );
             const settings = await readSettings(em);
             const now = new Date();
             const at = c.schedule ? firstSend(c.schedule, settings, now) : now;
@@ -792,9 +834,13 @@ export const cancelCampaign = api(
           inTenant(a, async (em) => {
             const c = await mustLoad(em, req.campaignId);
             if (c.version !== req.version)
-              throw APIError.aborted("The campaign changed — reload and try again");
+              throw coded.aborted(
+                "marketing_campaign_changed_reload_and_try_again",
+                "The campaign changed — reload and try again",
+              );
             if (!canTransitionCampaign(c.state, "cancelled"))
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "marketing_api_campaigns_not_allowed_now",
                 c.state === "sending"
                   ? "The campaign is already sending"
                   : "This campaign is closed",
@@ -808,7 +854,10 @@ export const cancelCampaign = api(
               [fromPublicId("campaign", c.id), tid(em), c.version],
             );
             if (res.length === 0)
-              throw APIError.aborted("The campaign changed — reload and try again");
+              throw coded.aborted(
+                "marketing_campaign_changed_reload_and_try_again",
+                "The campaign changed — reload and try again",
+              );
             const after = await mustLoad(em, c.id);
             await recordAudit(a, a.tenantID, {
               action: "campaign.cancelled",

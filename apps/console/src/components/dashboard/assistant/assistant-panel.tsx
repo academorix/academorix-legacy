@@ -1,13 +1,40 @@
 import {
+  aiNotForRole,
+  answering,
+  applyError,
+  applyFrame,
   assistantLocale,
+  historyOf,
   isApiError,
-  type AssistantCapability,
+  newTurn,
+  pressing,
+  turnIsOpen,
+  turnsFromThread,
+  uiSettled,
+  type AssistantChatFrame,
   type AssistantSavedRequest,
+  type Turn,
 } from "@academorix/api";
-import { useAiSettings, useApi, useAssistantChat, useAssistantRun } from "@academorix/api/react";
+import {
+  assistantKeys,
+  useAiSettings,
+  useApi,
+  useAssistantAvailability,
+  useMyAiCredits,
+  useAssistantChat,
+  useAssistantDraftFeedback,
+  useAssistantRun,
+  useAssistantThread,
+  useAssistantThreads,
+  useDeleteAssistantThread,
+  useRenameAssistantThread,
+} from "@academorix/api/react";
 import {
   ChevronsCollapseHorizontal,
   ChevronsExpandHorizontal,
+  CircleCheck,
+  CircleQuestion,
+  CircleXmark,
   ClockArrowRotateLeft,
   Comments,
   Display,
@@ -15,7 +42,6 @@ import {
   Pencil,
   Person,
   Persons,
-  Sparkles,
   Xmark,
 } from "@gravity-ui/icons";
 import { ChatConversation } from "@heroui-pro/react/chat-conversation";
@@ -35,13 +61,33 @@ import { clsx } from "clsx";
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
 import { useNavigate } from "react-router";
 
+import { AiMark } from "@/components/platform/ai-mark";
+import { AiNotForRole } from "@/components/platform/ai-not-for-role";
+import { AiStatus } from "@/components/platform/ai-status";
+import { AiThinking } from "@/components/platform/ai-thinking";
 import { notify } from "@/components/platform/notify";
+import {
+  screenUiActions,
+  useScreenUiActions,
+  useUiRunner,
+} from "@/components/platform/ui-tools/runner";
+import { hasUndo, type UndoValue } from "@/components/platform/ui-tools/runner-model";
 import { useI18n, useT } from "@/lib/i18n";
 
+import { formatNumber } from "../datetime";
 import { OverlaySheet } from "../drawer";
 import { AI_FAILURE_KEY, aiFailure, aiFailureOf, type AiFailure } from "./ai-errors";
+import { AnswerBlocks } from "./answer-blocks";
+import { AnswerText } from "./answer-text";
+import { ApprovalCard } from "./approval-card";
+import { approvalEditSteps, creditsLine } from "./settings/sidekick-model";
+import { SidekickSettingsGear } from "./settings/sidekick-settings";
+import { AskCard, type AskAnswer } from "./ask-card";
 import { useAssistant, useCurrentAssistantContext } from "./assistant-context";
 import { contextLabel, quickActions, suggestedPrompts, type QuickAction } from "./prompts";
+import { StepProgress } from "./step-progress";
+import { ConversationsMenu, ThreadTitle } from "./thread-menu";
+import { WebToggle } from "./web-toggle";
 
 /*
  * The Academorix Assistant panel — the console's one AI surface (no AI pages, no sidebar
@@ -49,21 +95,32 @@ import { contextLabel, quickActions, suggestedPrompts, type QuickAction } from "
  * (OverlaySheet). Built from
  * HeroUI Pro's AI components.
  *
- *   - Chat streams over `/assistant/chat` (services/insights/assistant → services/platform/ai): the answer is
- *     written in as it arrives. The page's record (athlete, register, thread) is the context,
- *     already sanitized by the registry — never safeguarding or medical.
+ *   - Chat runs over `/assistant/chat` (services/insights/assistant → services/platform/ai) as v2
+ *     turns: while `ai.agent` is on, the server's agent streams its steps ("Worked for Ns"), may
+ *     ask one question (AskCard) or show a server-built approval card for a write (ApprovalCard:
+ *     only the person's press approves; the server checks the token inside the write), then sends
+ *     the checked answer and its blocks (AnswerBlocks). With it off the server answers as before.
+ *     The page's record (athlete, register, thread) is the context, already sanitized by the
+ *     registry — never safeguarding or medical.
+ *   - Stop cancels the turn; Regenerate re-runs the last question; thumbs up / down go to the
+ *     drafts feedback endpoint (the answer's `draftId`).
  *   - Quick drafts run one capability (`assistantRun`) on the record on screen.
  *   - Every answer is labelled AI-generated and can be edited in place before it is copied —
  *     nothing is saved or sent from here.
  *   - The academy's switch, provider and monthly limit live in Settings → AI (owners / admins);
  *     while AI is off the drawer says so and links there.
  *
- * The thread lives for the browser session (sessionStorage); typed prompts are also saved to
- * the caller's own history ("Recent requests").
+ * Saved conversations (`ai.threads`): the server keeps the conversation and says which one a
+ * question belongs to (`thread` frame); the panel remembers only its id for the browser session
+ * and reloads it from the server. Without a saved conversation the turns live in sessionStorage,
+ * as before. Typed prompts are also saved to the caller's own history ("Recent requests").
  */
 
 const REQUESTS_KEY = ["assistant", "requests"] as const;
-const THREAD_KEY = "academorix.console.assistant.thread.v2";
+
+/** A running chat turn's controller (answer, approve / deny, cancel). */
+type AssistantTurn = ReturnType<NonNullable<ReturnType<typeof useAssistantChat>>["turn"]>;
+const THREAD_KEY = "academorix.console.assistant.thread.v3";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -75,41 +132,48 @@ const KIND_ICON: Readonly<Record<string, Icon>> = {
   dashboard: Display,
 };
 
-interface Turn {
-  id: number;
-  prompt: string;
-  status: "streaming" | "done" | "failed";
-  /** The answer as written (or as the person edited it). */
-  text: string;
-  failure: AiFailure | null;
-  /** The server's message for a generic failure (AGENTS.md rule 4), shown instead of the catalog line. */
-  message?: string;
-  /** What the request was about when it was sent (already sanitized), for the source chip. */
-  about: { kind: string | null; label: string | null };
-  /** A quick draft re-runs its capability on retry; a chat turn re-asks. */
-  capability: AssistantCapability | null;
-  subjectId: string | null;
+interface Saved {
+  turns: Turn[];
+  /** A saved conversation: only its id is kept here; the server has the messages. */
+  threadId: string | null;
 }
 
-function readThread(): Turn[] {
+function readSaved(): Saved {
   try {
     const raw = window.sessionStorage.getItem(THREAD_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as Turn[];
-    // An answer still streaming when the tab reloaded has no known end: show it as failed.
-    return Array.isArray(parsed)
-      ? parsed.map((x) =>
-          x.status === "streaming" ? { ...x, status: "failed" as const, failure: "generic" } : x,
-        )
-      : [];
+    if (!raw) return { turns: [], threadId: null };
+    const parsed = JSON.parse(raw) as Partial<Saved>;
+    const turns = Array.isArray(parsed.turns) ? parsed.turns : [];
+    return {
+      threadId: typeof parsed.threadId === "string" ? parsed.threadId : null,
+      // An answer still running when the tab reloaded has no known end: show it as failed.
+      turns: turns.map((x) =>
+        turnIsOpen(x)
+          ? {
+              ...x,
+              status: "failed" as const,
+              failure: "generic" as const,
+              ask: null,
+              approval: null,
+            }
+          : x,
+      ),
+    };
   } catch {
-    return [];
+    return { turns: [], threadId: null };
   }
 }
 
-function writeThread(turns: readonly Turn[]) {
+function writeSaved(s: Saved) {
   try {
-    window.sessionStorage.setItem(THREAD_KEY, JSON.stringify(turns.slice(-30)));
+    window.sessionStorage.setItem(
+      THREAD_KEY,
+      JSON.stringify(
+        s.threadId
+          ? { turns: [], threadId: s.threadId }
+          : { turns: s.turns.slice(-30), threadId: null },
+      ),
+    );
   } catch {
     /* storage blocked — the thread lasts while the console is open */
   }
@@ -125,78 +189,195 @@ export function AssistantPanel() {
   const api = useApi();
   const qc = useQueryClient();
   const settings = useAiSettings(isOpen);
+  const availability = useAssistantAvailability(isOpen);
+  /** Item 11: "Search the web" only while the server says the academy allows it. */
+  const webOn = availability.data?.features?.webSearch === true;
+  /** Medical / safeguarding staff (and under-18 athletes): the server says AI is not for them. */
+  const notForRole = aiNotForRole(availability.data);
+  const [web, setWeb] = useState(false);
+  /** ADR 0037: the screen's UI actions go with a question only while `ai.uiTools` is on. */
+  const uiOn = availability.data?.features?.uiTools === true;
+  const runner = useUiRunner();
+  const screen = useScreenUiActions();
+  /** What each undo-tier action replaced (Undo in the reply puts it back). */
+  const undos = useRef(new Map<string, UndoValue>());
   const chat = useAssistantChat();
   const run = useAssistantRun();
+  const feedback = useAssistantDraftFeedback();
+  const renameThread = useRenameAssistantThread();
+  const deleteThread = useDeleteAssistantThread();
   const recent = useQuery({
     queryKey: REQUESTS_KEY,
     queryFn: () => api.assistantRequests({ limit: 5 }),
     enabled: isOpen,
   });
+  const [saved] = useState(readSaved);
   const [draft, setDraft] = useState("");
-  const [turns, setTurns] = useState<Turn[]>(readThread);
+  const [turns, setTurns] = useState<Turn[]>(saved.turns);
+  const [threadId, setThreadId] = useState<string | null>(saved.threadId);
+  const [threadTitle, setThreadTitle] = useState<string | null>(null);
+  /** A saved conversation being opened (from the menu, or the one restored after a reload). */
+  const [opening, setOpening] = useState<string | null>(saved.threadId);
   const [wide, setWide] = useState(false);
+  const threads = useAssistantThreads({ enabled: isOpen });
+  const openThread = useAssistantThread(opening, isOpen);
   const seq = useRef(turns.reduce((m, x) => Math.max(m, x.id), 0));
-  const cancel = useRef<(() => void) | null>(null);
+  const active = useRef<{ id: number; turn: AssistantTurn } | null>(null);
+  const threadRef = useRef(threadId);
+  threadRef.current = threadId;
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const busy = turns.some((x) => x.status === "streaming");
+  const busy = turns.some(turnIsOpen) || opening !== null;
 
-  useEffect(() => writeThread(turns), [turns]);
-  useEffect(() => () => cancel.current?.(), []);
+  useEffect(() => writeSaved({ turns, threadId }), [turns, threadId]);
+  useEffect(() => () => active.current?.turn.cancel(), []);
+
+  // A saved conversation arrived: it replaces what the panel shows.
+  useEffect(() => {
+    if (!opening) return;
+    if (openThread.data && openThread.data.thread.id === opening) {
+      setTurns(turnsFromThread(openThread.data.messages));
+      seq.current = Math.max(seq.current, openThread.data.messages.length);
+      setThreadId(openThread.data.thread.id);
+      setThreadTitle(openThread.data.thread.title);
+      setOpening(null);
+    } else if (openThread.isError) {
+      notify.danger(t("console.assistant.threads.loadFailed"));
+      if (threadRef.current === opening) {
+        setThreadId(null);
+        setThreadTitle(null);
+      }
+      setOpening(null);
+    }
+  }, [opening, openThread.data, openThread.isError, t]);
 
   const patch = (id: number, p: Partial<Turn>) =>
     setTurns((ts) => ts.map((x) => (x.id === id ? { ...x, ...p } : x)));
+  const update = (id: number, fn: (x: Turn) => Turn) =>
+    setTurns((ts) => ts.map((x) => (x.id === id ? fn(x) : x)));
+
+  const offOrUnset = (failure: AiFailure | null) => {
+    // An admin may have just turned AI off (or a secret may be missing): show the switch.
+    if (failure === "off" || failure === "notConfigured")
+      void qc.invalidateQueries({ queryKey: assistantKeys.aiSettings });
+  };
 
   const fail = (id: number, failure: AiFailure, message?: string) => {
     patch(id, { status: "failed", failure, message });
-    // An admin may have just turned AI off (or a secret may be missing): show the switch.
-    if (failure === "off" || failure === "notConfigured")
-      void qc.invalidateQueries({ queryKey: ["assistant", "ai-settings"] });
+    offOrUnset(failure);
   };
 
-  const addTurn = (prompt: string, extra: Pick<Turn, "capability" | "subjectId">) => {
-    const id = ++seq.current;
-    setTurns((ts) => [
-      ...ts,
-      {
-        id,
-        prompt,
-        status: "streaming",
-        text: "",
-        failure: null,
-        about: { kind: ctx.kind, label: ctx.label },
-        ...extra,
-      },
-    ]);
-    return id;
-  };
+  const nextId = () => ++seq.current;
 
-  /** Stop the answer being written; what arrived so far stays as the draft. */
+  /** Stop the running (or waiting) answer; the server drops a waiting question and its token. */
   const stop = () => {
-    cancel.current?.();
-    cancel.current = null;
-    setTurns((ts) =>
-      ts.map((x) =>
-        x.status === "streaming" && x.capability === null
-          ? x.text
-            ? { ...x, status: "done" as const }
-            : { ...x, status: "failed" as const, failure: "generic" as const }
-          : x,
-      ),
+    active.current?.turn.cancel();
+    active.current = null;
+  };
+
+  /** Start a chat turn after `base` (the turns kept above it). */
+  const startTurn = (
+    question: string,
+    base: readonly Turn[],
+    regenerate = false,
+    onWeb = false,
+  ) => {
+    const id = nextId();
+    const asked = newTurn(id, question, {
+      // A web question carries no record from the page.
+      about: onWeb ? { kind: null, label: null } : { kind: ctx.kind, label: ctx.label },
+      capability: null,
+      subjectId: null,
+    });
+    setTurns([...base, onWeb ? { ...asked, web: true } : asked]);
+    if (!chat) return fail(id, "generic");
+    stop();
+    const onFrame = (f: AssistantChatFrame) => update(id, (x) => applyFrame(x, f, Date.now()));
+    const turn = chat.turn(
+      {
+        question,
+        history: historyOf(base),
+        context: {
+          route: ctx.route,
+          kind: ctx.kind,
+          recordId: ctx.recordId,
+          app: "console",
+          ...(uiOn && runner && !onWeb ? { uiActions: screen } : {}),
+        },
+        locale: aiLocale,
+        threadId: threadRef.current,
+        regenerate,
+        ...(onWeb ? { web: true } : {}),
+      },
+      {
+        thread: (f) => {
+          onFrame(f);
+          threadRef.current = f.threadId;
+          setThreadId(f.threadId);
+          setThreadTitle(f.title);
+        },
+        step: onFrame,
+        ask: onFrame,
+        approval: onFrame,
+        ui: (f) => {
+          onFrame(f);
+          void runUi(id, f, () => turn);
+        },
+        blocks: (blocks) => onFrame({ t: "blocks", turnId: "", blocks }),
+        delta: (text) => onFrame({ t: "delta", text }),
+        done: (f) => {
+          onFrame(f);
+          if (active.current?.id === id) active.current = null;
+          if (f.threadId) void qc.invalidateQueries({ queryKey: assistantKeys.threads });
+        },
+        error: (e) => {
+          update(id, (x) => applyError(x, e, Date.now()));
+          if (e.open) {
+            // The server refused the answer or press (AGENTS.md rule 4); the card stays open.
+            if (e.message) notify.danger(e.message);
+            return;
+          }
+          if (active.current?.id === id) active.current = null;
+          if (e.code !== "cancelled") offOrUnset(aiFailure(e.code, e.message));
+          if (threadRef.current) void qc.invalidateQueries({ queryKey: assistantKeys.threads });
+        },
+      },
     );
+    active.current = { id, turn };
+  };
+
+  /**
+   * ADR 0037: run a `ui` frame through the console runner (its own tier check; the person's own
+   * session) and answer with the status word. After a page change the new page registers its
+   * actions first, so the next step is offered what that page can run.
+   */
+  const runUi = async (
+    id: number,
+    f: Extract<AssistantChatFrame, { t: "ui" }>,
+    live: () => AssistantTurn,
+  ) => {
+    const r = runner
+      ? await runner.run(f)
+      : { status: "unavailable" as const, previous: undefined };
+    if (r.previous) undos.current.set(f.uiId, r.previous);
+    if (r.status === "done" && f.tier !== "undo")
+      await new Promise((done) => window.setTimeout(done, 400));
+    update(id, (x) => uiSettled(x, f.uiId, r.status));
+    live().uiResult(f.uiId, r.status, screenUiActions());
+  };
+
+  /** Undo in the reply: the setting goes back to what it was before the AI changed it. */
+  const undoUi = (id: number, uiId: string) => {
+    const previous = undos.current.get(uiId);
+    if (!previous || !runner) return;
+    runner.undo(previous);
+    undos.current.delete(uiId);
+    update(id, (x) => uiSettled(x, uiId, "undone"));
   };
 
   const ask = (text: string) => {
     const question = text.trim();
     if (!question || busy) return;
-    const history = turns
-      .filter((x) => x.status === "done" && x.capability === null)
-      .slice(-6)
-      .flatMap((x) => [
-        { role: "user" as const, text: x.prompt },
-        { role: "assistant" as const, text: x.text },
-      ]);
-    const id = addTurn(question, { capability: null, subjectId: null });
     setDraft("");
     // The caller's own history of typed prompts ("Recent requests").
     void api
@@ -208,29 +389,19 @@ export function AssistantPanel() {
       })
       .then(() => qc.invalidateQueries({ queryKey: REQUESTS_KEY }))
       .catch(() => undefined);
-    if (!chat) return fail(id, "generic");
-    cancel.current?.();
-    let acc = "";
-    cancel.current = chat.ask(
-      {
-        question,
-        history,
-        context: { route: ctx.route, kind: ctx.kind, recordId: ctx.recordId },
-        locale: aiLocale,
-      },
-      {
-        delta: (d) => {
-          acc += d;
-          patch(id, { text: acc });
-        },
-        done: () => patch(id, { status: "done", text: acc.trim() }),
-        error: ({ code, message }) => fail(id, aiFailure(code, message), message),
-      },
-    );
+    startTurn(question, turns, false, webOn && web);
   };
 
-  const runAction = (a: QuickAction, label: string) => {
-    const id = addTurn(label, { capability: a.capability, subjectId: a.subjectId });
+  const runAction = (a: QuickAction, label: string, base: readonly Turn[] = turns) => {
+    const id = nextId();
+    setTurns([
+      ...base,
+      newTurn(id, label, {
+        about: { kind: ctx.kind, label: ctx.label },
+        capability: a.capability,
+        subjectId: a.subjectId,
+      }),
+    ]);
     run.mutate(
       { capability: a.capability, subjectId: a.subjectId, locale: aiLocale },
       {
@@ -240,11 +411,109 @@ export function AssistantPanel() {
     );
   };
 
-  const retry = (turn: Turn) => {
-    setTurns((ts) => ts.filter((x) => x.id !== turn.id));
+  /**
+   * Try again / Regenerate. The last answer of an agent turn re-runs on the server
+   * (`regenerate`: a saved conversation replaces its last answer); anything else asks again.
+   */
+  const rerun = (turn: Turn) => {
+    if (busy) return;
+    const base = turns.filter((x) => x.id !== turn.id);
     if (turn.capability)
-      runAction({ capability: turn.capability, subjectId: turn.subjectId }, turn.prompt);
-    else ask(turn.prompt);
+      return runAction(
+        { capability: turn.capability, subjectId: turn.subjectId },
+        turn.prompt,
+        base,
+      );
+    const last = turn.web ? false : turns.at(-1)?.id === turn.id;
+    // A web answer asks the web again (it is never in a saved conversation to regenerate).
+    startTurn(turn.prompt, base, last && !!turn.agent, !!turn.web && webOn);
+  };
+
+  const answerAsk = (turn: Turn, a: AskAnswer, label: string) => {
+    const live = active.current;
+    if (!turn.ask || live?.id !== turn.id) return;
+    update(turn.id, (x) => answering(x, label));
+    live.turn.answer({ askId: turn.ask.askId, ...a });
+  };
+
+  const pressApproval = (turn: Turn, press: "approve" | "deny") => {
+    const live = active.current;
+    if (!turn.approval || live?.id !== turn.id) return;
+    update(turn.id, (x) => pressing(x, press));
+    // Only this press, on the server-built card, sends the approval.
+    if (press === "approve") live.turn.approve(turn.approval.token);
+    else live.turn.deny(turn.approval.token);
+  };
+
+  /** Edit: the token is cancelled first (it can never be used), then the owning flow opens. */
+  const editApproval = (turn: Turn) => {
+    const steps = turn.approval ? approvalEditSteps(turn.approval) : null;
+    if (!steps) return;
+    pressApproval(turn, "deny");
+    openScreen(steps[1].open);
+  };
+
+  const rate = (turn: Turn, verdict: "useful" | "wrong") => {
+    if (!turn.draftId || turn.feedback === verdict) return;
+    const before = turn.feedback ?? null;
+    patch(turn.id, { feedback: verdict });
+    feedback.mutate(
+      { id: turn.draftId, verdict },
+      {
+        onSuccess: () => notify.success(t("console.assistant.feedback.thanks")),
+        onError: (e) => {
+          patch(turn.id, { feedback: before });
+          if (isApiError(e)) notify.apiError(e);
+          else notify.danger(t("console.assistant.feedback.failed"));
+        },
+      },
+    );
+  };
+
+  const newChat = () => {
+    stop();
+    setTurns([]);
+    setThreadId(null);
+    threadRef.current = null;
+    setThreadTitle(null);
+    setOpening(null);
+    setDraft("");
+  };
+
+  const pickThread = (id: string) => {
+    if (id === threadId && !opening) return;
+    stop();
+    setOpening(id);
+  };
+
+  const rename = async (title: string) => {
+    if (!threadId) return;
+    try {
+      const th = await renameThread.mutateAsync({ id: threadId, title });
+      setThreadTitle(th.title);
+      notify.success(t("console.assistant.threads.renamed"));
+    } catch (e) {
+      notify.apiError(e);
+      throw e;
+    }
+  };
+
+  const remove = async () => {
+    if (!threadId) return;
+    try {
+      await deleteThread.mutateAsync({ id: threadId });
+      newChat();
+      notify.success(t("console.assistant.threads.deleted"));
+    } catch (e) {
+      notify.apiError(e);
+      throw e;
+    }
+  };
+
+  /** Open an app screen from an answer block (the drawer closes so the screen shows). */
+  const openScreen = (href: string) => {
+    close();
+    void navigate(href);
   };
 
   const focusComposer = () =>
@@ -281,6 +550,8 @@ export function AssistantPanel() {
   const actions = quickActions(ctx, t);
   const here = contextLabel(ctx, t);
   const ai = settings.data;
+  const savedThreads = threads.data?.threads ?? [];
+  const lastId = turns.at(-1)?.id ?? null;
   // The switch, provider and limit live in Settings → AI; the drawer only chats.
   const openAiSettings = () => {
     close();
@@ -299,7 +570,7 @@ export function AssistantPanel() {
           aria-hidden
           className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-secondary text-(--mark)"
         >
-          <Sparkles className="size-4" />
+          <AiMark size={16} />
         </span>
         <div ref={panelRef} className="min-w-0 flex-1">
           <Sheet.Heading className="type-h3 truncate">{t("console.assistant.title")}</Sheet.Heading>
@@ -313,7 +584,24 @@ export function AssistantPanel() {
               </span>
             ) : null}
           </div>
+          {threadId && threadTitle ? (
+            <div className="mt-1">
+              <ThreadTitle key={threadId} title={threadTitle} onDelete={remove} onRename={rename} />
+            </div>
+          ) : null}
         </div>
+        {turns.length || savedThreads.length || threadId ? (
+          <ConversationsMenu
+            currentId={threadId}
+            threads={savedThreads}
+            onNew={newChat}
+            onOpen={pickThread}
+          />
+        ) : null}
+        {availability.data?.features?.settings ? (
+          // The Sidekick settings (`ai.sidekick.settings`): a drawer stacked over the panel.
+          <SidekickSettingsGear onOpenThread={pickThread} />
+        ) : null}
         <Button
           isIconOnly
           aria-label={t(wide ? "console.assistant.narrow" : "console.assistant.widen")}
@@ -381,7 +669,7 @@ export function AssistantPanel() {
                   >
                     <ChatTool.Trigger>
                       <ChatTool.StatusIcon>
-                        <Sparkles aria-hidden className="size-4 text-(--mark)" />
+                        <AiMark size={16} />
                       </ChatTool.StatusIcon>
                       <span className="min-w-0 flex-1 truncate text-start font-medium">
                         {a.title}
@@ -448,9 +736,18 @@ export function AssistantPanel() {
             ) : null}
 
             {/* Suggestions sit nearest the composer; with a thread they move above it. */}
-            {turns.length === 0 ? <Suggestions prompts={prompts} onPick={ask} /> : null}
+            {turns.length === 0 && !opening ? <Suggestions prompts={prompts} onPick={ask} /> : null}
 
-            {turns.length ? (
+            {opening ? (
+              <div className="flex items-center gap-2 type-small" role="status">
+                <TextShimmer className="text-muted">
+                  {t("console.assistant.threads.loading")}
+                </TextShimmer>
+                <ChatLoader.Dots aria-hidden />
+              </div>
+            ) : null}
+
+            {turns.length && !opening ? (
               <ol
                 aria-label={t("console.assistant.thread")}
                 aria-live="polite"
@@ -460,18 +757,39 @@ export function AssistantPanel() {
                   <li key={turn.id} className="flex flex-col gap-4">
                     <ChatMessage.User>
                       <ChatMessage.Bubble>
-                        <ChatMessage.Content>{turn.prompt}</ChatMessage.Content>
+                        <ChatMessage.Content>
+                          {turn.promptRefused ? (
+                            <span className="text-muted italic">
+                              {t("console.assistant.threads.refused")}
+                            </span>
+                          ) : (
+                            turn.prompt
+                          )}
+                          {turn.web ? (
+                            <Chip className="mt-1 flex w-fit" size="sm" variant="soft">
+                              {t("console.assistant.web.asked")}
+                            </Chip>
+                          ) : null}
+                        </ChatMessage.Content>
                       </ChatMessage.Bubble>
                     </ChatMessage.User>
                     <ChatMessage.Assistant data-testid="assistant-reply">
                       <ChatMessage.Avatar show alt={t("console.assistant.avatar")} fallback="✦" />
-                      <ChatMessage.Body>
+                      <ChatMessage.Body className="min-w-0">
                         <Reply
                           canManage={!!ai?.canManage}
+                          canRerun={!busy}
+                          isLast={turn.id === lastId}
                           turn={turn}
+                          onAnswer={(a, label) => answerAsk(turn, a, label)}
+                          onApproval={(press) => pressApproval(turn, press)}
+                          onApprovalEdit={() => editApproval(turn)}
                           onCopy={(s) => void copy(s)}
                           onEdit={(s) => patch(turn.id, { text: s })}
-                          onRetry={() => retry(turn)}
+                          onOpen={openScreen}
+                          onRate={(v) => rate(turn, v)}
+                          onRerun={() => rerun(turn)}
+                          onUndo={(uiId) => undoUi(turn.id, uiId)}
                         />
                       </ChatMessage.Body>
                     </ChatMessage.Assistant>
@@ -485,98 +803,264 @@ export function AssistantPanel() {
       </Sheet.Body>
 
       <Sheet.Footer className="flex-col items-stretch gap-2 border-t border-separator pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {turns.length ? <Suggestions compact prompts={prompts} onPick={ask} /> : null}
-        <PromptInput
-          className="w-full"
-          size="sm"
-          status={busy ? "streaming" : "ready"}
-          value={draft}
-          onStop={stop}
-          onSubmit={() => ask(draft)}
-          onValueChange={setDraft}
-        >
-          <PromptInput.Shell>
-            <PromptInput.Content>
-              <PromptInput.TextArea
-                aria-label={t("console.assistant.input")}
-                data-testid="assistant-input"
-                placeholder={t("console.assistant.placeholder")}
-              />
-            </PromptInput.Content>
-            <PromptInput.Toolbar>
-              <PromptInput.ToolbarEnd>
-                <PromptInput.Send aria-label={t("console.assistant.send")} />
-              </PromptInput.ToolbarEnd>
-            </PromptInput.Toolbar>
-          </PromptInput.Shell>
-          <PromptInput.Footer>
-            {/* Free text goes to the model as typed: say what must stay out (DPIA). */}
-            <span className="block font-medium text-foreground">
-              {t("console.assistant.freeTextGuard")}
-            </span>
-            {t("console.assistant.footer")}
-          </PromptInput.Footer>
-        </PromptInput>
+        {notForRole ? <AiNotForRole className="py-2" /> : null}
+        {turns.length && !notForRole ? (
+          <Suggestions compact prompts={prompts} onPick={ask} />
+        ) : null}
+        {notForRole ? null : (
+          <PromptInput
+            className="w-full"
+            size="sm"
+            status={busy ? "streaming" : "ready"}
+            value={draft}
+            onStop={stop}
+            onSubmit={() => ask(draft)}
+            onValueChange={setDraft}
+          >
+            <PromptInput.Shell>
+              <PromptInput.Content>
+                <PromptInput.TextArea
+                  aria-label={t("console.assistant.input")}
+                  data-testid="assistant-input"
+                  placeholder={t("console.assistant.placeholder")}
+                />
+              </PromptInput.Content>
+              <PromptInput.Toolbar>
+                {webOn ? (
+                  <PromptInput.ToolbarStart>
+                    <WebToggle isDisabled={busy} selected={web} onChange={setWeb} />
+                  </PromptInput.ToolbarStart>
+                ) : null}
+                <PromptInput.ToolbarEnd>
+                  <PromptInput.Send
+                    aria-label={t(busy ? "console.assistant.stop" : "console.assistant.send")}
+                  />
+                </PromptInput.ToolbarEnd>
+              </PromptInput.Toolbar>
+            </PromptInput.Shell>
+            <PromptInput.Footer>
+              {webOn && web ? (
+                <span className="block" data-testid="assistant-web-hint">
+                  {t("console.assistant.web.hint")}
+                </span>
+              ) : null}
+              {/* Free text goes to the model as typed: say what must stay out (DPIA). */}
+              <span className="block font-medium text-foreground">
+                {t("console.assistant.freeTextGuard")}
+              </span>
+              {t("console.assistant.footer")}
+            </PromptInput.Footer>
+          </PromptInput>
+        )}
       </Sheet.Footer>
     </OverlaySheet>
   );
 }
 
-/** One answer: streaming, failed (with the fix when there is one), or an editable draft. */
+type UiTrail = Extract<NonNullable<Turn["trail"]>[number], { kind: "ui" }>;
+
+/** What an AI UI action did, as a step in the reply ("Opened Invoices"), with Undo when it has one. */
+function UiStep({ entry, onUndo }: { entry: UiTrail; onUndo?: (uiId: string) => void }) {
+  const t = useT();
+  const a = entry.args;
+  const what = a.record?.label
+    ? a.record.label
+    : a.route
+      ? t.dynamic(`assistant.ui.route.${a.route}`, a.route)
+      : a.labelKey
+        ? t.dynamic(a.labelKey, "")
+        : "";
+  const line = t.dynamic(`console.assistant.ui.step.${entry.action}`, entry.action, { what });
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5" data-testid="assistant-ui-step">
+      <AiMark size={12} />
+      <span>{line}</span>
+      {entry.status === "unavailable" || entry.status === "declined" ? (
+        <span>({t(`console.assistant.ui.status.${entry.status}`)})</span>
+      ) : entry.status === "undone" ? (
+        <span>({t("console.assistant.ui.status.undone")})</span>
+      ) : null}
+      {hasUndo(entry.tier) && entry.status === "done" && onUndo ? (
+        <Button
+          aria-label={t("console.assistant.ui.undoLabel", { what: line })}
+          className="min-h-11 sm:min-h-7"
+          size="sm"
+          variant="ghost"
+          onPress={() => onUndo(entry.uiId)}
+        >
+          {t("console.assistant.ui.undo")}
+        </Button>
+      ) : null}
+    </span>
+  );
+}
+
+/**
+ * One answer: the agent's steps and what the person decided on the way, a question or approval
+ * card while the turn waits, then the answer (an editable draft with its blocks), a failure (with
+ * the fix when there is one), or "Stopped".
+ */
 function Reply({
   turn,
   canManage,
+  canRerun,
+  isLast,
+  onAnswer,
+  onApproval,
+  onApprovalEdit,
   onCopy,
   onEdit,
-  onRetry,
+  onOpen,
+  onRate,
+  onRerun,
+  onUndo,
 }: {
   turn: Turn;
   canManage: boolean;
+  /** No other answer is running. */
+  canRerun: boolean;
+  isLast: boolean;
+  onAnswer: (a: AskAnswer, label: string) => void;
+  onApproval: (press: "approve" | "deny") => void;
+  /** Edit on the approval card: deny the token, then open the owning flow. */
+  onApprovalEdit: (to: string) => void;
   onCopy: (text: string) => void;
   onEdit: (text: string) => void;
-  onRetry: () => void;
+  onOpen: (href: string) => void;
+  onRate: (verdict: "useful" | "wrong") => void;
+  onRerun: () => void;
+  /** Undo an undo-tier UI action the AI ran (ADR 0037). */
+  onUndo?: (uiId: string) => void;
 }) {
   const t = useT();
   const [editing, setEditing] = useState(false);
-  if (turn.status === "streaming")
-    // The chat sends only a checked answer, whole: "Thinking…" until then, never unchecked text.
-    return turn.text ? (
-      <ChatMessage.Content className="motion-answer whitespace-pre-wrap">
-        {turn.text}
-      </ChatMessage.Content>
-    ) : (
-      <div className="flex items-center gap-2 type-small" role="status">
-        <TextShimmer className="text-muted">{t("console.assistant.thinking")}</TextShimmer>
-        <ChatLoader.Dots aria-hidden />
-      </div>
+  const running = turn.status === "streaming" || turn.status === "paused";
+  // Paused at the credit limit: the month's credits for the paused state (the server's ledger).
+  const myCredits = useMyAiCredits(turn.status === "failed" && turn.failure === "cap");
+  const steps = turn.steps ?? [];
+
+  const progress = steps.length ? (
+    <StepProgress
+      running={running}
+      startedAt={turn.startedAt ?? null}
+      steps={steps}
+      workedMs={turn.workedMs ?? null}
+    />
+  ) : null;
+  const trail = turn.trail?.length ? (
+    <ul className="m-0 flex list-none flex-col gap-1 p-0">
+      {turn.trail.map((e, i) => (
+        <li key={i} className="type-small inline-flex items-start gap-1.5 text-muted">
+          {e.kind === "ui" ? (
+            <UiStep entry={e} onUndo={onUndo} />
+          ) : e.kind === "ask" ? (
+            <>
+              <CircleQuestion aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+              {e.answer
+                ? t("console.assistant.ask.answered", { answer: e.answer })
+                : t("console.assistant.ask.skipped", { question: e.question })}
+            </>
+          ) : (
+            <>
+              {e.approved ? (
+                <CircleCheck aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+              ) : (
+                <CircleXmark aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+              )}
+              {t(
+                e.approved
+                  ? "console.assistant.approval.approved"
+                  : "console.assistant.approval.declined",
+                { title: e.title },
+              )}
+            </>
+          )}
+        </li>
+      ))}
+    </ul>
+  ) : null;
+
+  if (running)
+    return (
+      <>
+        {progress}
+        {trail}
+        {turn.ask ? <AskCard key={turn.ask.askId} ask={turn.ask} onAnswer={onAnswer} /> : null}
+        {turn.approval ? (
+          <ApprovalCard
+            key={turn.approval.token}
+            approval={turn.approval}
+            onEdit={onApprovalEdit}
+            onPress={onApproval}
+          />
+        ) : null}
+        {turn.ask || turn.approval ? null : turn.text ? (
+          // A quick draft's text, or a v1 answer: the chat sends only a checked answer, whole.
+          <AnswerText className="motion-answer" text={turn.text} />
+        ) : steps.length ? null : (
+          <AiThinking label={t("console.assistant.thinking")} />
+        )}
+      </>
     );
+
+  const rerun =
+    canRerun && (isLast || turn.capability !== null || turn.status !== "done") ? (
+      <Button className="min-h-11 w-fit sm:min-h-8" size="sm" variant="secondary" onPress={onRerun}>
+        {t("console.assistant.retry")}
+      </Button>
+    ) : null;
+
+  if (turn.status === "cancelled")
+    return (
+      <>
+        {progress}
+        {trail}
+        <ChatMessage.Content className="text-muted" role="status">
+          {turn.notKept
+            ? t("console.assistant.threads.notKept")
+            : t("console.assistant.error.stopped")}
+        </ChatMessage.Content>
+        {isLast ? rerun : null}
+      </>
+    );
+
   if (turn.status === "failed") {
     const f = turn.failure ?? "generic";
     return (
       <>
+        {progress}
+        {trail}
+        {f === "cap" && !turn.notKept ? (
+          <AiStatus credits={myCredits.data?.used ?? 0} state="paused" />
+        ) : null}
         <ChatMessage.Content className="text-danger" role="alert">
-          {f === "generic" && turn.message ? turn.message : t(AI_FAILURE_KEY[f])}{" "}
-          {f === "off" || f === "notConfigured"
+          {turn.notKept
+            ? t("console.assistant.threads.notKept")
+            : f === "generic" && turn.message
+              ? turn.message
+              : t(AI_FAILURE_KEY[f])}{" "}
+          {!turn.notKept && (f === "off" || f === "notConfigured")
             ? canManage
               ? t("console.assistant.error.fixAbove")
               : t("console.assistant.error.askAdmin")
             : null}
         </ChatMessage.Content>
-        {f === "generic" || f === "rate" ? (
-          <Button
-            className="min-h-11 w-fit sm:min-h-8"
-            size="sm"
-            variant="secondary"
-            onPress={onRetry}
-          >
-            {t("console.assistant.retry")}
-          </Button>
-        ) : null}
+        {f === "generic" || f === "rate" ? rerun : null}
       </>
     );
   }
+
+  if (turn.promptRefused)
+    return (
+      <ChatMessage.Content className="text-muted">
+        {turn.text || t("console.assistant.error.refused")}
+      </ChatMessage.Content>
+    );
+
   return (
     <>
+      {progress}
+      {trail}
       {editing ? (
         <TextArea
           aria-label={t("console.assistant.draftLabel")}
@@ -585,15 +1069,27 @@ function Reply({
           value={turn.text}
           onChange={(e) => onEdit(e.target.value)}
         />
-      ) : (
-        <ChatMessage.Content className="motion-answer whitespace-pre-wrap">
-          {turn.text}
-        </ChatMessage.Content>
-      )}
+      ) : turn.text ? (
+        <AnswerText className="motion-answer" text={turn.text} />
+      ) : null}
+      {turn.blocks?.length ? (
+        <AnswerBlocks blocks={turn.blocks} canSaveGuides={canManage} onOpen={onOpen} />
+      ) : null}
       <p className="type-small inline-flex items-center gap-1.5 text-muted">
-        <Sparkles aria-hidden className="size-3.5 text-(--mark)" />
+        <AiMark size={14} />
         {t("console.assistant.draftNote")}
       </p>
+      {creditsLine(turn, t, formatNumber) ? (
+        // The server's ledger (ai.credits.tokenPriced on, ADR 0038), never the model's words.
+        <p className="type-small text-muted" data-testid="assistant-credits">
+          {creditsLine(turn, t, formatNumber)}
+        </p>
+      ) : null}
+      {turn.nearCap ? (
+        <p className="type-small" role="status">
+          {t("console.ai.credits.nearCap")}
+        </p>
+      ) : null}
       {contextLabel(turn.about, t) ? (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="type-small text-muted">{t("console.assistant.context")}</span>
@@ -615,6 +1111,29 @@ function Reply({
           <Pencil aria-hidden className="size-3.5" />
           {editing ? t("console.assistant.doneEditing") : t("console.assistant.edit")}
         </Button>
+        {isLast && canRerun ? (
+          <ChatMessageActions.Regenerate
+            aria-label={t("console.assistant.regenerate")}
+            data-testid="assistant-regenerate"
+            onPress={onRerun}
+          />
+        ) : null}
+        {turn.draftId ? (
+          <>
+            <ChatMessageActions.ThumbsUp
+              aria-label={t("console.assistant.feedback.up")}
+              aria-pressed={turn.feedback === "useful"}
+              className={clsx(turn.feedback === "useful" && "bg-surface-secondary text-mark")}
+              onPress={() => onRate("useful")}
+            />
+            <ChatMessageActions.ThumbsDown
+              aria-label={t("console.assistant.feedback.down")}
+              aria-pressed={turn.feedback === "wrong"}
+              className={clsx(turn.feedback === "wrong" && "bg-surface-secondary text-mark")}
+              onPress={() => onRate("wrong")}
+            />
+          </>
+        ) : null}
       </ChatMessageActions>
     </>
   );
@@ -656,7 +1175,7 @@ function Suggestions({
             onPress={() => onPick(p)}
           >
             <span className="inline-flex min-w-0 items-center gap-2">
-              <Sparkles aria-hidden className="size-3.5 shrink-0 text-(--mark)" />
+              <AiMark size={14} />
               <span className={clsx(compact ? "whitespace-nowrap" : "whitespace-normal")}>{p}</span>
             </span>
           </PromptSuggestion.Item>

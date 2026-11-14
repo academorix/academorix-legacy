@@ -1,10 +1,13 @@
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import type { ServerResponse } from "node:http";
 
+import { ERROR_CODE_FIELD } from "@academorix/domain";
 import { appMeta, currentRequest } from "encore.dev";
 import { APIError, HandlerResponse, middleware } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";
+
+import { withCode } from "./errors";
 
 /*
  * Fixed-window rate limits for public (no sign-in) endpoints, over a service's own IntKeyspace
@@ -29,40 +32,164 @@ export interface RateLimitRule {
 /** The one message every public limit answers with (clients key their copy off the code). */
 export const RATE_LIMITED = "too many attempts; try again later";
 
+/** The details a 429 body carries: the stable code `rate_limited` (backlog K1), as `withCode` adds it. */
+export const RATE_LIMITED_DETAILS = {
+  fields: [{ field: ERROR_CODE_FIELD, message: "rate_limited" }],
+};
+
 type HeaderBag = Record<string, string | string[] | undefined>;
 
 /**
- * The address Cloudflare puts in `CF-Connecting-IP` for a Worker's subrequest (the landing
- * Worker forwarding a lead): it names no visitor, so the forwarded header is used instead.
+ * The address Cloudflare puts in `CF-Connecting-IP` for ANY Worker's subrequest (ours or a
+ * stranger's): it names no visitor. A forwarded client IP is honoured behind it only with proof.
  */
 const WORKER_SUBREQUEST_IP = "2a06:98c0:3600::103";
+
+/**
+ * Interim while `EdgeWorkerSharedSecret` is unset (or a Worker has no binding): every request
+ * from every Worker shares ONE per-IP counter (the egress address above), so a per-visitor
+ * allowance would refuse real visitors after a handful of requests. A counter whose value is
+ * that address therefore gets `max × WORKER_EGRESS_FACTOR`: high enough that real traffic through
+ * our Workers does not trip it, low enough to still cap a stranger's Worker. Per-tenant, per-email
+ * and global counters are untouched. With the secret and the Workers' bindings set, our Workers
+ * are identified by proof and carry the visitor's own address, so this bucket sees only strangers.
+ */
+export const WORKER_EGRESS_FACTOR = 50;
+
+/** An IPv6 address in one canonical form (lower case, `::` expanded, no leading zeros), else null. */
+function normaliseIpv6(raw: string): string | null {
+  const a = raw.trim().toLowerCase();
+  if (!a.includes(":") || !/^[0-9a-f:]+$/.test(a) || a.split("::").length > 2) return null;
+  const [head = "", tail] = a.split("::");
+  const h = head ? head.split(":") : [];
+  const t = tail === undefined ? [] : tail ? tail.split(":") : [];
+  const fill = tail === undefined ? 0 : 8 - h.length - t.length;
+  if (fill < (tail === undefined ? 0 : 1)) return null;
+  const groups = [...h, ...Array<string>(fill).fill("0"), ...t];
+  if (groups.length !== 8 || groups.some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return null;
+  return groups.map((g) => g.replace(/^0+(?=.)/, "")).join(":");
+}
+
+const EGRESS_NORMALISED = normaliseIpv6(WORKER_SUBREQUEST_IP);
+
+/**
+ * Whether a counter value IS the Worker egress address: the address alone, `<tenant>:<address>`,
+ * or Better Auth's `<address>|<path>` — compared whole after normalising IPv6, never by suffix,
+ * so a caller-chosen value cannot borrow the higher allowance.
+ */
+const isWorkerEgress = (value: string) => {
+  const part = value.split("|")[0] ?? "";
+  const prefixed = part.slice(part.indexOf(":") + 1);
+  return [part, prefixed].some((c) => normaliseIpv6(c) === EGRESS_NORMALISED);
+};
+
+/**
+ * `rule` with its allowance scaled up when `value` is the shared Worker egress address AND no
+ * valid edge-proof secret is configured. With a valid secret our Workers carry the visitor's own
+ * address, the egress address is only strangers, and it gets the normal allowance.
+ */
+const effectiveRule = (rule: RateLimitRule, value: string): RateLimitRule =>
+  isWorkerEgress(value) && !usableProof(edgeProofSecret())
+    ? { ...rule, max: rule.max * WORKER_EGRESS_FACTOR }
+    : rule;
+
+/**
+ * The proof our own Workers (landing, academy sites, console custom-host) add to a request that
+ * forwards a visitor's IP: this header, carrying the value of the Encore secret `EdgeWorkerSharedSecret`.
+ * Anyone can run a Worker, so the Worker address alone proves nothing.
+ */
+export const EDGE_PROOF_HEADER = "x-academorix-edge-proof";
+
+let edgeProofReader: () => string | undefined = () => undefined;
+
+/**
+ * Each service that serves a public endpoint declares the secret `EdgeWorkerSharedSecret` in its
+ * `encore.service.ts` (Encore allows a secret only inside a service, not in lib/) and registers
+ * a reader here: `registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret))`. Nothing
+ * registered, or the secret unset (local, tests) = no forwarded header is trusted. The value must
+ * be empty (unset) or 32+ random characters: a shorter value counts as unset (never a placeholder).
+ */
+export function registerEdgeProof(reader: () => string | undefined): void {
+  edgeProofReader = reader;
+}
+
+/** The shortest expected proof we accept; anything shorter is a placeholder, read as UNSET. */
+export const EDGE_PROOF_MIN_LENGTH = 32;
+
+/**
+ * The expected proof, trimmed (the received one is too), or undefined when it is empty or shorter
+ * than `EDGE_PROOF_MIN_LENGTH`: a short or placeholder value (`changeme`, `__unset__`) is public
+ * knowledge, so trusting it would let any stranger's Worker choose its own bucket again.
+ */
+const usableProof = (v: string | undefined): string | undefined => {
+  const t = v?.trim();
+  return t && t.length >= EDGE_PROOF_MIN_LENGTH ? t : undefined;
+};
+
+const edgeProofSecret = () => edgeProofReader();
+
+/** Constant-time equality of two strings of any length (hashed first so lengths do not leak). */
+function sameSecret(a: string, b: string): boolean {
+  const h = (v: string) => createHash("sha256").update(v).digest();
+  return timingSafeEqual(h(a), h(b));
+}
 
 /**
  * The client IP in a header bag, or "unknown". For `api.raw` handlers, which hold the Node
  * request's headers.
  *
- * Order (row 7.9): `CF-Connecting-IP`, then the first X-Forwarded-For hop, then X-Real-IP.
- * Encore Cloud's ingress is itself a Cloudflare Worker (`cf-worker: encr.app`, seen on staging
- * traces), so every deployed request, direct to the origin or via our proxied `api` host,
- * carries a `CF-Connecting-IP` that Cloudflare sets and a client cannot. X-Forwarded-For's first
- * hop is whatever the client sent (`<client-sent…>, <visitor>, <cf edge>, <cloud run>`), so it
- * is only the fallback: `encore run` / tests (no Cloudflare) and Worker subrequests.
+ * Trust rule (security review): the connecting address is `CF-Connecting-IP`, which Cloudflare
+ * sets for the direct connection and a client cannot (Encore Cloud's ingress is itself a
+ * Cloudflare Worker, so every deployed request carries one). A forwarded client IP
+ * (`X-Forwarded-For`'s first hop, else `X-Real-IP`) is used only when the request proves it
+ * comes from OUR Worker: `EDGE_PROOF_HEADER` equals `EdgeWorkerSharedSecret` (constant-time).
+ * A Worker subrequest without that proof, a wrong proof, or an unset secret all fall back to the
+ * connecting address, never to a header a stranger chose (a Worker's shared egress address then
+ * counts under the higher interim allowance, `WORKER_EGRESS_FACTOR`). With no connecting address at all
+ * (`encore run`, tests) the answer is "unknown". `expectedProof` is for tests.
  */
-export function clientIpFrom(headers: HeaderBag): string {
+export function clientIpFrom(
+  headers: HeaderBag,
+  expectedProof: string | undefined = edgeProofSecret(),
+): string {
+  return edgeClientFrom(headers, expectedProof).ip;
+}
+
+/**
+ * `clientIpFrom`'s answer plus whether the request carried OUR Workers' edge proof
+ * (`trusted`: `EDGE_PROOF_HEADER` equals a usable `EdgeWorkerSharedSecret`, constant-time). An
+ * endpoint that accepts something only from our own landing (marketing's CRM hand-off) checks
+ * `trusted`; an unset or placeholder secret is never trusted.
+ */
+export function edgeClientFrom(
+  headers: HeaderBag,
+  expectedProof: string | undefined = edgeProofSecret(),
+): { ip: string; trusted: boolean } {
   const pick = (name: string) => {
     const v = headers[name] ?? headers[name.toLowerCase()];
     return Array.isArray(v) ? v[0] : v;
   };
   const cf = pick("cf-connecting-ip")?.trim();
-  if (cf && cf !== WORKER_SUBREQUEST_IP) return cf;
-  const fwd = pick("x-forwarded-for")?.split(",")[0]?.trim();
-  return fwd || pick("x-real-ip")?.trim() || "unknown";
+  const proof = pick(EDGE_PROOF_HEADER)?.trim();
+  const expected = usableProof(expectedProof);
+  const trusted = !!expected && !!proof && sameSecret(proof, expected);
+  if (trusted && (!cf || cf === WORKER_SUBREQUEST_IP)) {
+    const fwd = pick("x-forwarded-for")?.split(",")[0]?.trim();
+    const forwarded = fwd || pick("x-real-ip")?.trim();
+    if (forwarded) return { ip: forwarded, trusted };
+  }
+  return { ip: cf || "unknown", trusted };
 }
 
 /** The caller's IP (`clientIpFrom`'s order), or "unknown". */
 export function clientIp(): string {
+  return edgeClient().ip;
+}
+
+/** The caller's IP and whether the request carried our Workers' edge proof (`edgeClientFrom`). */
+export function edgeClient(): { ip: string; trusted: boolean } {
   const req = currentRequest();
-  return clientIpFrom(req && req.type === "api-call" ? req.headers : {});
+  return edgeClientFrom(req && req.type === "api-call" ? req.headers : {});
 }
 
 /**
@@ -100,18 +227,23 @@ export async function consume(
   rule: RateLimitRule,
   value: string,
   now = Date.now(),
+  /** An endpoint that must not run unmetered (a family-facing search) refuses while the cache is down. */
+  failClosed = false,
 ): Promise<RateLimitDecision> {
+  const limit = effectiveRule(rule, value);
   let n: number;
   try {
     n = await counter.increment(rateLimitKey(rule, value, now), 1);
   } catch (err) {
-    warn("rate limit: cache unavailable, request let through", {
+    warn(`rate limit: cache unavailable, request ${failClosed ? "refused" : "let through"}`, {
       bucket: rule.bucket,
       error: err instanceof Error ? err.message : String(err),
     });
-    return { allowed: true, retryAfter: 0 };
+    return failClosed
+      ? { allowed: false, retryAfter: secondsLeft(rule, now) }
+      : { allowed: true, retryAfter: 0 };
   }
-  if (n <= rule.max) return { allowed: true, retryAfter: 0 };
+  if (n <= limit.max) return { allowed: true, retryAfter: 0 };
   return { allowed: false, retryAfter: secondsLeft(rule, now) };
 }
 
@@ -122,12 +254,12 @@ export function secondsLeft(rule: RateLimitRule, now = Date.now()): number {
 }
 
 /**
- * The error every public limit throws: `resource_exhausted` with the stable message and the
- * seconds to wait in `details.retryAfter`, which `retryAfterHeader` turns into a 429 +
- * `Retry-After` for the HTTP caller.
+ * The error every public limit throws: `resource_exhausted` with the stable message, the stable
+ * code `rate_limited` and the seconds to wait in `details.retryAfter`, which `retryAfterHeader`
+ * turns into a 429 + `Retry-After` for the HTTP caller.
  */
 export const rateLimited = (retryAfter: number) =>
-  APIError.resourceExhausted(RATE_LIMITED).withDetails({ retryAfter });
+  withCode(APIError.resourceExhausted(RATE_LIMITED).withDetails({ retryAfter }), "rate_limited");
 
 /** The `Retry-After` seconds a rate-limit error carries, or null for any other error. */
 export function retryAfterOf(e: unknown): number | null {
@@ -142,8 +274,9 @@ export async function hit(
   rule: RateLimitRule,
   value: string,
   now = Date.now(),
+  failClosed = false,
 ): Promise<void> {
-  const d = await consume(counter, rule, value, now);
+  const d = await consume(counter, rule, value, now, failClosed);
   if (!d.allowed) throw rateLimited(d.retryAfter);
 }
 
@@ -158,7 +291,7 @@ export function rateLimitedResponse(e: unknown): HandlerResponse | null {
   const r = new HandlerResponse({
     code: "resource_exhausted",
     message: RATE_LIMITED,
-    details: null,
+    details: RATE_LIMITED_DETAILS,
   });
   r.status = 429;
   r.header.set("Retry-After", String(s));
@@ -205,7 +338,13 @@ export function writeRateLimited(resp: ServerResponse, retryAfter: number): void
   resp.setHeader("Retry-After", String(Math.max(1, Math.ceil(retryAfter))));
   resp.setHeader("Content-Type", "application/json");
   resp.setHeader("Cache-Control", "no-store");
-  resp.end(JSON.stringify({ code: "resource_exhausted", message: RATE_LIMITED, details: null }));
+  resp.end(
+    JSON.stringify({
+      code: "resource_exhausted",
+      message: RATE_LIMITED,
+      details: RATE_LIMITED_DETAILS,
+    }),
+  );
 }
 
 /**
@@ -221,7 +360,9 @@ export async function spent(
   now = Date.now(),
 ): Promise<boolean> {
   try {
-    return ((await counter.get(rateLimitKey(rule, value, now))) ?? 0) >= rule.max;
+    return (
+      ((await counter.get(rateLimitKey(rule, value, now))) ?? 0) >= effectiveRule(rule, value).max
+    );
   } catch {
     return false;
   }

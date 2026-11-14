@@ -50,6 +50,8 @@ export const AthleteRow = defineEntity({
     /** The payer asked for when the first membership was requested (commerce owns the truth). */
     payerUserId: publicIdRef("user").nullable(),
     createdBy: publicIdRef("user").nullable(),
+    /** Optimistic lock of the profile fields `updateAthlete` writes; bumped by it alone. */
+    version: p.integer().default(0),
     createdAt: p.datetime().columnType("timestamptz"),
     updatedAt: p.datetime().columnType("timestamptz"),
   },
@@ -429,6 +431,16 @@ export const TrialCandidateRow = defineEntity({
     registrationId: publicIdRef("registration").nullable(),
     invitedAt: p.datetime().columnType("timestamptz"),
     updatedAt: p.datetime().columnType("timestamptz"),
+    /** Trial-day video (video.trialDay, migration 16): the recorded consent; null = never asked. */
+    videoConsent: p
+      .json<{
+        granted: boolean;
+        givenBy: "guardian" | "trialist";
+        recordedByUserId: string;
+        recordedAt: string;
+        textVersion: string;
+      }>()
+      .nullable(),
   },
 });
 

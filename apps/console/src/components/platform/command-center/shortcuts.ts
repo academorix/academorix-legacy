@@ -147,6 +147,28 @@ export function matchesShortcut(e: KeyLike, s: CommandShortcut): boolean {
   return e.code === codeOf(s.key) || e.key.toLowerCase() === s.key.toLowerCase();
 }
 
+/**
+ * Single-key shortcuts (WCAG 2.1.4 Character Key Shortcuts): a shortcut with no ⌘ / Ctrl is a
+ * single-key one (⇧ is not a modifier there, so `?` is one too). The person can turn them all off
+ * in Preferences (default on); modifier shortcuts keep working. The preference provider sets this
+ * module flag on every render, the way it sets the shared formatters, so the keydown listeners
+ * read it without subscribing.
+ */
+export const isSingleKeyShortcut = (s: CommandShortcut): boolean => !s.mod;
+
+let singleKeyOn = true;
+
+export function setSingleKeyShortcuts(on: boolean): void {
+  singleKeyOn = on;
+}
+
+export const singleKeyShortcutsOn = (): boolean => singleKeyOn;
+
+/** May `s` fire now? Modifier shortcuts always; single-key ones only while they are on. */
+export function shortcutLive(s: CommandShortcut, on: boolean = singleKeyOn): boolean {
+  return on || !isSingleKeyShortcut(s);
+}
+
 /** Typing into a field: plain-key shortcuts must not steal the keystroke. */
 export function isTypingTarget(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;

@@ -26,6 +26,7 @@ export const signupKeys = {
   outbox: (email: string) => ["signup", "outbox", email] as const,
   // The claim stays out of the key (React Query devtools / persisters); one sign-up per tab.
   status: ["signup", "status"] as const,
+  dataRegions: ["signup", "dataRegions"] as const,
   plan: ["academyPlan"] as const,
   readiness: ["readiness"] as const,
   billing: ["academyBilling"] as const,
@@ -121,6 +122,21 @@ export const useWorkspaceSlugAvailability = (slug: string, enabled = true) => {
     queryFn: () => api.workspaceSlugAvailability(slug),
     enabled: enabled && slug.length > 0,
     staleTime: 30_000,
+    retry: false,
+  });
+};
+
+/**
+ * The cell's data region and whether sign-up shows the region choice (ADR 0046). Signed-in
+ * only (the academy step); `enabled` false skips the call.
+ */
+export const useSignupDataRegions = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: signupKeys.dataRegions,
+    queryFn: () => api.signupDataRegions(),
+    enabled,
+    staleTime: 60_000,
     retry: false,
   });
 };
@@ -236,6 +252,22 @@ const buyAiTopUp: EndpointSpec = {
 export const useBuyAiTopUp = () =>
   useEndpointMutation(buyAiTopUp, (api, input: Parameters<typeof api.buyAiTopUp>[0]) =>
     api.buyAiTopUp(input),
+  );
+
+const buyVideoTopUp: EndpointSpec = {
+  resource: signupKeys.billing[0],
+  op: "create",
+  method: "POST",
+  invalidates: [signupKeys.billing[0]],
+};
+
+/**
+ * Buy a Video Analytics pack: the answer carries the Stripe Checkout link to open. The billing
+ * view is refetched (videos granted at once by the local fake show up).
+ */
+export const useBuyVideoTopUp = () =>
+  useEndpointMutation(buyVideoTopUp, (api, input: Parameters<typeof api.buyVideoTopUp>[0]) =>
+    api.buyVideoTopUp(input),
   );
 
 /** A one-time link to Stripe's hosted billing portal (card, invoices, cancellation). */

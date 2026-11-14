@@ -1,11 +1,11 @@
 import { ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
 import { newPublicId, withGlobal } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { info } from "encore.dev/log";
 import { commerce, identity, tenancy } from "~encore/clients";
 
 import { caller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -104,6 +104,7 @@ export function tenantWire(t: DirectoryEntry, state: LiveState | null = null): O
     planStatus: t.planStatus,
     trialEndsAt: t.trialEndsAt,
     country: t.country,
+    dataRegion: t.dataRegion,
     createdAt: t.createdAt,
     live: state?.live ?? null,
     liveAt: state?.liveAt ?? null,
@@ -276,9 +277,10 @@ async function changeTenantStatus(
   const a = caller();
   requireOperatorFlag(a);
   const roster = await rosterOf(a.userID);
-  if (!roster?.capabilities.includes("support")) throw APIError.notFound("not found");
+  if (!roster?.capabilities.includes("support"))
+    throw coded.notFound("support_not_found", "not found");
   const reason = req.reason?.trim();
-  if (!reason) throw APIError.invalidArgument("a reason is required");
+  if (!reason) throw coded.invalidArgument("support_reason_is_required", "a reason is required");
   return idempotent(
     idempotencyStore,
     {
@@ -354,9 +356,11 @@ export const holdDunning = api(
       const a = caller();
       requireOperatorFlag(a);
       const roster = await rosterOf(a.userID);
-      if (!roster?.capabilities.includes("support")) throw APIError.notFound("not found");
+      if (!roster?.capabilities.includes("support"))
+        throw coded.notFound("support_not_found", "not found");
       const reason = req.reason?.trim();
-      if (!reason) throw APIError.invalidArgument("a reason is required");
+      if (!reason)
+        throw coded.invalidArgument("support_reason_is_required", "a reason is required");
       return idempotent(
         idempotencyStore,
         { tenant: null, op: `dunningHold:${a.userID}:${req.id}`, key: req.idempotencyKey },
@@ -413,9 +417,11 @@ export const resolveCountryReview = api(
       const a = caller();
       requireOperatorFlag(a);
       const roster = await rosterOf(a.userID);
-      if (!roster?.capabilities.includes("support")) throw APIError.notFound("not found");
+      if (!roster?.capabilities.includes("support"))
+        throw coded.notFound("support_not_found", "not found");
       const reason = req.reason?.trim();
-      if (!reason) throw APIError.invalidArgument("a reason is required");
+      if (!reason)
+        throw coded.invalidArgument("support_reason_is_required", "a reason is required");
       return idempotent(
         idempotencyStore,
         {
@@ -469,15 +475,19 @@ export const enterGrant = api(
       const a = caller();
       requireOperatorFlag(a);
       const roster = await rosterOf(a.userID);
-      if (!roster?.capabilities.includes("support")) throw APIError.notFound("not found");
+      if (!roster?.capabilities.includes("support"))
+        throw coded.notFound("support_not_found", "not found");
       return idempotent(
         idempotencyStore,
         { tenant: null, op: `enterGrant:${a.userID}:${req.id}`, key: req.idempotencyKey },
         async () => {
           const g = await anyGrantPrivileged(req.id);
-          if (!g) throw APIError.notFound("support grant not found");
+          if (!g) throw coded.notFound("support_grant_not_found", "support grant not found");
           if (effectiveStatus(g.status, g.expiresAt) !== "active")
-            throw APIError.failedPrecondition("support access is not active");
+            throw coded.failedPrecondition(
+              "support_access_is_not_active",
+              "support access is not active",
+            );
           const sessionId = newPublicId("impersonationSession");
           const now = new Date();
           await withGlobal(await getOrm(), async (em) => {
@@ -560,7 +570,8 @@ export const exitSession = api(
         !!s &&
         (a.actingFor?.sessionID === req.id ||
           (a.operator === true && !a.actingFor && (s.operatorUserId as string) === a.userID));
-      if (!s || !own) throw APIError.notFound("support session not found");
+      if (!s || !own)
+        throw coded.notFound("support_session_not_found", "support session not found");
       if (s.status !== "active") return { ended: true };
       await withGlobal(orm, (em) =>
         em.nativeUpdate(

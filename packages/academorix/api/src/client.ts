@@ -354,6 +354,8 @@ export interface CoreApi {
       athleteId: Id<"athlete">;
       status: RsvpStatus;
       note?: string;
+      /** The invitation's `version` the screen showed; a stale one is `aborted` (reload). */
+      expectedVersion?: number;
     },
   ): Promise<Rsvp>;
   chaseRsvps(input: Idempotent & { eventId: Id<"event"> }): Promise<{ chased: number }>;
@@ -395,12 +397,19 @@ export interface CoreApi {
     },
   ): Promise<AttendanceSheet>;
   /**
-   * One athlete's mark; no version, last write wins. The offline queue's unit: `recordedAt` is the
-   * tap time on the device — a mark that lost to a newer one (or to a confirmed register) is kept
-   * out of the register and goes to the exceptions queue instead (spec 058 E.31).
+   * One athlete's mark; the offline queue's unit. `observedAt` is when the device took the mark
+   * (ISO; omitted = now) and `sentAt` the device's clock when it sent it, so the server corrects
+   * a fast or slow clock. The newest observation of an athlete stays: an offline mark that lost
+   * (an older, different one, or one after the register was confirmed) is kept out of the
+   * register and goes to the exceptions queue (spec 058 E.31) — the sync itself succeeds.
    */
   markAttendance(
-    input: Idempotent & { eventId: Id<"event">; mark: AttendanceMark; recordedAt?: string },
+    input: Idempotent & {
+      eventId: Id<"event">;
+      mark: AttendanceMark;
+      observedAt?: string;
+      sentAt?: string;
+    },
   ): Promise<AttendanceSheet>;
   updateAttributes(
     input: Idempotent & { enrollmentId: Id<"enrollment">; values: AttributeValues },
@@ -440,9 +449,14 @@ export interface CoreApi {
   scheduleBoard(query: ScheduleBoardQuery): Promise<ScheduleBoard>;
   /** Live conflict check for a drag / resize. No writes. */
   previewSessionMove(input: SessionMoveInput): Promise<SessionMovePreview>;
-  /** Commits a move / resize; warnings need `acknowledgeWarnings`, blocking conflicts refuse. */
+  /**
+   * Commits a move / resize; warnings need `acknowledgeWarnings`, blocking conflicts refuse.
+   * `expectedVersion` is the session's `version` the editor saw: if someone moved or edited it
+   * since, the answer is `aborted` (reload the board) and nothing is written or announced.
+   */
   moveSession(
-    input: Idempotent & SessionMoveInput & { acknowledgeWarnings: boolean },
+    input: Idempotent &
+      SessionMoveInput & { acknowledgeWarnings: boolean; expectedVersion: number },
   ): Promise<SessionMoveResult>;
   cancelSession(input: Idempotent & SessionCancelInput): Promise<SessionMoveResult>;
   /** Review step of "New session": expands the recurrence and checks every occurrence. */
@@ -608,12 +622,18 @@ export interface CoreApi {
       guardian: { email: string; firstName?: string; lastName?: string; relationship?: string };
     },
   ): Promise<CreateAthleteResult>;
+  /**
+   * Edit the profile. Send only the fields that changed (a field left out is never written, the
+   * medical note included) and the `Athlete.version` the form loaded: if someone else saved
+   * since, the answer is `aborted` and nothing is written.
+   */
   updateAthlete(
     input: Idempotent & {
       athleteId: Id<"athlete">;
       patch: Partial<
         Pick<Athlete, "firstName" | "lastName" | "dateOfBirth" | "gender" | "medicalNotes">
       >;
+      expectedVersion: number;
     },
   ): Promise<Athlete>;
   /**

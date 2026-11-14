@@ -1,6 +1,7 @@
 import { Service } from "encore.dev/service";
 
-import { readOnlyGuard } from "../../lib/read-only";
+import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
+import { noStore } from "./no-store";
 
 /**
  * settings — the settings framework's store (spec 049): Setting Values per scope (platform,
@@ -9,4 +10,6 @@ import { readOnlyGuard } from "../../lib/read-only";
  * write-only tenant secrets. Keys are declared in each service's `settings.ts`; this service
  * holds values, never UI.
  */
-export default new Service("settings", { middlewares: [readOnlyGuard] });
+export default new Service("settings", {
+  middlewares: [readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard, noStore],
+});

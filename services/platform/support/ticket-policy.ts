@@ -1,7 +1,6 @@
-import { APIError } from "encore.dev/api";
-
 import type { AuthData } from "../../lib/auth-data";
 import { seesAcademyGrants } from "./policy";
+import { coded } from "../../lib/errors";
 
 /*
  * Pure rules of the Support Ticket lifecycle (row 2.50). No database, unit-tested directly.
@@ -25,13 +24,15 @@ export function isTicketStatus(s: string): s is TicketStatus {
 
 /** The status after a message from `author`; `failed_precondition` on a closed ticket. */
 export function statusAfterMessage(status: string, author: TicketAuthor): TicketStatus {
-  if (status === "closed") throw APIError.failedPrecondition("this request is closed");
+  if (status === "closed")
+    throw coded.failedPrecondition("support_this_request_is_closed", "this request is closed");
   return author === "operator" ? "waiting_on_member" : "open";
 }
 
 /** The status after an operator resolves; resolving a resolved ticket is a no-op. */
 export function statusAfterResolve(status: string): TicketStatus {
-  if (status === "closed") throw APIError.failedPrecondition("this request is closed");
+  if (status === "closed")
+    throw coded.failedPrecondition("support_this_request_is_closed", "this request is closed");
   return "resolved";
 }
 
@@ -42,14 +43,21 @@ export function validMessage(
 ): { body: string; fileRefs: string[] } {
   const b = (body ?? "").trim();
   if (b.length < TICKET_MESSAGE_MIN || b.length > TICKET_MESSAGE_MAX)
-    throw APIError.invalidArgument(
+    throw coded.invalidArgument(
+      "support_message_must_be_characters",
       `message must be ${TICKET_MESSAGE_MIN}–${TICKET_MESSAGE_MAX} characters`,
     );
   const refs = [...new Set(fileRefs ?? [])];
   if (refs.length > TICKET_FILES_MAX)
-    throw APIError.invalidArgument(`at most ${TICKET_FILES_MAX} attachments`);
+    throw coded.invalidArgument(
+      "support_at_most_attachments",
+      `at most ${TICKET_FILES_MAX} attachments`,
+    );
   if (refs.some((r) => !/^fil_[0-9a-z]{26}$/.test(r)))
-    throw APIError.invalidArgument("attachments must be uploaded files");
+    throw coded.invalidArgument(
+      "support_attachments_must_be_uploaded_files",
+      "attachments must be uploaded files",
+    );
   return { body: b, fileRefs: refs };
 }
 

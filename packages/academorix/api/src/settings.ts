@@ -5,6 +5,7 @@ import type {
   BusinessEntityStatus,
   BusinessEntityType,
   BusinessType,
+  DataRegionId,
   Id,
 } from "@academorix/domain";
 
@@ -30,6 +31,8 @@ export interface AccountAcademy {
   businessTypeLabel: string;
   status: AcademyStatus;
   brandColor: string;
+  /** The academy's home data region (ADR 0046); `dataRegion(id)` gives its name and flag. */
+  dataRegion: DataRegionId;
 }
 
 /** Settings values for one settings page at one scope. */
@@ -69,6 +72,19 @@ export interface SettingsApi {
     idempotencyKey: string;
     id: BusinessEntityId;
     patch: BusinessEntityPatch;
+  }): Promise<BusinessEntity>;
+  /**
+   * `PUT /account/entities/:id/vat-status` — the owner's answer to "Is this business registered
+   * for VAT?". `not_registered` ("Not registered yet") is a valid answer; `registered` needs a valid
+   * tax number (omit to keep the stored one) and takes the day VAT applies from (default today).
+   * Issued invoices never change.
+   */
+  setEntityVatStatus(input: {
+    idempotencyKey: string;
+    id: BusinessEntityId;
+    status: "not_registered" | "registered";
+    vatNumber?: string | null;
+    effectiveFrom?: string | null;
   }): Promise<BusinessEntity>;
   /** `PUT /account/entities/:id/status` */
   setBusinessEntityStatus(input: {

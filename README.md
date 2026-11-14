@@ -14,7 +14,7 @@ services/
   coaching/             development, studio, studio-sync, wearables
   care/                 safety, medical, documents
   money/                commerce, finance
-  comms/                messaging, marketing
+  comms/                messaging, marketing, site-sync
   insights/             reports, assistant
   scripts/              test.mjs (turbo ↔ encore test), seed-dev.mjs, gen-client.mjs, settings-gen.ts
 packages/figentra/db             @academorix/db — MikroORM helpers shared by every service
@@ -145,7 +145,7 @@ in the cache (best effort; money keeps its own durable table).
 `~encore/clients` or publish typed, versioned events. The one allowed cross-service import is
 a `Topic` from another service's `events.ts`.
 
-**Events.** `audit-recorded` v1 (audit), `scope-changed` + structure `team-changed` / `season-changed` / `age-rule-changed` / `window-changed` / `staff-changed` v1 (tenancy — a team IS a scope node, `tenancy/structure.ts`), `grant-changed` v1 (iam), `invoice-issued-for-registration` v1 (commerce), `session-changed` / `trial-session-changed` / `roster-changed` v1 (scheduling), `athlete-updated` / `lead-changed` v1 (people), `athlete-registered` / `enrollment-changed` / `guardian-linked` / `offer-changed` / `lead-message-requested` v1 (people), `card-updated` / `award-issued` v1 (development), `fixture-changed` v1 (competition), `report-digest-requested` v1 (reports), `safety-alert` v1 (safety), `medical-status-changed` / `medical-accessed` v1 (medical), `file-uploaded` v1 (files), `flag-override-changed` v1 (config), `studio-record-changed` v1 (studio → presence), `record-changed` v1 (tenancy / people / scheduling → live; ids only), `presence-fanout` / `studio-sync-fanout` (internal fan-out hops, `lib/realtime/relay.ts`). Each service publishes
+**Events.** `audit-recorded` v1 (audit), `scope-changed` + structure `team-changed` / `season-changed` / `age-rule-changed` / `window-changed` / `staff-changed` v1 (tenancy — a team IS a scope node, `tenancy/structure.ts`), `grant-changed` v1 (iam), `invoice-issued-for-registration` v1 (commerce), `session-changed` / `trial-session-changed` / `roster-changed` v1 (scheduling), `athlete-updated` / `lead-changed` v1 (people), `athlete-registered` / `enrollment-changed` / `guardian-linked` / `offer-changed` / `lead-message-requested` v1 (people), `card-updated` / `award-issued` v1 (development), `fixture-changed` v1 (competition), `report-digest-requested` v1 (reports), `safety-alert` v1 (safety), `medical-status-changed` / `medical-accessed` v1 (medical), `file-uploaded` v1 (files), `flag-override-changed` v1 (config), `studio-record-changed` v1 (studio → presence), `record-changed` v1 (tenancy / people / scheduling → live; ids only), `presence-fanout` / `studio-sync-fanout` / `site-sync-fanout` (internal fan-out hops, `lib/realtime/relay.ts`). Each service publishes
 audit events from its own `audit-publish.ts`. Who subscribes to what: the events table in `docs/standards/backend-events.md`. Handlers are exported and
 called directly in `*/wiring.test.ts`; they are idempotent upserts (`lib/retry.ts` retries a
 concurrent-insert conflict once) and snapshot topics carry a `revision` so a late redelivery
@@ -170,6 +170,7 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 | `GoogleCalendarClientSecret`    | calendar-sync | optional             | Google Calendar OAuth                                                                                                             |
 | `MicrosoftCalendarClientSecret` | calendar-sync | optional             | Microsoft Graph calendar OAuth                                                                                                    |
 | `CloudflareApiToken`            | tenancy       | optional (domains)   | Cloudflare for SaaS custom hostnames for verified academy domains (ADR 0014 §7); unset = no certificate                         |
+| `ContextDevApiKey` | tenancy | optional (brand import) | context.dev (formerly Brand.dev) API key: reads an academy's public website brand for `POST /tenancy/branding/import-preview` (plan 2026-11-11 item 12); unset = brand import not configured; not live until the owner signs `docs/policies/dpia-brand-import-context-dev.md` |
 | `CalendarTokenEncryptionKey`    | calendar-sync | outside local / test | calendar token keyring                                                                                                            |
 | `SettingsEnvelopeKey`           | settings      | outside local / test | keyring `<kid>:<base64 32 bytes>[,…]` that seals each academy's data key for `secret` settings (spec 049)                         |
 | `IntercomIdentitySecret`                  | support       | optional (chat)      | Intercom Messenger API secret: signs `intercom_user_jwt` (HS256, 1 h; spec 046); unset = no Messenger                            |

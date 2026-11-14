@@ -28,6 +28,7 @@ import { ConfirmDialog } from "../../crud/confirm-dialog";
 import { useMediaQuery } from "../../crud/use-media-query";
 import { ViewSegment } from "../../layout/view-segment";
 import { EnumCombobox } from "../../pickers";
+import { BrandImportCard } from "../brand-import-card";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard } from "../kit";
 import { BrandingHealthCard, ColorControl, controlOf, FindingList, toWire } from "./controls";
 import { PreviewPane } from "./preview-pane";
@@ -162,6 +163,9 @@ export function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; ca
         )}
         <div className="min-w-0 space-y-5">
           <BrandingHealthCard findingCodes={output.findings.map((f) => f.code)} logo={draft.logo} />
+
+          {/* Plan ai-full-scope §11: read the brand from the academy's website (flag off: hidden). */}
+          <BrandImportCard canEdit={canEdit} current={toWire(saved)} />
 
           <SettingsCard
             helper={t("theming.branding.logo.helper")}

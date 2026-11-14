@@ -27,13 +27,13 @@ import {
 } from "@academorix/domain";
 import { TENANT_FILTER, withGlobal, withTenant, type TenantFilterArgs } from "@academorix/db";
 import { appMeta } from "encore.dev";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { iam, people } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { assertPlanRoom } from "../../lib/plan-limits";
 import { authAs } from "../../lib/synthetic-auth";
@@ -262,6 +262,16 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
   };
 }
 
+/** `GET /tenancy/plan`: the plan view plus what this caller may do about it. */
+export interface AcademyPlanForCaller extends AcademyPlanWire {
+  /**
+   * Whether the caller holds `settings.billing.manage` (backlog S18). The console shows the trial
+   * countdown and the "Choose plan" / "Update card" actions only to these people; the write
+   * endpoints check the permission again.
+   */
+  canManageBilling: boolean;
+}
+
 /**
  * The founding offer that prices a charge for this academy now (L13), or null: held, still in the
  * catalogue, and inside its lock. Checkout, the country guard and the operator re-quote all use it,
@@ -308,13 +318,16 @@ export function offerWire(
 /** `GET /tenancy/plan` — the active academy's plan, trial state, limits and branches used. */
 export const academyPlan = api(
   { expose: true, auth: true, method: "GET", path: "/tenancy/plan" },
-  async (): Promise<AcademyPlanWire> =>
+  async (): Promise<AcademyPlanForCaller> =>
     guard(async () => {
       const a = tenantCaller();
       const view = await withTenant(await getOrm(), a, (em) => planView(em));
       // L13 review: what the academy pays Academorix (the founding offer and until when) is for
       // the people who manage billing; every other member sees the plan without it.
-      return can(a, "settings.billing.manage", null) ? view : { ...view, offer: null };
+      const canManageBilling = can(a, "settings.billing.manage", null);
+      return canManageBilling
+        ? { ...view, canManageBilling }
+        : { ...view, offer: null, canManageBilling };
     }),
 );
 
@@ -341,12 +354,19 @@ export const choosePlan = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "settings.billing.manage", null);
-      if (!isAcademyPlanId(req.plan)) throw APIError.invalidArgument("unknown plan");
+      if (!isAcademyPlanId(req.plan))
+        throw coded.invalidArgument("tenancy_unknown_plan", "unknown plan");
       if (!isSelfServePlan(req.plan))
-        throw APIError.failedPrecondition("Enterprise is arranged with our sales team");
+        throw coded.failedPrecondition(
+          "tenancy_enterprise_is_arranged_with_our_sales",
+          "Enterprise is arranged with our sales team",
+        );
       // Where Stripe billing is live, a plan is paid for: POST /tenancy/billing/subscribe.
       if (billingProvider()?.name === "stripe")
-        throw APIError.failedPrecondition("Choose and pay for a plan in Settings → Billing");
+        throw coded.failedPrecondition(
+          "tenancy_choose_and_pay_for_plan",
+          "Choose and pay for a plan in Settings → Billing",
+        );
       const plan = req.plan;
       return idempotent(
         idempotencyStore,
@@ -455,7 +475,8 @@ export const setAcademyPlan = api(
   }): Promise<{ plan: string }> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!isAcademyPlanId(req.plan)) throw APIError.invalidArgument("unknown plan");
+      if (!isAcademyPlanId(req.plan))
+        throw coded.invalidArgument("tenancy_unknown_plan", "unknown plan");
       const plan = req.plan;
       await withTenant(await getOrm(), a, async (em) => {
         const now = new Date();
@@ -500,11 +521,16 @@ export const devExpireTrial = api(
   },
   async (): Promise<AcademyPlanWire> =>
     guard(async () => {
-      if (!localDevOnly(appMeta().environment)) throw APIError.notFound("not found");
+      if (!localDevOnly(appMeta().environment))
+        throw coded.notFound("tenancy_not_found", "not found");
       const a = tenantCaller();
       return withTenant(await getOrm(), a, async (em) => {
         const row = await em.findOne(TenantPlanRow, {});
-        if (!row) throw APIError.failedPrecondition("this academy has no plan record");
+        if (!row)
+          throw coded.failedPrecondition(
+            "tenancy_this_academy_has_no_plan_record",
+            "this academy has no plan record",
+          );
         const now = new Date();
         row.status = "read_only";
         row.trialEndsAt = new Date(

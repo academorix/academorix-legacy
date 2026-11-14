@@ -1,0 +1,185 @@
+# approve-production — the owner's explicit yes before anything changes production.
+#
+# GitHub Environment "required reviewers" need GitHub Enterprise on a private repository, so a job with
+# `environment: production` would otherwise run unattended. Every production deploy job therefore
+# `needs:` a job named `approve-production` that calls this workflow:
+#
+#   approve-production:
+#     if: <only when this run targets production>
+#     uses: ./.github/workflows/approve-production.yml
+#     permissions:
+#       contents: read
+#       issues: write
+#     with:
+#       what: backend → Encore prod   # shown in the issue title and body
+#       sha: ${{ inputs.sha || github.sha }}   # optional: the commit that goes live (default github.sha)
+#       track: ""                      # optional: separate approval history inside one workflow
+#       timeout-minutes: 1440          # optional: default 24 h, the most it allows
+#   deploy-production:
+#     needs: [approve-production]      # with always()/!cancelled() in its `if`, also check
+#                                      # needs.approve-production.result == 'success'
+#
+# What it does: opens the issue "Approve production: <workflow> <sha> <what>" (label production-approval,
+# assigned to the approvers) with the run link, the compare link and the commits since the last approved
+# production deploy of the same workflow, then polls it every 30 s. Only an unedited comment that is exactly
+# `/approve` or `/deny`, by a person whose login is in the repository variable PRODUCTION_APPROVERS AND whose
+# repository permission is admin, counts. /approve closes the issue and succeeds; /deny or no answer by the
+# deadline closes it and fails, so the deploy job never starts. Logic + tests: ci/scripts/production-approval.mjs.
+# Runbook: docs/runbooks/ci.md "Production approval".
+#
+# GitHub-hosted jobs stop at 6 h, so the wait runs in up to five legs of 295 minutes; a leg only starts
+# when the one before it is still waiting. It runs on ubuntu-latest (repository variable APPROVAL_RUNNER
+# overrides), never on vars.CI_RUNNER: a wait of hours must not hold the CI box. First-party actions only, pinned to commit SHAs; the token never
+# leaves this repository's own script. Keep `environment: production` on the deploy jobs: it holds the
+# secrets and the main-only branch policy, which is what stops an edited copy of this gate on a branch.
+name: approve-production
+
+on:
+  workflow_call:
+    inputs:
+      what:
+        description: What goes to production (issue title and body), e.g. "backend → Encore prod"
+        type: string
+        required: true
+      sha:
+        description: The commit that goes live (default github.sha)
+        type: string
+        default: ""
+      track:
+        description: Separate approval history inside one workflow (e.g. a frontends target)
+        type: string
+        default: ""
+      timeout-minutes:
+        description: How long to wait for an answer (max 1440 = 24 h); no answer means no
+        type: number
+        default: 1440
+    outputs:
+      issue:
+        description: The approval issue number
+        value: ${{ jobs.request.outputs.issue }}
+      approver:
+        description: The login that approved
+        value: ${{ jobs.wait-1.outputs.approver || jobs.wait-2.outputs.approver || jobs.wait-3.outputs.approver || jobs.wait-4.outputs.approver || jobs.wait-5.outputs.approver }}
+
+permissions:
+  contents: read
+  issues: write
+
+# One approval per workflow + commit at a time; a second request waits for the first to finish.
+concurrency:
+  group: approve-production-${{ github.workflow }}-${{ inputs.sha || github.sha }}
+  cancel-in-progress: false
+
+env:
+  APPROVERS: ${{ vars.PRODUCTION_APPROVERS }}
+  WHAT: ${{ inputs.what }}
+  SHA: ${{ inputs.sha || github.sha }}
+  TRACK: ${{ inputs.track }}
+  POLL_SECONDS: "30"
+  LEG_MINUTES: "295"
+
+jobs:
+  request:
+    name: ask for approval
+    runs-on: ${{ vars.APPROVAL_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    outputs:
+      issue: ${{ steps.request.outputs.issue }}
+      deadline: ${{ steps.request.outputs.deadline }}
+    steps:
+      - &checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: ci/scripts
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: request
+        name: Open the approval issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TIMEOUT_MINUTES: ${{ inputs.timeout-minutes }}
+        run: node ci/scripts/production-approval.mjs request
+
+  wait-1:
+    name: wait for /approve (1 of 5)
+    needs: [request]
+    runs-on: ${{ vars.APPROVAL_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 305
+    outputs: &wait-outputs
+      state: ${{ steps.wait.outputs.state }}
+      approver: ${{ steps.wait.outputs.approver }}
+    env: &wait-env
+      ISSUE: ${{ needs.request.outputs.issue }}
+      DEADLINE: ${{ needs.request.outputs.deadline }}
+    steps: &wait-steps
+      - *checkout
+      - *node
+      - id: wait
+        name: Wait for an approver's /approve or /deny
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node ci/scripts/production-approval.mjs wait
+
+  wait-2:
+    name: wait for /approve (2 of 5)
+    needs: [request, wait-1]
+    if: needs.wait-1.outputs.state == 'pending'
+    runs-on: ${{ vars.APPROVAL_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 305
+    outputs: *wait-outputs
+    env: *wait-env
+    steps: *wait-steps
+
+  wait-3:
+    name: wait for /approve (3 of 5)
+    needs: [request, wait-2]
+    if: needs.wait-2.outputs.state == 'pending'
+    runs-on: ${{ vars.APPROVAL_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 305
+    outputs: *wait-outputs
+    env: *wait-env
+    steps: *wait-steps
+
+  wait-4:
+    name: wait for /approve (4 of 5)
+    needs: [request, wait-3]
+    if: needs.wait-3.outputs.state == 'pending'
+    runs-on: ${{ vars.APPROVAL_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 305
+    outputs: *wait-outputs
+    env: *wait-env
+    steps: *wait-steps
+
+  wait-5:
+    name: wait for /approve (5 of 5)
+    needs: [request, wait-4]
+    if: needs.wait-4.outputs.state == 'pending'
+    runs-on: ${{ vars.APPROVAL_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 305
+    outputs: *wait-outputs
+    env:
+      ISSUE: ${{ needs.request.outputs.issue }}
+      DEADLINE: ${{ needs.request.outputs.deadline }}
+      LAST_LEG: "true" # still waiting at the end of this leg = no
+    steps: *wait-steps
+
+  # The run was cancelled while waiting: close the issue so a late /approve can't look meaningful.
+  cancelled:
+    name: close the request (run cancelled)
+    needs: [request, wait-1, wait-2, wait-3, wait-4, wait-5]
+    if: cancelled() && needs.request.outputs.issue != ''
+    runs-on: ${{ vars.APPROVAL_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    env:
+      ISSUE: ${{ needs.request.outputs.issue }}
+    steps:
+      - *checkout
+      - *node
+      - name: Close the approval issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node ci/scripts/production-approval.mjs abandon

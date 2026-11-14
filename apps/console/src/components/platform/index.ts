@@ -20,6 +20,8 @@ export {
   ariaKeyShortcuts,
   isTypingTarget,
   SHORTCUTS,
+  shortcutLive,
+  singleKeyShortcutsOn,
   type ShortcutId,
 } from "./command-center/shortcuts";
 export { useShortcut } from "./command-center/use-shortcut";
@@ -84,6 +86,7 @@ export { errorSentence, notify, type NotifyOptions } from "./notify";
 export { NotifyBridge } from "./notify-bridge";
 export { Notice, NOTICE_KINDS, type NoticeKind, type NoticeProps } from "./notice";
 export { PageTitle } from "./page-title";
+export { SubPageHeader } from "./sub-page-header";
 // The KPI group (plan §8 "KPI Group") already exists over HeroUI Pro KPIGroup / KPI.
 export {
   KpiStrip as KpiGroup,
@@ -113,5 +116,12 @@ export {
   type ImportDrawerProps,
   type ImportRowReport,
 } from "./import-drawer";
+export { SuccessState, type SuccessCounts, type SuccessStateProps } from "./success-state";
 export { TableLayoutSync } from "./table-layout-sync";
+export { AiAction, type AiActionProps } from "./ai-action";
+export { AiDraftLabel } from "./ai-draft-label";
+export { AiMark } from "./ai-mark";
+export { AiNotForRole } from "./ai-not-for-role";
+export { AiStatus, type AiState } from "./ai-status";
+export { AiThinking } from "./ai-thinking";
 export { LogoHandover } from "./logo-handover";

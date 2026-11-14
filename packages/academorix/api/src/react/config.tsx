@@ -80,6 +80,15 @@ export function useMyConfig(enabled: boolean, cached?: Cached<MemberConfig> | nu
   });
 }
 
+/**
+ * Re-read the Member Config now (flags and permissions) and resolve once it has landed: for a
+ * screen that was told a flag or permission went away and must not trust its cached copy.
+ */
+export function useRefreshMemberConfig(): () => Promise<void> {
+  const qc = useQueryClient();
+  return useCallback(() => qc.invalidateQueries({ queryKey: configKeys.member }), [qc]);
+}
+
 /** The member payload already loaded (never fetches; subscribes to updates). */
 export function useLoadedMemberConfig(): MemberConfig | undefined {
   const api = useApi();

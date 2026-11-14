@@ -2,6 +2,7 @@ import { useAnnouncements, useFamily } from "@academorix/api/react";
 import { router } from "expo-router";
 import { ScrollView, useWindowDimensions } from "react-native";
 
+import { CommunityStrip } from "@/components/community/home-strip";
 import { FirstRunChecklist } from "@/components/onboarding/first-run-checklist";
 import { AiCard } from "@/components/ai/ai-card";
 import { AcademyHeader } from "@/components/brand/academy-header";
@@ -51,6 +52,7 @@ export default function FamilyHome() {
           >
             <AcademyHeader title={t("mobile.family.home.hi", { name: me.user.firstName })} />
             <FirstRunChecklist />
+            <CommunityStrip />
 
             {d.children.length === 0 ? (
               <Empty

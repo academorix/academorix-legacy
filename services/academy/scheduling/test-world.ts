@@ -26,17 +26,46 @@ export const weekdayOf = (days: number) =>
 /** A UTC instant for a local wall time `days` from today. */
 export const at = (days: number, hhmm: string) => zonedWallToUtc(`${dayFromNow(days)}T${hhmm}`, TZ);
 
+const LAST_MINUTE = 23 * 60 + 59;
+
 /**
- * A wall time still ahead today (academy-local) for tests that need a session "today": now + 10
- * minutes, rounded up to 5, capped at 23:55. A fixed hour ("23:00") is already in the past late in
- * the day, and the API rightly refuses to place a session in the past.
+ * The wall time `laterToday` answers at `now` (ms), or null when the academy day has no minute
+ * left that starts safely after `now`. Pure, so it is tested at any hour. Tiers: at least nine
+ * minutes ahead on a 5-minute mark; late in the day, at least 15 seconds ahead on a 5-minute
+ * mark, then on the next minute. A tier that would cross midnight is skipped, never capped back
+ * to a time already past.
+ */
+export function laterTodayAt(now: number): string | null {
+  const today = localDateOf(new Date(now), TZ);
+  for (const [leadMs, step] of [
+    [9 * 60_000, 5],
+    [15_000, 5],
+    [15_000, 1],
+  ] as const) {
+    const local = utcToLocal(new Date(now + leadMs), TZ);
+    if (local.slice(0, 10) !== today) continue;
+    const [h = 0, m = 0] = local.slice(11, 16).split(":").map(Number);
+    // The minute after now + lead (local times are whole minutes), up to the step.
+    const mins = Math.ceil((h * 60 + m + 1) / step) * step;
+    if (mins > LAST_MINUTE) continue;
+    return `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
+  }
+  return null;
+}
+
+/**
+ * A wall time still ahead today (academy-local) for tests that need a session "today"
+ * (`laterTodayAt`). A fixed hour ("23:00") is already in the past late in the day, and the API
+ * rightly refuses to place a session in the past. In the last ~75 seconds of the academy day no
+ * such minute is left: it waits (synchronously, so callers stay as they are) until the day has
+ * turned, and answers for the new day.
  */
 export function laterToday(): string {
-  const local = utcToLocal(new Date(Date.now() + 10 * 60_000), TZ);
-  if (local.slice(0, 10) !== dayFromNow(0)) return "23:55";
-  const [h = 0, m = 0] = local.slice(11, 16).split(":").map(Number);
-  const mins = Math.min(Math.ceil((h * 60 + m) / 5) * 5, 23 * 60 + 55);
-  return `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
+  const hhmm = laterTodayAt(Date.now());
+  if (hhmm) return hhmm;
+  const tomorrow = zonedWallToUtc(`${dayFromNow(1)}T00:00`, TZ).getTime();
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, tomorrow - Date.now() + 1_000);
+  return laterTodayAt(Date.now()) ?? "00:10";
 }
 
 export interface OpsWorld {
@@ -68,12 +97,37 @@ async function team(owner: AuthData, parentId: string, name: string) {
   };
 }
 
-export async function opsWorld(label = "ops", opts: { u10Size?: number } = {}): Promise<OpsWorld> {
+/** U10's roster entry for the world's i-th athlete. */
+const u10Member = (id: string, i: number) => ({
+  athleteId: id,
+  firstName: i === 0 ? "Adam" : `Kid${i}`,
+  lastName: i === 0 ? "Haddad" : `Family${i}`,
+  dateOfBirth: "2017-03-01",
+});
+
+/**
+ * Puts one more athlete (one people created, say) on U10's roster beside the world's own. The
+ * roster sync replaces the list, so a second call replaces the first newcomer.
+ */
+export async function joinU10(
+  w: OpsWorld,
+  m: { athleteId: string; firstName: string; lastName: string; dateOfBirth: string },
+): Promise<void> {
+  await scheduling.syncRoster(
+    { teamId: w.u10.id, members: [...w.u10.athletes.map(u10Member), m] },
+    { authData: w.owner },
+  );
+}
+
+export async function opsWorld(
+  label = "ops",
+  opts: { u10Size?: number; name?: string } = {},
+): Promise<OpsWorld> {
   const t = await tenancy.provisionTenant({
     accountId: null,
     accountName: `${label} group`,
     slug: testSlug(label),
-    name: `${label} academy`,
+    name: opts.name ?? `${label} academy`,
     businessType: "academy",
     brandColor: "#123456",
     reportingCurrency: "AED",
@@ -154,12 +208,7 @@ export async function opsWorld(label = "ops", opts: { u10Size?: number } = {}): 
   await scheduling.syncRoster(
     {
       teamId: u10.id,
-      members: u10Athletes.map((id, i) => ({
-        athleteId: id,
-        firstName: i === 0 ? "Adam" : `Kid${i}`,
-        lastName: i === 0 ? "Haddad" : `Family${i}`,
-        dateOfBirth: "2017-03-01",
-      })),
+      members: u10Athletes.map(u10Member),
     },
     { authData: owner },
   );

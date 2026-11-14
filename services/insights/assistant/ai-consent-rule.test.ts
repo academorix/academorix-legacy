@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { splitByConsent, withoutNames } from "./ai-consent-rule";
+import { namesAny, splitByConsent, withoutNames } from "./ai-consent-rule";
 
 describe("per-child AI consent (C9)", () => {
   const marks = [
@@ -32,6 +32,16 @@ describe("per-child AI consent (C9)", () => {
       kept: [],
       withheld: 1,
     });
+  });
+
+  it("matches names in any letter case (review R3)", () => {
+    expect(withoutNames("Kit for OMAR, and omar's bag", ["Omar"])).toBe(
+      "Kit for a child, and a child's bag",
+    );
+    expect(namesAny("Kit — OMAR KHALID", ["Omar Khalid"])).toBe(true);
+    expect(namesAny("Family registration", ["Omar"])).toBe(false);
+    // A name is matched as text, never as a pattern.
+    expect(withoutNames("Fee (a.b) and axb", ["a.b"])).toBe("Fee (a child) and axb");
   });
 
   it("removes held-back children's names from free text, full name first", () => {

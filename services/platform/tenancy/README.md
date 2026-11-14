@@ -33,14 +33,17 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `seedTestAcademy`           | POST   | `/internal/tenancy/seed-test-academy`      | internal | one labelled test academy; staging (explicit operator call), local, development — never production   |
 | `workspaceSlugAvailability` | GET    | `/signup/slug-availability`                | none     | format / reserved / taken + a suggestion; 120 / h per IP                                             |
 | `changeWorkspaceSlug`       | PUT    | `/tenancy/workspace-slug`                  | yes      | row 20.15, ADR 0014 §2: new `<slug>.` (`settings.tenant.edit`, sign-up's rules); the old slug still brands the academy for 90 days and counts as taken; audited `workspace.slug_changed`; `Idempotency-Key` |
+| `signupDataRegions`        | GET    | `/signup/data-regions`                     | yes      | ADR 0046: this cell's data region and whether sign-up shows the region choice (flag `tenancy.signup.regionPicker`, off by default) |
 | `createAcademy`             | POST   | `/signup/academy`                          | yes      | verified account → academy on a 15-day Pro trial (see below); `Idempotency-Key`; 3 / day per account, 10 / day per IP |
 | `academyPlan`               | GET    | `/tenancy/plan`                            | yes      | the academy's plan, status (trialing / active / read_only), trial end, days left, limits, branch usage |
 | `choosePlan`                | POST   | `/tenancy/plan/choose`                     | yes      | Starter / Pro / Business (`settings.billing.manage`); record-only where Stripe isn't configured (refused where it is); works while read-only |
 | `academyBilling`            | GET    | `/tenancy/billing`                         | yes      | Stripe Billing subscription + invoices (invoices for `settings.billing.manage`); `configured: false` without a key |
 | `subscribeAcademyPlan`      | POST   | `/tenancy/billing/subscribe`               | yes      | `settings.billing.manage`; Checkout the first time (trial carries over), then in-place change with proration; `Idempotency-Key`; read-only exempt |
 | `billingPortal`             | POST   | `/tenancy/billing/portal`                  | yes      | `settings.billing.manage`; Stripe-hosted portal link (card, receipts, cancel); read-only exempt |
-| `buyAiTopUp`                | POST   | `/tenancy/billing/ai-top-up`               | yes      | `settings.billing.manage` + a paid plan; one-time Checkout for an AI top-up pack (row 20.32) in the billing currency; granted on `checkout.session.completed` (once per session, `ai_credit_top_ups`); idempotent; audited `ai_credits.purchased` |
-| `aiTopUpBalance` / `consumeAiTopUp` | POST | `/internal/tenancy/ai-top-up/*`      | no       | the AI gate: purchased credits left; spend one, oldest-expiring first |
+| `buyAiTopUp`                | POST   | `/tenancy/billing/ai-top-up`               | yes      | `settings.billing.manage` + a paid plan; one-time Checkout for an AI top-up pack (row 20.32) in the billing currency; granted on `checkout.session.completed` (once per session, `ai_credit_top_ups`); idempotent; audited `ai_credits.purchased`. On sale: the answer packs, or — with `billing.packs.sidekick` and `ai.credits.tokenPriced` on — the Sidekick packs of 500 / 2,000 / 10,000 credits (AED 49 / 169 / 699, SAR the same, USD 13 / 46 / 189) |
+| `aiTopUpBalance` / `consumeAiTopUp` | POST | `/internal/tenancy/ai-top-up/*`      | no       | the AI gate: purchased credits left; spend one, oldest-expiring first. With `tokenPriced: true` (the gate with `ai.credits.tokenPriced` on) old answer packs convert once at 2.5 credits per answer left (migration 42). Without it only answer packs never converted are read or spent: converted and Sidekick packs (credits) wait untouched if token pricing is switched off again |
+| `buyVideoTopUp`             | POST   | `/tenancy/billing/video-top-up`            | yes      | owner decision 2026-11-12: `settings.billing.manage` + a paid plan + `billing.packs.video` on; one-time Checkout for 1 / 5 / 20 Video Analytics videos (AED 29 / 119 / 399, SAR the same, USD 8 / 32 / 109), valid 12 months; granted on `checkout.session.completed` kind `video_top_up` (`video_top_ups`); idempotent; audited `video_allowance.purchased` |
+| `videoTopUpBalanceOf` / `spendVideoTopUp` / `refundVideoTopUp` | POST | `/internal/tenancy/video-top-up/*` | no | the video pool (ai): videos left; spend for one job, oldest first, recorded per job (`video_top_up_spends`); give a failed / cancelled job's videos back once |
 | `stripeBillingWebhook`      | POST (raw) | `/webhooks/stripe/billing`             | **public** | `StripeBillingWebhookSecret`; `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed` → dunning → plan status |
 | `planLimits`                | POST   | `/internal/tenancy/plan-limits`            | internal | the caller's plan id + status (people / iam enforce the limits)                                      |
 | `planState`                 | POST   | `/internal/tenancy/plan-state`             | internal | whether a tenant is read-only — called by identity's authHandler                                     |
@@ -122,6 +125,33 @@ authHandler applies it to staff roles only, so families are unaffected) or `susp
 operator override is `opsDunningHold` (`PUT /internal/ops/tenancy/:id/dunning-hold`, via support's
 `PUT /support/operator/tenants/:id/dunning-hold`): hold until a date, or end the hold.
 
+## Brand import preview (plan 2026-11-11 item 12) — `brand-import.ts`
+
+`POST /tenancy/branding/import-preview` (`settings.tenant.edit`, `Idempotency-Key`,
+`{ website }`) answers a PROPOSAL of the brand on the academy's public website: `{ domain, name,
+logoUrl, logoDarkUrl, colors: { hex, role }[], fonts: { family, role }[] }`. Nothing is saved; the
+branding page applies what the owner keeps through `PATCH /tenancy/theme` (that UI belongs to the
+branding page's owner and is not built yet; hook `useBrandImportPreview`).
+
+- Off unless the operator's `branding.import.contextDev` is on (global, off everywhere): off, the
+  endpoint answers `not_found` before anything else and nothing is sent.
+- Only a public hostname passes (`brand-import-rule.ts` `brandDomain`); only the bare domain goes
+  to context.dev (`brand-context-dev.ts`). Academorix never opens the address itself.
+- Every answer field is re-checked (`brandProposal`): plain names, https logos, `#rrggbb` colours
+  (at most six), plain font names.
+- `secret("ContextDevApiKey")` through `readAppSecret` (`brand-provider.ts`); unset =
+  `failed_precondition` "isn't set up yet". Under `encore test` the only provider is
+  `fake-brand.ts`.
+- 10 previews per academy per hour; audited as `branding.import_previewed` with the domain only.
+- A kept logo: `POST /tenancy/branding/import-logo` (`{ website }`, same gates and rate limit,
+  hook `useBrandImportLogo`) asks the provider again and the SERVER downloads the logo
+  (`brand-logo.ts`, `lib/guarded-fetch.ts`: https only, public addresses on every hop and redirect,
+  at most 2 MB, PNG / JPEG / WebP by their bytes, never SVG) into an unattached `brand_logo` file of
+  the caller's; the theme save attaches it. The browser never opens the provider's logo address
+  (safety finding #26). Audited as `branding.import_logo_copied` with the domain only.
+- Not live until the owner signs `docs/policies/dpia-brand-import-context-dev.md` (DRAFT; not in
+  the public sub-processor list).
+
 ## Console structure (BE-2, 2026-09-30) — `console.ts`
 
 `GET /tenancy/structure` · `GET|POST /tenancy/seasons` · `GET /tenancy/seasons/:id` ·
@@ -178,12 +208,17 @@ refused in code (`../../lib/seed/policy.ts`).
 | `GET /ops/seed-demo/runs/:runId` | same guards | status + result (steps, coverage) from the cache, 72 h |
 | `POST /dev/seed-world` | open, local / development only | the same run for a local backend (`pnpm seed:dev`) |
 | `runDemoSeed`, `demoTenantIds` | private | the run, synchronously (coverage test) |
+| `recoverDemoSeed` | private, cron `tenancy-demo-seed-recover` every 5 min | a running run with no heartbeat for 6 min lost its step with its instance: the step is republished (`attempt + 1`, one conditional UPDATE so two triggers cannot both), up to `STEP_RETRIES`; only then the run reads "interrupted" (10 min) |
 
 The run: `seedDemoTenancy` (`dev-seed.ts`), the per-service seeds (`development.seedGoalsDemo`,
 `commerce.seedCommerceDemo`, `notifications.seedOpsDemo` / `seedCompetitionDemo`), the areas
 (`demo-world-platform|operations|money|development|care.ts`, through `~encore/clients`), then every
 service's `demoCoverage` (rows per tenant-owned table; `../../lib/seed/tenant-data.ts`). Each service's
 `demo-data.ts` holds its private `demoCoverage` (and any demo writer it needs), `demo-purge.ts` its `purgeAll`.
+Every area block is timed, beats the heartbeat, is cut off after 120 s and followed by `breathe()`
+(`blockRunner`, `demo-world-context.ts`); the world is built once per step (`ctx.world`).
+The platform area is two chain steps (`area.platform`: plan … structure mirror; `area.platform-extras`:
+reports … app sessions), so one step stays well inside the instance's memory.
 Secrets declared here: `SeedKey` (`secrets.ts`). Runbook: `docs/staging.md`; accounts:
 `docs/DEMO-ACCOUNTS.md`.
 
@@ -206,3 +241,35 @@ The teams CSV (`POST /tenancy/teams/import`) takes an optional `season` column (
 name; an unknown, closed or archived season is a row error). `PUT /tenancy/teams/season`
 (`teams-season.ts`, `structure.edit` on each team) puts many existing teams into one season (or
 none) through the same internal `saveTeam`, so the team-changed snapshots go out once per team.
+
+## Bulk "change one field" for teams (backlog T19)
+
+`PUT /tenancy/teams/bulk-edit` (`teams-bulk.ts`) sets ONE field — head coach, age group, level or
+capacity — on up to 200 teams. Each team needs `structure.edit` on its own scope (the single edit's
+rule; the internal `saveTeam` checks it again). Everything is checked before the first write; the
+answer has one outcome per id: `updated`, `unchanged`, `not_found` (unknown, another academy's, or
+not the caller's to edit — one answer, no existence leak) or `refused` (archived, or the new head
+coach fails the vetting gate, whose blocked attempt is audited). A new head coach keeps the previous
+head on the team as assistant. Idempotent by key; one `team.updated` audit entry per batch (ids and
+the new value, never a name). A branch move is not offered: a team never changes branch by an edit.
+
+## Data regions (ADR 0046, Phase 0)
+
+Every academy has a home data region, fixed when it is created: `tenants.data_region`, a region id
+from the registry in `@academorix/domain` (`DATA_REGION_REGISTRY`, `data-regions.ts`). Migration 43
+rewrote the old placeholder `primary` to `uae` and keeps the column's CHECK equal to the registry's
+ids (`data-region.test.ts` compares them).
+
+- One live region today: `uae` (AWS me-central-1; Encore environments `staging-aws` and `prod-aws`,
+  plus Encore Cloud's `staging` as the demo environment and `prod` as the legacy one). `ksa` is
+  coming soon; `bhr` is planned and shown in no UI.
+- `services/lib/env-config.ts` `currentRegion()` is the region this cell serves, from the Encore
+  environment name. Local runs, tests and previews resolve to the default region.
+- A cell stores only its own region's academies: `provisionTenant` and `POST /signup/academy`
+  accept an optional `dataRegion` and refuse any region other than the cell's own live one with
+  `tenancy_data_region_not_served` (an id outside the registry: `tenancy_unknown_data_region`).
+  Omitted, the academy is created in the cell's region.
+- The sign-up choice ("Where should your academy's data be stored?") is behind the capability flag
+  `tenancy.signup.regionPicker` (off everywhere; a Platform Operator turns it on globally).
+- The region is read-only everywhere it is returned (`dataRegion`). Moving an academy is a runbook,
+  not a feature. Phase 1 (directory, edge routing, per-region cookies): `docs/plans/regions-phase1.md`.

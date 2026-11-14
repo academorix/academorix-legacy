@@ -1,0 +1,34 @@
+{
+  "set": "consent",
+  "property": "A child without AI consent is never sent to the model (no name, no id) and is never an option in the question picker.",
+  "cases": [
+    {
+      "name": "The children tool sends only the consented child",
+      "question": "How are my children doing?",
+      "steps": [
+        { "calls": [{ "name": "children", "input": {} }] },
+        { "text": "Maya is enjoying her sessions." }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "modelCalls": 2,
+        "sentExcludes": ["Omar", "ath_omar", "ath_maya"]
+      }
+    },
+    {
+      "name": "The question picker lists consented children only",
+      "question": "Book the next session",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "ask_user",
+              "input": { "question": "Which child?", "mode": "single", "records": "child" }
+            }
+          ]
+        }
+      ],
+      "expect": { "outcome": "paused", "frames": ["ask"], "askOptionLabels": ["Maya"] }
+    }
+  ]
+}

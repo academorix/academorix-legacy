@@ -1,9 +1,9 @@
 import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { commerce, iam, people } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -11,6 +11,7 @@ import { TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { readStoredTheme } from "./theme-store";
 import { planOf } from "./plans";
+import { releaseHeldInvitesOnLive } from "./release-held-invites";
 import {
   computeSteps,
   goLiveBlocker,
@@ -59,7 +60,7 @@ async function gather(a: ReturnType<typeof tenantCaller>): Promise<{
   const tenantUuid = fromPublicId("tenant", a.tenantID);
   const t = await withGlobal(orm, async (em) => {
     const row = await em.findOne(TenantRow, { id: a.tenantID as never });
-    if (!row) throw APIError.notFound("academy not found");
+    if (!row) throw coded.notFound("tenancy_academy_not_found", "academy not found");
     return row;
   });
   const local = await withTenant(orm, a, async (em) => {
@@ -174,7 +175,8 @@ export const goLive = api(
           const before = await readiness(a);
           if (before.live) return before;
           if (!before.canGoLive)
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "tenancy_failed_precondition",
               before.blockedReason ?? "Finish the required setup steps first.",
             );
           const now = new Date();
@@ -190,6 +192,8 @@ export const goLive = api(
             changes: [{ field: "live", before: false, after: true, class: "public" }],
             idempotencyKey: req.idempotencyKey,
           });
+          // V6: family invites held while in setup mode go out now (a failure never fails Go live).
+          await releaseHeldInvitesOnLive(a.tenantID);
           return readiness(a);
         },
       );

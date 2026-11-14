@@ -153,6 +153,37 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
     description: "DSL rota only. Never implied by owner or admin; every read is logged.",
     restricted: true,
   },
+  // community (spec 055): the academy's members-only feed, stories and live sessions
+  "community.view": { group: "Community", label: "See the academy community" },
+  "community.participate": {
+    group: "Community",
+    label: "React and comment in the community",
+    description:
+      "Guardians and athletes also post when the academy switches that on; posts and comments by under-18s wait for a moderator unless the academy turns that off.",
+  },
+  "community.post": {
+    group: "Community",
+    label: "Post and share stories to a team, branch or the academy",
+    description: "A child appears in a photo or video only with photo consent on file.",
+  },
+  "community.live": { group: "Community", label: "Start and end a live stream" },
+  "community.moderate": {
+    group: "Community",
+    label: "Review reported and waiting posts and comments",
+  },
+  "community.oversee": {
+    group: "Safeguarding",
+    label: "Read any community post or comment (safeguarding oversight)",
+    description: "DSL rota only. Never implied by owner or admin; every read is logged.",
+    restricted: true,
+  },
+  "community.publish_external": {
+    group: "Community",
+    label: "Share a community post to the academy's public social channels",
+    description:
+      "Owners and admins only, and only while the academy has it switched on. Never reached through a wildcard, an API key or support access. A child leaves the academy only with photo and marketing consent.",
+    restricted: true,
+  },
 
   // --- guardian safety -----------------------------------------------------------------------
   "safety.manage": {
@@ -309,6 +340,11 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   "competitions.results.enter": {
     group: "Competition",
     label: "Enter fixture results and scorers",
+  },
+  // Match Day (plan ai-full-scope §16): a scorer records the live event log without managing results.
+  "competitions.match.score": {
+    group: "Competition",
+    label: "Record live match events (goals, substitutions, cards, injury flags)",
   },
 
   // --- front desk (M9) ---------------------------------------------------------------------

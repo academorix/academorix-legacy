@@ -1,0 +1,194 @@
+# e2e — the Playwright browser and contract suites against a real, locally started Encore backend.
+#
+#   pull_request → main / integrate/**, push → integrate/**, or run by hand (workflow_dispatch).
+#   Test only: nothing here deploys, and no environment or production input exists.
+#
+# What runs (one matrix row per project shard, `--workers=2` each, Chromium only):
+#   journeys         the apps against the live backend (console dev server on :3200)
+#   console          tests/e2e/console incl. studio-*.spec.ts (built console preview on :4200)
+#   a11y, a11y-rtl   axe over the public console routes, English and Arabic
+#   landing          apps/web built and served on :4100
+#   mobile-contract  the mobile app's API contract (request context, no browser)
+# Left out: api (api-e2e.yml, manual, ~45 min), preview (needs a PR's Encore preview environment),
+# smoke* (deployed staging / prod), console-firefox / -webkit / landing-firefox / -webkit (extra
+# engines, not installed here), console-mobile / landing-mobile (phone-width passes; add when green).
+#
+# Why: the specs were only ever run on a developer's machine. Every shard starts its own backend
+# (`encore run`, Docker Postgres) and seeds it with a per-run throw-away demo password, so shards
+# share no state. Needs no application secret; only the HeroUI / Uniwind Pro licence tokens the
+# console and landing builds need, exactly as ci.yml passes them.
+#
+# Time: the full demo world takes 15-30 minutes to load on a standard runner (backend.yml's seed
+# job: 877-1650 s per run under `encore test`; run 43257615330 here was still seeding after 15 min),
+# so the backend rows get a 45-minute seed budget and a longer job timeout than the others.
+name: e2e
+
+on:
+  pull_request:
+    branches: [main, "integrate/**"]
+  push:
+    branches: ["integrate/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A newer push to a PR supersedes the older run; a push to integrate/** always finishes.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: e2e ${{ matrix.name }}
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    # Backend rows: setup + start (~10 min) + the seed (≤ 45 min, below) + the shard's tests.
+    timeout-minutes: ${{ matrix.backend && 110 || 45 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "journeys (1/2)", id: journeys-1, only: journeys, projects: "--project=journeys", shard: "1/2", backend: true, console_dev: true, browser: true }
+          - { name: "journeys (2/2)", id: journeys-2, only: journeys, projects: "--project=journeys", shard: "2/2", backend: true, console_dev: true, browser: true }
+          - { name: "console (1/4)", id: console-1, only: console, projects: "--project=console", shard: "1/4", backend: true, console_dev: false, browser: true }
+          - { name: "console (2/4)", id: console-2, only: console, projects: "--project=console", shard: "2/4", backend: true, console_dev: false, browser: true }
+          - { name: "console (3/4)", id: console-3, only: console, projects: "--project=console", shard: "3/4", backend: true, console_dev: false, browser: true }
+          - { name: "console (4/4)", id: console-4, only: console, projects: "--project=console", shard: "4/4", backend: true, console_dev: false, browser: true }
+          - { name: "a11y", id: a11y, only: "", projects: "--project=a11y --project=a11y-rtl", shard: "1/1", backend: false, console_dev: false, browser: true }
+          - { name: "landing (1/2)", id: landing-1, only: landing, projects: "--project=landing", shard: "1/2", backend: false, console_dev: false, browser: true }
+          - { name: "landing (2/2)", id: landing-2, only: landing, projects: "--project=landing", shard: "2/2", backend: false, console_dev: false, browser: true }
+          - { name: "mobile-contract", id: mobile-contract, only: mobile-contract, projects: "--project=mobile-contract", shard: "1/1", backend: true, console_dev: false, browser: false }
+    env:
+      CI: "1"
+      TURBO_TELEMETRY_DISABLED: 1
+      E2E_ONLY: ${{ matrix.only }}
+      E2E_API_URL: http://localhost:4000
+      API_URL: http://localhost:4000
+      E2E_CONSOLE_URL: http://localhost:3200
+      # Encore runs its own pnpm install; pnpm asks before it rebuilds node_modules, and fails
+      # without a terminal in CI.
+      npm_config_confirm_modules_purge: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
+          uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
+      - name: Chromium
+        if: matrix.browser
+        run: pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
+      - name: Encore CLI
+        if: matrix.backend
+        # Pinned to the lockfile's encore.dev version and cached per version (shared action).
+        uses: ./.github/actions/encore-cli
+      - name: Start the backend and seed the demo world
+        if: matrix.backend
+        run: |
+          # A throw-away password for this run's demo accounts; masked, never stored.
+          pw="$(openssl rand -hex 24)"
+          echo "::add-mask::$pw"
+          echo "ACADEMORIX_DEMO_PASSWORD=$pw" >> "$GITHUB_ENV"
+          # $GITHUB_ENV reaches the later steps only; the seed below needs it in this one (without
+          # it the body was {} and the demo accounts were seeded passwordless).
+          export ACADEMORIX_DEMO_PASSWORD="$pw"
+
+          # A linked app fetches its secrets from Encore Cloud; unlink it for the run.
+          sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' services/encore.app
+
+          log="$RUNNER_TEMP/encore-run.log"
+          (cd services && exec encore run) > "$log" 2>&1 &
+          encore_pid=$!
+
+          # Ready = GET /health answers 200: the app is compiled and running, and a service reads
+          # its database (platform/config/health.ts). Not "any answer below 500": that also takes
+          # an answer that comes before the app is up.
+          ready() {
+            [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$API_URL/health" || true)" = 200 ]
+          }
+          deadline=$((SECONDS + 600))
+          until ready; do
+            if ! kill -0 "$encore_pid" 2>/dev/null; then
+              echo "::error::encore run exited before /health answered"; tail -n 60 "$log"; exit 1
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::/health did not answer 200 within 10 minutes"; tail -n 60 "$log"; exit 1
+            fi
+            sleep 3
+          done
+          echo "backend ready after ${SECONDS}s"
+
+          # The seed is thousands of small writes. This database is thrown away with the runner, so
+          # it needs no crash safety: turn off fsync and synchronous commit, as `encore test`'s
+          # cluster runs (-c fsync=off). Both take effect on a reload, no restart.
+          pg="$(docker ps --format '{{.Names}}' | grep '^sqldb-' | grep -v -- '-test-' | head -n 1 || true)"
+          if [ -n "$pg" ] && docker exec "$pg" psql -U postgres -qAt \
+              -c "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET synchronous_commit = off" \
+              -c "SELECT pg_reload_conf()" > /dev/null; then
+            echo "postgres ($pg): fsync and synchronous_commit off"
+          else
+            echo "::warning::could not relax durability on the local postgres; the seed runs slower"
+          fi
+
+          body="$(node -e 'process.stdout.write(JSON.stringify({demoPassword: process.env.ACADEMORIX_DEMO_PASSWORD}))')"
+          # /dev/seed-world is the full demo world every service holds (what staging gets, what
+          # `pnpm seed:dev` loads); the older /dev/seed fills tenancy and identity only, so personas
+          # were missing and the console shell never opened. It answers once the whole world is in:
+          # 15-30 minutes here, so a 45-minute budget (curl exit 28 = no answer within it).
+          out="$RUNNER_TEMP/seed-world.json"
+          started=$SECONDS
+          set +e
+          code="$(curl -sS -o "$out" -w '%{http_code}' --max-time 2700 -X POST "$API_URL/dev/seed-world" \
+            -H 'content-type: application/json' -d "$body")"
+          rc=$?
+          set -e
+          took=$(( (SECONDS - started) / 60 ))
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::POST /dev/seed-world: curl exit $rc after ${took} min"; tail -n 60 "$log"; exit 1
+          fi
+          case "$code" in
+            2*) echo "seeded in ${took} min" ;;
+            *) echo "::error::POST /dev/seed-world answered $code after ${took} min: $(head -c 2000 "$out")"; exit 1 ;;
+          esac
+          # The steps and the coverage line, as `pnpm seed:dev` prints them. A failed step or an
+          # empty table is a warning: the specs that need the missing rows fail with their own names.
+          # shellcheck disable=SC2016 # JavaScript, not shell: its ${…} must not expand
+          node -e '
+            const b = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+            console.log(`${b.users} people, ${b.passwordAccounts} password accounts`);
+            for (const s of b.steps.filter((x) => x.name !== "settle"))
+              console.log(`${s.ok ? "ok  " : "FAIL"} ${s.name}: ${s.detail}`);
+            for (const s of b.steps.filter((x) => !x.ok))
+              console.log(`::warning::demo seed step ${s.name} failed: ${s.detail}`);
+            const c = b.coverage;
+            console.log(`coverage: ${c.withRows}/${c.tables} tenant-owned tables have rows`);
+            for (const t of [...c.empty, ...c.unreadable]) console.log(`::warning::demo seed coverage: ${t}`);
+          ' "$out"
+      - name: Console dev server (journeys start no servers of their own)
+        if: matrix.console_dev
+        run: |
+          nohup pnpm --filter @academorix/console dev > "$RUNNER_TEMP/console-dev.log" 2>&1 &
+          for _ in $(seq 1 90); do
+            curl -s -o /dev/null --max-time 3 "$E2E_CONSOLE_URL" && exit 0
+            sleep 2
+          done
+          echo "console dev server not reachable within 3 minutes"; tail -n 40 "$RUNNER_TEMP/console-dev.log"; exit 1
+      - name: Playwright ${{ matrix.name }}
+        # The config starts the console / landing server itself where the project needs one
+        # (webServer, keyed on E2E_ONLY), and retries twice in CI.
+        run: pnpm --filter @academorix/e2e exec playwright test ${{ matrix.projects }} --shard=${{ matrix.shard }} --workers=2
+      - name: Backend and server logs
+        if: failure()
+        run: |
+          for f in encore-run console-dev; do
+            [ -f "$RUNNER_TEMP/$f.log" ] && { echo "::group::$f"; tail -n 100 "$RUNNER_TEMP/$f.log"; echo "::endgroup::"; }
+          done
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-${{ matrix.id }}
+          path: |
+            tests/e2e/playwright-report
+            tests/e2e/test-results
+          if-no-files-found: warn
+          retention-days: 7

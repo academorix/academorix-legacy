@@ -21,6 +21,8 @@ export const PLATFORM_SUFFIXES: readonly string[] = [
   "academorix.com",
   "academorix.app",
   "academorix.dev",
+  // Staging's host map (owner direction 2026-11-13): app., auth., <slug>. on academorix.online.
+  "academorix.online",
   "workers.dev",
   "localhost",
 ];
@@ -75,10 +77,17 @@ const redirect = (location: string, cookies: string[] = []) => {
   return new Response(null, { status: 302, headers });
 };
 
-/** The client's address for the API's per-IP limits (a Worker subrequest has its own). */
-const clientIpHeaders = (req: Request): Record<string, string> => {
+/** The header our Workers prove themselves with; the API compares it with `EdgeWorkerSharedSecret`. */
+export const EDGE_PROOF_HEADER = "x-academorix-edge-proof";
+
+/**
+ * The client's address for the API's per-IP limits (a Worker subrequest has its own). The API
+ * honours the forwarded address only with `edgeProof` (the Worker's `EDGE_WORKER_SHARED_SECRET`
+ * binding, never a file value); unset, it limits by the Worker's own address.
+ */
+const clientIpHeaders = (req: Request, edgeProof?: string): Record<string, string> => {
   const ip = req.headers.get("cf-connecting-ip");
-  return ip ? { "x-forwarded-for": ip } : {};
+  return ip && edgeProof ? { "x-forwarded-for": ip, [EDGE_PROOF_HEADER]: edgeProof } : {};
 };
 
 /** `/auth/start`: begin the PKCE round trip through the sign-in host. */
@@ -100,7 +109,12 @@ export async function startSignIn(url: URL, apex: string = APEX): Promise<Respon
 }
 
 /** `/auth/callback`: exchange the one-time code for this host's session cookie. */
-export async function finishSignIn(req: Request, url: URL, apiOrigin: string): Promise<Response> {
+export async function finishSignIn(
+  req: Request,
+  url: URL,
+  apiOrigin: string,
+  edgeProof?: string,
+): Promise<Response> {
   const [state, verifier, rawNext] = (readCookie(req, PKCE_COOKIE) ?? "").split(".");
   const code = url.searchParams.get("code");
   const clear = cookie(PKCE_COOKIE, "", 0);
@@ -109,7 +123,7 @@ export async function finishSignIn(req: Request, url: URL, apiOrigin: string): P
   if (!state || !verifier || !code || url.searchParams.get("state") !== state) return again();
   const res = await fetch(`${apiOrigin}/identity/custom-host/exchange`, {
     method: "POST",
-    headers: { "content-type": "application/json", ...clientIpHeaders(req) },
+    headers: { "content-type": "application/json", ...clientIpHeaders(req, edgeProof) },
     body: JSON.stringify({ host: url.hostname.toLowerCase(), code, codeVerifier: verifier }),
   });
   if (!res.ok) return again();
@@ -126,7 +140,12 @@ export async function finishSignIn(req: Request, url: URL, apiOrigin: string): P
 }
 
 /** `/api/*`: forward to the API with this host's session as the bearer; no cookies either way. */
-export async function proxyApi(req: Request, url: URL, apiOrigin: string): Promise<Response> {
+export async function proxyApi(
+  req: Request,
+  url: URL,
+  apiOrigin: string,
+  edgeProof?: string,
+): Promise<Response> {
   // CSRF: a write must come from this host's own pages (SameSite=Lax already keeps the cookie
   // off cross-site posts; this refuses a same-site attacker too). A WebSocket handshake is a GET
   // that carries the cookie, so it is checked too (the Origin header is dropped below).
@@ -139,7 +158,15 @@ export async function proxyApi(req: Request, url: URL, apiOrigin: string): Promi
   headers.delete("cookie");
   headers.delete("origin");
   headers.delete("referer");
-  for (const [k, v] of Object.entries(clientIpHeaders(req))) headers.set(k, v);
+  // A visitor can send these two headers themselves: drop them, then set only what we vouch for.
+  headers.delete("x-forwarded-for");
+  headers.delete(EDGE_PROOF_HEADER);
+  // Cloudflare reads a same-zone subrequest's CF-Connecting-IP from x-real-ip: never the visitor's
+  // own value, always the address the edge saw for this request.
+  headers.delete("x-real-ip");
+  const connecting = req.headers.get("cf-connecting-ip")?.trim();
+  if (connecting) headers.set("x-real-ip", connecting);
+  for (const [k, v] of Object.entries(clientIpHeaders(req, edgeProof))) headers.set(k, v);
   const token = readCookie(req, SESSION_COOKIE);
   // An operator's support session sends its own bearer (lib/support-session.ts); keep it.
   if (token && !headers.has("authorization")) headers.set("authorization", `Bearer ${token}`);
@@ -166,17 +193,22 @@ export async function customHostRoute(
   url: URL,
   apiOrigin: string | undefined,
   apex: string = APEX,
+  edgeProof?: string,
 ): Promise<Response | null> {
   if (!isCustomHost(url.hostname)) return null;
   const route = url.pathname.replace(/\/+$/, "") || "/";
   if (route === API_PREFIX || route.startsWith(`${API_PREFIX}/`))
-    return apiOrigin ? proxyApi(req, url, apiOrigin) : new Response(null, { status: 503 });
+    return apiOrigin
+      ? proxyApi(req, url, apiOrigin, edgeProof)
+      : new Response(null, { status: 503 });
   if (req.method !== "GET" && req.method !== "HEAD") return null;
   const next = encodeURIComponent(safePath(url.searchParams.get("next")));
   if (route === "/sign-in") return redirect(`/auth/start?next=${next}`);
   if (route === "/auth/start") return startSignIn(url, apex);
   if (route === "/auth/callback")
-    return apiOrigin ? finishSignIn(req, url, apiOrigin) : new Response(null, { status: 503 });
+    return apiOrigin
+      ? finishSignIn(req, url, apiOrigin, edgeProof)
+      : new Response(null, { status: 503 });
   if (ON_AUTH_HOST.has(route))
     return redirect(`https://${authHost(apex)}${url.pathname}${url.search}`);
   return null;

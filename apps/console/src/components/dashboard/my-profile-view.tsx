@@ -62,6 +62,10 @@ function MyTeams() {
   );
 }
 
+/** Open a view of the account drawer: the one place a person's own settings live. */
+const openAccountView = (view: "notifications" | "privacy" | "security") =>
+  window.dispatchEvent(new CustomEvent(OPEN_ACCOUNT_EVENT, { detail: { view } }));
+
 /** Me (#52 A): the person's own settings, the same in every academy. */
 function MySettings() {
   const t = useT();
@@ -72,9 +76,9 @@ function MySettings() {
       <ul className="divide-y divide-separator">
         <li className="flex min-h-11 items-center justify-between gap-3 py-2">
           <span className="font-medium">{t("console.me.notifications.title")}</span>
-          <Link className={link} to="/me/notifications">
+          <Button size="sm" variant="ghost" onPress={() => openAccountView("notifications")}>
             {t("console.me.hub.open")}
-          </Link>
+          </Button>
         </li>
         <li className="flex min-h-11 items-center justify-between gap-3 py-2">
           <span className="font-medium">{t("console.prefs.title")}</span>
@@ -88,15 +92,7 @@ function MySettings() {
         </li>
         <li className="flex min-h-11 items-center justify-between gap-3 py-2">
           <span className="font-medium">{t("console.shell.privacyChoices")}</span>
-          <Button
-            size="sm"
-            variant="ghost"
-            onPress={() =>
-              window.dispatchEvent(
-                new CustomEvent(OPEN_ACCOUNT_EVENT, { detail: { view: "privacy" } }),
-              )
-            }
-          >
+          <Button size="sm" variant="ghost" onPress={() => openAccountView("privacy")}>
             {t("console.me.hub.open")}
           </Button>
         </li>
@@ -115,65 +111,70 @@ function MySettings() {
 
 export function MyProfileView() {
   const { t } = useI18n();
-  const { me } = useConsoleSession();
-  const coach = useIsTeamScoped();
-  if (!me) return null;
-  const role = me.consoleRole ? fromDomainRole(me.consoleRole) : null;
   return (
     <PageShell
       description={t("console.myProfile.yourOwnDetailsInThis")}
       title={t("console.shell.myProfile")}
       variant="document"
     >
-      <div className="space-y-6">
-        <Panel title={t("mobile.cases.detail.you")}>
-          <div className="flex items-center gap-4">
-            <RoleAvatar
-              className="size-14"
-              name={fullName(me.user)}
-              role={avatarRoleFor(me.consoleRole ?? "viewer")}
-              seed={me.user.id}
-              avatar={me.user.avatar}
-            />
-            <dl className="grid min-w-0 gap-1 type-small">
-              <dt className="sr-only">{t("console.onb.staff.name")}</dt>
-              <dd className="truncate type-body font-semibold">{fullName(me.user)}</dd>
-              <dt className="sr-only">{t("console.onb.channel.email")}</dt>
-              <dd className="truncate text-muted">{me.user.email}</dd>
-              <dt className="sr-only">{t("console.onb.staff.role")}</dt>
-              <dd className="text-muted">
-                {role ? ACADEMORIX_ROLES[role].label : "Staff"}
-                {role ? ` — ${ACADEMORIX_ROLES[role].description}` : ""}
-              </dd>
-            </dl>
-          </div>
-        </Panel>
-        <AvatarPicker />
-        {coach || me.personas.includes("coach") ? (
-          <Panel
-            description={t("console.myProfile.whatYouSeeInThe")}
-            title={t("console.myProfile.myTeams")}
-          >
-            <MyTeams />
-          </Panel>
-        ) : null}
-        <Panel
-          action={
-            <Link
-              className="type-small shrink-0 font-semibold underline-offset-4 hover:underline"
-              to="/me/security"
-            >
-              {t("auth.security.link")}
-            </Link>
-          }
-          description={t("auth.security.subtitle")}
-          title={t("auth.security.title")}
-        >
-          <p className="type-small text-muted">{t("auth.security.passkeysBody")}</p>
-        </Panel>
-        <MySettings />
-        <p className="type-small text-muted">{t("console.me.hub.nameHint")}</p>
-      </div>
+      <MyProfilePanel />
     </PageShell>
+  );
+}
+
+/** The panels alone: the account drawer shows them; the page wraps them in its shell. */
+export function MyProfilePanel() {
+  const { t } = useI18n();
+  const { me } = useConsoleSession();
+  const coach = useIsTeamScoped();
+  if (!me) return null;
+  const role = me.consoleRole ? fromDomainRole(me.consoleRole) : null;
+  return (
+    <div className="space-y-6">
+      <Panel title={t("mobile.cases.detail.you")}>
+        <div className="flex items-center gap-4">
+          <RoleAvatar
+            className="size-14"
+            name={fullName(me.user)}
+            role={avatarRoleFor(me.consoleRole ?? "viewer")}
+            seed={me.user.id}
+            avatar={me.user.avatar}
+          />
+          <dl className="grid min-w-0 gap-1 type-small">
+            <dt className="sr-only">{t("console.onb.staff.name")}</dt>
+            <dd className="truncate type-body font-semibold">{fullName(me.user)}</dd>
+            <dt className="sr-only">{t("console.onb.channel.email")}</dt>
+            <dd className="truncate text-muted">{me.user.email}</dd>
+            <dt className="sr-only">{t("console.onb.staff.role")}</dt>
+            <dd className="text-muted">
+              {role ? ACADEMORIX_ROLES[role].label : "Staff"}
+              {role ? ` — ${ACADEMORIX_ROLES[role].description}` : ""}
+            </dd>
+          </dl>
+        </div>
+      </Panel>
+      <AvatarPicker />
+      {coach || me.personas.includes("coach") ? (
+        <Panel
+          description={t("console.myProfile.whatYouSeeInThe")}
+          title={t("console.myProfile.myTeams")}
+        >
+          <MyTeams />
+        </Panel>
+      ) : null}
+      <Panel
+        action={
+          <Button size="sm" variant="ghost" onPress={() => openAccountView("security")}>
+            {t("auth.security.link")}
+          </Button>
+        }
+        description={t("auth.security.subtitle")}
+        title={t("auth.security.title")}
+      >
+        <p className="type-small text-muted">{t("auth.security.passkeysBody")}</p>
+      </Panel>
+      <MySettings />
+      <p className="type-small text-muted">{t("console.me.hub.nameHint")}</p>
+    </div>
   );
 }

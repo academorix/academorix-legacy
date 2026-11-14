@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { coded } from "../../lib/errors";
 
 import {
   buildZatcaInvoice,
@@ -6,6 +7,8 @@ import {
   computeTax,
   deskPaymentEntries,
   invoiceIssuedEntries,
+  localDateIn,
+  timezoneForCountry,
   manualPaymentEntries,
   receivableAccount,
   transitionOrder,
@@ -19,7 +22,6 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
 
 import {
   InvoiceRow,
@@ -29,16 +31,18 @@ import {
   type Invoice,
   type Order,
 } from "./entities";
-import type { Issuer } from "./issuer";
+import { assertCanIssueOrAlert, type Issuer } from "./issuer";
+import { loadNames, scopeNames } from "./names";
+import { buildSnapshot } from "./snapshot";
 import { freezeFx, frozenFxOf, reportingCurrencyOf } from "./fx";
-import { invoicePayments, post } from "./ledger";
+import { invoicePayments, lockInvoice, post } from "./ledger";
 import { actorUserId, type Tx } from "./op";
 import { numberingAt, takeNumber } from "./numbering";
 import { salesPolicyAt } from "./tax-policy";
 import { loadSettings, type Settings } from "./settings";
 import { stamp } from "./zatca/einvoice";
 import { grantPacksForInvoice } from "./entitlements/units";
-import type { ReportingFxV1 } from "./events";
+import type { InvoiceChangedV1, ReportingFxV1 } from "./events";
 import type { InvoiceWire, Money } from "./wire";
 
 export const money = (amountMinor: number, currency: string): Money => ({ amountMinor, currency });
@@ -73,14 +77,30 @@ export interface IssueInput {
   openingBalance?: boolean;
 }
 
+async function snapshotAtIssue(input: IssueInput) {
+  const [names, branches] = await Promise.all([
+    loadNames([], [input.payerUserId]).catch(() => null),
+    scopeNames().catch(() => null),
+  ]);
+  return buildSnapshot(
+    input.issuer,
+    names?.payer(input.payerUserId).name ?? "",
+    branches?.get(input.scopeId) ?? null,
+  );
+}
+
 /** Issue a tax invoice: line-level VAT by the issuer's regime, the ledger posting, ZATCA data. */
 export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> {
   const { em } = tx;
+  // An opening balance migrates a balance taxed elsewhere; every other invoice needs a complete entity.
+  if (!input.openingBalance) await assertCanIssueOrAlert(tx.tenantID, input.issuer, tx.today);
   const currency = input.currency ?? input.issuer.currency;
   const rate = input.openingBalance ? 0 : input.issuer.regime.rateBps;
   const policy = await salesPolicyAt(tx.actor, input.scopeId);
-  const tax = computeTax(input.lines, rate, policy);
+  const tax = computeTax(input.lines, rate, policy, currency);
   const id = newPublicId("invoice");
+  // The academy's calendar day (its entity's country zone), not the UTC date (money audit D-L6).
+  const issueDay = localDateIn(tx.now, timezoneForCountry(input.issuer.entity?.country));
   const numbering = await numberingAt(tx.actor, input.scopeId, input.settings);
   const number = await takeNumber(em, numbering, "invoice", input.issuer.entity?.id ?? null);
   const row = em.create(InvoiceRow, {
@@ -98,7 +118,8 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
     lines: input.lines.map((l, i) => ({
       description: l.description,
       quantity: l.quantity,
-      unitMinor: l.unitMinor,
+      // The unit price as rounded to the provider step (KWD / BHD / OMR), so rows add up.
+      unitMinor: tax.lines[i]!.grossMinor / l.quantity,
       discountMinor: tax.lines[i]!.discountMinor,
       netMinor: tax.lines[i]!.netMinor,
       taxMinor: tax.lines[i]!.taxMinor,
@@ -109,14 +130,16 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
     totalMinor: tax.total,
     rateBps: rate,
     entityId: (input.issuer.entity?.id ?? null) as never,
-    issuedOn: tx.today,
-    dueOn: input.dueOn ?? addDays(tx.today, numbering.dueDays),
+    issuedOn: issueDay,
+    dueOn: input.dueOn ?? addDays(issueDay, numbering.dueDays),
     paidOn: null,
     zatca: null,
     voidedAt: null,
     voidReason: null,
     remindedAt: null,
     notes: input.notes ?? null,
+    // Who issued and to whom, as at now: documents render from this, never from the live entity.
+    snapshot: await snapshotAtIssue(input),
     createdAt: tx.now,
     updatedAt: tx.now,
   });
@@ -181,7 +204,7 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
 export async function invoiceEvent(
   tx: Pick<Tx, "tenantID" | "now" | "em">,
   inv: Invoice,
-  kind: "issued" | "paid" | "payment_failed" | "reminder" | "overdue" | "voided",
+  kind: InvoiceChangedV1["kind"],
   amountDueMinor: number,
   dayOffset = 0,
   dedupe?: string,
@@ -257,7 +280,7 @@ export async function invoiceWire(em: EntityManager, inv: Invoice): Promise<Invo
     discount: money(inv.discountMinor, c),
     tax: money(inv.taxMinor, c),
     total: money(inv.totalMinor, c),
-    amountDue: money(Math.max(0, inv.totalMinor - paid.total), c),
+    amountDue: money(Math.max(0, inv.totalMinor - paid.settled), c),
     paidOn: inv.paidOn ?? null,
     scopeId: inv.scopeId,
     orderId: inv.orderId ?? null,
@@ -277,6 +300,19 @@ export type PaymentKind =
   | { kind: "manual"; method: "transfer" | "cash"; reference: string };
 
 /**
+ * Take the invoice lock and bring the loaded row's status up to date (another transaction may have
+ * paid or voided it since it was read). Every money move on an invoice calls this first.
+ */
+export async function syncInvoiceUnderLock(tx: Pick<Tx, "em" | "tenantID">, inv: Invoice) {
+  await lockInvoice(tx.em, tx.tenantID, inv.id);
+  const rows = await tx.em.execute<{ status: string }[]>(
+    `SELECT status FROM invoices WHERE id = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+    [fromPublicId("invoice", inv.id)],
+  );
+  if (rows[0] && rows[0].status !== inv.status) inv.status = rows[0].status as Invoice["status"];
+}
+
+/**
  * Post a payment against an invoice (never more than is due), then move the invoice — and its
  * order, instalment plan and membership — along. Idempotent on `key`.
  */
@@ -290,12 +326,26 @@ export async function applyPayment(
   stripeFx?: { settlementCurrency: string; exchangeRate: number | null } | null,
 ): Promise<{ posted: boolean; due: number }> {
   const { em } = tx;
-  if (!PAYABLE.has(inv.status)) throw APIError.failedPrecondition("This invoice is not payable");
+  // Serialise payments on one invoice (two staff, a payer and a webhook): the amount due is read
+  // under the lock, after any earlier payment committed (audit 1, L5).
+  await syncInvoiceUnderLock(tx, inv);
+  if (!PAYABLE.has(inv.status))
+    throw coded.failedPrecondition(
+      "commerce_this_invoice_is_not_payable",
+      "This invoice is not payable",
+    );
   const before = await invoicePayments(em, inv.id);
-  const due = inv.totalMinor - before.total;
+  const due = inv.totalMinor - before.settled;
   if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0)
-    throw APIError.invalidArgument("Payment must be a positive whole number of minor units");
-  if (amountMinor > due) throw APIError.failedPrecondition("That's more than the amount due");
+    throw coded.invalidArgument(
+      "commerce_payment_must_be_positive_whole_number",
+      "Payment must be a positive whole number of minor units",
+    );
+  if (amountMinor > due)
+    throw coded.failedPrecondition(
+      "commerce_that_s_more_than_amount_due",
+      "That's more than the amount due",
+    );
   const c = inv.currency;
   const entries: LedgerEntry[] =
     how.kind === "wallet"
@@ -353,6 +403,22 @@ export async function applyPayment(
     inv.paidOn = tx.today;
     await settleDependents(tx, inv);
     await tx.emit({ topic: "invoice-changed", message: await invoiceEvent(tx, inv, "paid", 0) });
+  } else if (r.created) {
+    // A part payment is an event too (money audit J-L5): the finance dashboard's collections and the
+    // payer's receipt follow every payment, not only the one that brings the amount due to zero.
+    // Its dedupe key is this payment's own posting key, so a redelivery counts once.
+    const base = await invoiceEvent(
+      tx,
+      inv,
+      "payment_received",
+      left,
+      0,
+      `invoice-payment_received:${key}`,
+    );
+    await tx.emit({
+      topic: "invoice-changed",
+      message: { ...base, paid: money(amountMinor, c) },
+    });
   }
   if (r.created)
     await tx.audit({
@@ -516,7 +582,7 @@ export function applyTransition(
     o.updatedAt = new Date(change.at);
   } catch (e) {
     if (e instanceof Error && e.name === "OrderTransitionError")
-      throw APIError.failedPrecondition(e.message);
+      throw coded.failedPrecondition("commerce_billing_not_allowed_now", e.message);
     throw e;
   }
 }

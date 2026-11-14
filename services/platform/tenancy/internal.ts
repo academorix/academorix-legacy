@@ -1,14 +1,19 @@
 import {
   ACADEMORIX_SCOPE_TYPES,
   BUSINESS_TYPES,
+  DATA_REGION_IDS,
+  dataRegion as registryRegion,
+  type DataRegion as RegistryRegion,
+  type DataRegionId,
   scopeLabelFromName,
   type BusinessType,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { currentRegion } from "../../lib/env-config";
+import { coded, guard, withCode } from "../../lib/errors";
 import { brandColorOf } from "./brand-color";
 import { AccountRow, ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
@@ -44,7 +49,8 @@ export const resolveScope = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const n = await em.findOne(ScopeRow, { id: req.scopeId as never });
-        if (!n || n.status === "archived") throw APIError.notFound("scope not found");
+        if (!n || n.status === "archived")
+          throw coded.notFound("tenancy_scope_not_found", "scope not found");
         return { id: n.id, type: n.type, path: n.path, status: n.status };
       });
     }),
@@ -63,8 +69,51 @@ export const rootScope = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const n = await em.findOne(ScopeRow, { parentId: null });
-        if (!n) throw APIError.notFound("tenant root not found");
+        if (!n) throw coded.notFound("tenancy_tenant_root_not_found", "tenant root not found");
         return { id: n.id, type: n.type, path: n.path, status: n.status };
+      });
+    }),
+);
+
+/**
+ * A node of the caller's tenant by its path, with its name and whether it is the academy root —
+ * for services that name an audience by scope path (community). notFound across tenants and for
+ * archived nodes; RLS confines the lookup to the caller's academy. A team node also answers its
+ * `sportKey` (from the team's structure record) so an audience can show its sport.
+ */
+export const resolveScopePath = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/tenancy/resolve-scope-path" },
+  async (req: {
+    path: string;
+  }): Promise<ResolvedScope & { name: string; root: boolean; sportKey: string | null }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/.test(req.path) || req.path.length > 500)
+        throw coded.invalidArgument("invalid_scope_path", "invalid scope path");
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const n = await em.findOne(ScopeRow, { path: req.path });
+        if (!n || n.status === "archived")
+          throw coded.notFound("tenancy_scope_not_found", "scope not found");
+        let sportKey: string | null = null;
+        if (n.type === "team") {
+          // The team's scope node and its structure record share one uuid.
+          const [row] = await em.execute<{ sport: string | null }[]>(
+            `SELECT input->>'sportKey' AS sport FROM structure_teams
+              WHERE tenant_id = ?::uuid AND input->>'teamId' = ?`,
+            [fromPublicId("tenant", a.tenantID), toPublicId("team", fromPublicId("scope", n.id))],
+          );
+          sportKey = row?.sport || null;
+        }
+        return {
+          id: n.id,
+          type: n.type,
+          path: n.path,
+          status: n.status,
+          name: n.name,
+          root: n.parentId === null,
+          sportKey,
+        };
       });
     }),
 );
@@ -89,6 +138,8 @@ export interface TenantSummary {
   setupMode: boolean;
   /** When the academy went live (left setup mode); null while in setup and for a sandbox. */
   liveAt: string | null;
+  /** The academy's home data region (ADR 0046): a registry id, e.g. `uae`. */
+  dataRegion: string;
 }
 
 /** Public-facing summaries of academies (switcher, workspace hints). The registry is global. */
@@ -114,6 +165,7 @@ export const tenantSummaries = api(
             sandbox: t.sandboxOf != null,
             setupMode: t.sandboxOf == null && t.liveAt == null,
             liveAt: t.liveAt?.toISOString() ?? null,
+            dataRegion: t.dataRegion,
           })),
         };
       });
@@ -249,7 +301,7 @@ export interface ProvisionTenantRequest {
   defaultLocale?: string | null;
   /** The App Store review academy only (`tenants.is_demo`; tenancy/review-run.ts). */
   isDemo?: boolean;
-  /** Data residency (row 20.35); defaults to the one environment we run today. */
+  /** Data residency (row 20.35, ADR 0046): this cell's region, the only one it accepts. */
   dataRegion?: DataRegion;
   /** A sandbox academy: the live academy it belongs to (tenancy/sandbox.ts). */
   sandboxOf?: string | null;
@@ -258,11 +310,46 @@ export interface ProvisionTenantRequest {
 }
 
 /**
- * Data regions an academy can live in (row 20.35). One production environment today; a second
- * value arrives with its environment after decision 6.1 (widen migration 17's CHECK with it).
+ * Data regions an academy can live in (row 20.35, ADR 0046): the region registry's ids
+ * (`DATA_REGION_REGISTRY` in @academorix/domain; migration 43 keeps the column's CHECK equal).
+ * A cell stores only its own region's academies: see `dataRegionProblem`.
  */
-export type DataRegion = "primary"; // a literal union: Encore's parser cannot read `typeof X[number]`
-export const DATA_REGIONS: readonly DataRegion[] = ["primary"];
+export type DataRegion = DataRegionId;
+export const DATA_REGIONS: readonly DataRegion[] = DATA_REGION_IDS;
+
+/**
+ * Why `requested` can't be an academy's region in the cell serving `cell` (null = it can): an id
+ * the registry doesn't hold is `unknown`; a region that isn't live, or another cell's region,
+ * is `not_served` — a cell never stores another region's academy (ADR 0046 §2). Pure, so tests
+ * can pass a two-region registry's entries.
+ */
+export function dataRegionProblem(
+  requested: string,
+  cell: RegistryRegion,
+  lookup: (id: string) => RegistryRegion | undefined = registryRegion,
+): "unknown" | "not_served" | null {
+  const r = lookup(requested);
+  if (!r) return "unknown";
+  if (r.status !== "live" || r.id !== cell.id) return "not_served";
+  return null;
+}
+
+/** `dataRegionProblem` as the coded error every entry point answers. */
+export function assertDataRegionServed(requested: string | undefined): DataRegion {
+  const cell = currentRegion();
+  if (requested === undefined) return cell.id;
+  const problem = dataRegionProblem(requested, cell);
+  if (problem === "unknown")
+    throw coded.invalidArgument("tenancy_unknown_data_region", "unknown data region");
+  if (problem === "not_served")
+    throw withCode(
+      APIError.failedPrecondition("academies in that region can't be created here").withDetails({
+        fields: [{ field: "dataRegion", message: "not_served" }],
+      }),
+      "tenancy_data_region_not_served",
+    );
+  return requested as DataRegion;
+}
 
 export interface ProvisionedTenant {
   accountId: string;
@@ -280,15 +367,15 @@ export const provisionTenant = api(
   async (req: ProvisionTenantRequest): Promise<ProvisionedTenant> =>
     guard(async () => {
       if (!BUSINESS_TYPES[req.businessType as BusinessType])
-        throw APIError.invalidArgument("unknown business type");
+        throw coded.invalidArgument("tenancy_unknown_business_type", "unknown business type");
       if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(req.slug))
-        throw APIError.invalidArgument("invalid slug");
-      if (req.dataRegion !== undefined && !DATA_REGIONS.includes(req.dataRegion))
-        throw APIError.invalidArgument("unknown data region");
+        throw coded.invalidArgument("tenancy_invalid_slug", "invalid slug");
+      const region = assertDataRegionServed(req.dataRegion);
       const orm = await getOrm();
       const now = new Date();
       const { accountId, tenantId } = await withGlobal(orm, async (em) => {
-        if (await slugHeld(em, req.slug)) throw APIError.alreadyExists("slug taken");
+        if (await slugHeld(em, req.slug))
+          throw coded.alreadyExists("tenancy_slug_taken", "slug taken");
         let accountId = req.accountId;
         if (!accountId) {
           const acc = em.create(AccountRow, {
@@ -299,7 +386,7 @@ export const provisionTenant = api(
           accountId = acc.id;
           await em.flush();
         } else if (!(await em.findOne(AccountRow, { id: accountId as never })))
-          throw APIError.notFound("account not found");
+          throw coded.notFound("tenancy_account_not_found", "account not found");
         const t = em.create(TenantRow, {
           id: newPublicId("tenant"),
           accountId: accountId as never,
@@ -312,7 +399,7 @@ export const provisionTenant = api(
           sports: req.sports,
           flags: req.flags,
           isDemo: req.isDemo ?? false,
-          dataRegion: req.dataRegion ?? "primary",
+          dataRegion: region,
           sandboxOf: (req.sandboxOf ?? null) as never,
           status: "active",
           liveAt: req.setupMode ? null : now,

@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { pinClock } from "../support/clock";
 import { expect, openConsole, test } from "../support/console-test";
 import { storageStatePath } from "../support/personas";
+import { openList } from "../support/ui";
 
 /*
  * live-tables: a change in one browser context reaches a second context within 2 s.
@@ -167,7 +168,7 @@ test.describe("@live attendance register", () => {
       await statusCell.click();
 
       // The status picker opens; choose "Late".
-      const listbox = pageA.getByRole("listbox").last();
+      const listbox = openList(pageA).last();
       const lateOption = listbox.getByRole("option", { name: /Late/ });
       if (await lateOption.isVisible().catch(() => false)) {
         await lateOption.click();

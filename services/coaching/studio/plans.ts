@@ -1,10 +1,10 @@
 import { PlanContentSchema } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { scheduling } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { publishRecordChanged } from "./record-changed";
@@ -74,7 +74,7 @@ export const studioPlan = api(
           ownerUserId: p.ownerUserId,
         })
       )
-        throw APIError.notFound("session plan not found");
+        throw coded.notFound("studio_session_plan_not_found", "session plan not found");
       const t = p.teamId ? ((await teams()).get(p.teamId) ?? null) : null;
       return planView(a, p, t, await sessionRef(p.eventId));
     }),
@@ -100,22 +100,28 @@ export const saveStudioPlan = api(
       requireStaff(a);
       const title = req.title.trim();
       if (title.length < 2 || title.length > 80)
-        throw APIError.invalidArgument("give the plan a title");
+        throw coded.invalidArgument("studio_give_plan_title", "give the plan a title");
       const parsed = PlanContentSchema.safeParse({
         objectives: req.objectives,
         blocks: req.blocks,
       });
       if (!parsed.success)
-        throw APIError.invalidArgument(parsed.error.issues[0]?.message ?? "the plan isn't valid");
+        throw coded.invalidArgument(
+          "studio_plans_invalid_input",
+          parsed.error.issues[0]?.message ?? "the plan isn't valid",
+        );
       if (new Set(parsed.data.blocks.map((b) => b.id)).size !== parsed.data.blocks.length)
-        throw APIError.invalidArgument("two blocks share an id");
+        throw coded.invalidArgument("studio_two_blocks_share_id", "two blocks share an id");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "saveStudioPlan", key: req.idempotencyKey },
         async () => {
           const t = req.teamId ? await teamOr404(a, req.teamId) : null;
           if (t && t.sportKey !== req.sportKey)
-            throw APIError.invalidArgument("the plan's sport must match the team's");
+            throw coded.invalidArgument(
+              "studio_plan_s_sport_must_match",
+              "the plan's sport must match the team's",
+            );
           const orm = await getOrm();
           const now = new Date();
           const p = await withTenant(orm, a, async (em) => {
@@ -129,7 +135,7 @@ export const saveStudioPlan = api(
                   ownerUserId: p.ownerUserId,
                 })
               )
-                throw APIError.notFound("session plan not found");
+                throw coded.notFound("studio_session_plan_not_found", "session plan not found");
               if (
                 !canEditItem(a, {
                   teamId: p.teamId ?? null,
@@ -137,11 +143,18 @@ export const saveStudioPlan = api(
                   ownerUserId: p.ownerUserId,
                 })
               )
-                throw APIError.permissionDenied("you can't edit this plan");
+                throw coded.permissionDenied(
+                  "studio_you_cannot_edit_this_plan",
+                  "you can't edit this plan",
+                );
               if (t && !canEditTeam(a, t))
-                throw APIError.permissionDenied("you can't move a plan to that team");
+                throw coded.permissionDenied(
+                  "studio_you_cannot_move_plan",
+                  "you can't move a plan to that team",
+                );
               if (p.eventId && (t?.id ?? null) !== (p.teamId ?? null))
-                throw APIError.failedPrecondition(
+                throw coded.failedPrecondition(
+                  "studio_detach_plan_from_its_session_before",
                   "detach the plan from its session before changing team",
                 );
               checkVersion(p, req.version, "plan");
@@ -158,7 +171,10 @@ export const saveStudioPlan = api(
               return p;
             }
             if (t && !canEditTeam(a, t))
-              throw APIError.permissionDenied("you can't plan for this team");
+              throw coded.permissionDenied(
+                "studio_you_cannot_plan_for_this_team",
+                "you can't plan for this team",
+              );
             const p = em.create(PlanRow, {
               id: newPublicId("sessionPlan"),
               tenantId: a.tenantID as never,

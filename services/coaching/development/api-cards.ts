@@ -9,10 +9,10 @@ import {
   type AttributeValues,
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { coversPath } from "../../lib/relations";
@@ -47,6 +47,8 @@ import {
   type Em,
 } from "./model";
 import { getOrm } from "./orm";
+import { tellReviewers } from "./suggestion-hand-off";
+import type { NewSuggestion } from "./suggestion-notices";
 import { recordChanged } from "../../platform/live/events";
 import type { WearableSessionImportedV1 } from "../wearables/events";
 import { applyWearableSession, storeResults, supersedePending } from "./results";
@@ -62,7 +64,7 @@ import type {
 
 async function enrollmentOr404(em: Em, id: string) {
   const e = await em.findOne(DevEnrollmentRow, { id: id as never }, { filters: { scope: false } });
-  if (!e) throw APIError.notFound("enrollment not found");
+  if (!e) throw coded.notFound("development_enrollment_not_found", "enrollment not found");
   return e;
 }
 
@@ -91,7 +93,8 @@ export const playerCard = api(
       return withTenant(orm, a, async (em) => {
         const e = await enrollmentOr404(em, enrollmentId);
         const v = await loadViewer(em, a);
-        if (!canSeeAthlete(v, e.athleteId, [e])) throw APIError.notFound("enrollment not found");
+        if (!canSeeAthlete(v, e.athleteId, [e]))
+          throw coded.notFound("development_enrollment_not_found", "enrollment not found");
         const team = await teamOr404(em, e.teamId);
         const athlete = await athleteOr404(em, e.athleteId);
         return cardView(em, a, e, team, athlete, { staff: v.staff && canReadTeam(a, team) });
@@ -131,17 +134,26 @@ export const saveAssessment = api(
           const out = await withTenant(orm, a, async (em) => {
             const e = await enrollmentOr404(em, req.enrollmentId);
             const team = await teamOr404(em, e.teamId);
-            if (!canReadTeam(a, team)) throw APIError.notFound("enrollment not found");
-            if (e.endedOn) throw APIError.failedPrecondition("This placement has ended");
+            if (!canReadTeam(a, team))
+              throw coded.notFound("development_enrollment_not_found", "enrollment not found");
+            if (e.endedOn)
+              throw coded.failedPrecondition(
+                "development_this_placement_has_ended",
+                "This placement has ended",
+              );
             if (!canOnTeam(a, "playercard.assess", team))
-              throw APIError.permissionDenied(
+              throw coded.permissionDenied(
+                "development_only_owners_admins_and_this_team_s",
                 "Only owners, admins and this team's coaches can assess",
               );
             validateAttributes(e.sportKey, req.values);
             const athlete = await athleteOr404(em, e.athleteId);
             let card = await em.findOne(CardRow, { enrollmentId: e.id as never });
             if (req.version !== undefined && req.version !== (card?.version ?? 0))
-              throw APIError.aborted("The card changed since you opened it — reload and try again");
+              throw coded.aborted(
+                "development_card_changed_since_you_opened_it",
+                "The card changed since you opened it — reload and try again",
+              );
             const before = (card?.values ?? {}) as AttributeValues;
             const after = { ...before, ...req.values };
             const changed = Object.keys(req.values).filter((k) => before[k] !== after[k]);
@@ -281,7 +293,7 @@ export const athleteAssessments = api(
         const athlete = await athleteOr404(em, athleteId);
         const v = await loadViewer(em, a);
         if (!canSeeAthlete(v, athlete.id, await activeEnrollments(em, [athlete.id])))
-          throw APIError.notFound("athlete not found");
+          throw coded.notFound("development_athlete_not_found", "athlete not found");
         const rows = await em.find(
           AssessmentRow,
           { athleteId: athlete.id as never },
@@ -303,7 +315,10 @@ export const developmentOverview = api(
     guard(async () => {
       const a = tenantCaller();
       if (!isStaffView(a))
-        throw APIError.permissionDenied("Only staff see the development overview");
+        throw coded.permissionDenied(
+          "development_only_staff_see_development_overview",
+          "Only staff see the development overview",
+        );
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const ens = await em.find(
@@ -386,7 +401,8 @@ export const cardHistoryOf = api(
         const athlete = await athleteOr404(em, req.athleteId);
         const ens = await activeEnrollments(em, [athlete.id]);
         const v = await loadViewer(em, a);
-        if (!canSeeAthlete(v, athlete.id, ens)) throw APIError.notFound("athlete not found");
+        if (!canSeeAthlete(v, athlete.id, ens))
+          throw coded.notFound("development_athlete_not_found", "athlete not found");
         const rows = await em.find(
           AssessmentRow,
           { athleteId: athlete.id as never },
@@ -441,10 +457,14 @@ export const proposeCardSuggestion = api(
     guard(async () => {
       const a = tenantCaller();
       const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
+      const created: NewSuggestion[] = [];
+      const out = await withTenant(orm, a, async (em) => {
         const e = await enrollmentOr404(em, req.enrollmentId);
         if (e.athleteId !== req.athleteId)
-          throw APIError.invalidArgument("athlete / enrollment mismatch");
+          throw coded.invalidArgument(
+            "development_athlete_enrollment_mismatch",
+            "athlete / enrollment mismatch",
+          );
         validateAttributes(e.sportKey, { [req.attribute]: req.to });
         const card = await em.findOne(CardRow, { enrollmentId: e.id as never });
         const now = new Date();
@@ -472,8 +492,11 @@ export const proposeCardSuggestion = api(
           appliedAt: null,
         });
         await em.flush();
+        created.push({ id, athleteId: e.athleteId as string, teamId: e.teamId as string });
         return { suggestionId: id };
       });
+      await tellReviewers(a.tenantID, created, a.userID);
+      return out;
     }),
 );
 
@@ -497,7 +520,7 @@ export const recordGalaTimes = api(
       const rows = req.rows.filter((r) => isPerformanceTestKey(r.testKey));
       if (!rows.length) return { personalBests: [] };
       const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
+      const out = await withTenant(orm, a, async (em) => {
         const team = await teamOr404(em, req.teamId);
         const at = new Date(req.date);
         const session = em.create(TestSessionRow, {
@@ -512,15 +535,16 @@ export const recordGalaTimes = api(
           recordedByName: a.displayName,
           createdAt: new Date(),
         });
-        const out = await storeResults(em, a, {
+        return storeResults(em, a, {
           session,
           team,
           rows,
           recordedAt: at,
           source: "gala",
         });
-        return { personalBests: out.personalBests };
       });
+      await tellReviewers(a.tenantID, out.created, a.userID);
+      return { personalBests: out.personalBests };
     }),
 );
 
@@ -530,10 +554,12 @@ export const ingestWearableSession = api(
   async (m: WearableSessionImportedV1): Promise<{ queued: number }> =>
     guard(async () => {
       const orm = await getOrm();
+      const created: NewSuggestion[] = [];
       const queued = await withTenant(orm, { tenantID: m.tenantId }, (em) =>
-        applyWearableSession(em, m),
+        applyWearableSession(em, m, created),
       );
       await settleAfterWrite(m.tenantId, [m.athleteId]);
+      await tellReviewers(m.tenantId, created, null);
       return { queued };
     }),
 );

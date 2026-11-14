@@ -27,7 +27,7 @@ Backlog 1.2. Names only; no values. Owner steps are marked **You**.
 | Surface | Action |
 | --- | --- |
 | Console + landing Workers | `bash tools/scripts/rollback-frontends.sh <staging\|prod> [console\|web\|all]` (wraps `wrangler rollback`; prod asks you to type `prod`) |
-| Backend (Encore) | `bash tools/scripts/rollback-backend.sh <staging\|prod> <full-sha>` (starts the `backend` workflow with `sha`: no test run, the SHA must be on main; prod asks you to type `prod` and waits for the production approval). Find the previous good SHA with the Encore MCP `rollout_list` or the release notes. Actions down: Encore Cloud dashboard → `academorix-xt52` → Environments → env → redeploy that SHA (`docs/runbooks/ci-fallback.md`) |
+| Backend (Encore) | `bash tools/scripts/rollback-backend.sh <staging\|prod> <full-sha>` (starts the `backend` workflow with `sha`: no test run, the SHA must be on main; prod asks you to type `prod` and waits for the owner's `/approve` on the approval issue, `docs/runbooks/ci.md`). Find the previous good SHA with the Encore MCP `rollout_list` or the release notes. Actions down: Encore Cloud dashboard → `academorix-xt52` → Environments → env → redeploy that SHA (`docs/runbooks/ci-fallback.md`) |
 | Mobile JS update | `eas update:rollback` from `apps/mobile`; a bad native build is superseded by a new build |
 | Database | Migrations are forward-only. Do not roll the backend back past a migration that already ran without checking backward compatibility; PITR restore is a last resort: `backups-and-restore.md` §3 |
 

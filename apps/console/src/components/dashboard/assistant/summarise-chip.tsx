@@ -1,14 +1,16 @@
-import { Sparkles } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
-import { clsx } from "clsx";
+import { aiNotForRole } from "@academorix/api";
+import { useAssistantAvailability } from "@academorix/api/react";
 
+import { AiAction } from "@/components/platform/ai-action";
+import { AiNotForRole } from "@/components/platform/ai-not-for-role";
 import { useT } from "@/lib/i18n";
 
 import { useOptionalAssistant } from "./assistant-context";
 
 /*
- * "✨ Summarise" — opens the assistant on the record the page registered with
- * `useAssistantContext`, and asks `prompt` (the chat streams the answer).
+ * "Summarise" with Academorix AI — opens the assistant on the record the page registered with
+ * `useAssistantContext`, and asks `prompt` (the chat streams the answer). An AiAction (the AI edge,
+ * never a filled button): it sits beside the page's one Volt action, never replaces it.
  */
 export function SummariseChip({
   prompt,
@@ -21,19 +23,16 @@ export function SummariseChip({
 }) {
   const t = useT();
   const assistant = useOptionalAssistant();
+  // Medical / safeguarding staff: the server's availability answer says AI is not for the role.
+  const availability = useAssistantAvailability(!!assistant);
   if (!assistant) return null;
-  const text = label ?? t("console.assistant.summarise");
+  if (aiNotForRole(availability.data)) return <AiNotForRole className={className} />;
   return (
-    <Button
-      aria-label={t("console.assistant.summariseWith", { label: text })}
-      className={clsx("min-h-11 gap-1.5 rounded-full sm:min-h-8", className)}
+    <AiAction
+      action={label ?? t("console.assistant.summarise")}
+      className={className}
       data-testid="summarise-chip"
-      size="sm"
-      variant="secondary"
       onPress={() => assistant.open({ prompt, send: true })}
-    >
-      <Sparkles aria-hidden className="size-3.5 text-(--mark)" />
-      {text}
-    </Button>
+    />
   );
 }

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { fromPublicId } from "@academorix/db";
 import { avatarConfigWire, storedAvatar } from "@academorix/domain";
 import { emailLocale, renderEmail } from "@academorix/emails";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { Bucket } from "encore.dev/storage/objects";
@@ -18,7 +18,8 @@ import {
 } from "~encore/clients";
 
 import { caller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { currentRegion } from "../../lib/env-config";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { db } from "./db";
@@ -152,7 +153,8 @@ export const requestDataExport = api(
                   AND requested_at > ${new Date(now.getTime() - cooldownHours * HOUR)})
             RETURNING id`;
           if (!inserted)
-            throw APIError.resourceExhausted(
+            throw coded.resourceExhausted(
+              "identity_you_can_ask_for_one_copy",
               `You can ask for one copy of your data every ${cooldownHours} hours`,
             );
           await accountDataExportRequested.publish({
@@ -200,13 +202,13 @@ export async function buildAccountExport(userId: string, exportId: string) {
     return out;
   };
   const memberships = await activeMembershipsOf(userId);
-  const names = memberships.length
+  const summaries = memberships.length
     ? new Map(
         (await tenancy.tenantSummaries({ ids: memberships.map((m) => m.tenantId) })).tenants.map(
-          (t) => [t.id, t.name],
+          (t) => [t.id, t],
         ),
       )
-    : new Map<string, string>();
+    : new Map<string, { name: string; dataRegion: string }>();
   const academies = [];
   for (const m of memberships) {
     const part = { tenantId: m.tenantId, userId, exportId };
@@ -218,7 +220,12 @@ export async function buildAccountExport(userId: string, exportId: string) {
       medical.accountExportInternal(part),
     ]);
     academies.push({
-      academy: { id: m.tenantId, name: names.get(m.tenantId) ?? null },
+      academy: {
+        id: m.tenantId,
+        name: summaries.get(m.tenantId)?.name ?? null,
+        // ADR 0046: where this academy's data lives.
+        dataRegion: summaries.get(m.tenantId)?.dataRegion ?? null,
+      },
       membership: { personas: [...m.personas], joinedAt: m.createdAt.toISOString() },
       ...records,
       messages,
@@ -231,6 +238,8 @@ export async function buildAccountExport(userId: string, exportId: string) {
     format: "academorix.account-export",
     version: 1,
     generatedAt: new Date().toISOString(),
+    // ADR 0046: accounts are per region; this account and the data below are held in this region.
+    dataRegion: currentRegion().id,
     account: {
       id: userId,
       name: user.name,
@@ -284,36 +293,48 @@ export async function onDataExportRequested(m: AccountDataExportRequestedV1): Pr
                      WHERE id = ${m.exportId}::uuid`;
       return;
     }
-    const key = `${fromPublicId("user", m.userId)}/${m.exportId}.json`;
+    // Each delivery writes its own object: two concurrent deliveries (the topic redelivers, the
+    // handler is idempotent) never share a key, so a late loser can't re-create a file the winner
+    // stored and the purge already deleted.
+    const key = `${fromPublicId("user", m.userId)}/${m.exportId}/${randomUUID()}.json`;
     await accountExports.upload(key, Buffer.from(JSON.stringify(doc, null, 2)), {
       contentType: "application/json",
     });
     const ttl = m.linkHours * 3600;
     const { url } = await accountExports.signedDownloadUrl(key, { ttl });
     const expiresAt = new Date(Date.now() + ttl * 1000);
-    const locale = emailLocale(doc.account.language);
-    const mail = await renderEmail("data-export-ready", {
-      firstName: (doc.account.preferredName ?? doc.account.name).trim().split(/\s+/)[0] ?? null,
-      url,
-      expiresAt: formatAt(expiresAt, locale),
-      locale,
-    });
-    await notifications.sendTransactionalEmail({
-      to: doc.account.email,
-      ...mail,
-      idempotencyKey: `data-export:${m.exportId}`,
-    });
-    // Only from queued: a concurrent delivery that finishes last must not reopen an export the
-    // other one sent (or the purge already expired) — and must not leave its file behind.
+    // Claim the export before mailing, only from queued: one delivery wins; a loser deletes its
+    // own file and mails nothing (the link in the one email always points at the stored file).
     const won = await db.queryRow<{ id: string }>`
       UPDATE account_data_exports
          SET status = 'sent', object_key = ${key}, expires_at = ${expiresAt}, completed_at = now()
        WHERE id = ${m.exportId}::uuid AND status = 'queued'
       RETURNING id::text AS id`;
     if (!won) {
-      const now = await db.queryRow<{ status: string }>`
-        SELECT status FROM account_data_exports WHERE id = ${m.exportId}::uuid`;
-      if (now?.status !== "sent") await accountExports.remove(key).catch(() => undefined);
+      await accountExports.remove(key).catch(() => undefined);
+      return;
+    }
+    try {
+      const locale = emailLocale(doc.account.language);
+      const mail = await renderEmail("data-export-ready", {
+        firstName: (doc.account.preferredName ?? doc.account.name).trim().split(/\s+/)[0] ?? null,
+        url,
+        expiresAt: formatAt(expiresAt, locale),
+        locale,
+      });
+      await notifications.sendTransactionalEmail({
+        to: doc.account.email,
+        ...mail,
+        idempotencyKey: `data-export:${m.exportId}`,
+      });
+    } catch (e) {
+      // Not mailed: back to queued (unless the purge got there first) so the retry builds again.
+      await db.exec`
+        UPDATE account_data_exports
+           SET status = 'queued', object_key = NULL, expires_at = NULL, completed_at = NULL
+         WHERE id = ${m.exportId}::uuid AND status = 'sent' AND object_key = ${key}`;
+      await accountExports.remove(key).catch(() => undefined);
+      throw e;
     }
   } catch (e) {
     // Never the address, the link or the file: the export id and the error only.

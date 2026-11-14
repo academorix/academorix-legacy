@@ -3,6 +3,7 @@ import { api, type Header } from "encore.dev/api";
 import { identity } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
+import { currentRegion } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import { loadViewer, visibleAthlete, type Viewer } from "./access";
@@ -40,6 +41,8 @@ import type {
 
 export interface AthleteDataExportWire {
   generatedAt: string;
+  /** Where the academy holds this data (ADR 0046): this cell's region id, e.g. `uae`. */
+  dataRegion: string;
   athlete: AthleteWire;
   enrollments: (EnrollmentWire & { team: TeamRefWire })[];
   guardians: GuardianViewWire[];
@@ -53,6 +56,8 @@ export function athleteExportOf(b: Bundle, athleteId: string, v: Viewer): Athlet
   const athlete = b.athletes.get(athleteId)!;
   return {
     generatedAt: new Date().toISOString(),
+    // A cell holds only its own region's academies (ADR 0046), so this is the academy's region.
+    dataRegion: currentRegion().id,
     athlete: athleteWire(athlete),
     enrollments: b.enrollments
       .filter((e) => e.athleteId === athleteId)

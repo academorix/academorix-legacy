@@ -33,6 +33,18 @@ export interface TenantThemeView {
   canEdit: boolean;
 }
 
+/** A brand read from the academy's public website (plan 2026-11-11 item 12); a proposal only. */
+export interface BrandImportProposalWire {
+  /** The domain the proposal came from. */
+  domain: string;
+  name: string | null;
+  /** https, hosted by the provider. Never fetch it in the browser: `brandImportLogo` copies it. */
+  logoUrl: string | null;
+  logoDarkUrl: string | null;
+  colors: readonly { hex: string; role: "primary" | "secondary" | "accent" | "other" }[];
+  fonts: readonly { family: string; role: "heading" | "body" }[];
+}
+
 /** A member's Appearance Preference. */
 export interface UserAppearanceWire {
   /** light | dark | system */
@@ -55,6 +67,24 @@ export interface ThemingApi {
     idempotencyKey: string;
     theme: TenantThemeInputWire | null;
   }): Promise<TenantThemeView>;
+  /**
+   * `POST /tenancy/branding/import-preview` — owners / admins. A PROPOSAL of the brand on the
+   * academy's public website (name, logos, colours, fonts); nothing is saved. Off unless the
+   * operator's `branding.import.contextDev` is on (off: `not_found`). The page applies what the
+   * person keeps through `useSaveTenantTheme`.
+   */
+  brandImportPreview(input: {
+    idempotencyKey: string;
+    /** "youracademy.com" or a full address; only the bare public domain is used. */
+    website: string;
+  }): Promise<BrandImportProposalWire>;
+  /**
+   * `POST /tenancy/branding/import-logo` — owners / admins. The server copies the website's logo
+   * into the academy's own files (a `brand_logo` file, unattached until the theme is saved with
+   * it) and answers its id. The browser never opens the provider's logo address (safety #26).
+   * Same flag as the preview; `failed_precondition` when the logo can't be copied.
+   */
+  brandImportLogo(input: { idempotencyKey: string; website: string }): Promise<{ fileId: string }>;
   /** `GET /identity/me/appearance` — null until the member first saves one. */
   myAppearance(): Promise<{ appearance: UserAppearanceWire | null }>;
   /** `PATCH /identity/me/appearance` — partial; missing fields keep their value. */
@@ -64,6 +94,35 @@ export interface ThemingApi {
     preset?: string;
     textSize?: string;
   }): Promise<{ appearance: UserAppearanceWire | null }>;
+  /**
+   * `GET /tenancy/theme/draft` — the brand staged in the Website editor (sites-builder §7.2),
+   * behind `sites.builder`. The website's editors and the brand's editors may read it.
+   */
+  themeDraft(): Promise<ThemeDraftView>;
+  /**
+   * `PATCH /tenancy/theme/draft` — stage a brand for the website's next Publish. Brand editors
+   * (`settings.tenant.edit` + `academyBranding`); a `baseVersion` the Branding page has moved
+   * past answers `aborted`. Audited "Branding (staged)".
+   */
+  stageThemeDraft(input: {
+    idempotencyKey: string;
+    theme: TenantThemeInputWire;
+    baseVersion: number;
+  }): Promise<ThemeDraftView>;
+  /** `DELETE /tenancy/theme/draft` — discard the staged brand. */
+  discardThemeDraft(input: { idempotencyKey: string }): Promise<ThemeDraftView>;
+}
+
+/** The Website editor's staged brand (`/tenancy/theme/draft`). */
+export interface ThemeDraftView {
+  /** The staged theme; null = nothing staged (the published brand applies). */
+  draft: TenantThemeInputWire | null;
+  /** The published brand's version: sent back with the next stage. */
+  baseVersion: number;
+  /** This person may change the brand (`settings.tenant.edit` + `academyBranding`). */
+  canEdit: boolean;
+  /** The Branding page saved after this draft was staged: Publish would refuse it. */
+  stale: boolean;
 }
 
 // ── Member Config selectors (spec 042) ────────────────────────────────────────────────────────

@@ -61,10 +61,18 @@ function memoryKv() {
 }
 
 /** Run the inline pre-paint script against a fake document / storage / matchMedia. */
-function runPrePaint(src: string, kv: ReturnType<typeof memoryKv>, prefersDark: boolean) {
+function runPrePaint(
+  src: string,
+  kv: ReturnType<typeof memoryKv>,
+  prefersDark: boolean,
+  cookie = "",
+) {
   const root = fakeRoot();
   const fn = new Function("document", "window", src);
-  fn({ documentElement: root }, { localStorage: kv, matchMedia: () => ({ matches: prefersDark }) });
+  fn(
+    { documentElement: root, cookie },
+    { localStorage: kv, matchMedia: () => ({ matches: prefersDark }) },
+  );
   return root;
 }
 
@@ -108,6 +116,73 @@ describe("Property 7: pre-paint equals computed (5.1–5.3, 5.7)", () => {
     expect(runPrePaint(script, kv, false).classes.has("light")).toBe(true);
   });
 
+  it("with a hint cookie configured, a stored academy paints only while the hint is present", () => {
+    const gated = prePaintScript({
+      prefix: "test",
+      defaultMode: "dark",
+      signedInCookie: "amx_signed_in",
+    });
+    const out = computeTheme(
+      randomInput(rng(5)),
+      { mode: "light", preset: PRESET_IDS[0]!, textSize: "md" },
+      defs,
+    );
+    const kv = memoryKv();
+    const store = createThemeStorage("test", kv);
+    store.write("ten_a", prePaintRecord(out));
+    store.setActive("ten_a");
+    expect(runPrePaint(gated, kv, false, "").props.size).toBe(0);
+    expect(runPrePaint(gated, kv, false, "other=1; amx_signed_in=").props.size).toBe(0);
+    expect(runPrePaint(gated, kv, false, "a=b; amx_signed_in=1").props.size).toBeGreaterThan(0);
+    // Without the option the stored theme always paints (as before).
+    expect(runPrePaint(script, kv, false, "").props.size).toBeGreaterThan(0);
+  });
+
+  it("clearAll forgets every academy and the pointer, so the pre-paint paints the baseline", () => {
+    const out = computeTheme(
+      randomInput(rng(3)),
+      { mode: "light", preset: PRESET_IDS[0]!, textSize: "md" },
+      defs,
+    );
+    const base = memoryKv();
+    const keys = new Set<string>();
+    // An enumerable store (localStorage): every academy's record goes.
+    const kv = {
+      ...base,
+      setItem: (k: string, v: string) => (keys.add(k), base.setItem(k, v)),
+      removeItem: (k: string) => (keys.delete(k), base.removeItem(k)),
+      key: (i: number) => [...keys][i] ?? null,
+      get length() {
+        return keys.size;
+      },
+    };
+    const store = createThemeStorage("test", kv);
+    for (const id of ["ten_a", "ten_b"]) store.write(id, prePaintRecord(out));
+    store.setActive("ten_a");
+    kv.setItem("test.legacy", "light");
+    store.clearAll();
+    expect(store.active()).toBeNull();
+    expect(store.read("ten_a")).toBeNull();
+    expect(store.read("ten_b")).toBeNull();
+    expect(kv.getItem("test.legacy")).toBe("light");
+    expect(runPrePaint(script, kv, false).props.size).toBe(0);
+  });
+
+  it("clearAll on a store that cannot enumerate still drops the active academy", () => {
+    const out = computeTheme(
+      randomInput(rng(4)),
+      { mode: "light", preset: PRESET_IDS[0]!, textSize: "md" },
+      defs,
+    );
+    const kv = memoryKv();
+    const store = createThemeStorage("test", kv);
+    store.write("ten_a", prePaintRecord(out));
+    store.setActive("ten_a");
+    store.clearAll();
+    expect(store.active()).toBeNull();
+    expect(store.read("ten_a")).toBeNull();
+  });
+
   it("the console's index.html inlines exactly this script", () => {
     const html = readFileSync(
       fileURLToPath(new URL("../../../../apps/console/index.html", import.meta.url)),
@@ -117,6 +192,7 @@ describe("Property 7: pre-paint equals computed (5.1–5.3, 5.7)", () => {
       prefix: "academorix",
       defaultMode: "dark",
       legacyModeKey: "academorix.console.theme",
+      signedInCookie: "amx_signed_in",
     });
     expect(html).toContain(expected);
   });

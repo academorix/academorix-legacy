@@ -7,10 +7,12 @@ component docs). A screen that invents its own style is a review BLOCK, even if 
 ## 1. Sources of truth (in order)
 
 1. **Brand** — `packages/academorix/brand` (`README.md`, `LOGO.md`, `tokens.css`, `native.css`,
-   `patterns.css`, `assets/logos`, `illustrations.ts`, `illustrations.css`, `pictograms.ts`, `sport-patterns`,
-   `card-frames`). Generated from the brand kit; never hand-edit the token files.
+   `patterns.css`, `assets/logos`, `illustrations.ts`, `illustrations.css`, `ai-mark.ts`, `ai.css`, `pictograms.ts`,
+   `sport-patterns`, `card-frames`). Generated from the brand kit; never hand-edit the token files.
 2. **Academy theming** — `packages/figentra/theming` turns an academy's colour into the full token set
    (oklch scales, light + dark, AA contrast gate). Never compute colours in a screen.
+   How the theme is built, who owns which variable and how to add one: `docs/standards/theming.md`. The
+   theme file generated here is what the apps load, and it overrides the brand file's roles.
 3. **This file.**
 4. **Console UX decisions** — `docs/specs/051-console-canonical-ux-ia/design.md` (D1–D17) and
    `docs/standards/console-pr-checklist.md` (copy into every console PR). Console patterns: `docs/standards/console-conventions.md`.
@@ -25,6 +27,7 @@ component docs). A screen that invents its own style is a review BLOCK, even if 
 | --- | --- | --- | --- |
 | Console + desktop (`apps/console`, `apps/operator`) | `@heroui/react` v3 + `@heroui-pro/react`, wrapped by `components/platform/*` | Tailwind v4, tokens from `styles.css` / brand `tokens.css` | another UI kit, raw `<table>`/HeroUI `Table` for lists, inline styles for colour |
 | Landing (`apps/web`) | `@heroui/react` + `@heroui-pro/react` | brand `tokens.css`, `patterns.css` | a different type scale or palette from the console |
+| Help Centre (`apps/docs`, help.academorix.com) | Fumadocs UI (layout, search, sidebar, callouts, cards) + MDX articles | every `--color-fd-*` mapped to brand `tokens.css` + theming `theme.css` in `styles/globals.css`; brand fonts from `@fontsource`; brand wordmark and illustration set | Fumadocs' own colour presets (`neutral.css` …), hex values, another icon or illustration set, analytics or cookies |
 | Mobile (`apps/mobile`) | `heroui-native` + `heroui-native-pro` | Uniwind, tokens from `global.css` / brand `native.css` | web components, hard-coded colours, custom pickers when Pro has one |
 | Email + PDF | `@academorix/emails`, `packages/figentra/pdf` | `@academorix/theming/email` hex palette, brand fonts; email in a light and a dark scheme (`docs/EMAILS.md` "Light and dark") | live web fonts in email, a colour without a scheme hook, text on a locked (gradient) ground, a text colour on a brand ground that is not picked by contrast |
 
@@ -39,7 +42,7 @@ component docs). A screen that invents its own style is a review BLOCK, even if 
 Fixed choices: lists → `ResourceTable` (mobile: a list that grows with the academy — roster, register,
 schedule, messages, notifications, orders — is a virtualised `ListScreen` from `components/ui/screen`,
 not `Screen` + `.map()`); fixed small tables → `SummaryTable`; create/edit → `CreateFlow`
-+ drawers (`sm md lg xl full`); toasts → `notify`; tips, inline notices and shell banners → `Notice` (kind `tip · info · success · warning · danger`, icon + soft tint, optional dismiss; never a hand-styled `bg-*-soft` strip); status → `LifecycleChip` / `EligibilityChip` /
++ drawers (`sm md lg xl full`); the last step of a drawer or wizard → `SuccessState` (§5); toasts → `notify`; tips, inline notices and shell banners → `Notice` (kind `tip · info · success · warning · danger`, icon + soft tint, optional dismiss; never a hand-styled `bg-*-soft` strip); status → `LifecycleChip` / `EligibilityChip` /
 `AttentionChip`; dashboards → `DashboardStudio` (widget registry + grid + customiser, per-widget data `settings` such as a period, layouts in the
 `dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → by cost, see "Confirming" in §5 (`ConfirmDialog` for irreversible, `ConfirmPressButton` for cheap discards); KPI rows (figures over a list, usage, a log) → `KpiGroup` + `Kpi` or `ResourceKpis` (HeroUI Pro KPI), never hand-made tiles; an academy-default page with a personal twin (notifications, appearance and language) → `AudienceNote` on both; wall-screen / TV view of a page → `FocusModeShell` (roster, registers, fixture day only); shortcuts →
 `ShortcutKbd` from one shortcut table (`SHORTCUTS`, global ones bound once by `useShortcuts` in the shell; ⌘↵ on a page / drawer / dialog primary by `useShortcut`, innermost wins); right-click
@@ -61,6 +64,10 @@ hand-made `aria-pressed` buttons.
 A section that opens and closes under a header, with actions beside it → `DisclosureSection`
 (HeroUI `Disclosure`, `components/platform/disclosure-section`), never a hand-made `aria-expanded`
 button.
+
+Emoji picker (community reactions): built from HeroUI components (search field + grid) over the domain list
+(`COMMUNITY_EMOJI_GROUPS`, `searchCommunityEmoji`); no third-party picker. Console: a popover; mobile: a bottom sheet
+(`app/community/emoji.tsx`).
 
 ## 4. Visual rules
 
@@ -103,11 +110,13 @@ button.
   never `bg-surface` inside `bg-surface`. **Motion (mobile):** Reanimated springs (interruptible), not timing
   curves, except linear progress that tracks real time; honour reduced motion.
 - **Account drawer.** The account menu is a drawer (a bottom sheet on phones), not a popover: identity
-  block, then My profile and Sign-in and security (pages), Preferences, My notifications and Privacy
-  choices (views inside the drawer, each with a back control), Switch academy, Help, Keyboard shortcuts,
-  Sign out (danger colour). Light/dark and language live in Preferences only. `/me/notifications` and the
-  preferences shortcut are deep links that open the drawer on that view. The header keeps the bell and
-  shows the assistant as icon plus word; it carries no language switch.
+  block, then My profile, Sign-in and security, Preferences, My notifications, Privacy choices and Get
+  the apps (all views inside the drawer, each with a back control; the wide views use the `lg` width),
+  Switch academy, Help, Keyboard shortcuts, Sign out (danger colour). Light/dark and language live in
+  Preferences only. `/me`, `/me/security` and `/apps` stay as pages for deep links and show the same
+  panels; `/me/notifications` and the preferences shortcut are deep links that open the drawer on that
+  view. The header keeps the bell and shows the assistant as icon plus word; it carries no language
+  switch.
 - **Sidebar "Automatic".** Full sidebar at 1280px and wider, the icon rail below it; while the rail shows,
   hovering or focusing it expands it until pointer and focus leave. Expanded and Icons only never react
   to hover (`resolveSidebarShown`).
@@ -149,8 +158,98 @@ button.
   renderer, a logo, a pictogram, a chart, a QR code, a signature, a board, a UI preview, a small UI
   glyph). On a short phone (under 700 pt tall) mobile `Illustration` draws heroes at 70 % (never below
   96 pt), so a hero above a form never crowds it once the keyboard is up.
+- **Academorix AI** (owner design, 2026-11-12; preview canvas artboard "AI mark"). AI is shown by one
+  mark and one edge, from `@academorix/brand/ai-mark` and `@academorix/brand/ai.css` (brand README,
+  "Academorix AI"). Never a stock sparkle, star, robot, wand, glow or gradient wash. Each app wraps the
+  mark and the edge once (console and mobile); a screen never draws them itself.
+  - **Wrappers.** Console: `AiMark` and `AiAction` in `apps/console/src/components/platform`
+    (`ai-mark.tsx`, `ai-action.tsx`, exported from `@/components/platform`); the console imports
+    `ai.css` once in `styles.css`. Mobile: `AiMark` and `AiAction` in `apps/mobile/components/ui`
+    (react-native-svg, Reanimated, `useAiColours()` for the theme's resolved colours). Same props on
+    both. `AiMark`: `size` (16 by default), `working` (the streak), `alone` (names it "Academorix
+    AI"; otherwise decorative). `AiAction`: `action` (the words; the label adds "with Academorix
+    AI"), `onPress` (console: or `to` for a router link), `used` (the caller says the person has used
+    it; the edge then stays still), `working`, `isDisabled`. Mobile adds a selection haptic and a
+    small press spring; both read reduced motion (console: `ai.css`; mobile: `useReducedMotion` from
+    `@/lib/motion`).
+  - **State wrappers** (same props on both apps; console `components/platform`, mobile
+    `components/ui`): `AiStatus` (`state`, `seconds`, `credits`; point 7), `AiDraftLabel`
+    (`credits`; point 6), `AiThinking` (`label`; point 4) and `AiNotForRole` (point 10). The states,
+    their tones and icons, and every motion decision (`aiStateMotion`, `aiThinkingMotion`,
+    `aiEdgeMotion`) come from `@academorix/brand/ai-states`, so console and mobile never differ.
+  - **Gate.** `node scripts/check-ai-mark.mjs` (console and mobile, part of each app's `lint`) fails
+    on a stock sparkle in an AI component: a lucide / gravity `Sparkles` import, the SF Symbol
+    `sparkles` or the Material `auto_awesome`.
+  1. **The mark.** Three slanted speed bars trailing a ball, 24 × 24 (`AI_MARK_BARS`, `AI_MARK_BALL`).
+     The bars lean with the brand (`skewX(-12)`); the ball does not. Mirrored in right-to-left layouts
+     (`AI_MARK_MIRROR`). At least 16 px on its own; 12 px only inline beside caption text. Beside the
+     word "AI" or an action's words it is decorative (`aria-hidden`); alone it is an image named
+     "Academorix AI".
+  2. **Colour.** Volt on Night; the readable grass-volt on Paper (Volt is never a line on a light
+     ground); graphite on a Volt ground (marketing only). Colours come only from the `--ai-*` tokens
+     (web) or `aiColours(theme)` (mobile, email). The mark stays Academorix lime inside an academy,
+     like the logo: never the academy accent.
+  3. **`AiAction`.** A surface-coloured control inside a 1.5 px edge (`.ai-edge`): the mark, the
+     action in words and a small "AI" tag in `--ai-ink`. Its accessible name says what it does and
+     that AI does it ("Draft session notes with Academorix AI"). Never a filled button: it sits beside
+     the one Volt action of the area and never replaces it. One slanted highlight sweeps along the
+     edge on first appearance and on hover or focus, then the edge is still (`--ai-edge`); after the
+     person has used it, it stays still. Under reduced motion it is always still, in the full ink
+     (`--ai-edge-still`). It sits on the page or a card, never on a nested surface (the edge's 3:1 is
+     measured there).
+  4. **Thinking.** While a request runs, the mark's bars streak towards the ball one after another
+     (`.ai-thinking` on web, `AI_MOTION.streak` with Reanimated on mobile) beside words that say what
+     is happening ("Working…", "Reading attendance…", then "Worked for 6s"). The ball stays. The
+     words carry the state, so under reduced motion the mark is simply still. The streak stops when
+     the turn ends. `AiThinking` is the one way to show it ("Thinking…" by default, a polite live
+     region).
+  5. **Hint link.** "Let AI draft this" (rules in `docs/plans/ai-full-scope-2026-11-11.md`, section 5):
+     a link, not a button, in `--ai-ink` with the mark in front, on the card of the task it helps
+     with, plus a muted "Don't suggest this". Opens the assistant prefilled; never acts on its own.
+     Never on safeguarding, medical or emergency items, never in push text.
+  6. **AI draft label.** Under any text AI wrote that a person will send or keep: the mark at 12 px in
+     `--ai-ink` and a muted caption ("AI draft · check before sending", `ai.draftLabel.text`), with
+     the credits used at the end of the line (`ai.draftLabel.credits`). It stays until a person edits
+     or approves the text. `AiDraftLabel` draws it; never a warning colour (a reminder, not an error).
+  7. **AI states** (`AiStatus`, a soft status chip; words `ai.status.*`). Each has words and an icon,
+     never only a colour; only "working" moves.
+
+     | State | Words | Icon | Tone |
+     | --- | --- | --- | --- |
+     | `working` | "Working · 6s" (seconds count up, `aiWorkingSeconds`) | the AI mark, bars sprinting | neutral |
+     | `done` | "Done" | check | success |
+     | `needsApproval` | "Needs your approval" | hand | Amber |
+     | `paused` | "Paused · 150 credits used" (credits ran out) | pause | Amber |
+     | `notAllowed` | "Not allowed for this child" (consent off, the minors rule) | lock | muted |
+  8. **Contrast pairs** (gated in `packages/figentra/theming/test/status-contrast.test.ts`):
+
+     | Pair | Light (Paper) | Dark (Night) | Needs |
+     | --- | --- | --- | --- |
+     | `--ai-ink` on the page, the card, a nested surface (mark, "AI" tag, hint link) | 5.5 · 5.7 · 5.0 | 16.4 · 15.3 · 14.0 | 4.5:1 |
+     | `--ai-edge` on the page and the card (edge at rest) | 3.0 · 3.2 | 7.4 · 6.9 | 3:1 |
+     | `--ai-edge-still` and `--ai-glint` on the page and the card | 5.5 · 5.7 and 3.3 · 3.5 | 16.4 · 15.3 and 18.7 · 17.4 | 3:1 |
+     | `--ai-on-volt` on Volt | 15.0 | 15.0 | 4.5:1 |
+     | Each AI state's words on its soft chip (`aiStatusPair`, the status chip pairs) | gated | gated | 4.5:1 |
+     | `--ai-ink` (the mark) on the neutral "working" chip | gated | gated | 3:1 |
+
+     Volt on Paper is 1.2:1: never use it for the mark, the edge or the words.
+  9. **Motion limits.** Only two motions: the streak while a request runs and the edge sweep (once per
+     appearance, hover or focus). No looping sweep, pulsing, glow or shimmer on AI controls, and no
+     motion at all under reduced motion. Timings come from the tokens (`--ai-streak-*`,
+     `--ai-sweep-*`, both on `--ease-burst`) or `AI_MOTION` on mobile, never typed into a screen.
+
+  10. **Not for this role.** Where the server's availability answer says AI is not for the person
+      (`reason` `role_excluded`: medical or safeguarding staff only; `minor_athlete`: an athlete under
+      18), the AI entry point is replaced by one muted line with the mark at 12 px: "Academorix AI is
+      not available for this role" (`ai.notForRole`, `AiNotForRole`). Never a client role check, and
+      never an empty gap that looks like a bug.
+
+  Use: AI entry points (the assistant button, an AI action on a record), the assistant panel, hints
+  and AI drafts. Not on features that do not use AI, and not on surfaces where AI is off
+  (safeguarding, medical, emergency, an under-18 athlete's own views).
 - **Icons.** `@gravity-ui/icons` on web/console, `lucide-react-native` on mobile, plus brand pictograms;
   flags from `country-flag-icons`. No new icon libraries, no emoji as icons, no stock illustration packs.
+  AI is never a sparkle icon: use the Academorix AI mark.
 - **Avatars** (owner decisions, 2026-11-11: characters drawn by us, no third-party avatar library, so no
   licence or attribution; two looks, and each person builds their own). A person shows their photo
   only where the screen already shows one (photo consent, 7.8) and a real photo, where one exists and
@@ -319,6 +418,46 @@ the in-app browser; my messages end with ticks and the word (one tick Sent, two 
 message waiting in the offline queue shows a clock and "Waiting to send", a refused one a danger icon,
 the reason, and Discard / Try again.
 
+### The last step: one success state
+
+The completion step of every drawer and wizard (an import, a bulk change, a stepped create) is
+`SuccessState` (`apps/console/src/components/platform/success-state.tsx`), never a hand-made "Done"
+line. Top to bottom: an icon with a heading that says what was done ("12 athletes imported"); the
+counts as a `KpiGroup` (created · updated · skipped · failed, only the ones the action has); what
+happens next in one or two plain sentences; links to the new records where there are a few; then the
+step's own actions or follow-ups (for example `HeldInvitesCard`). Failures stay on screen with their
+reasons and turn the heading's icon to warning (some failed) or danger (none done); the icon is never
+the only signal.
+
+Finish is the footer primary. When nothing failed, the step closes itself after a countdown
+(10 s by default): the remaining time is shown as text beside a "Keep open" button, a screen reader
+hears it once through a polite live region (never a per-second announcement), the countdown pauses
+while the tab is hidden and stops for good as soon as the person presses or types anywhere in the step.
+No animation carries meaning, so reduced motion changes nothing. A step with failures never closes
+itself.
+
+### Record drawers: previous and next
+
+A record drawer opened from a list (view or edit) steps through that list as it is filtered and sorted
+right now: `RecordPager` (`apps/console/src/components/dashboard/drawer/record-pager.tsx`) in the
+drawer header shows "5 of 7" with previous / next buttons (up and down chevrons, named, with their
+shortcut in the tooltip) and binds the list's own `K` / `J` while the drawer is open. A `ResourceTable`
+publishes its order under its `tableId`; a list built another way calls `usePublishListOrder`. Moving
+asks first when the drawer has unsaved changes (the drawer's own `InlineConfirm`). An edit drawer with
+a next record makes "Save and next" the primary and keeps Save beside it. Nothing shows when the
+record is not in the list's current view.
+
+### Sub-pages: the back header
+
+A page with no place in the sidebar, reached from a menu, a panel or a link (Apps, for example), opens
+with `SubPageHeader` (`apps/console/src/components/platform/sub-page-header.tsx`) instead of a
+`PageHeader`: one slim bar with a back arrow, the page title and, at the end, optional actions. The
+arrow is a named icon button ("Back") pointing to the start side, so it flips in right-to-left layouts.
+It returns to where the person came from: history back when the previous entry is a console page,
+otherwise the dashboard (or the page's own fallback), so a link opened in a new tab never leaves the
+console. One per page, at the very top; the content below keeps its own layout. Settings pages keep
+their own back link and drawers keep their own back control; neither uses this bar.
+
 ### Confirming (one rule)
 
 Ask by what the mistake costs, not by how the button looks.
@@ -367,6 +506,30 @@ is 16px on narrow screens so the page never zooms, and the popover stays above t
   haptic), the twin of the console's `ViewSegment`. Existing screens that render `Segment` directly move
   to it as they are touched.
 
+### Choosing how something looks: picture choices
+
+A choice that changes how something looks or is laid out is offered as picture choice cards (owner
+decision, 2026-11-13): one card per option with a small drawn preview of the result, a radio, a name and
+one line. The model is the Navigation choice in Your settings, Appearance (Grouped / Two-level / Workspace).
+
+- Use it for two to four options whose difference can be seen: layout, theme, list density, calendar view,
+  register style, check-in mode (desk, kiosk, coach's phone), receipt, certificate and message templates,
+  dashboard defaults, chart type, page section style.
+- The preview is drawn from the theme tokens (bars, blocks, the accent for the selected part). Never a
+  screenshot and never a decorative illustration. It shows only what differs between the options.
+- A setting on a scale (text size, row height, contrast) keeps its segmented control and gains one live
+  preview strip that changes with the choice.
+- Not for yes / no (a switch), not for names, numbers or dates, and not for a choice with no visible result
+  (a segmented control or the searchable picker above). One row of cards per setting; five or more options
+  are a list.
+- The one line states the consequence when there is one ("Families see this on every invoice").
+- The radio and the name carry the selection. The picture and the accent outline are never the only signal;
+  the group is a radio group with a label, each card is one radio, arrow keys move between cards.
+- Console: a HeroUI `RadioGroup` with card-style radios; the preview is an `aria-hidden` element inside the
+  card. Mobile: the same pattern with HeroUI Native `RadioGroup`, cards stacked in one column.
+- The picker rule above still applies to picking a value from a list; this rule is only for choices the
+  person can see.
+
 ### Editors with a live result (brand editor)
 
 A settings page whose controls change something the person needs to see (Settings → Branding) is
@@ -389,6 +552,146 @@ finish pages read the same function. The named steps are `StepProgress` (HeroUI 
 the words under the name. The journey frame wears the theme runtime's colours (Academorix's
 until the academy has saved its branding). Quiet-hours style times use the HeroUI `TimeField`
 (the installed HeroUI Pro has none), never a browser `<input type="time">`.
+
+### Assistant answers (blocks, questions, approvals)
+
+The assistant panel (console `components/dashboard/assistant`, mobile `components/ai/chat`) shows what
+the server sends and never anything the model wrote as markup. One local wrapper per piece; a screen
+outside the assistant never renders these.
+
+- **Text** — `AnswerText`: plain paragraphs, bullet and numbered lists and bold only, built as React
+  elements (no HTML, no links or images from the model). It moves onto HeroUI Pro `Markdown` once its
+  peers (`react-markdown`, `remark-gfm`, `remark-breaks`, `streamdown`) are approved for the bundle.
+- **Steps** — `StepProgress`: HeroUI Pro `ChainOfThought`, trigger "Working…" (shimmer) then "Worked for
+  Ns"; one step per model step with the tools' localised names (`assistant.tool.<name>`), never arguments.
+- **Blocks** — `AnswerBlocks` maps the fixed catalogue: `kpi` → `KpiStrip` + `MetricKpi` (money through
+  the i18n money formatter, minor units; a change as a trend chip with an arrow and a sign, neutral
+  colour because the model does not know which way is good); `trend` → the analytics `TrendChart`
+  (line / area) or `BarsChart`, time left → right in every language; `record_list` → HeroUI Pro
+  `ItemCard`s, each a link through `recordHref` (an unknown kind shows without a link); `timeline` →
+  `ActivityTimeline`; `action` → a button that opens the app's own screen (pay an invoice opens the
+  invoice; a Coach Studio proposal opens the board with the instruction filled into the Studio AI
+  box, with a muted line saying the assistant suggested it, and is never sent until the coach
+  presses Send; nothing is written from the panel); `source` → HeroUI Pro `ChatSource` chips naming the
+  tools used. Numbers only ever come from the block, never from the answer text.
+- **Question** — `AskCard`: one question, `RadioGroup` (single), `CheckboxGroup` (multiple), two
+  labelled buttons (yes / no), or a `TextField` with the free-text guard line (text). Send and Skip;
+  keyboard first; the server's refusal shows under the field and the card stays open.
+- **Approval** — `ApprovalCard`: the server-built title, lines and amount (money formatter), the
+  expiry, Approve (primary) and Cancel. Only the person's press approves; nothing else in the panel
+  can. An `ApiError` from the server shows as a toast and under the card.
+- **Controls** — Stop on the prompt input while a turn runs; Copy, Regenerate and thumbs up / down
+  (pressed state, `aria-pressed`) under an answer that has a draft; saved conversations behind a
+  "Conversations" menu with "+ New chat", and a title menu (Rename inline, Delete with `ConfirmDialog`).
+- **Web search** (`WebToggle`, only while `GET /assistant/availability` says `features.webSearch`) —
+  console: a HeroUI `ToggleButton` ("Search the web", globe icon that becomes a tick when pressed,
+  `aria-pressed`) at the start of the prompt input's toolbar, with a line under the input saying only
+  the question goes to the web and nothing is saved; mobile: a `Button` with `accessibilityRole`
+  "switch" above the composer, same icon swap and line. A web question's bubble carries an "Asked on
+  the web" marker; its `source` items of kind `web` render as links (console `ChatSource`
+  `sourceType="url"`, own globe icon, no favicon fetch, new tab with `rel="noopener noreferrer"`;
+  mobile a pressable `Chip` opening the browser). A web answer is never sent back as history.
+- **Mobile** (`apps/mobile/components/ai/chat`, the same catalogue on heroui-native / Native Pro; one
+  file per piece): `AnswerText` (native Text from the shared parser in `@academorix/api`
+  assistant-turns); `StepProgress` on `Accordion` (spinner + "Working…", then "Worked for Ns");
+  `AnswerBlocks` — `kpi` → `Card` + `DataNum` with a neutral Pro `TrendChip` (arrow + printed sign),
+  `trend` → Pro `LineChart` / `AreaChart` / `BarChart` (no axes, a spoken summary, left → right),
+  `record_list` → pressable rows opening the app's own screen (`blocks-model.ts` `blockRoute`),
+  `timeline` → Pro `Timeline`, `action` → a `Button` that opens the screen, `source` → `Chip`s;
+  `AskCard` → `RadioGroup` / `ControlField` + `Checkbox` / two labelled buttons / `TextField` with the
+  guard line; `ApprovalCard` with an impact haptic on Approve. The sheet scrolls (snap 92%), Send
+  turns into Stop while a turn runs, and saved conversations open from a header button (a list with
+  "+ New chat"; the open conversation's title has Rename inline and Delete behind a native
+  destructive confirm). Only with `ai.agent` on; off, the sheet is unchanged.
+
+### AI-driven changes and guides (ADR 0037, plan ai-full-scope §§6, 15)
+
+Academorix AI may move around the app for the person only through the catalogued UI actions in
+`@academorix/domain` `ui-actions.ts`, and show the way only through guide anchors. Behind
+`ai.uiTools` and `ai.guides` (each off everywhere by default).
+
+- **Registry, not URLs** — route ids, drawer kinds (record types + named sheets) and list ids live in
+  `ui-routes.ts`; the console maps them in `components/platform/ui-tools/registry.ts` (records through
+  `recordHref`), mobile in `lib/ui-tools/registry.ts` (persona tabs, record screens). A new screen that
+  wants AI help registers its route id there first; `ui-actions.test.ts` fails when an app misses one.
+- **Tiers** — automatic (navigate, open / close a drawer, open a record, set a list filter or search,
+  spotlight, open a create form unsubmitted) runs and is listed in the reply ("Opened Invoices");
+  undo (light / dark / system, density, sidebar) runs and the reply carries **Undo**, which puts the
+  previous value back; ask first (language, academy, scope, signing in on another device) runs only
+  after the person's yes to a server-built question in the same turn, and opens the picker so the
+  person chooses. The never tier (submit, pay, delete, send, permissions, settings that affect others)
+  is not in the catalogue: spotlight shows **Press here** on the control and the person presses it.
+- **The runner checks too** — each app looks the tier up again (`checkUiFrame`) and refuses a
+  mismatch, an action the screen didn't register (`useRegisterUiActions`; a list's table registers
+  filter / search while it owns the address bar) or bad arguments; the answer is a status word
+  (done / undone / declined / unavailable), never page content.
+- **Guide anchors** — key controls carry `guideId="area.control"` through the shared wrappers: the
+  page header's primary action, `ResourceDrawer` header, tabs, `ResourceTable` (`rowGuideId`,
+  `filtersGuideId`), form `Field`, `CoachMark`, or `<GuideAnchor>` (console, `data-guide-id`) /
+  `<GuideTarget>` (mobile, `nativeID` + `testID`). Sidebar entries for registered routes are
+  `nav.<route id>`. Define each anchor in `guide-anchors.ts` (route, label key, drawer / tab,
+  permission, write) and run `pnpm guides:gen`; the console lint fails on drift or an undefined anchor.
+  Playwright and Maestro use the same names.
+- **One guide player** — `walkthroughs/guide-player.tsx` (console) and `components/guides/guide-player.tsx`
+  (mobile) for the welcome tour, coach marks (its bubble, inline), the story dialog's dots and arrow
+  keys, AI guides and saved guides: spotlight ring (brand accent, solid outline, never colour alone),
+  bubble with title, line, dots and "Step n of N", Back / Next / Later, route changes through the
+  router, waiting for an anchor (a centred bubble when it never shows), press steps that go on only
+  when the person presses the control themself. The bubble is a non-modal dialog; Escape is Later.
+
+#### Accessibility of AI content (plan §10 item 10)
+
+- Every AI-driven change is announced: a polite live region on the web (`UiToolsProvider`), and
+  `AccessibilityInfo.announceForAccessibility` on mobile; refusals are announced too.
+- Focus moves predictably: to the new page's heading after a page change; an opened drawer takes
+  focus itself; spotlight never moves focus and announces the control's name; a guide step is
+  announced with its title and place ("Step 2 of 4").
+- AI-made content carries the AI mark (`AiMark`, brand lime, slanted bars) and words ("Academorix AI
+  opened …"), never colour alone; Undo has an accessible name naming what it undoes.
+- Reduced motion: no smooth scrolling, no pulse on the ring, no fade on the mobile bubble.
+- RTL: arrow keys follow reading order, the bubble aligns to the control's start edge, rows mirror.
+- Guides and UI actions never read the page's markup, text or screenshots: names and route ids only.
+
+### Coach Studio v2 (`studio.layout.v2`)
+
+The board editor's v2 frame (plan §13; the old `CoachStudioShell` stays while the flag is off).
+Console `components/studio/v2`, mobile `components/studio`.
+
+- **Header** — `StudioShellV2`: title, the mode tabs Board · Plan · Lineup · Replay (a `nav`, the
+  current one `aria-current="page"`, the others links), presence avatars (people, then each
+  "Academorix AI for <name>" as a lime-edged avatar with the AI mark and the words working / drafts
+  waiting), Undo / Redo (icon buttons with names), Share, Export, More (Shortcuts, Presentation),
+  Save. Presentation keeps the old full-screen frame.
+- **Tool rail** — `ToolRail` on the start edge, tools grouped by kind (select, people and ball,
+  equipment from `sport(key).studio.equipment`, arrows and lines, areas, notes and measure), each an
+  icon button with its name and shortcut. Things that sit at a point drag onto the board (HTML drag
+  and drop); the keyboard alternative is Enter / Space on the tool, which places it at the board's
+  focus (the selection, else the last pointer, else mid-field) and announces it. The AI tool is a
+  compact `AiAction` at the bottom (mark only, its words in the name). `tool-rail-model.ts` holds the
+  inventory test: every tool of the old layout must stay reachable.
+- **Context bar** — the pitch type from the sport's Studio surfaces with its size in metres, up to
+  five formation chips and More shapes (the full picker in the Inspector), the AI status chip.
+- **Board** — the realistic pitch (`pitch/realistic-surface.tsx`, from the domain's `pitchGeometry`):
+  to-scale regulation lines, goals with nets, mowing stripes, grain, floodlight shading. Its colours
+  are content (`pitch/realistic-paint.ts`, fixed hexes, the same in light and dark) so PNG / PDF /
+  video exports match the screen. A single selection shows a live metres readout; zoom / Fit and a
+  legend (each swatch with words) sit on the board.
+- **Session strip** — under the board: the AI session draft's blocks as steps (focus or hover
+  previews a drill's board draft), then the board's own Timeline (steps, play through).
+- **Side panel** — HeroUI `Tabs`: Inspector · Roster · AI · Comments (stacks under the board below
+  `lg`). Set (swimming, athletics) and sequence (karate, gymnastics) boards use the same frame
+  without the rail and context bar.
+- **AI tab** — `StudioAiPanel`: the prompt input, Draft a session (`AiAction`, only with
+  `ai.studio.sessionDraft`), `AiThinking` while it works then "Worked for Ns" with a step list (counts,
+  never names), one card per draft with Keep / Preview / Discard, Keep all and Stop, and
+  `AiDraftLabel` with the credits so far. A draft someone else changed underneath shows "Changed by
+  <name>, check again" (icon + words, warning tone) and its Keep is disabled. Keep commits one batch
+  with source `ai` (`keepAiDraft`).
+- **AI on the board** (`ai.studio.liveParticipant`) — the AI's cursor is a lime pointer with the
+  AI mark's slanted bars and the label "Academorix AI for <name>"; elements it drafts on get a dashed
+  lime ring. Never generic AI purple or sparkles. The phone draws the same pointer and label over
+  its own field and keeps its own toolbar; its AI drafts card has Keep / Preview / Discard / Stop and
+  the same conflict mark.
 
 ## 5a. Inline help (the info icon)
 
@@ -439,6 +742,237 @@ lockup (as 5b, drawn in the pinned Academorix colours); "What's ready" lists don
 steps "to finish" with a hollow ring, the words and a "Finish now" button that reopens the step inside
 the journey; next steps are cards with one primary. Component: `Celebration` with `burst`
 (`apps/console/src/components/onboarding/celebration.tsx`); the decision is `shouldBurst`.
+
+## 5d. Full-screen editors with a live preview (the Website editor)
+
+The academy Website editor (`/website`, behind `sites.builder`; `apps/console/src/components/website/`,
+plan `docs/plans/sites-builder-2026-11-12.md` §3) is the pattern for any editor whose result is a
+whole surface (a site, later an email or a form). It reuses the primitives above; these are the
+parts it adds, and the next editor of the kind reuses them rather than drawing its own.
+
+- **Editor frame.** Full screen over the console shell (no sidebar, no shell header), one top bar
+  and three columns: a 300 px start panel, the preview in the centre, a 340 px end panel with the
+  settings of what is selected. Top bar, in order: Back (to where the person came from), the
+  academy name, a status chip (`LifecycleChip`: "Draft · N unpublished changes", "Published",
+  "Not published yet") with the autosave state beside it in words ("Saving…", "Saved", "Couldn't
+  save"), the preview switcher, the device switcher, the content language, the presence avatars,
+  Undo, Redo, Settings, and the one primary action, Publish. Below 1024 px the end panel becomes a
+  drawer opened by selecting; at phone width the editor is a read-only preview plus Publish, with a
+  `Notice` saying editing needs a larger screen. Undo / Redo are ⌘Z / ⇧⌘Z, never browser history.
+- **Autosave, not Save.** Changes save themselves after 800 ms of quiet against an optimistic
+  version; the status words say where it is. A version conflict reloads the latest copy and says
+  so in a `Notice` ("Someone else changed the website; you're now seeing their version"); nothing
+  is merged silently. A limit the server enforces (the 256 KB draft) is shown before the save,
+  as a `Notice`, with what to do.
+- **Section list with drag handles.** A list (`<ul>`) of rows: a drag handle button (`Bars`
+  icon, named "Move <section>"), the section's kind word and its first heading in the editing
+  language, a "Live data" `StatusChip` for sections filled from the academy's records, a "Hidden"
+  chip (icon and word) for hidden ones, the presence marker slot, and a `•••` menu with Move up,
+  Move down, Duplicate, Hide / Show and Remove (danger, last). The same list is the
+  `ContextMenu` (right-click / long-press). Reordering uses `@dnd-kit/sortable` with the
+  `PointerSensor` and the `KeyboardSensor` (space to lift, arrows to move, space to drop, Escape to
+  cancel) and translated live-region announcements; Move up / down are always there for anyone
+  who does not drag. Selecting a row selects the section in the preview and opens its settings.
+  The header and footer are fixed rows above and below the list (no handle).
+- **Section library.** "+ Add section" opens a dialog of cards, one per section kind that exists
+  (never "coming soon"): a brand pictogram, the kind's name and one line of what it shows, grouped
+  "Text and images" and "From your academy". Choosing one inserts it after the selection (or at
+  the end) and selects it.
+- **Device-width preview.** The preview is the real page in an `iframe` drawn at the device width
+  (Desktop fills the column, Tablet 820 px, Phone 390 px), centred on a `bg-surface-secondary`
+  ground with a 1 px `border-separator` frame, scaled down (never cropped) when the column is
+  narrower. It has a title naming the page and device for screen readers. The iframe's origin is
+  checked on every message, both ways, against the one expected origin; messages carry ids only.
+- **Preview switcher.** A `ViewSegment` over the preview: Website, Mobile app, Email, Invoice. The
+  last three are samples of the brand, labelled "Sample"; the device switcher shows only for
+  Website.
+- **Presence markers.** Who else has the editor open shows as `PresenceAvatars` in the top bar. A
+  section someone is editing carries a small avatar and "Editing" (never colour alone) on its row;
+  no cursors, no other person's selection drawn in the preview. While a Presence Event can't say
+  which section (it carries identity and state only), the top bar says who is editing in words
+  ("Sara is editing", with a pencil icon) beside the avatars instead.
+- **Shared live draft (editing together).** Where an editor binds to a shared document instead of
+  autosave (the Website editor with `sites.coedit`, plan sites-builder §18), the frame stays the
+  same and these change:
+  - The status words say where **this member's** work stands: "Connecting…", "Saving…" (their edits
+    are not in the stored draft yet), "Saved", "Reconnecting…", "Not connected". There is no
+    conflict reload: edits merge.
+  - Each section row's marker slot shows a 20 px initials avatar per other member on that section
+    and the word "Editing", with a screen-reader sentence ("Sara is editing this section"). Only a
+    section id travels; no carets or cursors anywhere, nothing drawn in the preview.
+  - Undo / Redo undo only this member's own steps.
+  - While the connection is down, editing pauses behind a warning `Notice` ("Reconnecting…, editing
+    is paused") and the editor rejoins with the latest copy. When the server ends the session (the
+    permission or the flag is gone), a warning `Notice` says so with a Reload action.
+  - A refused save of the shared draft shows its reason in the same `Notice` as a refused autosave,
+    without "Try again" (the next edit retries).
+- **"Shown on the website".** A screen that owns a record a published surface names (a team, a
+  trial session, a branch) shows a `StatusChip` (`Globe`, accent tone, "Shown on the website")
+  beside the record's name, so staff know a change there changes the public page. It renders
+  nothing at all while the editor's flag is off.
+- **Publish.** A `ConfirmDialog` (default tone) that lists what changes in words: pages and
+  sections added, changed and removed, then site settings; brand changes listed apart under
+  "Applies to the app, emails and invoices" and only for someone who may change the brand. The
+  answer reports the site and the brand separately; a half result says which half went through.
+
+## 5e. Console and Ops: the revamp rules (owner decisions, 2026-11-13)
+
+For `apps/console` and `apps/operator`. Canvas: <https://claude.ai/artifact/AnrfxMbgEabEWW8Hu4YKfN>. Build
+order: `docs/plans/console-revamp-2026-11-13.md`; the radius and field mechanism:
+`docs/plans/radius-and-field-unification.md`. Each rule applies from the PR that builds it. Until then the
+text above stands; where a rule below replaces one above, the last table of this section says which.
+
+**Radius roles.** Four values, by role, set once in `packages/figentra/theming` (`css/roles.css`,
+generated). No screen and no component sets its own.
+
+| Role | Size | What takes it |
+| --- | --- | --- |
+| Mark | 2 px | speed bars, programme dots, row stripes, checkboxes, skeleton lines, progress tracks |
+| Control | 4 px | buttons, every field, selects, programme tags, menu and list rows, tabs in a segment, tooltips, key caps |
+| Surface | 6 px | cards, sheets, tables, menus, popovers, dialogs, drawers, alerts, toasts, illustration panels |
+| Pill | full | status chips, filter chips, switches, counts, radios. Nothing else |
+
+- A HeroUI or HeroUI Pro part gets its corner from the theme's component layer, never from a class.
+- A screen may write only `rounded-control`, `rounded-surface` or `rounded-full` (and their side forms).
+  `rounded-none` and `rounded-inherit` pick no value and stay allowed. Any other corner class is counted by
+  the console's ratchet test, and the count may only go down.
+- Tags say what kind (programme, sport, role) and are 4 px. Chips say what state and are pills. They never
+  swap shapes.
+- Avatars keep their own shape. A part nested in a padded parent takes the parent's radius less the padding.
+- An academy does not choose corners in the console or Ops.
+
+**One field look.** Every field of every kind has a 1 px edge in `--field-border`, the field fill, 4 px
+corners and a 2 px focus ring in the focus colour, in both themes and inside an academy's own look. The
+values live in the theme, not in an app stylesheet. A mistake turns the edge to the danger colour with the
+message under the field. No raw `<input>`, `<textarea>` or look-alike `<button>` in a screen: use the HeroUI
+part or the shared wrapper.
+
+**Spacing scale.** Gaps come from this scale only: 4, 6, 8, 12, 16, 20, 24, 32, 40, 48 px (Tailwind steps
+`1`, `1.5`, `2`, `3`, `4`, `5`, `6`, `8`, `10`, `12`). Where density owns a size, the density token wins.
+
+| Between | Gap |
+| --- | --- |
+| Label and field; field and its hint | 6 |
+| Field and the next field | 16 |
+| Section and section | 24 |
+| Title and its sentence | 8 |
+| Sentence and the first field; last field and the main button | 24 |
+| Main button and secondary buttons | 12 |
+| Buttons in a row | 8 |
+| Page edge and content | 24 |
+| Page head and content | 16 |
+| Card padding | 16 or 20 |
+| Card and card | 12 or 16 |
+
+- A button label never wraps and never truncates. Give the button its width or stack the buttons.
+- At the comfortable density a control is at least 32 px tall (small 28), a table row 44, a list row 40.
+  Compact and dense follow `DENSITY_TOKENS`.
+
+**Where a notice may appear.** One notice per level. If two compete, the more severe stays and the other
+goes to Activity. All of them are `Notice`.
+
+| Level | Place | For |
+| --- | --- | --- |
+| App strip | above the top bar, full width | the whole app only: offline, a support session, a non-production environment, sample data, a billing lock. Stays while true |
+| Page notice | under the page head, above the content | something true of this page, now, with one action |
+| Section notice | first thing in a card or section body | something true of that section |
+| Drawer, dialog, sheet | under the header, above the body | never above the header, in the footer or floating |
+| Field | the hint or error line under the field | that field |
+| Toast | bottom centre | the result of what the person just did; never something to read later |
+| Activity | the Activity panel | anything that arrives while the person is elsewhere |
+
+- Tips and news go in the page info card and "What's new", never on the page. Unfinished set-up is one
+  "Setup" chip for owners and admins. A page that needs attention shows a count on its section, never a banner.
+- One sentence, then one action. Dismissed means dismissed for that person on every device. A blocking
+  notice cannot be dismissed.
+
+**Tabs or segments.**
+
+- Tabs (`PageTabs`) move between parts of a page or record, change the address and may carry counts.
+- Segments (`ViewSegment`) choose one option for the same content: a layout, a range, a yes or no pair. Two
+  to five short options, no counts.
+- Never both at the same level of a page. Never tabs inside tabs.
+- A visual choice on a settings page stays `ChoiceCards` (section 3). A segment may carry the same choice in a
+  menu, such as the theme in the account menu.
+
+**Action links and the new-tab mark.**
+
+- A standalone link is an action link: quiet, with an icon, and an arrow when it navigates. It is never
+  underlined text. Underlines are for a link inside a sentence.
+- Three or more action cards in a row put the icon above the words.
+- Anything that opens a new browser tab, another app, a provider's site, an email client or a download ends
+  with the new-tab mark, and its accessible name ends "(opens in a new tab)". Navigation inside the console
+  never carries the mark.
+
+**Danger actions.** A destructive or far-reaching action (remove, archive, disconnect, end session, sign out
+everywhere) is an outlined danger button at rest, set apart and last in its group. The solid danger button
+appears only as the confirm button inside the confirmation. How to confirm follows "Confirming (one rule)" in
+section 5. Never two accent buttons side by side: one accent button per view.
+
+**Avatar group.** One or two people: avatar and name. Three or more in one place: HeroUI `AvatarGroup`, the
+rest as a count ("+4"), with every name in the accessible label.
+
+**Flags.** A country or region name is preceded by its flag, from `country-flag-icons`, decorative
+(`aria-hidden`). A language is never shown with a flag (section 4, "Navigation").
+
+**Glass, in three places only.** The brand kit says no glass. This is the one exception:
+
+1. the sticky top bar;
+2. the floating bulk action bar;
+3. the backdrop behind search and dialogs.
+
+Nothing else is translucent or blurred: no card, no drawer, no page header, no menu. The effect is set once
+in the shared shell parts. Under reduced transparency, more contrast, or no `backdrop-filter` support, all
+three are solid. Text over data must stay readable at AA.
+
+**The record timeline.** Every record page, in the console and in Ops, has the same timeline
+(`ActivityTimeline`): a comment box for staff at the top with the line "Only staff can see comments", then
+events by day, newest first. Each event says who, what and when, and offers a way to open the thing. System
+events are quiet. Comments carry the avatar. The special-category rules of the PII table still decide what an
+event may say.
+
+**The Assistant's fixed places.** One place per page type, and nowhere else.
+
+| Page type | Place |
+| --- | --- |
+| Record | a brief card at the top of the overview: two or three lines and up to three suggested actions |
+| List | "Ask about these N" in the bulk bar |
+| Widget | "Explain this number" in the widget's menu |
+| Message box | "Draft" beside the box |
+| Any page | the docked panel, opened from the top bar or Search, with a "Looking at" chip naming the page |
+
+Always the Academorix AI mark (the lime ball with three speed bars), never a sparkle and never purple.
+Anything it would send or change is a draft the person confirms. The docked panel shares one slot with
+Activity and Help, so one is open at a time. The first time a person opens it, they choose what it may do.
+
+**Settings, split in two.** "Your settings" is for everyone: profile, sign-in and security, appearance,
+notifications, apps. "Academy settings" appears only for owners and admins. Both are one window over the
+page, never a section on the rail, with a switch at the top of the list. Your settings save as you go, with
+Undo in the toast. Academy settings wait for Save, because they change things for other people.
+
+**Accent and sport.** The accent colour follows the academy's brand, or Academorix lime when the academy has
+set none. It never follows the sport. A sport shows only through the programme colours, and only on tags,
+stripes, dots, calendar blocks and chart series: never on a button, a link, a focus ring or the current page.
+
+**Navigation style.** The rail has three styles with the same sections and pages: Grouped (the default: three
+labels, Today, People and teams, Business, with pages on a hairline guide), Two-level and Workspace. The choice
+is the personal setting "Navigation" in Your settings, Appearance (`ChoiceCards`), stored per person like theme
+and row height. A page never depends on the style.
+
+**Keyboard keys.** A key cap (`ShortcutKbd`) is shown in menus, tooltips, the search field and the
+shortcuts sheet. It is never printed on a button face. Every accent button has a shortcut, shown in its
+tooltip.
+
+What these rules replace, and when:
+
+| Text above | Replaced by | From |
+| --- | --- | --- |
+| Section 4, "Readable accent": fields carry a 1px edge set in `apps/console/src/styles.css` | the edge is set in the theme | PR R1-01 |
+| Section 4, "Radius": `--radius` (4px, tight) and the token scale | the four roles; the theme no longer overrides the brand's 4 px | PR R1-01 |
+| Section 4, "Account drawer": the account menu is a drawer | an account menu at the foot of the rail; preferences move into "Your settings" | PR R1-06 |
+| Section 4, "Account drawer": the header keeps the bell | the bell becomes Activity (Needs you, Jobs, Updates) | PR R1-08 |
+| Section 3: tips and shell banners as `Notice` strips on the page | the notice places above | PR R1-10 |
+| Blurred sticky page headers, profile headers and drawer headers (`backdrop-blur` in 9 console files today) | glass only in the three places | PR R1-05 |
 
 ## 6. Copy
 

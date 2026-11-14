@@ -404,8 +404,8 @@ export const STRINGS: Record<string, string> = {
     "Resend — إرسال رسائل البريد الإلكتروني الخاصة بالمعاملات.",
   "Sanity — content management for our website. No academy data.":
     "Sanity — إدارة محتوى موقعنا الإلكتروني. لا تشمل أي بيانات للأكاديميات.",
-  "Cloudflare — website hosting, content delivery and protection against attacks.":
-    "Cloudflare — استضافة الموقع الإلكتروني، وتوصيل المحتوى، والحماية من الهجمات.",
+  "Cloudflare — website hosting, content delivery and protection against attacks; and, only when an academy turns on video in its community, storage and delivery of video clips and live streams (Cloudflare Stream).":
+    "Cloudflare — استضافة الموقع الإلكتروني، وتوصيل المحتوى، والحماية من الهجمات؛ وكذلك، فقط عندما تفعّل الأكاديمية الفيديو في مجتمعها، تخزين مقاطع الفيديو والبث المباشر وتوصيلها (Cloudflare Stream).",
   "Encore Cloud — application hosting, deployment and file storage, in its Ireland region (EU).":
     "Encore Cloud — استضافة التطبيق ونشره وتخزين الملفات، في منطقته في أيرلندا (الاتحاد الأوروبي).",
   "Neon — the application's databases and their backups, provisioned through Encore Cloud.":
@@ -427,8 +427,8 @@ export const STRINGS: Record<string, string> = {
     "Anthropic — Academorix AI (واجهة Claude البرمجية)، فقط عندما تفعّله الأكاديمية. يُعالَج في الولايات المتحدة، ولا يُستخدم لتدريب نماذج الذكاء الاصطناعي.",
   "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).":
     "Amazon Web Services (Amazon Textract) — قراءة المستندات الممسوحة ضوئياً التي تستوردها الأكاديمية. تُعالَج في الاتحاد الأوروبي (أيرلندا).",
-  "Intercom — in-app support chat for academy staff. Hosted in the EU.":
-    "Intercom — محادثة الدعم داخل التطبيق لموظفي الأكاديمية. مستضافة في الاتحاد الأوروبي.",
+  "Intercom — in-app support chat for academy staff, only if we use it instead of our own support chat, which runs on our servers in the UAE. Hosted in the EU.":
+    "Intercom — محادثة الدعم داخل التطبيق لموظفي الأكاديمية، فقط إذا استخدمناها بدلاً من محادثة الدعم الخاصة بنا التي تعمل على خوادمنا في الإمارات. مستضافة في الاتحاد الأوروبي.",
   "This list will be confirmed before general availability. The current list, including where each provider processes data, is published in our Trust Center.":
     "سيتم تأكيد هذه القائمة قبل الإتاحة العامة. وتُنشر القائمة الحالية، بما في ذلك أماكن معالجة كل مزوّد للبيانات، في مركز الثقة الخاص بنا.",
   "If Academorix later lets a family link a child's record between two academies, it will share only the fields the guardian approves, and never medical or safeguarding records.":

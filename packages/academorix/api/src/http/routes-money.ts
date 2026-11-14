@@ -453,6 +453,13 @@ export const MONEY_ROUTES: HttpRoutes = {
       c.enc.commerce.createInvoicePaymentLink(i.invoiceId, { idempotencyKey: i.idempotencyKey }),
   },
 
+  createMyInvoicePayLink: {
+    service: "commerce",
+    endpoint: "POST /commerce/invoices/:id/pay-link",
+    impl: (c) => (i) =>
+      c.enc.commerce.createMyInvoicePayLink(i.invoiceId, { idempotencyKey: i.idempotencyKey }),
+  },
+
   // --- console: refunds & returns -----------------------------------------------------------------
   adminRefunds: {
     service: "commerce",
@@ -464,6 +471,17 @@ export const MONEY_ROUTES: HttpRoutes = {
     service: "commerce",
     endpoint: "POST /commerce/admin/refunds",
     impl: (c) => (i) => wire(c.enc.commerce.issueRefund(w(i))),
+  },
+  markRefundPaidOut: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/refunds/:id/paid-out",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.markRefundPaidOutEndpoint(i.refundId, {
+          idempotencyKey: i.idempotencyKey,
+          reference: i.reference,
+        }),
+      ),
   },
   decideRefunds: {
     service: "commerce",
@@ -647,5 +665,72 @@ export const MONEY_ROUTES: HttpRoutes = {
     service: "commerce",
     endpoint: "GET /commerce/invoices/:id/pdf",
     impl: (c) => (i) => wire(c.enc.commerce.invoicePdf(i.invoiceId, { lang: i.lang })),
+  },
+  creditNotePdf: {
+    service: "commerce",
+    endpoint: "GET /commerce/credit-notes/:id/pdf",
+    impl: (c) => (i) => wire(c.enc.commerce.creditNotePdf(i.creditNoteId, { lang: i.lang })),
+  },
+
+  // --- console: money follow-ups (VAT status, alerts, reversals, balance credit, tax export) -----
+  vatStatus: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/vat-status",
+    impl: (c) => () => wire(c.enc.commerce.vatStatus()),
+  },
+  financeAlerts: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/finance-alerts",
+    impl: (c) => async () => wire((await c.enc.commerce.financeAlerts()).alerts),
+  },
+  resolveFinanceAlert: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/finance-alerts/:id/resolve",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.resolveFinanceAlert(i.alertId, {
+          idempotencyKey: i.idempotencyKey,
+          resolution: i.resolution,
+        }),
+      ),
+  },
+  invoicePayments: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/invoices/:id/payments",
+    impl: (c) => async (id) => wire((await c.enc.commerce.invoicePaymentsList(id)).payments),
+  },
+  reverseInvoicePayment: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/invoices/:id/payments/:paymentId/reverse",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.reverseInvoicePayment(i.invoiceId, i.paymentId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  creditInvoiceBalance: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/invoices/:id/credit-balance",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.creditInvoiceBalanceEndpoint(i.invoiceId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  exportTaxDocuments: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/exports/tax-documents",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.exportTaxDocuments({
+          idempotencyKey: i.idempotencyKey,
+          from: i.from,
+          to: i.to,
+        }),
+      ),
   },
 };

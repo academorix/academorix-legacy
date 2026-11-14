@@ -18,6 +18,14 @@ export const endpointSpecs = {
       op: "get",
       method: "GET",
     },
+    /** `POST /ai/settings/check` (ai.checkAiProvider) */
+    checkAiProvider: {
+      resource: "assistant",
+      op: "action",
+      method: "POST",
+      invalidates: ["assistant"],
+      idempotent: true,
+    },
     /** `PUT /ai/settings` (ai.updateAiSettings) */
     updateAiSettings: {
       resource: "assistant",
@@ -44,6 +52,12 @@ export const endpointSpecs = {
       invalidates: ["assistant"],
       idempotent: true,
       sensitive: true,
+    },
+    /** `GET /assistant/jobs` (assistant.myAssistantJobs) */
+    myAssistantJobs: {
+      resource: "assistant",
+      op: "list",
+      method: "GET",
     },
   },
   athletes: {
@@ -213,7 +227,7 @@ export const endpointSpecs = {
       resource: "athletes",
       op: "update",
       method: "PATCH",
-      params: ["id", "patch"],
+      params: ["id", "expectedVersion", "patch"],
       invalidates: [
         "athletes",
         "athlete",
@@ -850,7 +864,15 @@ export const endpointSpecs = {
       resource: "medical",
       op: "update",
       method: "PUT",
-      params: ["athleteId", "card", "clinicalNotes", "emergencyPlan", "immunisations"],
+      params: [
+        "athleteId",
+        "card",
+        "clinicalNotes",
+        "emergencyPlan",
+        "expectedCardVersion",
+        "expectedVersion",
+        "immunisations",
+      ],
       invalidates: ["medical", "athletes", "athlete", "admin", "studio", "audit", "safety"],
       idempotent: true,
     },
@@ -1839,6 +1861,7 @@ export const endpointSpecs = {
 export const endpointKeys = {
   assistant: {
     aiSettings: () => endpointKey(endpointSpecs.assistant.aiSettings),
+    myAssistantJobs: () => endpointKey(endpointSpecs.assistant.myAssistantJobs),
   },
   athletes: {
     athlete: (id: unknown) => endpointKey(endpointSpecs.athletes.athlete, { id }),

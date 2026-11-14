@@ -94,6 +94,8 @@ export interface OperatorTenantWire {
   planStatus: string | null;
   trialEndsAt: string | null;
   country: string | null;
+  /** The academy's home data region (ADR 0046): a registry id, e.g. `uae`. */
+  dataRegion: string;
   createdAt: string;
   /**
    * Whether the academy is live (out of setup mode); null when tenancy could not say. A
@@ -358,6 +360,44 @@ export interface IntercomIdentityWire {
 /** The Intercom Attributes allow-list (criterion 6.9). */
 export interface IntercomAttributes {
   user_id: string;
+  role: string;
+  academy_id: string;
+  academy_name: string;
+  plan: string | null;
+  locale: string;
+}
+
+/**
+ * The support chat answer for the apps (`GET /support/chat/identity`): which provider the platform
+ * runs and, for Chatwoot, everything the widget needs. The apps load nothing while `provider` is
+ * "none"; for "intercom" they go on to `GET /support/intercom/identity`.
+ */
+export interface SupportChatIdentityWire {
+  provider: "none" | "intercom" | "chatwoot";
+  /** True only for Chatwoot, when the widget may load for this member right now. */
+  enabled: boolean;
+  /** Why not (flag off, not staff, inside a session, not configured, no consent); null when on. */
+  reason: string | null;
+  /** The Chatwoot widget's identity; null unless `enabled`. */
+  chatwoot: ChatwootIdentityWire | null;
+}
+
+/** Chatwoot widget identity (HMAC identity validation, computed on the server). */
+export interface ChatwootIdentityWire {
+  /** The self-hosted Chatwoot origin (no trailing slash); the widget script loads from it. */
+  baseUrl: string;
+  /** The website inbox's public token. */
+  websiteToken: string;
+  /** Chatwoot's contact identifier: the member's public user id. */
+  identifier: string;
+  /** HMAC-SHA256 (hex) of `identifier` with ChatwootIdentityValidationToken. */
+  identifierHash: string;
+  /** Exactly the Chatwoot custom-attribute allow-list. */
+  attributes: ChatwootAttributes;
+}
+
+/** The Chatwoot custom-attribute allow-list (same data as Intercom's; the user id is the identifier). */
+export interface ChatwootAttributes {
   role: string;
   academy_id: string;
   academy_name: string;

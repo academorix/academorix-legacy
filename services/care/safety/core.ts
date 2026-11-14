@@ -1,5 +1,6 @@
 import {
   DEFAULT_AUTONOMY_POLICY,
+  SELF_DECIDED_CONSENT_KINDS,
   ageOn,
   isWithin,
   type AutonomyPolicy,
@@ -8,12 +9,12 @@ import {
 import { fromPublicId, newPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
-import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
 import { readAppSecret } from "../../lib/secrets";
 import { warn } from "encore.dev/log";
 import { createHmac } from "node:crypto";
 import { files, iam, notifications, scheduling } from "~encore/clients";
+import { coded } from "../../lib/errors";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
@@ -99,7 +100,7 @@ export const ageOf = (x: Pick<Athlete, "dateOfBirth">) => ageOn(x.dateOfBirth, n
 export async function athleteOr404(em: Em, id: string): Promise<Athlete> {
   fromPublicId("athlete", id);
   const x = await em.findOne(AthleteRow, { id: id as never });
-  if (!x) throw APIError.notFound("athlete not found");
+  if (!x) throw coded.notFound("safety_athlete_not_found", "athlete not found");
   return x;
 }
 
@@ -145,13 +146,15 @@ export async function isGuardianOf(em: Em, userId: string, athleteId: string): P
 /** A guardian of the athlete, else not_found (another family's child is indistinguishable from none). */
 export async function requireGuardian(em: Em, a: Caller, athleteId: string): Promise<Athlete> {
   fromPublicId("athlete", athleteId);
-  if (!(await isGuardianOf(em, a.userID, athleteId))) throw APIError.notFound("athlete not found");
+  if (!(await isGuardianOf(em, a.userID, athleteId)))
+    throw coded.notFound("safety_athlete_not_found", "athlete not found");
   return athleteOr404(em, athleteId);
 }
 
 /**
  * Who may read and decide one athlete's consents: a guardian always; an adult athlete (18+) for
- * themself, only for the "ai" decision (C9: adult athletes decide for themselves). Anyone else
+ * themself, only for the "ai" (C9) and "video_analysis" (ADR 0041) decisions
+ * (SELF_DECIDED_CONSENT_KINDS: adult athletes decide those for themselves). Anyone else
  * gets not_found (another family's child is indistinguishable from none).
  */
 export const ADULT_DECIDES_AI =
@@ -167,14 +170,19 @@ export async function requireConsentDecider(
   if (await isGuardianOf(em, a.userID, athleteId)) {
     const athlete = await athleteOr404(em, athleteId);
     // From 18 an athlete decides Academorix AI for themself, not their guardian (owner decision).
-    if (kind === "ai" && ageOf(athlete) >= 18) throw APIError.failedPrecondition(ADULT_DECIDES_AI);
+    if (kind === "ai" && ageOf(athlete) >= 18)
+      throw coded.failedPrecondition("safety_adult_decides_ai", ADULT_DECIDES_AI);
     return { athlete, asSelf: false };
   }
   if ((await selfAthleteOf(em, a.userID)) === athleteId) {
     const athlete = await athleteOr404(em, athleteId);
-    if (ageOf(athlete) >= 18 && (kind === null || kind === "ai")) return { athlete, asSelf: true };
+    if (
+      ageOf(athlete) >= 18 &&
+      (kind === null || (SELF_DECIDED_CONSENT_KINDS as readonly string[]).includes(kind))
+    )
+      return { athlete, asSelf: true };
   }
-  throw APIError.notFound("athlete not found");
+  throw coded.notFound("safety_athlete_not_found", "athlete not found");
 }
 
 export async function teamsOf(em: Em, athleteId: string) {
@@ -265,6 +273,12 @@ export async function dslRota(em: Em): Promise<{ userId: string; name: string }[
   return rows.map((r) => ({ userId: r.userId as string, name: r.name }));
 }
 
+/**
+ * Who a case from the academy community reads as raised by. The reporter's user id stays on the
+ * case (`raised_by`); only the safeguarding lead rota sees their name (CD-26, `caseReporter`).
+ */
+export const COMMUNITY_RAISER = "Academy community";
+
 export function holdsDsl(a: AuthData): boolean {
   return can(a, "safeguarding.cases.read", null);
 }
@@ -288,7 +302,8 @@ export async function sessionOr404(eventId: string): Promise<Session> {
   try {
     return await scheduling.sessionInfo({ eventId });
   } catch (e) {
-    if ((e as { code?: string }).code === "not_found") throw APIError.notFound("session not found");
+    if ((e as { code?: string }).code === "not_found")
+      throw coded.notFound("safety_session_not_found", "session not found");
     throw e;
   }
 }
@@ -411,7 +426,8 @@ export type AccessResource =
   | "photos"
   | "documents"
   | "incident"
-  | "safeguarding_case";
+  | "safeguarding_case"
+  | "ai_draft";
 
 const TARGET_BY_RESOURCE: Record<AccessResource, string> = {
   profile: "athlete",
@@ -420,6 +436,7 @@ const TARGET_BY_RESOURCE: Record<AccessResource, string> = {
   documents: "document",
   incident: "incident",
   safeguarding_case: "safeguarding_case",
+  ai_draft: "athlete",
 };
 
 /**
@@ -483,7 +500,8 @@ export async function ownUploads(
   max = 5,
 ): Promise<string[]> {
   const out = [...new Set(ids ?? [])];
-  if (out.length > max) throw APIError.invalidArgument(`Attach up to ${max} files`);
+  if (out.length > max)
+    throw coded.invalidArgument("safety_attach_up_to_files", `Attach up to ${max} files`);
   if (!out.length) return out;
   for (const id of out) fromPublicId("file", id);
   const { files: found } = await files.fileInfo({ fileIds: out });
@@ -491,7 +509,10 @@ export async function ownUploads(
     found.length !== out.length ||
     found.some((f) => f.purpose !== purpose || f.uploadedBy !== a.userID)
   )
-    throw APIError.invalidArgument("Attach files you uploaded for this record");
+    throw coded.invalidArgument(
+      "safety_attach_files_you_uploaded_for_this",
+      "Attach files you uploaded for this record",
+    );
   return out;
 }
 

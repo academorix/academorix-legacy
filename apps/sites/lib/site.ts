@@ -1,12 +1,14 @@
 import { resolveAppEnv } from "@academorix/api";
 import { resolveApiMode } from "@academorix/api/http";
-import type { SiteDocument, SiteLocale } from "@academorix/domain";
+import type { PublicSiteDocument, SiteDocument, SiteLocale } from "@academorix/domain";
+import { unstable_cache } from "next/cache";
 import { headers } from "next/headers";
 import { cache } from "react";
 
 import { siteTag } from "./revalidate";
 import { indexableEnv } from "./seo";
 import { normalizeHost } from "./site-url";
+import { classicShell } from "./v2-view";
 
 /**
  * The published site for this request's host (ADR-0021 §4–5): `GET /sites/resolve?host=` on the
@@ -22,7 +24,8 @@ export interface PublicSite {
     defaultLocale: SiteLocale;
     /** ISO country of the academy, or null (picks `og:locale`). */
     country: string | null;
-    theme: { primary: string | null; favicon?: string | null } | null;
+    /** The academy's brand theme; `radius` (none | sm | md | lg | full) shapes a redesigned site. */
+    theme: { primary: string | null; favicon?: string | null; radius?: string | null } | null;
   };
   site: SiteDocument;
   /**
@@ -34,6 +37,12 @@ export interface PublicSite {
   publishedAt: string | null;
   /** The asked host is under an apex the sites have left: redirect to `primaryHost`. */
   moved: boolean;
+  /**
+   * The redesigned site's public document, when the API answered `renderer: "v2"` (plan
+   * sites-builder §5.2). `site` is then its classic-shaped shell (`classicShell`), so page
+   * lookup, SEO, the sitemap and robots work unchanged; the page body is drawn from this.
+   */
+  v2?: PublicSiteDocument;
 }
 
 /** Only the production deployment may be indexed (audit C2): staging and local never are. */
@@ -62,24 +71,66 @@ export async function requestHost(): Promise<string | null> {
   return normalizeHost((await headers()).get("host"));
 }
 
+/** The API's 404 for a host: thrown out of the cached lookup, so a miss is never stored. */
+class NoSite extends Error {}
+
+/** What /sites/resolve answers: the classic document, or the v2 one when `renderer` says so. */
+type ResolvedSite = Omit<PublicSite, "site" | "v2"> & {
+  site: SiteDocument | PublicSiteDocument;
+  renderer?: string;
+};
+
 /** One lookup per request (layout, metadata and page share it). */
 export const getSite = cache(async (host: string | null): Promise<PublicSite | null> => {
   const origin = apiOrigin();
   if (!origin || !host) return null;
   // The API rate-limits /sites/resolve per visitor IP; a Worker subrequest names none, so pass
   // the edge-set CF-Connecting-IP on (else every visitor shares one bucket and pages 500).
+  // The API trusts that address only with our Worker's proof (the EDGE_WORKER_SHARED_SECRET
+  // binding the owner sets; the API's `EdgeWorkerSharedSecret`); without it, it limits by this
+  // Worker's own address.
   const ip = (await headers()).get("cf-connecting-ip")?.trim();
-  const res = await fetch(`${origin}/sites/resolve?host=${encodeURIComponent(host)}`, {
-    headers: ip ? { "X-Forwarded-For": ip } : undefined,
-    next: { revalidate: REVALIDATE_SECONDS, tags: [siteTag(host)] },
-  });
-  if (res.status === 404) return null;
-  // Anything else is an outage: a 500 (not a 404) so search engines keep the pages.
-  if (!res.ok) throw new Error(`sites/resolve answered ${res.status}`);
-  const found = (await res.json()) as PublicSite;
+  const proof = process.env.EDGE_WORKER_SHARED_SECRET;
+  // Cached per host only. Next's fetch cache keys on the request headers, so a per-visitor
+  // X-Forwarded-For would give every visitor an entry of their own; here the key is the host and
+  // the tag, and the visitor's address rides only on the request that reaches the API (a miss or
+  // a refresh), which is the one the rate limit is for. Inside the cached function the fetch
+  // itself is never cached. Only a found site is stored, as before (a 404 is thrown out).
+  // `accept=v2`: this Worker can draw the redesigned site; an older one never says so and is
+  // served the classic copy (plan §5.2, deploy order: this Worker first, the API second).
+  const lookup = unstable_cache(
+    async (): Promise<ResolvedSite> => {
+      const res = await fetch(
+        `${origin}/sites/resolve?host=${encodeURIComponent(host)}&accept=v2`,
+        {
+          headers:
+            ip && proof ? { "X-Forwarded-For": ip, "X-Academorix-Edge-Proof": proof } : undefined,
+          // A redirect must never carry the proof header to another host.
+          redirect: "manual",
+        },
+      );
+      if (res.status === 404) throw new NoSite();
+      // Anything else is an outage: a 500 (not a 404) so search engines keep the pages.
+      if (!res.ok) throw new Error(`sites/resolve answered ${res.status}`);
+      return (await res.json()) as ResolvedSite;
+    },
+    ["sites-resolve", origin, host],
+    { revalidate: REVALIDATE_SECONDS, tags: [siteTag(host)] },
+  );
+  let raw: ResolvedSite;
+  try {
+    raw = await lookup();
+  } catch (e) {
+    if (e instanceof NoSite) return null;
+    throw e;
+  }
+  const v2 = raw.renderer === "v2" ? (raw.site as PublicSiteDocument) : undefined;
+  const { renderer: _renderer, ...found } = raw;
   // An answer without a usable primary host (an older API) falls back to the asked host.
   return {
     ...found,
+    site: v2 ? classicShell(v2) : (raw.site as SiteDocument),
+    ...(v2 ? { v2 } : {}),
     academy: { ...found.academy, country: found.academy.country ?? null },
     primaryHost: normalizeHost(found.primaryHost) ?? host,
     publishedAt: found.publishedAt ?? null,

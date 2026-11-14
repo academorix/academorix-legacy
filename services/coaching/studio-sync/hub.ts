@@ -9,6 +9,7 @@ import {
   colourFor,
   fromBase64,
   toBase64,
+  type AiAwareWire,
   type CursorWire,
   type DocClientMessage,
   type DocErrorCode,
@@ -27,7 +28,10 @@ import type { RoomRelay } from "../../lib/realtime/relay";
  *   sync2 / update   editors only; ≤ 64 KiB a frame, ≤ 60 frames/s, document ≤ 512 KiB;
  *              applied, fanned out, persisted every 2 s while dirty (from the editor's own
  *              request context) and on an editor's leave — so the last leave persists at once
- *   aware      cursor + selection, ≤ 30 frames/s, relayed (never persisted)
+ *   aware      cursor + selection, ≤ 30 frames/s, relayed (never persisted); an editor's frame
+ *              may carry an `ai` part (ADR 0039: their AI's cursor + the ids it drafts on) while
+ *              `ai.studio.liveParticipant` is on for them — same limit, never persisted
+ *   relayed updates carry `from` (the sender's peer key) so a client can name who changed what
  *
  * Remote instances apply each other's updates to their copy; only the instance that received
  * an edit persists it, and studio merges what it is sent, so concurrent persists are safe.
@@ -56,11 +60,21 @@ export interface DocOutFrame {
   key?: string;
   mode?: string;
   code?: string;
+  /** update: the sender's peer key (ADR 0039). */
+  from?: string;
+  /** aware: the sender's AI, while it works (ADR 0039). */
+  ai?: AiAwareWire | null;
 }
 
 export type BoardEvent =
   | { t: "update"; update: string; from: string }
-  | { t: "aware"; peer: PeerWire; cursor: CursorWire | null; selection: string[] }
+  | {
+      t: "aware";
+      peer: PeerWire;
+      cursor: CursorWire | null;
+      selection: string[];
+      ai?: AiAwareWire | null;
+    }
   | { t: "peer_left"; key: string };
 
 export interface BoardStore {
@@ -68,6 +82,11 @@ export interface BoardStore {
   load(boardId: string): Promise<{ state: string; canEdit: boolean }>;
   /** Merge-persist the full state (base64) as the calling Member. */
   save(boardId: string, state: string): Promise<void>;
+  /**
+   * Whether the calling Member's AI may show on the board (`ai.studio.liveParticipant`, ADR
+   * 0039). Absent = never: an `ai` part is dropped.
+   */
+  aiAllowed?(): Promise<boolean>;
 }
 
 interface LiveDoc {
@@ -75,7 +94,10 @@ interface LiveDoc {
   boardId: string;
   doc: Y.Doc;
   conns: Map<string, { conn: BoardConn; canEdit: boolean }>;
-  peers: Map<string, { peer: PeerWire; cursor: CursorWire | null; selection: string[] }>;
+  peers: Map<
+    string,
+    { peer: PeerWire; cursor: CursorWire | null; selection: string[]; ai?: AiAwareWire | null }
+  >;
   dirty: boolean;
   lastPersist: number;
   approxBytes: number;
@@ -84,6 +106,8 @@ interface LiveDoc {
 interface ConnLimits {
   updates: WindowLimiter;
   aware: WindowLimiter;
+  /** The Member's `ai.studio.liveParticipant`, read once on their first `ai` part. */
+  ai: Promise<boolean> | null;
 }
 
 export const docKey = (tenant: string, boardId: string) => `${tenant}/${boardId}`;
@@ -130,6 +154,7 @@ export class BoardHub {
     this.limits.set(conn.key, {
       updates: new WindowLimiter(MAX_UPDATES_PER_SECOND),
       aware: new WindowLimiter(MAX_AWARENESS_PER_SECOND),
+      ai: null,
     });
     conn.send({
       t: "hello",
@@ -173,7 +198,20 @@ export class BoardHub {
           name: conn.name,
           colour: colourFor(conn.userId),
         };
-        const ev = { t: "aware" as const, peer, cursor: m.cursor, selection: m.selection };
+        // The AI part: editors only, flag on only; ids and metres, never a draft (ADR 0039).
+        let ai: AiAwareWire | null = null;
+        if (m.ai && c.canEdit) {
+          if (!lim.ai)
+            lim.ai = (this.store.aiAllowed?.() ?? Promise.resolve(false)).catch(() => false);
+          if (await lim.ai) ai = m.ai;
+        }
+        const ev = {
+          t: "aware" as const,
+          peer,
+          cursor: m.cursor,
+          selection: m.selection,
+          ...(ai ? { ai } : {}),
+        };
         await this.publish(d, ev);
         return;
       }
@@ -211,11 +249,16 @@ export class BoardHub {
         return;
       }
       for (const { conn } of d.conns.values())
-        if (conn.key !== ev.from) conn.send({ t: "update", update: ev.update });
+        if (conn.key !== ev.from) conn.send({ t: "update", update: ev.update, from: ev.from });
       return;
     }
     if (ev.t === "aware") {
-      d.peers.set(ev.peer.key, { peer: ev.peer, cursor: ev.cursor, selection: ev.selection });
+      d.peers.set(ev.peer.key, {
+        peer: ev.peer,
+        cursor: ev.cursor,
+        selection: ev.selection,
+        ...(ev.ai ? { ai: ev.ai } : {}),
+      });
       for (const { conn } of d.conns.values()) if (conn.key !== ev.peer.key) conn.send(ev);
       return;
     }

@@ -134,7 +134,7 @@ describe("the endpoint asks safety for AI consent on every call (C9, review test
 
 describe("prompt building", () => {
   it("describes the board by ids and lists only this surface's formations", () => {
-    const f = boardFacts(field());
+    const f = boardFacts(field(), new Set());
     expect(f.surface.id).toBe("football-11");
     expect(f.formations).toContain("433");
     expect(f.tokens[0]).toHaveProperty("id");

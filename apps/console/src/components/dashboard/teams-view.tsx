@@ -7,7 +7,16 @@ import {
   useTenantContext,
 } from "@academorix/api/react";
 import { sport } from "@academorix/domain";
-import { Archive, ArrowUpFromLine, Bell, Eye, Pencil, PersonPlus } from "@gravity-ui/icons";
+import {
+  Archive,
+  ArrowUpFromLine,
+  Bell,
+  Calendar,
+  Eye,
+  Pencil,
+  PersonPlus,
+  PencilToLine,
+} from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { FillMeter } from "@/components/platform/fill-meter";
 import { useMemo, useState } from "react";
@@ -21,6 +30,9 @@ import { useAllowed } from "./athletes/use-allowed";
 import { AssignCoachSheet, type AssignCoachTarget } from "./bulk/assign-coach-sheet";
 import { BulkMessageSheet, type MessageTarget } from "./bulk/bulk-message-sheet";
 import { coachesOf, teamDraft } from "./bulk/coach-assignment";
+import { RecordPagerControl } from "./drawer";
+import { ChangeFieldSheet } from "./teams/change-field-sheet";
+import { SetSeasonSheet } from "./teams/set-season-sheet";
 import {
   errorMessage,
   ResourceDetail,
@@ -40,6 +52,7 @@ import { eventKindLabel, formatShortDate, formatTimeRange, percent } from "./for
 import { LEVEL_KEY } from "./labels";
 import { SportTag } from "./programme";
 import { ResourceKpis } from "@/components/platform";
+import { ShownOnWebsite } from "@/components/website/shown-on-website";
 import { useAllOfLevel } from "@academorix/tenancy";
 
 /** Roster fill as a meter: count / capacity, "Full" in words when it is. */
@@ -111,6 +124,8 @@ export function TeamsView() {
   const [, setOpenId, selected] = useOpenRecord(teams.rows, (r) => r.team.id);
   const [assign, setAssign] = useState<AssignCoachTarget | null>(null);
   const [messaging, setMessaging] = useState<readonly MessageTarget[] | null>(null);
+  const [seasonFor, setSeasonFor] = useState<readonly AdminTeamRow[] | null>(null);
+  const [fieldFor, setFieldFor] = useState<readonly AdminTeamRow[] | null>(null);
   const navigate = useNavigate();
 
   const rows = teams.rows ?? [];
@@ -165,6 +180,20 @@ export function TeamsView() {
             label: t("console.teams.bulk.assignCoach"),
             icon: <PersonPlus aria-hidden className="size-4" />,
             onAction: (sel: readonly AdminTeamRow[]) => setAssign({ kind: "teams", teams: sel }),
+          },
+          // T19: one season for every selected team (`setTeamsSeason`; the server decides).
+          {
+            id: "season",
+            label: t("console.teams.bulk.setSeason"),
+            icon: <Calendar aria-hidden className="size-4" />,
+            onAction: (sel: readonly AdminTeamRow[]) => setSeasonFor(sel),
+          },
+          // T19: one field (head coach, age group, level, capacity) for every selected team.
+          {
+            id: "field",
+            label: t("console.teams.bulk.changeField"),
+            icon: <PencilToLine aria-hidden className="size-4" />,
+            onAction: (sel: readonly AdminTeamRow[]) => setFieldFor(sel),
           },
         ]
       : []),
@@ -236,6 +265,7 @@ export function TeamsView() {
               {r.team.ageGroup} · {t(LEVEL_KEY[r.team.level])}
               {r.team.status === "archived" ? ` · ${t("console.labels.archivedSuffix")}` : ""}
             </span>
+            <ShownOnWebsite className="mt-1" id={r.team.id} kind="team" />
           </span>
         ),
       },
@@ -330,6 +360,7 @@ export function TeamsView() {
                 label: t("console.teams.new"),
                 module: "M3",
                 coachMark: "addTeam",
+                guideId: "teams.new",
                 onPress: () => void navigate("/teams/new"),
               }
             : undefined
@@ -488,6 +519,9 @@ export function TeamsView() {
               ),
             },
           ]}
+          headerActions={
+            <RecordPagerControl spec={{ list: "teams", id: selected.team.id, onMove: setOpenId }} />
+          }
           record={{ type: "team", id: selected.team.id, history: "team" }}
           subtitle={`${selected.team.ageGroup} · ${selected.branchName}`}
           title={selected.team.name}
@@ -495,6 +529,8 @@ export function TeamsView() {
         />
       ) : null}
       <AssignCoachSheet target={assign} onClose={() => setAssign(null)} />
+      <SetSeasonSheet teams={seasonFor} onClose={() => setSeasonFor(null)} />
+      <ChangeFieldSheet teams={fieldFor} onClose={() => setFieldFor(null)} />
       <BulkMessageSheet
         note={t("console.teams.message.note")}
         subtitle={t("console.teams.message.subtitle", { count: messaging?.length ?? 0 })}

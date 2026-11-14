@@ -1,7 +1,7 @@
 import { clsx } from "clsx";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-import { useI18n } from "@/lib/i18n";
+import { useDeferredCatalog, useI18n } from "@/lib/i18n";
 
 import { InlineHelp } from "../../platform/inline-help";
 import { useOpenPageHelp } from "./page-help";
@@ -25,6 +25,8 @@ export function FieldHelp({
 }) {
   const { t } = useI18n();
   const openPage = useOpenPageHelp();
+  // The help copy is its own chunk: no text (so no ⓘ) until it has arrived.
+  useDeferredCatalog("help");
   const text = t.dynamic(fieldHelpKey(help), "");
   if (!text) return null;
   const learnMore = help.learnMore && openPage ? help.learnMore : null;
@@ -62,8 +64,14 @@ export function WithFieldHelp({
 }
 
 /**
+ * A field's label: an element marked `data-field-label`, HeroUI's label slot (a `<span>` on the
+ * pickers, which are Autocompletes since bd23613c5) or a `<label>`.
+ */
+const LABELS = "[data-field-label], [data-slot='label'], label";
+
+/**
  * Puts a small control (an ⓘ) inline after the label of the field it wraps. The label is the
- * wrapped field's first `<label>` (or an element marked `data-field-label`).
+ * wrapped field's first visible label (`LABELS`).
  */
 export function LabelAdornment({
   adornment,
@@ -77,29 +85,43 @@ export function LabelAdornment({
   const on = Boolean(adornment);
   useLayoutEffect(() => {
     const box = root.current;
-    const el = box?.querySelector("label, [data-field-label]");
-    if (!on || !box || !el) return;
+    if (!on || !box) return;
+    // The field's visible label. A picker renders React Aria's hidden native select element with its
+    // own <label> in a visually hidden, fixed-position container, before its visible label (a
+    // `<span>`); measuring that one put the ⓘ hundreds of pixels outside the row in RTL, and
+    // the page scrolled sideways on a phone. Skip labels not laid out inside the field's box.
+    const labelOf = (b: DOMRect) =>
+      [...box.querySelectorAll<HTMLElement>(LABELS)].find((x) => {
+        if (x.closest("[data-testid='hidden-select-container']")) return false;
+        const r = x.getBoundingClientRect();
+        return r.width > 0 && r.left >= b.left - 1 && r.right <= b.right + 1;
+      }) ?? null;
+    if (!box.querySelector(LABELS)) return;
     const place = () => {
       const b = box.getBoundingClientRect();
-      const l = el.getBoundingClientRect();
-      if (getComputedStyle(el).position === "absolute" || l.width === 0)
+      const el = labelOf(b);
+      if (!el || getComputedStyle(el).position === "absolute")
         return setPos({ top: -2, start: null });
+      const l = el.getBoundingClientRect();
       const rtl = getComputedStyle(box).direction === "rtl";
       const end = rtl ? b.right - l.left : l.right - b.left;
       const line = Math.min(l.height, 20);
-      setPos({ top: l.top - b.top + (line - 24) / 2, start: end + 2 });
+      // Never past the row's end, whatever was measured (the button is 24px wide).
+      const start = Math.max(0, Math.min(end + 2, b.width - 24));
+      setPos({ top: l.top - b.top + (line - 24) / 2, start });
     };
     place();
     const ro = new ResizeObserver(place);
     ro.observe(box);
-    ro.observe(el);
+    const label = labelOf(box.getBoundingClientRect());
+    if (label) ro.observe(label);
     return () => ro.disconnect();
   }, [on]);
   if (!adornment) return children;
   return (
     <div
       ref={root}
-      className="relative [&_[data-field-label]]:w-fit [&_[data-field-label]]:max-w-[calc(100%-1.75rem)] [&_label]:w-fit [&_label]:max-w-[calc(100%-1.75rem)]"
+      className="relative [&_[data-field-label]]:w-fit [&_[data-field-label]]:max-w-[calc(100%-1.75rem)] [&_[data-slot=label]]:w-fit [&_[data-slot=label]]:max-w-[calc(100%-1.75rem)] [&_label]:w-fit [&_label]:max-w-[calc(100%-1.75rem)]"
     >
       {children}
       <div

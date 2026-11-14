@@ -1,4 +1,4 @@
-import type { IntercomIdentity, SupportTicketCategory } from "@academorix/api";
+import type { SupportTicketCategory } from "@academorix/api";
 import { useHelpForRoute } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
 import {
@@ -24,6 +24,7 @@ import { OverlaySheet, useOverlayLayer } from "@/components/dashboard/drawer";
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 import { OPEN_HELP_EVENT } from "@/components/platform/events";
 import { useI18n } from "@/lib/i18n";
+import type { SupportChatNotice } from "@/lib/support-chat";
 
 import { ContactSupportForm } from "./contact-form";
 import { MyRequests, RequestThread } from "./my-requests";
@@ -40,8 +41,8 @@ type View = "home" | "contact" | "requests" | "ticket" | "apps";
 
 const EXTERNAL = "noopener noreferrer";
 
-/** The top-bar trigger + its panel. `chat` is the Intercom identity (privacy line when on). */
-export function HelpButton({ wide, chat }: { wide: boolean; chat: IntercomIdentity | null }) {
+/** The top-bar trigger + its panel. `chat` is the support chat notice (privacy line when on). */
+export function HelpButton({ wide, chat }: { wide: boolean; chat: SupportChatNotice | null }) {
   const { t } = useI18n();
   const { pathname } = useLocation();
   const track = useTrack();
@@ -112,7 +113,7 @@ function HelpPanel({
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  chat: IntercomIdentity | null;
+  chat: SupportChatNotice | null;
   contact: SupportTicketCategory | null;
   first: View;
 }) {
@@ -162,7 +163,7 @@ function HelpPanelContent({
   onView: (v: View) => void;
   title: string;
   enabled: boolean;
-  chat: IntercomIdentity | null;
+  chat: SupportChatNotice | null;
   contact: SupportTicketCategory | null;
   ticketId: string | null;
   onOpenTicket: (id: string) => void;
@@ -289,7 +290,7 @@ function HelpHome({
   onClose,
 }: {
   enabled: boolean;
-  chat: IntercomIdentity | null;
+  chat: SupportChatNotice | null;
   onView: (v: View) => void;
   onClose: () => void;
 }) {
@@ -405,7 +406,11 @@ function HelpHome({
 
       {chat?.enabled ? (
         <p className="type-caption border-t border-separator pt-3 text-muted">
-          {t("support.chat.privacy", { region: t(`support.chat.region.${chat.region}`) })}
+          {chat.provider === "chatwoot"
+            ? t("support.chat.privacy.chatwoot")
+            : t("support.chat.privacy", {
+                region: t(`support.chat.region.${chat.region as "us" | "eu" | "au"}`),
+              })}
         </p>
       ) : null}
     </div>

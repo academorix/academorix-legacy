@@ -18,3 +18,6 @@ export * from "./document";
 export * from "./drawing";
 export * from "./event-map";
 export * from "./ai-proposal";
+export * from "./pitch-geometry";
+export * from "./draft-layer";
+export * from "./session-draft";

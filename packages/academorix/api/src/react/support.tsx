@@ -24,6 +24,7 @@ export const supportKeys = {
   tickets: (status?: SupportTicketStatus) => ["support", "tickets", status ?? ""] as const,
   ticket: (id: string) => ["support", "ticket", id] as const,
   intercom: (locale?: string) => ["support", "intercom", locale ?? ""] as const,
+  chat: (locale?: string) => ["support", "chat", locale ?? ""] as const,
   operatorTenants: ["support", "operator", "tenants"] as const,
   operatorSubscriptions: ["support", "operator", "subscriptions"] as const,
   operatorGrowth: ["support", "operator", "growth"] as const,
@@ -35,6 +36,8 @@ export const supportKeys = {
   operatorFlags: ["support", "operator", "flags"] as const,
   operatorAnnouncement: ["support", "operator", "announcement"] as const,
   operatorHealth: ["support", "operator", "health"] as const,
+  operatorHealthHistory: (days: number) =>
+    ["support", "operator", "health", "history", days] as const,
 };
 
 /** The Operator Flag and the Acting-For Marker (the Impersonation Banner reads this). */
@@ -173,6 +176,22 @@ export const useIntercomIdentity = (locale?: string, opts: { enabled?: boolean }
   return useQuery({
     queryKey: supportKeys.intercom(locale),
     queryFn: () => api.intercomIdentity(locale ? { locale } : {}),
+    staleTime: 10 * 60_000,
+    retry: false,
+    enabled: opts.enabled ?? true,
+  });
+};
+
+/**
+ * Which support chat runs (`support.chat.provider`) and, for Chatwoot, whether the widget may load
+ * for this member and with what server-signed identity. Intercom's identity stays
+ * `useIntercomIdentity` (asked only while the provider is "intercom").
+ */
+export const useSupportChatIdentity = (locale?: string, opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.chat(locale),
+    queryFn: () => api.supportChatIdentity(locale ? { locale } : {}),
     staleTime: 10 * 60_000,
     retry: false,
     enabled: opts.enabled ?? true,
@@ -346,6 +365,17 @@ export const useOperatorAnnouncement = () => {
     queryKey: supportKeys.operatorAnnouncement,
     queryFn: () => api.operatorAnnouncement(),
     staleTime: 0,
+  });
+};
+
+/** The ops dashboard's health history (I3): hourly samples, refreshed every 10 minutes. */
+export const useOperatorHealthHistory = (days = 7) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.operatorHealthHistory(days),
+    queryFn: () => api.operatorHealthHistory(days),
+    staleTime: 5 * 60_000,
+    refetchInterval: 10 * 60_000,
   });
 };
 

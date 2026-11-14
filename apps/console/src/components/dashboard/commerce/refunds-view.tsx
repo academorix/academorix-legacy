@@ -1,14 +1,21 @@
-import { ResourceKpis } from "@/components/platform";
+import { AttentionChip, LifecycleChip, notify, ResourceKpis } from "@/components/platform";
 import { useLinkedRecord } from "@/components/platform/records/use-linked-record";
-import type { RefundView } from "@academorix/api";
-import { useAdminOrders, useAdminRefunds, useDecideRefunds } from "@academorix/api/react";
-import type { RefundId, RefundStatus } from "@academorix/domain";
+import { invoicePdfBytes, invoicePdfLang, type RefundView } from "@academorix/api";
+import {
+  useAdminOrders,
+  useAdminRefunds,
+  useCreditNotePdf,
+  useDecideRefunds,
+  useMarkRefundPaidOut,
+} from "@academorix/api/react";
+import { formatMoney, type RefundId, type RefundStatus } from "@academorix/domain";
 import { CircleCheck, CircleXmark, TriangleExclamation } from "@gravity-ui/icons";
-import { Chip, Tooltip } from "@heroui/react";
+import { Button, Chip, Tooltip } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
+import { saveFile } from "@/lib/save-file";
 
 import {
   ResourcePageHeader,
@@ -42,6 +49,43 @@ import { IssueRefundFlow } from "./refund-flow";
 const STATUSES: readonly RefundStatus[] = ["pending_approval", "processed", "rejected", "failed"];
 
 const refundId = (r: RefundView) => r.id;
+
+const DESTINATION_KEY = {
+  card: "console.commerce.refunds.card",
+  wallet: "console.commerce.refunds.wallet",
+  cash: "console.money.refund.dest.cash",
+  bank_transfer: "console.money.refund.dest.bankTransfer",
+  card_terminal: "console.money.refund.dest.cardTerminal",
+} as const;
+
+/** A cash / transfer / terminal refund the academy has not handed back yet. */
+const payoutDue = (r: RefundView) => r.payout?.status === "pending";
+
+/** The credit note's number as a download link for its PDF (the reader's language). */
+function CreditNoteLink({ id, number }: { id: string; number: string }) {
+  const { t, locale } = useI18n();
+  const pdf = useCreditNotePdf();
+  const { toastError } = useCommerceToasts();
+  return (
+    <Button
+      aria-label={t("console.money.creditNote.download", { number })}
+      className="type-data h-auto min-w-0 p-0 underline"
+      isPending={pdf.isPending}
+      size="sm"
+      variant="ghost"
+      onPress={() =>
+        void pdf
+          .mutateAsync({ creditNoteId: id, lang: invoicePdfLang(locale) })
+          .then((f) =>
+            saveFile(f.filename, new Blob([invoicePdfBytes(f)], { type: f.contentType })),
+          )
+          .catch((e: unknown) => toastError(e, t("console.money.creditNote.downloadFailed")))
+      }
+    >
+      {number}
+    </Button>
+  );
+}
 
 /** Waiting for a decision: a request to approve, or a failed card refund to settle (S.77). */
 const awaitsDecision = (r: RefundView) =>
@@ -141,10 +185,22 @@ function useRefundColumns() {
       {
         id: "destination",
         header: t("console.commerce.refunds.col.to"),
-        value: (r) =>
-          r.destination === "wallet"
-            ? t("console.commerce.refunds.wallet")
-            : t("console.commerce.refunds.card"),
+        value: (r) => t(DESTINATION_KEY[r.destination] ?? "console.money.refund.dest.other"),
+        cell: (r) => (
+          <span className="inline-flex flex-wrap items-center gap-1.5">
+            {t(DESTINATION_KEY[r.destination] ?? "console.money.refund.dest.other")}
+            {r.payout ? (
+              r.payout.status === "pending" ? (
+                <AttentionChip
+                  label={t("console.money.refund.payout.pending")}
+                  status="action_required"
+                />
+              ) : (
+                <LifecycleChip label={t("console.money.refund.payout.paid")} status="active" />
+              )
+            ) : null}
+          </span>
+        ),
       },
       {
         id: "reason",
@@ -194,7 +250,7 @@ function useRefundColumns() {
                 tax: r.creditNote.tax.amountMinor,
               })}
             >
-              {r.creditNote.number}
+              <CreditNoteLink id={r.creditNote.id} number={r.creditNote.number} />
               {r.debitNote ? (
                 <span
                   className="ms-1 text-danger"
@@ -242,6 +298,9 @@ export function RefundsView() {
   const decide = useDecideRefunds();
   const [status, setStatus] = useState<string>(linked ? ALL : "pending_approval");
   const [declining, setDeclining] = useState<readonly RefundView[] | null>(null);
+  const [payingOut, setPayingOut] = useState<RefundView | null>(null);
+  const markPaidOut = useMarkRefundPaidOut();
+  const { toastError } = useCommerceToasts();
 
   const approveRows = (rows: readonly RefundView[]) =>
     runBulk(
@@ -318,6 +377,17 @@ export function RefundsView() {
           },
         ]
       : []),
+    ...(approve.can
+      ? [
+          {
+            id: "paidOut",
+            label: t("console.money.refund.markPaidOut"),
+            // Only a cash / transfer / terminal refund still to hand back.
+            isAvailable: payoutDue,
+            onAction: (r: RefundView) => setPayingOut(r),
+          },
+        ]
+      : []),
     {
       id: "order",
       label: t("console.commerce.refunds.openOrder"),
@@ -378,6 +448,12 @@ export function RefundsView() {
             money: (r) => r.filter((x) => x.status === "pending_approval").map((x) => x.amount),
           },
           {
+            id: "payoutDue",
+            label: t("console.money.refund.kpi.payoutDue"),
+            warn: "warning",
+            value: (r) => r.filter(payoutDue).length,
+          },
+          {
             id: "processed",
             label: t("console.commerce.refunds.kpi.processed"),
             value: (r) => r.filter((x) => x.status === "processed").length,
@@ -427,6 +503,33 @@ export function RefundsView() {
         resource={refunds}
         rowActions={rowActions}
         searchPlaceholder={t("console.commerce.refunds.search")}
+      />
+      <NotePrompt
+        required
+        confirmLabel={t("console.money.refund.markPaidOut")}
+        description={
+          payingOut
+            ? t("console.money.refund.paidOutDescription", {
+                amount: formatMoney(payingOut.amount),
+                payer: payingOut.payer.name,
+                way: t(DESTINATION_KEY[payingOut.destination] ?? "console.money.refund.dest.other"),
+              })
+            : undefined
+        }
+        isOpen={payingOut !== null}
+        label={t("console.money.refund.paidOutReference")}
+        title={t("console.money.refund.paidOutTitle")}
+        onOpenChange={(open) => !open && setPayingOut(null)}
+        onSubmit={async (reference) => {
+          if (!payingOut) return;
+          try {
+            await markPaidOut.mutateAsync({ refundId: payingOut.id as RefundId, reference });
+            notify.success(t("console.money.refund.paidOutToast"));
+          } catch (e) {
+            toastError(e, t("console.money.refund.paidOutFailed"));
+            throw e;
+          }
+        }}
       />
       <NotePrompt
         required

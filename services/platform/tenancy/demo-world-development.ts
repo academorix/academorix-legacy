@@ -12,7 +12,8 @@ import {
 import { BOARD_SHAPE, Y, docFromJson, toBase64 } from "@academorix/collaboration";
 import { development, people, scheduling, studio, tenancy, wearables } from "~encore/clients";
 
-import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
+import { blockRunner, type DemoAreaSeed, type DemoSeedContext } from "./demo-world-context";
+import { rondoDiagram } from "./demo-world-diagram";
 
 /*
  * Demo world — development area (tenancy/demo-run.ts runs it for Elite after the tenancy seed,
@@ -154,16 +155,11 @@ const JOURNEY_GOALS: Readonly<Record<string, readonly JourneyGoal[]>> = {
 };
 
 export const seedDevelopment: DemoAreaSeed = async (ctx) => {
-  const failures: string[] = [];
-  const summary: string[] = [];
-  const block = async (name: string, fn: () => Promise<string | null>) => {
-    try {
-      const r = await fn();
-      if (r) summary.push(`${name} ${r}`);
-    } catch (e) {
-      failures.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-    }
-  };
+  const {
+    block,
+    done: summary,
+    failures,
+  } = blockRunner(ctx, "development", { format: (n, r) => `${n} ${r}` });
 
   const root = ctx.rootPath;
   const day = (d: number) => new Date(ctx.now.getTime() + d * DAY).toISOString().slice(0, 10);
@@ -262,6 +258,31 @@ export const seedDevelopment: DemoAreaSeed = async (ctx) => {
       reem,
     );
     return "saved";
+  });
+
+  // --- development: the academy's own norms for the 20 m sprint (boys of 10) -------------------------
+  await block("norm table", async () => {
+    if ((await dev())("dev_settings") > 0) return null;
+    await development.saveNormTable(
+      {
+        idempotencyKey: ctx.key("dev", "norms", "sprint_20m"),
+        testKey: "sprint_20m",
+        rows: [
+          {
+            testKey: "sprint_20m",
+            gender: "male",
+            age: 10,
+            p10: 4.8,
+            p25: 4.5,
+            p50: 4.2,
+            p75: 3.9,
+            p90: 3.6,
+          },
+        ],
+      },
+      reem,
+    );
+    return "norm table";
   });
 
   // --- development: assessments → cards ------------------------------------------------------------
@@ -1190,6 +1211,30 @@ export const seedDevelopment: DemoAreaSeed = async (ctx) => {
       made.push(`${shooters.length} event-map tags`);
     }
     return made.length ? made.join(", ") : null;
+  });
+
+  // --- studio: the academy rondo's diagram, two steps (the drill library's preview plays it) -------
+  await block("studio diagram", async () => {
+    // After the U10 board: the studio block seeds that board only while studio has no board at
+    // all, and a drill diagram is a board too.
+    if (!u10 || !(await studio.studioBoards({ teamId: u10.id }, omar)).boards.length) return null;
+    const drills = (await studio.studioDrills({}, reem)).drills;
+    if (drills.some((d) => d.boardId)) return null;
+    const rondo = drills.find((d) => d.source === "academy" && d.sportKey === "football");
+    if (!rondo) return null;
+    await studio.saveStudioBoard(
+      {
+        idempotencyKey: ctx.key("studio", "drill-diagram", rondo.id),
+        title: rondo.title,
+        sportKey: rondo.sportKey,
+        teamId: null,
+        content: rondoDiagram(),
+        sharedWithAthletes: false,
+        drillId: rondo.id,
+      },
+      reem,
+    );
+    return "1 drill diagram (2 steps)";
   });
 
   // --- wearables: Footbar SANDBOX (Adam, football, Sara's consent) -------------------------------------

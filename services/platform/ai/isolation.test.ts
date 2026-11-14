@@ -1,19 +1,38 @@
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
-import { ai, tenancy } from "~encore/clients";
+import { randomUUID } from "node:crypto";
+import { ai, config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { AiSettingsRow, AiUsageRow } from "./entities";
+import { AiCreditAlertRow, AiMemberCapRow, AiSettingsRow, AiUsageRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
- * Tenant isolation for ai's two tenant-owned tables (ai_settings, ai_usage): academy B reads none
- * of A's settings or metering, B's writes never touch A's row, and both tables are RLS fail-closed.
- * ai's only routes are the singleton GET/PUT /ai/settings and POST generate, so there is no
- * list/get/delete by id to probe.
+ * Tenant isolation for ai's tenant-owned tables (ai_settings, ai_usage, ai_usage_monthly and the
+ * credits ledger's ai_member_caps, ai_credit_alerts, ai_credit_holds — ADR 0038): academy B reads
+ * none of A's settings, metering, member caps or alerts, B's writes never touch A's rows, and
+ * every table is RLS fail-closed. The member-cap route takes a user id: B setting a cap for A's
+ * member writes B's own row and never A's.
  */
+
+const operator: AuthData = {
+  ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
+  secondFactor: "totp",
+};
+const tokenPriced = (tenantId: string, value: boolean | null) =>
+  config.setFlagOverride(
+    {
+      idempotencyKey: idem(),
+      layer: "tenant",
+      tenantId,
+      key: "ai.credits.tokenPriced",
+      value,
+      reason: "test",
+    },
+    { authData: operator },
+  );
 
 async function academy(tag: string) {
   const t = await tenancy.provisionTenant({
@@ -75,6 +94,20 @@ beforeAll(async () => {
     { capability: "coach.brief", system: "Be brief.", prompt: "Summarise the week" },
     { authData: A.coach },
   );
+  // A's credits ledger: a member cap and a sent alert.
+  await tokenPriced(A.tenantId, true);
+  await tokenPriced(B.tenantId, true);
+  await ai.setMemberAiCap(
+    { idempotencyKey: idem(), userId: A.coach.userID, cap: 40 },
+    { authData: A.owner },
+  );
+  await withTenant(await getOrm(), A.owner, (em) =>
+    em.execute(
+      `INSERT INTO ai_credit_alerts (id, tenant_id, month, threshold, sent_at)
+       VALUES (?, ?, to_char(now(), 'YYYY-MM'), 80, now())`,
+      [randomUUID(), fromPublicId("tenant", A.tenantId)],
+    ),
+  );
 });
 
 describe("ai isolation", () => {
@@ -127,7 +160,16 @@ describe("ai isolation", () => {
 
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const orm = await getOrm();
-    for (const table of ["ai_settings", "ai_usage"]) {
+    for (const table of [
+      "ai_settings",
+      "ai_usage",
+      "ai_usage_monthly",
+      "ai_member_caps",
+      "ai_credit_alerts",
+      "ai_credit_holds",
+      "ai_external_usage",
+      "ai_video_usage",
+    ]) {
       const n = await withGlobal(orm, (em) =>
         em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM ${table}`),
       );
@@ -160,5 +202,59 @@ describe("ai isolation", () => {
     );
     expect((updated as { affectedRows?: number }).affectedRows ?? 0).toBe(0);
     expect((await ai.aiSettings({ authData: A.owner })).enabled).toBe(true);
+  });
+});
+
+describe("ai credits isolation (ADR 0038)", () => {
+  it("B's academy view lists none of A's members, caps or usage", async () => {
+    const b = await ai.academyAiCredits({ authData: B.owner });
+    expect(b.byMember.map((m) => m.userId)).not.toContain(A.coach.userID);
+    expect(b.used).toBe(0);
+    const a = await ai.academyAiCredits({ authData: A.owner });
+    expect(a.byMember).toContainEqual(
+      expect.objectContaining({ userId: A.coach.userID, cap: 40, override: true }),
+    );
+  });
+
+  it("B setting a cap for A's member writes B's row only; A's stays 40", async () => {
+    await ai.setMemberAiCap(
+      { idempotencyKey: idem(), userId: A.coach.userID, cap: 1 },
+      { authData: B.owner },
+    );
+    const orm = await getOrm();
+    const capsA = await withTenant(orm, A.owner, (em) => em.find(AiMemberCapRow, {}));
+    expect(capsA.map((c) => [c.tenantId, c.cap])).toEqual([[A.tenantId, 40]]);
+    const capsB = await withTenant(orm, B.owner, (em) => em.find(AiMemberCapRow, {}));
+    expect(capsB.map((c) => c.tenantId)).toEqual([B.tenantId]);
+  });
+
+  it("direct query: B sees none of A's alerts", async () => {
+    const orm = await getOrm();
+    expect(await withTenant(orm, A.owner, (em) => em.count(AiCreditAlertRow, {}))).toBe(1);
+    expect(await withTenant(orm, B.owner, (em) => em.count(AiCreditAlertRow, {}))).toBe(0);
+  });
+
+  it("tenant B cannot write a cap or an alert for tenant A (RLS WITH CHECK)", async () => {
+    const orm = await getOrm();
+    const aTenant = fromPublicId("tenant", A.tenantId);
+    const user = fromPublicId("user", B.owner.userID);
+    await expect(
+      withTenant(orm, B.owner, (em) =>
+        em.execute(
+          `INSERT INTO ai_member_caps (id, tenant_id, user_id, cap, updated_by, updated_at)
+           VALUES (gen_random_uuid(), ?, ?, 1, ?, now())`,
+          [aTenant, user, user],
+        ),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      withTenant(orm, B.owner, (em) =>
+        em.execute(
+          `INSERT INTO ai_credit_alerts (id, tenant_id, month, threshold, sent_at)
+           VALUES (gen_random_uuid(), ?, '2026-01', 100, now())`,
+          [aTenant],
+        ),
+      ),
+    ).rejects.toThrow();
   });
 });

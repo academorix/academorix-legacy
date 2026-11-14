@@ -1,5 +1,6 @@
 import { resolveAppEnv } from "@academorix/api";
 import { resolveApiMode } from "@academorix/api/http";
+import { edgeForwardHeaders } from "../edge-headers";
 import type { Money } from "@academorix/domain";
 
 /**
@@ -36,11 +37,17 @@ function apiOrigin(): string | null {
 async function call<T>(token: string, path: "" | "/intent"): Promise<T | null> {
   const origin = apiOrigin();
   if (!origin || !PAY_TOKEN.test(token)) return null;
-  const init: RequestInit = path
-    ? // A fresh key per attempt is safe: commerce reuses the invoice's open intent for the same amount.
-      { method: "POST", headers: { "Idempotency-Key": crypto.randomUUID() }, cache: "no-store" }
-    : { cache: "no-store" };
   try {
+    const edge = await edgeForwardHeaders();
+    const init: RequestInit = path
+      ? // A fresh key per attempt is safe: commerce reuses the invoice's open intent for the same amount.
+        {
+          method: "POST",
+          headers: { ...edge, "Idempotency-Key": crypto.randomUUID() },
+          cache: "no-store",
+          redirect: "manual",
+        }
+      : { headers: edge, cache: "no-store", redirect: "manual" };
     const res = await fetch(
       `${origin}/commerce/pay-links/${encodeURIComponent(token)}${path}`,
       init,

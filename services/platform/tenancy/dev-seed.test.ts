@@ -38,6 +38,13 @@ describe("dev seed", () => {
     expect(r.grants.map((g) => g.role)).toContain("owner");
     expect(r.grantedPaths).toEqual(["elite"]);
 
+    // X15: an athlete login holds the `athlete` role at the academy root, so its own Home
+    // (people's self-read: `athletes.view` when self) answers instead of not_found.
+    const zain = first.users.find((u) => u.email === "zain@student.elite.academy")!;
+    const z = await iam.resolve({ userID: zain.userId, tenantID: elite.tenantId });
+    expect(z.grants.map((g) => g.role)).toContain("athlete");
+    expect(z.grantedPaths).toContain("elite");
+
     // Every seeded academy carries the demo flag: outside local / development it is the only
     // marker a re-run (or a reset) accepts, so without it staging re-runs seed nothing.
     const orm = await getOrm();

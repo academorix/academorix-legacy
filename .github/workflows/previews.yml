@@ -1,0 +1,278 @@
+# previews — one review link set per pull request (docs/runbooks/review-loop.md), posted as ONE PR
+# comment that is updated on every push:
+#
+#   API      Encore Cloud's own preview environment for the PR (`pr<N>`, made by Encore's GitHub
+#            integration, not by this file): https://pr<N>-academorix-xt52.encr.app. Every provider
+#            is fake there and the demo world loads itself at start (services/platform/tenancy/
+#            preview-seed.ts), so nothing here seeds it.
+#   console  a version of the Worker `academorix-console-preview` with the alias `pr-<N>`:
+#            https://pr-<N>-academorix-console-preview.academorix.workers.dev. Never deployed to a
+#            route; it serves the PR's API on its own origin (apps/console/worker/same-origin-api.ts).
+#   website  the same for `academorix-web-preview`, only when the PR changes the landing.
+#   mobile   an EAS Update on the branch `pr-<N>` (JS only) pointed at the PR's API, opened in an
+#            installed development build. A change to native config or dependencies gets "needs a
+#            new build" instead. TestFlight / Play internal stay release candidates from main only.
+#
+# Same-repository pull requests only, never forks or Dependabot: the jobs run the PR's code with
+# the `preview` GitHub Environment's secrets (CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID,
+# HEROUI_AUTH_TOKEN, UNIWIND_AUTH_TOKEN, EXPO_TOKEN; names only here). A missing token skips its
+# part with a notice. When the PR closes, the comment says so and the EAS branch is deleted;
+# Encore deletes its preview environment itself and Cloudflare keeps only the newest 1000 aliases.
+name: previews
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    branches: [main, "integrate/**"]
+
+concurrency:
+  group: previews-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PR: ${{ github.event.pull_request.number }}
+  ENCORE_APP: academorix-xt52
+  WORKERS_DEV: academorix.workers.dev
+  EAS_PROJECT_ID: 87186970-dd0a-46c3-9e24-eefae491db46
+  MARKER: "<!-- academorix-previews -->"
+
+jobs:
+  changes:
+    name: preview changes
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      console: ${{ steps.files.outputs.console }}
+      web: ${{ steps.files.outputs.web }}
+      mobile: ${{ steps.files.outputs.mobile }}
+      mobile_native: ${{ steps.files.outputs.mobile_native }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename')
+          has() { grep -qE "$1" <<<"$files" && echo true || echo false; }
+          {
+            # The console preview is the review link for any change but docs and notes.
+            if grep -qvE '^(docs/|\.claude/)|\.md$' <<<"$files"; then echo "console=true"; else echo "console=false"; fi
+            echo "web=$(has '^(apps/web/|packages/|pnpm-lock\.yaml$)')"
+            echo "mobile=$(has '^apps/mobile/')"
+            # Native: config, plugins, native modules or dependencies. An update can't carry these.
+            echo "mobile_native=$(has '^apps/mobile/(app\.json|app\.config\.ts|eas\.json|package\.json|modules/|plugins/|ios/|android/)')"
+          } >> "$GITHUB_OUTPUT"
+
+  frontends:
+    name: preview frontends
+    needs: changes
+    if: github.event.action != 'closed' && needs.changes.outputs.console == 'true'
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 60
+    environment: preview
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    outputs:
+      console: ${{ steps.console.outcome }}
+      web: ${{ steps.web.outcome }}
+      skipped: ${{ steps.guard.outputs.ok != 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: guard
+        run: |
+          if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::CLOUDFLARE_API_TOKEN not set in the preview GitHub Environment — preview frontends skipped."; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.guard.outputs.ok == 'true'
+        uses: ./.github/actions/setup
+        with:
+          heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
+          uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
+      - if: steps.guard.outputs.ok == 'true'
+        id: console
+        name: Console (version alias pr-${{ github.event.pull_request.number }})
+        run: bash tools/scripts/deploy-frontends.sh preview console --pr "$PR"
+      # The landing build is long and stops when Google Fonts is unreachable: it never holds up
+      # the console link.
+      - if: steps.guard.outputs.ok == 'true' && needs.changes.outputs.web == 'true'
+        id: web
+        name: Website (version alias pr-${{ github.event.pull_request.number }})
+        continue-on-error: true
+        run: bash tools/scripts/deploy-frontends.sh preview web --pr "$PR"
+
+  mobile:
+    name: preview mobile (EAS Update)
+    needs: changes
+    if: github.event.action != 'closed' && needs.changes.outputs.mobile == 'true'
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    environment: preview
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    outputs:
+      status: ${{ steps.result.outputs.status }}
+      group: ${{ steps.update.outputs.group }}
+    steps:
+      - id: guard
+        env:
+          NATIVE: ${{ needs.changes.outputs.mobile_native }}
+        run: |
+          if [ "$NATIVE" = true ]; then echo "ok=false" >> "$GITHUB_OUTPUT"; echo "why=native" >> "$GITHUB_OUTPUT"
+          elif [ -z "${EXPO_TOKEN:-}" ]; then
+            echo "::notice::EXPO_TOKEN not set in the preview GitHub Environment — EAS Update skipped."
+            echo "ok=false" >> "$GITHUB_OUTPUT"; echo "why=skipped" >> "$GITHUB_OUTPUT"
+          else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.guard.outputs.ok == 'true'
+        uses: actions/checkout@v4
+      - if: steps.guard.outputs.ok == 'true'
+        uses: ./.github/actions/setup
+        with:
+          heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
+          uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
+      - if: steps.guard.outputs.ok == 'true'
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ env.EXPO_TOKEN }}
+      # A JS-only update on the branch `pr-<N>`, built for the PR's API. Only the public values the
+      # app needs to start are set; the optional keys (Sentry, Google client ids) stay off.
+      - if: steps.guard.outputs.ok == 'true'
+        id: update
+        working-directory: apps/mobile
+        env:
+          EXPO_PUBLIC_APP_ENV: staging
+          EXPO_PUBLIC_API_URL: https://pr${{ github.event.pull_request.number }}-academorix-xt52.encr.app
+          EXPO_PUBLIC_CONSOLE_URL: https://pr-${{ github.event.pull_request.number }}-academorix-console-preview.academorix.workers.dev
+          EXPO_PUBLIC_SITE_URL: https://academorix-web-dev.academorix.workers.dev
+        run: |
+          set -o pipefail
+          eas update --branch "pr-$PR" --message "PR #$PR at ${GITHUB_SHA::9}" --non-interactive --json \
+            | tee "$RUNNER_TEMP/eas-update.json"
+          group=$(jq -r '[.[] | .group] | first // empty' "$RUNNER_TEMP/eas-update.json")
+          [ -n "$group" ] || { echo "::error::eas update returned no update group"; exit 1; }
+          echo "group=$group" >> "$GITHUB_OUTPUT"
+      - id: result
+        if: always()
+        env:
+          WHY: ${{ steps.guard.outputs.why }}
+          UPDATE: ${{ steps.update.outcome }}
+        run: |
+          if [ -n "$WHY" ]; then echo "status=$WHY"
+          elif [ "$UPDATE" = success ]; then echo "status=updated"
+          else echo "status=failed"; fi >> "$GITHUB_OUTPUT"
+
+  comment:
+    name: preview comment
+    needs: [changes, frontends, mobile]
+    if: always() && needs.changes.result == 'success' && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Post or update the one preview comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONSOLE_RESULT: ${{ needs.frontends.result }}
+          CONSOLE: ${{ needs.frontends.outputs.console }}
+          FRONTENDS_SKIPPED: ${{ needs.frontends.outputs.skipped }}
+          WEB: ${{ needs.frontends.outputs.web }}
+          MOBILE_RESULT: ${{ needs.mobile.result }}
+          MOBILE: ${{ needs.mobile.outputs.status }}
+          GROUP: ${{ needs.mobile.outputs.group }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          api="https://pr$PR-$ENCORE_APP.encr.app"
+          console="https://pr-$PR-academorix-console-preview.$WORKERS_DEV"
+          web="https://pr-$PR-academorix-web-preview.$WORKERS_DEV"
+          health=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "$api/health" || true)
+          [ "$health" = 200 ] && api_state="up" || api_state="not up yet (Encore builds it a few minutes after each push)"
+          if [ "$CONSOLE" = success ]; then console_line="[$console]($console)"
+          elif [ "$CONSOLE_RESULT" = skipped ] || [ "$FRONTENDS_SKIPPED" = true ]; then console_line="not built (docs-only change, or CLOUDFLARE_API_TOKEN not set)"
+          else console_line="build failed: see the previews run"; fi
+          case "$WEB" in
+            success) web_line="[$web]($web)" ;;
+            failure) web_line="build failed: see the previews run" ;;
+            *) web_line="unchanged in this PR: [dev website](https://academorix-web-dev.$WORKERS_DEV)" ;;
+          esac
+          case "$MOBILE" in
+            updated)
+              page="https://expo.dev/accounts/academorix/projects/academorix/updates/$GROUP"
+              link="exp+academorix://expo-development-client/?url=$(jq -rn --arg u "https://u.expo.dev/$EAS_PROJECT_ID/group/$GROUP" '$u|@uri')"
+              mobile_line="EAS Update on branch \`pr-$PR\`: [QR code and details]($page). In an installed development build, scan the QR or open \`$link\`." ;;
+            native) mobile_line="**needs a new build**: this PR changes native config or dependencies (app.json / app.config.ts / package.json / modules), which an update can't carry." ;;
+            skipped) mobile_line="not published (EXPO_TOKEN not set in the preview environment)" ;;
+            failed) mobile_line="EAS Update failed: see the previews run" ;;
+            *) if [ "$MOBILE_RESULT" = skipped ]; then mobile_line="no app change in this PR"; else mobile_line="not published"; fi ;;
+          esac
+          body=$(cat <<EOF
+          $MARKER
+          ### Review links for this pull request
+
+          | What | Where |
+          | --- | --- |
+          | Console | $console_line |
+          | Website | $web_line |
+          | Mobile app | $mobile_line |
+          | API (Encore preview \`pr$PR\`) | [$api]($api/health): $api_state · [Encore dashboard](https://app.encore.dev/$ENCORE_APP/envs/pr$PR) |
+
+          **Sign in** with a demo account, e.g. \`reem@elite.academy\` (owner) or \`omar@elite.academy\` (coach + parent); every persona is in [docs/DEMO-ACCOUNTS.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$HEAD_SHA/docs/DEMO-ACCOUNTS.md). The password is \`DemoAccountPassword\` in Infisical (never in this comment). The demo world loads itself when the preview API first starts (about half an hour); providers are fakes, so nothing is really sent or charged.
+
+          **Feedback:** comment on this PR (agents pick it up). Built from ${HEAD_SHA::9}. Everything merged so far: dev, [console](https://academorix-console-dev.$WORKERS_DEV). How it all fits: [docs/runbooks/review-loop.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$HEAD_SHA/docs/runbooks/review-loop.md).
+          EOF
+          )
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\")))][0].id // empty" | head -1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" >/dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" >/dev/null
+          fi
+
+  closed:
+    name: preview cleanup
+    if: >-
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: preview
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - name: Mark the preview comment closed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\")))][0].id // empty" | head -1)
+          [ -n "$id" ] || exit 0
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" \
+            -f body="$MARKER
+          ### Review links retired
+          This pull request is closed: Encore removed its preview API, so the preview links no longer work. Merged work shows on dev: https://academorix-console-dev.$WORKERS_DEV" >/dev/null
+      - if: env.EXPO_TOKEN != ''
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ env.EXPO_TOKEN }}
+      - if: env.EXPO_TOKEN != ''
+        name: Delete the EAS branch pr-${{ github.event.pull_request.number }}
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/eas" && cd "$RUNNER_TEMP/eas"
+          printf '{"expo":{"slug":"academorix","owner":"academorix","extra":{"eas":{"projectId":"%s"}}}}' "$EAS_PROJECT_ID" > app.json
+          eas branch:delete "pr-$PR" --non-interactive || echo "no EAS branch pr-$PR"

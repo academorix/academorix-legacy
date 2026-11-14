@@ -2,11 +2,13 @@ import {
   PLAN_LIMIT_FIELD,
   PLAN_STATUS_FIELD,
   type AcademyPlanId,
-  type AiTopUpPackId,
+  type AiCreditPackId,
+  type VideoPackId,
   type PriceBookId,
   type AcademyPlanLimits,
   type AcademyPlanStatus,
   type BillingInterval,
+  type DataRegionId,
   type Id,
   type Money,
   type PlanLimitKind,
@@ -103,10 +105,23 @@ export interface CreateAcademyInput {
   country: SignupCountry;
   language: SignupLanguage;
   slug: string;
+  /**
+   * Where the academy's data is stored (ADR 0046); omitted = the cell's own region. The server
+   * accepts only its own live region (`tenancy_data_region_not_served` otherwise).
+   */
+  dataRegion?: DataRegionId;
   /** Operator-issued invitation code; required while sign-up is invite-only. */
   inviteCode?: string;
   /** Ad attribution from the sign-up page; the server ignores it without `advertising: true`. */
   attribution?: SignupAttribution;
+}
+
+/** `GET /signup/data-regions`: the cell's region and whether sign-up shows the region choice. */
+export interface SignupDataRegions {
+  /** The only region an academy created here can live in. */
+  cellRegion: DataRegionId;
+  /** Flag `tenancy.signup.regionPicker`: show "Where should your academy's data be stored?". */
+  pickerEnabled: boolean;
 }
 
 /**
@@ -207,6 +222,11 @@ export interface AcademyPlanView {
     currency: string;
   };
   /**
+   * Whether the caller may manage billing (`settings.billing.manage`), answered by
+   * `GET /tenancy/plan` (backlog S18). Absent on plan views returned by other calls.
+   */
+  canManageBilling?: boolean;
+  /**
    * Backlog L13: the founding offer the academy holds, or null. Amounts are integer minor units for
    * the academy's own market; show them with `formatMoney`, never compute them (`yearly` is the
    * server's figure). Show the offer only when `applies`; `notApplicable` says why not
@@ -259,11 +279,14 @@ export interface AcademyBillingView {
   invoices: readonly AcademyBillingInvoice[];
   /** AI top-up packs (row 20.32): purchased credits left and the packs on sale here. */
   aiTopUps: AiTopUpsView;
+  /** Video Analytics packs: purchased videos left and the packs on sale (none while off). */
+  videoTopUps: VideoTopUpsView;
 }
 
 /** A top-up pack on sale in the academy's billing currency. */
 export interface AiTopUpPackOffer {
-  id: AiTopUpPackId;
+  /** An old answer pack (`ai_…`) or, with Sidekick packs on sale, a credit pack (`sidekick_…`). */
+  id: AiCreditPackId;
   credits: number;
   price: Money;
 }
@@ -274,6 +297,29 @@ export interface AiTopUpsView {
   /** When the next unspent credits expire; null with none left. */
   nextExpiresAt: string | null;
   packs: readonly AiTopUpPackOffer[];
+}
+
+/** A Video Analytics pack on sale in the academy's billing currency. */
+export interface VideoTopUpPackOffer {
+  id: VideoPackId;
+  videos: number;
+  price: Money;
+}
+
+export interface VideoTopUpsView {
+  /** Purchased videos not yet spent and not expired (used after the plan's monthly videos). */
+  remaining: number;
+  /** When the next unspent videos expire; null with none left. */
+  nextExpiresAt: string | null;
+  packs: readonly VideoTopUpPackOffer[];
+}
+
+export interface BuyVideoTopUpResult {
+  /** Open this Stripe Checkout page to pay; the videos arrive once Stripe confirms. */
+  checkoutUrl: string;
+  /** True when the videos were granted already (local fake provider). */
+  granted: boolean;
+  videoTopUps: VideoTopUpsView;
 }
 
 export interface BuyAiTopUpResult {
@@ -348,6 +394,8 @@ export interface SignupApi {
   signupAvailability(): Promise<{ open: boolean }>;
   /** `GET /signup/slug-availability` (public, rate-limited). */
   workspaceSlugAvailability(slug: string): Promise<WorkspaceSlugAvailability>;
+  /** `GET /signup/data-regions` — the cell's data region and whether the choice is shown. */
+  signupDataRegions(): Promise<SignupDataRegions>;
   /** `POST /signup/academy` — a verified, signed-in account without an academy of this slug. */
   createAcademy(input: CreateAcademyInput): Promise<CreatedAcademy>;
   /** `GET /tenancy/plan` — the active academy's plan, trial state, limits and usage. */
@@ -387,10 +435,20 @@ export interface SignupApi {
    */
   buyAiTopUp(input: {
     idempotencyKey: string;
-    pack: AiTopUpPackId;
+    pack: AiCreditPackId;
     successUrl: string;
     cancelUrl: string;
   }): Promise<BuyAiTopUpResult>;
+  /**
+   * `POST /tenancy/billing/video-top-up` — buy a Video Analytics pack (one-time Stripe Checkout
+   * in the academy's billing currency). `settings.billing.manage`, a paid plan, packs on sale.
+   */
+  buyVideoTopUp(input: {
+    idempotencyKey: string;
+    pack: VideoPackId;
+    successUrl: string;
+    cancelUrl: string;
+  }): Promise<BuyVideoTopUpResult>;
 }
 
 /** A write refused because the academy is read-only (trial ended, no plan chosen yet). */

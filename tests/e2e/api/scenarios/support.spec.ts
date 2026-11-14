@@ -322,7 +322,9 @@ test.describe("support grants", () => {
     const bad: [string, Record<string, unknown>][] = [
       ["2 hours", { hours: 2 }],
       ["0 hours", { hours: 0 }],
-      ["168 hours", { hours: 168 }],
+      // 1, 4, 24, 72 or 168 (7 days, owner decision P-11); nothing in between or beyond.
+      ["48 hours", { hours: 48 }],
+      ["336 hours", { hours: 336 }],
       ["fractional hours", { hours: 1.5 }],
       ["hours as a string", { hours: "4" }],
       ["a 9-character reason", { reason: "too short" }],
@@ -344,7 +346,7 @@ test.describe("support grants", () => {
       );
       await c.put(`/support/grants/${str(g.id)}/revoke`);
     }
-    for (const h of [1, 4, 24, 72]) {
+    for (const h of [1, 4, 24, 72, 168]) {
       const g = ok(await c.post("/support/grants", grant({ hours: h })), "owner", `${h} hours`);
       must(await c.get("/support/grants"), "owner", g.hours === h, `${h} hours is stored`);
       await c.put(`/support/grants/${str(g.id)}/revoke`);
@@ -504,6 +506,7 @@ test.describe("support session, operator and chat identity", () => {
       "/support/grants",
       "/support/help",
       "/support/intercom/identity",
+      "/support/chat/identity",
       "/support/operator/tenants",
       "/support/operator/grants",
     ])
@@ -886,5 +889,45 @@ test.describe("support session, operator and chat identity", () => {
     );
     if (ar.enabled === true)
       expect(asRecord(ar.attributes).locale, "unknown locales fall back to en").toBe("en");
+  });
+
+  test("support chat identity names the provider; Chatwoot gets only the allow-list", async ({
+    as,
+  }) => {
+    const ALLOWED = ["role", "academy_id", "academy_name", "plan", "locale"];
+    for (const p of ["owner", "coach", "frontDesk", "medical", "guardian", "athlete"] as const) {
+      const r = await (await as(p)).get("/support/chat/identity", { query: { locale: "en" } });
+      const i = ok(r, p, `${p} reads the support chat identity`);
+      must(
+        r,
+        p,
+        ["none", "intercom", "chatwoot"].includes(str(i.provider)) &&
+          typeof i.enabled === "boolean",
+        "identity names a provider and has `enabled`",
+        "schema-gap",
+      );
+      if (i.enabled === true) {
+        const c = asRecord(i.chatwoot);
+        must(
+          r,
+          p,
+          i.provider === "chatwoot" &&
+            Object.keys(asRecord(c.attributes)).sort().join() === [...ALLOWED].sort().join() &&
+            /^[0-9a-f]{64}$/.test(str(c.identifierHash)) &&
+            str(c.baseUrl).startsWith("https://"),
+          "an enabled Chatwoot identity is signed and carries exactly the allow-list",
+          "isolation",
+        );
+      } else {
+        must(
+          r,
+          p,
+          i.chatwoot === null && str(i.reason) !== "",
+          "a disabled identity carries a reason and nothing else",
+        );
+      }
+      if (p === "athlete" && i.provider === "chatwoot")
+        must(r, p, i.enabled === false, "an athlete is never in the chat audience", "isolation");
+    }
   });
 });

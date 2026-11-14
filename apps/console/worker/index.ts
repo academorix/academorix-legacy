@@ -3,7 +3,8 @@
 // nothing about a child, amount or document can reach og:*. Everything else keeps index.html's
 // noindex + generic card. Before that it applies the production host map and adds the security
 // headers (hosts.ts, ADR 0014 §1 / §9). On an academy's custom domain it also runs the PKCE
-// sign-in and the same-origin API proxy (custom-host.ts, ADR 0014 §4).
+// sign-in and the same-origin API proxy (custom-host.ts, ADR 0014 §4). On workers.dev (dev and
+// pull-request previews) it serves the API under its own origin (same-origin-api.ts).
 import { customHostRoute } from "./custom-host.ts";
 import {
   APEX,
@@ -15,6 +16,7 @@ import {
   stripeConnectReturn,
   workspaceLabel,
 } from "./hosts.ts";
+import { sameOriginApi, sameOriginApiOn } from "./same-origin-api.ts";
 
 interface Env {
   ASSETS: { fetch(req: Request): Promise<Response> };
@@ -22,6 +24,10 @@ interface Env {
   APEX?: string;
   /** The Encore API origin the custom-host proxy forwards to (wrangler.jsonc `vars`). */
   API_ORIGIN?: string;
+  /** "same-origin": serve the API at `/api` on this host (dev and previews on workers.dev only). */
+  API_PROXY?: string;
+  /** Worker secret binding, set by the owner: proves to the API that a forwarded client IP is ours. */
+  EDGE_WORKER_SHARED_SECRET?: string;
 }
 
 export interface PublicMeta {
@@ -68,6 +74,11 @@ function secured(res: Response): Response {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
+    if (sameOriginApiOn(env.API_PROXY)) {
+      const proxied = await sameOriginApi(req, url, env.API_ORIGIN, env.EDGE_WORKER_SHARED_SECRET);
+      // A WebSocket upgrade can't be re-wrapped; it passes through untouched.
+      if (proxied) return proxied.status === 101 ? proxied : secured(proxied);
+    }
     const stripe = stripeConnectReturn(url, env.API_ORIGIN);
     if (stripe) return secured(Response.redirect(stripe.location, stripe.status));
     const apex = (env.APEX ?? APEX).toLowerCase();
@@ -83,7 +94,13 @@ export default {
     }
     const moved = hostRedirect(url, apex);
     if (moved) return secured(Response.redirect(moved.location, moved.status));
-    const own = await customHostRoute(req, url, env.API_ORIGIN, apex || APEX);
+    const own = await customHostRoute(
+      req,
+      url,
+      env.API_ORIGIN,
+      apex || APEX,
+      env.EDGE_WORKER_SHARED_SECRET,
+    );
     // A WebSocket upgrade can't be re-wrapped; it passes through untouched.
     if (own) return own.status === 101 ? own : secured(own);
     return secured(await page(req, env, url));

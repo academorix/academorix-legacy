@@ -5,26 +5,29 @@ import {
   inFolder,
   isLockedCell,
   NOTIFICATION_CATEGORIES,
+  NOTIFICATION_CATEGORY_MODULES,
   NOTIFICATION_CHANNELS,
+  notificationCategoryOffered,
   notificationIntent,
   parseClock,
   parseIsoDateTime,
   type AnnouncementPersona,
   type InboxFolder,
   type NotificationCategory,
+  type NotificationCategoryModule,
   type NotificationChannel,
   type NotificationIntent,
   type Preference,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { CronJob } from "encore.dev/cron";
-import { iam, identity, people, scheduling, tenancy } from "~encore/clients";
+import { config, iam, identity, people, scheduling, settings, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { heartbeats, idempotencyStore } from "./cache";
@@ -114,9 +117,28 @@ export interface NotificationWire {
   actions: { kind: string; label: string; navigates: boolean }[];
   actedWith: string | null;
   data: Record<string, string | number | boolean | null>;
+  /**
+   * "Let AI draft this" (plan ai-full-scope §5): present only while `ai.hints` is on and the
+   * reader keeps "Suggest AI on tasks" on; attached at delivery only when the assistant allowed it.
+   */
+  ai: { kind: string; capability: string; recordRef: string | null } | null;
 }
 
-const noteWire = (n: NotificationE): NotificationWire => ({
+/**
+ * Whether the reader sees the hints their inbox items carry: `ai.hints` on for them and their own
+ * "Suggest AI on tasks" not switched off. Read only when a row carries one.
+ */
+async function inboxHintsShown(): Promise<boolean> {
+  try {
+    if (!(await config.capabilityFlag({ key: "ai.hints" })).on) return false;
+    const { entries } = await settings.userValuesInternal({ keys: ["ai.hints.suggest"] });
+    return entries[0]?.value !== false;
+  } catch {
+    return false;
+  }
+}
+
+const noteWire = (n: NotificationE, hints = false): NotificationWire => ({
   id: n.id,
   recipientUserId: n.recipientUserId,
   category: n.category,
@@ -132,6 +154,7 @@ const noteWire = (n: NotificationE): NotificationWire => ({
   actions: n.actions,
   actedWith: n.actedWith ?? null,
   data: n.data,
+  ai: hints && n.ai ? n.ai : null,
 });
 
 export interface NotificationCountsWire {
@@ -211,8 +234,9 @@ export const notifications = api(
           ),
         );
         const page = rows.slice(0, limit);
+        const hints = page.some((n) => !!n.ai) && (await inboxHintsShown());
         return {
-          items: page.map(noteWire),
+          items: page.map((n) => noteWire(n, hints)),
           nextCursor: rows.length > limit ? page.at(-1)!.createdAt.toISOString() : null,
           counts: await counts(em, a.userID, tenantUuid),
         };
@@ -302,9 +326,16 @@ export const actOnNotification = api(
               id: req.id as never,
               recipientUserId: a.userID as never,
             });
-            if (!n) throw APIError.notFound("notification not found");
+            if (!n)
+              throw coded.notFound(
+                "notifications_notification_not_found",
+                "notification not found",
+              );
             if (!n.actions.some((x) => x.kind === req.action))
-              throw APIError.invalidArgument("That action isn't offered here");
+              throw coded.invalidArgument(
+                "notifications_that_action_is_not_offered_here",
+                "That action isn't offered here",
+              );
             n.actedWith = req.action;
             n.readAt ??= new Date();
             await em.flush();
@@ -324,8 +355,33 @@ export interface CategoryViewWire {
   mandatoryReason: string | null;
   locked: string[];
 }
-const categoryViews = (): CategoryViewWire[] =>
-  NOTIFICATION_CATEGORIES.map((c) => ({
+type ModuleOn = (module: NotificationCategoryModule) => boolean;
+
+/**
+ * Which category modules are on for the caller (config's answer, as the apps show it). A module
+ * config can't answer for is treated as off: its category is left out, never offered by mistake.
+ */
+async function categoryModulesOn(): Promise<ModuleOn> {
+  const modules = [...new Set(Object.values(NOTIFICATION_CATEGORY_MODULES))];
+  const on = new Set<string>();
+  await Promise.all(
+    modules.map(async (m) => {
+      try {
+        if ((await config.moduleFlag({ key: m })).on) on.add(m);
+      } catch {
+        // off
+      }
+    }),
+  );
+  return (m) => on.has(m);
+}
+
+/**
+ * The categories as listed to the caller. A category whose module is off for the academy (the
+ * community) is left out (review 2026-11-12, F5): not in preferences, not in the defaults.
+ */
+const categoryViews = (moduleOn: ModuleOn): CategoryViewWire[] =>
+  NOTIFICATION_CATEGORIES.filter((c) => notificationCategoryOffered(c, moduleOn)).map((c) => ({
     category: c,
     label: CATEGORY_INFO[c].label,
     description: CATEGORY_INFO[c].description,
@@ -360,12 +416,12 @@ export interface PreferencesViewWire {
   pushDevices: number;
 }
 
-async function preferencesView(em: EntityManager, a: Caller) {
+async function preferencesView(em: EntityManager, a: Caller, moduleOn: ModuleOn) {
   const preference = (await preferenceOf(em, a.userID)) as unknown as PreferenceWire;
   const devices = await em.count(PushDeviceRow, { userId: a.userID as never, revokedAt: null });
   return {
     preference,
-    categories: categoryViews(),
+    categories: categoryViews(moduleOn),
     channels: channelViews(await channelAvailability(em)),
     pushDevices: devices,
   };
@@ -377,7 +433,8 @@ export const notificationPreferences = api(
   async (): Promise<PreferencesViewWire> =>
     guard(async () => {
       const a = me();
-      const view = await read(a, (em) => preferencesView(em, a));
+      const moduleOn = await categoryModulesOn();
+      const view = await read(a, (em) => preferencesView(em, a, moduleOn));
       return { ...view, children: await childrenOf() };
     }),
 );
@@ -397,18 +454,22 @@ interface PreferencePatchWire {
 function checkPatch(p: PreferencePatchWire) {
   for (const [c, m] of Object.entries(p.mode ?? {})) {
     if (!(NOTIFICATION_CATEGORIES as readonly string[]).includes(c))
-      throw APIError.invalidArgument(`unknown category ${c}`);
+      throw coded.invalidArgument("notifications_unknown_category", `unknown category ${c}`);
     if (m !== "instant" && m !== "digest")
-      throw APIError.invalidArgument("Delivery is instant or digest");
+      throw coded.invalidArgument(
+        "notifications_delivery_is_instant_or_digest",
+        "Delivery is instant or digest",
+      );
   }
   for (const [c, row] of Object.entries(p.matrix ?? {})) {
     if (!(NOTIFICATION_CATEGORIES as readonly string[]).includes(c))
-      throw APIError.invalidArgument(`unknown category ${c}`);
+      throw coded.invalidArgument("notifications_unknown_category", `unknown category ${c}`);
     for (const [ch, on] of Object.entries(row)) {
       if (!(NOTIFICATION_CHANNELS as readonly string[]).includes(ch))
-        throw APIError.invalidArgument(`unknown channel ${ch}`);
+        throw coded.invalidArgument("notifications_unknown_channel", `unknown channel ${ch}`);
       if (!on && isLockedCell(c as NotificationCategory, ch as NotificationChannel))
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "notifications_cannot_be_turned_off",
           `${CATEGORY_INFO[c as NotificationCategory].label} can't be turned off on ${ch}`,
         );
     }
@@ -418,13 +479,13 @@ function checkPatch(p: PreferencePatchWire) {
       try {
         parseClock(hhmm);
       } catch {
-        throw APIError.invalidArgument("Times are HH:MM");
+        throw coded.invalidArgument("notifications_times_are_hh_mm", "Times are HH:MM");
       }
   if (p.timezone)
     try {
       new Intl.DateTimeFormat("en", { timeZone: p.timezone });
     } catch {
-      throw APIError.invalidArgument("Unknown timezone");
+      throw coded.invalidArgument("notifications_unknown_timezone", "Unknown timezone");
     }
 }
 
@@ -435,6 +496,7 @@ export const updateNotificationPreferences = api(
     guard(async () => {
       const a = me();
       checkPatch(req.patch);
+      const moduleOn = await categoryModulesOn();
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "updatePreferences", key: req.idempotencyKey },
@@ -464,7 +526,7 @@ export const updateNotificationPreferences = api(
              ON CONFLICT (tenant_id, user_id) DO UPDATE SET preference = EXCLUDED.preference, updated_at = now()`,
               [fromPublicId("user", a.userID), JSON.stringify(next)],
             );
-            return preferencesView(em, a);
+            return preferencesView(em, a, moduleOn);
           }).then(async (view) => ({ ...view, children: await childrenOf() })),
       );
     }),
@@ -489,7 +551,10 @@ export const registerPushDevice = api(
     guard(async () => {
       const a = me();
       if (!validPushToken(req.platform, req.token))
-        throw APIError.invalidArgument("Not a push token for this platform");
+        throw coded.invalidArgument(
+          "notifications_not_push_token_for_this_platform",
+          "Not a push token for this platform",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "registerPushDevice", key: req.idempotencyKey },
@@ -532,7 +597,7 @@ export const unregisterPushDevice = api(
   async (req: { token: string }): Promise<{ devices: number }> =>
     guard(async () => {
       if (!EXPO_TOKEN.test(req.token) && !isWebPushToken(req.token))
-        throw APIError.invalidArgument("Not a push token");
+        throw coded.invalidArgument("notifications_not_push_token", "Not a push token");
       const a = me();
       return read(a, async (em) => {
         const row = await em.findOne(PushDeviceRow, {
@@ -555,10 +620,16 @@ export const unregisterPushDevice = api(
 export function checkFallback(order: readonly string[] | undefined) {
   if (!order) return;
   if (new Set(order).size !== order.length)
-    throw APIError.invalidArgument("Each fallback channel can appear once");
+    throw coded.invalidArgument(
+      "notifications_each_fallback_channel_can_appear_once",
+      "Each fallback channel can appear once",
+    );
   for (const c of order)
     if (!(FALLBACK_CHANNELS as readonly string[]).includes(c))
-      throw APIError.invalidArgument(`unknown fallback channel ${c}`);
+      throw coded.invalidArgument(
+        "notifications_unknown_fallback_channel",
+        `unknown fallback channel ${c}`,
+      );
 }
 
 // --- academy defaults (console) --------------------------------------------------------------------------
@@ -609,6 +680,7 @@ const adminView = (
   sent: Map<string, number>,
   avail: Partial<Record<string, boolean>>,
   whatsappTemplate: AdminSettingsWire["whatsappTemplate"],
+  moduleOn: ModuleOn,
 ): AdminSettingsWire => ({
   templates: NOTIFICATION_TEMPLATES.map((t) => ({
     ...t,
@@ -623,7 +695,7 @@ const adminView = (
   quietHours: d.quietHours,
   digestAt: d.digestAt,
   timezone: d.timezone,
-  categories: categoryViews(),
+  categories: categoryViews(moduleOn),
   channels: channelViews(avail),
   fallback: d.fallback,
   whatsappTemplate,
@@ -637,6 +709,7 @@ export const adminNotificationSettings = api(
     guard(async () => {
       const a = me();
       requirePermission(a, "console.access", null);
+      const moduleOn = await categoryModulesOn();
       return read(a, async (em) => {
         const tenantUuid = fromPublicId("tenant", a.tenantID);
         return adminView(
@@ -645,6 +718,7 @@ export const adminNotificationSettings = api(
           await sentByTemplate(em, tenantUuid),
           await channelAvailability(em),
           await templateStatus(em),
+          moduleOn,
         );
       });
     }),
@@ -705,7 +779,7 @@ export const updateNotificationDefaults = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
-          return adminView(next.d, true, next.sent, next.avail, next.wa);
+          return adminView(next.d, true, next.sent, next.avail, next.wa, await categoryModulesOn());
         },
       );
     }),
@@ -953,32 +1027,50 @@ export const sendAnnouncement = api(
     guard(async () => {
       const a = me();
       requirePermission(a, "announcements.send", null);
-      if (req.title.trim().length < 3) throw APIError.invalidArgument("Add a title");
-      if (req.body.trim().length < 3) throw APIError.invalidArgument("Write the message");
+      if (req.title.trim().length < 3)
+        throw coded.invalidArgument("notifications_add_title", "Add a title");
+      if (req.body.trim().length < 3)
+        throw coded.invalidArgument("notifications_write_message", "Write the message");
       // Validate translations: each locale must have both title and body, or neither
       const translations: Record<string, { title: string; body: string }> = {};
       for (const [locale, t] of Object.entries(req.translations ?? {})) {
         if (locale !== "ar" && locale !== "ru")
-          throw APIError.invalidArgument(`unsupported locale ${locale}`);
+          throw coded.invalidArgument(
+            "notifications_unsupported_locale",
+            `unsupported locale ${locale}`,
+          );
         const hasTitle = t.title && t.title.trim().length >= 3;
         const hasBody = t.body && t.body.trim().length >= 3;
         if ((hasTitle && !hasBody) || (!hasTitle && hasBody))
-          throw APIError.invalidArgument(`translation for ${locale} must have both title and body`);
+          throw coded.invalidArgument(
+            "notifications_translation_for_must_have_both_title",
+            `translation for ${locale} must have both title and body`,
+          );
         if (hasTitle && hasBody) {
           if (t.title.trim().length > 200)
-            throw APIError.invalidArgument(`translation title for ${locale} is too long`);
+            throw coded.invalidArgument(
+              "notifications_translation_title_for_is_too_long",
+              `translation title for ${locale} is too long`,
+            );
           if (t.body.trim().length > 1000)
-            throw APIError.invalidArgument(`translation body for ${locale} is too long`);
+            throw coded.invalidArgument(
+              "notifications_translation_body_for_is_too_long",
+              `translation body for ${locale} is too long`,
+            );
           translations[locale] = { title: t.title.trim(), body: t.body.trim() };
         }
       }
       for (const c of req.channels)
         if (!(NOTIFICATION_CHANNELS as readonly string[]).includes(c))
-          throw APIError.invalidArgument(`unknown channel ${c}`);
-      if (!req.channels.length) throw APIError.invalidArgument("Pick at least one channel");
+          throw coded.invalidArgument("notifications_unknown_channel", `unknown channel ${c}`);
+      if (!req.channels.length)
+        throw coded.invalidArgument(
+          "notifications_pick_at_least_one_channel",
+          "Pick at least one channel",
+        );
       for (const p of req.audience.personas)
         if (!Object.hasOwn(ANNOUNCEMENT_PERSONA_LABELS, p))
-          throw APIError.invalidArgument(`unknown persona ${p}`);
+          throw coded.invalidArgument("notifications_unknown_persona", `unknown persona ${p}`);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "sendAnnouncement", key: req.idempotencyKey },
@@ -1225,9 +1317,12 @@ export const retryDelivery = api(
         { tenant: a.tenantID, op: "retryDelivery", key: req.idempotencyKey },
         async () => {
           const d0 = await read(a, (em) => em.findOne(DeliveryRow, { id: req.id as never }));
-          if (!d0) throw APIError.notFound("delivery not found");
+          if (!d0) throw coded.notFound("notifications_delivery_not_found", "delivery not found");
           if (d0.status !== "failed")
-            throw APIError.failedPrecondition("Only a failed delivery can be retried");
+            throw coded.failedPrecondition(
+              "notifications_only_failed_delivery_can_be_retried",
+              "Only a failed delivery can be retried",
+            );
           await dispatchDue(a.tenantID, { deliveryId: d0.id });
           const name = (await namesOf([d0.recipientUserId as string])).get(
             d0.recipientUserId as string,
@@ -1265,7 +1360,13 @@ export interface IntentWire {
  * is the caller's (AuthData), never a field of the intent.
  */
 export const emitIntents = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/notifications/intents" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/notifications/intents",
+    tags: ["writes-as-caller"],
+  },
   async (req: { intents: IntentWire[] }): Promise<{ delivered: number; duplicates: number }> =>
     guard(async () => {
       const a = me();
@@ -1273,7 +1374,10 @@ export const emitIntents = api(
       let duplicates = 0;
       for (const i of req.intents.slice(0, 500)) {
         if (!(NOTIFICATION_CATEGORIES as readonly string[]).includes(i.category))
-          throw APIError.invalidArgument(`unknown category ${i.category}`);
+          throw coded.invalidArgument(
+            "notifications_unknown_category",
+            `unknown category ${i.category}`,
+          );
         const r = await deliverIntent(a.tenantID, {
           ...i,
           createdAt: i.createdAt ?? new Date().toISOString(),

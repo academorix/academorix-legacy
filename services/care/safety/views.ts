@@ -26,9 +26,12 @@ import {
   type Weekday,
 } from "@academorix/domain";
 
+import { toPublicId } from "@academorix/db";
 import type { AuthData } from "../../lib/auth-data";
 import {
+  ageOf,
   athletesById,
+  fullName,
   iso,
   loadSettings,
   nowIso,
@@ -49,6 +52,7 @@ import {
   MarkRow,
   RecipientRow,
   StaffRow,
+  type Athlete,
   type Authorisation,
   type Broadcast,
   type Case,
@@ -165,23 +169,67 @@ export async function consentEntries(
     byName: r.byName,
     at: iso(r.at)!,
     note: r.note ?? null,
+    textVersion: r.textVersion ?? null,
   }));
 }
 
-export function consentSet(entries: readonly ConsentEntry[], athleteId: string): ConsentSetWire {
-  return currentConsents(entries, athleteId) as ConsentSetWire;
+/**
+ * The decision that currently stands for one kind (the latest; on equal times the later row, as
+ * `currentConsents` reads it), or null when there is none. Pass entries already filtered by
+ * `consentEntriesFor` where the "ai" rule from 18 matters.
+ */
+export function latestConsent(
+  entries: readonly ConsentEntry[],
+  athleteId: string,
+  kind: ConsentEntry["kind"],
+): ConsentEntry | null {
+  let out: ConsentEntry | null = null;
+  for (const e of entries)
+    if (e.athleteId === athleteId && e.kind === kind && (out === null || e.at >= out.at)) out = e;
+  return out;
 }
 
-export async function consentView(
-  em: Em,
+/** The athlete fields the "ai" rule reads: age, and their own user account. */
+export type ConsentSubject = Pick<Athlete, "id" | "dateOfBirth" | "athleteUserId">;
+
+/**
+ * From 18 an athlete decides Academorix AI for themself (owner decision). A guardian's "ai"
+ * decision lapses on the 18th birthday: only the athlete's own decision counts, and with none
+ * the answer is no. Other kinds, and athletes under 18 or of unknown age, are unchanged.
+ */
+export function consentEntriesFor(
+  entries: readonly ConsentEntry[],
+  x: ConsentSubject,
+): readonly ConsentEntry[] {
+  if (!(ageOf(x) >= 18)) return entries;
+  const self = (x.athleteUserId as string | null | undefined) ?? null;
+  return entries.filter(
+    (e) => e.athleteId !== x.id || e.kind !== "ai" || (self !== null && e.by === self),
+  );
+}
+
+/**
+ * The current decision per kind. Pass the athlete wherever the "ai" decision matters, so a
+ * guardian's "yes" from before the 18th birthday doesn't count (`consentEntriesFor`).
+ */
+export function consentSet(
+  entries: readonly ConsentEntry[],
   athleteId: string,
-  athleteName: string,
-): Promise<ConsentCenterWire> {
+  subject?: ConsentSubject,
+): ConsentSetWire {
+  return currentConsents(
+    subject ? consentEntriesFor(entries, subject) : entries,
+    athleteId,
+  ) as ConsentSetWire;
+}
+
+export async function consentView(em: Em, x: Athlete): Promise<ConsentCenterWire> {
+  const athleteId = x.id as string;
   const entries = await consentEntries(em, [athleteId]);
   return {
     athleteId,
-    athleteName,
-    current: consentSet(entries, athleteId),
+    athleteName: fullName(x),
+    current: consentSet(entries, athleteId, x),
     history: entries
       .filter((e) => CONSENT_CENTER_KINDS.includes(e.kind))
       .sort((a, b) => b.at.localeCompare(a.at)),
@@ -375,7 +423,7 @@ export function caseRow(c: Case, athleteName: string): SafeguardingCaseRowWire {
   return {
     id: c.id,
     reference: c.reference,
-    athleteId: c.athleteId,
+    athleteId: c.athleteId ?? null,
     athleteName,
     category: c.category,
     severity: c.severity,
@@ -505,4 +553,28 @@ export async function ratioFor(
     st.ratioRules,
   );
   return { ratio: { ...r, rule: r.rule ? { ...r.rule } : null }, staff, creds };
+}
+
+/**
+ * The latest explicit photo, video and marketing decision per athlete, read with one query (not
+ * the whole history). For community's backfill and periodic reconciliation.
+ */
+export async function latestMediaConsents(
+  em: Em,
+): Promise<{ athleteId: string; kind: string; granted: boolean; at: string }[]> {
+  const rows = await em.execute<
+    { athlete_id: string; kind: string; granted: boolean; at: Date | string }[]
+  >(
+    `SELECT DISTINCT ON (athlete_id, kind) athlete_id::text AS athlete_id, kind, granted, at
+       FROM consents
+      WHERE kind IN ('photo', 'video', 'marketing')
+        AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+      ORDER BY athlete_id, kind, at DESC`,
+  );
+  return rows.map((r) => ({
+    athleteId: toPublicId("athlete", r.athlete_id),
+    kind: r.kind,
+    granted: r.granted,
+    at: new Date(r.at).toISOString(),
+  }));
 }

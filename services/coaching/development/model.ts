@@ -1,3 +1,4 @@
+import { coded } from "../../lib/errors";
 import {
   ageOn,
   buildPlayerCard,
@@ -16,7 +17,6 @@ import {
 } from "@academorix/domain";
 import { resolvePermissions, type AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { toIamGrants } from "../../lib/authz";
@@ -98,7 +98,14 @@ export async function loadViewer(em: Em, a: Caller): Promise<Viewer> {
 
 const isRootGrant = (a: AuthData) => a.grantedPaths.some((p) => !p.includes("."));
 
-/** Staff under a grant covering one of the athlete's placements, a guardian, or the athlete. */
+/**
+ * Staff under a grant covering one of the athlete's placements, a guardian, or the athlete.
+ *
+ * It decides visibility only: with no placements a root-granted staff viewer passes, so the
+ * athlete must already be known to exist in the caller's tenant. A handler that takes an athlete
+ * id from the request loads it first (`athleteOr404` / `visibleAthleteOr404`); otherwise an
+ * unknown or other-tenant id would answer 200 with empty data instead of not_found.
+ */
 export function canSeeAthlete(
   v: Viewer,
   athleteId: string,
@@ -135,7 +142,7 @@ export function canOnTeam(
 
 export async function teamOr404(em: Em, id: string): Promise<DevTeam> {
   const t = await em.findOne(DevTeamRow, { id: id as never }, { filters: { scope: false } });
-  if (!t) throw APIError.notFound("team not found");
+  if (!t) throw coded.notFound("development_team_not_found", "team not found");
   return t;
 }
 
@@ -162,8 +169,24 @@ export async function athletesById(
 
 export async function athleteOr404(em: Em, id: string): Promise<DevAthlete> {
   const x = await em.findOne(DevAthleteRow, { id: id as never });
-  if (!x) throw APIError.notFound("athlete not found");
+  if (!x) throw coded.notFound("development_athlete_not_found", "athlete not found");
   return x;
+}
+
+/**
+ * The athlete in the caller's tenant whom the viewer may see, with their active placements.
+ * An unknown, other-tenant or unseen athlete answers not_found for every role (no existence leak).
+ */
+export async function visibleAthleteOr404(
+  em: Em,
+  v: Viewer,
+  athleteId: string,
+): Promise<{ athlete: DevAthlete; ens: DevEnrollment[] }> {
+  const athlete = await athleteOr404(em, athleteId);
+  const ens = await activeEnrollments(em, [athlete.id as string]);
+  if (!canSeeAthlete(v, athlete.id as string, ens))
+    throw coded.notFound("development_athlete_not_found", "athlete not found");
+  return { athlete, ens };
 }
 
 export async function activeEnrollments(
@@ -298,22 +321,44 @@ export function resultView(
 export function validateAttributes(sportKey: string, values: CardValuesWire): void {
   const defs = sport(sportKey).attributeSet.attributes;
   if (Object.keys(values).length === 0)
-    throw APIError.invalidArgument("Assess at least one attribute");
+    throw coded.invalidArgument(
+      "development_assess_at_least_one_attribute",
+      "Assess at least one attribute",
+    );
   for (const [key, value] of Object.entries(values)) {
     const def = defs.find((d) => d.key === key);
-    if (!def) throw APIError.invalidArgument(`Unknown attribute "${key}" for ${sportKey}`);
+    if (!def)
+      throw coded.invalidArgument(
+        "development_unknown_attribute",
+        `Unknown attribute "${key}" for ${sportKey}`,
+      );
     if (def.type === "rating" || def.type === "number" || def.type === "duration") {
       if (typeof value !== "number" || Number.isNaN(value))
-        throw APIError.invalidArgument(`${def.label} must be a number`);
+        throw coded.invalidArgument(
+          "development_model_invalid_input",
+          `${def.label} must be a number`,
+        );
       if (def.min !== undefined && value < def.min)
-        throw APIError.invalidArgument(`${def.label} must be ≥ ${def.min}`);
+        throw coded.invalidArgument(
+          "development_model_invalid_input",
+          `${def.label} must be ≥ ${def.min}`,
+        );
       if (def.max !== undefined && value > def.max)
-        throw APIError.invalidArgument(`${def.label} must be ≤ ${def.max}`);
+        throw coded.invalidArgument(
+          "development_model_invalid_input",
+          `${def.label} must be ≤ ${def.max}`,
+        );
     } else if (def.type === "select") {
       if (typeof value !== "string" || !def.options?.includes(value))
-        throw APIError.invalidArgument(`${def.label} must be one of ${def.options?.join(", ")}`);
+        throw coded.invalidArgument(
+          "development_model_invalid_input",
+          `${def.label} must be one of ${def.options?.join(", ")}`,
+        );
     } else if (typeof value !== "boolean")
-      throw APIError.invalidArgument(`${def.label} must be true/false`);
+      throw coded.invalidArgument(
+        "development_model_invalid_input",
+        `${def.label} must be true/false`,
+      );
   }
 }
 

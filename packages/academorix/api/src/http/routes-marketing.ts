@@ -1,3 +1,5 @@
+import type { SitePreviewToken, SitePreviewView } from "../marketing";
+import type { ThemeDraftView } from "../theming";
 import type { HttpRoutes } from "./routes";
 
 /*
@@ -204,6 +206,79 @@ export const MARKETING_ROUTES: HttpRoutes = {
     endpoint: "PUT /marketing/site/publish",
     impl: (c) => (i) =>
       wire(c.enc.marketing.publishSite({ idempotencyKey: i.idempotencyKey, version: i.version })),
+  },
+  siteEditorV2: {
+    service: "marketing",
+    endpoint: "GET /marketing/site/v2",
+    impl: (c) => () => wire(c.enc.marketing.siteEditorV2()),
+  },
+  saveSiteV2: {
+    service: "marketing",
+    endpoint: "PUT /marketing/site/v2",
+    impl: (c) => (i) => wire(c.enc.marketing.saveSiteV2(w(i))),
+  },
+  publishSiteV2: {
+    service: "marketing",
+    endpoint: "PUT /marketing/site/v2/publish",
+    impl: (c) => (i) =>
+      wire(c.enc.marketing.publishSiteV2({ idempotencyKey: i.idempotencyKey, version: i.version })),
+  },
+  revertSiteV2: {
+    service: "marketing",
+    endpoint: "PUT /marketing/site/v2/revert",
+    impl: (c) => (i) => wire(c.enc.marketing.revertSite({ idempotencyKey: i.idempotencyKey })),
+  },
+  unpublishSite: {
+    service: "marketing",
+    endpoint: "PUT /marketing/site/unpublish",
+    impl: (c) => (i) => wire(c.enc.marketing.unpublishSite({ idempotencyKey: i.idempotencyKey })),
+  },
+  mintSitePreview: {
+    service: "marketing",
+    endpoint: "POST /marketing/site/v2/preview",
+    // To renew, the current token goes in `X-Preview-Token`: the same grant is extended. The
+    // browser sets `Origin` itself.
+    impl: (c) => (renewToken) =>
+      wire<SitePreviewToken>(c.enc.marketing.mintSitePreview({ current: renewToken ?? undefined })),
+  },
+  mintSitePreviewView: {
+    service: "marketing",
+    endpoint: "POST /marketing/site/v2/preview/view",
+    impl: (c) => (token) => wire<SitePreviewView>(c.enc.marketing.mintPreviewView({ token })),
+  },
+  endSitePreview: {
+    service: "marketing",
+    endpoint: "DELETE /marketing/site/v2/preview",
+    impl: (c) => () => c.enc.marketing.endSitePreview(),
+  },
+  siteReferences: {
+    service: "marketing",
+    endpoint: "GET /marketing/site/references",
+    impl: (c) => (kind) => c.enc.marketing.siteReferences({ kind }),
+  },
+  // The Website editor's staged brand (tenancy, sites-builder §7.2).
+  themeDraft: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/theme/draft",
+    impl: (c) => () => wire<ThemeDraftView>(c.enc.tenancy.themeDraft()),
+  },
+  stageThemeDraft: {
+    service: "tenancy",
+    endpoint: "PATCH /tenancy/theme/draft",
+    impl: (c) => (i) =>
+      wire<ThemeDraftView>(
+        c.enc.tenancy.stageThemeDraft({
+          idempotencyKey: i.idempotencyKey,
+          theme: w({ ...i.theme, logo: { ...i.theme.logo } }),
+          baseVersion: i.baseVersion,
+        }),
+      ),
+  },
+  discardThemeDraft: {
+    service: "tenancy",
+    endpoint: "DELETE /tenancy/theme/draft",
+    impl: (c) => (i) =>
+      wire<ThemeDraftView>(c.enc.tenancy.discardThemeDraft({ idempotencyKey: i.idempotencyKey })),
   },
   personMarketingConsent: {
     service: "marketing",

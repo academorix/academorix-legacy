@@ -40,6 +40,12 @@ const face = (family: string, key: string, weight = 400, style: "normal" | "ital
     style,
   }) satisfies FontFace;
 
+/*
+ * Every family in a stack must resolve for every weight and style a style asks for, or react-pdf
+ * throws before it falls back per glyph (a 500). Arabic has no italic: the display style's
+ * 900 italic resolves in Tajawal to the upright 700 face registered under "italic" too, so an
+ * Arabic title prints bold and upright.
+ */
 const certificateFonts = (): FontFace[] => [
   face("Barlow", "barlow-latin-400", 400),
   face("Barlow", "barlow-latin-600", 600),
@@ -47,6 +53,9 @@ const certificateFonts = (): FontFace[] => [
   face("BarlowCondensed", "barlow-condensed-latin-900-italic", 900, "italic"),
   face("Tajawal-ar", "tajawal-arabic-400", 400),
   face("Tajawal-ar", "tajawal-arabic-700", 700),
+  face("Tajawal-ar", "tajawal-arabic-400", 400, "italic"),
+  face("Tajawal-ar", "tajawal-arabic-700", 700, "italic"),
+  face("Tajawal-ar", "tajawal-arabic-700", 900, "italic"),
 ];
 
 function CertificatePage({ c }: { c: CertificateViewWire }) {

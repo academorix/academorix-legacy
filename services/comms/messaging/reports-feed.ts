@@ -1,8 +1,8 @@
 import { responseEpisodes, type MessageReadFact, type ResponseEpisode } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { getOrm } from "./orm";
 
 /*
@@ -43,7 +43,11 @@ export const engagementForReports = api(
     guard(async () => {
       const tenant = fromPublicId("tenant", req.tenantId);
       const sinceMs = Date.parse(req.since);
-      if (Number.isNaN(sinceMs)) throw APIError.invalidArgument("since must be an ISO timestamp");
+      if (Number.isNaN(sinceMs))
+        throw coded.invalidArgument(
+          "messaging_since_must_be_iso_timestamp",
+          "since must be an ISO timestamp",
+        );
       const since = new Date(Math.max(sinceMs, Date.now() - MAX_DAYS * 86_400_000));
       return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
         const messages = await em.execute<MessageRowOut[]>(

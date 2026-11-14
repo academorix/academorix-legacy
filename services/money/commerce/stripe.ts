@@ -1,11 +1,19 @@
 import { createHash } from "node:crypto";
+import { coded } from "../../lib/errors";
 
+import { providerAmountProblem } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
 import { tenancy } from "~encore/clients";
 import { envConfig } from "../../lib/env-config";
 import { assertFakesAllowed, fakeProviders, PREVIEW_SIGNING } from "../../lib/provider-mode";
+import {
+  assertResponseLivemode,
+  checkStripeKey,
+  isProductionEnv,
+  stripeKeyKind,
+} from "../../lib/stripe-mode";
 import { readAppSecret } from "../../lib/secrets";
 
 /*
@@ -49,7 +57,8 @@ const stripeTestConnectWebhookSecret = secret("StripeTestConnectWebhookSecret");
 
 const env = () => appMeta().environment;
 const isLocal = () => env().cloud === "local" || env().type === "test";
-const isProduction = () => env().type === "production";
+/** Production by the repo's own definition (lib/stripe-mode.ts), not Encore's environment type alone. */
+const isProduction = () => isProductionEnv(env());
 
 export interface CreatedIntent {
   id: string;
@@ -72,6 +81,11 @@ export interface PaymentProvider {
     onAccount?: ChargeAccount | null;
     metadata: Record<string, string>;
     idempotencyKey: string;
+    /**
+     * A saved card charged with nobody present (the dunning run). Default false: the payer is in
+     * the app, the charge is on-session and may answer `requires_action` (3-D Secure).
+     */
+    offSession?: boolean;
   }): Promise<CreatedIntent>;
   /** A Stripe Customer for a payer on `accountRef` (null: platform); ids + metadata only. */
   createCustomer(p: {
@@ -168,6 +182,12 @@ export interface PaymentProvider {
     evidence: Record<string, string>;
     idempotencyKey: string;
   }): Promise<{ status: string }>;
+  /** Concedes a dispute at the provider (`POST /disputes/:id/close`): the bank is told, the funds stay withdrawn. */
+  closeDispute(p: {
+    disputeRef: string;
+    accountRef: string | null;
+    idempotencyKey: string;
+  }): Promise<{ status: string }>;
   /** Uploads one evidence file (Stripe Files, `purpose=dispute_evidence`) to the dispute's account. */
   uploadDisputeFile(p: {
     accountRef: string | null;
@@ -211,6 +231,32 @@ export interface CardDetails {
   last4: string | null;
   expMonth: number | null;
   expYear: number | null;
+}
+
+/**
+ * What a failed charge call tells us: the provider's code (`card_declined`,
+ * `authentication_required`, ...) and, when Stripe left a PaymentIntent behind, its id and secret.
+ * Null when `e` is not a provider error. A decline or an authentication demand is a recorded
+ * attempt, never an exception that rolls back unrelated work.
+ */
+export function cardFailure(e: unknown): {
+  code: string;
+  intent: { id: string; clientSecret: string | null; status: string | null } | null;
+} | null {
+  if (!(e instanceof APIError) || !e.message.startsWith("card provider: ")) return null;
+  const d = e.details as {
+    paymentIntent?: { id: string; clientSecret: string | null; status?: string };
+  } | null;
+  return {
+    code: e.message.slice("card provider: ".length),
+    intent: d?.paymentIntent
+      ? {
+          id: d.paymentIntent.id,
+          clientSecret: d.paymentIntent.clientSecret ?? null,
+          status: d.paymentIntent.status ?? null,
+        }
+      : null,
+  };
 }
 
 const fakeId = (prefix: string, key: string) =>
@@ -295,6 +341,10 @@ export const fakeProvider: PaymentProvider = {
   async submitDisputeEvidence(p) {
     fakeStripeState.disputes.set(p.disputeRef, p.evidence);
     return { status: "under_review" };
+  },
+  async closeDispute(p) {
+    fakeStripeState.disputes.set(p.disputeRef, { closed: "true" });
+    return { status: "lost" };
   },
   async uploadDisputeFile(p) {
     return { id: fakeId("file", p.idempotencyKey) };
@@ -393,6 +443,14 @@ export function accountState(a: {
 
 /** The REST provider (exported for request-shape tests with a stubbed fetch; no network). */
 export function stripeProvider(key: string): PaymentProvider {
+  const keyKind = stripeKeyKind(key);
+  /** A response whose `livemode` disagrees with the key (or is live outside production) is refused. */
+  const checkLivemode = (json: unknown) => {
+    if (keyKind)
+      assertResponseLivemode(json, keyKind, () =>
+        APIError.unavailable("payment provider answered in the wrong mode; refused"),
+      );
+  };
   async function get<T>(path: string, stripeAccount?: string | null): Promise<T> {
     const r = await fetch(`https://api.stripe.com/v1/${path}`, {
       headers: {
@@ -402,6 +460,7 @@ export function stripeProvider(key: string): PaymentProvider {
     });
     const json = (await r.json()) as T & { error?: { code?: string } };
     if (!r.ok) throw APIError.unavailable(`card provider: ${json.error?.code ?? r.status}`);
+    checkLivemode(json);
     return json;
   }
   async function call<T>(
@@ -420,13 +479,44 @@ export function stripeProvider(key: string): PaymentProvider {
       },
       body,
     });
-    const json = (await r.json()) as T & { error?: { message?: string; code?: string } };
-    if (!r.ok) throw APIError.unavailable(`card provider: ${json.error?.code ?? r.status}`);
+    const json = (await r.json()) as T & {
+      error?: {
+        message?: string;
+        code?: string;
+        decline_code?: string;
+        type?: string;
+        payment_intent?: { id?: string; client_secret?: string | null; status?: string };
+      };
+    };
+    if (!r.ok) {
+      const code = json.error?.decline_code ?? json.error?.code ?? String(r.status);
+      // Only a real card error (402 / card_error) or an authentication demand is a card failure. A 5xx,
+      // a 429, an auth or configuration error says nothing about the card: the charge may even have
+      // gone through, so the caller must not record a decline (see `cardFailure`).
+      const cardError =
+        r.status === 402 ||
+        json.error?.type === "card_error" ||
+        json.error?.code === "authentication_required";
+      if (!cardError) throw APIError.unavailable(`payment provider unavailable: ${r.status}`);
+      const err = APIError.unavailable(`card provider: ${code}`);
+      // A card error on a PaymentIntent leaves the intent behind (it can be confirmed again with
+      // another card): hand its id and secret to the caller, which records the failed attempt.
+      const pi = json.error?.payment_intent;
+      if (pi?.id)
+        throw err.withDetails({
+          paymentIntent: { id: pi.id, clientSecret: pi.client_secret ?? null, status: pi.status },
+        });
+      throw err;
+    }
+    checkLivemode(json);
     return json;
   }
   return {
     name: "stripe",
     async createPaymentIntent(p) {
+      // Never changed at charge time: an amount the provider would refuse is refused here.
+      const bad = providerAmountProblem(p.amountMinor, p.currency);
+      if (bad) throw coded.invalidArgument("commerce_card_amount_not_accepted", bad);
       const pi = await call<{ id: string; client_secret: string | null; status: string }>(
         "payment_intents",
         form({
@@ -435,7 +525,10 @@ export function stripeProvider(key: string): PaymentProvider {
           payment_method: p.paymentMethodRef ?? undefined,
           customer: p.customerRef ?? undefined,
           confirm: p.paymentMethodRef ? true : undefined,
-          off_session: p.paymentMethodRef ? true : undefined,
+          // Off-session only for the scheduled run (nobody is there to complete 3-D Secure). A
+          // payer paying in the app is on-session: `requires_action` comes back with the client
+          // secret and the device finishes the authentication.
+          off_session: p.paymentMethodRef && p.offSession ? true : undefined,
           "automatic_payment_methods[enabled]": p.paymentMethodRef ? undefined : true,
           application_fee_amount: p.onAccount?.applicationFeeMinor || undefined,
           metadata: p.metadata,
@@ -534,9 +627,15 @@ export function stripeProvider(key: string): PaymentProvider {
         },
         body: form({ grant_type: "authorization_code", code }),
       });
-      const json = (await r.json()) as { stripe_user_id?: string; error?: string };
+      const json = (await r.json()) as {
+        stripe_user_id?: string;
+        livemode?: boolean;
+        error?: string;
+      };
+      if (r.ok) checkLivemode({ id: json.stripe_user_id, livemode: json.livemode });
       if (!r.ok || !json.stripe_user_id)
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "commerce_stripe_did_not_accept_that_connection_start",
           "Stripe didn't accept that connection. Start again from Academorix Pay.",
         );
       return { id: json.stripe_user_id };
@@ -560,6 +659,15 @@ export function stripeProvider(key: string): PaymentProvider {
       );
       return { status: d.status };
     },
+    async closeDispute(p) {
+      const d = await call<{ status: string }>(
+        `disputes/${encodeURIComponent(p.disputeRef)}/close`,
+        "",
+        p.idempotencyKey,
+        p.accountRef,
+      );
+      return { status: d.status };
+    },
     async uploadDisputeFile(p) {
       const body = new FormData();
       body.set("purpose", "dispute_evidence");
@@ -573,8 +681,13 @@ export function stripeProvider(key: string): PaymentProvider {
         },
         body,
       });
-      const json = (await r.json()) as { id: string; error?: { code?: string } };
+      const json = (await r.json()) as {
+        id: string;
+        livemode?: boolean;
+        error?: { code?: string };
+      };
       if (!r.ok) throw APIError.unavailable(`card provider: ${json.error?.code ?? r.status}`);
+      checkLivemode(json);
       return { id: json.id };
     },
     async listPayouts(accountRef, limit) {
@@ -683,20 +796,24 @@ export function overridePaymentProvider(impl: PaymentProvider | null) {
 export function paymentProvider(): PaymentProvider {
   if (providerOverride) return providerOverride;
   if (fakeProviders()) return fakeProvider;
-  const key = readAppSecret(stripeSecretKey);
+  const key = readAppSecret(stripeSecretKey)?.trim() || undefined;
   if (!key) {
     if (isLocal()) return fakeProvider;
-    throw APIError.failedPrecondition("card payments are not configured for this environment");
+    throw coded.failedPrecondition(
+      "commerce_card_payments_are_not_configured_for_this",
+      "card payments are not configured for this environment",
+    );
   }
-  const live = key.startsWith("sk_live_") || key.startsWith("rk_live_");
-  if (live && !isProduction())
-    throw APIError.failedPrecondition(
-      "a live Stripe key is refused outside production (test mode only)",
+  const verdict = checkStripeKey(key, "primary", env());
+  if (!verdict.ok)
+    throw coded.failedPrecondition(
+      verdict.reason === "unrecognised"
+        ? "commerce_stripe_failed_precondition"
+        : "commerce_live_stripe_key_is_refused_outside",
+      verdict.message,
     );
   return stripeProvider(key);
 }
-
-const isTestKey = (key: string) => key.startsWith("sk_test_") || key.startsWith("rk_test_");
 
 /**
  * The key a payment call uses (pure, so the rule is unit-tested). A sandbox takes only a TEST key,
@@ -711,15 +828,20 @@ export function stripeKeyFor(p: {
 }): { key: string } | { refusal: string } | { fake: true } {
   if (p.sandbox) {
     if (!p.testKey) return { fake: true };
-    if (!isTestKey(p.testKey))
-      return { refusal: "a sandbox academy takes only a Stripe test key (sk_test_ / rk_test_)" };
-    return { key: p.testKey };
+    const v = checkStripeKey(p.testKey, "sandbox");
+    return v.ok ? { key: p.testKey } : { refusal: v.message };
   }
   if (!p.liveKey) return { fake: true };
-  const live = p.liveKey.startsWith("sk_live_") || p.liveKey.startsWith("rk_live_");
-  if (live && !p.production)
-    return { refusal: "a live Stripe key is refused outside production (test mode only)" };
-  return { key: p.liveKey };
+  // `p.production` is the repo's production definition (isProduction above); the shared guard
+  // is applied against a matching environment so the rule stays one function.
+  const v = checkStripeKey(
+    p.liveKey,
+    "primary",
+    p.production
+      ? { name: "production", type: "production", cloud: "encore" }
+      : { name: "staging", type: "development", cloud: "encore" },
+  );
+  return v.ok ? { key: p.liveKey } : { refusal: v.message };
 }
 
 /** The Stripe test-mode provider a sandbox academy uses. Fake in local / test with no test key. */
@@ -729,13 +851,15 @@ export function testPaymentProvider(): PaymentProvider {
   const r = stripeKeyFor({
     sandbox: true,
     liveKey: undefined,
-    testKey: readAppSecret(stripeTestSecretKey),
+    testKey: readAppSecret(stripeTestSecretKey)?.trim() || undefined,
     production: isProduction(),
   });
-  if ("refusal" in r) throw APIError.failedPrecondition(r.refusal);
+  if ("refusal" in r)
+    throw coded.failedPrecondition("commerce_stripe_failed_precondition", r.refusal);
   if ("fake" in r) {
     if (isLocal()) return fakeProvider;
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "commerce_stripe_test_payments_are_not_configured_for",
       "Stripe test payments are not configured for sandbox academies in this environment",
     );
   }

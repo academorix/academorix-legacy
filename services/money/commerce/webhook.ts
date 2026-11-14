@@ -1,15 +1,31 @@
 import { fromPublicId, newPublicId, toPublicId, withGlobal } from "@academorix/db";
 import type { IncomingMessage } from "node:http";
 import { api } from "encore.dev/api";
+import { checkEventLivemode, logLivemodeRefusal } from "../../lib/stripe-mode";
 import { error } from "encore.dev/log";
 
-import { payoutEntries, platformFeeEntries, processingFeeEntries } from "@academorix/domain";
+import {
+  payoutEntries,
+  platformFeeEntries,
+  processingFeeEntries,
+  unappliedCardPaymentEntries,
+  disputeFundsEntries,
+} from "@academorix/domain";
 
-import { applyPayment, invoiceEvent } from "./billing";
-import { post } from "./ledger";
+import { applyPayment, invoiceEvent, PAYABLE, syncInvoiceUnderLock } from "./billing";
+import { raiseFinanceAlert } from "./alerts";
+import { isPendingRef } from "./intents";
+import { grantCredit } from "./wallet";
+import { invoicePayments, post } from "./ledger";
 import { recordPaymentAttempt } from "./payment-attempts";
-import { DisputeRow, InvoiceRow, PaymentIntentRow, PaymentMethodRow } from "./entities";
-import { systemActor, tenantRoot, writeOp } from "./op";
+import {
+  DisputeRow,
+  InvoiceRow,
+  PaymentIntentRow,
+  PaymentMethodRow,
+  type PaymentIntentE,
+} from "./entities";
+import { systemActor, tenantRoot, writeOp, type Tx } from "./op";
 import { getOrm } from "./orm";
 import { connectRow, saveAccountState } from "./api-connect";
 import { applyProviderRefund, type ProviderRefund } from "./refunds";
@@ -55,6 +71,8 @@ interface StripeObject {
   refunds?: { data?: StripeObject[] } | null;
   evidence_details?: { due_by?: number | null } | null;
   last_payment_error?: { code?: string | null; decline_code?: string | null } | null;
+  /** Dispute funds events: the balance transaction(s) with the dispute fee. */
+  balance_transactions?: { amount?: number; fee?: number; currency?: string }[] | null;
 }
 
 export interface StripeEvent {
@@ -113,6 +131,15 @@ export async function handleStripeWebhook(
   }
   if (!event?.id || !event.type || !event.data?.object)
     return { status: 400, error: "not an event" };
+  // A live-mode event outside production, or a test-mode one in production (other than the
+  // sandbox endpoint's), is refused before anything is recorded or applied.
+  const mode = checkEventLivemode(event.livemode, { signedByTest });
+  if (!mode.ok) {
+    logLivemodeRefusal("webhook event", { eventId: event.id, type: event.type }, mode.reason);
+    // Valid signature, wrong mode (a live Connect endpoint also receives test-mode events): answer
+    // 200 so Stripe does not retry or disable the endpoint; nothing is recorded or applied.
+    return { status: 200, outcome: "ignored" };
+  }
 
   const tenant = await tenantFor(event.data.object, event.account);
   const orm = await getOrm();
@@ -142,9 +169,55 @@ export async function handleStripeWebhook(
     await mark(event.id, "ignored");
     return { status: 200, outcome: "ignored" };
   }
-  const outcome = await apply(tenant, event);
+  let outcome: "applied" | "ignored";
+  try {
+    outcome = await apply(tenant, event);
+  } catch (e) {
+    // Nothing was recorded: answer 5xx so the provider delivers this event again.
+    if (e instanceof RetryLater) return { status: 503, error: e.message };
+    throw e;
+  }
   await mark(event.id, outcome);
   return { status: 200, outcome };
+}
+
+/** The window in which an unmatched succeeded payment is retried before staff are alerted. */
+const RETRY_WINDOW_MS = 6 * 3_600_000;
+
+/** Thrown inside `apply` (rolling the transaction back, nothing recorded): the provider must retry. */
+class RetryLater extends Error {}
+
+/**
+ * Our payment-intent row for a provider event: by the provider's id, else — while the provider id
+ * is not stored yet (the charge call is still returning) — by OUR row id carried in the intent's
+ * metadata. The metadata match is accepted only for a row still waiting for its provider id, on
+ * the same connected account and for the same amount, so an intent the academy made itself on its
+ * own account cannot settle anything. The provider id is bound on the match.
+ */
+export async function intentForEvent(
+  tx: Tx,
+  obj: StripeObject,
+  account: string | undefined,
+): Promise<PaymentIntentE | null> {
+  const { em } = tx;
+  const byRef = await em.findOne(PaymentIntentRow, { providerRef: obj.id });
+  if (byRef) return byRef;
+  const own = obj.metadata?.payment_intent_id;
+  if (!own?.startsWith("pit_")) return null;
+  const row = await em.findOne(PaymentIntentRow, { id: own as never });
+  if (
+    !row ||
+    !isPendingRef(row.providerRef) ||
+    (row.accountRef ?? undefined) !== account ||
+    (obj.amount !== undefined && obj.amount !== row.amountMinor)
+  )
+    return null;
+  row.providerRef = obj.id;
+  await em.execute(
+    `INSERT INTO provider_refs (provider_ref, tenant_id, kind, created_at) VALUES (?, ?, 'payment_intent', now()) ON CONFLICT DO NOTHING`,
+    [obj.id, fromPublicId("tenant", tx.tenantID)],
+  );
+  return row;
 }
 
 async function mark(eventId: string, outcome: string) {
@@ -169,18 +242,37 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
       if (event.account && (await connectRow(em))?.account_ref !== event.account) return "ignored";
       switch (event.type) {
         case "payment_intent.succeeded": {
-          const pi = await em.findOne(PaymentIntentRow, { providerRef: obj.id });
-          // A direct charge settles only an intent we created on that same account (no metadata
-          // fallback: the academy could create intents on its own account); a platform event never
-          // settles a direct charge.
+          const pi = await intentForEvent(tx, obj, event.account);
+          if (!pi && event.account) {
+            // A direct charge settles only an intent we created on that same account (the academy
+            // could create intents on its own account). One that carries OUR row id but finds no
+            // row is a payment we made whose row is not visible yet: answer 5xx so the provider
+            // retries, never "ignored" (the money was taken). Past six hours it is raised to staff.
+            if (!obj.metadata?.payment_intent_id?.startsWith("pit_")) return "ignored";
+            const ageMs = Date.now() - (event.created ?? Date.now() / 1000) * 1000;
+            if (ageMs < RETRY_WINDOW_MS) throw new RetryLater("payment row not visible yet");
+            await raiseFinanceAlert(em, {
+              kind: "unmatched_payment",
+              providerRef: obj.id,
+              amountMinor: obj.amount ?? null,
+              currency: obj.currency?.toUpperCase() ?? null,
+              detail:
+                "A card payment succeeded at the provider but no payment record of ours matches it. Check the provider dashboard and refund or book it by hand.",
+              dedupeKey: `unmatched_payment:${obj.id}`,
+            });
+            return "ignored";
+          }
+          // A platform event never settles a direct charge.
           if ((pi?.accountRef ?? undefined) !== event.account) return "ignored";
           const invoiceId = pi?.invoiceId ?? obj.metadata?.invoice_id;
           if (!invoiceId) return "ignored";
           const inv = await em.findOne(InvoiceRow, { id: invoiceId as never });
           if (!inv) return "ignored";
           // Another delivery of an intent already settled (a new event id, same intent): no-op.
-          if (pi?.status === "succeeded" || inv.status === "paid") return "ignored";
+          if (pi?.status === "succeeded") return "ignored";
           const amount = obj.amount ?? pi?.amountMinor ?? 0;
+          // Money for this invoice arrives one at a time (a desk payment, another card).
+          await syncInvoiceUnderLock(tx, inv);
           // Stripe's processing fee and settlement rate (the academy pays the fee), from the
           // charge's balance transaction; read before the payment so its FX freezes Stripe's rate.
           const fee = pi?.accountRef
@@ -198,14 +290,53 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
             pi.updatedAt = tx.now;
             await recordPaymentAttempt(tx, pi, event.id, "succeeded", amount, null);
           }
-          await applyPayment(
-            tx,
-            inv,
-            amount,
-            { kind: "card", providerRef: obj.id },
-            `card_payment:${obj.id}`,
-            fee ? { settlementCurrency: fee.currency, exchangeRate: fee.exchangeRate } : null,
-          );
+          // What the invoice can still take; the rest of the card money (the invoice was paid
+          // another way, is void, or is part-paid for less) is wallet credit owed to the payer and
+          // an alert for staff: the money never vanishes.
+          const due = PAYABLE.has(inv.status)
+            ? inv.totalMinor - (await invoicePayments(em, inv.id)).settled
+            : 0;
+          const toInvoice = Math.max(0, Math.min(amount, due));
+          const excess = amount - toInvoice;
+          if (toInvoice > 0)
+            await applyPayment(
+              tx,
+              inv,
+              toInvoice,
+              { kind: "card", providerRef: obj.id },
+              `card_payment:${obj.id}`,
+              fee ? { settlementCurrency: fee.currency, exchangeRate: fee.exchangeRate } : null,
+            );
+          if (excess > 0) {
+            const g = await grantCredit(tx, {
+              payerUserId: inv.payerUserId,
+              amountMinor: excess,
+              currency: inv.currency,
+              source: "refund",
+              reason: `Card payment for ${inv.number} that could not be applied (${inv.status === "paid" ? "already paid" : inv.status === "void" ? "void" : "more than due"})`,
+              expiresOn: null,
+              ledger: false,
+            });
+            await post(em, {
+              kind: "card_payment",
+              memo: `Unapplied card payment · ${inv.number}`,
+              entries: unappliedCardPaymentEntries(inv.payerUserId, excess, inv.currency),
+              ref: { invoiceId: inv.id, orderId: inv.orderId, grantId: g.id },
+              costCentre: inv.scopePath,
+              key: `card_unapplied:${obj.id}`,
+              at: tx.now,
+            });
+            await raiseFinanceAlert(em, {
+              kind: "overpayment_credited",
+              providerRef: obj.id,
+              invoiceId: inv.id,
+              payerUserId: inv.payerUserId,
+              amountMinor: excess,
+              currency: inv.currency,
+              detail: `A card payment of ${excess} (minor units) could not be applied to ${inv.number} (${inv.status}); it was credited to the payer's wallet. Leave it as credit, or refund it in Stripe: the app then takes it off the wallet.`,
+              dedupeKey: `overpayment_credited:${obj.id}`,
+            });
+          }
           // Academorix Pay: the application fee we set on the intent, from the academy's balance.
           if (pi?.accountRef && pi.applicationFeeMinor > 0)
             await post(em, {
@@ -275,8 +406,10 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
           return "applied";
         }
         case "payment_intent.payment_failed": {
-          const pi = await em.findOne(PaymentIntentRow, { providerRef: obj.id });
+          const pi = await intentForEvent(tx, obj, event.account);
           if (!pi || (pi.accountRef ?? undefined) !== event.account) return "ignored";
+          // Our own charge call already recorded this failure (and told the payer).
+          if (pi.status === "failed") return "ignored";
           pi.status = "failed";
           pi.updatedAt = tx.now;
           const inv = await em.findOne(InvoiceRow, { id: pi.invoiceId as never });
@@ -463,6 +596,65 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
             )
               out = "applied";
           return out;
+        }
+        case "charge.dispute.funds_withdrawn":
+        case "charge.dispute.funds_reinstated": {
+          // The dispute took (or returned) the amount from the academy's Stripe balance, plus a fee:
+          // book it so the balance shown matches Stripe (audit 1, L2).
+          const d = await em.findOne(DisputeRow, { providerRef: obj.id });
+          if (!d && Date.now() - (event.created ?? Date.now() / 1000) * 1000 < RETRY_WINDOW_MS)
+            throw new RetryLater("dispute not recorded yet"); // `charge.dispute.created` comes first
+          if (!d || !obj.amount || !obj.currency) return "ignored";
+          const currency = obj.currency.toUpperCase();
+          if (event.type === "charge.dispute.funds_withdrawn") {
+            await post(em, {
+              kind: "dispute_funds",
+              memo: `Dispute ${obj.id} · funds withdrawn`,
+              entries: disputeFundsEntries(obj.amount, currency),
+              ref: { invoiceId: d.invoiceId },
+              key: `dispute_funds:${obj.id}`,
+              at: tx.now,
+            });
+            const fee = (obj.balance_transactions ?? []).reduce((n, b) => n + (b.fee ?? 0), 0);
+            if (fee > 0)
+              await post(em, {
+                kind: "processing_fee",
+                memo: `Dispute fee · ${obj.id}`,
+                entries: processingFeeEntries(fee, currency),
+                ref: { invoiceId: d.invoiceId },
+                key: `dispute_fee:${obj.id}`,
+                at: tx.now,
+              });
+            await raiseFinanceAlert(em, {
+              kind: "dispute_funds",
+              providerRef: obj.id,
+              invoiceId: d.invoiceId,
+              payerUserId: d.payerUserId,
+              amountMinor: obj.amount,
+              currency,
+              detail:
+                "A card dispute took this amount from your Stripe balance. Answer it with evidence before the deadline, or accept it.",
+              dedupeKey: `dispute_funds:${obj.id}`,
+            });
+            return "applied";
+          }
+          // Reinstated: only the funds we booked as withdrawn come back.
+          const withdrawn = await em.execute<{ n: number }[]>(
+            `SELECT 1 AS n FROM ledger_transactions
+              WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+                AND idempotency_key = ?`,
+            [`dispute_funds:${obj.id}`],
+          );
+          if (!withdrawn.length) return "ignored";
+          await post(em, {
+            kind: "dispute_funds",
+            memo: `Dispute ${obj.id} · funds returned`,
+            entries: disputeFundsEntries(obj.amount, currency, true),
+            ref: { invoiceId: d.invoiceId },
+            key: `dispute_funds_reinstated:${obj.id}`,
+            at: tx.now,
+          });
+          return "applied";
         }
         case "charge.dispute.closed": {
           const d = await em.findOne(DisputeRow, { providerRef: obj.id });

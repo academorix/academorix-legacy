@@ -1,9 +1,9 @@
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { ScopeRow } from "./entities";
 import {
   ageRuleChanged,
@@ -100,7 +100,11 @@ async function snapshot(
 ): Promise<TeamSnapshotV1> {
   const scopeId = toPublicId("scope", fromPublicId("team", input.teamId));
   const node = await em.findOne(ScopeRow, { id: scopeId as never });
-  if (!node || node.type !== "team") throw APIError.invalidArgument("that scope node isn't a team");
+  if (!node || node.type !== "team")
+    throw coded.invalidArgument(
+      "tenancy_that_scope_node_is_not_team",
+      "that scope node isn't a team",
+    );
   // The branch is the nearest `branch` ancestor (by path prefix).
   const ancestors = node.path.split(".").map((_, i, all) => all.slice(0, i + 1).join("."));
   const up = await em.find(ScopeRow, { path: { $in: ancestors } as never, type: "branch" });
@@ -176,15 +180,21 @@ export async function publishStaff(tenantId: string, em: EntityManager, staffId:
 function validateTeam(t: TeamInput) {
   fromPublicId("team", t.teamId);
   if (t.seasonId) fromPublicId("season", t.seasonId);
-  if (!t.name.trim()) throw APIError.invalidArgument("a team needs a name");
+  if (!t.name.trim()) throw coded.invalidArgument("tenancy_team_needs_name", "a team needs a name");
   if (!Number.isInteger(t.capacity) || t.capacity < 0)
-    throw APIError.invalidArgument("capacity must be a whole number");
+    throw coded.invalidArgument(
+      "tenancy_capacity_must_be_whole_number",
+      "capacity must be a whole number",
+    );
   for (const c of t.coaches) fromPublicId("staff", c.staffId);
   if (
     t.ageRule &&
     (!/^\d{4}-\d{2}-\d{2}$/.test(t.ageRule.cutoff) || t.ageRule.maxAge < (t.ageRule.minAge ?? 0))
   )
-    throw APIError.invalidArgument("the age rule needs a cutoff date and maxAge ≥ minAge");
+    throw coded.invalidArgument(
+      "tenancy_age_rule_needs_cutoff_date",
+      "the age rule needs a cutoff date and maxAge ≥ minAge",
+    );
 }
 
 async function writeTeam(
@@ -208,7 +218,7 @@ async function readTeam(em: EntityManager, teamId: string, tenantUuid: string): 
     `SELECT input FROM structure_teams WHERE tenant_id = ?::uuid AND team_id = ?`,
     [tenantUuid, fromPublicId("team", teamId)],
   );
-  if (!rows[0]) throw APIError.notFound("team not found");
+  if (!rows[0]) throw coded.notFound("tenancy_team_not_found", "team not found");
   return rows[0].input;
 }
 
@@ -325,9 +335,15 @@ export const saveSeason = api(
       requirePermission(a, "structure.edit", null);
       if (req.id) fromPublicId("season", req.id);
       if (!["upcoming", "active", "closed", "archived"].includes(req.status))
-        throw APIError.invalidArgument("status is upcoming, active, closed or archived");
+        throw coded.invalidArgument(
+          "tenancy_status_is_upcoming_active_closed",
+          "status is upcoming, active, closed or archived",
+        );
       if (!(req.startsOn < req.endsOn))
-        throw APIError.invalidArgument("a season ends after it starts");
+        throw coded.invalidArgument(
+          "tenancy_season_ends_after_it_starts",
+          "a season ends after it starts",
+        );
       const season: SeasonRefV1 = {
         id: req.id ?? newPublicId("season"),
         name: req.name.trim(),
@@ -383,7 +399,8 @@ export const saveStaff = api(
       requirePermission(a, "structure.edit", null);
       if (req.staffId) fromPublicId("staff", req.staffId);
       if (req.userId) fromPublicId("user", req.userId);
-      if (!req.name.trim()) throw APIError.invalidArgument("staff need a name");
+      if (!req.name.trim())
+        throw coded.invalidArgument("tenancy_staff_need_name", "staff need a name");
       const profile: StaffProfile = {
         staffId: req.staffId ?? newPublicId("staff"),
         userId: req.userId,

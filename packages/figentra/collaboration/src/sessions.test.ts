@@ -39,6 +39,7 @@ const part = (userId: string, name: string, state: "viewing" | "editing" = "view
   avatarRef: null,
   colour: 1,
   state,
+  agent: false,
 });
 
 beforeEach(() => vi.useFakeTimers());
@@ -213,6 +214,22 @@ describe("LiveDocSession", () => {
     };
     return { server, srv, live, pump };
   }
+
+  it("an update the server refuses is reported as a lost change (it also ends the connection)", async () => {
+    const { srv, pump } = docServer();
+    const a = new LiveDocSession(srv.opener, "/website/sync").start();
+    await pump();
+    expect(a.snapshot.lostChange).toBeNull();
+    for (const code of ["too_large", "invalid", "rate_limited"] as const) {
+      srv.sockets[0]!.h.onMessage({ t: "error", code });
+      expect(a.snapshot.lostChange).toBe(code);
+    }
+    // Not a lost change: a refused document or a missing right.
+    const b = new LiveDocSession(srv.opener, "/website/sync").start();
+    await pump();
+    srv.sockets[1]!.h.onMessage({ t: "error", code: "unavailable" });
+    expect(b.snapshot.lostChange).toBeNull();
+  });
 
   it("two clients converge; offline edits merge on reconnect without conflict (4.3, 4.6)", async () => {
     const { server, srv, live, pump } = docServer();

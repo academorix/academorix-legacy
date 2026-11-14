@@ -4,10 +4,11 @@ import { useMemo } from "react";
 import { Link, Outlet, useParams } from "react-router";
 
 import { useCanOpen } from "@/lib/access";
-import { APP_ENV } from "@/lib/config";
+import { APP_ENV, moduleOn } from "@/lib/config";
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
 import { pathEnabled } from "@/lib/modules";
+import { useLiveModulesVersion } from "@/lib/remote-config";
 
 import { hasCapability, type SettingsValues } from "@academorix/api";
 import { useLoadedMemberConfig } from "@academorix/api/react";
@@ -25,6 +26,9 @@ import {
   SettingsRows,
   useSettingsDraft,
 } from "./kit";
+import { CommunityExternalCard } from "../community/external";
+import { CommunityReadinessCard } from "../community/readiness";
+import { FrameworkCards } from "./framework/framework-page";
 import { BrandingAreaNav } from "./branding-area-nav";
 import { settingsItem } from "./registry";
 import { useScopeKey } from "./settings-shell";
@@ -45,6 +49,8 @@ export function SpecSettingsPage() {
   const { structure: loaded, ready, scope } = useSettingsScope();
   const structure = loaded ?? null;
   const member = useLoadedMemberConfig();
+  useLiveModulesVersion();
+  const communityOn = moduleOn("community");
   const key = useScopeKey(page, level);
   const can = useCan({ resource: "scope-settings", action: "edit" });
   const canOpen = useCanOpen();
@@ -146,6 +152,18 @@ export function SpecSettingsPage() {
           </SettingsCard>
         );
       })}
+      {/*
+       * Academy community (spec 055): what the academy must name before it can be switched on
+       * (the readiness card and the moderation contact). These two show while the module is off,
+       * so an owner can prepare first; every other community setting, external sharing and the
+       * Buffer key included, is offered only once the community is on (`settingOffered`, F2).
+       */}
+      {page === "privacy" ? <CommunityReadinessCard /> : null}
+      {/* Sharing to social channels (CD-22): only while the community is on (never asked while off). */}
+      {page === "privacy" && communityOn ? <CommunityExternalCard /> : null}
+      {page === "privacy" ? (
+        <FrameworkCards groups={["community"]} page="privacy" scope="tenant" />
+      ) : null}
       <ContextualSaveBar
         dirty={draft.dirty}
         saving={draft.saving}

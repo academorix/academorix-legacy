@@ -50,6 +50,11 @@ describe("toEditPatch", () => {
     assert.equal(patch.legalName, "Elite Sports LLC");
   });
 
+  it("never sends the VAT number: the VAT answer owns it (review blocker 1)", () => {
+    assert.equal("vatNumber" in toEditPatch(form()), false);
+    assert.equal("vatNumber" in toEditPatch(form({ vatNumber: "" })), false);
+  });
+
   it("sends the whole document list in order, an empty list clearing it", () => {
     assert.deepEqual(
       toEditPatch(form({ documents: [{ id: "fil_b" }, { id: "fil_a" }] })).documentIds,

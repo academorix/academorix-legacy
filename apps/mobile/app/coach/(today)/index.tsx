@@ -14,6 +14,7 @@ import {
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { CommunityStrip } from "@/components/community/home-strip";
 import { FirstRunChecklist } from "@/components/onboarding/first-run-checklist";
 import { AiCard } from "@/components/ai/ai-card";
 import { AtRiskList, WorkloadCard } from "@/components/coach/insights";
@@ -39,6 +40,7 @@ import { dayLabel, relativeFromNow, time, timeRange, weekdayDayMonth } from "@/l
 import { PROGRAMMES, programmeOf, sportPictogram } from "@/lib/programme";
 import { CoachFixturesLink } from "@/components/development/coach-fixtures-link";
 import { CoachGradingsLink } from "@/components/development/coach-gradings-link";
+import { SkillsLink } from "@/components/skills/skills-link";
 import { localizedSport } from "@/lib/domain-labels";
 import type { T } from "@/lib/message";
 import { useI18n } from "@/lib/i18n";
@@ -347,6 +349,7 @@ export default function CoachToday() {
               subtitle={[shortDay(now), branch].filter(Boolean).join(" · ")}
             />
             <FirstRunChecklist />
+            <CommunityStrip />
 
             {next ? (
               <NextUpHero
@@ -451,6 +454,9 @@ export default function CoachToday() {
             <CoachGradingsLink />
 
             <TestsLink />
+
+            {/* Skills challenges (behind video.skillsChallenges). */}
+            <SkillsLink />
 
             {d.upcoming.length ? (
               <Section

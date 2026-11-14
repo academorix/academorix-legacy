@@ -329,6 +329,7 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
     logoUrl: null,
     brandColor: "#0E7C66",
     reportingCurrency: "AED",
+    dataRegion: "uae",
     sports: [
       { sportKey: "football", enabled: true },
       { sportKey: "swimming", enabled: true },
@@ -743,6 +744,7 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
       photoUrl: null,
       personId: a.personId ?? null,
       medicalNotes: a.medicalNotes ?? null,
+      version: 0,
       id: a.id,
       firstName: a.firstName,
       lastName: a.lastName,
@@ -1328,6 +1330,7 @@ function buildDemoTenancy(elite: Tenant, eliteScopes: ScopeNode[]): DemoTenancy 
     logoUrl: null,
     brandColor: "#7A3FD1",
     reportingCurrency: "AED",
+    dataRegion: "uae",
     sports: [{ sportKey: "tennis", enabled: true }],
   };
   const node = (id: string, name: string, path: string, parentId: string | null): ScopeNode => ({

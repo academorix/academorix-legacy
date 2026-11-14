@@ -31,6 +31,13 @@ export {
   type LiveChangeOp,
 } from "./live-changes";
 export {
+  createCommunityFeed,
+  parseCommunityFrame,
+  type CommunityEvent,
+  type CommunityFeed,
+  type CommunityListener,
+} from "./community-stream";
+export {
   createMessagingFeed,
   parseMessagingFrame,
   type MessagingEvent,
@@ -42,6 +49,9 @@ export {
   type AssistantChat,
   type AssistantChatAsk,
   type AssistantChatHandlers,
+  type AssistantTurn,
+  type AssistantTurnHandlers,
+  type AssistantTurnStart,
 } from "./assistant-chat";
 export {
   createRealtime,

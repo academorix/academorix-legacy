@@ -8,11 +8,11 @@ import {
 } from "@academorix/domain";
 import { normalizeEmail } from "@academorix/identity";
 import { uuidv7 } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { identity } from "~encore/clients";
 
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { db } from "./db";
 import {
   assertGrantable,
@@ -62,7 +62,7 @@ export async function redeemAcademyInvite(
   offerRefused: { key: string; reason: OfferGrantRefusal } | null;
 }> {
   if (!code || typeof code !== "string" || !CODE_SHAPE.test(code.trim()))
-    throw APIError.failedPrecondition(INVITE_REQUIRED_MESSAGE);
+    throw coded.failedPrecondition("tenancy_invite_required_message", INVITE_REQUIRED_MESSAGE);
   const hash = hashCode(code.trim());
   const peek = await db.queryRow<{ offer: string | null }>`
     SELECT offer FROM academy_invites WHERE code_hash = ${hash}`;
@@ -75,7 +75,8 @@ export async function redeemAcademyInvite(
         AND redeemed_at IS NULL AND revoked_at IS NULL AND expires_at > now()
         AND (email IS NULL OR email = ${addr})
       RETURNING id, offer`;
-    if (!row) throw APIError.failedPrecondition(INVITE_REFUSED_MESSAGE);
+    if (!row)
+      throw coded.failedPrecondition("tenancy_invite_refused_message", INVITE_REFUSED_MESSAGE);
     return { id: row.id, offer: null, offerRefused: null };
   }
   return withOfferLock(key, async (tx) => {
@@ -85,7 +86,8 @@ export async function redeemAcademyInvite(
         AND redeemed_at IS NULL AND revoked_at IS NULL AND expires_at > now()
         AND (email IS NULL OR email = ${addr})
       RETURNING id, offer`;
-    if (!row) throw APIError.failedPrecondition(INVITE_REFUSED_MESSAGE);
+    if (!row)
+      throw coded.failedPrecondition("tenancy_invite_refused_message", INVITE_REFUSED_MESSAGE);
     // This invite was counted while open; now it is redeemed, so it is not double counted.
     const refusal = offerGrantRefusal(key, await offersHeld(tx, key), now);
     if (refusal) return { id: row.id, offer: null, offerRefused: { key, reason: refusal } };
@@ -172,15 +174,25 @@ export const opsIssueAcademyInvite = api(
     guard(async () => {
       const email = req.email ? normalizeEmail(req.email) : null;
       if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-        throw APIError.invalidArgument("enter a valid email address, or leave it empty");
+        throw coded.invalidArgument(
+          "tenancy_enter_valid_email_address_or_leave",
+          "enter a valid email address, or leave it empty",
+        );
       const note = (req.note ?? "").trim();
-      if (note.length > 200) throw APIError.invalidArgument("keep the note under 200 characters");
+      if (note.length > 200)
+        throw coded.invalidArgument(
+          "tenancy_keep_note_under_200_characters",
+          "keep the note under 200 characters",
+        );
       const offer = req.offer ?? null;
       if (offer !== null && !isFoundingOfferKey(offer))
-        throw APIError.invalidArgument("unknown founding offer");
+        throw coded.invalidArgument("tenancy_unknown_founding_offer", "unknown founding offer");
       const days = req.ttlDays ?? INVITE_TTL_DAYS_DEFAULT;
       if (!Number.isInteger(days) || days < 1 || days > INVITE_TTL_DAYS_MAX)
-        throw APIError.invalidArgument(`expiry is 1 to ${INVITE_TTL_DAYS_MAX} days`);
+        throw coded.invalidArgument(
+          "tenancy_expiry_is_1_to_days",
+          `expiry is 1 to ${INVITE_TTL_DAYS_MAX} days`,
+        );
       // L13 review: refuse a full or closed offer before anything is created (the founder's
       // account below); the authoritative check runs again under the lock with the insert.
       if (offer) await withOfferLock(offer, (tx) => assertGrantable(tx, offer, offerNow()));
@@ -246,7 +258,11 @@ export const opsRevokeAcademyInvite = api(
       const row = await db.queryRow<{ id: string; offer: string | null }>`
         UPDATE academy_invites SET revoked_at = now()
         WHERE id = ${req.id} AND redeemed_at IS NULL AND revoked_at IS NULL RETURNING id, offer`;
-      if (!row) throw APIError.notFound("no open invitation with that id");
+      if (!row)
+        throw coded.notFound(
+          "tenancy_no_open_invitation_with_that_id",
+          "no open invitation with that id",
+        );
       return { revoked: true, offer: row.offer ?? null };
     }),
 );
@@ -261,7 +277,7 @@ export const opsReleaseOrphanGrant = api(
   async (req: { inviteId: string }): Promise<{ released: boolean }> =>
     guard(async () => {
       if (!/^[0-9a-f-]{36}$/i.test(req.inviteId))
-        throw APIError.invalidArgument("not an invite id");
+        throw coded.invalidArgument("tenancy_not_invite_id", "not an invite id");
       return { released: await releaseOrphanGrant(req.inviteId) };
     }),
 );

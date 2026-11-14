@@ -20,7 +20,7 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../../lib/authz";
-import { guard } from "../../../lib/errors";
+import { coded, guard, withCode } from "../../../lib/errors";
 import { idempotent } from "../../../lib/idempotency";
 import type { Caller } from "../access";
 import { recordAudit } from "../audit-publish";
@@ -67,7 +67,7 @@ const leadName = (l: LeadEntity) => `${l.contact.firstName} ${l.contact.lastName
 async function leadOr404(em: EntityManager, id: string): Promise<LeadEntity> {
   fromPublicId("lead", id);
   const l = await em.findOne(LeadRow, { id: id as never });
-  if (!l) throw APIError.notFound("lead not found");
+  if (!l) throw coded.notFound("people_lead_not_found", "lead not found");
   return l;
 }
 
@@ -189,9 +189,15 @@ export const createLead = api(
       const a = tenantCaller();
       const errors = validateLeadDraft(req as unknown as LeadDraft);
       if (errors.length)
-        throw APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors });
+        throw withCode(
+          APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors }),
+          "people_invalid_argument",
+        );
       if (req.followUpOn && !isIsoDate(req.followUpOn))
-        throw APIError.invalidArgument("follow-up must be a date (YYYY-MM-DD)");
+        throw coded.invalidArgument(
+          "people_follow_up_must_be_date",
+          "follow-up must be a date (YYYY-MM-DD)",
+        );
       if (req.referredByUserId) fromPublicId("user", req.referredByUserId);
       return idempotent(
         idempotencyStore,
@@ -297,7 +303,10 @@ export const updateLead = api(
       requirePermission(a, "leads.manage", null);
       const p = req.patch;
       if (p.followUpOn && !isIsoDate(p.followUpOn))
-        throw APIError.invalidArgument("follow-up must be a date (YYYY-MM-DD)");
+        throw coded.invalidArgument(
+          "people_follow_up_must_be_date",
+          "follow-up must be a date (YYYY-MM-DD)",
+        );
       if (p.ownerUserId) fromPublicId("user", p.ownerUserId);
       return idempotent(
         idempotencyStore,
@@ -319,7 +328,10 @@ export const updateLead = api(
                 referredByUserId: (l.referredByUserId ?? null) as never,
               });
               if (errors.length)
-                throw APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors });
+                throw withCode(
+                  APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors }),
+                  "people_invalid_argument",
+                );
               changes.push({ field: "contact", before: l.contact, after: p.contact, class: "pii" });
               l.contact = {
                 firstName: p.contact.firstName.trim(),
@@ -405,9 +417,12 @@ export const moveLead = api(
       const a = tenantCaller();
       requirePermission(a, "leads.manage", null);
       if (!LEAD_STAGES.includes(req.to as LeadStage))
-        throw APIError.invalidArgument("unknown stage");
+        throw coded.invalidArgument("people_unknown_stage", "unknown stage");
       if (req.lostReason && !LOST_REASONS.includes(req.lostReason as LostReason))
-        throw APIError.invalidArgument("choose why the lead was lost");
+        throw coded.invalidArgument(
+          "people_choose_why_lead_was_lost",
+          "choose why the lead was lost",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "moveLead", key: req.idempotencyKey },
@@ -423,7 +438,7 @@ export const moveLead = api(
               trial: (booking?.status ?? null) as TrialBookingStatus | null,
               lostReason: (req.lostReason ?? null) as LostReason | null,
             });
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("people_failed_precondition", why);
             const from = l.stage;
             setStage(em, l, req.to as LeadStage, actorOf(a), req.note?.trim());
             if (req.to === "lost") l.lostReason = req.lostReason!;
@@ -466,15 +481,25 @@ export const logLeadActivity = api(
       const a = tenantCaller();
       requirePermission(a, "leads.manage", null);
       if (!["note", "call", "email", "whatsapp", "meeting"].includes(req.kind))
-        throw APIError.invalidArgument("unknown activity kind");
+        throw coded.invalidArgument("people_unknown_activity_kind", "unknown activity kind");
       const body = req.body.trim();
       if (!body)
-        throw APIError.invalidArgument("write what happened").withDetails({
-          fields: [{ field: "body", message: "Write what happened" }],
-        });
-      if (body.length > 2000) throw APIError.invalidArgument("keep it under 2000 characters");
+        throw withCode(
+          APIError.invalidArgument("write what happened").withDetails({
+            fields: [{ field: "body", message: "Write what happened" }],
+          }),
+          "people_write_what_happened",
+        );
+      if (body.length > 2000)
+        throw coded.invalidArgument(
+          "people_keep_it_under_2000_characters",
+          "keep it under 2000 characters",
+        );
       if (req.followUpOn && !isIsoDate(req.followUpOn))
-        throw APIError.invalidArgument("follow-up must be a date (YYYY-MM-DD)");
+        throw coded.invalidArgument(
+          "people_follow_up_must_be_date",
+          "follow-up must be a date (YYYY-MM-DD)",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "logLeadActivity", key: req.idempotencyKey },
@@ -525,17 +550,28 @@ export const messageLeads = api(
       const a = tenantCaller();
       requirePermission(a, "leads.message", null);
       if (req.purpose !== "service" && req.purpose !== "marketing")
-        throw APIError.invalidArgument("purpose is service or marketing");
+        throw coded.invalidArgument(
+          "people_purpose_is_service_or_marketing",
+          "purpose is service or marketing",
+        );
       if (req.channel !== "email" && req.channel !== "whatsapp" && req.channel !== "sms")
-        throw APIError.invalidArgument("channel is email, whatsapp or sms");
+        throw coded.invalidArgument(
+          "people_channel_is_email_whatsapp_or_sms",
+          "channel is email, whatsapp or sms",
+        );
       const body = req.body.trim();
       if (!body)
-        throw APIError.invalidArgument("write a message").withDetails({
-          fields: [{ field: "body", message: "Write a message" }],
-        });
+        throw withCode(
+          APIError.invalidArgument("write a message").withDetails({
+            fields: [{ field: "body", message: "Write a message" }],
+          }),
+          "people_write_message",
+        );
       const ids = [...new Set(req.leadIds)];
-      if (!ids.length) throw APIError.invalidArgument("select at least one lead");
-      if (ids.length > 200) throw APIError.invalidArgument("at most 200 leads at a time");
+      if (!ids.length)
+        throw coded.invalidArgument("people_select_at_least_one_lead", "select at least one lead");
+      if (ids.length > 200)
+        throw coded.invalidArgument("people_most_200_leads", "at most 200 leads at a time");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "messageLeads", key: req.idempotencyKey },
@@ -688,7 +724,10 @@ export const bookTrial = api(
             const l = await leadOr404(em, req.id);
             requirePermission(a, "leads.manage", l.scopePath);
             if (l.stage === "won" || l.stage === "lost")
-              throw APIError.failedPrecondition("reopen the lead before booking a trial");
+              throw coded.failedPrecondition(
+                "people_reopen_lead_before_booking",
+                "reopen the lead before booking a trial",
+              );
             await em.execute(
               "SELECT 1 FROM trial_sessions WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND id = ? FOR UPDATE",
               [fromPublicId("event", req.sessionId)],
@@ -698,10 +737,11 @@ export const bookTrial = api(
               { id: req.sessionId as never },
               { filters: { scope: false } },
             );
-            if (!s) throw APIError.notFound("trial session not found");
+            if (!s)
+              throw coded.notFound("people_trial_session_not_found", "trial session not found");
             const booked = (await bookedOn(em, [s.id])).get(s.id) ?? 0;
             const why = sessionView(s, booked, null).blocker;
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("people_failed_precondition", why);
             const prev = l.trialBookingId
               ? await em.findOne(TrialBookingRow, { id: l.trialBookingId as never })
               : null;
@@ -775,7 +815,7 @@ export const recordTrial = api(
       requirePermission(a, "leads.manage", null);
       fromPublicId("trialBooking", req.bookingId);
       if (req.outcome && !["recommend", "not_ready", "other_team"].includes(req.outcome))
-        throw APIError.invalidArgument("unknown trial outcome");
+        throw coded.invalidArgument("people_unknown_trial_outcome", "unknown trial outcome");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "recordTrial", key: req.idempotencyKey },
@@ -783,8 +823,13 @@ export const recordTrial = api(
           const orm = await getOrm();
           const { l, b, view } = await withTenant(orm, a, async (em) => {
             const b = await em.findOne(TrialBookingRow, { id: req.bookingId as never });
-            if (!b) throw APIError.notFound("trial booking not found");
-            if (!b.leadId) throw APIError.failedPrecondition("this trial isn't linked to a lead");
+            if (!b)
+              throw coded.notFound("people_trial_booking_not_found", "trial booking not found");
+            if (!b.leadId)
+              throw coded.failedPrecondition(
+                "people_this_trial_is_not_linked",
+                "this trial isn't linked to a lead",
+              );
             const l = await leadOr404(em, b.leadId);
             requirePermission(a, "leads.manage", l.scopePath);
             const s = await em.findOne(
@@ -792,13 +837,14 @@ export const recordTrial = api(
               { id: b.eventId as never },
               { filters: { scope: false } },
             );
-            if (!s) throw APIError.notFound("trial session not found");
+            if (!s)
+              throw coded.notFound("people_trial_session_not_found", "trial session not found");
             const why = checkTrialOutcome(
               { status: b.status as TrialBookingStatus },
               { startsAt: s.startsAt.toISOString() },
               new Date(),
             );
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("people_failed_precondition", why);
             b.status = req.attended ? "attended" : "no_show";
             b.outcome = req.attended ? (req.outcome ?? null) : null;
             b.note = req.note?.trim() || null;

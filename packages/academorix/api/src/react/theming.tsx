@@ -1,17 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { MemberConfig } from "../config";
+import { withIdempotencyKey } from "../endpoint-registry";
 import { newIdempotencyKey } from "../idempotency";
 import {
   selectAcademyTheme,
   selectAppearance,
   withAcademyTheme,
+  type BrandImportProposalWire,
+  type ThemeDraftView,
   type TenantThemeInputWire,
   type TenantThemeView,
   type UserAppearanceWire,
 } from "../theming";
+import type { EndpointSpec } from "../endpoint-registry";
 import { useApi } from "./api-context";
 import { configKeys, useLoadedMemberConfig } from "./config";
+import { useEndpointMutation } from "./endpoint-hooks";
 import { optimisticUpdate } from "./optimistic";
 
 /*
@@ -24,6 +29,8 @@ import { optimisticUpdate } from "./optimistic";
 export const themingKeys = {
   tenant: ["theming", "tenant"] as const,
   appearance: ["theming", "appearance"] as const,
+  /** Under "theming": a brand that goes live with a website Publish refreshes it too. */
+  draft: ["theming", "draft"] as const,
 };
 
 /** The active academy's theme from Member Config (for painting, not editing). */
@@ -68,6 +75,43 @@ export const useSaveTenantTheme = () => {
       void qc.invalidateQueries({ queryKey: configKeys.member });
     },
   });
+};
+
+/**
+ * Read the brand on the academy's public website as a PROPOSAL (owners / admins; plan 2026-11-11
+ * item 12). Nothing is saved and no query is invalidated: the page shows the proposal and applies
+ * what the person keeps with `useSaveTenantTheme`. Off unless the operator turned
+ * `branding.import.contextDev` on (off: the call fails `not_found`; hide the entry point then).
+ */
+export const useBrandImportPreview = () =>
+  useEndpointMutation(
+    brandImportPreview,
+    (api, input: { website: string; idempotencyKey: string }): Promise<BrandImportProposalWire> =>
+      api.brandImportPreview(input),
+  );
+
+const brandImportPreview: EndpointSpec = {
+  resource: "brandImport",
+  op: "action",
+  method: "POST",
+};
+
+/**
+ * Copy the website's logo into the academy's own files, from the server (safety finding #26):
+ * answers the stored file id for `useSaveTenantTheme`. The browser never opens the provider's
+ * logo address. Fails `failed_precondition` when the logo can't be copied (offer the upload).
+ */
+export const useBrandImportLogo = () =>
+  useEndpointMutation(
+    brandImportLogo,
+    (api, input: { website: string; idempotencyKey: string }): Promise<{ fileId: string }> =>
+      api.brandImportLogo(input),
+  );
+
+const brandImportLogo: EndpointSpec = {
+  resource: "brandImport",
+  op: "action",
+  method: "POST",
 };
 
 /** The member's saved appearance (null until they choose one). */
@@ -116,5 +160,51 @@ export const useSaveMyAppearance = () => {
       qc.setQueryData(themingKeys.appearance, r);
       void qc.invalidateQueries({ queryKey: ["config", "member"] });
     },
+  });
+};
+
+// ── the Website editor's staged brand (sites-builder §7.2) ───────────────────────────────────
+
+/**
+ * The brand staged in the Website editor and whether this person may change it. Behind
+ * `sites.builder` (the server refuses with it off). Not refetched on focus: the editor owns
+ * the staged copy while open.
+ */
+export const useThemeDraft = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: themingKeys.draft,
+    queryFn: () => api.themeDraft(),
+    enabled,
+    refetchOnWindowFocus: false,
+  });
+};
+
+/**
+ * Stage a brand for the next website Publish. The answer replaces the cached draft; nothing
+ * else changes until Publish (the console, app, emails and invoices keep the live brand).
+ * `aborted` = the Branding page saved in between: reload the draft.
+ */
+export const useStageThemeDraft = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      theme: TenantThemeInputWire;
+      baseVersion: number;
+      idempotencyKey?: string;
+    }) => api.stageThemeDraft(withIdempotencyKey(input)),
+    onSuccess: (view: ThemeDraftView) => qc.setQueryData(themingKeys.draft, view),
+  });
+};
+
+/** Discard the staged brand (the published one applies again in the editor). */
+export const useDiscardThemeDraft = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { idempotencyKey?: string } = {}) =>
+      api.discardThemeDraft(withIdempotencyKey(input)),
+    onSuccess: (view: ThemeDraftView) => qc.setQueryData(themingKeys.draft, view),
   });
 };

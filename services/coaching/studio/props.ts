@@ -6,12 +6,12 @@ import {
   type StudioPropKind,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { files } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -105,7 +105,10 @@ export const createStudioProp = api(
       try {
         fromPublicId("file", req.imageFileId);
       } catch {
-        throw APIError.invalidArgument("imageFileId must be a file id");
+        throw coded.invalidArgument(
+          "studio_prop_image_id_invalid",
+          "imageFileId must be a file id",
+        );
       }
       return idempotent(
         idempotencyStore,
@@ -116,9 +119,13 @@ export const createStudioProp = api(
           const { files: found } = await files.fileInfo({ fileIds: [req.imageFileId] });
           const image = found[0];
           if (!image || image.purpose !== "studio_prop_image" || image.uploadedBy !== a.userID)
-            throw APIError.invalidArgument("imageFileId must be a prop image you uploaded");
+            throw coded.invalidArgument(
+              "studio_prop_image_not_yours",
+              "imageFileId must be a prop image you uploaded",
+            );
           const check = checkPropRequest({ kind: req.kind, name: req.name, mime: image.mime });
-          if (!check.ok) throw APIError.invalidArgument(PROBLEM[check.reason]!);
+          if (!check.ok)
+            throw coded.invalidArgument("studio_prop_image_unusable", PROBLEM[check.reason]!);
           const kind = req.kind as StudioPropKind;
           const name = req.name.trim();
 
@@ -126,16 +133,25 @@ export const createStudioProp = api(
           await withTenant(orm, a, async (em) => {
             // One image, one prop: the image is attached to the prop that was made from it.
             if (await em.findOne(StudioPropRow, { imageFileId: req.imageFileId as never }))
-              throw APIError.alreadyExists("This image already made a prop");
+              throw coded.alreadyExists(
+                "studio_prop_image_already_used",
+                "This image already made a prop",
+              );
             if ((await em.count(StudioPropRow, { archivedAt: null })) >= MAX_PROPS)
-              throw APIError.failedPrecondition("Archive a prop before adding another");
+              throw coded.failedPrecondition(
+                "studio_prop_limit_reached",
+                "Archive a prop before adding another",
+              );
           });
 
           // Only the caller's own clean upload (files checks the uploader), never a URL.
           const source = await files
             .fileContent({ fileId: req.imageFileId, uploadedBy: a.userID })
             .catch(() => {
-              throw APIError.failedPrecondition("The image isn't ready yet");
+              throw coded.failedPrecondition(
+                "studio_prop_image_not_ready",
+                "The image isn't ready yet",
+              );
             });
 
           const p = propProvider();
@@ -144,7 +160,10 @@ export const createStudioProp = api(
             image: { mime: source.mime, bytes: Buffer.from(source.base64, "base64") },
           });
           if (!isPropModel(result.model))
-            throw APIError.failedPrecondition("The prop provider returned an unusable result");
+            throw coded.failedPrecondition(
+              "studio_prop_provider_result_unusable",
+              "The prop provider returned an unusable result",
+            );
 
           const id = newPublicId("studioProp");
           const model = await files.storeGenerated({
@@ -209,7 +228,7 @@ export const archiveStudioProp = api(
       try {
         fromPublicId("studioProp", req.id);
       } catch {
-        throw APIError.notFound("prop not found");
+        throw coded.notFound("studio_prop_not_found", "prop not found");
       }
       return idempotent(
         idempotencyStore,
@@ -218,9 +237,12 @@ export const archiveStudioProp = api(
           const orm = await getOrm();
           const row = await withTenant(orm, a, async (em) => {
             const p = await em.findOne(StudioPropRow, { id: req.id as never, archivedAt: null });
-            if (!p) throw APIError.notFound("prop not found");
+            if (!p) throw coded.notFound("studio_prop_not_found", "prop not found");
             if (!canEditProp(a, p))
-              throw APIError.permissionDenied("only its creator or an academy admin archives it");
+              throw coded.permissionDenied(
+                "studio_prop_archive_not_allowed",
+                "only its creator or an academy admin archives it",
+              );
             p.archivedAt = new Date();
             await em.flush();
             return p;

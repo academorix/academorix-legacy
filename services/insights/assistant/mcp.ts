@@ -1,16 +1,40 @@
-import { createHash, randomBytes } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 
-import { formatMoney, money } from "@academorix/domain";
-import { api, APIError } from "encore.dev/api";
-import { ai, commerce, scheduling } from "~encore/clients";
+import { AI_CONNECTOR_TOOL_SCOPE, type AiPermissionId } from "@academorix/domain";
+import { api } from "encore.dev/api";
+import { ai, commerce, people } from "~encore/clients";
+
+import { coded } from "../../lib/errors";
 import { getAuthData } from "~encore/auth";
 
 import type { AuthData } from "../../lib/auth-data";
-import { mcpConfirmations } from "./cache";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "./minors";
 import { aiAllowedAthletes, AI_CONSENT_MISSING } from "./ai-consent";
-import { billingFacts } from "./context";
+import {
+  assertCancelAllowed,
+  bookingQuote,
+  bookingSubject,
+  CANCEL_PREVIEW,
+  cancelSubject,
+  quoteAmount,
+  quoteText,
+  runBooking,
+  runCancel,
+} from "./agent/tools/billing";
+import {
+  canonicalArgs,
+  consumeConfirmation,
+  issueConfirmation,
+  type ConfirmedWrite,
+} from "./confirmations";
+import {
+  connectorsOn,
+  liveConnectorGrant,
+  recordConnectorUse,
+  type LiveConnectorGrant,
+} from "./connectors";
+import { billingFacts, familyNames } from "./context";
+import { aiPermissionsFor, NOT_PERMITTED } from "./permissions";
 
 /*
  * Spec 058 E.42 — the billing assistant's MCP tool server: `POST /assistant/mcp`, JSON-RPC 2.0
@@ -29,15 +53,43 @@ import { billingFacts } from "./context";
  * token (15 minutes, this person only, these exact arguments). The client shows the preview,
  * asks the person, and calls again with the token; only then does the write run, through the
  * same endpoint and idempotency the app uses. Reads copy the assistant's allow-list
- * (`billingFacts`): children by first name, no payer / lot / card ids. Nothing is stored except
- * the pending confirmation.
+ * (`billingFacts`): children by first name, no payer / lot / card ids. Writes answer only the
+ * booking's id, status and cancel time, and need the child's AI consent like the reads (C9).
+ * Nothing is stored except the pending confirmation (confirmations.ts, shared with the chat
+ * agent's approval card; the writes and their previews are agent/tools/billing.ts, shared too).
+ *
+ * Outside assistant consent (`ai.connectors.consent`, plan ai-full-scope §14; off = exactly the
+ * above): every message but ping also needs the connector token of a live, unexpired, unrevoked
+ * grant the person gave this app (connectors.ts), sent as `X-Academorix-Connector`. tools/list
+ * shows only the tools its scopes cover; a call outside them is refused; each call is audited.
+ *
+ * AI permissions (`ai.permissions`, plan §14; off = no change): each tool needs its permission
+ * (MCP_TOOL_PERMISSION: reads `billing.read`, writes `billing.book`), resolved like the chat's —
+ * the academy's `familyBilling` ceiling, the caller's grants, their own choice. tools/list leaves
+ * out what is not allowed and a call to it is refused, on every message.
  */
 
 export const MCP_PROTOCOL_VERSION = "2025-06-18";
+
+/** Each tool's AI permission (the chat agent's billing tools use the same two); every tool has one. */
+export const MCP_TOOL_PERMISSION: Readonly<Record<ToolName, AiPermissionId>> = {
+  child_balances: "billing.read",
+  explain_charges: "billing.read",
+  booking_quote: "billing.read",
+  book_session: "billing.book",
+  cancel_booking: "billing.book",
+};
 /** JSON-RPC error code when Academorix AI is off (platform or academy switch). */
 export const MCP_AI_OFF = -32003;
+/** JSON-RPC error code when consent is required and no live grant matches (`ai.connectors.consent`). */
+export const MCP_CONSENT_REQUIRED = -32004;
+export const CONSENT_REQUIRED =
+  "Connect this assistant in Academorix first (Settings → AI → Connected apps), or connect it again: the grant expired or was revoked.";
+export const SCOPE_MISSING =
+  "This assistant isn't allowed to do that. The person can connect it again with more access.";
+/** The header an outside assistant sends its connector token in. */
+export const CONNECTOR_HEADER = "x-academorix-connector";
 const MAX_BODY = 64 * 1024;
-const CONFIRM_MS = 15 * 60_000;
 
 interface RpcRequest {
   jsonrpc: "2.0";
@@ -146,27 +198,20 @@ const arg = (args: Record<string, unknown>, k: string): string | undefined => {
   return typeof v === "string" && v.trim() ? v.trim() : undefined;
 };
 
-/** The arguments a confirmation is bound to: everything but the token, keys sorted. */
-const canonicalArgs = (args: Record<string, unknown>) =>
-  JSON.stringify(
-    Object.keys(args)
-      .filter((k) => k !== "confirmationToken" && args[k] !== undefined)
-      .sort()
-      .map((k) => [k, args[k]]),
-  );
-
 async function askToConfirm(
   a: AuthData & { tenantID: string; userID: string },
   tool: ToolName,
   args: Record<string, unknown>,
+  subject: Record<string, unknown>,
   preview: string,
   structured: unknown,
 ): Promise<ToolResult> {
-  const token = randomBytes(18).toString("base64url");
-  await mcpConfirmations.set(
-    { tenant: a.tenantID, user: a.userID, token },
-    { tool, args: canonicalArgs(args), expiresAt: Date.now() + CONFIRM_MS },
-  );
+  const { token } = await issueConfirmation(a, {
+    channel: "mcp",
+    tool,
+    args: canonicalArgs(args),
+    subject: canonicalArgs(subject),
+  });
   return text(
     `${preview}\n\nNothing has changed yet. Ask the person to confirm, then call ${tool} again with the same arguments and confirmationToken "${token}". The token works once, for 15 minutes.`,
     { preview: structured, confirmationToken: token, needsConfirmation: true },
@@ -174,59 +219,29 @@ async function askToConfirm(
 }
 
 /** A valid, unused token for exactly these arguments — consumed on success. */
-async function consumeConfirmation(
+async function consumeMcpConfirmation(
   a: AuthData & { tenantID: string; userID: string },
   tool: ToolName,
   args: Record<string, unknown>,
-): Promise<string | null> {
-  const token = arg(args, "confirmationToken");
-  if (!token) return null;
-  const key = { tenant: a.tenantID, user: a.userID, token };
-  const found = await mcpConfirmations.get(key).catch(() => undefined);
-  if (!found || found.tool !== tool || found.expiresAt < Date.now()) return null;
-  if (found.args !== canonicalArgs(args)) return null;
-  await mcpConfirmations.delete(key).catch(() => undefined);
-  return token;
+  subject: Record<string, unknown>,
+): Promise<ConfirmedWrite | null> {
+  return consumeConfirmation(a, arg(args, "confirmationToken"), {
+    channel: "mcp",
+    tool,
+    args: canonicalArgs(args),
+    subject: canonicalArgs(subject),
+  });
 }
 
-/** The write's Idempotency-Key, derived from the single-use token: a retried call replays. */
-const writeKey = (token: string) =>
-  `mcp-${createHash("sha256").update(token).digest("hex").slice(0, 40)}`;
-
-/** The parts of scheduling's booking quote the preview reads. */
-interface QuoteForText {
-  funded: boolean;
-  quote: {
-    source: string;
-    reason: string | null;
-    units: number;
-    amountMinor: number | null;
-    currency: string | null;
-    remainingAfter: number;
-    cancelDeadline: string;
-    listMinor: number | null;
-    promotionMessage: string | null;
-  } | null;
-}
-
-const quoteText = (q: QuoteForText) => {
-  if (!q.funded || !q.quote)
-    return "This academy takes bookings without session credits: booking only takes a place.";
-  const c = q.quote;
-  const deadline = `Cancel before ${c.cancelDeadline} to get it back.`;
-  if (c.source === "none")
-    return c.reason === "payg_not_allowed"
-      ? "No plan sessions or credits cover it; it can be booked pay-as-you-go only if the payer agrees."
-      : "No plan sessions or credits cover this session, and it can't be paid as you go.";
-  if (c.source === "payg" && c.amountMinor !== null && c.currency) {
-    const parts = [`Pay as you go: ${formatMoney(money(c.amountMinor, c.currency))}`];
-    if (c.listMinor !== null && c.listMinor !== c.amountMinor)
-      parts.push(`(list ${formatMoney(money(c.listMinor, c.currency))})`);
-    if (c.promotionMessage) parts.push(`— code not applied: ${c.promotionMessage}`);
-    return `${parts.join(" ")}. ${deadline}`;
-  }
-  return `Paid from ${c.source === "allowance" ? "the plan's sessions" : "credits"}: ${c.units} session${c.units === 1 ? "" : "s"}, ${c.remainingAfter} left after. ${deadline}`;
-};
+/**
+ * What a write tool hands back to the outside AI client (C9): the booking id, its status and
+ * when it was cancelled. Never the child's name, id or a cancel reason.
+ */
+const writeResult = (b: { id: string; status: string; cancelledAt: string | null }) => ({
+  id: b.id,
+  status: b.status,
+  cancelledAt: b.cancelledAt,
+});
 
 /** One tool call, as the signed-in person. */
 async function callTool(
@@ -247,17 +262,25 @@ async function callTool(
       return text(JSON.stringify(facts.children), { children: facts.children });
     }
     case "explain_charges": {
-      // The children are read too, so a held-back child's name is removed from line text (C9).
-      const [inv, ent] = await Promise.all([commerce.myInvoices(as), commerce.myEntitlements(as)]);
+      // The children are read too (balances and the family), so a held-back child's name is
+      // removed from line text (C9).
+      const [inv, ent, fam] = await Promise.all([
+        commerce.myInvoices(as),
+        commerce.myEntitlements(as),
+        people.family(as),
+      ]);
+      const family = familyNames(fam);
       const allowed = await aiAllowedAthletes(
         [
           ...ent.children.map((c) => c.athleteId),
           ...inv.invoices.map((i) => i.athleteId).filter((x): x is string => !!x),
+          ...family.map((c) => c.athleteId),
         ],
         a,
       );
-      // C9: an invoice about a child without AI consent is dropped whole and counted.
-      const facts = billingFacts(ent.children, inv.invoices, allowed).facts as {
+      // C9: an invoice about a child without AI consent is dropped whole and counted; on a
+      // family-level invoice a line naming such a child is left out (review R3).
+      const facts = billingFacts(ent.children, inv.invoices, allowed, family).facts as {
         invoices: { number: string }[];
         invoicesWithoutAiConsent?: number;
       };
@@ -283,45 +306,44 @@ async function callTool(
       // C9: no booking through an outside AI assistant for a child without AI consent.
       if (!(await aiAllowedAthletes([athleteId], a)).has(athleteId))
         return toolError(AI_CONSENT_MISSING);
-      const paygAuthorized = args.paygAuthorized === true;
-      const promoCode = arg(args, "promoCode");
-      const q = await scheduling.sessionBookingQuote(
-        { id: sessionId, athleteId, paygAuthorized, ...(promoCode ? { promoCode } : {}) },
-        as,
-      );
+      const booking = {
+        sessionId,
+        athleteId,
+        paygAuthorized: args.paygAuthorized === true,
+        promoCode: arg(args, "promoCode") ?? null,
+      };
+      const q = await bookingQuote(a, booking);
       if (name === "booking_quote") return text(quoteText(q), q);
-      const token = await consumeConfirmation(a, "book_session", args);
-      if (!token)
-        return askToConfirm(a, "book_session", args, `Book this session? ${quoteText(q)}`, q);
-      const b = await scheduling.bookSession(
-        {
-          idempotencyKey: writeKey(token),
-          id: sessionId,
-          athleteId,
-          paygAuthorized,
-          promoCode: promoCode ?? null,
-        },
-        as,
-      );
-      return text(`Booked (${b.id}).`, b);
+      // The amount this quote shows is part of what a token approves: a changed price makes the
+      // old token not match, and the person is asked again with the new one.
+      const quoted = quoteAmount(q);
+      const subject = bookingSubject(booking, quoted);
+      const yes = await consumeMcpConfirmation(a, "book_session", args, subject);
+      if (!yes)
+        return askToConfirm(
+          a,
+          "book_session",
+          args,
+          subject,
+          `Book this session? ${quoteText(q)}`,
+          q,
+        );
+      const b = await runBooking(a, booking, quoted, yes);
+      return text(`Booked (${b.id}).`, writeResult(b));
     }
     case "cancel_booking": {
       const bookingId = arg(args, "bookingId");
       if (!bookingId) return toolError("bookingId is required.");
-      const token = await consumeConfirmation(a, "cancel_booking", args);
-      if (!token)
-        return askToConfirm(
-          a,
-          "cancel_booking",
-          args,
-          "Cancel this booking? Before its cancellation deadline the session comes back; after it the academy's late-cancel rule applies.",
-          { bookingId },
-        );
-      const b = await scheduling.cancelSessionBooking(
-        { idempotencyKey: writeKey(token), id: bookingId },
-        as,
-      );
-      return text(`Cancelled (${b.id}).`, b);
+      // C9: no cancel through an outside AI assistant for a child without AI consent. Checked on
+      // every call, so the preview is never shown and an earlier token cancels nothing once the
+      // consent is gone. Someone else's booking answers not found before any consent is read.
+      await assertCancelAllowed(a, bookingId);
+      const subject = cancelSubject(bookingId);
+      const yes = await consumeMcpConfirmation(a, "cancel_booking", args, subject);
+      if (!yes)
+        return askToConfirm(a, "cancel_booking", args, subject, CANCEL_PREVIEW, { bookingId });
+      const b = await runCancel(a, bookingId, yes);
+      return text(`Cancelled (${b.id}).`, writeResult(b));
     }
     default:
       throw new RpcError(-32602, `Unknown tool: ${name}`);
@@ -341,7 +363,11 @@ class RpcError extends Error {
  * One JSON-RPC message → its response (null for a notification). Product errors from a tool
  * (not found, refused, permission) come back as a tool result with `isError`, as MCP expects.
  */
-export async function handleMcp(a: AuthData, msg: RpcRequest): Promise<RpcResponse | null> {
+export async function handleMcp(
+  a: AuthData,
+  msg: RpcRequest,
+  opts: { connectorToken?: string } = {},
+): Promise<RpcResponse | null> {
   const id = msg.id ?? null;
   const isNotification = msg.id === undefined;
   try {
@@ -349,6 +375,8 @@ export async function handleMcp(a: AuthData, msg: RpcRequest): Promise<RpcRespon
       throw new RpcError(-32600, "Invalid request");
     if (!a.tenantID || !a.userID) throw new RpcError(-32001, "Sign in to an academy first");
     const caller = a as AuthData & { tenantID: string; userID: string };
+    /** The person's consent for this app while `ai.connectors.consent` is on; null = not in force. */
+    let grant: LiveConnectorGrant | null = null;
     // DPIA C11: the billing tools are Academorix AI, so they obey the platform kill switch and
     // the academy's own switch like every other AI surface (checked on every message).
     if (msg.method !== "ping" && !msg.method.startsWith("notifications/")) {
@@ -356,7 +384,21 @@ export async function handleMcp(a: AuthData, msg: RpcRequest): Promise<RpcRespon
       if (!on.on) throw new RpcError(MCP_AI_OFF, on.message ?? "Academorix AI is turned off");
       // DPIA C10: no AI for athletes under 18, whatever the switches say.
       if (await callerIsMinorAthlete(a)) throw new RpcError(MCP_AI_OFF, MINOR_AI_OFF);
+      // Plan §14: with consent in force, a live grant the person gave this app, or nothing.
+      if (await connectorsOn(a)) {
+        grant = await liveConnectorGrant(caller, opts.connectorToken);
+        if (!grant) throw new RpcError(MCP_CONSENT_REQUIRED, CONSENT_REQUIRED);
+      }
     }
+    /** What the AI may do for this person (null while `ai.permissions` is off: no change). */
+    const allowed =
+      msg.method === "tools/list" || msg.method === "tools/call"
+        ? ((await aiPermissionsFor(caller))?.allowed ?? null)
+        : null;
+    const permitted = (tool: string) => {
+      const p = (MCP_TOOL_PERMISSION as Readonly<Record<string, AiPermissionId | undefined>>)[tool];
+      return !allowed || (!!p && allowed.has(p));
+    };
     let result: unknown;
     switch (msg.method) {
       case "initialize":
@@ -371,15 +413,35 @@ export async function handleMcp(a: AuthData, msg: RpcRequest): Promise<RpcRespon
       case "ping":
         result = {};
         break;
-      case "tools/list":
-        result = { tools: MCP_TOOLS };
+      case "tools/list": {
+        const g = grant;
+        result = {
+          tools: (g
+            ? MCP_TOOLS.filter((t) => g.scopes.includes(AI_CONNECTOR_TOOL_SCOPE[t.name]!))
+            : MCP_TOOLS
+          ).filter((t) => permitted(t.name)),
+        };
         break;
+      }
       case "tools/call": {
         const name = msg.params?.name;
         if (typeof name !== "string") throw new RpcError(-32602, "params.name is required");
         const args = (msg.params?.arguments ?? {}) as Record<string, unknown>;
         if (typeof args !== "object" || Array.isArray(args))
           throw new RpcError(-32602, "params.arguments must be an object");
+        if (!permitted(name)) {
+          result = toolError(NOT_PERMITTED);
+          break;
+        }
+        if (grant) {
+          const scope = AI_CONNECTOR_TOOL_SCOPE[name];
+          if (!scope) throw new RpcError(-32602, `Unknown tool: ${name}`);
+          if (!grant.scopes.includes(scope)) {
+            result = toolError(SCOPE_MISSING);
+            break;
+          }
+          await recordConnectorUse(caller, grant, name);
+        }
         try {
           result = await callTool(caller, name, args);
         } catch (e) {
@@ -409,7 +471,8 @@ async function readBody(req: IncomingMessage): Promise<string> {
   for await (const c of req) {
     const b = Buffer.isBuffer(c) ? c : Buffer.from(c as string);
     size += b.length;
-    if (size > MAX_BODY) throw APIError.resourceExhausted("Request too large");
+    if (size > MAX_BODY)
+      throw coded.resourceExhausted("assistant_request_too_large", "Request too large");
     chunks.push(b);
   }
   return Buffer.concat(chunks).toString("utf8");
@@ -450,7 +513,9 @@ export const mcp = api.raw(
         id: null,
         error: { code: -32600, message: "Batching not supported" },
       });
-    const r = await handleMcp(a, parsed as RpcRequest);
+    const header = req.headers[CONNECTOR_HEADER];
+    const connectorToken = typeof header === "string" ? header.trim() : undefined;
+    const r = await handleMcp(a, parsed as RpcRequest, { connectorToken });
     if (!r) {
       res.writeHead(202);
       res.end();

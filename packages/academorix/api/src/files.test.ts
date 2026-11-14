@@ -128,6 +128,26 @@ describe("sha256Hex", () => {
 });
 
 describe("uploadFileVia", () => {
+  it("a reused identical upload is not sent or confirmed again (M11)", async () => {
+    const api = fakeApi();
+    api.requestUpload.mockResolvedValueOnce({
+      file: stored({ status: "clean" }),
+      uploadUrl: null,
+      expiresAt: "2026-10-04T00:00:00.000Z",
+      reused: true,
+    });
+    const put = vi.fn();
+    const progress: number[] = [];
+    const ref = await uploadFileVia(api, pdf(), {
+      purpose: "document",
+      put,
+      onProgress: (f) => progress.push(f),
+    });
+    expect(put).not.toHaveBeenCalled();
+    expect(api.completeUpload).not.toHaveBeenCalled();
+    expect(ref.status).toBe("clean");
+    expect(progress).toEqual([1]);
+  });
   it("requests, puts with progress, completes — keys suffixed per step", async () => {
     const api = fakeApi();
     const put = vi.fn(
@@ -210,31 +230,13 @@ describe("uploadFileVia", () => {
 });
 
 describe("fileStatusVia", () => {
-  it("maps the download answer to a scan status", async () => {
-    const ok = {
-      downloadUrl: async () => ({ url: "u", expiresAt: "e", file: stored({ status: "clean" }) }),
-    };
-    expect(await fileStatusVia(ok, "file_1")).toBe("clean");
-    const scanning = {
-      downloadUrl: async () => {
-        throw new ApiError("failed_precondition", "This file is still being checked");
-      },
-    };
-    expect(await fileStatusVia(scanning, "file_1")).toBe("scanning");
-    const infected = {
-      downloadUrl: async () => {
-        throw new ApiError("failed_precondition", "This file failed the virus scan");
-      },
-    };
-    expect(await fileStatusVia(infected, "file_1")).toBe("infected");
-    const unscannable = {
-      downloadUrl: async () => {
-        throw new ApiError("failed_precondition", "This file couldn't be checked for viruses");
-      },
-    };
-    expect(await fileStatusVia(unscannable, "file_1")).toBe("unscannable");
+  it("reads the status endpoint: scanning is an answer, not an error (M10)", async () => {
+    for (const status of ["scanning", "clean", "infected", "unscannable"] as const)
+      expect(await fileStatusVia({ fileStatus: async () => stored({ status }) }, "file_1")).toBe(
+        status,
+      );
     const missing = {
-      downloadUrl: async () => {
+      fileStatus: async () => {
         throw new ApiError("not_found", "file not found");
       },
     };
@@ -243,16 +245,11 @@ describe("fileStatusVia", () => {
 });
 
 describe("pollFileStatusVia (the engine of useFileUpload.pollStatus)", () => {
-  const scanning = () => {
-    throw new ApiError("failed_precondition", "This file is still being checked");
-  };
+  const scanning = async () => stored({ status: "scanning" });
   it("polls until the scan settles", async () => {
     let calls = 0;
     const api = {
-      downloadUrl: async () => {
-        if (++calls < 3) return scanning();
-        return { url: "u", expiresAt: "e", file: stored({ status: "clean" }) };
-      },
+      fileStatus: async () => stored({ status: ++calls < 3 ? "scanning" : "clean" }),
     };
     expect(await pollFileStatusVia(api, "file_1", { delaysMs: [0, 0, 0, 0] })).toBe("clean");
     expect(calls).toBe(3);
@@ -260,24 +257,24 @@ describe("pollFileStatusVia (the engine of useFileUpload.pollStatus)", () => {
   it("keeps checking through a network blip", async () => {
     let calls = 0;
     const api = {
-      downloadUrl: async () => {
+      fileStatus: async () => {
         if (++calls === 1) throw new TypeError("Failed to fetch");
         if (calls === 2) throw new ApiError("unavailable", "try again");
-        return { url: "u", expiresAt: "e", file: stored({ status: "clean" }) };
+        return stored({ status: "clean" });
       },
     };
     expect(await pollFileStatusVia(api, "file_1", { delaysMs: [0, 0, 0] })).toBe("clean");
   });
   it("still fails on a real answer such as not_found", async () => {
     const api = {
-      downloadUrl: async () => {
+      fileStatus: async () => {
         throw new ApiError("not_found", "file not found");
       },
     };
     await expect(pollFileStatusVia(api, "file_1", { delaysMs: [0] })).rejects.toThrow("not found");
   });
   it("gives up as scanning after the last delay", async () => {
-    expect(await pollFileStatusVia({ downloadUrl: scanning }, "file_1", { delaysMs: [0, 0] })).toBe(
+    expect(await pollFileStatusVia({ fileStatus: scanning }, "file_1", { delaysMs: [0, 0] })).toBe(
       "scanning",
     );
   });
@@ -285,7 +282,7 @@ describe("pollFileStatusVia (the engine of useFileUpload.pollStatus)", () => {
     const ctl = new AbortController();
     ctl.abort();
     await expect(
-      pollFileStatusVia({ downloadUrl: scanning }, "file_1", { signal: ctl.signal, delaysMs: [5] }),
+      pollFileStatusVia({ fileStatus: scanning }, "file_1", { signal: ctl.signal, delaysMs: [5] }),
     ).rejects.toSatisfy(isUploadAborted);
   });
 });

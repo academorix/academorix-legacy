@@ -6,6 +6,8 @@ import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
 import { assertFakesAllowed, fakeProviders, PREVIEW_SIGNING } from "../../lib/provider-mode";
 import { readAppSecret } from "../../lib/secrets";
+import { assertResponseLivemode, checkStripeKey, stripeKeyKind } from "../../lib/stripe-mode";
+import { coded } from "../../lib/errors";
 
 /*
  * Academorix's own subscription billing on the PLATFORM Stripe account (Stripe Billing over the
@@ -145,6 +147,12 @@ export interface TopUpCheckoutInput {
   successUrl: string;
   cancelUrl: string;
   idempotencyKey: string;
+  /**
+   * Which allowance the pack tops up (owner decision 2026-11-12): absent / "ai_top_up" = Sidekick
+   * (AI credits; `credits` = credits or old answers), "video_top_up" = Video Analytics (`credits`
+   * = videos). Only the Checkout line's name and our metadata change; no provider setting does.
+   */
+  kind?: "ai_top_up" | "video_top_up";
 }
 
 const fakeId = (prefix: string, key: string) =>
@@ -312,6 +320,11 @@ export function checkoutSessionForm(p: CheckoutInput): Record<string, string | n
 export function topUpSessionForm(
   p: TopUpCheckoutInput,
 ): Record<string, string | number | undefined> {
+  const kind = p.kind ?? "ai_top_up";
+  const name =
+    kind === "video_top_up"
+      ? `Academorix Video Analytics · ${p.credits} ${p.credits === 1 ? "video" : "videos"}`
+      : `Academorix AI credits · ${p.credits}`;
   return {
     mode: "payment",
     customer: p.customerRef,
@@ -319,7 +332,11 @@ export function topUpSessionForm(
     "line_items[0][quantity]": 1,
     "line_items[0][price_data][currency]": p.currency.toLowerCase(),
     "line_items[0][price_data][unit_amount]": p.amountMinor,
-    "line_items[0][price_data][product_data][name]": `Academorix AI credits · ${p.credits}`,
+    // The pack price is before VAT, like the plans (owner decision 2026-11-11): Stripe Tax adds
+    // VAT on top. Without it an inline price's tax behaviour is unspecified and Checkout refuses
+    // automatic tax for it, or counts the VAT inside the price.
+    "line_items[0][price_data][tax_behavior]": "exclusive",
+    "line_items[0][price_data][product_data][name]": name,
     "line_items[0][price_data][product_data][metadata][pack]": p.pack,
     success_url: p.successUrl,
     cancel_url: p.cancelUrl,
@@ -328,11 +345,11 @@ export function topUpSessionForm(
     "customer_update[address]": "auto",
     "customer_update[name]": "auto",
     "metadata[tenant_id]": p.tenantId,
-    "metadata[kind]": "ai_top_up",
+    "metadata[kind]": kind,
     "metadata[pack]": p.pack,
     "metadata[purchased_by]": p.purchasedBy,
     "payment_intent_data[metadata][tenant_id]": p.tenantId,
-    "payment_intent_data[metadata][kind]": "ai_top_up",
+    "payment_intent_data[metadata][kind]": kind,
   };
 }
 
@@ -361,6 +378,11 @@ function stripeBilling(key: string): BillingProvider {
     if (!r.ok)
       throw APIError.unavailable(
         `billing provider: ${json.error?.code ?? json.error?.type ?? r.status}`,
+      );
+    const keyKind = stripeKeyKind(key);
+    if (keyKind)
+      assertResponseLivemode(json, keyKind, () =>
+        APIError.unavailable("billing provider answered in the wrong mode; refused"),
       );
     return json;
   }
@@ -526,12 +548,15 @@ export function billingProvider(): BillingProvider | null {
   // A preview (row 14.25, services/lib/provider-mode.ts) answers from the deterministic fake.
   if (fakeProviders()) return fakeBillingProvider;
   const env = appMeta().environment;
-  const key = readAppSecret(stripeSecretKey);
+  const key = readAppSecret(stripeSecretKey)?.trim() || undefined;
   if (!key) return env.cloud === "local" || env.type === "test" ? fakeBillingProvider : null;
-  const live = key.startsWith("sk_live_") || key.startsWith("rk_live_");
-  if (live && env.type !== "production")
-    throw APIError.failedPrecondition(
-      "a live Stripe key is refused outside production (test mode only)",
+  const verdict = checkStripeKey(key, "primary", env);
+  if (!verdict.ok)
+    throw coded.failedPrecondition(
+      verdict.reason === "unrecognised"
+        ? "tenancy_failed_precondition"
+        : "tenancy_live_stripe_key_is_refused_outside",
+      verdict.message,
     );
   return stripeBilling(key);
 }

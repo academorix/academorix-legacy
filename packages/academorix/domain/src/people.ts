@@ -55,7 +55,9 @@ export interface User {
 }
 
 export interface TenantMembership {
-  tenant: Pick<Tenant, "id" | "name" | "slug" | "logoUrl" | "brandColor">;
+  /** `dataRegion` (ADR 0046): the academy's home region; absent from older payloads. */
+  tenant: Pick<Tenant, "id" | "name" | "slug" | "logoUrl" | "brandColor"> &
+    Partial<Pick<Tenant, "dataRegion">>;
   personas: readonly Persona[];
 }
 
@@ -105,6 +107,11 @@ export interface Athlete {
   /** Optional link to the cross-academy Academorix ID — never PII from another tenant. */
   personId: Id<"person"> | null;
   medicalNotes: string | null;
+  /**
+   * Optimistic-lock version of the profile fields (name, date of birth, gender, medical note):
+   * an edit sends it back as `expectedVersion` and a stale one is refused.
+   */
+  version: number;
 }
 
 /**

@@ -1,21 +1,29 @@
 import {
   applyJobPatch,
   isBackgroundJobKind,
+  isRetryableJob,
   isStaleJob,
+  JOB_RESUME_AFTER_MS,
+  sweepAction,
   type BackgroundJob,
   type BackgroundJobKind,
   type BackgroundJobStatus,
+  type JobConflict,
   type NotificationIntent,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
+import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { jobConflictError } from "../../lib/queued-jobs";
+import { announce, memberChange } from "../../lib/realtime/changes";
 import {
   cancelAudit,
   cancelWorkflowRunIn,
@@ -25,47 +33,89 @@ import {
   type WorkflowRunDetailWire,
   type WorkflowRunsWire,
 } from "../../lib/workflow-runs";
+import { recordChanged } from "../live/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { deliverIntent } from "./core";
 import { BackgroundJobRow, type BackgroundJobE } from "./entities";
-import { workflowTick } from "./events";
+import { backgroundJobResume, workflowTick } from "./events";
 import { getOrm } from "./orm";
 import { workflows } from "./workflows";
 
 /*
- * Background jobs (rows 20.3 / 20.14; docs/plans/owner-asks-2026-10-17.md §6).
+ * Background jobs (rows 20.3 / 20.14, V2 / V3; docs/plans/owner-asks-2026-10-17.md §6).
  *
  *   GET  /notifications/jobs              the caller's running jobs and those finished in the last
- *                                         day — the notification centre's "Running" group
- *   startBackgroundJob   (internal)       a service queued long work for the calling member
- *   updateBackgroundJob  (internal)       progress, or the finish — which drops a done / failed
- *                                         notification into the member's inbox, once; an export's
- *                                         finish names its file (`fileId`), an import's the page
- *                                         its rows are on (`link`)
+ *                                         day — the notification centre's "Running" group and the
+ *                                         jobs centre
+ *   POST /notifications/jobs/:id/retry    run a failed queued job again from its checkpoint (V2)
+ *   startBackgroundJob   (internal)       a service queued long work for the calling member; with
+ *                                         a `dedupeKey` / `lockKey` it is refused while a job with
+ *                                         the same key runs (V3) and answers that job instead
+ *   updateBackgroundJob  (internal)       progress, a heartbeat, or the finish — which drops a
+ *                                         done / failed notification into the member's inbox, once
+ *                                         per attempt; an export's finish names its file
+ *                                         (`fileId`), an import's the page its rows are on (`link`).
+ *                                         Fenced by `attempt`: an older attempt's update is ignored
+ *                                         and answered with the current attempt (it stops)
+ *   notifications-background-jobs   cron, every minute — resumes a queued job whose worker went
+ *                                         silent (`background-job-resume`, its service's worker
+ *                                         carries on from the checkpoint) or fails it when it can't
  *
  * Tenant and member come from AuthData (the worker passes the starter's on); a job is only ever
- * read or updated by the member who started it. A job silent for `JOB_STALE_MS` reads as failed.
+ * read, retried or updated by the member who started it. Every change is announced to the
+ * member's own live connection (`background_job`), so the jobs centre follows without polling.
  */
 
 const RECENT_MS = 24 * 3_600_000;
+const STOPPED = "It stopped responding. Try again.";
 
 function toWire(r: BackgroundJobE, now = new Date()): BackgroundJob {
-  const stale = isStaleJob(r, now);
+  const stale = !r.resumable && isStaleJob(r, now);
+  const status = stale ? "failed" : (r.status as BackgroundJobStatus);
+  const finishedAt = r.finishedAt ?? (stale ? r.updatedAt : null);
   return {
     id: r.id,
     kind: r.kind as BackgroundJobKind,
     label: r.label,
-    status: stale ? "failed" : (r.status as BackgroundJobStatus),
+    status,
     done: r.done,
     total: r.total ?? null,
     step: r.step ?? null,
     link: r.link ?? null,
     fileId: r.fileId ?? null,
-    error: stale ? "It stopped responding. Try again." : (r.error ?? null),
+    error: stale ? STOPPED : (r.error ?? null),
     startedAt: r.startedAt.toISOString(),
-    finishedAt: r.finishedAt?.toISOString() ?? (stale ? r.updatedAt.toISOString() : null),
+    finishedAt: finishedAt?.toISOString() ?? null,
+    attempts: r.attempts,
+    retryable: isRetryableJob(
+      { status, resumable: r.resumable, attempts: r.attempts, finishedAt },
+      now,
+    ),
   };
+}
+
+/** Tell the member's own live connection that one of their jobs changed (never fails the work). */
+async function announceJob(tenantId: string, row: BackgroundJobE, op: "create" | "update") {
+  await announce(
+    recordChanged.publish(memberChange(tenantId, row.userId, "background_job", row.id, op)),
+  );
+}
+
+/** The done / failed notification of one attempt's finish (deduplicated per job and attempt). */
+async function notifyFinished(tenantId: string, row: BackgroundJobE, now: Date): Promise<void> {
+  const ok = row.status === "done";
+  await deliverIntent(tenantId, {
+    category: "account",
+    kind: ok ? "job_finished" : "job_failed",
+    dedupeKey: row.attempts > 1 ? `job:${row.id}:${row.attempts}` : `job:${row.id}`,
+    recipientUserId: row.userId,
+    title: ok ? `${row.label} is ready` : `${row.label} didn't finish`,
+    body: ok ? "It finished in the background." : (row.error ?? "Something went wrong. Try again."),
+    createdAt: now.toISOString(),
+    channels: ["in_app"],
+    data: { jobId: row.id, link: row.link ?? null, fileId: row.fileId ?? null },
+  } as unknown as NotificationIntent);
 }
 
 export const backgroundJobs = api(
@@ -91,23 +141,112 @@ export const backgroundJobs = api(
     }),
 );
 
+/** Opaque keys: a producer's hash or scope id, bounded so an index entry stays small. */
+function jobKey(v: string | null | undefined): string | null {
+  if (v == null || v === "") return null;
+  if (v.length > 200 || !/^[\w:./-]+$/.test(v))
+    throw coded.invalidArgument("notifications_invalid_argument", "invalid job key");
+  return v;
+}
+
+/**
+ * Under the academy's advisory locks for `keys` (taken in a fixed order, released with the
+ * transaction), the running job holding one of them, if any. A job that can never finish (it ran
+ * inside a request that is gone, or ran out of attempts) is closed here so it no longer blocks;
+ * it is returned in `closed` for its failure notification.
+ */
+async function holderOf(
+  em: EntityManager,
+  tenantId: string,
+  keys: { dedupeKey: string | null; lockKey: string | null },
+  now: Date,
+  except?: string,
+): Promise<{
+  holder: { row: BackgroundJobE; reason: JobConflict["reason"] } | null;
+  closed: BackgroundJobE[];
+}> {
+  const wanted = [
+    keys.dedupeKey ? `d:${keys.dedupeKey}` : null,
+    keys.lockKey ? `l:${keys.lockKey}` : null,
+  ]
+    .filter((k): k is string => k !== null)
+    .sort();
+  if (!wanted.length) return { holder: null, closed: [] };
+  for (const k of wanted)
+    await em.execute("select pg_advisory_xact_lock(hashtextextended(?, 0))", [
+      `bgj:${tenantId}:${k}`,
+    ]);
+  const or = [
+    ...(keys.dedupeKey ? [{ dedupeKey: keys.dedupeKey }] : []),
+    ...(keys.lockKey ? [{ lockKey: keys.lockKey }] : []),
+  ];
+  const rows = await em.find(
+    BackgroundJobRow,
+    { status: "running", $or: or, ...(except ? { id: { $ne: except as never } } : {}) },
+    { lockMode: LockMode.PESSIMISTIC_WRITE },
+  );
+  const closed: BackgroundJobE[] = [];
+  let holder: { row: BackgroundJobE; reason: JobConflict["reason"] } | null = null;
+  for (const r of rows) {
+    if (sweepAction(r, now) === "fail") {
+      r.status = "failed";
+      r.error = STOPPED;
+      r.updatedAt = now;
+      r.finishedAt = now;
+      closed.push(r);
+      continue;
+    }
+    const reason = keys.dedupeKey && r.dedupeKey === keys.dedupeKey ? "duplicate" : "locked";
+    if (!holder || (reason === "duplicate" && holder.reason === "locked"))
+      holder = { row: r, reason };
+  }
+  if (closed.length) await em.flush();
+  return { holder, closed };
+}
+
 interface StartJobRequest {
   kind: BackgroundJobKind;
   label: string;
   total: number | null;
   link: string | null;
+  /**
+   * V2: the producing service whose worker runs (and can resume) it. Set by a queued job only;
+   * left out for work that runs inside the request.
+   */
+  service?: string | null;
+  /** V3: the same file / filters — refused while a job with this key runs in the academy. */
+  dedupeKey?: string | null;
+  /** V3: the scope this job holds exclusively while it runs (same-kind jobs on one scope). */
+  lockKey?: string | null;
+}
+
+interface StartJobResponse {
+  /** The new job; on a conflict, the running job that holds the key (nothing new was opened). */
+  jobId: string;
+  conflict?: JobConflict;
 }
 
 export const startBackgroundJob = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/notifications/jobs" },
-  async (req: StartJobRequest): Promise<{ jobId: string }> =>
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/notifications/jobs",
+    tags: ["writes-as-caller"],
+  },
+  async (req: StartJobRequest): Promise<StartJobResponse> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!isBackgroundJobKind(req.kind)) throw APIError.invalidArgument("unknown job kind");
+      if (!isBackgroundJobKind(req.kind))
+        throw coded.invalidArgument("notifications_unknown_job_kind", "unknown job kind");
+      const service = req.service ? jobKey(req.service) : null;
+      const keys = { dedupeKey: jobKey(req.dedupeKey), lockKey: jobKey(req.lockKey) };
       const now = new Date();
       const id = newPublicId("backgroundJob");
-      await withTenant(await getOrm(), a, async (em) => {
-        em.create(BackgroundJobRow, {
+      const out = await withTenant(await getOrm(), a, async (em) => {
+        const { holder, closed } = await holderOf(em, a.tenantID, keys, now);
+        if (holder) return { conflict: holder, closed, row: null };
+        const row = em.create(BackgroundJobRow, {
           id,
           tenantId: a.tenantID,
           userId: a.userID,
@@ -123,9 +262,27 @@ export const startBackgroundJob = api(
           startedAt: now,
           updatedAt: now,
           finishedAt: null,
+          service,
+          resumable: service !== null,
+          attempts: 1,
+          dedupeKey: keys.dedupeKey,
+          lockKey: keys.lockKey,
         });
         await em.flush();
+        return { conflict: null, closed, row };
       });
+      for (const r of out.closed) {
+        await notifyFinished(a.tenantID, r, now);
+        await announceJob(a.tenantID, r, "update");
+      }
+      if (out.conflict) {
+        const r = out.conflict.row;
+        return {
+          jobId: r.id,
+          conflict: { reason: out.conflict.reason, jobId: r.id, own: r.userId === a.userID },
+        };
+      }
+      await announceJob(a.tenantID, out.row!, "create");
       return { jobId: id };
     }),
 );
@@ -141,22 +298,38 @@ interface UpdateJobRequest {
   link?: string | null;
   /** The file an export made (platform/files); set with the finish. */
   fileId?: string | null;
+  /**
+   * V2: the attempt sending this. When the job has moved on (a resume or retry started a newer
+   * attempt) nothing changes and the answer carries the current `attempts`: the sender stops.
+   */
+  attempt?: number;
+  /** V2: false once the producer no longer keeps the input (a retry could not run). */
+  resumable?: boolean;
 }
 
 export const updateBackgroundJob = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/notifications/jobs/update" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/notifications/jobs/update",
+    tags: ["writes-as-caller"],
+  },
   async (req: UpdateJobRequest): Promise<BackgroundJob> =>
     guard(async () => {
       const a = tenantCaller();
       const now = new Date();
-      const { row, finished } = await withTenant(await getOrm(), a, async (em) => {
+      const { row, finished, changed } = await withTenant(await getOrm(), a, async (em) => {
         // Row lock: progress and the finish can race; the finish must win and notify once.
         const job = await em.findOne(
           BackgroundJobRow,
           { id: req.jobId as never, userId: a.userID as never },
           { lockMode: LockMode.PESSIMISTIC_WRITE },
         );
-        if (!job) throw APIError.notFound("job not found");
+        if (!job) throw coded.notFound("notifications_job_not_found", "job not found");
+        // An older attempt woke up after its job was resumed or retried: it changes nothing.
+        if (req.attempt !== undefined && req.attempt !== job.attempts)
+          return { row: job, finished: false, changed: false };
         if (req.fileId != null) fromPublicId("file", req.fileId);
         const running = job.status === "running";
         const next = applyJobPatch(
@@ -178,30 +351,189 @@ export const updateBackgroundJob = api(
         // latest); a finished job is final.
         if (running && req.link !== undefined) job.link = req.link?.slice(0, 300) ?? null;
         if (running && req.fileId !== undefined) job.fileId = req.fileId;
-        job.updatedAt = now;
+        if (req.resumable === false) job.resumable = false;
+        // A heartbeat (no fields) only says the worker is alive.
+        if (running) job.updatedAt = now;
         if (next.finished) job.finishedAt = now;
         await em.flush();
-        return { row: job, finished: next.finished };
+        const heartbeat =
+          req.done === undefined &&
+          req.total === undefined &&
+          req.step === undefined &&
+          req.status === undefined &&
+          req.link === undefined &&
+          req.fileId === undefined;
+        return { row: job, finished: next.finished, changed: running && !heartbeat };
       });
-      if (finished) {
-        const ok = row.status === "done";
-        await deliverIntent(a.tenantID, {
-          category: "account",
-          kind: ok ? "job_finished" : "job_failed",
-          dedupeKey: `job:${row.id}`,
-          recipientUserId: a.userID,
-          title: ok ? `${row.label} is ready` : `${row.label} didn't finish`,
-          body: ok
-            ? "It finished in the background."
-            : (row.error ?? "Something went wrong. Try again."),
-          createdAt: now.toISOString(),
-          channels: ["in_app"],
-          data: { jobId: row.id, link: row.link ?? null, fileId: row.fileId ?? null },
-        } as unknown as NotificationIntent);
-      }
+      if (finished) await notifyFinished(a.tenantID, row, now);
+      if (changed) await announceJob(a.tenantID, row, "update");
       return toWire(row, now);
     }),
 );
+
+interface RetryJobRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  id: string;
+}
+
+/**
+ * Run a failed queued job again (V2): from the checkpoint its last attempt saved, by the service
+ * that ran it, as the member (who must be the one who started it). Refused when the job can't be
+ * retried (`retryable` false on the wire) or another job now holds its key.
+ */
+export const retryBackgroundJob = api(
+  { expose: true, auth: true, method: "POST", path: "/notifications/jobs/:id/retry" },
+  async (req: RetryJobRequest): Promise<BackgroundJob> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("backgroundJob", req.id);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "retryBackgroundJob", key: req.idempotencyKey },
+        async () => {
+          const now = new Date();
+          const out = await withTenant(await getOrm(), a, async (em) => {
+            const job = await em.findOne(
+              BackgroundJobRow,
+              { id: req.id as never, userId: a.userID as never },
+              { lockMode: LockMode.PESSIMISTIC_WRITE },
+            );
+            if (!job) throw coded.notFound("notifications_job_not_found", "job not found");
+            const retryable = isRetryableJob(
+              {
+                status: job.status,
+                resumable: job.resumable,
+                attempts: job.attempts,
+                finishedAt: job.finishedAt ?? null,
+              },
+              now,
+            );
+            if (!retryable || !job.service)
+              throw coded.failedPrecondition(
+                "notifications_job_not_retryable",
+                "This job can't run again. Start it again from its page.",
+              );
+            const { holder, closed } = await holderOf(
+              em,
+              a.tenantID,
+              { dedupeKey: job.dedupeKey ?? null, lockKey: job.lockKey ?? null },
+              now,
+              job.id,
+            );
+            if (holder)
+              return {
+                job,
+                closed,
+                conflict: {
+                  reason: holder.reason,
+                  jobId: holder.row.id,
+                  own: holder.row.userId === a.userID,
+                } satisfies JobConflict,
+              };
+            job.status = "running";
+            job.error = null;
+            job.finishedAt = null;
+            job.attempts += 1;
+            job.updatedAt = now;
+            await em.flush();
+            return { job, closed, conflict: null };
+          });
+          for (const r of out.closed) {
+            await notifyFinished(a.tenantID, r, now);
+            await announceJob(a.tenantID, r, "update");
+          }
+          if (out.conflict) throw jobConflictError(out.conflict);
+          await backgroundJobResume.publish({
+            version: 1,
+            tenantId: a.tenantID,
+            jobId: out.job.id,
+            service: out.job.service!,
+            attempt: out.job.attempts,
+          });
+          await announceJob(a.tenantID, out.job, "update");
+          return toWire(out.job, now);
+        },
+      );
+    }),
+);
+
+/**
+ * Internal: the jobs sweeper (V2). A queued job silent for `JOB_RESUME_AFTER_MS` is handed back
+ * to its service's worker as a new attempt (it carries on from its checkpoint); one that can't be
+ * resumed, or ran out of attempts, is failed and its member told. Cross-academy only to find the
+ * candidates (ids); each one is then changed inside its own academy.
+ */
+export const sweepBackgroundJobs = api(
+  { expose: false, method: "POST", path: "/internal/notifications/jobs/sweep" },
+  async (): Promise<{ resumed: number; failed: number }> =>
+    guard(async () => {
+      const orm = await getOrm();
+      const candidates = await withGlobal(orm, async (em) => {
+        await em.execute("select set_config('app.bypass_rls', 'on', true)");
+        return em.execute<{ id: string; tenant_id: string }[]>(
+          `SELECT id, tenant_id FROM background_jobs
+            WHERE status = 'running' AND updated_at < ?
+            ORDER BY updated_at LIMIT 200`,
+          [new Date(Date.now() - JOB_RESUME_AFTER_MS)],
+        );
+      });
+      let resumed = 0;
+      let failed = 0;
+      for (const c of candidates) {
+        const tenantId = toPublicId("tenant", c.tenant_id);
+        const jobId = toPublicId("backgroundJob", c.id);
+        try {
+          const now = new Date();
+          const out = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+            const job = await em.findOne(
+              BackgroundJobRow,
+              { id: jobId as never },
+              { lockMode: LockMode.PESSIMISTIC_WRITE },
+            );
+            const action = job ? sweepAction(job, now) : null;
+            if (!job || !action) return null;
+            if (action === "resume" && job.service) {
+              job.attempts += 1;
+              job.updatedAt = now;
+            } else {
+              job.status = "failed";
+              job.error = STOPPED;
+              job.updatedAt = now;
+              job.finishedAt = now;
+            }
+            await em.flush();
+            return { job, action: job.status === "running" ? "resume" : "fail" };
+          });
+          if (!out) continue;
+          if (out.action === "resume") {
+            resumed++;
+            await backgroundJobResume.publish({
+              version: 1,
+              tenantId,
+              jobId,
+              service: out.job.service!,
+              attempt: out.job.attempts,
+            });
+          } else {
+            failed++;
+            await notifyFinished(tenantId, out.job, now);
+          }
+          await announceJob(tenantId, out.job, "update");
+        } catch (e) {
+          warn("background job sweep: one job skipped", {
+            error: e instanceof Error ? e.message : String(e),
+          });
+        }
+      }
+      return { resumed, failed };
+    }),
+);
+
+export const _backgroundJobs = new CronJob("notifications-background-jobs", {
+  title: "Background jobs: resume a queued import / export whose worker stopped, or fail it",
+  every: "1m",
+  endpoint: sweepBackgroundJobs,
+});
 
 /*
  * Durable workflows (BL 14.15, workflows.ts): the engine's two triggers and the runs view.

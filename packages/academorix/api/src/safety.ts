@@ -270,7 +270,8 @@ export interface ConcernReceipt {
 export interface SafeguardingCaseRow {
   id: string;
   reference: string;
-  athleteId: Id<"athlete">;
+  /** Null: a community report on an item with no tagged athlete. */
+  athleteId: Id<"athlete"> | null;
   athleteName: string;
   category: ConcernCategory;
   severity: ConcernSeverity;
@@ -289,6 +290,11 @@ export interface SafeguardingCaseDetail extends SafeguardingCaseRow {
   allowedTransitions: readonly SafeguardingStatus[];
   /** Evidence files, sealed to the case's readers; read each with `caseEvidenceUrl`. */
   evidenceFileIds: readonly string[];
+  /**
+   * A case from the academy community: who reported it. Only the safeguarding lead rota receives
+   * it, and each read is audited (CD-26). Absent for anyone else; null when the account is gone.
+   */
+  reportedByName?: string | null;
 }
 
 export interface SafeguardingQueue {
@@ -408,12 +414,17 @@ export interface SafetyApi {
     athleteId: Id<"athlete">,
     query?: { eventId?: Id<"event">; reason?: string },
   ): Promise<MedicalCardView>;
+  /**
+   * Replaces the card. `expectedVersion` is the `MedicalCard.version` the form loaded (0 for a
+   * card never saved): if anyone saved since, the answer is `aborted` and nothing is replaced,
+   * so a second editor can't drop an allergy or a medication the first one added.
+   */
   updateMedicalCard(
     input: Idempotent &
       Pick<
         MedicalCard,
         "athleteId" | "allergies" | "conditions" | "medications" | "emergencyContacts" | "bloodType"
-      >,
+      > & { expectedVersion: number },
   ): Promise<MedicalCardView>;
   /**
    * The first-sign-in prompt (J3): children of this guardian whose medical card has not been

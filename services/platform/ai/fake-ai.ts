@@ -1,6 +1,18 @@
 import { fakeRecorder } from "@academorix/backend-kit/fake-recorder";
 
-import { ModelRefusedError, fakeEngine, overrideEngine, type EngineRequest } from "./engine";
+import type { ConverseScript, ConverseSeen } from "../../lib/ai/bedrock-converse-fake";
+import {
+  ModelRefusedError,
+  fakeEngine,
+  overrideBedrockConverse,
+  fakeFinish,
+  fakeStepStream,
+  overrideEngine,
+  overrideStepModel,
+  promptWords,
+  type EngineRequest,
+} from "./engine";
+import type { StepCallOptions, StepStreamPart } from "./step-call";
 
 /*
  * AI fake for `encore test` (provider-fakes brief, step 2): every engine request is recorded
@@ -41,6 +53,56 @@ const providerError = (status: number) =>
       error: { type: ERROR_TYPE[status] ?? "api_error", message: `fake ${status}` },
     }),
   });
+
+/** One scripted model step for `scriptSteps` (ai.step). */
+/** Web mode (item 11): sources the provider's web tools found, and how many searches ran. */
+interface ScriptedWeb {
+  sources?: { url: string; title?: string }[];
+  searches?: number;
+}
+export type ScriptedStep =
+  | ({ text: string; toolCalls?: { name: string; input: unknown }[] } & ScriptedWeb)
+  | ({ toolCalls: { name: string; input: unknown }[]; text?: string } & ScriptedWeb)
+  | { refuse: true }
+  | { fail: number };
+
+function scriptedParts(s: ScriptedStep, o: StepCallOptions, n: number): StepStreamPart[] {
+  if ("fail" in s) throw providerError(s.fail);
+  const parts: StepStreamPart[] = [{ type: "stream-start", warnings: [] }];
+  let out = 0;
+  if ("refuse" in s) return [...parts, fakeFinish("content-filter", promptWords(o), 0)];
+  for (let i = 0; i < (s.searches ?? 0); i++)
+    parts.push({
+      type: "tool-call",
+      toolCallId: `srv_${n}_${i}`,
+      toolName: "web_search",
+      input: JSON.stringify({ query: "scripted" }),
+      providerExecuted: true,
+    });
+  (s.sources ?? []).forEach((src, i) =>
+    parts.push({
+      type: "source",
+      sourceType: "url",
+      id: `src_${n}_${i}`,
+      url: src.url,
+      ...(src.title ? { title: src.title } : {}),
+    }),
+  );
+  if (s.text) {
+    parts.push(
+      { type: "text-start", id: `t${n}` },
+      { type: "text-delta", id: `t${n}`, delta: s.text },
+      { type: "text-end", id: `t${n}` },
+    );
+    out += s.text.split(/\s+/).filter(Boolean).length;
+  }
+  (s.toolCalls ?? []).forEach((c, i) => {
+    const input = JSON.stringify(c.input ?? {});
+    parts.push({ type: "tool-call", toolCallId: `call_${n}_${i}`, toolName: c.name, input });
+    out += input.length;
+  });
+  return [...parts, fakeFinish(s.toolCalls?.length ? "tool-calls" : "stop", promptWords(o), out)];
+}
 
 export function fakeAi() {
   const base = fakeEngine();
@@ -84,12 +146,62 @@ export function fakeAi() {
       };
     },
   });
+  const stepCalls: StepCallOptions[] = [];
+  const bedrockCalls: ConverseSeen[] = [];
   return {
     ...rec.api,
     /** The next call is declined by the model (stop_reason "refusal"). */
     refuseNext: () => {
       refuseNext = true;
     },
-    restore: () => overrideEngine(null),
+    /**
+     * Script ai.step: each model step answers with the next entry (text, tool calls, a refusal
+     * or a provider failure); past the script the model answers "[test model] done". Every
+     * step's call options are recorded after the engine's allow-list and redaction — exactly
+     * what a provider would have read.
+     */
+    scriptSteps: (script: readonly ScriptedStep[]) => {
+      let n = 0;
+      stepCalls.length = 0; // a new script starts a new record of what the model saw
+      overrideStepModel({
+        specificationVersion: "v4",
+        provider: "test",
+        modelId: "test-steps",
+        supportedUrls: {},
+        doGenerate: () => Promise.reject(new Error("the fake step model only streams")),
+        doStream: async (o) => {
+          stepCalls.push(o);
+          const s = script[n] ?? { text: "[test model] done" };
+          n++;
+          return { stream: fakeStepStream(scriptedParts(s, o, n)) };
+        },
+      });
+    },
+    /** The call options of every step so far (after redaction). */
+    stepCalls: (): readonly StepCallOptions[] => stepCalls,
+    /**
+     * Script Amazon Bedrock: while set, every Bedrock call (one-shot, stream and ai.step) runs the
+     * REAL Bedrock SDK over a Converse-shaped fake (lib/ai/bedrock-converse-fake.ts) that answers
+     * the next entry (past the script: the echo). Each request is recorded as Bedrock would have
+     * read it (Region, model id, bearer auth present, Converse body), after redaction.
+     */
+    scriptBedrock: (script: readonly ConverseScript[] = []) => {
+      let n = 0;
+      bedrockCalls.length = 0;
+      overrideBedrockConverse((seen) => {
+        bedrockCalls.push(seen);
+        const s = script[n];
+        n++;
+        return s ?? { text: `[bedrock test model] done` };
+      });
+    },
+    /** Every Converse request so far (since the last `scriptBedrock`). */
+    bedrockCalls: (): readonly ConverseSeen[] => bedrockCalls,
+    restore: () => {
+      overrideEngine(null);
+      overrideStepModel(null);
+      overrideBedrockConverse(null);
+      bedrockCalls.length = 0; // a new test starts with no recorded Bedrock calls
+    },
   };
 }

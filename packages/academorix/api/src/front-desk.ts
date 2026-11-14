@@ -62,6 +62,8 @@ export interface ArrivalRow {
   name: string;
   photoUrl: string | null;
   state: ArrivalState;
+  /** "station": the only arrival is a name search at the check-in station, not seen by staff. */
+  source?: "desk" | "station";
   /** "Grandpa · 17:04" once picked up. */
   pickedUpBy: string | null;
   /** A flag only — the detail stays on the time-gated medical card. */
@@ -124,6 +126,63 @@ export interface WalkInMatch {
   children: readonly { id: Id<"athlete">; name: string }[];
   openInvoices: number;
   amountDue: Money | null;
+}
+
+// --- the check-in station (review H3 / M2) ---------------------------------------------------
+
+/**
+ * What the check-in station knows of a session: counts, and the athletes expected as ids with a
+ * state. No name, photo, medical flag or pickup person: families stand in front of that screen.
+ */
+export interface StationSession {
+  eventId: Id<"event">;
+  title: string;
+  teamName: string;
+  startsAt: Iso;
+  endsAt: Iso;
+  phase: SessionPhase;
+  cancelled: boolean;
+  counts: ArrivalCounts;
+  athletes: readonly { athleteId: Id<"athlete">; state: ArrivalState }[];
+  canCheckIn: boolean;
+}
+
+export interface StationBoard {
+  date: IsoDate;
+  sessions: readonly StationSession[];
+  can: { checkIn: boolean };
+}
+
+/** A child expected today, found by first name + last initial. */
+export interface StationMatch {
+  athleteId: Id<"athlete">;
+  /** "Sam K." — never the full name. */
+  label: string;
+  eventId: Id<"event">;
+  sessionTitle: string;
+  state: ArrivalState;
+  canCheckIn: boolean;
+}
+
+/**
+ * How a child was found at the station: a scanned card (`code`) or the staff PIN (`staff`) checks
+ * them in; a name search (`name`) only records that they arrived (the server decides, one switch).
+ */
+export type StationCheckInMethod = "code" | "name" | "staff";
+
+export interface StationCheckInInput extends Idempotent {
+  eventId: Id<"event">;
+  athleteId: Id<"athlete">;
+  method: StationCheckInMethod;
+}
+
+export interface StationCheckIn {
+  /** "Sam K." */
+  label: string;
+  eventId: Id<"event">;
+  counts: ArrivalCounts;
+  /** The child's state after this: "arrived" for a name search, else "checked_in". */
+  state: ArrivalState;
 }
 
 // --- visitors + day passes --------------------------------------------------------------------
@@ -312,6 +371,12 @@ export interface FrontDeskApi {
   /** Pickup at the desk: safety's `verifyPickup` rules (unknown person ⇒ blocked + alert). */
   deskVerifyPickup(input: VerifyPickupInput): Promise<VerifyPickupResult>;
   walkInLookup(query: { q: string }): Promise<readonly WalkInMatch[]>;
+  /** The check-in station's board: counts and expected ids, no names (the tenant and scope are the session's). */
+  stationBoard(): Promise<StationBoard>;
+  /** The station's search: exact first name + last initial ("Sam K"), today's expected children only. */
+  stationLookup(query: { q: string }): Promise<readonly StationMatch[]>;
+  /** Check one child in at the station; the answer is a short label and the session's counts. */
+  stationCheckIn(input: StationCheckInInput): Promise<StationCheckIn>;
   /** Active gates the caller can see (attendance `GET /attendance/gates`). */
   checkInGates(): Promise<readonly CheckInGate[]>;
   /** A tap at a gate: marks the holder present on today's session (`POST /attendance/check-in`). */

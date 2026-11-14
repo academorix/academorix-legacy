@@ -251,6 +251,11 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "GET /support/operator/health",
     impl: (c) => () => wire(c.enc.support.operatorHealth()),
   },
+  operatorHealthHistory: {
+    service: "support",
+    endpoint: "GET /support/operator/health/history",
+    impl: (c) => (days) => wire(c.enc.support.operatorHealthHistory({ days })),
+  },
   operatorTickets: {
     service: "support",
     endpoint: "GET /support/operator/tickets",
@@ -467,5 +472,11 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "GET /support/intercom/identity",
     impl: (c) => (q) =>
       wire(c.enc.support.intercomIdentity(q?.locale !== undefined ? { locale: q.locale } : {})),
+  },
+  supportChatIdentity: {
+    service: "support",
+    endpoint: "GET /support/chat/identity",
+    impl: (c) => (q) =>
+      wire(c.enc.support.supportChatIdentity(q?.locale !== undefined ? { locale: q.locale } : {})),
   },
 };

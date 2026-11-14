@@ -1,8 +1,8 @@
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { getOrm } from "./orm";
 
 /*
@@ -29,7 +29,10 @@ export const appPing = api(
     guard(async () => {
       const a = tenantCaller();
       if (!SURFACES.includes(req.surface))
-        throw APIError.invalidArgument("surface must be mobile, console or web");
+        throw coded.invalidArgument(
+          "activity_surface_must_be_mobile_console",
+          "surface must be mobile, console or web",
+        );
       const tenant = fromPublicId("tenant", a.tenantID);
       const user = fromPublicId("user", a.userID);
       await withTenant(await getOrm(), a, async (em) => {
@@ -70,7 +73,10 @@ export const appActiveForReports = api(
       const since = Date.parse(req.since);
       const mid = Date.parse(req.mid);
       if (Number.isNaN(since) || Number.isNaN(mid) || since >= mid)
-        throw APIError.invalidArgument("since and mid must be ISO timestamps, since before mid");
+        throw coded.invalidArgument(
+          "activity_since_and_mid_must_be_iso",
+          "since and mid must be ISO timestamps, since before mid",
+        );
       const rows = await withTenant(await getOrm(), { tenantID: req.tenantId }, (em) =>
         em.execute<{ user_id: string; recent: boolean; earlier: boolean }[]>(
           `SELECT user_id::text AS user_id,

@@ -16,7 +16,7 @@ import { CustomDomainsBody } from "./domains-card";
 import { WorkspaceAddressBody } from "./workspace-address-card";
 import { WebsiteEditorBody } from "./website-editor";
 import { SandboxBody } from "./sandbox-card";
-import { CloseAcademyBody, DataExportBody, RetentionRows } from "./privacy-cards";
+import { CloseAcademyBody, DataExportBody, DataRegionRows, RetentionRows } from "./privacy-cards";
 
 /*
  * Coded settings pages: each is cards of inline fields and clickable rows (a row with a
@@ -248,6 +248,13 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
       title: t("console.settings.specs.privacy.title"),
       description: t("console.settings.specs.privacy.description"),
       cards: [
+        {
+          id: "region",
+          title: t("console.settings.privacy.regionTitle"),
+          helper: t("console.settings.privacy.regionHelper"),
+          flush: true,
+          render: () => <DataRegionRows />,
+        },
         {
           id: "retention",
           title: t("console.settings.privacy.retentionTitle"),

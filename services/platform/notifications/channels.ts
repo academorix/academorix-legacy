@@ -5,7 +5,11 @@ import { secret } from "encore.dev/config";
 import { readAppSecret } from "../../lib/secrets";
 import { error, info } from "encore.dev/log";
 
+import { envConfig, type EnvConfig } from "../../lib/env-config";
 import { assertFakesAllowed, fakeProviders } from "../../lib/provider-mode";
+import { EMAIL_FROM, fromWithName, type EmailInput, type SendOutcome } from "./providers/email";
+import { resendEmail } from "./providers/resend";
+import { sesEmail } from "./providers/ses";
 import { pushRecipient } from "./providers/preview";
 import { outboxTenant, recordOutbox } from "./test-outbox";
 import { isWebPushToken, parseWebPushToken, sendWebPush } from "./web-push";
@@ -16,7 +20,13 @@ import { reviewSeedAllowed } from "../../lib/seed/policy";
  * Channel adapters. Each returns sent / failed / bounced / skipped — never throws for a provider
  * error, never logs an address, a token or a key (errors are redacted to a code).
  *
+ * Email goes through the email port (`providers/email.ts`): Resend or Amazon SES, chosen by
+ * `envConfig().email.provider` (default `resend`; docs/runbooks/integrations-and-secrets.md,
+ * "Amazon SES"). Never a silent fallback from one to the other.
+ *
  * Secrets (names only — a human sets each value per environment):
+ *   SesAccessKeyId, SesSecretAccessKey  email via Amazon SES when `email.provider` is `ses`. Empty
+ *                    = SES off: the same missing-credentials outcome as a missing Resend key.
  *   ResendApiKey     email via Resend. Missing ⇒ local dev hands it to Mailpit (localhost:8025)
  *                    and `encore test` marks it `skipped`; in any cloud environment a missing key
  *                    is an outage: `log.error` (the alert) and the delivery `failed: not configured`
@@ -30,47 +40,15 @@ import { reviewSeedAllowed } from "../../lib/seed/policy";
 const resendApiKey = secret("ResendApiKey");
 const expoAccessToken = secret("ExpoAccessToken");
 const webPushVapidPrivateKey = secret("WebPushVapidPrivateKey");
+const sesAccessKeyId = secret("SesAccessKeyId");
+const sesSecretAccessKey = secret("SesSecretAccessKey");
 
 const isTest = () => appMeta().environment.type === "test";
 
-export type SendOutcome =
-  | { status: "sent"; providerRef: string }
-  | { status: "failed" | "bounced" | "skipped"; error: string };
-
-export const EMAIL_FROM = "Academorix <notifications@academorix.com>";
-
-/** "Elite Academy via Academorix <notifications@academorix.com>" — the name stripped of address syntax. */
-export function fromWithName(name: string): string {
-  const clean = name
-    .replace(/[<>"\r\n@]/g, "")
-    .trim()
-    .slice(0, 60);
-  return clean ? `${clean} via Academorix <notifications@academorix.com>` : EMAIL_FROM;
-}
+export type { EmailInput, SendOutcome } from "./providers/email";
+export { EMAIL_FROM, fromWithName };
 
 const redact = (s: string) => `…${createHash("sha256").update(s).digest("hex").slice(0, 8)}`;
-
-export interface EmailInput {
-  to: string;
-  subject: string;
-  html: string;
-  text: string;
-  idempotencyKey: string;
-  /** Display name shown before the address (marketing: the academy's from-name). */
-  fromName?: string | null;
-  replyTo?: string | null;
-  /** Blind copies (finance e-mails: the academy's accounts team). */
-  bcc?: string[];
-  /** Extra headers, e.g. `List-Unsubscribe` on marketing mail (spec 048). */
-  headers?: Record<string, string>;
-  /**
-   * Resend tags, echoed back on its webhooks (`email-webhooks.ts`): `tenant` + `delivery` let a
-   * delivered / opened / bounced event find its delivery row. Values: [A-Za-z0-9_-] only.
-   */
-  tags?: Record<string, string>;
-  /** Resend attachments: `content` is base64 (e.g. the `.ics` of a session). */
-  attachments?: { filename: string; content: string; content_type?: string }[];
-}
 
 type EmailSender = (input: EmailInput) => Promise<SendOutcome>;
 let emailOverride: EmailSender | null = null;
@@ -92,7 +70,7 @@ export function overrideEmailSender(impl: EmailSender | null) {
 async function recordEmail(input: EmailInput): Promise<SendOutcome> {
   try {
     const id = await recordOutbox(outboxTenant(input.tags?.tenant), {
-      provider: "resend",
+      provider: envConfig().email.provider,
       channel: "email",
       recipient: input.to,
       body: input.text,
@@ -110,16 +88,63 @@ async function recordEmail(input: EmailInput): Promise<SendOutcome> {
   }
 }
 
+/** The secrets an email provider needs, as read (undefined = unset). */
+export interface EmailSecrets {
+  resendApiKey?: string;
+  sesAccessKeyId?: string;
+  sesSecretAccessKey?: string;
+}
+
+/**
+ * Which provider sends, from configuration alone (`email.provider`), and with what. `missing`
+ * names the unset secret(s) when that provider is off. No provider is ever chosen for another.
+ */
+export function emailRoute(
+  cfg: EnvConfig["email"],
+  secrets: EmailSecrets,
+): {
+  provider: "resend" | "ses";
+  missing: string | null;
+  send: (i: EmailInput) => Promise<SendOutcome>;
+} {
+  if (cfg.provider === "ses") {
+    const { sesAccessKeyId: accessKeyId, sesSecretAccessKey: secretAccessKey } = secrets;
+    return {
+      provider: "ses",
+      missing: accessKeyId && secretAccessKey ? null : "SesAccessKeyId or SesSecretAccessKey",
+      send: (i) =>
+        sesEmail.send(i, {
+          accessKeyId: accessKeyId ?? "",
+          secretAccessKey: secretAccessKey ?? "",
+          region: cfg.ses.region,
+          configurationSet: cfg.ses.configurationSet,
+        }),
+    };
+  }
+  return {
+    provider: "resend",
+    missing: secrets.resendApiKey ? null : "ResendApiKey",
+    send: (i) => resendEmail.send(i, { apiKey: secrets.resendApiKey ?? "" }),
+  };
+}
+
+/** The runbook seeds a not-yet-used secret with the word `off` (Encore needs a value); it means unset. */
+const offIsUnset = (v: string | undefined) => (v === "off" ? undefined : v);
+
 export async function sendEmail(input: EmailInput): Promise<SendOutcome> {
   if (emailOverride) return emailOverride(input);
   if (fakeProviders()) return recordEmail(input);
-  const key = readAppSecret(resendApiKey);
-  if (!key) {
+  const route = emailRoute(envConfig().email, {
+    resendApiKey: readAppSecret(resendApiKey),
+    sesAccessKeyId: offIsUnset(readAppSecret(sesAccessKeyId)),
+    sesSecretAccessKey: offIsUnset(readAppSecret(sesSecretAccessKey)),
+  });
+  if (route.missing) {
     // Local dev without a key: hand the email to the Mailpit container instead, so it can be
     // read at http://localhost:8025 (never in `encore test`, never in a cloud environment).
     const local = await sendToMailpit(input);
     if (local) return local;
-    return missingKeyOutcome(appMeta().environment, input.subject, redact(input.to));
+    return missingKeyOutcome(appMeta().environment, input.subject, redact(input.to), route.missing);
   }
   // The demo world (local, development, staging — owner decision 2026-10-04) uses fictional
   // addresses: never hand those to the real provider. Production holds only the App Store
@@ -131,42 +156,7 @@ export async function sendEmail(input: EmailInput): Promise<SendOutcome> {
     });
     return { status: "skipped", error: "demo-world address" };
   }
-  try {
-    const r = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${key}`,
-        "content-type": "application/json",
-        "idempotency-key": input.idempotencyKey,
-      },
-      body: JSON.stringify({
-        from: input.fromName ? fromWithName(input.fromName) : EMAIL_FROM,
-        to: [input.to],
-        subject: input.subject,
-        html: input.html,
-        text: input.text,
-        ...(input.replyTo ? { reply_to: input.replyTo } : {}),
-        ...(input.bcc?.length ? { bcc: input.bcc } : {}),
-        ...(input.headers ? { headers: input.headers } : {}),
-        ...(input.attachments?.length ? { attachments: input.attachments } : {}),
-        ...(input.tags
-          ? {
-              tags: Object.entries(input.tags).map(([name, value]) => ({
-                name,
-                value: value.replace(/[^A-Za-z0-9_-]/g, "_"),
-              })),
-            }
-          : {}),
-      }),
-    });
-    const body = (await r.json().catch(() => ({}))) as { id?: string; name?: string };
-    if (r.ok && body.id) return { status: "sent", providerRef: body.id };
-    const code = body.name ?? `http_${r.status}`;
-    // 422 validation (bad address) will never succeed: bounce instead of retrying.
-    return { status: r.status === 422 ? "bounced" : "failed", error: `resend:${code}` };
-  } catch {
-    return { status: "failed", error: "resend:network" };
-  }
+  return route.send(input);
 }
 
 /**
@@ -179,13 +169,14 @@ export function missingKeyOutcome(
   env: { type: string; cloud: string },
   subject: string,
   to: string,
+  secretName = "ResendApiKey",
 ): SendOutcome {
   if (env.cloud === "local" || env.type === "test") {
-    info("email not sent: ResendApiKey is not set", { to, subject });
+    info(`email not sent: ${secretName} is not set`, { to, subject });
     return { status: "skipped", error: "email provider not configured" };
   }
-  error("email not sent: ResendApiKey is not set in this environment", { to, subject });
-  return { status: "failed", error: "not configured: ResendApiKey is not set" };
+  error(`email not sent: ${secretName} is not set in this environment`, { to, subject });
+  return { status: "failed", error: `not configured: ${secretName} is not set` };
 }
 
 /**

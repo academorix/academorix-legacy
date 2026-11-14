@@ -194,7 +194,49 @@ export interface EnvConfig {
    * parties are only the ones an owner / admin declares. On locally and in tests.
    */
   readonly kybPartySources: boolean;
+  /**
+   * Which service sends email (`channels.ts`), per environment: `resend` | `ses`. Not a secret and
+   * not a code path: this one value is the switch. Default `resend` everywhere until the owner has
+   * verified the sending domain in SES and moved the account out of the sandbox
+   * (docs/runbooks/integrations-and-secrets.md, "Amazon SES"). Choosing `ses` never falls back to
+   * Resend: a send SES cannot take fails with a provider error.
+   */
+  readonly email: {
+    readonly provider: EmailProviderId;
+    readonly ses: {
+      /** The AWS region of the SES identity (`email.ses.region`). Nothing assumes SES exists there. */
+      readonly region: string;
+      /** The SES configuration set whose event destination is the SNS topic ("" = none: no bounce events). */
+      readonly configurationSet: string;
+      /** The AWS account id that owns the SNS topic; with `region` it is the only topic the webhook trusts. "" = webhook answers 503. */
+      readonly accountId: string;
+    };
+  };
 }
+
+export type EmailProviderId = "resend" | "ses";
+
+// --- Email provider (owner switch, one line per environment) -------------------------------
+/**
+ * `email.provider`: "resend" | "ses". Change one line and deploy to move that environment's email.
+ * Local and test stay on "resend" (test never reaches a provider; local uses Mailpit).
+ */
+const EMAIL_PROVIDER: Record<"staging" | "production", EmailProviderId> = {
+  staging: "resend",
+  production: "resend",
+};
+/** `email.ses.region`. Whether SES is offered in this region is for the owner to confirm in the SES console. */
+const EMAIL_SES_REGION = "me-central-1";
+/** `email.ses.configurationSet`: the SES configuration set that publishes Bounce / Complaint / Delivery to SNS. */
+const EMAIL_SES_CONFIGURATION_SET = {
+  staging: "",
+  production: "",
+} as const;
+/** The AWS account id (12 digits, not a secret) that owns the SES SNS topic, per environment. "" = off. */
+const EMAIL_SES_ACCOUNT_ID = {
+  staging: "",
+  production: "",
+} as const;
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
 
@@ -653,6 +695,20 @@ export function configFor(
     stripeSandboxRouting:
       sandbox || STRIPE_SANDBOX_ROUTING[name === "production" ? "production" : "staging"],
     kybPartySources: sandbox || KYB_PARTY_SOURCES[name === "production" ? "production" : "staging"],
+    email: {
+      provider: sandbox
+        ? "resend"
+        : EMAIL_PROVIDER[name === "production" ? "production" : "staging"],
+      ses: {
+        region: EMAIL_SES_REGION,
+        configurationSet: sandbox
+          ? ""
+          : EMAIL_SES_CONFIGURATION_SET[name === "production" ? "production" : "staging"],
+        accountId: sandbox
+          ? ""
+          : EMAIL_SES_ACCOUNT_ID[name === "production" ? "production" : "staging"],
+      },
+    },
     // Never from a developer machine or a test run.
     adConversions: sandbox
       ? AD_CONVERSIONS_OFF

@@ -80,7 +80,7 @@ interface ResendEvent {
   };
 }
 
-type Kind = "delivered" | "opened" | "clicked" | "bounced" | "complained";
+export type Kind = "delivered" | "opened" | "clicked" | "bounced" | "complained";
 
 function kindOf(ev: ResendEvent): Kind | null {
   switch (ev.type) {
@@ -128,7 +128,34 @@ export async function handleResendWebhook(
   }
   const at =
     ev.created_at && !Number.isNaN(Date.parse(ev.created_at)) ? new Date(ev.created_at) : now;
-  const address = ev.data?.to?.[0] ?? null;
+  await applyEmailEvent({
+    source: "resend",
+    kind,
+    tenantId,
+    providerRef: emailId,
+    address: ev.data?.to?.[0] ?? null,
+    at,
+    now,
+  });
+  return json(200, { ok: true });
+}
+
+/**
+ * One verified email event, whichever provider reported it (Resend here, Amazon SES in
+ * `ses-webhook.ts`): find the delivery by `providerRef` in its academy, move its status, suppress
+ * the address on a hard bounce or complaint (SHA-256 only), publish the update, and record a
+ * marketing opt-out on a complaint. Never logs the address.
+ */
+export async function applyEmailEvent(e: {
+  source: "resend" | "ses";
+  kind: Kind;
+  tenantId: string;
+  providerRef: string;
+  address: string | null;
+  at: Date;
+  now: Date;
+}): Promise<void> {
+  const { source, kind, tenantId, providerRef: emailId, address, at, now } = e;
   const orm = await getOrm();
   const complainer = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     if (address && (kind === "bounced" || kind === "complained"))
@@ -142,7 +169,7 @@ export async function handleResendWebhook(
     if (!dl) return null;
     const changed =
       (kind === "delivered" || kind === "opened" || kind === "bounced") &&
-      applyProviderStatus(dl, kind === "opened" ? "read" : kind, "resend:hard_bounce", at, now);
+      applyProviderStatus(dl, kind === "opened" ? "read" : kind, `${source}:hard_bounce`, at, now);
     await em.flush();
     const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
     if (!note) return null;
@@ -153,7 +180,7 @@ export async function handleResendWebhook(
       dl,
       note,
       kind,
-      kind === "bounced" ? "resend:hard_bounce" : null,
+      kind === "bounced" ? `${source}:hard_bounce` : null,
       at,
     );
     return null;
@@ -161,14 +188,13 @@ export async function handleResendWebhook(
   if (complainer)
     await inboundKeyword.publish({
       version: 1,
-      dedupeKey: `resend:${emailId}:complaint`,
+      dedupeKey: `${source}:${emailId}:complaint`,
       tenantId,
       recipientUserId: complainer,
       channel: "email",
       keyword: "complaint",
       occurredAt: at.toISOString(),
     });
-  return json(200, { ok: true });
 }
 
 /** `POST /notifications/webhooks/resend` — PUBLIC (Resend → us): Svix-signed; 401 otherwise. */

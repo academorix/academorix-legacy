@@ -9,9 +9,9 @@ import { declineConsent, openLanding } from "../support/landing";
  * manual tabs), and every case keeps its own address.
  */
 
-/** Moves the pointer off the carousels, so hovering does not pause them. */
+/** Moves the pointer off the carousels (onto the header's empty edge), so hovering does not pause them. */
 async function pointerAway(page: import("@playwright/test").Page) {
-  await page.mouse.move(2, 300);
+  await page.mouse.move(2, 4);
 }
 
 test.describe("hero: the sport carousel", () => {

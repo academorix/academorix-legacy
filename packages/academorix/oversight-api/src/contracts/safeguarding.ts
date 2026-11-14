@@ -1,0 +1,142 @@
+import type {
+  AcademyRef,
+  AsOf,
+  Band,
+  Count,
+  Idempotent,
+  IsoDate,
+  IsoDateTime,
+  LicenceStatus,
+  OfficialRef,
+  Rate,
+} from "./common";
+import type { SafetyCount } from "./overview";
+
+/*
+ * SAFEGUARDING domain: counts and times only (level C). No case, no category, no note and no
+ * name ever reaches the authority: a case stays with its academy's safeguarding lead. What
+ * arrives is how many concerns were raised, whether each was triaged and referred in time, and
+ * whether an academy names a lead and trains its staff.
+ *
+ * Figures by academy are for the role with `can.viewSafeguardingByAcademy` only. Everyone else
+ * with the section receives the totals and the offices, `byAcademy: null` and `restrictedTo`
+ * (who to ask). Below the level of an office every count is banded and every rate is `tooFew`.
+ */
+
+/** How urgent the academy's lead judged a concern at triage. It sets the time allowed. */
+export type TriageSeverity = "immediate" | "high" | "medium" | "low";
+
+/**
+ * A share of safety events (concerns triaged in time). Its base is a safety count, which is
+ * exact from the level of an office up, so the rate is shown there whatever its size; below
+ * that level it is `tooFew`. (DPO to confirm, with the level at which safety counts are banded.)
+ */
+export type SafetyRate = Rate;
+
+export interface SafeguardingFigures {
+  concernsRaised30Days: SafetyCount;
+  /** Concerns triaged within the required time, over 12 months. */
+  triage: { rate: SafetyRate; onTime: SafetyCount; of: SafetyCount };
+  triageOverdueNow: SafetyCount;
+  referrals30Days: SafetyCount;
+  /** Academies that name a safeguarding lead (a public fact of each academy). */
+  namedLead: { withLead: number; of: number };
+  /** Staff working with children whose safeguarding training is in date. Adults only. */
+  training: { trained: number; of: number; pct: number };
+}
+
+export interface SafeguardingOfficeRow extends SafeguardingFigures {
+  officeId: string;
+  academies: number;
+}
+
+/** A triage that is past its time now. The academy is named to the safeguarding role only. */
+export interface TriageOverdue {
+  id: string;
+  /** `null` when this official may not know which academy. */
+  academy: AcademyRef | null;
+  restricted: boolean;
+  severity: TriageSeverity;
+  raisedAt: IsoDateTime;
+  dueAt: IsoDateTime;
+  hoursOver: number;
+}
+
+export type SafeguardingLeadState = "lead_and_deputy" | "lead_only" | "none";
+
+/** One academy, for the safeguarding role: exact counts of alerts, never of cases. */
+export interface SafeguardingAcademyRow {
+  academy: AcademyRef;
+  areaId: string;
+  officeId: string;
+  /** `null` for an applicant with no athletes yet. */
+  athletes: Count | null;
+  concerns30Days: number;
+  /** Small bases are sent as counts, never as a rate. */
+  triage12Months: { onTime: number; of: number };
+  overdueNow: number;
+  overdue?: { dueAt: IsoDateTime; hoursOver: number };
+  referrals30Days: number;
+  lead: SafeguardingLeadState;
+  /** Share of its staff with safeguarding training in date. `null` when it has no staff yet. */
+  trainingPct: number | null;
+}
+
+/** An academy without a named safeguarding lead (a public fact), and whether it was asked. */
+export interface AcademyWithoutLead {
+  academy: AcademyRef;
+  areaId: string;
+  officeId: string;
+  licenceStatus: LicenceStatus;
+  band: Band;
+  /** For an applicant: the day it applied. */
+  appliedOn?: IsoDate;
+  athletes: Count | null;
+  /** The requirement sent to the academy, when one was. */
+  asked: { on: IsoDate; dueOn: IsoDate; by: OfficialRef } | null;
+  canAsk: boolean;
+}
+
+export interface SafeguardingView {
+  period: { from: IsoDate; to: IsoDate };
+  /** The office or area the figures are for, or `null` for everything in reach. */
+  scope: string | null;
+  asOf: AsOf;
+  kpis: SafeguardingFigures & { referralsAllWithinTime: boolean };
+  overdue: readonly TriageOverdue[];
+  /** One row per office wholly in view. */
+  byOffice: readonly SafeguardingOfficeRow[];
+  /** Triage times by severity over 12 months. Empty below the level of an office. */
+  bySeverity: readonly {
+    severity: TriageSeverity;
+    /** The time the pack allows for triage, in hours. */
+    targetHours: number;
+    rate: SafetyRate;
+    of: SafetyCount;
+  }[];
+  /**
+   * For the safeguarding role: the academies the sample world names, overdue first, and how many
+   * academies there are in view. `null` for everyone else.
+   */
+  byAcademy: { items: readonly SafeguardingAcademyRow[]; total: number } | null;
+  /** Who the figures by academy are for, when they are not for this official. */
+  restrictedTo: OfficialRef | null;
+  withoutLead: {
+    total: number;
+    items: readonly AcademyWithoutLead[];
+    /** Academies without a lead beyond the listed ones. The split is absent below an office. */
+    more: { total: number; applicants?: number; provisional?: number };
+    /** Days an academy is given to name a lead once asked. */
+    dueInDays: number;
+  };
+  can: { viewByAcademy: boolean; askForLead: boolean };
+}
+
+export interface SafeguardingApi {
+  getSafeguarding(query?: { scope?: string }): Promise<SafeguardingView>;
+  /**
+   * "Ask for a lead": adds the standard "a safeguarding lead is named" to the academy's
+   * requirements, due in 14 days. The safeguarding role only.
+   */
+  requestSafeguardingLead(input: { academyId: string } & Idempotent): Promise<AcademyWithoutLead>;
+}

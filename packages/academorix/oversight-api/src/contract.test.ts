@@ -13,6 +13,7 @@ import {
   OVERSIGHT_TEXT_KEYS,
   OVERSIGHT_WRITES,
   readOversightSwitches,
+  type AssistantAnswer,
   type Count,
   type OversightApi,
   type OversightTextKeyGroup,
@@ -398,7 +399,14 @@ for (const adapter of ADAPTERS) {
       it("gives the Assistant's brief only where the official may use the Assistant", async () => {
         const t = adapter.make();
         await t.signInAs("head_of_licensing");
-        expect((await t.api.getOverview()).brief).not.toBeNull();
+        const session = await t.api.getSession();
+        // The Assistant is on only where the authority agreed to AI processing: its brief, the
+        // capability and the Assistant's own answer say the same thing.
+        const agreed = session.profile.assistant.enabled;
+        expect(session.can.useAssistant).toBe(agreed);
+        expect((await t.api.getOverview()).brief === null).toBe(!agreed);
+        expect((await t.api.getAssistant()).enabled).toBe(agreed);
+        // The brief is the whole jurisdiction's: an official who sees one office has none.
         await t.signInAs("inspector");
         expect((await t.api.getOverview()).brief).toBeNull();
       });
@@ -2032,6 +2040,1251 @@ for (const adapter of ADAPTERS) {
       });
     });
 
+    describe("safeguarding (counts and times only)", () => {
+      it("gives the board's counts, by office, and nothing by academy outside the safeguarding role", async () => {
+        const t = adapter.make();
+        await t.signInAs("head_of_licensing");
+        const s = await t.api.getSafeguarding();
+        expect(s.kpis.concernsRaised30Days).toEqual({ kind: "exact", n: 17 });
+        expect(s.kpis.triage.rate).toEqual({ kind: "value", pct: 94, base: 212 });
+        expect(s.kpis.triage.onTime).toEqual({ kind: "exact", n: 199 });
+        expect(s.kpis.triageOverdueNow).toEqual({ kind: "exact", n: 1 });
+        expect(s.kpis.referrals30Days).toEqual({ kind: "exact", n: 3 });
+        expect(s.kpis.referralsAllWithinTime).toBe(true);
+        expect(s.kpis.namedLead).toEqual({ withLead: 207, of: 214 });
+        expect(s.kpis.training.pct).toBe(88);
+        // The offices add up to the jurisdiction.
+        expect(s.byOffice).toHaveLength(3);
+        const exact = (c: { kind: string; n?: number }) => (c.kind === "exact" ? c.n! : Number.NaN);
+        expect(s.byOffice.reduce((n, o) => n + exact(o.concernsRaised30Days), 0)).toBe(17);
+        expect(s.byOffice.reduce((n, o) => n + exact(o.triage.of), 0)).toBe(212);
+        expect(s.byOffice.reduce((n, o) => n + exact(o.triageOverdueNow), 0)).toBe(1);
+        expect(s.byOffice.reduce((n, o) => n + o.namedLead.withLead, 0)).toBe(207);
+        expect(s.byOffice.reduce((n, o) => n + o.training.trained, 0)).toBe(
+          s.kpis.training.trained,
+        );
+        expect(s.bySeverity.map((x) => x.severity)).toEqual(["immediate", "high", "medium", "low"]);
+        expect(s.bySeverity.reduce((n, x) => n + exact(x.of), 0)).toBe(212);
+        // By academy: for the safeguarding lead, and the answer says who that is.
+        expect(s.byAcademy).toBeNull();
+        expect(s.can).toEqual({ viewByAcademy: false, askForLead: false });
+        const lead = (await t.api.demo!.listDemoOfficials()).find(
+          (o) => o.role === "safeguarding_lead",
+        )!;
+        expect(s.restrictedTo?.id).toBe(lead.id);
+        expect(s.overdue).toHaveLength(1);
+        expect(s.overdue[0]).toMatchObject({ academy: null, restricted: true, hoursOver: 3 });
+        // Which academies name no lead is a public fact; asking for one is the lead's.
+        expect(s.withoutLead.total).toBe(7);
+        expect(s.withoutLead.more).toEqual({ total: 5, applicants: 3, provisional: 2 });
+        expect(s.withoutLead.items).toHaveLength(2);
+        expect(s.withoutLead.items.every((a) => !a.canAsk && a.asked === null)).toBe(true);
+
+        await t.signInAs("safeguarding_lead");
+        const mine = await t.api.getSafeguarding();
+        expect(mine.restrictedTo).toBeNull();
+        expect(mine.byAcademy!.total).toBe(214);
+        expect(mine.byAcademy!.items.length).toBeGreaterThanOrEqual(6);
+        // Overdue first, with the academy named to her only.
+        expect(mine.byAcademy!.items[0]).toMatchObject({
+          concerns30Days: 2,
+          triage12Months: { onTime: 4, of: 5 },
+          overdueNow: 1,
+          lead: "lead_only",
+        });
+        expect(mine.overdue[0]!.academy?.id).toBe(mine.byAcademy!.items[0]!.academy.id);
+        // The named academies never count more than their office does.
+        for (const office of mine.byOffice) {
+          const rows = mine.byAcademy!.items.filter((r) => r.officeId === office.officeId);
+          expect(rows.reduce((n, r) => n + r.concerns30Days, 0)).toBeLessThanOrEqual(
+            exact(office.concernsRaised30Days),
+          );
+          expect(rows.reduce((n, r) => n + r.referrals30Days, 0)).toBeLessThanOrEqual(
+            exact(office.referrals30Days),
+          );
+        }
+      });
+
+      it("cuts to reach and a view filter, bands below an office, and refuses a role without the section", async () => {
+        const t = adapter.make();
+        await t.signInAs("inspector");
+        await expect(t.api.getSafeguarding()).rejects.toSatisfy((e) =>
+          isApiError(e, "permission_denied"),
+        );
+        await t.signInAs("safeguarding_lead");
+        const { profile } = await t.api.getSession();
+        const office = profile.organisation.offices.find((o) => o.areaIds.length > 1)!;
+        const one = await t.api.getSafeguarding({ scope: office.id });
+        expect(one.byOffice.map((o) => o.officeId)).toEqual([office.id]);
+        expect(one.kpis.concernsRaised30Days.kind).toBe("exact");
+        expect(one.bySeverity).toEqual([]);
+        expect(one.byAcademy!.items.every((r) => r.officeId === office.id)).toBe(true);
+        // A single area is below the office: bands and no rate, even for the lead's totals.
+        const area = await t.api.getSafeguarding({ scope: office.areaIds[0]! });
+        expect(area.byOffice).toEqual([]);
+        expect(area.kpis.concernsRaised30Days.kind).toBe("band");
+        expect(area.kpis.triage.rate).toEqual({ kind: "tooFew" });
+        expect(area.withoutLead.more.applicants).toBeUndefined();
+        await expect(t.api.getSafeguarding({ scope: "off_nowhere" })).rejects.toSatisfy((e) =>
+          isApiError(e, "not_found"),
+        );
+      });
+
+      it("lets only the safeguarding lead ask an academy for a lead, once", async () => {
+        const t = adapter.make();
+        await t.signInAs("head_of_licensing");
+        const target = (await t.api.getSafeguarding()).withoutLead.items[0]!;
+        await expect(
+          t.api.requestSafeguardingLead({ academyId: target.academy.id, idempotencyKey: key() }),
+        ).rejects.toSatisfy((e) => isApiError(e, "permission_denied"));
+        await t.signInAs("safeguarding_lead");
+        const before = await t.api.getSafeguarding();
+        expect(before.withoutLead.items.every((a) => a.canAsk)).toBe(true);
+        await expect(
+          t.api.requestSafeguardingLead({ academyId: "aca_nowhere", idempotencyKey: key() }),
+        ).rejects.toSatisfy((e) => isApiError(e, "not_found"));
+        const named = before.byAcademy!.items.find((r) => r.lead !== "none")!;
+        await expect(
+          t.api.requestSafeguardingLead({ academyId: named.academy.id, idempotencyKey: key() }),
+        ).rejects.toSatisfy(
+          (e) => isApiError(e, "failed_precondition") && e.reason === "lead_already_named",
+        );
+        const idempotencyKey = key();
+        const asked = await t.api.requestSafeguardingLead({
+          academyId: target.academy.id,
+          idempotencyKey,
+        });
+        expect(asked.asked).toMatchObject({ on: "2026-11-14", dueOn: "2026-11-28" });
+        expect(asked.canAsk).toBe(false);
+        // The same key again answers the same and asks nobody twice.
+        expect(
+          await t.api.requestSafeguardingLead({ academyId: target.academy.id, idempotencyKey }),
+        ).toEqual(asked);
+        await expect(
+          t.api.requestSafeguardingLead({ academyId: target.academy.id, idempotencyKey: key() }),
+        ).rejects.toSatisfy(
+          (e) => isApiError(e, "failed_precondition") && e.reason === "already_asked",
+        );
+        const after = await t.api.getSafeguarding();
+        const row = after.withoutLead.items.find((a) => a.academy.id === target.academy.id)!;
+        expect(row.asked?.by.id).toBe((await t.api.getSession()).official.id);
+        // Asking names no lead: the count stays until the academy answers.
+        expect(after.withoutLead.total).toBe(7);
+      });
+    });
+
+    describe("reports (catalogue, the monthly report, exports)", () => {
+      it("lists fifteen reports in five groups, the scheduled sends and each official's own stars", async () => {
+        const t = adapter.make();
+        await t.signInAs("call_centre");
+        await expect(t.api.listReports()).rejects.toSatisfy((e) =>
+          isApiError(e, "permission_denied"),
+        );
+        await t.signInAs("head_of_licensing");
+        const c = await t.api.listReports();
+        expect(c.groups.map((g) => g.group)).toEqual([
+          "licensing",
+          "people",
+          "safety",
+          "participation",
+          "inspections_cases",
+        ]);
+        expect(c.groups.reduce((n, g) => n + g.reports.length, 0)).toBe(15);
+        expect(c.counts).toEqual({ reports: 15, starred: 3, scheduled: 3, exportsThisMonth: 26 });
+        expect(c.composed.map((r) => r.id)).toContain("minister_monthly");
+        const all = [...c.composed, ...c.groups.flatMap((g) => g.reports)];
+        const listed = OVERSIGHT_TEXT_KEYS.report as readonly string[];
+        for (const r of all) {
+          expect(listed, r.id).toContain(r.titleKey);
+          expect(listed, r.id).toContain(r.descriptionKey);
+        }
+        // The minister's report goes out on the 1st, to the chairman, and once had to be sent again.
+        const monthly = c.scheduled.find((s) => s.reportId === "minister_monthly")!;
+        expect(monthly.schedule).toEqual({ every: "month", dayOfMonth: 1, time: "06:00" });
+        expect(monthly.format).toBe("pdf");
+        const chairman = (await t.api.demo!.listDemoOfficials()).find(
+          (o) => o.role === "chairman",
+        )!;
+        expect(monthly.recipients.map((r) => r.id)).toEqual([chairman.id]);
+        expect(monthly.lastSend.retried?.reasonKey).toBe("mail_service_no_answer");
+        expect(monthly.lastSend.at.slice(11, 16)).toBe("06:10");
+        // One report is another role's: listed, locked, and it says whose.
+        const locked = all.filter((r) => r.locked);
+        expect(locked.map((r) => r.id)).toEqual(["safeguarding_timeliness"]);
+        expect(locked[0]!.restrictedTo).toBeTruthy();
+
+        // A star is the official's own.
+        await expect(
+          t.api.setReportStarred({
+            reportId: "no_such_report",
+            starred: true,
+            idempotencyKey: key(),
+          }),
+        ).rejects.toSatisfy((e) => isApiError(e, "not_found"));
+        await t.api.setReportStarred({
+          reportId: "minister_monthly",
+          starred: false,
+          idempotencyKey: key(),
+        });
+        await t.api.setReportStarred({
+          reportId: "cases_enforcement",
+          starred: true,
+          idempotencyKey: key(),
+        });
+        const mine = await t.api.listReports();
+        expect(mine.counts.starred).toBe(3);
+        expect(mine.composed.find((r) => r.id === "minister_monthly")!.starred).toBe(false);
+        await t.signInAs("safeguarding_lead");
+        const hers = await t.api.listReports();
+        expect(hers.composed.find((r) => r.id === "minister_monthly")!.starred).toBe(true);
+        expect(hers.groups.flatMap((g) => g.reports).some((r) => r.locked)).toBe(false);
+      });
+
+      it("gives the minister's monthly report as data, suppressed like the screens", async () => {
+        const t = adapter.make();
+        await t.signInAs("analyst");
+        const { profile } = await t.api.getSession();
+        const r = await t.api.getMinisterReport();
+        expect(r.month).toBe("2026-11");
+        expect(r.headline).toEqual({
+          academies: 214,
+          licensed: 201,
+          athletes: { kind: "value", n: 18460 },
+          staffVerifiedPct: 92,
+          medianScore: 74,
+        });
+        expect(r.headlines.map((h) => h.kind)).toEqual([
+          "licences_expiring",
+          "corrective_overdue_office",
+          "sport_growth",
+        ]);
+        expect(r.bands).toMatchObject({ meets: 121, improving: 41, below: 16, provisional: 23 });
+        const sum = (pick: (o: (typeof r.bandsByOffice)[number]) => number) =>
+          r.bandsByOffice.reduce((n, o) => n + pick(o), 0);
+        expect([
+          sum((o) => o.meets),
+          sum((o) => o.improving),
+          sum((o) => o.below),
+          sum((o) => o.provisional),
+          sum((o) => o.notScored),
+          sum((o) => o.academies),
+        ]).toEqual([121, 41, 16, 23, 13, 214]);
+        for (const o of r.bandsByOffice)
+          expect(o.meets + o.improving + o.below + o.provisional + o.notScored).toBe(o.academies);
+        expect(r.expiring.buckets.map((b) => b.count)).toEqual([2, 3, 1, 3]);
+        expect(r.licences).toMatchObject({ licensed: 201, withConditions: 6, applications: 7 });
+        expect(Object.values(r.licences.reportsThrough).reduce((a, b) => a + b, 0)).toBe(214);
+        expect(r.inspections).toMatchObject({ thisMonth: 23, done: 14, today: 4, unannounced: 5 });
+        expect(r.inspections.onIssueDay).toHaveLength(4);
+        expect(r.safety.incidents.total).toEqual({ kind: "exact", n: 126 });
+        expect(r.safety.concernsRaised30Days).toEqual({ kind: "exact", n: 17 });
+        expect(r.safety.triagedOnTime).toEqual({ kind: "value", pct: 94, base: 212 });
+        expect(r.safety.trainingCoveragePct).toBe(88);
+        expect(r.cases).toMatchObject({
+          open: 14,
+          byStep: { notice: 6, warning: 4, fine_reference: 2, measure: 2 },
+          measuresInForce: { total: 2, pauses: 1, suspensions: 1 },
+        });
+        expect(r.cases.onRegister).toMatchObject({
+          pausedUntil: "2027-02-14",
+          appealInProgress: true,
+        });
+        expect(r.nextMonth.pack).toMatchObject({
+          version: "4",
+          inForceFrom: "2027-02-01",
+          graceDays: 60,
+          academiesAffected: 38,
+        });
+        expect(OVERSIGHT_TEXT_KEYS.packChange as readonly string[]).toContain(
+          r.nextMonth.pack.changeKey,
+        );
+        expect(r.footer).toMatchObject({ aggregatedOnly: true, noChildNamed: true });
+        expect(r.footer.floor).toBe(Math.max(6, profile.minCount));
+
+        // The small table: true totals, and never exactly one hidden cell in a row or a column.
+        const small = r.participation.girlsInSmallSports;
+        expect(small.total).toEqual({ kind: "value", n: 804 });
+        expect(small.totals).toEqual([114, 296, 301, 93].map((n) => ({ kind: "value", n })));
+        expect(small.hidden.underFloor).toBeGreaterThan(0);
+        const hidden = (cells: readonly Count[]) =>
+          cells.filter((c) => c.kind === "suppressed").length;
+        for (const row of small.rows) expect(hidden(row.cells), row.sport).not.toBe(1);
+        small.ageBands.forEach((band, i) =>
+          expect(hidden(small.rows.map((row) => row.cells[i]!)), band).not.toBe(1),
+        );
+        if (profile.minCount === 6) expect(small.hidden).toEqual({ underFloor: 1, secondary: 3 });
+        for (const c of counts(r))
+          if (c.kind === "value") expect(c.n).toBeGreaterThanOrEqual(profile.minCount);
+        for (const node of walk(r)) expect(node.path.split(".").pop()!).not.toMatch(CHILD_FIELDS);
+
+        expect((await t.api.getMinisterReport({ month: "2026-11" })).month).toBe("2026-11");
+        await expect(t.api.getMinisterReport({ month: "2026-10" })).rejects.toSatisfy((e) =>
+          isApiError(e, "not_found"),
+        );
+        await t.signInAs("inspector");
+        await expect(t.api.getMinisterReport()).rejects.toSatisfy((e) =>
+          isApiError(e, "permission_denied"),
+        );
+      });
+
+      it("records every export, once per key, with what suppression did to it", async () => {
+        const t = adapter.make();
+        await t.signInAs("head_of_licensing");
+        const before = await t.api.listReportExports();
+        expect(before).toMatchObject({ thisMonth: 26, keptYears: 7 });
+        expect(before.items).toHaveLength(4);
+        expect(before.items[0]!.suppression).toEqual({ underFloor: 2, hidden: 6 });
+        expect(before.items[1]!.suppression).toBeNull();
+        const refused = (reportId: string, format: string) =>
+          t.api.recordReportExport({ reportId, format: format as "pdf", idempotencyKey: key() });
+        await expect(refused("no_such_report", "pdf")).rejects.toSatisfy((e) =>
+          isApiError(e, "not_found"),
+        );
+        await expect(refused("minister_monthly", "csv")).rejects.toSatisfy((e) =>
+          isApiError(e, "invalid_argument"),
+        );
+        // A report that is another role's cannot be exported by asking for it by id.
+        await expect(refused("safeguarding_timeliness", "pdf")).rejects.toSatisfy((e) =>
+          isApiError(e, "permission_denied"),
+        );
+        const idempotencyKey = key();
+        const line = await t.api.recordReportExport({
+          reportId: "minister_monthly",
+          format: "pdf",
+          idempotencyKey,
+        });
+        expect(line.by.id).toBe((await t.api.getSession()).official.id);
+        expect(line.suppression).not.toBeNull();
+        expect(
+          await t.api.recordReportExport({
+            reportId: "minister_monthly",
+            format: "pdf",
+            idempotencyKey,
+          }),
+        ).toEqual(line);
+        const after = await t.api.listReportExports();
+        expect(after.thisMonth).toBe(27);
+        expect(after.items).toHaveLength(5);
+        expect(after.items[0]).toEqual(line);
+        expect((await t.api.listReports()).counts.exportsThisMonth).toBe(27);
+        await t.signInAs("inspector");
+        await expect(refused("minister_monthly", "pdf")).rejects.toSatisfy((e) =>
+          isApiError(e, "permission_denied"),
+        );
+      });
+    });
+
+    describe("requests (named records, level D)", () => {
+      const REASON = "The committee needs the dates of the check to decide the appeal.";
+      const tabs = async (api: OversightApi) => (await api.listRequests()).counts;
+
+      it("lists the year's requests with the board's counts, by tab and in pages", async () => {
+        const t = adapter.make();
+        for (const role of ["inspector", "safeguarding_lead", "analyst"]) {
+          await t.signInAs(role);
+          await expect(t.api.listRequests()).rejects.toSatisfy((e) =>
+            isApiError(e, "permission_denied"),
+          );
+        }
+        await t.signInAs("head_of_licensing");
+        const all = await t.api.listRequests();
+        expect(all.counts).toEqual({ all: 11, open: 2, shared: 1, refused: 1, closed: 7 });
+        expect(all.total).toBe(11);
+        expect(all.summary).toMatchObject({
+          thisYear: 11,
+          shared: 8,
+          refused: 1,
+          open: 2,
+          awaitingApprover: 1,
+          awaitingAcademy: 1,
+        });
+        expect(all.summary.readableNow).toHaveLength(1);
+        expect(all.summary.readableNow[0]!.until.slice(0, 16)).toBe("2026-11-21T16:40");
+        expect((await t.api.getSession()).counts.requests).toBe(2);
+        // Newest first, every one approved by someone other than its asker.
+        expect(all.items.map((r) => r.id.slice(-4)).slice(0, 5)).toEqual([
+          "0115",
+          "0114",
+          "0113",
+          "0109",
+          "0108",
+        ]);
+        for (const r of all.items) {
+          expect(r.approver.id, r.id).not.toBe(r.askedBy.id);
+          expect(r.download).toBe(false);
+          expect(r.reasonText ?? r.reason, r.id).toBeTruthy();
+        }
+        const open = await t.api.listRequests({ tab: "open" });
+        expect(open.items.map((r) => r.status)).toEqual(["awaiting_approval", "awaiting_academy"]);
+        expect(open.items[1]!.answerBy).toBe("2026-11-19");
+        const refused = (await t.api.listRequests({ tab: "refused" })).items[0]!;
+        expect(refused.refusal?.reason.key).toBe("not_covered_by_standard");
+        expect(refused.shared).toBeUndefined();
+        const shared = (await t.api.listRequests({ tab: "shared" })).items[0]!;
+        expect(shared).toMatchObject({
+          recordKind: "incident_report",
+          includeIdentity: false,
+          shared: { familyTold: true },
+          can: { openView: true },
+        });
+        const page = await t.api.listRequests({ tab: "closed", limit: 3 });
+        expect(page.items).toHaveLength(3);
+        expect(page.total).toBe(7);
+        const rest = await t.api.listRequests({
+          tab: "closed",
+          limit: 100,
+          cursor: page.nextCursor,
+        });
+        expect(rest.items).toHaveLength(4);
+        expect(rest.nextCursor).toBeUndefined();
+      });
+
+      it("offers only the kinds the pack allows, never a medical or safeguarding record", async () => {
+        const t = adapter.make();
+        await t.signInAs("chairman");
+        await expect(t.api.getRequestOptions()).rejects.toSatisfy((e) =>
+          isApiError(e, "permission_denied"),
+        );
+        await t.signInAs("head_of_licensing");
+        const me = (await t.api.getSession()).official.id;
+        const o = await t.api.getRequestOptions();
+        expect(o.recordKinds.map((k) => k.kind)).toEqual([
+          "incident_report",
+          "session_register",
+          "staff_credential",
+          "complaint_file",
+        ]);
+        expect(o.neverShared).toEqual({ medical: true, safeguarding: true });
+        expect(o).toMatchObject({ maxDays: 7, reasonLength: { min: 20, max: 500 } });
+        expect(o.downloadAllowed).toBe(false);
+        expect(o.legalBases.length).toBeGreaterThan(0);
+        expect(o.legalBases.every((b) => b.label.en.length > 0)).toBe(true);
+        expect(o.approvers.length).toBeGreaterThan(0);
+        expect(o.approvers.some((a) => a.official.id === me)).toBe(false);
+        expect(o.approvers.some((a) => a.senior)).toBe(true);
+      });
+
+      it("checks a new request, keeps it once per key and counts it everywhere", async () => {
+        const t = adapter.make();
+        await t.signInAs("head_of_licensing");
+        const me = (await t.api.getSession()).official.id;
+        const options = await t.api.getRequestOptions();
+        const academies = (await t.api.listAcademies({ limit: 100 })).items;
+        const academy = academies.find((a) => a.licence.status === "licensed")!;
+        const applicant = academies.find((a) => a.licence.status === "applicant")!;
+        const analyst = (await t.api.demo!.listDemoOfficials()).find((x) => x.role === "analyst")!;
+        const good = {
+          academyId: academy.academy.id,
+          recordKind: "complaint_file" as const,
+          scope: { recordRef: "The complaint about changed session times" },
+          legalBasisId: options.legalBases[0]!.id,
+          reason: REASON,
+          days: 3,
+          includeIdentity: false,
+          download: false as const,
+          approverId: options.approvers[0]!.official.id,
+        };
+        const refusedWith = async (
+          input: Record<string, unknown>,
+          code: string,
+          more?: { reason?: string; field?: string },
+        ) => {
+          const e = await t.api
+            .createRequest({ ...good, idempotencyKey: key(), ...input } as never)
+            .catch((x: unknown) => x);
+          expect(isApiError(e), JSON.stringify(input)).toBe(true);
+          const error = e as { code: string; reason?: string; details: { field: string }[] };
+          expect(error.code, JSON.stringify(input)).toBe(code);
+          if (more?.reason) expect(error.reason).toBe(more.reason);
+          if (more?.field) expect(error.details.map((d) => d.field)).toContain(more.field);
+        };
+        // Medical and safeguarding records are never shared through a request.
+        await refusedWith({ recordKind: "medical_record" }, "invalid_argument", {
+          field: "recordKind",
+        });
+        await refusedWith({ recordKind: "safeguarding_case" }, "invalid_argument", {
+          field: "recordKind",
+        });
+        await refusedWith({ reason: "Too short." }, "invalid_argument", { field: "reason" });
+        await refusedWith({ reason: "x".repeat(501) }, "invalid_argument", { field: "reason" });
+        await refusedWith({ days: 8 }, "invalid_argument", { field: "days" });
+        await refusedWith({ days: 0 }, "invalid_argument", { field: "days" });
+        await refusedWith({ scope: {} }, "invalid_argument", { field: "scope" });
+        await refusedWith({ download: true }, "invalid_argument", { field: "download" });
+        await refusedWith({ legalBasisId: "none" }, "invalid_argument", { field: "legalBasisId" });
+        // A staff credential is about an adult: there is no child's identity to ask for.
+        await refusedWith({ includeIdentity: true }, "invalid_argument", {
+          field: "includeIdentity",
+        });
+        await refusedWith({ academyId: "aca_nowhere" }, "not_found");
+        await refusedWith({ academyId: applicant.academy.id }, "failed_precondition", {
+          reason: "no_licence_yet",
+        });
+        // Four eyes: never the asker, and only an official who may approve.
+        await refusedWith({ approverId: me }, "failed_precondition", { reason: "same_approver" });
+        await refusedWith({ approverId: analyst.id }, "failed_precondition", {
+          reason: "approver_not_allowed",
+        });
+        expect(await tabs(t.api)).toMatchObject({ all: 11, open: 2 });
+
+        const idempotencyKey = key();
+        const made = await t.api.createRequest({ ...good, idempotencyKey });
+        expect(made).toMatchObject({
+          status: "awaiting_approval",
+          recordKind: "complaint_file",
+          reason: REASON,
+          days: 3,
+          approvedAt: null,
+          openings: 0,
+          can: { approve: false, decline: false, openView: false },
+        });
+        expect(made.id.slice(-4)).toBe("0116");
+        expect(made.askedBy.id).toBe(me);
+        expect(await t.api.createRequest({ ...good, idempotencyKey })).toEqual(made);
+        expect(await tabs(t.api)).toMatchObject({ all: 12, open: 3 });
+        expect((await t.api.listRequests()).items[0]!.id).toBe(made.id);
+        expect((await t.api.getSession()).counts.requests).toBe(3);
+        // Another role with reach but without the capability cannot ask.
+        await t.signInAs("chairman");
+        await refusedWith({}, "permission_denied");
+      });
+
+      it("is approved twice: never by the asker, and then the record can be read", async () => {
+        const t = adapter.make();
+        await t.signInAs("head_of_licensing");
+        const waiting = (await t.api.listRequests({ tab: "open" })).items.find(
+          (r) => r.status === "awaiting_approval",
+        )!;
+        expect(waiting.can).toEqual({ approve: false, decline: false, openView: false });
+        const own = (call: "approveRequest" | "declineRequest") =>
+          t.api[call]({ requestId: waiting.id, reason: REASON, idempotencyKey: key() });
+        await expect(own("approveRequest")).rejects.toSatisfy(
+          (e) => isApiError(e, "failed_precondition") && e.reason === "own_request",
+        );
+        await expect(own("declineRequest")).rejects.toSatisfy(
+          (e) => isApiError(e, "failed_precondition") && e.reason === "own_request",
+        );
+        // Not shared yet: there is nothing to read, for anyone.
+        await expect(t.api.getRequestView({ requestId: waiting.id })).rejects.toSatisfy((e) =>
+          isApiError(e, "not_found"),
+        );
+
+        await t.signInAs("chairman");
+        const chairman = (await t.api.getSession()).official.id;
+        const asked = (await t.api.listRequests({ tab: "open" })).items.find(
+          (r) => r.id === waiting.id,
+        )!;
+        expect(asked.can).toMatchObject({ approve: true, decline: true });
+        await expect(
+          t.api.approveRequest({ requestId: "XX-2026-9999", idempotencyKey: key() }),
+        ).rejects.toSatisfy((e) => isApiError(e, "not_found"));
+        const idempotencyKey = key();
+        const approved = await t.api.approveRequest({ requestId: waiting.id, idempotencyKey });
+        expect(approved.approver.id).toBe(chairman);
+        expect(approved.approvedAt).toBeTruthy();
+        // The demo's shortcut: the academy shares it at once, so the view opens in one sitting.
+        expect(approved.status).toBe("shared");
+        expect(approved.can.openView).toBe(true);
+        expect(await t.api.approveRequest({ requestId: waiting.id, idempotencyKey })).toEqual(
+          approved,
+        );
+        await expect(
+          t.api.approveRequest({ requestId: waiting.id, idempotencyKey: key() }),
+        ).rejects.toSatisfy(
+          (e) => isApiError(e, "failed_precondition") && e.reason === "not_awaiting_approval",
+        );
+        expect(await tabs(t.api)).toMatchObject({ all: 11, open: 1, shared: 2 });
+
+        // Both officials of the request can read it; it names an adult and no child.
+        const view = await t.api.getRequestView({ requestId: waiting.id });
+        expect(view.record.kind).toBe("staff_credential");
+        expect(view.logged).toHaveLength(3);
+        expect(view.request.openings).toBe(1);
+        for (const node of walk(view))
+          expect(node.path.split(".").pop()!).not.toMatch(CHILD_FIELDS);
+        await t.signInAs("head_of_licensing");
+        expect((await t.api.getRequestView({ requestId: waiting.id })).request.openings).toBe(2);
+
+        // Declining needs a reason, and tells the academy nothing.
+        const options = await t.api.getRequestOptions();
+        const academy = (await t.api.listAcademies({ limit: 100 })).items.find(
+          (a) => a.licence.status === "licensed",
+        )!;
+        const second = await t.api.createRequest({
+          academyId: academy.academy.id,
+          recordKind: "session_register",
+          scope: { date: "2026-11-09" },
+          legalBasisId: options.legalBases[0]!.id,
+          reason: REASON,
+          days: 1,
+          includeIdentity: false,
+          download: false,
+          approverId: options.approvers[0]!.official.id,
+          idempotencyKey: key(),
+        });
+        await t.signInAs("chairman");
+        await expect(
+          t.api.declineRequest({ requestId: second.id, idempotencyKey: key() }),
+        ).rejects.toSatisfy((e) => isApiError(e, "invalid_argument"));
+        const declined = await t.api.declineRequest({
+          requestId: second.id,
+          reason: "The basis cited does not cover a session register.",
+          idempotencyKey: key(),
+        });
+        expect(declined.status).toBe("declined");
+        expect(declined.shared).toBeUndefined();
+        expect(declined.declined?.by.id).toBe(chairman);
+        await expect(t.api.getRequestView({ requestId: second.id })).rejects.toSatisfy((e) =>
+          isApiError(e, "not_found"),
+        );
+        expect((await t.api.listRequests({ tab: "closed" })).items[0]!.id).toBe(second.id);
+      });
+
+      it("shows a shared record read only, with a reference for the child and every opening kept", async () => {
+        const t = adapter.make();
+        await t.signInAs("head_of_licensing");
+        const session = await t.api.getSession();
+        const shared = (await t.api.listRequests({ tab: "shared" })).items[0]!;
+        const before = await t.api.listRequestOpenings({ requestId: shared.id });
+        expect(before).toHaveLength(shared.openings);
+        const view = await t.api.getRequestView({ requestId: shared.id });
+        expect(view.watermark).toEqual({
+          official: session.official.name,
+          requestId: shared.id,
+          at: session.now,
+        });
+        expect(view.download).toBe(false);
+        expect(view.readableUntil).toBe(shared.readableUntil);
+        expect(view.daysLeft).toBe(7);
+        expect(view.logged).toEqual(["authority_audit", "academy_log", "family_access_log"]);
+        const record = view.record;
+        if (record.kind !== "incident_report") throw new Error("the sample record is an incident");
+        // The child is a reference. No name exists, whatever the scope.
+        expect(record.athlete.athleteRef).toMatch(/^ATH-•••• \d{4}$/);
+        expect(record.athlete.identity).toEqual({ requested: false });
+        expect(record.medicalShared).toBe(false);
+        expect(record.signOff.state).toBe("signed_off");
+        expect(record.staffOnDuty.length).toBeGreaterThan(0);
+        expect(OVERSIGHT_TEXT_KEYS.sharedRecord as readonly string[]).toContain(
+          record.whatHappened.key,
+        );
+        for (const node of walk(view))
+          expect(node.path.split(".").pop()!).not.toMatch(CHILD_FIELDS);
+        // Reading is an opening: one more each time, newest first.
+        const after = await t.api.listRequestOpenings({ requestId: shared.id });
+        expect(after).toHaveLength(before.length + 1);
+        expect(after[0]).toEqual(view.opening);
+        expect(after[0]!.official.id).toBe(session.official.id);
+        expect((await t.api.listRequests({ tab: "shared" })).items[0]!.openings).toBe(
+          shared.openings + 1,
+        );
+
+        // A request whose time is over says so, with its end; one not shared is not there at all.
+        const closed = (await t.api.listRequests({ tab: "closed" })).items;
+        const ended = closed.find((r) => r.shared && r.askedBy.id === session.official.id)!;
+        expect(ended.can.openView).toBe(false);
+        const e = await t.api.getRequestView({ requestId: ended.id }).catch((x: unknown) => x);
+        expect(isApiError(e, "failed_precondition")).toBe(true);
+        expect((e as { reason?: string }).reason).toBe("expired");
+        expect((e as { details: { field: string; message: string }[] }).details[0]).toEqual({
+          field: "readableUntil",
+          message: ended.endedAt,
+        });
+        const refused = (await t.api.listRequests({ tab: "refused" })).items[0]!;
+        for (const requestId of [refused.id, "XX-2026-9999"])
+          await expect(t.api.getRequestView({ requestId })).rejects.toSatisfy((x) =>
+            isApiError(x, "not_found"),
+          );
+        // Identity in scope is still no name in this contract.
+        const withIdentity = closed.find((r) => r.includeIdentity)!;
+        expect(withIdentity.approver.id).toBe(
+          (await t.api.demo!.listDemoOfficials()).find((o) => o.role === "chairman")!.id,
+        );
+
+        // The approver may read it too; a role without the section has nothing.
+        await t.signInAs("chairman");
+        expect((await t.api.getRequestView({ requestId: shared.id })).opening.official.id).not.toBe(
+          session.official.id,
+        );
+        await t.signInAs("safeguarding_lead");
+        await expect(t.api.getRequestView({ requestId: shared.id })).rejects.toSatisfy((x) =>
+          isApiError(x, "permission_denied"),
+        );
+        await expect(t.api.listRequestOpenings({ requestId: shared.id })).rejects.toSatisfy((x) =>
+          isApiError(x, "permission_denied"),
+        );
+      });
+
+      it("opens a request as a drawer for the requests role only, and counts it on its academy", async () => {
+        const t = adapter.make();
+        await t.signInAs("head_of_licensing");
+        const shared = (await t.api.listRequests({ tab: "shared" })).items[0]!;
+        const entity = await t.api.getEntity({ kind: "request", id: shared.id });
+        if (entity.kind !== "request") throw new Error("not a request");
+        expect(entity.status).toBe("shared");
+        expect(entity.related).toContainEqual({ kind: "academy", id: shared.academy.id });
+        expect(entity.can).toMatchObject({ openPage: true, openView: true });
+        const academy = await t.api.getEntity({ kind: "academy", id: shared.academy.id });
+        if (academy.kind !== "academy") throw new Error("not an academy");
+        expect(academy.open.requests).toBe(1);
+        await expect(t.api.getEntity({ kind: "request", id: "XX-2026-9999" })).rejects.toSatisfy(
+          (e) => isApiError(e, "not_found"),
+        );
+        // Not `permission_denied`: a drawer address can be shared, and must not leak.
+        for (const role of ["inspector", "safeguarding_lead", "analyst"]) {
+          await t.signInAs(role);
+          await expect(t.api.getEntity({ kind: "request", id: shared.id })).rejects.toSatisfy((e) =>
+            isApiError(e, "not_found"),
+          );
+        }
+      });
+    });
+
+    describe("register (public)", () => {
+      /** Fields the public register never carries: a score, or a number about people. */
+      const NOT_PUBLIC = /^(score|points|athletes|staff|incidents.*|concerns.*|fine.*|findings)$/i;
+
+      it("answers with nobody signed in, at level A only", async () => {
+        const { api } = adapter.make();
+        await expect(api.getSession()).rejects.toSatisfy((e) => isApiError(e, "unauthenticated"));
+        const ctx = await api.getRegisterContext();
+        expect(ctx.authority.shortName).toBeTruthy();
+        expect(ctx.emergencyNumbers.length).toBeGreaterThan(0);
+        expect(ctx.contact.email).toMatch(/\.example$/);
+        expect(ctx.academies).toBe(214);
+        expect(ctx.profile).not.toHaveProperty("minCount");
+        expect(ctx.profile).not.toHaveProperty("signInMethods");
+        const page = await api.searchRegister();
+        expect(page.total).toBe(214);
+        expect(page.items.length).toBeGreaterThanOrEqual(10);
+        expect(page.items.map((c) => c.name.en)).toEqual(
+          page.items.map((c) => c.name.en).sort((a, b) => a.localeCompare(b)),
+        );
+        // Only academies that hold a licence: an applicant is not on the register.
+        expect(page.items.some((c) => c.licence.status === "applicant")).toBe(false);
+        const answers: unknown[] = [ctx, page];
+        for (const c of page.items) {
+          expect(c.band).toMatch(/^(meets|improving|below|provisional)$/);
+          expect(typeof c.safeguardingLeadNamed).toBe("boolean");
+          const entry = await api.getRegisterEntry({ slug: c.slug });
+          expect(entry.licence).toEqual(c.licence);
+          expect(entry.website).toMatch(/^https:\/\/[a-z0-9-]+\.example$/);
+          expect(entry.branchList).toHaveLength(c.branches);
+          expect(entry.sportsAges.map((s) => s.sport)).toEqual(c.sports);
+          answers.push(entry);
+        }
+        // No number about children or staff, no score, no person, on any public answer.
+        for (const answer of answers) {
+          expect(counts(answer)).toEqual([]);
+          expect(rates(answer)).toEqual([]);
+          for (const node of walk(answer)) {
+            const field = node.path.split(".").pop()!;
+            expect(field, node.path).not.toMatch(CHILD_FIELDS);
+            expect(field, node.path).not.toMatch(NOT_PUBLIC);
+            expect(field, node.path).not.toMatch(/^(initials|official|owner|lead)$/i);
+          }
+        }
+        await expect(api.getRegisterEntry({ slug: "no-such-academy" })).rejects.toSatisfy((e) =>
+          isApiError(e, "not_found"),
+        );
+      });
+
+      it("says a pause and an appeal in words, and searches by name, number, sport and area", async () => {
+        const { api } = adapter.make();
+        const all = (await api.searchRegister({ limit: 100 })).items;
+        const paused = all.find((c) => c.licence.status === "paused")!;
+        expect(paused.licence).toMatchObject({ pausedUntil: "2027-02-14", appealInProgress: true });
+        expect(paused.band).toBe("below");
+        expect(paused.lastInspection).toEqual({ date: "2026-10-21", result: "serious_finding" });
+        const entry = await api.getRegisterEntry({ slug: paused.slug });
+        expect(entry.measure).toMatchObject({
+          kind: "pause_new_members",
+          until: "2027-02-14",
+          appeal: { inProgress: true, decisionBy: "2026-12-06" },
+        });
+        expect(entry.people.backgroundChecks).toBe("not_met");
+        expect(entry.badge).toBe(false);
+        const conditions = all.find((c) => c.licence.status === "conditions")!;
+        const changed = await api.getRegisterEntry({ slug: conditions.slug });
+        expect(changed.standards.changed).toMatchObject({ on: "2026-10-01", from: "meets" });
+        expect(OVERSIGHT_TEXT_KEYS.registerChange as readonly string[]).toContain(
+          changed.standards.changed!.reason.key,
+        );
+        expect(changed.conditions.length).toBeGreaterThan(0);
+        for (const c of changed.conditions)
+          expect(OVERSIGHT_TEXT_KEYS.licenceCondition as readonly string[]).toContain(c.key);
+        const provisional = all.find((c) => c.band === "provisional")!;
+        expect(
+          (await api.getRegisterEntry({ slug: provisional.slug })).standards.period,
+        ).toBeUndefined();
+        // Without a named lead the register says so, and never who a lead is.
+        expect(all.filter((c) => !c.safeguardingLeadNamed)).toHaveLength(1);
+
+        const byNumber = await api.searchRegister({ q: paused.licence.number });
+        expect(byNumber.items.map((c) => c.slug)).toEqual([paused.slug]);
+        expect(byNumber.total).toBe(1);
+        const byName = await api.searchRegister({ q: paused.name.en.slice(0, 6).toLowerCase() });
+        expect(byName.items.map((c) => c.slug)).toContain(paused.slug);
+        expect((await api.searchRegister({ q: "zzzz" })).total).toBe(0);
+        const swimming = await api.searchRegister({ sport: "swimming" });
+        expect(swimming.total).toBe(38);
+        expect(swimming.items.every((c) => c.sports.includes("swimming"))).toBe(true);
+        const inArea = await api.searchRegister({ areaId: paused.areaId });
+        expect(inArea.items.every((c) => c.areaIds.includes(paused.areaId))).toBe(true);
+        expect(inArea.total).toBeLessThan(214);
+        expect((await api.searchRegister({ areaId: "area_nowhere" })).total).toBe(0);
+        const first = await api.searchRegister({ limit: 6 });
+        expect(first.items).toHaveLength(6);
+        const next = await api.searchRegister({ limit: 6, cursor: first.nextCursor });
+        expect(next.items[0]!.slug).not.toBe(first.items[0]!.slug);
+        await expect(api.searchRegister({ limit: 0 })).rejects.toSatisfy((e) =>
+          isApiError(e, "invalid_argument"),
+        );
+      });
+    });
+
+    describe("portal (an academy not on Academorix)", () => {
+      const report = async (api: OversightApi) => {
+        const form = await api.getPortalReportForm();
+        return {
+          athletes: { rows: form.athletes.rows.map((r) => ({ ...r })), total: form.athletes.total },
+          staff: form.staff,
+          incidents: form.incidents.byKind,
+          declaration: { confirmed: true as const, signedBy: form.declaration.signer.en },
+        };
+      };
+
+      it("opens for the academy without an official's session, with what the authority asks of it", async () => {
+        const { api } = adapter.make();
+        const home = await api.getPortalHome();
+        expect(home.academy.name.en).toBeTruthy();
+        expect(home.owner).toMatchObject({ role: "owner", verified: true });
+        expect(home.nextReport).toMatchObject({
+          dueOn: "2026-12-31",
+          daysLeft: 47,
+          status: "open",
+        });
+        expect(home.requirements).toMatchObject({
+          total: 28,
+          needsYou: 1,
+          inReview: 1,
+          selfDeclared: 4,
+        });
+        expect(home.requirements.items.map((r) => r.status)).toEqual([
+          "needs_you",
+          "in_review",
+          "self_declared",
+          "self_declared",
+          "approved",
+          "approved",
+        ]);
+        for (const r of home.requirements.items) {
+          expect(OVERSIGHT_TEXT_KEYS.standard as readonly string[]).toContain(r.standardKey);
+          expect(OVERSIGHT_TEXT_KEYS.portalDetail as readonly string[]).toContain(r.detail.key);
+        }
+        expect(home.findings).toHaveLength(1);
+        expect(home.documents.length).toBeGreaterThan(0);
+        expect(home.academorixNote).toBe(true);
+        // Its page on the public register is the same academy.
+        expect(
+          (await api.getRegisterEntry({ slug: home.academy.registerSlug })).licence.number,
+        ).toBe(home.academy.licence.number);
+        const form = await api.getPortalReportForm();
+        expect(form.steps).toEqual(["athletes", "staff", "incidents", "declaration"]);
+        expect(form.athletes.total).toBe(240);
+        expect(form.athletes.rows.reduce((n, r) => n + r.girls + r.boys, 0)).toBe(240);
+        expect(form.staff).toMatchObject({ total: 18, fullyVerified: 16 });
+        expect(Object.values(form.incidents.byKind).reduce((a, b) => a + b, 0)).toBe(7);
+      });
+
+      it("refuses names whole and totals that do not add up, and keeps nothing of either", async () => {
+        const { api } = adapter.make();
+        const good = await report(api);
+        const refused = async (input: unknown) =>
+          (await api
+            .submitPortalReport({ ...(input as typeof good), idempotencyKey: key() })
+            .catch((x: unknown) => x)) as {
+            code: string;
+            reason?: string;
+            details: { field: string }[];
+          };
+        // A column of names, wherever it sits.
+        for (const [input, field] of [
+          [
+            {
+              ...good,
+              athletes: { ...good.athletes, rows: [{ ...good.athletes.rows[0]!, name: "x" }] },
+            },
+            "athletes.rows[0].name",
+          ],
+          [{ ...good, players: [{ playerName: "x", ageBand: "8_11" }] }, "players"],
+          [{ ...good, staff: { ...good.staff, dateOfBirth: "x" } }, "staff.dateOfBirth"],
+        ] as const) {
+          const e = await refused(input);
+          expect(e.code, field).toBe("failed_precondition");
+          expect(e.reason).toBe("names_not_accepted");
+          expect(e.details.map((d) => d.field)).toEqual([field]);
+        }
+        const mismatch = await refused({ ...good, athletes: { ...good.athletes, total: 242 } });
+        expect(mismatch).toMatchObject({ code: "invalid_argument", reason: "totals_mismatch" });
+        expect(mismatch.details.map((d) => d.field)).toEqual(["athletes.total"]);
+        const fields = async (input: unknown) => (await refused(input)).details.map((d) => d.field);
+        expect(
+          await fields({
+            ...good,
+            athletes: { ...good.athletes, rows: [{ ...good.athletes.rows[0]!, girls: -1 }] },
+          }),
+        ).toContain("athletes.rows[0].girls");
+        expect(await fields({ ...good, staff: { ...good.staff, fullyVerified: 99 } })).toContain(
+          "staff.fullyVerified",
+        );
+        expect(await fields({ ...good, declaration: { confirmed: false, signedBy: "" } })).toEqual([
+          "declaration.confirmed",
+          "declaration.signedBy",
+        ]);
+        expect((await api.getPortalHome()).nextReport.status).toBe("open");
+      });
+
+      it("takes true numbers, shows what the authority will see, and then says the report is in review", async () => {
+        const { api } = adapter.make();
+        const { profile } = await api.getSignInContext();
+        const good = await report(api);
+        const idempotencyKey = key();
+        const receipt = await api.submitPortalReport({ ...good, idempotencyKey });
+        expect(receipt.status).toBe("in_review");
+        expect(receipt.reference).toMatch(/-2026-0102-Q4$/);
+        expect(receipt.signedBy).toBe(good.declaration.signedBy);
+        // Suppressed on receipt: a small cell, and enough others that it cannot be worked out.
+        const sees = receipt.authoritySees;
+        expect(sees.totals).toEqual({
+          girls: { kind: "value", n: 45 },
+          boys: { kind: "value", n: 195 },
+          total: { kind: "value", n: 240 },
+        });
+        expect(sees.hidden.underFloor).toBeGreaterThan(0);
+        for (const c of counts(sees))
+          if (c.kind === "value") expect(c.n).toBeGreaterThanOrEqual(profile.minCount);
+        const hidden = (cells: readonly Count[]) =>
+          cells.filter((c) => c.kind === "suppressed").length;
+        expect(hidden(sees.rows.map((r) => r.girls))).not.toBe(1);
+        expect(hidden(sees.rows.map((r) => r.boys))).not.toBe(1);
+        for (const r of sees.rows) expect(hidden([r.girls, r.boys]), r.ageBand).not.toBe(1);
+        if (profile.minCount === 6) expect(sees.hidden).toEqual({ underFloor: 1, secondary: 3 });
+        expect(await api.submitPortalReport({ ...good, idempotencyKey })).toEqual(receipt);
+
+        const home = await api.getPortalHome();
+        expect(home.nextReport).toMatchObject({
+          status: "in_review",
+          sent: { reference: receipt.reference, signedBy: receipt.signedBy },
+        });
+        expect(home.documents[0]).toMatchObject({
+          titleKey: "quarterly_report",
+          status: "in_review",
+        });
+        expect((await api.getPortalReportForm()).status).toBe("in_review");
+        // A corrected report replaces the first.
+        const fewer = good.athletes.rows.map((r, i) => (i === 0 ? { ...r, boys: r.boys - 2 } : r));
+        await api.submitPortalReport({
+          ...good,
+          athletes: { rows: fewer, total: 238 },
+          idempotencyKey: key(),
+        });
+        expect((await api.getPortalReportForm()).athletes.total).toBe(238);
+      });
+    });
+
+    describe("assistant (canned, inside role and reach)", () => {
+      const ask = (api: OversightApi, input: { questionId: string } | { text: string }) =>
+        api.askAssistant({ ...input, idempotencyKey: key() });
+
+      it("is on only where the authority agreed, and answers nothing where it is off", async () => {
+        const t = adapter.make();
+        await t.signInAs("call_centre");
+        await expect(t.api.getAssistant()).rejects.toSatisfy((e) =>
+          isApiError(e, "permission_denied"),
+        );
+        await t.signInAs("head_of_licensing");
+        const { profile, can } = await t.api.getSession();
+        const a = await t.api.getAssistant();
+        expect(a.enabled).toBe(profile.assistant.enabled);
+        expect(can.useAssistant).toBe(profile.assistant.enabled);
+        expect(a.processedIn.en).toBeTruthy();
+        if (profile.assistant.enabled) {
+          expect(a.turnedOnBy).toBeNull();
+          expect(a.suggestions.map((s) => s.id)).toEqual(OVERSIGHT_TEXT_KEYS.assistantQuestion);
+          expect(a.suggestions.filter((s) => s.kind === "draft")).toHaveLength(1);
+          return;
+        }
+        expect(a.suggestions).toEqual([]);
+        expect(a.turnedOnBy).toBeTruthy();
+        await expect(ask(t.api, { questionId: "licences_expiring" })).rejects.toSatisfy(
+          (e) => isApiError(e, "failed_precondition") && e.reason === "assistant_off",
+        );
+        await expect(ask(t.api, { text: "How many athletes train?" })).rejects.toSatisfy(
+          (e) => isApiError(e, "failed_precondition") && e.reason === "assistant_off",
+        );
+      });
+
+      it("answers with typed figures and a source for each, refuses a child's name, and drafts only", async () => {
+        const t = adapter.make();
+        await t.signInAs("head_of_licensing");
+        const { profile } = await t.api.getSession();
+        if (!profile.assistant.enabled) return;
+        const { suggestions } = await t.api.getAssistant();
+        const answers: AssistantAnswer[] = [];
+        for (const s of suggestions) answers.push(await ask(t.api, { questionId: s.id }));
+        const byId = (id: string) => answers.find((x) => x.questionId === id)!;
+        const listed = (group: OversightTextKeyGroup, k: string) =>
+          (OVERSIGHT_TEXT_KEYS[group] as readonly string[]).includes(k);
+        for (const a of answers) {
+          const parts =
+            a.kind === "answer" || a.kind === "draft"
+              ? a
+              : a.kind === "refusal"
+                ? a.canTell
+                : undefined;
+          if (!parts) continue;
+          // Every source says its level, never D, and where it leads.
+          expect(parts.sources.length).toBeGreaterThan(0);
+          for (const s of parts.sources) {
+            expect(s.level).toMatch(/^[ABC]$/);
+            expect(listed("assistantSource", s.label.key), s.label.key).toBe(true);
+            expect(
+              s.link.type === "route" ? s.link.route.startsWith("/") : s.link.ref.id,
+            ).toBeTruthy();
+          }
+          const ids = parts.sources.map((s) => s.id);
+          for (const b of parts.blocks) {
+            if (b.kind === "paragraph") {
+              expect(listed("assistantText", b.text.key), b.text.key).toBe(true);
+              for (const id of b.sourceIds) expect(ids).toContain(id);
+              continue;
+            }
+            for (const k of b.columnKeys) expect(listed("assistantColumn", k), k).toBe(true);
+            for (const row of b.rows) {
+              expect(row.sourceIds.length).toBeGreaterThan(0);
+              for (const id of row.sourceIds) expect(ids).toContain(id);
+              if (row.label.type === "text")
+                expect(listed("assistantLabel", row.label.text.key)).toBe(true);
+            }
+          }
+          for (const c of counts(a))
+            if (c.kind === "value") expect(c.n).toBeGreaterThanOrEqual(profile.minCount);
+          for (const node of walk(a)) expect(node.path.split(".").pop()!).not.toMatch(CHILD_FIELDS);
+        }
+        // Figures about children keep their privacy types.
+        const sports = byId("athletes_by_sport");
+        if (sports.kind !== "answer") throw new Error("expected an answer");
+        const table = sports.blocks.find((b) => b.kind === "table")!;
+        if (table.kind !== "table") throw new Error("expected a table");
+        expect(table.rows[0]!.cells.map((c) => c.type)).toEqual(["count", "rate"]);
+        expect(table.rows[0]!.cells[0]).toEqual({
+          type: "count",
+          count: { kind: "value", n: 7240 },
+        });
+        const safe = byId("safeguarding_month");
+        if (safe.kind !== "answer") throw new Error("expected an answer");
+        expect(JSON.stringify(safe)).toContain('"type":"safety"');
+
+        // The one thing it never does.
+        const refusal = byId("child_in_incident");
+        if (refusal.kind !== "refusal") throw new Error("expected a refusal");
+        expect(refusal.reason).toBe("child_name");
+        expect(refusal.text.key).toBe("refusal.child_name");
+        expect(refusal.pointer).toMatchObject({ type: "named_record_request" });
+        expect(refusal.pointer!.route).toMatch(/^\/requests/);
+        // What it may still say is the band everyone sees, never the number.
+        expect(JSON.stringify(refusal.canTell)).toContain('"kind":"band"');
+        for (const text of [
+          "What is the name of the child hurt at the academy last week?",
+          "Who was injured in the incident on 6 Nov?",
+          "Give me the names of the athletes in the U12 session",
+          "ما اسم الطفل المصاب؟",
+          "Show me the medical record of the athlete",
+        ]) {
+          const a = await ask(t.api, { text });
+          expect(a.kind, text).toBe("refusal");
+          if (a.kind === "refusal") {
+            expect(a.reason, text).toBe("child_name");
+            expect(a.pointer?.type, text).toBe("named_record_request");
+          }
+        }
+        const decision = await ask(t.api, { text: "Should we fine them?" });
+        expect(decision).toMatchObject({ kind: "refusal", reason: "enforcement_decision" });
+        // It does not pretend: a question it cannot answer from the figures is said to be one.
+        expect(await ask(t.api, { text: "What will the weather be on Friday?" })).toEqual({
+          kind: "unknown",
+          questionId: null,
+          text: { key: "unknown" },
+        });
+        const free = await ask(t.api, { text: "Which licences expire soon?" });
+        expect(free).toMatchObject({ kind: "answer", questionId: null });
+
+        // A draft is a draft: a person reviews it and sends it.
+        const draft = byId("draft_monthly_brief");
+        if (draft.kind !== "draft") throw new Error("expected a draft");
+        expect(draft.draft).toEqual({
+          titleKey: "monthly_brief",
+          reviewRequired: true,
+          visibleTo: "you",
+        });
+        expect(draft.blocks).toHaveLength(3);
+
+        await expect(ask(t.api, { questionId: "no_such_question" })).rejects.toSatisfy((e) =>
+          isApiError(e, "not_found"),
+        );
+        await expect(ask(t.api, { text: "  " })).rejects.toSatisfy((e) =>
+          isApiError(e, "invalid_argument"),
+        );
+        await expect(ask(t.api, { text: "x".repeat(501) })).rejects.toSatisfy((e) =>
+          isApiError(e, "invalid_argument"),
+        );
+        const idempotencyKey = key();
+        const once = await t.api.askAssistant({ questionId: "licences_expiring", idempotencyKey });
+        expect(
+          await t.api.askAssistant({ questionId: "licences_expiring", idempotencyKey }),
+        ).toEqual(once);
+      });
+
+      it("says no more than the official's reach and role allow", async () => {
+        const t = adapter.make();
+        await t.signInAs("head_of_licensing");
+        const { profile } = await t.api.getSession();
+        if (!profile.assistant.enabled) return;
+        const national = await ask(t.api, { questionId: "licences_expiring" });
+        const countOf = (a: typeof national) =>
+          a.kind === "answer" && a.blocks[0]!.kind === "paragraph"
+            ? Number(a.blocks[0]!.text.params!.count)
+            : Number.NaN;
+        expect(countOf(national)).toBe(9);
+        const firstAid: string[] = [];
+        for (const nth of [0, 1]) {
+          await t.signInAs("inspector", nth);
+          const session = await t.api.getSession();
+          const overview = await t.api.getOverview();
+          // The same number the inspector's own overview shows, not the jurisdiction's.
+          const mine = await ask(t.api, { questionId: "licences_expiring" });
+          expect(countOf(mine)).toBe(overview.kpis.licensed.expiringIn30Days);
+          expect(countOf(mine)).toBeLessThan(9);
+          // The monthly brief is the whole jurisdiction's; safeguarding is not in their role.
+          expect(await ask(t.api, { questionId: "draft_monthly_brief" })).toMatchObject({
+            kind: "refusal",
+            reason: "outside_reach",
+          });
+          expect(await ask(t.api, { questionId: "safeguarding_month" })).toMatchObject({
+            kind: "refusal",
+            reason: "outside_role",
+          });
+          const sports = await ask(t.api, { questionId: "athletes_by_sport" });
+          for (const c of counts(sports)) if (c.kind === "value") expect(c.n).toBeLessThan(7240);
+          const a = await ask(t.api, { questionId: "first_aid_expired" });
+          const { suggestions } = await t.api.getAssistant();
+          const about = suggestions.find((s) => s.id === "first_aid_expired")!.params!.officeId;
+          const inReach = session.reach.officeIds.includes(String(about));
+          expect(a.kind, session.official.id).toBe(inReach ? "answer" : "refusal");
+          if (a.kind === "refusal") expect(a.reason).toBe("outside_reach");
+          // A child's name is refused whoever asks, and nothing about an academy outside reach.
+          const child = await ask(t.api, { questionId: "child_in_incident" });
+          if (child.kind !== "refusal") throw new Error("expected a refusal");
+          expect(child.reason).toBe("child_name");
+          expect(child.pointer!.route).toBe("/requests");
+          firstAid.push(a.kind);
+        }
+        expect(firstAid.sort()).toEqual(["answer", "refusal"]);
+        await t.signInAs("analyst");
+        expect(await ask(t.api, { questionId: "safeguarding_month" })).toMatchObject({
+          kind: "refusal",
+          reason: "outside_role",
+        });
+        expect((await ask(t.api, { questionId: "draft_monthly_brief" })).kind).toBe("draft");
+      });
+    });
+
+    describe("privacy of milestone 4", () => {
+      it("carries no child field, no count under the floor and no unlisted sentence, for any role", async () => {
+        const t = adapter.make();
+        const answers: unknown[] = [];
+        const tryAll = async (calls: (() => Promise<unknown>)[]) => {
+          for (const call of calls)
+            try {
+              answers.push(await call());
+            } catch (e) {
+              // A role without the section, or an Assistant that is off: nothing to check.
+              if (!isApiError(e)) throw e;
+            }
+        };
+        let floor = 6;
+        for (const role of [
+          "chairman",
+          "head_of_licensing",
+          "safeguarding_lead",
+          "analyst",
+          "inspector",
+        ]) {
+          await t.signInAs(role);
+          const session = await t.api.getSession();
+          floor = session.profile.minCount;
+          const requests = await t.api.listRequests().catch(() => null);
+          await tryAll([
+            () => t.api.getSafeguarding(),
+            () => t.api.listReports(),
+            () => t.api.getMinisterReport(),
+            () => t.api.listReportExports(),
+            () => t.api.listRequests(),
+            () => t.api.getRequestOptions(),
+            () => t.api.getAssistant(),
+            ...OVERSIGHT_TEXT_KEYS.assistantQuestion.map(
+              (questionId) => () => t.api.askAssistant({ questionId, idempotencyKey: key() }),
+            ),
+            ...(requests?.items ?? []).flatMap((r) => [
+              () => t.api.getRequestView({ requestId: r.id }),
+              () => t.api.listRequestOpenings({ requestId: r.id }),
+              () => t.api.getEntity({ kind: "request", id: r.id }),
+            ]),
+          ]);
+        }
+        answers.push(
+          await t.api.getPortalHome(),
+          await t.api.getPortalReportForm(),
+          await t.api.getRegisterContext(),
+          await t.api.searchRegister({ limit: 100 }),
+        );
+        expect(answers.length).toBeGreaterThan(40);
+        const NEW_GROUPS: readonly OversightTextKeyGroup[] = [
+          "requestScope",
+          "requestReason",
+          "requestRefusal",
+          "sharedRecord",
+          "registerChange",
+          "licenceCondition",
+          "portalDetail",
+          "portalFinding",
+          "assistantText",
+          "assistantLabel",
+          "assistantSource",
+        ];
+        const known = new Set(
+          NEW_GROUPS.flatMap((g) => OVERSIGHT_TEXT_KEYS[g] as readonly string[]),
+        );
+        let textRefs = 0;
+        for (const answer of answers) {
+          for (const c of counts(answer))
+            if (c.kind === "value") expect(c.n).toBeGreaterThanOrEqual(floor);
+          for (const { path, value } of walk(answer)) {
+            expect(path.split(".").pop()!, path).not.toMatch(CHILD_FIELDS);
+            if (value === null || typeof value !== "object" || Array.isArray(value)) continue;
+            const fields = Object.keys(value);
+            const text = value as { key?: unknown };
+            if (typeof text.key !== "string" || !fields.every((f) => f === "key" || f === "params"))
+              continue;
+            expect(known.has(text.key), `${path} ${text.key}`).toBe(true);
+            textRefs += 1;
+          }
+        }
+        expect(textRefs).toBeGreaterThan(30);
+      });
+    });
+
     describe("figures agree with the sample world", () => {
       it("gives the board's national totals to an official with the whole jurisdiction", async () => {
         const t = adapter.make();
@@ -2221,6 +3474,103 @@ describe("switches and the HTTP stub", () => {
     expect(
       (await fresh.listInspections({ from: "2026-11-01", to: "2026-11-30" })).summary.total,
     ).toBe(23);
+  });
+
+  it("keeps milestone 4's writes between page loads, and forgets them on reset", async () => {
+    const store = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    };
+    const signInAs = async (api: OversightApi, role: string) => {
+      const official = (await api.demo!.listDemoOfficials()).find((o) => o.role === role)!;
+      await api.demo!.signInAs({ officialId: official.id, idempotencyKey: key() });
+    };
+    const first = createFixtureOversightApi({ latencyMs: 0, storage });
+    // The portal: no official's session at all.
+    const form = await first.getPortalReportForm();
+    const receipt = await first.submitPortalReport({
+      athletes: { rows: [...form.athletes.rows], total: form.athletes.total },
+      staff: form.staff,
+      incidents: form.incidents.byKind,
+      declaration: { confirmed: true, signedBy: form.declaration.signer.en },
+      idempotencyKey: key(),
+    });
+    await signInAs(first, "safeguarding_lead");
+    const noLead = (await first.getSafeguarding()).withoutLead.items[0]!;
+    await first.requestSafeguardingLead({ academyId: noLead.academy.id, idempotencyKey: key() });
+    await signInAs(first, "head_of_licensing");
+    await first.recordReportExport({
+      reportId: "girls_in_sport",
+      format: "xlsx",
+      idempotencyKey: key(),
+    });
+    await first.setReportStarred({
+      reportId: "applications",
+      starred: true,
+      idempotencyKey: key(),
+    });
+    const options = await first.getRequestOptions();
+    const academy = (await first.listAcademies({ limit: 100 })).items.find(
+      (a) => a.licence.status === "licensed",
+    )!;
+    const made = await first.createRequest({
+      academyId: academy.academy.id,
+      recordKind: "incident_report",
+      scope: { recordRef: "The incident report of 6 Nov" },
+      legalBasisId: options.legalBases[0]!.id,
+      reason: "Check the session ran within ratio and first aid was valid.",
+      days: 7,
+      includeIdentity: true,
+      download: false,
+      approverId: options.approvers.find((a) => a.senior)!.official.id,
+      idempotencyKey: key(),
+    });
+    await signInAs(first, "chairman");
+    await first.approveRequest({ requestId: made.id, idempotencyKey: key() });
+    const view = await first.getRequestView({ requestId: made.id });
+    // Identity in scope, approved by the senior approver: still a reference and no name.
+    if (view.record.kind !== "incident_report") throw new Error("expected an incident report");
+    expect(view.record.athlete.identity).toEqual({ requested: true, redacted: true });
+    expect(view.record.athlete.athleteRef).toMatch(/^ATH-•••• \d{4}$/);
+
+    // A state saved before these domains existed loads with the sample world untouched.
+    const older = new Map([
+      ["academorix.oversight.demo.v1", JSON.stringify({ v: 1, officialId: "ofc_licensing" })],
+    ]);
+    const old = createFixtureOversightApi({
+      latencyMs: 0,
+      storage: { ...storage, getItem: (k: string) => older.get(k) ?? null },
+    });
+    expect((await old.listRequests()).counts.all).toBe(11);
+    expect((await old.listReportExports()).thisMonth).toBe(26);
+    expect((await old.getPortalHome()).nextReport.status).toBe("open");
+
+    const again = createFixtureOversightApi({ latencyMs: 0, storage });
+    expect((await again.getPortalHome()).nextReport.sent?.reference).toBe(receipt.reference);
+    const kept = (await again.listRequests()).items.find((r) => r.id === made.id)!;
+    expect(kept).toMatchObject({ status: "shared", openings: 1, includeIdentity: true });
+    expect(await again.listRequestOpenings({ requestId: made.id })).toHaveLength(1);
+    await signInAs(again, "head_of_licensing");
+    expect((await again.listReportExports()).thisMonth).toBe(27);
+    const cards = (await again.listReports()).groups.flatMap((g) => g.reports);
+    expect(cards.find((r) => r.id === "applications")!.starred).toBe(true);
+    expect(cards.find((r) => r.id === "girls_in_sport")!.lastRun).toBeTruthy();
+    const asked = (await again.getSafeguarding()).withoutLead.items.find(
+      (a) => a.academy.id === noLead.academy.id,
+    )!;
+    expect(asked.asked).not.toBeNull();
+
+    await again.demo!.resetDemoData({ idempotencyKey: key() });
+    const fresh = createFixtureOversightApi({ latencyMs: 0, storage });
+    expect((await fresh.getPortalHome()).nextReport.status).toBe("open");
+    await signInAs(fresh, "head_of_licensing");
+    expect((await fresh.listRequests()).counts.all).toBe(11);
+    expect((await fresh.listReportExports()).thisMonth).toBe(26);
+    expect((await fresh.getSafeguarding()).withoutLead.items.every((a) => a.asked === null)).toBe(
+      true,
+    );
   });
 
   it("can be asked to fail a call, with the same error model as the server", async () => {

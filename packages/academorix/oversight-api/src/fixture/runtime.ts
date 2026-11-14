@@ -4,6 +4,9 @@ import type { OversightSection } from "../contracts/session";
 import { DEFAULT_OFFICIAL, type LeafSlot } from "./base";
 import type { StoredCaseStep } from "./cases-data";
 import type { StoredInspection } from "./inspections-data";
+import type { StoredPortalReport } from "./portal";
+import type { StoredReportExport } from "./reports";
+import type { StoredOpening, StoredRequest, StoredRequestDecision } from "./requests-data";
 import { WORLDS, worldOf, type World, type WorldOfficial } from "./world";
 
 /** The part of `Storage` the adapter needs (localStorage, or a map in tests). */
@@ -40,6 +43,20 @@ export interface FixtureState {
   plannedInspections: StoredInspection[];
   /** Steps issued in the demo, by case serial (cases domain). Appended, never edited. */
   caseSteps: Record<string, StoredCaseStep[]>;
+  /** Academies asked to name a safeguarding lead, by academy key: who asked and on which day. */
+  safeguardingLeadAsks: Record<string, { by: string; on: string }>;
+  /** Each official's own stars on reports, by official id then report id. */
+  reportStars: Record<string, Record<string, boolean>>;
+  /** Exports recorded in the demo, oldest first. */
+  reportExports: StoredReportExport[];
+  /** Named record requests made in the demo. They join the sample world's requests. */
+  requests: StoredRequest[];
+  /** The second official's decision on a request, by request serial. */
+  requestDecisions: Record<string, StoredRequestDecision>;
+  /** Openings of a shared record made in the demo, by request serial, oldest first. */
+  requestOpenings: Record<string, StoredOpening[]>;
+  /** The quarterly report the portal's sample academy sent, or `null`. */
+  portalReport: StoredPortalReport | null;
 }
 
 const freshState = (authorityId?: string): FixtureState => ({
@@ -50,6 +67,13 @@ const freshState = (authorityId?: string): FixtureState => ({
   licencePlan: null,
   plannedInspections: [],
   caseSteps: {},
+  safeguardingLeadAsks: {},
+  reportStars: {},
+  reportExports: [],
+  requests: [],
+  requestDecisions: {},
+  requestOpenings: {},
+  portalReport: null,
 });
 
 /** The signed-in official and the world as their authority sees it. */

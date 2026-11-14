@@ -47,8 +47,12 @@ export interface OfficeFigures {
   };
   concerns30Days: number;
   triage: { onTime: number; of: number };
+  /** A triage that is past its time at the sample world's "now". */
+  triageOverdueNow: number;
   referrals: number;
   withLead: number;
+  /** Staff working with children whose safeguarding training is in date (of `staff.of`). */
+  trained: number;
   emergencyAlertsToday: number;
   inspections: { thisMonth: number; done: number; today: number; unannounced: number };
   findings: Record<FindingSeverity, number> & { academies: number };
@@ -66,7 +70,6 @@ export interface OfficeFigures {
   /** Licences expiring by 21 Nov, 28 Nov, 5 Dec and 14 Dec. */
   expiringBuckets: readonly [number, number, number, number];
   evidenceWaiting: number;
-  requestsOpen: number;
 }
 
 export const OFFICE_FIGURES: Record<OfficeSlot, OfficeFigures> = {
@@ -102,9 +105,11 @@ export const OFFICE_FIGURES: Record<OfficeSlot, OfficeFigures> = {
     ratio: { within: 2492, sessions: 2540 },
     incidents: { injury: 26, illness: 6, behaviour: 3, nearMiss: 2, signedOff: 34 },
     concerns30Days: 5,
-    triage: { onTime: 58, of: 61 },
+    triage: { onTime: 69, of: 72 },
+    triageOverdueNow: 0,
     referrals: 1,
-    withLead: 60,
+    withLead: 59,
+    trained: 297,
     emergencyAlertsToday: 2,
     inspections: { thisMonth: 4, done: 2, today: 0, unannounced: 1 },
     findings: { critical: 1, major: 5, minor: 12, academies: 11 },
@@ -113,7 +118,6 @@ export const OFFICE_FIGURES: Record<OfficeSlot, OfficeFigures> = {
     alerts: { serious: 2, warning: 3, info: 3 },
     expiringBuckets: [1, 0, 0, 1],
     evidenceWaiting: 11,
-    requestsOpen: 0,
   },
   b: {
     academies: 82,
@@ -146,10 +150,12 @@ export const OFFICE_FIGURES: Record<OfficeSlot, OfficeFigures> = {
     live: { reportingAcademies: 34, sessionsNow: 53, athletesNow: 648 },
     ratio: { within: 6071, sessions: 6170 },
     incidents: { injury: 37, illness: 9, behaviour: 5, nearMiss: 2, signedOff: 49 },
-    concerns30Days: 7,
+    concerns30Days: 8,
     triage: { onTime: 84, of: 88 },
+    triageOverdueNow: 0,
     referrals: 1,
-    withLead: 80,
+    withLead: 81,
+    trained: 423,
     emergencyAlertsToday: 0,
     inspections: { thisMonth: 15, done: 11, today: 3, unannounced: 3 },
     findings: { critical: 0, major: 6, minor: 18, academies: 15 },
@@ -158,7 +164,6 @@ export const OFFICE_FIGURES: Record<OfficeSlot, OfficeFigures> = {
     alerts: { serious: 1, warning: 5, info: 2 },
     expiringBuckets: [1, 2, 0, 1],
     evidenceWaiting: 15,
-    requestsOpen: 1,
   },
   c: {
     academies: 71,
@@ -191,10 +196,12 @@ export const OFFICE_FIGURES: Record<OfficeSlot, OfficeFigures> = {
     live: { reportingAcademies: 15, sessionsNow: 22, athletesNow: 270 },
     ratio: { within: 2606, sessions: 2710 },
     incidents: { injury: 25, illness: 6, behaviour: 3, nearMiss: 2, signedOff: 32 },
-    concerns30Days: 5,
-    triage: { onTime: 57, of: 63 },
+    concerns30Days: 4,
+    triage: { onTime: 46, of: 52 },
+    triageOverdueNow: 1,
     referrals: 1,
     withLead: 67,
+    trained: 271,
     emergencyAlertsToday: 0,
     inspections: { thisMonth: 4, done: 1, today: 1, unannounced: 1 },
     findings: { critical: 1, major: 6, minor: 12, academies: 12 },
@@ -203,7 +210,6 @@ export const OFFICE_FIGURES: Record<OfficeSlot, OfficeFigures> = {
     alerts: { serious: 1, warning: 5, info: 1 },
     expiringBuckets: [0, 1, 1, 1],
     evidenceWaiting: 11,
-    requestsOpen: 1,
   },
 };
 

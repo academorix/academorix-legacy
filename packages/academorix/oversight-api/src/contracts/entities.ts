@@ -19,6 +19,7 @@ import type {
 } from "./common";
 import type { CaseEntry, CaseRow, IssueCaseStepKind } from "./cases";
 import type { MapAcademyRow } from "./map";
+import type { RequestRow } from "./requests";
 import type { AlertSignal, SafetyCount } from "./overview";
 
 /*
@@ -31,10 +32,18 @@ import type { AlertSignal, SafetyCount } from "./overview";
  * its existence must not leak). No entity carries a child's name. An academy's safety figures
  * are banded; a safeguarding alert names its academy only to the safeguarding role. An
  * unannounced inspection still to come is `not_found` for anyone who does not plan inspections,
- * and a case for anyone without the cases section.
+ * a case for anyone without the cases section, and a named record request for anyone without the
+ * requests section.
  */
 
-export type EntityKind = "academy" | "area" | "office" | "alert" | "inspection" | "case";
+export type EntityKind =
+  | "academy"
+  | "area"
+  | "office"
+  | "alert"
+  | "inspection"
+  | "case"
+  | "request";
 
 export interface EntityRef {
   kind: EntityKind;
@@ -182,7 +191,20 @@ export interface CaseEntity extends Omit<CaseRow, "canOpen"> {
   can: { openPage: boolean; issueStep: boolean };
 }
 
-export type EntityView = AcademyEntity | PlaceEntity | AlertEntity | InspectionEntity | CaseEntity;
+/** A named record request, for a drawer: where it stands. The record itself is never here. */
+export interface RequestEntity extends Omit<RequestRow, "can"> {
+  kind: "request";
+  related: readonly EntityRef[];
+  can: { openPage: boolean; approve: boolean; decline: boolean; openView: boolean };
+}
+
+export type EntityView =
+  | AcademyEntity
+  | PlaceEntity
+  | AlertEntity
+  | InspectionEntity
+  | CaseEntity
+  | RequestEntity;
 
 export interface EntitiesApi {
   /** A summary of one thing, for a drawer. Outside reach or role: `not_found`. */

@@ -47,7 +47,26 @@ export interface AuthorityDefinition {
   licencePrefix: string;
   applicationPrefix: string;
   /** The prefixes of the authority's other reference numbers. */
-  refs: { case: string; inspection: string; fine: string; measureDecision: string };
+  refs: {
+    case: string;
+    inspection: string;
+    fine: string;
+    measureDecision: string;
+    /** Named record requests, complaints the call centre logs, quarterly reports from the portal. */
+    request: string;
+    complaint: string;
+    portalReport: string;
+  };
+  /** The legal bases a named record request can cite, in the authority's own words. */
+  recordBases: readonly { id: string; label: LocalizedText }[];
+  /** How the public reaches the authority about an academy (the number is masked: invented). */
+  contact: {
+    phone: string;
+    email: string;
+    hours: { fromWeekday: number; toWeekday: number; from: string; to: string };
+  };
+  /** The adult who owns each academy (invented): who shares or refuses a record request. */
+  owners: Record<AcademyKey, { name: LocalizedText; initials: string }>;
   /** The authority's law: its standards pack and the articles a case can cite, in its own words. */
   law: { pack: LocalizedText; articles: Record<ArticleKey, LocalizedText> };
   /** The steps of a case this authority wants a second approver on (always fines and measures). */
@@ -99,7 +118,10 @@ const NYSA: AuthorityDefinition = {
     },
     minCount: 6,
     rateBase: 20,
-    emergencyNumbers: [{ number: "999", label: { en: "Police", ar: "الشرطة" } }],
+    emergencyNumbers: [
+      { number: "999", label: { en: "Police", ar: "الشرطة" } },
+      { number: "998", label: { en: "Ambulance", ar: "الإسعاف" } },
+    ],
     signInMethods: [
       {
         key: "directory",
@@ -118,6 +140,13 @@ const NYSA: AuthorityDefinition = {
     map: { centre: [55.15, 24.95], zoom: 7.2 },
     sports: "all",
     ages: { from: 4, to: 17 },
+    assistant: {
+      enabled: true,
+      processedIn: {
+        en: "Processed outside the country, with the authority's written agreement",
+        ar: "تُعالَج خارج الدولة بموافقة خطية من الهيئة",
+      },
+    },
   },
   utcOffset: "+04:00",
   unitLabel: { en: "Office", ar: "المكتب" },
@@ -185,7 +214,50 @@ const NYSA: AuthorityDefinition = {
   licenceCodes: { a1: "AUH", b1: "DXB", c1: "SHJ", c2: "AJM", c3: "UAQ", c4: "RAK", c5: "FUJ" },
   licencePrefix: "SP",
   applicationPrefix: "APP",
-  refs: { case: "CC", inspection: "IN", fine: "FN", measureDecision: "MD" },
+  refs: {
+    case: "CC",
+    inspection: "IN",
+    fine: "FN",
+    measureDecision: "MD",
+    request: "REQ",
+    complaint: "CMP",
+    portalReport: "QR",
+  },
+  recordBases: [
+    {
+      id: "records",
+      label: {
+        en: "Youth sport establishment standards, version 3 · Art. 15 Records",
+        ar: "معايير منشآت رياضة الناشئين، الإصدار 3 · المادة 15: السجلات",
+      },
+    },
+    {
+      id: "licence_condition",
+      label: {
+        en: "Licence condition 7 · Report to the authority",
+        ar: "شرط الترخيص 7 · رفع التقارير إلى الهيئة",
+      },
+    },
+  ],
+  contact: {
+    phone: "+971 4 ••• 0100",
+    email: "register@nysa.example",
+    hours: { fromWeekday: 1, toWeekday: 5, from: "07:30", to: "15:30" },
+  },
+  owners: {
+    elite: { name: { en: "Khalid Al Mansoori", ar: "خالد المنصوري" }, initials: "KM" },
+    ace_tennis: { name: { en: "Tariq Saeed", ar: "طارق سعيد" }, initials: "TS" },
+    swim_new: { name: { en: "Yasmin Taha", ar: "ياسمين طه" }, initials: "YT" },
+    falcons: { name: { en: "Walid Shami", ar: "وليد شامي" }, initials: "WS" },
+    gymnastics: { name: { en: "Ghada Nassar", ar: "غادة نصار" }, initials: "GN" },
+    karate: { name: { en: "Hassan Jundi", ar: "حسان جندي" }, initials: "HJ" },
+    padel: { name: { en: "Bilal Hassan", ar: "بلال حسن" }, initials: "BH" },
+    dunes: { name: { en: "Amal Fares", ar: "أمل فارس" }, initials: "AF" },
+    football_portal: { name: { en: "Faisal Rahman", ar: "فيصل رحمن" }, initials: "FR" },
+    trail: { name: { en: "Jamil Saadeh", ar: "جميل سعادة" }, initials: "JS" },
+    volleyball: { name: { en: "Hamad Saif", ar: "حمد سيف" }, initials: "HS" },
+    handball: { name: { en: "Nasser Obaid", ar: "ناصر عبيد" }, initials: "NO" },
+  },
   secondApproverFor: ["warning", "fine_reference", "measure"],
   law: {
     pack: { en: "Youth sport establishment standards", ar: "معايير منشآت رياضة الناشئين" },
@@ -465,6 +537,8 @@ const CRYSO: AuthorityDefinition = {
     map: { centre: [-8.7, 39.4], zoom: 6.1 },
     sports: "all",
     ages: { from: 4, to: 17 },
+    // Not agreed yet: the demo's second authority shows the Assistant's "off" state.
+    assistant: { enabled: false, processedIn: { en: "Not confirmed yet" } },
   },
   utcOffset: "+00:00",
   unitLabel: { en: "Office" },
@@ -544,7 +618,38 @@ const CRYSO: AuthorityDefinition = {
   licenceCodes: { a1: "FAR", b1: "LIS", c1: "SET", c2: "LEI", c3: "AVE", c4: "POR", c5: "VIA" },
   licencePrefix: "RG",
   applicationPrefix: "APP",
-  refs: { case: "EC", inspection: "AU", fine: "PN", measureDecision: "DM" },
+  refs: {
+    case: "EC",
+    inspection: "AU",
+    fine: "PN",
+    measureDecision: "DM",
+    request: "RR",
+    complaint: "CP",
+    portalReport: "QR",
+  },
+  recordBases: [
+    { id: "records", label: { en: "Youth sport provider code, version 3 · § 15 Records" } },
+    { id: "licence_condition", label: { en: "Registration condition 7 · Report to the office" } },
+  ],
+  contact: {
+    phone: "+351 21 ••• 0100",
+    email: "register@cryso.example",
+    hours: { fromWeekday: 1, toWeekday: 5, from: "09:00", to: "17:00" },
+  },
+  owners: {
+    elite: { name: { en: "Carl Brandt" }, initials: "CB" },
+    ace_tennis: { name: { en: "Theo Sander" }, initials: "TS" },
+    swim_new: { name: { en: "Jana Thal" }, initials: "JT" },
+    falcons: { name: { en: "Will Shaw" }, initials: "WS" },
+    gymnastics: { name: { en: "Greta Nash" }, initials: "GN" },
+    karate: { name: { en: "Hans Juul" }, initials: "HJ" },
+    padel: { name: { en: "Ben Hasse" }, initials: "BH" },
+    dunes: { name: { en: "Amy Farr" }, initials: "AF" },
+    football_portal: { name: { en: "Frank Rowe" }, initials: "FR" },
+    trail: { name: { en: "Jamie Sadler" }, initials: "JS" },
+    volleyball: { name: { en: "Holger Stein" }, initials: "HS" },
+    handball: { name: { en: "Nils Oberg" }, initials: "NO" },
+  },
   secondApproverFor: ["fine_reference", "measure"],
   law: {
     pack: { en: "Youth sport provider code" },

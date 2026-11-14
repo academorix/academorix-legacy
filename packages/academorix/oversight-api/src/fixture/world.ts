@@ -147,7 +147,11 @@ function build(def: AuthorityDefinition): World {
       name: mine.name,
       initials: mine.initials,
       role: base.role,
-      can: ROLE_CAPABILITIES[base.role],
+      // The Assistant is off for everyone until the authority has agreed to AI processing.
+      can: {
+        ...ROLE_CAPABILITIES[base.role],
+        useAssistant: ROLE_CAPABILITIES[base.role].useAssistant && def.profile.assistant.enabled,
+      },
       leaves: LEAVES.filter((l) => offices.includes(LEAF_OFFICE[l])),
       all: base.offices === "all",
       officeIds: base.offices === "all" ? [] : base.offices.map((o) => officeOf[o].id),

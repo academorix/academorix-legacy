@@ -1,11 +1,17 @@
 import type { OversightApi } from "../contracts/api";
 import { academiesFixture } from "./academies";
+import { assistantFixture } from "./assistant";
 import { casesFixture } from "./cases";
 import { entitiesFixture } from "./entities";
 import { inspectionsFixture } from "./inspections";
 import { mapFixture } from "./map";
 import { overviewFixture } from "./overview";
+import { portalFixture } from "./portal";
+import { registerFixture } from "./register";
+import { reportsFixture } from "./reports";
+import { requestsFixture } from "./requests";
 import { FixtureRuntime, type FixtureOptions } from "./runtime";
+import { safeguardingFixture } from "./safeguarding";
 import { demoFixture, sessionFixture } from "./session";
 
 export type { FixtureOptions, StorageLike } from "./runtime";
@@ -26,6 +32,12 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...academiesFixture(rt),
     ...inspectionsFixture(rt),
     ...casesFixture(rt),
+    ...safeguardingFixture(rt),
+    ...reportsFixture(rt),
+    ...requestsFixture(rt),
+    ...registerFixture(rt),
+    ...portalFixture(rt),
+    ...assistantFixture(rt),
     demo: demoFixture(rt),
   };
 }

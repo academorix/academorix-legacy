@@ -1,0 +1,408 @@
+import type { AgeBand } from "../contracts/common";
+import type {
+  PortalApi,
+  PortalAthleteRow,
+  PortalCredentialKey,
+  PortalHome,
+  PortalIncidentFigures,
+  PortalReceipt,
+  PortalReportForm,
+  PortalReportStatus,
+  PortalStaffFigures,
+  PortalSuppressedTable,
+  SubmitPortalReportInput,
+} from "../contracts/portal";
+import { ApiError, type ApiFieldError } from "../core/errors";
+import { BRANCHES, PACK, REQUIREMENTS_TOTAL } from "./academies-data";
+import { BASE_ACADEMIES, LOCAL_NOW, LOCAL_TODAY, type AcademyKey } from "./base";
+import { privacyFor } from "./privacy";
+import type { FixtureRuntime, FixtureState } from "./runtime";
+import type { World } from "./world";
+
+/*
+ * PORTAL domain on sample data. The portal's own sign-in is outside this contract: the demo
+ * opens it as the owner of the sample academy that reports through the portal. Its calls never
+ * read the officials' session.
+ */
+
+/** The sample academy the demo opens the portal as. */
+const PORTAL_ACADEMY: AcademyKey = "football_portal";
+
+const PERIOD = { from: "2026-10-01", to: "2026-12-31" } as const;
+const DUE_ON = "2026-12-31";
+const AGE_BANDS: readonly AgeBand[] = ["u8", "8_11", "12_15", "16_17"];
+const CREDENTIALS: readonly PortalCredentialKey[] = [
+  "background_check",
+  "coaching_licence",
+  "first_aid",
+  "safeguarding_training",
+];
+const INCIDENT_KINDS = ["injury", "illness", "behaviour", "nearMiss"] as const;
+
+/** Last quarter's numbers, which the form opens with (board PortalSubmit: 240 athletes). */
+const LAST_ATHLETES: readonly PortalAthleteRow[] = [
+  { sport: "football", ageBand: "u8", girls: 14, boys: 52 },
+  { sport: "football", ageBand: "8_11", girls: 18, boys: 71 },
+  { sport: "football", ageBand: "12_15", girls: 10, boys: 51 },
+  { sport: "football", ageBand: "16_17", girls: 3, boys: 21 },
+];
+const LAST_STAFF: PortalStaffFigures = {
+  total: 18,
+  fullyVerified: 16,
+  credentials: {
+    background_check: 18,
+    coaching_licence: 17,
+    first_aid: 16,
+    safeguarding_training: 17,
+  },
+};
+const LAST_INCIDENTS: PortalIncidentFigures = { injury: 5, illness: 1, behaviour: 1, nearMiss: 0 };
+
+export interface StoredPortalReport {
+  athletes: { rows: PortalAthleteRow[]; total: number };
+  staff: PortalStaffFigures;
+  incidents: PortalIncidentFigures;
+  signedBy: string;
+  receivedAt: string;
+}
+
+const daysBetween = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+
+const referenceOf = (world: World) =>
+  `${world.def.refs.portalReport}-${BASE_ACADEMIES[PORTAL_ACADEMY].licence.serial.replace(/^\d{4}-/, "2026-")}-Q4`;
+
+function reportStatus(world: World, state: FixtureState): PortalReportStatus {
+  const sent = state.portalReport;
+  return {
+    period: PERIOD,
+    dueOn: DUE_ON,
+    daysLeft: daysBetween(LOCAL_TODAY, DUE_ON),
+    status: sent ? "in_review" : "open",
+    sent: sent
+      ? { at: world.at(sent.receivedAt), signedBy: sent.signedBy, reference: referenceOf(world) }
+      : undefined,
+  };
+}
+
+const slug = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+function home(world: World, state: FixtureState): PortalHome {
+  const a = world.academy(PORTAL_ACADEMY);
+  const owner = world.def.owners[PORTAL_ACADEMY];
+  const second = a.branches[1]!;
+  return {
+    authority: world.authority,
+    academy: {
+      id: a.id,
+      name: a.name,
+      areaId: a.areaId,
+      sports: a.sports,
+      branches: a.branches.length,
+      licence: { number: a.licence.number, status: a.licence.status, validTo: a.licence.validTo },
+      band: a.band,
+      score: a.score,
+      selfDeclared: 4,
+      registerSlug: slug(a.name.en),
+    },
+    owner: { name: owner.name, initials: owner.initials, role: "owner", verified: true },
+    nextReport: reportStatus(world, state),
+    lastReport: {
+      period: { from: "2026-07-01", to: "2026-09-30" },
+      sentOn: "2026-10-12",
+      acceptedOn: "2026-10-15",
+    },
+    requirements: {
+      packVersion: PACK.version,
+      total: REQUIREMENTS_TOTAL,
+      needsYou: 1,
+      inReview: 1,
+      selfDeclared: 4,
+      items: [
+        {
+          standardKey: "people.first_aid",
+          pillar: "people",
+          status: "needs_you",
+          detail: { key: "certificates_expire_upload", params: { count: 2, date: "2026-12-12" } },
+          action: "upload",
+        },
+        {
+          standardKey: "facilities.premises_approved",
+          pillar: "facilities",
+          status: "in_review",
+          detail: { key: "sent_usually_answered", params: { date: "2026-11-10", days: 2 } },
+        },
+        {
+          standardKey: "licensing.policies_published",
+          pillar: "licensing",
+          status: "self_declared",
+          detail: { key: "counts_half_until_document_checked" },
+          action: "send_document",
+        },
+        {
+          standardKey: "safeguarding.lead_named",
+          pillar: "safeguarding",
+          status: "self_declared",
+          detail: { key: "counts_half_until_checked" },
+          action: "send_proof",
+        },
+        {
+          standardKey: "licensing.insurance",
+          pillar: "licensing",
+          status: "approved",
+          detail: { key: "valid_to", params: { date: "2027-01-30" } },
+        },
+        {
+          standardKey: "licensing.trade_licence",
+          pillar: "licensing",
+          status: "approved",
+          detail: { key: "valid_to_checked_registry", params: { date: "2027-03-14" } },
+        },
+      ],
+    },
+    findings: [
+      {
+        id: "fnd_portal_1",
+        severity: "minor",
+        title: { key: "first_aid_kit_incomplete" },
+        branch: a.branches[0]!.name,
+        inspectionDate: "2026-11-04",
+        replyBy: "2026-12-04",
+      },
+    ],
+    licence: {
+      renewalOpens: "2027-03-01",
+      branches: a.branches.map((b, i) => ({
+        name: b.name,
+        premises:
+          (BRANCHES[PORTAL_ACADEMY]?.[i]?.premises.status ?? "approved") === "approved"
+            ? "approved"
+            : "in_review",
+      })),
+    },
+    documents: [
+      ...(state.portalReport
+        ? [
+            {
+              id: "doc_report_q4",
+              titleKey: "quarterly_report",
+              sentOn: state.portalReport.receivedAt.slice(0, 10),
+              status: "in_review" as const,
+            },
+          ]
+        : []),
+      {
+        id: "doc_premises",
+        titleKey: "premises_approval",
+        branch: second.name,
+        sentOn: "2026-11-10",
+        status: "in_review",
+      },
+      { id: "doc_trade", titleKey: "trade_licence", sentOn: "2026-11-02", status: "approved" },
+      {
+        id: "doc_report_q3",
+        titleKey: "quarterly_report",
+        sentOn: "2026-10-12",
+        status: "accepted",
+      },
+      {
+        id: "doc_insurance",
+        titleKey: "insurance_certificate",
+        sentOn: "2026-10-02",
+        status: "approved",
+      },
+    ],
+    workedOutAt: world.workedOutAt,
+    academorixNote: true,
+  };
+}
+
+function form(world: World, state: FixtureState): PortalReportForm {
+  const sent = state.portalReport;
+  const rows = sent?.athletes.rows ?? LAST_ATHLETES;
+  return {
+    period: PERIOD,
+    dueOn: DUE_ON,
+    status: sent ? "in_review" : "open",
+    steps: ["athletes", "staff", "incidents", "declaration"],
+    athletes: {
+      sports: world.academy(PORTAL_ACADEMY).sports,
+      ageBands: AGE_BANDS,
+      agesOn: LOCAL_TODAY,
+      rows,
+      total: sent?.athletes.total ?? rows.reduce((n, r) => n + r.girls + r.boys, 0),
+    },
+    staff: sent?.staff ?? LAST_STAFF,
+    incidents: { since: PERIOD.from, byKind: sent?.incidents ?? LAST_INCIDENTS },
+    declaration: {
+      signer: world.def.owners[PORTAL_ACADEMY].name,
+      role: "owner",
+      takenOn: LOCAL_TODAY,
+    },
+    floor: Math.max(6, world.profile.minCount),
+  };
+}
+
+/** Field names that can only hold a person: a submission carrying one is refused whole. */
+const PERSON_FIELD =
+  /name|player|athlete|child|pupil|student|birth|dob|identity|passport|phone|address|guardian|parent/i;
+
+/** The first field of a submission that could hold a child as a person, or `null`. */
+function personField(
+  value: unknown,
+  path: string,
+  known: (path: string) => boolean,
+): string | null {
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i += 1) {
+      const found = personField(value[i], `${path}[${i}]`, known);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (value === null || typeof value !== "object") return null;
+  for (const [k, v] of Object.entries(value)) {
+    const at = path ? `${path}.${k}` : k;
+    if (!known(at) && PERSON_FIELD.test(k)) return at;
+    const found = personField(v, at, known);
+    if (found) return found;
+  }
+  return null;
+}
+
+const whole = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
+
+function validate(world: World, input: SubmitPortalReportInput): ApiFieldError[] {
+  const problems: ApiFieldError[] = [];
+  const sports = world.academy(PORTAL_ACADEMY).sports;
+  const rows = input.athletes?.rows;
+  if (!Array.isArray(rows) || rows.length === 0)
+    return [{ field: "athletes.rows", message: "Fill in the athletes table." }];
+  const seen = new Set<string>();
+  rows.forEach((r, i) => {
+    const at = `athletes.rows[${i}]`;
+    if (!sports.includes(r.sport))
+      problems.push({ field: `${at}.sport`, message: "Not one of your sports." });
+    if (!AGE_BANDS.includes(r.ageBand))
+      problems.push({ field: `${at}.ageBand`, message: "Unknown age band." });
+    if (!whole(r.girls))
+      problems.push({ field: `${at}.girls`, message: "A whole number, 0 or more." });
+    if (!whole(r.boys))
+      problems.push({ field: `${at}.boys`, message: "A whole number, 0 or more." });
+    const cell = `${r.sport}/${r.ageBand}`;
+    if (seen.has(cell)) problems.push({ field: at, message: "This row is there twice." });
+    seen.add(cell);
+  });
+  if (!whole(input.athletes.total))
+    problems.push({ field: "athletes.total", message: "A whole number, 0 or more." });
+  const staff = input.staff;
+  if (!staff || !whole(staff.total))
+    problems.push({ field: "staff.total", message: "A whole number, 0 or more." });
+  else {
+    if (!whole(staff.fullyVerified) || staff.fullyVerified > staff.total)
+      problems.push({ field: "staff.fullyVerified", message: "Not more than your staff." });
+    for (const c of CREDENTIALS)
+      if (!whole(staff.credentials?.[c]) || staff.credentials[c] > staff.total)
+        problems.push({ field: `staff.credentials.${c}`, message: "Not more than your staff." });
+  }
+  for (const k of INCIDENT_KINDS)
+    if (!whole(input.incidents?.[k]))
+      problems.push({ field: `incidents.${k}`, message: "A whole number, 0 or more." });
+  if (input.declaration?.confirmed !== true)
+    problems.push({ field: "declaration.confirmed", message: "Confirm the figures are true." });
+  if (!input.declaration?.signedBy?.trim())
+    problems.push({ field: "declaration.signedBy", message: "Who signs for the academy." });
+  return problems;
+}
+
+/** What the authority sees of the athletes table: age bands by gender, suppressed on receipt. */
+function suppressed(world: World, rows: readonly PortalAthleteRow[]): PortalSuppressedTable {
+  const p = privacyFor(world.profile);
+  const sum = (band: AgeBand, who: "girls" | "boys") =>
+    rows.filter((r) => r.ageBand === band).reduce((n, r) => n + r[who], 0);
+  const table = AGE_BANDS.map((band) => [sum(band, "girls"), sum(band, "boys")] as const);
+  const cells = p.table(table);
+  const hidden = cells.flat().filter((c) => c.kind === "suppressed");
+  const girls = table.reduce((n, r) => n + r[0], 0);
+  const boys = table.reduce((n, r) => n + r[1], 0);
+  return {
+    ageBands: AGE_BANDS,
+    rows: AGE_BANDS.map((ageBand, i) => ({
+      ageBand,
+      girls: cells[i]![0]!,
+      boys: cells[i]![1]!,
+      total: p.count(table[i]![0] + table[i]![1]),
+    })),
+    totals: { girls: p.count(girls), boys: p.count(boys), total: p.count(girls + boys) },
+    hidden: {
+      underFloor: hidden.filter((c) => c.kind === "suppressed" && c.reason === "floor").length,
+      secondary: hidden.filter((c) => c.kind === "suppressed" && c.reason === "secondary").length,
+    },
+  };
+}
+
+export function portalFixture(rt: FixtureRuntime): PortalApi {
+  return {
+    getPortalHome: () => rt.read("getPortalHome", () => home(rt.world(), rt.state)),
+    getPortalReportForm: () => rt.read("getPortalReportForm", () => form(rt.world(), rt.state)),
+
+    submitPortalReport: (input) =>
+      rt.write("submitPortalReport", input.idempotencyKey, (): PortalReceipt => {
+        const world = rt.world();
+        // Names first: a submission that carries anything about a child as a person is refused
+        // whole, before anything else is looked at, and nothing of it is kept.
+        const known = (path: string) =>
+          /^(idempotencyKey|athletes(\.(rows(\[\d+\](\.(sport|ageBand|girls|boys))?)?|total))?|staff(\.(total|fullyVerified|credentials(\.\w+)?))?|incidents(\.\w+)?|declaration(\.(confirmed|signedBy))?)$/.test(
+            path,
+          );
+        const person = personField(input, "", known);
+        if (person)
+          throw new ApiError(
+            "failed_precondition",
+            "Names are not accepted. Send counts only.",
+            [{ field: person, message: "Names are not accepted." }],
+            "names_not_accepted",
+          );
+        const problems = validate(world, input);
+        if (problems.length)
+          throw new ApiError("invalid_argument", "Some fields need another look.", problems);
+        const added = input.athletes.rows.reduce((n, r) => n + r.girls + r.boys, 0);
+        if (added !== input.athletes.total)
+          throw new ApiError(
+            "invalid_argument",
+            `Rows add up to ${added}, but the total says ${input.athletes.total}.`,
+            [
+              {
+                field: "athletes.total",
+                message: `Rows add up to ${added}, but the total says ${input.athletes.total}.`,
+              },
+            ],
+            "totals_mismatch",
+          );
+        const signedBy = input.declaration.signedBy.trim();
+        // A corrected report replaces the first until the authority has checked it.
+        rt.state.portalReport = {
+          athletes: {
+            rows: input.athletes.rows.map((r) => ({ ...r })),
+            total: input.athletes.total,
+          },
+          staff: { ...input.staff, credentials: { ...input.staff.credentials } },
+          incidents: { ...input.incidents },
+          signedBy,
+          receivedAt: LOCAL_NOW,
+        };
+        return {
+          reference: referenceOf(world),
+          receivedAt: world.at(LOCAL_NOW),
+          signedBy,
+          status: "in_review",
+          checkedWithinWorkingDays: 5,
+          authoritySees: suppressed(world, input.athletes.rows),
+        };
+      }),
+  };
+}

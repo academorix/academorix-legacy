@@ -135,6 +135,138 @@ export const OVERSIGHT_TEXT_KEYS = {
     "report_late",
     "training_renewal_overdue",
   ],
+  /** `ReportCard.titleKey` / `descriptionKey`, `ScheduledReport.titleKey`, `ReportExport.titleKey`. */
+  report: [
+    "minister_monthly",
+    "licences_expiring",
+    "licences_renewals",
+    "applications",
+    "bands_by_office",
+    "staff_credentials",
+    "coach_register",
+    "training_coverage",
+    "safety_numbers",
+    "safeguarding_timeliness",
+    "emergency_alerts",
+    "participation_sport_age",
+    "retention_12_months",
+    "pathway_counts",
+    "girls_in_sport",
+    "inspections_findings",
+    "cases_enforcement",
+    "inspections_this_week",
+  ],
+  /** `ScheduledReport.lastSend.retried.reasonKey`. */
+  reportFailure: ["mail_service_no_answer"],
+  /** `MinisterReport.nextMonth.pack.changeKey`. */
+  packChange: ["safeguarding_training_yearly"],
+  /** `RequestRow.scope.text`: `{inspection}`, `{group, time?}`, `{date, branch}`, `{complaint}`. */
+  requestScope: [
+    "coach_background_check_in_inspection",
+    "session_of_group_on",
+    "incident_on_at_branch",
+    "complaint_number",
+    "coach_credential_self_declared",
+  ],
+  /** `RequestRow.reasonText` (a request of the sample world; an official's own reason is `reason`). */
+  requestReason: [
+    "appeal_committee_needs_dates",
+    "check_ratio_on_session",
+    "check_serious_injury_ratio_first_aid",
+    "check_attendance_complaint_day",
+    "check_complaint_answered",
+    "verify_self_declared_credential",
+  ],
+  /** `RequestRow.refusal.reason`. */
+  requestRefusal: ["not_covered_by_standard"],
+  /** Sentences of a shared record: `place`, `whatHappened`, `changedAfter`, `about`, `text`. */
+  sharedRecord: [
+    "place.pitch",
+    "incident.collision_in_drill",
+    "incident.wider_cone_layout",
+    "complaint.session_times_changed",
+    "complaint.answer_times_restored",
+  ],
+  /** `PublicRegisterEntry.standards.changed.reason` (its `conditions[]` are `licenceCondition`). */
+  registerChange: ["sessions_over_ratio"],
+  /** `PortalRequirement.detail`. */
+  portalDetail: [
+    "certificates_expire_upload",
+    "sent_usually_answered",
+    "counts_half_until_document_checked",
+    "counts_half_until_checked",
+    "valid_to",
+    "valid_to_checked_registry",
+  ],
+  /** `PortalHome.findings[].title`. */
+  portalFinding: ["first_aid_kit_incomplete"],
+  /** `PortalHome.documents[].titleKey`. */
+  portalDocument: [
+    "quarterly_report",
+    "premises_approval",
+    "trade_licence",
+    "insurance_certificate",
+  ],
+  /** `AssistantSuggestion.id` / `textKey`. */
+  assistantQuestion: [
+    "first_aid_expired",
+    "licences_expiring",
+    "athletes_by_sport",
+    "safeguarding_month",
+    "child_in_incident",
+    "draft_monthly_brief",
+  ],
+  /** A paragraph of an answer, a refusal's sentence, the "unknown" sentence. */
+  assistantText: [
+    "first_aid_expired.lead",
+    "first_aid_expired.total",
+    "licences_expiring.lead",
+    "athletes_by_sport.lead",
+    "safeguarding_month.lead",
+    "draft.licences_expiring",
+    "draft.corrective_overdue_office",
+    "draft.sport_growth",
+    "refusal.child_name",
+    "refusal.outside_reach",
+    "refusal.outside_role",
+    "refusal.enforcement_decision",
+    "unknown",
+  ],
+  /** A table row's label in an answer. */
+  assistantLabel: [
+    "figure.concerns_raised",
+    "figure.triaged_on_time",
+    "figure.referrals_made",
+    "figure.academies_with_lead",
+    "figure.incidents_12_months",
+  ],
+  /** `AssistantBlock.columnKeys[]`. */
+  assistantColumn: [
+    "academy",
+    "staff_affected",
+    "expired_on",
+    "office",
+    "coaches_expired",
+    "expires_on",
+    "sport",
+    "athletes",
+    "share",
+    "figure",
+    "value",
+  ],
+  /** `AssistantSource.label`. */
+  assistantSource: [
+    "staff_credentials",
+    "portal_declaration",
+    "credentials_by_office",
+    "register",
+    "participation_figures",
+    "safeguarding_figures",
+    "incidents_by_kind",
+    "corrective_actions",
+  ],
+  /** `AssistantAnswer.draft.titleKey`. */
+  assistantDraft: ["monthly_brief"],
 } as const satisfies Record<string, readonly string[]>;
 
 export type OversightTextKeyGroup = keyof typeof OVERSIGHT_TEXT_KEYS;

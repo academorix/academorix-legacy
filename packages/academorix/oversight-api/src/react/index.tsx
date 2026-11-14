@@ -5,6 +5,7 @@ export {
   useRegisterSummary,
   useScorecard,
 } from "./academies";
+export { useAskAssistant, useAssistant } from "./assistant";
 export { useCase, useCases, useIssueCaseStep } from "./cases";
 export { OversightApiProvider, useOversightApi } from "./context";
 export { useEntity } from "./entities";
@@ -24,4 +25,23 @@ export {
   useSaveLicencePlan,
 } from "./map";
 export { useOverview, useWall } from "./overview";
+export { usePortalHome, usePortalReportForm, useSubmitPortalReport } from "./portal";
+export { useRegisterContext, useRegisterEntry, useRegisterSearch } from "./register";
+export {
+  useMinisterReport,
+  useRecordReportExport,
+  useReportExports,
+  useReports,
+  useSetReportStarred,
+} from "./reports";
+export {
+  useApproveRequest,
+  useCreateRequest,
+  useDeclineRequest,
+  useRequestOpenings,
+  useRequestOptions,
+  useRequests,
+  useRequestView,
+} from "./requests";
+export { useRequestSafeguardingLead, useSafeguarding } from "./safeguarding";
 export { useDemo, useSession, useSignInContext, useSignOut, useStartSignIn } from "./session";

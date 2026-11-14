@@ -133,7 +133,17 @@ export const ROLE_CAPABILITIES: Record<OfficialRole, Capabilities> = {
   },
   inspector: {
     ...NOTHING,
-    sections: sections("wall", "overview", "academies", "map", "alerts", "inspections", "cases"),
+    sections: sections(
+      "wall",
+      "overview",
+      "academies",
+      "map",
+      "alerts",
+      "inspections",
+      "cases",
+      "assistant",
+    ),
+    useAssistant: true,
     planInspections: true,
     issueCaseSteps: true,
     manageAlerts: true,
@@ -342,7 +352,7 @@ export const BASE_ACADEMIES: Record<AcademyKey, BaseAcademy> = {
 };
 
 /**
- * How each sample academy stands with the authority's work: its staff, open findings, requests
+ * How each sample academy stands with the authority's work: its staff, open findings
  * and incidents. Its inspections are in ./inspections-data.ts, its cases in ./cases-data.ts and
  * its pillar points in `PILLAR_POINTS`.
  */
@@ -352,7 +362,6 @@ export interface AcademyStanding {
   findings: Partial<Record<FindingSeverity, number>>;
   /** Corrective actions past their date. */
   correctiveOverdue?: number;
-  requests: number;
   /** Incidents reported in 12 months (shown banded, never as a detail). */
   incidents12Months: number;
 }
@@ -361,61 +370,52 @@ export const ACADEMY_STANDING: Record<AcademyKey, AcademyStanding> = {
   elite: {
     staff: { total: 14, fullyVerified: 11 },
     findings: {},
-    requests: 1,
     incidents12Months: 9,
   },
   ace_tennis: {
     staff: { total: 7, fullyVerified: 6 },
     findings: { major: 1, minor: 1 },
-    requests: 0,
     incidents12Months: 4,
   },
   swim_new: {
     staff: { total: 4, fullyVerified: 4 },
     findings: {},
-    requests: 0,
     incidents12Months: 0,
   },
   falcons: {
     staff: { total: 5, fullyVerified: 3 },
     findings: { major: 3 },
     correctiveOverdue: 2,
-    requests: 1,
     incidents12Months: 6,
   },
   gymnastics: {
     staff: { total: 9, fullyVerified: 7 },
     findings: { minor: 2 },
-    requests: 0,
     incidents12Months: 7,
   },
   karate: {
     staff: { total: 5, fullyVerified: 3 },
     findings: { critical: 1 },
-    requests: 0,
     incidents12Months: 2,
   },
-  padel: { staff: { total: 2, fullyVerified: 2 }, findings: {}, requests: 0, incidents12Months: 0 },
+  padel: { staff: { total: 2, fullyVerified: 2 }, findings: {}, incidents12Months: 0 },
   dunes: {
     staff: { total: 5, fullyVerified: 5 },
     findings: { minor: 1 },
-    requests: 0,
     incidents12Months: 3,
   },
   football_portal: {
     staff: { total: 11, fullyVerified: 8 },
     findings: { minor: 1 },
-    requests: 0,
     incidents12Months: 8,
   },
-  trail: { staff: { total: 3, fullyVerified: 3 }, findings: {}, requests: 0, incidents12Months: 1 },
+  trail: { staff: { total: 3, fullyVerified: 3 }, findings: {}, incidents12Months: 1 },
   volleyball: {
     staff: { total: 4, fullyVerified: 3 },
     findings: { major: 2 },
-    requests: 0,
     incidents12Months: 2,
   },
-  handball: { staff: null, findings: {}, requests: 0, incidents12Months: 0 },
+  handball: { staff: null, findings: {}, incidents12Months: 0 },
 };
 
 /** The seven pillars and their weights (the sample standards pack, version 3). */

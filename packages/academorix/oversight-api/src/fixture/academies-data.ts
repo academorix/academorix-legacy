@@ -187,11 +187,15 @@ export const SELF_DECLARED: Partial<Record<AcademyKey, { items: number; points: 
 
 /** Safeguarding concerns raised in 12 months (shown banded, never as a detail). */
 export const CONCERNS_12_MONTHS: Partial<Record<AcademyKey, number>> = {
-  elite: 7,
-  gymnastics: 3,
+  elite: 6,
+  gymnastics: 9,
   football_portal: 4,
-  falcons: 2,
-  ace_tennis: 1,
+  falcons: 5,
+  ace_tennis: 3,
+  karate: 2,
+  volleyball: 2,
+  padel: 1,
+  dunes: 1,
 };
 
 /** Family survey answers this term and the families asked. */

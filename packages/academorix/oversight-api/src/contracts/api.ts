@@ -1,9 +1,15 @@
 import type { AcademiesApi } from "./academies";
+import type { AssistantApi } from "./assistant";
 import type { CasesApi } from "./cases";
 import type { EntitiesApi } from "./entities";
 import type { InspectionsApi } from "./inspections";
 import type { MapApi } from "./map";
 import type { OverviewApi } from "./overview";
+import type { PortalApi } from "./portal";
+import type { RegisterApi } from "./register";
+import type { ReportsApi } from "./reports";
+import type { RequestsApi } from "./requests";
+import type { SafeguardingApi } from "./safeguarding";
 import type { OversightDemoApi, SessionApi } from "./session";
 
 /** One switch per domain: `VITE_OVERSIGHT_DATA_<DOMAIN>=fixture|http`. */
@@ -15,13 +21,32 @@ export const OVERSIGHT_DOMAINS = [
   "academies",
   "inspections",
   "cases",
+  "safeguarding",
+  "reports",
+  "requests",
+  "register",
+  "portal",
+  "assistant",
 ] as const;
 export type OversightDomain = (typeof OVERSIGHT_DOMAINS)[number];
 export type OversightDataSource = "fixture" | "http";
 
 /** Every read and write of the product. Screens reach it only through the `./react` hooks. */
 export interface OversightCalls
-  extends SessionApi, OverviewApi, MapApi, EntitiesApi, AcademiesApi, InspectionsApi, CasesApi {}
+  extends
+    SessionApi,
+    OverviewApi,
+    MapApi,
+    EntitiesApi,
+    AcademiesApi,
+    InspectionsApi,
+    CasesApi,
+    SafeguardingApi,
+    ReportsApi,
+    RequestsApi,
+    RegisterApi,
+    PortalApi,
+    AssistantApi {}
 
 export interface OversightApi extends OversightCalls {
   /** The demo extension. `null` on a real server. */
@@ -55,6 +80,28 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   listCases: "cases",
   getCase: "cases",
   issueCaseStep: "cases",
+  getSafeguarding: "safeguarding",
+  requestSafeguardingLead: "safeguarding",
+  listReports: "reports",
+  getMinisterReport: "reports",
+  recordReportExport: "reports",
+  listReportExports: "reports",
+  setReportStarred: "reports",
+  listRequests: "requests",
+  getRequestOptions: "requests",
+  createRequest: "requests",
+  approveRequest: "requests",
+  declineRequest: "requests",
+  getRequestView: "requests",
+  listRequestOpenings: "requests",
+  searchRegister: "register",
+  getRegisterEntry: "register",
+  getRegisterContext: "register",
+  getPortalHome: "portal",
+  getPortalReportForm: "portal",
+  submitPortalReport: "portal",
+  getAssistant: "assistant",
+  askAssistant: "assistant",
 } as const satisfies Record<keyof OversightCalls, OversightDomain>;
 
 /** Calls that change something: each carries an idempotency key. */
@@ -64,4 +111,12 @@ export const OVERSIGHT_WRITES = [
   "saveLicencePlan",
   "planInspection",
   "issueCaseStep",
+  "requestSafeguardingLead",
+  "recordReportExport",
+  "setReportStarred",
+  "createRequest",
+  "approveRequest",
+  "declineRequest",
+  "submitPortalReport",
+  "askAssistant",
 ] as const satisfies readonly (keyof OversightCalls)[];

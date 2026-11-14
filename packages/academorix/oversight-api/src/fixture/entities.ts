@@ -26,6 +26,7 @@ import { academyRow, namedIn, participationOf } from "./map";
 import { TOP_ALERTS, wholeOffices } from "./overview";
 import { privacyFor } from "./privacy";
 import { academyInReach, inReach, notFound, scoreOn, sumFindings as sum } from "./reach";
+import { openRequests, requestEntity } from "./requests";
 import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
 
 /*
@@ -72,7 +73,10 @@ function academy(caller: Caller, id: string, state: FixtureState): AcademyEntity
     open: {
       findings: sum(standing.findings),
       cases: openCasesOf(state, a.key).length,
-      requests: official.can.sections.includes("requests") ? standing.requests : 0,
+      // Waiting for an approver or the academy, or readable now: for the requests role only.
+      requests: official.can.sections.includes("requests")
+        ? Object.values(openRequests(state, a.key)).flat().length
+        : 0,
       alerts: alerts.length,
     },
     // One academy is always below the office level: a band, never the number.
@@ -248,6 +252,8 @@ export function entitiesFixture(rt: FixtureRuntime): EntitiesApi {
             return inspection(caller, ref.id, rt.state);
           case "case":
             return caseEntity(caller, ref.id, rt.state);
+          case "request":
+            return requestEntity(caller, ref.id, rt.state);
           default:
             throw notFound();
         }

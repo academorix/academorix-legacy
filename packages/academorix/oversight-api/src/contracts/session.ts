@@ -93,6 +93,11 @@ export interface JurisdictionProfile {
   map: { centre: LngLat; zoom: number };
   sports: readonly SportKey[] | "all";
   ages: { from: number; to: number };
+  /**
+   * The Assistant. On only when the authority has agreed in writing to where AI may process its
+   * figures; `processedIn` says where, in the authority's own words.
+   */
+  assistant: { enabled: boolean; processedIn: LocalizedText };
 }
 
 /** The authority's own look (white label). Values only; the app turns them into tokens. */

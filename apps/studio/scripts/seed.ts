@@ -101,6 +101,9 @@ const REPLACE_EN = new Set([
   // 2026-09-29 / 2026-10-04: pricing (plans, limits and trial from `@academorix/domain`; VAT
   // "not currently charged"), shared on page-home's teaser. 2026-10-18: QAR / KWD / BHD / OMR
   // price points and regions (row 5.16); `siteSettings-en` gained their currency labels.
+  // 2026-11-15 (owner pricing decisions D1–D29): Business 1,099, Enterprise from 3,299 with
+  // 2,000 athletes, USD from the price book, extra-athlete prices, add-ons by plan, FAQ;
+  // page-ai's plan answer moved to footage hours (it is listed above).
   "page-pricing",
   "solution-sports-academies",
   // 2026-09-29: "Guardian" for the role and legal acts, "Family" for people-facing places

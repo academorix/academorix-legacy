@@ -6,7 +6,7 @@
  * into data. When the carousel moves on, the bars re-form from the next sport's photo.
  *
  * The photo itself is a normal `next/image` with a CSS fade on that side; this canvas only paints
- * bars on top, sampled from the photo shown. The bars form (about two seconds, from the photo
+ * bars on top, sampled from the photo shown. The bars form (a little over a second, from the photo
  * outwards) and then rest; nothing loops. Reduced motion: drawn once. Decorative (`aria-hidden`).
  */
 import { useEffect, useRef } from "react";

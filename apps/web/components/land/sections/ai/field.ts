@@ -92,6 +92,8 @@ export class Field {
   private moveStart = 0;
   private moving = false;
   private flowing = false;
+  /** The carousel is paused (Pause, hover, focus): streams hold still. */
+  private frozen = false;
   private clock = 0;
   private lastFrame = 0;
   private grid: HTMLCanvasElement | null = null;
@@ -149,6 +151,12 @@ export class Field {
     this.kick();
   }
 
+  /** Hold the streams still while the player is paused; moves between steps still finish. */
+  setFrozen(frozen: boolean) {
+    this.frozen = frozen;
+    this.kick();
+  }
+
   setVisible(v: boolean) {
     this.visible = v;
     if (v) this.kick();
@@ -194,7 +202,7 @@ export class Field {
   private kick() {
     if (this.raf) return;
     if (!this.visible) return;
-    if (this.still || (!this.moving && !this.flowing)) {
+    if (this.still || (!this.moving && (!this.flowing || this.frozen))) {
       this.draw(performance.now());
       return;
     }
@@ -204,12 +212,12 @@ export class Field {
       if (now - this.lastFrame >= 24) {
         const dt = Math.min(64, now - (this.lastFrame || now));
         this.lastFrame = now;
-        this.clock += dt / 1000;
+        if (!this.frozen) this.clock += dt / 1000;
         this.draw(now);
       }
       const done = now - this.moveStart > MOVE_MS + 700;
       if (done) this.moving = false;
-      if (this.visible && !this.still && (this.moving || this.flowing))
+      if (this.visible && !this.still && (this.moving || (this.flowing && !this.frozen)))
         this.raf = requestAnimationFrame(loop);
     };
     this.raf = requestAnimationFrame(loop);

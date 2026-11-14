@@ -7,6 +7,7 @@ import {
   AI_TOKEN_CREDITS_PER_MONTH,
   AI_TRIAL_TOKEN_CREDITS,
   VIDEO_ANALYSES_PER_MONTH,
+  VIDEO_MINUTES_PER_UNIT,
   type AcademyPlanId,
 } from "@academorix/domain";
 
@@ -14,8 +15,8 @@ import type { Locale } from "@/lib/i18n/locale";
 
 const PLANS: readonly AcademyPlanId[] = ["starter", "pro", "business", "enterprise"];
 
-/** One video of the Video Analytics allowance covers two hours of footage (price book D5). */
-const HOURS_PER_VIDEO = 2;
+/** The footage hours one video of the Video Analytics allowance covers (price book D5). */
+const HOURS_PER_VIDEO = VIDEO_MINUTES_PER_UNIT / 60;
 
 export interface AiFigures {
   /** Sidekick credits a month, Starter → Enterprise. */

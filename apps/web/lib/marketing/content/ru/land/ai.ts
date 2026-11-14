@@ -7,6 +7,7 @@ import {
   AI_TOKEN_CREDITS_PER_MONTH,
   AI_TRIAL_TOKEN_CREDITS,
   VIDEO_ANALYSES_PER_MONTH,
+  VIDEO_MINUTES_PER_UNIT,
   type AcademyPlanId,
 } from "@academorix/domain";
 
@@ -14,8 +15,8 @@ import { AI_PLANS_ANSWER } from "../../docs/land/ai";
 
 const n = (v: number) => v.toLocaleString("ru-RU");
 const credits = (p: AcademyPlanId) => n(AI_TOKEN_CREDITS_PER_MONTH[p] ?? 0);
-/** One Video Analytics video covers two hours of footage (price book D5). */
-const hours = (p: AcademyPlanId) => n(VIDEO_ANALYSES_PER_MONTH[p] * 2);
+/** Footage hours a month: videos × the minutes one video covers (price book D5). */
+const hours = (p: AcademyPlanId) => n((VIDEO_ANALYSES_PER_MONTH[p] * VIDEO_MINUTES_PER_UNIT) / 60);
 
 export const STRINGS: Record<string, string> = {
   // SEO and hero
@@ -349,7 +350,8 @@ export const STRINGS: Record<string, string> = {
   "These hold on every plan, for every academy, in every step above.":
     "Это действует на каждом тарифе, для каждой академии и на каждом шаге выше.",
   "Where data lives": "Где хранятся данные",
-  "Stored in the UAE, processed in the EU or US": "Хранение в ОАЭ, обработка в ЕС или США",
+  "Stored in the UAE, with one exception for AI processing":
+    "Данные хранятся в ОАЭ, с одним исключением для обработки ИИ",
   "Personal data is stored in the UAE. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.":
     "Персональные данные хранятся в ОАЭ. Единственное исключение: обработка ИИ в ЕС или США. Запросы идут в Claude API компании Anthropic в США, и ничего не используется для обучения моделей ИИ.",
   "AI requests processed by Anthropic in the United States, the one exception":
@@ -361,8 +363,6 @@ export const STRINGS: Record<string, string> = {
     "Он никогда не читает записи о защите детей, медицинские записи и текст сообщений. Никогда ничего не решает о ребёнке. Никогда не смотрит на лица. Никогда не действует без нажатия человека.",
   "No safeguarding, medical, injury or incident records":
     "Никаких записей о защите детей, медицинских записей, записей о травмах и происшествиях",
-  "No ranking, selecting or grading of children":
-    "Никакого ранжирования, отбора или выставления баллов детям",
   "No AI for athletes under 18 using it themselves":
     "Спортсмены младше 18 лет сами ИИ не пользуются",
   "No change, booking or message without a person's approval":

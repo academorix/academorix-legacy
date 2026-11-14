@@ -58,6 +58,7 @@ export function Stage({
   caption,
   intro,
   introKey,
+  moving = true,
 }: {
   scene: AiSceneKey;
   /**
@@ -67,6 +68,8 @@ export function Stage({
   intro?: readonly IllustrationShape[] | null;
   /** Changes when a new case starts (its index), which plays the intro again. */
   introKey?: number;
+  /** False while the player is paused (Pause, hover, focus): the streams hold still. */
+  moving?: boolean;
   /** The stage words by key, numbers already filled. */
   text: Readonly<Record<string, string>>;
   /** Sidekick credits a month per plan (Starter → Enterprise), for the credits picture. */
@@ -117,11 +120,17 @@ export function Stage({
       ro.observe(el);
       cleanups.push(() => ro.disconnect());
 
-      const io = new IntersectionObserver(([e]) => f.setVisible(Boolean(e?.isIntersecting)));
+      // Runs only while on screen and in a visible tab.
+      let onScreen = true;
+      const update = () => f.setVisible(onScreen && document.visibilityState === "visible");
+      const io = new IntersectionObserver(([e]) => {
+        onScreen = Boolean(e?.isIntersecting);
+        update();
+      });
       io.observe(el);
       cleanups.push(() => io.disconnect());
 
-      const onVis = () => f.setVisible(document.visibilityState === "visible");
+      const onVis = update;
       document.addEventListener("visibilitychange", onVis);
       cleanups.push(() => document.removeEventListener("visibilitychange", onVis));
 
@@ -153,6 +162,10 @@ export function Stage({
       field.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    if (ready) field.current?.setFrozen(!moving);
+  }, [moving, ready]);
 
   // Move the bars to the active step; a new case first swarms and takes the case's shape.
   useEffect(() => {

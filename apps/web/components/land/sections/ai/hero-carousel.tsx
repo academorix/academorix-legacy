@@ -39,12 +39,15 @@ export function HeroCarousel({
   label,
   pauseLabel,
   playLabel,
+  rtl,
   id,
   labelledBy,
   children,
 }: {
   id: string;
   labelledBy: string;
+  /** Right to left: the dissolve sits on the photo's other side, so the crop mirrors. */
+  rtl: boolean;
   slides: HeroSlide[];
   label: string;
   pauseLabel: string;
@@ -57,6 +60,12 @@ export function HeroCarousel({
   const [loaded, setLoaded] = useState<ReadonlySet<number>>(() => new Set([0, 1]));
   const auto = useAutoplay(root);
   const slide = slides[index] ?? slides[0]!;
+  /** The crop, mirrored in right to left so the people stay clear of the dissolve. */
+  const crop = (focus: string) => {
+    if (!rtl) return focus;
+    const [x = "50%", y = "35%"] = focus.split(" ");
+    return `${100 - parseFloat(x)}% ${y}`;
+  };
 
   const show = (i: number) => {
     const n = (i + slides.length) % slides.length;
@@ -87,12 +96,12 @@ export function HeroCarousel({
                   priority={i === 0}
                   sizes="(max-width: 1099px) 100vw, 66vw"
                   src={s.src}
-                  style={{ objectFit: "cover", objectPosition: s.focus }}
+                  style={{ objectFit: "cover", objectPosition: crop(s.focus) }}
                 />
               </div>
             ) : null,
           )}
-          <HeroField focus={slide.focus} index={index} />
+          <HeroField focus={crop(slide.focus)} index={index} />
         </div>
         <div className="ld-wrap aj-hero-in">
           <div className="aj-hero-text">
@@ -110,7 +119,7 @@ export function HeroCarousel({
                           style={{ animationDuration: `${SLIDE_MS}ms` }}
                           onAnimationEnd={() => show(index + 1)}
                         />
-                      ) : i < index ? (
+                      ) : i < index || (i === index && auto.reduced) ? (
                         <i className="aj-prog-done" />
                       ) : null}
                     </span>

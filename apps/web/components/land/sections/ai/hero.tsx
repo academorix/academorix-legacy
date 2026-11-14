@@ -7,6 +7,7 @@
 import { CircleCheck } from "@gravity-ui/icons";
 
 import type { AiJourneyHeroSection } from "@/lib/marketing/content/schema/land/ai";
+import { LOCALE_META } from "@/lib/i18n/locale";
 import { PHOTOS, type PhotoId } from "@/lib/marketing/photos";
 
 import { Eyebrow, More, Title } from "../../kit/base";
@@ -41,6 +42,7 @@ export function AiJourneyHero({ section, site }: SectionProps<AiJourneyHeroSecti
       labelledBy={`${id}-title`}
       pauseLabel={section.pauseLabel}
       playLabel={section.playLabel}
+      rtl={LOCALE_META[site.locale].dir === "rtl"}
       slides={slides}
     >
       <div className="aj-hero-top">

@@ -11,6 +11,7 @@ import {
   AI_TOKEN_CREDITS_PER_MONTH,
   AI_TRIAL_TOKEN_CREDITS,
   VIDEO_ANALYSES_PER_MONTH,
+  VIDEO_MINUTES_PER_UNIT,
   type AcademyPlanId,
 } from "@academorix/domain";
 
@@ -18,8 +19,8 @@ import { AI_PLANS_ANSWER } from "../../docs/land/ai";
 
 const n = (v: number) => v.toLocaleString("en-US");
 const credits = (p: AcademyPlanId) => n(AI_TOKEN_CREDITS_PER_MONTH[p] ?? 0);
-/** One Video Analytics video covers two hours of footage (price book D5). */
-const hours = (p: AcademyPlanId) => n(VIDEO_ANALYSES_PER_MONTH[p] * 2);
+/** Footage hours a month: videos × the minutes one video covers (price book D5). */
+const hours = (p: AcademyPlanId) => n((VIDEO_ANALYSES_PER_MONTH[p] * VIDEO_MINUTES_PER_UNIT) / 60);
 
 export const STRINGS: Record<string, string> = {
   // Page
@@ -340,8 +341,8 @@ export const STRINGS: Record<string, string> = {
   "These hold on every plan, for every academy, in every step above.":
     "تسري هذه على كل خطة، ولكل أكاديمية، في كل خطوة مما سبق.",
   "Where data lives": "أين تُحفظ البيانات",
-  "Stored in the UAE, processed in the EU or US":
-    "تُخزَّن في الإمارات، وتُعالَج في الاتحاد الأوروبي أو الولايات المتحدة",
+  "Stored in the UAE, with one exception for AI processing":
+    "محفوظة في الإمارات، مع استثناء واحد لمعالجة الذكاء الاصطناعي",
   "Personal data is stored in the UAE. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.":
     "تُخزَّن البيانات الشخصية في الإمارات. ومعالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة هي الاستثناء الوحيد: تذهب الطلبات إلى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، ولا يُستخدم أي شيء لتدريب نماذج الذكاء الاصطناعي.",
   "AI requests processed by Anthropic in the United States, the one exception":
@@ -353,7 +354,6 @@ export const STRINGS: Record<string, string> = {
     "لا يقرأ سجلات الحماية أو السجلات الطبية أو نص الرسائل أبداً. ولا يقرّر أي شيء بشأن طفل أبداً. ولا ينظر إلى الوجوه أبداً. ولا يتصرّف أبداً دون ضغطة.",
   "No safeguarding, medical, injury or incident records":
     "لا سجلات حماية، ولا سجلات طبية، ولا سجلات إصابات أو حوادث",
-  "No ranking, selecting or grading of children": "لا ترتيب للأطفال، ولا اختيار لهم، ولا منح درجات",
   "No AI for athletes under 18 using it themselves":
     "لا ذكاء اصطناعي للرياضيين دون 18 عاماً يستخدمونه بأنفسهم",
   "No change, booking or message without a person's approval":

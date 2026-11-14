@@ -55,8 +55,8 @@
     max-width: calc(100% - 32px);
     padding: 8px 12px;
     border-radius: var(--radius);
-    background: color-mix(in oklab, var(--background) 84%, transparent);
-    backdrop-filter: blur(6px);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--separator);
     color: var(--foreground);
     font-size: 14px;
     line-height: 1.35;
@@ -181,15 +181,18 @@
     padding: 14px 16px;
     border-radius: 12px;
     border: 1px solid var(--border);
-    background: color-mix(in oklab, var(--surface) 90%, transparent);
-    backdrop-filter: blur(8px);
+    background: var(--surface);
     box-shadow: var(--overlay-shadow);
     color: var(--foreground);
     outline: none;
     pointer-events: auto;
   }
   .aj-hero-card[data-inert] {
-    display: none;
+    visibility: hidden;
+  }
+  .aj-hero-card[data-focus-visible] {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
   .aj-hero-card:not([data-inert]) {
     animation: aj-rise 520ms var(--ease-burst) both;
@@ -238,8 +241,7 @@
     gap: 4px;
     padding: 4px;
     border-radius: 12px;
-    background: color-mix(in oklab, var(--surface) 88%, transparent);
-    backdrop-filter: blur(6px);
+    background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--separator);
   }
   .aj-sport,
@@ -412,10 +414,13 @@
   }
   .aj-caption {
     margin-top: 10px;
+    overflow: hidden;
     color: var(--muted);
     font-family: var(--font-mono);
     font-size: 12px;
     letter-spacing: 0.04em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
   .aj-case-panel {
     display: flex;
@@ -423,8 +428,15 @@
     gap: 12px;
     outline: none;
   }
+  /* All cases share one cell, so the box keeps the size of the largest and never moves the page. */
+  .aj-player-panels {
+    display: grid;
+  }
+  .aj-player-panels > .aj-case-panel {
+    grid-area: 1 / 1;
+  }
   .aj-case-panel[data-inert] {
-    display: none;
+    visibility: hidden;
   }
   .aj-case-panel:not([data-inert]) {
     animation: aj-rise 420ms var(--ease-burst) both;
@@ -492,6 +504,20 @@
     color: var(--foreground);
     font-weight: 600;
   }
+  /* The label keeps the size of its bold (current) form, so the list never reflows. */
+  .aj-step-label {
+    display: grid;
+  }
+  .aj-step-label > span,
+  .aj-step-label::after {
+    grid-area: 1 / 1;
+  }
+  .aj-step-label::after {
+    content: attr(data-text);
+    grid-area: 1 / 1;
+    font-weight: 600;
+    visibility: hidden;
+  }
   .aj-step-n {
     padding-top: 2px;
     font-family: var(--font-mono);
@@ -503,16 +529,24 @@
   .aj-step-btn .aj-prog {
     grid-column: 2;
   }
+  /* The steps' words share one cell under the list, sized by the longest. */
+  .aj-step-details {
+    display: grid;
+    margin-top: 4px;
+  }
   .aj-step-more {
+    grid-area: 1 / 1;
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 0 8px 14px 50px;
+    padding: 4px 8px 0;
     font-size: 15px;
     line-height: 1.55;
+    visibility: hidden;
   }
-  .aj-step-more:not([hidden]) {
-    animation: aj-rise 360ms var(--ease-burst) both;
+  .aj-step-more[data-on] {
+    visibility: visible;
+    animation: aj-rise var(--motion-sweep) var(--ease-burst) both;
   }
   .aj-specs-h {
     margin-top: 4px;
@@ -1248,9 +1282,8 @@
     top: 0;
     bottom: 0;
     inset-inline-start: 0;
-    width: 2px;
-    background: var(--mark);
-    box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 30%, transparent);
+    width: 100%;
+    border-inline-start: 2px solid var(--mark);
   }
   .aj-stage:not([data-intro]) .aj-playhead[data-shown] > i {
     animation: aj-play 6000ms linear 600ms both;
@@ -1377,10 +1410,10 @@
   }
   @keyframes aj-play {
     from {
-      inset-inline-start: 0;
+      translate: 0;
     }
     to {
-      inset-inline-start: 100%;
+      translate: calc(var(--aj-dir) * 100%);
     }
   }
   @keyframes aj-switch-bg {
@@ -1391,7 +1424,7 @@
   }
   @keyframes aj-knob {
     from {
-      inset-inline-start: 0.15em;
+      translate: calc(var(--aj-dir) * -1em);
     }
   }
 
@@ -1424,9 +1457,13 @@
       position: relative;
       order: 3;
       width: auto;
+      display: grid;
       margin-top: -36px;
       margin-bottom: 8px;
       pointer-events: auto;
+    }
+    .aj-hero-cards > .aj-hero-card {
+      grid-area: 1 / 1;
     }
     .aj-hero-card {
       position: relative;

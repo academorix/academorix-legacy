@@ -14,6 +14,7 @@ import {
   AI_TOKEN_CREDITS_PER_MONTH,
   AI_TRIAL_TOKEN_CREDITS,
   VIDEO_ANALYSES_PER_MONTH,
+  VIDEO_MINUTES_PER_UNIT,
   type AcademyPlanId,
 } from "@academorix/domain";
 
@@ -22,8 +23,8 @@ import type { AnyDoc } from "../../schema";
 
 const n = (v: number) => v.toLocaleString("en-US");
 const credits = (p: AcademyPlanId) => n(AI_TOKEN_CREDITS_PER_MONTH[p] ?? 0);
-/** One Video Analytics video covers two hours of footage (price book D5). */
-const hours = (p: AcademyPlanId) => n(VIDEO_ANALYSES_PER_MONTH[p] * 2);
+/** Footage hours a month: videos × the minutes one video covers (price book D5). */
+const hours = (p: AcademyPlanId) => n((VIDEO_ANALYSES_PER_MONTH[p] * VIDEO_MINUTES_PER_UNIT) / 60);
 
 /** "Which plans include it?", written with the price book's figures (the dictionaries build the same key). */
 export const AI_PLANS_ANSWER = `Every plan. Sidekick credits a month: Starter ${credits("starter")}, Pro ${credits("pro")}, Business ${credits("business")} and Enterprise ${credits("enterprise")}, and ${n(AI_TRIAL_TOKEN_CREDITS)} during the free trial. Match video has its own allowance: ${hours("starter")}, ${hours("pro")}, ${hours("business")} or ${hours("enterprise")} hours of footage a month. Unused allowance does not roll over, extra packs can be bought, and an academy can set a lower cap.`;
@@ -429,7 +430,7 @@ export const DOCS: AnyDoc[] = [
             steps: [
               {
                 label: "Where data lives",
-                title: "Stored in the UAE, processed in the EU or US",
+                title: "Stored in the UAE, with one exception for AI processing",
                 body: "Personal data is stored in the UAE. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.",
                 scene: "safety-where",
                 specs: [
@@ -446,7 +447,7 @@ export const DOCS: AnyDoc[] = [
                 scene: "safety-never",
                 specs: [
                   "No safeguarding, medical, injury or incident records",
-                  "No ranking, selecting or grading of children",
+                  "It never rates, ranks or selects a child on its own",
                   "No AI for athletes under 18 using it themselves",
                   "No change, booking or message without a person's approval",
                 ],

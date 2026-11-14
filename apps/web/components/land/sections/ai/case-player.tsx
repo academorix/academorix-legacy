@@ -109,7 +109,12 @@ export function CasePlayer({
   // `/ai#vision` and the older anchors open their case.
   useEffect(() => {
     const open = () => {
-      const hash = decodeURIComponent(window.location.hash.slice(1));
+      let hash = "";
+      try {
+        hash = decodeURIComponent(window.location.hash.slice(1));
+      } catch {
+        return;
+      }
       const target = LEGACY[hash] ?? hash;
       const c = cases.findIndex((x) => x.anchor === target);
       if (c >= 0) setAt({ c, s: 0 });
@@ -159,6 +164,7 @@ export function CasePlayer({
               credits={credits}
               intro={shapes[at.c]}
               introKey={at.c}
+              moving={auto.running}
               photoSrc={photoSrc}
               scene={step.scene}
               text={stageText}
@@ -191,7 +197,9 @@ export function CasePlayer({
                             <span className="sr-only">{stepLabel} </span>
                             {`${Number(c.number)}.${si + 1}`}
                           </span>
-                          <span className="aj-step-label">{st.title}</span>
+                          <span className="aj-step-label" data-text={st.title}>
+                            <span>{st.title}</span>
+                          </span>
                           <span aria-hidden="true" className="aj-prog">
                             {on && !auto.reduced ? (
                               <i
@@ -202,28 +210,43 @@ export function CasePlayer({
                                 }}
                                 onAnimationEnd={next}
                               />
-                            ) : done ? (
+                            ) : done || (on && auto.reduced) ? (
                               <i className="aj-prog-done" />
                             ) : null}
                           </span>
                         </Button>
-                        <div className="aj-step-more" hidden={!on}>
-                          <p>{st.body}</p>
-                          {st.specs.length ? (
-                            <>
-                              <p className="aj-specs-h">{specsLabel}</p>
-                              <ul className="aj-specs-list">
-                                {st.specs.map((sp) => (
-                                  <li key={sp}>{sp}</li>
-                                ))}
-                              </ul>
-                            </>
-                          ) : null}
-                        </div>
                       </li>
                     );
                   })}
                 </ol>
+                {/* Every step's words, stacked in one place: the box keeps the size of the longest,
+                    so the page never moves as the steps play. */}
+                <div className="aj-step-details">
+                  {c.steps.map((st, si) => {
+                    const on = ci === at.c && si === at.s;
+                    return (
+                      <div
+                        key={st.scene}
+                        aria-hidden={on ? undefined : true}
+                        className="aj-step-more"
+                        data-on={on ? "" : undefined}
+                        inert={!on}
+                      >
+                        <p>{st.body}</p>
+                        {st.specs.length ? (
+                          <>
+                            <p className="aj-specs-h">{specsLabel}</p>
+                            <ul className="aj-specs-list">
+                              {st.specs.map((sp) => (
+                                <li key={sp}>{sp}</li>
+                              ))}
+                            </ul>
+                          </>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
               </TabPanel>
             ))}
           </div>

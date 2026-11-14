@@ -1653,7 +1653,7 @@ not repeat it. Where this section and an older line above disagree, 5f wins, the
 - **MUST** It covers only its own word: from 0.08em above the cap height to 0.12em below the baseline, with
   0.12em of padding at both ends. **MAY** touch the baseline of the line above when display leading is tight.
   **MUST NEVER** cover any glyph of another line.
-- **MUST** One marker per headline. The text on it keeps the headline colour and meets AA on the lime.
+- **MUST** One marker per headline. The text on it is graphite in both themes (chalk fails AA on lime on Night), so it always meets AA on the lime.
 - **MUST** In right-to-left layouts the skew mirrors. **MUST** Never on body text, buttons or links.
 
 **Spacing, radius, elevation.**
@@ -2222,3 +2222,4 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 14 Nov 2026 | On recommendation: press and hover on `--press-scale` and `motion-quick`; no info colour; full-height phone drawers for forms; three layers, two visible; toasts bottom centre; mobile `GlassSurface` (tab bar included); "optional" stays a SHOULD. Frames: iOS 26 chrome inside the iPhone frame, frame polish |
 | 14 Nov 2026 | Safe areas measured (59 / 34 pt, Android 24 / 16 dp) and the scroll edge effect, in the app and on every phone board |
 | 14 Nov 2026 | Real people, never stand-ins: official photos and cast avatars everywhere we show or design, no grey bars or generic person glyphs (5e Frames, index) |
+| 14 Nov 2026 | Highlight marker: the word on the lime is graphite in both themes (found while building the Brand System) |

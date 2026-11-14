@@ -7,7 +7,15 @@ import {
   topUpSessionForm,
 } from "./billing-provider";
 
-/* Row 20.13: the Checkout Session turns on Stripe Tax, wallets (dynamic methods) and the trial. */
+/*
+ * Row 20.13: the Checkout Session turns on wallets (dynamic methods) and the trial. No tax on
+ * Academorix's own invoices (owner, 2026-11-14: Figentra is not VAT-registered): never Stripe
+ * automatic tax, never a tax rate.
+ */
+
+/** Any form field that would make Stripe add tax. */
+const taxFields = (f: Record<string, unknown>) =>
+  Object.keys(f).filter((k) => /automatic_tax|tax_rates|default_tax_rates/.test(k));
 
 const base = {
   customerRef: "cus_test",
@@ -23,10 +31,13 @@ const base = {
 };
 
 describe("checkoutSessionForm", () => {
-  it("enables Stripe Tax with a collected billing address and VAT id", () => {
+  it("adds no tax (no automatic tax, no tax rate); still collects the billing address and VAT id", () => {
     const f = checkoutSessionForm({ ...base, trialEnd: null });
     expect(f.mode).toBe("subscription");
-    expect(f["automatic_tax[enabled]"]).toBe("true");
+    expect(taxFields(f)).toEqual([]);
+    expect(
+      taxFields(checkoutSessionForm({ ...base, trialEnd: new Date("2026-12-01T00:00:00Z") })),
+    ).toEqual([]);
     expect(f.billing_address_collection).toBe("required");
     expect(f["customer_update[address]"]).toBe("auto");
     expect(f["tax_id_collection[enabled]"]).toBe("true");
@@ -89,7 +100,7 @@ describe("priceForm", () => {
     currency: "AED",
   };
 
-  it("creates the price with tax_behavior exclusive (VAT added on top by Stripe Tax)", () => {
+  it("creates the price as a net amount (tax_behavior exclusive); nothing adds tax to it", () => {
     const f = priceForm(p);
     expect(f.tax_behavior).toBe("exclusive");
     expect(f.unit_amount).toBe(24_900);
@@ -110,7 +121,25 @@ describe("priceForm", () => {
       idempotencyKey: "k",
     });
     expect(f["line_items[0][price_data][tax_behavior]"]).toBe("exclusive");
-    expect(f["automatic_tax[enabled]"]).toBe("true");
+    expect(taxFields(f)).toEqual([]);
+    expect(taxFields(priceForm(p))).toEqual([]);
+    expect(
+      taxFields(
+        topUpSessionForm({
+          customerRef: "cus_1",
+          tenantId: "ten_1",
+          pack: "video_10h",
+          credits: 5,
+          amountMinor: 26_900,
+          currency: "AED",
+          purchasedBy: "usr_1",
+          successUrl: "https://app.academorix.test/ok",
+          cancelUrl: "https://app.academorix.test/no",
+          idempotencyKey: "k",
+          kind: "video_top_up",
+        }),
+      ),
+    ).toEqual([]);
   });
 
   it("looks prices up by a key that says before VAT, so an older price without it is not reused", () => {

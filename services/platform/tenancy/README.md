@@ -224,7 +224,7 @@ Secrets declared here: `SeedKey` (`secrets.ts`). Runbook: `docs/staging.md`; acc
 **Subscription billing** (ADR 0006, `billing.ts`, `billing-provider.ts`, `tenant_subscriptions`,
 RLS ENABLE + FORCE, migration 10): Stripe Billing on the platform account. Prices are found by
 `lookup_key` (`academorix_<plan>_<interval>_<book>_v<version>_<currency>_<amount>_vatex`) and created on
-first use with `tax_behavior: exclusive` (prices are before VAT; Stripe Tax adds VAT at checkout; the
+first use with `tax_behavior: exclusive` (net prices; no tax is added: Checkout never enables Stripe automatic tax and no tax rate is attached, as Figentra is not VAT-registered, owner 2026-11-14; the
 `_vatex` suffix means a price made earlier without a tax behaviour is never reused), from the regional price books (`@academorix/domain` `price-books.ts`, row 20.17): the
 academy's billing country (its sign-up country, never the visitor's IP) picks the book and currency;
 the quote is pinned on `tenant_subscriptions` (migration 15) so later price-book versions never

@@ -262610,7 +262610,7 @@
      "missingStaffIds"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1103"
+   "source": "services/platform/tenancy/staff-photos.ts:1105"
   },
   {
    "service": "tenancy",
@@ -262650,7 +262650,7 @@
      "reconciled"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1471"
+   "source": "services/platform/tenancy/staff-photos.ts:1504"
   },
   {
    "service": "tenancy",
@@ -277326,7 +277326,7 @@
     ],
     "name": "StaffPhotoRowWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:773"
+   "source": "services/platform/tenancy/staff-photos.ts:774"
   },
   {
    "service": "tenancy",
@@ -277390,7 +277390,7 @@
      "photoFileId"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:902"
+   "source": "services/platform/tenancy/staff-photos.ts:903"
   },
   {
    "service": "tenancy",
@@ -278132,7 +278132,7 @@
      "cacheControl"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1051"
+   "source": "services/platform/tenancy/staff-photos.ts:1053"
   },
   {
    "service": "tenancy",
@@ -278329,7 +278329,7 @@
     ],
     "name": "StaffPhotoQueueWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:744"
+   "source": "services/platform/tenancy/staff-photos.ts:745"
   },
   {
    "service": "tenancy",

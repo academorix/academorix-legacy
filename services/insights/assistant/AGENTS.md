@@ -51,7 +51,7 @@
   to community only through `services/lib/contracts/community.ts` (`postStory`); never write to the
   community service another way.
 - "Ask about this match" (`agent/tools/video-ask.ts`, `ai.video.ask`): offered and run only for a
-  US-region academy (`tenancy.academyDataRegion` = "us"; `primary` and unknown are refused), with
+  US-region academy (`tenancy.academyDataRegion` = "us"; `uae`, any other registry region and unknown are refused), with
   `ai.availability` open and never for an athlete under 18 — every gate re-checked inside `run`
   before the read. The match on screen is a `fixture` handle; never pass a fixture id to the model.
 - Writes on a person's behalf (MCP `book_session` / `cancel_booking`, the chat agent's write tools)

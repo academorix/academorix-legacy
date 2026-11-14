@@ -19,7 +19,7 @@ import { VIDEO_ASK_OFF, videoAskOn, videoAskTools } from "./agent/tools/video-as
  * "Ask about this match" (AI scope wave 2, `ai.video.ask`), Encore test. The tool answers from a
  * match's event list and stats as the coach, with clip time ranges.
  * - Flag off (the default): not offered, its read is not_found, availability says no.
- * - A UAE academy (data region `primary`, every academy today): never offered, refused before
+ * - A UAE academy (data region `uae`, every academy today): never offered, refused before
  *   anything is read, whatever the flag says.
  * - Gate off (the academy's AI switch): refused before anything is read (no read, no model call).
  * - Per-child AI consent: a confirmed player without it is never named; with it, their first name.
@@ -27,7 +27,7 @@ import { VIDEO_ASK_OFF, videoAskOn, videoAskTools } from "./agent/tools/video-as
  *   facts (C9, DPIA §6).
  * - Another academy's match, another team's coach: not_found.
  * The US-region path is driven with a stand-in region (no US region exists yet: tenancy's
- * DATA_REGIONS is `primary` only), everything else is real.
+ * the registry has no `us` id; a stand-in region plays it), everything else is real.
  */
 
 const code = async (p: Promise<unknown>) => {
@@ -110,9 +110,9 @@ describe("ask about this match (ai.video.ask)", () => {
     expect(av.features?.videoAsk ?? false).toBe(false);
   });
 
-  it("a UAE academy (region primary): never offered, refused before anything is read", async () => {
+  it("a UAE academy (region uae): never offered, refused before anything is read", async () => {
     await setTenantFlag(A.tenantId, "ai.video.ask", true);
-    expect((await tenancy.academyDataRegion({ authData: A.coach })).region).toBe("primary");
+    expect((await tenancy.academyDataRegion({ authData: A.coach })).region).toBe("uae");
     expect(await videoAskOn(caller(A))).toBe(false);
     await expect(ask(caller(A), A.fixtureId, {}, {} as typeof us)).rejects.toMatchObject({
       code: "failed_precondition",

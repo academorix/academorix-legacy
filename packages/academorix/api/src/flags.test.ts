@@ -253,6 +253,19 @@ describe("AI capability flags (plan 2026-11-11)", () => {
   });
 });
 
+describe("sign-up region picker (ADR 0046 Phase 0)", () => {
+  it("is off everywhere and only a platform operator can turn it on", () => {
+    for (const env of ["development", "staging", "production"] as const)
+      expect(defaultFlags(env)["tenancy.signup.regionPicker"]).toBe(false);
+    expect(
+      overrideRefusal(FLAG_CATALOGUE, "tenancy.signup.regionPicker", "global", true),
+    ).toBeNull();
+    expect(
+      overrideRefusal(FLAG_CATALOGUE, "tenancy.signup.regionPicker", "tenant", true),
+    ).not.toBeNull();
+  });
+});
+
 describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope §§4–18, slice s1)", () => {
   /** Every key the later slices read, with whether an academy may turn it on for itself. */
   const BOOLEAN_FLAGS: Readonly<Record<string, "global" | "tenant">> = {

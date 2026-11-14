@@ -72,6 +72,7 @@ import {
   AthleteRow,
   AthleteTeamRow,
   BroadcastRow,
+  type Broadcast,
   CaseRow,
   CredentialRow,
   DirectoryRow,
@@ -1120,6 +1121,50 @@ export const emergencyCandidates = api(
     }),
 );
 
+/** The academy's root scope path: the first label every grant of the caller shares. */
+function academyRootOf(a: Caller): string | null {
+  const shortest = [...a.grantedPaths].sort((x, y) => x.split(".").length - y.split(".").length)[0];
+  return shortest ? shortest.split(".")[0]! : null;
+}
+
+const LISTED_ALERTS = 50;
+const ALERT_PAGE = 200;
+
+/**
+ * The newest 50 alerts the caller may see in the console list: every alert for a caller with a
+ * grant on the whole academy; otherwise only alerts touching at least one session under the
+ * caller's own grants (the scope the candidate list uses). Others are simply absent: no count,
+ * no hint. A session scheduling no longer has is in nobody's scope but the academy's.
+ */
+async function visibleBroadcasts(a: Caller): Promise<Broadcast[]> {
+  const orm = await getOrm();
+  const root = academyRootOf(a);
+  const page = (offset: number, limit: number) =>
+    withTenant(orm, a, (em) =>
+      em.find(BroadcastRow, {}, { orderBy: { sentAt: "desc", id: "desc" }, limit, offset }),
+    );
+  if (root && a.grantedPaths.includes(root)) return page(0, LISTED_ALERTS);
+  const out: Broadcast[] = [];
+  for (let offset = 0; out.length < LISTED_ALERTS; offset += ALERT_PAGE) {
+    const rows = await page(offset, ALERT_PAGE);
+    const paths = new Map(
+      (await sessionsByIds(rows.flatMap((b) => b.eventIds))).map((s) => [
+        s.event.id as string,
+        s.scopePath,
+      ]),
+    );
+    for (const b of rows) {
+      const inReach = b.eventIds.some((id) => {
+        const path = paths.get(id);
+        return !!path && a.grantedPaths.some((g) => isWithin(path, g));
+      });
+      if (inReach && out.length < LISTED_ALERTS) out.push(b);
+    }
+    if (rows.length < ALERT_PAGE) break;
+  }
+  return out;
+}
+
 export const emergencyBroadcasts = api(
   {
     expose: true,
@@ -1132,10 +1177,10 @@ export const emergencyBroadcasts = api(
     guard(async () => {
       const a = tenantCaller();
       requireConsole(a);
+      const shown = await visibleBroadcasts(a);
       return withTenant(await getOrm(), a, async (em) => {
         const out = [];
-        for (const b of await em.find(BroadcastRow, {}, { orderBy: { sentAt: "desc" }, limit: 50 }))
-          out.push(await broadcastView(em, b));
+        for (const b of shown) out.push(await broadcastView(em, b));
         return { broadcasts: out };
       });
     }),
@@ -1153,8 +1198,8 @@ const freshView = async (a: Caller, id: string) =>
  * answers exactly like an alert that doesn't exist (no existence leak).
  */
 async function requireAlertInScope(a: Caller, b: { eventIds: readonly string[] }) {
-  const root = [...a.grantedPaths].sort((x, y) => x.split(".").length - y.split(".").length)[0];
-  if (root && can(a, "safety.manage", root.split(".")[0]!)) return;
+  const root = academyRootOf(a);
+  if (root && can(a, "safety.manage", root)) return;
   const ids = [...new Set(b.eventIds)];
   const found = await sessionsByIds(ids);
   if (found.length !== ids.length || found.some((s) => !can(a, "safety.manage", s.scopePath)))

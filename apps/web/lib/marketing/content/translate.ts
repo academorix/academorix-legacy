@@ -93,6 +93,9 @@ export const TECHNICAL_KEYS: ReadonlySet<string> = new Set([
   "planIds",
   "extraBranchAddOn",
   "email",
+  // A product shot's picture and a library photo's id (`ProductShot.src`, `PhotoRef.photo`).
+  "src",
+  "photo",
 ]);
 
 /** Translated only when the value is prose, not an identifier (`"owner"` stays, `"Owner"` is looked up). */
@@ -130,6 +133,10 @@ export const IDENTIFIER_KEYS: ReadonlySet<string> = new Set([
   "badge",
   "screen",
   "illustration",
+  // The redesign's enums: a shot's frame, a part of the platform, who it is for.
+  "frame",
+  "module",
+  "who",
 ]);
 
 const IDENTIFIER = /^[a-z][a-zA-Z0-9-]*$/;

@@ -15,6 +15,15 @@
  * `SANITY_DISABLED=1` (tests, offline builds) serves the local snapshot (`./local.ts`, drafted
  * into `./ar` / `./ru` by their dictionaries) instead — and never otherwise.
  *
+ * One exception, for the 2026-11 redesign only (`REDESIGN DEFAULTS` below): until the dataset has
+ * been re-seeded, three things the new design needs and the dataset cannot have yet come from
+ * the snapshot, so the site never breaks on the order of "deploy" and "import":
+ *   1. `siteSettings.land` (the redesign's chrome copy) when the dataset's document lacks it;
+ *   2. the navigation, while the dataset's has no menu in the redesign's shape (`banners`);
+ *   3. a document the redesign adds (`./docs/land`) that the dataset has no copy of.
+ * Everything the dataset does have still comes from the dataset. Remove the block once the seed
+ * is imported.
+ *
  * Every read is tagged (`sanity`, `sanity:<type>`, `sanity:<type>:<slug>`) so the GROQ webhook
  * at `/api/revalidate` refreshes exactly what changed.
  */
@@ -47,6 +56,7 @@ import { AR } from "./ar";
 import { draftDoc, translate, type Dictionary } from "./translate";
 import { RU } from "./ru";
 import { sortLibrary } from "./collections";
+import { LAND_DOCS } from "./docs/land";
 import { LOCAL_LIBRARY } from "./library";
 import { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } from "./local";
 import type {
@@ -59,6 +69,22 @@ import type {
   SiteSettingsDoc,
 } from "./schema";
 
+/* ---------------------------------------------------------------- REDESIGN DEFAULTS */
+
+const LAND_BY_KEY = new Map(LAND_DOCS.map((d) => [`${d._type}:${d.slug}`, d]));
+
+/** A document the redesign adds, from the snapshot (used only while the dataset has no copy). */
+function landDoc<T extends DocType>(type: T, slug: string): DocTypeMap[T] | null {
+  return (LAND_BY_KEY.get(`${type}:${slug}`) as DocTypeMap[T] | undefined) ?? null;
+}
+
+/** True when `doc` is the snapshot's own object (a redesign default), not a dataset document. */
+function isLandDefault(doc: AnyDoc): boolean {
+  return LAND_BY_KEY.get(`${doc._type}:${doc.slug}`) === doc;
+}
+
+/* ------------------------------------------------------------------------------------ */
+
 async function getAllEn<T extends DocType>(type: T): Promise<DocTypeMap[T][]> {
   if (sanityDisabled) return [...(LOCAL_DOCS[type] as readonly DocTypeMap[T][])];
   const res = await sanityFetch<DOCS_BY_TYPE_QUERY_RESULT>({
@@ -66,7 +92,11 @@ async function getAllEn<T extends DocType>(type: T): Promise<DocTypeMap[T][]> {
     params: { type, language: DEFAULT_LOCALE },
     tags: [`sanity:${type}`],
   });
-  return res.docs.map((d) => toDoc(d) as DocTypeMap[T]);
+  const docs = res.docs.map((d) => toDoc(d) as DocTypeMap[T]);
+  // Redesign default 3: documents the redesign adds that the dataset has no copy of yet.
+  const have = new Set(docs.map((d) => d.slug));
+  const added = LAND_DOCS.filter((d): d is DocTypeMap[T] => d._type === type && !have.has(d.slug));
+  return [...docs, ...added];
 }
 
 function fetchDoc(type: DocType, slug: string, language: Locale) {
@@ -81,7 +111,8 @@ async function getPageEn<T extends DocType>(type: T, slug: string): Promise<DocT
   if (sanityDisabled)
     return (LOCAL_DOCS[type] as readonly DocTypeMap[T][]).find((d) => d.slug === slug) ?? null;
   const res = await fetchDoc(type, slug, DEFAULT_LOCALE);
-  return res.doc ? (toDoc(res.doc) as DocTypeMap[T]) : null;
+  // Redesign default 3 (see the header): a new document the dataset has no copy of yet.
+  return res.doc ? (toDoc(res.doc) as DocTypeMap[T]) : landDoc(type, slug);
 }
 
 /** The dictionary that drafts each non-English locale from the English snapshot (`./ar`, `./ru`). */
@@ -102,7 +133,8 @@ function draft<T>(value: T, locale: Locale): T {
  */
 function untranslated<D extends AnyDoc>(en: D, locale: Locale): D {
   const dict = DICTIONARIES[locale];
-  if (sanityDisabled) return dict ? draftDoc(en, dict).value : en;
+  // A redesign default is drafted by the dictionary, like the snapshot (it has no dataset copy).
+  if (sanityDisabled || isLandDefault(en)) return dict ? draftDoc(en, dict).value : en;
   return { ...en, translationPending: true, englishFallback: true };
 }
 
@@ -156,7 +188,9 @@ async function fetchNavigation(locale: Locale): Promise<NavigationDoc> {
   const own = locale === DEFAULT_LOCALE ? null : await fetchNav(locale);
   const nav = own ?? (await fetchNav(DEFAULT_LOCALE));
   if (!nav) throw new Error("[content] Sanity has no navigation document.");
-  return toNavigation(nav);
+  const doc = toNavigation(nav);
+  // Redesign default 2: the new header needs menus in the redesign's shape.
+  return doc.menus.some((m) => m.banners?.length) ? doc : draft(LOCAL_NAVIGATION, locale);
 }
 
 export async function getNavigation(locale: Locale = DEFAULT_LOCALE): Promise<NavigationDoc> {
@@ -206,7 +240,10 @@ export const getSiteSettings = cache(
     const own = locale === DEFAULT_LOCALE ? null : await fetchSettings(locale);
     const res = own ?? (await fetchSettings(DEFAULT_LOCALE));
     if (!res) throw new Error("[content] Sanity has no siteSettings document.");
-    return localizeHrefs(toSiteSettings(res), locale);
+    const settings = toSiteSettings(res);
+    // Redesign default 1: the redesign's chrome copy, until the dataset's document has it.
+    if (!settings.land) settings.land = draft(LOCAL_SITE_SETTINGS, locale).land;
+    return localizeHrefs(settings, locale);
   },
 );
 

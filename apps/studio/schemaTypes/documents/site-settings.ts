@@ -59,6 +59,7 @@ const GROUPS = [
   { name: "notices", title: "Notices, consent & 404" },
   { name: "forms", title: "Forms" },
   { name: "labels", title: "Component labels" },
+  { name: "land", title: "2026-11 design" },
 ];
 
 const role = (name: string) => group(name, name, strings(["label", "plural", "where"]), false);
@@ -679,6 +680,51 @@ export const siteSettings = defineType({
         ]),
       ],
       { title: "Component labels", required: true, group: "labels" },
+    ),
+    obj(
+      "land",
+      [
+        group(
+          "status",
+          "Status chips",
+          strings(["coming", "beta", "invitation", "module", "sample", "new"]),
+          false,
+        ),
+        group(
+          "roles",
+          "Who it is for (plural names)",
+          strings([
+            "owner",
+            "admin",
+            "coach",
+            "frontDesk",
+            "finance",
+            "medical",
+            "family",
+            "athlete",
+            "marketing",
+            "authority",
+          ]),
+        ),
+        group("theme", "Theme switch", strings(["label", "light", "dark", "system"])),
+        str("dataResidency", {
+          required: true,
+          description: "The line beside the UAE flag in the footer and the menus.",
+        }),
+        str("uaeFlag", { required: true, description: "Accessible name of the flag." }),
+        group(
+          "menu",
+          "Menus",
+          strings(["panel", "clipLength"], { panel: "{menu}", clipLength: "{seconds}" }),
+        ),
+        group("sticky", "Phone action bar", strings(["label"])),
+      ],
+      {
+        title: "2026-11 design",
+        description: "Status chips, role names, the theme switch and the menus of the redesign.",
+        required: true,
+        group: "land",
+      },
     ),
     bool("careersVisible", {
       title: "Show the Careers page",

@@ -1,0 +1,4 @@
+/* Styles of the "ai" area that Tailwind utilities and styles/land.css do not cover (keyframes, a
+   bespoke drawing). Tokens only; logical properties; everything inside @layer components. */
+@layer components {
+}

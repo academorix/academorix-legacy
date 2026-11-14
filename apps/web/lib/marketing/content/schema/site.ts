@@ -9,6 +9,7 @@
  * `lib/marketing/copy.ts`), e.g. `"From {price} / month"`. Keep every token when translating.
  */
 import type { LinkRef, SanityImageRef } from "./core";
+import type { RoleKey } from "./land";
 
 /** A fixed id (enum member, registry key, endpoint value — never translated) and its display label. */
 export interface LabeledOption {
@@ -547,6 +548,39 @@ export interface UiLabels {
 }
 
 /** Singleton `siteSettings`: site-wide copy and metadata defaults, one per language. */
+/**
+ * Copy of the 2026-11 redesign's shell and kit: status chips, "who it is for" chips, the theme
+ * switch, the header's language picker and the phone menu.
+ */
+export interface LandCopy {
+  /** Status chips. A chip is always an icon and one of these words. */
+  status: {
+    coming: string;
+    beta: string;
+    /** "Beta · by invitation". */
+    invitation: string;
+    module: string;
+    sample: string;
+    new: string;
+  };
+  /** Plural names of the people a part of the platform is for ("Owners", "Front desk"). */
+  roles: Record<RoleKey, string>;
+  theme: { label: string; light: string; dark: string; system: string };
+  /** Footer and menus: the line beside the UAE flag. */
+  dataResidency: string;
+  /** Accessible name of the flag beside `dataResidency`. */
+  uaeFlag: string;
+  /** Phone menu: the bar's account link group and the close action's context. */
+  menu: {
+    /** Accessible name of a menu group's panel: `{menu}` is the menu's title. */
+    panel: string;
+    /** Label of the clip length on a module card, `{seconds}` is filled in. */
+    clipLength: string;
+  };
+  /** The phone's sticky bar. */
+  sticky: { label: string };
+}
+
 export interface SiteSettingsDoc {
   _type: "siteSettings";
   _id: string;
@@ -566,6 +600,8 @@ export interface SiteSettingsDoc {
   notFound: NotFoundCopy;
   forms: FormsCopy;
   labels: UiLabels;
+  /** Copy of the 2026-11 redesign's shell and kit. */
+  land: LandCopy;
   /**
    * Show the Careers page. While false (the default), Careers is left out of the menus, the
    * footer and the sitemap, and `/careers` redirects (307) to `/about`.

@@ -1,0 +1,1354 @@
+/* ═══ Academorix landing · land.css ═════════════════════════════════════════════════════════════════
+   The marketing layer of academorix.com, built from the design canvas's `land.css` (the boards use the
+   same class names, so a board's markup reads straight across).
+
+   - Tokens only: every colour, radius and shadow comes from @academorix/brand/tokens.css and
+     @academorix/theming/theme.css. This file adds the marketing type scale, the section rhythm, the
+     containers and the parts a public page is made of.
+   - Responsive: the canvas draws 1440 and 390 boards; here the same tokens move between the two with
+     `clamp()` and two breakpoints (phone below 768px, tablet below 1100px).
+   - Right to left works through logical properties. Rules that mirror the 12° lean sit under
+     [dir="rtl"]. Arabic display is Changa, upright, never upper-cased; Russian uses the Cyrillic pair
+     behind the Latin families (styles/globals.css).
+   - Light and dark come from the theme: `.dark` on <html>, or on any band for a dark band on a light
+     page.
+   - Everything is in the `components` layer, so a Tailwind utility on the same element wins.
+
+   Index
+    0  Tokens ............. type scale, rhythm, containers
+    1  Page ............... .ld-page .ld-sec .ld-band .ld-wrap .ld-narrow .ld-prose .ld-head .ld-split
+    2  Type ............... .ld-eyebrow .ld-hero-t .ld-display .ld-h1 .ld-h2 .ld-h3 .ld-h4 .ld-lead .ld-body
+                            .ld-small .ld-fine .ld-label .ld-hl .ld-ph
+    3  Actions ............ .ld-actions .ld-more
+    4  Header and menu .... .ld-header .ld-menu .ld-mega .ld-mcol .ld-mlink .ld-fcard
+    5  Footer ............. .ld-footer .ld-fcols .ld-fcol .ld-legal
+    6  Hero bands ......... .ld-hero .ld-slab .ld-bars .ld-rule
+    7  Product shots ...... .ld-shot .ld-browser .ld-bbar .ld-url .ld-screen .ld-device .ld-detail
+                            .ld-corner .ld-cap .ld-photo
+    8  Features ........... .ld-frow .ld-fgrid .ld-feat .ld-picto .ld-checks
+    9  Proof .............. .ld-stats .ld-stat .ld-stat-v .ld-quote .ld-logos .ld-logo
+    10 Pricing ............ .ld-plans .ld-plan .ld-plan-n .ld-price .ld-allow .ld-compare .ld-yes .ld-no
+    11 FAQ ................ .ld-faq .ld-faq-q .ld-faq-a
+    12 Status chips ....... .ld-st (+ tone classes) .ld-chip
+    13 Forms .............. .ld-form .ld-fgrid2 .ld-opt .ld-next
+    14 Phone .............. .ld-sticky, .ld-hide-phone, .ld-only-phone
+   ════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ── 0 · tokens ───────────────────────────────────────────────────────────────────────────────────── */
+:root {
+  /* type scale: display is Barlow Condensed italic capitals, text is Barlow (phone → 1440) */
+  --ld-hero-size: clamp(52px, 7.78vw, 112px); /* the one hero line on a page */
+  --ld-display-size: clamp(
+    44px,
+    6.1vw,
+    88px
+  ); /* a page title that is not a hero, a closing action */
+  --ld-h1-size: clamp(40px, 4.45vw, 64px); /* a band's title */
+  --ld-h2-size: clamp(32px, 3.06vw, 44px); /* a section title */
+  --ld-h3-size: clamp(19px, 1.53vw, 22px); /* a card or feature title (Barlow 600) */
+  --ld-h4-size: clamp(17px, 1.25vw, 18px); /* a small card title, a FAQ question */
+  --ld-lead-size: clamp(18px, 1.39vw, 20px); /* the sentence under a title */
+  --ld-body-size: clamp(16px, 1.18vw, 17px); /* running text */
+  --ld-small-size: 15px; /* card text */
+  --ld-fine-size: 13px; /* footnotes, legal lines */
+  --ld-stat-size: clamp(44px, 4.45vw, 64px); /* a figure in a stats strip */
+  /* rhythm and containers */
+  --ld-sec: clamp(56px, 6.67vw, 96px); /* space above and below a section */
+  --ld-sec-tight: clamp(40px, 4.45vw, 64px); /* a section that follows a related one */
+  --ld-gutter: clamp(20px, 5vw, 120px); /* side space; content is at most 1200 wide */
+  --ld-wrap: 1200px;
+  --ld-narrow: 960px;
+  --ld-prose: 680px; /* about 70 characters of body text */
+  --ld-col-gap: clamp(32px, 4.45vw, 64px); /* text beside a shot */
+  --ld-head-gap: clamp(32px, 3.34vw, 48px); /* a section head to its content */
+  --ld-header-h: 72px;
+}
+@media (max-width: 767px) {
+  :root {
+    --ld-header-h: 60px;
+  }
+}
+
+@layer components {
+  /* ── 1 · page and containers ────────────────────────────────────────────────────────────────────── */
+  .ld-page {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 100%;
+    background: var(--background);
+    color: var(--foreground);
+    position: relative;
+  }
+  .ld-sec {
+    position: relative;
+    padding: var(--ld-sec) var(--ld-gutter);
+    scroll-margin-top: var(--ld-header-h);
+  }
+  .ld-sec.tight {
+    padding-block: var(--ld-sec-tight);
+  }
+  .ld-sec.flush-top {
+    padding-block-start: 0;
+  }
+  .ld-sec.alt {
+    background: var(--surface-secondary);
+  }
+  /* a band: its own background; add the class dark for a dark band on a light page */
+  .ld-band {
+    background: var(--background);
+    color: var(--foreground);
+  }
+  .ld-wrap {
+    width: 100%;
+    max-width: var(--ld-wrap);
+    margin-inline: auto;
+  }
+  .ld-narrow {
+    width: 100%;
+    max-width: var(--ld-narrow);
+    margin-inline: auto;
+  }
+  .ld-prose {
+    max-width: var(--ld-prose);
+  }
+  .ld-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    max-width: 760px;
+    margin-block-end: var(--ld-head-gap);
+  }
+  .ld-head.center {
+    align-items: center;
+    text-align: center;
+    margin-inline: auto;
+  }
+  /* a head with an action on the far side (a toggle, "See the whole platform") */
+  .ld-head-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-block-end: var(--ld-head-gap);
+  }
+  .ld-head-row > .ld-head {
+    margin-block-end: 0;
+  }
+  .ld-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--ld-col-gap);
+    align-items: center;
+  }
+
+  /* ── 2 · type ───────────────────────────────────────────────────────────────────────────────────── */
+  .ld-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font: 600 13px/1.3 var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .ld-eyebrow::before {
+    content: "";
+    width: 6px;
+    height: 12px;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+    flex: none;
+  }
+  .ld-hero-t {
+    font: italic 900 var(--ld-hero-size) / 0.86 var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: -0.005em;
+    text-wrap: balance;
+  }
+  .ld-display {
+    font: italic 900 var(--ld-display-size) / 0.88 var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: -0.005em;
+    text-wrap: balance;
+  }
+  .ld-h1 {
+    font: italic 900 var(--ld-h1-size) / 0.92 var(--font-display);
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  .ld-h2 {
+    font: italic 800 var(--ld-h2-size) / 0.96 var(--font-display);
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  .ld-h3 {
+    font: 600 var(--ld-h3-size) / 1.25 var(--font-sans);
+    letter-spacing: -0.005em;
+  }
+  .ld-h4 {
+    font: 600 var(--ld-h4-size) / 1.35 var(--font-sans);
+  }
+  .ld-lead {
+    font: 400 var(--ld-lead-size) / 1.5 var(--font-sans);
+    max-width: 60ch;
+    text-wrap: pretty;
+  }
+  .ld-body {
+    font: 400 var(--ld-body-size) / 1.6 var(--font-sans);
+    text-wrap: pretty;
+  }
+  .ld-small {
+    font: 400 var(--ld-small-size) / 1.5 var(--font-sans);
+  }
+  .ld-fine {
+    font: 400 var(--ld-fine-size) / 1.5 var(--font-sans);
+    color: var(--muted);
+  }
+  /* a small capital label over a list or a column */
+  .ld-label {
+    font: 600 12px/1.3 var(--font-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  /* one highlighted word in a display line: a lime slab on the lean behind ink letters */
+  .ld-hl {
+    position: relative;
+    z-index: 0;
+    color: var(--accent-foreground);
+    padding-inline: 0.06em;
+    white-space: nowrap;
+  }
+  .ld-hl::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0.1em -0.04em 0.04em;
+    background: var(--accent);
+    transform: skewX(var(--lean));
+  }
+  /* a bracketed placeholder: a number, quote or logo that does not exist yet */
+  .ld-ph {
+    color: var(--muted);
+    font-style: normal;
+  }
+  /* Arabic: Changa, upright, no capitals, roomier lines */
+  [lang="ar"] :is(.ld-hero-t, .ld-display, .ld-h1, .ld-h2) {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    font-weight: 800;
+    text-transform: none;
+    line-height: 1.25;
+    letter-spacing: 0;
+  }
+  [lang="ar"] :is(.ld-h3, .ld-h4, .ld-lead, .ld-body, .ld-small) {
+    font-family: var(--font-arabic);
+    line-height: 1.75;
+  }
+  [lang="ar"] :is(.ld-eyebrow, .ld-label) {
+    font: 500 14px/1.5 var(--font-arabic);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  [lang="ar"] .ld-hl::before {
+    inset-block: 0.22em 0.12em;
+  }
+  /* Russian: the Cyrillic pair sits behind the Latin families; the condensed face runs a little tight */
+  [lang="ru"] :is(.ld-hero-t, .ld-display, .ld-h1, .ld-h2) {
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  /* ── 3 · actions ────────────────────────────────────────────────────────────────────────────────── */
+  /* Buttons are HeroUI buttons (components/land/kit/cta): lime once per view, outline beside it. */
+  .ld-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .ld-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    font: 600 15px/1.2 var(--font-sans);
+    color: var(--foreground);
+    text-decoration: none;
+    border-radius: var(--radius);
+  }
+  .ld-more svg {
+    width: 16px;
+    height: 16px;
+    color: var(--mark);
+    flex: none;
+    transition: transform 160ms var(--ease-burst, ease-out);
+  }
+  .ld-more:hover svg {
+    transform: translateX(3px);
+  }
+  [dir="rtl"] .ld-more svg {
+    transform: scaleX(-1);
+  }
+  [dir="rtl"] .ld-more:hover svg {
+    transform: scaleX(-1) translateX(3px);
+  }
+  .ld-more:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  [lang="ar"] .ld-more {
+    font-family: var(--font-arabic);
+  }
+
+  /* ── 4 · header and menu ────────────────────────────────────────────────────────────────────────── */
+  .ld-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    border-block-end: 1px solid var(--separator);
+    background: color-mix(in oklch, var(--background) 88%, transparent);
+    backdrop-filter: blur(16px) saturate(1.2);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  }
+  .ld-header-in {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: var(--ld-header-h);
+    padding-inline: var(--ld-gutter);
+    max-width: calc(var(--ld-wrap) + 2 * var(--ld-gutter));
+    margin-inline: auto;
+  }
+  .ld-menu {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .ld-menu > * {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--foreground);
+    font: 500 15px/1 var(--font-sans);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .ld-menu > * svg {
+    width: 14px;
+    height: 14px;
+    color: var(--muted);
+    transition: transform 160ms ease-out;
+  }
+  .ld-menu > :is(:hover, .on, [aria-expanded="true"], [aria-current="page"]) {
+    background: var(--default);
+  }
+  .ld-menu > :is(.on, [aria-expanded="true"], [aria-current="page"]) {
+    font-weight: 600;
+  }
+  .ld-menu > [aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+  .ld-menu > :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  [lang="ar"] .ld-menu > * {
+    font-family: var(--font-arabic);
+  }
+  .ld-mega {
+    position: absolute;
+    z-index: 41;
+    inset-inline: var(--ld-gutter);
+    top: calc(var(--ld-header-h) - 4px);
+    display: grid;
+    gap: 32px;
+    padding: 24px;
+    border-radius: var(--radius-lg);
+    background: var(--overlay);
+    color: var(--foreground);
+    box-shadow: var(--overlay-shadow);
+  }
+  .ld-mcol {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .ld-mcol > .ld-label {
+    padding: 0 12px 8px;
+  }
+  .ld-mlink {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    color: var(--foreground);
+    text-decoration: none;
+    min-height: 44px;
+  }
+  .ld-mlink.plain {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ld-mlink:is(:hover, .on, [aria-current="page"]) {
+    background: var(--default);
+  }
+  .ld-mlink:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+  .ld-mlink b {
+    display: block;
+    font: 600 15px/1.3 var(--font-sans);
+  }
+  .ld-mlink small {
+    display: block;
+    font: 400 13px/1.4 var(--font-sans);
+    color: var(--muted);
+  }
+  [lang="ar"] .ld-mlink :is(b, small) {
+    font-family: var(--font-arabic);
+    line-height: 1.6;
+  }
+  .ld-mlink .ld-picto {
+    width: 36px;
+    height: 36px;
+  }
+  .ld-mlink .ld-picto svg {
+    width: 20px;
+    height: 20px;
+  }
+  .ld-fcard {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+    color: var(--foreground);
+    text-decoration: none;
+    overflow: hidden;
+    position: relative;
+  }
+  .ld-fcard::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 4px;
+    background: var(--mark);
+  }
+
+  /* ── 5 · footer ─────────────────────────────────────────────────────────────────────────────────── */
+  .ld-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+    padding: 64px var(--ld-gutter) 32px;
+    border-block-start: 1px solid var(--separator);
+    background: var(--background);
+    color: var(--foreground);
+  }
+  .ld-fcols {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) repeat(5, minmax(0, 1fr));
+    gap: 32px;
+  }
+  .ld-fcol {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .ld-fcol > .ld-label {
+    margin-block-end: 8px;
+  }
+  .ld-fcol a {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    color: var(--foreground);
+    text-decoration: none;
+    font-size: 14px;
+    border-radius: var(--radius);
+  }
+  .ld-fcol a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .ld-fcol a:focus-visible,
+  .ld-legal a:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .ld-legal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 24px;
+    padding-block-start: 24px;
+    border-block-start: 1px solid var(--separator);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .ld-legal a {
+    color: var(--muted);
+    text-decoration: none;
+  }
+
+  /* ── 6 · hero bands: the 12° lean and the slanted speed bars ────────────────────────────────────── */
+  .ld-hero {
+    position: relative;
+    overflow: hidden;
+    padding: var(--ld-sec) var(--ld-gutter);
+    background: var(--background);
+    color: var(--foreground);
+  }
+  .ld-hero > :not(.ld-slab):not(.ld-bars) {
+    position: relative;
+  }
+  /* a block on the lean behind the shot; .lime for the brand slab, .soft for a quiet one */
+  .ld-slab {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: -160px;
+    width: 52%;
+    background: var(--surface-secondary);
+    transform: skewX(var(--lean));
+    transform-origin: 0 100%;
+    pointer-events: none;
+  }
+  .ld-slab.lime {
+    background: var(--accent);
+  }
+  .ld-slab.soft {
+    background: var(--accent-soft);
+  }
+  /* the speed bars of the mark: three slanted bars, longest first, stepped like the Academorix symbol */
+  .ld-bars {
+    display: grid;
+    gap: 10px;
+    width: 160px;
+    pointer-events: none;
+  }
+  .ld-bars > i {
+    display: block;
+    height: 12px;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+  }
+  .ld-bars > i:nth-child(1) {
+    width: 100%;
+  }
+  .ld-bars > i:nth-child(2) {
+    width: 72%;
+    margin-inline-start: 12%;
+  }
+  .ld-bars > i:nth-child(3) {
+    width: 44%;
+    margin-inline-start: 4%;
+  }
+  .ld-bars.ld-bars-lg {
+    width: 280px;
+    gap: 16px;
+  }
+  .ld-bars.ld-bars-lg > i {
+    height: 20px;
+  }
+  .ld-bars.ld-bars-sm {
+    width: 72px;
+    gap: 5px;
+  }
+  .ld-bars.ld-bars-sm > i {
+    height: 6px;
+  }
+  .ld-bars.abs {
+    position: absolute;
+  }
+  /* a lime rule on the lean under a hero line */
+  .ld-rule {
+    display: block;
+    width: 96px;
+    height: 8px;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+  }
+  [dir="rtl"]
+    :is(
+      .ld-slab,
+      .ld-bars > i,
+      .ld-rule,
+      .ld-hl::before,
+      .ld-eyebrow::before,
+      .ld-cap::before,
+      .ld-checks > li::before
+    ) {
+    transform: skewX(12deg);
+  }
+  [dir="rtl"] .ld-slab {
+    transform-origin: 100% 100%;
+  }
+
+  /* ── 7 · product shots and photos ───────────────────────────────────────────────────────────────── */
+  /* A shot is a picture of a real screen in a frame: a browser window, a phone, or a cropped detail.
+     The frame is role="img" with a label (components/land/kit/shot). */
+  .ld-shot {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    margin: 0;
+  }
+  .ld-browser {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--overlay-shadow);
+    overflow: hidden;
+  }
+  .ld-bbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 36px;
+    padding-inline: 12px;
+    background: var(--surface-secondary);
+    border-block-end: 1px solid var(--separator);
+    flex: none;
+  }
+  .ld-windots {
+    display: inline-flex;
+    gap: 8px;
+    padding-inline: 4px 10px;
+  }
+  .ld-windots i {
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    background: var(--surface-tertiary);
+  }
+  .ld-url {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 0 1 340px;
+    height: 22px;
+    margin-inline: auto;
+    padding-inline: 12px;
+    border-radius: var(--radius);
+    background: var(--background);
+    color: var(--muted);
+    font: 500 11.5px/1 var(--font-endorse);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .ld-url svg {
+    width: 10px;
+    height: 10px;
+    flex: none;
+  }
+  .ld-screen {
+    position: relative;
+    overflow: hidden;
+    flex: none;
+  }
+  .ld-screen > img,
+  .ld-detail > img,
+  .ld-device > img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  /* a phone: the hardware is the one larger radius on the site */
+  .ld-device {
+    border-radius: 32px;
+    box-shadow:
+      0 0 0 8px var(--surface-tertiary),
+      var(--overlay-shadow);
+    overflow: hidden;
+    background: var(--background);
+    display: flex;
+    flex-direction: column;
+    margin: 8px;
+  }
+  /* a cropped detail: one part of a screen, larger than life */
+  .ld-detail {
+    position: relative;
+    border-radius: var(--radius-lg);
+    background: var(--background);
+    color: var(--foreground);
+    box-shadow: var(--overlay-shadow);
+    overflow: hidden;
+  }
+  /* the corner tag on a shot of something not shipped: holds a status chip */
+  .ld-corner {
+    position: absolute;
+    z-index: 2;
+    top: 12px;
+    inset-inline-end: 12px;
+  }
+  /* the caption under a shot or a photo: one short sentence */
+  .ld-cap {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font: 400 14px/1.45 var(--font-sans);
+    color: var(--muted);
+  }
+  .ld-cap::before {
+    content: "";
+    width: 4px;
+    height: 12px;
+    margin-top: 4px;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+    flex: none;
+  }
+  [lang="ar"] .ld-cap {
+    font-family: var(--font-arabic);
+  }
+  /* a photograph: fills its frame, cropped from the focal point the photo names */
+  .ld-photo {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+  }
+  .ld-photo > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* ── 8 · features ───────────────────────────────────────────────────────────────────────────────── */
+  /* a feature row: words beside a shot; .flip puts the shot first, rows alternate down a page */
+  .ld-frow {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--ld-col-gap);
+    align-items: center;
+  }
+  .ld-frow.flip {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+  .ld-frow.flip > :first-child {
+    order: 2;
+  }
+  .ld-ftext {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    min-width: 0;
+  }
+  .ld-fgrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .ld-fgrid.c2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ld-fgrid.c4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .ld-feat {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 24px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow: var(--surface-shadow);
+    min-width: 0;
+  }
+  .ld-feat.plain {
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .ld-feat p {
+    color: var(--muted);
+  }
+  /* a card that is one link: the whole card takes the hover and the focus ring */
+  a.ld-feat {
+    text-decoration: none;
+    transition: box-shadow 160ms ease-out;
+  }
+  a.ld-feat:hover {
+    box-shadow:
+      var(--surface-shadow),
+      0 0 0 1px var(--border);
+  }
+  a.ld-feat:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* a brand pictogram on its tile (24 grid; the paths of @academorix/brand/pictograms) */
+  .ld-picto {
+    display: inline-grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-lg);
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+    flex: none;
+  }
+  .ld-picto svg {
+    width: 26px;
+    height: 26px;
+  }
+  .dark .ld-picto svg {
+    color: var(--mark);
+  }
+  .ld-picto.ld-picto-lg {
+    width: 64px;
+    height: 64px;
+  }
+  .ld-picto.ld-picto-lg svg {
+    width: 32px;
+    height: 32px;
+  }
+  .ld-picto.ld-picto-sm {
+    width: 36px;
+    height: 36px;
+  }
+  .ld-picto.ld-picto-sm svg {
+    width: 20px;
+    height: 20px;
+  }
+  .ld-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .ld-checks > li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: var(--ld-small-size);
+    line-height: 1.5;
+  }
+  .ld-checks > li::before {
+    content: "";
+    width: 6px;
+    height: 12px;
+    margin-top: 5px;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+    flex: none;
+  }
+  [lang="ar"] .ld-checks > li {
+    font-family: var(--font-arabic);
+    line-height: 1.75;
+  }
+
+  /* ── 9 · proof: stats, quotes, logos ────────────────────────────────────────────────────────────── */
+  /* A figure is a product fact or a bracketed placeholder. Never an invented count or result. */
+  .ld-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-block: 1px solid var(--separator);
+  }
+  .ld-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 24px;
+    min-width: 0;
+  }
+  .ld-stat + .ld-stat {
+    border-inline-start: 1px solid var(--separator);
+  }
+  .ld-stat-v {
+    font: italic 900 var(--ld-stat-size) / 0.9 var(--font-display);
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+  .ld-stat-v.ld-ph {
+    color: var(--muted);
+  }
+  [lang="ar"] .ld-stat-v {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  /* a quote: shown only with a real, permitted quote */
+  .ld-quote {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 32px;
+    margin: 0;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+  }
+  .ld-quote blockquote {
+    margin: 0;
+    font: 500 22px/1.45 var(--font-sans);
+    text-wrap: pretty;
+  }
+  .ld-quote blockquote::before {
+    content: "";
+    display: block;
+    width: 28px;
+    height: 20px;
+    margin-block-end: 16px;
+    background: linear-gradient(90deg, var(--mark) 0 40%, transparent 40% 60%, var(--mark) 60%);
+    transform: skewX(var(--lean));
+  }
+  .ld-quote figcaption {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .ld-logos {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .ld-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 64px;
+    border-radius: var(--radius-lg);
+    color: var(--muted);
+    font: 600 13px/1 var(--font-sans);
+  }
+
+  /* ── 10 · pricing ───────────────────────────────────────────────────────────────────────────────── */
+  .ld-plans {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    align-items: stretch;
+  }
+  .ld-plan {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+    min-width: 0;
+  }
+  .ld-plan.pick {
+    box-shadow: 0 0 0 2px var(--mark);
+  }
+  .ld-plan-n {
+    font: italic 800 28px/1 var(--font-display);
+    text-transform: uppercase;
+  }
+  [lang="ar"] .ld-plan-n {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    line-height: 1.3;
+  }
+  .ld-price {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ld-price b {
+    font: 600 40px/1 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+  .ld-price span {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .ld-allow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    font-size: 14px;
+    margin: 0;
+  }
+  .ld-allow dt {
+    color: var(--muted);
+  }
+  .ld-allow dd {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+  .ld-compare {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .ld-compare th,
+  .ld-compare td {
+    padding: 12px 16px;
+    border-block-end: 1px solid var(--separator);
+    text-align: center;
+    vertical-align: middle;
+    height: 48px;
+  }
+  .ld-compare th:first-child,
+  .ld-compare td:first-child {
+    text-align: start;
+  }
+  .ld-compare thead th {
+    font: italic 800 20px/1 var(--font-display);
+    text-transform: uppercase;
+    border-block-end: 1px solid var(--border);
+  }
+  [lang="ar"] .ld-compare thead th {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    line-height: 1.3;
+  }
+  .ld-compare tbody th {
+    font-weight: 500;
+  }
+  .ld-compare .ld-grp th {
+    padding-block-start: 24px;
+    font: 600 12px/1.3 var(--font-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  /* a cell says its answer in words; the icon only repeats it */
+  .ld-yes,
+  .ld-no {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+  .ld-yes svg {
+    width: 16px;
+    height: 16px;
+    color: var(--mark);
+  }
+  .ld-no {
+    color: var(--muted);
+  }
+  .ld-no svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* ── 11 · FAQ ───────────────────────────────────────────────────────────────────────────────────── */
+  .ld-faq {
+    display: flex;
+    flex-direction: column;
+    border-block-start: 1px solid var(--separator);
+  }
+  .ld-faq > details {
+    border-block-end: 1px solid var(--separator);
+  }
+  .ld-faq-q {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    min-height: 64px;
+    padding: 16px 0;
+    color: var(--foreground);
+    font: 600 var(--ld-h4-size) / 1.35 var(--font-sans);
+    text-align: start;
+    list-style: none;
+  }
+  .ld-faq-q::-webkit-details-marker {
+    display: none;
+  }
+  .ld-faq-q svg {
+    width: 18px;
+    height: 18px;
+    color: var(--muted);
+    flex: none;
+    transition: transform 160ms ease-out;
+  }
+  details[open] > .ld-faq-q svg {
+    transform: rotate(180deg);
+  }
+  .ld-faq-q:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: var(--radius);
+  }
+  .ld-faq-a {
+    padding-block-end: 24px;
+    max-width: 72ch;
+    color: var(--muted);
+    font: 400 var(--ld-body-size) / 1.6 var(--font-sans);
+  }
+  [lang="ar"] :is(.ld-faq-q, .ld-faq-a) {
+    font-family: var(--font-arabic);
+    line-height: 1.75;
+  }
+
+  /* ── 12 · status chips: always an icon and a word ───────────────────────────────────────────────── */
+  .ld-st {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 8px 0 6px;
+    border-radius: 9999px;
+    font: 600 12px/1 var(--font-sans);
+    white-space: nowrap;
+    flex: none;
+    background: var(--default);
+    color: var(--default-foreground);
+  }
+  .ld-st svg {
+    width: 12px;
+    height: 12px;
+    flex: none;
+  }
+  .ld-st.ok {
+    background: var(--success-soft);
+    color: var(--success-soft-foreground);
+  }
+  .ld-st.new {
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
+  .ld-st.warn {
+    background: var(--warning-soft);
+    color: var(--warning-soft-foreground);
+  }
+  .ld-st.bad {
+    background: var(--danger-soft);
+    color: var(--danger-soft-foreground);
+  }
+  /* Coming: a feature not shipped */
+  .ld-st.coming {
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow: inset 0 0 0 1px var(--field-border);
+  }
+  .ld-st.coming svg {
+    color: var(--muted);
+  }
+  [lang="ar"] .ld-st {
+    font-family: var(--font-arabic);
+  }
+  /* a quiet outline chip: who a part of the platform is for, a filter */
+  .ld-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 9999px;
+    border: 1px solid var(--field-border);
+    background: var(--field-background);
+    color: var(--foreground);
+    font-size: 12.5px;
+    white-space: nowrap;
+    flex: none;
+  }
+  .ld-chip svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* ── 13 · forms (demo, contact, DPA) ────────────────────────────────────────────────────────────── */
+  .ld-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 32px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+  }
+  .ld-fgrid2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .ld-opt {
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .ld-next {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    counter-reset: ld-next;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .ld-next > li {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    counter-increment: ld-next;
+    font-size: var(--ld-small-size);
+    line-height: 1.5;
+  }
+  .ld-next > li::before {
+    content: counter(ld-next);
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius);
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+    font: italic 900 20px/1 var(--font-display);
+    flex: none;
+  }
+
+  /* ── 14 · tablet and phone ──────────────────────────────────────────────────────────────────────── */
+  .ld-only-phone {
+    display: none;
+  }
+  /* the phone's sticky action bar: one lime button, always reachable */
+  .ld-sticky {
+    position: fixed;
+    z-index: 39;
+    inset-inline: 0;
+    bottom: 0;
+    display: none;
+    gap: 8px;
+    padding: 12px var(--ld-gutter) max(12px, env(safe-area-inset-bottom));
+    background: var(--background);
+    border-block-start: 1px solid var(--separator);
+  }
+
+  @media (max-width: 1099px) {
+    .ld-plans {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ld-fgrid.c4 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ld-fcols {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .ld-fcols > :first-child {
+      grid-column: 1 / -1;
+    }
+    .ld-slab {
+      width: 46%;
+    }
+  }
+  @media (max-width: 899px) {
+    .ld-fgrid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ld-split,
+    .ld-frow,
+    .ld-frow.flip {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ld-frow.flip > :first-child {
+      order: 0;
+    }
+  }
+  @media (max-width: 767px) {
+    .ld-hide-phone {
+      display: none !important;
+    }
+    .ld-only-phone {
+      display: revert;
+    }
+    .ld-sticky {
+      display: flex;
+    }
+    .ld-head-row {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .ld-fgrid,
+    .ld-fgrid.c2,
+    .ld-fgrid.c4,
+    .ld-plans,
+    .ld-fgrid2 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ld-stats,
+    .ld-fcols,
+    .ld-logos {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ld-stat:nth-child(odd) {
+      border-inline-start: 0;
+    }
+    .ld-stat:nth-child(n + 3) {
+      border-block-start: 1px solid var(--separator);
+    }
+    .ld-stat {
+      padding: 16px;
+    }
+    .ld-fcol a,
+    .ld-mlink {
+      min-height: 44px;
+    }
+    .ld-footer {
+      padding: 40px var(--ld-gutter) 24px;
+      gap: 32px;
+    }
+    .ld-feat,
+    .ld-plan,
+    .ld-quote,
+    .ld-form {
+      padding: 20px;
+    }
+    .ld-feat.plain {
+      padding: 0;
+    }
+    .ld-quote blockquote {
+      font-size: 18px;
+    }
+    .ld-slab {
+      display: none;
+    }
+    .ld-compare th,
+    .ld-compare td {
+      padding: 10px 8px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ld-more svg,
+    .ld-menu > * svg,
+    .ld-faq-q svg,
+    a.ld-feat {
+      transition: none;
+    }
+  }
+}

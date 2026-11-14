@@ -9,6 +9,8 @@ import type { AboutSection } from "./about";
 import type { AiSection } from "./ai";
 import type { CoreSection, LinkRef, PatternKey, SanityImageRef, Seo } from "./core";
 import type { HomeSection, PersonaKey } from "./home";
+import type { LandCoreSection } from "./land";
+import type { LandAreaSection } from "./land/index";
 import type { LibraryListSection } from "./library";
 import type { PricingSection } from "./pricing";
 import type { SafetySection } from "./safety";
@@ -19,6 +21,8 @@ export type * from "./about";
 export type * from "./ai";
 export type * from "./core";
 export type * from "./home";
+export type * from "./land";
+export type * from "./land/index";
 export type * from "./library";
 export type * from "./pricing";
 export type * from "./safety";
@@ -26,6 +30,7 @@ export type * from "./solutions";
 export type * from "./site";
 export type * from "./sports";
 export type { IconKey } from "./icons";
+import type { IconKey } from "./icons";
 
 export type Section =
   | CoreSection
@@ -36,7 +41,9 @@ export type Section =
   | SolutionSection
   | PricingSection
   | AboutSection
-  | LibraryListSection;
+  | LibraryListSection
+  | LandCoreSection
+  | LandAreaSection;
 export type SectionType = Section["_type"];
 
 interface DocBase<T extends string> {
@@ -130,6 +137,8 @@ export interface NavItem {
   href: string;
   /** Brand pictogram name. */
   icon?: PictogramName;
+  /** A UI icon instead of a pictogram, for things the pictogram set has no drawing of. */
+  glyph?: IconKey;
   badge?: string;
   /** Surface motif for sport tiles. */
   motif?: PatternKey;
@@ -139,6 +148,32 @@ export interface NavItem {
    * preview shows the screenshot until one is set. Never stock photos of children.
    */
   image?: SanityImageRef;
+}
+
+/** A module card inside a product column of the menu (Coach Studio): a picture, words and one link. */
+export interface NavModule {
+  title: string;
+  /** Status chip word, e.g. "Module". */
+  badge?: string;
+  body: string;
+  link: LinkRef;
+  /** Library photo behind the play mark (`lib/marketing/photos.ts`). */
+  photo?: string;
+  /** Length of the clip the card stands for, in seconds (shown as "12 s"). */
+  seconds?: number;
+}
+
+/**
+ * A picture card on the far side of an open menu. `visual` picks the drawing: the AI mark's speed
+ * bars (`assistant`), a library photo (`photo`), or the data-residency map (`residency`).
+ */
+export interface NavBanner {
+  key: string;
+  visual: "assistant" | "photo" | "residency";
+  /** Library photo id when `visual` is `photo`. */
+  photo?: string;
+  title: string;
+  link: LinkRef;
 }
 
 /**
@@ -151,9 +186,17 @@ export interface NavGroup {
   key: string;
   title?: string;
   layout: "feature" | "tiles" | "list" | "numbered" | "sportTiles" | "helpTiles";
-  columns?: 1 | 2;
+  columns?: 1 | 2 | 3;
   items: NavItem[];
   link?: LinkRef;
+  /** A product column's one-line pitch under its title ("Run every session … from one place."). */
+  tagline?: string;
+  /** Status of the whole group, shown as a chip ("Beta · by invitation"). */
+  badge?: string;
+  /** Pictogram beside the group's title. */
+  icon?: PictogramName;
+  /** A module card under the items (Coach Studio). */
+  module?: NavModule;
 }
 
 /** The right-hand "Explore / featured" rail of a menu. */
@@ -183,7 +226,10 @@ export interface NavMenu {
   href?: string;
   badge?: string;
   groups?: NavGroup[];
+  /** The earlier menu's right rail. The 2026-11 header draws `banners` instead. */
   featured?: NavFeatured;
+  /** Picture cards on the far side of the open menu (the 2026-11 header). */
+  banners?: NavBanner[];
 }
 
 /** Singleton `siteSettings.navigation`: header menus, the menus' footer bar, footer columns, CTAs. */

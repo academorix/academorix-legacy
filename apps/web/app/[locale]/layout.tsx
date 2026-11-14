@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import "@/styles/globals.css";
 
-import { RootShell } from "@/components/site/root-shell";
+import { RootShell } from "@/components/land/shell/root-shell";
 import { LOCALES, isLocale } from "@/lib/i18n/locale";
 import { siteMetadata, siteViewport } from "@/lib/marketing/seo";
 

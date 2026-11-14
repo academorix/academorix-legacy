@@ -14,6 +14,28 @@
 @import "@academorix/brand/ai.css";
 /* Self-hosted brand font faces (@fontsource) and their --font-* family variables. */
 @import "./fonts.css";
+/* The marketing layer: type scale, section rhythm and the parts of a public page (ld-*). */
+@import "./land.css";
+/* One file per area of the redesign, for what utilities and land.css do not cover. */
+@import "./land/home.css";
+@import "./land/pricing.css";
+@import "./land/founding.css";
+@import "./land/platform.css";
+@import "./land/tours-run.css";
+@import "./land/tours-grow.css";
+@import "./land/coach-studio.css";
+@import "./land/roles.css";
+@import "./land/orgs.css";
+@import "./land/sports.css";
+@import "./land/safety.css";
+@import "./land/trust.css";
+@import "./land/ai.css";
+@import "./land/white-label.css";
+@import "./land/company.css";
+@import "./land/demo.css";
+@import "./land/apps.css";
+@import "./land/library.css";
+@import "./land/flows.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/analytics/web — the consent card (a workspace package: Tailwind's automatic

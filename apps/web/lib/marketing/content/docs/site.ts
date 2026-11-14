@@ -486,6 +486,33 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       opensInNewTab: "(opens in a new tab)",
     },
   },
+  land: {
+    status: {
+      coming: "Coming",
+      beta: "Beta",
+      invitation: "Beta · by invitation",
+      module: "Module",
+      sample: "Sample",
+      new: "New",
+    },
+    roles: {
+      owner: "Owners",
+      admin: "Admins",
+      coach: "Coaches",
+      frontDesk: "Front desk",
+      finance: "Finance",
+      medical: "Medical staff",
+      family: "Families",
+      athlete: "Athletes",
+      marketing: "Marketing",
+      authority: "Authorities",
+    },
+    theme: { label: "Theme", light: "Light", dark: "Dark", system: "System" },
+    dataResidency: "Personal data stored in the UAE",
+    uaeFlag: "Flag of the United Arab Emirates",
+    menu: { panel: "{menu} menu", clipLength: "{seconds} s" },
+    sticky: { label: "Next step" },
+  },
   // Careers is hidden until there are roles to list (owner decision, 2026-09-29).
   careersVisible: false,
 };

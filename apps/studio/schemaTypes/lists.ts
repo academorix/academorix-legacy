@@ -119,6 +119,27 @@ export const NAV_GROUP_LAYOUTS = [
   "helpTiles",
 ];
 export const NAV_PREVIEW_KINDS = ["persona", "sport", "screen"];
+/** `NavBanner.visual` — the drawing of a menu banner (2026-11 header). */
+export const NAV_BANNER_VISUALS = ["assistant", "photo", "residency"];
+/** `ProductShot.frame`. */
+export const SHOT_FRAMES = ["browser", "phone", "detail"];
+/** `ShipStatus` — whether a part of the product is on sale today. */
+export const SHIP_STATUSES = ["shipped", "beta", "coming"];
+/** `RoleKey` — who a part of the platform is for. */
+export const ROLE_KEYS = [
+  "owner",
+  "admin",
+  "coach",
+  "frontDesk",
+  "finance",
+  "medical",
+  "family",
+  "athlete",
+  "marketing",
+  "authority",
+];
+/** `ProductBandSection.badges[].kind`. */
+export const BAND_BADGE_KINDS = ["beta", "coming", "invitation"];
 /** `ProductScreen` — real screenshots in apps/web/public/product (console demo academy + mobile app). */
 export const PRODUCT_SCREENS = [
   { title: "Console: owner overview", value: "owner-overview" },

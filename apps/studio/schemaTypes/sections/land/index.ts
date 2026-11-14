@@ -1,0 +1,42 @@
+/** Every area's new section types of the 2026-11 redesign. */
+import { SECTIONS as HOME } from "./home";
+import { SECTIONS as PRICING } from "./pricing";
+import { SECTIONS as FOUNDING } from "./founding";
+import { SECTIONS as PLATFORM } from "./platform";
+import { SECTIONS as TOURS_RUN } from "./tours-run";
+import { SECTIONS as TOURS_GROW } from "./tours-grow";
+import { SECTIONS as COACH_STUDIO } from "./coach-studio";
+import { SECTIONS as ROLES } from "./roles";
+import { SECTIONS as ORGS } from "./orgs";
+import { SECTIONS as SPORTS } from "./sports";
+import { SECTIONS as SAFETY } from "./safety";
+import { SECTIONS as TRUST } from "./trust";
+import { SECTIONS as AI } from "./ai";
+import { SECTIONS as WHITE_LABEL } from "./white-label";
+import { SECTIONS as COMPANY } from "./company";
+import { SECTIONS as DEMO } from "./demo";
+import { SECTIONS as APPS } from "./apps";
+import { SECTIONS as LIBRARY } from "./library";
+import { SECTIONS as FLOWS } from "./flows";
+
+export const LAND_AREA_SECTIONS = [
+  ...HOME,
+  ...PRICING,
+  ...FOUNDING,
+  ...PLATFORM,
+  ...TOURS_RUN,
+  ...TOURS_GROW,
+  ...COACH_STUDIO,
+  ...ROLES,
+  ...ORGS,
+  ...SPORTS,
+  ...SAFETY,
+  ...TRUST,
+  ...AI,
+  ...WHITE_LABEL,
+  ...COMPANY,
+  ...DEMO,
+  ...APPS,
+  ...LIBRARY,
+  ...FLOWS,
+];

@@ -7877,6 +7877,21 @@ export namespace scheduling {
         idempotencyKey: string
     }
 
+    /**
+     * `POST /events/:id/bookings`: the booking, and the payment it waits for (D4), if any.
+     */
+    export interface BookedSessionWire {
+        paymentDue: BookingPaymentDueWire | null
+        id: string
+        eventId: string
+        athleteId: string
+        athleteName: string
+        status: "booked" | "cancelled"
+        bookedAt: string
+        cancelledAt: string | null
+        cancelReason: string | null
+    }
+
     export interface BookingFundingDrawWire {
         grantId: string
         units: number
@@ -7939,6 +7954,41 @@ export namespace scheduling {
          * The eligible sources, in the funding order; empty unless `parentOverride`.
          */
         options: BookingFundingOptionWire[]
+
+        /**
+         * The family may choose "Pay for this session": the academy's policy allows pay as you go
+         * (online at booking, or unpaid bookings permitted), a rate prices this session and, for online
+         * payment, the academy can take payments now. False: show no pay-as-you-go switch.
+         */
+        paygAvailable: boolean
+
+        /**
+         * When pay as you go is paid: `online` before the booking is confirmed, else later.
+         */
+        paygMode: "online" | "on_arrival" | "invoice_after"
+    }
+
+    /**
+     * Owner decision D4: a pay-as-you-go booking the academy takes "online at booking" is paid before
+     * it is confirmed. The seat is held while the family pays this invoice in the app's payment sheet;
+     * paid → commerce confirms it, not paid by `payBy` (or the payment failed) → the seat is released.
+     */
+    export interface BookingPaymentDueWire {
+        /**
+         * inv_… — pay it with the ordinary invoice payment flow.
+         */
+        invoiceId: string
+
+        /**
+         * The invoice total (VAT included), integer minor units.
+         */
+        amountMinor: number
+
+        currency: string
+        /**
+         * The hold ends then: unpaid, the booking is cancelled and the seat goes back.
+         */
+        payBy: string
     }
 
     export interface BookingSettingsRequest {
@@ -8868,7 +8918,7 @@ export namespace scheduling {
          * session row, checks bookable / scheduled / not started / not already booked / a seat left,
          * then inserts. Refusals are `failed_precondition` with a stable message.
          */
-        public async bookSession(id: string, params: BookSessionRequest): Promise<SessionBookingWire> {
+        public async bookSession(id: string, params: BookSessionRequest): Promise<BookedSessionWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -8884,7 +8934,7 @@ export namespace scheduling {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/events/${encodeURIComponent(id)}/bookings`, JSON.stringify(body), {headers})
-            return await resp.json() as SessionBookingWire
+            return await resp.json() as BookedSessionWire
         }
 
         /**
@@ -8962,6 +9012,12 @@ export namespace scheduling {
          * `PUT /session-bookings/:id/cancel` — release the seat before the session starts (the same
          * people who book). Cancelling a cancelled booking is a no-op. `session-booking-changed`
          * carries the cancel time; commerce applies the late-cancel rule of the locked policy version.
+         * 
+         * Owner decision D5 (2026-11-14): a family may cancel its own booking while the academy is
+         * read-only. The `family-release` tag lifts the read-only refusal for this endpoint only
+         * (`lib/read-only.ts`); here a manager's cancel is refused again while read-only, so the tag opens
+         * nothing but a family's own release. Commerce then only releases or credits: a late cancel while
+         * the academy's billing is paused raises no new charge (a pay-as-you-go session is held for staff).
          */
         public async cancelSessionBooking(id: string, params: {
     idempotencyKey: string
@@ -26004,18 +26060,24 @@ export namespace commerce {
         on: string
     }
 
-    export type EntitlementExceptionKind = "attendance_conflict" | "unresolved_reservation"
+    export type EntitlementExceptionKind = "attendance_conflict" | "unresolved_reservation" | "payg_held" | "pack_reversed"
 
-    export type EntitlementExceptionResolution = "keep" | "corrected" | "release" | "forfeit"
+    /**
+     * `withdrawn` is the system's own: the fact went away (a correction released a held session), so
+     * no staff member decided it. Staff never choose it.
+     */
+    export type EntitlementExceptionResolution = "keep" | "corrected" | "release" | "forfeit" | "invoice" | "waive" | "withdrawn"
 
     export type EntitlementTxnKind = "grant" | "reserve" | "release" | "consume" | "consume_direct" | "forfeit" | "expire" | "reverse" | "adjust" | "exception"
 
     export type ExtraDecision = "approve" | "waive" | "void"
 
     /**
-     * Why an extra needs a second look beyond its status.
+     * Why an extra needs a second look beyond its status. `academy_paused` (owner decision D6): it
+     * would have been invoiced at once, but the academy was paused when the register was marked, so
+     * it waits for staff.
      */
-    export type ExtraFlag = "policy_breach" | "no_payer" | "no_price" | "corrected"
+    export type ExtraFlag = "policy_breach" | "no_payer" | "no_price" | "corrected" | "academy_paused"
 
     export type ExtraStatus = "pending_authorization" | "pending_review" | "invoiced" | "charged" | "waived" | "blocked" | "voided"
 
@@ -28664,7 +28726,9 @@ export namespace commerce {
         /**
          * `POST /commerce/extras/authorizations` — a guardian agrees to pay for extra sessions of their
          * child (channel `app`), or desk staff with `extras.decide` records it for the family (`desk`).
-         * Recorded before the attendance, never after: it only covers sessions marked later.
+         * Recorded before the attendance, never after: it only covers sessions marked later. Answering
+         * an extra (`extraId`) is accepted only before its session starts (D7): after it the answer is
+         * refused (`failed_precondition`) and the extra goes to staff review.
          */
         public async giveExtraAuthorization(params: entitlements.GiveAuthorizationRequest): Promise<entitlements.ExtraAuthorizationWire> {
             // Convert our params into the objects we need for the request
@@ -46378,8 +46442,31 @@ export namespace entitlements {
         kind: commerce.EntitlementExceptionKind
         athleteId: string
         athleteName: string
-        sessionId: string
+        /**
+         * null for `pack_reversed` (it is about a lot, not a session).
+         */
+        sessionId: string | null
+
         bookingId: string | null
+        /**
+         * pack_reversed: the lot (egr_…) and the pack's invoice (inv_…).
+         */
+        grantId: string | null
+
+        invoiceId: string | null
+        /**
+         * pack_reversed: credits that could not be taken back; payg_held: 1.
+         */
+        units: number | null
+
+        /**
+         * payg_held: the session's locked price (before VAT).
+         */
+        amount: {
+            amountMinor: number
+            currency: string
+        } | null
+
         keptStatus: Mark | null
         incomingStatus: Mark | null
         occurrences: number
@@ -46682,7 +46769,8 @@ export namespace entitlements {
 
     export interface ResolveExceptionRequest {
         /**
-         * attendance_conflict: keep | corrected; unresolved_reservation: release | forfeit.
+         * attendance_conflict: keep | corrected; unresolved_reservation: release | forfeit;
+         * payg_held: invoice | waive (invoice only while billing is not paused); pack_reversed: keep.
          */
         resolution: string
 

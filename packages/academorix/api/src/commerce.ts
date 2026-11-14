@@ -726,6 +726,25 @@ export interface SessionBooking {
   cancelReason: string | null;
 }
 
+/**
+ * Owner decision D4 (2026-11-14): an online pay-as-you-go booking is paid BEFORE it is confirmed.
+ * Open the ordinary invoice payment sheet for `invoiceId`; unpaid by `payBy` (or a failed payment)
+ * releases the seat.
+ */
+export interface BookingPaymentDue {
+  invoiceId: string;
+  /** VAT included, integer minor units. */
+  amountMinor: number;
+  currency: string;
+  payBy: string;
+}
+
+/** `POST /events/:id/bookings`: the booking and the payment it waits for (D4), if any. */
+export interface BookedSession extends SessionBooking {
+  /** Optional for adapters that predate D4 (the server always sends it). */
+  paymentDue?: BookingPaymentDue | null;
+}
+
 export interface SessionBookings {
   seats: SessionSeats;
   bookings: readonly SessionBooking[];
@@ -755,6 +774,13 @@ export interface BookingFundingQuote {
   parentOverride: boolean;
   /** The eligible sources in the funding order; empty unless `parentOverride`. */
   options: readonly BookingFundingOption[];
+  /**
+   * D4: show "Pay for this session" only when true (policy allows it, a rate prices it, the family
+   * books, and online payment is possible now). Optional for adapters that predate it.
+   */
+  paygAvailable?: boolean;
+  /** When pay as you go is paid: `online` before the booking is confirmed, else later. */
+  paygMode?: "online" | "on_arrival" | "invoice_after";
 }
 
 /** One source the family may pick in the booking sheet (spec 058 E.24). */
@@ -1330,7 +1356,7 @@ export interface CommerceApi {
       prefer?: string | null;
       promoCode?: string | null;
     },
-  ): Promise<SessionBooking>;
+  ): Promise<BookedSession>;
   /** Cancel a booking (units back before the deadline, else the locked late-cancel rule). */
   cancelSessionBooking(
     input: Idempotent & { bookingId: string; reason?: string },

@@ -229,8 +229,16 @@ export interface EntitlementException {
   kind: EntitlementExceptionKind;
   athleteId: string;
   athleteName: string;
-  sessionId: string;
+  /** null for `pack_reversed` (it is about a lot, not a session). */
+  sessionId: string | null;
   bookingId: string | null;
+  /** pack_reversed: the lot and the pack's invoice. Optional for adapters that predate them. */
+  grantId?: string | null;
+  invoiceId?: string | null;
+  /** pack_reversed: credits that could not be taken back; payg_held: 1. */
+  units?: number | null;
+  /** payg_held: the session's locked price (before VAT). */
+  amount?: Money | null;
   keptStatus: "present" | "late" | "absent" | "excused" | null;
   incomingStatus: "present" | "late" | "absent" | "excused" | null;
   occurrences: number;

@@ -121,3 +121,15 @@ describe("seed policy (which environments may load seed data or be wiped)", () =
     expect(resetAllowed(prod)).toBe(false);
   });
 });
+
+describe("the staging family is never production, whatever Encore types it", () => {
+  it("staging, staging-aws and staging-* typed production are not production, and gain no seed rights", () => {
+    const envs = [
+      env("staging-aws", "production", "aws"),
+      env("Staging-EU", "production", "encore"),
+    ];
+    expect(envs.some(isProduction)).toBe(false);
+    expect(answers(envs, "demo")).toEqual(all(envs, false));
+    expect(resets(envs)).toEqual(all(envs, false));
+  });
+});

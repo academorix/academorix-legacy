@@ -1,7 +1,7 @@
 import { assistantLocale, type StudioAiProposal } from "@academorix/api";
 import { useProposeStudioBoardChanges } from "@academorix/api/react";
 import type { BoardContent, StudioAiOp } from "@academorix/domain";
-import { Sparkles, Xmark } from "@gravity-ui/icons";
+import { Xmark } from "@gravity-ui/icons";
 import { PromptInput } from "@heroui-pro/react/prompt-input";
 import { Button, Card, Chip } from "@heroui/react";
 import { useState } from "react";
@@ -9,6 +9,7 @@ import { useState } from "react";
 import { AI_FAILURE_KEY, aiFailureOf } from "@/components/dashboard/assistant/ai-errors";
 import { notify } from "@/components/platform/notify";
 import { useI18n, useT } from "@/lib/i18n";
+import { AiMark } from "@/components/platform/ai-mark";
 
 /*
  * Studio AI (plan §77): AI Proposal → Preview → Apply / Reject. The coach describes a change;
@@ -80,7 +81,7 @@ export function StudioAiBar({
     <Card className="gap-2 p-3" aria-label={tr("console.studio.ai.title")}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="type-h3 flex items-center gap-1.5">
-          <Sparkles aria-hidden className="size-4 text-accent" />
+          <AiMark size={16} />
           {tr("console.studio.ai.title")}
         </h2>
         <Button

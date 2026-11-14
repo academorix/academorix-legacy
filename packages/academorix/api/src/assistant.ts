@@ -15,12 +15,27 @@
  */
 import {
   isDeniedAssistantKind,
+  type AiAcademyFeatures,
+  type AiConnectorScope,
+  type AiHintKind,
+  type AiHintState,
+  type AiNeverAction,
+  type AiPermissionGroupId,
+  type AiPermissionId,
+  type AiPermissionKind,
+  type AiPermissionPreset,
+  type GuidePlan,
   type Id,
   type Iso,
   type Money,
   type StructureDraft,
+  type UiActionName,
+  type UiApp,
+  type UiResult,
+  type UiTier,
 } from "@academorix/domain";
 
+import type { AiCreditsApi, AiTurnCredits } from "./ai-credits";
 import { isApiError } from "./errors";
 
 /** The four assistants the console's "What I can do" grid shows. */
@@ -83,8 +98,15 @@ export type AssistantCapability =
    * said; `suggestions` are proposed answers (lists JSON-encoded, `decodeGuideValue`).
    */
   | "onboarding.guide"
+  /**
+   * Phase 5a (ADR 0041): a short summary of a fixture's approved video numbers for the reader's
+   * persona (`subjectId` is the fixture); only with `ai.video.summaries` on.
+   */
+  | "video.match-summary"
   /** A free question about the record on screen (`text`, with `subjectKind` + `subjectId`). */
-  | "assistant.ask";
+  | "assistant.ask"
+  /** Match Day: the coach's half-time talk points; `subjectId` is the fixture (`ai.match.halfTime`). */
+  | "match.halftime-points";
 
 export type AssistantLocale = "en" | "ar" | "ru";
 
@@ -110,7 +132,7 @@ export interface AttributeSuggestion {
   value: number | string | boolean;
 }
 
-export interface AssistantRunResult {
+export interface AssistantRunResult extends AiTurnCredits {
   /** The metered engine call (`aic_...`). */
   id: string;
   capability: string;
@@ -138,16 +160,40 @@ export interface AssistantAction {
 
 export interface AiSettings {
   enabled: boolean;
+  /** The switch is on but an older AI notice was accepted: paused until the new one is accepted. */
+  noticeOutdated: boolean;
   canManage: boolean;
-  /** Staff with settings.tenant.view only (null / [] for everyone else). */
+  /**
+   * The provider calls run on now (the Claude API while Bedrock is not allowed). This and the
+   * rest: staff with settings.tenant.view only (null / [] / false for everyone else).
+   */
   provider: string | null;
+  /** What the academy saved: "default" (follow the platform), "anthropic" or "bedrock". */
+  providerChoice: string | null;
+  /** Capabilities an operator runs on another provider than `provider` (shown as exceptions). */
+  capabilityProviders: readonly { capability: string; provider: string }[];
+  /** The platform default provider. */
+  defaultProvider: string | null;
+  /** Owners / admins may choose, only while the operator allows Bedrock. */
+  canChooseProvider: boolean;
+  /** The choices a save may send right now ([] while the choice is hidden). */
+  choices: readonly string[];
   monthlyCap: number | null;
   providers: readonly {
     id: string;
     configured: boolean;
     secretName: string;
-    /** The model id calls use (operator flag, else the default). */
+    /** The model id calls use (operator flag, else the default); shown read-only. */
     model: string;
+    /** Bedrock: the Region calls run in (eu-north-1); null for the Claude API. */
+    region: string | null;
+    /** The capability matrix: what this provider can do (shown as notes). */
+    features: {
+      webSearch: boolean;
+      vision: boolean;
+      promptCaching: boolean;
+      inferenceGeo: boolean;
+    };
     /** From the last real call or the operator's check; "not_callable" = the account can't use it. */
     modelStatus: "callable" | "not_callable" | "key_rejected" | "no_credit" | "unknown";
   }[];
@@ -161,10 +207,41 @@ export interface AiSettings {
   } | null;
 }
 
+/**
+ * One item of the Activity panel's "Jobs" tab: the caller's own AI work (an assistant run, a video
+ * analysis, a highlight reel build, a skills attempt). `link` opens it; null when nothing does.
+ */
+export interface ActivityJob {
+  id: string;
+  kind: string;
+  status: string;
+  startedAt: Iso;
+  link: string | null;
+}
+
+/** "Check now" in Settings → AI: the model check for the academy's provider in effect. */
+export interface AiProviderCheck {
+  result: {
+    provider: string;
+    model: string;
+    /** callable · key_rejected · no_credit · not_callable · not_configured · failed (try again). */
+    status:
+      | "callable"
+      | "key_rejected"
+      | "no_credit"
+      | "not_callable"
+      | "not_configured"
+      | "failed";
+  };
+  /** Settings → AI after the check. */
+  settings: AiSettings;
+}
+
 export interface UpdateAiSettingsInput {
   idempotencyKey: string;
   enabled: boolean;
-  provider: "bedrock" | "anthropic";
+  /** Omit to keep the stored choice (the choice is hidden while Bedrock is not allowed). */
+  provider?: "default" | "anthropic" | "bedrock";
   monthlyCap: number | null;
   /** Turning AI on: the AI notice version the admin accepted (`AI_NOTICE_VERSION`). */
   acceptedNotice?: string;
@@ -227,25 +304,72 @@ export function assistantLocale(locale: string): AssistantLocale {
 /** Whether Academorix AI is available to the caller (DPIA C10), and why not. */
 export interface AssistantAvailability {
   available: boolean;
-  reason: "minor_athlete" | "platform_off" | "academy_off" | null;
   /**
-   * Optional assistant features the academy turned on; absent when none is. Show an entry point
-   * only for a feature that is true here (the server still checks on every use).
+   * Why not. `minor_athlete` (an athlete under 18) and `role_excluded` (medical or safeguarding
+   * staff only) are the roles AI is never for: show "Academorix AI is not available for this
+   * role" (`ai.notForRole`, `aiNotForRole`) where an entry point would be, never a client role check.
+   */
+  reason: "minor_athlete" | "role_excluded" | "platform_off" | "academy_off" | null;
+  /**
+   * The optional assistant features on for the caller, read from the capability flags on the
+   * server (each off by default). Present whenever `available` is true. Show an entry point only
+   * for a feature that is true here (the server still checks on every use).
    */
   features?: AssistantFeatures;
 }
 
+/** Whether the availability answer means "AI is not for this role" (not a switch that is off). */
+export const aiNotForRole = (a: Pick<AssistantAvailability, "reason"> | undefined): boolean =>
+  a?.reason === "minor_athlete" || a?.reason === "role_excluded";
+
 export interface AssistantFeatures {
+  /** The tool-calling agent (chat protocol v2). */
+  agent: boolean;
+  /** Saved conversations. */
+  threads: boolean;
   /** "Search the web": a question in the no-record web mode (`mode: "web"` on a v2 ask). */
-  webSearch?: boolean;
+  webSearch: boolean;
   /**
    * Coach Studio proposals (item 13, staff only): answers may carry a `studio_proposal` action
    * that opens a board in Coach Studio with the instruction in the Studio AI box.
    */
-  studio?: boolean;
+  studio: boolean;
+  /** Credits priced from tokens (ADR 0038). */
+  credits: boolean;
+  /** The Sidekick settings drawer behind the panel's gear. */
+  settings: boolean;
+  /** Answer preferences (tone, length, language). */
+  preferences: boolean;
+  /** "Let AI draft this" hints. */
+  hints: boolean;
+  /** Dictation in the mobile composer (on device). */
+  dictation: boolean;
+  /** What Academorix AI may do for me (AI permissions). */
+  permissions: boolean;
+  /** Outside assistant consent and Connected apps. */
+  connectors: boolean;
+  /** AI drives the interface through the UI registry (ADR 0037). */
+  uiTools: boolean;
+  /** AI guides from guide anchors. */
+  guides: boolean;
+  /** Academorix AI on Live Boards (staff only, ADR 0039). */
+  liveBoard: boolean;
+  /** The Coach Studio redesign (staff only). */
+  studioV2: boolean;
+  /** Match Day (the match event log). */
+  matchDay: boolean;
+  /** Auto story drafts. */
+  stories: boolean;
+  /** Video match analysis. */
+  video: boolean;
+  /**
+   * "Ask about this match" (staff only, US-region academies): the chat agent can answer from a
+   * match's event list and stats with the matching clips' time ranges.
+   */
+  videoAsk: boolean;
 }
 
-export interface AssistantApi {
+export interface AssistantApi extends AiCreditsApi {
   /** Whether AI is available to the caller: never for an athlete under 18; else the switches. */
   assistantAvailability(): Promise<AssistantAvailability>;
   /** Runs one AI capability; the answer is a draft the person reviews (never saved here). */
@@ -254,6 +378,16 @@ export interface AssistantApi {
   aiSettings(): Promise<AiSettings>;
   /** Turn AI on / off, pick the provider, set the monthly cap (owner / admin). */
   updateAiSettings(input: UpdateAiSettingsInput): Promise<AiSettings>;
+  /**
+   * Owners / admins: check the academy's provider in effect now (one call with a fixed word, no
+   * academy data, no credit). Refused while the platform switch is off; once a minute per academy.
+   */
+  checkAiProvider(input: { idempotencyKey: string }): Promise<AiProviderCheck>;
+  /**
+   * The caller's own scheduled AI runs (coach brief, family weekly, term reports), newest first,
+   * at most 50; empty while every workflow flag is off.
+   */
+  myAssistantJobs(): Promise<{ jobs: readonly ActivityJob[] }>;
   /** Saves a prompt to the caller's history (`notify` also joins the old launch list). */
   assistantInterest(input: AssistantInterestInput): Promise<AssistantInterest>;
   /** Whether the caller already asked to be told at launch. */
@@ -289,9 +423,200 @@ export interface AssistantApi {
   assistantWorkflows(): Promise<{ workflows: readonly AssistantWorkflow[] }>;
   /** Opt in (only while available) or out (always) of one workflow: the caller's own choice. */
   setAssistantWorkflow(input: SetAssistantWorkflowInput): Promise<AssistantWorkflow>;
+  /**
+   * The Sidekick settings drawer (`ai.sidekick.settings`; not_found while off): the tabs this
+   * person gets (the server's answer, never a client role check) and their own preferences.
+   */
+  sidekickSettings(): Promise<SidekickSettings>;
+  /** Set the caller's own tone / length / reply language / dictation / hint suggestions. */
+  setAiPreferences(input: SetAiPreferencesInput): Promise<SidekickSettings>;
+  /** "Let AI draft this": the caller's own hint counters (`ai.hints`; not_found while off). */
+  aiHints(): Promise<AiHints>;
+  /** About to show a hint: the server answers `show` from the frequency rules and counts it. */
+  aiHintShown(input: AiHintPressInput): Promise<AiHints & { show: boolean }>;
+  /** The person opened the Sidekick from a hint. */
+  aiHintUsed(input: AiHintPressInput): Promise<AiHints>;
+  /** "Don't suggest this". */
+  aiHintDismissed(input: AiHintPressInput): Promise<AiHints>;
+  /** Settings → Me → Reset: every hint counter back to zero. */
+  resetAiHints(input: { idempotencyKey: string }): Promise<AiHints>;
+  /**
+   * What Academorix AI may do for me (`ai.permissions`; not_found while off): the effective view —
+   * groups by role, counts, rows the academy locked, the never-list. All from the server.
+   */
+  aiPermissions(): Promise<AiPermissionsView>;
+  /** The caller's own preset (+ Custom switches); audited with ids and counts. */
+  setAiPermissions(input: SetAiPermissionsInput): Promise<AiPermissionsView>;
+  /** The academy's AI ceiling (owners / admins; permission_denied otherwise). */
+  academyAiFeatures(): Promise<{ features: AiAcademyFeatures }>;
+  /** Switch areas of Academorix AI on or off for the whole academy (owners / admins; audited). */
+  setAcademyAiFeatures(input: SetAcademyAiFeaturesInput): Promise<{ features: AiAcademyFeatures }>;
+  /** Outside assistant consent screen (`ai.connectors.consent`; not_found while off). */
+  connectorConsent(input: { client: string; name?: string }): Promise<ConnectorConsent>;
+  /** Allow: a scoped grant for 90 days; the connector token is returned once. */
+  createConnectorGrant(input: CreateConnectorGrantInput): Promise<ConnectorGrantCreated>;
+  /** Connected apps: the caller's live grants. */
+  connectorGrants(): Promise<{ grants: readonly ConnectorGrant[] }>;
+  /** Revoke one of the caller's grants (another's is not_found). */
+  revokeConnectorGrant(input: { id: string }): Promise<{ grant: ConnectorGrant }>;
+  /**
+   * The academy's saved AI guides for one app (`ai.guides`; not_found while off), each narrowed to
+   * the caller by the server (steps they may not take are dropped; `stale` = anchors gone).
+   */
+  savedGuides(input: { app: UiApp }): Promise<{ guides: readonly SavedGuide[] }>;
+  /** Save a reviewed AI guide as a curated walkthrough (owners / admins; anchors checked). */
+  saveGuide(input: SaveGuideInput): Promise<{ guide: SavedGuide }>;
 }
 
-export type AssistantWorkflowKind = "coach_brief" | "family_weekly";
+/** An AI guide the guide player runs (manifest anchors and route ids only; `@academorix/domain`). */
+export type AssistantGuide = GuidePlan;
+
+export interface SavedGuide {
+  id: string;
+  app: UiApp;
+  title: string;
+  guide: AssistantGuide;
+  stale: boolean;
+  createdAt: Iso;
+}
+
+export interface SaveGuideInput {
+  idempotencyKey: string;
+  app: UiApp;
+  guide: AssistantGuide;
+}
+
+/** One row of the Permissions tab (the server's answer). */
+export interface AiPermissionRow {
+  id: AiPermissionId;
+  kind: AiPermissionKind;
+  /** The person's own choice. */
+  chosen: boolean;
+  /** What the AI may do: academy ceiling ∩ role ∩ choice. */
+  allowed: boolean;
+  /** "academy" when the academy switched the area off (the row can't be turned on). */
+  locked: string | null;
+}
+
+export interface AiPermissionGroup {
+  id: AiPermissionGroupId;
+  allowed: number;
+  total: number;
+  permissions: readonly AiPermissionRow[];
+}
+
+export interface AiPermissionsView {
+  preset: AiPermissionPreset;
+  groups: readonly AiPermissionGroup[];
+  allowed: number;
+  total: number;
+  lockedByAcademy: number;
+  /** Never on any setting. */
+  never: readonly AiNeverAction[];
+}
+
+export interface SetAiPermissionsInput {
+  idempotencyKey: string;
+  preset: AiPermissionPreset;
+  /** Custom switches, merged over the stored ones. */
+  custom?: Partial<Record<AiPermissionId, boolean>>;
+}
+
+export interface SetAcademyAiFeaturesInput {
+  idempotencyKey: string;
+  features: Partial<AiAcademyFeatures>;
+}
+
+export interface ConnectorConsent {
+  clientId: string;
+  clientName: string;
+  scopes: readonly AiConnectorScope[];
+  expiresInDays: number;
+  /** A live grant for this app exists (Allow replaces it). */
+  connected: boolean;
+}
+
+export interface ConnectorGrant {
+  id: string;
+  clientId: string;
+  clientName: string;
+  scopes: readonly AiConnectorScope[];
+  createdAt: Iso;
+  expiresAt: Iso;
+  lastUsedAt: Iso | null;
+}
+
+export interface CreateConnectorGrantInput {
+  idempotencyKey: string;
+  clientId: string;
+  clientName?: string;
+  scopes: readonly AiConnectorScope[];
+}
+
+export interface ConnectorGrantCreated {
+  grant: ConnectorGrant;
+  /** Shown once: hand it to the outside assistant. Only its hash is kept. */
+  token: string;
+}
+
+/** The Sidekick settings tabs (plan ai-full-scope §4), in the order the server lists them. */
+export type SidekickTab = "me" | "permissions" | "academy" | "usage" | "history";
+
+export type AiTone = "friendly" | "formal";
+export type AiLength = "short" | "detailed";
+export type AiReplyLanguage = "auto" | "en" | "ar" | "ru";
+
+/** The person's own answer preferences (never inferred; read by the server on every turn). */
+export interface AiPreferences {
+  tone: AiTone;
+  length: AiLength;
+  /** `auto` = the app's language. */
+  language: AiReplyLanguage;
+}
+
+export interface SidekickSettings {
+  tabs: readonly SidekickTab[];
+  /** null while `ai.preferences` is off. */
+  preferences: AiPreferences | null;
+  /** The mobile composer mic; null while `ai.dictation` is off. */
+  dictation: boolean | null;
+  /** "Suggest AI on tasks"; null while `ai.hints` is off. */
+  suggestHints: boolean | null;
+  /** A guardian: the Me tab shows their children's AI consent summary. */
+  guardian: boolean;
+}
+
+export interface SetAiPreferencesInput {
+  idempotencyKey: string;
+  tone?: AiTone;
+  length?: AiLength;
+  language?: AiReplyLanguage;
+  dictation?: boolean;
+  suggestHints?: boolean;
+}
+
+export interface AiHints {
+  /** "Suggest AI on tasks". */
+  suggest: boolean;
+  state: AiHintState;
+  /** Today (UTC), the day the per-day cap counts. */
+  day: string;
+}
+
+export interface AiHintPressInput {
+  idempotencyKey: string;
+  kind: AiHintKind;
+}
+
+/** The approval card's Edit: where the person finishes the change by hand (server-built). */
+export interface AssistantApprovalEdit {
+  /** expo-router path. */
+  mobile: string;
+  /** Console path; null = no console flow (the card shows no Edit there). */
+  console: string | null;
+}
+
+export type AssistantWorkflowKind = "coach_brief" | "family_weekly" | "term_report";
 
 export interface AssistantWorkflow {
   kind: AssistantWorkflowKind | (string & {});
@@ -440,7 +765,7 @@ export type AssistantBlockAction =
  * carries an arrow and a sign, never colour alone.
  */
 export interface AssistantBlock {
-  kind: "kpi" | "trend" | "record_list" | "timeline" | "action" | "source";
+  kind: "kpi" | "trend" | "record_list" | "timeline" | "action" | "source" | "guide";
   label?: string;
   title?: string;
   value?: number;
@@ -451,6 +776,27 @@ export interface AssistantBlock {
   series?: readonly { x: string; y: number }[];
   items?: readonly AssistantBlockItem[];
   action?: AssistantBlockAction;
+  /** guide: an AI guide for the app's guide player (`ai.guides`; already filtered for the person). */
+  guide?: AssistantGuide;
+}
+
+/** The checked arguments of a `ui` frame; `record` is the resolved record (never a handle). */
+export interface AssistantUiArgs {
+  route?: string;
+  drawer?: string;
+  record?: { kind: string; id: string; label: string };
+  list?: string;
+  filter?: string;
+  value?: string;
+  text?: string;
+  anchor?: string;
+  /** spotlight: the control's name (i18n key from the guide manifest). */
+  labelKey?: string;
+  flow?: string;
+  mode?: string;
+  density?: string;
+  state?: string;
+  locale?: string;
 }
 
 /** The server-built approval card for a write (book, cancel); never written by the model. */
@@ -491,10 +837,25 @@ export type AssistantChatFrame =
       tool: string;
       preview: AssistantApprovalPreview;
       expiresAt: Iso;
+      /** The card's Edit (denies the token, then opens this flow); absent = no Edit. */
+      edit?: AssistantApprovalEdit | null;
+    }
+  /**
+   * ADR 0037 (`ai.uiTools`): run one catalogued UI action with the person's own session. Check the
+   * tier against the domain catalogue (`checkUiFrame`) and refuse a mismatch; answer `uiResult`
+   * with a status word. Ask-first actions arrive only after the person's yes.
+   */
+  | {
+      t: "ui";
+      turnId: string;
+      uiId: string;
+      action: UiActionName;
+      tier: UiTier;
+      args: AssistantUiArgs;
     }
   | { t: "delta"; turnId?: string; text: string }
   | { t: "blocks"; turnId: string; blocks: readonly AssistantBlock[] }
-  | {
+  | ({
       t: "done";
       turnId?: string;
       id: string;
@@ -503,7 +864,11 @@ export type AssistantChatFrame =
       /** `ai.threads` on: the conversation and this answer's message. */
       threadId?: string;
       messageId?: string;
-    }
+      /**
+       * `ai.credits.tokenPriced` on (ADR 0038): the question's credits, what the person has left
+       * this month and what that is "of", from the ledger. Absent while it is off.
+       */
+    } & AiTurnCredits)
   /** `cancelled` after Stop; `invalid_argument` leaves an ask / approval open. */
   | { t: "error"; turnId?: string; code: string; message: string };
 
@@ -514,7 +879,7 @@ export type AssistantChatRequest =
       v: 2;
       question: string;
       history: readonly { role: "user" | "assistant"; text: string }[];
-      context: { route: string; kind: string | null; recordId: string | null };
+      context: AssistantChatContext;
       locale: AssistantLocale;
       /**
        * `ai.threads` on: the conversation to continue (null or absent starts a new one). A
@@ -539,7 +904,27 @@ export type AssistantChatRequest =
       skip?: boolean;
     }
   | { t: "approve" | "deny"; turnId: string; token: string }
+  /** What the app did with a `ui` frame: a status word only (never a permission). */
+  | {
+      t: "uiResult";
+      turnId: string;
+      uiId: string;
+      status: UiResult;
+      /** The UI actions the screen registers now (after a navigate). */
+      uiActions?: readonly string[];
+    }
   | { t: "cancel"; turnId: string };
+
+/** What the chat is told about the screen (sanitized record + what it can run, ADR 0037). */
+export interface AssistantChatContext {
+  route: string;
+  kind: string | null;
+  recordId: string | null;
+  /** The UI actions this screen can run now (catalogue names); absent = none (no UI tools). */
+  uiActions?: readonly string[];
+  /** Which app's routes and guide anchors apply. */
+  app?: UiApp;
+}
 
 // --- the context registry (shared by every client) ---------------------------------------
 

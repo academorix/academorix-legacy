@@ -23,6 +23,11 @@ export interface Viewer {
    * on, resolved once at connect. Only `FAMILY_RESOURCES` inside them.
    */
   familyPaths?: readonly string[];
+  /**
+   * Every staff grant of the connection is medical staff: of the Match Day notices it hears only
+   * the `medical` channel (injury flags), never the scoreboard or the coach's events.
+   */
+  medicalOnly?: boolean;
 }
 
 /** An outbound frame (flat: Encore parses the stream's message type). */
@@ -36,6 +41,7 @@ export interface LiveFrame {
 }
 
 const OPS: ReadonlySet<string> = new Set(["create", "update", "delete", "archive"]);
+const AUDIENCES: ReadonlySet<string> = new Set(["staff", "family", "medical"]);
 
 /** True for a well-formed v1 notice (the relay hands back JSON from the shared cache). */
 export function isRecordChange(x: unknown): x is RecordChangedV1 {
@@ -53,7 +59,8 @@ export function isRecordChange(x: unknown): x is RecordChangedV1 {
     typeof e.op === "string" &&
     OPS.has(e.op) &&
     typeof e.at === "string" &&
-    (e.userId === undefined || (typeof e.userId === "string" && e.userId.length > 0))
+    (e.userId === undefined || (typeof e.userId === "string" && e.userId.length > 0)) &&
+    (e.audience === undefined || AUDIENCES.has(e.audience as string))
   );
 }
 
@@ -72,6 +79,14 @@ export function staffPaths(
   for (const g of grants)
     if (g.role && STAFF_ROLES.has(g.role) && g.scopePath) out.add(g.scopePath);
   return [...out];
+}
+
+/** True when the connection's staff grants are all medical staff (Match Day: injury channel only). */
+export function medicalOnly(
+  grants: readonly { role: string | null; scopePath: string }[],
+): boolean {
+  const staff = grants.filter((g) => g.role && STAFF_ROLES.has(g.role) && g.scopePath);
+  return staff.length > 0 && staff.every((g) => g.role === "medical");
 }
 
 /** Roles that make a connection a family one (admitted by `familyPaths`, not grant paths). */
@@ -110,7 +125,11 @@ export function visibleTo(viewer: Viewer, e: RecordChangedV1): boolean {
   if (!viewer.tenantID || e.tenantId !== viewer.tenantID) return false;
   // A member-targeted notice reaches that member's own connections and nobody else, grants or not.
   if (e.userId !== undefined) return !!viewer.userID && viewer.userID === e.userId;
+  // Match Day channels: a medical-only connection hears injury flags only; families hear the
+  // scoreboard only (never an injury, a card or a coach's note, even as an id).
+  if (e.audience !== undefined && viewer.medicalOnly && e.audience !== "medical") return false;
   if (within(viewer.grantedPaths, e.scopePath)) return true;
+  if (e.audience !== undefined && e.audience !== "family") return false;
   return FAMILY_RESOURCES.has(e.resource) && within(viewer.familyPaths, e.scopePath);
 }
 

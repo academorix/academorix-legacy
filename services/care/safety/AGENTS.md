@@ -18,7 +18,7 @@
 | Pickup people: name, phone, photo reference  | `pickup_authorisations`          | pii                  | phone never shown to coaches; the photo is a `pickup_photo` file the guardians read, signed for the session coach / desk only inside the duty window (`pickupPersonPhoto`, access-logged) |
 | Pickup code hash + last 2 digits             | `pickup_codes`                   | internal             | the code itself is never stored           |
 | Collector name / description at the gate     | `pickup_events`                  | pii                  | append-only (trigger)                     |
-| Consent decisions                            | `consents`                       | pii                  | append-only                               |
+| Consent decisions (who, when, wording version for `ai`) | `consents`          | pii                  | append-only                               |
 | Who viewed a child's data                    | `access_log`                     | pii                  | append-only                               |
 | Safeguarding cases (summary, notes, readers) | `safeguarding_cases`             | **special**          | DSL rota only; restrictive RLS            |
 | Incident reports, return-to-play plans       | `incidents`                      | **special** (health) | guardian, coaches of the athlete, console |

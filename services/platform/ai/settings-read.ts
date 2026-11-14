@@ -36,6 +36,14 @@ export const KEYS = {
  */
 export const aiRuns = (c: AiConfig): boolean => c.enabled && c.noticeAccepted === AI_NOTICE_VERSION;
 
+/**
+ * The switch is on and an admin accepted a notice, but not the current one (the notice changed
+ * since, addendum decision D3): AI is paused until an owner or admin accepts the new version.
+ * Settings → AI says so instead of a plain "off".
+ */
+export const noticeOutdated = (c: AiConfig): boolean =>
+  c.enabled && !!c.noticeAccepted && c.noticeAccepted !== AI_NOTICE_VERSION;
+
 /** Pure: the registry entries (rowVersion > 0 = saved) over the former row over the defaults. */
 export function resolveAiConfig(
   entries: { key: string; value: unknown; rowVersion: number }[],
@@ -46,7 +54,8 @@ export function resolveAiConfig(
     return e && e.rowVersion > 0 ? e : null;
   };
   const enabled = saved(KEYS.enabled)?.value ?? legacy?.enabled ?? false;
-  const provider = saved(KEYS.provider)?.value ?? legacy?.provider ?? "bedrock";
+  // "default" = follow the platform (`ai.provider.default`); an explicit choice is kept as saved.
+  const provider = saved(KEYS.provider)?.value ?? legacy?.provider ?? "default";
   const cap = saved(KEYS.cap);
   const notice = saved(KEYS.notice)?.value;
   return {
@@ -54,7 +63,7 @@ export function resolveAiConfig(
     noticeAccepted: typeof notice === "string" && notice ? notice : null,
     provider: (AI_PROVIDER_IDS as readonly unknown[]).includes(provider)
       ? (provider as string)
-      : "bedrock",
+      : "default",
     monthlyCap: cap ? capFromSetting(cap.value) : (legacy?.monthlyCap ?? null),
   };
 }

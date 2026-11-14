@@ -261,6 +261,16 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     anyOf: ["competitions.manage", "competitions.results.enter"],
     allOf: [W],
   },
+  // Match video (ADR 0041): the coach's match review (/competition/video/:fixtureId) and the
+  // highlight reel approval queue (/competition/video/highlights). Coaches approve reels, so the
+  // workspace is not required; the server still answers per fixture (competitions.results.enter
+  // on that team, `coachedFixture`) and not_found otherwise.
+  {
+    id: "video",
+    what: "match video",
+    paths: ["/competition/video"],
+    anyOf: ["competitions.manage", "competitions.results.enter"],
+  },
   {
     id: "finance",
     what: "finance",
@@ -312,6 +322,14 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     id: "announcements",
     what: "announcements",
     paths: ["/communication/announcements"],
+    anyOf: ["announcements.send"],
+  },
+  // Auto stories (plan ai-full-scope §17): media admins decide story drafts here; the team's
+  // coaches use the app's queue (the server decides each draft either way).
+  {
+    id: "story-drafts",
+    what: "story drafts",
+    paths: ["/community/story-drafts"],
     anyOf: ["announcements.send"],
   },
   {

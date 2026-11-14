@@ -32,7 +32,6 @@ export const STRINGS: Record<string, string> = {
   "Every sport, one academy.": "كل الرياضات، أكاديمية واحدة.",
   "Explore the platform": "استكشف المنصة",
   New: "جديد",
-  "✦ Soon": "✦ قريباً",
   "Translation pending": "الترجمة قيد الإعداد",
   "Parts of this page are still in English.": "بعض أجزاء هذه الصفحة ما زالت بالإنجليزية.",
   "Pending legal review": "بانتظار المراجعة القانونية",

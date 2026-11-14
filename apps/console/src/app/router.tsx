@@ -109,6 +109,10 @@ const Trials = named(trialsPage, "TrialsView");
 const TrialInviteFlow = named(trialsPage, "TrialInviteRoute");
 const TrialSlotCreate = named(trialsPage, "TrialSlotCreateRoute");
 const TrialCandidate = named(trialsPage, "TrialCandidateRoute");
+const TrialVideo = named(
+  () => import("@/components/dashboard/trials/trial-video"),
+  "TrialVideoRoute",
+);
 const privateSessionsPage = () =>
   import("@/components/dashboard/private-sessions/private-sessions-view");
 const PrivateSessions = named(privateSessionsPage, "PrivateSessionsView");
@@ -421,9 +425,23 @@ const Fixtures = named(competition, "FixturesView");
 const FixtureDetail = named(competition, "FixtureDetailRoute");
 const Standings = named(competition, "StandingsView");
 const CompetitionHistory = named(competition, "CompetitionHistoryView");
+const MatchLive = named(competition, "MatchLiveView");
+const MatchReports = named(competition, "MatchReportsView");
+// Auto stories (plan ai-full-scope §17): the story draft approval queue.
+const StoryDrafts = named(() => import("@/components/dashboard/community"), "StoryDraftsView");
+// Video analysis (phase 5a, behind `video.analysis`): the coach's match review.
+const MatchVideoReview = named(() => import("@/components/dashboard/video"), "MatchReviewRoute");
 const Ladders = named(competition, "LaddersView");
 const LadderCreate = named(competition, "LadderCreateRoute");
 const LadderDetail = named(competition, "LadderDetailRoute");
+// Player highlight reels (behind `video.highlights`): the coach's approval queue.
+const HighlightQueue = named(() => import("@/components/dashboard/video"), "HighlightQueueRoute");
+// Skills challenges (AI scope wave 2, behind `video.skillsChallenges`): the coach's view.
+const SkillsChallenges = named(
+  () => import("@/components/dashboard/video"),
+  "SkillsChallengesView",
+);
+const SkillChallenge = named(() => import("@/components/dashboard/video"), "SkillChallengeRoute");
 const StudioLineup = named(
   () => import("@/components/studio/lineup-builder"),
   "LineupBuilderRoute",
@@ -806,6 +824,14 @@ export const routes: RouteObject[] = [
             ],
           },
           {
+            path: "development/skills",
+            element: page("console.skills.title", <SkillsChallenges />),
+          },
+          {
+            path: "development/skills/:challengeId",
+            element: page("console.skills.title", <SkillChallenge />),
+          },
+          {
             path: "development/pathways",
             element: page("nav.item.pathways", <Pathways />),
             children: [
@@ -875,8 +901,29 @@ export const routes: RouteObject[] = [
           },
           { path: "competition/standings", element: page("nav.item.standings", <Standings />) },
           {
+            path: "competition/video/highlights",
+            element: page("console.video.highlights.title", <HighlightQueue />),
+          },
+          {
+            path: "competition/video/:fixtureId",
+            element: page("console.video.title", <MatchVideoReview />),
+          },
+          {
             path: "competition/history",
             element: page("nav.item.competition-history", <CompetitionHistory />),
+          },
+          // Match Day (plan ai-full-scope §16): the match centre and the report approval queue.
+          {
+            path: "competition/match-live",
+            element: page("console.match.live.title", <MatchLive />),
+          },
+          {
+            path: "competition/match-reports",
+            element: page("console.match.reports.title", <MatchReports />),
+          },
+          {
+            path: "community/story-drafts",
+            element: page("console.stories.title", <StoryDrafts />),
           },
           {
             path: "competition/ladders",
@@ -937,6 +984,8 @@ export const routes: RouteObject[] = [
             children: [
               { path: "invite", element: <TrialInviteFlow /> },
               { path: "sessions/new", element: <TrialSlotCreate /> },
+              // Trial-day video (video.trialDay): the session's footage, reviewers only.
+              { path: "sessions/:slotId/video", element: <TrialVideo /> },
               { path: ":candidateId", element: <TrialCandidate /> },
             ],
           },

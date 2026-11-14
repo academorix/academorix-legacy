@@ -10,6 +10,7 @@ import {
   BEDROCK_REGION,
   bucketNames,
   COMPONENTS,
+  DEFAULT_COMPONENT_BUDGET_USD,
   configFromContext,
   DEFAULT_ACCOUNT,
   ENCORE_ENV,
@@ -732,6 +733,18 @@ describe("budgets", () => {
       b.hasResourceProperties("AWS::Budgets::Budget", {
         Budget: Match.objectLike({ CostFilters: { TagKeyValue: [`user:component$${c}`] } }),
       });
+  });
+
+  it("budgets the video worker (infra/video-analysis, ADR 0045) at US$150 a month by default", () => {
+    expect(COMPONENTS).toContain("video-worker");
+    expect(DEFAULT_COMPONENT_BUDGET_USD["video-worker"]).toBe(150);
+    b.hasResourceProperties("AWS::Budgets::Budget", {
+      Budget: Match.objectLike({
+        BudgetName: "academorix-video-worker",
+        BudgetLimit: { Amount: 150, Unit: "USD" },
+        CostFilters: { TagKeyValue: ["user:component$video-worker"] },
+      }),
+    });
   });
 });
 

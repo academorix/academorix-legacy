@@ -7,6 +7,7 @@
  * optimistically).
  */
 import { endpointKeys } from "../generated/query-keys";
+import { usePageWrite } from "./page-write";
 
 export {
   useConvertTrialCandidateMutation as useConvertTrialCandidate,
@@ -18,3 +19,7 @@ export {
 } from "../generated/hooks/trials";
 
 export const trialKeys = { board: endpointKeys.trials.trialBoard() };
+
+/** Trial-day video (video.trialDay): also refreshes the trial video reads. */
+export const useRecordTrialVideoConsent = () =>
+  usePageWrite("recordTrialVideoConsent", ["trials", "trial-video"]);

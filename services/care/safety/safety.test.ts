@@ -1,11 +1,16 @@
 import { newPublicId, withTenant } from "@academorix/db";
+import {
+  AI_CONSENT_TEXT_VERSION,
+  SKILLS_CHALLENGES_CONSENT_TEXT_VERSION,
+  VIDEO_ANALYSIS_CONSENT_TEXT_VERSION,
+} from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { safety } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
 import { ADULT_DECIDES_AI } from "./core";
 import { soonSession } from "../../academy/scheduling/test-world";
-import { CaseRow, CodeRow, CredentialRow, StaffRow } from "./entities";
+import { CaseRow, CodeRow, ConsentRow, CredentialRow, StaffRow } from "./entities";
 import { onMedicalAccessed, runCredentialsFor } from "./internal";
 import { getOrm } from "./orm";
 import { careWorld, code, inYears, type CareWorld } from "./test-world";
@@ -262,6 +267,229 @@ describe("consent center + access log", () => {
         ),
       ),
     ).toBe("not_found");
+  });
+
+  it("video analysis consent (ADR 0041): opt-in, its own kind, withdrawal applies to the next read", async () => {
+    const g = { authData: w.guardian };
+    const asCoach = { authData: w.coach };
+    expect((await safety.videoConsents({ athleteIds: [adam] }, asCoach)).allowed).toEqual([]);
+    // Photo, video and AI consent do not stand in for it.
+    for (const kind of ["photo", "video", "ai"])
+      await safety.setConsent({ idempotencyKey: idem(), athleteId: adam, kind, granted: true }, g);
+    expect((await safety.videoConsents({ athleteIds: [adam] }, asCoach)).allowed).toEqual([]);
+    const v = await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "video_analysis", granted: true },
+      g,
+    );
+    expect(v.current.video_analysis.granted).toBe(true);
+    expect((await safety.videoConsents({ athleteIds: [adam] }, asCoach)).allowed).toEqual([adam]);
+    // A child also needs the `video` yes (they may appear in coaching video).
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "video", granted: false },
+      g,
+    );
+    expect((await safety.videoConsents({ athleteIds: [adam] }, asCoach)).allowed).toEqual([]);
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "video", granted: true },
+      g,
+    );
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "video_analysis", granted: false },
+      g,
+    );
+    expect((await safety.videoConsents({ athleteIds: [adam] }, asCoach)).allowed).toEqual([]);
+    // Neither a coach nor an under-18 athlete decides it.
+    expect(
+      await code(
+        safety.setConsent(
+          { idempotencyKey: idem(), athleteId: adam, kind: "video_analysis", granted: true },
+          asCoach,
+        ),
+      ),
+    ).toBe("not_found");
+    const teenId = w.teenAthleteId;
+    expect(
+      await code(
+        safety.setConsent(
+          { idempotencyKey: idem(), athleteId: teenId, kind: "video_analysis", granted: true },
+          { authData: w.teen },
+        ),
+      ),
+    ).toBe("not_found");
+    expect(await code(safety.videoConsents({ athleteIds: ["nope"] }, asCoach))).toBe("ok");
+  });
+
+  it("skills challenges consent: its own kind; video analysis doesn't stand in for it", async () => {
+    const g = { authData: w.guardian };
+    const asCoach = { authData: w.coach };
+    const allowed = async () =>
+      (await safety.skillsConsents({ athleteIds: [adam] }, asCoach)).allowed;
+    // Adam has video and (from the test above, withdrawn) video analysis decisions: no skills yes.
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "video_analysis", granted: true },
+      g,
+    );
+    expect(await allowed()).toEqual([]);
+    const v = await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "skills_challenges", granted: true },
+      g,
+    );
+    expect(v.current.skills_challenges.granted).toBe(true);
+    expect(await allowed()).toEqual([adam]);
+    // A child also needs `video`.
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "video", granted: false },
+      g,
+    );
+    expect(await allowed()).toEqual([]);
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "video", granted: true },
+      g,
+    );
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "skills_challenges", granted: false },
+      g,
+    );
+    expect(await allowed()).toEqual([]);
+    expect(
+      await code(
+        safety.setConsent(
+          { idempotencyKey: idem(), athleteId: adam, kind: "skills_challenges", granted: true },
+          asCoach,
+        ),
+      ),
+    ).toBe("not_found");
+    const report = await safety.consentReport({ authData: w.owner });
+    expect(report.totals.skills_challenges.total).toBeGreaterThan(0);
+  });
+
+  it("video analysis and skills decisions record the wording they were given against", async () => {
+    const g = { authData: w.guardian };
+    const id = newPublicId("athlete");
+    await safety.syncAthlete(
+      {
+        athleteId: id,
+        scopePath: w.u10.path,
+        firstName: "Lina",
+        lastName: "Version",
+        dateOfBirth: `${new Date().getUTCFullYear() - 10}-03-01`,
+        athleteUserId: null,
+        guardians: [{ userId: w.guardian.userID, name: "Sara Parent", isPrimary: true }],
+        teams: [],
+      },
+      { authData: w.owner },
+    );
+    const decide = (kind: string, granted: boolean) =>
+      safety.setConsent({ idempotencyKey: idem(), athleteId: id, kind, granted }, g);
+    const rowsOf = async (kind: string) =>
+      (await safety.consentCenter({ athleteId: id }, g)).history.filter((h) => h.kind === kind);
+    // A yes to the old "Video stays in the UAE" wording, given before versions were kept.
+    await withTenant(await getOrm(), w.owner, async (em) => {
+      em.create(ConsentRow, {
+        id: newPublicId("consentEntry") as never,
+        tenantId: w.tenantId as never,
+        athleteId: id as never,
+        kind: "video_analysis",
+        granted: true,
+        byUser: w.guardian.userID as never,
+        byName: "Sara Parent",
+        at: new Date(Date.now() - 60_000),
+        note: null,
+        textVersion: null,
+      });
+      await em.flush();
+    });
+    expect((await rowsOf("video_analysis")).map((h) => h.textVersion)).toEqual([null]);
+    // The same yes to the new wording is a new decision, recorded with its version.
+    await decide("video_analysis", true);
+    expect((await rowsOf("video_analysis")).map((h) => [h.granted, h.textVersion])).toEqual([
+      [true, VIDEO_ANALYSIS_CONSENT_TEXT_VERSION],
+      [true, null],
+    ]);
+    // The same answer to the same words is not recorded again; a withdrawal is versioned.
+    await decide("video_analysis", true);
+    expect(await rowsOf("video_analysis")).toHaveLength(2);
+    await decide("video_analysis", false);
+    expect((await rowsOf("video_analysis"))[0]).toMatchObject({
+      granted: false,
+      textVersion: VIDEO_ANALYSIS_CONSENT_TEXT_VERSION,
+    });
+    await decide("skills_challenges", true);
+    expect((await rowsOf("skills_challenges")).map((h) => h.textVersion)).toEqual([
+      SKILLS_CHALLENGES_CONSENT_TEXT_VERSION,
+    ]);
+    // An unversioned kind records none.
+    await decide("photo", true);
+    expect((await rowsOf("photo")).map((h) => h.textVersion)).toEqual([null]);
+  });
+
+  it("each AI decision records the wording it was given against (A9); other kinds none", async () => {
+    const g = { authData: w.guardian };
+    const id = newPublicId("athlete");
+    await safety.syncAthlete(
+      {
+        athleteId: id,
+        scopePath: w.u10.path,
+        firstName: "Lina",
+        lastName: "Version",
+        dateOfBirth: `${new Date().getUTCFullYear() - 10}-03-01`,
+        athleteUserId: null,
+        guardians: [{ userId: w.guardian.userID, name: "Sara Parent", isPrimary: true }],
+        teams: [],
+      },
+      { authData: w.owner },
+    );
+    const decide = (kind: string, granted: boolean) =>
+      safety.setConsent({ idempotencyKey: idem(), athleteId: id, kind, granted }, g);
+    const aiRows = async () =>
+      (await safety.consentCenter({ athleteId: id }, g)).history.filter((h) => h.kind === "ai");
+
+    // A yes given before versions were kept: the column is null on the old row.
+    await withTenant(await getOrm(), w.owner, async (em) => {
+      em.create(ConsentRow, {
+        id: newPublicId("consentEntry") as never,
+        tenantId: w.tenantId as never,
+        athleteId: id as never,
+        kind: "ai",
+        granted: true,
+        byUser: w.guardian.userID as never,
+        byName: "Sara Parent",
+        at: new Date(Date.now() - 60_000),
+        note: null,
+        textVersion: null,
+      });
+      await em.flush();
+    });
+    expect((await aiRows()).map((h) => h.textVersion)).toEqual([null]);
+    expect((await safety.aiConsents({ athleteIds: [id] }, { authData: w.coach })).allowed).toEqual([
+      id,
+    ]);
+
+    // The same yes to the new wording is a new decision, recorded with its version.
+    let rows = (await decide("ai", true)).history.filter((h) => h.kind === "ai");
+    expect(rows.map((h) => [h.granted, h.textVersion])).toEqual([
+      [true, AI_CONSENT_TEXT_VERSION],
+      [true, null],
+    ]);
+    // The same answer to the same words is not recorded again.
+    await decide("ai", true);
+    expect(await aiRows()).toHaveLength(2);
+    // A withdrawal is recorded with the version too.
+    rows = (await decide("ai", false)).history.filter((h) => h.kind === "ai");
+    expect(rows[0]).toMatchObject({ granted: false, textVersion: AI_CONSENT_TEXT_VERSION });
+    expect(rows).toHaveLength(3);
+    // A kind without a versioned text records none.
+    const photo = (await decide("photo", true)).history.find((h) => h.kind === "photo");
+    expect(photo?.textVersion).toBeNull();
+    // Stored on the row itself, so it survives any wire change.
+    const stored = await withTenant(await getOrm(), w.owner, (em) =>
+      em.find(ConsentRow, { athleteId: id as never, kind: "ai" }, { orderBy: { at: "asc" } }),
+    );
+    expect(stored.map((r) => r.textVersion)).toEqual([
+      null,
+      AI_CONSENT_TEXT_VERSION,
+      AI_CONSENT_TEXT_VERSION,
+    ]);
   });
 
   it("AI consent from 18: the athlete decides, not the guardian; under 18 the guardian (review F12)", async () => {

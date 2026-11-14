@@ -1,4 +1,4 @@
-import type { AssistantBlock, AssistantBlockItem } from "@academorix/api";
+import type { AssistantBlock, AssistantBlockItem, AssistantGuide } from "@academorix/api";
 import { formatMoney } from "@academorix/domain";
 import { Button, Chip, PressableFeedback, useThemeColor } from "heroui-native";
 import { AreaChart, BarChart, LineChart, Timeline, TrendChip } from "heroui-native-pro";
@@ -10,7 +10,6 @@ import {
   Globe,
   Minus,
   Receipt,
-  Sparkles,
   TrendingDown,
   TrendingUp,
   User,
@@ -21,6 +20,7 @@ import { useMemo } from "react";
 import { Linking, Text, View } from "react-native";
 import { useCSSVariable } from "uniwind";
 
+import { AiMark } from "@/components/ui/ai-mark";
 import { Icon } from "@/components/ui/icon";
 import { Card } from "@/components/ui/section";
 import { handOffStudioInstruction } from "@/components/studio/studio-handoff";
@@ -67,10 +67,13 @@ const when = (at: string | null | undefined) => (at ? `${dayLabel(at)} ${time(at
 export function AnswerBlocks({
   blocks,
   onOpen,
+  onGuide,
 }: {
   blocks: readonly AssistantBlock[];
   /** Open an app screen (the sheet closes first). */
   onOpen: (route: BlockRoute) => void;
+  /** Play an AI guide (plan §15) with the one guide player (the sheet closes first). */
+  onGuide?: (guide: AssistantGuide) => void;
 }) {
   const { t } = useI18n();
   const { groups, sources, pages } = groupBlocks(blocks);
@@ -90,6 +93,10 @@ export function AnswerBlocks({
             return <TimelineBlock key={i} block={b} />;
           case "action":
             return <ActionBlock key={i} block={b} onOpen={onOpen} />;
+          case "guide":
+            return b.guide && onGuide ? (
+              <GuideBlock key={i} guide={b.guide} onStart={() => onGuide(b.guide!)} />
+            ) : null;
           default:
             return null;
         }
@@ -435,7 +442,7 @@ function ActionBlock({
           onOpen(route);
         }}
       >
-        <Icon as={Sparkles} size={16} />
+        <AiMark size={16} />
         <Button.Label className="font-body-semibold">{label}</Button.Label>
       </Button>
     );
@@ -454,5 +461,30 @@ function ActionBlock({
       <Icon as={ChevronRight} mirror size={16} />
       <Button.Label className="font-body-semibold">{label}</Button.Label>
     </Button>
+  );
+}
+
+/** An AI guide: its steps and Start guide (the guide player shows each step; it never presses). */
+function GuideBlock({ guide, onStart }: { guide: AssistantGuide; onStart: () => void }) {
+  const { t } = useI18n();
+  return (
+    <Card className="gap-2">
+      <Text accessibilityRole="header" className="font-body-semibold text-sm text-foreground">
+        {guide.title}
+      </Text>
+      {guide.steps.map((s, i) => (
+        <Text key={i} className="font-body text-sm text-muted">
+          {`${i + 1}. ${
+            s.text ||
+            (s.route ? t.dynamic(`assistant.ui.route.${s.route}`, s.route) : "") ||
+            (s.labelKey ? t.dynamic(s.labelKey, "") : "")
+          }${s.kind === "wait_for_action" ? ` ${t("mobile.guides.youPress")}` : ""}`}
+        </Text>
+      ))}
+      <Button accessibilityLabel={t("mobile.guides.start")} size="sm" onPress={onStart}>
+        <AiMark size={14} />
+        <Button.Label>{t("mobile.guides.start")}</Button.Label>
+      </Button>
+    </Card>
   );
 }

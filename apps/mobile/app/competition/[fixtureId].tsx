@@ -1,6 +1,11 @@
 import type { FixtureDetail } from "@academorix/api";
 import { isApiError } from "@academorix/api";
-import { useCancelFixture, useEnterFixtureResult, useFixture } from "@academorix/api/react";
+import {
+  useCancelFixture,
+  useEnterFixtureResult,
+  useFixture,
+  useFlag,
+} from "@academorix/api/react";
 import { parseSwimTime, type GalaSwim, type Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
@@ -67,6 +72,7 @@ export default function FixtureScreen() {
             </Card>
           ) : null}
           <MatchShare f={f} />
+          <MatchDayLinks f={f} />
           {f.scorers.length ? (
             <Section
               title={
@@ -106,6 +112,52 @@ export default function FixtureScreen() {
         </Screen>
       )}
     </QueryState>
+  );
+}
+
+/**
+ * Match Day (plan ai-full-scope §16): the coach's match mode, the live scoreboard and the match
+ * report, each behind its own flag. Whether the caller may record or read is the server's answer
+ * (the screens show what it returns); this only hides entries that can't apply.
+ */
+function MatchDayLinks({ f }: { f: FixtureDetail }) {
+  const { t } = useI18n();
+  const logOn = useFlag("match.eventLog") === true;
+  const liveOn = useFlag("match.live") === true;
+  const reportsOn = useFlag("ai.match.reports") === true;
+  if (!f.away || f.format === "gala" || f.status === "cancelled") return null;
+  const go = (
+    pathname: "/match/[fixtureId]/mode" | "/match/[fixtureId]/live" | "/match/[fixtureId]/summary",
+  ) => router.push({ pathname, params: { fixtureId: f.id } });
+  return (
+    <View className="gap-2">
+      {logOn && f.canEnterResult && f.status !== "completed" ? (
+        <Button
+          accessibilityLabel={t("mobile.match.mode.open")}
+          onPress={() => go("/match/[fixtureId]/mode")}
+        >
+          <Button.Label>{t("mobile.match.mode.open")}</Button.Label>
+        </Button>
+      ) : null}
+      {logOn && liveOn && f.status !== "completed" ? (
+        <Button
+          variant="secondary"
+          accessibilityLabel={t("mobile.match.live.open")}
+          onPress={() => go("/match/[fixtureId]/live")}
+        >
+          <Button.Label>{t("mobile.match.live.open")}</Button.Label>
+        </Button>
+      ) : null}
+      {reportsOn && f.status === "completed" ? (
+        <Button
+          variant="secondary"
+          accessibilityLabel={t("mobile.match.summary.open")}
+          onPress={() => go("/match/[fixtureId]/summary")}
+        >
+          <Button.Label>{t("mobile.match.summary.open")}</Button.Label>
+        </Button>
+      ) : null}
+    </View>
   );
 }
 

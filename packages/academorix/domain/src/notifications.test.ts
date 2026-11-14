@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { TEXT_POLICY } from "./notification-policy";
+
 import {
   CATEGORY_INFO,
   batchDigests,
@@ -12,8 +14,11 @@ import {
   inFolder,
   inQuietHours,
   inlineActionsFor,
+  isBillingExemptNotice,
+  isChildSafetyNotice,
   isLockedCell,
   isMandatory,
+  isUrgent,
   nextLocalTime,
   nextRetryAt,
   notificationIntent,
@@ -486,5 +491,96 @@ describe("categories of a module that is off (review 2026-11-12, F5)", () => {
     expect(NOTIFICATION_CATEGORIES.every((c) => notificationCategoryOffered(c, on))).toBe(true);
     expect(asked).toEqual(["community"]);
     expect(NOTIFICATION_CATEGORY_MODULES).toEqual({ community: "community" });
+  });
+});
+
+describe("child-safety notices (never metered, never blocked by a plan allowance)", () => {
+  const k = (key: string) => {
+    const [category, kind] = key.split(".");
+    return { category, kind } as Pick<NotificationIntent, "category" | "kind">;
+  };
+
+  it("are every safeguarding kind and the incident reports that follow the safeguarding rules", () => {
+    for (const key of [
+      "safeguarding.emergency_alert",
+      "safeguarding.pickup_notice",
+      "safeguarding.pickup_blocked",
+      "safeguarding.late_pickup",
+      "safeguarding.concern_raised",
+      "safeguarding.welfare_check",
+      "safeguarding.incident_reported",
+      "staff.incident_reported_staff",
+      "community.safety_review",
+    ])
+      expect(isChildSafetyNotice(k(key))).toBe(true);
+  });
+
+  it("leave out account security, billing, marketing and everyday notices", () => {
+    for (const key of [
+      "account.new_sign_in",
+      "account.password_changed",
+      "payments.payment_failed",
+      "payments.membership_suspended",
+      "marketing.promotion",
+      "schedule.session_changed",
+      "staff.approval_requested",
+    ])
+      expect(isChildSafetyNotice(k(key))).toBe(false);
+  });
+
+  it("are the urgent set without the account category", () => {
+    for (const key of [
+      "safeguarding.pickup_notice",
+      "staff.incident_reported_staff",
+      "account.new_sign_in",
+    ])
+      expect(isUrgent(k(key))).toBe(isChildSafetyNotice(k(key)) || key.startsWith("account."));
+  });
+});
+
+describe("billing-exempt notices (the owner's never-metered list)", () => {
+  const keys = Object.keys(TEXT_POLICY);
+  const k = (key: string) => {
+    const [category, kind] = key.split(".");
+    return { category, kind } as Pick<NotificationIntent, "category" | "kind">;
+  };
+
+  it("pins, over every typed kind, exactly which are never metered or blocked", () => {
+    const exempt = keys.filter((key) => isBillingExemptNotice(k(key))).sort();
+    expect(exempt).toEqual(
+      [
+        "account.access_changed",
+        "account.new_sign_in",
+        "account.password_changed",
+        "attendance.checked_in",
+        "attendance.marked_absent",
+        "attendance.marked_late",
+        "attendance.session_update",
+        "community.safety_review",
+        "safeguarding.concern_raised",
+        "safeguarding.concern_update",
+        "safeguarding.emergency_alert",
+        "safeguarding.incident_reported",
+        "safeguarding.late_pickup",
+        "safeguarding.pickup_blocked",
+        "safeguarding.pickup_notice",
+        "safeguarding.welfare_check",
+        "staff.incident_reported_staff",
+      ].sort(),
+    );
+    // Every child-safety notice is exempt; the attendance ones are exempt without being urgent.
+    const safety = keys.filter((key) => isChildSafetyNotice(k(key)));
+    expect(safety.filter((key) => !isBillingExemptNotice(k(key)))).toEqual([]);
+  });
+
+  it("leaves isUrgent exactly as it was for every typed kind (attendance stays non-urgent)", () => {
+    const incident = new Set(["staff.incident_reported_staff", "community.safety_review"]);
+    for (const key of keys) {
+      const was =
+        key.startsWith("safeguarding.") || key.startsWith("account.") || incident.has(key);
+      expect(isUrgent(k(key)), key).toBe(was);
+    }
+    expect(isUrgent(k("attendance.session_update"))).toBe(false);
+    expect(isMandatory(k("attendance.checked_in"))).toBe(false);
   });
 });

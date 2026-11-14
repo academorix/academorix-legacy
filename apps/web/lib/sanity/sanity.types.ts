@@ -1700,6 +1700,7 @@ export type PersonaHero = {
     phone: "coach" | "family" | "athlete" | "owner";
     console: "overview" | "schedule" | "finance" | "progress";
     href: string;
+    linkLabel?: string;
     _type: "persona";
     _key: string;
   }>;

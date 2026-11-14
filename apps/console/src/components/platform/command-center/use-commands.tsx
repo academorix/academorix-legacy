@@ -9,7 +9,6 @@ import {
   ListCheck,
   Moon,
   Plus,
-  Sparkles,
 } from "@gravity-ui/icons";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
@@ -31,6 +30,7 @@ import { OPEN_HELP_EVENT, openJobs } from "../events";
 import { IMPORT_LINKS, JOBS_LINK, SETTINGS_SUBPAGE_LINKS } from "./quick-links";
 import type { Command } from "./registry";
 import { SHORTCUTS } from "./shortcuts";
+import { AiMark } from "../ai-mark";
 
 const icon = "size-4 shrink-0 text-muted";
 
@@ -165,7 +165,7 @@ export function useBuiltInCommands({
       description: t("console.palette.assistantKeywords"),
       group: "action",
       keywords: [t("console.palette.assistantKeywords")],
-      icon: <Sparkles aria-hidden className="size-4 shrink-0 text-(--mark)" />,
+      icon: <AiMark size={16} />,
       shortcut: SHORTCUTS.assistant,
       run: () => assistant.open(),
     });

@@ -4,20 +4,23 @@ import {
   parseGuideAnswer,
   parseStructureDraft,
 } from "@academorix/domain";
+import { logAiAccess } from "./ai-access-log";
 import { api, type Header } from "encore.dev/api";
-import { ai } from "~encore/clients";
+import { ai, config } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { assertNotMinorAthlete } from "./minors";
+import { assertCapabilityPermitted } from "./permissions";
 import { checkDraft } from "./checks";
 import type { AssistantActionWire } from "./context";
 import { saveDraft } from "./drafts";
 import {
   ASSISTANT_LOCALES,
   ASK_TASK,
+  CAPABILITY_FLAG,
   capabilityDef,
   chatContext,
   isCapability,
@@ -71,12 +74,34 @@ export interface AssistantRunWire {
   structure: StructureDraftWire | null;
   /** family.billing: next steps from the records (spec 058 E.42); the app confirms each. */
   actions: AssistantActionWire[];
+  /**
+   * ADR 0038 §11, only while `ai.credits.tokenPriced` is on (null / false otherwise): this
+   * answer's credits (with its one regeneration), what the person has left this month, what that
+   * is "of", and whether they are at 80% of their own cap. From the ledger, never the model.
+   */
+  credits: number | null;
+  remaining: number | null;
+  allowance: number | null;
+  nearCap: boolean;
 }
 
 export interface StructureDraftWire {
   branches: string[];
   seasonName: string | null;
   sports: { sport: string; ageGroups: string[] }[];
+}
+
+/** The answer's credits from the ledger (as the caller); nulls while token pricing is off. */
+async function runCredits(callIds: string[]) {
+  const none = { credits: null, remaining: null, allowance: null, nearCap: false };
+  try {
+    const c = await ai.turnCredits({ callIds });
+    return c.tokenPriced && c.credits !== null
+      ? { credits: c.credits, remaining: c.remaining, allowance: c.allowance, nearCap: c.nearCap }
+      : none;
+  } catch {
+    return none;
+  }
 }
 
 const asLocale = (v: string | null | undefined, field: string): AssistantLocale => {
@@ -95,6 +120,8 @@ export const assistantRun = api(
         throw coded.invalidArgument("assistant_unknown_capability", "unknown capability");
       await assertNotMinorAthlete(); // DPIA C10: no AI for athletes under 18
       const capability = req.capability;
+      // AI permissions (plan §14; `ai.permissions` off = unchanged): ceiling ∩ role ∩ choice.
+      await assertCapabilityPermitted(a, capability);
       const locale = asLocale(req.locale, "locale");
       const target =
         capability === "family.translate" && req.targetLocale
@@ -117,6 +144,10 @@ export const assistantRun = api(
           "assistant_only_people_who_set_academy_up",
           "only people who set the academy up can use the guide",
         );
+      // A flagged capability is refused (as unknown) while its flag is off for the academy.
+      const flagKey = CAPABILITY_FLAG[capability];
+      if (flagKey && !(await config.capabilityFlag({ key: flagKey })).on)
+        throw coded.invalidArgument("assistant_unknown_capability", "unknown capability");
       const def = capability === "assistant.ask" ? null : capabilityDef(capability);
       return idempotent(
         idempotencyStore,
@@ -129,6 +160,13 @@ export const assistantRun = api(
                 facts: null,
                 records: 0,
               });
+          // The family access-log line (plan ai-full-scope §11): a card about one athlete, or
+          // the register of a session (consented athletes only, by the builder's rows).
+          const athletesRead =
+            def?.subject === "athlete" && subjectId
+              ? [subjectId]
+              : (ctx.rows?.register ?? []).map((r) => r.id);
+          await logAiAccess(a, athletesRead, def?.subject === "event" ? "attendance" : "profile");
           const prompt = userPrompt(def ? def.task : ASK_TASK, ctx, text || null);
           const generate = () =>
             ai.generate({
@@ -140,9 +178,11 @@ export const assistantRun = api(
             });
           // §2.6: a draft that fails a check is regenerated once, then held (kept, without text).
           let res = await generate();
+          const callIds = [res.id];
           let checks = checkDraft(res.text, prompt, target, 1);
           if (!checks.pass) {
             res = await generate();
+            callIds.push(res.id);
             checks = checkDraft(res.text, prompt, target, 2);
           }
           const subject = def
@@ -205,6 +245,7 @@ export const assistantRun = api(
             suggestions,
             structure,
             actions: ctx.actions ?? [],
+            ...(await runCredits(callIds)),
           };
         },
       );

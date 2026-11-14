@@ -1,6 +1,7 @@
 import type { OperatorOwner, OperatorPayout, OperatorTenantDetail } from "@academorix/api";
 import {
   useMarkAcademyLive,
+  useOperatorAcademyAiHealth,
   useOperatorTenant,
   useOperatorTenantAction,
   useOperatorTenantPayments,
@@ -31,6 +32,8 @@ import { useParams } from "react-router";
 
 import { BillingLabel, LifecycleChip } from "@/components/academy-state";
 import { DataRegionName } from "@/components/data-region";
+import { AiAction } from "@/components/ai-action";
+import { AiMark } from "@/components/ai-mark";
 import { Picker } from "@/components/picker";
 import { ToneChip } from "@/components/tone-chip";
 import { FoundingOfferSection } from "@/components/founding-offer";
@@ -75,6 +78,7 @@ export function TenantDetailScreen() {
   const { t, format } = useI18n();
   const { id = "" } = useParams();
   const q = useOperatorTenant(id);
+  const health = useOperatorAcademyAiHealth();
   const [open, setOpen] = useState<{ kind: Kind; owner?: OperatorOwner } | null>(null);
   // The server's answer to "Mark live" in this visit, for the notice (marked now, or live
   // already). Whether the academy is live comes from the academy itself (`tenant.live`), which
@@ -223,7 +227,31 @@ export function TenantDetailScreen() {
           ) : null}
         </Section>
 
-        <Section title={t("ops.detail.usage")}>
+        <Section
+          actions={
+            <AiAction
+              action={t("ops.ai.assist.health")}
+              isPending={health.isPending}
+              onPress={() => health.mutate(id)}
+            />
+          }
+          title={t("ops.detail.usage")}
+        >
+          {health.data ? (
+            <div
+              aria-live="polite"
+              className="mb-3 space-y-1 rounded-lg border border-separator p-3"
+            >
+              <p className="flex items-center gap-2 text-xs text-muted">
+                <AiMark height={12} width={12} />
+                {t("ops.ai.assist.healthLabel")}
+              </p>
+              <p className="whitespace-pre-wrap text-sm" dir="auto">
+                {health.data.summary}
+              </p>
+            </div>
+          ) : null}
+          <ActionError error={health.error} />
           <Facts
             items={(["athletes", "branches", "staffLogins"] as const).map((k) => ({
               label: t(`ops.tenants.col.${k}`),

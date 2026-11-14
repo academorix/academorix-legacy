@@ -35,8 +35,39 @@ describe("AI usage retention (DPIA C7)", () => {
       calls: 2,
       inputTokens: 200,
       outputTokens: 80,
+      credits: 0,
+      costMicros: 0,
     });
     expect(totals).toHaveLength(4);
+    expect(JSON.stringify(totals)).not.toContain("usr_");
+  });
+});
+
+describe("the fold keeps credits and cost (ADR 0038)", () => {
+  it("adds up each month's credits and provider cost; the user id is still dropped", () => {
+    const row = (createdAt: string, credits: number, costMicros: number, outcome = "ok") => ({
+      capability: "assistant.chat",
+      provider: "anthropic",
+      outcome,
+      inputTokens: 10,
+      outputTokens: 5,
+      credits,
+      costMicros,
+      createdAt: new Date(createdAt),
+      userId: "usr_secret",
+    });
+    const totals = foldUsage([
+      row("2025-03-01T10:00:00Z", 3, 30_800),
+      row("2025-03-09T10:00:00Z", 1, 4_200),
+      row("2025-03-09T11:00:00Z", 0, 9_000, "error"),
+    ]);
+    expect(totals).toContainEqual(
+      expect.objectContaining({ month: "2025-03", outcome: "ok", credits: 4, costMicros: 35_000 }),
+    );
+    // An error row costs the member nothing, but its provider cost stays for the operator.
+    expect(totals).toContainEqual(
+      expect.objectContaining({ outcome: "error", credits: 0, costMicros: 9_000 }),
+    );
     expect(JSON.stringify(totals)).not.toContain("usr_");
   });
 });

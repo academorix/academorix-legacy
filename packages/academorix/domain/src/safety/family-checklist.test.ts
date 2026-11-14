@@ -16,6 +16,9 @@ const base: FamilyChecklistInput = {
     data_sharing: none,
     marketing: none,
     ai: none,
+    video_analysis: none,
+    leaderboard_name: none,
+    skills_challenges: none,
   },
 };
 

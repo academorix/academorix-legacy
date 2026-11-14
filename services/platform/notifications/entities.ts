@@ -27,6 +27,8 @@ export const NotificationRow = defineEntity({
     readAt: tsNull(),
     archivedAt: tsNull(),
     actedWith: p.text().nullable(),
+    /** "Let AI draft this" (in-app only; null unless the assistant allowed it at delivery). */
+    ai: p.json<{ kind: string; capability: string; recordRef: string | null }>().nullable(),
   },
 });
 

@@ -1,5 +1,6 @@
 import {
   backoffDelay,
+  type AgentState,
   type DocSessionState,
   type LiveDocSession,
   type PresenceState,
@@ -25,6 +26,7 @@ import { useFlag } from "./config";
  *   usePresenceRoom(room, { editing })   join a record's Room while mounted; others + status
  *   useLiveDoc(boardId, enabled)         a Live Board's Yjs session (Phase 2)
  *   useLiveBoardsEnabled()               the `collaboration.liveBoards` flag
+ *   useAgentPresence(room, state)        this member's Academorix AI in a board Room (ADR 0039)
  *   useSiteLiveDoc(enabled)              the website's shared live draft (sites-builder §18)
  *   useSiteCoeditEnabled()               the `sites.coedit` flag (with `sites.builder`)
  *
@@ -63,6 +65,7 @@ export function useLiveBoardsEnabled(): boolean {
 const OFF: RoomView = {
   status: "unavailable",
   others: [],
+  agents: [],
   total: 0,
   truncated: false,
   lastChange: null,
@@ -88,6 +91,24 @@ export function usePresenceRoom(room: RoomId | null, opts: { editing?: boolean }
     if (realtime && room) realtime.presence().setState(room, state);
   }, [realtime, room, state]);
   return view;
+}
+
+/**
+ * Academorix AI on a Live Board (ADR 0039): show this member's AI in `room` while `state` is
+ * `working` / `idle`; `off` (and unmounting) removes it. The server refuses it before the join and
+ * while `ai.studio.liveParticipant` is off, so callers also gate on that flag.
+ */
+export function useAgentPresence(room: RoomId | null, state: AgentState): void {
+  const { realtime } = useContext(RealtimeContext);
+  useEffect(() => {
+    if (realtime && room) realtime.presence().setAgent(room, state);
+  }, [realtime, room, state]);
+  useEffect(
+    () => () => {
+      if (realtime && room) realtime.presence().setAgent(room, "off");
+    },
+    [realtime, room],
+  );
 }
 
 /** A Live Board session for `boardId` while mounted and `enabled`; null otherwise. */

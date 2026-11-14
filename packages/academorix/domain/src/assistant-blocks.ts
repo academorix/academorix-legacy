@@ -15,7 +15,8 @@ export const BLOCK_KINDS = ["kpi", "trend", "record_list", "timeline", "action"]
 export type BlockKind = (typeof BLOCK_KINDS)[number];
 
 /** The kinds a resolved block can have on the wire (`source` is built by the server only). */
-export const BLOCK_WIRE_KINDS = [...BLOCK_KINDS, "source"] as const;
+/** What the server sends: the model's kinds, plus `source` and `guide` (an AI guide, guide-plan.ts). */
+export const BLOCK_WIRE_KINDS = [...BLOCK_KINDS, "source", "guide"] as const;
 
 export const BLOCK_ACTIONS = ["pay_invoice", "open_record", "studio_proposal"] as const;
 export type BlockAction = (typeof BLOCK_ACTIONS)[number];

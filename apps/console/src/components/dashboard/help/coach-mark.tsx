@@ -1,9 +1,10 @@
 import { useDismissals } from "@academorix/api/react";
-import { Button } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 
+import { guideAttrs } from "@/components/platform/guide-anchor";
 import { useT } from "@/lib/i18n";
+import { GuideBubble } from "@/walkthroughs/guide-player";
 
 /** The key actions that carry a first-visit hint (#56). Copy: `tours.coach.<id>`. */
 export type CoachMarkId = "addTeam" | "inviteCoach" | "goLive";
@@ -17,12 +18,17 @@ const ALL = "tour:all";
  * until the person dismisses it (or presses the action — the caller calls `useCoachMark().done`).
  * Never blocks: no overlay, no focus trap. Seen state is the person's server-side dismissals, so
  * it follows them across devices; "Hide all tips" on a Get started card turns these off too.
+ * The hint is the guide player's bubble (walkthroughs/guide-player.tsx `GuideBubble`, inline), so
+ * coach marks, the welcome tour, stories and AI guides read and behave the same.
  */
 export function CoachMark({
   id,
+  guideId,
   children,
 }: {
   id: CoachMarkId;
+  /** The action's guide anchor, when the action itself has none (plan §15). */
+  guideId?: string;
   /** The action; as a function it gets `done` to call when the action is pressed. */
   children: ReactNode | ((done: () => void) => ReactNode);
 }) {
@@ -39,24 +45,38 @@ export function CoachMark({
   };
   const action =
     typeof children === "function" ? children(show ? pressed : () => undefined) : children;
-  if (!show && !behindDrawer) return <>{action}</>;
+  if (!show && !behindDrawer)
+    return guideId ? (
+      <span className="inline-flex max-sm:flex-1" {...guideAttrs(guideId)}>
+        {action}
+      </span>
+    ) : (
+      <>{action}</>
+    );
   return (
-    <span className="relative inline-flex max-sm:flex-1">
+    <div className="relative inline-flex max-sm:flex-1" {...guideAttrs(guideId)}>
       {action}
       <span aria-hidden className="pointer-events-none absolute -end-1 -top-1 flex size-3">
         <span className="absolute inline-flex size-full rounded-full bg-accent opacity-75 motion-safe:animate-ping" />
         <span className="relative inline-flex size-3 rounded-full bg-accent" />
       </span>
-      <span
-        className="absolute end-0 top-full z-20 mt-2 w-64 rounded-lg border border-separator bg-overlay p-3 text-start shadow-overlay motion-overlay"
-        role="note"
-      >
-        <span className="type-small block text-foreground">{t(`tours.coach.${id}`)}</span>
-        <Button className="mt-2" size="sm" variant="secondary" onPress={done}>
-          {t("tours.coach.gotIt")}
-        </Button>
-      </span>
-    </span>
+      <GuideBubble
+        inline
+        body={t(`tours.coach.${id}`)}
+        index={0}
+        labels={{
+          back: "",
+          next: "",
+          later: "",
+          done: t("tours.coach.gotIt"),
+          progress: () => "",
+        }}
+        title={t(`tours.coach.${id}`)}
+        total={1}
+        onLater={done}
+        onNext={done}
+      />
+    </div>
   );
 }
 

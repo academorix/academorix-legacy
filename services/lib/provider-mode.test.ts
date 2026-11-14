@@ -93,3 +93,14 @@ describe("the e2e replay signer uses the same fixed values", () => {
       expect(signer.includes(`"${value}"`), name).toBe(true);
   });
 });
+
+describe("the staging family keeps the staging provider kind even when typed production", () => {
+  it("staging-aws / staging-eu typed production are staging, not production", () => {
+    expect(providerEnvKind({ name: "staging-aws", type: "production", cloud: "aws" })).toBe(
+      "staging",
+    );
+    expect(providerEnvKind({ name: "staging-eu", type: "production", cloud: "encore" })).toBe(
+      "staging",
+    );
+  });
+});

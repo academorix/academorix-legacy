@@ -24,6 +24,7 @@ import {
 } from "../entities";
 import { getOrm } from "../orm";
 import type { TrialBoardWire, TrialCandidateViewWire, TrialSlotViewWire } from "../wire";
+import { recordsVideoConsent, trialVideoConsentWire } from "./trial-video-consent";
 
 /*
  * Teams › Trials (`TrialsApi`): trial sessions per team and the children invited to them —
@@ -45,7 +46,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DECISIONS = ["offer", "waitlist", "decline"] as const;
 
 /** Where the caller's trial reads reach; nothing ⇒ permission_denied. */
-function trialReach(a: Caller): StaffReadScope {
+export function trialReach(a: Caller): StaffReadScope {
   const reach = staffReadScope(a, "leads.manage");
   if (!reach.staff.length && !reach.coach.length)
     throw coded.permissionDenied(
@@ -99,7 +100,7 @@ async function slotOr404(
   return { s, t };
 }
 
-async function candidateOr404(em: EntityManager, reach: StaffReadScope, id: string) {
+export async function candidateOr404(em: EntityManager, reach: StaffReadScope, id: string) {
   fromPublicId("trialCandidate", id);
   const c = await em.findOne(TrialCandidateRow, { id: id as never }, { filters: { scope: false } });
   if (!c) throw coded.notFound("people_candidate_not_found", "candidate not found");
@@ -134,7 +135,7 @@ function slotView(
   };
 }
 
-function candidateView(
+export function candidateView(
   a: Caller,
   c: TrialCandidateEntity,
   s: TrialSlotEntity,
@@ -169,10 +170,12 @@ function candidateView(
       decide: judge && c.status === "attended" && !c.registrationId,
       convert: run && c.decision === "offer" && !c.registrationId,
     },
+    videoConsent: trialVideoConsentWire(c, now),
+    canRecordVideoConsent: recordsVideoConsent(a, t),
   };
 }
 
-const auditTarget = (c: TrialCandidateEntity, t: TeamRef) => ({
+export const auditTarget = (c: TrialCandidateEntity, t: TeamRef) => ({
   type: "trial_booking",
   id: c.id,
   label: `${c.child.firstName} ${c.child.lastName} · ${t.name}`,
@@ -438,6 +441,7 @@ export const inviteTrialCandidate = api(
               registrationId: null,
               invitedAt: now,
               updatedAt: now,
+              videoConsent: null,
             });
             await em.flush();
             return { c, t, view: candidateView(a, c, s, t, now) };

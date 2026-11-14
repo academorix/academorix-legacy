@@ -2,15 +2,18 @@ import { ASSISTANT_KINDS, ASSISTANT_MAX_PROMPT, isDeniedAssistantKind } from "@a
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 import { randomUUID } from "node:crypto";
-import { ai } from "~encore/clients";
+import { ai, config } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
-import { studioOn, webSearchOn } from "./chat-agent";
+import { profileOf } from "./agent/profile";
+import { videoAskOn } from "./agent/tools/video-ask";
+import { studioOn, webProviderOn, webSearchOn } from "./chat-agent";
 import { AssistantRequestRow, AssistantWaitlistRow } from "./entities";
 import { callerIsMinorAthlete } from "./minors";
+import { aiRoleExcluded } from "./role-rule";
 import { getOrm } from "./orm";
 
 /*
@@ -154,35 +157,130 @@ export const assistantRequests = api(
 
 /**
  * Whether Academorix AI is available to the caller, and why not (DPIA C10): an athlete under 18
- * never gets it; otherwise the platform kill switch and the academy's switch decide. The apps
- * hide their AI entry points from this answer; every AI endpoint still checks on its own.
+ * and a member whose only roles are medical or safeguarding staff never get it (plan
+ * ai-full-scope §2, "none, stated in the product"); otherwise the platform kill switch and the
+ * academy's switch decide. The apps hide their AI entry points from this answer and show the
+ * "not available for this role" line for `minor_athlete` / `role_excluded`; every AI endpoint
+ * still checks on its own.
  */
 export interface AssistantAvailabilityWire {
   available: boolean;
-  reason: "minor_athlete" | "platform_off" | "academy_off" | null;
+  reason: "minor_athlete" | "role_excluded" | "platform_off" | "academy_off" | null;
   /**
-   * Optional assistant features the academy turned on (plan items 11 and 13), so the apps show
-   * their entry points (the "Search the web" choice). Present only when at least one is on; with
-   * every such flag off the answer is exactly as before. The server still checks on every use.
+   * The optional assistant features on for the caller, read from the capability flags on the
+   * server (every one off by default). Present whenever `available` is true; absent otherwise.
+   * The server still checks each flag on every use.
    */
   features?: AssistantFeaturesWire;
 }
 
 export interface AssistantFeaturesWire {
+  /** The tool-calling agent, chat protocol v2 (`ai.agent`). */
+  agent: boolean;
+  /** Saved conversations (`ai.threads`). */
+  threads: boolean;
   /** Web questions in the no-record mode (`ai.webSearch` + the operator's domains). */
-  webSearch?: boolean;
+  webSearch: boolean;
   /** Coach Studio proposals from the assistant (`ai.studio.agent`, staff only; item 13). */
-  studio?: boolean;
+  studio: boolean;
+  /** Credits priced from tokens (`ai.credits.tokenPriced`, ADR 0038). */
+  credits: boolean;
+  /** The Sidekick settings drawer behind the panel's gear (`ai.sidekick.settings`). */
+  settings: boolean;
+  /** Answer preferences: tone, length, language (`ai.preferences`). */
+  preferences: boolean;
+  /** "Let AI draft this" hints (`ai.hints`). */
+  hints: boolean;
+  /** Dictation in the mobile composer, on device (`ai.dictation`). */
+  dictation: boolean;
+  /** What Academorix AI may do for me (`ai.permissions`). */
+  permissions: boolean;
+  /** Outside assistant consent and Connected apps (`ai.connectors.consent`). */
+  connectors: boolean;
+  /** AI drives the interface through the UI registry (`ai.uiTools`, ADR 0037). */
+  uiTools: boolean;
+  /** AI guides from guide anchors (`ai.guides`). */
+  guides: boolean;
+  /** Academorix AI as a Live Board participant (`ai.studio.liveParticipant`, staff only). */
+  liveBoard: boolean;
+  /** The Coach Studio redesign (`studio.layout.v2`, staff only). */
+  studioV2: boolean;
+  /** Match Day: the match event log (`match.eventLog`). */
+  matchDay: boolean;
+  /** Auto story drafts (`stories.auto`). */
+  stories: boolean;
+  /** Video match analysis (`video.analysis`). */
+  video: boolean;
+  /**
+   * "Ask about this match" (`ai.video.ask`, staff only): on only for a US-region academy, the
+   * same rule that offers the chat agent its `video_match_events` tool.
+   */
+  videoAsk: boolean;
 }
 
-/** The optional features on for the caller, or null when none is (nothing added to the answer). */
-async function featuresFor(
-  a: ReturnType<typeof tenantCaller>,
-): Promise<AssistantFeaturesWire | null> {
-  const f: AssistantFeaturesWire = {};
-  if (await webSearchOn(a as Parameters<typeof webSearchOn>[0])) f.webSearch = true;
-  if (await studioOn(a as Parameters<typeof studioOn>[0])) f.studio = true;
-  return Object.keys(f).length ? f : null;
+/** The boolean flag behind each simple feature (webSearch and studio have their own rules). */
+const FEATURE_FLAG = {
+  agent: "ai.agent",
+  threads: "ai.threads",
+  credits: "ai.credits.tokenPriced",
+  settings: "ai.sidekick.settings",
+  preferences: "ai.preferences",
+  hints: "ai.hints",
+  dictation: "ai.dictation",
+  permissions: "ai.permissions",
+  connectors: "ai.connectors.consent",
+  uiTools: "ai.uiTools",
+  guides: "ai.guides",
+  liveBoard: "ai.studio.liveParticipant",
+  studioV2: "studio.layout.v2",
+  matchDay: "match.eventLog",
+  stories: "stories.auto",
+  video: "video.analysis",
+} as const satisfies Record<
+  Exclude<keyof AssistantFeaturesWire, "webSearch" | "studio" | "videoAsk">,
+  string
+>;
+
+/** Features only staff see (Coach Studio is staff-only). */
+const STAFF_ONLY = new Set<keyof AssistantFeaturesWire>(["liveBoard", "studioV2"]);
+
+/** The features on for the caller: one batch flag read, then the rules for web and Studio. */
+async function featuresFor(a: ReturnType<typeof tenantCaller>): Promise<AssistantFeaturesWire> {
+  // Literal keys, so the flag catalogue coverage test sees each read.
+  const { on } = await config.capabilityFlags({
+    keys: [
+      "ai.agent",
+      "ai.threads",
+      "ai.credits.tokenPriced",
+      "ai.sidekick.settings",
+      "ai.preferences",
+      "ai.hints",
+      "ai.dictation",
+      "ai.permissions",
+      "ai.connectors.consent",
+      "ai.uiTools",
+      "ai.guides",
+      "ai.studio.liveParticipant",
+      "studio.layout.v2",
+      "match.eventLog",
+      "stories.auto",
+      "video.analysis",
+    ],
+  });
+  const staff = profileOf(a).staff;
+  const f = {} as AssistantFeaturesWire;
+  for (const [feature, key] of Object.entries(FEATURE_FLAG) as [
+    keyof typeof FEATURE_FLAG,
+    string,
+  ][])
+    f[feature] = on[key] === true && (staff || !STAFF_ONLY.has(feature));
+  // The web choice needs the flags AND a provider with web search (not Bedrock).
+  f.webSearch =
+    (await webSearchOn(a as Parameters<typeof webSearchOn>[0])) &&
+    (await webProviderOn(a as Parameters<typeof webProviderOn>[0]));
+  f.studio = await studioOn(a as Parameters<typeof studioOn>[0]);
+  f.videoAsk = staff && (await videoAskOn(a));
+  return f;
 }
 
 export const assistantAvailability = api(
@@ -190,9 +288,10 @@ export const assistantAvailability = api(
   async (): Promise<AssistantAvailabilityWire> =>
     guard(async () => {
       const a = tenantCaller();
+      if (aiRoleExcluded(a.grants)) return { available: false, reason: "role_excluded" };
       if (await callerIsMinorAthlete()) return { available: false, reason: "minor_athlete" };
       const on = await ai.availability();
-      const features = on.on && a.userID ? await featuresFor(a) : null;
-      return { available: on.on, reason: on.reason, ...(features ? { features } : {}) };
+      if (!on.on || !a.userID) return { available: on.on, reason: on.reason };
+      return { available: true, reason: on.reason, features: await featuresFor(a) };
     }),
 );

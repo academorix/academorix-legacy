@@ -10,6 +10,8 @@
 @import "@academorix/brand/patterns.css";
 /* Illustration tokens (--illustration-*): docs/standards/ui.md, "Illustrations". */
 @import "@academorix/brand/illustrations.css";
+/* The Academorix AI ink, edge and thinking motion (the website help chat). */
+@import "@academorix/brand/ai.css";
 /* Self-hosted brand font faces (@fontsource) and their --font-* family variables. */
 @import "./fonts.css";
 

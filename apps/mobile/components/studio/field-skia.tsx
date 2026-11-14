@@ -24,6 +24,7 @@ import {
   wavyPoints,
   ZONE_PAINT,
 } from "./palette";
+import { RealisticPitchSkia } from "./pitch-skia";
 
 type Arrow = BoardContent["arrows"][number];
 
@@ -86,6 +87,7 @@ export function FieldSkia({
   arrows,
   radius: r,
   animateArrows,
+  realistic = false,
 }: {
   content: BoardContent;
   surface: Surface;
@@ -95,6 +97,8 @@ export function FieldSkia({
   arrows: readonly Arrow[];
   radius: number;
   animateArrows: boolean;
+  /** Coach Studio v2 (`studio.layout.v2`): the realistic pitch from the shared geometry. */
+  realistic?: boolean;
 }) {
   const vb = s.viewBox;
   const scale = width / vb.w;
@@ -122,30 +126,42 @@ export function FieldSkia({
   return (
     <Canvas style={{ width, height }} pointerEvents="none">
       <Group transform={[{ scale }, { translateX: -vb.x }, { translateY: -vb.y }]}>
-        <Rect x={vb.x} y={vb.y} width={vb.w} height={vb.h} color={RUNOFF[s.ground]} />
-        <Rect x={s.field.x} y={s.field.y} width={s.field.w} height={s.field.h} color={paint.fill} />
-        {s.ground === "grass"
-          ? Array.from({ length: stripes }, (_, i) =>
-              i % 2 ? (
-                <Rect
-                  key={i}
-                  x={s.field.x + (i * s.field.w) / stripes}
-                  y={s.field.y}
-                  width={s.field.w / stripes}
-                  height={s.field.h}
-                  color={paint.stripe}
-                />
-              ) : null,
-            )
-          : null}
-        {markings.map((m, i) =>
-          m.fill ? (
-            <Path key={i} path={m.path} color={paint.line} />
-          ) : (
-            <Path key={i} path={m.path} color={paint.line} style="stroke" strokeWidth={0.12}>
-              {m.dashed ? <DashPathEffect intervals={[0.6, 0.5]} /> : null}
-            </Path>
-          ),
+        {realistic ? (
+          <RealisticPitchSkia surfaceId={content.surfaceId} />
+        ) : (
+          <Group>
+            <Rect x={vb.x} y={vb.y} width={vb.w} height={vb.h} color={RUNOFF[s.ground]} />
+            <Rect
+              x={s.field.x}
+              y={s.field.y}
+              width={s.field.w}
+              height={s.field.h}
+              color={paint.fill}
+            />
+            {s.ground === "grass"
+              ? Array.from({ length: stripes }, (_, i) =>
+                  i % 2 ? (
+                    <Rect
+                      key={i}
+                      x={s.field.x + (i * s.field.w) / stripes}
+                      y={s.field.y}
+                      width={s.field.w / stripes}
+                      height={s.field.h}
+                      color={paint.stripe}
+                    />
+                  ) : null,
+                )
+              : null}
+            {markings.map((m, i) =>
+              m.fill ? (
+                <Path key={i} path={m.path} color={paint.line} />
+              ) : (
+                <Path key={i} path={m.path} color={paint.line} style="stroke" strokeWidth={0.12}>
+                  {m.dashed ? <DashPathEffect intervals={[0.6, 0.5]} /> : null}
+                </Path>
+              ),
+            )}
+          </Group>
         )}
         {content.zones
           .filter((z) => !hidden.has(z.layerId))

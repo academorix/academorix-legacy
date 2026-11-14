@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Handles } from "./handles";
 import { selectTools, withHandles } from "./rows";
 import type { AgentTool } from "./types";
+import { NO_PROFILE } from "./profile";
 
 /* agent/rows.ts: handles on listed items (ids stay on the server) and the tools a caller gets. */
 
@@ -39,8 +40,8 @@ describe("selectTools", () => {
   ];
 
   it("by audience; writes only with ai.agent.writeTools on", () => {
-    const family = { staff: false, family: true, athlete: false };
-    const staff = { staff: true, family: false, athlete: false };
+    const family = { ...NO_PROFILE, family: true };
+    const staff = { ...NO_PROFILE, staff: true };
     expect(selectTools(all, family, false).map((x) => x.name)).toEqual(["children"]);
     expect(selectTools(all, family, true).map((x) => x.name)).toEqual(["children", "book_session"]);
     expect(selectTools(all, staff, true).map((x) => x.name)).toEqual(["my_schedule"]);

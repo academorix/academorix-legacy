@@ -1,4 +1,6 @@
-import { athleteId, expect, openConsole, test } from "../support/console-test";
+import { expect, openConsole, test } from "../support/console-test";
+import { addAthlete, archiveAthlete, uniqueSurname } from "../support/people";
+import { choose, picker } from "../support/ui";
 
 /*
  * Console overlays (components/dashboard/drawer): route drawers stack (a drawer over a drawer
@@ -6,28 +8,41 @@ import { athleteId, expect, openConsole, test } from "../support/console-test";
  */
 test.describe("drawers (owner)", () => {
   test("a drawer stacks over a route drawer and closes one level at a time", async ({ page }) => {
-    const adam = await athleteId(page, "Adam Al Mansoori");
-    await openConsole(page, `/people/athletes/${adam}`);
-    const profile = page.getByRole("dialog", { name: "Athlete", exact: true });
-    await expect(profile.getByRole("heading", { name: "Adam Al Mansoori" })).toBeVisible();
-    await profile.getByRole("tab", { name: /Enrollments/ }).click();
-    await profile.getByRole("button", { name: "Request transfer" }).first().click();
+    // Its own athlete: a transfer another test requested for a seeded child hides the button.
+    // The Riyadh squad has room (U10 Boys is nearly full and other tests register into it).
+    const surname = uniqueSurname("Drawer");
+    const adam = await addAthlete(page, {
+      firstName: "Adam",
+      lastName: surname,
+      dateOfBirth: "2010-04-20",
+      team: "Riyadh Performance Squad",
+    });
+    try {
+      await openConsole(page, `/people/athletes/${adam}`);
+      const profile = page.getByRole("dialog", { name: "Athlete", exact: true });
+      await expect(profile.getByRole("heading", { name: `Adam ${surname}` })).toBeVisible();
+      // UK spelling since 8fb9f0b42.
+      await profile.getByRole("tab", { name: /Enrolments/ }).click();
+      await profile.getByRole("button", { name: "Request transfer" }).first().click();
 
-    const transfer = page.getByRole("dialog", { name: "Transfer athlete" });
-    await expect(transfer).toBeVisible();
-    await expect(profile).toBeAttached(); // still mounted underneath
-    await expect(page).toHaveURL(new RegExp(`/people/athletes/${adam}/transfer`));
+      const transfer = page.getByRole("dialog", { name: "Transfer athlete" });
+      await expect(transfer).toBeVisible();
+      await expect(profile).toBeAttached(); // still mounted underneath
+      await expect(page).toHaveURL(new RegExp(`/people/athletes/${adam}/transfer`));
 
-    // Escape closes only the top overlay (an untouched flow has nothing to guard).
-    await page.keyboard.press("Escape");
-    await expect(transfer).toBeHidden();
-    await expect(profile).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`/people/athletes/${adam}$`));
+      // Escape closes only the top overlay (an untouched flow has nothing to guard).
+      await page.keyboard.press("Escape");
+      await expect(transfer).toBeHidden();
+      await expect(profile).toBeVisible();
+      await expect(page).toHaveURL(new RegExp(`/people/athletes/${adam}$`));
 
-    await profile.getByRole("button", { name: "Close" }).first().click();
-    await expect(profile).toBeHidden();
-    await expect(page).toHaveURL(/\/people\/athletes$/);
-    await expect(page.getByRole("heading", { name: "Athletes", level: 1 })).toBeVisible();
+      await profile.getByRole("button", { name: "Close" }).first().click();
+      await expect(profile).toBeHidden();
+      await expect(page).toHaveURL(/\/people\/athletes$/);
+      await expect(page.getByRole("heading", { name: "Athletes", level: 1 })).toBeVisible();
+    } finally {
+      await archiveAthlete(page, adam);
+    }
   });
 
   test("dirty guard: cancel keeps the input, discard closes", async ({ page }) => {
@@ -66,8 +81,8 @@ test.describe("drawers (owner)", () => {
     await dob.getByRole("spinbutton", { name: /^month/ }).pressSequentially("03");
     await dob.getByRole("spinbutton", { name: /^day/ }).pressSequentially("14");
     await dob.getByRole("spinbutton", { name: /^year/ }).pressSequentially("2017");
-    await flow.getByRole("button", { name: /Gender/ }).click();
-    await page.getByRole("option", { name: "Female", exact: true }).click();
+    // The picker, not the field's "About Gender" help button.
+    await choose(page, picker(flow, /Gender\*?$/), "Female");
     await flow.getByRole("button", { name: "Continue" }).click();
     await flow.getByRole("button", { name: "Add guardian" }).click();
 

@@ -7,6 +7,8 @@
  *   and `siteSettings-en` (import with `--missing`);
  * - `seed/landing-en-replace.ndjson` — the English documents changed since the first import
  *   (`REPLACE_EN`; import with `--replace`);
+ * - one file per entry of `CHANGE_SETS` (`seed/change-*.ndjson`) — a small change set: named
+ *   English documents with their Arabic twins and metadata, to import one change alone;
  * - `seed/landing-ar-full.ndjson` — the Arabic draft of **every** English document (built from the
  *   dictionaries in `content/ar/*`; `<type>-<slug>-ar`, `navigation-ar`, `siteSettings-ar`) plus a
  *   `translation.metadata` document per page-builder document linking EN ↔ AR, in the
@@ -129,7 +131,23 @@ const REPLACE_EN = new Set([
   // visitor's device and lists Mac, Windows, iPhone / iPad and Android (`appDownloads`);
   // `siteSettings-en` gained the Mac / Windows "email me" options; navigation links the page.
   "page-download",
+  // 2026-11-14: page-home (above) changed again: see CHANGE_SETS, `change-2026-11-14-home.ndjson`.
 ]);
+
+/**
+ * Small change sets, each written to its own file: the English documents named here, their
+ * Arabic twins (`<id>-ar`) and their `translation.metadata`. Import one with `--replace` to ship
+ * that change alone; `landing-en-replace.ndjson` and `landing-ar-full.ndjson` carry far more
+ * (safety, trust, legal, AI, pricing, site settings) and must not be imported for a small change.
+ */
+const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
+  // 2026-11-14, SAFE TO IMPORT NOW: the home page's per-persona link text
+  // (`personas[].linkLabel`; deploy the Studio schema first), the sports FAQ counted from the
+  // registry and the sport pages, and the AI teaser badge "Beta" without the sparkle. No
+  // residency, hosting or legal text. Diff the live page-home / page-home-ar first: `--replace`
+  // discards Studio edits made since the last import.
+  "change-2026-11-14-home.ndjson": ["page-home"],
+};
 /**
  * Documents that were imported before and no longer exist in the snapshot. A human deletes
  * them after the imports (the seed prints the command); an import never deletes anything.
@@ -538,6 +556,13 @@ for (const b of all) {
   }
 }
 
+for (const [file, ids] of Object.entries(CHANGE_SETS))
+  for (const id of ids) {
+    if (!english.some((b) => b.doc._id === id)) errors.push(`${file}: no English document ${id}`);
+    if (!arabic.some((b) => b.doc._id === `${id}-ar`))
+      errors.push(`${file}: no Arabic twin ${id}-ar`);
+  }
+
 for (const w of warnings) console.warn(`  warning: ${w}`);
 if (errors.length) {
   console.error(`Seed failed — ${errors.length} problem(s):`);
@@ -546,6 +571,16 @@ if (errors.length) {
 }
 
 const ndjson = (docs: Json[]) => `${docs.map((d) => JSON.stringify(d)).join("\n")}\n`;
+
+/** The documents of one change set: English, Arabic twins, translation metadata. */
+function changeSet(ids: readonly string[]): Json[] {
+  const idOf = (d: unknown) => (d as { _id: string })._id;
+  return [
+    ...english.filter((b) => ids.includes(b.doc._id)).map((b) => b.doc),
+    ...arabic.filter((b) => ids.some((id) => b.doc._id === `${id}-ar`)).map((b) => b.doc),
+    ...metadata.filter((m) => ids.some((id) => idOf(m) === `translation-metadata-${id}`)),
+  ];
+}
 const count = (type: string) => arabic.filter((b) => b.doc._type === type).length;
 const summary = `${arabic.length} Arabic documents (${["page", "sport", "solution", "resource", "legal", "navigation", "siteSettings"].map((t) => `${count(t)} ${t}`).join(", ")}) + ${metadata.length} translation.metadata`;
 
@@ -575,6 +610,11 @@ if (CHECK_ONLY) {
     ]),
   );
   writeFileSync(OUT_DRAFTS, ndjson(drafts.map((b) => b.doc)));
+  for (const [file, ids] of Object.entries(CHANGE_SETS)) {
+    const docs = changeSet(ids);
+    writeFileSync(resolve(SEED_DIR, file), ndjson(docs));
+    console.log(`Wrote change set ${file}: ${docs.length} documents (${ids.join(", ")} + Arabic)`);
+  }
   rmSync(OLD_AR, { force: true });
   console.log(`Wrote ${english.length} documents to ${OUT}`);
   console.log(`Wrote ${REPLACE_EN.size} changed documents to ${OUT_EN_REPLACE}`);

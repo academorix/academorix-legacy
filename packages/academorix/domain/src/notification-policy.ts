@@ -115,7 +115,9 @@ export function kindChannels(i: Pick<NotificationIntent, "category" | "kind">): 
  *   consent   marketing: the consent ledger in both layers (unchanged)
  *
  * Whatever the rule, every text send still needs the channel configured (`channelAvailable`),
- * honours the setup-mode hold, quiet hours (mandatory rules as built), the managed-send quota and
+ * honours the setup-mode hold, quiet hours (mandatory rules as built), the managed-send quota
+ * (never for the owner's never-metered list, `isBillingExemptNotice`: not metered, not blocked,
+ * fixed text wording) and
  * STOP, goes only to a verified or academy-entered number, and carries kind-only words (never a
  * child's name or any special-category detail; the notifications service renders them).
  */
@@ -150,6 +152,11 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   // it is ready, so never a text (the coach's brief is staff; the weekly summary is AI content).
   "schedule.ai_brief_ready": NONE,
   "schedule.ai_weekly_ready": NONE,
+  "schedule.ai_term_drafts_ready": NONE, // staff (the coach's term report drafts)
+  // Match Day live alerts: in-app + push only, never a text.
+  "schedule.match_goal": NONE,
+  "schedule.match_goal_own_child": NONE,
+  "schedule.match_full_time": NONE,
   "rsvp.rsvp_reminder": OPT_IN,
   "rsvp.rsvp_summary": NONE, // staff
   "attendance.marked_absent": OPT_IN,
@@ -162,10 +169,15 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "progress.goal_updated": OPT_IN,
   "progress.note_shared": OPT_IN,
   "progress.report_ready": OPT_IN,
+  // "A new highlight reel is ready": no child's name, opt-in like the other progress notices.
+  "progress.highlight_reel_ready": OPT_IN,
   "progress.award_issued": OPT_IN,
   "progress.wearable_reconnect": OPT_IN,
   "progress.return_to_play_update": NONE, // special category
   "progress.injury_status": NONE, // special category
+  "progress.match_injury_flag": NONE, // special category: a flag, never broadcast
+  "progress.match_report_ready": NONE, // in-app + push only
+  "progress.story_posted": NONE, // in-app + push only
   "payments.invoice_issued": OPT_IN,
   "payments.payment_due": OPT_IN,
   "payments.payment_received": OPT_IN,
@@ -252,6 +264,12 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "account.invite_accepted": NONE,
   "account.invite_expiring": NONE,
   "account.organization_member_changed": NONE,
+  // Academorix AI credits (ADR 0038): owners / admins, in-app and email only.
+  "account.ai_credits_low": NONE,
+  "account.ai_credits_used_up": NONE,
+  // Video Analytics allowance alerts: numbers only, in-app and email (never push or text).
+  "account.ai_video_low": NONE,
+  "account.ai_video_used_up": NONE,
   "marketing.promotion": CONSENT,
 };
 

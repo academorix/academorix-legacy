@@ -3,12 +3,14 @@ import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import type { TenantErasureRequestedV1 } from "../../platform/tenancy/events";
+import { careFiles } from "./bucket";
 import { onTenantErasure } from "./erasure";
 import { getOrm } from "./orm";
 
 /*
- * files' tenant-erasure handler: `due` removes the academy's objects (a missing key is ignored)
- * and hard-deletes the academy's rows (and only them); `requested` / `cancelled` change
+ * files' tenant-erasure handler: `due` removes the academy's objects (a missing key is ignored),
+ * including AWS Batch video job outputs that have no row, and hard-deletes the academy's rows (and
+ * only them); `requested` / `cancelled` change
  * nothing; a redelivery is a no-op.
  */
 const A = newPublicId("tenant");
@@ -63,10 +65,19 @@ describe("files tenant erasure", () => {
   });
 
   it("due erases this academy only, and a redelivery is a no-op", async () => {
+    // Video job outputs (no files row): a result and a stray object under each academy's prefix.
+    const jobKey = (t: string, name: string) =>
+      `${fromPublicId("tenant", t)}/video-jobs/${fromPublicId("videoJob", newPublicId("videoJob"))}/${name}`;
+    const aKeys = [jobKey(A, "result.json"), jobKey(A, "clip-01.mp4")];
+    const bKey = jobKey(B, "result.json");
+    for (const k of [...aKeys, bKey]) await careFiles.upload(k, Buffer.from("{}"));
     await onTenantErasure(msg(A, "due"));
     expect(await count(A)).toBe(0);
+    for (const k of aKeys) expect([k, await careFiles.exists(k)]).toEqual([k, false]);
+    expect(await careFiles.exists(bKey)).toBe(true);
     await onTenantErasure(msg(A, "due"));
     expect(await count(A)).toBe(0);
     expect(await count(B)).toBe(1);
+    await careFiles.remove(bKey);
   });
 });

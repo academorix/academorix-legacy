@@ -22,6 +22,8 @@ brand version 1.0.0. To update: regenerate there, then copy the same files over 
 | `avatar-parts.ts`, `avatar-overlays.ts`, `avatars.ts`, `avatars.css` | the character avatars: parts, seasonal themes and badges as data, the drawing functions, and the small-size rules for web (generated). See "Avatars" |
 | `assets/avatars/*.svg` | every role (`<role>-<style>`) and every athlete kit (`kit-<kit>-<style>`) in both styles. Generated; for design, docs and email |
 | `docs/generated/avatars.html` | contact sheet: roles, faces, hair, kits, seasonal themes and badges in both styles at 32 / 64 / 128 px on a light and a dark page. Open it in a browser |
+| `ai-mark.ts`, `ai.css` | the Academorix AI look: the mark (three slanted speed bars trailing a ball) as shape data, its colour tokens per theme (CSS value and resolved colour), its motion and `aiMarkSvg()`; the `--ai-*` variables, keyframes and `.ai-edge` / `.ai-thinking` classes for web surfaces (generated). See "Academorix AI" |
+| `assets/ai/*.svg` | the AI mark for a night, paper and volt ground, each also mirrored for right-to-left (`-rtl`). Generated; for design, docs and email |
 | `assets/logos/*.svg`                      | the kit's **outlined** wordmarks (EN/AR, light/dark), the EN full logo and the symbol in four colours — no live text, no fonts needed                                                                |
 
 **Brand kit, 2026-09-29.** `tokens.css` and `native.css` are now the Academorix brand kit's
@@ -135,6 +137,51 @@ UPDATE_AVATAR_SET=1 pnpm --filter @academorix/mobile exec vitest run lib/default
 A new part goes at the end of its list here and of the matching allow-list in the domain (stored
 choices and everyone's default index into that order), drawn in materials only so both styles get
 it, and is looked at on the contact sheet at 32 px before it ships.
+
+## Academorix AI (`@academorix/brand/ai-mark`)
+
+The owner's design of 2026-11-12 (preview canvas, artboard "AI mark"; rule: `docs/standards/ui.md`,
+"Academorix AI"). AI never shows as a stock sparkle. It shows as the brand's own motif:
+
+- **The mark**: three slanted speed bars trailing a ball in a 24 × 24 box. The bars are rounded
+  rects in one group with `skewX(-12) translate(3 0)` (the brand `--lean`); the ball does not lean.
+  Mirrored in right-to-left layouts. At least 16 px on its own, 12 px only inline beside caption text.
+- **Colour**: Volt on Night; the readable grass-volt on Paper (Volt is never a line on a light
+  ground); graphite on a Volt ground. It stays Academorix lime inside an academy, like the logo, so
+  the tokens point at brand primitives, never at a tenant role.
+- **Thinking**: while AI works the bars streak (scale 0.3 → 1 about the end nearest the ball,
+  900 ms, `--ease-burst`, 80 ms between bars); the ball stays. Still under reduced motion.
+- **The AiAction edge**: a 1.5 px edge around a surface-coloured control with one slanted highlight
+  sweep (`--ai-glint`) on first appearance and on hover or focus, then a still edge (`--ai-edge`).
+  Under reduced motion the edge is always still, in the full ink (`--ai-edge-still`). Never a fill.
+
+`ai-mark.ts` is the only hand-written file: `AI_MARK_BARS`, `AI_MARK_BALL`, `AI_MARK_LEAN`,
+`AI_MARK_MIRROR`, `AI_TOKENS` (each token's CSS value and its resolved colour, light and dark),
+`AI_MOTION` (the same numbers for Reanimated) and `aiMarkSvg()`. The console and the site draw the
+mark inline with `ai.css`; the mobile app draws it with react-native-svg, the resolved colours and
+`AI_MOTION`.
+
+| Token | Light (Paper) | Dark (Night) | Use |
+| --- | --- | --- | --- |
+| `--ai-ink` | grass-volt | volt | the mark, the "AI" label, the hint link, the AI draft label |
+| `--ai-glint` | a lighter grass-volt | volt-100 | the highlight that sweeps along the edge |
+| `--ai-edge` | 60% grass-volt into the border grey | 60% volt into the border grey | the AiAction edge at rest (3:1 on the page and the card) |
+| `--ai-edge-still` | grass-volt | volt | the edge under reduced motion |
+| `--ai-on-volt` | graphite | graphite | the mark on a Volt ground (marketing only) |
+
+Motion variables: `--ai-edge-width` (1.5px), `--ai-sweep-angle` (102deg: square plus the lean),
+`--ai-sweep-duration` (1400ms), `--ai-sweep-ease`, `--ai-streak-duration` (900ms),
+`--ai-streak-stagger` (80ms), `--ai-streak-ease` (both `--ease-burst`). On the web, put the mark's
+bars group in `.ai-thinking` to streak it, and wrap an AI control in `.ai-edge`; the wrapper sets
+`data-sweep` on first appearance and on hover or focus and removes it on `animationend`.
+
+`ai.css` and `assets/ai/*.svg` are **generated** by `apps/mobile/lib/ai-mark-set.test.ts`, which
+fails when they drift. The contrast pairs are gated in
+`packages/figentra/theming/test/status-contrast.test.ts`. To redraw:
+
+```bash
+UPDATE_AI_MARK=1 pnpm --filter @academorix/mobile exec vitest run lib/ai-mark-set
+```
 
 ## Sport surface patterns + card tier frames
 

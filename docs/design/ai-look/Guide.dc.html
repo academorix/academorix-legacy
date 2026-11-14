@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI-composed guide</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:oklch(0.5 0.14 136)}a:hover{color:oklch(0.33 0.09 138)}
+.paper{--bg:oklch(0.985 0.008 120);--surface:oklch(1 0 0);--surface2:oklch(0.955 0.008 120);--fg:oklch(0.2 0.012 120);--muted:oklch(0.46 0.012 120);--border:oklch(0.87 0.008 120);--mark:oklch(0.5 0.14 136);--volt:oklch(0.92 0.209 130);--onvolt:oklch(0.2 0.012 120);--keyline:oklch(0.2 0.012 120);--amber:oklch(0.55 0.13 70);--ring:0 0 0 1px oklch(0.135 0.006 125 / 0.06),0 1px 2px 0 oklch(0.135 0.006 125 / 0.06);--overlay:0 0 0 1px oklch(0.135 0.006 125 / 0.08),0 8px 24px -4px oklch(0.135 0.006 125 / 0.14)}
+.spot{animation:spot 1.8s cubic-bezier(0.16,1,0.3,1) infinite}
+@keyframes spot{0%,100%{box-shadow:0 0 0 3px var(--surface),0 0 0 6px oklch(0.92 0.209 130),0 0 0 9999px oklch(0.15 0.01 125 / 0.45)}50%{box-shadow:0 0 0 3px var(--surface),0 0 0 10px oklch(0.92 0.209 130 / 0.5),0 0 0 9999px oklch(0.15 0.01 125 / 0.45)}}
+@media (prefers-reduced-motion: reduce){.spot{animation:none;box-shadow:0 0 0 3px var(--surface),0 0 0 6px oklch(0.92 0.209 130),0 0 0 9999px oklch(0.15 0.01 125 / 0.45)}}
+</style>
+</helmet>
+<div class="paper" style="width:1280px;height:900px;box-sizing:border-box;display:flex;background:var(--bg);color:var(--fg);font-family:Barlow,ui-sans-serif,system-ui,sans-serif;position:relative;overflow:hidden">
+
+<nav aria-label="Console" style="width:220px;flex-shrink:0;border-right:1px solid var(--border);padding:20px 14px;display:flex;flex-direction:column;gap:4px">
+<div style="padding:4px 8px 16px;font-family:'Barlow Condensed',Barlow,sans-serif;font-weight:700;font-size:20px">Northfield Academy</div>
+<a href="#" style="padding:9px 10px;border-radius:4px;color:var(--fg);text-decoration:none;font-size:14px">Today</a>
+<a href="#" style="padding:9px 10px;border-radius:4px;color:var(--fg);text-decoration:none;font-size:14px">Schedule</a>
+<a href="#" style="padding:9px 10px;border-radius:4px;color:var(--fg);text-decoration:none;font-size:14px">Athletes</a>
+<a href="#" aria-current="page" style="padding:9px 10px;border-radius:4px;color:var(--fg);text-decoration:none;font-size:14px;background:var(--surface2);font-weight:600;box-shadow:inset 3px 0 0 var(--mark)">Finance</a>
+</nav>
+
+<main style="flex:1;padding:26px 28px;display:flex;flex-direction:column;gap:14px;min-width:0">
+<h1 style="margin:0;font-family:'Barlow Condensed',Barlow,sans-serif;font-weight:700;font-size:32px">Invoices</h1>
+<div style="display:flex;gap:8px"><span style="height:32px;padding:0 12px;border-radius:4px;background:var(--surface2);display:inline-flex;align-items:center;font-size:13px;font-weight:600">Overdue · 3</span><span style="height:32px;padding:0 12px;border-radius:4px;box-shadow:var(--ring);display:inline-flex;align-items:center;font-size:13px;color:var(--muted)">All</span></div>
+<div style="border-radius:6px;overflow:hidden;background:var(--surface);box-shadow:var(--ring)">
+<div style="display:grid;grid-template-columns:120px minmax(0,1fr) 110px 110px;padding:10px 16px;font-size:12.5px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--border)"><span>Number</span><span>Family</span><span>Amount</span><span>Status</span></div>
+<div style="display:grid;grid-template-columns:120px minmax(0,1fr) 110px 110px;padding:12px 16px;font-size:14px;background:var(--surface2)"><span>INV-2041</span><span>Mariam S.</span><span>AED 450</span><span style="color:var(--amber);font-weight:600">Overdue</span></div>
+<div style="display:grid;grid-template-columns:120px minmax(0,1fr) 110px 110px;padding:12px 16px;font-size:14px;border-top:1px solid var(--border)"><span>INV-2033</span><span>Khalid A.</span><span>AED 600</span><span style="color:var(--amber);font-weight:600">Overdue</span></div>
+</div>
+
+<section aria-label="Academorix AI" style="margin-top:auto;width:390px;background:var(--surface);border-radius:8px;box-shadow:var(--overlay);padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+<div style="align-self:flex-end;max-width:90%;background:var(--surface2);border-radius:8px 8px 2px 8px;padding:8px 12px;font-size:14px">Guide me to send a reminder for an overdue invoice</div>
+<div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--muted)"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>Guide · 4 steps</div>
+<ol style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px;font-size:13.5px">
+<li style="display:flex;gap:8px;align-items:center"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" role="img" aria-label="Done" style="color:var(--mark)"><path d="M20 6L9 17l-5-5"></path></svg>Go to Finance › Invoices</li>
+<li style="display:flex;gap:8px;align-items:center"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" role="img" aria-label="Done" style="color:var(--mark)"><path d="M20 6L9 17l-5-5"></path></svg>Show overdue invoices</li>
+<li style="display:flex;gap:8px;align-items:center"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" role="img" aria-label="Done" style="color:var(--mark)"><path d="M20 6L9 17l-5-5"></path></svg>Open INV-2041</li>
+<li style="display:flex;gap:8px;align-items:center;font-weight:600"><span aria-hidden="true" style="width:15px;height:15px;border-radius:50%;border:2px solid var(--mark)"></span>Press Send reminder (you press it)</li>
+</ol>
+<div style="display:flex;flex-wrap:wrap;gap:6px">
+<code style="font-size:11.5px;padding:2px 6px;border-radius:4px;background:var(--surface2);color:var(--muted)">finance.invoices.filter</code>
+<code style="font-size:11.5px;padding:2px 6px;border-radius:4px;background:var(--surface2);color:var(--muted)">invoice.row</code>
+<code style="font-size:11.5px;padding:2px 6px;border-radius:4px;background:var(--surface2);color:var(--muted)">invoice.sendReminder</code>
+</div>
+<div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)"><span>Built from guide anchors only</span><span>1 credit · replays free</span></div>
+</section>
+</main>
+
+<aside aria-label="Invoice INV-2041" style="width:380px;flex-shrink:0;border-left:1px solid var(--border);background:var(--surface);padding:22px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:20px;font-weight:700">INV-2041</h2><span style="font-size:13px;font-weight:600;color:var(--amber)">Overdue 7 days</span></div>
+<dl style="margin:0;display:grid;grid-template-columns:100px minmax(0,1fr);gap:10px;font-size:14px"><dt style="color:var(--muted)">Family</dt><dd style="margin:0">Mariam S.</dd><dt style="color:var(--muted)">Amount</dt><dd style="margin:0">AED 450</dd><dt style="color:var(--muted)">Due</dt><dd style="margin:0">4 Nov</dd></dl>
+<button type="button" class="spot" style="position:relative;z-index:2;margin-top:8px;height:44px;border-radius:4px;border:1.5px solid var(--keyline);background:var(--volt);color:var(--onvolt);font:600 15px Barlow,sans-serif;cursor:pointer">Send reminder</button>
+<div role="dialog" aria-label="Guide step 4 of 4" style="position:relative;z-index:3;align-self:stretch;background:var(--surface);border-radius:8px;box-shadow:var(--overlay);padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><p style="margin:0;font-size:14px;line-height:1.5">Press <strong>Send reminder</strong>. Mariam gets the reminder by email and in the app. Academorix AI won't press it for you.</p><button type="button" aria-label="End guide" style="width:28px;height:28px;border:0;border-radius:4px;background:none;color:var(--muted);display:grid;place-items:center;flex-shrink:0"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<div role="img" aria-label="Step 4 of 4" style="display:flex;gap:5px"><span style="width:6px;height:6px;border-radius:50%;background:var(--border)"></span><span style="width:6px;height:6px;border-radius:50%;background:var(--border)"></span><span style="width:6px;height:6px;border-radius:50%;background:var(--border)"></span><span style="width:18px;height:6px;border-radius:3px;background:var(--mark)"></span></div>
+<div style="display:flex;justify-content:space-between;align-items:center"><button type="button" style="border:0;background:none;padding:0;font:600 13.5px Barlow,sans-serif;color:var(--muted)">Later</button><div style="display:flex;gap:8px"><button type="button" style="height:34px;padding:0 12px;border-radius:4px;border:1px solid var(--border);background:var(--surface);font:600 13.5px Barlow,sans-serif;color:var(--fg)">Back</button><button type="button" disabled="disabled" style="height:34px;padding:0 12px;border-radius:4px;border:0;background:var(--surface2);font:600 13.5px Barlow,sans-serif;color:var(--muted)">Waiting for you</button></div></div>
+</div>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

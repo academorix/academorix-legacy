@@ -16,6 +16,9 @@ export interface UsageDetail {
   inputTokens: number;
   outputTokens: number;
   createdAt: Date;
+  /** Migration 4 (ADR 0038): the row's credits and provider cost; absent = 0. */
+  credits?: number;
+  costMicros?: number;
 }
 
 export interface UsageTotal {
@@ -26,12 +29,17 @@ export interface UsageTotal {
   calls: number;
   inputTokens: number;
   outputTokens: number;
+  credits: number;
+  costMicros: number;
 }
 
 const monthOf = (d: Date) =>
   `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 
-/** Detail rows → one total per (month, capability, provider, outcome); who called is dropped. */
+/**
+ * Detail rows → one total per (month, capability, provider, outcome); who called is dropped. The
+ * credits and provider cost totals are kept (ADR 0038 §4).
+ */
 export function foldUsage(rows: readonly UsageDetail[]): UsageTotal[] {
   const totals = new Map<string, UsageTotal>();
   for (const r of rows) {
@@ -45,10 +53,14 @@ export function foldUsage(rows: readonly UsageDetail[]): UsageTotal[] {
       calls: 0,
       inputTokens: 0,
       outputTokens: 0,
+      credits: 0,
+      costMicros: 0,
     };
     t.calls += 1;
     t.inputTokens += r.inputTokens;
     t.outputTokens += r.outputTokens;
+    t.credits += Math.max(0, Math.trunc(r.credits ?? 0));
+    t.costMicros += Math.max(0, Math.trunc(r.costMicros ?? 0));
     totals.set(key, t);
   }
   return [...totals.values()];

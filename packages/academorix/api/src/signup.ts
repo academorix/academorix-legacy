@@ -2,7 +2,8 @@ import {
   PLAN_LIMIT_FIELD,
   PLAN_STATUS_FIELD,
   type AcademyPlanId,
-  type AiTopUpPackId,
+  type AiCreditPackId,
+  type VideoPackId,
   type PriceBookId,
   type AcademyPlanLimits,
   type AcademyPlanStatus,
@@ -278,11 +279,14 @@ export interface AcademyBillingView {
   invoices: readonly AcademyBillingInvoice[];
   /** AI top-up packs (row 20.32): purchased credits left and the packs on sale here. */
   aiTopUps: AiTopUpsView;
+  /** Video Analytics packs: purchased videos left and the packs on sale (none while off). */
+  videoTopUps: VideoTopUpsView;
 }
 
 /** A top-up pack on sale in the academy's billing currency. */
 export interface AiTopUpPackOffer {
-  id: AiTopUpPackId;
+  /** An old answer pack (`ai_…`) or, with Sidekick packs on sale, a credit pack (`sidekick_…`). */
+  id: AiCreditPackId;
   credits: number;
   price: Money;
 }
@@ -293,6 +297,29 @@ export interface AiTopUpsView {
   /** When the next unspent credits expire; null with none left. */
   nextExpiresAt: string | null;
   packs: readonly AiTopUpPackOffer[];
+}
+
+/** A Video Analytics pack on sale in the academy's billing currency. */
+export interface VideoTopUpPackOffer {
+  id: VideoPackId;
+  videos: number;
+  price: Money;
+}
+
+export interface VideoTopUpsView {
+  /** Purchased videos not yet spent and not expired (used after the plan's monthly videos). */
+  remaining: number;
+  /** When the next unspent videos expire; null with none left. */
+  nextExpiresAt: string | null;
+  packs: readonly VideoTopUpPackOffer[];
+}
+
+export interface BuyVideoTopUpResult {
+  /** Open this Stripe Checkout page to pay; the videos arrive once Stripe confirms. */
+  checkoutUrl: string;
+  /** True when the videos were granted already (local fake provider). */
+  granted: boolean;
+  videoTopUps: VideoTopUpsView;
 }
 
 export interface BuyAiTopUpResult {
@@ -408,10 +435,20 @@ export interface SignupApi {
    */
   buyAiTopUp(input: {
     idempotencyKey: string;
-    pack: AiTopUpPackId;
+    pack: AiCreditPackId;
     successUrl: string;
     cancelUrl: string;
   }): Promise<BuyAiTopUpResult>;
+  /**
+   * `POST /tenancy/billing/video-top-up` — buy a Video Analytics pack (one-time Stripe Checkout
+   * in the academy's billing currency). `settings.billing.manage`, a paid plan, packs on sale.
+   */
+  buyVideoTopUp(input: {
+    idempotencyKey: string;
+    pack: VideoPackId;
+    successUrl: string;
+    cancelUrl: string;
+  }): Promise<BuyVideoTopUpResult>;
 }
 
 /** A write refused because the academy is read-only (trial ended, no plan chosen yet). */

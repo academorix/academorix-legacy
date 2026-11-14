@@ -15,6 +15,22 @@
     "invalidates": ["assistant"],
     "idempotent": true
   },
+  "ai.checkAiProvider": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/ai/settings/check",
+    "resource": "assistant",
+    "invalidates": ["assistant"],
+    "idempotent": true
+  },
+  "assistant.myAssistantJobs": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/jobs",
+    "resource": "assistant"
+  },
   "assistant.assistantRun": {
     "expose": true,
     "auth": true,

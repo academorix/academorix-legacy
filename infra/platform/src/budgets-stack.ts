@@ -12,7 +12,7 @@ import { tagAll } from "./constructs/common.ts";
  *
  * - one monthly budget for the whole account;
  * - one per `component` cost-allocation tag this app sets (ops-apps, security, upload-scan,
- *   status, ci-cache), the same pattern as the video worker's budget (ADR 0043);
+ *   status, ci-cache), the same pattern as the video worker's budget (ADR 0045);
  * - one for Amazon Bedrock usage (model calls can't carry a resource tag).
  * Each alerts the owner at 50 / 80 / 100% of actual spend and at 100% of the forecast.
  *

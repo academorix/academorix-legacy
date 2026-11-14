@@ -95,12 +95,9 @@ export const STRINGS: Record<string, string> = {
     "أولى أكاديمياتنا تحدد ما نبنيه لاحقاً. ابدأ تجربة مجانية لمدة 15 يومًا، أو شاهده مع فرقك في عرض توضيحي.",
 
   // Home page AI section
-  "✦ New": "✦ جديد",
   "On every plan": "على كل خطة",
   "A brief before every session": "موجز قبل كل حصة",
   "A weekly summary in their language": "ملخّص أسبوعي بلغتهم",
-  // Academorix AI beta (row 5.11)
-  "✦ Beta": "✦ نسخة تجريبية",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

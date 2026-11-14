@@ -38,7 +38,7 @@ describe("Studio AI board facts and per-child AI consent", () => {
     const p = prompt(b, []);
     expect(p).not.toContain("Omar");
     expect(p).not.toContain("Lina");
-    const t = boardFacts(b).tokens.find((x) => x.id === b.tokens[0]!.id)!;
+    const t = boardFacts(b, new Set()).tokens.find((x) => x.id === b.tokens[0]!.id)!;
     expect(t.label).toBeNull();
     expect(t.number).toBeNull();
     // The formation slot's role belongs to the board, not the child.
@@ -59,7 +59,7 @@ describe("Studio AI board facts and per-child AI consent", () => {
   it("keeps an unlinked token's shirt number, and drops a role holding a health term", () => {
     const b = board();
     const t3 = { ...b.tokens[3]!, athleteId: null, number: 4, role: "Injured CB" };
-    const facts = boardFacts({ ...b, tokens: [t3] });
+    const facts = boardFacts({ ...b, tokens: [t3] }, new Set());
     expect(facts.tokens[0]!.number).toBe(4);
     expect(facts.tokens[0]!.role).toBeNull();
   });
@@ -80,7 +80,7 @@ describe("Studio AI board facts and per-child AI consent", () => {
 
   it("keeps every token id, so proposed operations map back by id, not name", () => {
     const b = board();
-    const ids = boardFacts(b).tokens.map((t) => t.id);
+    const ids = boardFacts(b, new Set()).tokens.map((t) => t.id);
     expect(ids).toEqual(b.tokens.map((t) => t.id));
   });
 

@@ -16,6 +16,13 @@ export const PRESENCE_STATES = ["viewing", "editing"] as const;
 export type PresenceState = (typeof PRESENCE_STATES)[number];
 
 /**
+ * Academorix AI on a Live Board (ADR 0039): what the member's editor says its AI is doing.
+ * `working` / `idle` show the AI participant (`editing` / `viewing` on the wire); `off` removes it.
+ */
+export const AGENT_STATES = ["working", "idle", "off"] as const;
+export type AgentState = (typeof AGENT_STATES)[number];
+
+/**
  * Record types a Room can be about. Studio documents are admitted today (studio's access
  * check); the rest are listed so the room id grammar is stable — the presence service answers
  * `not_found` for a type whose owner has no access check yet.
@@ -64,12 +71,24 @@ export interface ParticipantWire {
   /** Index into the client's participant palette (0–7). */
   colour: number;
   state: PresenceState;
+  /**
+   * True for "Academorix AI for <name>" (ADR 0039): the AI a member runs in their own editor.
+   * It carries the member's userId and name; clients key it apart (`participantKey`) and draw
+   * it with the AI mark in lime. `state` is `editing` while it works, `viewing` while idle.
+   */
+  agent: boolean;
 }
+
+/** One entry per participant: a member and their AI share a userId, never a key. */
+export const participantKey = (p: Pick<ParticipantWire, "userId" | "agent">): string =>
+  p.agent ? `${p.userId}:ai` : p.userId;
 
 export type PresenceClientMessage =
   | { t: "join"; room: RoomId }
   | { t: "leave"; room: RoomId }
   | { t: "state"; room: RoomId; state: PresenceState }
+  /** The member's AI in a Room they already joined (ADR 0039); refused otherwise. */
+  | { t: "agent"; room: RoomId; state: AgentState }
   | { t: "heartbeat" };
 
 export type PresenceServerMessage =
@@ -114,6 +133,12 @@ export function parsePresenceClientMessage(m: unknown): PresenceClientMessage | 
       if (!r || !(PRESENCE_STATES as readonly unknown[]).includes(s)) return null;
       return { t: "state", room: roomId(r.type, r.id), state: s as PresenceState };
     }
+    case "agent": {
+      const r = parseRoom(f["room"]);
+      const s = f["state"];
+      if (!r || !(AGENT_STATES as readonly unknown[]).includes(s)) return null;
+      return { t: "agent", room: roomId(r.type, r.id), state: s as AgentState };
+    }
     default:
       return null;
   }
@@ -143,6 +168,7 @@ export const PARTICIPANT_KEYS: ReadonlySet<string> = new Set([
   "avatarRef",
   "colour",
   "state",
+  "agent",
 ]);
 
 export function isContentFree(m: object): boolean {
@@ -163,6 +189,16 @@ export interface CursorWire {
   y: number;
 }
 
+/**
+ * The AI part of a member's awareness (ADR 0039): where their AI is working, in board metres,
+ * and the ids of the elements it is drafting on. Ephemeral like the cursor; never persisted,
+ * never a draft's content.
+ */
+export interface AiAwareWire {
+  cursor: CursorWire | null;
+  drafting: string[];
+}
+
 export interface PeerWire {
   /** One per connection (a Coach with two tabs is two peers). */
   key: string;
@@ -177,15 +213,22 @@ export type DocClientMessage =
   /** Handshake step 2: what the server lacks, relative to its state vector (base64 update). */
   | { t: "sync2"; update: string }
   | { t: "update"; update: string }
-  | { t: "aware"; cursor: CursorWire | null; selection: string[] }
+  | { t: "aware"; cursor: CursorWire | null; selection: string[]; ai?: AiAwareWire | null }
   | { t: "heartbeat" };
 
 export type DocServerMessage =
   | { t: "hello"; self: string; canEdit: boolean; colour: number }
   /** Reply to sync1: the diff the client lacks plus the server's state vector. */
   | { t: "sync2"; update: string; sv: string }
-  | { t: "update"; update: string }
-  | { t: "aware"; peer: PeerWire; cursor: CursorWire | null; selection: string[] }
+  /** `from`: the sender's peer key (ADR 0039), so a draft can name who changed its element. */
+  | { t: "update"; update: string; from?: string }
+  | {
+      t: "aware";
+      peer: PeerWire;
+      cursor: CursorWire | null;
+      selection: string[];
+      ai?: AiAwareWire | null;
+    }
   | { t: "peer_left"; key: string }
   | { t: "degraded"; mode: "partial" }
   /**
@@ -232,9 +275,25 @@ export function parseDocClientMessage(m: unknown): DocClientMessage | null {
             .filter((s): s is string => typeof s === "string" && s.length <= 40)
             .slice(0, 50)
         : [];
-      return { t: "aware", cursor, selection: sel };
+      const ai = parseAiAware(f["ai"]);
+      return { t: "aware", cursor, selection: sel, ...(ai ? { ai } : {}) };
     }
     default:
       return null;
   }
+}
+
+const ID = (s: unknown): s is string => typeof s === "string" && s.length > 0 && s.length <= 40;
+
+/** The `ai` part of an aware frame: a finite cursor and at most 50 element ids; else null. */
+export function parseAiAware(v: unknown): AiAwareWire | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as { cursor?: unknown; drafting?: unknown };
+  const c = o.cursor as CursorWire | null | undefined;
+  const cursor =
+    c && typeof c === "object" && Number.isFinite(c.x) && Number.isFinite(c.y)
+      ? { x: c.x, y: c.y }
+      : null;
+  const drafting = Array.isArray(o.drafting) ? o.drafting.filter(ID).slice(0, 50) : [];
+  return { cursor, drafting };
 }

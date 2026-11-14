@@ -4,18 +4,30 @@
  * (`services/insights/assistant/capabilities.ts`); every phase spec is something the engine
  * (`services/platform/ai`) enforces.
  */
-import { ACADEMY_PLANS, TRIAL_PLAN, type AcademyPlanId } from "@academorix/domain";
+import {
+  AI_TOKEN_CREDITS_PER_MONTH,
+  AI_TRIAL_TOKEN_CREDITS,
+  VIDEO_ANALYSES_PER_MONTH,
+  VIDEO_TRIAL_ANALYSES,
+  type AcademyPlanId,
+} from "@academorix/domain";
 import { START_TRIAL_HREF } from "../../site";
 import type { AiTeaserSection, PageDoc } from "../schema";
 
-/** A plan's monthly AI credits from the platform price list ("2,000", "unlimited"). */
-const credits = (plan: AcademyPlanId): string => {
-  const n = ACADEMY_PLANS[plan].aiCreditsPerMonth;
-  return n === null ? "unlimited" : n.toLocaleString("en-US");
-};
+/** A plan's Sidekick credits a month (owner decision 2026-11-12): "500" … "10,000". */
+const credits = (plan: AcademyPlanId): string =>
+  (AI_TOKEN_CREDITS_PER_MONTH[plan] ?? 0).toLocaleString("en-US");
 
-/** "Which plans include it?": AI ships as a beta with credits per plan (owner decision 5.11). */
-export const AI_PLAN_CREDITS_ANSWER = `Every plan, with monthly AI credits: Starter ${credits("starter")}, Pro ${credits("pro")}, Business ${credits("business")} and Enterprise ${credits("enterprise")}. The free trial gets ${ACADEMY_PLANS[TRIAL_PLAN].name}'s credits. One credit is one answer, and an academy can set a lower monthly cap.`;
+/** A plan's Video Analytics match videos a month: "1" … "20". */
+const videos = (plan: AcademyPlanId): string =>
+  VIDEO_ANALYSES_PER_MONTH[plan].toLocaleString("en-US");
+
+/**
+ * "Which plans include it?": two allowances on every plan (owner decision 2026-11-12) — Sidekick
+ * credits and Video Analytics videos — from the platform price list, so the page and the meters
+ * agree.
+ */
+export const AI_PLAN_CREDITS_ANSWER = `Every plan includes two monthly AI allowances. Sidekick credits: Starter ${credits("starter")}, Pro ${credits("pro")}, Business ${credits("business")} and Enterprise ${credits("enterprise")} or more, and ${AI_TRIAL_TOKEN_CREDITS.toLocaleString("en-US")} during the free trial; a typical answer uses 2 or 3 credits. Video Analytics: Starter ${videos("starter")}, Pro ${videos("pro")}, Business ${videos("business")} and Enterprise ${videos("enterprise")} or more match videos a month, each up to 2 hours of footage, and ${VIDEO_TRIAL_ANALYSES} during the trial. Unused allowance doesn't roll over, extra packs can be bought, and an academy can set a lower monthly cap.`;
 
 export const AI_PAGES: PageDoc[] = [
   {
@@ -150,7 +162,7 @@ export const AI_PAGES: PageDoc[] = [
               { code: "7.1", text: "Child data minimised: only what a request needs" },
               {
                 code: "7.2",
-                text: "AI requests go to Anthropic (the Claude API), listed as a sub-processor, and are processed in the United States",
+                text: "Stored in the UAE. AI requests are processed outside the UAE by a listed sub-processor: Anthropic (the Claude API) in the United States, or Amazon Bedrock in the EU (Sweden) if Academorix switches to it",
               },
               { code: "7.3", text: "Not used to train AI models" },
               {
@@ -187,7 +199,7 @@ export const AI_PAGES: PageDoc[] = [
           },
           {
             q: "Is our data used to train AI models?",
-            a: "No. Requests go to Anthropic's Claude API and are processed in the United States, email addresses and ID numbers are removed before they are sent, a child's data is included only with their family's AI consent, and nothing is used to train AI models.",
+            a: "No. Your data is stored in the UAE. Requests are processed outside the UAE by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Email addresses and ID numbers are removed before they are sent, a child's data is included only with their family's AI consent, and nothing is used to train AI models.",
           },
           {
             q: "Which languages does it write in?",
@@ -246,7 +258,7 @@ export const AI_PAGES: PageDoc[] = [
             badge: "Everyone",
           },
         ],
-        note: "Academorix AI is in beta. Every output is a draft labelled as AI-generated, and requests are processed by Anthropic's Claude API in the United States.",
+        note: "Academorix AI is in beta. Every output is a draft labelled as AI-generated. Data is stored in the UAE; requests are processed by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it.",
       },
     ],
   },
@@ -260,7 +272,7 @@ export const AI_HOME_SECTION: AiTeaserSection = {
   _type: "aiTeaser",
   _key: "ai-teaser",
   eyebrow: "Academorix Intelligence",
-  badge: "✦ Beta",
+  badge: "Beta",
   status: "On every plan",
   title: "An assistant for everyone at the academy",
   titleMark: "everyone",

@@ -124,6 +124,25 @@ describe("Bedrock provider flag (the Claude API at launch)", () => {
       "not_overridable",
     );
   });
+
+  it("defaults to the Claude API, GLM-5 in eu-north-1, and no per-capability override (safe)", () => {
+    for (const env of ["development", "staging", "production"] as const) {
+      const f = defaultFlags(env);
+      expect(f["ai.provider.default"], env).toBe("anthropic");
+      expect(f["ai.provider.byCapability"], env).toBe("");
+      expect(f["ai.bedrock.model"], env).toBe("zai.glm-5");
+      expect(f["ai.bedrock.region"], env).toBe("eu-north-1");
+    }
+    for (const key of [
+      "ai.provider.default",
+      "ai.provider.byCapability",
+      "ai.bedrock.model",
+      "ai.bedrock.region",
+    ])
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", "bedrock"), key).toBe(
+        "not_overridable",
+      );
+  });
 });
 
 describe("assistant phase 2 flags (docs/plans/ai-assistant-phases-2026-11-11.md items 7–9)", () => {
@@ -244,6 +263,138 @@ describe("sign-up region picker (ADR 0033 Phase 0)", () => {
     expect(
       overrideRefusal(FLAG_CATALOGUE, "tenancy.signup.regionPicker", "tenant", true),
     ).not.toBeNull();
+  });
+});
+
+describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope §§4–18, slice s1)", () => {
+  /** Every key the later slices read, with whether an academy may turn it on for itself. */
+  const BOOLEAN_FLAGS: Readonly<Record<string, "global" | "tenant">> = {
+    "ai.credits.tokenPriced": "tenant",
+    "ai.sidekick.settings": "tenant",
+    "ai.preferences": "tenant",
+    "ai.hints": "tenant",
+    "ai.dictation": "tenant",
+    "ai.permissions": "tenant",
+    "ai.connectors.consent": "tenant",
+    "ai.personas.coach": "tenant",
+    "ai.personas.family": "tenant",
+    "ai.personas.athlete": "tenant",
+    "ai.personas.owner": "tenant",
+    "ai.personas.finance": "tenant",
+    "ai.workflows.termReports": "tenant",
+    "ai.operator.assist": "global",
+    "ai.publicHelp": "global",
+    "ai.uiTools": "tenant",
+    "ai.guides": "tenant",
+    "studio.layout.v2": "tenant",
+    "ai.studio.liveParticipant": "tenant",
+    "ai.studio.sessionDraft": "tenant",
+    "match.eventLog": "tenant",
+    "match.live": "tenant",
+    "match.goalPush": "tenant",
+    "match.realtimeProfiles": "tenant",
+    "match.fairMinutes": "tenant",
+    "ai.match.halfTime": "tenant",
+    "ai.match.reports": "tenant",
+    "stories.auto": "tenant",
+    "ai.stories.captions": "tenant",
+    "video.analysis": "tenant",
+    "ai.video.summaries": "tenant",
+    "video.analysis.calibration": "tenant",
+    "video.analysis.playerStats": "tenant",
+    // AI scope wave 2, video core (slice w2-studio-moment-ask).
+    "video.studioMoment": "tenant",
+    "ai.video.ask": "tenant",
+    "video.highlights": "tenant",
+    "video.trialDay": "tenant",
+  };
+  const ENVS = ["development", "staging", "production"] as const;
+  const catalogue = FLAG_CATALOGUE as Record<
+    string,
+    (typeof FLAG_CATALOGUE)[keyof typeof FLAG_CATALOGUE]
+  >;
+
+  it("registers every key as a capability, off in development, staging and production", () => {
+    for (const [key] of Object.entries(BOOLEAN_FLAGS)) {
+      const def = catalogue[key];
+      expect(def, key).toBeDefined();
+      expect([key, def!.kind, def!.type]).toEqual([key, "capability", "boolean"]);
+      for (const env of ENVS)
+        expect([env, key, (defaultFlags(env) as Record<string, unknown>)[key]]).toEqual([
+          env,
+          key,
+          false,
+        ]);
+    }
+  });
+
+  it("an academy may override exactly the keys marked tenant; none is user-overridable", () => {
+    for (const [key, layer] of Object.entries(BOOLEAN_FLAGS)) {
+      expect([key, overrideRefusal(FLAG_CATALOGUE, key, "global", true)]).toEqual([key, null]);
+      expect([key, overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)]).toEqual([
+        key,
+        layer === "tenant" ? null : "not_overridable",
+      ]);
+      expect([key, overrideRefusal(FLAG_CATALOGUE, key, "user", true)]).toEqual([
+        key,
+        "not_overridable",
+      ]);
+    }
+  });
+
+  it("the capability kill list is an empty string, set globally or per academy", () => {
+    for (const env of ENVS) expect(defaultFlags(env)["ai.capabilities.off"]).toBe("");
+    expect(catalogue["ai.capabilities.off"]!.type).toBe("string");
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.capabilities.off", "global", "studio")).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.capabilities.off", "tenant", "studio")).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.capabilities.off", "tenant", true)).toBe(
+      "wrong_type",
+    );
+  });
+
+  it("the video runner is the local fake everywhere and global only", () => {
+    for (const env of ENVS) expect(defaultFlags(env)["video.analysis.runner"]).toBe("fake");
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.analysis.runner", "tenant", "batch")).toBe(
+      "not_overridable",
+    );
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.analysis.runner", "global", "rfdetr")).toBeNull();
+  });
+});
+
+describe("AI allowances flags (owner decision 2026-11-12, lane allowances)", () => {
+  const ENVS = ["development", "staging", "production"] as const;
+  const values = (env: (typeof ENVS)[number]) => defaultFlags(env) as Record<string, unknown>;
+
+  it("the video allowance and both pack switches are off everywhere; an operator may set them per academy", () => {
+    for (const key of ["ai.video.allowance", "billing.packs.sidekick", "billing.packs.video"]) {
+      for (const env of ENVS) expect([env, key, values(env)[key]]).toEqual([env, key, false]);
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBeNull();
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "user", true)).toBe("not_overridable");
+    }
+  });
+
+  it("the contract figures are numbers, 0 (the plan's) everywhere, set per academy only", () => {
+    for (const key of ["ai.credits.contractAllowance", "ai.video.contractAllowance"]) {
+      for (const env of ENVS) expect([env, key, values(env)[key]]).toEqual([env, key, 0]);
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", 25_000)).toBeNull();
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBe("wrong_type");
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "user", 5)).toBe("not_overridable");
+    }
+  });
+});
+
+describe("skills challenges flag (AI scope wave 2, w2-skills-challenges)", () => {
+  it("video.skillsChallenges is a tenant capability, off in development, staging and production", () => {
+    const def = (FLAG_CATALOGUE as Record<string, { kind: string; type: string }>)[
+      "video.skillsChallenges"
+    ];
+    expect([def?.kind, def?.type]).toEqual(["capability", "boolean"]);
+    for (const env of ["development", "staging", "production"] as const)
+      expect((defaultFlags(env) as Record<string, unknown>)["video.skillsChallenges"]).toBe(false);
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.skillsChallenges", "tenant", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.skillsChallenges", "user", true)).toBe(
+      "not_overridable",
+    );
   });
 });
 

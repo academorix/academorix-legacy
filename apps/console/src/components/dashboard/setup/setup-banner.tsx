@@ -28,7 +28,7 @@ export function SetupBanner() {
   return (
     <Notice
       actions={
-        <CoachMark id="goLive">
+        <CoachMark guideId="setup.goLive" id="goLive">
           {(done) => (
             <Button
               size="sm"

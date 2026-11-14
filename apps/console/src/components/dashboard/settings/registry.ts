@@ -24,7 +24,6 @@ import {
   Receipt,
   Shield,
   ShieldCheck,
-  Sparkles,
   Star,
   Ticket,
   Wallet,
@@ -39,6 +38,7 @@ import {
  */
 
 import { useFlag } from "@academorix/api/react";
+import { AiMarkIcon } from "@/components/platform/ai-mark";
 
 export type SettingsLevel = "tenant" | "scope";
 
@@ -217,7 +217,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     group: "data",
     label: "AI", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
-    icon: Sparkles,
+    icon: AiMarkIcon,
     description: "Turn Academorix AI on or off, its provider and monthly limit.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["assistant", "ai", "provider", "limit", "bedrock", "anthropic"],
   },

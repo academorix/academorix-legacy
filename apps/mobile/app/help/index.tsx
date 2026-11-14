@@ -57,12 +57,18 @@ export default function Help() {
   // The guardian's chat row: only while the whole gate holds (flag, consent, identity, route).
   const chat = useMobileSupportChat();
   const { toast } = useToast();
-  const openChat = () =>
+  const openChat = () => {
+    // Chatwoot (self-hosted, UAE) opens in its own sheet; Intercom presents its native Messenger.
+    if (chat.provider === "chatwoot") {
+      router.push("/help/chat");
+      return;
+    }
     void presentSupportChat().catch(() => {
       // The SDK's own error text stays out of the toast.
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       toast.show({ variant: "danger", label: t("support.mobile.chat.failed") });
     });
+  };
 
   const open = (url: string) => void WebBrowser.openBrowserAsync(url).catch(() => undefined);
   const articles = help.data?.articles ?? [];

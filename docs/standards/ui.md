@@ -301,6 +301,8 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Mobile: native stack headers, `NativeTabs`, `formSheet`, pull to refresh | [5g.12](#5g12-theming-and-platforms) |
 | MUST | Haptics through `@/lib/haptics`, always with a visible change | [5g.12](#5g12-theming-and-platforms) |
 | MUST | Safe areas on every edge; platform menus drawn by the platform | [5g.12](#5g12-theming-and-platforms) |
+| MUST | Safe areas measured: top 59 pt, bottom 34 pt with the tab bar 8 pt above and the last row clear of it; Android 24 dp / 16 dp; boards draw them | [5g.12](#5g12-theming-and-platforms) |
+| MUST | Scroll edge effect: a glass blur with a fade under the status bar, the collapsed title and behind the tab bar only while content scrolls under them; solid under reduced transparency; one scrolled board per flow | [5g.12](#5g12-theming-and-platforms), [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Privacy cover on special-category screens; the app-switcher snapshot hides them | [5g.12](#5g12-theming-and-platforms) |
 | MUST | Mobile offers "Open in console" for what it does not handle | [5g.12](#5g12-theming-and-platforms) |
 | MUST | Full-screen editors (Website editor) reuse the 5d frame | [5d](#5d-full-screen-editors-with-a-live-preview-the-website-editor) |
@@ -1383,6 +1385,9 @@ is shown. A design board of a screen has no frame: the board is the screen.
   gesture bar (Android) at the bottom; the status bar at 9:41 in an SF-style weight with signal, Wi-Fi and
   battery; one soft two-layer shadow (ambient and key), no glare or reflections; the screen content always
   clipped to the screen corner radius; on dark pages the bezel lightens one step so it stays visible.
+- **Safe areas and the scroll edge, in frames and on boards** (owner, 14 Nov): every phone board draws the insets of
+  5g.12 "Safe areas, measured", shows the status bar on its own layer above the content, and at least one board per
+  flow shows the scrolled state with the edge blur.
 
 ### Where a notice may appear
 
@@ -2102,6 +2107,15 @@ The floor is WCAG 2.2 AA on every surface (brand "Accessibility").
   confirmation, notification for success or failure. Never a haptic without a visible change.
 - **MUST** Safe areas respected on every edge; nothing under the notch, the Dynamic Island or the home indicator;
   the keyboard never covers the focused field or the primary.
+- **MUST** Safe areas, measured (owner, 14 Nov; iPhone at 390 x 844): the top inset is 59 pt (status bar and
+  Dynamic Island); nothing interactive and no text inside it; content starts below it. The bottom inset is 34 pt
+  (home indicator); the floating glass tab bar sits 8 pt above it, and the last content row is padded so it can
+  scroll fully clear of the tab bar. Landscape and tablets use the platform's insets. A keyboard pushes the sticky
+  footer above it. Android: status bar 24 dp at the top, gesture bar 16 dp at the bottom.
+- **MUST** Scroll edge effect (owner, 14 Nov): when content scrolls under the status bar or the collapsed title bar,
+  a soft glass blur with a fade appears behind them (the iOS 26 scroll edge effect; in code the native header's
+  blur or `GlassSurface`), and the same at the bottom edge behind the tab bar. At rest at the top no blur shows.
+  Under reduced transparency a solid surface replaces it.
 - **MUST** Platform menus, action sheets and context menus are drawn by the platform (5e "Stacked items never
   touch").
 - **MAY** Floating chrome (the tab bar, bars over content, a floating action button) uses `GlassSurface`: the platform's own
@@ -2199,3 +2213,4 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 14 Nov 2026 | One picker, chosen by case, with every state (section 5; replaces "always the searchable picker" of 11 Nov); segments are two to four options |
 | 14 Nov 2026 | The rules index at the top; 5e rules get their own headings; 5f duplicates point to one place |
 | 14 Nov 2026 | On recommendation: press and hover on `--press-scale` and `motion-quick`; no info colour; full-height phone drawers for forms; three layers, two visible; toasts bottom centre; mobile `GlassSurface` (tab bar included); "optional" stays a SHOULD. Frames: iOS 26 chrome inside the iPhone frame, frame polish |
+| 14 Nov 2026 | Safe areas measured (59 / 34 pt, Android 24 / 16 dp) and the scroll edge effect, in the app and on every phone board |

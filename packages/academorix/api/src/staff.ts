@@ -4,6 +4,8 @@ import type {
   ImportJobFields,
   SportKey,
   Staff,
+  StaffPhotoMode,
+  StaffPhotoStatus,
   StaffTitle,
   Team,
   TeamLevel,
@@ -115,6 +117,69 @@ export interface TeamImportResult extends ImportJobFields {
 /** The staff CSV report (row 12.28): one invite per valid row; same shape as the team import. */
 export type StaffImportResult = TeamImportResult;
 
+// --- staff official photos (2026-11-14, services/platform/tenancy/staff-photos.ts) -----------------
+
+/** The caller's own official photo in the active academy (`GET /tenancy/staff/me/photo`). */
+export interface MyStaffPhoto {
+  /** The caller holds a staff role here (only then may they add a photo). */
+  eligible: boolean;
+  /** Their staff record; null until their first photo creates it (a founding owner). */
+  staffId: Id<"staff"> | null;
+  status: StaffPhotoStatus;
+  /** The approved photo: a 5-minute link to the 1024 px copy, while they hold a staff role here. */
+  approved: { url: string; expiresAt: string; approvedAt: string } | null;
+  /** The waiting photo; `url` (1024 px) once it has been checked and its copy made. */
+  pending: {
+    url: string | null;
+    state: "checking" | "ready" | "failed";
+    submittedAt: string;
+  } | null;
+  /** The last rejection (cleared by the next photo). */
+  rejection: { reason: string; rejectedAt: string } | null;
+  /** `staff.officialPhoto.missing`: `block` means no new team / session assignment without one. */
+  mode: StaffPhotoMode;
+}
+
+/** One staff member in the review queue. URLs are 5-minute links to derived copies. */
+export interface StaffPhotoRow {
+  staffId: Id<"staff">;
+  userId: Id<"user">;
+  name: string;
+  /** Title key (`head_coach`, `coach`, `assistant_coach`, `front_desk`, `admin`). */
+  title: string;
+  status: StaffPhotoStatus;
+  /** "Photo needed" = `!hasApproved`. */
+  hasApproved: boolean;
+  submittedAt: string | null;
+  /** The waiting file the reviewer sees; send it back with the decision (optimistic check). */
+  pendingFileId: Id<"file"> | null;
+  /** The waiting photo, 1024 px (null while it is checked). */
+  pendingUrl: string | null;
+  /** The approved photo, 256 px. */
+  approvedUrl: string | null;
+  rejection: { reason: string; rejectedAt: string } | null;
+  /** Active teams they coach (who is assigned without a photo). */
+  onTeams: number;
+}
+
+export type StaffPhotoQueueFilter = "needed" | "pending" | "approved" | "all";
+
+export interface StaffPhotoQueue {
+  mode: StaffPhotoMode;
+  counts: { staff: number; approved: number; needed: number; pending: number };
+  rows: readonly StaffPhotoRow[];
+}
+
+/** One approved photo for an avatar: a 5-minute link to the derived copy. */
+export interface StaffPhotoLink {
+  userId: Id<"user">;
+  staffId: Id<"staff">;
+  url: string;
+  expiresAt: string;
+}
+
+export type StaffPhotoSize = "256" | "1024";
+
 export interface StaffApi {
   /** `GET /tenancy/branches/:branchId/staff` — branch staff + notes (`structure.view`). */
   branchStaff(input: { branchScopeId: Id<"scope"> }): Promise<BranchStaffView>;
@@ -142,10 +207,47 @@ export interface StaffApi {
       scopeId?: Id<"scope">;
     },
   ): Promise<StaffInviteView>;
-  /** Owner / admin: set (`fileId`) or remove (`null`) a staff member's profile photo. */
+  /**
+   * `staff.photos.review` (owners / admins): `null` removes the staff member's official photo;
+   * a `fileId` (an image the caller uploaded with purpose `staff_official_photo`, already checked)
+   * adds one on their behalf and approves it at once (`failed_precondition`
+   * `tenancy_staff_photo_still_checking` while it is being checked; one's own photo only for the
+   * academy's sole reviewer). `photoFileId` is always null.
+   */
   setStaffPhoto(
     input: Idempotent & { staffId: Id<"staff">; fileId: Id<"file"> | null },
   ): Promise<{ staffId: Id<"staff">; photoFileId: Id<"file"> | null }>;
+  /** `GET /tenancy/staff/me/photo` — the caller's own official photo here. */
+  myStaffPhoto(): Promise<MyStaffPhoto>;
+  /**
+   * `PUT /tenancy/staff/me/photo` — send a photo for approval (`fileId`: uploaded by the caller
+   * with purpose `staff_official_photo`), replacing any still waiting; `null` withdraws the waiting
+   * photo. Any staff role; the approved photo keeps showing until a new one is approved.
+   */
+  submitMyStaffPhoto(input: Idempotent & { fileId: Id<"file"> | null }): Promise<MyStaffPhoto>;
+  /** `GET /tenancy/staff/photos` — the review queue (`staff.photos.review`); default `needed`. */
+  staffPhotoQueue(input?: { status?: StaffPhotoQueueFilter }): Promise<StaffPhotoQueue>;
+  /**
+   * `POST /tenancy/staff/:staffId/photo/review` — approve or reject (a reason, 3–200 characters,
+   * one line) the waiting photo `pendingFileId`. A newer photo is `failed_precondition`
+   * (`tenancy_staff_photo_changed`); one's own photo only for the sole reviewer.
+   */
+  reviewStaffPhoto(
+    input: Idempotent & {
+      staffId: Id<"staff">;
+      decision: "approve" | "reject";
+      pendingFileId: Id<"file">;
+      reason?: string;
+    },
+  ): Promise<StaffPhotoRow>;
+  /**
+   * `POST /tenancy/staff/photos/links` — approved official photos of these users in the active
+   * academy (any member). At most 200 ids; anyone without one is simply absent.
+   */
+  staffPhotoLinks(input: {
+    userIds: readonly Id<"user">[];
+    size?: StaffPhotoSize;
+  }): Promise<{ links: readonly StaffPhotoLink[] }>;
   /** Owner / admin: a staff member's name and title (the sign-in email stays the account's). */
   updateStaff(
     input: Idempotent & { staffId: Id<"staff">; name: string; title: StaffTitle },

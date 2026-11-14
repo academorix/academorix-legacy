@@ -361,6 +361,49 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  // staff official photos (2026-11-14) — services/platform/tenancy/staff-photos.ts
+  myStaffPhoto: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/staff/me/photo",
+    impl: (c) => () => wire(c.enc.tenancy.myStaffPhoto()),
+  },
+  submitMyStaffPhoto: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/staff/me/photo",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.submitMyStaffPhoto({ idempotencyKey: i.idempotencyKey, fileId: i.fileId }),
+      ),
+  },
+  staffPhotoQueue: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/staff/photos",
+    impl: (c) => (i) => wire(c.enc.tenancy.staffPhotoQueue(i?.status ? { status: i.status } : {})),
+  },
+  reviewStaffPhoto: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/staff/:staffId/photo/review",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.reviewStaffPhoto(i.staffId, {
+          idempotencyKey: i.idempotencyKey,
+          decision: i.decision,
+          pendingFileId: i.pendingFileId,
+          ...(i.reason !== undefined ? { reason: i.reason } : {}),
+        }),
+      ),
+  },
+  staffPhotoLinks: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/staff/photos/links",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.staffPhotoLinks({
+          userIds: [...i.userIds],
+          ...(i.size ? { size: i.size } : {}),
+        }),
+      ),
+  },
   updateStaff: {
     service: "tenancy",
     endpoint: "PUT /tenancy/staff/:staffId",

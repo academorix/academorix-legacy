@@ -1,19 +1,12 @@
 import type {
   AlertSummary,
-  InspectionToday,
   OverviewApi,
   OverviewPeriod,
   OverviewView,
   WallView,
 } from "../contracts/overview";
-import {
-  LEAF_OFFICE,
-  LEAVES,
-  OFFICES,
-  type AcademyKey,
-  type LeafSlot,
-  type OfficialKey,
-} from "./base";
+import { LEAF_OFFICE, LEAVES, LOCAL_TODAY, OFFICES, type AcademyKey, type LeafSlot } from "./base";
+import { caseFigures } from "./cases-data";
 import {
   figuresOf,
   INCIDENT_PERIOD_FACTOR,
@@ -24,8 +17,9 @@ import {
   officeFigures,
   TOP_SPORTS,
 } from "./figures";
+import { allInspections, inspectionFigures, inspectionLeaf } from "./inspections-data";
 import { privacyFor } from "./privacy";
-import type { Caller, FixtureRuntime } from "./runtime";
+import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
 import type { World } from "./world";
 
 /*
@@ -94,51 +88,6 @@ export const TOP_ALERTS: readonly AlertSeed[] = [
   },
 ];
 
-export const INSPECTIONS_TODAY: readonly {
-  id: string;
-  time: string;
-  academy: AcademyKey;
-  kind: InspectionToday["kind"];
-  inspector: OfficialKey;
-  status: InspectionToday["status"];
-  findings?: InspectionToday["findings"];
-}[] = [
-  {
-    id: "ins_today_1",
-    time: "09:30",
-    academy: "gymnastics",
-    kind: "planned",
-    inspector: "inspector_b",
-    status: "done",
-    findings: { minor: 2 },
-  },
-  {
-    id: "ins_today_2",
-    time: "11:00",
-    academy: "trail",
-    kind: "renewal",
-    inspector: "inspector_b",
-    status: "done",
-    findings: {},
-  },
-  {
-    id: "ins_today_3",
-    time: "15:30",
-    academy: "ace_tennis",
-    kind: "follow_up",
-    inspector: "inspector_b",
-    status: "on_site",
-  },
-  {
-    id: "ins_today_4",
-    time: "17:30",
-    academy: "falcons",
-    kind: "unannounced",
-    inspector: "inspector_c",
-    status: "next",
-  },
-];
-
 /** Where today's two weather alerts were sent from (academy branches, never a person). */
 const EMERGENCIES: readonly { id: string; academy: AcademyKey; branch: number }[] = [
   { id: "emg_1", academy: "football_portal", branch: 0 },
@@ -180,9 +129,10 @@ export function wholeOffices(leaves: readonly LeafSlot[]): boolean {
   });
 }
 
-function wall(caller: Caller, leaves: readonly LeafSlot[]): WallView {
+function wall(caller: Caller, leaves: readonly LeafSlot[], state: FixtureState): WallView {
   const { world } = caller;
   const f = figuresOf(leaves);
+  const cases = caseFigures(state, leaves);
   const p = privacyFor(world.profile);
   // Safety counts are exact from the office level up, banded below it.
   const safety = (n: number) => p.banded(n, wholeOffices(leaves));
@@ -255,18 +205,19 @@ function wall(caller: Caller, leaves: readonly LeafSlot[]): WallView {
       info: f.alerts.info,
       top: alertsFor(caller, leaves),
     },
-    inspectionsToday: INSPECTIONS_TODAY.filter((i) =>
-      leaves.includes(world.academy(i.academy).leaf),
-    ).map((i) => ({
-      id: i.id,
-      time: i.time,
-      academy: world.academyRef(i.academy),
-      kind: i.kind,
-      inspector: world.officialRef(i.inspector),
-      status: i.status,
-      findings: i.findings,
-      place: world.academy(i.academy).branches[0]!.at,
-    })),
+    // Today's visits, and any planned in the demo for today.
+    inspectionsToday: allInspections(state)
+      .filter((i) => i.date === LOCAL_TODAY && leaves.includes(inspectionLeaf(i)))
+      .map((i) => ({
+        id: i.id,
+        time: i.time,
+        academy: world.academyRef(i.academy),
+        kind: i.kind,
+        inspector: world.officialRef(i.inspector),
+        status: i.status,
+        findings: i.findings,
+        place: world.academy(i.academy).branches[i.branch]!.at,
+      })),
     bands: {
       meets: f.bands.meets,
       improving: f.bands.improving,
@@ -281,10 +232,7 @@ function wall(caller: Caller, leaves: readonly LeafSlot[]): WallView {
       major: f.findings.major,
       minor: f.findings.minor,
     },
-    cases: {
-      open: f.cases.notice + f.cases.warning + f.cases.fineReference + f.cases.measure,
-      appeals: f.cases.appeals,
-    },
+    cases: { open: cases.open, appeals: cases.appeals },
     safeguarding: {
       concernsRaised30Days: safety(f.concerns30Days),
       triagedOnTime: p.rate(f.triage.onTime, f.triage.of),
@@ -306,9 +254,12 @@ function overview(
   leaves: readonly LeafSlot[],
   period: OverviewPeriod,
   scope: string | null,
+  state: FixtureState,
 ): OverviewView {
   const { world, official } = caller;
   const f = figuresOf(leaves);
+  const cases = caseFigures(state, leaves);
+  const visits = inspectionFigures(state, leaves);
   const p = privacyFor(world.profile);
   const k = INCIDENT_PERIOD_FACTOR[period];
   const incidents = {
@@ -476,10 +427,10 @@ function overview(
       academiesWithLead: { withLead: f.withLead, of: f.academies },
     },
     inspections: {
-      thisMonth: f.inspections.thisMonth,
-      done: f.inspections.done,
-      today: f.inspections.today,
-      unannounced: f.inspections.unannounced,
+      thisMonth: visits.thisMonth,
+      done: visits.done,
+      today: visits.today,
+      unannounced: visits.unannounced,
       openFindings: {
         total: f.findings.critical + f.findings.major + f.findings.minor,
         academies: f.findings.academies,
@@ -498,12 +449,12 @@ function overview(
       },
     },
     cases: {
-      open: f.cases.notice + f.cases.warning + f.cases.fineReference + f.cases.measure,
-      notice: f.cases.notice,
-      warning: f.cases.warning,
-      fineReference: f.cases.fineReference,
-      measure: f.cases.measure,
-      appeals: f.cases.appeals,
+      open: cases.open,
+      notice: cases.notice,
+      warning: cases.warning,
+      fineReference: cases.fineReference,
+      measure: cases.measure,
+      appeals: cases.appeals,
     },
     trend: MEDIAN_TREND.slice(-PERIODS[period].months).map((t) => ({
       ...t,
@@ -518,13 +469,13 @@ export function overviewFixture(rt: FixtureRuntime): OverviewApi {
     getWall: (query = {}) =>
       rt.read("getWall", () => {
         const caller = rt.caller("wall");
-        return wall(caller, rt.leavesFor(caller, query.scope));
+        return wall(caller, rt.leavesFor(caller, query.scope), rt.state);
       }),
     getOverview: (query = {}) =>
       rt.read("getOverview", () => {
         const caller = rt.caller("overview");
         const leaves = rt.leavesFor(caller, query.scope);
-        return overview(caller, leaves, query.period ?? "30d", query.scope ?? null);
+        return overview(caller, leaves, query.period ?? "30d", query.scope ?? null, rt.state);
       }),
   };
 }

@@ -5,7 +5,8 @@ import { LEAF_OFFICE, LEAVES, OFFICES, type LeafSlot, type OfficeSlot } from "./
  * The national figures of the sample world (board CcWorld), kept per office slot so an official
  * whose reach is one office receives that office's figures and nothing else. The three offices add up
  * to the board's national totals; the per-office split is the fixture's own (the board gives the
- * split only for academies, athletes and median score).
+ * split only for academies, athletes and median score). The split of inspections follows the
+ * visits listed in ./inspections-data.ts, and the split of cases the cases in ./cases-data.ts.
  */
 
 export interface OfficeFigures {
@@ -58,6 +59,8 @@ export interface OfficeFigures {
     fineReference: number;
     measure: number;
     appeals: number;
+    /** Closed since 1 January of the sample year. */
+    closedThisYear: number;
   };
   alerts: { serious: number; warning: number; info: number };
   /** Licences expiring by 21 Nov, 28 Nov, 5 Dec and 14 Dec. */
@@ -103,10 +106,10 @@ export const OFFICE_FIGURES: Record<OfficeSlot, OfficeFigures> = {
     referrals: 1,
     withLead: 60,
     emergencyAlertsToday: 2,
-    inspections: { thisMonth: 6, done: 4, today: 0, unannounced: 1 },
+    inspections: { thisMonth: 4, done: 2, today: 0, unannounced: 1 },
     findings: { critical: 1, major: 5, minor: 12, academies: 11 },
     correctiveOverdue: 1,
-    cases: { notice: 2, warning: 1, fineReference: 1, measure: 1, appeals: 1 },
+    cases: { notice: 2, warning: 1, fineReference: 1, measure: 1, appeals: 1, closedThisYear: 9 },
     alerts: { serious: 2, warning: 3, info: 3 },
     expiringBuckets: [1, 0, 0, 1],
     evidenceWaiting: 11,
@@ -148,10 +151,10 @@ export const OFFICE_FIGURES: Record<OfficeSlot, OfficeFigures> = {
     referrals: 1,
     withLead: 80,
     emergencyAlertsToday: 0,
-    inspections: { thisMonth: 10, done: 6, today: 3, unannounced: 2 },
+    inspections: { thisMonth: 15, done: 11, today: 3, unannounced: 3 },
     findings: { critical: 0, major: 6, minor: 18, academies: 15 },
     correctiveOverdue: 1,
-    cases: { notice: 2, warning: 1, fineReference: 1, measure: 0, appeals: 0 },
+    cases: { notice: 2, warning: 1, fineReference: 1, measure: 0, appeals: 0, closedThisYear: 12 },
     alerts: { serious: 1, warning: 5, info: 2 },
     expiringBuckets: [1, 2, 0, 1],
     evidenceWaiting: 15,
@@ -193,10 +196,10 @@ export const OFFICE_FIGURES: Record<OfficeSlot, OfficeFigures> = {
     referrals: 1,
     withLead: 67,
     emergencyAlertsToday: 0,
-    inspections: { thisMonth: 7, done: 4, today: 1, unannounced: 2 },
+    inspections: { thisMonth: 4, done: 1, today: 1, unannounced: 1 },
     findings: { critical: 1, major: 6, minor: 12, academies: 12 },
     correctiveOverdue: 6,
-    cases: { notice: 2, warning: 2, fineReference: 0, measure: 1, appeals: 0 },
+    cases: { notice: 2, warning: 2, fineReference: 0, measure: 1, appeals: 0, closedThisYear: 10 },
     alerts: { serious: 1, warning: 5, info: 1 },
     expiringBuckets: [0, 1, 1, 1],
     evidenceWaiting: 11,

@@ -1,5 +1,6 @@
 import type { OversightDemoApi, OversightSession, SessionApi } from "../contracts/session";
 import { ApiError } from "../core/errors";
+import { caseFigures } from "./cases-data";
 import { figuresOf } from "./figures";
 import type { FixtureRuntime } from "./runtime";
 import { WORLDS } from "./world";
@@ -48,9 +49,8 @@ export function sessionFixture(rt: FixtureRuntime): SessionApi {
                 }
               : null,
             evidence: has("evidence") ? f.evidenceWaiting : null,
-            cases: has("cases")
-              ? f.cases.notice + f.cases.warning + f.cases.fineReference + f.cases.measure
-              : null,
+            // Follows the steps issued in the demo: a closed case leaves the badge.
+            cases: has("cases") ? caseFigures(rt.state, official.leaves).open : null,
             requests: has("requests") ? f.requestsOpen : null,
           },
         };

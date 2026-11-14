@@ -1,4 +1,3 @@
-import type { FindingSeverity } from "../contracts/common";
 import type {
   AcademyEntity,
   AlertEntity,
@@ -8,60 +7,47 @@ import type {
   InspectionEntity,
   PlaceEntity,
 } from "../contracts/entities";
-import { ApiError } from "../core/errors";
-import {
-  ACADEMY_STANDING,
-  LEAF_OFFICE,
-  OFFICES,
-  PILLAR_POINTS,
-  PILLARS,
-  PLANNED_INSPECTION,
-  type LeafSlot,
-} from "./base";
+import { pillarsOf } from "./academies";
+import { ACADEMY_STANDING, LEAF_OFFICE, LOCAL_TODAY, OFFICES, type LeafSlot } from "./base";
+import { caseEntity, caseIdOf, casesOfAcademy } from "./cases";
+import { caseFigures, openCasesOf } from "./cases-data";
 import { figuresOf } from "./figures";
+import { inspectionNumber, visibleInspections } from "./inspections";
+import {
+  allInspections,
+  checklistOf,
+  hiddenUntilArrival,
+  inspectionFigures,
+  inspectionLeaf,
+  lastInspectionOf,
+  nextInspectionOf,
+} from "./inspections-data";
 import { academyRow, namedIn, participationOf } from "./map";
-import { INSPECTIONS_TODAY, TOP_ALERTS, wholeOffices } from "./overview";
+import { TOP_ALERTS, wholeOffices } from "./overview";
 import { privacyFor } from "./privacy";
-import type { Caller, FixtureRuntime } from "./runtime";
-import type { WorldAcademy } from "./world";
+import { academyInReach, inReach, notFound, scoreOn, sumFindings as sum } from "./reach";
+import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
 
 /*
  * ENTITIES domain on sample data: the summary a drawer shows. Outside the caller's reach, or of
  * a kind their role may not see, an entity is `not_found`, the same as one that does not exist.
  */
 
-const notFound = () => new ApiError("not_found", "Not found.");
-
-const sum = (f: Partial<Record<FindingSeverity, number>>) =>
-  (f.critical ?? 0) + (f.major ?? 0) + (f.minor ?? 0);
-
-/** The day a provisional academy's score arrives: 90 days of data. */
-function scoreOn(now: string, daysOfData: number): string {
-  const d = new Date(`${now.slice(0, 10)}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + (90 - daysOfData));
-  return d.toISOString().slice(0, 10);
-}
-
-/** An academy is in reach when its main branch, or any branch, is in an area the caller sees. */
-function inReach({ world, official }: Caller, a: WorldAcademy): boolean {
-  const areas = official.leaves.map((l) => world.areaOf[l].id);
-  return official.leaves.includes(a.leaf) || a.branches.some((b) => areas.includes(b.areaId));
-}
-
-function academy(caller: Caller, id: string): AcademyEntity {
+function academy(caller: Caller, id: string, state: FixtureState): AcademyEntity {
   const { world, official } = caller;
-  const a = world.academies.find((x) => x.id === id);
-  if (!a || !inReach(caller, a)) throw notFound();
+  const a = academyInReach(caller, id);
   const p = privacyFor(world.profile);
   const standing = ACADEMY_STANDING[a.key];
-  const points = PILLAR_POINTS[a.key];
-  const today = INSPECTIONS_TODAY.filter((i) => i.academy === a.key);
-  const upcoming = today.find((i) => i.status === "next" || i.status === "on_site");
-  const planned = PLANNED_INSPECTION.academy === a.key ? PLANNED_INSPECTION : null;
+  // Today's visits and the ones still to come, as far as this official may know of them.
+  const visits = visibleInspections(caller, official.leaves, state).filter(
+    (i) => i.academy === a.key && i.date >= LOCAL_TODAY,
+  );
+  const next = nextInspectionOf(state, a.key, official.can.planInspections);
+  const last = lastInspectionOf(a.key);
+  const cases = casesOfAcademy(caller, a.key, state).filter((c) => !c.closed);
   const alerts = TOP_ALERTS.filter(
     (x) => x.academy === a.key && (!x.safeguarding || official.can.viewSafeguardingByAcademy),
   );
-  const done = today.find((i) => i.status === "done");
   return {
     kind: "academy",
     academy: { id: a.id, name: a.name },
@@ -81,18 +67,11 @@ function academy(caller: Caller, id: string): AcademyEntity {
         ? { daysOfData: a.daysOfData, scoreOn: scoreOn(world.now, a.daysOfData) }
         : undefined,
     figuresFrom: a.figuresFrom,
-    pillars: points
-      ? PILLARS.map((pillar, i) => ({
-          key: pillar.key,
-          points: points.points[i]!,
-          weight: pillar.weight,
-          gateFailed: points.gate === pillar.key,
-        }))
-      : null,
+    pillars: pillarsOf(a),
     staff: standing.staff,
     open: {
       findings: sum(standing.findings),
-      cases: standing.cases,
+      cases: openCasesOf(state, a.key).length,
       requests: official.can.sections.includes("requests") ? standing.requests : 0,
       alerts: alerts.length,
     },
@@ -110,24 +89,16 @@ function academy(caller: Caller, id: string): AcademyEntity {
         nearMiss: p.banded(nearMiss, false),
       };
     })(),
-    lastInspection: standing.lastInspection
-      ? {
-          id: done?.id,
-          date: standing.lastInspection.date,
-          findings: standing.lastInspection.findings,
-        }
+    lastInspection: last ? { id: last.id, date: last.date, findings: last.findings ?? {} } : null,
+    nextInspection: next
+      ? { id: next.id, date: next.date, time: next.time, kind: next.kind }
       : null,
-    nextInspection: upcoming
-      ? { id: upcoming.id, date: world.now.slice(0, 10), time: upcoming.time, kind: upcoming.kind }
-      : planned
-        ? { id: planned.id, date: planned.date, time: planned.time, kind: planned.kind }
-        : null,
     related: [
       { kind: "area", id: a.areaId },
       { kind: "office", id: a.officeId },
       ...alerts.map((x) => ({ kind: "alert" as const, id: x.id })),
-      ...today.map((i) => ({ kind: "inspection" as const, id: i.id })),
-      ...(planned ? [{ kind: "inspection" as const, id: planned.id }] : []),
+      ...visits.map((i) => ({ kind: "inspection" as const, id: i.id })),
+      ...cases.map((c) => ({ kind: "case" as const, id: caseIdOf(world, c.seed) })),
     ],
     can: {
       openPage: official.can.sections.includes("academies"),
@@ -137,7 +108,12 @@ function academy(caller: Caller, id: string): AcademyEntity {
   };
 }
 
-function place(caller: Caller, kind: "area" | "office", id: string): PlaceEntity {
+function place(
+  caller: Caller,
+  kind: "area" | "office",
+  id: string,
+  state: FixtureState,
+): PlaceEntity {
   const { world, official } = caller;
   const office = OFFICES.find((o) => world.officeOf[o].id === id);
   const area = world.profile.areas.find((a) => a.id === id);
@@ -146,6 +122,7 @@ function place(caller: Caller, kind: "area" | "office", id: string): PlaceEntity
   if (!leaves?.length || !leaves.every((l) => official.leaves.includes(l))) throw notFound();
   const p = privacyFor(world.profile);
   const f = figuresOf(leaves);
+  const visits = inspectionFigures(state, leaves);
   const safety = (n: number) => p.banded(n, wholeOffices(leaves));
   const named = [
     ...new Map(leaves.flatMap((l) => namedIn(world, l)).map((a) => [a.id, a])).values(),
@@ -175,9 +152,9 @@ function place(caller: Caller, kind: "area" | "office", id: string): PlaceEntity
       medianScore: f.median,
       staffVerifiedPct: Math.round((f.staff.verified / Math.max(1, f.staff.of)) * 100),
       openAlerts: f.alerts.serious + f.alerts.warning + f.alerts.info,
-      inspectionsDue: f.inspections.thisMonth - f.inspections.done,
+      inspectionsDue: visits.thisMonth - visits.done,
       openFindings: f.findings.critical + f.findings.major + f.findings.minor,
-      openCases: f.cases.notice + f.cases.warning + f.cases.fineReference + f.cases.measure,
+      openCases: caseFigures(state, leaves).open,
       incidents30Days: safety(
         f.incidents.injury + f.incidents.illness + f.incidents.behaviour + f.incidents.nearMiss,
       ),
@@ -222,29 +199,30 @@ function alert(caller: Caller, id: string): AlertEntity {
   };
 }
 
-function inspection(caller: Caller, id: string): InspectionEntity {
+function inspection(caller: Caller, id: string, state: FixtureState): InspectionEntity {
   const { world, official } = caller;
-  const today = INSPECTIONS_TODAY.find((i) => i.id === id);
-  const planned = PLANNED_INSPECTION.id === id ? PLANNED_INSPECTION : null;
-  const seed = today ?? planned;
-  if (!seed) throw notFound();
-  const a = world.academy(seed.academy);
-  if (!inReach(caller, a)) throw notFound();
-  const branch = a.branches[0]!;
+  const visit = allInspections(state).find((i) => i.id === id);
+  if (!visit) throw notFound();
+  const a = world.academy(visit.academy);
+  // In reach by the academy or by the branch visited; an unannounced visit still to come is
+  // known only to those who plan inspections.
+  if (!inReach(caller, a) && !official.leaves.includes(inspectionLeaf(visit))) throw notFound();
+  if (hiddenUntilArrival(visit) && !official.can.planInspections) throw notFound();
+  const branch = a.branches[visit.branch]!;
   return {
     kind: "inspection",
-    id: seed.id,
+    id: visit.id,
+    number: inspectionNumber(world, visit),
     academy: { id: a.id, name: a.name },
     branch,
-    inspectionKind: seed.kind,
-    date: today ? world.now.slice(0, 10) : planned!.date,
-    time: seed.time,
-    inspector: world.officialRef(seed.inspector),
-    status: today ? today.status : "planned",
-    findings: today?.findings ?? {},
-    checklist: planned
-      ? planned.checklist
-      : { items: 32, onFile: today?.kind === "follow_up" ? 30 : 18 },
+    inspectionKind: visit.kind,
+    date: visit.date,
+    time: visit.time,
+    inspector: world.officialRef(visit.inspector),
+    status: visit.status,
+    findings: visit.findings ?? {},
+    checklist: checklistOf(visit),
+    noticeToAcademy: visit.noticeToAcademy,
     related: [
       { kind: "academy", id: a.id },
       { kind: "area", id: branch.areaId },
@@ -260,14 +238,16 @@ export function entitiesFixture(rt: FixtureRuntime): EntitiesApi {
         const caller = rt.caller();
         switch (ref.kind) {
           case "academy":
-            return academy(caller, ref.id);
+            return academy(caller, ref.id, rt.state);
           case "area":
           case "office":
-            return place(caller, ref.kind, ref.id);
+            return place(caller, ref.kind, ref.id, rt.state);
           case "alert":
             return alert(caller, ref.id);
           case "inspection":
-            return inspection(caller, ref.id);
+            return inspection(caller, ref.id, rt.state);
+          case "case":
+            return caseEntity(caller, ref.id, rt.state);
           default:
             throw notFound();
         }

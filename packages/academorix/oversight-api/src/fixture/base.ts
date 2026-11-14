@@ -36,6 +36,9 @@ export const LEAF_OFFICE: Record<LeafSlot, OfficeSlot> = {
 export const LOCAL_NOW = "2026-11-14T16:40:00";
 export const LOCAL_WORKED_OUT_AT = "2026-11-14T02:00:00";
 export const LOCAL_LIVE_TICK = "2026-11-14T16:38:00";
+/** The sample world's day, and the checklist of its standards pack (version 3). */
+export const LOCAL_TODAY = LOCAL_NOW.slice(0, 10);
+export const CHECKLIST = { items: 32, onFile: 18 } as const;
 
 export const OFFICIAL_KEYS = [
   "chair",
@@ -339,116 +342,80 @@ export const BASE_ACADEMIES: Record<AcademyKey, BaseAcademy> = {
 };
 
 /**
- * How each sample academy stands with the authority's work: open findings, cases and requests,
- * its last inspection and its staff. Its pillar points are in `PILLAR_POINTS`.
+ * How each sample academy stands with the authority's work: its staff, open findings, requests
+ * and incidents. Its inspections are in ./inspections-data.ts, its cases in ./cases-data.ts and
+ * its pillar points in `PILLAR_POINTS`.
  */
 export interface AcademyStanding {
   staff: { total: number; fullyVerified: number } | null;
+  /** Open findings, by severity. */
   findings: Partial<Record<FindingSeverity, number>>;
-  cases: number;
+  /** Corrective actions past their date. */
+  correctiveOverdue?: number;
   requests: number;
   /** Incidents reported in 12 months (shown banded, never as a detail). */
   incidents12Months: number;
-  lastInspection: { date: string; findings: Partial<Record<FindingSeverity, number>> } | null;
 }
 
 export const ACADEMY_STANDING: Record<AcademyKey, AcademyStanding> = {
   elite: {
     staff: { total: 14, fullyVerified: 11 },
-    findings: { minor: 1 },
-    cases: 0,
+    findings: {},
     requests: 1,
     incidents12Months: 9,
-    lastInspection: { date: "2026-05-12", findings: { minor: 1 } },
   },
   ace_tennis: {
     staff: { total: 7, fullyVerified: 6 },
     findings: { major: 1, minor: 1 },
-    cases: 0,
     requests: 0,
     incidents12Months: 4,
-    lastInspection: { date: "2026-10-14", findings: { major: 1, minor: 1 } },
   },
   swim_new: {
     staff: { total: 4, fullyVerified: 4 },
     findings: {},
-    cases: 0,
     requests: 0,
     incidents12Months: 0,
-    lastInspection: null,
   },
   falcons: {
     staff: { total: 5, fullyVerified: 3 },
     findings: { major: 3 },
-    cases: 1,
+    correctiveOverdue: 2,
     requests: 1,
     incidents12Months: 6,
-    lastInspection: { date: "2026-09-22", findings: { major: 3 } },
   },
   gymnastics: {
     staff: { total: 9, fullyVerified: 7 },
     findings: { minor: 2 },
-    cases: 0,
     requests: 0,
     incidents12Months: 7,
-    lastInspection: { date: "2026-11-14", findings: { minor: 2 } },
   },
   karate: {
-    staff: { total: 3, fullyVerified: 2 },
+    staff: { total: 5, fullyVerified: 3 },
     findings: { critical: 1 },
-    cases: 1,
     requests: 0,
     incidents12Months: 2,
-    lastInspection: { date: "2026-10-29", findings: { critical: 1 } },
   },
-  padel: {
-    staff: { total: 2, fullyVerified: 2 },
-    findings: {},
-    cases: 0,
-    requests: 0,
-    incidents12Months: 0,
-    lastInspection: null,
-  },
+  padel: { staff: { total: 2, fullyVerified: 2 }, findings: {}, requests: 0, incidents12Months: 0 },
   dunes: {
     staff: { total: 5, fullyVerified: 5 },
-    findings: {},
-    cases: 0,
+    findings: { minor: 1 },
     requests: 0,
     incidents12Months: 3,
-    lastInspection: { date: "2026-03-18", findings: { minor: 1 } },
   },
   football_portal: {
     staff: { total: 11, fullyVerified: 8 },
-    findings: { minor: 3 },
-    cases: 0,
+    findings: { minor: 1 },
     requests: 0,
     incidents12Months: 8,
-    lastInspection: { date: "2026-04-02", findings: { minor: 3 } },
   },
-  trail: {
-    staff: { total: 3, fullyVerified: 3 },
-    findings: {},
-    cases: 0,
-    requests: 0,
-    incidents12Months: 1,
-    lastInspection: { date: "2026-11-14", findings: {} },
-  },
+  trail: { staff: { total: 3, fullyVerified: 3 }, findings: {}, requests: 0, incidents12Months: 1 },
   volleyball: {
     staff: { total: 4, fullyVerified: 3 },
-    findings: { minor: 1 },
-    cases: 0,
+    findings: { major: 2 },
     requests: 0,
     incidents12Months: 2,
-    lastInspection: { date: "2026-06-09", findings: { minor: 1 } },
   },
-  handball: {
-    staff: null,
-    findings: {},
-    cases: 0,
-    requests: 0,
-    incidents12Months: 0,
-    lastInspection: null,
-  },
+  handball: { staff: null, findings: {}, requests: 0, incidents12Months: 0 },
 };
 
 /** The seven pillars and their weights (the sample standards pack, version 3). */
@@ -478,16 +445,19 @@ export const PILLAR_POINTS: Partial<
   volleyball: { points: [10, 13, 15, 10, 6, 7, 5] },
   trail: { points: [8, 13, 15, 10, 6, 6, 5] },
   falcons: { points: [9, 11, 13, 6, 5, 6, 4] },
-  karate: { points: [9, 5, 12, 8, 4, 6, 3], gate: "people" },
+  // The board's own (scorecard of the academy with a failed gate).
+  karate: { points: [11, 9, 10, 8, 3, 4, 2], gate: "people" },
 };
 
-/** The inspection already planned for an academy (the board's 18 Nov visit). */
-export const PLANNED_INSPECTION = {
-  id: "ins_planned_elite",
-  academy: "elite" as AcademyKey,
-  date: "2026-11-18",
-  time: "10:00",
-  kind: "planned" as const,
-  inspector: "inspector_b" as OfficialKey,
-  checklist: { items: 32, onFile: 18 },
-};
+/** The articles of an authority's law a case can cite. The authority says what each is called. */
+export const ARTICLE_KEYS = [
+  "reports",
+  "premises",
+  "staff",
+  "safeguarding",
+  "ratios",
+  "equipment",
+  "measures",
+  "appeals",
+] as const;
+export type ArticleKey = (typeof ARTICLE_KEYS)[number];

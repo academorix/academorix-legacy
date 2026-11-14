@@ -1,0 +1,980 @@
+import type {
+  AcademiesApi,
+  AcademiesQuery,
+  AcademyActivity,
+  AcademyBranch,
+  AcademyLicence,
+  AcademyPage,
+  AcademyStaffMember,
+  AcademyStaffView,
+  CredentialKey,
+  LicenceRenewal,
+  RegisterFigure,
+  RegisterRow,
+  RegisterSummary,
+  ScorecardPillar,
+  ScorecardStandard,
+  ScorecardView,
+  StandardKey,
+  StandardValue,
+} from "../contracts/academies";
+import type { Band, LicenceStatus, Rate, TextRef } from "../contracts/common";
+import type { PillarScore } from "../contracts/entities";
+import { ApiError } from "../core/errors";
+import {
+  blocks,
+  BRANCHES,
+  CONCERNS_12_MONTHS,
+  GATE_FOUND_ON,
+  HISTORY_MONTHS,
+  LICENCE_CONDITIONS,
+  LICENCE_FIRST,
+  LINKED_ON,
+  MOVED_PILLAR,
+  PACK,
+  REGISTER_CHECKED_ON,
+  RENEWAL_NOTES,
+  REQUIREMENTS,
+  REQUIREMENTS_TOTAL,
+  SCORE_HISTORY,
+  SELF_DECLARED,
+  staffOf,
+  standardOf,
+  standardPoints,
+  STANDARDS,
+  SURVEY,
+  type PackStandard,
+  type StaffSeed,
+} from "./academies-data";
+import {
+  ACADEMY_STANDING,
+  LEAF_OFFICE,
+  LEAVES,
+  LOCAL_TODAY,
+  PILLAR_POINTS,
+  PILLARS,
+  type AcademyKey,
+  type LeafSlot,
+} from "./base";
+import { caseIdOf, casesOfAcademy } from "./cases";
+import { figuresOf, LEAF_CLUSTERS } from "./figures";
+import { inspectionNumber, visibleInspections } from "./inspections";
+import {
+  checklistOf,
+  inspectionLeaf,
+  lastInspectionOf,
+  nextInspectionOf,
+} from "./inspections-data";
+import { BAND_ORDER, filtered, namedIn } from "./map";
+import { privacyFor } from "./privacy";
+import {
+  academyInitials,
+  academyInReach,
+  addDays,
+  bandOfScore,
+  gateFailed,
+  initialsOf,
+  scoreOn,
+  sumFindings,
+} from "./reach";
+import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
+import type { World, WorldAcademy } from "./world";
+
+/*
+ * ACADEMIES domain on sample data: the register, one academy's page, its scorecard and the staff
+ * it named for the coach register. Everything is cut to the caller's reach first; an academy
+ * outside it is `not_found`. No answer names a child: athletes are counts, staff are adults.
+ */
+
+type PillarKey = PillarScore["key"];
+
+// ---------------------------------------------------------------------------------------------
+// The register
+// ---------------------------------------------------------------------------------------------
+
+const ANY_LICENSED: readonly LicenceStatus[] = ["licensed", "conditions", "expiring"];
+
+const licenceMatches = (status: LicenceStatus, filter: AcademiesQuery["licenceStatus"]) =>
+  filter === undefined ||
+  (filter === "any_licensed"
+    ? ANY_LICENSED.includes(status)
+    : filter === "paused_or_suspended"
+      ? status === "paused" || status === "suspended"
+      : status === filter);
+
+/**
+ * How many academies of one smallest area a filter keeps. The sample world names twelve
+ * academies; the others exist as figures, so a filter is answered from the area's figures. Two
+ * filters together are an estimate (each one's share of the area, multiplied).
+ */
+function countIn(leaf: LeafSlot, q: AcademiesQuery): number {
+  const f = figuresOf([leaf]);
+  const all = LEAF_CLUSTERS[leaf].academies;
+  let n = filtered({ sport: q.sport, reportsThrough: q.reportsThrough })[leaf].academies;
+  if (q.band) {
+    const byBand: Record<Band, number> = {
+      meets: f.bands.meets,
+      improving: f.bands.improving,
+      below: f.bands.below,
+      provisional: f.provisional,
+      none: Math.max(0, all - f.scored - f.provisional),
+    };
+    n = (n * byBand[q.band]) / all;
+  }
+  if (q.licenceStatus) {
+    const office = LEAF_OFFICE[leaf];
+    const byStatus: Record<NonNullable<AcademiesQuery["licenceStatus"]>, number> = {
+      any_licensed: f.licensed,
+      licensed: Math.max(0, f.licensed - f.withConditions - f.expiringIn30Days),
+      conditions: f.withConditions,
+      expiring: f.expiringIn30Days,
+      lapsed: f.lapsed,
+      paused_or_suspended: f.pausedOrSuspended,
+      // The sample world's pause is in the first office and its suspension in the third.
+      paused: office === "a" ? f.pausedOrSuspended : 0,
+      suspended: office === "c" ? f.pausedOrSuspended : 0,
+      revoked: 0,
+      applicant: f.applicants,
+    };
+    n = (n * byStatus[q.licenceStatus]) / all;
+  }
+  return Math.round(n);
+}
+
+function registerRow(caller: Caller, a: WorldAcademy): RegisterRow {
+  const { world, official } = caller;
+  const p = privacyFor(world.profile);
+  const standing = ACADEMY_STANDING[a.key];
+  const last = lastInspectionOf(a.key);
+  return {
+    academy: { id: a.id, name: a.name },
+    initials: academyInitials(a.name.en),
+    areaId: a.areaId,
+    officeId: a.officeId,
+    place: a.place,
+    sports: a.sports,
+    athletes: a.athletes === null ? null : p.count(a.athletes),
+    licence: a.licence,
+    band: a.band,
+    score: a.score,
+    gateFailed: gateFailed(a),
+    lastInspection: last ? { date: last.date, findings: last.findings ?? {} } : null,
+    openFindings: sumFindings(standing.findings),
+    openFindingsBySeverity: standing.findings,
+    correctiveOverdue: standing.correctiveOverdue ?? 0,
+    reportsThrough: a.reportsThrough,
+    selfDeclared: Boolean(a.selfDeclared),
+    selfDeclaredItems: SELF_DECLARED[a.key]?.items,
+    figuresFrom: a.figuresFrom,
+    canOpen: true,
+    canPlanInspection: official.can.planInspections && a.licence.status !== "applicant",
+  };
+}
+
+function registerSummary(world: World, leaves: readonly LeafSlot[]): RegisterSummary {
+  const f = figuresOf(leaves);
+  const through = (route: "academorix" | "portal" | "import") => {
+    const part = filtered({ reportsThrough: route });
+    return leaves.reduce((n, l) => n + part[l].academies, 0);
+  };
+  const figures: RegisterFigure[] = [
+    { key: "all", count: f.academies, filter: {} },
+    {
+      key: "licensed",
+      count: f.licensed,
+      detail: f.withConditions,
+      filter: { licenceStatus: "any_licensed" },
+    },
+    { key: "expiring", count: f.expiringIn30Days, filter: { licenceStatus: "expiring" } },
+    { key: "below", count: f.bands.below, detail: f.belowByGate, filter: { band: "below" } },
+    {
+      key: "paused_or_suspended",
+      count: f.pausedOrSuspended,
+      filter: { licenceStatus: "paused_or_suspended" },
+    },
+    { key: "lapsed", count: f.lapsed, filter: { licenceStatus: "lapsed" } },
+    { key: "applicants", count: f.applicants, filter: { licenceStatus: "applicant" } },
+  ];
+  return {
+    workedOutAt: world.workedOutAt,
+    total: f.academies,
+    licensed: f.licensed,
+    withConditions: f.withConditions,
+    expiringIn30Days: f.expiringIn30Days,
+    belowStandard: f.bands.below,
+    belowByGate: f.belowByGate,
+    pausedOrSuspended: f.pausedOrSuspended,
+    lapsed: f.lapsed,
+    applicants: f.applicants,
+    reportsThrough: {
+      academorix: through("academorix"),
+      portal: through("portal"),
+      import: through("import"),
+    },
+    figures,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// One academy
+// ---------------------------------------------------------------------------------------------
+
+const addYears = (date: string, years: number) =>
+  `${Number(date.slice(0, 4)) + years}${date.slice(4)}`;
+
+function licenceOf(caller: Caller, a: WorldAcademy, state: FixtureState): AcademyLicence {
+  const { world } = caller;
+  const first = LICENCE_FIRST[a.key];
+  const history: LicenceRenewal[] = [];
+  if (first) {
+    for (let on = first.on; on <= LOCAL_TODAY; on = addYears(on, 1)) {
+      const note = RENEWAL_NOTES[a.key]?.[on.slice(0, 4)];
+      history.unshift({
+        kind: on === first.on ? "first_issue" : "renewal",
+        on,
+        validTo: addDays(addYears(on, 1), -1),
+        by: on === first.on ? null : world.officialRef("licensing"),
+        applicationNumber:
+          on === first.on ? `${world.def.applicationPrefix}-${first.application}` : undefined,
+        note: note ? { key: note.key, params: note.params } : undefined,
+        branchId: note?.branch === undefined ? undefined : a.branches[note.branch]?.id,
+      });
+    }
+  }
+  const withMeasure = casesOfAcademy(caller, a.key, state).find((c) => !c.closed && c.measure);
+  const paused = a.licence.status === "paused" || a.licence.status === "suspended";
+  return {
+    ...a.licence,
+    validFrom: history[0]?.on,
+    validTo: a.licence.validTo ?? (paused ? history[0]?.validTo : undefined),
+    conditions: LICENCE_CONDITIONS[a.key] ?? [],
+    measure: paused
+      ? {
+          kind: a.licence.status === "paused" ? "pause_new_members" : "suspension",
+          until: a.licence.date ?? LOCAL_TODAY,
+          appealInProgress: a.key === "karate",
+          caseId: withMeasure ? caseIdOf(world, withMeasure.seed) : undefined,
+        }
+      : undefined,
+    issuedBy: first ? { officeId: a.officeId, official: world.officialRef("licensing") } : null,
+    firstIssued: first?.on,
+    history,
+    registryCheckedOn: first ? REGISTER_CHECKED_ON : undefined,
+    nextRenewalOpens: a.licence.validTo ? addDays(a.licence.validTo, -90) : undefined,
+  };
+}
+
+function branchesOf(caller: Caller, a: WorldAcademy, state: FixtureState): AcademyBranch[] {
+  const { world, official } = caller;
+  const p = privacyFor(world.profile);
+  const seeds = BRANCHES[a.key];
+  const numbers = a.branches.map((_, n) => seeds?.[n]?.athletes);
+  const counts =
+    a.athletes === null
+      ? null
+      : numbers.every((n) => n !== undefined)
+        ? p.line(numbers as number[])
+        : a.branches.length === 1
+          ? [p.count(a.athletes)]
+          : null;
+  const visits = visibleInspections(caller, LEAVES, state).filter((i) => i.academy === a.key);
+  return a.branches.map((b, n) => {
+    const here = visits.filter((i) => i.branch === n);
+    const done = here.filter((i) => i.status === "done");
+    const last = done[done.length - 1];
+    const next = here.find((i) => i.status !== "done" && i.date >= LOCAL_TODAY);
+    const seed = seeds?.[n];
+    return {
+      id: b.id,
+      name: b.name,
+      areaId: b.areaId,
+      officeId: world.officeOf[LEAF_OFFICE[inspectionLeaf({ academy: a.key, branch: n })]].id,
+      at: b.at,
+      sports: seed?.sports ? seed.sports.map((i) => a.sports[i]!) : a.sports,
+      athletes: counts?.[n] ?? null,
+      premises: seed?.premises ?? {
+        status: "approved",
+        validTo: a.licence.validTo ?? "2027-06-30",
+      },
+      lastInspection: last ? { id: last.id, date: last.date, findings: last.findings ?? {} } : null,
+      nextInspection:
+        next && (official.can.planInspections || next.noticeToAcademy || next.date === LOCAL_TODAY)
+          ? { id: next.id, date: next.date, time: next.time, kind: next.kind }
+          : null,
+    };
+  });
+}
+
+/** The staff an academy named, with the authority's names for them. */
+function staffMembers(world: World, a: WorldAcademy): AcademyStaffMember[] {
+  const names = world.def.staff[a.key];
+  return staffOf(a.key)
+    .slice(0, names.length)
+    .map((s: StaffSeed, n) => ({
+      id: `stf_${a.key}_${n + 1}`,
+      name: names[n]!,
+      initials: initialsOf(names[n]!.en),
+      roleKey: s.role,
+      branchId: a.branches[s.branch]?.id,
+      joinedOn: s.joinedOn,
+      fullyVerified:
+        !Object.values(s.credentials).some((c) => blocks(c.status)) &&
+        s.register.status !== "not_registered",
+      credentials: s.credentials,
+      coachRegister:
+        s.register.status === "registered"
+          ? { status: "registered", checkedOn: REGISTER_CHECKED_ON }
+          : s.register,
+    }));
+}
+
+const CREDENTIALS: readonly CredentialKey[] = [
+  "background_check",
+  "coaching_licence",
+  "first_aid",
+  "safeguarding_training",
+];
+
+function staffSummary(a: WorldAcademy, members: readonly AcademyStaffMember[]) {
+  const standing = ACADEMY_STANDING[a.key].staff;
+  const total = standing?.total ?? 0;
+  const fullyVerified = standing?.fullyVerified ?? 0;
+  return {
+    total,
+    fullyVerified,
+    expiring: members.filter((m) =>
+      Object.values(m.credentials).some((c) => c.status === "expiring"),
+    ).length,
+    notVerified: total - fullyVerified,
+  };
+}
+
+function activityOf(caller: Caller, a: WorldAcademy, state: FixtureState): AcademyActivity[] {
+  const { world } = caller;
+  const out: (Omit<AcademyActivity, "id" | "at"> & { at: string })[] = [];
+  if (a.licence.status === "applicant")
+    out.push({
+      kind: "application_received",
+      at: `${a.licence.date}T09:00:00`,
+      params: { number: a.licence.number },
+    });
+  else if (a.figuresFrom)
+    out.push({
+      kind: "report_late",
+      at: "2026-11-05T02:00:00",
+      params: { from: a.figuresFrom, days: 9 },
+    });
+  else
+    out.push({
+      kind: "figures_received",
+      at: `${LOCAL_TODAY}T02:00:00`,
+      params: {
+        through: a.reportsThrough,
+        figures: 31,
+        hidden: a.athletes && a.athletes < 60 ? 9 : 3,
+      },
+    });
+  const visits = visibleInspections(caller, LEAVES, state).filter((i) => i.academy === a.key);
+  for (const i of visits) {
+    const number = inspectionNumber(world, i);
+    if (i.status === "planned")
+      out.push({
+        kind: "inspection_planned",
+        at: i.plannedAt ?? `${addDays(i.date, -7)}T11:00:00`,
+        params: { date: i.date, time: i.time, number },
+        by: world.officialRef(i.plannedBy ?? i.inspector),
+        opens: { kind: "inspection", id: i.id },
+      });
+    else if (i.status === "done" && i.date >= addDays(LOCAL_TODAY, -45))
+      out.push({
+        kind: "inspection_done",
+        at: `${i.date}T${i.time}:00`,
+        params: { date: i.date, number, findings: sumFindings(i.findings ?? {}) },
+        by: world.officialRef(i.inspector),
+        opens: { kind: "inspection", id: i.id },
+      });
+  }
+  for (const m of staffOf(a.key))
+    for (const c of CREDENTIALS) {
+      const cred = m.credentials[c];
+      if (cred.status === "expired" && cred.date)
+        out.push({
+          kind: "credential_expired",
+          at: `${cred.date}T02:00:00`,
+          params: { credential: c, count: 1 },
+        });
+      if (cred.status === "in_review" && cred.sentOn)
+        out.push({
+          kind: "evidence_sent",
+          at: `${cred.sentOn}T09:00:00`,
+          params: { credential: c, count: 1 },
+        });
+    }
+  for (const c of casesOfAcademy(caller, a.key, state)) {
+    const lastSeed = c.seed.entries[c.seed.entries.length - 1]!;
+    const lastIssued = c.issued[c.issued.length - 1];
+    out.push({
+      kind: "case_step",
+      at: lastIssued?.at ?? lastSeed.at,
+      params: {
+        caseId: caseIdOf(world, c.seed),
+        step: lastIssued
+          ? lastIssued.kind === "close"
+            ? "closed"
+            : lastIssued.kind
+          : lastSeed.kind,
+      },
+      opens: { kind: "case", id: caseIdOf(world, c.seed) },
+    });
+  }
+  const first = LICENCE_FIRST[a.key];
+  if (first)
+    for (let on = first.on; on <= LOCAL_TODAY; on = addYears(on, 1))
+      if (on !== first.on && on >= addDays(LOCAL_TODAY, -200))
+        out.push({
+          kind: "licence_renewed",
+          at: `${on}T09:00:00`,
+          params: { validTo: addDays(addYears(on, 1), -1) },
+          by: world.officialRef("licensing"),
+        });
+  if (LINKED_ON[a.key])
+    out.push({ kind: "linked", at: `${LINKED_ON[a.key]}T10:00:00`, params: {} });
+  return out
+    .filter((e) => e.at <= `${LOCAL_TODAY}T23:59:59`)
+    .sort((x, y) => y.at.localeCompare(x.at))
+    .slice(0, 8)
+    .map((e, n) => ({ ...e, id: `act_${a.key}_${n + 1}`, at: world.at(e.at) }));
+}
+
+function historyOf(a: WorldAcademy) {
+  return (SCORE_HISTORY[a.key] ?? []).map((score, i) => ({
+    month: HISTORY_MONTHS[i]!,
+    score,
+    ...(HISTORY_MONTHS[i] === PACK.inForceFrom ? { packChange: PACK.version } : {}),
+  }));
+}
+
+/** An academy's pillar points: the drawer and the scorecard read the same ones. */
+export function pillarsOf(a: WorldAcademy): PillarScore[] | null {
+  const points = PILLAR_POINTS[a.key];
+  return points
+    ? PILLARS.map((pillar, i) => ({
+        key: pillar.key,
+        points: points.points[i]!,
+        weight: pillar.weight,
+        gateFailed: points.gate === pillar.key,
+      }))
+    : null;
+}
+
+function page(caller: Caller, a: WorldAcademy, state: FixtureState): AcademyPage {
+  const { world, official } = caller;
+  const p = privacyFor(world.profile);
+  const standing = ACADEMY_STANDING[a.key];
+  const req = REQUIREMENTS[a.key];
+  const members = staffMembers(world, a);
+  const last = lastInspectionOf(a.key);
+  const next = nextInspectionOf(state, a.key, official.can.planInspections);
+  const visits = visibleInspections(caller, LEAVES, state).filter((i) => i.academy === a.key);
+  const seesCases = official.can.sections.includes("cases");
+  const scored = a.licence.status !== "applicant";
+  return {
+    academy: { id: a.id, name: a.name },
+    initials: academyInitials(a.name.en),
+    workedOutAt: world.workedOutAt,
+    areaId: a.areaId,
+    officeId: a.officeId,
+    areaIds: [...new Set([a.areaId, ...a.branches.map((b) => b.areaId)])],
+    place: a.place,
+    sports: a.sports,
+    athletes: a.athletes === null ? null : p.count(a.athletes),
+    reportsThrough: a.reportsThrough,
+    selfDeclared: Boolean(a.selfDeclared),
+    selfDeclaredItems: SELF_DECLARED[a.key]?.items,
+    figuresFrom: a.figuresFrom,
+    band: a.band,
+    score: a.score,
+    gateFailed: gateFailed(a),
+    provisional:
+      a.band === "provisional" && a.daysOfData !== undefined
+        ? { daysOfData: a.daysOfData, scoreOn: scoreOn(world.now, a.daysOfData) }
+        : undefined,
+    scoreHistory: historyOf(a),
+    pillars: pillarsOf(a),
+    licence: licenceOf(caller, a, state),
+    requirements: {
+      total: REQUIREMENTS_TOTAL,
+      approved: req.approved,
+      needsAcademy: req.needsAcademy,
+      inReview: req.inReview,
+      notYet: REQUIREMENTS_TOTAL - req.approved - req.needsAcademy - req.inReview,
+      packVersion: PACK.version,
+      open: [...req.open]
+        .sort((x, y) => Number(y.status === "needs_academy") - Number(x.status === "needs_academy"))
+        .map((o) => ({
+          standardKey: o.standard,
+          pillar: standardOf(o.standard).pillar,
+          status: o.status,
+          source: standardOf(o.standard).source,
+          detail: o.detail,
+          branchId: o.branch === undefined ? undefined : a.branches[o.branch]?.id,
+        })),
+    },
+    staff: standing.staff
+      ? {
+          ...staffSummary(a, members),
+          attention: members
+            .flatMap((m) =>
+              CREDENTIALS.filter(
+                (c) => blocks(m.credentials[c].status) || m.credentials[c].status === "expiring",
+              ).map((c) => ({
+                staffId: m.id,
+                name: m.name,
+                initials: m.initials,
+                roleKey: m.roleKey,
+                branchId: m.branchId,
+                credential: c,
+                status: m.credentials[c].status,
+                date: m.credentials[c].date ?? m.credentials[c].sentOn,
+                maskedReference: m.credentials[c].maskedReference,
+              })),
+            )
+            // What keeps someone off sessions comes first.
+            .sort((x, y) => Number(blocks(y.status)) - Number(blocks(x.status)))
+            .slice(0, 4),
+        }
+      : null,
+    branches: branchesOf(caller, a, state),
+    lastInspection: last
+      ? {
+          id: last.id,
+          date: last.date,
+          kind: last.kind,
+          branchId: a.branches[last.branch]!.id,
+          findings: last.findings ?? {},
+        }
+      : null,
+    nextInspection: next
+      ? {
+          id: next.id,
+          date: next.date,
+          time: next.time,
+          kind: next.kind,
+          branchId: a.branches[next.branch]!.id,
+          inspector: world.officialRef(next.inspector),
+          checklist: checklistOf(next),
+        }
+      : null,
+    counts: {
+      inspections: visits.length,
+      openFindings: sumFindings(standing.findings),
+      cases: seesCases
+        ? casesOfAcademy(caller, a.key, state).filter((c) => !c.closed).length
+        : null,
+    },
+    activity: activityOf(caller, a, state),
+    can: {
+      planInspection: official.can.planInspections && scored,
+      requestRecords: official.can.requestRecords && scored,
+      openCase: official.can.issueCaseSteps && scored,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Scorecard
+// ---------------------------------------------------------------------------------------------
+
+/** Values the boards give for a standard ("13 of 14"), with the line under them. */
+const BOARD_VALUES: Partial<
+  Record<AcademyKey, Partial<Record<StandardKey, { met: number; of: number; detail?: TextRef }>>>
+> = {
+  elite: {
+    "people.background_check": { met: 14, of: 14 },
+    "people.coaching_licence": {
+      met: 9,
+      of: 10,
+      detail: { key: "expired_on", params: { count: 1, date: "2026-10-31" } },
+    },
+    "people.first_aid": {
+      met: 13,
+      of: 14,
+      detail: { key: "expired_on", params: { count: 1, date: "2026-11-09" } },
+    },
+    "people.coach_register": {
+      met: 9,
+      of: 10,
+      detail: { key: "in_grace_to", params: { count: 1, date: "2026-12-03" } },
+    },
+    "people.head_coach_level": { met: 11, of: 11 },
+    "safeguarding.training_coverage": { met: 13, of: 14 },
+  },
+  karate: {
+    "people.background_check": {
+      met: 4,
+      of: 5,
+      detail: { key: "worked_without", params: { count: 1, sessions: 3 } },
+    },
+    "people.coaching_licence": { met: 4, of: 5 },
+    "people.first_aid": { met: 4, of: 5 },
+    "people.coach_register": { met: 4, of: 5 },
+    "people.head_coach_level": { met: 3, of: 3 },
+  },
+};
+
+const DOCUMENT_CHECKED_ON = "2026-09-02";
+const SURVEY_CLOSED_ON = "2026-10-31";
+
+function standardValue(
+  caller: Caller,
+  a: WorldAcademy,
+  std: PackStandard,
+  points: number,
+): Pick<ScorecardStandard, "value" | "detail" | "safety"> {
+  const { world, official } = caller;
+  const p = privacyFor(world.profile);
+  const share = points / std.weight;
+  const staff = ACADEMY_STANDING[a.key].staff?.total ?? 0;
+  const board = BOARD_VALUES[a.key]?.[std.key];
+  /** A whole number of things short of all of them, for a standard that lost points. */
+  const of = (
+    all: number,
+    unit: Extract<StandardValue, { kind: "of" }>["unit"],
+  ): StandardValue => ({
+    kind: "of",
+    met: board?.met ?? all - (share === 1 ? 0 : Math.max(1, Math.round(all * (1 - share) * 0.4))),
+    of: board?.of ?? all,
+    unit,
+  });
+  /** A rate about sessions or incidents: shown only on a large enough base. */
+  const rate = (pct: number, base: number): Rate =>
+    base >= world.profile.rateBase ? { kind: "value", pct, base } : { kind: "tooFew" };
+  switch (std.shape) {
+    case "staff":
+      return { value: of(staff, "staff"), detail: board?.detail };
+    case "coaches":
+      return {
+        value: of(Math.max(1, staff - (staff > 3 ? 1 : 0)), "coaches"),
+        detail: board?.detail,
+      };
+    case "teams":
+      return { value: of(Math.max(2, Math.round((a.athletes ?? 0) / 20)), "teams") };
+    case "branches": {
+      const approved = a.branches.filter(
+        (_, n) => (BRANCHES[a.key]?.[n]?.premises.status ?? "approved") === "approved",
+      ).length;
+      return { value: { kind: "of", met: approved, of: a.branches.length, unit: "branches" } };
+    }
+    case "reports":
+      return { value: { kind: "of", met: Math.round(4 * share), of: 4, unit: "reports" } };
+    case "answers": {
+      const survey = SURVEY[a.key];
+      return survey
+        ? { value: { kind: "of", met: survey.answers, of: survey.families, unit: "answers" } }
+        : { value: { kind: "status", status: "not_met" } };
+    }
+    case "per100":
+      return { value: { kind: "per100", value: Math.round(((1 - share) * 6 + 0.4) * 10) / 10 } };
+    case "rate": {
+      if (std.key === "safeguarding.triage_on_time")
+        return {
+          // One academy's concerns are few: never a rate, and a band for everyone but the lead.
+          value: { kind: "rate", rate: { kind: "tooFew" } },
+          safety: p.banded(CONCERNS_12_MONTHS[a.key] ?? 0, official.can.viewSafeguardingByAcademy),
+        };
+      const base =
+        std.key === "health_safety.incidents_signed_off"
+          ? ACADEMY_STANDING[a.key].incidents12Months
+          : Math.round((a.athletes ?? 0) * 1.4);
+      return { value: { kind: "rate", rate: rate(Math.round((88 + 12 * share) * 10) / 10, base) } };
+    }
+    default: {
+      const inReview = REQUIREMENTS[a.key].open.some(
+        (o) => o.standard === std.key && o.status === "in_review",
+      );
+      const declared =
+        Boolean(a.selfDeclared) && (std.source === "document" || std.source === "declaration");
+      return {
+        value: {
+          kind: "status",
+          status:
+            share === 1
+              ? "met"
+              : inReview
+                ? "in_review"
+                : declared
+                  ? "self_declared"
+                  : share === 0
+                    ? "not_met"
+                    : "partly",
+        },
+      };
+    }
+  }
+}
+
+function scorecardPillars(caller: Caller, a: WorldAcademy): ScorecardPillar[] | null {
+  const { world, official } = caller;
+  const pillars = pillarsOf(a);
+  if (!pillars) return null;
+  const lastVisit = lastInspectionOf(a.key)?.date ?? LOCAL_TODAY;
+  const verifiedOn = (std: PackStandard) =>
+    std.source === "system"
+      ? LOCAL_TODAY
+      : std.source === "registry"
+        ? REGISTER_CHECKED_ON
+        : std.source === "inspection"
+          ? lastVisit
+          : std.source === "survey"
+            ? SURVEY_CLOSED_ON
+            : DOCUMENT_CHECKED_ON;
+  const out = pillars.map((pillar): ScorecardPillar => {
+    const points = standardPoints(a.key, pillar.key)!;
+    const standards = STANDARDS.filter((s) => s.pillar === pillar.key).map(
+      (std, n): ScorecardStandard => {
+        const earned = points[n]!;
+        const failed = pillar.gateFailed && std.gate && earned === 0;
+        const told = standardValue(caller, a, std, earned);
+        const short = told.value.kind === "of" ? told.value.of - told.value.met : undefined;
+        return {
+          key: std.key,
+          titleKey: std.key,
+          ...told,
+          source: failed ? "inspection" : std.source,
+          verifiedOn: failed ? (GATE_FOUND_ON[a.key] ?? lastVisit) : verifiedOn(std),
+          selfDeclared:
+            Boolean(a.selfDeclared) &&
+            earned < std.weight &&
+            (std.source === "document" || std.source === "declaration"),
+          gate: std.gate,
+          gateFailed: failed,
+          points: earned,
+          weight: std.weight,
+          whatWouldRaise:
+            earned < std.weight
+              ? {
+                  textKey: std.key,
+                  points: std.weight - earned,
+                  params: short ? { count: short } : undefined,
+                }
+              : undefined,
+        };
+      },
+    );
+    const safeguarding = pillar.key === "safeguarding";
+    return {
+      ...pillar,
+      standards,
+      why: {
+        lost: pillar.weight - pillar.points,
+        reasons: standards
+          .filter((s) => s.points < s.weight)
+          .map((s) => ({ standardKey: s.key, lost: s.weight - s.points })),
+        note: safeguarding ? { key: "safeguarding_counts_only" } : undefined,
+        askOfficial:
+          safeguarding && !official.can.viewSafeguardingByAcademy
+            ? world.officialRef("safeguarding")
+            : undefined,
+        academySeesTheSame: true,
+      },
+    };
+  });
+  // The pillar with a failed gate is shown first.
+  return out.sort((x, y) => Number(y.gateFailed) - Number(x.gateFailed));
+}
+
+function scorecard(caller: Caller, a: WorldAcademy, state: FixtureState): ScorecardView {
+  const { world } = caller;
+  const pillars = scorecardPillars(caller, a);
+  const history = historyOf(a);
+  const failedPillar = pillars?.find((p) => p.gateFailed);
+  const failed = failedPillar?.standards.find((s) => s.gateFailed);
+  const inCase = failed
+    ? casesOfAcademy(caller, a.key, state).find((c) => !c.closed && c.seed.standard === failed.key)
+    : undefined;
+  const provisional = a.band === "provisional" && a.daysOfData !== undefined;
+  const inspected = lastInspectionOf(a.key) !== null;
+  const collecting = (key: PillarKey, note: TextRef) => ({
+    key,
+    state: "collecting" as const,
+    note,
+  });
+  const nothing = (key: PillarKey, note: TextRef) => ({ key, state: "no_data" as const, note });
+  const days: TextRef = { key: "days_of_figures", params: { days: a.daysOfData ?? 0 } };
+  return {
+    academy: { id: a.id, name: a.name },
+    workedOutAt: world.workedOutAt,
+    band: a.band,
+    score: a.score,
+    pack: {
+      version: PACK.version,
+      inForceFrom: PACK.inForceFrom,
+      standards: STANDARDS.length,
+      gates: STANDARDS.filter((s) => s.gate).length,
+    },
+    history,
+    change:
+      history.length > 1
+        ? {
+            points: history[history.length - 1]!.score - history[history.length - 2]!.score,
+            pillar: MOVED_PILLAR[a.key],
+          }
+        : undefined,
+    provisional: provisional
+      ? {
+          daysOfData: a.daysOfData!,
+          scoreOn: scoreOn(world.now, a.daysOfData!),
+          linkedOn: LINKED_ON[a.key] ?? addDays(LOCAL_TODAY, -a.daysOfData!),
+          pillars: [
+            collecting("licensing", days),
+            collecting("people", days),
+            collecting("safeguarding", days),
+            collecting("health_safety", days),
+            inspected
+              ? collecting("facilities", { key: "first_visit_done" })
+              : nothing("facilities", { key: "never_inspected" }),
+            collecting("financial", { key: "policies_in_review" }),
+            nothing("family", { key: "survey_opens", params: { month: "2027-01-01" } }),
+          ],
+        }
+      : undefined,
+    failedGate:
+      failedPillar && failed && a.score !== null
+        ? {
+            pillar: failedPillar.key,
+            standardKey: failed.key,
+            foundOn: GATE_FOUND_ON[a.key] ?? LOCAL_TODAY,
+            caseId: inCase ? caseIdOf(world, inCase.seed) : undefined,
+            ifResolved: {
+              score: a.score + failed.weight,
+              band: bandOfScore(a.score + failed.weight),
+            },
+          }
+        : undefined,
+    selfDeclared: SELF_DECLARED[a.key]
+      ? { items: SELF_DECLARED[a.key]!.items, pointsIfVerified: SELF_DECLARED[a.key]!.points }
+      : undefined,
+    pillars,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// People
+// ---------------------------------------------------------------------------------------------
+
+const COACH_ROLES = ["head_coach", "coach", "assistant_coach"];
+
+function staffView(caller: Caller, a: WorldAcademy): AcademyStaffView {
+  const { world } = caller;
+  const members = staffMembers(world, a);
+  const summary = staffSummary(a, members);
+  const namedCoaches = members.filter((m) => COACH_ROLES.includes(m.roleKey));
+  // Staff the sample world does not name are coaches on the register.
+  const coaches = namedCoaches.length + Math.max(0, summary.total - members.length);
+  const inGrace = namedCoaches.filter((m) => m.coachRegister.status === "grace").length;
+  const off = namedCoaches.filter((m) => m.coachRegister.status === "not_registered").length;
+  return {
+    academy: { id: a.id, name: a.name },
+    summary: {
+      ...summary,
+      coaches,
+      onCoachRegister: coaches - inGrace - off,
+      inGrace,
+      // Adults, so no floor: only the base a rate needs.
+      verifiedShare:
+        summary.total >= world.profile.rateBase
+          ? {
+              kind: "value",
+              pct: Math.round((summary.fullyVerified / summary.total) * 100),
+              base: summary.total,
+            }
+          : { kind: "tooFew" },
+    },
+    registerCheckedOn: REGISTER_CHECKED_ON,
+    items: [...members].sort(
+      (x, y) =>
+        Number(x.fullyVerified) - Number(y.fullyVerified) || x.name.en.localeCompare(y.name.en),
+    ),
+    total: summary.total,
+  };
+}
+
+export function academiesFixture(rt: FixtureRuntime): AcademiesApi {
+  return {
+    listAcademies: ({ cursor, limit = 25, scope, ...query } = {}) =>
+      rt.read("listAcademies", () => {
+        const caller = rt.caller("academies");
+        const leaves = rt.leavesFor(caller, scope);
+        if (limit < 1 || limit > 100)
+          throw new ApiError("invalid_argument", "The limit is 1 to 100.", [
+            { field: "limit", message: "1 to 100" },
+          ]);
+        const q = query.q?.trim().toLowerCase();
+        const named = [
+          ...new Map(
+            leaves
+              .flatMap((l) =>
+                namedIn(caller.world, l, {
+                  sport: query.sport,
+                  reportsThrough: query.reportsThrough,
+                }),
+              )
+              .map((a) => [a.id, a]),
+          ).values(),
+        ]
+          .filter(
+            (a) =>
+              (!query.band || a.band === query.band) &&
+              licenceMatches(a.licence.status, query.licenceStatus) &&
+              (!q ||
+                Object.values(a.name).some((n) => n.toLowerCase().includes(q)) ||
+                a.licence.number.toLowerCase().includes(q)),
+          )
+          .sort(
+            (x, y) =>
+              BAND_ORDER.indexOf(x.band) - BAND_ORDER.indexOf(y.band) ||
+              (x.score ?? 0) - (y.score ?? 0) ||
+              x.name.en.localeCompare(y.name.en),
+          );
+        const start = cursor ? Number(cursor) : 0;
+        if (!Number.isInteger(start) || start < 0 || start > named.length)
+          throw new ApiError("invalid_argument", "Unknown cursor.");
+        return {
+          items: named.slice(start, start + limit).map((a) => registerRow(caller, a)),
+          nextCursor: start + limit < named.length ? String(start + limit) : undefined,
+          // Every academy of the view counts; the sample world can name only some of them. A
+          // search finds named academies only.
+          total: q
+            ? named.length
+            : Math.max(
+                named.length,
+                leaves.reduce((n, l) => n + countIn(l, query), 0),
+              ),
+        };
+      }),
+
+    getRegisterSummary: ({ scope } = {}) =>
+      rt.read("getRegisterSummary", () => {
+        const caller = rt.caller("academies");
+        return registerSummary(caller.world, rt.leavesFor(caller, scope));
+      }),
+
+    getAcademy: ({ academyId }) =>
+      rt.read("getAcademy", () => {
+        const caller = rt.caller("academies");
+        return page(caller, academyInReach(caller, academyId), rt.state);
+      }),
+
+    getScorecard: ({ academyId }) =>
+      rt.read("getScorecard", () => {
+        const caller = rt.caller("academies");
+        return scorecard(caller, academyInReach(caller, academyId), rt.state);
+      }),
+
+    listAcademyStaff: ({ academyId }) =>
+      rt.read("listAcademyStaff", () => {
+        const caller = rt.caller("academies");
+        return staffView(caller, academyInReach(caller, academyId));
+      }),
+  };
+}

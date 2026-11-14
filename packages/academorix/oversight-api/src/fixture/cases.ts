@@ -1,0 +1,523 @@
+import type {
+  CaseDeadline,
+  CaseEntry,
+  CaseFine,
+  CaseLadderStep,
+  CaseRow,
+  CasesApi,
+  CaseStep,
+  CaseView,
+  IssueCaseStepInput,
+  IssueCaseStepKind,
+} from "../contracts/cases";
+import type { CaseEntity } from "../contracts/entities";
+import { ApiError, type ApiFieldError } from "../core/errors";
+import { standardOf } from "./academies-data";
+import { LOCAL_NOW, LOCAL_TODAY, PILLAR_POINTS, PILLARS, type LeafSlot } from "./base";
+import {
+  CASE_SEEDS,
+  caseFigures,
+  caseLeaf,
+  caseStanding,
+  type CaseEntrySeed,
+  type CaseSeed,
+  type CaseStanding,
+  type StoredCaseStep,
+} from "./cases-data";
+import { allInspections, hiddenUntilArrival } from "./inspections-data";
+import { addDays, gateFailed, notFound } from "./reach";
+import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
+import type { World } from "./world";
+
+/*
+ * CASES domain on sample data. A case belongs to the area of its academy's main branch; outside
+ * the caller's reach, or for a role without the cases section, it is `not_found`. The timeline
+ * is the sample world's entries followed by the steps issued in the demo, in the order issued.
+ */
+
+export const caseIdOf = (world: World, seed: CaseSeed) => `${world.def.refs.case}-${seed.serial}`;
+
+const STEP_KINDS: readonly CaseEntry["kind"][] = [
+  "opened",
+  "notice",
+  "warning",
+  "fine_reference",
+  "measure",
+  "appeal",
+  "closed",
+];
+
+const ISSUE_KINDS: readonly IssueCaseStepKind[] = [
+  "notice",
+  "warning",
+  "fine_reference",
+  "measure",
+  "close",
+];
+
+const PERIODS = [7, 14, 30];
+const DEFAULT_PERIOD: Partial<Record<IssueCaseStepKind, number>> = { notice: 7, warning: 14 };
+
+/** The cases of named academies the caller may see, in the areas asked for. */
+function casesIn(caller: Caller, leaves: readonly LeafSlot[], state: FixtureState): CaseStanding[] {
+  if (!caller.official.can.sections.includes("cases")) return [];
+  return CASE_SEEDS.filter((c) => leaves.includes(caseLeaf(c)))
+    .map((c) => caseStanding(state, c))
+    .sort((x, y) => x.seed.serial.localeCompare(y.seed.serial));
+}
+
+/** The case with this id inside the caller's reach and role, or `not_found`. */
+function find(caller: Caller, id: string, state: FixtureState): CaseStanding {
+  const c = casesIn(caller, caller.official.leaves, state).find(
+    (x) => caseIdOf(caller.world, x.seed) === id,
+  );
+  if (!c) throw notFound();
+  return c;
+}
+
+/** The cases of one academy the caller may open (for the academy page and its drawer). */
+export function casesOfAcademy(caller: Caller, academyKey: string, state: FixtureState) {
+  return casesIn(caller, caller.official.leaves, state).filter(
+    (c) => c.seed.academy === academyKey,
+  );
+}
+
+function stepOf(c: CaseStanding): CaseStep {
+  if (c.closed) return "closed";
+  // An appeal is the latest thing until a further step is issued.
+  if (c.seed.appeal && c.issued.length === 0) return "appeal";
+  return c.ladder ?? "opened";
+}
+
+const deadline = (d: { kind: CaseDeadline["kind"]; date: string }): CaseDeadline => ({
+  kind: d.kind,
+  date: d.date,
+  passed: d.date < LOCAL_TODAY,
+});
+
+function row(caller: Caller, c: CaseStanding): CaseRow {
+  const { world } = caller;
+  const a = world.academy(c.seed.academy);
+  const std = standardOf(c.seed.standard);
+  return {
+    id: caseIdOf(world, c.seed),
+    titleKey: c.seed.titleKey,
+    academy: { id: a.id, name: a.name },
+    areaId: a.areaId,
+    officeId: a.officeId,
+    place: a.place,
+    standardKey: c.seed.standard,
+    gate: std.gate,
+    origin: c.seed.origin,
+    opened: c.seed.entries.find((e) => e.kind === "opened")!.at.slice(0, 10),
+    step: stepOf(c),
+    ladderStep: c.ladder,
+    measure: c.measure,
+    appeal:
+      c.seed.appeal && !c.closed
+        ? { status: c.seed.appeal.status, decisionDue: c.seed.appeal.decisionDue }
+        : undefined,
+    nextDeadline: c.deadline && !c.closed ? deadline(c.deadline) : null,
+    note: c.closed ? undefined : c.note,
+    owner: world.officialRef(c.seed.owner),
+    canOpen: true,
+  };
+}
+
+/** An inspection's id inside an entry, only for an official who may know of the visit. */
+function visibleInspection(caller: Caller, id: string | undefined, state: FixtureState) {
+  if (!id) return undefined;
+  const visit = allInspections(state).find((i) => i.id === id);
+  if (!visit) return undefined;
+  return hiddenUntilArrival(visit) && !caller.official.can.planInspections ? undefined : visit;
+}
+
+function seedEntry(
+  caller: Caller,
+  c: CaseStanding,
+  e: CaseEntrySeed,
+  n: number,
+  state: FixtureState,
+): CaseEntry {
+  const { world } = caller;
+  const refs = world.def.refs;
+  const a = world.academy(c.seed.academy);
+  const branch = e.branch === undefined ? undefined : a.branches[e.branch];
+  return {
+    id: `${caseIdOf(world, c.seed)}:${n + 1}`,
+    kind: e.kind,
+    at: world.at(e.at),
+    isStep: STEP_KINDS.includes(e.kind),
+    text: e.text,
+    by:
+      e.by === "academy" || e.by === "system"
+        ? { kind: e.by }
+        : { kind: "official", official: world.officialRef(e.by) },
+    issuedAt: e.issuedAt ? world.at(e.issuedAt) : undefined,
+    approvedBy: e.approver ? world.officialRef(e.approver) : undefined,
+    approvedAt: e.approvedAt ? world.at(e.approvedAt) : undefined,
+    members: e.members?.map((m) => world.officialRef(m)),
+    documents: (e.documents ?? []).map((d) => ({
+      kind: d.kind,
+      reference: d.serial
+        ? `${d.kind === "inspection_report" ? refs.inspection : refs.measureDecision}-${d.serial}`
+        : undefined,
+      pages: d.pages,
+      maskedReference: d.maskedReference,
+    })),
+    note: e.note,
+    branch: branch ? { id: branch.id, name: branch.name } : undefined,
+    inspectionId: visibleInspection(caller, e.inspectionId, state)?.id,
+    fine: e.fine
+      ? {
+          reference: `${refs.fine}-${e.fine.serial}`,
+          amountMinor: e.fine.amountMinor,
+          currency: world.profile.fineCurrency,
+          status: e.fine.status,
+          dueOn: e.fine.dueOn,
+        }
+      : undefined,
+    measure: e.measure,
+    correctiveBy: e.correctiveBy,
+  };
+}
+
+function issuedEntry(caller: Caller, c: CaseStanding, s: StoredCaseStep, n: number): CaseEntry {
+  const { world } = caller;
+  return {
+    id: `${caseIdOf(world, c.seed)}:${c.seed.entries.length + n + 1}`,
+    kind: s.kind === "close" ? "closed" : s.kind,
+    at: world.at(s.at),
+    isStep: true,
+    reason: s.reason,
+    by: { kind: "official", official: world.officialRef(s.by) },
+    approvedBy: s.approver ? world.officialRef(s.approver) : undefined,
+    approvedAt: s.approver ? world.at(s.at) : undefined,
+    documents: [],
+    fine: s.fine
+      ? {
+          reference: s.fine.reference,
+          amountMinor: s.fine.amountMinor,
+          currency: world.profile.fineCurrency,
+          status: "unpaid",
+          dueOn: s.fine.dueOn,
+        }
+      : undefined,
+    measure: s.measure,
+    correctiveBy: s.correctiveBy,
+  };
+}
+
+function timeline(caller: Caller, c: CaseStanding, state: FixtureState): CaseEntry[] {
+  return [
+    ...c.seed.entries.map((e, n) => seedEntry(caller, c, e, n, state)),
+    ...c.issued.map((s, n) => issuedEntry(caller, c, s, n)),
+  ];
+}
+
+function standing(world: World, c: CaseStanding) {
+  const a = world.academy(c.seed.academy);
+  return {
+    band: a.band,
+    score: a.score,
+    gateFailed: gateFailed(a),
+    licenceNumber: a.licence.number,
+    licenceStatus: a.licence.status,
+  };
+}
+
+function view(caller: Caller, c: CaseStanding, state: FixtureState): CaseView {
+  const { world, official } = caller;
+  const a = world.academy(c.seed.academy);
+  const std = standardOf(c.seed.standard);
+  const entries = timeline(caller, c, state);
+  const base = row(caller, c);
+  const points = PILLAR_POINTS[a.key];
+  const pillar = PILLARS.findIndex((p) => p.key === std.pillar);
+  const fine: CaseFine | undefined = [...entries].reverse().find((e) => e.fine)?.fine;
+  const from = visibleInspection(caller, c.seed.openedFromInspection, state);
+  const measureStep = [...c.issued].reverse().find((s) => s.kind === "measure");
+  const law = world.def.law;
+  const articles = [
+    ...(std.article ? [std.article] : []),
+    ...(c.measure ? (["measures"] as const) : []),
+    ...(c.seed.appeal ? (["appeals"] as const) : []),
+  ];
+  const needed = world.def.secondApproverFor;
+  return {
+    id: base.id,
+    titleKey: base.titleKey,
+    academy: base.academy,
+    areaId: base.areaId,
+    officeId: base.officeId,
+    place: base.place,
+    academyStanding: standing(world, c),
+    origin: base.origin,
+    openedFromInspection: from
+      ? { id: from.id, number: `${world.def.refs.inspection}-${from.serial}` }
+      : undefined,
+    opened: world.at(c.seed.entries.find((e) => e.kind === "opened")!.at),
+    openedBy: world.officialRef(c.seed.opener),
+    owner: base.owner,
+    step: base.step,
+    ladderStep: base.ladderStep,
+    measure: base.measure,
+    appeal: c.seed.appeal && !c.closed ? c.seed.appeal : undefined,
+    fine,
+    nextDeadline: base.nextDeadline,
+    deadlines: c.closed
+      ? []
+      : [
+          ...(c.deadline ? [c.deadline] : []),
+          ...(c.seed.otherDeadlines ?? []).filter((d) => d.kind !== c.deadline?.kind),
+        ]
+          .map(deadline)
+          .sort((x, y) => x.date.localeCompare(y.date)),
+    standard: {
+      key: std.key,
+      gate: std.gate,
+      pillar: std.pillar,
+      pillarPoints: points
+        ? { points: points.points[pillar]!, weight: PILLARS[pillar]!.weight }
+        : undefined,
+    },
+    legal: {
+      pack: law.pack,
+      packVersion: "3",
+      references: articles.map((k) => law.articles[k]),
+    },
+    timeline: entries,
+    publicRegister: {
+      licenceStatus:
+        measureStep?.measure && !c.closed
+          ? measureStep.measure.kind === "suspension"
+            ? "suspended"
+            : "paused"
+          : a.licence.status,
+      band: a.band,
+      measure: c.measure,
+      appealInProgress: c.seed.appeal?.status === "in_progress" && !c.closed,
+      shownSince: measureStep
+        ? world.at(measureStep.at)
+        : c.seed.shownSince && !c.closed
+          ? world.at(c.seed.shownSince)
+          : undefined,
+    },
+    nextSteps: c.nextSteps,
+    approverNeededFor: needed.filter((k) => c.nextSteps.includes(k)),
+    approvers: approversFor(caller, c).map((o) => ({
+      id: o.id,
+      name: o.name,
+      initials: o.initials,
+    })),
+    can: {
+      issueStep: official.can.issueCaseSteps && !c.closed,
+      approve: official.can.approveMeasures && !c.closed,
+    },
+  };
+}
+
+/** Officials who may be the second approver: the capability, the case in reach, not the caller. */
+function approversFor({ world, official }: Caller, c: CaseStanding) {
+  return world.officials.filter(
+    (o) => o.id !== official.id && o.can.approveMeasures && o.leaves.includes(caseLeaf(c.seed)),
+  );
+}
+
+/** A case for a drawer. `not_found` outside reach or without the cases section. */
+export function caseEntity(caller: Caller, id: string, state: FixtureState): CaseEntity {
+  const c = find(caller, id, state);
+  const { canOpen: _canOpen, ...base } = row(caller, c);
+  const std = standardOf(c.seed.standard);
+  const a = caller.world.academy(c.seed.academy);
+  const from = visibleInspection(caller, c.seed.openedFromInspection, state);
+  return {
+    kind: "case",
+    ...base,
+    pillar: std.pillar,
+    academyStanding: standing(caller.world, c),
+    latest: timeline(caller, c, state).slice(-3),
+    nextSteps: c.nextSteps,
+    related: [
+      { kind: "academy", id: a.id },
+      { kind: "area", id: a.areaId },
+      { kind: "office", id: a.officeId },
+      ...(from ? [{ kind: "inspection" as const, id: from.id }] : []),
+    ],
+    can: { openPage: true, issueStep: caller.official.can.issueCaseSteps && !c.closed },
+  };
+}
+
+const BUCKET: Record<CaseLadderStep, "notice" | "warning" | "fineReference" | "measure"> = {
+  notice: "notice",
+  warning: "warning",
+  fine_reference: "fineReference",
+  measure: "measure",
+};
+
+function validate(input: IssueCaseStepInput): ApiFieldError[] {
+  const problems: ApiFieldError[] = [];
+  const reason = (input.reason ?? "").trim();
+  if (!ISSUE_KINDS.includes(input.kind)) problems.push({ field: "kind", message: "Unknown step." });
+  if (reason.length < 20 || reason.length > 500)
+    problems.push({ field: "reason", message: "Write 20 to 500 characters." });
+  if (input.correctivePeriodDays !== undefined && !PERIODS.includes(input.correctivePeriodDays))
+    problems.push({ field: "correctivePeriodDays", message: "7, 14 or 30 days." });
+  if (input.kind === "fine_reference") {
+    const f = input.fineReference;
+    if (!f?.reference?.trim())
+      problems.push({ field: "fineReference.reference", message: "The reference is required." });
+    if (!f || !Number.isInteger(f.amountMinor) || f.amountMinor <= 0)
+      problems.push({ field: "fineReference.amountMinor", message: "A whole amount above 0." });
+  }
+  if (input.kind === "measure") {
+    const m = input.measure;
+    if (!m || (m.kind !== "pause_new_members" && m.kind !== "suspension"))
+      problems.push({ field: "measure.kind", message: "Choose a measure." });
+    if (!m?.until || !/^\d{4}-\d{2}-\d{2}$/.test(m.until) || m.until <= LOCAL_TODAY)
+      problems.push({ field: "measure.until", message: "A date after today." });
+  }
+  return problems;
+}
+
+export function casesFixture(rt: FixtureRuntime): CasesApi {
+  return {
+    listCases: ({ scope, step, ownerId, cursor, limit = 25 } = {}) =>
+      rt.read("listCases", () => {
+        const caller = rt.caller("cases");
+        const leaves = rt.leavesFor(caller, scope);
+        if (limit < 1 || limit > 100)
+          throw new ApiError("invalid_argument", "The limit is 1 to 100.", [
+            { field: "limit", message: "1 to 100" },
+          ]);
+        const year = LOCAL_TODAY.slice(0, 4);
+        const all = casesIn(caller, leaves, rt.state);
+        const named = all
+          .filter((c) => {
+            if (step === "closed") return c.closed && c.closedOn!.startsWith(year);
+            if (c.closed) return false;
+            if (step === undefined) return true;
+            if (step === "appeal") return Boolean(c.seed.appeal);
+            if (step === "opened") return c.ladder === null;
+            return c.ladder === step;
+          })
+          .map((c) => row(caller, c))
+          .filter((r) => !ownerId || r.owner.id === ownerId);
+        const start = cursor ? Number(cursor) : 0;
+        if (!Number.isInteger(start) || start < 0 || start > named.length)
+          throw new ApiError("invalid_argument", "Unknown cursor.");
+        const f = caseFigures(rt.state, leaves);
+        const counted =
+          step === undefined
+            ? f.open
+            : step === "closed"
+              ? f.closedThisYear
+              : step === "appeal"
+                ? f.appeals
+                : step === "opened"
+                  ? 0
+                  : f[BUCKET[step]];
+        return {
+          items: named.slice(start, start + limit),
+          nextCursor: start + limit < named.length ? String(start + limit) : undefined,
+          // Every case of the view counts; the sample world can name only some of them. A filter
+          // by owner counts the named ones only.
+          total: ownerId ? named.length : Math.max(named.length, counted),
+          summary: {
+            open: f.open,
+            byStep: {
+              notice: f.notice,
+              warning: f.warning,
+              fine_reference: f.fineReference,
+              measure: f.measure,
+            },
+            appeals: f.appeals,
+            measuresInForce: f.measure,
+            closedThisYear: f.closedThisYear,
+          },
+          canIssueSteps: caller.official.can.issueCaseSteps,
+        };
+      }),
+
+    getCase: ({ caseId }) =>
+      rt.read("getCase", () => {
+        const caller = rt.caller("cases");
+        return view(caller, find(caller, caseId, rt.state), rt.state);
+      }),
+
+    issueCaseStep: (input) =>
+      rt.write("issueCaseStep", input.idempotencyKey, () => {
+        const caller = rt.caller("cases");
+        const { world, official } = caller;
+        if (!official.can.issueCaseSteps)
+          throw new ApiError("permission_denied", "Your role cannot issue a step.");
+        const c = find(caller, input.caseId, rt.state);
+        const problems = validate(input);
+        if (problems.length)
+          throw new ApiError("invalid_argument", "Some fields need another look.", problems);
+        if (c.closed)
+          throw new ApiError("failed_precondition", "The case is closed.", [], "case_closed");
+        if (!c.nextSteps.includes(input.kind))
+          throw new ApiError(
+            "failed_precondition",
+            "The ladder does not allow this step now.",
+            [],
+            "step_not_allowed",
+          );
+        // Four eyes: a second official with the approver capability, never the issuer.
+        const needs = world.def.secondApproverFor.includes(input.kind);
+        if (needs && !input.secondApproverId)
+          throw new ApiError(
+            "failed_precondition",
+            "This step needs a second approver.",
+            [],
+            "approver_required",
+          );
+        let approver: StoredCaseStep["approver"];
+        if (input.secondApproverId) {
+          if (input.secondApproverId === official.id)
+            throw new ApiError(
+              "failed_precondition",
+              "The official who issues a step cannot approve it.",
+              [],
+              "same_approver",
+            );
+          const second = approversFor(caller, c).find((o) => o.id === input.secondApproverId);
+          if (!second)
+            throw new ApiError(
+              "failed_precondition",
+              "This official cannot approve the step.",
+              [],
+              "approver_not_allowed",
+            );
+          approver = second.key;
+        }
+        const days =
+          input.kind === "notice" || input.kind === "warning"
+            ? (input.correctivePeriodDays ?? DEFAULT_PERIOD[input.kind])
+            : undefined;
+        const step: StoredCaseStep = {
+          kind: input.kind,
+          at: LOCAL_NOW,
+          by: official.key,
+          approver,
+          reason: input.reason.trim(),
+          correctiveBy: days ? addDays(LOCAL_TODAY, days) : undefined,
+          fine:
+            input.kind === "fine_reference" && input.fineReference
+              ? {
+                  reference: input.fineReference.reference.trim(),
+                  amountMinor: input.fineReference.amountMinor,
+                  dueOn: input.fineReference.dueOn ?? addDays(LOCAL_TODAY, 30),
+                }
+              : undefined,
+          measure: input.kind === "measure" ? input.measure : undefined,
+        };
+        rt.state.caseSteps = {
+          ...rt.state.caseSteps,
+          [c.seed.serial]: [...(rt.state.caseSteps[c.seed.serial] ?? []), step],
+        };
+        return view(caller, caseStanding(rt.state, c.seed), rt.state);
+      }),
+  };
+}

@@ -1,6 +1,7 @@
+import type { IssueCaseStepKind } from "../contracts/cases";
 import type { LngLat, LocalizedText } from "../contracts/common";
 import type { Authority, JurisdictionProfile } from "../contracts/session";
-import type { AcademyKey, LeafSlot, OfficeSlot, OfficialKey } from "./base";
+import type { AcademyKey, ArticleKey, LeafSlot, OfficeSlot, OfficialKey } from "./base";
 
 /*
  * The two invented authorities of the demo. Everything that belongs to a jurisdiction lives
@@ -45,6 +46,17 @@ export interface AuthorityDefinition {
   licenceCodes: Record<LeafSlot, string>;
   licencePrefix: string;
   applicationPrefix: string;
+  /** The prefixes of the authority's other reference numbers. */
+  refs: { case: string; inspection: string; fine: string; measureDecision: string };
+  /** The authority's law: its standards pack and the articles a case can cite, in its own words. */
+  law: { pack: LocalizedText; articles: Record<ArticleKey, LocalizedText> };
+  /** The steps of a case this authority wants a second approver on (always fines and measures). */
+  secondApproverFor: readonly IssueCaseStepKind[];
+  /**
+   * The adults each academy named for the coach register (invented), in the order of the roster
+   * in ./academies-data.ts. Never a child.
+   */
+  staff: Record<AcademyKey, readonly LocalizedText[]>;
   officials: Record<OfficialKey, { name: LocalizedText; initials: string; reach: LocalizedText }>;
   academies: Record<
     AcademyKey,
@@ -173,6 +185,103 @@ const NYSA: AuthorityDefinition = {
   licenceCodes: { a1: "AUH", b1: "DXB", c1: "SHJ", c2: "AJM", c3: "UAQ", c4: "RAK", c5: "FUJ" },
   licencePrefix: "SP",
   applicationPrefix: "APP",
+  refs: { case: "CC", inspection: "IN", fine: "FN", measureDecision: "MD" },
+  secondApproverFor: ["warning", "fine_reference", "measure"],
+  law: {
+    pack: { en: "Youth sport establishment standards", ar: "معايير منشآت رياضة الناشئين" },
+    articles: {
+      reports: { en: "Art. 6 Periodic reports", ar: "المادة 6: التقارير الدورية" },
+      premises: { en: "Art. 8 Premises", ar: "المادة 8: المقرات" },
+      staff: { en: "Art. 11 Coaches and staff", ar: "المادة 11: المدربون والعاملون" },
+      safeguarding: { en: "Art. 13 Safeguarding", ar: "المادة 13: حماية الطفل" },
+      ratios: { en: "Art. 14 Supervision ratios", ar: "المادة 14: نسب الإشراف" },
+      equipment: { en: "Art. 15 Pools and equipment", ar: "المادة 15: المسابح والمعدات" },
+      measures: { en: "Art. 19 Measures", ar: "المادة 19: التدابير" },
+      appeals: { en: "Art. 21 Appeals", ar: "المادة 21: التظلمات" },
+    },
+  },
+  staff: {
+    elite: [
+      { en: "Khalid Al Mansoori", ar: "خالد المنصوري" },
+      { en: "Mariam Saleh", ar: "مريم صالح" },
+      { en: "Sara Nasser", ar: "سارة ناصر" },
+      { en: "Omar Haddad", ar: "عمر حداد" },
+      { en: "Tariq Saeed", ar: "طارق سعيد" },
+      { en: "Faisal Rahman", ar: "فيصل رحمن" },
+      { en: "Hamad Ali", ar: "حمد علي" },
+      { en: "Dr Leila Farouk", ar: "د. ليلى فاروق" },
+      { en: "Lina Yousef", ar: "لينا يوسف" },
+      { en: "Noor Kareem", ar: "نور كريم" },
+      { en: "Rana Khoury", ar: "رنا خوري" },
+      { en: "Adel Mansour", ar: "عادل منصور" },
+      { en: "Dana Salem", ar: "دانة سالم" },
+      { en: "Ziad Hakim", ar: "زياد حكيم" },
+    ],
+    ace_tennis: [
+      { en: "Nabil Fahmy", ar: "نبيل فهمي" },
+      { en: "Hala Darwish", ar: "هالة درويش" },
+      { en: "Sami Aboud", ar: "سامي عبود" },
+      { en: "Reem Jaber", ar: "ريم جابر" },
+      { en: "Majed Zaki", ar: "ماجد زكي" },
+    ],
+    swim_new: [
+      { en: "Yasmin Taha", ar: "ياسمين طه" },
+      { en: "Fadi Naim", ar: "فادي نعيم" },
+      { en: "Salma Rashed", ar: "سلمى راشد" },
+      { en: "Basel Odeh", ar: "باسل عودة" },
+    ],
+    falcons: [
+      { en: "Walid Shami", ar: "وليد شامي" },
+      { en: "Jad Barakat", ar: "جاد بركات" },
+      { en: "Maya Sabbagh", ar: "مايا صباغ" },
+      { en: "Rami Tawil", ar: "رامي طويل" },
+      { en: "Hind Asfour", ar: "هند عصفور" },
+    ],
+    gymnastics: [
+      { en: "Ghada Nassar", ar: "غادة نصار" },
+      { en: "Tala Hamdan", ar: "تالا حمدان" },
+      { en: "Iyad Qabbani", ar: "إياد قباني" },
+      { en: "Lama Shahin", ar: "لمى شاهين" },
+      { en: "Suha Bitar", ar: "سهى بيطار" },
+    ],
+    karate: [
+      { en: "Hassan Jundi", ar: "حسان جندي" },
+      { en: "Anas Khalil", ar: "أنس خليل" },
+      { en: "Wael Sharif", ar: "وائل شريف" },
+      { en: "Mona Rizk", ar: "منى رزق" },
+      { en: "Samer Daher", ar: "سامر ضاهر" },
+    ],
+    padel: [
+      { en: "Bilal Hassan", ar: "بلال حسن" },
+      { en: "Yara Nabil", ar: "يارا نبيل" },
+    ],
+    dunes: [
+      { en: "Amal Fares", ar: "أمل فارس" },
+      { en: "Zaid Hourani", ar: "زيد حوراني" },
+      { en: "Nour Sweid", ar: "نور سويد" },
+      { en: "Hani Kanaan", ar: "هاني كنعان" },
+      { en: "Rasha Mourad", ar: "رشا مراد" },
+    ],
+    football_portal: [
+      { en: "Mazen Ghanem", ar: "مازن غانم" },
+      { en: "Osama Halabi", ar: "أسامة حلبي" },
+      { en: "Fares Dib", ar: "فارس ديب" },
+      { en: "Nizar Atallah", ar: "نزار عطا الله" },
+      { en: "Ruba Saba", ar: "ربى سابا" },
+    ],
+    trail: [
+      { en: "Jamil Saadeh", ar: "جميل سعادة" },
+      { en: "Dima Arar", ar: "ديما عرار" },
+      { en: "Kamal Bishara", ar: "كمال بشارة" },
+    ],
+    volleyball: [
+      { en: "Sahar Najjar", ar: "سحر نجار" },
+      { en: "Imad Zein", ar: "عماد زين" },
+      { en: "Layan Karam", ar: "ليان كرم" },
+      { en: "Munir Yazbek", ar: "منير يزبك" },
+    ],
+    handball: [],
+  },
   officials: {
     chair: {
       name: { en: "Rashid Karim", ar: "راشد كريم" },
@@ -435,6 +544,96 @@ const CRYSO: AuthorityDefinition = {
   licenceCodes: { a1: "FAR", b1: "LIS", c1: "SET", c2: "LEI", c3: "AVE", c4: "POR", c5: "VIA" },
   licencePrefix: "RG",
   applicationPrefix: "APP",
+  refs: { case: "EC", inspection: "AU", fine: "PN", measureDecision: "DM" },
+  secondApproverFor: ["fine_reference", "measure"],
+  law: {
+    pack: { en: "Youth sport provider code" },
+    articles: {
+      reports: { en: "§ 6 Periodic reports" },
+      premises: { en: "§ 8 Premises" },
+      staff: { en: "§ 11 Coaches and staff" },
+      safeguarding: { en: "§ 13 Safeguarding" },
+      ratios: { en: "§ 14 Supervision ratios" },
+      equipment: { en: "§ 15 Pools and equipment" },
+      measures: { en: "§ 19 Measures" },
+      appeals: { en: "§ 21 Appeals" },
+    },
+  },
+  staff: {
+    elite: [
+      { en: "Carl Brandt" },
+      { en: "Marta Silva" },
+      { en: "Sara Nilsen" },
+      { en: "Oskar Hale" },
+      { en: "Tomas Reyes" },
+      { en: "Felix Rahn" },
+      { en: "Hugo Alm" },
+      { en: "Dr Lea Farrow" },
+      { en: "Lina Jost" },
+      { en: "Nora Kerr" },
+      { en: "Rita Kohl" },
+      { en: "Aron Mann" },
+      { en: "Dana Selm" },
+      { en: "Zeno Hack" },
+    ],
+    ace_tennis: [
+      { en: "Neil Fenn" },
+      { en: "Hana Dorn" },
+      { en: "Sam Abel" },
+      { en: "Rhea Jarvis" },
+      { en: "Max Zeller" },
+    ],
+    swim_new: [
+      { en: "Jana Thal" },
+      { en: "Finn Naumann" },
+      { en: "Selma Rask" },
+      { en: "Bastian Ode" },
+    ],
+    falcons: [
+      { en: "Will Shaw" },
+      { en: "Jude Barrett" },
+      { en: "Maya Sand" },
+      { en: "Remy Tull" },
+      { en: "Heidi Asp" },
+    ],
+    gymnastics: [
+      { en: "Greta Nash" },
+      { en: "Tara Hamm" },
+      { en: "Ivo Quint" },
+      { en: "Lara Shane" },
+      { en: "Susan Bitter" },
+    ],
+    karate: [
+      { en: "Hans Juul" },
+      { en: "Anders Kiel" },
+      { en: "Wim Scharf" },
+      { en: "Mona Risk" },
+      { en: "Simon Dahl" },
+    ],
+    padel: [{ en: "Ben Hasse" }, { en: "Yara Nobel" }],
+    dunes: [
+      { en: "Amy Farr" },
+      { en: "Zack Horn" },
+      { en: "Nora Swift" },
+      { en: "Henry Kane" },
+      { en: "Rosa Murr" },
+    ],
+    football_portal: [
+      { en: "Mats Gahn" },
+      { en: "Oscar Hallam" },
+      { en: "Fred Dibb" },
+      { en: "Nils Atwood" },
+      { en: "Ruby Sabin" },
+    ],
+    trail: [{ en: "Jamie Sadler" }, { en: "Dina Arden" }, { en: "Kim Bishop" }],
+    volleyball: [
+      { en: "Sandra Nagel" },
+      { en: "Ian Zane" },
+      { en: "Leah Karr" },
+      { en: "Milo Yates" },
+    ],
+    handball: [],
+  },
   officials: {
     chair: {
       name: { en: "Elena Marsh" },

@@ -23,6 +23,16 @@ export interface LocalizedText {
 }
 
 /**
+ * A sentence the server chose, as a key of the app's catalogue with its values. The server never
+ * sends wording: the app has the words in every language, and fills the authority's terms in.
+ * A value is a number, a date or a reference; never a name of a child.
+ */
+export interface TextRef {
+  key: string;
+  params?: Readonly<Record<string, string | number>>;
+}
+
+/**
  * A count of children. Under the floor (6) the server sends `suppressed` with `floor`; the next
  * smallest cell of the row or column is sent as `secondary`, so a total can never give it away.
  */

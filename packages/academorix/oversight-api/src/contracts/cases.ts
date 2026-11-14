@@ -1,0 +1,266 @@
+import type {
+  AcademyRef,
+  Band,
+  ClockTime,
+  Idempotent,
+  IsoDate,
+  IsoDateTime,
+  LicenceStatus,
+  LocalizedText,
+  OfficialRef,
+  Page,
+  PageQuery,
+  TextRef,
+} from "./common";
+import type { StandardKey } from "./academies";
+import type { PillarScore } from "./entities";
+
+/*
+ * CASES domain: every suspected breach from the first notice to closure.
+ *
+ * - A case never names a child and never holds a record about one: those are reached only
+ *   through a named record request (level D), which is another domain.
+ * - The timeline is append-only. Nothing is edited or deleted; a correction is a new entry.
+ * - Four eyes: a fine reference and a measure need a second approver who holds the approver
+ *   capability and is not the official who issues the step.
+ * - A fine lives in the government's own fines system. A case keeps its reference, amount and
+ *   status only; the amount is integer minor units in the profile's `fineCurrency`.
+ * - A case outside reach, or for a role without the cases section, is `not_found`.
+ */
+
+/** Where a case stands on the authority's ladder. */
+export type CaseLadderStep = "notice" | "warning" | "fine_reference" | "measure";
+
+/** The latest thing that happened to a case. */
+export type CaseStep = "opened" | CaseLadderStep | "appeal" | "closed";
+
+export type CaseOrigin = "finding" | "alert" | "requirement" | "complaint";
+
+export type CaseDeadlineKind =
+  | "notice_ends"
+  | "corrective_ends"
+  | "reply_due"
+  | "report_due"
+  | "fine_due"
+  | "measure_ends"
+  | "appeal_decision";
+
+export interface CaseDeadline {
+  kind: CaseDeadlineKind;
+  date: IsoDate;
+  /** True when the date is behind the server's clock. */
+  passed: boolean;
+}
+
+export interface CaseMeasure {
+  kind: "pause_new_members" | "suspension";
+  until: IsoDate;
+}
+
+export interface CaseRow {
+  /** The case number as the authority writes it; also its id. */
+  id: string;
+  /** The catalogue key suffix of the case's one-line title. */
+  titleKey: string;
+  academy: AcademyRef;
+  areaId: string;
+  officeId: string;
+  place?: LocalizedText;
+  standardKey: StandardKey;
+  /** True when the standard is a gate. */
+  gate: boolean;
+  origin: CaseOrigin;
+  opened: IsoDate;
+  step: CaseStep;
+  /** The highest ladder step issued so far. `null` for a case only opened. */
+  ladderStep: CaseLadderStep | null;
+  measure?: CaseMeasure;
+  appeal?: { status: "in_progress" | "late"; decisionDue?: IsoDate };
+  nextDeadline: CaseDeadline | null;
+  /** The line under the deadline: "2 actions overdue", "No reply". */
+  note?: TextRef;
+  owner: OfficialRef;
+  canOpen: boolean;
+}
+
+export interface CasesQuery extends PageQuery {
+  /** An office id or an area id inside reach. */
+  scope?: string;
+  /**
+   * Absent: every open case. A ladder step: open cases standing there. `appeal`: cases with an
+   * appeal. `closed`: cases closed this year. `opened`: open cases with no step issued yet.
+   */
+  step?: CaseStep;
+  ownerId?: string;
+}
+
+export interface CasesSummary {
+  open: number;
+  byStep: Record<CaseLadderStep, number>;
+  /** Appeals in progress. */
+  appeals: number;
+  measuresInForce: number;
+  closedThisYear: number;
+}
+
+/** Cases as a page, with the figures of the head. `total` counts every case in view, named or not. */
+export interface CasesPage extends Page<CaseRow> {
+  summary: CasesSummary;
+  canIssueSteps: boolean;
+}
+
+export type CaseEntryKind =
+  | "finding"
+  | "opened"
+  | CaseLadderStep
+  | "recheck"
+  | "deadline"
+  | "appeal"
+  | "evidence"
+  | "committee"
+  | "inspection"
+  | "closed";
+
+export type CaseActor =
+  | { kind: "official"; official: OfficialRef }
+  | { kind: "academy" }
+  | { kind: "system" };
+
+/** A document of a case, by name only: opening one is the evidence domain's signed link. */
+export interface CaseDocument {
+  kind: "inspection_report" | "measure_decision" | "appeal_grounds" | "credential_renewal";
+  reference?: string;
+  pages?: number;
+  /** The last four characters of a credential's reference. */
+  maskedReference?: string;
+}
+
+export interface CaseFine {
+  /** The reference in the government's fines system. */
+  reference: string;
+  amountMinor: number;
+  /** ISO 4217: the profile's `fineCurrency`. */
+  currency: string;
+  status: "unpaid" | "paid" | "contested";
+  dueOn?: IsoDate;
+}
+
+export interface CaseEntry {
+  id: string;
+  kind: CaseEntryKind;
+  at: IsoDateTime;
+  /** True for a step of the ladder (the "Steps only" filter). */
+  isStep: boolean;
+  /** The sample world's entries carry a catalogue key; a step issued here carries `reason`. */
+  text?: TextRef;
+  /** What the official wrote. The academy reads it word for word; never a child's name. */
+  reason?: string;
+  by: CaseActor;
+  /** When the step was issued, when it waited for its approver. */
+  issuedAt?: IsoDateTime;
+  /** The second official of a warning, a fine reference or a measure. */
+  approvedBy?: OfficialRef;
+  approvedAt?: IsoDateTime;
+  /** The appeal committee. */
+  members?: readonly OfficialRef[];
+  documents: readonly CaseDocument[];
+  note?: TextRef;
+  /** The branch the entry is about. */
+  branch?: { id: string; name: LocalizedText };
+  inspectionId?: string;
+  fine?: CaseFine;
+  measure?: CaseMeasure;
+  /** The day a notice or a warning must be answered by. */
+  correctiveBy?: IsoDate;
+}
+
+export interface CaseView {
+  id: string;
+  titleKey: string;
+  academy: AcademyRef;
+  areaId: string;
+  officeId: string;
+  place?: LocalizedText;
+  academyStanding: {
+    band: Band;
+    score: number | null;
+    gateFailed: boolean;
+    licenceNumber: string;
+    licenceStatus: LicenceStatus;
+  };
+  origin: CaseOrigin;
+  /** The inspection the case was opened from. */
+  openedFromInspection?: { id: string; number: string };
+  opened: IsoDateTime;
+  openedBy: OfficialRef;
+  owner: OfficialRef;
+  step: CaseStep;
+  ladderStep: CaseLadderStep | null;
+  measure?: CaseMeasure;
+  appeal?: {
+    status: "in_progress" | "late";
+    filedOn: IsoDate;
+    decisionDue?: IsoDate;
+    hearing?: { date: IsoDate; time: ClockTime };
+  };
+  fine?: CaseFine;
+  nextDeadline: CaseDeadline | null;
+  /** Every date the case runs to, nearest first. */
+  deadlines: readonly CaseDeadline[];
+  standard: {
+    key: StandardKey;
+    gate: boolean;
+    pillar: PillarScore["key"];
+    /** The pillar's points now, when the academy is scored. */
+    pillarPoints?: { points: number; weight: number };
+  };
+  /** The authority's own law, in its own words. */
+  legal: { pack: LocalizedText; packVersion: string; references: readonly LocalizedText[] };
+  /** Oldest first. Append-only. */
+  timeline: readonly CaseEntry[];
+  /** What the public register shows because of this case. Never the fine, the notice or the score. */
+  publicRegister: {
+    licenceStatus: LicenceStatus;
+    band: Band;
+    measure?: CaseMeasure;
+    appealInProgress: boolean;
+    shownSince?: IsoDateTime;
+  };
+  /** The steps the ladder allows next. Empty for a closed case. */
+  nextSteps: readonly IssueCaseStepKind[];
+  /** Which steps need a second approver here. */
+  approverNeededFor: readonly IssueCaseStepKind[];
+  /** Officials who may be the second approver of this official's step (never the caller). */
+  approvers: readonly OfficialRef[];
+  can: { issueStep: boolean; approve: boolean };
+}
+
+export type IssueCaseStepKind = CaseLadderStep | "close";
+
+export interface IssueCaseStepInput extends Idempotent {
+  caseId: string;
+  kind: IssueCaseStepKind;
+  /** 20 to 500 characters. The academy reads it word for word. */
+  reason: string;
+  /** For a notice or a warning: 7, 14 or 30. */
+  correctivePeriodDays?: number;
+  /** Required for a fine reference and a measure; checked whenever it is given. */
+  secondApproverId?: string;
+  /** For a fine reference: what the fines system issued. */
+  fineReference?: { reference: string; amountMinor: number; dueOn?: IsoDate };
+  /** For a measure. */
+  measure?: CaseMeasure;
+}
+
+export interface CasesApi {
+  /** Cases in reach, in the order they were opened, with the figures of the head. */
+  listCases(query?: CasesQuery): Promise<CasesPage>;
+  getCase(query: { caseId: string }): Promise<CaseView>;
+  /**
+   * Appends a step. Needs `can.issueCaseSteps`. `invalid_argument` with field details for the
+   * reason, the period, the fine or the measure; `failed_precondition` with reason
+   * `approver_required`, `same_approver`, `approver_not_allowed`, `step_not_allowed` or
+   * `case_closed`.
+   */
+  issueCaseStep(input: IssueCaseStepInput): Promise<CaseView>;
+}

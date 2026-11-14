@@ -2,6 +2,8 @@ import type { OversightCalls } from "../contracts/api";
 import { ApiError, type ApiErrorCode } from "../core/errors";
 import type { OversightSection } from "../contracts/session";
 import { DEFAULT_OFFICIAL, type LeafSlot } from "./base";
+import type { StoredCaseStep } from "./cases-data";
+import type { StoredInspection } from "./inspections-data";
 import { WORLDS, worldOf, type World, type WorldOfficial } from "./world";
 
 /** The part of `Storage` the adapter needs (localStorage, or a map in tests). */
@@ -34,6 +36,10 @@ export interface FixtureState {
   officialId: string | null;
   /** The places chosen for new licences (coverage analysis), with who saved them and when. */
   licencePlan: { gapIds: string[]; savedBy: string; savedAt: string } | null;
+  /** Visits planned in the demo (inspections domain). They join the sample world's visits. */
+  plannedInspections: StoredInspection[];
+  /** Steps issued in the demo, by case serial (cases domain). Appended, never edited. */
+  caseSteps: Record<string, StoredCaseStep[]>;
 }
 
 const freshState = (authorityId?: string): FixtureState => ({
@@ -42,6 +48,8 @@ const freshState = (authorityId?: string): FixtureState => ({
     WORLDS.find((w) => w.authority.id === authorityId)?.authority.id ?? WORLDS[0]!.authority.id,
   officialId: null,
   licencePlan: null,
+  plannedInspections: [],
+  caseSteps: {},
 });
 
 /** The signed-in official and the world as their authority sees it. */

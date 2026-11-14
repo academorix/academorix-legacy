@@ -17,11 +17,12 @@ import type {
   MapAreaCluster,
 } from "../contracts/map";
 import { ApiError } from "../core/errors";
-import { LEAF_OFFICE, LEAVES, OFFICES, type LeafSlot } from "./base";
+import { LEAF_OFFICE, LEAVES, LOCAL_TODAY, OFFICES, type LeafSlot } from "./base";
+import { caseFigures } from "./cases-data";
 import { figuresOf, LEAF_CLUSTERS } from "./figures";
-import { INSPECTIONS_TODAY } from "./overview";
+import { allInspections, inspectionFigures, inspectionLeaf } from "./inspections-data";
 import { privacyFor, type Privacy } from "./privacy";
-import type { Caller, FixtureRuntime } from "./runtime";
+import type { Caller, FixtureRuntime, FixtureState } from "./runtime";
 import type { World, WorldAcademy } from "./world";
 
 /*
@@ -69,7 +70,7 @@ function shareOver(total: number, weights: readonly number[]): number[] {
 }
 
 /** The part of every area's academies and athletes a filter keeps, as two per-area lists. */
-function filtered(
+export function filtered(
   query: MapAcademiesQuery,
 ): Record<LeafSlot, { academies: number; athletes: number }> {
   const sport = query.sport ? SPORTS[query.sport] : null;
@@ -87,14 +88,14 @@ function filtered(
   ) as Record<LeafSlot, { academies: number; athletes: number }>;
 }
 
-const matches = (a: WorldAcademy, q: MapAcademiesQuery) =>
+export const matches = (a: WorldAcademy, q: MapAcademiesQuery) =>
   (!q.sport || a.sports.includes(q.sport)) &&
   (!q.reportsThrough || a.reportsThrough === q.reportsThrough);
 
 /** Whether a sample academy has a branch on the map (an applicant has no location yet). */
 const onMap = (a: WorldAcademy) => a.licence.status !== "applicant";
 
-const BAND_ORDER: readonly Band[] = ["below", "improving", "provisional", "none", "meets"];
+export const BAND_ORDER: readonly Band[] = ["below", "improving", "provisional", "none", "meets"];
 
 export function academyRow({ world, official }: Caller, a: WorldAcademy): MapAcademyRow {
   const p = privacyFor(world.profile);
@@ -120,6 +121,7 @@ function academies(
   caller: Caller,
   leaves: readonly LeafSlot[],
   query: MapAcademiesQuery,
+  state: FixtureState,
 ): MapAcademiesView {
   const { world } = caller;
   const p = privacyFor(world.profile);
@@ -129,6 +131,7 @@ function academies(
     .map((l) => {
       const cluster = LEAF_CLUSTERS[l];
       const f = figuresOf([l]);
+      const visits = inspectionFigures(state, [l]);
       const k = part[l].academies / cluster.academies;
       const scale = (n: number) => (isFiltered ? Math.round(n * k) : n);
       const named = world.academies.filter((a) => a.leaf === l && matches(a, query));
@@ -152,12 +155,10 @@ function academies(
           applicants: scale(f.applicants),
         },
         alerts: scale(f.alerts.serious + f.alerts.warning + f.alerts.info),
-        inspectionsDue: scale(f.inspections.thisMonth - f.inspections.done),
+        inspectionsDue: scale(visits.thisMonth - visits.done),
         openFindings: scale(f.findings.critical + f.findings.major + f.findings.minor),
         correctiveOverdue: scale(f.correctiveOverdue),
-        openCases: scale(
-          f.cases.notice + f.cases.warning + f.cases.fineReference + f.cases.measure,
-        ),
+        openCases: scale(caseFigures(state, [l]).open),
       };
     })
     .filter((a) => a.academies > 0);
@@ -201,16 +202,16 @@ function academies(
         })),
       )
       .filter((b) => leaves.some((l) => world.areaOf[l].id === b.areaId)),
-    inspections: INSPECTIONS_TODAY.filter((i) =>
-      leaves.includes(world.academy(i.academy).leaf),
-    ).map((i) => ({
-      id: i.id,
-      at: world.academy(i.academy).branches[0]!.at,
-      academy: world.academyRef(i.academy),
-      time: i.time,
-      kind: i.kind,
-      status: i.status,
-    })),
+    inspections: allInspections(state)
+      .filter((i) => i.date === LOCAL_TODAY && leaves.includes(inspectionLeaf(i)))
+      .map((i) => ({
+        id: i.id,
+        at: world.academy(i.academy).branches[i.branch]!.at,
+        academy: world.academyRef(i.academy),
+        time: i.time,
+        kind: i.kind,
+        status: i.status,
+      })),
   };
 }
 
@@ -700,7 +701,7 @@ export function mapFixture(rt: FixtureRuntime): MapApi {
       rt.read("getMapAcademies", () => {
         const caller = rt.caller("map");
         checkSport(query.sport);
-        return academies(caller, rt.leavesFor(caller, query.scope), query);
+        return academies(caller, rt.leavesFor(caller, query.scope), query, rt.state);
       }),
 
     listMapAreaAcademies: ({ areaId, cursor, limit = 25, ...query }) =>

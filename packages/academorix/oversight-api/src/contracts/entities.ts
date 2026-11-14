@@ -17,6 +17,7 @@ import type {
   ReportsThrough,
   SportKey,
 } from "./common";
+import type { CaseEntry, CaseRow, IssueCaseStepKind } from "./cases";
 import type { MapAcademyRow } from "./map";
 import type { AlertSignal, SafetyCount } from "./overview";
 
@@ -28,10 +29,12 @@ import type { AlertSignal, SafetyCount } from "./overview";
  * The same rules as everywhere: an entity outside reach, or of a kind the official's role may
  * not see, answers `not_found` (never `permission_denied`: a drawer address can be shared, and
  * its existence must not leak). No entity carries a child's name. An academy's safety figures
- * are banded; a safeguarding alert names its academy only to the safeguarding role.
+ * are banded; a safeguarding alert names its academy only to the safeguarding role. An
+ * unannounced inspection still to come is `not_found` for anyone who does not plan inspections,
+ * and a case for anyone without the cases section.
  */
 
-export type EntityKind = "academy" | "area" | "office" | "alert" | "inspection";
+export type EntityKind = "academy" | "area" | "office" | "alert" | "inspection" | "case";
 
 export interface EntityRef {
   kind: EntityKind;
@@ -143,6 +146,8 @@ export interface AlertEntity {
 export interface InspectionEntity {
   kind: "inspection";
   id: string;
+  /** The visit's number as the authority writes it. */
+  number: string;
   academy: AcademyRef;
   branch: { id: string; name: LocalizedText; areaId: string; at: LngLat };
   inspectionKind: InspectionKind;
@@ -154,10 +159,30 @@ export interface InspectionEntity {
   findings: Partial<Record<FindingSeverity, number>>;
   /** Checklist items, and how many are already answered by evidence on file. */
   checklist: { items: number; onFile: number };
+  /** False for an unannounced visit: the academy learns of it when the inspector arrives. */
+  noticeToAcademy: boolean;
   related: readonly EntityRef[];
 }
 
-export type EntityView = AcademyEntity | PlaceEntity | AlertEntity | InspectionEntity;
+/** A case, for a drawer: where it stands, its latest steps and what the ladder allows next. */
+export interface CaseEntity extends Omit<CaseRow, "canOpen"> {
+  kind: "case";
+  pillar: PillarScore["key"];
+  academyStanding: {
+    band: Band;
+    score: number | null;
+    gateFailed: boolean;
+    licenceNumber: string;
+    licenceStatus: LicenceStatus;
+  };
+  /** The last three entries of the timeline, oldest first. */
+  latest: readonly CaseEntry[];
+  nextSteps: readonly IssueCaseStepKind[];
+  related: readonly EntityRef[];
+  can: { openPage: boolean; issueStep: boolean };
+}
+
+export type EntityView = AcademyEntity | PlaceEntity | AlertEntity | InspectionEntity | CaseEntity;
 
 export interface EntitiesApi {
   /** A summary of one thing, for a drawer. Outside reach or role: `not_found`. */

@@ -1,5 +1,8 @@
 import type { OversightApi } from "../contracts/api";
+import { academiesFixture } from "./academies";
+import { casesFixture } from "./cases";
 import { entitiesFixture } from "./entities";
+import { inspectionsFixture } from "./inspections";
 import { mapFixture } from "./map";
 import { overviewFixture } from "./overview";
 import { FixtureRuntime, type FixtureOptions } from "./runtime";
@@ -20,6 +23,9 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...overviewFixture(rt),
     ...mapFixture(rt),
     ...entitiesFixture(rt),
+    ...academiesFixture(rt),
+    ...inspectionsFixture(rt),
+    ...casesFixture(rt),
     demo: demoFixture(rt),
   };
 }

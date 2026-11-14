@@ -285,7 +285,7 @@ export function useDraftStudioSession() {
   return useMutation({
     mutationKey: ["studio", "draftStudioSession"],
     mutationFn: (input: Input<"draftStudioSession">) =>
-      api.draftStudioSession({ ...input, idempotencyKey: newIdempotencyKey() }),
+      api.draftStudioSession(withIdempotencyKey(input)),
   });
 }
 export const useSaveStudioDrill = () =>

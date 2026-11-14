@@ -16,12 +16,12 @@ import type {
   SaveGuideInput,
   SetAssistantWorkflowInput,
 } from "../assistant";
-import type { EndpointSpec } from "../endpoint-registry";
+import { withIdempotencyKey, type EndpointSpec } from "../endpoint-registry";
 import { endpointKeys } from "../generated/query-keys";
-import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
 import { useRealtime } from "./collaboration";
 import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
+import { notificationKeys } from "./notifications";
 
 /*
  * Assistant hooks (services/insights/assistant over services/platform/ai). A capability run is a
@@ -33,6 +33,7 @@ import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
  * per question (`Realtime.assistantChat`), null where no realtime connection exists. Saved
  * conversations (`ai.threads`) are the caller's own, on the generator's runtime half (keys
  * `["assistantThreads", op, params]`; rename / delete refresh every "assistantThreads" read).
+ * Every other write carries an idempotency key from `withIdempotencyKey`.
  */
 
 export {
@@ -61,6 +62,8 @@ export const assistantKeys = {
   permissions: ["assistant", "permissions"] as const,
   academyFeatures: ["assistant", "academy-features"] as const,
   /** Outside assistants: the consent preview and the caller's Connected apps. */
+  /** Every consent preview (any client), for a refresh after a grant. */
+  connectorConsents: ["assistant", "connectors", "consent"] as const,
   connectorConsent: (client: string) => ["assistant", "connectors", "consent", client] as const,
   connectorGrants: ["assistant", "connectors", "grants"] as const,
   savedGuides: (app: string) => ["assistant", "guides", app] as const,
@@ -126,7 +129,7 @@ export function useSetMemberAiCap() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: Omit<SetMemberAiCapInput, "idempotencyKey">) =>
-      api.setMemberAiCap({ ...input, idempotencyKey: newIdempotencyKey() }),
+      api.setMemberAiCap(withIdempotencyKey(input)),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: assistantKeys.academyCredits });
       void qc.invalidateQueries({ queryKey: assistantKeys.myCredits });
@@ -293,11 +296,11 @@ export function useSetAiPreferences() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: Omit<SetAiPreferencesInput, "idempotencyKey">) =>
-      api.setAiPreferences({ ...input, idempotencyKey: newIdempotencyKey() }),
+      api.setAiPreferences(withIdempotencyKey(input)),
     onSuccess: (s) => {
       qc.setQueryData(assistantKeys.sidekick, s);
       void qc.invalidateQueries({ queryKey: assistantKeys.hints });
-      void qc.invalidateQueries({ queryKey: ["notifications"] });
+      void qc.invalidateQueries({ queryKey: notificationKeys.all });
     },
   });
 }
@@ -330,7 +333,7 @@ export function useAiHintPress() {
       press: HintPress;
       kind: AiHintKind;
     }): Promise<AiHints & { show?: boolean }> => {
-      const input = { kind, idempotencyKey: newIdempotencyKey() };
+      const input = withIdempotencyKey({ kind });
       if (press === "shown") return api.aiHintShown(input);
       if (press === "used") return api.aiHintUsed(input);
       return api.aiHintDismissed(input);
@@ -349,7 +352,7 @@ export function useResetAiHints() {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api.resetAiHints({ idempotencyKey: newIdempotencyKey() }),
+    mutationFn: () => api.resetAiHints(withIdempotencyKey({})),
     onSuccess: (h) => qc.setQueryData(assistantKeys.hints, h),
   });
 }
@@ -374,7 +377,7 @@ export function useSetAiPermissions() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: Omit<SetAiPermissionsInput, "idempotencyKey">) =>
-      api.setAiPermissions({ ...input, idempotencyKey: newIdempotencyKey() }),
+      api.setAiPermissions(withIdempotencyKey(input)),
     onSuccess: (v) => {
       qc.setQueryData(assistantKeys.permissions, v);
       // Web search and Studio entry points follow the person's permissions.
@@ -400,7 +403,7 @@ export function useSetAcademyAiFeatures() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: Omit<SetAcademyAiFeaturesInput, "idempotencyKey">) =>
-      api.setAcademyAiFeatures({ ...input, idempotencyKey: newIdempotencyKey() }),
+      api.setAcademyAiFeatures(withIdempotencyKey(input)),
     onSuccess: (r) => {
       qc.setQueryData(assistantKeys.academyFeatures, r);
       void qc.invalidateQueries({ queryKey: assistantKeys.permissions });
@@ -425,10 +428,10 @@ export function useCreateConnectorGrant() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: Omit<CreateConnectorGrantInput, "idempotencyKey">) =>
-      api.createConnectorGrant({ ...input, idempotencyKey: newIdempotencyKey() }),
+      api.createConnectorGrant(withIdempotencyKey(input)),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: assistantKeys.connectorGrants });
-      void qc.invalidateQueries({ queryKey: ["assistant", "connectors", "consent"] });
+      void qc.invalidateQueries({ queryKey: assistantKeys.connectorConsents });
     },
   });
 }
@@ -472,7 +475,7 @@ export function useSaveGuide() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: Omit<SaveGuideInput, "idempotencyKey">) =>
-      api.saveGuide({ ...input, idempotencyKey: newIdempotencyKey() }),
+      api.saveGuide(withIdempotencyKey(input)),
     onSuccess: (_r, input) =>
       void qc.invalidateQueries({ queryKey: assistantKeys.savedGuides(input.app) }),
   });

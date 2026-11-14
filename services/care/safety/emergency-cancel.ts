@@ -15,7 +15,8 @@ import type { SessionNotCancelledWire } from "./wire";
  * or the hand-off job. The claim is a lease (`cancel_claimed_at`, CANCEL_LEASE_MS): a concurrent
  * path can't take it while it runs, and a claim that never wrote its result (a crash, a database
  * error) is taken again once the lease is over. Re-running is safe: a session already cancelled
- * is skipped and `cancelSession` is keyed per alert and session. Until `cancel_result` is written
+ * with this alert's reason is counted without another write; `cancelSession` is keyed per alert
+ * and session. Until `cancel_result` is written
  * the view says `cancelPending` and the console offers "Cancel the sessions".
  */
 
@@ -34,6 +35,11 @@ type CancelState = Pick<
 /** The sender asked for it, a delivery is confirmed, and it has no result yet. */
 export function cancelPending(b: CancelState): boolean {
   return !!b.cancelSessions && !!b.sentRecordedAt && !b.cancelResult;
+}
+
+/** Pending, with a claim still inside its lease: another path is cancelling the sessions. */
+export function cancelRunning(b: CancelState, now = new Date()): boolean {
+  return cancelPending(b) && !!b.cancelClaimedAt && !cancelDue(b, now);
 }
 
 /** Pending, and nobody holds the lease on it now. */
@@ -78,6 +84,12 @@ export async function cancelAfterAlert(
       // unavailable, an internal error) is listed, never skipped in silence.
       if ((e as { code?: string }).code === "not_found") continue;
       notCancelled.push(unchecked(a, eventId));
+      continue;
+    }
+    // A crashed run may have cancelled this session before saving the alert's result.
+    // Scheduling records the alert title as the reason; don't count unrelated cancellations.
+    if (s.event.status === "cancelled" && s.event.cancelReason === b.title.trim()) {
+      cancelled += 1;
       continue;
     }
     if (s.event.status !== "scheduled") continue;

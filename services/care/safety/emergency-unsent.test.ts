@@ -8,7 +8,7 @@ import { authAs, grant, idem } from "../../lib/testing";
 import { soonSession } from "../../academy/scheduling/test-world";
 import { idempotencyStore } from "./cache";
 import { emitIntentsOrThrow, intentsPort } from "./core";
-import { runCancelIfDue } from "./emergency-cancel";
+import { cancelAfterAlert, runCancelIfDue } from "./emergency-cancel";
 import { handoffHooks, onEmergencyHandoff } from "./emergency-handoff";
 import { emergencyHandoff } from "./events";
 import { BroadcastRow } from "./entities";
@@ -667,7 +667,7 @@ describe("review of 29f73639a: the cancel step and Discard's checks", () => {
       { idempotencyKey: idem(), id: b.id },
       { authData: w.owner },
     );
-    expect(done.cancelPending).toBe(false);
+    expect(done).toMatchObject({ cancelPending: false, cancelRunning: false });
     expect(done.sessionsCancelled).toBe(1);
   });
 
@@ -817,20 +817,77 @@ describe("review of 23fc2ae83: the cancel step is never silent and never stuck",
       later,
       ", cancel_claimed_at = now() - interval '1 minute'",
     );
-    expect((await view(b.id)).cancelPending).toBe(true);
+    expect(await view(b.id)).toMatchObject({ cancelPending: true, cancelRunning: true });
+    const pressed = await safety.resendEmergencyBroadcast(
+      { idempotencyKey: idem(), id: b.id },
+      { authData: w.owner },
+    );
+    expect(pressed).toMatchObject({ cancelPending: true, cancelRunning: true });
     // Inside the lease nobody takes it (that run may still be going).
     expect(await runCancelIfDue(owner(), b.id)).toBe(false);
     expect(await status(later)).toBe("scheduled");
     // After the lease the next path (here Close) takes it and finishes.
     await setRow(b.id, "cancel_claimed_at = now() - interval '6 minutes'");
+    expect(await view(b.id)).toMatchObject({ cancelPending: true, cancelRunning: false });
     const closed = await safety.closeEmergencyBroadcast(
       { idempotencyKey: idem(), id: b.id },
       { authData: w.owner },
     );
-    expect(closed).toMatchObject({ sessionsCancelled: 1, cancelPending: false });
+    expect(closed).toMatchObject({
+      sessionsCancelled: 1,
+      cancelPending: false,
+      cancelRunning: false,
+    });
     expect(await status(later)).toBe("cancelled");
     // Done is done: no path runs it again.
     expect(await runCancelIfDue(owner(), b.id)).toBe(false);
+  });
+
+  it("an expired lease preserves cancellations made before the crashed run saved its result", async () => {
+    const later = await soonSession(w, 292);
+    const b = await confirmed(
+      "Gate closed — cancelled before crash",
+      later,
+      ", cancel_claimed_at = now() - interval '6 minutes'",
+    );
+    // The old run completed the scheduling write but died before writing cancel_result.
+    expect(await cancelAfterAlert(owner(), { ...b, eventIds: [later] })).toEqual({
+      cancelled: 1,
+      notCancelled: [],
+    });
+    expect(await view(b.id)).toMatchObject({ cancelPending: true, cancelRunning: false });
+    const cancels = vi.spyOn(scheduling, "cancelSession");
+    try {
+      expect(await runCancelIfDue(owner(), b.id)).toBe(true);
+      expect(cancels.mock.calls.filter((c) => c[0].eventId === later)).toHaveLength(0);
+    } finally {
+      cancels.mockRestore();
+    }
+    expect(await view(b.id)).toMatchObject({
+      sessionsCancelled: 1,
+      notCancelled: [],
+      cancelPending: false,
+      cancelRunning: false,
+    });
+  });
+
+  it("an expired lease does not count a session cancelled for another reason", async () => {
+    const later = await soonSession(w, 294);
+    const b = await confirmed(
+      "Gate closed — unrelated cancellation",
+      later,
+      ", cancel_claimed_at = now() - interval '6 minutes'",
+    );
+    await scheduling.cancelSession(
+      { idempotencyKey: idem(), eventId: later, reason: "Coach unavailable" },
+      { authData: w.owner },
+    );
+    expect(await runCancelIfDue(owner(), b.id)).toBe(true);
+    expect(await view(b.id)).toMatchObject({
+      sessionsCancelled: 0,
+      notCancelled: [],
+      cancelPending: false,
+    });
   });
 
   it("M-A: two paths at once still cancel once", async () => {

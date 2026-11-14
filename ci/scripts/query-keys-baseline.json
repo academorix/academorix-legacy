@@ -64,7 +64,7 @@
   "packages/academorix/api/src/react/onboarding.tsx": 27,
   "packages/academorix/api/src/react/page-write.ts": 2,
   "packages/academorix/api/src/react/reports.tsx": 4,
-  "packages/academorix/api/src/react/safety.tsx": 2,
+  "packages/academorix/api/src/react/safety.tsx": 3,
   "packages/academorix/api/src/react/scheduling.tsx": 1,
   "packages/academorix/api/src/react/settings-fw.tsx": 3,
   "packages/academorix/api/src/react/signup.tsx": 4,

@@ -52,7 +52,7 @@ component docs). A screen that invents its own style is a review BLOCK, even if 
 Fixed choices: lists → `ResourceTable` (mobile: a list that grows with the academy — roster, register,
 schedule, messages, notifications, orders — is a virtualised `ListScreen` from `components/ui/screen`,
 not `Screen` + `.map()`); fixed small tables → `SummaryTable`; create/edit → `CreateFlow`
-+ drawers (`sm md lg xl full`); the last step of a drawer or wizard → `SuccessState` (§5); toasts → `notify`; tips, inline notices and shell banners → `Notice` (kind `tip · info · success · warning · danger`, icon + soft tint, optional dismiss; never a hand-styled `bg-*-soft` strip); status → `LifecycleChip` / `EligibilityChip` /
++ route drawers (narrow 560, standard 760, wide 1040, full: 5g.5; the old `sm` 440 goes with the revamp); the last step of a drawer or wizard → `SuccessState` (§5); toasts → `notify`; tips, inline notices and shell banners → `Notice` (kind `tip · info · success · warning · danger`, icon + soft tint, optional dismiss; never a hand-styled `bg-*-soft` strip); status → `LifecycleChip` / `EligibilityChip` /
 `AttentionChip`; dashboards → `DashboardStudio` (widget registry + grid + customiser, per-widget data `settings` such as a period, layouts in the
 `dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → by cost, see "Confirming" in §5 (`ConfirmDialog` for irreversible, `ConfirmPressButton` for cheap discards); KPI rows (figures over a list, usage, a log) → `KpiGroup` + `Kpi` or `ResourceKpis` (HeroUI Pro KPI), never hand-made tiles; an academy-default page with a personal twin (notifications, appearance and language) → `AudienceNote` on both; wall-screen / TV view of a page → `FocusModeShell` (roster, registers, fixture day only); shortcuts →
 `ShortcutKbd` from one shortcut table (`SHORTCUTS`, global ones bound once by `useShortcuts` in the shell; ⌘↵ on a page / drawer / dialog primary by `useShortcut`, innermost wins); right-click
@@ -363,7 +363,7 @@ Emoji picker (community reactions): built from HeroUI components (search field +
     where the app is listed there). A consent choice is two selectable cards of equal weight, none
     preselected, and Continue is disabled until one is chosen. Camera, microphone and location are never
     asked up front: a feature asks at the moment it first needs one.
-- **Motion** from tokens; respect reduced motion. The console sets the reduced-motion, fallback
+- **Motion** from tokens; respect reduced motion (the full rules: 5g.11). The console sets the reduced-motion, fallback
   focus-ring and tabular-figure baseline once in `apps/console/src/styles.css` (audit:
   `docs/audits/console-ui-polish.md`); screens never re-implement it.
 - **Cursors.** The hand means "click does something". Every control shows it: buttons and icon
@@ -485,36 +485,79 @@ anything the other tiers list, and never stack a dialog on a press-again.
 The rule is applied once, in the shared drawer and dialog primitives (`OverlaySheet`, `ConfirmDialog`,
 `ConfirmPressButton`); a screen does not build its own discard prompt.
 
-### Choosing a value: always the searchable picker
+### Choosing a value: one picker, chosen by case
 
-Every control that picks a value from a list is a searchable combobox, however short the list (owner
-decision, 2026-11-11). Typing filters the list (case and diacritic insensitive, Arabic and Russian
-included), section headers stay, the arrow keys move, Esc closes, "No matches" shows when nothing fits, an
-optional field has a clear button, and the chosen value shows when the control is closed. The search input
-is 16px on narrow screens so the page never zooms, and the popover stays above the on-screen keyboard.
+Every "choose from a list" control is the same Picker (owner, 14 Nov 2026; it replaces the 2026-11-11 rule that
+every list showed a search field however short). It is built on HeroUI / HeroUI Pro `ComboBox`, `ListBox` and
+`Autocomplete`, with React Aria's async list (`useAsyncList`, `onLoadMore`, `loadingState`) for lists the server
+serves; on mobile it is a bottom sheet list. Never a raw `<select>` and never a second dropdown look. Its behaviour
+follows the list:
+
+| Case | Control |
+| --- | --- |
+| 2 to 4 options, all visible, one choice, changes something at once (theme, view, period) | Segmented control (no picker) |
+| Choices that need a sentence each (a plan, a role, a payment model) | Radio cards |
+| One choice from up to 7 short options (language, currency, a status) | Picker without the search field (a plain list in the same popover) |
+| One choice from more than 7 options, or options that load from the server (people, teams, sessions, countries) | Picker with the search field at the top of the popover; results filter as you type; keyboard first |
+| Several choices | the same Picker in multiple mode: chips in the field, a check per option, "Select all / Clear" when the list is long, a count when chips overflow |
+| Free text with suggestions (a tag, an email) | the Picker in "allow custom value" mode |
+
+Rules for every case:
+
+- The selected option shows a check at the END of the row and the accent tint; the label is start-aligned (mirrors
+  in right-to-left layouts).
+- 4 px gaps between options (5e "Stacked items never touch").
+- Options carry an icon only when every option has one of the same kind. A language is shown in its own script with
+  no flag or icon; currencies may show their code and the country's flag.
+- An empty search shows "No matches" with the typed text. A long list is virtualised.
+- The search input is 16 px on narrow screens so the page never zooms, and the popover stays above the on-screen
+  keyboard. Search is case and diacritic insensitive, Arabic and Russian included.
+- On phones the picker opens as a bottom sheet, with the search field pinned at the top when searching applies.
+- An optional field has a clear button; the chosen value shows when the control is closed.
+
+**Picker: every state.**
+
+| State | What it shows |
+| --- | --- |
+| Counts | "Showing 50 of 214" in the popover while scrolling a long list (the server's total when known); "3 selected" in multiple mode |
+| First load | 5 skeleton rows |
+| Search in flight | a small spinner in the search field; the current results stay until new ones arrive (no flash of empty) |
+| Loading more | a spinner row "Loading more" at the bottom (`loadingState = loadingMore`), asked for about 5 rows before the end |
+| End of list | a quiet last row "That's all 214"; never an endless spinner |
+| No options at all | the list's empty text with its action where the person may act ("No teams yet · Create a team") |
+| No matches | "No matches for "…"" with a Clear search action |
+| Error | a "Couldn't load. Try again" row with a retry; never "No matches" for a list that has not arrived |
+| Offline | the offline line; options already loaded stay selectable |
+| Search | pinned at the top of the popover, debounced 250 ms, a server search for server lists (from 1 character), the match highlighted in each option; type to search, arrows move, Enter selects, Escape closes, Home and End jump |
+| Scroll | the list scrolls inside the popover (at most about 320 px tall on desktop, the sheet height on phones), with a fade at the top and bottom edges while more content exists; in multiple mode the selected options are pinned at the top; long lists virtualised |
+| Options | one or two lines (label and a muted detail); an avatar or icon only when every option has one; a disabled option says why on hover and focus; groups have sticky group headings |
+| Multiple mode | chips in the field, removed with their cross or Backspace; "+4 more" when chips overflow; Select all and Clear for long lists; the popover stays open while choosing |
+| Field states | every state of the states table (5e "Every interactive element has every state"): rest, hover, focus, open, disabled, read-only, invalid with its message, and loading the saved value |
+| Phones | a bottom sheet with the search pinned at the top, the list filling the sheet, and a Done button in multiple mode |
+
+A chosen value missing from the current options is kept, never dropped by the next change.
+
+Where it lives:
 
 - Console: `EnumCombobox` / `EntityCombobox` / `ScopeCombobox` / `TeamCombobox` from
-  `components/dashboard/pickers` (all render `SelectField`); `defineForm` selects render a searchable
-  `ComboBox` in `@academorix/forms`.
+  `components/dashboard/pickers` (all render `SelectField`); `defineForm` selects render the same picker in
+  `@academorix/forms`.
 - Ops console: `Picker` from `apps/operator/src/components/picker.tsx`.
-- Not value pickers, so they stay menus: action menus (row `•••`, bulk actions, account menu, share and
-  export menus). Two to five mutually exclusive view options stay a segmented control.
+- Not value pickers, so they stay menus: action menus (row `•••`, bulk actions, account menu, share and export
+  menus).
 - A raw `<select>`, HeroUI `Select` or Pro `NativeSelect` fails lint (`apps/console/scripts/check-pickers.mjs`,
   run by the console and operator `lint` scripts).
-- Mobile (`apps/mobile`): `SearchableSelect` from `components/ui/searchable-select.tsx` (HeroUI Native
-  Pro `ComboBox`). New screens use it; existing chip rows that pick from an unbounded list (rosters,
-  teams, orders) move to it as they are touched (`docs/plans/ui-component-map-2026-11-11.md` §3a). Two
-  to five fixed options may stay `ChoiceChip` / `FilterChip`. Several people from a list the server
-  searches (message recipients) use `SearchableMultiSelect` from
-  `components/ui/searchable-multi-select.tsx` (Native Pro `Autocomplete`, chosen values as a `TagGroup`
-  with remove buttons). Both take the options' query state (`optionsQueryState(query)` from
-  `components/ui/searchable-state.ts` gives `isLoading` / `isError`): the open list shows a spinner row
-  or a "couldn't load" row instead of the items, never "No matches" for a list that hasn't arrived. A
-  chosen value missing from the current options is kept, never dropped by the next change.
-- Mobile view switches (two to five mutually exclusive views or modes, such as People / Whole team in
-  a new message): `ViewSegment` from `components/ui/view-segment.tsx` (Native Pro `Segment`, selection
-  haptic), the twin of the console's `ViewSegment`. Existing screens that render `Segment` directly move
-  to it as they are touched.
+- Mobile (`apps/mobile`): `SearchableSelect` from `components/ui/searchable-select.tsx` (HeroUI Native Pro
+  `ComboBox`). New screens use it; existing chip rows that pick from an unbounded list (rosters, teams, orders)
+  move to it as they are touched (`docs/plans/ui-component-map-2026-11-11.md` §3a). Two to four fixed options
+  may stay `ChoiceChip` / `FilterChip`. Several people from a list the server searches (message recipients) use
+  `SearchableMultiSelect` from `components/ui/searchable-multi-select.tsx` (Native Pro `Autocomplete`, chosen
+  values as a `TagGroup` with remove buttons). Both take the options' query state (`optionsQueryState(query)`
+  from `components/ui/searchable-state.ts` gives `isLoading` / `isError`) for the loading and error rows above.
+- Mobile view switches (two to four mutually exclusive views or modes, such as People / Whole team in a new
+  message): `ViewSegment` from `components/ui/view-segment.tsx` (Native Pro `Segment`, selection haptic), the
+  twin of the console's `ViewSegment`. Existing screens that render `Segment` directly move to it as they are
+  touched.
 
 ### Choosing how something looks: picture choices
 
@@ -530,7 +573,7 @@ one line. The model is the Navigation choice in Your settings, Appearance (Group
 - A setting on a scale (text size, row height, contrast) keeps its segmented control and gains one live
   preview strip that changes with the choice.
 - Not for yes / no (a switch), not for names, numbers or dates, and not for a choice with no visible result
-  (a segmented control or the searchable picker above). One row of cards per setting; five or more options
+  (a segmented control or the picker above). One row of cards per setting; five or more options
   are a list.
 - The one line states the consequence when there is one ("Families see this on every invoice").
 - The radio and the name carry the selection. The picture and the accent outline are never the only signal;
@@ -832,7 +875,9 @@ order: `docs/plans/console-revamp-2026-11-13.md`; the radius and field mechanism
 `docs/plans/radius-and-field-unification.md`. Each rule applies from the PR that builds it. Until then the
 text above stands; where a rule below replaces one above, the last table of this section says which.
 
-**Radius roles.** Four values, by role, set once in `packages/figentra/theming` (`css/roles.css`,
+### Radius roles
+
+Four values, by role, set once in `packages/figentra/theming` (`css/roles.css`,
 generated). No screen and no component sets its own.
 
 | Role | Size | What takes it |
@@ -851,13 +896,17 @@ generated). No screen and no component sets its own.
 - Avatars keep their own shape. A part nested in a padded parent takes the parent's radius less the padding.
 - An academy does not choose corners in the console or Ops.
 
-**One field look.** Every field of every kind has a 1 px edge in `--field-border`, the field fill, 4 px
+### One field look
+
+Every field of every kind has a 1 px edge in `--field-border`, the field fill, 4 px
 corners and a 2 px focus ring in the focus colour, in both themes and inside an academy's own look. The
 values live in the theme, not in an app stylesheet. A mistake turns the edge to the danger colour with the
 message under the field. No raw `<input>`, `<textarea>` or look-alike `<button>` in a screen: use the HeroUI
 part or the shared wrapper.
 
-**Spacing scale.** Gaps come from this scale only: 4, 6, 8, 12, 16, 20, 24, 32, 40, 48 px (Tailwind steps
+### Spacing scale
+
+Gaps come from this scale only: 4, 6, 8, 12, 16, 20, 24, 32, 40, 48 px (Tailwind steps
 `1`, `1.5`, `2`, `3`, `4`, `5`, `6`, `8`, `10`, `12`). Where density owns a size, the density token wins.
 
 | Between | Gap |
@@ -876,7 +925,9 @@ part or the shared wrapper.
 | Two stacked items in a menu, dropdown, select, listbox, command palette or sidebar (and its sub-items) | 4 |
 | Edge of such a panel and its first or last item | 6 |
 
-**Stacked items never touch.** In any vertical list of pressable items (dropdown and context menus, the
+### Stacked items never touch
+
+In any vertical list of pressable items (dropdown and context menus, the
 language and branch switchers, select and combobox options, command palette results, the rail and its
 sub-menus, settings navigation, vertical tabs) each item keeps a 4 px gap to the next and the panel keeps
 6 px of padding round its items, so two highlighted states (the selected item and the one under the pointer
@@ -891,7 +942,9 @@ items.
 - At the comfortable density a control is at least 32 px tall (small 28), a table row 44, a list row 40.
   Compact and dense follow `DENSITY_TOKENS`.
 
-**Where a menu opens.** One placement per kind, everywhere (web, console, sites, Ops, desktop).
+### Where a menu opens
+
+One placement per kind, everywhere (web, console, sites, Ops, desktop).
 
 | Kind | Opens | Lines up with | Width |
 | --- | --- | --- | --- |
@@ -911,7 +964,9 @@ items.
   short delay on a pointer device, and stays open while the pointer travels to it. Escape and a click
   outside close it, and focus returns to the button.
 
-**Every interactive element has every state (owner, 14 Nov).** Anything a person can press, pick, type
+### Every interactive element has every state (owner, 14 Nov)
+
+Anything a person can press, pick, type
 into or drag shows that it can be used, that it is being used and what it is now. No exceptions for custom
 parts, footers, marketing pages, widgets or boards.
 
@@ -949,7 +1004,9 @@ parts, footers, marketing pages, widgets or boards.
 - **Checked automatically where it can be:** the lint that already checks cursors and pressables also
   refuses a clickable non-control and a pressable without hover and focus styles.
 
-**Overlays: every drawer, dialog and sheet dims the page (owner, 14 Nov).** One behaviour on every surface
+### Overlays: every drawer, dialog and sheet dims the page (owner, 14 Nov)
+
+One behaviour on every surface
 (console, Ops, Oversight / Command Centre, website, academy sites, desktop, mobile):
 
 | Overlay | Behind it | Closes with | Notes |
@@ -963,7 +1020,9 @@ parts, footers, marketing pages, widgets or boards.
 A drawer that opens over the page without the scrim is a review BLOCK: the person must always see that
 the page behind is not where they are working.
 
-**Frames: how a screen is presented (owner, 14 Nov).** Wherever we SHOW our product (the website, academy
+### Frames: how a screen is presented (owner, 14 Nov)
+
+Wherever we SHOW our product (the website, academy
 sites, app store pages, decks, the 360, emails, demos and showcase boards), one set of frames, chosen by what
 is shown. A design board of a screen has no frame: the board is the screen.
 
@@ -991,7 +1050,9 @@ is shown. A design board of a screen has no frame: the board is the screen.
 - Sizes: a phone frame shows at 260 to 360 px wide on desktop pages; a browser frame fills its column; on
   phones the browser frame drops its toolbar to a thin bar and the phone frame keeps its proportions.
 
-**Where a notice may appear.** One notice per level. If two compete, the more severe stays and the other
+### Where a notice may appear
+
+One notice per level. If two compete, the more severe stays and the other
 goes to Activity. All of them are `Notice`.
 
 | Level | Place | For |
@@ -1009,16 +1070,16 @@ goes to Activity. All of them are `Notice`.
 - One sentence, then one action. Dismissed means dismissed for that person on every device. A blocking
   notice cannot be dismissed.
 
-**Tabs or segments.**
+### Tabs or segments
 
 - Tabs (`PageTabs`) move between parts of a page or record, change the address and may carry counts.
 - Segments (`ViewSegment`) choose one option for the same content: a layout, a range, a yes or no pair. Two
-  to five short options, no counts.
+  to four short options, no counts (owner, 14 Nov: section 5 "Choosing a value"; it was five).
 - Never both at the same level of a page. Never tabs inside tabs.
 - A visual choice on a settings page stays `ChoiceCards` (section 3). A segment may carry the same choice in a
   menu, such as the theme in the account menu.
 
-**Action links and the new-tab mark.**
+### Action links and the new-tab mark
 
 - A standalone link is an action link: quiet, with an icon, and an arrow when it navigates. It is never
   underlined text. Underlines are for a link inside a sentence.
@@ -1027,18 +1088,26 @@ goes to Activity. All of them are `Notice`.
   with the new-tab mark, and its accessible name ends "(opens in a new tab)". Navigation inside the console
   never carries the mark.
 
-**Danger actions.** A destructive or far-reaching action (remove, archive, disconnect, end session, sign out
+### Danger actions
+
+A destructive or far-reaching action (remove, archive, disconnect, end session, sign out
 everywhere) is an outlined danger button at rest, set apart and last in its group. The solid danger button
 appears only as the confirm button inside the confirmation. How to confirm follows "Confirming (one rule)" in
 section 5. Never two accent buttons side by side: one accent button per view.
 
-**Avatar group.** One or two people: avatar and name. Three or more in one place: HeroUI `AvatarGroup`, the
+### Avatar group
+
+One or two people: avatar and name. Three or more in one place: HeroUI `AvatarGroup`, the
 rest as a count ("+4"), with every name in the accessible label.
 
-**Flags.** A country or region name is preceded by its flag, from `country-flag-icons`, decorative
+### Flags
+
+A country or region name is preceded by its flag, from `country-flag-icons`, decorative
 (`aria-hidden`). A language is never shown with a flag (section 4, "Navigation").
 
-**Glass, in three places only.** The brand kit says no glass. This is the one exception:
+### Glass, in three places only
+
+The brand kit says no glass. This is the one exception:
 
 1. the sticky top bar;
 2. the floating bulk action bar;
@@ -1048,13 +1117,17 @@ Nothing else is translucent or blurred: no card, no drawer, no page header, no m
 in the shared shell parts. Under reduced transparency, more contrast, or no `backdrop-filter` support, all
 three are solid. Text over data must stay readable at AA.
 
-**The record timeline.** Every record page, in the console and in Ops, has the same timeline
+### The record timeline
+
+Every record page, in the console and in Ops, has the same timeline
 (`ActivityTimeline`): a comment box for staff at the top with the line "Only staff can see comments", then
 events by day, newest first. Each event says who, what and when, and offers a way to open the thing. System
 events are quiet. Comments carry the avatar. The special-category rules of the PII table still decide what an
 event may say.
 
-**The Assistant's fixed places.** One place per page type, and nowhere else.
+### The Assistant's fixed places
+
+One place per page type, and nowhere else.
 
 | Page type | Place |
 | --- | --- |
@@ -1068,21 +1141,29 @@ Always the Academorix AI mark (the lime ball with three speed bars), never a spa
 Anything it would send or change is a draft the person confirms. The docked panel shares one slot with
 Activity and Help, so one is open at a time. The first time a person opens it, they choose what it may do.
 
-**Settings, split in two.** "Your settings" is for everyone: profile, sign-in and security, appearance,
+### Settings, split in two
+
+"Your settings" is for everyone: profile, sign-in and security, appearance,
 notifications, apps. "Academy settings" appears only for owners and admins. Both are one window over the
 page, never a section on the rail, with a switch at the top of the list. Your settings save as you go, with
 Undo in the toast. Academy settings wait for Save, because they change things for other people.
 
-**Accent and sport.** The accent colour follows the academy's brand, or Academorix lime when the academy has
+### Accent and sport
+
+The accent colour follows the academy's brand, or Academorix lime when the academy has
 set none. It never follows the sport. A sport shows only through the programme colours, and only on tags,
 stripes, dots, calendar blocks and chart series: never on a button, a link, a focus ring or the current page.
 
-**Navigation style.** The rail has three styles with the same sections and pages: Grouped (the default: three
+### Navigation style
+
+The rail has three styles with the same sections and pages: Grouped (the default: three
 labels, Today, People and teams, Business, with pages on a hairline guide), Two-level and Workspace. The choice
 is the personal setting "Navigation" in Your settings, Appearance (`ChoiceCards`), stored per person like theme
 and row height. A page never depends on the style.
 
-**Keyboard keys.** A key cap (`ShortcutKbd`) is shown in menus, tooltips, the search field and the
+### Keyboard keys
+
+A key cap (`ShortcutKbd`) is shown in menus, tooltips, the search field and the
 shortcuts sheet. It is never printed on a button face. Every accent button has a shortcut, shown in its
 tooltip.
 
@@ -1108,15 +1189,16 @@ section wins.
 - **Create and edit open as route drawers** (the address changes, Back closes it): widths 560, 760, 1040 or
   full; a long flow is steps inside the drawer; a stacked drawer creates a parent while creating a child; a
   focus modal hosts builders; anything with a visible result opens a live preview beside the drawer.
-- **Stat tiles are the KPI components** (`MetricKpi`, `KpiStrip`, HeroUI Pro KPI); never a hand-made card.
+- **Stat tiles are the KPI components** (`MetricKpi`, `KpiStrip`, HeroUI Pro KPI); never a hand-made card. Rules:
+  5g.7 "KPIs".
 - **One rich text editor** (markdown shortcuts, toolbar, mentions, slash commands, field tokens) wherever
-  staff write more than a line; text messages and push stay plain text.
-- **Keyboard keys** appear in menus, tooltips, search and the shortcuts sheet, never printed on buttons.
-- **A standalone link** is a quiet action link or link card, never underlined body text.
+  staff write more than a line; text messages and push stay plain text. Rules: 5g.6 "Rich text".
+- **Keyboard keys**: 5e "Keyboard keys", on every surface.
+- **A standalone link**: 5e "Action links and the new-tab mark", on every surface.
 - **Row swipe** exists on phones only; desktop rows use the row's actions menu.
 - **Settings show the result, never a provider dropdown** ("Text messages: sent through Unifonic · Change").
-- **Your settings and Academy settings are separate** (personal Assistant settings under You, the academy's
-  under Academy).
+- **Your settings and Academy settings are separate** (5e "Settings, split in two"; personal Assistant settings
+  under You, the academy's under Academy, never one on the other's page).
 - **Major changes ask for step-up confirmation** in the console and Ops (which changes: configurable in Ops).
 - **Set-up mode** shows one strip on every page ("Set-up mode · nothing reaches families yet · Go live"),
   the app-strip level of the notice table; settings are never locked by mode.
@@ -1140,8 +1222,7 @@ section wins.
   photo yet: their drawn character and "Photo needed". **Families and athletes always keep drawn avatars.**
 - **Marketing surfaces, demos and design boards use realistic photographs** of a fictional cast (adults and
   children); never a real child, a real academy as a customer, or a real sportswear brand.
-- **The accent follows the academy's brand** (lime when none), never the sport; sport colours appear on
-  tags, stripes, dots, calendar blocks and chart series only.
+- **The accent follows the academy's brand**: 5e "Accent and sport", on every surface.
 
 **AI**
 - **AI leads, it does not wait:** the Assistant summarises, points at what matters and prepares the
@@ -1160,10 +1241,587 @@ section wins.
   Resources · Company. Right side, utilities only: language · Sign in · Book a demo (the primary button).
   The help chat is a floating launcher at the bottom end corner.
 
+## 5g. Shared rules every surface follows (14 Nov 2026)
+
+The rules a mature design system states that the sections above did not, gathered from the brand system,
+spec 051, the PR checklists, the design canvases and what the code already does. Each rule is tagged:
+**MUST** (missing it is a defect and a review BLOCK), **SHOULD** (the default; a PR that differs says why) or
+**MAY** (an allowed option). Where a section above already holds a rule, this section points to it and does
+not repeat it. Where this section and an older line above disagree, 5f wins, then this section.
+
+### 5g.1 Foundations
+
+**Colour roles** (brand "Colour"; values only from the token files, section 4 "Tokens only").
+
+| Role | Token | Notes |
+| --- | --- | --- |
+| Page | `background` | Paper in light, Night in dark |
+| Card, grouped rows | `surface` | never `surface` inside `surface` (section 4) |
+| Nested in a card | `surface-secondary`, then `surface-tertiary` | chips, toggles, pads, badges |
+| Menus, popovers, dialogs, drawers | `overlay` | with `overlay-shadow` |
+| Text, secondary text | `foreground`, `muted` | |
+| Control and card edges; hairlines between rows | `border`; `separator` | |
+| Accent fill; readable accent; link; focus | `accent` + `accent-foreground`; `mark`; `link`; `focus` | Volt is never text, an icon, a border or a ring on a light ground (section 4) |
+| Status | `success`, `warning`, `danger`, each with `-soft` and `-soft-foreground`; "new" is `accent-soft` | icon and word always |
+| Programme | `programme-*` | tags, stripes, dots, calendar blocks, chart series only (5e "Accent and sport") |
+
+- **MUST** Warning is a fill or an icon in the light theme, never small text (3.4:1); amber text is
+  `warning-soft-foreground` (`text-warning-text`). On a solid danger fill in dark the text is `ink`.
+- **MUST** A count that needs the person is filled; an overdue count is an outline (red-green colour blindness).
+- **MUST** A programme tag under 3:1 against its ground takes a `foreground` keyline; in light a Volt fill takes
+  the `keyline` so its edge shows.
+- **MUST** No gradient on a UI surface. The exceptions are artwork: the Assistant's edge (section 4), the player
+  card's tier frame and the `soft3d` avatar look.
+
+**Type scale.** Use the type classes; a screen never sets a font family, size or weight of its own.
+
+| Style | Family | For |
+| --- | --- | --- |
+| `display-xl`, `display` | Barlow Condensed 800/900, italic capitals | stage headings, the caption of a big number |
+| `title` | Barlow Condensed, italic capitals | the page title (one per page) and a dialog title |
+| `h1` to `h3` | Barlow (`h1` and captions endorsed in Geist) | section and card headings, sentence case |
+| `body` 16, `body-lg` | Barlow | forms and reading text |
+| `small` 14 | Barlow | secondary lines, table text |
+| `label` | Barlow, capitals, 0.06em tracking | section labels only |
+| `caption` | Geist | captions |
+| `data` | tabular figures | numbers and money in tables, KPIs, timers |
+| `mono` | Geist Mono | codes, references, key caps |
+| `title-ar`, `display-ar`, `display-xl-ar`, `body-ar` 17 on 1.8, `small-ar` | Changa, Tajawal | Arabic: upright, never italic, never capitals |
+
+- **MUST** Italic condensed capitals only name a place: the page title, a dialog title, a stage heading, the
+  caption of a big number. Never a sentence, a button, a table cell or a label in a form.
+- **MUST** Sentence case everywhere else. **MUST** Forms read at 16 px; tables and secondary lines at 14 px.
+- **MUST** The lean (`--lean`, minus 12 degrees) is carried only by the page title, the tick that marks the
+  current page, the speed bar and the slash; illustrations and the highlight marker lean 10 degrees. Nothing
+  else is skewed.
+- **SHOULD** One `title` and at most two heading levels below it on a page; headings in order for screen readers.
+
+**Highlight marker** (owner, 14 Nov). The lime slanted band behind one word of a display headline (for example
+"ONE" in "EVERY SPORT. ONE ACADEMY.") is the brand's highlight device.
+
+- **MUST** It is skewed at the illustration lean (`skewX(-10deg)`), in brand lime on Paper and on Night, and it
+  stays lime inside an academy (like the logo and the illustrations).
+- **MUST** It covers only its own word: from 0.08em above the cap height to 0.12em below the baseline, with
+  0.12em of padding at both ends. **MAY** touch the baseline of the line above when display leading is tight.
+  **MUST NEVER** cover any glyph of another line.
+- **MUST** One marker per headline. The text on it keeps the headline colour and meets AA on the lime.
+- **MUST** In right-to-left layouts the skew mirrors. **MUST** Never on body text, buttons or links.
+
+**Spacing, radius, elevation.**
+
+- **MUST** Gaps from the spacing scale and the gap table (5e "Spacing scale"); `space-16`, `space-18` and
+  `space-20` are for marketing pages only. Corners by role (5e "Radius roles").
+- **MUST** Depth comes from the surface levels and one hairline, not from shadows: `surface-shadow` on a card
+  (a 1 px ring, a soft drop in light), `overlay-shadow` on menus, popovers, dialogs and drawers. A dragged item
+  lifts one step (5e state table). No other shadow in a screen.
+- **MUST** Translucency and blur only in the three glass places (5e "Glass, in three places only"; mobile, see
+  5g.12).
+
+**Icons and pictograms** (section 4 "Icons").
+
+- **MUST** An icon and its words share one line, icon first on the start side; a warning or error line is a row,
+  never an icon on a line of its own.
+- **MUST** An icon-only button has an accessible name and a tooltip with the same words.
+- **MUST** Directional icons mirror in right-to-left layouts (arrows, chevrons, breadcrumbs, pagination, the
+  new-tab mark, sign out, undo and redo); non-directional icons never mirror (search, check, clock, play,
+  refresh). A bare arrow glyph is never used for direction (`docs/standards/console-conventions.md` "RTL rules").
+- **MUST** Brand pictograms take their stroke from their size (`strokeForSize`), never by eye; they take
+  `foreground`, `mark` or the tag's text colour.
+- **SHOULD** One icon size per row; icons take `currentColor` so state colours reach them.
+
+**Patterns, illustrations, photos and avatars.**
+
+- **MUST** Illustrations: section 4 "Illustrations". Brand patterns come from the `brand-pattern-*` classes,
+  fade into their ground with the package's fade classes, and sit on the sides only behind a centred column.
+  The slash field is for stages only (sign-in, the kiosk, empty dashboards).
+- **MUST** Avatars: section 4 "Avatars"; groups: 5e "Avatar group". Staff show their approved official photo;
+  families and athletes keep drawn characters (5f "People and pictures").
+- **MUST** A child's photo appears in the product only with photo consent, from the files service's derived
+  variant (EXIF-free, never the original), on a signed URL; never a public URL.
+- **MUST** Marketing, demos and boards use realistic photos of a fictional cast (5f); never a real child, a real
+  academy shown as a customer or a real sportswear brand.
+
+### 5g.2 Layout and responsive
+
+**Breakpoints.** These are the only widths a layout changes at; a new one is added here first.
+
+| Width | What changes |
+| --- | --- |
+| below 640 | phone layout: title-only header, the navigation sheet (language and scope at its top), card lists instead of tables, floating menus become bottom sheets (5e "Where a menu opens") |
+| 640 and up | the language control and a short scope switcher in the header (spec 051 D5) |
+| 768 and up | auth screens split form and art panel (mobile `AUTH_SPLIT_MIN_WIDTH`) |
+| 900 and up | drawers slide in from the inline end (below: a sheet from the bottom); the canvas filter rail and Focus; mobile `expanded` |
+| 1024 and up | breadcrumbs (D6) and the full scope switcher; the Website editor's end panel stays inline |
+| 1100 and up | a drawer opens at its own start width (below: standard) |
+| 1180 and up | an editor's sticky preview sits beside its controls (section 5 "Editors with a live result") |
+| 1280 and up | the full sidebar under "Automatic" (section 4); a live preview beside a drawer (below: a Preview tab) |
+
+Mobile keys on the window width class, never the device type (`apps/mobile/lib/layout.ts`): compact below 600,
+medium 600 to 899, expanded 900 and up. An iPad in Slide Over gets the phone layout.
+
+- **MUST** No sideways page scroll at any width down to 320 px. Sideways scrolling lives only inside its own row
+  (a tab list, a chip row, a wide table's scroller).
+- **MUST** Every screen is checked at 375 and 1440 (and the mobile app on iPhone and iPad, including Split View).
+
+**Page widths.**
+
+| Frame | Width |
+| --- | --- |
+| `PageShell` `document` (settings, forms, a record's detail) and the settings column | centred, at most 720 |
+| `PageShell` `list` and `canvas` | the shell, at most 1600 (`canvas` is full bleed, viewport height) |
+| Fields inside a drawer | one column, at most 560; wider drawers add a side column |
+| Tooltip and info popover | at most 320 |
+| Public pages (landing, academy sites) | content 1200, narrow 960, prose 680 |
+| Mobile auth form | at most 460 |
+
+- **MUST** Every console page picks one frame (`document`, `list` or `canvas`), matching its nav item's
+  `kind` (spec 051 "Nav classification").
+- **SHOULD** Reading text runs at most about 70 characters a line (the 680 prose width).
+- **MUST** Dashboards use the `DashboardStudio` grid (section 3), never a hand-made grid of widgets.
+
+**Phone layouts.**
+
+- **MUST** A phone screen is designed for the phone, not the desktop squeezed: one column, tables as card lists,
+  drawers as sheets, the primary action reachable at the bottom (a sticky foot above the keyboard), touch
+  targets at least 44 px.
+- **MUST** A KPI group is two columns on a phone; an odd last tile spans both.
+
+**Hero on phones** (owner, 14 Nov; landing, academy sites and any marketing page).
+
+- **MUST NOT** be the desktop composition stacked. On a phone the hero is its own composition that fits the first
+  screen (`100svh` minus the header): eyebrow, a two-line headline, one short sentence, the calls to action in one
+  row, then one visual. For a product hero the visual is the app in the shared phone frame (5e "Frames"), rising
+  from the bottom edge as a peek.
+- **MUST** A showcase carousel on a phone moves by swipe and by chips, with a progress bar; it pauses on touch and
+  when off screen (the carousel rules in 5g.11 apply).
+- **SHOULD NOT** use autoplay video in a phone hero (first-load cost, Low Power Mode, and text inside a video
+  cannot be translated). **MAY** add a muted loop only under 1 MB, with its poster painted first, and never under
+  reduced motion or data saver.
+
+**Density.** The person's preference, never the page's (section 4 "Radius ... Density"; spec 051 D14).
+
+- **MUST** Every list, form, menu and settings page works in comfortable, compact and dense. HeroUI sizes map
+  comfortable to `md`, compact and dense to `sm`.
+
+### 5g.3 Navigation
+
+- **Rail.** Section 4 "Navigation" and "Sidebar 'Automatic'", 5e "Navigation style", 5f "Rail head like Linear".
+  **MUST** The rail head is two rows: the academy switcher with the compose pencil, then search (⌘K) full width.
+  `/` focuses search when no field has focus; C opens the compose menu, never inside a field.
+- **Top bar.** **MUST** Back and Forward (icon buttons, named for where they go, "Back to Athletes", off when there
+  is no history; ⌘[ and ⌘]) sit before the breadcrumb. History is not in the rail.
+- **Breadcrumbs.** **MUST** From 1024 px, built from the nav registry (`nav.ts`) by `Breadcrumbs`; a page adds its
+  record crumb through `usePageCrumb`. Never a hand-built trail. Phones show the title only.
+- **Current place.** **MUST** The current page, tab or step carries `aria-current` and a visible mark (the lean
+  tick or the accent tint with the strong weight), never colour alone.
+- **Tabs and segments.** 5e "Tabs or segments". **MUST** Page tabs sync the address (`?tab=`) and scroll sideways
+  on a phone.
+- **Back.** Sub-pages use `SubPageHeader` (section 5 "Sub-pages"); a drawer shows Back only when stacked; mobile
+  uses the native back (Android back and the iOS edge swipe close the top layer).
+- **Command menu.** **MUST** ⌘K opens one command menu: Recent (the last eight pages and records the person may
+  still open, cleared at sign-out), Navigation, Create, Commands, Help, and the shortcuts sheet on `?` (D7).
+- **Deep links.** **MUST** Every page, tab, view, filter set, open drawer, drawer step and stacked layer has an
+  address that reopens it after a reload or in a new tab (`?tab=`, `?view=`, `?step=`, `&layer=`). **MUST** An
+  address carries ids, a step and a layer name only, never a name, a typed value or personal data. **MUST** A link
+  to something the person cannot open shows the no-access state (5g.7), never a blank page or a redirect loop.
+  **MUST** Mobile deep links and notification taps open the right screen.
+- **MUST** Navigation inside the console never opens a new tab; anything that leaves carries the new-tab mark
+  (5e "Action links and the new-tab mark").
+
+### 5g.4 Actions
+
+| Kind | Look | Use |
+| --- | --- | --- |
+| Primary | the accent fill | the one main action of the view (one per page area, one per drawer or dialog footer); has a shortcut shown in its tooltip (⌘↵ in a drawer or dialog) |
+| Secondary | outlined | other actions beside the primary |
+| Quiet | ghost or text | Cancel, Save as draft, Back |
+| Danger at rest | outlined danger, set apart, last | remove, archive, disconnect, end session |
+| Danger confirm | solid danger | only inside the confirmation |
+| AI action | `AiAction` (section 4) | never filled; beside the primary, never instead of it |
+| Action link | quiet link with icon (and arrow when it navigates) | standalone links (5e) |
+
+- **MUST** One accent button per view (section 5, 5e "Danger actions").
+- **MUST** A button starts with a verb and says what happens ("Save changes", "Send again", "Register Aisha");
+  never "OK" or "Submit". The last step of a flow names its verb; a stacked layer names the return ("Add
+  guardian").
+- **MUST** A button label never wraps and never truncates (5e).
+- **MUST** Footer order: Back on the start side; quiet actions (Cancel, Save as draft); the primary at the end.
+- **MUST** A pressed button that waits shows its loading state (5e state table) and ignores further presses; writes
+  carry an idempotency key through the `use*` hooks (AGENTS.md rule 4).
+- **MUST** Hide what the person may not do, from the server's answer (`canManage`, `useCan`; AGENTS.md rule 5).
+  Disable only what they may do but cannot do now, with the reason beside it or in a `LockedReason` (5a).
+- **Confirming.** Section 5 "Confirming (one rule)"; major changes ask for step-up confirmation (5f).
+- **Undo.** **MUST** A reversible action is done at once and offers Undo in its toast instead of a confirmation;
+  Undo's accessible name says what it undoes. **SHOULD** A toast with Undo pauses while it is hovered or focused.
+  Editors bind ⌘Z and ⇧⌘Z (5d), never browser history.
+- **Shortcuts.** 5e "Keyboard keys". **MUST** A single-letter shortcut never fires while a field has focus; the
+  innermost layer's ⌘↵ wins (section 3).
+- **MUST** Right-click and long-press open a `ContextMenu` with the same actions as the visible `•••` menu
+  (section 3). Row swipe exists on phones only (5f).
+
+### 5g.5 Overlays and layering
+
+**Which overlay** (owner decisions 5f; design canvas STANDARDS-4).
+
+| Need | Use |
+| --- | --- |
+| A list, a record, a dashboard, a report, the Settings window | a page |
+| Create or edit one record (up to about 8 fields a step, up to 6 steps) | a route drawer (5e "Overlays") |
+| A builder or editor, more than 6 steps, a canvas to arrange | a focus modal (screen less 12 px) |
+| A yes or no | a dialog (`ConfirmDialog`); never a form in a modal |
+| One value changed in place; an explanation | a popover (inline edit, `InlineHelp`) |
+| A list of actions | a menu (5e "Where a menu opens") |
+| The name or shortcut of a control | a tooltip |
+| Help, the Assistant, Activity, a live preview | a side panel beside the page, no scrim |
+| Any of these on a phone | a sheet (bottom or form sheet) |
+
+**Route drawers.**
+
+- **MUST** Widths: narrow 560 (a quick create or edit), standard 760 (a record with sections or steps), wide 1040
+  (steps with a table or a preview), full (builders). The person may resize by the inner edge or the width menu;
+  it snaps to the four widths and is remembered per drawer, per person, per device. Below 1100 px a drawer opens
+  at standard. The old 440 width goes with the revamp.
+- **MUST** Anatomy: head (Back only when stacked, the breadcrumb of the layers beneath, the title, the draft state
+  when the flow keeps drafts, the width menu, Close), a step strip for 2 to 6 steps (speed bar segments and step
+  names), one notice slot under the head (5e "Where a notice may appear"), a body of one field column, a sticky
+  foot (5g.4 order).
+- **MUST** Stack: a stacked drawer opens at the width of the one beneath (or its own start width if wider); the
+  one beneath steps back, dims and goes inert, and only two levels are visible (5e). At most three layers exist
+  (the route and two stacked); a deeper need offers "Open as a page". Finishing a stacked layer returns its result
+  to the step beneath, chosen, focused and marked "Added". Escape closes the top layer only.
+- **MUST** A flow that keeps drafts never asks on close: the draft saves as the person works (server-side, 30 days,
+  listed as "2 drafts"; a draft never sends, charges or notifies). A form without drafts asks inside the overlay
+  (section 5 "Confirming", `InlineConfirm`).
+- **MUST** Keys and screen readers: each layer is a modal dialog named by its title; focus starts on the first
+  field and returns to what opened it; layers beneath are inert; ⌘↵ runs the top layer's primary; ⌘[ closes the
+  top layer; steps read "Step 2 of 6, Guardians"; the resize edge is a separator with its value (arrows move one
+  width, Home and End jump to narrow and full).
+- **MUST** Right to left: drawers open from the inline end (the left in Arabic), the layer beneath peeks on the
+  other side, Back and the resize edge mirror.
+- **MUST** Phone (below 900 px): every drawer is a full-height sheet with the same head; a stack becomes a push with
+  a back arrow; the back gesture closes the top layer; the foot sticks above the keyboard; a preview becomes a tab.
+- **MUST** Preview beside a drawer (anything with a visible result: email, push, website, family app, widget): the
+  drawer at the inline end, the live preview filling the rest with no scrim, a preview bar (device, light and dark,
+  language, what to show) that follows the field in focus.
+- **MUST** Focus modal head: Close, title, save state, Undo, Preview and the main action ("Publish"); a form needed
+  on the way is a stacked drawer; a second editor is a stacked focus modal inset 24 px from the top.
+
+**Popovers, menus and tooltips.**
+
+- **MUST** Placement, gaps and widths from 5e "Where a menu opens"; items keep the stacked-item gap (5e "Stacked
+  items never touch").
+- **MUST** A tooltip holds only a name, a short hint or a shortcut: never the only place information lives, never
+  a link or a button. It shows on hover and on keyboard focus, after a short delay, and hides on Escape. Touch
+  devices get the same words another way (the label, `InlineHelp`).
+- **MUST** A popover or menu closes on Escape and on a click outside, and returns focus to its trigger.
+
+**Layering (z-order).**
+
+- **MUST** From bottom to top: the page; the sticky top bar and the floating bulk bar; docked side panels; drawers
+  and focus modals in stack order; dialogs; popovers, menus and tooltips (above whatever opened them); toasts. The
+  app strip sits in the flow above the top bar, never over content.
+- **MUST** A screen never writes a `z-index`: overlays render through HeroUI's portals and the shared primitives
+  (`OverlaySheet`, `ConfirmDialog`, the drawer stack).
+- **MUST** One modal layer takes input at a time; everything beneath is inert and dimmed (5e "Overlays").
+- **MUST** An overlay never opens while another is closing (the shared `transition-gate` and `whenOverlaysIdle`).
+- **SHOULD NOT** open an overlay on page load unless the address asked for it (a deep link to a drawer) or a
+  blocking decision is required.
+
+### 5g.6 Forms
+
+- **Fields.** **MUST** One field look (5e "One field look"), from the HeroUI part (`TextField`, `Label`,
+  `Description`, `FieldError`; mobile the same names in HeroUI Native) or the shared wrapper. No raw `<input>`.
+- **Labels and hints.** **MUST** Every field has a visible label above it, linked to the field; a placeholder is
+  never the label. The hint sits under the field (6 px). Units go inside the control ("Lock the desk after" with
+  "2 min").
+- **Required and optional.** **MUST** A required field passes `isRequired` (the label draws the mark and the field
+  gets `aria-required`). **SHOULD** On a form where most fields are required, an optional field adds the word
+  "optional" after its label instead (public forms do this).
+- **Validation timing.** **MUST** A field is checked when it loses focus and the whole step when the person presses
+  Continue or Save, never on the first keystroke. Once a field shows an error it re-checks as the person types and
+  clears as soon as it is right.
+- **Errors.** **MUST** The edge turns danger and the message sits under the field, icon and words on one line,
+  saying what is wrong and how to fix it ("Enter a full email address"). Server errors show at field and form
+  level; a form-level error is a danger `Notice` under the header (5e notice table) and focus moves to the first
+  field to fix. What the person typed is never cleared by an error. Failures go through `notify.apiError`.
+- **Saving.** One rule per kind of form:
+
+  | Form | Saves |
+  | --- | --- |
+  | Your settings | as the person goes, with Undo in the toast (5e "Settings, split in two") |
+  | Academy settings and other settings pages | on Save, with the `ContextualSaveBar` |
+  | Editors of a whole surface | autosave after 800 ms of quiet, status in words (5d) |
+  | A route drawer flow with drafts | a server draft as the person goes ("Draft saved 10:14") |
+  | Any other form | the primary in the footer |
+
+- **Leaving with unsaved changes.** Section 5 "Confirming (one rule)".
+- **Choosing.** **MUST** Every choose-from-a-list control follows section 5 "Choosing a value: one picker, chosen by
+  case"; a visible result is a picture choice (section 5); yes or no is a switch whose label reads true when on.
+- **Dates and times.** **MUST** HeroUI `DateField`, `DatePicker`, `DateRangePicker`, `TimeField` (mobile: Native
+  Pro `DatePicker`, `DateTimePicker`); never a browser date or time input and never two loose date fields
+  (section 3). **MUST** Display follows the person's date format, time format and time zone (spec 051 D4); the
+  default shape is "14 Nov 2026" and "16:40". Times are in the academy's time zone; when the person's differs, the
+  zone is named. **SHOULD** Recent activity may say "2 min ago" with the full date and time in its tooltip.
+- **Money.** **MUST** Integer minor units, printed by `formatMoney` with the currency code ("AED 1,250"); never a
+  float (AGENTS.md rule 3). An amount field is a `NumberField` showing the currency. Amounts in different
+  currencies are never added together ("AED 1,200 + SAR 300").
+- **Phone numbers and emails.** **MUST** `type="tel"` / `type="email"`, shown left to right and isolated inside
+  Arabic text; a number the PII table masks is shown masked (`+971 4 ••• 0100`). The country code uses the
+  country's flag (5e "Flags").
+- **Uploads.** **MUST** HeroUI Pro `DropZone` through `useFileUpload` (mobile: the image picker); the accepted types
+  and the size limit are shown before choosing; each file shows its progress, its scan state and, on failure, the
+  reason and "Try again". Files are private (signed URLs only).
+- **Rich text.** **MUST** One editor wherever staff write more than a line (5f): HeroUI Pro `RichTextEditor` with
+  the toolbar by use (full for campaign email and templates, compact for announcements, messages, posts and notes,
+  none for text messages and push, which keep a counter). Fields are tokens that cannot be half-deleted (first
+  name, academy name, team name); a medical or safeguarding record is never offered as a mention; a field never
+  carries a child's name, birth date or health detail; pasted styling is dropped.
+- **Codes.** One-time codes use `InputOTP` and accept a pasted code whole.
+- **Phones.** **MUST** Inputs are 16 px on narrow screens so the page never zooms; the keyboard never hides the
+  focused field or the primary. **SHOULD** Fields carry the right `autocomplete` and keyboard type (name, email,
+  tel, one-time-code).
+- **Size.** **SHOULD** At most about 8 fields a step; a longer form is steps (5g.5 "Which overlay").
+
+### 5g.7 Data display
+
+**Lists and tables.**
+
+- **MUST** A list of records the person searches, filters, selects or pages is a `ResourceTable` (phone: a card
+  list; mobile app: a virtualised `ListScreen`); a fixed read-only table is a `SummaryTable` (spec 051 D16).
+- **MUST** Page sizes 10, 20, 50, 100 (20 by default), remembered per table; column widths and order are
+  remembered per table; the page, search, filters and sort survive a reload (address or table memory).
+- **Pagination or endless scroll.** **MUST** Record lists in the console page. Feeds (community, messages,
+  notifications, the record timeline) load more as the person scrolls, with a "Load more" button as the keyboard
+  path; the mobile app's growing lists scroll virtually. Never endless scroll on a list that has a footer or a
+  bulk bar.
+- **Sorting.** **MUST** A sortable column says so in its header and shows the direction with an arrow and
+  `aria-sort`; one sort at a time unless the table says otherwise.
+- **Filtering.** **MUST** Filters open from one Filters control with a count badge; active filters show as
+  removable chips with "Clear all"; a filtered-out empty list says so and offers "Clear filters".
+- **Search.** **MUST** A list search filters as the person types (debounced 250 ms, as the picker) and says what it
+  searched ("No athletes match 'Ali'"). Global search is the command menu (5g.3).
+- **Bulk actions.** **MUST** Selecting rows shows the floating bulk bar (glass, 5e) with the count, "Select all N"
+  when more match than the page shows, the actions, "Ask about these N" (5e "The Assistant's fixed places") and
+  Clear. A destructive bulk action confirms with the count in its words.
+- **Export.** **MUST** Export is a menu item (CSV, PDF) shown only with the export permission; a large export runs
+  as a job, tells the person when it is ready and downloads for its starter only; audited with counts, never
+  values. A download carries the new-tab mark.
+- **Truncation.** **MUST** A long name truncates at its own end on one line with the full text available (tooltip
+  and accessible name); numbers, money, dates and button labels never truncate.
+
+**Cards.** **MUST** A card is `surface` with `surface-shadow`, 6 px corners, 16 or 20 padding; a whole-card link is
+one target (HeroUI `Card` pressable) with no second button inside it; cards in a row keep one height.
+
+**KPIs** (design canvas STANDARDS-4 section 3; section 3 "KPI rows").
+
+- **MUST** Every stat tile is `Kpi` / `KpiGroup` (`MetricKpi`, `KpiStrip`, HeroUI Pro KPI). Dashboards use a regular
+  group, list pages a compact group whose toggles count the same rows the table shows.
+- **MUST** A change chip has an arrow for direction and colour for better or worse (overdue going up is worse), and
+  always names its comparison; no comparison, no chip.
+- **MUST** Money on a tile is in whole units. No data is "No figures yet" with the reason, never 0. Loading is a
+  skeleton of the same height. Warning and danger carry an icon and words.
+- **MUST** One sentence per tile for screen readers ("Attendance, 30 days: 87%, up 3 points vs previous 30 days,
+  better"). The whole tile is the target (a link or a pressed toggle). A sparkline runs oldest to newest, left to
+  right, in every language.
+
+**Charts.**
+
+- **MUST** HeroUI Pro charts (`BarChart`, `AreaChart`, `LineChart` …; mobile Native Pro charts). Series colours
+  are the chart tokens (worked out from the accent) or the programme colours for sports; never a hex.
+- **MUST** A legend with words; colour is never the only way to tell series apart (labels, patterns or direct
+  labels). Time runs left to right in every language. Figures use tabular digits.
+- **MUST** Every chart has a text equivalent: a one-sentence summary and "Show as table" (`SummaryTable`).
+- **SHOULD** One message per chart; axes start at zero for bars.
+
+**Maps.**
+
+- **MUST** HeroUI Pro `Map` through `LazyVenueMap`, loaded lazily. Pins are places (branches, venues), never homes.
+  The attribution line shows on every map.
+- **MUST** A list beside or under the map holds the same places, so nothing needs the map to be reached; geography
+  never mirrors in Arabic.
+
+**States every data view has** (section 5).
+
+| State | Shows |
+| --- | --- |
+| Loading | a skeleton of the real shape (never a full-page spinner); a spinner only inside a button or a small inline area |
+| Refreshing | the current data stays while new data loads; never a skeleton again |
+| Empty, first use | `EmptyState`: what, why, the action that fills it, the brand illustration |
+| Empty, filtered | what was searched or filtered and "Clear filters" |
+| Error | `ErrorState`, classed by the error (validation, permission, network, conflict, server, not found, expired, integration) with its next step (D10) |
+| No access | a plain state that says who can see it; never an empty table and never greyed data |
+| Partial | what loaded shows; the part that failed shows its own error with Try again; one widget never blocks a page |
+| Offline | the app strip on the web (5e notice table); on mobile the offline banner with the count of queued items; only desk check-in writes queue offline, payments never |
+| Module off or not in the plan | the module-off state with what it does and who can turn it on |
+
+### 5g.8 Feedback
+
+- **Toasts.** **MUST** Through `notify` only (success, info, warning, danger, `apiError`); success and info stay
+  4 s, warning 6 s, danger until dismissed (D11); one sentence and at most one action; for the result of what the
+  person just did, never for something to read later (5e notice table). Read by screen readers through a polite
+  live region without moving focus.
+- **Notices.** Places and levels: 5e "Where a notice may appear"; component: `Notice` (section 3).
+- **Progress.** **MUST** Progress and meters are the slanted speed bar (`ProgressBar` / `Meter` styled by the
+  theme), with their value as text. Work over about a second shows progress in words ("Importing 120 of 400");
+  long work runs as a job and tells the person when done.
+- **Success.** **MUST** The end of a drawer or wizard is `SuccessState` (section 5); a page-level success is a toast.
+- **Celebration.** Once, at the end of a guided journey only (5c). No other confetti.
+- **Sound.** None, except the desktop app's first-run welcome (section 4).
+
+### 5g.9 Content
+
+Plain words and voice: section 6. These are the formats.
+
+- **Numbers.** **MUST** Latin digits by default (a person or academy may choose otherwise, D4); thousands separated
+  ("18,460"); tabular figures in tables and KPIs; a percentage with no space ("87%").
+- **Dates and times.** 5g.6. **Money.** 5g.6.
+- **Plurals.** **MUST** Every count goes through the i18n plural rules (`pluralCategory`; Arabic has six forms,
+  Russian three); never "item(s)" and never a sentence glued from pieces.
+- **Translation.** **MUST** Every string is in `packages/figentra/i18n/locales/{en,ar,ru}.json`; nothing is written
+  into a screen. Layouts leave room for text 30 % longer than English.
+- **Right to left.** **MUST** Logical properties only (`ms-`, `pe-`, `start-`, `text-start` …); physical only with an
+  `rtl-physical:` reason (console-conventions "RTL rules"). Mixed content is isolated: phone numbers, emails, URLs,
+  key caps left to right; names that may be either script `dir="auto"`; signed numbers in `<bdi>`.
+- **Arabic typography.** **MUST** Changa and Tajawal, upright, never capitals or letter-spacing tricks; body 17 on a
+  1.8 line; Arabic is never cut by a fixed height. The name stays Latin ("Academorix").
+- **Language names.** **MUST** In their own script (English, العربية, Русский), never with a flag (section 4).
+
+### 5g.10 Accessibility
+
+The floor is WCAG 2.2 AA on every surface (brand "Accessibility").
+
+- **MUST** Contrast: text 4.5:1, large text, icons, field edges and focus rings 3:1, on the ground its token names, in
+  both themes and inside an academy's colours (gated by `status-contrast`).
+- **MUST** Focus: the 2 px ring in `focus` with a 2 px offset on keyboard focus, never removed (5e state table);
+  focus order follows the visual order; focus moves into an opened overlay and back on close; after a page change
+  focus goes to the page heading.
+- **MUST** Keyboard: everything works without a mouse; nothing depends on dragging (a drag has a menu and a keyboard
+  path, each step announced, as the Website editor's section list does).
+- **MUST** Screen readers: every pressable has an accessible name; decorative art is hidden; one `title` heading per
+  page and headings in order; landmarks for the rail, the header and the main content; live regions polite for
+  status (toasts, saves, AI work), never per-second announcements.
+- **MUST** Targets: at least 44 px on phones and tablets; at least 24 px with spacing on desktop (WCAG 2.5.8).
+- **MUST** Reduced motion, reduced transparency and more contrast are honoured (5g.11, the glass rule).
+- **MUST** Text resize: the web works at 200 % zoom without loss; mobile works at the largest accessibility text
+  size, Bold Text and Increase Contrast with nothing clipped (device checklist M3).
+- **MUST** Time limits pause and can be stopped (as `SuccessState`'s countdown does); nothing flashes more than three
+  times a second.
+- **MUST** Status is never colour alone: icon and word (section 4).
+- Checked by the axe `a11y` and `a11y-rtl` Playwright projects and the landing Lighthouse accessibility budget (5g.13).
+
+### 5g.11 Motion
+
+| Use | Token | Notes |
+| --- | --- | --- |
+| Hover and press colour | `motion-instant` (80 ms) to `motion-quick` (140 ms) | 5e asks 120 to 160 ms on colour, background and shadow |
+| Small moves (an arrow nudge, a dot) | `motion-quick` | |
+| Opening and closing (a chevron, a menu, an overlay arriving) | `motion-snap` (200 ms), `ease-burst` | |
+| Drawers, stage transitions | `motion-sprint` (280 ms), `ease-drive`; exits at `exit-ratio` (0.7) | slide from the inline end |
+| Long sweeps | `motion-sweep` (420 ms), `ease-sweep` | the AI edge sweep uses its own `--ai-sweep-*` |
+| Press | `ease-press` and the pressed scale (5e: 0.98) | |
+
+- **MUST** Transform and opacity only; no layout animation. Mobile uses interruptible Reanimated springs except for
+  linear progress (section 4).
+- **MUST** Durations come from the tokens, never typed into a screen.
+- **MUST** Under reduced motion every duration is 0 except `motion-sprint` and `motion-sweep` at 120 ms; nothing
+  counts up, slides, sweeps, tilts or loops; a crossfade or a still replaces it.
+- **MUST** Nothing loops except progress that tracks real work and the AI streak while a request runs (section 4).
+- **MUST** Motion never carries meaning on its own.
+
+**Carousels** (owner, 14 Nov; hero and showcase).
+
+- **MUST** An auto-advancing showcase reserves a fixed box (an aspect ratio on the container), so changing slides
+  never moves the page.
+- **MUST** Slides change every 5 to 7 s with a visible progress indicator tied to the tabs or dots; it pauses on
+  hover, on focus and when off screen.
+- **MUST** The person can choose a slide by its tab (arrow keys move between tabs). Captions and alt text change
+  with the slide. Never more than 6 slides.
+- **MUST** Under reduced motion it shows the first slide with manual tabs only. On phones see 5g.2 "Hero on phones".
+
+### 5g.12 Theming and platforms
+
+**Theming.**
+
+- **MUST** Light, dark and "Match device" (follows the system); every screen works in both, inside any academy's
+  colours (section 1, `docs/standards/theming.md`).
+- **MUST** The academy's look loads before the first paint (5f); no flash of the wrong theme or colour.
+- **MUST** A colour preset never changes the status colours, the Assistant's lime, keylines, corners or fonts.
+  An academy never chooses corners (5e).
+- **MUST** AI visuals are the brand (section 4 "Academorix AI", 5f).
+- **SHOULD** New design work uses the approved "dark, lifted" surfaces (brand "Approved for 1.1") until the code
+  carries them.
+
+**Web.** **MUST** The console is one lazy chunk per route behind a skeleton; a link out opens in a new tab with
+`rel="noopener noreferrer"` and the new-tab mark.
+
+**Desktop app.** Section 4 "First-run welcome" and "Desktop shell feel".
+
+**Mobile native feel** (AGENTS.md rules 6 and 7, spec 054).
+
+- **MUST** Native stack headers with large titles, `NativeTabs`, `formSheet` for flows, pull to refresh through
+  `<Screen onRefresh>`.
+- **MUST** Haptics through `@/lib/haptics` (it follows the member's setting): selection on a choice, impact on a
+  confirmation, notification for success or failure. Never a haptic without a visible change.
+- **MUST** Safe areas respected on every edge; nothing under the notch, the Dynamic Island or the home indicator;
+  the keyboard never covers the focused field or the primary.
+- **MUST** Platform menus, action sheets and context menus are drawn by the platform (5e "Stacked items never
+  touch").
+- **MUST** Floating chrome may use `GlassSurface` (liquid glass on iOS 26 and later, a plain surface elsewhere);
+  nothing depends on the effect.
+- **MUST** Special-category screens sit behind the privacy cover, and the app-switcher snapshot hides sensitive
+  screens.
+- **MUST** Anything the phone does not handle offers "Open in console" (`consoleLink`).
+
+### 5g.13 Performance that the person feels
+
+- **MUST** The console's first load stays inside its gzip budget (locked at 1341 KiB and lowered 5 % per release;
+  total tripwire and largest chunk in `ci/scripts/console-bundle-budget.json`). A heavy part (maps, charts, the
+  editor) loads lazily on the screen that uses it.
+- **MUST** The landing keeps its Lighthouse budgets (accessibility 95, SEO 100 blocking; performance and best
+  practices warn under 0.9, `apps/web/figentra.yaml`).
+- **MUST** No layout shift: images, video, embeds and carousels reserve their box (width and height or an aspect
+  ratio); fonts load with a matching fallback.
+- **MUST** A press answers within a frame (pressed state); a write that should feel instant patches the cache with
+  `optimisticUpdate` (section 5). Searches debounce; long lists virtualise.
+- **SHOULD** Images are sized for their slot (the files service's variants: 256 thumbnails, 1024 in a bubble), WebP,
+  lazy below the fold.
+
+### 5g.14 Privacy in the interface
+
+The PII table in AGENTS.md decides who sees what; the interface shows it.
+
+- **MUST** A masked value stays masked (an IBAN as `AE07 •••• 3456`, a document as its last four). A reveal asks for
+  a reason and says the reveal is logged.
+- **MUST** Special-category data (medical, safeguarding, pickup photos) never appears in a notification, a preview,
+  a list of another family's children, an Assistant answer, the address bar or analytics; its reads are not cached
+  on clients (`gcTime: 0`).
+- **MUST** No access is a plain state that says who can see it; a logged read says it is logged.
+- **MUST** No child's name, medical detail or person-linked amount in a push title or body, a URL or an analytics
+  event; a promotion never carries a child's name.
+- **MUST** Staff show their approved official photo; families and athletes keep drawn avatars (5f).
+- **MUST** Replays and analytics are masked and off on medical and safeguarding routes.
+
 ## 6. Copy
 
 Plain, short, sentence case. Say what happens and what to do next. Sport words from `sport(key)` /
 `terminology()`; level words ("Branch") from the scope tree, never hard-coded.
+
+- **MUST** "You" and "your" for the person; "we" only when the product does something for them ("We email you a
+  link and a 6-digit code").
+- **MUST** One sentence, then one action. A notice is never a paragraph.
+- **MUST** A button says what it does (5g.4); never "OK" or "Submit".
+- **MUST** An error says what is wrong and how to fix it: no apology, never a code alone.
+- **MUST** Name a thing for what it is, never for the mechanism ("Overdue reminders", not "Dunning policy"); name a
+  page for what it holds, in one to three plain words.
+- **MUST** A switch reads true when it is on ("Offer autopay", never "Disable autopay").
+- **MUST** One word, one meaning (billing is what an academy pays Academorix; families get invoices). Write "and",
+  not an ampersand.
+- **MUST** No emoji, no exclamation marks, no em dashes, no filler, no lorem ipsum. Sample data is fictional, with
+  `.example` addresses.
+- **MUST** A promotion never carries a child's name.
+- **SHOULD** Assistant wording follows `docs/standards/ai-voice-and-tone.md`; Arabic terms follow
+  `docs/standards/arabic-glossary.md`.
+- Formats (numbers, dates, money, plurals, right to left): 5g.9.
 
 ## 7. How it is enforced
 
@@ -1173,6 +1831,17 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
   (no standalone info icon outside the inline help primitive), `check-pickers.mjs` (no raw select,
   console and operator) and `check-cursors.mjs` (no click handler or hand cursor on a plain element;
   console, operator and web).
+- Shared lints, part of each app's `lint`: `ci/scripts/check-rtl.mjs` (physical classes, unmirrored directional
+  icons; web, console and every package), `ci/scripts/check-illustrations.mjs` (no hand-drawn `<svg>` outside the
+  allow-list), `scripts/check-ai-mark.mjs` (no stock sparkle on AI; console and mobile), the corner-class ratchet
+  (5e "Radius roles"), and the mobile `check-console-paths`.
+- Tests: `status-contrast` (every colour pair, both themes, academies), `dark-field-borders` (field edges), the
+  density token test, the axe `a11y` and `a11y-rtl` Playwright projects, the RTL e2e specs at 1440 and 375.
+- Budgets: the console bundle budget on every build and the landing Lighthouse budgets (5g.13).
+- Checklists in the PR body: `docs/standards/console-pr-checklist.md` (console), `docs/standards/staff-mode-pr-checklist.md`
+  (mobile staff mode); `docs/standards/device-checklist.md` per mobile release.
 - Review: every UI PR goes through `platform-reviewer` against this file and the spec 051 checklist
-  before merge; a new visual pattern not covered here is a BLOCK until this file is updated.
+  before merge; a new visual pattern not covered here is a BLOCK until this file is updated. A breach of a
+  **MUST** is a BLOCK; a departure from a **SHOULD** needs its reason in the PR.
+- Design boards follow the same rules as code (the strict rules at the top); a board that breaks one is redrawn.
 - New pattern needed? Change this file in the same PR (or first), so the next screen reuses it.

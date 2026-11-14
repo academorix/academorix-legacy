@@ -14,6 +14,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, toIamGrants } from "../../lib/authz";
 import { staffReadScope, type StaffReadScope } from "../../lib/coach-scope";
 import { AthleteRow, GuardianLinkRow, type Athlete } from "./entities";
+import { NO_SELF_ACCESS } from "./self-access";
 
 /*
  * Who the caller is to an athlete. Staff hold a permission unconditionally at the athlete's
@@ -34,9 +35,6 @@ export interface Viewer {
   /** The caller's own athlete record, if any. */
   selfAthleteId: string | null;
 }
-
-/** Athlete statuses whose own login no longer reaches the record (`left` is a legacy word). */
-const NO_SELF_ACCESS = ["archived", "left"] as const;
 
 /** Resolve the caller's relationships (inside withTenant / withScope). */
 export async function loadViewer(em: EntityManager, a: Caller): Promise<Viewer> {

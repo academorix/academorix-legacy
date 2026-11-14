@@ -1,11 +1,14 @@
-import { newPublicId } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { ERROR_CODE_FIELD, toIsoDate } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { people } from "~encore/clients";
 
 import { authAs } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
+import { AthleteRow } from "./entities";
+import { getOrm } from "./orm";
 import { buildTestWorld, draft, idem, letters, type TestWorld } from "./testing";
+import { timelineOf, type Bundle } from "./views";
 
 /*
  * Port of the retired fixture adapter's athletes tests to the Encore service: reads (console +
@@ -885,10 +888,27 @@ describe("guardian guards", () => {
 
 // Review of X15: what an athlete's own login (`self`) gets back, and when it stops working.
 describe("athlete's own login (self)", () => {
+  // Its own academy: these tests place many athletes on the swim squad (capacity 20).
+  let S: TestWorld;
+  beforeAll(async () => {
+    S = await buildTestWorld("ownlogin");
+  });
+  const createS = async (
+    over: Record<string, unknown> = {},
+    as = S.frontDesk,
+    teamId: string | null = S.teams.u10.id,
+  ) => {
+    const r = await people.createAthlete(draft(teamId, over) as never, { authData: as });
+    for (const g of r.guardians) await S.claim(g.userId);
+    return r;
+  };
   const bornAgo = (years: number) => `${new Date().getUTCFullYear() - years}-01-01`;
-  /** An athlete (no team) with a medical note, a claimed guardian and an own login. */
+  /**
+   * An athlete on the swim squad (so eligibility has a placement) with a medical note, an expired
+   * medical form, a claimed guardian holding a custody note and pickup rights, and an own login.
+   */
   const withLogin = async (years: number) => {
-    const r = await create(
+    const r = await createS(
       {
         athlete: {
           firstName: "Maya",
@@ -897,13 +917,30 @@ describe("athlete's own login (self)", () => {
           gender: "female",
           medicalNotes: "Asthma: inhaler in bag",
         },
+        guardians: [
+          {
+            firstName: "Mona",
+            lastName: "Nasser",
+            email: `mona.${idem()}@example.com`,
+            phone: "+971 50 111 2222",
+            relationship: "mother",
+            consents: { photo: true, medical: true },
+            communication: { channels: ["whatsapp", "email"], language: "ar" },
+            custodyNote: "Collect only by the mother; the father has no access",
+            canPickUp: true,
+          },
+        ],
+        documents: [
+          { type: "passport", number: "N5550123", issuedOn: "2024-01-10", expiresOn: "2029-01-09" },
+          { type: "medical_form", issuedOn: day(-400), expiresOn: day(-30) },
+        ],
       },
-      W.frontDesk,
-      null,
+      S.frontDesk,
+      S.teams.swim.id,
     );
     const userId = newPublicId("user");
-    await people.linkAthleteLogin({ athleteId: r.athlete.id, userId }, { authData: W.owner });
-    const self = authAs({ tenantID: W.tenantId, userID: userId, grants: [], name: "Maya" });
+    await people.linkAthleteLogin({ athleteId: r.athlete.id, userId }, { authData: S.owner });
+    const self = authAs({ tenantID: S.tenantId, userID: userId, grants: [], name: "Maya" });
     return { r, userId, self };
   };
 
@@ -928,10 +965,16 @@ describe("athlete's own login (self)", () => {
         guardian: { firstName: "Karim", lastName: "Khoury", email: `karim.${idem()}@example.com` },
         relationship: "father",
       },
-      { authData: W.frontDesk },
+      { authData: S.frontDesk },
     );
     const p = await people.athleteProfile({ id: r.athlete.id }, { authData: self });
     expect(p.guardians).toHaveLength(1);
+    // The fixture really holds what is withheld.
+    const staffView = await people.athleteProfile({ id: r.athlete.id }, { authData: S.owner });
+    expect(staffView.guardians[0]).toMatchObject({
+      custodyNote: "Collect only by the mother; the father has no access",
+      canPickUp: true,
+    });
     expect(p.guardians[0]).toMatchObject({
       relationship: "mother",
       isPrimary: true,
@@ -940,20 +983,23 @@ describe("athlete's own login (self)", () => {
       consentLog: {},
       communication: { channels: [], language: "" },
       custodyNote: null,
+      canPickUp: false,
       isPayer: false,
       linkStatus: "active",
     });
+    expect(JSON.stringify(p)).not.toContain("Collect only by the mother");
     expect(p.documents).toEqual([]);
     expect(p.documentAlerts).toEqual({ expiring: 0, expired: 0 });
     // The same record through a guardian still carries the full view.
     const full = await people.athleteProfile(
       { id: r.athlete.id },
-      { authData: W.guardianAuth(r.guardians[0]!.userId) },
+      { authData: S.guardianAuth(r.guardians[0]!.userId) },
     );
     expect(full.documents.length).toBeGreaterThan(0);
     expect(full.guardians[0]!.user.email).not.toBe("");
+    expect(full.guardians[0]!.custodyNote).toBeNull();
     // Staff keep every guardian link, contact details and the consent log, unchanged.
-    const staff = await people.athleteProfile({ id: r.athlete.id }, { authData: W.owner });
+    const staff = await people.athleteProfile({ id: r.athlete.id }, { authData: S.owner });
     expect(staff.viewer).toBe("staff");
     expect(staff.guardians).toHaveLength(2);
     expect(staff.guardians.map((g) => g.user.email).every((e) => e !== "")).toBe(true);
@@ -968,20 +1014,20 @@ describe("athlete's own login (self)", () => {
     const p = await people.athleteProfile({ id: r.athlete.id }, { authData: self });
     for (const c of Object.values(p.consents))
       expect([c.by, c.at, c.byName]).toEqual([null, null, null]);
-    const staff = await people.athleteProfile({ id: r.athlete.id }, { authData: W.owner });
+    const staff = await people.athleteProfile({ id: r.athlete.id }, { authData: S.owner });
     expect(Object.fromEntries(Object.entries(p.consents).map(([k, c]) => [k, c.granted]))).toEqual(
       Object.fromEntries(Object.entries(staff.consents).map(([k, c]) => [k, c.granted])),
     );
     expect(Object.values(staff.consents).some((c) => c.by !== null)).toBe(true);
     await people.setAthleteStatus(
       { idempotencyKey: idem(), id: r.athlete.id, action: "suspend", reason: "Private reason" },
-      { authData: W.owner },
+      { authData: S.owner },
     );
     const mine = await people.athleteTimeline({ id: r.athlete.id }, { authData: self });
     const status = mine.entries.filter((e) => e.kind === "status");
     expect(status.length).toBeGreaterThan(0);
     expect(JSON.stringify(mine.entries)).not.toContain("Private reason");
-    const theirs = await people.athleteTimeline({ id: r.athlete.id }, { authData: W.owner });
+    const theirs = await people.athleteTimeline({ id: r.athlete.id }, { authData: S.owner });
     expect(JSON.stringify(theirs.entries)).toContain("Private reason");
   });
 
@@ -1015,7 +1061,7 @@ describe("athlete's own login (self)", () => {
 
   it("is not found for an unlinked login and from another academy", async () => {
     const { r, userId } = await withLogin(16);
-    const stranger = authAs({ tenantID: W.tenantId, userID: newPublicId("user"), grants: [] });
+    const stranger = authAs({ tenantID: S.tenantId, userID: newPublicId("user"), grants: [] });
     expect(await code(people.athleteProfile({ id: r.athlete.id }, { authData: stranger }))).toBe(
       "not_found",
     );
@@ -1026,11 +1072,176 @@ describe("athlete's own login (self)", () => {
     );
   });
 
+  it("eligibility carries no document information, and a minor no medical word", async () => {
+    const minor = await withLogin(15);
+    const adult = await withLogin(19);
+    for (const [who, isAdult] of [
+      [minor, false],
+      [adult, true],
+    ] as const) {
+      // The fixture has a placement whose documents check is failing for the staff view.
+      const staff = await people.athleteProfile({ id: who.r.athlete.id }, { authData: S.owner });
+      expect(staff.eligibility.placements.length).toBeGreaterThan(0);
+      const staffChecks = staff.eligibility.placements.flatMap((p) => p.result.checks);
+      expect(staffChecks.some((c) => c.key === "documents" && c.state !== "pass")).toBe(true);
+      expect(staff.eligibility.placements[0]!.result.requirements.length).toBeGreaterThan(0);
+
+      const p = await people.athleteProfile({ id: who.r.athlete.id }, { authData: who.self });
+      expect(p.eligibility.placements.length).toBeGreaterThan(0);
+      for (const pl of p.eligibility.placements) {
+        expect(pl.result.requirements).toEqual([]);
+        expect(pl.result.checks.some((c) => c.key === "documents")).toBe(false);
+        expect(pl.result.checks.some((c) => c.key === "medical")).toBe(isAdult);
+      }
+      const text = JSON.stringify(p.eligibility);
+      for (const d of staff.documents) expect(text).not.toContain(d.id);
+      expect(text).not.toMatch(/passport|medical form|expired|missing/i);
+      if (!isAdult) expect(p.eligibility.medicalClearance).toBe("unknown");
+    }
+  });
+
+  it("a status or transfer reason never reaches the athlete's timeline", () => {
+    const at = new Date("2026-01-05T10:00:00Z");
+    const b = {
+      enrollments: [],
+      teams: new Map(),
+      transfers: [
+        {
+          id: "trf_x",
+          athleteId: "ath_x",
+          kind: "team",
+          status: "completed",
+          effectiveOn: "2026-01-06",
+          reason: "Parents separated: keep apart from the father",
+          requestedAt: at,
+          toEnrollmentId: null,
+          fromTeamId: "a",
+          toTeamId: "b",
+        },
+        {
+          id: "trf_y",
+          athleteId: "ath_x",
+          kind: "team",
+          status: "requested",
+          effectiveOn: "2026-02-06",
+          reason: "Private pending reason",
+          requestedAt: at,
+          toEnrollmentId: null,
+          fromTeamId: "a",
+          toTeamId: "b",
+        },
+      ],
+      statusChanges: [
+        {
+          athleteId: "ath_x",
+          toStatus: "suspended",
+          action: "suspend",
+          reason: "Private status",
+          at,
+        },
+      ],
+    } as unknown as Bundle;
+    const mine = JSON.stringify(timelineOf(b, "ath_x", { withoutReasons: true }));
+    for (const w of ["Parents separated", "Private pending reason", "Private status"])
+      expect(mine).not.toContain(w);
+    expect(
+      timelineOf(b, "ath_x", { withoutReasons: true }).find((e) => e.kind === "status")?.detail,
+    ).toBeNull();
+    const full = JSON.stringify(timelineOf(b, "ath_x"));
+    for (const w of ["Parents separated", "Private pending reason", "Private status"])
+      expect(full).toContain(w);
+  });
+
+  it("a coach's view of a child is unchanged: custody note, contacts, documents, no medical notes", async () => {
+    const r = await createS({
+      guardians: [
+        {
+          firstName: "Mona",
+          lastName: "Nasser",
+          email: `mona.${idem()}@example.com`,
+          relationship: "mother",
+          custodyNote: "Mother only",
+          canPickUp: true,
+        },
+      ],
+      athlete: {
+        firstName: "Tariq",
+        lastName: `Coach${letters()}`,
+        dateOfBirth: "2017-03-02",
+        gender: "male",
+        medicalNotes: "Peanut allergy",
+      },
+    });
+    const p = await people.athleteProfile({ id: r.athlete.id }, { authData: S.coach });
+    expect(p.viewer).toBe("coach");
+    expect(p.athlete.medicalNotes).toBeNull();
+    expect(p.guardians[0]).toMatchObject({ custodyNote: "Mother only", canPickUp: true });
+    expect(p.guardians[0]!.user.email).toContain("@example.com");
+    expect(p.documents.length).toBeGreaterThan(0);
+    expect(p.eligibility.placements[0]!.result.requirements.length).toBeGreaterThan(0);
+  });
+
+  it("a guardian who is also an athlete gets the guardian view of the child and the self view of themself", async () => {
+    const child = await createS();
+    const parent = child.guardians[0]!.userId;
+    const adult = await createS(
+      {
+        athlete: {
+          firstName: "Omar",
+          lastName: `Both${letters()}`,
+          dateOfBirth: bornAgo(20),
+          gender: "male",
+          medicalNotes: "Own note",
+        },
+      },
+      S.frontDesk,
+      S.teams.swim.id,
+    );
+    await people.linkAthleteLogin(
+      { athleteId: adult.athlete.id, userId: parent },
+      { authData: S.owner },
+    );
+    const as = S.guardianAuth(parent);
+    const mine = await people.athleteProfile({ id: adult.athlete.id }, { authData: as });
+    expect(mine.viewer).toBe("self");
+    expect(mine.documents).toEqual([]);
+    expect(mine.athlete.medicalNotes).toBe("Own note");
+    const kid = await people.athleteProfile({ id: child.athlete.id }, { authData: as });
+    expect(kid.viewer).toBe("guardian");
+    expect(kid.documents.length).toBeGreaterThan(0);
+    expect(kid.guardians[0]!.custodyNote).toBeNull();
+  });
+
+  const setStatusRaw = async (athleteId: string, status: string) => {
+    await withTenant(await getOrm(), { ...S.owner, tenantID: S.tenantId } as never, (em) =>
+      em.nativeUpdate(AthleteRow, { id: athleteId as never }, { status } as never),
+    );
+  };
+
+  it("the legacy `left` status loses self access like archived, and people's relationships say so", async () => {
+    const { r, self } = await withLogin(17);
+    expect((await people.relationships({ authData: self })).athleteId).toBe(r.athlete.id);
+    await setStatusRaw(r.athlete.id, "left");
+    expect(await code(people.athleteProfile({ id: r.athlete.id }, { authData: self }))).toBe(
+      "not_found",
+    );
+    expect((await people.relationships({ authData: self })).athleteId).toBeNull();
+  });
+
+  it("relationships are null for an archived athlete's login", async () => {
+    const { r, self } = await withLogin(17);
+    await people.setAthleteStatus(
+      { idempotencyKey: idem(), id: r.athlete.id, action: "archive", reason: "Moved away" },
+      { authData: S.owner },
+    );
+    expect((await people.relationships({ authData: self })).athleteId).toBeNull();
+  });
+
   it("an archived athlete loses self access", async () => {
     const { r, self } = await withLogin(17);
     await people.setAthleteStatus(
       { idempotencyKey: idem(), id: r.athlete.id, action: "archive", reason: "Moved away" },
-      { authData: W.owner },
+      { authData: S.owner },
     );
     expect(await code(people.athleteProfile({ id: r.athlete.id }, { authData: self }))).toBe(
       "not_found",
@@ -1051,16 +1262,43 @@ describe("athlete's own login (self)", () => {
     );
   });
 
+  it("unlinking refuses another academy and a reason that is free text", async () => {
+    const { r } = await withLogin(17);
+    const elsewhere = await buildTestWorld("athy");
+    expect(
+      await code(
+        people.unlinkAthleteLogin({ athleteId: r.athlete.id }, { authData: elsewhere.owner }),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        people.unlinkAthleteLogin(
+          { athleteId: r.athlete.id, reason: "Maya's father asked" as never },
+          { authData: S.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    // Still linked: neither attempt changed anything.
+    expect(
+      await people
+        .linkAthleteLogin(
+          { athleteId: r.athlete.id, userId: newPublicId("user") },
+          { authData: S.owner },
+        )
+        .catch((e: { code?: string }) => e.code),
+    ).toBe("already_exists");
+  });
+
   it("unlinking needs athletes.edit, takes self access away and is audited", async () => {
     const { r, userId, self } = await withLogin(17);
     expect(
-      await code(people.unlinkAthleteLogin({ athleteId: r.athlete.id }, { authData: W.coach })),
+      await code(people.unlinkAthleteLogin({ athleteId: r.athlete.id }, { authData: S.coach })),
     ).toBe("permission_denied");
     const publish = vi.spyOn(auditRecorded, "publish");
     expect(
       await people.unlinkAthleteLogin(
-        { athleteId: r.athlete.id, reason: "Wrong account" },
-        { authData: W.owner },
+        { athleteId: r.athlete.id, reason: "wrong_account" },
+        { authData: S.owner },
       ),
     ).toEqual({ unlinked: true });
     const audits = publish.mock.calls
@@ -1070,7 +1308,8 @@ describe("athlete's own login (self)", () => {
     expect(audits[0]).toMatchObject({
       target: { type: "athlete", id: r.athlete.id },
       changes: [{ field: "userId", before: userId, after: null }],
-      reason: "Wrong account",
+      reason: "wrong_account",
+      idempotencyKey: `athlete-login-unlinked:${r.athlete.id}:${userId}`,
     });
     expect(await code(people.athleteProfile({ id: r.athlete.id }, { authData: self }))).toBe(
       "not_found",
@@ -1083,7 +1322,7 @@ describe("athlete's own login (self)", () => {
     for (const word of ["Maya", "Khoury", "Mona", "Nasser", "Asthma"])
       expect(text).not.toContain(word);
     expect(
-      await people.unlinkAthleteLogin({ athleteId: r.athlete.id }, { authData: W.owner }),
+      await people.unlinkAthleteLogin({ athleteId: r.athlete.id }, { authData: S.owner }),
     ).toEqual({ unlinked: false });
   });
 });

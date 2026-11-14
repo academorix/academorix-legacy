@@ -3,14 +3,17 @@ import type { ReactNode } from "react";
 
 import type { SiteCtx } from "../ctx";
 import { BranchesSection } from "./branches";
+import { CoachesSection } from "./coaches";
 import { ContactSection } from "./contact";
 import { CtaSection } from "./cta";
 import { EventsSection } from "./events";
 import { FaqSection } from "./faq";
 import { FeaturesSection } from "./features";
 import { FeesSection } from "./fees";
+import { GallerySection } from "./gallery";
 import { NumbersSection } from "./numbers";
 import { ProgrammesSection } from "./programmes";
+import { QuotesSection } from "./quotes";
 import { ScheduleSection } from "./schedule";
 import { TextSection } from "./text";
 import { TrialsSection } from "./trials";
@@ -57,5 +60,11 @@ export function SiteSection({
       return <FeesSection ctx={ctx} first={first} s={s} />;
     case "branches":
       return <BranchesSection ctx={ctx} first={first} s={s} />;
+    case "gallery":
+      return <GallerySection ctx={ctx} first={first} s={s} />;
+    case "quotes":
+      return <QuotesSection ctx={ctx} first={first} s={s} />;
+    case "coaches":
+      return <CoachesSection ctx={ctx} first={first} s={s} />;
   }
 }

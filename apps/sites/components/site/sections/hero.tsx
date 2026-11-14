@@ -1,4 +1,4 @@
-import type { SiteHeroSectionV2 } from "@academorix/domain";
+import type { PublicHeroSection } from "@academorix/domain";
 
 import { anchorId } from "@/lib/v2-view";
 
@@ -11,7 +11,7 @@ import { Btn } from "../kit";
  * start, center or split. On a brand band the filled button turns light and the second one is a
  * line. The page's first hero carries the page's `h1`.
  */
-export function Hero({ s, ctx, first }: { s: SiteHeroSectionV2; ctx: SiteCtx; first: boolean }) {
+export function Hero({ s, ctx, first }: { s: PublicHeroSection; ctx: SiteCtx; first: boolean }) {
   const title = t(ctx, s.title);
   const eyebrow = t(ctx, s.eyebrow);
   const subtitle = t(ctx, s.subtitle);

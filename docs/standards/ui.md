@@ -61,6 +61,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Brand patterns from `brand-pattern-*`, faded; the slash field on stages only | [5g.1](#5g1-foundations) |
 | MUST | People show their character avatar (photo where consented and allowed); initials only for a household | [§4](#4-visual-rules) |
 | MUST | Staff show the approved official photo with a verified mark; families and athletes keep drawn avatars | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | No stand-in people anywhere: never a grey bar, grey circle, generic person glyph or "Lorem" line for a person or their words, in product, boards, shots, decks or emails | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Three or more people in one place: `AvatarGroup` with "+N" and every name in the label | [Avatar group](#avatar-group) |
 | MUST | A country name has its flag; a language never does | [Flags](#flags) |
 | MUST | A child's photo only with photo consent, from the derived variant on a signed URL | [5g.1](#5g1-foundations) |
@@ -1388,6 +1389,12 @@ is shown. A design board of a screen has no frame: the board is the screen.
 - **Safe areas and the scroll edge, in frames and on boards** (owner, 14 Nov): every phone board draws the insets of
   5g.12 "Safe areas, measured", shows the status bar on its own layer above the content, and at least one board per
   flow shows the scrolled state with the edge blur.
+- **Real people, never stand-ins** (owner, 14 Nov). Everything we show or design (product screens, design boards,
+  captured shots, frames, decks, emails, the 360, demos) draws each person as the product would: staff with
+  their approved official photo, families and athletes with their drawn cast avatar, a household with initials,
+  every name and line of text real-looking fixture copy. A grey bar, grey circle, generic person glyph or
+  "Lorem" line standing in for a person or their words is a defect, wherever it is. The only grey shapes allowed
+  are a loading skeleton shown as the loading state. A board that still has stand-ins is fixed in the next sweep.
 
 ### Where a notice may appear
 
@@ -2214,3 +2221,4 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 14 Nov 2026 | The rules index at the top; 5e rules get their own headings; 5f duplicates point to one place |
 | 14 Nov 2026 | On recommendation: press and hover on `--press-scale` and `motion-quick`; no info colour; full-height phone drawers for forms; three layers, two visible; toasts bottom centre; mobile `GlassSurface` (tab bar included); "optional" stays a SHOULD. Frames: iOS 26 chrome inside the iPhone frame, frame polish |
 | 14 Nov 2026 | Safe areas measured (59 / 34 pt, Android 24 / 16 dp) and the scroll edge effect, in the app and on every phone board |
+| 14 Nov 2026 | Real people, never stand-ins: official photos and cast avatars everywhere we show or design, no grey bars or generic person glyphs (5e Frames, index) |

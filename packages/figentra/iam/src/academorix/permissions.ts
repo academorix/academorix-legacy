@@ -365,6 +365,10 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
     description: "Deciding still needs the owning module's permission (refunds, transfers, …).",
   },
   "leave.approve": { group: "Staff", label: "Approve staff leave requests" },
+  // Staff official photos (owner decision 2026-11-14): owners / admins through "*"; not
+  // restricted, so an academy may add it to a custom role. Adding one's own photo needs no
+  // permission (any staff role, tenancy/staff-photos.ts).
+  "staff.photos.review": { group: "Staff", label: "Approve or reject staff official photos" },
 
   // --- facilities + bookings (M11) ----------------------------------------------------------
   "facilities.view": { group: "Facilities", label: "View facilities, bookings and utilisation" },

@@ -63,7 +63,7 @@ export interface Quote {
 
 /**
  * The cheapest self-serve plan that fits `athletes` and `branches`: plan price plus extra athletes
- * above its allowance at its overage price. A plan without overage fits only up to its allowance
+ * above its allowance and the 5 % tolerance at its overage price. A plan without overage fits only up to its allowance
  * (Free: ≤ 5 athletes, 1 branch); a plan fits only up to its branch limit, so more branches than
  * any self-serve plan allows returns `null` (Enterprise).
  */
@@ -79,8 +79,11 @@ export function quote(
     const price = billed(plan, billing, currency);
     if (!price) continue;
     if (plan.maxBranches !== null && branches > plan.maxBranches) continue;
+    // Athletes up to 5 % over the plan are free (D1–D29: cap × 1.05, rounded down).
     const extraAthletes =
-      plan.includedAthletes === null ? 0 : Math.max(0, athletes - plan.includedAthletes);
+      plan.includedAthletes === null
+        ? 0
+        : Math.max(0, athletes - Math.floor((plan.includedAthletes * 105) / 100));
     const extraAthletePrice = plan.overage ? priceIn(plan.overage, currency) : null;
     if (extraAthletes > 0 && !extraAthletePrice) continue;
     // A partly authored Studio table can fall back to USD for one of the two; never add across currencies.

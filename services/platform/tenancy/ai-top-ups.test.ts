@@ -166,7 +166,7 @@ describe("AI top-up packs", () => {
     expect(await balance(B.owner)).toBe(0);
   });
 
-  it("builds a one-time, tax-calculated Checkout priced inline in minor units", () => {
+  it("builds a one-time Checkout priced inline in minor units, with no tax added", () => {
     const form = topUpSessionForm({
       customerRef: "cus_1",
       tenantId: "ten_1",
@@ -183,10 +183,11 @@ describe("AI top-up packs", () => {
       "line_items[0][price_data][currency]": "aed",
       "line_items[0][price_data][unit_amount]": 24_900,
       "line_items[0][price_data][tax_behavior]": "exclusive",
-      "automatic_tax[enabled]": "true",
       "metadata[kind]": "ai_top_up",
       "metadata[pack]": "ai_500",
       "metadata[tenant_id]": "ten_1",
     });
+    // Figentra is not VAT-registered (owner, 2026-11-14): no automatic tax, no tax rate.
+    expect(Object.keys(form).filter((k) => /automatic_tax|tax_rates/.test(k))).toEqual([]);
   });
 });

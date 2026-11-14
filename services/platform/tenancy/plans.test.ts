@@ -64,7 +64,7 @@ describe("trial plan", () => {
       name: "Pro",
       status: "trialing",
       daysLeft: 15,
-      limits: { branches: 2, staffLogins: 10, athletes: 200, athletesHardCap: true },
+      limits: { branches: 2, staffLogins: 15, athletes: 200, athletesHardCap: true },
       entitlements: {
         features: [...ACADEMY_PLANS.pro.features],
         storageBytes: ACADEMY_PLANS.pro.storageBytes,
@@ -75,6 +75,7 @@ describe("trial plan", () => {
     expect(await tenancy.planLimits({ authData: A.owner })).toEqual({
       plan: "pro",
       status: "trialing",
+      pinnedVersion: null,
     });
   });
 

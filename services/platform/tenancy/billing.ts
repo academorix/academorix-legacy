@@ -1,7 +1,7 @@
 import {
   ACADEMY_PLANS,
   isAiCreditPack,
-  isVideoPack,
+  videoPackGrant,
   isBillingInterval,
   isPlanUpgrade,
   isSelfServePlan,
@@ -51,7 +51,14 @@ import {
 import { idempotencyStore } from "./cache";
 import { TenantPlanRow } from "./entities";
 import { getOrm } from "./orm";
-import { planView, pricingQuoteOf, type AcademyPlanWire } from "./plans";
+import {
+  chargeQuote,
+  LIVE_SUBSCRIPTION,
+  planView,
+  priceNow,
+  pricingQuoteOf,
+  type AcademyPlanWire,
+} from "./plans";
 import { checkUrl } from "./return-url";
 import { subscriptionRow, type SubscriptionRow as Row } from "./subscription-row";
 
@@ -76,7 +83,7 @@ import { subscriptionRow, type SubscriptionRow as Row } from "./subscription-row
  * stages in dunning.ts: read-only for staff after 14 days, suspended after 30.
  */
 
-const LIVE = new Set(["active", "trialing", "past_due"]);
+const LIVE = LIVE_SUBSCRIPTION;
 const DAY_MS = 86_400_000;
 const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
 
@@ -281,38 +288,64 @@ export const subscribeAcademyPlan = api(
         { tenant: a.tenantID, op: "subscribeAcademyPlan", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          const { row, trialEnd, academyName, quote, offer, heldOffer } = await withTenant(
-            orm,
-            a,
-            async (em) => {
-              const r = await subscriptionRow(em);
-              const planRow = await em.findOne(TenantPlanRow, {});
-              const names = await em.execute<{ name: string }[]>(
-                `SELECT name FROM tenants WHERE id = ?`,
-                [fromPublicId("tenant", a.tenantID)],
-              );
-              // Stripe Checkout needs a trial end at least 48 hours out; a shorter rest is dropped.
-              const end = planRow?.status === "trialing" ? (planRow.trialEndsAt ?? null) : null;
-              return {
-                row: r,
-                trialEnd: end && end.getTime() - Date.now() > 2 * DAY_MS ? end : null,
-                academyName: names[0]?.name ?? "Academy",
-                // Row 20.17: the academy's billing-country price book (pinned once subscribed).
-                quote: await pricingQuoteOf(em, r),
-                // L13: the founding offer the academy holds, only while inside its lock (review
-                // finding 1). After the lock a new checkout, re-subscribe or plan switch is list
-                // price; a subscription started inside the lock keeps its Stripe price.
-                offer: ((): { key: string; offer: FoundingOffer } | null => {
-                  const o = foundingOffer(planRow?.offer);
-                  return o && offerActive(o, planRow?.offerGrantedAt ?? null, new Date())
-                    ? { key: planRow!.offer!, offer: o }
-                    : null;
-                })(),
-                // The key the academy holds, active or not (for the audit when it falls to list).
-                heldOffer: planRow?.offer ?? null,
-              };
-            },
-          );
+          const {
+            row,
+            trialEnd,
+            academyName,
+            quote: pinnedQuote,
+            offer,
+            heldOffer,
+          } = await withTenant(orm, a, async (em) => {
+            const r = await subscriptionRow(em);
+            const planRow = await em.findOne(TenantPlanRow, {});
+            const names = await em.execute<{ name: string }[]>(
+              `SELECT name FROM tenants WHERE id = ?`,
+              [fromPublicId("tenant", a.tenantID)],
+            );
+            // Stripe Checkout needs a trial end at least 48 hours out; a shorter rest is dropped.
+            const end = planRow?.status === "trialing" ? (planRow.trialEndsAt ?? null) : null;
+            return {
+              row: r,
+              trialEnd: end && end.getTime() - Date.now() > 2 * DAY_MS ? end : null,
+              academyName: names[0]?.name ?? "Academy",
+              // Row 20.17: the academy's billing-country price book (pinned once subscribed).
+              quote: await pricingQuoteOf(em, r),
+              // L13: the founding offer the academy holds, only while inside its lock (review
+              // finding 1). After the lock a new checkout, re-subscribe or plan switch is list
+              // price; a subscription started inside the lock keeps its Stripe price.
+              offer: ((): { key: string; offer: FoundingOffer } | null => {
+                const o = foundingOffer(planRow?.offer);
+                return o && offerActive(o, planRow?.offerGrantedAt ?? null, new Date())
+                  ? { key: planRow!.offer!, offer: o }
+                  : null;
+              })(),
+              // The key the academy holds, active or not (for the audit when it falls to list).
+              heldOffer: planRow?.offer ?? null,
+            };
+          });
+          // D1 / M6 (2026-11-15): a live subscription keeps its pinned price for the plan it is on;
+          // another plan, or a new subscription, is priced on the version in force now. The plan
+          // view prices every plan with the same `chargeQuote` (H1), so the console shows this.
+          const quote = chargeQuote(pinnedQuote, row, plan, priceNow());
+          // Re-pin once the change is made (a failed switch keeps the old pin and price). A row
+          // with a subscription but no pin (from before price books) gets its book and currency
+          // too (M7). On the Checkout path this runs when the session is opened, not paid: there
+          // is no live subscription then, and without one neither the plan view nor allowances
+          // read the pin (both use the version in force), so a session left unpaid changes nothing.
+          const repin = async () => {
+            if (quote.version === pinnedQuote.version || !row) return;
+            await withTenant(orm, a, (em) =>
+              em.execute(
+                `UPDATE tenant_subscriptions
+                    SET price_book_version = ?,
+                        price_book = COALESCE(price_book, ?),
+                        currency = COALESCE(currency, ?),
+                        billing_country = COALESCE(billing_country, ?)
+                  WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+                [quote.version, quote.book, quote.currency, quote.billingCountry],
+              ),
+            );
+          };
           // The offer's price for its plan in the academy's market (book and currency); else the
           // price book. The amount is part of the Stripe price's lookup key, so it gets its own price.
           const offered = offer ? offeredPeriodMinor(offer.offer, plan, interval, quote) : null;
@@ -387,6 +420,7 @@ export const subscribeAcademyPlan = api(
             change = await withTenant(orm, a, (em) =>
               applySubscription(em, sub, { plan, interval, eventAt: null }),
             );
+            await repin();
           } else {
             const customerRef =
               row?.customer_ref ??
@@ -415,6 +449,7 @@ export const subscribeAcademyPlan = api(
                 [quote.billingCountry, quote.book, quote.version, quote.currency],
               ),
             );
+            await repin();
             // L13 re-review: an operator may clear (or set) the offer between the read above and
             // this point. Re-read it under a share lock now that the customer and price book are
             // pinned: operator set / clear takes the plan row FOR UPDATE before checking for a
@@ -453,6 +488,9 @@ export const subscribeAcademyPlan = api(
               priceBook: quote.book,
               billingCountry: quote.billingCountry,
               trialEnd,
+              // D19: a monthly plan without a trial renews on the 1st (UTC), first period
+              // prorated; yearly plans start today (the form decides from interval and trial).
+              anchorOnFirst: true,
               successUrl,
               cancelUrl,
               idempotencyKey: `${a.tenantID}:checkout:${req.idempotencyKey}`,
@@ -807,7 +845,9 @@ async function applyVideoTopUpSession(
   const tenantId = tenantOf(obj);
   if (!tenantId) return "unknown_tenant";
   const pack = obj.metadata?.pack;
-  if (obj.payment_status !== "paid" || !isVideoPack(pack) || !obj.currency) return "ignored";
+  // A retired pack id (video_1 / _5 / _20, never on sale) is still granted its footage (L3).
+  if (obj.payment_status !== "paid" || !pack || videoPackGrant(pack) === null || !obj.currency)
+    return "ignored";
   const purchasedBy = obj.metadata?.purchased_by ?? null;
   const g = { pack, sourceRef: obj.id, amountMinor: obj.amount_total ?? 0, currency: obj.currency };
   const root = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {

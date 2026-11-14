@@ -18,16 +18,16 @@ import type { AiTeaserSection, PageDoc } from "../schema";
 const credits = (plan: AcademyPlanId): string =>
   (AI_TOKEN_CREDITS_PER_MONTH[plan] ?? 0).toLocaleString("en-US");
 
-/** A plan's Video Analytics match videos a month: "1" … "20". */
+/** A plan's Video Analytics footage hours a month: "2" … "24" (D5; one video = 2 hours). */
 const videos = (plan: AcademyPlanId): string =>
-  VIDEO_ANALYSES_PER_MONTH[plan].toLocaleString("en-US");
+  (VIDEO_ANALYSES_PER_MONTH[plan] * 2).toLocaleString("en-US");
 
 /**
  * "Which plans include it?": two allowances on every plan (owner decision 2026-11-12) — Sidekick
  * credits and Video Analytics videos — from the platform price list, so the page and the meters
  * agree.
  */
-export const AI_PLAN_CREDITS_ANSWER = `Every plan includes two monthly AI allowances. Sidekick credits: Starter ${credits("starter")}, Pro ${credits("pro")}, Business ${credits("business")} and Enterprise ${credits("enterprise")} or more, and ${AI_TRIAL_TOKEN_CREDITS.toLocaleString("en-US")} during the free trial; a typical answer uses 2 or 3 credits. Video Analytics: Starter ${videos("starter")}, Pro ${videos("pro")}, Business ${videos("business")} and Enterprise ${videos("enterprise")} or more match videos a month, each up to 2 hours of footage, and ${VIDEO_TRIAL_ANALYSES} during the trial. Unused allowance doesn't roll over, extra packs can be bought, and an academy can set a lower monthly cap.`;
+export const AI_PLAN_CREDITS_ANSWER = `Every plan includes two monthly AI allowances. Sidekick credits: Starter ${credits("starter")}, Pro ${credits("pro")}, Business ${credits("business")} and Enterprise ${credits("enterprise")} or more, and ${AI_TRIAL_TOKEN_CREDITS.toLocaleString("en-US")} during the free trial; a typical answer uses 2 or 3 credits. Video Analytics: Starter ${videos("starter")}, Pro ${videos("pro")}, Business ${videos("business")} and Enterprise ${videos("enterprise")} or more hours of match footage a month, and ${VIDEO_TRIAL_ANALYSES * 2} hours during the trial. Unused allowance doesn't roll over, extra AI packs can be bought (video packs are coming soon), and an academy can set a lower monthly cap.`;
 
 export const AI_PAGES: PageDoc[] = [
   {

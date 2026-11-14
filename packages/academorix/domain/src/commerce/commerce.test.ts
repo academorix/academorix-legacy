@@ -785,7 +785,7 @@ describe("Academorix Pay ledger (D6)", () => {
     expect(payFeeBpsFor("starter", "active")).toBe(150);
     expect(payFeeBpsFor("pro", "active")).toBe(100);
     expect(payFeeBpsFor("business", "active")).toBe(75);
-    expect(payFeeBpsFor("enterprise", "active")).toBe(75); // "custom" on the pages → Business's
+    expect(payFeeBpsFor("enterprise", "active")).toBe(50); // D23: 0.5 % list, contract floor 0.4 %
     expect(payFeeBpsFor("pro", "trialing")).toBe(100);
     expect(payFeeBpsFor("starter", "trialing")).toBe(100);
     expect(payFeeBpsFor("business", "read_only")).toBe(150);

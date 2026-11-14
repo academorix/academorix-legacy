@@ -227,7 +227,7 @@ Academorix Pay (ADR 0006, D6, direct charges since 2026-10-15): one connected ac
 requirement_collection `stripe`, stripe_dashboard `full`), hosted onboarding links, status
 refreshed from Stripe or the Connect webhook (`StripeConnectWebhookSecret`, a separate endpoint).
 Once the account has `charges_enabled`, every card payment is a DIRECT charge on it (`Stripe-Account`
-header) with Academorix's `application_fee_amount` (the academy's plan rate `payFeeBps` — Starter 150, Pro 100, Business 75, Enterprise 75, trial = Pro, read-only / unknown = Starter; read from `tenancy.planLimits` — stored on
+header) with Academorix's `application_fee_amount` (the academy's plan rate `payFeeBps` — Starter 150, Pro 100, Business 75, Enterprise 50 (D23, 2026-11-15; a contract may agree down to 40), trial = Pro, read-only / unknown = Starter; read from `tenancy.planLimits` — stored on
 `payment_intents.account_ref` / `application_fee_minor`); before that the platform account is used
 outside production only. Customers and saved cards are per payer × account (`stripe_customers`,
 `payment_methods.account_ref`): `createCardSetup` makes the Customer and a SetupIntent on the

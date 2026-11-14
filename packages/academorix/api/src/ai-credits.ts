@@ -189,7 +189,11 @@ export interface OperatorAcademyAiHealth {
  */
 export interface SidekickMeter {
   used: number;
-  /** The plan's credits a month (trial 300, Starter 500, Pro 1,000, Business 3,000, Enterprise 10,000+); null = no plan limit. */
+  /**
+   * The plan's credits a month (trial 300, Starter 500, Pro 1,000, Business 2,000, Enterprise
+   * 6,000+; a subscription pinned before price-book version 4 keeps 3,000 / 10,000+), raised by a
+   * contract figure; null = no plan limit.
+   */
   allowance: number | null;
   /** The academy's own monthly cap (null = none). */
   academyCap: number | null;
@@ -205,7 +209,10 @@ export interface VideoMeter {
   used: number;
   /** Of `used`, videos of jobs still running. */
   reserved: number;
-  /** The plan's videos a month (trial 1, Starter 1, Pro 2, Business 6, Enterprise 20+). */
+  /**
+   * The plan's videos a month, 2 hours of footage each (trial 1, Starter 1, Pro 2, Business 4,
+   * Enterprise 12+; a subscription pinned before price-book version 4 keeps 6 / 20+).
+   */
   allowance: number;
   /** The academy's own cap (null = none). */
   academyCap: number | null;

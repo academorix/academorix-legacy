@@ -40380,6 +40380,21 @@ export namespace tenancy {
             version: number
             currency: string
         }
+
+        /**
+         * H1: what choosing each self-serve plan charges now, per interval, in integer minor units —
+         * the same quote `subscribeAcademyPlan` uses (`chargeQuote`). `held` is true on the plan a
+         * running subscription is on when its pinned price is below today's list (a grandfathered
+         * price kept while the academy stays on that plan). A founding offer, when it applies, is in
+         * `offer` and wins over these figures.
+         */
+        prices: {
+            plan: string
+            interval: src.BillingInterval
+            amountMinor: number | null
+            currency: string
+            held: boolean
+        }[]
     }
 
     export interface AcademyPlanWire {
@@ -40463,6 +40478,21 @@ export namespace tenancy {
             version: number
             currency: string
         }
+
+        /**
+         * H1: what choosing each self-serve plan charges now, per interval, in integer minor units —
+         * the same quote `subscribeAcademyPlan` uses (`chargeQuote`). `held` is true on the plan a
+         * running subscription is on when its pinned price is below today's list (a grandfathered
+         * price kept while the academy stays on that plan). A founding offer, when it applies, is in
+         * `offer` and wins over these figures.
+         */
+        prices: {
+            plan: string
+            interval: src.BillingInterval
+            amountMinor: number | null
+            currency: string
+            held: boolean
+        }[]
     }
 
     export interface AddMemberRequest {

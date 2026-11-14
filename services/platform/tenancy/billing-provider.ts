@@ -1,6 +1,11 @@
 import { createHash } from "node:crypto";
 
-import type { AcademyPlanId, BillingInterval } from "@academorix/domain";
+import {
+  BILLING_CYCLE_ANCHOR_CONFIG,
+  VIDEO_MINUTES_PER_UNIT,
+  type AcademyPlanId,
+  type BillingInterval,
+} from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
@@ -17,8 +22,11 @@ import { coded } from "../../lib/errors";
  *   StripeBillingWebhookSecret  the signing secret (whsec_…) of `POST /webhooks/stripe/billing`
  * Prices are found by `lookup_key` (`academorix_<plan>_<interval>_<book>_v<version>_<currency>_<amount>_vatex`)
  * and created on first use from the regional price books (@academorix/domain `price-books`), so a price-list change makes new prices and never
- * edits a live one. Every price is before VAT (`tax_behavior: exclusive`; Stripe Tax adds VAT at
- * checkout); the `_vatex` suffix means a price made earlier without a tax behaviour is never reused. With no key in local / test a fake provider answers (deterministic ids,
+ * edits a live one. No tax is charged on Academorix's own invoices (owner, 2026-11-14: Figentra is
+ * not VAT-registered): Checkout never turns on Stripe automatic tax and no tax rate is attached, so
+ * an academy pays exactly the listed amount. Prices keep `tax_behavior: exclusive` (the amount is
+ * the net price if tax ever applies); the `_vatex` suffix means a price made earlier without a tax
+ * behaviour is never reused. With no key in local / test a fake provider answers (deterministic ids,
  * checkout completes at once); elsewhere billing reports "not configured".
  */
 
@@ -87,6 +95,18 @@ export interface BillingProvider {
     priceBook: string;
     billingCountry: string | null;
     trialEnd: Date | null;
+    /**
+     * D19 / M3: renew on the 1st of the month, 00:00:00 UTC (Stripe's
+     * `billing_cycle_anchor_config`, worked out when the subscription is created, so a session
+     * completed after the month turns never carries a stale anchor); the first period is
+     * prorated up to it (sandbox, 2026-11-14: accepted; AED 249 quoted AED 141.10 from 14 Nov to
+     * 1 Dec). Not sent with a trial: Checkout refuses both ("You may only specify one of these
+     * parameters: billing_cycle_anchor, trial_end", sandbox 2026-11-14), so an academy that
+     * converts from a trial is billed from the day its trial ends. Aligning those to the 1st with
+     * a subscription schedule is after launch (decision, 2026-11-14). Monthly plans only: a yearly
+     * plan starts on the day it is bought and renews a year later (review, 2026-11-14).
+     */
+    anchorOnFirst?: boolean;
     successUrl: string;
     cancelUrl: string;
     idempotencyKey: string;
@@ -260,8 +280,9 @@ type CheckoutInput = Parameters<BillingProvider["checkout"]>[0];
 /**
  * The Checkout Session form (row 20.13). No `payment_method_types`: Stripe's dynamic payment
  * methods show the card plus Apple Pay / Google Pay where the dashboard has them on, with
- * 3-D Secure as the bank asks. Stripe Tax computes VAT from the billing address Checkout
- * collects (saved back to the customer) and records the academy's VAT number when it has one.
+ * 3-D Secure as the bank asks. No tax is added (no automatic tax, no tax rate: Figentra is not
+ * VAT-registered). Checkout still collects the billing address (saved back to the customer) and
+ * the academy's VAT / TRN number when it has one: the country guard reads both as evidence.
  */
 type PriceInput = Parameters<BillingProvider["price"]>[0];
 
@@ -297,11 +318,14 @@ export function checkoutSessionForm(p: CheckoutInput): Record<string, string | n
     "line_items[0][quantity]": 1,
     success_url: p.successUrl,
     cancel_url: p.cancelUrl,
-    "automatic_tax[enabled]": "true",
     billing_address_collection: "required",
     "customer_update[address]": "auto",
     "customer_update[name]": "auto",
     "tax_id_collection[enabled]": "true",
+    // The academy pays its own price book's amount, never a converted one: Adaptive Pricing is
+    // off per session, whatever the Dashboard setting (it would otherwise show a foreign card a
+    // converted local price, also on cross-border subscriptions).
+    "adaptive_pricing[enabled]": "false",
     "subscription_data[metadata][tenant_id]": p.tenantId,
     "subscription_data[metadata][plan]": p.plan,
     "subscription_data[metadata][interval]": p.interval,
@@ -312,6 +336,21 @@ export function checkoutSessionForm(p: CheckoutInput): Record<string, string | n
     "subscription_data[trial_end]": p.trialEnd
       ? Math.floor(p.trialEnd.getTime() / 1000)
       : undefined,
+    // Monthly plans without a trial only. No note above the pay button: Checkout's `custom_text`
+    // is one fixed string, while the page picks its language from the browser, so the console
+    // says it in the academy's language before Checkout opens (`console.plan.page.firstCharge*`).
+    ...(p.anchorOnFirst && !p.trialEnd && p.interval === "month"
+      ? {
+          "subscription_data[billing_cycle_anchor_config][day_of_month]":
+            BILLING_CYCLE_ANCHOR_CONFIG.day_of_month,
+          "subscription_data[billing_cycle_anchor_config][hour]": BILLING_CYCLE_ANCHOR_CONFIG.hour,
+          "subscription_data[billing_cycle_anchor_config][minute]":
+            BILLING_CYCLE_ANCHOR_CONFIG.minute,
+          "subscription_data[billing_cycle_anchor_config][second]":
+            BILLING_CYCLE_ANCHOR_CONFIG.second,
+          "subscription_data[proration_behavior]": "create_prorations",
+        }
+      : {}),
     "metadata[tenant_id]": p.tenantId,
   };
 }
@@ -321,9 +360,11 @@ export function topUpSessionForm(
   p: TopUpCheckoutInput,
 ): Record<string, string | number | undefined> {
   const kind = p.kind ?? "ai_top_up";
+  // A video pack is sold in footage hours (D5); `credits` is its size in 2-hour videos.
+  const hours = (p.credits * VIDEO_MINUTES_PER_UNIT) / 60;
   const name =
     kind === "video_top_up"
-      ? `Academorix Video Analytics · ${p.credits} ${p.credits === 1 ? "video" : "videos"}`
+      ? `Academorix Video Analytics · ${hours} footage ${hours === 1 ? "hour" : "hours"}`
       : `Academorix AI credits · ${p.credits}`;
   return {
     mode: "payment",
@@ -332,15 +373,15 @@ export function topUpSessionForm(
     "line_items[0][quantity]": 1,
     "line_items[0][price_data][currency]": p.currency.toLowerCase(),
     "line_items[0][price_data][unit_amount]": p.amountMinor,
-    // The pack price is before VAT, like the plans (owner decision 2026-11-11): Stripe Tax adds
-    // VAT on top. Without it an inline price's tax behaviour is unspecified and Checkout refuses
-    // automatic tax for it, or counts the VAT inside the price.
+    // The pack price is a net price like the plans; no tax is added (no automatic tax, no tax
+    // rate: Figentra is not VAT-registered, owner 2026-11-14), so the academy pays this amount.
     "line_items[0][price_data][tax_behavior]": "exclusive",
+    // A pack is charged in the academy's own currency, never converted (Adaptive Pricing off).
+    "adaptive_pricing[enabled]": "false",
     "line_items[0][price_data][product_data][name]": name,
     "line_items[0][price_data][product_data][metadata][pack]": p.pack,
     success_url: p.successUrl,
     cancel_url: p.cancelUrl,
-    "automatic_tax[enabled]": "true",
     billing_address_collection: "required",
     "customer_update[address]": "auto",
     "customer_update[name]": "auto",

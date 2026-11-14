@@ -9,7 +9,7 @@ import type { AppKey } from "./i18n";
  * in `app.tsx`.
  */
 
-export type NavIcon = "wall" | "overview" | "map";
+export type NavIcon = "wall" | "overview" | "register" | "map" | "inspections" | "cases";
 
 export interface NavItem {
   section: OversightSection;
@@ -42,10 +42,18 @@ export const NAV: readonly NavGroup[] = [
     ],
   },
   {
-    // Register and Map are two views of the same academies; the register arrives next.
+    // Register and Map are two views of the same academies.
     id: "academies",
     labelKey: "oversight.nav.academies",
-    items: [{ section: "map", to: "/map", labelKey: "oversight.nav.map", icon: "map" }],
+    items: [
+      {
+        section: "academies",
+        to: "/academies",
+        labelKey: "oversight.nav.register",
+        icon: "register",
+      },
+      { section: "map", to: "/map", labelKey: "oversight.nav.map", icon: "map" },
+    ],
   },
 ];
 

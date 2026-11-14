@@ -28,6 +28,9 @@ const CommandCentreScreen = lazy(async () => ({
 const WallScreen = lazy(async () => ({
   default: (await import("./screens/command-centre")).WallScreen,
 }));
+const AcademiesScreen = lazy(async () => ({
+  default: (await import("./screens/academies")).AcademiesScreen,
+}));
 const MapScreen = lazy(async () => ({ default: (await import("./screens/map")).MapScreen }));
 const OverviewScreen = lazy(async () => ({
   default: (await import("./screens/overview")).OverviewScreen,
@@ -133,6 +136,12 @@ const router = createBrowserRouter([
           {
             path: "/overview",
             element: <Section section="overview">{(s) => <OverviewScreen session={s} />}</Section>,
+          },
+          {
+            path: "/academies",
+            element: (
+              <Section section="academies">{(s) => <AcademiesScreen session={s} />}</Section>
+            ),
           },
           {
             path: "/map",

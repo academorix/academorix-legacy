@@ -11,6 +11,7 @@ import { Button } from "@heroui/react";
 import { lazy, Suspense, useState } from "react";
 import { useSearchParams } from "react-router";
 
+import { AcademiesSwitch } from "@/components/academies-switch";
 import { EntityLink } from "@/components/entity-link";
 import {
   AsOfLine,
@@ -376,6 +377,9 @@ export function MapScreen({ session }: { session: OversightSession }) {
           <h1 className="type-page-title">{t("oversight.map.title")}</h1>
           <p className="text-sm text-muted">{t(`oversight.map.subtitle.${view}`)}</p>
         </div>
+        <AcademiesSwitch current="map" session={session} />
+      </header>
+      <div className="max-w-full overflow-x-auto">
         <Segment
           aria-label={t("oversight.map.view.label")}
           selectedKey={view}
@@ -394,7 +398,7 @@ export function MapScreen({ session }: { session: OversightSession }) {
             </Segment.Item>
           ))}
         </Segment>
-      </header>
+      </div>
       <Suspense fallback={<Loading rows={8} />}>
         {view === "academies" ? (
           <AcademiesView session={session} />

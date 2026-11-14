@@ -1,16 +1,8 @@
 import { createSign, generateKeyPairSync } from "node:crypto";
 
 import { newPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
-
-const logged: unknown[][] = [];
-vi.mock("encore.dev/log", () => ({
-  info: (...a: unknown[]) => void logged.push(a),
-  warn: (...a: unknown[]) => void logged.push(a),
-  error: (...a: unknown[]) => void logged.push(a),
-  debug: (...a: unknown[]) => void logged.push(a),
-}));
 
 import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
 import { rememberTenant } from "./core";
@@ -33,8 +25,16 @@ const ACCOUNT = "123456789012";
 const TOPIC = `arn:aws:sns:${REGION}:${ACCOUNT}:academorix-ses-events`;
 const CERT = `https://sns.${REGION}.amazonaws.com/SimpleNotificationService-test.pem`;
 
+/** An injected logger: every call recorded, so a test can prove what never reaches a log. */
+const logged: unknown[][] = [];
+const log = {
+  error: (...a: unknown[]) => void logged.push(a),
+  warn: (...a: unknown[]) => void logged.push(a),
+} as unknown as NonNullable<SesWebhookDeps["log"]>;
+
 let confirmed: string[] = [];
 const deps: SesWebhookDeps = {
+  log,
   region: REGION,
   accountId: ACCOUNT,
   fetchCert: async () => PEM,
@@ -143,9 +143,12 @@ describe("SNS verification", () => {
   });
 
   it("503 without configuration; 401 for a bad signature, a wrong cert host; 403 for a wrong topic", async () => {
-    logged.length = 0;
     expect((await handleSesWebhook(sns({ Message: "{}" }), null)).status).toBe(503);
-    expect(JSON.stringify(logged)).toContain("not set");
+    expect(
+      (await handleSesWebhook(sns({ Message: "{}" }), { ...deps, accountId: "" })).status,
+    ).toBe(503);
+    expect(logged.length).toBeGreaterThan(0);
+    expect(JSON.stringify(logged)).toContain("email.ses.accountId is not set");
     expect((await handleSesWebhook(sns({ Message: "{}" }, other.privateKey), deps)).status).toBe(
       401,
     );
@@ -203,7 +206,6 @@ describe("SNS verification", () => {
 
 describe("SES events", () => {
   it("delivered, then a Permanent bounce bounces the row and suppresses the address; Transient does nothing", async () => {
-    logged.length = 0;
     const id = await seedDelivery("ses-msg-1");
     await handleSesWebhook(
       event(
@@ -275,6 +277,7 @@ describe("SES events", () => {
       service: await emailSuppressed(em, "spam@example.test", "payments"),
     }));
     expect(r).toEqual({ marketing: "complaint", service: null });
+    expect(JSON.stringify(logged)).not.toContain("example.test");
   });
 
   it("ignores events without our tags", async () => {

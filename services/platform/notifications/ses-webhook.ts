@@ -57,6 +57,8 @@ export interface SesWebhookDeps {
   fetchCert: (url: string) => Promise<string>;
   /** One GET of a (host-checked) SubscribeURL. */
   confirm: (url: string) => Promise<boolean>;
+  /** The logger (default: Encore's). Tests inject a recorder to prove no address ever reaches it. */
+  log?: { error: typeof error; warn: typeof warn };
 }
 
 /** https://sns.<region>.amazonaws.com/….pem — nothing else is ever fetched. */
@@ -172,9 +174,12 @@ export async function handleSesWebhook(
   now = new Date(),
 ): Promise<WebhookResult> {
   if (!deps?.accountId || !deps.region) {
-    error("ses webhook refused: email.ses.accountId is not set in this environment");
+    (deps?.log ?? { error }).error(
+      "ses webhook refused: email.ses.accountId is not set in this environment",
+    );
     return json(503, { error: "not configured" });
   }
+  const log = deps.log ?? { error, warn };
   let m: SnsMessage;
   try {
     m = JSON.parse(req.rawBody) as SnsMessage;
@@ -194,13 +199,13 @@ export async function handleSesWebhook(
   try {
     pem = await deps.fetchCert(m.SigningCertURL);
   } catch {
-    error("ses webhook: the SNS signing certificate could not be fetched");
+    log.error("ses webhook: the SNS signing certificate could not be fetched");
     return json(503, { error: "temporarily unavailable" });
   }
   if (!verifySnsSignature(m, pem)) return json(401, { error: "unauthorized" });
   // Signed — by someone's SNS. Only our account + region's topic may talk to us.
   if (!topicMatches(m.TopicArn, deps)) {
-    warn("ses webhook refused: a validly signed message from another topic");
+    log.warn("ses webhook refused: a validly signed message from another topic");
     return json(403, { error: "forbidden" });
   }
   if (m.Type === "SubscriptionConfirmation") {
@@ -218,7 +223,7 @@ export async function handleSesWebhook(
       ok = false;
     }
     if (!ok) {
-      error("ses webhook: the SNS subscription could not be confirmed");
+      log.error("ses webhook: the SNS subscription could not be confirmed");
       return json(503, { error: "temporarily unavailable" });
     }
     return json(200, { ok: true, confirmed: true });

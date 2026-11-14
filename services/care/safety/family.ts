@@ -227,7 +227,15 @@ async function attachPhoto(em: Em, athleteId: string, ownerId: string, photoRef:
 }
 
 export const savePickupPerson = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/pickup-people" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/safety/pickup-people",
+    // A guardian naming who may collect their own child (`requireGuardian`), owner decision
+    // 2026-11-15; staff pickup rules (`savePickupPolicy`) stay refused while paused.
+    tags: ["safety-always"],
+  },
   async (req: SavePickupPersonRequest): Promise<PickupPersonWire> =>
     guard(async () => {
       const a = tenantCaller();

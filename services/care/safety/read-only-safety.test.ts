@@ -265,27 +265,58 @@ describe("read-only academy: child-safety acts keep working", () => {
     );
   });
 
+  it("a guardian can still add a pickup person for their own child (owner decision 2026-11-15)", async () => {
+    const p = await safety.savePickupPerson(
+      {
+        idempotencyKey: idem(),
+        athleteId: adam,
+        name: "Grandpa Yusuf",
+        relationship: "grandparent",
+        phone: null,
+        photoRef: null,
+        validFrom: "2020-01-01",
+        validUntil: null,
+        days: null,
+      },
+      ro(w.guardian),
+    );
+    expect(p.state).toBe("active");
+    // Only for their own child: another family's guardian gets nothing.
+    expect(
+      await code(
+        safety.savePickupPerson(
+          {
+            idempotencyKey: idem(),
+            athleteId: adam,
+            name: "Someone",
+            relationship: "other",
+            phone: null,
+            photoRef: null,
+            validFrom: "2020-01-01",
+            validUntil: null,
+            days: null,
+          },
+          ro(w.otherGuardian),
+        ),
+      ),
+    ).not.toBe("ok");
+  });
+
   it("set-up stays refused with today's read-only error", async () => {
     const ratio = await failure(
       safety.saveRatioRules({ idempotencyKey: idem(), rules: [] }, ro(w.owner)),
     );
-    const person = await failure(
-      safety.savePickupPerson(
+    // Staff pickup rules are set-up: refused while paused (the guardian's own list is not).
+    const policy = await failure(
+      safety.savePickupPolicy(
         {
           idempotencyKey: idem(),
-          athleteId: adam,
-          name: "Grandpa Yusuf",
-          relationship: "grandparent",
-          phone: null,
-          photoRef: null,
-          validFrom: "2020-01-01",
-          validUntil: null,
-          days: null,
+          policy: { requireCodeForNonGuardians: true, codeTtlMinutes: 60, alertUserId: null },
         },
-        ro(w.guardian),
+        ro(w.owner),
       ),
     );
-    for (const e of [ratio, person]) {
+    for (const e of [ratio, policy]) {
       expect(e).toMatchObject({ code: "failed_precondition", message: READ_ONLY_REASON });
       expect(fields(e)).toEqual(READ_ONLY_FIELDS);
     }

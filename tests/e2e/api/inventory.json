@@ -13062,7 +13062,7 @@
     ],
     "name": "CheckInResultWire"
    },
-   "source": "services/academy/attendance/credentials.ts:417"
+   "source": "services/academy/attendance/credentials.ts:430"
   },
   {
    "service": "attendance",
@@ -13237,7 +13237,7 @@
     ],
     "name": "CredentialWire"
    },
-   "source": "services/academy/attendance/credentials.ts:324"
+   "source": "services/academy/attendance/credentials.ts:337"
   },
   {
    "service": "attendance",
@@ -13250,7 +13250,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-always"
+   ],
    "pathParams": [
     "id"
    ],
@@ -13333,7 +13335,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-always"
+   ],
    "pathParams": [
     "id"
    ],
@@ -13403,7 +13407,7 @@
     ],
     "name": "CredentialWire"
    },
-   "source": "services/academy/attendance/credentials.ts:318"
+   "source": "services/academy/attendance/credentials.ts:325"
   },
   {
    "service": "attendance",
@@ -13646,7 +13650,7 @@
      "gates"
     ]
    },
-   "source": "services/academy/attendance/credentials.ts:333"
+   "source": "services/academy/attendance/credentials.ts:346"
   },
   {
    "service": "attendance",
@@ -13715,7 +13719,7 @@
     ],
     "name": "GateWire"
    },
-   "source": "services/academy/attendance/credentials.ts:357"
+   "source": "services/academy/attendance/credentials.ts:370"
   },
   {
    "service": "attendance",
@@ -217259,7 +217263,7 @@
     ],
     "name": "AccessLogWire"
    },
-   "source": "services/care/safety/family.ts:678"
+   "source": "services/care/safety/family.ts:686"
   },
   {
    "service": "safety",
@@ -218310,7 +218314,7 @@
     ],
     "name": "EmergencyAlertWire"
    },
-   "source": "services/care/safety/family.ts:901"
+   "source": "services/care/safety/family.ts:909"
   },
   {
    "service": "safety",
@@ -218399,7 +218403,7 @@
      "alerts"
     ]
    },
-   "source": "services/care/safety/family.ts:876"
+   "source": "services/care/safety/family.ts:884"
   },
   {
    "service": "safety",
@@ -218803,7 +218807,7 @@
     ],
     "name": "ConsentCenterWire"
    },
-   "source": "services/care/safety/family.ts:524"
+   "source": "services/care/safety/family.ts:532"
   },
   {
    "service": "safety",
@@ -219153,7 +219157,7 @@
     ],
     "name": "ConsentCenterWire"
    },
-   "source": "services/care/safety/family.ts:546"
+   "source": "services/care/safety/family.ts:554"
   },
   {
    "service": "safety",
@@ -221780,7 +221784,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/family.ts:756"
+   "source": "services/care/safety/family.ts:764"
   },
   {
    "service": "safety",
@@ -221834,7 +221838,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/family.ts:784"
+   "source": "services/care/safety/family.ts:792"
   },
   {
    "service": "safety",
@@ -222651,7 +222655,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/family.ts:821"
+   "source": "services/care/safety/family.ts:829"
   },
   {
    "service": "safety",
@@ -222909,7 +222913,7 @@
      "incidents"
     ]
    },
-   "source": "services/care/safety/family.ts:730"
+   "source": "services/care/safety/family.ts:738"
   },
   {
    "service": "safety",
@@ -223364,7 +223368,7 @@
     ],
     "name": "PickupCodeWire"
    },
-   "source": "services/care/safety/family.ts:458"
+   "source": "services/care/safety/family.ts:466"
   },
   {
    "service": "safety",
@@ -223467,7 +223471,7 @@
     ],
     "name": "PickupCodeWire"
    },
-   "source": "services/care/safety/family.ts:380"
+   "source": "services/care/safety/family.ts:388"
   },
   {
    "service": "safety",
@@ -223849,7 +223853,7 @@
     ],
     "name": "PickupPersonWire"
    },
-   "source": "services/care/safety/family.ts:335"
+   "source": "services/care/safety/family.ts:343"
   },
   {
    "service": "safety",
@@ -223862,7 +223866,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-always"
+   ],
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -226954,7 +226960,7 @@
     ],
     "name": "SessionTrackerWire"
    },
-   "source": "services/care/safety/family.ts:506"
+   "source": "services/care/safety/family.ts:514"
   },
   {
    "service": "scheduling",

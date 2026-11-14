@@ -13,8 +13,9 @@
   locked by a plan or by billing) and keep working: `advanceSession`, `verifyPickup`,
   `reportIncident`, `advanceRtp`, `raiseConcern`, `updateSafeguardingCase`, `recordRtpClearance`,
   `sendEmergencyBroadcast`, `closeEmergencyBroadcast`, `revokePickupPerson`, `issuePickupCode`,
-  `cancelPickupCode`, `setConsent`, `signOffIncident`, `acknowledgeEmergency`. Settings, credentials
-  and `savePickupPerson` stay refused (the owner hasn't decided on adding collectors). Never tag
+  `cancelPickupCode`, `setConsent`, `signOffIncident`, `acknowledgeEmergency`, and
+  `savePickupPerson` (a guardian naming who may collect their own child; owner decision
+  2026-11-15). Settings (pickup rules included) and credentials stay refused. Never tag
   set-up or administration; a new tag is added to the pinned list in `lib/read-only.test.ts`. A
   suspended academy refuses them all.
   - `setConsent` while read-only: a withdrawal of any kind goes through; a new grant only for

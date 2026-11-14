@@ -1,10 +1,11 @@
 import { PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { attendance, notifications } from "~encore/clients";
+import { attendance, notifications, people } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { onGuardianLinks } from "../../platform/notifications/subscriptions";
 import { idem } from "../../lib/testing";
+import { draft } from "../people/testing";
 import { opsWorld, soonSession, type OpsWorld } from "../scheduling/test-world";
 
 /*
@@ -87,6 +88,56 @@ describe("read-only academy: the register keeps working", () => {
       ro(w.headCoach),
     );
     expect(corrected.marks.find((m) => m.athleteId === adam)?.status).toBe("present");
+  });
+
+  it("a lost band can still be reported and revoked (owner decision 2026-11-15)", async () => {
+    const band = () => `04${Math.random().toString(16).slice(2, 12).toUpperCase()}`;
+    const athlete = (await people.createAthlete(draft(null) as never, { authData: w.owner }))
+      .athlete.id;
+    const issue = async () => {
+      const c = await attendance.issueCredential(
+        {
+          idempotencyKey: idem(),
+          uid: band(),
+          kind: "nfc",
+          holderKind: "athlete",
+          holderId: athlete,
+        },
+        { authData: w.frontDesk },
+      );
+      return attendance.activateCredential(
+        { idempotencyKey: idem(), id: c.id },
+        { authData: w.frontDesk },
+      );
+    };
+    const lost = await issue();
+    expect(
+      (
+        await attendance.reportCredentialLost(
+          { idempotencyKey: idem(), id: lost.id },
+          ro(w.frontDesk),
+        )
+      ).status,
+    ).toBe("lost");
+    const gone = await issue();
+    expect(
+      (await attendance.revokeCredential({ idempotencyKey: idem(), id: gone.id }, ro(w.frontDesk)))
+        .status,
+    ).toBe("revoked");
+    // Issuing a new one is set-up: refused while read-only.
+    const e = await attendance
+      .issueCredential(
+        {
+          idempotencyKey: idem(),
+          uid: band(),
+          kind: "nfc",
+          holderKind: "athlete",
+          holderId: athlete,
+        },
+        ro(w.frontDesk),
+      )
+      .catch((x: unknown) => x);
+    expect(e).toMatchObject({ code: "failed_precondition", message: READ_ONLY_REASON });
   });
 
   it("set-up stays refused with today's read-only error", async () => {

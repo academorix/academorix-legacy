@@ -20675,6 +20675,29 @@ export namespace marketing {
         canEdit: boolean
     }
 
+    export type SiteImageState = "checking" | "ready" | "failed"
+
+    export interface SiteImageWire {
+        key: string
+        people: src.SiteImagePeople
+        /**
+         * The athletes tagged (`ath_…`); staff with `site.content.edit` only, never public.
+         */
+        athletes: string[]
+
+        /**
+         * The largest width's size once ready; null before.
+         */
+        width: number | null
+
+        height: number | null
+        state: SiteImageState
+        /**
+         * Set when the picture was deleted: unused for 30 days, or a family withdrew photo consent.
+         */
+        removed: "unused" | "withdrawn" | null
+    }
+
     export interface SitePreviewTokenWire {
         token: string
         /**
@@ -20899,6 +20922,7 @@ export namespace marketing {
             this.createMarketingTemplate = this.createMarketingTemplate.bind(this)
             this.createShortLink = this.createShortLink.bind(this)
             this.endSitePreview = this.endSitePreview.bind(this)
+            this.listSiteImages = this.listSiteImages.bind(this)
             this.marketingOverview = this.marketingOverview.bind(this)
             this.marketingReport = this.marketingReport.bind(this)
             this.marketingReportCsv = this.marketingReportCsv.bind(this)
@@ -20915,6 +20939,7 @@ export namespace marketing {
             this.publishSiteV2 = this.publishSiteV2.bind(this)
             this.recordMarketingConsent = this.recordMarketingConsent.bind(this)
             this.referrals = this.referrals.bind(this)
+            this.registerSiteImage = this.registerSiteImage.bind(this)
             this.resolveShortLink = this.resolveShortLink.bind(this)
             this.resolveShortLinkGo = this.resolveShortLinkGo.bind(this)
             this.resolveSite = this.resolveSite.bind(this)
@@ -20931,6 +20956,8 @@ export namespace marketing {
             this.siteData = this.siteData.bind(this)
             this.siteEditor = this.siteEditor.bind(this)
             this.siteEditorV2 = this.siteEditorV2.bind(this)
+            this.siteImage = this.siteImage.bind(this)
+            this.siteImagePreviewUrl = this.siteImagePreviewUrl.bind(this)
             this.sitePreview = this.sitePreview.bind(this)
             this.siteReferences = this.siteReferences.bind(this)
             this.submitWebsiteLead = this.submitWebsiteLead.bind(this)
@@ -20943,6 +20970,7 @@ export namespace marketing {
             this.updateCampaign = this.updateCampaign.bind(this)
             this.updateMarketingSettings = this.updateMarketingSettings.bind(this)
             this.updateMarketingTemplate = this.updateMarketingTemplate.bind(this)
+            this.updateSiteImage = this.updateSiteImage.bind(this)
             this.validateCampaignReadiness = this.validateCampaignReadiness.bind(this)
         }
 
@@ -21200,6 +21228,19 @@ export namespace marketing {
         }
 
         /**
+         * The site's pictures, newest first (removed ones too, so the editor can say why).
+         */
+        public async listSiteImages(): Promise<{
+    images: SiteImageWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2/images`)
+            return await resp.json() as {
+    images: SiteImageWire[]
+}
+        }
+
+        /**
          * `GET /marketing/overview` — counts, the latest three campaigns, consented people, channels.
          */
         public async marketingOverview(): Promise<OverviewWire> {
@@ -21450,6 +21491,37 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/referrals`, undefined, {query})
             return await resp.json() as ReferralListWire
+        }
+
+        /**
+         * Register an uploaded picture for the website (the editor then puts its key in the draft). The
+         * file must be the caller's own clean or still-scanning `site_image` upload; it is attached to
+         * the site for good. Who is in it is the editor's declaration, audited.
+         */
+        public async registerSiteImage(params: {
+    idempotencyKey: string
+    fileId: string
+    people: src.SiteImagePeople
+    /**
+     * Every athlete in the picture when `people` is "athletes" (at most 40).
+     */
+    athletes?: string[]
+}): Promise<SiteImageWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athletes: params.athletes,
+                fileId:   params.fileId,
+                people:   params.people,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/images`, JSON.stringify(body), {headers})
+            return await resp.json() as SiteImageWire
         }
 
         /**
@@ -21715,6 +21787,39 @@ export namespace marketing {
         }
 
         /**
+         * `GET /sites/image?host=&key=&w=` — PUBLIC on purpose: a picture the academy put on its live
+         * website. 302 to a signed URL of the EXIF-free width that lives a few minutes, `Cache-Control:
+         * private, max-age=60`, and `X-Site-Image-Audience: public` (the sites Worker may cache it).
+         * Rate-limited per IP and per academy, like /sites/data; never sets or reads a cookie.
+         */
+        public async siteImage(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/sites/image`, body, options)
+        }
+
+        /**
+         * A 5-minute link to one width of a picture, for the editor's own thumbnails (members with
+         * `site.content.edit`; no consent rule: the academy's staff see their own uploads).
+         */
+        public async siteImagePreviewUrl(key: string, params: {
+    w?: string
+}): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                w: params.w,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2/images/${encodeURIComponent(key)}/url`, undefined, {query})
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
+        }
+
+        /**
          * `GET /sites/preview?host=` — PUBLIC on purpose, for the sites Worker only in practice: the view
          * handle in `X-Preview-Token` (a header, never the query) is the whole authorisation; a raw token
          * there is `not_found`, so the long-lived token can't be used through a URL. Every miss answers
@@ -21963,6 +22068,33 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/marketing/templates/${encodeURIComponent(templateId)}`, JSON.stringify(body), {headers})
             return await resp.json() as TemplateViewWire
+        }
+
+        /**
+         * Change who is in a picture (the editor's declaration, audited); the site follows at once.
+         */
+        public async updateSiteImage(key: string, params: {
+    idempotencyKey: string
+    people: src.SiteImagePeople
+    /**
+     * Every athlete in the picture when `people` is "athletes" (at most 40).
+     */
+    athletes?: string[]
+}): Promise<SiteImageWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athletes: params.athletes,
+                people:   params.people,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/marketing/site/v2/images/${encodeURIComponent(key)}`, JSON.stringify(body), {headers})
+            return await resp.json() as SiteImageWire
         }
 
         /**
@@ -48645,6 +48777,26 @@ export namespace src {
         anchor?: string | null
     }
 
+    /**
+     * Coaches as the public sees the section (the academy's choice of staff removed).
+     */
+    export interface PublicCoachesSection {
+        kind: "coaches"
+        title?: SiteText
+        intro?: SiteText
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
     export interface PublicFeesSection {
         kind: "fees"
         title?: SiteText
@@ -48653,6 +48805,57 @@ export namespace src {
          */
         note?: SiteText
 
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    /**
+     * The pictures that may be public now, in the academy's order.
+     */
+    export interface PublicGallerySection {
+        kind: "gallery"
+        title?: SiteText
+        intro?: SiteText
+        items: PublicSiteImage[]
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    /**
+     * A hero as the public sees it: the picture only for a "photo" background, and only once public.
+     */
+    export interface PublicHeroSection {
+        image?: PublicSiteImage | null
+        kind: "hero"
+        eyebrow?: SiteText
+        title: SiteText
+        subtitle?: SiteText
+        /**
+         * "photo" draws `image` (required to publish with it).
+         */
+        background?: SiteHeroBackground
+
+        layout?: SiteHeroLayout
+        cta?: SiteLink | null
+        secondary?: SiteLink | null
         /**
          * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
          */
@@ -48683,6 +48886,31 @@ export namespace src {
          */
         register?: SiteLink | null
 
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    /**
+     * A review as the public sees it: words and a role; who recorded the permission stays behind.
+     */
+    export interface PublicQuoteItem {
+        quote: SiteText
+        role: SiteText
+    }
+
+    export interface PublicQuotesSection {
+        kind: "quotes"
+        title?: SiteText
+        items: PublicQuoteItem[]
         /**
          * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
          */
@@ -48734,6 +48962,17 @@ export namespace src {
         seo: SiteSeo
     }
 
+    /**
+     * What leaves the API for a picture.
+     */
+    export interface PublicSiteImage {
+        key: string
+        alt: SiteText
+        width: number
+        height: number
+        focal?: SiteImageFocal
+    }
+
     export interface PublicSitePage {
         id: string
         path: string
@@ -48743,9 +48982,32 @@ export namespace src {
     }
 
     /**
-     * A live section as the public sees it: the academy's choice of records removed.
+     * A section as the public sees it: choices of records, people tags and permissions removed.
      */
-    export type PublicSiteSection = SiteHeroSectionV2 | SiteTextSectionV2 | SiteFeaturesSectionV2 | SiteNumbersSection | SiteFaqSection | SiteCtaSectionV2 | SiteContactSectionV2 | SiteEventsSectionV2 | PublicProgrammesSection | PublicScheduleSection | PublicTrialsSection | PublicFeesSection | PublicBranchesSection
+    export type PublicSiteSection = PublicHeroSection | PublicTextSection | SiteFeaturesSectionV2 | SiteNumbersSection | SiteFaqSection | SiteCtaSectionV2 | SiteContactSectionV2 | SiteEventsSectionV2 | PublicGallerySection | PublicQuotesSection | PublicProgrammesSection | PublicScheduleSection | PublicTrialsSection | PublicFeesSection | PublicBranchesSection | PublicCoachesSection
+
+    export interface PublicTextSection {
+        image?: PublicSiteImage | null
+        kind: "text"
+        title?: SiteText
+        body: SiteText
+        /**
+         * Where the picture sits (default start).
+         */
+        imageSide?: SiteImageSide
+
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
 
     export interface PublicTrialsSection {
         kind: "trials"
@@ -48825,17 +49087,18 @@ export namespace src {
      */
     export interface SiteChoice {
         /**
-         * `tea_…` (programmes, schedule), `evt_…` (trials), `pln_…` (fees), `scp_…` (branches).
+         * `tea_…` (programmes, schedule), `evt_…` (trials), `pln_…` (fees), `scp_…` (branches),
+         * `stf_…` (coaches: the staff member).
          */
         ref: string
 
         /**
-         * The public name, per language.
+         * The public name, per language (coaches: the name the public sees, by default a first name).
          */
         label: SiteText
 
         /**
-         * Programmes and fees: the academy's own line.
+         * Programmes and fees: the academy's own line. Coaches: the role line ("Head football coach").
          */
         description?: SiteText
 
@@ -48848,6 +49111,29 @@ export namespace src {
          * Branches: the public address, in the academy's words.
          */
         address?: SiteText
+    }
+
+    /**
+     * Coaches (new kind `coaches`, live): each choice is a staff member (`stf_…`) with the name and
+     * role line the public sees. A coach appears only while their own "Show me on the academy
+     * website" answer is yes (`/sites/data` decides, never the document).
+     */
+    export interface SiteCoachesSection {
+        items: SiteChoice[]
+        kind: "coaches"
+        title?: SiteText
+        intro?: SiteText
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
     }
 
     export interface SiteContactSection {
@@ -49132,7 +49418,28 @@ export namespace src {
         anchor?: string | null
     }
 
-    export type SiteHeroBackground = "brand" | "pattern" | "plain"
+    /**
+     * Pictures the academy chose (new kind `gallery`): at most `SITE_V2_LIMITS.galleryItems`.
+     */
+    export interface SiteGallerySection {
+        kind: "gallery"
+        title?: SiteText
+        intro?: SiteText
+        items: SiteImage[]
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    export type SiteHeroBackground = "brand" | "pattern" | "plain" | "photo"
 
     export type SiteHeroLayout = "start" | "center" | "split"
 
@@ -49144,11 +49451,20 @@ export namespace src {
     }
 
     export interface SiteHeroSectionV2 {
+        /**
+         * The picture of a "photo" background.
+         */
+        image?: SiteImage | null
+
         kind: "hero"
         eyebrow?: SiteText
         title: SiteText
         subtitle?: SiteText
+        /**
+         * "photo" draws `image` (required to publish with it).
+         */
         background?: SiteHeroBackground
+
         layout?: SiteHeroLayout
         cta?: SiteLink | null
         secondary?: SiteLink | null
@@ -49164,6 +49480,51 @@ export namespace src {
          */
         anchor?: string | null
     }
+
+    /**
+     * A picture as the draft and the published document store it.
+     */
+    export interface SiteImage {
+        /**
+         * Opaque per site (`img_…`, or `stf_…` for a coach's official photo): names the stored file.
+         */
+        key: string
+
+        /**
+         * Describes the scene in each language; never names a child.
+         */
+        alt: SiteText
+
+        people: SiteImagePeople
+        /**
+         * Internal only (never public): the athletes tagged when `people` is "athletes" (`ath_…`).
+         */
+        athletes?: string[]
+
+        focal?: SiteImageFocal
+    }
+
+    export interface SiteImageFocal {
+        /**
+         * 0..1 from the start edge.
+         */
+        x: number
+
+        /**
+         * 0..1 from the top.
+         */
+        y: number
+    }
+
+    /**
+     * Who is in a picture, declared by the editor at upload (audited).
+     */
+    export type SiteImagePeople = "none" | "staff" | "athletes"
+
+    /**
+     * Which side of a text section its picture sits on (logical: start = left in English).
+     */
+    export type SiteImageSide = "start" | "end"
 
     /**
      * A menu entry or button: an internal page path (`/programs`), `https://…`, `mailto:` or `tel:`.
@@ -49207,7 +49568,7 @@ export namespace src {
         place: SiteText | null
         address: SiteText | null
         /**
-         * Programmes.
+         * Programmes; trials (from the trial's programme, when it has them).
          */
         minAge?: number | null
 
@@ -49239,9 +49600,16 @@ export namespace src {
         bookable?: boolean
 
         /**
-         * Branches: sport keys.
+         * Branches, programmes, schedule, trials, coaches: sport keys from the registry.
          */
         sports?: string[]
+
+        /**
+         * Programmes, schedule, trials: the `key` of the branch this item runs at, as that branch's
+         * item in this site's branches sections carries it (stable for one published version). Null
+         * when the academy did not choose that branch for the site, or the item has no single branch.
+         */
+        branch?: string | null
 
         /**
          * Branches: rounded to 4 decimal places, or null.
@@ -49250,12 +49618,27 @@ export namespace src {
             lat: number
             lng: number
         } | null
+
+        /**
+         * Coaches: the approved official photo, served through `/sites/image` by its key; null = none
+         * (the site draws the staff default character).
+         */
+        photo?: SiteLivePhoto | null
     }
 
     /**
      * The sections whose content is read from the academy's records at render time.
      */
-    export type SiteLiveKind = "programmes" | "schedule" | "trials" | "fees" | "branches"
+    export type SiteLiveKind = "programmes" | "schedule" | "trials" | "fees" | "branches" | "coaches"
+
+    /**
+     * A picture in the live payload: its key for `/sites/image` and its size (no layout shift).
+     */
+    export interface SiteLivePhoto {
+        key: string
+        width: number
+        height: number
+    }
 
     export interface SiteLiveSection {
         /**
@@ -49347,6 +49730,58 @@ export namespace src {
         anchor?: string | null
     }
 
+    /**
+     * A review: the words and a role, never a name.
+     */
+    export interface SiteQuoteItem {
+        quote: SiteText
+        /**
+         * "Parent of a U10 swimmer": a role, never a name.
+         */
+        role: SiteText
+
+        /**
+         * Optional on the wire so a half-typed review still saves (the editor saves as it goes); the
+         * publish check refuses a review without it and the public view never carries one without it.
+         */
+        permission?: SiteQuotePermission | null
+    }
+
+    /**
+     * Who confirmed the guardian's permission to show a review, and when (never public).
+     */
+    export interface SiteQuotePermission {
+        /**
+         * The member who confirmed it (`usr_…`).
+         */
+        recordedBy: string
+
+        /**
+         * ISO instant.
+         */
+        recordedAt: string
+    }
+
+    /**
+     * Reviews (new kind `quotes`, authored): at most `SITE_V2_LIMITS.quoteItems`.
+     */
+    export interface SiteQuotesSection {
+        kind: "quotes"
+        title?: SiteText
+        items: SiteQuoteItem[]
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
     export interface SiteScheduleSection {
         items: SiteChoice[]
         kind: "schedule"
@@ -49367,7 +49802,7 @@ export namespace src {
 
     export type SiteSection = SiteHeroSection | SiteTextSection | SiteFeaturesSection | SiteCtaSection | SiteContactSection | SiteEventsSection
 
-    export type SiteSectionV2 = SiteHeroSectionV2 | SiteTextSectionV2 | SiteFeaturesSectionV2 | SiteNumbersSection | SiteFaqSection | SiteCtaSectionV2 | SiteContactSectionV2 | SiteEventsSectionV2 | SiteProgrammesSection | SiteScheduleSection | SiteTrialsSection | SiteFeesSection | SiteBranchesSection
+    export type SiteSectionV2 = SiteHeroSectionV2 | SiteTextSectionV2 | SiteFeaturesSectionV2 | SiteNumbersSection | SiteFaqSection | SiteCtaSectionV2 | SiteContactSectionV2 | SiteEventsSectionV2 | SiteGallerySection | SiteQuotesSection | SiteProgrammesSection | SiteScheduleSection | SiteTrialsSection | SiteFeesSection | SiteBranchesSection | SiteCoachesSection
 
     export interface SiteSeo {
         title?: SiteText
@@ -49407,9 +49842,15 @@ export namespace src {
     }
 
     export interface SiteTextSectionV2 {
+        image?: SiteImage | null
         kind: "text"
         title?: SiteText
         body: SiteText
+        /**
+         * Where the picture sits (default start).
+         */
+        imageSide?: SiteImageSide
+
         /**
          * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
          */

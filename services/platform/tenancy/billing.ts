@@ -1,16 +1,13 @@
 import {
   ACADEMY_PLANS,
   isAiCreditPack,
-  isVideoPack,
+  videoPackGrant,
   isBillingInterval,
   isPlanUpgrade,
   isSelfServePlan,
   parseId,
   planStatusForSubscription,
   quotedPeriodMinor,
-  quoteForPlanChange,
-  billingCycleAnchor,
-  isAcademyPlanId,
   type AcademyPlanId,
   type BillingInterval,
   foundingOffer,
@@ -53,7 +50,14 @@ import {
 import { idempotencyStore } from "./cache";
 import { TenantPlanRow } from "./entities";
 import { getOrm } from "./orm";
-import { planView, pricingQuoteOf, type AcademyPlanWire } from "./plans";
+import {
+  chargeQuote,
+  LIVE_SUBSCRIPTION,
+  planView,
+  priceNow,
+  pricingQuoteOf,
+  type AcademyPlanWire,
+} from "./plans";
 import { checkUrl } from "./return-url";
 import { subscriptionRow, type SubscriptionRow as Row } from "./subscription-row";
 
@@ -78,7 +82,7 @@ import { subscriptionRow, type SubscriptionRow as Row } from "./subscription-row
  * stages in dunning.ts: read-only for staff after 14 days, suspended after 30.
  */
 
-const LIVE = new Set(["active", "trialing", "past_due"]);
+const LIVE = LIVE_SUBSCRIPTION;
 const DAY_MS = 86_400_000;
 const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
 
@@ -318,25 +322,26 @@ export const subscribeAcademyPlan = api(
               heldOffer: planRow?.offer ?? null,
             };
           });
-          // D1 / R9 (2026-11-15): a live subscription keeps its pinned price for the plan it is on;
-          // another plan, or a new subscription, is priced on the version in force now. The pin
-          // moves with it, so screens show what the academy is charged.
-          const livePlan =
-            row?.subscription_ref && row.status && LIVE.has(row.status) && isAcademyPlanId(row.plan)
-              ? row.plan
-              : null;
-          const quote = {
-            ...pinnedQuote,
-            ...quoteForPlanChange(pinnedQuote, livePlan, plan, new Date()),
-          };
-          // Re-pin once the change is made (a failed switch keeps the old pin and price).
+          // D1 / M6 (2026-11-15): a live subscription keeps its pinned price for the plan it is on;
+          // another plan, or a new subscription, is priced on the version in force now. The plan
+          // view prices every plan with the same `chargeQuote` (H1), so the console shows this.
+          const quote = chargeQuote(pinnedQuote, row, plan, priceNow());
+          // Re-pin once the change is made (a failed switch keeps the old pin and price). A row
+          // with a subscription but no pin (from before price books) gets its book and currency
+          // too (M7). On the Checkout path this runs when the session is opened, not paid: there
+          // is no live subscription then, and without one neither the plan view nor allowances
+          // read the pin (both use the version in force), so a session left unpaid changes nothing.
           const repin = async () => {
-            if (quote.version === pinnedQuote.version || !row?.price_book) return;
+            if (quote.version === pinnedQuote.version || !row) return;
             await withTenant(orm, a, (em) =>
               em.execute(
-                `UPDATE tenant_subscriptions SET price_book_version = ?
+                `UPDATE tenant_subscriptions
+                    SET price_book_version = ?,
+                        price_book = COALESCE(price_book, ?),
+                        currency = COALESCE(currency, ?),
+                        billing_country = COALESCE(billing_country, ?)
                   WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
-                [quote.version],
+                [quote.version, quote.book, quote.currency, quote.billingCountry],
               ),
             );
           };
@@ -482,8 +487,8 @@ export const subscribeAcademyPlan = api(
               priceBook: quote.book,
               billingCountry: quote.billingCountry,
               trialEnd,
-              // D19: every subscription renews on the 1st (UTC); the first period is prorated.
-              billingCycleAnchor: billingCycleAnchor(new Date()),
+              // D19: renew on the 1st (UTC), first period prorated; Stripe's anchor config.
+              anchorOnFirst: true,
               successUrl,
               cancelUrl,
               idempotencyKey: `${a.tenantID}:checkout:${req.idempotencyKey}`,
@@ -821,7 +826,9 @@ async function applyVideoTopUpSession(
   const tenantId = tenantOf(obj);
   if (!tenantId) return "unknown_tenant";
   const pack = obj.metadata?.pack;
-  if (obj.payment_status !== "paid" || !isVideoPack(pack) || !obj.currency) return "ignored";
+  // A retired pack id (video_1 / _5 / _20, never on sale) is still granted its footage (L3).
+  if (obj.payment_status !== "paid" || !pack || videoPackGrant(pack) === null || !obj.currency)
+    return "ignored";
   const purchasedBy = obj.metadata?.purchased_by ?? null;
   const g = { pack, sourceRef: obj.id, amountMinor: obj.amount_total ?? 0, currency: obj.currency };
   const root = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {

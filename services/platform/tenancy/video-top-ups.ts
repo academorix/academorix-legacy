@@ -1,6 +1,7 @@
 import {
   aiTopUpExpiry,
   isVideoPack,
+  videoPackGrant,
   VIDEO_PACK_IDS,
   VIDEO_PACKS,
   videoPackPriceMinor,
@@ -98,7 +99,8 @@ export async function videoTopUpsView(
 export async function grantVideoTopUp(
   em: EntityManager,
   g: {
-    pack: VideoPackId;
+    /** A current pack id, or a retired one a late webhook still grants (`videoPackGrant`). */
+    pack: VideoPackId | string;
     sourceRef: string;
     amountMinor: number;
     currency: string;
@@ -107,6 +109,8 @@ export async function grantVideoTopUp(
   },
 ): Promise<boolean> {
   const now = g.now ?? new Date();
+  const videos = videoPackGrant(g.pack);
+  if (videos === null) return false;
   const rows = await em.execute<{ id: string }[]>(
     `INSERT INTO video_top_ups
        (tenant_id, pack, videos, amount_minor, currency, source_ref, purchased_by,
@@ -116,7 +120,7 @@ export async function grantVideoTopUp(
      RETURNING id`,
     [
       g.pack,
-      VIDEO_PACKS[g.pack].videos,
+      videos,
       Math.max(0, Math.trunc(g.amountMinor)),
       g.currency.toUpperCase(),
       g.sourceRef,
@@ -132,7 +136,7 @@ export async function grantVideoTopUp(
 export function videoTopUpAudit(
   tenantId: string,
   scopePath: string,
-  g: { pack: VideoPackId; sourceRef: string; amountMinor: number; currency: string },
+  g: { pack: VideoPackId | string; sourceRef: string; amountMinor: number; currency: string },
 ): AuditInput {
   return {
     action: "video_allowance.purchased",
@@ -140,7 +144,7 @@ export function videoTopUpAudit(
     target: { type: "settings", id: `${tenantId}:video_allowance`, label: "Video Analytics" },
     changes: [
       { field: "pack", after: g.pack, class: "internal" },
-      { field: "videos", after: VIDEO_PACKS[g.pack].videos, class: "internal" },
+      { field: "videos", after: videoPackGrant(g.pack) ?? 0, class: "internal" },
       { field: "amountMinor", after: g.amountMinor, class: "internal" },
       { field: "currency", after: g.currency.toUpperCase(), class: "internal" },
     ],

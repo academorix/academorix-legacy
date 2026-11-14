@@ -294,6 +294,19 @@ describe("custom domains: plan entitlement (row 20.40)", () => {
       { field: "code", message: "plan_feature_not_included" },
     ]);
 
+    // During the trial (no card on file) only the academorix.com address works (L5).
+    await tenancy.setAcademyPlan({ plan: "pro", status: "trialing" }, C.owner);
+    const trial = await tenancy
+      .addCustomDomain({ idempotencyKey: idem(), hostname: host }, C.owner)
+      .then(
+        () => null,
+        (e: { code?: string; message?: string }) => e,
+      );
+    expect(trial?.code).toBe("failed_precondition");
+    expect(trial?.message).toBe(
+      "Your own domain can be connected once you choose a plan. During the free trial your academy uses its academorix.com address.",
+    );
+
     await tenancy.setAcademyPlan({ plan: "pro", status: "active" }, C.owner);
     const d = await tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host }, C.owner);
     expect(d.status).toBe("pending");

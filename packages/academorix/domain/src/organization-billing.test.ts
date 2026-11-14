@@ -91,6 +91,21 @@ describe("organization billing (row 2.72)", () => {
       allowed: false,
     });
     expect(addOnQuote("enterprise", { academies: 5, branches: 1 }, "academy").allowed).toBe(false);
+    // L4: priced in the academy's price-book currency, not AED digits.
+    expect(addOnQuote("pro", { academies: 1, branches: 2 }, "branch", 1, "month", "USD")).toEqual({
+      seats: 1,
+      periodMinor: 2_800,
+      allowed: true,
+    });
+    expect(
+      addOnQuote("pro", { academies: 1, branches: 1 }, "academy", 1, "month", "SAR").periodMinor,
+    ).toBe(34_900);
+    // A currency without an authored seat price is quoted by sales, never AED digits.
+    expect(addOnQuote("pro", { academies: 1, branches: 2 }, "branch", 1, "month", "KWD")).toEqual({
+      seats: 1,
+      periodMinor: 0,
+      allowed: false,
+    });
     // Yearly charges ten months for twelve.
     expect(addOnQuote("pro", { academies: 1, branches: 2 }, "branch", 1, "year").periodMinor).toBe(
       99_000,

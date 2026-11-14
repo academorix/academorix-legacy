@@ -46,18 +46,24 @@ describe("checkoutSessionForm", () => {
     expect(f["metadata[tenant_id]"]).toBe(base.tenantId);
   });
 
-  it("anchors a subscription without a trial on the 1st, 00:00 UTC, prorated (D19)", () => {
-    const anchor = new Date("2026-12-01T00:00:00Z");
-    const f = checkoutSessionForm({ ...base, trialEnd: null, billingCycleAnchor: anchor });
-    expect(f["subscription_data[billing_cycle_anchor]"]).toBe(anchor.getTime() / 1000);
-    expect(f["subscription_data[proration_behavior]"]).toBe("create_prorations");
-    // A running trial keeps Stripe's own anchor (its end).
+  it("anchors a subscription without a trial on the 1st, 00:00:00 UTC via anchor config (D19, M3)", () => {
+    const f = checkoutSessionForm({ ...base, trialEnd: null, anchorOnFirst: true });
+    expect(f).toMatchObject({
+      "subscription_data[billing_cycle_anchor_config][day_of_month]": 1,
+      "subscription_data[billing_cycle_anchor_config][hour]": 0,
+      "subscription_data[billing_cycle_anchor_config][minute]": 0,
+      "subscription_data[billing_cycle_anchor_config][second]": 0,
+      "subscription_data[proration_behavior]": "create_prorations",
+    });
+    // Never a fixed timestamp that a late completion could leave in the past.
+    expect(f["subscription_data[billing_cycle_anchor]"]).toBeUndefined();
+    // Checkout can't combine a trial with an anchor: a running trial keeps its trial-end anchor.
     const t = checkoutSessionForm({
       ...base,
       trialEnd: new Date("2026-11-20T00:00:00Z"),
-      billingCycleAnchor: anchor,
+      anchorOnFirst: true,
     });
-    expect(t["subscription_data[billing_cycle_anchor]"]).toBeUndefined();
+    expect(Object.keys(t).some((k) => k.includes("billing_cycle_anchor"))).toBe(false);
     expect(t["subscription_data[proration_behavior]"]).toBeUndefined();
   });
 

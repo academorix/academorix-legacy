@@ -75,6 +75,7 @@ describe("trial plan", () => {
     expect(await tenancy.planLimits({ authData: A.owner })).toEqual({
       plan: "pro",
       status: "trialing",
+      pinnedVersion: null,
     });
   });
 

@@ -208,6 +208,20 @@ export interface AcademyPlanView {
     currency: string;
   };
   /**
+   * What choosing each self-serve plan charges now, per interval, in integer minor units: the
+   * server's own quote, the one `subscribeAcademyPlan` charges (a running subscription keeps its
+   * pinned price on its plan; any other plan is today's list). `held` marks the plan a running
+   * subscription keeps below today's list price. Show these, never a price worked out from
+   * `pricing`; an applying founding `offer` wins.
+   */
+  prices: {
+    plan: string;
+    interval: BillingInterval;
+    amountMinor: number | null;
+    currency: string;
+    held: boolean;
+  }[];
+  /**
    * Whether the caller may manage billing (`settings.billing.manage`), answered by
    * `GET /tenancy/plan` (backlog S18). Absent on plan views returned by other calls.
    */

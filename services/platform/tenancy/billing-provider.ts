@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import {
+  BILLING_CYCLE_ANCHOR_CONFIG,
   VIDEO_MINUTES_PER_UNIT,
   type AcademyPlanId,
   type BillingInterval,
@@ -91,10 +92,16 @@ export interface BillingProvider {
     billingCountry: string | null;
     trialEnd: Date | null;
     /**
-     * D19: the 1st of a month, 00:00 UTC, the subscription renews on; the first period is
-     * prorated up to it. Not sent while a trial runs on (Stripe anchors a trial at its end).
+     * D19 / M3: renew on the 1st of the month, 00:00:00 UTC (Stripe's
+     * `billing_cycle_anchor_config`, worked out when the subscription is created, so a session
+     * completed after the month turns never carries a stale anchor); the first period is
+     * prorated up to it. Not sent with a trial: Stripe's Checkout "doesn't support combining a
+     * trial with the billing cycle anchor" (docs.stripe.com/billing/subscriptions/billing-cycle,
+     * read 2026-11-14), so a checkout during a trial still renews from the trial end. Moving those
+     * subscriptions to the 1st after the trial needs a subscription update — VERIFY IN SANDBOX,
+     * not built.
      */
-    billingCycleAnchor?: Date | null;
+    anchorOnFirst?: boolean;
     successUrl: string;
     cancelUrl: string;
     idempotencyKey: string;
@@ -320,12 +327,18 @@ export function checkoutSessionForm(p: CheckoutInput): Record<string, string | n
     "subscription_data[trial_end]": p.trialEnd
       ? Math.floor(p.trialEnd.getTime() / 1000)
       : undefined,
-    "subscription_data[billing_cycle_anchor]":
-      p.billingCycleAnchor && !p.trialEnd
-        ? Math.floor(p.billingCycleAnchor.getTime() / 1000)
-        : undefined,
-    "subscription_data[proration_behavior]":
-      p.billingCycleAnchor && !p.trialEnd ? "create_prorations" : undefined,
+    ...(p.anchorOnFirst && !p.trialEnd
+      ? {
+          "subscription_data[billing_cycle_anchor_config][day_of_month]":
+            BILLING_CYCLE_ANCHOR_CONFIG.day_of_month,
+          "subscription_data[billing_cycle_anchor_config][hour]": BILLING_CYCLE_ANCHOR_CONFIG.hour,
+          "subscription_data[billing_cycle_anchor_config][minute]":
+            BILLING_CYCLE_ANCHOR_CONFIG.minute,
+          "subscription_data[billing_cycle_anchor_config][second]":
+            BILLING_CYCLE_ANCHOR_CONFIG.second,
+          "subscription_data[proration_behavior]": "create_prorations",
+        }
+      : {}),
     "metadata[tenant_id]": p.tenantId,
   };
 }

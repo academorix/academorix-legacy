@@ -340,6 +340,28 @@ describe("Video Analytics packs (billing.packs.video)", () => {
     expect(await videosLeft(W)).toBe(0);
   });
 
+  it("a paid session for a retired pack id is still granted its footage (L3)", async () => {
+    const before = await videosLeft(V);
+    const session = {
+      id: `cs_test_${randomBytes(8).toString("hex")}`,
+      customer: await customerOf(V.tenantId),
+      payment_status: "paid",
+      amount_total: 11_900,
+      currency: "aed",
+      metadata: { tenant_id: V.tenantId, kind: "video_top_up", pack: "video_5" },
+    };
+    expect(await sessionEvent(session)).toMatchObject({ status: 200, outcome: "applied" });
+    expect(await videosLeft(V)).toBe(before + 5);
+    // An id that never existed is still ignored.
+    expect(
+      await sessionEvent({
+        ...session,
+        id: `cs_test_${randomBytes(8).toString("hex")}`,
+        metadata: { ...session.metadata, pack: "video_2" },
+      }),
+    ).toMatchObject({ outcome: "ignored" });
+  });
+
   it("builds the video Checkout line with its own name and kind, priced inline in minor units", () => {
     const form = topUpSessionForm({
       customerRef: "cus_1",

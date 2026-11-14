@@ -15,7 +15,9 @@
  * Money is integer minor units of the price list's currency.
  */
 
+import { seatMonthlyMinor } from "./pricing-catalogue";
 import {
+  ACADEMY_PLAN_CURRENCY,
   ACADEMY_PLANS,
   ANNUAL_MONTHS_CHARGED,
   aiTokenCreditAllowance,
@@ -95,14 +97,19 @@ export function addOnSeats(
   return { academy: over("academy", usage.academies), branch: over("branch", usage.branches) };
 }
 
-/** One add-on seat's price for a billing period (yearly = `ANNUAL_MONTHS_CHARGED` months). */
+/**
+ * One add-on seat's price for a billing period (yearly = `ANNUAL_MONTHS_CHARGED` months), in the
+ * academy's price-book currency (L4: the catalogue's AED / SAR / USD, QAR on the AED digits);
+ * null when the plan doesn't sell it or the currency has no seat price yet (quoted by sales).
+ */
 export function addOnPeriodPriceMinor(
   plan: AcademyPlanId,
   kind: AddOnSeatKind,
   interval: BillingInterval,
+  currency: string = ACADEMY_PLAN_CURRENCY,
 ): number | null {
-  const monthly = ACADEMY_PLANS[plan].organization.addOnMonthlyMinor?.[kind];
-  if (monthly === undefined || monthly === null) return null;
+  const monthly = seatMonthlyMinor(plan, kind, currency);
+  if (monthly === null) return null;
   return interval === "month" ? monthly : monthly * ANNUAL_MONTHS_CHARGED;
 }
 
@@ -125,12 +132,13 @@ export function addOnQuote(
   kind: AddOnSeatKind,
   adding = 1,
   interval: BillingInterval = "month",
+  currency: string = ACADEMY_PLAN_CURRENCY,
 ): AddOnQuote {
   const used = kind === "academy" ? usage.academies : usage.branches;
   const max = included(plan, kind);
   const seats = max === null ? 0 : Math.max(0, used + adding - Math.max(max, used));
   if (seats === 0) return { seats: 0, periodMinor: 0, allowed: true };
-  const price = addOnPeriodPriceMinor(plan, kind, interval);
+  const price = addOnPeriodPriceMinor(plan, kind, interval, currency);
   if (price === null) return { seats, periodMinor: 0, allowed: false };
   return { seats, periodMinor: seats * price, allowed: true };
 }
@@ -168,11 +176,12 @@ export function organizationInvoices(
   interval: BillingInterval,
   planPeriodMinor: number,
   academies: readonly OrganizationAcademy[],
+  currency: string = ACADEMY_PLAN_CURRENCY,
 ): OrganizationInvoice[] {
   const academyMax = included(plan, "academy");
   const branchMax = included(plan, "branch");
-  const academyPrice = addOnPeriodPriceMinor(plan, "academy", interval) ?? 0;
-  const branchPrice = addOnPeriodPriceMinor(plan, "branch", interval) ?? 0;
+  const academyPrice = addOnPeriodPriceMinor(plan, "academy", interval, currency) ?? 0;
+  const branchPrice = addOnPeriodPriceMinor(plan, "branch", interval, currency) ?? 0;
   const drafts = new Map<string | null, OrganizationInvoice>();
   const draft = (entity: string | null) => {
     let d = drafts.get(entity);

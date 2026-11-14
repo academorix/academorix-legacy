@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
+import { choose, picker } from "./ui";
+
 type Catalog = Record<string, string>;
 const catalogs: Record<string, Catalog> = {};
 /** The console's message catalog for a language (the Arabic specs create boards too). */
@@ -55,26 +57,13 @@ export async function createBoard(page: Page, { team = FOOTBALL_TEAM }: { team?:
 
   const create = page.getByRole("button", { name: t("console.studio.home.create"), exact: true });
   const form = page.locator("form").filter({ has: create });
-  // The Team picker's trigger is named "<team · sport> Team"; the page's own team filter is
-  // outside the form. Its popover (search field + list) holds options "<team> · <sport>".
-  const teamPicker = form.getByRole("button", {
-    name: new RegExp(`${escape(t("console.studio.plan.team"))}$`),
-  });
+  // The Team picker's trigger is the field's React Aria button, named "<team · sport> Team"; it
+  // has no pointer box of its own (the visible control is its group), so it is opened from the
+  // keyboard by `choose`. Its popover (search field + list) holds options "<team> · <sport>".
+  const teamPicker = picker(form, new RegExp(`${escape(t("console.studio.plan.team"))}$`));
   const wanted = new RegExp(`^${escape(team)}`);
-  if (!wanted.test((await teamPicker.textContent())?.trim() ?? "")) {
-    const list = page.locator('[role="listbox"]:visible').last();
-    for (let attempt = 0; !(await list.isVisible().catch(() => false)); attempt++) {
-      if (attempt >= 3) throw new Error("the Team picker did not open");
-      if (attempt % 2 === 0) await teamPicker.click();
-      else {
-        await teamPicker.focus();
-        await teamPicker.press("ArrowDown");
-      }
-      await list.waitFor({ state: "visible", timeout: 2_000 }).catch(() => undefined);
-    }
-    await list.getByRole("option", { name: wanted }).first().click();
-    await expect(teamPicker).toContainText(team);
-  }
+  await choose(page, teamPicker, wanted);
+  await expect(teamPicker).toHaveAccessibleName(wanted);
   await create.click();
 
   // The editor is a lazy chunk (Konva) on a loaded CI runner: allow it more than one expect.

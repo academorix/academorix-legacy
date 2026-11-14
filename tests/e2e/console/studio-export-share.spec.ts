@@ -57,7 +57,7 @@ async function addPlayerAndZone(page: Page) {
 /** Turn on "Share with athletes" from the Share menu and save the board (Ctrl+S). */
 async function shareWithAthletesAndSave(page: Page) {
   await page.getByRole("button", { name: "Share", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Share with athletes" }).click();
+  await page.getByRole("menuitem", { name: "Share with athletes", exact: true }).click();
   await expect(page.getByRole("menu")).toHaveCount(0);
 
   await page.keyboard.press("Control+s");
@@ -231,8 +231,8 @@ test.describe("Share", () => {
     // Navigate to messages
     await page.goto("/communication/messages");
 
-    // Find thread with board title as subject
-    const threadLink = page.getByRole("link", { name: new RegExp(boardTitle) });
-    await expect(threadLink).toBeVisible();
+    // Find the thread with the board title as subject (a row of the thread list is a button)
+    const threadRow = page.getByRole("button", { name: new RegExp(boardTitle) }).first();
+    await expect(threadRow).toBeVisible();
   });
 });

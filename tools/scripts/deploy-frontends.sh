@@ -1,16 +1,33 @@
 #!/usr/bin/env bash
-# Deploy the console, the landing and/or the ops console (apps/operator) to Cloudflare. .github/workflows/frontends.yml runs it in CI;
-# by hand, a HUMAN runs it (docs/staging.md → "Manual deploy (Actions down)").
+# Deploy the console, the landing, the help centre (apps/docs) and/or the ops console (apps/operator) to Cloudflare. .github/workflows/frontends.yml
+# (staging, dev, prod) and previews.yml (pull requests) run it in CI; by hand, a HUMAN runs it
+# (docs/staging.md → "Manual deploy (Actions down)"). Which URL shows what: docs/runbooks/review-loop.md.
+#
+#   environment  hosts                                   API
+#   prod         academorix.com host map                 https://api.academorix.com
+#   staging      staging.console. / staging.ops. / staging.help. / staging.academorix.com (today's
+#                staging, unchanged)                     https://staging.api.academorix.com
+#   staging-aws  academorix.online host map (UAE; after the owner's cutover, review-loop.md §4.7)
+#                                                        https://api.academorix.online
+#   dev          academorix-<app>-dev.academorix.workers.dev   the Encore env `dev` (DEV_API_URL)
+#   preview      pr-<N>-academorix-<app>-preview.academorix.workers.dev   https://pr<N>-academorix-xt52.encr.app
+#
+# staging-aws uses zone routes only (wrangler.jsonc): its deploy never creates DNS. Dev and previews
+# live on workers.dev only, where the console and the ops console serve the API on their own origin.
 #
 #   bash tools/scripts/deploy-frontends.sh staging            # console + landing
 #   bash tools/scripts/deploy-frontends.sh staging console    # console only
 #   bash tools/scripts/deploy-frontends.sh staging web        # landing only
+#   bash tools/scripts/deploy-frontends.sh staging docs       # help centre only (help.academorix.com)
 #   bash tools/scripts/deploy-frontends.sh staging operator   # ops console only (ops. host, ADR-0015)
 #   bash tools/scripts/deploy-frontends.sh staging sites      # academy websites (ADR-0021; its own target,
 #                                                             #   not in `all`: frontends.yml runs it for staging;
 #                                                             #   no routes until the sites apex exists, row 3.14)
 #   bash tools/scripts/deploy-frontends.sh prod all           # production: asks you to type the commit
 #   bash tools/scripts/deploy-frontends.sh staging --ensure-keys   # only create missing optional keys
+#   bash tools/scripts/deploy-frontends.sh dev all            # console + ops console + landing on workers.dev
+#   bash tools/scripts/deploy-frontends.sh preview console --pr 123   # a version with alias pr-123
+#   bash tools/scripts/deploy-frontends.sh preview web --pr 123       # (landing; never on a route)
 #
 # Public URLs are fixed below (they are not secrets). Optional public keys (Google client id, PostHog,
 # GA, Sentry DSN) and the Cloudflare token come from Infisical `/ci` for that environment and are
@@ -21,25 +38,71 @@
 # Run it from a CLEAN checkout of the commit you mean to ship (e.g. a worktree at origin/main).
 set -euo pipefail
 
-env_name="${1:?usage: deploy-frontends.sh <staging|prod> [console|web|operator|sites|all] [--ensure-keys]}"
+env_name="${1:?usage: deploy-frontends.sh <staging|staging-aws|prod|dev|preview> [console|web|docs|operator|sites|all] [--pr <n>] [--ensure-keys]}"
 target="${2:-all}"
+[[ "$target" == --* ]] && target=all
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
 
+pr=""
+args=("$@")
+for ((i = 0; i < ${#args[@]}; i++)); do
+  [[ "${args[$i]}" == --pr ]] && pr="${args[$((i + 1))]:-}"
+done
+
+# The Cloudflare account's workers.dev subdomain (services/lib/env-config.ts WORKERS_DEV).
+WORKERS_DEV=academorix.workers.dev
+ENCORE_APP=academorix-xt52
+# deploy: `wrangler deploy` to the env's routes / workers.dev. upload: a version with a preview
+# alias, never deployed (previews). same_origin: the console reaches the API through its Worker.
+mode=deploy; same_origin=0; alias=""; var_api=()
 case "$env_name" in
   staging)
     infisical_env=staging; wrangler_env=(--env staging)
     api=https://staging.api.academorix.com; console_url=https://staging.console.academorix.com
-    site=https://staging.academorix.com ;;
+    site=https://staging.academorix.com; cookie_domain=.academorix.com; console_apex=""
+    help_url=https://staging.help.academorix.com ;;
+  staging-aws)
+    # staging-aws (UAE): the production host map on academorix.online (owner direction 2026-11-13).
+    infisical_env=staging; wrangler_env=(--env staging-aws)
+    api=https://api.academorix.online; console_url=https://app.academorix.online
+    site=https://academorix.online; cookie_domain=.academorix.online; console_apex=academorix.online
+    help_url=https://help.academorix.online ;;
   prod)
     infisical_env=prod; wrangler_env=()
     api=https://api.academorix.com; console_url=https://console.academorix.com
-    site=https://academorix.com ;;
-  *) echo "environment must be staging or prod" >&2; exit 1 ;;
+    site=https://academorix.com; cookie_domain=.academorix.com; console_apex=academorix.com
+    help_url=https://help.academorix.com ;;
+  dev)
+    # The Encore Cloud environment that tracks integrate/launch (repo variable DEV_ENCORE_ENV,
+    # an environment named `dev`; never `staging`).
+    infisical_env=dev; wrangler_env=(--env dev)
+    api="${DEV_API_URL:-https://dev-$ENCORE_APP.encr.app}"
+    console_url="https://academorix-console-dev.$WORKERS_DEV"
+    site="https://academorix-web-dev.$WORKERS_DEV"
+    help_url="https://academorix-docs-dev.$WORKERS_DEV"
+    cookie_domain=""; console_apex=""; same_origin=1; var_api=(--var "API_ORIGIN:$api") ;;
+  preview)
+    [[ "$pr" =~ ^[0-9]+$ ]] || { echo "preview needs --pr <pull request number>" >&2; exit 1; }
+    infisical_env=dev; wrangler_env=(--env preview); mode=upload; alias="pr-$pr"
+    api="https://pr$pr-$ENCORE_APP.encr.app"
+    console_url="https://$alias-academorix-console-preview.$WORKERS_DEV"
+    site="https://$alias-academorix-web-preview.$WORKERS_DEV"
+    help_url="https://academorix-docs-dev.$WORKERS_DEV"
+    cookie_domain=""; console_apex=""; same_origin=1; var_api=(--var "API_ORIGIN:$api") ;;
+  *) echo "environment must be staging, staging-aws, prod, dev or preview" >&2; exit 1 ;;
 esac
+app_env="$([[ $env_name == prod ]] && echo production || echo staging)"
+# The web console a flow returns to from the desktop app (src/lib/return-origin.ts): its own
+# default on staging and prod; elsewhere the build names this environment's console.
+web_console=""
+if ((same_origin)) || [[ $env_name == staging-aws ]]; then web_console="$console_url"; fi
 
 # Optional public build keys, read from Infisical /ci (names only here).
-OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID VITE_META_PIXEL_ID VITE_GOOGLE_ADS_ID VITE_GOOGLE_ADS_SIGNUP_LABEL NEXT_PUBLIC_META_PIXEL_ID NEXT_PUBLIC_GOOGLE_ADS_ID NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL)
+OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID VITE_META_PIXEL_ID VITE_GOOGLE_ADS_ID VITE_GOOGLE_ADS_SIGNUP_LABEL NEXT_PUBLIC_META_PIXEL_ID NEXT_PUBLIC_GOOGLE_ADS_ID NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL CRM_HANDOFF)
+# CRM_HANDOFF (landing, server): `on` hands every emailed demo / DPA lead to the API for the Twenty CRM
+# (apps/web/lib/forms/persist.ts). Leave it unset until the API runs in the UAE (AWS cutover);
+# docs/runbooks/ops-integrations-uae.md.
 
 PLACEHOLDER=__unset__ # Infisical rejects empty values; a key holding this is treated as not set.
 # Run a command with /ci injected, dropping any optional key still on the placeholder.
@@ -91,13 +154,40 @@ build_workspace_deps() {
   pnpm turbo run build --filter="$1^..."
 }
 
+# A preview Worker gets versions only; the first upload needs the Worker to exist, so it is
+# deployed once (no routes, workers.dev off: only its version aliases answer).
+ensure_worker() {
+  local dir="$1" name="$2"; shift 2
+  local account; account="$(sed -nE 's/.*"account_id": *"([0-9a-f]{32})".*/\1/p' "$dir/wrangler.jsonc" | head -1)"
+  local code
+  # The token travels on stdin (`-H @-`), never as an argument.
+  # shellcheck disable=SC2016 # expanded by the inner shell, which holds the token
+  code="$(vault sh -c 'printf "Authorization: Bearer %s\n" "$CLOUDFLARE_API_TOKEN" |
+    curl -sS -o /dev/null -w "%{http_code}" -H @- "$1"' sh \
+    "https://api.cloudflare.com/client/v4/accounts/$account/workers/scripts/$name/settings")"
+  [[ "$code" == 200 ]] && return 0
+  echo "== $name: first deploy (no routes; only its preview aliases answer)"
+  (cd "$dir" && "$@")
+}
+
 deploy_console() {
   echo "== console: build"
-  VITE_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" VITE_APP_VERSION="console-$sha" \
-  VITE_API_URL="$api" VITE_COOKIE_DOMAIN=.academorix.com VITE_LANDING_URL="$site" \
+  VITE_APP_ENV="$app_env" VITE_APP_VERSION="console-$sha" \
+  VITE_API_URL="$api" VITE_COOKIE_DOMAIN="$cookie_domain" VITE_LANDING_URL="$site" \
+  VITE_CONSOLE_APEX="$console_apex" VITE_CONSOLE_URL="$web_console" \
+  VITE_API_SAME_ORIGIN="$same_origin" \
     vault pnpm --filter @academorix/console build
+  if [[ $mode == upload ]]; then
+    ensure_worker apps/console academorix-console-preview \
+      vault pnpm exec wrangler deploy "${wrangler_env[@]}" "${var_api[@]}"
+    echo "== console: upload version (alias $alias)"
+    (cd apps/console && vault pnpm exec wrangler versions upload "${wrangler_env[@]}" "${var_api[@]}" \
+      --preview-alias "$alias" --tag "$sha" --message "PR #$pr at $sha")
+    echo "console: $console_url"
+    return
+  fi
   echo "== console: deploy"
-  (cd apps/console && vault pnpm exec wrangler deploy "${wrangler_env[@]}")
+  (cd apps/console && vault pnpm exec wrangler deploy "${wrangler_env[@]}" ${var_api[@]+"${var_api[@]}"})
 }
 
 deploy_web() {
@@ -109,19 +199,62 @@ deploy_web() {
   fi
   echo "== landing: build"
   build_workspace_deps @academorix/web
-  NEXT_PUBLIC_SITE_URL="$site" NEXT_PUBLIC_CONSOLE_URL="$console_url" NEXT_PUBLIC_COOKIE_DOMAIN=.academorix.com \
+  NEXT_PUBLIC_SITE_URL="$site" NEXT_PUBLIC_CONSOLE_URL="$console_url" NEXT_PUBLIC_COOKIE_DOMAIN="$cookie_domain" \
   NEXT_PUBLIC_SANITY_PROJECT_ID=8h1qe8ww NEXT_PUBLIC_SANITY_DATASET=production \
-  NEXT_PUBLIC_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" NEXT_PUBLIC_APP_VERSION="web-$sha" \
-  ACADEMORIX_API_URL="$api" ACADEMORIX_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" \
+  NEXT_PUBLIC_APP_ENV="$app_env" NEXT_PUBLIC_APP_VERSION="web-$sha" \
+  ACADEMORIX_API_URL="$api" ACADEMORIX_APP_ENV="$app_env" \
     vault pnpm --filter @academorix/web build:cf
   # A bundle can build and still answer 500 on every page (Next 16.4.1 + OpenNext 1.20.11 did):
   # run it under local workerd first. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
   echo "== landing: smoke run under workerd"
   pnpm --filter @academorix/web smoke:cf || { echo "== landing: STOPPED — the built Worker does not serve." >&2; return 1; }
-  echo "== landing: deploy"
-  # opennextjs-cloudflare deploy also fills the KV page cache + D1 tag cache; a bare
+  # Dev and preview: the page cache's KV namespace + D1 database are found or created and their
+  # ids written into this checkout's wrangler.jsonc only (restored on the way out).
+  if [[ $env_name == dev || $env_name == preview || $env_name == staging-aws ]]; then
+    (
+      trap 'git -C "$root" checkout --quiet -- apps/web/wrangler.jsonc' EXIT
+      # `|| exit`: errexit is off inside a function called as `deploy_web || …`.
+      vault node tools/scripts/cf-cache-bindings.mjs apps/web "$env_name" || exit 1
+      web_ship
+    )
+    return
+  fi
+  web_ship
+}
+
+web_ship() {
+  # opennextjs-cloudflare deploy / upload also fill the KV page cache + D1 tag cache; a bare
   # `wrangler deploy` leaves them empty and every prerendered page 404s (NoFallbackError).
+  if [[ $mode == upload ]]; then
+    ensure_worker apps/web academorix-web-preview \
+      vault pnpm exec opennextjs-cloudflare deploy "${wrangler_env[@]}" || return 1
+    echo "== landing: upload version (alias $alias)"
+    (cd apps/web && vault pnpm exec opennextjs-cloudflare upload "${wrangler_env[@]}" \
+      --preview-alias "$alias" --tag "$sha" --message "PR #$pr at $sha") || return 1
+    echo "landing: $site"
+    return
+  fi
+  echo "== landing: deploy"
   (cd apps/web && vault pnpm exec opennextjs-cloudflare deploy ${wrangler_env[@]+"${wrangler_env[@]}"})
+}
+
+deploy_docs() {
+  # The help centre: static MDX pages, fonts bundled from @fontsource (no network at build). No
+  # runtime secret and no optional key; NEXT_PUBLIC_APP_ENV decides robots / noindex, and the
+  # Worker's own ACADEMORIX_APP_ENV var (wrangler.jsonc per env) the X-Robots-Tag header.
+  echo "== help centre: build"
+  build_workspace_deps @academorix/docs
+  NEXT_PUBLIC_SITE_URL="$help_url" \
+  NEXT_PUBLIC_APP_ENV="$app_env" \
+    vault pnpm --filter @academorix/docs build:cf
+  # The built Worker must serve under local workerd (English, Arabic RTL, search index, robots,
+  # sitemap, 404) before it is uploaded. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
+  echo "== help centre: smoke run under workerd"
+  pnpm --filter @academorix/docs smoke:cf || { echo "== help centre: STOPPED — the built Worker does not serve." >&2; return 1; }
+  echo "== help centre: deploy"
+  # opennextjs-cloudflare deploy uploads the prerendered pages with the Worker's assets (its
+  # static-assets page cache, open-next.config.ts).
+  (cd apps/docs && vault pnpm exec opennextjs-cloudflare deploy ${wrangler_env[@]+"${wrangler_env[@]}"})
 }
 
 deploy_operator() {
@@ -130,7 +263,7 @@ deploy_operator() {
   echo "== operator: build"
   vault pnpm --filter @academorix/operator build
   echo "== operator: deploy"
-  (cd apps/operator && vault pnpm exec wrangler deploy ${wrangler_env[@]+"${wrangler_env[@]}"})
+  (cd apps/operator && vault pnpm exec wrangler deploy ${wrangler_env[@]+"${wrangler_env[@]}"} ${var_api[@]+"${var_api[@]}"})
 }
 
 deploy_sites() {
@@ -160,14 +293,26 @@ deploy_sites() {
   )
 }
 
+# Previews carry the console and the landing; dev has no academy websites (no slug hosts on
+# workers.dev).
+if [[ $env_name == preview && $target != console && $target != web && $target != all ]] ||
+  [[ $env_name == dev && $target == sites ]]; then
+  echo "$env_name has no $target deploy" >&2; exit 1
+fi
+
 status=0
 case "$target" in
   console) deploy_console ;;
   web) deploy_web || status=1 ;;
+  docs) deploy_docs || status=1 ;;
   operator) deploy_operator ;;
   sites) deploy_sites ;;
-  all) deploy_console; deploy_operator; deploy_web || status=1 ;;
-  *) echo "target must be console, web, operator, sites or all" >&2; exit 1 ;;
+  all)
+    deploy_console
+    [[ $env_name == preview ]] || deploy_operator
+    deploy_web || status=1
+    [[ $env_name == preview ]] || deploy_docs || status=1 ;;
+  *) echo "target must be console, web, docs, operator, sites or all" >&2; exit 1 ;;
 esac
 echo "done ($env_name, $sha)"
 exit "$status"

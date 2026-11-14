@@ -22,23 +22,28 @@ export const STRINGS: Record<string, string> = {
     "قبل أن يغادر أي شيء Academorix، تُستبدل عناوين البريد الإلكتروني والأرقام الطويلة (الهاتف والبطاقة والهوية والآيبان) برموز بديلة. يظهر الأطفال بأسمائهم الأولى، وتُرسَل أعمارهم وفرقهم وحضورهم وقيم تقييماتهم. لا يُحفظ إلا عدد ما أُزيل.",
   "Draft something useful": "صياغة شيء مفيد",
   "The record it is about named beside it": "السجل الذي يتناوله مذكور بجانبه",
-  "AI requests go to Anthropic (the Claude API), listed as a sub-processor, and are processed in the United States":
-    "تُرسَل طلبات الذكاء الاصطناعي إلى Anthropic (واجهة Claude البرمجية)، المُدرجة كمعالج فرعي، وتُعالَج في الولايات المتحدة",
+  // A9 (2026-11-13): stored in the UAE; processed by the Claude API (US) or Amazon Bedrock (EU,
+  // Sweden). DRAFT for Qossai's native read.
+  "Stored in the UAE. AI requests are processed outside the UAE by a listed sub-processor: Anthropic (the Claude API) in the United States, or Amazon Bedrock in the EU (Sweden) if Academorix switches to it":
+    "تُخزَّن البيانات في الإمارات. وتُعالَج طلبات الذكاء الاصطناعي خارج الإمارات لدى معالج فرعي مُدرج: Anthropic (واجهة Claude البرمجية) في الولايات المتحدة، أو Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقلت Academorix إليه",
   // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
   "No. It never selects, rates or grades a child on its own. It drafts and suggests, says which screen it was asked about, and a coach or owner decides.":
     "لا. لا يختار طفلاً أو يقيّمه أو يمنحه درجة من تلقاء نفسه أبداً. يصوغ ويقترح ويذكر الشاشة التي سُئل عنها، والقرار للمدرّب أو المالك.",
   // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
   "Only what your academy already records in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance, assessments and, for billing questions, session balances and invoices. Whatever you type is sent too. Message text is never sent. It never reads safeguarding or medical records.":
     "فقط ما تسجّله أكاديميتك في Academorix، وفقط قائمة ثابتة من الحقائق لكل نوع من الطلبات: الحصص والحضور والتقييمات، وأرصدة الحصص والفواتير عند الأسئلة المتعلقة بالفوترة. ويُرسَل أيضاً كل ما تكتبه. لا يُرسَل نص الرسائل أبداً، ولا يقرأ سجلات الحماية أو السجلات الطبية أبداً.",
-  // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
-  "No. Requests go to Anthropic's Claude API and are processed in the United States, email addresses and ID numbers are removed before they are sent, a child's data is included only with their family's AI consent, and nothing is used to train AI models.":
-    "لا. تُرسَل الطلبات إلى واجهة Claude البرمجية من Anthropic وتُعالَج في الولايات المتحدة، وتُزال عناوين البريد الإلكتروني وأرقام الهوية قبل إرسالها، ولا تُضمَّن بيانات الطفل إلا بموافقة أسرته على استخدام الذكاء الاصطناعي، ولا يُستخدم أي شيء لتدريب نماذج الذكاء الاصطناعي.",
+  // A9 (2026-11-13): stored in the UAE; processed by the Claude API (US) or Amazon Bedrock (EU,
+  // Sweden). DRAFT for Qossai's native read.
+  "No. Your data is stored in the UAE. Requests are processed outside the UAE by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Email addresses and ID numbers are removed before they are sent, a child's data is included only with their family's AI consent, and nothing is used to train AI models.":
+    "لا. تُخزَّن بياناتك في الإمارات. وتُعالَج الطلبات خارج الإمارات لدى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو لدى Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقلت Academorix إليه. وتُزال عناوين البريد الإلكتروني وأرقام الهوية قبل إرسالها، ولا تُضمَّن بيانات الطفل إلا بموافقة أسرته على استخدام الذكاء الاصطناعي، ولا يُستخدم أي شيء لتدريب نماذج الذكاء الاصطناعي.",
   "Six kinds of output, each an editable draft, labelled as AI-generated, that a person checks.":
     "ستة أنواع من المخرجات، كلٌّ منها مسوّدة قابلة للتعديل، موسومة بأنها من إنتاج الذكاء الاصطناعي، يراجعها شخص.",
   "For athletes aged 18 and over: an encouraging progress note, and three simple drills aimed at what they're working on.":
     "للرياضيين في سن ١٨ عاماً فما فوق: ملاحظة تقدّم مشجّعة، وثلاثة تمارين بسيطة تستهدف ما يعملون على تحسينه.",
-  "Academorix AI is in beta. Every output is a draft labelled as AI-generated, and requests are processed by Anthropic's Claude API in the United States.":
-    "Academorix AI في مرحلة تجريبية. كل مخرَج مسوّدة موسومة بأنها من إنتاج الذكاء الاصطناعي، وتعالج الطلباتِ واجهةُ Claude البرمجية من Anthropic في الولايات المتحدة.",
+  // A9 (2026-11-13): stored in the UAE; processed by the Claude API (US) or Amazon Bedrock (EU,
+  // Sweden). DRAFT for Qossai's native read.
+  "Academorix AI is in beta. Every output is a draft labelled as AI-generated. Data is stored in the UAE; requests are processed by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it.":
+    "Academorix AI في مرحلة تجريبية. كل مخرَج مسوّدة موسومة بأنها من إنتاج الذكاء الاصطناعي. تُخزَّن البيانات في الإمارات، وتعالج الطلباتِ واجهةُ Claude البرمجية من Anthropic في الولايات المتحدة، أو Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقلت Academorix إليه.",
 
   "The Academorix Engine": "محرّك Academorix",
   "The Academorix Engine: AI for sports academies (coming soon)":
@@ -195,7 +200,6 @@ export const STRINGS: Record<string, string> = {
 
   // Home page teaser (AI_HOME_SECTION)
   "Academorix Intelligence": "ذكاء Academorix",
-  "✦ Soon": "✦ قريباً",
   "An assistant for everyone at the academy": "مساعد للجميع في الأكاديمية",
   "Your records in, explainable suggestions out, and a person makes every call.":
     "سجلاتك دخلاً، واقتراحات مُفسَّرة خروجاً، والقرار للشخص دائماً.",
@@ -295,8 +299,8 @@ export const STRINGS: Record<string, string> = {
   "Yes. An owner or admin can turn it off at any time, and every other part of Academorix keeps working as before.":
     "نعم. يستطيع المالك أو المدير إيقافه في أي وقت، وكل جزء آخر من Academorix يستمر في العمل كما كان.",
   "Which plans include it?": "ما الخطط التي تشمله؟",
-  "Every plan, with monthly AI credits: Starter 100, Pro 500, Business 2,000 and Enterprise unlimited. The free trial gets Pro's credits. One credit is one answer, and an academy can set a lower monthly cap.":
-    "كل خطة، مع رصيد شهري من نقاط الذكاء الاصطناعي: المبتدئة 100، والاحترافية 500، والأعمال 2,000، والمؤسسات بلا حدود. تحصل التجربة المجانية على رصيد الخطة الاحترافية. النقطة الواحدة تساوي إجابة واحدة، ويمكن للأكاديمية تحديد سقف شهري أقل.",
+  "Every plan includes two monthly AI allowances. Sidekick credits: Starter 500, Pro 1,000, Business 3,000 and Enterprise 10,000 or more, and 300 during the free trial; a typical answer uses 2 or 3 credits. Video Analytics: Starter 1, Pro 2, Business 6 and Enterprise 20 or more match videos a month, each up to 2 hours of footage, and 1 during the trial. Unused allowance doesn't roll over, extra packs can be bought, and an academy can set a lower monthly cap.":
+    "كل خطة تشمل رصيدين شهريين للذكاء الاصطناعي. نقاط Sidekick: المبتدئة 500، والاحترافية 1,000، والأعمال 3,000، والمؤسسات 10,000 أو أكثر، و300 خلال التجربة المجانية؛ وتستهلك الإجابة المعتادة نقطتين أو ثلاثًا. تحليل الفيديو: المبتدئة 1، والاحترافية 2، والأعمال 6، والمؤسسات 20 فيديو مباراة أو أكثر شهريًا، كل فيديو حتى ساعتين من التصوير، و1 خلال التجربة. الرصيد غير المستخدم لا يُرحَّل إلى الشهر التالي، ويمكن شراء باقات إضافية، ويمكن للأكاديمية تحديد سقف شهري أقل.",
   "Seven kinds of output, each an editable draft that shows its source and that a person checks.":
     "سبعة أنواع من المخرجات، كلٌّ منها مسوّدة قابلة للتعديل تظهر مصدرها ويراجعها شخص.",
   "Before the day's sessions: what's on, where, which replies are still pending and one thing to plan for this week.":

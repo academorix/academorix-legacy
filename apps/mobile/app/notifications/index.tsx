@@ -16,6 +16,7 @@ import { Archive, BellOff, Inbox, SearchX, Settings2 } from "lucide-react-native
 import { useMemo, useState } from "react";
 import { Platform, ScrollView, Text, View } from "react-native";
 
+import { AiHint, useScreenHint } from "@/components/ai/ai-hint";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { CATEGORY_SHORT } from "@/components/notifications/labels";
 import { NotificationRow } from "@/components/notifications/notification-row";
@@ -23,6 +24,7 @@ import { PushPrimerCard } from "@/components/notifications/push-primer-card";
 import { headerAction, headerTextAction } from "@/components/header-toolbar";
 import { Empty } from "@/components/ui/empty";
 import { ListScreen, QueryState } from "@/components/ui/screen";
+import { useNotificationCategoryOffered } from "@/lib/modules";
 import { useI18n } from "@/lib/i18n";
 
 const FOLDERS: { value: InboxFolder; labelKey: AcademorixMessageKey }[] = [
@@ -35,6 +37,7 @@ const FOLDERS: { value: InboxFolder; labelKey: AcademorixMessageKey }[] = [
 /** The inbox: folders, category filters, inline safe actions, deep links. */
 export default function NotificationsInbox() {
   const { t } = useI18n();
+  const offered = useNotificationCategoryOffered();
   const [folder, setFolder] = useState<InboxFolder>("all");
   const [category, setCategory] = useState<NotificationCategory | null>(null);
   const [query, setQuery] = useState("");
@@ -71,6 +74,8 @@ export default function NotificationsInbox() {
         : q.data?.items,
     [q.data, needle],
   );
+  // "Let AI draft this" (plan ai-full-scope §5): at most one row of the inbox shows its hint.
+  const hinted = useScreenHint(items ?? []);
 
   return (
     <>
@@ -132,7 +137,7 @@ export default function NotificationsInbox() {
             <Stack.Toolbar.MenuAction isOn={category === null} onPress={() => setCategory(null)}>
               {t("mobile.notifications.inbox.everything")}
             </Stack.Toolbar.MenuAction>
-            {NOTIFICATION_CATEGORIES.map((c) => (
+            {NOTIFICATION_CATEGORIES.filter(offered).map((c) => (
               <Stack.Toolbar.MenuAction
                 key={c}
                 isOn={category === c}
@@ -148,10 +153,17 @@ export default function NotificationsInbox() {
         data={items}
         keyExtractor={(n) => n.id}
         renderItem={(n) => (
-          <NotificationRow
-            n={n}
-            childName={n.athleteId ? (childNames.get(n.athleteId) ?? null) : null}
-          />
+          <>
+            <NotificationRow
+              n={n}
+              childName={n.athleteId ? (childNames.get(n.athleteId) ?? null) : null}
+            />
+            {hinted?.id === n.id && n.ai ? (
+              <View className="px-4 pb-3">
+                <AiHint hint={n.ai} place="inbox" />
+              </View>
+            ) : null}
+          </>
         )}
         onRefresh={() => q.refetch()}
         pending={<QueryState query={q}>{() => null}</QueryState>}
@@ -215,7 +227,7 @@ export default function NotificationsInbox() {
                     selected={category === null}
                     onPress={() => setCategory(null)}
                   />
-                  {NOTIFICATION_CATEGORIES.map((c) => (
+                  {NOTIFICATION_CATEGORIES.filter(offered).map((c) => (
                     <FilterChip
                       key={c}
                       label={categoryLabel(c)}

@@ -1,7 +1,13 @@
-import { StructKeyspace, expireInHours, expireInMinutes } from "encore.dev/storage/cache";
+import {
+  IntKeyspace,
+  StructKeyspace,
+  expireInHours,
+  expireInMinutes,
+} from "encore.dev/storage/cache";
 
 import { cluster } from "../../lib/cache-cluster";
 import type { IdempotencyKey, IdempotencyRecord } from "../../lib/idempotency";
+import type { RateLimitKey } from "../../lib/rate-limit";
 
 /** Replay store for this service's writes (not money — best effort is enough here). */
 export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRecord>(cluster, {
@@ -67,4 +73,13 @@ export interface WebAnswersKey {
 export const webAnswers = new StructKeyspace<WebAnswersKey, { hashes: string[] }>(cluster, {
   keyPattern: "assistant/web-answers/:tenant/:user",
   defaultExpiry: expireInHours(24),
+});
+
+/**
+ * The public help chat's per-visitor counter (public-help.ts): keyed by a salted, day-scoped hash
+ * of the visitor's address (public-help-rule.ts `visitorKey`), never the address itself.
+ */
+export const publicHelpCounter = new IntKeyspace<RateLimitKey>(cluster, {
+  keyPattern: "assistant/public-help/:bucket/:key/:window",
+  defaultExpiry: expireInMinutes(70),
 });

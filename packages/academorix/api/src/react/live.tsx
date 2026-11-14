@@ -115,7 +115,16 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
   competition: [["competition"]],
   fixture: [["competition"], ["family"]],
   // Family feed (row 2.63): matches and standings for their athletes' teams.
-  match: [["competition"], ["events"], ["event"], ["family"]],
+  // Match Day (plan §16): the match log, the role-shaped live view and the match reports too.
+  match: [
+    ["competition"],
+    ["events"],
+    ["event"],
+    ["family"],
+    ["matchLog"],
+    ["matchLive"],
+    ["matchReports"],
+  ],
   standing: [["competition"]],
   registration_window: [
     ["admin", "structure"],

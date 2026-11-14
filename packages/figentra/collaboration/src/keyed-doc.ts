@@ -102,12 +102,15 @@ function writeCollection(
   // Removed: only what this client saw and dropped (a concurrent remote add is not ours to drop).
   for (const id of before ? prevById.keys() : col.keys()) if (!keep.has(id)) col.delete(id);
 
-  // Order: keep an element's `__o` while it stays increasing, else place it between neighbours.
   const orderOf = (id: string): number | null => {
     const m = col.get(id);
     const o = m?.get(ORDER);
     return typeof o === "number" ? o : null;
   };
+  if (before) return writeDiff(col, prevById, after, orderOf);
+
+  // Seeding (no `before`): keep an element's `__o` while it stays increasing, else place it
+  // between neighbours.
   let last = -Infinity;
   after.forEach((el, i) => {
     let o = orderOf(el.id);
@@ -146,6 +149,97 @@ function writeCollection(
     for (const k of old ? Object.keys(old) : [...m.keys()])
       if (k !== ORDER && !(k in el) && m.has(k)) m.delete(k);
   });
+}
+
+/**
+ * `before → after` for one collection, touching only what this client changed:
+ *
+ *   - an element another client deleted that this client left alone stays deleted (it is not
+ *     rebuilt from the stale copy); one this client edited meanwhile is written back (its edit)
+ *   - `__o` is written only for elements this client added or reordered — the longest run of
+ *     elements that kept their relative order stays put — so a remote reorder survives a local
+ *     edit elsewhere in the collection
+ *   - only the properties that differ from `before` are written
+ */
+function writeDiff(
+  col: Y.Map<Y.Map<Json>>,
+  prevById: ReadonlyMap<string, Element>,
+  after: Element[],
+  orderOf: (id: string) => number | null,
+): void {
+  const live = after.filter((el) => {
+    const old = prevById.get(el.id);
+    return !(old && !col.has(el.id) && jsonEqual(old, el));
+  });
+
+  // Elements seen before and still here: which kept their relative order (in `before`)?
+  const beforeIndex = new Map([...prevById.keys()].map((id, i) => [id, i]));
+  const common = live.filter((el) => beforeIndex.has(el.id) && col.has(el.id));
+  const stay = longestIncreasing(common.map((el) => beforeIndex.get(el.id)!)).map(
+    (k) => common[k]!.id,
+  );
+  const stays = new Set(stay);
+  const place = (id: string) => !stays.has(id) || orderOf(id) === null;
+
+  // A placed element goes after everything before it in `after` (the highest order so far) and
+  // before the next element that keeps its order.
+  let lower = -Infinity;
+  live.forEach((el, i) => {
+    let m = col.get(el.id);
+    if (!m) {
+      m = new Y.Map<Json>();
+      col.set(el.id, m);
+    }
+    if (place(el.id)) {
+      let upper: number | null = null;
+      for (let j = i + 1; j < live.length; j++) {
+        const id = live[j]!.id;
+        const u = orderOf(id);
+        if (!place(id) && u !== null && u > lower) {
+          upper = u;
+          break;
+        }
+      }
+      const o =
+        lower === -Infinity
+          ? upper === null
+            ? 0
+            : upper - 1
+          : upper === null
+            ? lower + 1
+            : (lower + upper) / 2;
+      if (m.get(ORDER) !== o) m.set(ORDER, o);
+    }
+    lower = Math.max(lower, orderOf(el.id) ?? -Infinity);
+    const old = prevById.get(el.id);
+    for (const [k, v] of Object.entries(el)) {
+      if (v === undefined) continue;
+      if (old && jsonEqual(old[k], v) && m.has(k)) continue;
+      if (!jsonEqual(m.get(k), v)) m.set(k, clean(v));
+    }
+    for (const k of old ? Object.keys(old) : [...m.keys()])
+      if (k !== ORDER && !(k in el) && m.has(k)) m.delete(k);
+  });
+}
+
+/** Indices (into `seq`) of one longest strictly increasing subsequence. */
+function longestIncreasing(seq: readonly number[]): number[] {
+  const tails: number[] = []; // index into seq of the smallest tail of each length
+  const prev: number[] = Array.from({ length: seq.length }, () => -1);
+  seq.forEach((v, i) => {
+    let lo = 0;
+    let hi = tails.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (seq[tails[mid]!]! < v) lo = mid + 1;
+      else hi = mid;
+    }
+    if (lo > 0) prev[i] = tails[lo - 1]!;
+    tails[lo] = i;
+  });
+  const out: number[] = [];
+  for (let k = tails.length ? tails[tails.length - 1]! : -1; k >= 0; k = prev[k]!) out.push(k);
+  return out.reverse();
 }
 
 /** The merged document as JSON (collections ordered by `__o`, then id). */

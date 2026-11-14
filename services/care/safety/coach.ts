@@ -31,9 +31,10 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
-import { recordAudit } from "./audit-publish";
+import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
+  COMMUNITY_RAISER,
   athleteOr404,
   athletesById,
   coachesAthlete,
@@ -77,6 +78,7 @@ import {
   PickupEventRow,
   RecipientRow,
   StartRow,
+  AthleteRow,
 } from "./entities";
 import { incidentOr404, incidentViews } from "./family";
 import { incidentStaffRecipients } from "./incident-staff";
@@ -1014,6 +1016,108 @@ export const raiseConcern = api(
             ? rota.map((r) => r.name).join(", ")
             : "The Designated Safeguarding Lead",
         };
+      });
+      await notify(intents);
+      if (alert) await publishAlert(a.tenantID, alert);
+      return out;
+    }),
+);
+
+/**
+ * A child-safety report or escalation from the academy community (spec 055; review 2026-11-12,
+ * M1), handed over by the community service as the system: it ALWAYS opens a case. The reporter's
+ * relation to a child is not asked (the community already checked that they could see the item),
+ * and there may be no child at all (an untagged post, a live stream): the case then names none.
+ * The summary is the community's fixed sentence with ids, never the member's words. Not exposed.
+ */
+export const raiseCommunityConcern = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/community-concerns" },
+  async (req: {
+    idempotencyKey: string;
+    /** A tagged athlete, when the item has one this service knows; otherwise null. */
+    athleteId: string | null;
+    /** The member who reported, or the moderator who escalated (never shown as the raiser). */
+    raisedBy: string;
+    summary: string;
+  }): Promise<{ reference: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("user", req.raisedBy);
+      const intents: Parameters<typeof notify>[0][number][] = [];
+      let alert: Parameters<typeof publishAlert>[1] | null = null;
+      const out = await write(a, "raiseCommunityConcern", req.idempotencyKey, async (em) => {
+        // An athlete this service doesn't know (not synced yet, archived) is no reason to drop
+        // the concern: the case is opened without one.
+        const x = req.athleteId
+          ? await em.findOne(AthleteRow, { id: req.athleteId as never })
+          : null;
+        const year = new Date().getUTCFullYear();
+        const [row] = await em.execute<{ seq: number }[]>(
+          `INSERT INTO case_counters (tenant_id, year, seq)
+           VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, 1)
+           ON CONFLICT (tenant_id, year) DO UPDATE SET seq = case_counters.seq + 1
+           RETURNING seq`,
+          [year],
+        );
+        await em.execute("select set_config('app.safeguarding', 'on', true)");
+        const c = em.create(CaseRow, {
+          id: newPublicId("safeguardingCase") as never,
+          tenantId: a.tenantID as never,
+          reference: caseReference(year, row!.seq),
+          athleteId: (x?.id ?? null) as never,
+          category: "online",
+          severity: "high",
+          summary: req.summary.trim().slice(0, 2000),
+          raisedBy: req.raisedBy as never,
+          raisedByName: COMMUNITY_RAISER,
+          raisedAt: new Date(),
+          status: "new",
+          assignedTo: null,
+          assignedToName: null,
+          restrictedTo: [],
+          readerNames: {},
+          notes: [],
+          evidenceFileIds: [],
+          closedAt: null,
+          version: 1,
+        });
+        await em.flush();
+        const rota = await dslRota(em);
+        intents.push(
+          ...concernRaisedIntents({
+            caseId: c.id,
+            severity: c.severity,
+            dslUserIds: rota.map((r) => r.userId),
+            at: new Date().toISOString(),
+          }),
+        );
+        alert = {
+          kind: "concern_raised",
+          refId: c.id,
+          athleteId: null,
+          eventId: null,
+          staffId: null,
+          severity: c.severity,
+          recipientUserIds: rota.map((r) => r.userId),
+        };
+        // Ids and enums only on the chain: no summary, no name.
+        await recordSystemAudit(a.tenantID, COMMUNITY_RAISER, {
+          action: "safeguarding_case.raised",
+          scopePath: x?.scopePath ?? "",
+          target: {
+            type: "safeguarding_case",
+            id: c.id,
+            label: c.reference,
+            ...(x ? { athleteId: x.id } : {}),
+          },
+          changes: [
+            { field: "category", after: c.category, class: "special" },
+            { field: "severity", after: c.severity, class: "special" },
+            { field: "source", after: "community", class: "internal" },
+          ],
+          dedupeKey: `safety.community-concern:${a.tenantID}:${c.id}`,
+        });
+        return { reference: c.reference };
       });
       await notify(intents);
       if (alert) await publishAlert(a.tenantID, alert);

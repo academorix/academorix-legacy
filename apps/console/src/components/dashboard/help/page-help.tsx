@@ -1,4 +1,4 @@
-import { ChevronDown, Sparkles } from "@gravity-ui/icons";
+import { ChevronDown } from "@gravity-ui/icons";
 import { Accordion, Button, Drawer, Tabs } from "@heroui/react";
 import { clsx } from "clsx";
 import {
@@ -14,7 +14,7 @@ import {
 import type { Key } from "react-aria-components";
 import { Link, useMatches } from "react-router";
 
-import { useI18n } from "@/lib/i18n";
+import { useDeferredCatalog, useI18n } from "@/lib/i18n";
 
 import { InlineHelp } from "../../platform/inline-help";
 import { useOptionalAssistant } from "../assistant";
@@ -34,6 +34,7 @@ import {
   type PageHelpTab,
   type PageHelpTarget,
 } from "./registry";
+import { AiMark } from "@/components/platform/ai-mark";
 
 /*
  * PageHelp — the ⓘ next to a page title opens a side drawer (inline end; a bottom sheet
@@ -82,6 +83,9 @@ export function PageHelpButton({ page, className }: { page: PageHelpId; classNam
   const shared = useOpenPageHelp();
   const local = useHelpDrawerState();
   const title = t.dynamic(pageTitleKey(page), page);
+  // The help copy is its own chunk: the ⓘ appears once it has arrived.
+  const ready = useDeferredCatalog("help");
+  if (!ready) return null;
   return (
     <>
       <InlineHelp
@@ -156,6 +160,7 @@ function PageHelpDrawer({
   const spec = PAGE_HELP[target.page];
   const title = t.dynamic(pageTitleKey(target.page), target.page);
   const headingId = `page-help-${target.page}`;
+  const helpReady = useDeferredCatalog("help");
 
   const initialExpanded = () =>
     new Set<Key>(target.tab === "faq" && target.item ? [target.item] : []);
@@ -185,6 +190,7 @@ function PageHelpDrawer({
   }, [isOpen, target.at, target.item]);
 
   const close = () => onOpenChange(false);
+  if (!helpReady) return null;
 
   return (
     <Drawer.Backdrop isOpen={isOpen} variant="transparent" onOpenChange={onOpenChange}>
@@ -326,7 +332,7 @@ function PageHelpDrawer({
                   assistant.open({ prompt: t("help.page.askAssistantPrompt", { page: title }) });
                 }}
               >
-                <Sparkles aria-hidden className="size-4" />
+                <AiMark size={16} />
                 {t("help.page.askAssistant")}
               </Button>
             </Drawer.Footer>

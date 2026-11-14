@@ -87,6 +87,14 @@ test("the sign-up link is the console of the same environment, at the academy st
     signUpLink("staging.ops.academorix.com"),
     "https://staging.console.academorix.com/sign-up?step=academy",
   );
+  assert.equal(
+    signUpLink("ops.academorix.online"),
+    "https://app.academorix.online/sign-up?step=academy",
+  );
+  assert.equal(
+    signUpLink("academorix-operator-dev.academorix.workers.dev"),
+    "https://academorix-console-dev.academorix.workers.dev/sign-up?step=academy",
+  );
   assert.equal(signUpLink("localhost"), "http://localhost:3200/sign-up?step=academy");
   assert.equal(consoleOrigin("OPS.academorix.com"), "https://app.academorix.com");
 });

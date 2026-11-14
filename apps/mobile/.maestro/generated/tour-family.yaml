@@ -9,6 +9,66 @@ tags: [tour, family]
       NAME: Sara Al Mansoori
       EMAIL: '${typeof EMAIL_SARA !== "undefined" ? EMAIL_SARA : typeof MAESTRO_EMAIL_SARA !== "undefined" ? MAESTRO_EMAIL_SARA : ""}'
       DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+- openLink: academorix://ai/connect
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-ai-connect
+- openLink: academorix://ai/connected-apps
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-ai-connected-apps
+- openLink: academorix://ai/permissions
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-ai-permissions
+- openLink: academorix://ai/settings
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-ai-settings
+- openLink: academorix://ai/usage
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-ai-usage
 - openLink: academorix://announcements
 - runFlow:
     when:
@@ -141,6 +201,42 @@ tags: [tour, family]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-family-development-gradings
+- openLink: academorix://development/skills/new
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-development-skills-new
+- openLink: academorix://development/skills/record
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-development-skills-record
+- openLink: academorix://development/skills
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-development-skills
 - openLink: academorix://documents/new
 - runFlow:
     when:
@@ -357,6 +453,18 @@ tags: [tour, family]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-family-help-access
+- openLink: academorix://help/chat
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-help-chat
 - openLink: academorix://help/contact
 - runFlow:
     when:
@@ -405,6 +513,18 @@ tags: [tour, family]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-family-invite-friend
+- openLink: academorix://match/highlights-queue
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-match-highlights-queue
 - openLink: academorix://medical/team
 - runFlow:
     when:
@@ -753,6 +873,18 @@ tags: [tour, family]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-family-share-academy
+- openLink: academorix://stories/drafts
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-family-stories-drafts
 - openLink: academorix://suspended
 - runFlow:
     when:

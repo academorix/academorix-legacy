@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { openList } from "../ui";
+
 /*
  * UI helpers for the live journeys. Role-based locators only; every wait is an expectation on
  * something the user can see, so nothing here sleeps.
@@ -33,7 +35,8 @@ export async function openConsole(page: Page, path: string): Promise<void> {
 export async function pick(page: Page, trigger: Locator, option: string | RegExp): Promise<void> {
   let attempt = 0;
   await expect(async () => {
-    const listbox = page.getByRole("listbox").last();
+    // The popover's list only, never the form's hidden <select multiple> (see `openList`).
+    const listbox = openList(page).last();
     if (!(await listbox.isVisible())) {
       if (attempt++ % 2 === 0) {
         await trigger.focus();
@@ -41,7 +44,7 @@ export async function pick(page: Page, trigger: Locator, option: string | RegExp
       } else await trigger.click();
     }
     await listbox.getByRole("option", { name: option }).first().click({ timeout: 2_000 });
-    await expect(page.getByRole("listbox")).toHaveCount(0, { timeout: 2_000 });
+    await expect(openList(page)).toHaveCount(0, { timeout: 2_000 });
   }).toPass({ timeout: 15_000 });
 }
 

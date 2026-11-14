@@ -136,7 +136,12 @@ beforeAll(async () => {
 });
 
 afterEach(() => llm.restore());
-afterAll(() => setStepOpenerForTests(null));
+afterAll(async () => {
+  setStepOpenerForTests(null);
+  // Global overrides: leave none behind for the other files (availability-features.test.ts).
+  await flag("ai.agent", null);
+  await flag("ai.agent.writeTools", null);
+});
 
 describe("chat agent (protocol v2)", () => {
   it("ai.agent is read per caller; off means the v1 path (chat-dispatch)", async () => {
@@ -574,9 +579,9 @@ describe("web questions (item 11, ai.webSearch)", () => {
     expect(frames.some((f) => f.blocks?.some((b) => b.items?.some((i) => i.kind === "web")))).toBe(
       false,
     );
-    // The availability answer has no new field.
+    // The availability answer says web search is off.
     const av = await assistant.assistantAvailability({ authData: w.owner });
-    expect("features" in av).toBe(false);
+    expect(av.features?.webSearch).toBe(false);
   });
 
   it("on: only the question reaches the model; no record tool, no write tool, no history", async () => {
@@ -627,7 +632,8 @@ describe("web questions (item 11, ai.webSearch)", () => {
       });
       expect(frames.at(-1)).toMatchObject({ t: "done" });
       const av = await assistant.assistantAvailability({ authData: w.guardian });
-      expect(av.features).toEqual({ webSearch: true });
+      expect(av.features?.webSearch).toBe(true);
+      expect(av.features?.studio).toBe(false);
 
       // A later records question (client-kept history) never carries the web answer.
       await tenantFlag("ai.threads", false);
@@ -722,7 +728,7 @@ describe("Coach Studio proposals (item 13, ai.studio.agent)", () => {
     expect(offeredNames()).not.toContain("my_boards");
     expect(system()).not.toContain("studio_proposal");
     const av = await assistant.assistantAvailability({ authData: w.coach });
-    expect(av.features?.studio).toBeUndefined();
+    expect(av.features?.studio).toBe(false);
   });
 
   it("on: a coach is offered my_boards and the studio line; a guardian is not", async () => {
@@ -747,8 +753,148 @@ describe("Coach Studio proposals (item 13, ai.studio.agent)", () => {
     const fam = socket(w.guardian);
     await fam.s.startTurn(ask("Show the pressing board"), fam.signal);
     expect(offeredNames()).not.toContain("my_boards");
-    expect(
-      (await assistant.assistantAvailability({ authData: w.guardian })).features?.studio,
-    ).toBeUndefined();
+    expect((await assistant.assistantAvailability({ authData: w.guardian })).features?.studio).toBe(
+      false,
+    );
+  });
+});
+
+describe("client UI tools (ADR 0037, ai.uiTools) and AI guides (plan §15, ai.guides)", () => {
+  const offeredNames = (i = 0) =>
+    ((llm.stepCalls()[i]?.tools ?? []) as { name?: string }[]).map((t) => t.name);
+  const onScreen = (question: string): ChatInFrame => ({
+    ...ask(question),
+    context: { route: "/finance/invoices", uiActions: ["navigate", "set_filter"], app: "console" },
+  });
+
+  afterAll(async () => {
+    await tenantFlag("ai.uiTools", null);
+    await tenantFlag("ai.guides", null);
+  });
+
+  it("ai.uiTools off (the default): no UI tool is offered and no ui frame is ever sent", async () => {
+    await tenantFlag("ai.uiTools", null);
+    llm.scriptSteps([
+      { toolCalls: [{ name: "navigate", input: { route: "finance.invoices" } }] },
+      { text: "Open Finance, then Invoices." },
+    ]);
+    const { s, frames, signal } = socket(w.owner);
+    await s.startTurn(onScreen("Take me to invoices"), signal);
+    expect(offeredNames()).not.toContain("navigate");
+    expect(frames.some((f) => f.t === "ui")).toBe(false);
+    expect(frames.at(-1)).toMatchObject({ t: "done" });
+  });
+
+  it("on: only the screen's actions are offered; navigate pauses on a ui frame, the status word resumes", async () => {
+    await tenantFlag("ai.uiTools", true);
+    llm.scriptSteps([
+      { toolCalls: [{ name: "navigate", input: { route: "finance.invoices" } }] },
+      { text: "Here are the invoices." },
+    ]);
+    const { s, frames, signal } = socket(w.owner);
+    await s.startTurn(onScreen("Take me to invoices"), signal);
+    const names = offeredNames();
+    expect(names).toContain("navigate");
+    expect(names).toContain("set_filter");
+    expect(names).not.toContain("set_colour_mode");
+    const ui = frames.find((f) => f.t === "ui")!;
+    expect(ui).toMatchObject({
+      action: "navigate",
+      tier: "automatic",
+      args: { route: "finance.invoices" },
+    });
+    await s.resume({ t: "uiResult", turnId: ui.turnId, uiId: ui.uiId, status: "done" }, signal);
+    expect(frames.at(-1)).toMatchObject({ t: "done" });
+  });
+
+  it("a web turn and a client with no screen list get no UI tools", async () => {
+    await tenantFlag("ai.uiTools", true);
+    llm.scriptSteps([{ text: "Invoices are under Finance." }]);
+    const { s, signal } = socket(w.owner);
+    await s.startTurn(ask("Where are invoices?"), signal);
+    expect(offeredNames()).not.toContain("navigate");
+  });
+
+  it("ai.guides off (the default): no compose_guide, and the saved guide endpoints answer not_found", async () => {
+    await tenantFlag("ai.guides", null);
+    llm.scriptSteps([{ text: "Open Finance." }]);
+    const { s, signal } = socket(w.owner);
+    await s.startTurn(onScreen("How do I send a reminder?"), signal);
+    expect(offeredNames()).not.toContain("compose_guide");
+    await expect(
+      assistant.savedGuides({ app: "console" }, { authData: w.owner }),
+    ).rejects.toMatchObject({
+      code: "not_found",
+    });
+    await expect(
+      assistant.saveGuide(
+        {
+          idempotencyKey: idem(),
+          app: "console",
+          guide: { title: "Go", steps: [{ kind: "navigate", route: "home" }] },
+        },
+        { authData: w.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("ai.guides on: compose_guide is offered and its plan comes back as a guide block", async () => {
+    await tenantFlag("ai.guides", true);
+    llm.scriptSteps([
+      {
+        toolCalls: [
+          {
+            name: "compose_guide",
+            input: {
+              title: "Find your invoices",
+              steps: [
+                { kind: "navigate", route: "finance.invoices" },
+                { kind: "spotlight", anchor: "invoices.notAnAnchor", text: "Not here" },
+              ],
+            },
+          },
+        ],
+      },
+      { text: "Follow the guide." },
+    ]);
+    const { s, frames, signal } = socket(w.owner);
+    await s.startTurn(onScreen("Where are invoices?"), signal);
+    expect(offeredNames()).toContain("compose_guide");
+    const blocks = frames.find((f) => f.t === "blocks")?.blocks ?? [];
+    const guide = blocks.find((b) => b.kind === "guide");
+    expect(guide?.guide).toEqual({
+      title: "Find your invoices",
+      steps: [{ kind: "navigate", route: "finance.invoices" }],
+    });
+  });
+});
+
+describe("credits on the done frame (ADR 0038, ai.credits.tokenPriced)", () => {
+  afterAll(() => tenantFlag("ai.credits.tokenPriced", null));
+
+  it("off: the done frame is exactly as before (no credit fields)", async () => {
+    await tenantFlag("ai.credits.tokenPriced", false);
+    llm.scriptSteps([{ text: "You have two sessions this week." }]);
+    const { s, frames, signal } = socket(w.coach);
+    await s.startTurn(ask("What is on this week?"), signal);
+    const done = frames.at(-1)!;
+    expect(done).toMatchObject({ t: "done" });
+    for (const k of ["credits", "remaining", "allowance", "nearCap"])
+      expect(done).not.toHaveProperty(k);
+  });
+
+  it("on: the done frame carries the question's credits and what is left, from the ledger", async () => {
+    await tenantFlag("ai.credits.tokenPriced", true);
+    llm.scriptSteps([{ text: "You have two sessions this week." }]);
+    const { s, frames, signal } = socket(w.coach);
+    await s.startTurn(ask("What is on this week?"), signal);
+    const done = frames.at(-1)!;
+    expect(done).toMatchObject({ t: "done", credits: 1 });
+    const me = await ai.myAiCredits({ authData: w.coach });
+    expect(done.remaining).toBe(me.remaining);
+    expect(done.allowance).toBe(me.allowance);
+    // The coach's own cap (150 by default) binds before the academy's 1,000.
+    expect(me.cap).toBe(150);
+    expect(done.allowance).toBe(150);
   });
 });

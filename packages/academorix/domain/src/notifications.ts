@@ -1,3 +1,4 @@
+import type { AiHint, AiHintRequest } from "./ai-hints";
 import type { Iso } from "./ids";
 import { kindChannels, quietHoursGoverned, textRule } from "./notification-policy";
 
@@ -26,12 +27,35 @@ export const NOTIFICATION_CATEGORIES = [
   "announcements",
   "documents",
   "messages",
+  "community",
   "staff",
   "safeguarding",
   "account",
   "marketing",
 ] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
+
+/**
+ * A category that belongs to one module. Where that module is off for the academy the category is
+ * not offered anywhere it is listed: preferences, inbox filters, the academy's defaults, the
+ * template matrix, the delivery-log filter (review 2026-11-12, F5). Nothing is sent in it then.
+ */
+export const NOTIFICATION_CATEGORY_MODULES = {
+  community: "community",
+} as const satisfies Partial<Record<NotificationCategory, string>>;
+export type NotificationCategoryModule =
+  (typeof NOTIFICATION_CATEGORY_MODULES)[keyof typeof NOTIFICATION_CATEGORY_MODULES];
+
+/** Whether a category is listed, given which modules are on (`moduleOn` in each app). */
+export function notificationCategoryOffered(
+  category: string,
+  moduleOn: (module: NotificationCategoryModule) => boolean,
+): boolean {
+  const module = (NOTIFICATION_CATEGORY_MODULES as Record<string, NotificationCategoryModule>)[
+    category
+  ];
+  return module === undefined || moduleOn(module);
+}
 
 export const NOTIFICATION_CHANNELS = ["in_app", "push", "email", "sms", "whatsapp"] as const;
 export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
@@ -84,6 +108,11 @@ export const CATEGORY_INFO: Record<NotificationCategory, CategoryInfo> = {
     mandatory: false,
   },
   messages: { label: "Messages", description: "Direct messages from staff", mandatory: false },
+  community: {
+    label: "Community",
+    description: "Posts, stories, comments and live streams from groups you follow",
+    mandatory: false,
+  },
   staff: {
     label: "Staff tasks",
     description: "Approvals, expenses, registrations and clearances waiting for you",
@@ -242,6 +271,32 @@ export interface NotificationPayloads {
     ai_brief_ready: { draftId: string; periodKey: string };
     /** Academorix AI (scheduled workflow, opt-in): a guardian's weekly summary is ready. */
     ai_weekly_ready: { draftId: string; periodKey: string };
+    /**
+     * Academorix AI (operator-triggered term reports, flag off by default): a coach's term report
+     * drafts are ready to review. For the coach only; the push names no child.
+     */
+    ai_term_drafts_ready: { termKey: string; count: number };
+    // --- Match Day (plan ai-full-scope §16): live alerts, in-app + push only ---
+    /** A goal in a live match, to the team's families who turned on live match alerts. No child name, no opponent. */
+    match_goal: {
+      fixtureId: string;
+      teamName: string;
+      side: "ours" | "theirs";
+      ours: number;
+      theirs: number;
+      minute: number;
+    };
+    /** Our goal, to the scorer's own guardians only: the one match alert that names a child. */
+    match_goal_own_child: {
+      fixtureId: string;
+      athleteId: string;
+      teamName: string;
+      ours: number;
+      theirs: number;
+      minute: number;
+    };
+    /** The final whistle, to the team's families who turned on live match alerts. */
+    match_full_time: { fixtureId: string; teamName: string; ours: number; theirs: number };
   };
   rsvp: {
     rsvp_reminder: { eventId: string; startsAt: Iso; title: string; respondBy?: Iso };
@@ -267,10 +322,27 @@ export interface NotificationPayloads {
     session_update: { eventId: string; athleteId: string; stage: string; at: Iso };
   };
   progress: {
+    /**
+     * Match Day: a player was flagged as possibly hurt in a match. To medical staff covering the
+     * team and the child's guardians only, never broadcast; no child name and no detail.
+     */
+    match_injury_flag: { fixtureId: string; athleteId: string; audience: "medical" | "guardian" };
+    /** Match Day: the coach approved a match report; the push names no child. */
+    match_report_ready: { fixtureId: string; reportId: string };
+    /**
+     * Auto stories: a full-time story (the team's families, no child named) or a milestone story
+     * (the child's own guardians) went up in the community feed.
+     */
+    story_posted: { draftId: string; fixtureId: string | null; athleteId: string | null };
     assessment_published: { assessmentId: string; athleteId: string };
     goal_updated: { goalId: string; athleteId: string };
     /** Development: a coach shared a note with the family. */
     note_shared: { noteId: string; athleteId: string };
+    /**
+     * Video (video.highlights): a coach approved the athlete's highlight reel. No child's name and
+     * nothing from the reel: the family opens the match to watch it.
+     */
+    highlight_reel_ready: { reelId: string; fixtureId: string };
     report_ready: { reportId: string; athleteId: string };
     /** Development: an award / certificate was issued to the athlete. */
     award_issued: { awardId: string; athleteId: string; level: string };
@@ -447,6 +519,26 @@ export interface NotificationPayloads {
     mention: { threadId: string; fromName: string };
   };
   /**
+   * Academy community (spec 055). Ids only: the copy is fixed per kind (`communityNotice`), so
+   * no caption, comment text, child's name or media reaches a lock screen or the delivery log.
+   */
+  community: {
+    post_published: { postId: string };
+    story_published: { postId: string };
+    live_started: { liveId: string };
+    comment_on_post: { postId: string; commentId: string };
+    reply_to_comment: { postId: string; commentId: string };
+    post_held: { postId: string };
+    post_approved: { postId: string };
+    post_removed: { postId: string };
+    consent_withdrawn: { postId: string };
+    moderation_needed: { targetType: string; targetId: string };
+    safety_review: { targetType: string; targetId: string };
+    readiness_missing: { missing: string };
+    external_consent_withdrawn: { postId: string };
+    external_take_down: { postId: string };
+  };
+  /**
    * Staff push (spec 054 B5): something needs a staff member's decision. Payloads carry ids only
    * and the copy is kind-only (`staffIntent`), so a locked screen never shows a child's name.
    */
@@ -536,6 +628,21 @@ export interface NotificationPayloads {
     invite_expiring: { role: string; expiresAt: Iso };
     /** Someone was added to or removed from the organization. */
     organization_member_changed: { change: "added" | "removed"; role?: string };
+    /**
+     * Academorix AI (ADR 0038, `ai.credits.tokenPriced`): the academy used 80% of this month's AI
+     * credits. To owners / admins who can edit academy settings or billing; in-app and email,
+     * never push; numbers only (never a member, a question or a child). Once per month.
+     */
+    ai_credits_low: { month: string; used: number; limit: number; resetsAt: Iso };
+    /** Academorix AI: the academy used all of this month's AI credits; AI pauses (as above). */
+    ai_credits_used_up: { month: string; used: number; limit: number; resetsAt: Iso };
+    /**
+     * Video Analytics (owner decision 2026-11-12, `ai.video.allowance`): the academy used 80% of
+     * this month's videos. Same people, channels and rules as the credit alerts; numbers only.
+     */
+    ai_video_low: { month: string; used: number; limit: number; resetsAt: Iso };
+    /** Video Analytics: every video this month is used; new videos wait for the reset or a pack. */
+    ai_video_used_up: { month: string; used: number; limit: number; resetsAt: Iso };
   };
   marketing: {
     /** One campaign send (spec 048): `sendId` ties delivery results back to marketing. */
@@ -559,6 +666,12 @@ interface IntentFields {
   createdAt: Iso;
   /** Restrict to these channels (still subject to preferences). Omit for "all allowed". */
   channels?: NotificationChannel[];
+  /**
+   * Ask for a "Let AI draft this" hint (plan ai-full-scope §5, `ai.hints`). The notification
+   * service attaches it to the inbox item only when the assistant allows it for the recipient
+   * (`assistant.aiHintAllowed`); it is never copied into push, email, SMS or WhatsApp.
+   */
+  ai?: AiHintRequest | null;
 }
 
 /** A request to notify one person, emitted by any module. Discriminated on `category` + `kind`. */
@@ -595,7 +708,7 @@ export function isMandatory(intent: Pick<NotificationIntent, "category" | "kind"
   return (
     (intent.category === "payments" &&
       (intent.kind === "payment_failed" || intent.kind === "membership_suspended")) ||
-    isStaffIncident(intent)
+    isIncidentNotice(intent)
   );
 }
 
@@ -605,13 +718,63 @@ export function isMandatory(intent: Pick<NotificationIntent, "category" | "kind"
  * academy turned that off; see `shouldDeliver`.)
  */
 export function isUrgent(intent: Pick<NotificationIntent, "category" | "kind">): boolean {
+  return isChildSafetyNotice(intent) || intent.category === "account";
+}
+
+/**
+ * The child-safety notices: every safeguarding kind (emergency roll-call, pickup, welfare,
+ * incidents, concerns to the DSL rota) and the incident reports that follow the safeguarding rules.
+ * The urgent set without account security. Owner rule: these are never metered and never blocked
+ * by a plan allowance (the managed SMS / WhatsApp quota in notifications).
+ */
+export function isChildSafetyNotice(
+  intent: Pick<NotificationIntent, "category" | "kind">,
+): boolean {
+  return intent.category === "safeguarding" || isIncidentNotice(intent);
+}
+
+/** The family's attendance and check-in notices (registers, check-in, the live session tracker). */
+const ATTENDANCE_SAFETY_KINDS: readonly string[] = [
+  "session_update", // live session tracker: arrived / running / ended
+  "checked_in",
+  "marked_absent",
+  "marked_late",
+];
+
+/**
+ * Account security notices (owner, 15 Nov: "security alerts are never blocked by the text-message
+ * allowance"): a new sign-in, a password change, a change to who can access the account. Identity's
+ * security emails go through `sendTransactionalEmail` and never touch the allowance.
+ */
+const ACCOUNT_SECURITY_KINDS: readonly string[] = [
+  "new_sign_in",
+  "password_changed",
+  "access_changed",
+];
+
+/**
+ * Never metered and never blocked by a plan allowance (the managed SMS / WhatsApp quota). Owner:
+ * "registers, check-in, pickup, safeguarding, medical, incidents, emergency alerts and their
+ * messages": the child-safety notices plus the family's attendance / check-in notices. Billing
+ * only: it changes nothing about quiet hours, digests, mutes or opt-in (`isUrgent` is built on
+ * `isChildSafetyNotice`, not on this), so an attendance text still needs the member's opt-in.
+ * The medical / injury / clearance status kinds never go by text (`TEXT_POLICY`), so no
+ * allowance applies to them.
+ */
+export function isBillingExemptNotice(
+  intent: Pick<NotificationIntent, "category" | "kind">,
+): boolean {
   return (
-    intent.category === "safeguarding" || intent.category === "account" || isStaffIncident(intent)
+    isChildSafetyNotice(intent) ||
+    (intent.category === "attendance" && ATTENDANCE_SAFETY_KINDS.includes(intent.kind)) ||
+    (intent.category === "account" && ACCOUNT_SECURITY_KINDS.includes(intent.kind))
   );
 }
 
-const isStaffIncident = (intent: Pick<NotificationIntent, "category" | "kind">) =>
-  intent.category === "staff" && intent.kind === "incident_reported_staff";
+const isIncidentNotice = (intent: Pick<NotificationIntent, "category" | "kind">) =>
+  (intent.category === "staff" && intent.kind === "incident_reported_staff") ||
+  // A child-safety report in the community reaches the safeguarding lead like an incident does.
+  (intent.category === "community" && intent.kind === "safety_review");
 
 export type StaffNotificationKind = keyof NotificationPayloads["staff"] & string;
 
@@ -735,6 +898,7 @@ export function defaultMatrix(): ChannelMatrix {
     // Messages email only reaches a member with no registered push device (`messageEmailAllowed`);
     // staff tasks email by default so a registration or incident isn't missed off the app.
     messages: on(true, true),
+    community: on(true, false),
     // SMS is the fallback for the urgent / safety kinds when push can't reach the person
     // (FOLLOWUP-G): on by default here, changeable; every other kind of these categories never
     // goes by SMS (`TEXT_POLICY`).
@@ -1101,6 +1265,8 @@ export interface Notification {
   /** Set once an inline action has been taken (e.g. "rsvp_going"). */
   actedWith: InlineActionKind | null;
   data: Record<string, string | number | boolean | null | undefined>;
+  /** "Let AI draft this" (in-app only; present only while the server allows it). */
+  ai?: AiHint | null;
 }
 
 export type InboxFolder = "unread" | "read" | "archived" | "all";
@@ -1146,6 +1312,35 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: `/competition/${s(d.fixtureId)}`,
     console: `/competition/fixtures/${s(d.fixtureId)}`,
   }),
+  "schedule.match_goal": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/live`,
+    console: `/competition/match-live?fixture=${s(d.fixtureId)}`,
+  }),
+  "schedule.match_goal_own_child": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/live`,
+    console: `/competition/match-live?fixture=${s(d.fixtureId)}`,
+  }),
+  "schedule.match_full_time": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/live`,
+    console: `/competition/match-live?fixture=${s(d.fixtureId)}`,
+  }),
+  "progress.match_injury_flag": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/live`,
+    console: `/competition/match-live?fixture=${s(d.fixtureId)}`,
+  }),
+  "progress.match_report_ready": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/summary`,
+    console: `/competition/match-reports`,
+  }),
+  "progress.story_posted": (d) =>
+    d.athleteId
+      ? { mobile: `/players/${s(d.athleteId)}`, console: `/people/athletes/${s(d.athleteId)}` }
+      : d.fixtureId
+        ? {
+            mobile: `/match/${s(d.fixtureId)}/live`,
+            console: `/competition/match-live?fixture=${s(d.fixtureId)}`,
+          }
+        : null,
   "schedule.fixture_moved": (d) => ({
     mobile: `/competition/${s(d.fixtureId)}`,
     console: `/competition/fixtures/${s(d.fixtureId)}`,
@@ -1207,6 +1402,10 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "progress.note_shared": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,
     console: `/people/athletes/${s(d.athleteId)}`,
+  }),
+  "progress.highlight_reel_ready": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/highlights`,
+    console: `/competition/video/highlights`,
   }),
   "progress.report_ready": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,
@@ -1321,6 +1520,10 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "account.access_changed": () => ({ mobile: "/settings", console: "/settings/users" }),
   "account.trial_reminder": () => ({ mobile: "/settings", console: "/settings/plan" }),
   "account.subscription_unpaid": () => ({ mobile: "/settings", console: "/settings/plan" }),
+  "account.ai_credits_low": () => ({ mobile: "/settings", console: "/settings/ai" }),
+  "account.ai_credits_used_up": () => ({ mobile: "/settings", console: "/settings/ai" }),
+  "account.ai_video_low": () => ({ mobile: "/settings", console: "/settings/ai" }),
+  "account.ai_video_used_up": () => ({ mobile: "/settings", console: "/settings/ai" }),
   // Support access (spec 046): granted / entered / revoked / expired — the grants list.
   "account.support_access": () => ({ mobile: "/help", console: "/help/support-access" }),
   "account.support_ticket_replied": (d) => ({

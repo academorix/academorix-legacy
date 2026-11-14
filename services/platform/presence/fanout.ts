@@ -1,6 +1,14 @@
 import { roomId } from "@academorix/collaboration";
 import { Subscription } from "encore.dev/pubsub";
-import { commerce, messaging, people, scheduling, studio } from "~encore/clients";
+import {
+  commerce,
+  config,
+  marketing,
+  messaging,
+  people,
+  scheduling,
+  studio,
+} from "~encore/clients";
 
 import { RoomRelay } from "../../lib/realtime/relay";
 import { recordChanged } from "../../coaching/studio/events";
@@ -17,8 +25,10 @@ import { PresenceHub, type RoomEvent } from "./hub";
  *
  * Admission asks the record's owner (an internal `*RecordAccess` endpoint; `messaging.threadAccess`
  * for threads) as the connection's Member: the call runs inside the stream handler, so the
- * Member's AuthData rides along. Studio documents, athletes, invoices, sessions and threads are
- * admitted today (`admission.ts`).
+ * Member's AuthData rides along. Studio documents, athletes, invoices, sessions, threads and the
+ * academy website (marketing) are admitted today (`admission.ts`). The website's Room is
+ * re-admitted once a minute on the member's heartbeat (`hub.ts` `READMIT_TYPES`), so a removed
+ * permission drops them.
  */
 
 let hubRef: PresenceHub | null = null;
@@ -41,7 +51,11 @@ export const hub = new PresenceHub({
     invoice: (id) => commerce.invoiceRecordAccess({ id }),
     session: (id) => scheduling.sessionRecordAccess({ id }),
     thread: (id) => messaging.threadAccess({ threadId: id }),
+    // The Website editor (`site:<tenant id>`): `site.content.edit` + `sites.builder`, marketing's call.
+    site: (id) => marketing.siteRecordAccess({ id }),
   }),
+  // ADR 0039: read as the connection's Member (the call runs inside the stream handler).
+  agentAllowed: async () => (await config.capabilityFlag({ key: "ai.studio.liveParticipant" })).on,
 });
 hubRef = hub;
 

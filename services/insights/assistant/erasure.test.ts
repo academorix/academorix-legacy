@@ -8,7 +8,7 @@ import { getOrm } from "./orm";
 
 /*
  * assistant's tenant-erasure handler: `due` hard-deletes the academy's rows (and only them),
- * saved conversations included; `requested` / `cancelled` change nothing; a redelivery is a no-op.
+ * saved conversations and outside assistant consents included; `requested` / `cancelled` change nothing; a redelivery is a no-op.
  */
 const A = newPublicId("tenant");
 const B = newPublicId("tenant");
@@ -60,6 +60,21 @@ const seedThread = (tenantId: string) =>
       );
   });
 
+/** One outside assistant consent (connector grant; the token hash only). */
+const seedGrant = (tenantId: string) =>
+  withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.execute(
+      `INSERT INTO assistant_connector_grants
+         (id, tenant_id, user_id, client_id, client_name, scopes, token_hash, created_at, expires_at)
+       VALUES (?::uuid, ?::uuid, ?::uuid, 'claude', 'Claude', '{billing.read}', md5(random()::text) || md5(random()::text), now(), now() + interval '90 days')`,
+      [
+        fromPublicId("aiConnectorGrant", newPublicId("aiConnectorGrant")),
+        fromPublicId("tenant", tenantId),
+        fromPublicId("user", newPublicId("user")),
+      ],
+    ),
+  );
+
 const countIn = async (tenantId: string, table: string) =>
   withTenant(orm, { tenantID: tenantId }, async (em) => {
     const [r] = await em.execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM ${table}`);
@@ -77,6 +92,8 @@ beforeAll(async () => {
   await seed(B);
   await seedThread(A);
   await seedThread(B);
+  await seedGrant(A);
+  await seedGrant(B);
 });
 
 describe("assistant tenant erasure", () => {
@@ -96,5 +113,8 @@ describe("assistant tenant erasure", () => {
     // Saved conversations go too (threads and their messages); the other academy keeps its own.
     expect(await threads(A)).toEqual({ threads: 0, messages: 0 });
     expect(await threads(B)).toEqual({ threads: 1, messages: 2 });
+    // Outside assistant consents go too.
+    expect(await countIn(A, "assistant_connector_grants")).toBe(0);
+    expect(await countIn(B, "assistant_connector_grants")).toBe(1);
   });
 });

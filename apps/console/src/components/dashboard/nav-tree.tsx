@@ -7,6 +7,11 @@ import { useTrack } from "@academorix/analytics/react";
 import { useCanOpen } from "@/lib/access";
 import { useLabel, useT } from "@/lib/i18n";
 
+import { navAnchor } from "@academorix/domain";
+
+import { guideAttrs } from "@/components/platform/guide-anchor";
+import { routeIdOfPath } from "@/components/platform/ui-tools/registry";
+
 import { NAV, currentNavItem, groupOf, type NavEntry, type NavGroup, type NavItem } from "./nav";
 import { accordionFromKeys, isGroupMarked, openForRoute, toggleGroup } from "./nav-model";
 import { Pictogram } from "./pictogram";
@@ -130,6 +135,8 @@ export function NavTree({ rail = false }: { rail?: boolean }) {
 
   const leaf = (item: NavItem) => {
     const text = label("nav.item", item.id, item.label);
+    // A registered route's sidebar entry is a guide anchor: `nav.<route id>` (plan §15).
+    const route = routeIdOfPath(item.href);
     return (
       <Sidebar.MenuItem
         key={item.id}
@@ -146,7 +153,9 @@ export function NavTree({ rail = false }: { rail?: boolean }) {
           {railName(text)}
         </Sidebar.MenuIcon>
         <Sidebar.MenuLabel>
-          <span title={text}>{text}</span>
+          <span title={text} {...guideAttrs(route ? navAnchor(route) : null)}>
+            {text}
+          </span>
         </Sidebar.MenuLabel>
       </Sidebar.MenuItem>
     );

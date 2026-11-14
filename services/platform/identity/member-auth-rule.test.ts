@@ -10,7 +10,7 @@ describe("memberAuthRefusal", () => {
 
   it("serves a system job for an allow-listed purpose only", () => {
     for (const p of MEMBER_AUTH_PURPOSES) expect(memberAuthRefusal(p, false)).toBeNull();
-    for (const p of ["", "export", "ai.workflow.term_report", "AI.WORKFLOW.COACH_BRIEF"])
+    for (const p of ["", "export", "ai.workflow.term_reports", "AI.WORKFLOW.COACH_BRIEF"])
       expect(memberAuthRefusal(p, false)).toBe("unknown purpose");
   });
 });

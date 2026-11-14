@@ -39,8 +39,10 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `academyBilling`            | GET    | `/tenancy/billing`                         | yes      | Stripe Billing subscription + invoices (invoices for `settings.billing.manage`); `configured: false` without a key |
 | `subscribeAcademyPlan`      | POST   | `/tenancy/billing/subscribe`               | yes      | `settings.billing.manage`; Checkout the first time (trial carries over), then in-place change with proration; `Idempotency-Key`; read-only exempt |
 | `billingPortal`             | POST   | `/tenancy/billing/portal`                  | yes      | `settings.billing.manage`; Stripe-hosted portal link (card, receipts, cancel); read-only exempt |
-| `buyAiTopUp`                | POST   | `/tenancy/billing/ai-top-up`               | yes      | `settings.billing.manage` + a paid plan; one-time Checkout for an AI top-up pack (row 20.32) in the billing currency; granted on `checkout.session.completed` (once per session, `ai_credit_top_ups`); idempotent; audited `ai_credits.purchased` |
-| `aiTopUpBalance` / `consumeAiTopUp` | POST | `/internal/tenancy/ai-top-up/*`      | no       | the AI gate: purchased credits left; spend one, oldest-expiring first |
+| `buyAiTopUp`                | POST   | `/tenancy/billing/ai-top-up`               | yes      | `settings.billing.manage` + a paid plan; one-time Checkout for an AI top-up pack (row 20.32) in the billing currency; granted on `checkout.session.completed` (once per session, `ai_credit_top_ups`); idempotent; audited `ai_credits.purchased`. On sale: the answer packs, or — with `billing.packs.sidekick` and `ai.credits.tokenPriced` on — the Sidekick packs of 500 / 2,000 / 10,000 credits (AED 49 / 169 / 699, SAR the same, USD 13 / 46 / 189) |
+| `aiTopUpBalance` / `consumeAiTopUp` | POST | `/internal/tenancy/ai-top-up/*`      | no       | the AI gate: purchased credits left; spend one, oldest-expiring first. With `tokenPriced: true` (the gate with `ai.credits.tokenPriced` on) old answer packs convert once at 2.5 credits per answer left (migration 42). Without it only answer packs never converted are read or spent: converted and Sidekick packs (credits) wait untouched if token pricing is switched off again |
+| `buyVideoTopUp`             | POST   | `/tenancy/billing/video-top-up`            | yes      | owner decision 2026-11-12: `settings.billing.manage` + a paid plan + `billing.packs.video` on; one-time Checkout for 1 / 5 / 20 Video Analytics videos (AED 29 / 119 / 399, SAR the same, USD 8 / 32 / 109), valid 12 months; granted on `checkout.session.completed` kind `video_top_up` (`video_top_ups`); idempotent; audited `video_allowance.purchased` |
+| `videoTopUpBalanceOf` / `spendVideoTopUp` / `refundVideoTopUp` | POST | `/internal/tenancy/video-top-up/*` | no | the video pool (ai): videos left; spend for one job, oldest first, recorded per job (`video_top_up_spends`); give a failed / cancelled job's videos back once |
 | `stripeBillingWebhook`      | POST (raw) | `/webhooks/stripe/billing`             | **public** | `StripeBillingWebhookSecret`; `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed` → dunning → plan status |
 | `planLimits`                | POST   | `/internal/tenancy/plan-limits`            | internal | the caller's plan id + status (people / iam enforce the limits)                                      |
 | `planState`                 | POST   | `/internal/tenancy/plan-state`             | internal | whether a tenant is read-only — called by identity's authHandler                                     |
@@ -140,6 +142,12 @@ branding page's owner and is not built yet; hook `useBrandImportPreview`).
   `failed_precondition` "isn't set up yet". Under `encore test` the only provider is
   `fake-brand.ts`.
 - 10 previews per academy per hour; audited as `branding.import_previewed` with the domain only.
+- A kept logo: `POST /tenancy/branding/import-logo` (`{ website }`, same gates and rate limit,
+  hook `useBrandImportLogo`) asks the provider again and the SERVER downloads the logo
+  (`brand-logo.ts`, `lib/guarded-fetch.ts`: https only, public addresses on every hop and redirect,
+  at most 2 MB, PNG / JPEG / WebP by their bytes, never SVG) into an unattached `brand_logo` file of
+  the caller's; the theme save attaches it. The browser never opens the provider's logo address
+  (safety finding #26). Audited as `branding.import_logo_copied` with the domain only.
 - Not live until the owner signs `docs/policies/dpia-brand-import-context-dev.md` (DRAFT; not in
   the public sub-processor list).
 

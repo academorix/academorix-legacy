@@ -15,9 +15,12 @@ import { CALENDAR_ROUTES } from "./routes-calendar";
 import { CARE_ROUTES } from "./routes-care";
 import { CONFIG_ROUTES } from "./routes-config";
 import { DEVELOPMENT_ROUTES } from "./routes-development";
+import { COMMUNITY_ROUTES } from "./routes-community";
 import { ENGAGE_ROUTES } from "./routes-engage";
 import { FINANCE_ROUTES } from "./routes-finance";
 import { COMPETITION_ROUTES } from "./routes-competition";
+import { MATCH_ROUTES } from "./routes-match";
+import { STORIES_ROUTES } from "./routes-stories";
 import { MONEY_ROUTES } from "./routes-money";
 import { SESSION_UNITS_ROUTES } from "./routes-session-units";
 import { FAMILY_INVITE_ROUTES } from "./routes-family-invites";
@@ -36,6 +39,10 @@ import { MARKETING_ROUTES } from "./routes-marketing";
 import { INVITES_ROUTES } from "./routes-invites";
 import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
+import { VIDEO_ROUTES } from "./routes-video";
+import { HIGHLIGHT_ROUTES } from "./routes-highlights";
+import { TRIAL_VIDEO_ROUTES } from "./routes-trial-video";
+import { SKILLS_ROUTES } from "./routes-skills";
 import { VERIFICATION_ROUTES } from "./routes-verification";
 import { WORKFLOW_ROUTES } from "./routes-workflows";
 import { OCR_ROUTES } from "./routes-ocr";
@@ -69,6 +76,13 @@ export interface RouteContext {
   now(): number;
   /** Remember the latest tenancy snapshot (drives a bearer JWT's invalidation on a tenant switch). */
   tenancyChanged(snapshot: TenancySnapshot): void;
+  /** The active scope sent with every call (the header switcher), if any. */
+  scopePath?(): string | null | undefined;
+  /**
+   * Register `forget` for state a route holds per person or academy: it runs on sign-out and when
+   * the active tenant changes.
+   */
+  onSessionReset?(forget: () => void): void;
 }
 
 export interface HttpRoute<K extends keyof AcademorixClient> {
@@ -144,11 +158,17 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   // disconnect, sessions, EPTS quote / fetch / timeline, the integration overview (routes-wearables
   // .ts) plus the coach's `teamLoad` / `eventLoad` (routes-competition.ts).
   "wearables",
+  // Video analysis (phase 5a): every VideoAnalysisApi method is mapped (routes-video.ts); the
+  // server answers not_found while `video.analysis` is off, and the screens sit behind that flag.
+  "video-analysis",
   // Engagement (ENGAGE, 2026-10-03): every messaging, reports + dashboard analytics and front-desk
   // method is mapped (routes-engage.ts). Approvals stay people's (already on).
   "messaging",
   "reports",
   "frontdesk",
+  // Academy community (spec 055): feed, stories, comments, reactions, moderation, live. The
+  // module flag hides it and the service refuses every call while the flag is off.
+  "community",
   // Calendar sync: state, prefs, connect (OAuth redirect) / disconnect (calendar-sync).
   "calendar-sync",
   // Assistant capabilities + saved prompts (services/insights/assistant) over the AI engine's settings
@@ -406,6 +426,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /tenancy/billing/ai-top-up",
     impl: (c) => (input) => wire(c.enc.tenancy.buyAiTopUp({ ...input })),
   },
+  buyVideoTopUp: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/billing/video-top-up",
+    impl: (c) => (input) => wire(c.enc.tenancy.buyVideoTopUp({ ...input })),
+  },
   // --- access grants (services/platform/iam/api.ts) — Settings → Users & access ------------------
   accessGrants: {
     service: "iam",
@@ -488,6 +513,17 @@ export const HTTP_ROUTES: HttpRoutes = {
     impl: (c) => (input) =>
       wire(
         c.enc.tenancy.brandImportPreview({
+          idempotencyKey: input.idempotencyKey,
+          website: input.website,
+        }),
+      ),
+  },
+  brandImportLogo: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/branding/import-logo",
+    impl: (c) => (input) =>
+      wire(
+        c.enc.tenancy.brandImportLogo({
           idempotencyKey: input.idempotencyKey,
           website: input.website,
         }),
@@ -1646,6 +1682,10 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Competition: fixtures, matches, results, league tables.
   ...COMPETITION_ROUTES,
+  // Match Day (plan §16): the match event log, live view and per-role reports.
+  ...MATCH_ROUTES,
+  // Auto stories (plan §17): the story draft approval queue.
+  ...STORIES_ROUTES,
 
   // Care: medical card / profile / clearances / injuries, safeguarding cases, staff credentials,
   // one resolution case, an athlete's attendance report (routes-care.ts).
@@ -1666,6 +1706,8 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Engagement (ENGAGE): messaging, reports + dashboard analytics, front desk.
   ...ENGAGE_ROUTES,
+  // Academy community (spec 055): every CommunityApi method is mapped (routes-community.ts).
+  ...COMMUNITY_ROUTES,
 
   // Teams › Trials (DEVELOP): the trials board over people.
   ...TRIALS_ROUTES,
@@ -1682,6 +1724,18 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Wearables (Footbar): connect / confirm / disconnect, sessions, EPTS, the integration overview.
   ...WEARABLES_ROUTES,
+
+  // Video analysis (phase 5a, ADR 0041): matches, signed upload, identities, approval, summary.
+  ...VIDEO_ROUTES,
+  // Player highlight reels (video.highlights): cut, coach queue / review / single-use approval,
+  // the family's reels and five-minute playback links (routes-highlights.ts).
+  ...HIGHLIGHT_ROUTES,
+  // Trial-day assessment (video.trialDay): trial session video, consented trialists' clips and
+  // stats for registration reviewers, five-minute clip links, retention (routes-trial-video.ts).
+  ...TRIAL_VIDEO_ROUTES,
+
+  // Skills challenges (AI scope wave 2; video.skillsChallenges): teams, challenges, attempts.
+  ...SKILLS_ROUTES,
 
   // Finance: expenses (setup, list, submit, categories, recurring) and payroll (profiles,
   // preview, runs, adjustments, approve, export, paid). saveVendor / decide / pay stay above.

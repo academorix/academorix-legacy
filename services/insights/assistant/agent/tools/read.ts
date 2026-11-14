@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import type { AuthData } from "../../../../lib/auth-data";
 import { aiAllowedAthletes, splitByConsent } from "../../ai-consent";
+import { logAiAccess } from "../../ai-access-log";
 import {
   athleteContext,
   coachDayContext,
@@ -65,6 +66,12 @@ export function readTools(a: Caller): ReadTool[] {
       run: async (i, ctx) => {
         const { session } = i as { session: string };
         const c = await eventContext(record(ctx, session, "session").id, a);
+        // The family access-log line for each consented athlete on the register (§11).
+        await logAiAccess(
+          a,
+          (c.rows?.register ?? []).map((r) => r.id),
+          "attendance",
+        );
         const model = withHandles(c.facts, c.rows, ctx.handles);
         return { model, raw: model, records: c.records };
       },
@@ -78,7 +85,9 @@ export function readTools(a: Caller): ReadTool[] {
       input: z.object({ athlete: RecordHandle }).strict(),
       run: async (i, ctx) => {
         const { athlete } = i as { athlete: string };
-        const c = await athleteContext(record(ctx, athlete, "athlete").id, a);
+        const id = record(ctx, athlete, "athlete").id;
+        const c = await athleteContext(id, a);
+        await logAiAccess(a, [id], "profile"); // the family access-log line (§11)
         return { model: c.facts, raw: c.facts, records: c.records };
       },
     },

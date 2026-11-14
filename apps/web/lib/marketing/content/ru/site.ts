@@ -30,7 +30,6 @@ export const STRINGS: Record<string, string> = {
   "Every sport, one academy.": "Любой спорт — одна академия.",
   "Explore the platform": "Обзор платформы",
   New: "Новое",
-  "✦ Soon": "✦ Скоро",
   "Translation pending": "Перевод готовится",
   "Parts of this page are still in English.": "Часть этой страницы пока на английском.",
   "Pending legal review": "Ожидает юридической проверки",

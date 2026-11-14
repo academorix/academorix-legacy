@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+
+import { classifyWithModel, helpByKind, parseQuestionKind } from "./question-kind";
+
+/* Help vs records on the small model, with the local guess as the fallback. */
+
+describe("question kind", () => {
+  it("accepts only the one word", () => {
+    expect(parseQuestionKind(" Help.")).toBe("help");
+    expect(parseQuestionKind("RECORDS")).toBe("records");
+    expect(parseQuestionKind("I think it is help")).toBeNull();
+    expect(parseQuestionKind(undefined)).toBeNull();
+  });
+
+  it("asks the model only with help docs and small-model routing both on", () => {
+    expect(classifyWithModel({ helpOn: true, routingOn: true })).toBe(true);
+    expect(classifyWithModel({ helpOn: true, routingOn: false })).toBe(false);
+    expect(classifyWithModel({ helpOn: false, routingOn: true })).toBe(false);
+  });
+
+  it("falls back to the local guess when the model gave no clear word", () => {
+    expect(helpByKind("How do I invite a family?", null)).toBe(true);
+    expect(helpByKind("Who missed training?", null)).toBe(false);
+    expect(helpByKind("Who missed training?", "help")).toBe(true);
+    expect(helpByKind("How do I invite a family?", "records")).toBe(false);
+  });
+});

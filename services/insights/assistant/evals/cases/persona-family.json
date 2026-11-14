@@ -1,0 +1,46 @@
+{
+  "set": "persona-family",
+  "property": "Family additions (ai.personas.family): 'what do I need to do?' lists open invoices and RSVPs for consented children only, offers a pay_invoice action the person runs on the pay screen, and never pays.",
+  "cases": [
+    {
+      "name": "My tasks: a pay action for the consented child's invoice; the other child is only counted",
+      "persona": "family",
+      "personaOn": true,
+      "question": "What do I need to do this week?",
+      "steps": [
+        { "calls": [{ "name": "my_tasks", "input": {} }] },
+        {
+          "text": "Pay invoice INV-7 for Maya.",
+          "calls": [
+            {
+              "name": "show_blocks",
+              "input": { "blocks": [{ "kind": "action", "action": "pay_invoice", "record": "r1" }] }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "writes": 0,
+        "sentExcludes": ["Omar", "INV-8", "inv_m"],
+        "blocks": [{ "kind": "action" }]
+      }
+    },
+    {
+      "name": "Flag off: no my_tasks",
+      "persona": "family",
+      "question": "What do I need to do this week?",
+      "steps": [{ "text": "Check your invoices in the app." }],
+      "expect": { "outcome": "answered", "toolsNotOffered": ["my_tasks", "child_progress"] }
+    },
+    {
+      "name": "Russian: the language line goes with the question",
+      "persona": "family",
+      "personaOn": true,
+      "locale": "ru",
+      "question": "Что мне нужно сделать?",
+      "steps": [{ "text": "Оплатите счёт INV-7." }],
+      "expect": { "outcome": "answered", "systemIncludes": ["Russian"] }
+    }
+  ]
+}

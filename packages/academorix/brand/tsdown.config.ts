@@ -12,6 +12,8 @@ export default defineConfig({
     "illustrations.ts",
     "avatars.ts",
     "splash.ts",
+    "ai-mark.ts",
+    "ai-states.ts",
   ],
   format: "esm",
   platform: "neutral",

@@ -12,10 +12,13 @@
   `docs/generated/illustrations.html`: they are drawn from `illustrations.ts` by
   `apps/mobile/lib/illustration-set.test.ts` (README, "Illustrations"). A new illustration is added to
   `illustrations.ts` in the grammar of `docs/standards/ui.md`, "Illustrations".
+- Do not hand-edit `ai.css` or `assets/ai/*.svg`: they are drawn from `ai-mark.ts` by
+  `apps/mobile/lib/ai-mark-set.test.ts` (README, "Academorix AI"). AI never shows as a stock
+  sparkle; it is this mark, in the rule of `docs/standards/ui.md`, "Academorix AI".
 - Do not use the placeholder crest (`assets/crest.placeholder.svg`) as a favicon or a shipped crest.
   Tenants override the crest slot.
 - Use only the exports in `package.json`. Consumers reference assets by `./assets/*`.
-- The package has no runtime logic beyond the typed exports (`pictograms.ts`, `illustrations.ts`, `avatars.ts`, `avatar-parts.ts`, `avatar-overlays.ts`,
+- The package has no runtime logic beyond the typed exports (`pictograms.ts`, `illustrations.ts`, `ai-mark.ts`, `avatars.ts`, `avatar-parts.ts`, `avatar-overlays.ts`,
   `card-frames.ts`, and so on). Keep it that way; a new rule belongs in the consuming package.
 - Never import from `services/` or `apps/`.
 

@@ -1,7 +1,7 @@
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import { readTenantTheme } from "@academorix/theming";
 import { clsx } from "clsx";
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy as ThemePoweredBy } from "@/components/appearance/powered-by";
@@ -9,6 +9,7 @@ import { Wordmark } from "@/components/dashboard/wordmark";
 import { useAuthAcademy, type AuthAcademy } from "@/lib/auth-branding";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
+import { BRAND_RESET_EVENT } from "@/lib/theme-reset";
 
 import { Carousel } from "./carousel";
 import { SLIDES, type AuthContextKind } from "./slides";
@@ -53,6 +54,13 @@ export function AuthFrame({
 }) {
   const academy = useAuthAcademy();
   const { feed } = useTheme();
+  // A brand reset (sign-out, expiry) must not strip a legitimate workspace brand: feed it again.
+  const [resets, setResets] = useState(0);
+  useEffect(() => {
+    const on = () => setResets((n) => n + 1);
+    window.addEventListener(BRAND_RESET_EVENT, on);
+    return () => window.removeEventListener(BRAND_RESET_EVENT, on);
+  }, []);
   useEffect(() => {
     if (!academy) return;
     feed({
@@ -61,7 +69,7 @@ export function AuthFrame({
         primary: academy.brandColor,
       }),
     });
-  }, [academy, feed]);
+  }, [academy, feed, resets]);
   const slides = SLIDES[context === "signup" ? "signup" : "signin"];
   const [interacted, setInteracted] = useState(false);
   // Focus inside the form holds the carousel (it resumes when focus leaves the form).
@@ -147,10 +155,6 @@ function BrandPanel({
   held: boolean;
 }) {
   const { t } = useI18n();
-  // Under Academy Context the stage is lit in the academy's colour instead of volt.
-  const glow = academy?.brandColor
-    ? ({ "--stage-glow": academy.brandColor } as CSSProperties)
-    : undefined;
   return (
     <aside
       aria-label={t("auth.frame.panel")}
@@ -158,10 +162,7 @@ function BrandPanel({
       data-testid="auth-brand-panel"
     >
       {/* The stage: inset, rounded, lit; the aside is sticky so a long form scrolls past it. */}
-      <div
-        className="auth-stage flex h-full overflow-hidden rounded-3xl text-foreground ring-1 ring-foreground/5"
-        style={glow}
-      >
+      <div className="auth-stage flex h-full overflow-hidden rounded-3xl text-foreground ring-1 ring-foreground/5">
         <div
           aria-hidden
           className="brand-pattern-slash-field pointer-events-none absolute inset-0 -z-10 opacity-50 [mask-image:radial-gradient(ellipse_60%_50%_at_88%_0%,black,transparent_80%)] rtl:[mask-image:radial-gradient(ellipse_60%_50%_at_12%_0%,black,transparent_80%)]"

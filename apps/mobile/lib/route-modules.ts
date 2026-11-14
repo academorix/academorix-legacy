@@ -22,6 +22,8 @@ export const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKe
   ["/refund", "payments"],
   ["/orders", "payments"],
   ["/competition", "competition"],
+  // Video analysis (phase 5a): a match's numbers sit with the fixtures.
+  ["/match", "competition"],
   ["/development", "performance"],
   ["/documents", "documents"],
   ["/enrollment", "enrollment"],
@@ -40,6 +42,7 @@ export const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKe
   ["/goals", "goals"],
   ["/athlete/goals", "goals"],
   ["/messages", "messages"],
+  ["/community", "community"],
   ["/players", "athletes"],
   ["/teams", "teams"],
   ["/medical/team", "medical"],

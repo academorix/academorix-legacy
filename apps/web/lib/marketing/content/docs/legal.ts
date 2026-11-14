@@ -118,7 +118,7 @@ const SUB_PROCESSORS = [
   "Stripe — payment processing and payouts for academies (Stripe Connect).",
   "Resend — delivery of transactional email.",
   "Sanity — content management for our website. No academy data.",
-  "Cloudflare — website hosting, content delivery and protection against attacks.",
+  "Cloudflare — website hosting, content delivery and protection against attacks; and, only when an academy turns on video in its community, storage and delivery of video clips and live streams (Cloudflare Stream).",
   "Encore Cloud — application hosting, deployment and file storage, in its Ireland region (EU).",
   "Neon — the application's databases and their backups, provisioned through Encore Cloud.",
   "PostHog — product analytics and masked session replay, only with consent. Hosted in the EU.",
@@ -128,7 +128,7 @@ const SUB_PROCESSORS = [
   "Better Stack — our status page (status.academorix.com).",
   "Anthropic — Academorix AI (the Claude API), only when an academy turns it on. Processed in the United States; not used to train AI models.",
   "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).",
-  "Intercom — in-app support chat for academy staff. Hosted in the EU.",
+  "Intercom — in-app support chat for academy staff, only if we use it instead of our own support chat, which runs on our servers in the UAE. Hosted in the EU.",
 ];
 
 const SUB_PROCESSORS_NOTE =

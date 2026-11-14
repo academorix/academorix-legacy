@@ -18,7 +18,8 @@ import { CONSENT_KIND_KEYS } from "@/components/safety/domain-labels";
 import { useI18n } from "@/lib/i18n";
 
 /**
- * One toggle per consent kind (confirm + haptic on change) and the full decision history. With
+ * One toggle per consent kind (confirm + haptic on change) and the full decision history, each
+ * entry with the wording version it was given against when one was recorded (AI, A9). With
  * `self=1` an adult athlete (18+) decides their own Academorix AI consent: only that row, in the
  * first person (the server allows an adult athlete the "ai" kind only, C9).
  */
@@ -170,6 +171,8 @@ export default function ConsentCenter() {
                           time: time(h.at),
                           hasNote: h.note ? "yes" : "no",
                           note: h.note ?? "",
+                          hasVersion: h.textVersion ? "yes" : "no",
+                          version: h.textVersion ?? "",
                         })}
                         className={`gap-1 px-4 py-3 ${i ? "border-t border-border" : ""}`}
                       >
@@ -193,6 +196,11 @@ export default function ConsentCenter() {
                             time: time(h.at),
                           })}
                         </Text>
+                        {h.textVersion ? (
+                          <Text className="font-body text-xs text-muted">
+                            {t("mobile.safety.consents.textVersion", { version: h.textVersion })}
+                          </Text>
+                        ) : null}
                         {h.note ? (
                           <Text className="font-body text-sm text-foreground">“{h.note}”</Text>
                         ) : null}

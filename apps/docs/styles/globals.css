@@ -1,0 +1,128 @@
+@import "tailwindcss";
+/* Fumadocs UI: layout, typography and components. Its colours are replaced below by the brand's. */
+@import "fumadocs-ui/css/preset.css";
+/* Academorix Brand System v1: HeroUI roles + brand scales, light (:root) and dark (.dark). */
+@import "@academorix/brand/tokens.css";
+/* THE semantic theme (light + dark), shared 1:1 with the console, the landing and the app. */
+@import "@academorix/theming/theme.css";
+/* Illustration tokens (--illustration-*): docs/standards/ui.md, "Illustrations". */
+@import "@academorix/brand/illustrations.css";
+/* Self-hosted brand font faces (@fontsource) and their --font-* family variables. */
+@import "./fonts.css";
+
+@source "../node_modules/fumadocs-ui/dist";
+@source not "../.next";
+@source not "../.open-next";
+@source not "../.source";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Fumadocs reads its colours from --color-fd-*; each one is a brand role from the theme
+ * (docs/standards/ui.md §4: tokens only). `inline` keeps the var() in every utility, so the
+ * `.dark` theme (next-themes sets the class) swaps them all. Volt is a fill, never text on a
+ * light surface: links and the active page take `--mark`, the readable accent.
+ */
+@theme inline {
+  --color-fd-background: var(--background);
+  --color-fd-foreground: var(--foreground);
+  --color-fd-muted: var(--surface-secondary);
+  --color-fd-muted-foreground: var(--muted);
+  --color-fd-popover: var(--overlay);
+  --color-fd-popover-foreground: var(--overlay-foreground);
+  --color-fd-card: var(--surface);
+  --color-fd-card-foreground: var(--surface-foreground);
+  --color-fd-border: var(--border);
+  --color-fd-primary: var(--mark);
+  --color-fd-primary-foreground: var(--background);
+  --color-fd-secondary: var(--surface-secondary);
+  --color-fd-secondary-foreground: var(--surface-secondary-foreground);
+  --color-fd-accent: var(--accent-soft);
+  --color-fd-accent-foreground: var(--accent-soft-foreground);
+  --color-fd-ring: var(--focus);
+  --color-fd-overlay: var(--backdrop);
+  --color-fd-info: var(--link);
+  --color-fd-warning: var(--warning);
+  --color-fd-error: var(--danger);
+  --color-fd-success: var(--success);
+  --color-fd-idea: var(--warning);
+  --color-fd-diff-remove: var(--danger-soft);
+  --color-fd-diff-remove-symbol: var(--danger);
+  --color-fd-diff-add: var(--success-soft);
+  --color-fd-diff-add-symbol: var(--success);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-display: var(--font-display);
+}
+
+/* styles/fonts.css declares the families; point the brand's stacks at them (as apps/web). */
+:root {
+  --font-sans: var(--font-barlow), var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    var(--font-barlow-condensed), var(--font-roboto-condensed), var(--font-barlow),
+    var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", "Menlo", monospace;
+}
+
+/*
+ * Arabic (`/ar`, `<html lang="ar" dir="rtl">`): Tajawal for text, Changa for display, with the
+ * Latin faces behind them for brand names and numerals. Arabic display is never uppercased.
+ */
+:root:lang(ar) {
+  --font-sans: var(--font-tajawal), var(--font-barlow), system-ui, "Segoe UI", "Tahoma", sans-serif;
+  --font-display:
+    var(--font-changa), var(--font-tajawal), var(--font-barlow-condensed), system-ui, sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+/* Page and section titles in the display face (Barlow Condensed / Changa), as on the landing. */
+h1,
+.help-display {
+  font-family: var(--font-display);
+  letter-spacing: 0;
+}
+
+/* An English article standing in on /ar or /ru reads left to right inside the right-to-left page. */
+[data-fallback="true"] {
+  unicode-bidi: isolate;
+}
+
+/*
+ * Bidi (docs/standards/console-conventions.md → RTL rules): shortcuts, emails and URLs keep
+ * their own left-to-right order inside Arabic.
+ */
+@layer base {
+  kbd,
+  a[href^="mailto:"],
+  .bidi-ltr {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+}
+
+/* Cursors (docs/standards/ui.md §4), as in apps/web/styles/globals.css: the hand on every
+   clickable control Tailwind's preflight leaves on the arrow, at zero specificity. */
+@layer base {
+  :where(
+    button,
+    summary,
+    select,
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"]
+  ):where(:not(:disabled, [aria-disabled="true"])) {
+    cursor: pointer;
+  }
+  :where(button, [role="button"]):where(:disabled, [aria-disabled="true"]) {
+    cursor: not-allowed;
+  }
+}

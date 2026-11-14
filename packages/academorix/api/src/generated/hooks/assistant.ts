@@ -7,7 +7,7 @@ import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hook
 import { endpointSpecs } from "../query-keys";
 
 /*
- * assistant: hooks for 3 registry endpoint(s). Tenant and scope are never parameters
+ * assistant: hooks for 5 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -18,6 +18,10 @@ const E = endpointSpecs.assistant;
 export const useAiSettings = (enabled = true) =>
   useEndpointQuery(E.aiSettings, {}, (api) => api.aiSettings(), { enabled, staleTime: 60000 });
 
+/** `POST /ai/settings/check` (ai.checkAiProvider); the idempotency key is added here. Refreshes: assistant. */
+export const useCheckAiProviderMutation = () =>
+  useEndpointMutation(E.checkAiProvider, (api, input: In<"checkAiProvider">) => api.checkAiProvider(input));
+
 /** `PUT /ai/settings` (ai.updateAiSettings); the idempotency key is added here. Refreshes: assistant. */
 export const useUpdateAiSettingsMutation = () =>
   useEndpointMutation(E.updateAiSettings, (api, input: In<"updateAiSettings">) => api.updateAiSettings(input));
@@ -25,3 +29,7 @@ export const useUpdateAiSettingsMutation = () =>
 /** `POST /assistant/run` (assistant.assistantRun); the idempotency key is added here. Refreshes: assistant. */
 export const useAssistantRunMutation = () =>
   useEndpointMutation(E.assistantRun, (api, input: In<"assistantRun">) => api.assistantRun(input));
+
+/** `GET /assistant/jobs` (assistant.myAssistantJobs). */
+export const useMyAssistantJobs = () =>
+  useEndpointQuery(E.myAssistantJobs, {}, (api) => api.myAssistantJobs(), { retry: false });

@@ -3,6 +3,9 @@ import {
   assignmentBlockedMessage,
   checkRatio,
   checkStaffAssignment,
+  leaderboardNameGranted,
+  skillsChallengesGranted,
+  videoAnalysisGranted,
   type CredentialKind,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
@@ -28,10 +31,13 @@ import {
   type GuardianLinkedV1,
 } from "../../academy/people/events";
 import { recordSystemAudit } from "./audit-publish";
+import { AI_ACCESS_MAX, aiAccessLine, aiAccessTargets, isAiAccessSource } from "./ai-access";
 import {
   ageOf,
   athletesById,
   childIdsOf,
+  MIN,
+  primaryRole,
   coachesTeam,
   guardiansOf,
   loadSettings,
@@ -46,6 +52,7 @@ import {
   type Em,
 } from "./core";
 import {
+  AccessRow,
   AthleteRow,
   AthleteTeamRow,
   AuthorisationRow,
@@ -57,7 +64,7 @@ import {
   type Athlete,
 } from "./entities";
 import { getOrm } from "./orm";
-import { consentEntries, consentSet, credentialsOf } from "./views";
+import { consentEntries, consentSet, credentialsOf, latestMediaConsents } from "./views";
 import { notifications } from "~encore/clients";
 import { authAs } from "../../lib/synthetic-auth";
 
@@ -354,6 +361,21 @@ export const syncPerson = api(
     }),
 );
 
+/**
+ * Who is on the academy's safeguarding lead rota (user ids only) — community's release gate and
+ * the people its child-safety notices go to. The same rota Settings → Safeguarding shows.
+ */
+export const dslRotaMembers = api(
+  { expose: false, auth: true, method: "GET", path: "/internal/safety/dsl-rota" },
+  async (): Promise<{ userIds: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => ({
+        userIds: (await em.find(DslRow, {})).map((r) => r.userId as string),
+      }));
+    }),
+);
+
 /** The DSL rota (iam grants the `dsl` role; its holders are listed here with their names). */
 export const syncDslRota = api(
   { expose: false, auth: true, method: "POST", path: "/internal/safety/dsl-rota" },
@@ -555,7 +577,201 @@ export const aiConsents = api(
     }),
 );
 
+/**
+ * The family access-log line for Academorix AI (plan ai-full-scope §11, ai-access.ts): the
+ * assistant drafted from these children's data (`source`) for the caller. One line per child the
+ * caller is not a guardian of (and not themself), deduplicated per member, child and source for
+ * ten minutes; shown to the child's guardians and console staff in the access log. Only the
+ * closed list of sources: there is no safeguarding or medical source (the AI never reads them).
+ * Ids in, a count out. The member is the caller (their session), never a request field.
+ */
+export const recordAiAccess = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/ai-access" },
+  async (req: { athleteIds: string[]; source: string }): Promise<{ written: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!isAiAccessSource(req.source))
+        throw coded.invalidArgument("safety_unknown_source", "unknown source");
+      const ids = [...new Set(req.athleteIds ?? [])].filter((id) => tryFromPublicId("athlete", id));
+      if (ids.length > AI_ACCESS_MAX)
+        throw coded.invalidArgument(
+          "safety_athletes_per_call_at_most",
+          `${AI_ACCESS_MAX} athletes per call at most`,
+        );
+      if (!ids.length) return { written: 0 };
+      const source = req.source;
+      const reason = aiAccessLine(source, a.displayName);
+      return withTenant(await getOrm(), a, async (em) => {
+        const own = {
+          childIds: await childIdsOf(em, a.userID),
+          selfAthleteId: await selfAthleteOf(em, a.userID),
+        };
+        const known = await athletesById(em, aiAccessTargets(ids, own));
+        const since = new Date(Date.now() - 10 * MIN);
+        let written = 0;
+        for (const x of known.values()) {
+          const recent = await em.findOne(AccessRow, {
+            actorUserId: a.userID as never,
+            athleteId: x.id as never,
+            resource: "ai_draft",
+            reason,
+            at: { $gt: since },
+          });
+          if (recent) continue;
+          em.create(AccessRow, {
+            id: newPublicId("accessLogEntry") as never,
+            tenantId: a.tenantID as never,
+            athleteId: x.id as never,
+            actorUserId: a.userID as never,
+            actorName: a.displayName,
+            actorRole: primaryRole(a),
+            resource: "ai_draft",
+            action: "view",
+            at: new Date(),
+            reason,
+            eventId: null as never,
+          });
+          written++;
+        }
+        await em.flush();
+        return { written };
+      });
+    }),
+);
+
+/**
+ * Auto stories (plan ai-full-scope §17, spec 055 "Media Consent"): of these athletes in the caller's
+ * academy, the ones whose current photo consent is a yes. The assistant asks before a child is
+ * tagged, named or shown in a story draft; ids in, ids out, nothing else.
+ */
+export const photoConsents = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/photo-consents" },
+  async (req: { athleteIds: string[] }): Promise<{ allowed: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
+      if (ids.length > 500)
+        throw coded.invalidArgument(
+          "safety_500_athletes_per_call_at_most",
+          "500 athletes per call at most",
+        );
+      if (!ids.length) return { allowed: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const entries = await consentEntries(em, ids);
+        return { allowed: ids.filter((id) => consentSet(entries, id).photo.granted) };
+      });
+    }),
+);
+
+/**
+ * Phase 5a (ADR 0041): of these athletes in the caller's academy, the ones video analysis may
+ * identify and measure (`videoAnalysisGranted`: a current `video_analysis` yes plus a `video` yes,
+ * or an adult athlete's own `video_analysis` yes; opt-in: no decision = not allowed). The
+ * video-analysis service asks before an athlete can be identified in match video or receive a
+ * measured number; ids in, ids out, nothing else.
+ */
+export const videoConsents = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/video-consents" },
+  async (req: { athleteIds: string[] }): Promise<{ allowed: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
+      if (ids.length > 500)
+        throw coded.invalidArgument(
+          "safety_500_athletes_per_call_at_most",
+          "500 athletes per call at most",
+        );
+      if (!ids.length) return { allowed: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const entries = await consentEntries(em, ids);
+        const athletes = await athletesById(em, ids);
+        return {
+          allowed: ids.filter((id) => {
+            const x = athletes.get(id);
+            return !!x && videoAnalysisGranted(entries, id, ageOf(x) >= 18);
+          }),
+        };
+      });
+    }),
+);
+
+/**
+ * Skills challenges (video.skillsChallenges): of these athletes in the caller's academy, the ones
+ * whose first name may appear on a team leaderboard other families see (a current
+ * `leaderboard_name` yes; opt-in). The video-analysis service asks only while the academy shows
+ * names; ids in, ids out, nothing else.
+ */
+export const leaderboardConsents = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/leaderboard-consents" },
+  async (req: { athleteIds: string[] }): Promise<{ allowed: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
+      if (ids.length > 500)
+        throw coded.invalidArgument(
+          "safety_500_athletes_per_call_at_most",
+          "500 athletes per call at most",
+        );
+      if (!ids.length) return { allowed: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const entries = await consentEntries(em, ids);
+        return { allowed: ids.filter((id) => leaderboardNameGranted(entries, id)) };
+      });
+    }),
+);
+
+/**
+ * Skills challenges (video.skillsChallenges): of these athletes in the caller's academy, the ones
+ * who may record attempts, be scored and appear on a team leaderboard (`skillsChallengesGranted`:
+ * a current `skills_challenges` yes plus a `video` yes, or an adult athlete's own
+ * `skills_challenges` yes; opt-in). The video-analysis service asks when an attempt starts, before
+ * it is scored and on every leaderboard read; ids in, ids out, nothing else.
+ */
+export const skillsConsents = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/skills-consents" },
+  async (req: { athleteIds: string[] }): Promise<{ allowed: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
+      if (ids.length > 500)
+        throw coded.invalidArgument(
+          "safety_500_athletes_per_call_at_most",
+          "500 athletes per call at most",
+        );
+      if (!ids.length) return { allowed: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const entries = await consentEntries(em, ids);
+        const athletes = await athletesById(em, ids);
+        return {
+          allowed: ids.filter((id) => {
+            const x = athletes.get(id);
+            return !!x && skillsChallengesGranted(entries, id, ageOf(x) >= 18);
+          }),
+        };
+      });
+    }),
+);
+
 /** The caller's relationships (guardian of, self athlete, staff record, coached teams). */
+/**
+ * The Consent Centre's latest explicit photo, video and marketing decisions for every athlete in
+ * the caller's academy (community's backfill; `consent-changed` keeps it current). Marketing is
+ * what lets a child appear on the academy's public social channels (spec 055 CD-22). Ids, kinds,
+ * answers and times only.
+ */
+export const mediaConsents = api(
+  { expose: false, auth: true, method: "GET", path: "/internal/safety/media-consents" },
+  async (): Promise<{
+    decisions: { athleteId: string; kind: string; granted: boolean; at: string }[];
+  }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => ({
+        decisions: await latestMediaConsents(em),
+      }));
+    }),
+);
+
 export const relations = api(
   { expose: false, auth: true, method: "GET", path: "/internal/safety/relations" },
   async (): Promise<{

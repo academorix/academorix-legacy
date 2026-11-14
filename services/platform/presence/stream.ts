@@ -17,7 +17,7 @@ interface PresenceInFrame {
 
 /**
  * The one presence stream (3.1): join / leave Rooms, heartbeat, viewing / editing in; Presence
- * Events out. Auth is the session (cookie on the console's same-site WebSocket, bearer on
+ * Events out; `agent` shows the Member's own AI in a joined board Room (ADR 0039). Auth is the session (cookie on the console's same-site WebSocket, bearer on
  * mobile); the tenant is AuthData's — a frame never names one.
  */
 export const presence = api.streamInOut<PresenceInFrame, PresenceOutFrame>(

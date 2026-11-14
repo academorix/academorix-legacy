@@ -63,7 +63,7 @@ export async function operatorFor(write: boolean): Promise<AuthData> {
 }
 
 /** The academy, or `not_found` (also for a malformed id). */
-async function academyOf(id: string) {
+export async function academyOf(id: string) {
   if (!tryFromPublicId("tenant", id))
     throw coded.notFound("support_academy_not_found", "academy not found");
   const { tenants } = await tenancy.operatorDirectory({ ids: [id], limit: 1 });

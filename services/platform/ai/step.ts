@@ -5,10 +5,11 @@ import { config } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { coded, guard } from "../../lib/errors";
 import { parseAllowedDomains } from "../../lib/ai/web-domains";
-import { admit, gate, logFailure, meter, rememberModel } from "./api";
+import { admit, gate, logFailure, meterRow, rememberModel } from "./api";
 import { isTestEnv } from "./config";
 import { ModelRefusedError, stepModelFor, stepProviderOptions } from "./engine";
 import { getOrm } from "./orm";
+import { supports } from "./provider-features";
 import { tierOf } from "./routing";
 import {
   admitStep,
@@ -23,7 +24,6 @@ import {
   stepModeOf,
   stepUsage,
   turnTokenCapFrom,
-  WEB_NOT_ON_BEDROCK,
   WEB_OFF,
   webTools,
   type StepStreamPart,
@@ -76,10 +76,17 @@ export interface StepRequestFrame {
   /**
    * "records" (default) or "web" (item 11, the no-record mode): the engine adds the provider's
    * web search + fetch limited to the operator's `ai.webSearch.allowedDomains`, and refuses the
-   * step unless `ai.webSearch` is on for the academy, the provider is the Claude API, and the
+   * step unless `ai.webSearch` is on for the academy, the provider in effect has web search (the
+   * Claude API only; otherwise "not available with this AI provider"), and the
    * call carries only instructions and one question (no function tools, history or tool results).
    */
   mode?: string;
+  /**
+   * The product's conversation for this question, as a UUID (the assistant thread), when there
+   * is one: stored on the step's `ai_usage` row so credits can be shown per conversation (ADR
+   * 0038). Anything that is not a UUID is ignored.
+   */
+  conversationId?: string | null;
 }
 
 export interface StepFrame {
@@ -89,6 +96,8 @@ export interface StepFrame {
   id?: string;
   model?: string;
   usage?: StepUsage;
+  /** done: the credits this step was charged (ADR 0038; from the ledger). */
+  credits?: number;
   code?: string;
   message?: string;
 }
@@ -180,14 +189,20 @@ async function runStep(
       admit(a, {
         chargesCredit: n === 1,
         userLimit: n === 1,
+        turnId,
         // Web mode always runs on the main model (the web tools need it, C13).
         tier: mode === "web" ? "main" : tierOf(req.tier),
+        capability: req.capability,
+        // Web search is the Claude API's (provider-features.ts): with Bedrock in effect the step
+        // is refused here, before the credit and before any provider is called, with a clear
+        // "not available with this AI provider" — never answered without the web.
+        needs: mode === "web" ? ["webSearch"] : [],
       }),
     );
-    if (domains && x.provider !== "anthropic")
-      throw coded.failedPrecondition("ai_web_not_on_bedrock", WEB_NOT_ON_BEDROCK);
     const metered = { ...x, redactions: call.redactions + reference.redactions };
-    const sent = assembleStep(call, reference.text, await promptCaching());
+    // Prompt caching is the Claude API's: on Bedrock no cache marker is sent.
+    const caching = supports(x.provider, "promptCaching") && (await promptCaching());
+    const sent = assembleStep(call, reference.text, caching);
     const tools = domains ? webTools(domains) : sent.tools;
     const what = {
       capability: req.capability,
@@ -199,6 +214,9 @@ async function runStep(
       model: x.model,
     };
     const turn = { id: turnId, step: n };
+    const conversation = req.conversationId ?? null;
+    const meter = (u: StepUsage, outcome: "ok" | "error" | "aborted") =>
+      meterRow(metered, what, engine, u, outcome, turn, conversation);
     let usage: StepUsage = {
       inputTokens: 0,
       outputTokens: 0,
@@ -207,7 +225,7 @@ async function runStep(
       serverToolUses: 0,
     };
     try {
-      const model = stepModelFor(x.provider, x.model);
+      const model = stepModelFor(x.provider, x.model, x.region ?? undefined);
       engine.provider = model.provider === "test" ? "test" : x.provider;
       engine.model = model.modelId;
       const res = await model.doStream({
@@ -236,23 +254,23 @@ async function runStep(
       }
       if (closed() || abort.signal.aborted) {
         await reader.cancel().catch(() => undefined);
-        await meter(metered, what, engine, usage, "aborted", turn);
+        await meter(usage, "aborted");
         return;
       }
       if (finish?.finishReason.unified === "content-filter") throw new ModelRefusedError();
     } catch (e) {
       if (abort.signal.aborted) {
-        await meter(metered, what, engine, usage, "aborted", turn);
+        await meter(usage, "aborted");
         return;
       }
       const err = logFailure(e, engine, req.capability);
-      await meter(metered, what, engine, usage, "error", turn);
+      await meter(usage, "error");
       await send({ t: "error", code: err.code, message: err.message });
       return;
     }
     void rememberModel(engine.provider, engine.model, "callable", 200);
-    const id = await meter(metered, what, engine, usage, "ok", turn);
-    await send({ t: "done", id, model: engine.model, usage });
+    const row = await meter(usage, "ok");
+    await send({ t: "done", id: row.id, model: engine.model, usage, credits: row.credits });
   } catch (e) {
     const err = asApiError(e);
     await send({ t: "error", code: err.code, message: err.message });

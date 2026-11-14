@@ -371,6 +371,32 @@ export default defineSettings("tenancy", {
     ui: { customPage: "branding" },
     surfaces: ["console"],
   },
+  // Plan sites-builder §7.2 (review F7): the theme staged in the Website editor's Brand tab,
+  // `{ version: 1, theme, baseVersion, base }`, applied to `branding.theme` at the website's
+  // Publish. Written only through `/tenancy/theme/draft` (permission, plan, `sites.builder` and
+  // the same validation as `PATCH /tenancy/theme`); the generic route is closed to academies.
+  "branding.themeDraft": {
+    type: "json",
+    default: null,
+    scopes: ["tenant"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      v === null || (typeof v === "object" && !Array.isArray(v))
+        ? null
+        : "must be a staged theme object or null",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.branding.themeDraft",
+      description: "setting.branding.themeDraft.description",
+    },
+    keywords: ["branding", "theme", "website", "staged", "draft"],
+    page: "branding",
+    group: "theme",
+    order: 1,
+    ui: { customPage: "website" },
+    surfaces: ["console"],
+  },
   "branding.fallback": {
     type: "boolean",
     default: false,
@@ -394,6 +420,8 @@ export default defineSettings("tenancy", {
   ...creditCap("ai", 1),
   ...creditCap("sms", 2),
   ...creditCap("whatsapp", 3),
+  // Video Analytics (owner decision 2026-11-12): videos a month, pooled like the others.
+  ...creditCap("video", 4),
   // Tenant erasure (row 7.10, docs/policies/tenant-erasure.md): how long the statutory carve-outs
   // are kept after the academy is erased. The platform defaults are floors — an academy may
   // lengthen a period, never shorten it below the minimum (owner decision P-7: financial
@@ -509,7 +537,7 @@ export default defineSettings("tenancy", {
   },
 });
 
-function creditCap(channel: "ai" | "sms" | "whatsapp", order: number) {
+function creditCap(channel: "ai" | "sms" | "whatsapp" | "video", order: number) {
   return {
     [`billing.credits.${channel}.academyCap`]: {
       type: "integer",

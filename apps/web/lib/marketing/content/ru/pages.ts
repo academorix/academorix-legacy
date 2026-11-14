@@ -1,6 +1,21 @@
 /**
  * Russian: core pages (home, about, contact, demo, legal hub). See `./index.ts` for the voice and the rules.
  */
+import { REGISTRY_SPORT_COUNT, SPORT_PAGE_COUNT, SPORTS_FAQ_ANSWER } from "../sport-counts";
+
+/** "{n} видов спорта" with the Russian plural (1 вид, 2–4 вида, 5–20 видов). */
+function ruSports(n: number): string {
+  const d10 = n % 10;
+  const d100 = n % 100;
+  const noun =
+    d10 === 1 && d100 !== 11
+      ? "вид"
+      : d10 >= 2 && d10 <= 4 && (d100 < 12 || d100 > 14)
+        ? "вида"
+        : "видов";
+  return `${n} ${noun} спорта`;
+}
+
 export const STRINGS: Record<string, string> = {
   Home: "Главная",
   "Schedules, squads, attendance, progress, safeguarding and payments for every sport. One app for coaches, families and athletes, and a console for academy owners.":
@@ -143,8 +158,8 @@ export const STRINGS: Record<string, string> = {
   "The operating system for sports academies: scheduling, attendance, player development, safeguarding and payments in one platform — a mobile app for coaches, families and athletes, and a web console for owners and admins.":
     "Операционная система для спортивных академий: расписание, посещаемость, развитие игроков, защита детей и платежи на одной платформе — мобильное приложение для тренеров, семей и спортсменов и веб-панель управления для владельцев и администраторов.",
   "Which sports does it support?": "Какие виды спорта поддерживаются?",
-  "Football, swimming, tennis, basketball and karate are coded in the sport registry with their own words and cards. Any other sport runs today on the universal profile.":
-    "Футбол, плавание, теннис, баскетбол и карате заложены в реестр видов спорта со своей терминологией и карточками. Любой другой спорт уже сегодня работает на универсальном профиле.",
+  // 2026-11-14: counted from the registry and the sport pages (../sport-counts.ts). DRAFT for a native read.
+  [SPORTS_FAQ_ANSWER]: `В реестре Academorix ${ruSports(REGISTRY_SPORT_COUNT)}, у каждого своя терминология, и для ${SPORT_PAGE_COUNT} из них на этом сайте есть отдельные страницы. Любой другой спорт уже сегодня работает на универсальном профиле.`,
   "How is children's data protected?": "Как защищены данные детей?",
   "Access is scoped to each person's role, medical details are shown only to the right coaches, families can see who viewed their child's data, and child data stays out of product analytics. The Trust center has the detail.":
     "Доступ ограничен ролью каждого человека, медицинские данные видят только нужные тренеры, семьи видят, кто просматривал данные их ребёнка, а данные детей не попадают в продуктовую аналитику. Подробности — в Центре доверия.",

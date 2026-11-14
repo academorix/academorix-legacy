@@ -46,6 +46,16 @@ export interface AwardIssuedV1 {
   templateName: string;
   level: string | null;
   occurredAt: string;
+  /** Match Day: a milestone (first goal, 10 appearances, hat-trick): the apps celebrate it once. */
+  celebration?: boolean;
+  /**
+   * Match milestones only (auto stories, plan ai-full-scope §17): the milestone kind
+   * (first_goal | ten_appearances | hat_trick), the fixture and the team (id + scope path). Ids only.
+   */
+  milestone?: string | null;
+  fixtureId?: string | null;
+  teamId?: string | null;
+  scopePath?: string | null;
 }
 
 export const awardIssued = new Topic<AwardIssuedV1>("award-issued", {

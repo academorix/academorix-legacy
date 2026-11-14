@@ -131,6 +131,12 @@ export interface ConsentSetWire {
   marketing: ConsentStateWire;
   /** C9: may this athlete's data be sent to Academorix AI (opt-in). */
   ai: ConsentStateWire;
+  /** Phase 5a (ADR 0041): may this athlete be identified in match video and measured (opt-in). */
+  video_analysis: ConsentStateWire;
+  /** Skills challenges: may this athlete's first name show on team leaderboards (opt-in). */
+  leaderboard_name: ConsentStateWire;
+  /** Skills challenges: may this athlete film attempts at home, be scored and ranked (opt-in). */
+  skills_challenges: ConsentStateWire;
 }
 
 export interface ConsentEntryWire {
@@ -142,6 +148,8 @@ export interface ConsentEntryWire {
   byName: string;
   at: string;
   note: string | null;
+  /** The wording version the decision was given against (A9); null if unversioned or older. */
+  textVersion: string | null;
 }
 
 export interface ConsentCenterWire {
@@ -344,7 +352,8 @@ export interface SafeguardingNoteWire {
 export interface SafeguardingCaseRowWire {
   id: string;
   reference: string;
-  athleteId: string;
+  /** Null: a community report on an item with no tagged athlete. */
+  athleteId: string | null;
   athleteName: string;
   category: string;
   severity: string;
@@ -363,6 +372,12 @@ export interface SafeguardingCaseDetailWire extends SafeguardingCaseRowWire {
   allowedTransitions: string[];
   /** Evidence files; each is read through `caseEvidenceUrl`. */
   evidenceFileIds: string[];
+  /**
+   * A case from the academy community: the name of the member who reported it. Sent only to the
+   * safeguarding lead rota (never to a reader the lead added), each time audited as
+   * `record.viewed` (CD-26). Absent otherwise; null when the account no longer exists.
+   */
+  reportedByName?: string | null;
 }
 
 export interface SafeguardingQueueWire {
@@ -425,6 +440,9 @@ export interface ConsentReportWire {
     data_sharing: { granted: number; total: number };
     marketing: { granted: number; total: number };
     ai: { granted: number; total: number };
+    video_analysis: { granted: number; total: number };
+    leaderboard_name: { granted: number; total: number };
+    skills_challenges: { granted: number; total: number };
   };
 }
 

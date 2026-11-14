@@ -40,6 +40,10 @@ export const personaHero = defineSection(
           description: "Which console mockup to show.",
         }),
         str("href", { required: true }),
+        str("linkLabel", {
+          description:
+            'The link\'s words, written whole for this persona and language ("Academorix for coaches"). Empty: the link shows the label.',
+        }),
       ],
       { required: true, preview: { select: { title: "label", subtitle: "headline" } } },
     ),

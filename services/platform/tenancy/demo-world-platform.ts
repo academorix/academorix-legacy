@@ -29,7 +29,8 @@ import { blockRunner, type DemoAreaSeed, type DemoSeedContext } from "./demo-wor
  *                  (→ report-digest-requested → notifications.digest_sends)
  *   notifications  academy defaults, a guardian's preferences and push device (fake token)
  *   iam            a pending front-desk invite to an @example.com address
- *   assistant      an ask on the athletes page that joins the launch list (nothing calls an LLM)
+ *   assistant      an ask on the athletes page that joins the launch list; the owner's saved
+ *                  conversation, coach-brief opt-in and a sent brief (nothing calls an LLM)
  *   tenancy        a custom console domain waiting for DNS (example.com: never verifies), staff
  *                  branch assignments and a requested transfer
  *   identity       a read-only API key for the club website (its secret is dropped at once)
@@ -92,6 +93,7 @@ export const seedPlatformExtras: DemoAreaSeed = async (ctx) => {
   await block("notifications", () => seedNotifications(ctx));
   await block("staff invite", () => seedInvite(ctx));
   await block("assistant", () => seedAssistant(ctx));
+  await block("assistant conversation", () => seedAssistantConversation(ctx));
   await block("custom domain", () => seedCustomDomain(ctx));
   await block("staff assignments", () => seedStaffAssignments(ctx));
   await block("api key", () => seedApiKey(ctx));
@@ -521,6 +523,21 @@ async function seedAssistant(ctx: DemoSeedContext): Promise<string | null> {
     admin,
   );
   return draft.created ? "1 assistant request, 1 AI draft + feedback" : "1 assistant request";
+}
+
+/**
+ * The owner's saved conversation with the assistant, their opt-in to the coach morning brief and
+ * yesterday's brief, sent (assistant's private demo writer: the "demo" model, no model call).
+ */
+async function seedAssistantConversation(ctx: DemoSeedContext): Promise<string | null> {
+  const owner = ctx.as(OWNER, [["owner", ctx.rootPath]]);
+  const r = await assistant.seedDemoAssistant(owner);
+  const made = [
+    r.thread ? "1 AI conversation" : null,
+    r.optIn ? "1 workflow opt-in" : null,
+    r.run ? "1 workflow run" : null,
+  ].filter(Boolean);
+  return made.length ? made.join(", ") : null;
 }
 
 // --- tenancy: custom domain, staff assignments -------------------------------------------------

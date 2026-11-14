@@ -1,10 +1,15 @@
-import { turnIsOpen, type Turn } from "@academorix/api";
-import { Button, Spinner } from "heroui-native";
-import { RotateCcw, Share2, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react-native";
+import { useMyAiCredits } from "@academorix/api/react";
+import { turnIsOpen, type AssistantGuide, type Turn } from "@academorix/api";
+import { Button } from "heroui-native";
+import { RotateCcw, Share2, ThumbsDown, ThumbsUp } from "lucide-react-native";
 import { Share, Text, View } from "react-native";
 
 import { FAILURE_KEY } from "@/components/ai/ai-result";
+import { AiMark } from "@/components/ui/ai-mark";
+import { AiStatus } from "@/components/ui/ai-status";
+import { AiThinking } from "@/components/ui/ai-thinking";
 import { Icon } from "@/components/ui/icon";
+import { formatNumber } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 
@@ -27,22 +32,32 @@ export function ChatTurn({
   busy,
   onAnswer,
   onPress,
+  onEdit,
   onRerun,
   onRate,
   onOpen,
+  onUndo,
+  onGuide,
 }: {
+  /** Undo an undo-tier UI action Academorix AI ran (ADR 0037). */
+  onUndo?: (uiId: string) => void;
+  /** Play an AI guide block. */
+  onGuide?: (guide: AssistantGuide) => void;
   turn: Turn;
   last: boolean;
   /** Another turn is running or a conversation is opening. */
   busy: boolean;
   onAnswer: (answer: AskAnswer, label: string) => void;
   onPress: (press: "approve" | "deny") => void;
+  /** The approval card's Edit: deny the token, then open the owning flow (`edit.mobile`). */
+  onEdit?: (to: string) => void;
   onRerun: () => void;
   onRate: (verdict: "useful" | "wrong") => void;
   onOpen: (route: BlockRoute) => void;
 }) {
   const { t } = useI18n();
   const running = turnIsOpen(turn);
+  const myCredits = useMyAiCredits(turn.status === "failed" && turn.failure === "cap");
   const waiting = turn.status === "streaming" && !turn.text && !(turn.steps ?? []).length;
   const answered = turn.status === "done" && !turn.promptRefused;
   return (
@@ -60,17 +75,46 @@ export function ChatTurn({
         <Text className="font-body text-sm text-muted">{t("mobile.ai.threads.refused")}</Text>
       ) : null}
 
-      {(turn.trail ?? []).map((e, i) => (
-        <Text key={i} className="font-body text-sm text-muted">
-          {e.kind === "ask"
-            ? e.answer
-              ? t("mobile.ai.ask.answered", { answer: e.answer })
-              : t("mobile.ai.ask.skipped", { question: e.question })
-            : e.approved
-              ? t("mobile.ai.approval.approved", { title: e.title })
-              : t("mobile.ai.approval.declined", { title: e.title })}
-        </Text>
-      ))}
+      {(turn.trail ?? []).map((e, i) =>
+        e.kind === "ui" ? (
+          // ADR 0037: what Academorix AI did in the app for the person, with Undo for the undo tier.
+          <View key={i} className="flex-row flex-wrap items-center gap-2">
+            <AiMark size={12} />
+            <Text className="font-body text-sm text-muted">
+              {t("mobile.ai.ui.step", {
+                what: e.args.record?.label
+                  ? e.args.record.label
+                  : e.args.route
+                    ? t.dynamic(`assistant.ui.route.${e.args.route}`, e.args.route)
+                    : t.dynamic(`console.assistant.ui.step.${e.action}`, e.action, { what: "" }),
+              })}
+              {e.status === "unavailable" || e.status === "declined" || e.status === "undone"
+                ? ` (${t(`mobile.ai.ui.status.${e.status}`)})`
+                : ""}
+            </Text>
+            {e.tier === "undo" && e.status === "done" && onUndo ? (
+              <Button
+                accessibilityLabel={t("mobile.ai.ui.undo")}
+                size="sm"
+                variant="ghost"
+                onPress={() => onUndo(e.uiId)}
+              >
+                <Button.Label>{t("mobile.ai.ui.undo")}</Button.Label>
+              </Button>
+            ) : null}
+          </View>
+        ) : (
+          <Text key={i} className="font-body text-sm text-muted">
+            {e.kind === "ask"
+              ? e.answer
+                ? t("mobile.ai.ask.answered", { answer: e.answer })
+                : t("mobile.ai.ask.skipped", { question: e.question })
+              : e.approved
+                ? t("mobile.ai.approval.approved", { title: e.title })
+                : t("mobile.ai.approval.declined", { title: e.title })}
+          </Text>
+        ),
+      )}
 
       <StepProgress
         steps={turn.steps ?? []}
@@ -80,21 +124,25 @@ export function ChatTurn({
       />
 
       {waiting ? (
-        <View accessibilityLiveRegion="polite" className="flex-row items-center gap-2 py-1">
-          <Spinner size="sm" />
-          <Text className="font-body text-sm text-muted">{t("mobile.ai.steps.working")}</Text>
+        <View className="py-1">
+          <AiThinking label={t("mobile.ai.steps.working")} />
         </View>
       ) : null}
 
       {turn.ask ? <AskCard key={turn.ask.askId} ask={turn.ask} onAnswer={onAnswer} /> : null}
       {turn.approval ? (
-        <ApprovalCard key={turn.approval.token} approval={turn.approval} onPress={onPress} />
+        <ApprovalCard
+          key={turn.approval.token}
+          approval={turn.approval}
+          onPress={onPress}
+          {...(onEdit ? { onEdit } : {})}
+        />
       ) : null}
 
       {turn.text && turn.status !== "failed" ? (
         <View className="gap-2">
           <View className="flex-row items-center gap-1.5">
-            <Icon as={Sparkles} size={14} color="muted" />
+            <AiMark size={14} />
             <Text className="font-body-semibold text-xs text-muted">
               {t("mobile.ai.answer.label")}
             </Text>
@@ -104,13 +152,35 @@ export function ChatTurn({
       ) : null}
 
       {turn.blocks && turn.blocks.length > 0 && !running ? (
-        <AnswerBlocks blocks={turn.blocks} onOpen={onOpen} />
+        <AnswerBlocks blocks={turn.blocks} onGuide={onGuide} onOpen={onOpen} />
+      ) : null}
+
+      {/* The server's ledger (ai.credits.tokenPriced on, ADR 0038), never the model's words. */}
+      {turn.status === "done" && typeof turn.credits === "number" ? (
+        <Text className="font-body text-xs text-muted" testID="ai-turn-credits">
+          {t("ai.draftLabel.credits", { count: turn.credits })}
+          {typeof turn.remaining === "number" && typeof turn.allowance === "number"
+            ? ` · ${t("mobile.ai.credits.left", {
+                remaining: formatNumber(turn.remaining),
+                allowance: formatNumber(turn.allowance),
+              })}`
+            : ""}
+        </Text>
+      ) : null}
+      {turn.status === "done" && turn.nearCap ? (
+        <Text accessibilityLiveRegion="polite" className="font-body text-sm text-foreground">
+          {t("mobile.ai.credits.nearCap")}
+        </Text>
       ) : null}
 
       {turn.status === "cancelled" ? (
         <Text accessibilityLiveRegion="polite" className="font-body text-sm text-muted">
           {turn.notKept ? t("mobile.ai.threads.notKept") : t("mobile.ai.stopped")}
         </Text>
+      ) : null}
+      {turn.status === "failed" && turn.failure === "cap" && !turn.notKept ? (
+        // Paused at the credit limit (ADR 0038): the state chip with this month's credits.
+        <AiStatus state="paused" credits={myCredits.data?.used ?? 0} />
       ) : null}
       {turn.status === "failed" ? (
         <Text accessibilityLiveRegion="polite" className="font-body text-sm text-foreground">

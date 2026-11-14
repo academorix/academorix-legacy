@@ -15,7 +15,7 @@ a GitHub outage). Values are never written here, only names.
 
 Actions tab → **backend** → Run workflow → branch `main`, tick **skip-tests**, `env` = `staging`. The run deploys
 that branch's HEAD SHA, so first confirm that SHA already passed `pnpm ci:gate` or a green PR run.
-`env: prod` waits for the `production` environment's approval.
+`env: prod` waits for the owner's `/approve` on the approval issue (`ci.md` "Production approval").
 
 ## B. Actions is down
 

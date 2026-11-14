@@ -48,7 +48,6 @@ import {
   ShieldCheck,
   ShieldExclamation,
   Smartphone,
-  Sparkles,
   Stopwatch,
   Tag,
   Target,
@@ -57,11 +56,22 @@ import {
   Video,
   Wallet,
 } from "@gravity-ui/icons";
+import { cn } from "@heroui/styles";
 import type { ComponentType, SVGProps } from "react";
 
 import type { IconKey } from "@/lib/marketing/content/schema/icons";
 
+import { AiMark } from "./ai-mark";
+
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
+
+/**
+ * The content key `sparkles` (kept: documents in Sanity store it) draws the Academorix AI mark,
+ * never a sparkle (docs/standards/ui.md, "Academorix AI"). Its colour is the AI ink token.
+ */
+function AiMarkIcon({ className }: SVGProps<SVGSVGElement>) {
+  return <AiMark className={cn(className, "text-(--ai-ink)")} />;
+}
 
 /** Content icon key → @gravity-ui icon. `Record` keeps the map complete at compile time. */
 export const ICONS: Record<IconKey, IconComponent> = {
@@ -95,7 +105,7 @@ export const ICONS: Record<IconKey, IconComponent> = {
   warning: TriangleExclamation,
   alert: CircleExclamation,
   search: Magnifier,
-  sparkles: Sparkles,
+  sparkles: AiMarkIcon,
   mic: Microphone,
   comments: Comments,
   mail: Envelope,

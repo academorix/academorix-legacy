@@ -111,8 +111,60 @@ export const OPS2_ROUTE_SERVES = {
     fits<Serves<Wire<"assistant", "assistantAvailability">, Out<"assistantAvailability">>>(true),
   aiSettings: fits<Serves<Wire<"ai", "aiSettings">, Out<"aiSettings">>>(true),
   updateAiSettings: fits<Serves<Wire<"ai", "updateAiSettings">, Out<"updateAiSettings">>>(true),
+  checkAiProvider: fits<Serves<Wire<"ai", "checkAiProvider">, Out<"checkAiProvider">>>(true),
+  myAssistantJobs: fits<Serves<Wire<"assistant", "myAssistantJobs">, Out<"myAssistantJobs">>>(true),
+  myAiCredits: fits<Serves<Wire<"ai", "myAiCredits">, Out<"myAiCredits">>>(true),
+  academyAiCredits: fits<Serves<Wire<"ai", "academyAiCredits">, Out<"academyAiCredits">>>(true),
+  aiAllowances: fits<Serves<Wire<"ai", "aiAllowances">, Out<"aiAllowances">>>(true),
+  setMemberAiCap: fits<Serves<Wire<"ai", "setMemberAiCap">, Out<"setMemberAiCap">>>(true),
+  aiOperatorSpend: fits<Serves<Wire<"support", "operatorAiSpend">, Out<"aiOperatorSpend">>>(true),
+  assistantOperatorFeedback:
+    fits<Serves<Wire<"support", "operatorAiFeedback">, Out<"assistantOperatorFeedback">>>(true),
+  operatorTicketAiTriage:
+    fits<Serves<Wire<"support", "operatorTicketAiTriage">, Out<"operatorTicketAiTriage">>>(true),
+  operatorAcademyAiHealth:
+    fits<Serves<Wire<"support", "operatorAcademyAiHealth">, Out<"operatorAcademyAiHealth">>>(true),
   assistantInterest:
     fits<Serves<Wire<"assistant", "assistantInterest">, Out<"assistantInterest">>>(true),
+  sidekickSettings:
+    fits<Serves<Wire<"assistant", "sidekickSettings">, Out<"sidekickSettings">>>(true),
+  setAiPreferences:
+    fits<Serves<Wire<"assistant", "setAiPreferences">, Out<"setAiPreferences">>>(true),
+  aiHints: fits<Serves<Wire<"assistant", "aiHints">, Out<"aiHints">>>(true),
+  aiHintShown: fits<Serves<Wire<"assistant", "aiHintShown">, Out<"aiHintShown">>>(true),
+  aiHintUsed: fits<Serves<Wire<"assistant", "aiHintUsed">, Out<"aiHintUsed">>>(true),
+  aiHintDismissed: fits<Serves<Wire<"assistant", "aiHintDismissed">, Out<"aiHintDismissed">>>(true),
+  resetAiHints: fits<Serves<Wire<"assistant", "resetAiHints">, Out<"resetAiHints">>>(true),
+  aiPermissions: fits<Serves<Wire<"assistant", "aiPermissions">, Out<"aiPermissions">>>(true),
+  setAiPermissions:
+    fits<Serves<Wire<"assistant", "setAiPermissions">, Out<"setAiPermissions">>>(true),
+  academyAiFeatures:
+    fits<Serves<Wire<"assistant", "academyAiFeatures">, Out<"academyAiFeatures">>>(true),
+  setAcademyAiFeatures:
+    fits<Serves<Wire<"assistant", "setAcademyAiFeatures">, Out<"setAcademyAiFeatures">>>(true),
+  connectorConsent:
+    fits<Serves<Wire<"assistant", "connectorConsent">, Out<"connectorConsent">>>(true),
+  createConnectorGrant:
+    fits<Serves<Wire<"assistant", "createConnectorGrant">, Out<"createConnectorGrant">>>(true),
+  connectorGrants: fits<Serves<Wire<"assistant", "connectorGrants">, Out<"connectorGrants">>>(true),
+  revokeConnectorGrant:
+    fits<Serves<Wire<"assistant", "revokeConnectorGrant">, Out<"revokeConnectorGrant">>>(true),
+  // A guide's steps are the wire's flat strings; the contract narrows them to the domain's
+  // GuidePlan (route ids, step kinds), so the rest of each saved guide is checked here.
+  savedGuides:
+    fits<
+      Serves<
+        readonly Omit<Wire<"assistant", "savedGuides">["guides"][number], "guide">[],
+        readonly Omit<Out<"savedGuides">["guides"][number], "guide">[]
+      >
+    >(true),
+  saveGuide:
+    fits<
+      Serves<
+        Omit<Wire<"assistant", "saveGuide">["guide"], "guide">,
+        Omit<Out<"saveGuide">["guide"], "guide">
+      >
+    >(true),
   assistantWaitlist:
     fits<Serves<Wire<"assistant", "assistantWaitlist">, Out<"assistantWaitlist">>>(true),
   assistantRequests:

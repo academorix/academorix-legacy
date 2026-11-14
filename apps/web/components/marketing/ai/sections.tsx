@@ -10,6 +10,7 @@ import type { AiEngineSection, AiSection, AiTeaserSection } from "@/lib/marketin
 import { LOCALE_META } from "@/lib/i18n/locale";
 import { faqLd } from "@/lib/marketing/ld";
 
+import { AiMark } from "../ai-mark";
 import { Badge } from "../badge";
 import { CtaLink } from "../cta-link";
 import { Display, Eyebrow } from "../display";
@@ -149,7 +150,12 @@ function AiTeaser({ section }: SectionProps<AiTeaserSection>) {
       >
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="new">{section.badge}</Badge>
+            <Badge tone="new">
+              <AiMark className="size-3 text-(--ai-on-volt)" />
+              {/* The AI mark replaces the old "✦" (a sparkle the brand never uses); a dataset that
+                  still carries it is shown without it until page-home is re-imported. */}
+              {section.badge.replace(/^\s*✦\s*/u, "")}
+            </Badge>
             <Badge>{section.status}</Badge>
             {section.eyebrow ? <Eyebrow className="ms-1">{section.eyebrow}</Eyebrow> : null}
           </div>

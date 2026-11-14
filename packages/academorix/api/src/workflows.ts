@@ -10,9 +10,7 @@
  * data never comes back: names, states, attempts and error codes only.
  */
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 /** The services that run workflows today, in the order the console lists them. */
 export const WORKFLOW_SERVICES = ["notifications", "tenancy"] as const;

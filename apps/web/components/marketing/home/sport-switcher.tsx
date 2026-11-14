@@ -25,7 +25,8 @@ export interface SwitcherItem {
   card: SportCard;
   /** One sentence in the sport's own words, from the registry. */
   words: string;
-  href: string;
+  /** The sport's page; absent for a registry sport with no page yet (no dead link). */
+  href?: string;
   roadmap: boolean;
 }
 
@@ -167,13 +168,15 @@ export function SportSwitcher({
           <p className="type-body-lg text-chalk/80" aria-live="polite">
             {item.words}
           </p>
-          <Link
-            className="inline-flex items-center gap-1.5 self-start rounded-(--radius) font-semibold text-volt hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-volt"
-            href={item.href}
-          >
-            {fill(labels.howRuns, { sport: item.name.toLowerCase() })}
-            <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
-          </Link>
+          {item.href ? (
+            <Link
+              className="inline-flex items-center gap-1.5 self-start rounded-(--radius) font-semibold text-volt hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-volt"
+              href={item.href}
+            >
+              {fill(labels.howRuns, { sport: item.name.toLowerCase() })}
+              <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+            </Link>
+          ) : null}
         </div>
       </div>
     </div>

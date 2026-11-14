@@ -1,3 +1,4 @@
+import { AiHint, useScreenHint } from "@/components/platform/ai-hint";
 import { notify } from "@/components/platform/notify";
 import {
   useActOnNotification,
@@ -105,6 +106,8 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
   const act = useActOnNotification();
   const navigate = useNavigate();
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
+  // "Let AI draft this" (plan ai-full-scope §5): at most one row of the inbox shows its hint.
+  const hinted = useScreenHint(items);
   const counts = q.data?.pages[0]?.counts;
 
   // Infinite scroll: load the next page when the sentinel scrolls into view.
@@ -310,6 +313,15 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
                       </Button>
                     ))
                   )}
+                </div>
+              ) : null}
+              {hinted?.id === n.id && n.ai ? (
+                <div className="ps-10 pe-5 pb-3">
+                  <AiHint
+                    hint={n.ai}
+                    place="inbox"
+                    prompt={t("console.assistant.hint.prompt", { title: labels.title(n) })}
+                  />
                 </div>
               ) : null}
             </li>

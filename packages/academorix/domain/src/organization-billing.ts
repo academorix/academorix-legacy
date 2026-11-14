@@ -18,7 +18,9 @@
 import {
   ACADEMY_PLANS,
   ANNUAL_MONTHS_CHARGED,
+  AI_TOKEN_CREDITS_PER_MONTH,
   isAcademyPlanId,
+  VIDEO_ANALYSES_PER_MONTH,
   type AcademyPlanId,
   type BillingInterval,
 } from "./academy-plans";
@@ -219,15 +221,25 @@ export function organizationInvoices(
 
 // ── Usage credits ───────────────────────────────────────────────────────────────────────────
 
-export type UsageCreditChannel = "ai" | "sms" | "whatsapp";
+/**
+ * `video` (owner decision 2026-11-12): Video Analytics, metered in videos, pooled like the others.
+ * `ai` is the Sidekick allowance (answers while `ai.credits.tokenPriced` is off, credits on).
+ */
+export type UsageCreditChannel = "ai" | "sms" | "whatsapp" | "video";
 
-export const USAGE_CREDIT_CHANNELS: readonly UsageCreditChannel[] = ["ai", "sms", "whatsapp"];
+export const USAGE_CREDIT_CHANNELS: readonly UsageCreditChannel[] = [
+  "ai",
+  "sms",
+  "whatsapp",
+  "video",
+];
 
 /** The academy setting holding an academy's monthly cap on the organization's pool (0 = no cap). */
 export const CREDIT_CAP_SETTING: Readonly<Record<UsageCreditChannel, string>> = {
   ai: "billing.credits.ai.academyCap",
   sms: "billing.credits.sms.academyCap",
   whatsapp: "billing.credits.whatsapp.academyCap",
+  video: "billing.credits.video.academyCap",
 };
 
 /**
@@ -237,10 +249,14 @@ export const CREDIT_CAP_SETTING: Readonly<Record<UsageCreditChannel, string>> = 
 export function organizationCreditPool(
   plan: string | null,
   channel: UsageCreditChannel,
+  opts: { tokenPriced?: boolean } = {},
 ): number | null {
   if (!isAcademyPlanId(plan)) return null;
   const def = ACADEMY_PLANS[plan];
-  return channel === "ai" ? def.aiCreditsPerMonth : def.managedMessagesPerMonth;
+  if (channel === "video") return VIDEO_ANALYSES_PER_MONTH[plan];
+  if (channel === "ai")
+    return opts.tokenPriced ? AI_TOKEN_CREDITS_PER_MONTH[plan] : def.aiCreditsPerMonth;
+  return def.managedMessagesPerMonth;
 }
 
 /**

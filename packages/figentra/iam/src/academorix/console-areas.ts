@@ -136,6 +136,13 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/communication/messages"],
     anyOf: [W, "messages.send"],
   },
+  // Academy community (spec 055): the server decides who sees what inside it.
+  {
+    id: "community",
+    what: "the academy community",
+    paths: ["/communication/community"],
+    anyOf: [W, "community.view"],
+  },
   // Marketing is never implied by the workspace: only `marketing.view` opens it (048 1.4).
   { id: "marketing", what: "marketing", paths: ["/marketing"], anyOf: ["marketing.view"] },
   {
@@ -254,6 +261,16 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     anyOf: ["competitions.manage", "competitions.results.enter"],
     allOf: [W],
   },
+  // Match video (ADR 0041): the coach's match review (/competition/video/:fixtureId) and the
+  // highlight reel approval queue (/competition/video/highlights). Coaches approve reels, so the
+  // workspace is not required; the server still answers per fixture (competitions.results.enter
+  // on that team, `coachedFixture`) and not_found otherwise.
+  {
+    id: "video",
+    what: "match video",
+    paths: ["/competition/video"],
+    anyOf: ["competitions.manage", "competitions.results.enter"],
+  },
   {
     id: "finance",
     what: "finance",
@@ -307,6 +324,14 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/communication/announcements"],
     anyOf: ["announcements.send"],
   },
+  // Auto stories (plan ai-full-scope §17): media admins decide story drafts here; the team's
+  // coaches use the app's queue (the server decides each draft either way).
+  {
+    id: "story-drafts",
+    what: "story drafts",
+    paths: ["/community/story-drafts"],
+    anyOf: ["announcements.send"],
+  },
   {
     id: "notification-log",
     what: "the notification log",
@@ -320,6 +345,14 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     what: "the onboarding funnel",
     paths: ["/reports/onboarding"],
     anyOf: ["settings.tenant.edit"],
+  },
+  // The full-screen Website editor (sites-builder §3): only who may edit the website opens it (the
+  // server checks site.content.edit and the sites.builder flag on every call as well).
+  {
+    id: "website",
+    what: "the Website editor",
+    paths: ["/website"],
+    anyOf: ["site.content.edit"],
   },
 
   // Settings sections. `/settings` itself (General, Appearance, Security, Calendar) stays the

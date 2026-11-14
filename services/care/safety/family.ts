@@ -3,17 +3,21 @@ import {
   acknowledge,
   autonomyFor,
   checkSignOff,
+  consentTextVersion,
   generatePickupCode,
   guardianAccessView,
   pickupCodeState,
   summarizeAccess,
   validatePickupAuthorisation,
   type AccessLogEntry,
+  type ConsentCenterKind,
   type EmergencyBroadcast,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { files } from "~encore/clients";
 import { api, type Header, type Query } from "encore.dev/api";
+
+import { warn } from "encore.dev/log";
 
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
@@ -61,8 +65,10 @@ import {
   alertView,
   codeView,
   consentEntries,
+  consentEntriesFor,
   consentSet,
   consentView,
+  latestConsent,
   incidentView,
   personView,
   pickupEventView,
@@ -519,17 +525,23 @@ export const setConsent = api(
   }): Promise<ConsentCenterWire> =>
     guard(async () => {
       const a = tenantCaller();
-      return write(a, "setConsent", req.idempotencyKey, async (em) => {
+      const out = await write(a, "setConsent", req.idempotencyKey, async (em) => {
         if (!(CONSENT_CENTER_KINDS as readonly string[]).includes(req.kind))
           throw coded.invalidArgument("safety_unknown_consent", "Unknown consent");
-        // A guardian decides every kind; an adult athlete only their own "ai" decision (C9).
+        // A guardian decides every kind; an adult athlete only their own "ai" (C9) and
+        // "video_analysis" (ADR 0041) decisions.
         const { athlete: x, asSelf } = await requireConsentDecider(em, a, req.athleteId, req.kind);
         // From 18 only the athlete's own "ai" decision counts, so their first "yes" is recorded
         // even when a guardian's lapsed "yes" is the latest row.
-        const cur = consentSet(await consentEntries(em, [x.id]), x.id, x)[
-          req.kind as keyof ReturnType<typeof consentSet>
-        ];
-        if (!(cur.at !== null && cur.granted === req.granted)) {
+        const kind = req.kind as ConsentCenterKind;
+        const entries = consentEntriesFor(await consentEntries(em, [x.id]), x);
+        const cur = consentSet(entries, x.id)[kind];
+        // The wording this decision is given against (A9): recorded on the row, so a yes can be
+        // matched to the words the person read. The same answer to the same words is not
+        // recorded again; the same answer to a newer wording is.
+        const textVersion = consentTextVersion(kind);
+        const before = latestConsent(entries, x.id, kind)?.textVersion ?? null;
+        if (!(cur.at !== null && cur.granted === req.granted && before === textVersion)) {
           await rememberCaller(em, a, asSelf ? "athlete" : "guardian");
           em.create(ConsentRow, {
             id: newPublicId("consentEntry") as never,
@@ -541,6 +553,7 @@ export const setConsent = api(
             byName: a.displayName,
             at: new Date(),
             note: req.note?.trim() || null,
+            textVersion,
           });
           await em.flush();
           await recordAudit(a, a.tenantID, {
@@ -549,23 +562,54 @@ export const setConsent = api(
             target: { type: "consent", id: x.id, label: req.kind, athleteId: x.id },
             changes: [
               { field: req.kind, before: cur.granted, after: req.granted, class: "internal" },
+              ...(textVersion
+                ? [{ field: "textVersion", before, after: textVersion, class: "public" as const }]
+                : []),
             ],
             idempotencyKey: req.idempotencyKey,
-          });
-          // Assistant forgets its stored drafts about the child on an AI withdrawal (C9).
-          await consentChanged.publish({
-            version: 1,
-            tenantId: a.tenantID,
-            athleteId: x.id,
-            kind: req.kind,
-            granted: req.granted,
-            occurredAt: new Date().toISOString(),
           });
         }
         return consentView(em, x);
       });
+      // After the commit, the current answer is announced (community follows the Consent Centre;
+      // Assistant forgets its stored drafts about the child on an AI withdrawal, C9; video-analysis
+      // unlinks on a video_analysis withdrawal and drops skills attempts on a skills_challenges one).
+      // On every call — a change, a retry served from the idempotency cache, or a no-op — so a
+      // publish that was lost is repeated by the next request; consumers keep the latest by
+      // `occurredAt` (the decision row's own time). Never fatal: the guardian's consent is saved,
+      // and community's periodic re-read of `mediaConsents` catches an event that never arrives.
+      await announceConsent(a.tenantID, out.athleteId, req.kind, out.current);
+      return out;
     }),
 );
+
+/** Publish the current answer for one kind; a failure is logged, never thrown. Exported for tests. */
+export async function announceConsent(
+  tenantId: string,
+  athleteId: string,
+  kind: string,
+  current: ConsentCenterWire["current"],
+): Promise<boolean> {
+  const state = current[kind as keyof ConsentCenterWire["current"]];
+  if (!state || state.at === null) return false;
+  try {
+    await consentChanged.publish({
+      version: 1,
+      dedupeKey: `consent:${athleteId}:${kind}:${state.at}`,
+      tenantId,
+      athleteId,
+      kind,
+      granted: state.granted,
+      occurredAt: state.at,
+    });
+    return true;
+  } catch (e) {
+    warn("safety: consent-changed not published; consumers reconcile from mediaConsents", {
+      error: e instanceof Error ? e.name : "unknown",
+    });
+    return false;
+  }
+}
 
 function accessEntry(r: InstanceType<typeof Object> & Record<string, unknown>): AccessLogEntry {
   return r as unknown as AccessLogEntry;

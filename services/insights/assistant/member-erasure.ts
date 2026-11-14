@@ -6,12 +6,15 @@ import { accountErased, type AccountErasedV1 } from "../../platform/identity/eve
 import {
   AiDraftRow,
   AiFeedbackRow,
+  AssistantConnectorGrantRow,
+  AssistantSavedGuideRow,
   AssistantMessageRow,
   AssistantRequestRow,
   AssistantThreadRow,
   AssistantWaitlistRow,
   AssistantWorkflowOptInRow,
   AssistantWorkflowRunRow,
+  MatchReportRow,
 } from "./entities";
 import { getOrm } from "./orm";
 
@@ -19,8 +22,11 @@ import { getOrm } from "./orm";
  * One member's account erased (`identity.account-erased`, DPIA C8): delete what they typed or
  * asked for in every academy — saved chat prompts, the assistant waitlist entry, their saved
  * conversations (threads and their messages), their AI drafts and the feedback on them,
- * feedback they gave, and their scheduled-workflow opt-ins and run records. Idempotent (a
- * redelivery deletes nothing).
+ * feedback they gave, their scheduled-workflow opt-ins and run records, and the consents they
+ * gave outside assistants (connector grants), and the match report drafts they made that no coach
+ * approved (an approved report is the academy's record families read; it keeps ids only for who
+ * made and approved it, and goes with its own retention). Idempotent (a redelivery deletes
+ * nothing).
  */
 export async function onAccountErased(msg: AccountErasedV1): Promise<{
   prompts: number;
@@ -29,13 +35,22 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
   waitlist: number;
   threads: number;
   workflows: number;
+  connectors: number;
 }> {
   const orm = await getOrm();
   const tenants = await orm.em
     .fork()
     .getConnection()
     .execute<{ tenant_id: string }[]>("SELECT tenant_id::text AS tenant_id FROM known_tenants");
-  const out = { prompts: 0, drafts: 0, feedback: 0, waitlist: 0, threads: 0, workflows: 0 };
+  const out = {
+    prompts: 0,
+    drafts: 0,
+    feedback: 0,
+    waitlist: 0,
+    threads: 0,
+    workflows: 0,
+    connectors: 0,
+  };
   for (const t of tenants) {
     const tenantID = toPublicId("tenant", t.tenant_id);
     try {
@@ -49,8 +64,21 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
         // Their workflow opt-ins and run records (nothing runs for them again).
         out.workflows += await em.nativeDelete(AssistantWorkflowOptInRow, { userId: msg.userId });
         await em.nativeDelete(AssistantWorkflowRunRow, { subjectId: msg.userId });
+        // Their outside assistant consents (no app keeps a working token).
+        out.connectors += await em.nativeDelete(AssistantConnectorGrantRow, { userId: msg.userId });
+        // Guides they saved stay with the academy (no personal data in them); their name goes.
+        await em.nativeUpdate(
+          AssistantSavedGuideRow,
+          { createdBy: msg.userId },
+          { createdBy: null },
+        );
         // Their drafts go with the feedback on them (ON DELETE CASCADE).
         out.drafts += await em.nativeDelete(AiDraftRow, { askerId: msg.userId });
+        // The match report copies of their drafts that were never approved.
+        out.drafts += await em.nativeDelete(MatchReportRow, {
+          createdBy: msg.userId,
+          status: { $in: ["draft", "discarded"] },
+        });
       });
     } catch (e) {
       logError("assistant member erasure failed for a tenant", {

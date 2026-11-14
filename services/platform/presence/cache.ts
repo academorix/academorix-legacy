@@ -21,6 +21,8 @@ export interface ParticipantValue {
   avatarRef: string | null;
   colour: number;
   state: "viewing" | "editing";
+  /** The Member's AI (ADR 0039), stored under `<userId>.ai` next to the Member's own key. */
+  agent: boolean;
 }
 
 export const participants = new StructKeyspace<ParticipantKey, ParticipantValue>(cluster, {

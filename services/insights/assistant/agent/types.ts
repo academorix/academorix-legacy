@@ -1,9 +1,10 @@
-import type { Money } from "@academorix/domain";
+import type { Money, UiActionName, UiTier } from "@academorix/domain";
 import type { LanguageModel } from "ai";
 import type { z } from "zod";
 
 import type { AssistantBlockWire } from "../blocks";
 import type { ConfirmedWrite } from "../confirm-rule";
+import type { ApprovalEditRoute } from "./approval-edit";
 import type { Handles } from "./handles";
 import type { ToolAudience } from "./profile";
 
@@ -83,7 +84,19 @@ export interface WriteTool extends ToolBase {
   ): Promise<ToolOutput>;
 }
 
-export type AgentTool = ReadTool | WriteTool;
+/**
+ * A client UI action (ADR 0037): the catalogue's name, tier and argument schema. The server checks
+ * the arguments, resolves handles and sends a `ui` frame; the person's app runs it with their own
+ * session and answers a status word, never a permission.
+ */
+export interface UiTool extends ToolBase {
+  kind: "ui";
+  action: UiActionName;
+  /** From the catalogue (`@academorix/domain` UI_ACTIONS), never from the model. */
+  tier: UiTier;
+}
+
+export type AgentTool = ReadTool | WriteTool | UiTool;
 
 /** An option the person can pick in an `ask` (records: the id is the record's handle). */
 export interface AskOptionWire {
@@ -91,9 +104,36 @@ export interface AskOptionWire {
   label: string;
 }
 
+/** A resolved record in a `ui` frame (the handle replaced by the record's id). */
+export interface UiRecordWire {
+  /** The record type (RECORD_TYPES key). */
+  kind: string;
+  id: string;
+  label: string;
+}
+
+/** The checked arguments of a `ui` frame (flat, for Encore's static types). */
+export interface UiArgsWire {
+  route?: string;
+  drawer?: string;
+  record?: UiRecordWire;
+  list?: string;
+  filter?: string;
+  value?: string;
+  text?: string;
+  anchor?: string;
+  /** spotlight: the anchor's name for people (i18n key, from the manifest). */
+  labelKey?: string;
+  flow?: string;
+  mode?: string;
+  density?: string;
+  state?: string;
+  locale?: string;
+}
+
 /** Server → client frames of a v2 chat turn (flat, for Encore's static types). */
 export interface AgentOutFrame {
-  /** thread | step | ask | approval | delta | blocks | done | error */
+  /** thread | step | ask | approval | ui | delta | blocks | done | error */
   t: string;
   turnId?: string;
   /** step */
@@ -113,6 +153,13 @@ export interface AgentOutFrame {
   tool?: string;
   preview?: ApprovalPreview;
   expiresAt?: string;
+  /** The card's Edit: where the person finishes the change by hand (approval-edit.ts). */
+  edit?: ApprovalEditRoute | null;
+  /** ui (ADR 0037): one catalogued action for the person's app to run. */
+  uiId?: string;
+  action?: string;
+  tier?: string;
+  args?: UiArgsWire;
   /** delta */
   text?: string;
   /** blocks (resolved, blocks.ts) */
@@ -121,6 +168,16 @@ export interface AgentOutFrame {
   id?: string;
   model?: string;
   draftId?: string;
+  /**
+   * done, only while `ai.credits.tokenPriced` is on (ADR 0038 §11): the question's credits, what
+   * the person has left this month and what that is "of" (their cap when it binds, else the
+   * academy's allowance), and whether they are at 80% of their own cap. From the ledger, never the
+   * model's text.
+   */
+  credits?: number;
+  remaining?: number | null;
+  allowance?: number | null;
+  nearCap?: boolean;
   /** thread / done, only while `ai.threads` is on: the saved conversation and the answer's message. */
   threadId?: string;
   title?: string;

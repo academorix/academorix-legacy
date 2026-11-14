@@ -265,7 +265,7 @@ describe("provider options (C8) and what goes back", () => {
       anthropic: { inferenceGeo: "us" },
     });
     expect(supportsFallbacks("claude-haiku-5-5")).toBe(false);
-    expect(stepProviderOptions("bedrock", "us", "eu.anthropic.claude-sonnet-5-5")).toBeUndefined();
+    expect(stepProviderOptions("bedrock", "us", "zai.glm-5")).toBeUndefined();
   });
 
   it("forwards text and tool calls; drops reasoning, raw chunks, sources and provider metadata", () => {

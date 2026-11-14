@@ -112,4 +112,34 @@ describe("dispatchChat", () => {
     expect(out).toEqual([{ t: "error", code: "failed_precondition", message: CHAT_BUSY }]);
     expect(signal?.aborted).toBe(true);
   });
+
+  it("flag off: a uiResult does nothing (no turn, no resume)", async () => {
+    const { s, calls } = session(false);
+    await dispatchChat(
+      frames([{ t: "uiResult", turnId: "t", uiId: "ui1", status: "done" }]),
+      async () => undefined,
+      s,
+    );
+    expect(calls).toEqual([]);
+  });
+
+  it("a uiResult that arrives while its turn is still pausing resumes it right after", async () => {
+    let release!: () => void;
+    const pausing = new Promise<void>((r) => (release = r));
+    const { s, calls } = session(true, {
+      startTurn: async (f) => {
+        calls.push(`turn:${f.question}`);
+        await pausing;
+      },
+    });
+    const out: ChatOutFrame[] = [];
+    async function* fast() {
+      yield v2("open invoices");
+      yield { t: "uiResult", turnId: "t", uiId: "ui1", status: "done" } as ChatInFrame;
+      release();
+    }
+    await dispatchChat(fast(), async (f) => void out.push(f), s);
+    expect(calls).toEqual(["turn:open invoices", "resume:uiResult"]);
+    expect(out).toEqual([]);
+  });
 });

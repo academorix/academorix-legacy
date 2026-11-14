@@ -375,6 +375,7 @@ export const ROUTE_SERVES = {
   saveTenantTheme: fits<Serves<Wire<"tenancy", "saveTenantTheme">, Out<"saveTenantTheme">>>(true),
   brandImportPreview:
     fits<Serves<Wire<"tenancy", "brandImportPreview">, Out<"brandImportPreview">>>(true),
+  brandImportLogo: fits<Serves<Wire<"tenancy", "brandImportLogo">, Out<"brandImportLogo">>>(true),
   myAppearance: fits<Serves<Wire<"identity", "myAppearance">, Out<"myAppearance">>>(true),
   mySecurity: fits<Serves<Wire<"identity", "mySecurity">, Out<"mySecurity">>>(true),
   mySignInHistory: fits<Serves<Wire<"identity", "mySignInHistory">, Out<"mySignInHistory">>>(true),

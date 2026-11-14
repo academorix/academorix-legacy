@@ -6,6 +6,8 @@
 export const MEMBER_AUTH_PURPOSES = [
   "ai.workflow.coach_brief",
   "ai.workflow.family_weekly",
+  // Phase 4: operator-triggered term report drafts, as each coach (assistant workflows/term-reports.ts).
+  "ai.workflow.term_report",
 ] as const;
 
 /** Why a request is refused, or null when it may be served. */

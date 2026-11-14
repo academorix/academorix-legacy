@@ -4,6 +4,7 @@ import type {
   BandedCount,
   BandMix,
   Count,
+  FindingSeverity,
   InspectionStatus,
   LicenceStatus,
   PillarScore,
@@ -256,53 +257,81 @@ export function useLicenceLine() {
  * The scorecard's pillars (design canvas cc-pillars): the track's length is the pillar's weight,
  * the fill its points. A failed gate is said in words beside the pillar, never by colour alone.
  */
-export function PillarBars({ pillars }: { pillars: readonly PillarScore[] }) {
+export function PillarLine({ pillar: p, widest }: { pillar: PillarScore; widest: number }) {
   const t = useT();
   const { n } = useFmt();
+  const name = t(`oversight.pillar.${p.key}`);
+  return (
+    <span className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,9rem)_auto] items-center gap-3 text-sm">
+      <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+        <span className="truncate">{name}</span>
+        {p.gateFailed ? (
+          <span className="rounded-sm bg-danger px-1.5 text-xs font-semibold text-danger-foreground">
+            {t("oversight.pillar.gateFailed")}
+          </span>
+        ) : null}
+      </span>
+      <span
+        aria-label={t("oversight.pillar.points", {
+          name,
+          points: p.points,
+          weight: p.weight,
+        })}
+        className="block h-2.5 overflow-hidden rounded-sm bg-surface-tertiary"
+        role="img"
+        style={{ width: `${(p.weight / widest) * 100}%` }}
+      >
+        <span
+          className={clsx("block h-full", p.gateFailed ? "bg-danger" : "bg-(--brand-mark)")}
+          style={{ width: `${(p.points / p.weight) * 100}%` }}
+        />
+      </span>
+      <span className="whitespace-nowrap">
+        <b className="font-semibold">{n(p.points)}</b>{" "}
+        <span className="text-muted">{t("oversight.common.ofTotal", { total: n(p.weight) })}</span>
+      </span>
+    </span>
+  );
+}
+
+export function PillarBars({ pillars }: { pillars: readonly PillarScore[] }) {
   const widest = Math.max(...pillars.map((p) => p.weight));
   return (
     <ul className="space-y-2">
-      {pillars.map((p) => {
-        const name = t(`oversight.pillar.${p.key}`);
-        return (
-          <li
-            key={p.key}
-            className="grid grid-cols-[minmax(0,1fr)_minmax(0,9rem)_auto] items-center gap-3 text-sm"
-          >
-            <span className="flex min-w-0 flex-wrap items-center gap-x-2">
-              <span className="truncate">{name}</span>
-              {p.gateFailed ? (
-                <span className="rounded-sm bg-danger px-1.5 text-xs font-semibold text-danger-foreground">
-                  {t("oversight.pillar.gateFailed")}
-                </span>
-              ) : null}
-            </span>
-            <span
-              aria-label={t("oversight.pillar.points", {
-                name,
-                points: p.points,
-                weight: p.weight,
-              })}
-              className="block h-2.5 overflow-hidden rounded-sm bg-surface-tertiary"
-              role="img"
-              style={{ width: `${(p.weight / widest) * 100}%` }}
-            >
-              <span
-                className={clsx("block h-full", p.gateFailed ? "bg-danger" : "bg-(--brand-mark)")}
-                style={{ width: `${(p.points / p.weight) * 100}%` }}
-              />
-            </span>
-            <span className="whitespace-nowrap">
-              <b className="font-semibold">{n(p.points)}</b>{" "}
-              <span className="text-muted">
-                {t("oversight.common.ofTotal", { total: n(p.weight) })}
-              </span>
-            </span>
-          </li>
-        );
-      })}
+      {pillars.map((p) => (
+        <li key={p.key}>
+          <PillarLine pillar={p} widest={widest} />
+        </li>
+      ))}
     </ul>
   );
+}
+
+/** Label and value pairs in two columns (a drawer's or a side panel's facts). */
+export function Facts({ children }: { children: ReactNode }) {
+  return (
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">{children}</dl>
+  );
+}
+export function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <>
+      <dt className="text-muted">{label}</dt>
+      <dd className="min-w-0">{children}</dd>
+    </>
+  );
+}
+
+/** Findings by severity as words: "1 critical, 2 minor", or "no findings". */
+export function useFindingsText() {
+  const t = useT();
+  const { list } = useFmt();
+  return (f: Partial<Record<FindingSeverity, number>>) => {
+    const parts = (["critical", "major", "minor"] as const)
+      .filter((s) => (f[s] ?? 0) > 0)
+      .map((s) => t(`oversight.finding.count.${s}`, { count: f[s] ?? 0 }));
+    return parts.length ? list(parts) : t("oversight.finding.none");
+  };
 }
 
 /** Initials for an adult named on their own authority's screens. Never a photograph. */

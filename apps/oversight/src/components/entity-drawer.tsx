@@ -1,9 +1,9 @@
 import type {
   AcademyEntity,
   AlertEntity,
+  CaseEntity,
   EntityRef,
   EntityView,
-  FindingSeverity,
   InspectionEntity,
   MapAcademyRow,
   PlaceEntity,
@@ -17,11 +17,22 @@ import { Button } from "@heroui/react";
 import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 
+import {
+  CaseStepChip,
+  CaseTimeline,
+  DeadlineLine,
+  GateChip,
+  Ltr,
+  OfficialLine,
+  useCaseWords,
+} from "@/components/case-kit";
 import { EntityLink } from "@/components/entity-link";
 import {
   BandChip,
   BandsBar,
   CountValue,
+  Fact,
+  Facts,
   InitialsTile,
   LevelChip,
   LicenceChip,
@@ -31,6 +42,7 @@ import {
   RateValue,
   SafetyValue,
   Stat,
+  useFindingsText,
   useLicenceLine,
   VisitChip,
 } from "@/components/kit";
@@ -38,6 +50,7 @@ import { useDrawers } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useAlertText, useNames } from "@/lib/names";
+import { useTextRef } from "@/lib/text-ref";
 import { isBuilt } from "@/lib/nav";
 
 /*
@@ -57,31 +70,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       {children}
     </section>
   );
-}
-
-function Facts({ children }: { children: ReactNode }) {
-  return (
-    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">{children}</dl>
-  );
-}
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <>
-      <dt className="text-muted">{label}</dt>
-      <dd className="min-w-0">{children}</dd>
-    </>
-  );
-}
-
-function useFindingsText() {
-  const { t } = useI18n();
-  const { list } = useFmt();
-  return (f: Partial<Record<FindingSeverity, number>>) => {
-    const parts = (["critical", "major", "minor"] as const)
-      .filter((s) => (f[s] ?? 0) > 0)
-      .map((s) => t(`oversight.finding.count.${s}`, { count: f[s] ?? 0 }));
-    return parts.length ? list(parts) : t("oversight.finding.none");
-  };
 }
 
 function AcademyRows({ rows }: { rows: readonly MapAcademyRow[] }) {
@@ -401,6 +389,9 @@ function InspectionBody({ e }: { e: InspectionEntity }) {
           </span>
         </div>
         <Facts>
+          <Fact label={t("oversight.drawer.inspection.number")}>
+            <Ltr>{e.number}</Ltr>
+          </Fact>
           <Fact label={t("oversight.drawer.academy.label")}>
             <EntityLink entity={{ kind: "academy", id: e.academy.id }}>
               {text(e.academy.name)}
@@ -422,6 +413,9 @@ function InspectionBody({ e }: { e: InspectionEntity }) {
             </span>
           </Fact>
         </Facts>
+        {e.noticeToAcademy ? null : (
+          <p className="text-xs text-muted">{t("oversight.drawer.inspection.noNotice")}</p>
+        )}
       </Section>
       <Section title={t("oversight.drawer.inspection.result")}>
         <Facts>
@@ -435,6 +429,78 @@ function InspectionBody({ e }: { e: InspectionEntity }) {
             })}
           </Fact>
         </Facts>
+      </Section>
+    </>
+  );
+}
+
+function CaseBody({ e }: { e: CaseEntity }) {
+  const { t, text } = useI18n();
+  const { date, n } = useFmt();
+  const names = useNames();
+  const words = useCaseWords();
+  const sentence = useTextRef();
+  return (
+    <>
+      <Section title={t("oversight.drawer.case.stands")}>
+        <p className="text-sm font-medium">{words.title(e.titleKey)}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <CaseStepChip step={e.step} />
+          {e.ladderStep && e.ladderStep !== e.step ? <CaseStepChip step={e.ladderStep} /> : null}
+          {e.measure ? <span className="text-sm">{words.measure(e.measure)}</span> : null}
+        </div>
+        <Facts>
+          <Fact label={t("oversight.drawer.academy.label")}>
+            <EntityLink entity={{ kind: "academy", id: e.academy.id }}>
+              {text(e.academy.name)}
+            </EntityLink>
+          </Fact>
+          <Fact label={t("oversight.academy.standing")}>
+            <span className="flex flex-wrap items-center gap-1.5">
+              <BandChip band={e.academyStanding.band} score={e.academyStanding.score} />
+              <LicenceChip status={e.academyStanding.licenceStatus} />
+              <Ltr>{e.academyStanding.licenceNumber}</Ltr>
+            </span>
+          </Fact>
+          <Fact label={t("oversight.drawer.where")}>
+            <EntityLink entity={{ kind: "area", id: e.areaId }}>
+              {e.place ? `${text(e.place)} · ${names.area(e.areaId)}` : names.area(e.areaId)}
+            </EntityLink>
+            {" · "}
+            <EntityLink entity={{ kind: "office", id: e.officeId }}>
+              {names.office(e.officeId)}
+            </EntityLink>
+          </Fact>
+          <Fact label={t("oversight.cases.col.standard")}>
+            <span className="flex flex-wrap items-center gap-1.5">
+              {words.standard(e.standardKey)}
+              {e.gate ? <GateChip failed={e.academyStanding.gateFailed} /> : null}
+            </span>
+            <span className="block text-xs text-muted">{t(`oversight.pillar.${e.pillar}`)}</span>
+          </Fact>
+          <Fact label={t("oversight.cases.col.opened")}>
+            {date(e.opened)} · {words.origin(e.origin)}
+          </Fact>
+          <Fact label={t("oversight.cases.col.deadline")}>
+            {e.nextDeadline ? (
+              <DeadlineLine deadline={e.nextDeadline} />
+            ) : (
+              t("oversight.case.noDeadline")
+            )}
+            {e.note ? (
+              <span className="block text-xs text-muted">
+                {sentence("oversight.caseNote.", e.note)}
+              </span>
+            ) : null}
+          </Fact>
+          <Fact label={t("oversight.cases.col.owner")}>
+            <OfficialLine official={e.owner} />
+          </Fact>
+        </Facts>
+      </Section>
+      <Section title={t("oversight.drawer.case.latest", { count: n(e.latest.length) })}>
+        <CaseTimeline entries={e.latest} label={t("oversight.case.timeline")} />
+        <p className="text-xs text-muted">{t("oversight.case.neverAChild")}</p>
       </Section>
     </>
   );
@@ -458,8 +524,25 @@ function useTitle() {
         };
       case "inspection":
         return { title: text(e.academy.name), kicker: t("oversight.drawer.inspection.label") };
+      case "case":
+        return { title: e.id, kicker: t("oversight.drawer.case.label") };
+      default:
+        // A kind whose drawer arrives with its own section.
+        return { title: t("oversight.drawer.notFound.title"), kicker: "" };
     }
   };
+}
+
+function Missing() {
+  const { t } = useI18n();
+  return (
+    <EmptyState>
+      <EmptyState.Header>
+        <EmptyState.Title>{t("oversight.drawer.notFound.title")}</EmptyState.Title>
+        <EmptyState.Description>{t("oversight.drawer.notFound.body")}</EmptyState.Description>
+      </EmptyState.Header>
+    </EmptyState>
+  );
 }
 
 function Body({ e }: { e: EntityView }) {
@@ -473,6 +556,10 @@ function Body({ e }: { e: EntityView }) {
       return <AlertBody e={e} />;
     case "inspection":
       return <InspectionBody e={e} />;
+    case "case":
+      return <CaseBody e={e} />;
+    default:
+      return <Missing />;
   }
 }
 
@@ -492,7 +579,14 @@ function Layer({ depth }: { depth: number }) {
   const above = stack.length - 1 - depth;
   const head = entity.data ? titleOf(entity.data) : null;
   const missing = entity.isError && isApiError(entity.error, "not_found");
-  const page = entity.data?.kind === "academy" ? `/academies/${entity.data.academy.id}` : null;
+  const data = entity.data;
+  // The full page of the thing, when it has one in this build and the server lets it open.
+  const page =
+    data?.kind === "academy" && data.can.openPage
+      ? `/academies/${data.academy.id}`
+      : data?.kind === "case" && data.can.openPage
+        ? `/cases/${encodeURIComponent(data.id)}`
+        : null;
 
   return (
     <Root
@@ -541,7 +635,12 @@ function Layer({ depth }: { depth: number }) {
                 <div className="min-w-0">
                   <p className="text-xs text-muted">{head?.kicker ?? ""}</p>
                   <Sheet.Heading className="type-section-title truncate text-xl">
-                    {head?.title ?? t("oversight.drawer.loading")}
+                    {head ? (
+                      // A case's title is its number: Latin, so it keeps its own direction.
+                      <bdi dir={data?.kind === "case" ? "ltr" : undefined}>{head.title}</bdi>
+                    ) : (
+                      t("oversight.drawer.loading")
+                    )}
                   </Sheet.Heading>
                 </div>
               </div>
@@ -559,24 +658,14 @@ function Layer({ depth }: { depth: number }) {
               {entity.data ? (
                 <Body e={entity.data} />
               ) : missing ? (
-                <EmptyState>
-                  <EmptyState.Header>
-                    <EmptyState.Title>{t("oversight.drawer.notFound.title")}</EmptyState.Title>
-                    <EmptyState.Description>
-                      {t("oversight.drawer.notFound.body")}
-                    </EmptyState.Description>
-                  </EmptyState.Header>
-                </EmptyState>
+                <Missing />
               ) : entity.isError ? (
                 <LoadError onRetry={() => void entity.refetch()} />
               ) : (
                 <Loading rows={6} />
               )}
             </Sheet.Body>
-            {page &&
-            entity.data?.kind === "academy" &&
-            entity.data.can.openPage &&
-            isBuilt(page) ? (
+            {page && isBuilt(page) ? (
               <Sheet.Footer className="border-t border-separator p-4">
                 <Button size="sm" variant="primary" onPress={() => void navigate(page)}>
                   {t("oversight.drawer.openPage")}

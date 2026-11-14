@@ -1,3 +1,4 @@
+import { Check } from "@gravity-ui/icons";
 import { KPI } from "@heroui-pro/react/kpi";
 import { KPIGroup } from "@heroui-pro/react/kpi-group";
 import { clsx } from "clsx";
@@ -47,6 +48,8 @@ export function KpiTile({
   wall = false,
   className,
   children,
+  onPress,
+  isSelected = false,
 }: {
   label: string;
   value?: ReactNode;
@@ -55,11 +58,36 @@ export function KpiTile({
   className?: string;
   /** Content in place of a single value (the bands bar, two live counters side by side). */
   children?: ReactNode;
+  /** A figure that filters the list under it: the whole tile is the button. */
+  onPress?: () => void;
+  /** The filter this figure sets is the one in force (said by the tick, not by colour alone). */
+  isSelected?: boolean;
 }) {
   return (
-    <KPI className={clsx("min-w-0 bg-surface", className)}>
+    <KPI
+      className={clsx(
+        "relative min-w-0 bg-surface",
+        onPress && "hover:bg-surface-secondary",
+        onPress && isSelected && "bg-surface-secondary",
+        className,
+      )}
+    >
       <KPI.Header>
-        <KPI.Title className={clsx(wall ? "text-lg" : "truncate")}>{label}</KPI.Title>
+        <KPI.Title className={clsx(wall ? "text-lg" : "truncate")}>
+          {onPress ? (
+            <button
+              aria-pressed={isSelected}
+              className="rounded-sm text-start outline-offset-2 after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-focus"
+              type="button"
+              onClick={onPress}
+            >
+              {label}
+            </button>
+          ) : (
+            label
+          )}
+        </KPI.Title>
+        {onPress && isSelected ? <Check aria-hidden className="size-4 shrink-0" /> : null}
       </KPI.Header>
       <KPI.Content className="grid-cols-1">
         {children ?? (

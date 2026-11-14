@@ -16,6 +16,7 @@ import type {
 } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 import { sportCard } from "@/lib/marketing/sport-cards";
+import { switcherHref } from "@/lib/marketing/sport-links";
 import { sanityLoader, urlFor } from "@/lib/sanity/image";
 
 import { programmeOf } from "../programmes";
@@ -40,9 +41,14 @@ function DayTimelineBlock({ section }: SectionProps<DayTimelineSection>) {
   );
 }
 
-/** Resolves each slug to plain switcher data on the server (registry words, card config, tint). */
+/**
+ * Resolves each slug to plain switcher data on the server (registry words, card config, tint). A
+ * sport links to its page only when it has one (a `sport` document); the others stay in the
+ * switcher without a link.
+ */
 function SportSwitcherBlock({ section, site }: SectionProps<SportSwitcherSection>) {
   const labels = site.settings.labels;
+  const pages = Object.keys(site.sportNames);
   const items: SwitcherItem[] = section.sports.map((slug) => {
     const card = sportCard(slug);
     const s = sport(card.inRegistry ? slug : null);
@@ -66,7 +72,7 @@ function SportSwitcherBlock({ section, site }: SectionProps<SportSwitcherSection
         slug === "generic"
           ? fill(labels.switcher.genericSentence, terms)
           : fill(labels.switcher.sentence, { ...terms, sport: name.toLowerCase() }),
-      href: slug === "generic" ? "/sports" : `/sports/${slug}`,
+      href: switcherHref(slug, pages, site.locale),
       roadmap: !card.inRegistry,
     };
   });

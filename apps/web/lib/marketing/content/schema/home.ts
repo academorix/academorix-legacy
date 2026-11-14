@@ -21,6 +21,11 @@ export interface PersonaHeroSection extends SectionBase {
     /** Which console mockup to show. */
     console: "overview" | "schedule" | "finance" | "progress";
     href: string;
+    /**
+     * The link's words, written whole for each persona and language ("Academorix for coaches"),
+     * never built from `label`. Absent until the dataset has it: the link then shows `label`.
+     */
+    linkLabel?: string;
   }[];
 }
 

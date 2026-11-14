@@ -101,6 +101,10 @@ const PURPOSES = [
   // by anyone but its uploader: the community service signs the EXIF-free derived variant only,
   // after its own audience and photo-consent checks (`ownedFileUrl` with `variant`).
   "community_media",
+  // tenancy (2026-11-14): a staff official photo. Tenancy attaches it to the staff record and
+  // signs only the derived copy through `ownedFileUrl(s)`; never readable through `downloadUrl`
+  // except by its uploader.
+  "staff_official_photo",
 ] as const;
 const UPLOAD_TTL_S = 15 * 60;
 const DOWNLOAD_TTL_S = 5 * 60;
@@ -897,9 +901,10 @@ export const ownedFileUrl = api(
     purpose: string;
     /**
      * A derived size ("256" | "1024": WebP, EXIF / GPS stripped) where the file has one; the
-     * original is signed while it has none. A community photo (`community_media`) is the
-     * exception: only ever its variant, so while it isn't made yet the answer is
-     * `failed_precondition`, never the original's URL.
+     * original is signed while it has none. A community photo (`community_media`) and a staff
+     * official photo (`staff_official_photo`) are the exception: only ever a variant, so while it
+     * isn't made yet (or none is asked for) the answer is `failed_precondition`, never the
+     * original's URL.
      */
     variant?: string;
   }): Promise<{ url: string; expiresAt: string }> =>
@@ -918,9 +923,12 @@ export const ownedFileUrl = api(
       if (!f) throw coded.notFound("files_file_not_found", "file not found");
       if (f.status !== "clean")
         throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
+      // A staff official photo is only ever its derived copy, never the original.
+      if (req.variant == null && f.purpose === "staff_official_photo")
+        throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
       if (
         req.variant != null &&
-        f.purpose === "community_media" &&
+        (f.purpose === "community_media" || f.purpose === "staff_official_photo") &&
         !f.variants.includes(req.variant)
       )
         throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");

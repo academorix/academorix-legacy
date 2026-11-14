@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "19lkzfc";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1iik6zo";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -285,6 +285,7 @@ export type SettingKey =
   | "security.staff.requireVerifiedIdentity"
   | "skills.clips.retentionDays"
   | "skills.leaderboard.showNames"
+  | "staff.officialPhoto.missing"
   | "stories.autoPublishScoreCards"
   | "studio.eventMaps.purge.enabled"
   | "studio.eventMaps.retentionMonths"
@@ -589,6 +590,7 @@ export interface SettingValues {
   "security.staff.requireVerifiedIdentity": boolean;
   "skills.clips.retentionDays": number;
   "skills.leaderboard.showNames": boolean;
+  "staff.officialPhoto.missing": "warn" | "block";
   "stories.autoPublishScoreCards": boolean;
   "studio.eventMaps.purge.enabled": boolean;
   "studio.eventMaps.retentionMonths": number;
@@ -11160,6 +11162,52 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "staff.officialPhoto.missing": {
+    "key": "staff.officialPhoto.missing",
+    "module": "tenancy",
+    "type": "enum",
+    "default": "warn",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.staff.officialPhoto.missing",
+    "description": "setting.staff.officialPhoto.missing.description",
+    "keywords": [
+      "staff",
+      "photo",
+      "official photo",
+      "approval",
+      "coach",
+      "vetting"
+    ],
+    "page": "general",
+    "group": "staffPhotos",
+    "order": 1,
+    "control": "custom",
+    "customPage": "users-access",
+    "options": [
+      {
+        "id": "warn",
+        "i18n": "setting.option.staffPhoto.warn"
+      },
+      {
+        "id": "block",
+        "i18n": "setting.option.staffPhoto.block"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "stories.autoPublishScoreCards": {
     "key": "stories.autoPublishScoreCards",
     "module": "assistant",
@@ -12507,6 +12555,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "staffPhotos",
+        "keys": [
+          "staff.officialPhoto.missing"
+        ]
+      },
+      {
         "id": "stories",
         "keys": [
           "stories.autoPublishScoreCards"
@@ -13539,6 +13593,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.sidebar.expanded",
   "setting.option.singleKeyShortcuts.off",
   "setting.option.singleKeyShortcuts.on",
+  "setting.option.staffPhoto.block",
+  "setting.option.staffPhoto.warn",
   "setting.option.taxDisplayPrices.exclusive",
   "setting.option.taxDisplayPrices.inclusive",
   "setting.option.taxPriceEntry.gross",
@@ -13678,6 +13734,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.skills.clips.retentionDays.description",
   "setting.skills.leaderboard.showNames",
   "setting.skills.leaderboard.showNames.description",
+  "setting.staff.officialPhoto.missing",
+  "setting.staff.officialPhoto.missing.description",
   "setting.stories.autoPublishScoreCards",
   "setting.stories.autoPublishScoreCards.description",
   "setting.studio.eventMaps.purge.enabled",

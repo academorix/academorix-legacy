@@ -1,0 +1,627 @@
+import { stableCodeIn } from "@academorix/domain";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { files, iam, identity, settings, tenancy } from "~encore/clients";
+
+import { clearStaff } from "../../care/safety/testing";
+import type { AuthData } from "../../lib/auth-data";
+import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { auditRecorded } from "../audit/events";
+import { FileRow } from "../files/entities";
+import { getOrm as filesOrm } from "../files/orm";
+import { getOrm } from "./orm";
+import {
+  MAX_LINK_USER_IDS,
+  onStaffPhotoAccountErased,
+  onStaffPhotoGrantChanged,
+  sweepStaffPhotoPurge,
+} from "./staff-photos";
+
+/*
+ * Staff official photos (staff-photos.ts) against the real handlers: submit (own uploads only, a
+ * staff role, a record made for a founding owner), the review queue, approve / reject / withdraw,
+ * the optimistic check, the self-approval rule, links (never a waiting photo, never a guardian,
+ * at most 200 ids), leavers and the 30-day purge, account erasure, a reviewer adding a photo on a
+ * staff member's behalf, `adminStaff.officialPhoto`, the audit (no file id ever) and block mode
+ * through safety's vetting gate. Tenant isolation is in isolation.test.ts.
+ */
+
+const DAY = 86_400_000;
+const as = (a: AuthData) => ({ authData: a });
+
+async function fail(
+  p: Promise<unknown>,
+): Promise<{ code: string; stable?: string; message: string }> {
+  try {
+    await p;
+  } catch (e) {
+    const err = e as { code?: string; details?: unknown; message?: string };
+    return {
+      code: err.code ?? String(e),
+      stable: stableCodeIn(err.details),
+      message: err.message ?? "",
+    };
+  }
+  return { code: "ok", message: "" };
+}
+
+async function academy(tag: string) {
+  const t = await tenancy.provisionTenant({
+    accountId: null,
+    accountName: `${tag} group`,
+    slug: testSlug(tag),
+    name: `${tag} academy`,
+    businessType: "academy",
+    brandColor: "#123456",
+    reportingCurrency: "AED",
+    sports: [{ sportKey: "football", enabled: true }],
+    flags: {},
+    scopeConfig: { enabled: ["academy", "region", "branch", "team"] },
+  });
+  const owner = authAs({
+    tenantID: t.tenantId,
+    grants: [grant("owner", t.rootPath)],
+    name: "Olivia",
+  });
+  return { ...t, owner };
+}
+type Academy = Awaited<ReturnType<typeof academy>>;
+
+/** A real member with a real role grant at the root (iam answers about them), and their AuthData. */
+async function member(t: Academy, role: string, name: string, userId = newPublicId("user")) {
+  await identity.addMembership({
+    userId,
+    tenantId: t.tenantId,
+    personas: [],
+    requireVerified: false,
+  });
+  const g = await iam.createGrant(
+    { idempotencyKey: idem(), subjectUserId: userId, role, scopeId: t.rootScopeId },
+    as(t.owner),
+  );
+  return {
+    userId,
+    grantId: g.id,
+    auth: authAs({ tenantID: t.tenantId, userID: userId, grants: [grant(role, t.rootPath)], name }),
+  };
+}
+
+/** An upload by `who`, marked as the scanner and the deriver would leave it. */
+async function upload(
+  who: AuthData,
+  o: { purpose?: string; mime?: string; state?: "clean" | "scanning" } = {},
+): Promise<string> {
+  const mime = o.mime ?? "image/png";
+  const r = await files.requestUpload(
+    {
+      idempotencyKey: idem(),
+      purpose: o.purpose ?? "staff_official_photo",
+      name: mime === "application/pdf" ? "cv.pdf" : "me.png",
+      mime,
+      sizeBytes: 4,
+    },
+    as(who),
+  );
+  await withTenant(await filesOrm(), who, async (em) => {
+    const row = await em.findOneOrFail(FileRow, { id: r.file.id as never });
+    row.status = o.state ?? "clean";
+    row.variants =
+      (o.state ?? "clean") === "clean" && mime.startsWith("image/") ? ["256", "1024"] : [];
+  });
+  return r.file.id;
+}
+
+const fileExists = async (who: AuthData, id: string) =>
+  (await files.fileInfo({ fileIds: [id] }, as(who))).files.length === 1;
+
+const links = async (who: AuthData, userIds: string[], size?: "256" | "1024") =>
+  (await tenancy.staffPhotoLinks({ userIds, ...(size ? { size } : {}) }, as(who))).links;
+
+const submit = (who: AuthData, fileId: string | null) =>
+  tenancy.submitMyStaffPhoto({ idempotencyKey: idem(), fileId }, as(who));
+
+const review = (
+  who: AuthData,
+  staffId: string,
+  pendingFileId: string,
+  decision: "approve" | "reject",
+  reason?: string,
+) =>
+  tenancy.reviewStaffPhoto(
+    { idempotencyKey: idem(), staffId, pendingFileId, decision, ...(reason ? { reason } : {}) },
+    as(who),
+  );
+
+const queue = (who: AuthData, status?: "needed" | "pending" | "approved" | "all") =>
+  tenancy.staffPhotoQueue(status ? { status } : {}, as(who));
+
+const grantMsg = (t: Academy, kind: "given" | "revoked", userId: string, role: string) => ({
+  version: 1 as const,
+  dedupeKey: `test:${newPublicId("event")}`,
+  tenantId: t.tenantId,
+  kind,
+  grantId: newPublicId("grant"),
+  userId,
+  role,
+  permission: null,
+  scopePath: t.rootPath,
+  occurredAt: new Date().toISOString(),
+});
+
+const rowCount = async (t: Academy, userId: string) =>
+  withTenant(await getOrm(), { tenantID: t.tenantId }, async (em) => {
+    const [r] = await em.execute<{ n: number }[]>(
+      `SELECT count(*)::int AS n FROM staff_official_photos WHERE user_id = ?::uuid`,
+      [fromPublicId("user", userId)],
+    );
+    return r!.n;
+  });
+
+let A: Academy;
+let admin: Awaited<ReturnType<typeof member>>;
+let desk: Awaited<ReturnType<typeof member>>;
+let guardianA: AuthData;
+
+beforeAll(async () => {
+  A = await academy("sph");
+  admin = await member(A, "admin", "Adam Admin");
+  desk = await member(A, "front_desk", "Dina Desk");
+  guardianA = authAs({
+    tenantID: A.tenantId,
+    grants: [grant("guardian", A.rootPath)],
+    name: "Gina",
+  });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("adding one's own photo", () => {
+  it("refuses a wrong purpose, another person's file and a non-image", async () => {
+    const wrongPurpose = await upload(desk.auth, { purpose: "profile_photo" });
+    expect(await fail(submit(desk.auth, wrongPurpose))).toMatchObject({
+      code: "invalid_argument",
+      stable: "tenancy_choose_photo_uploaded_as_staff_photo",
+    });
+    const someoneElses = await upload(admin.auth);
+    expect(await fail(submit(desk.auth, someoneElses))).toMatchObject({
+      code: "not_found",
+      stable: "tenancy_file_not_found",
+    });
+    const pdf = await upload(desk.auth, { mime: "application/pdf" });
+    expect(await fail(submit(desk.auth, pdf))).toMatchObject({ code: "invalid_argument" });
+    // Nothing was attached or recorded.
+    expect((await tenancy.myStaffPhoto(as(desk.auth))).status).toBe("missing");
+  });
+
+  it("a guardian (or an athlete's own login) is refused", async () => {
+    const f = await upload(guardianA);
+    expect(await fail(submit(guardianA, f))).toMatchObject({
+      code: "permission_denied",
+      stable: "tenancy_no_staff_role_in_this_academy",
+    });
+    const athlete = authAs({ tenantID: A.tenantId, grants: [grant("athlete", A.rootPath)] });
+    expect((await fail(submit(athlete, await upload(athlete)))).code).toBe("permission_denied");
+    expect((await tenancy.myStaffPhoto(as(guardianA))).eligible).toBe(false);
+  });
+
+  it("a founding owner without a staff record gets one on the first photo", async () => {
+    const founder = authAs({
+      tenantID: A.tenantId,
+      grants: [grant("owner", A.rootPath)],
+      name: "Fatima Founder",
+    });
+    const before = await tenancy.myStaffPhoto(as(founder));
+    expect(before).toMatchObject({
+      eligible: true,
+      staffId: null,
+      status: "missing",
+      mode: "warn",
+    });
+    const mine = await submit(founder, await upload(founder));
+    expect(mine.staffId).toMatch(/^stf_/);
+    expect(mine.status).toBe("pending");
+    expect(mine.pending).toMatchObject({ state: "ready" });
+    expect(mine.pending!.url).toBeTruthy();
+    const { staff } = await tenancy.adminStaff(as(A.owner));
+    const row = staff.find((s) => s.staff.id === mine.staffId);
+    expect(row?.staff.displayName).toBe("Fatima Founder");
+    expect(row?.staff.title).toBe("admin");
+    expect(row?.officialPhoto).toEqual({ status: "pending", hasApproved: false });
+  });
+});
+
+describe("review, links and the audit", () => {
+  let staffId: string;
+  let first: string;
+
+  it("approve: the photo shows; a new one waits while the old one keeps showing", async () => {
+    first = await upload(desk.auth);
+    staffId = (await submit(desk.auth, first)).staffId!;
+    // Waiting: never handed out.
+    expect(await links(guardianA, [desk.userId])).toEqual([]);
+    const q = await queue(admin.auth, "pending");
+    const row = q.rows.find((r) => r.staffId === staffId)!;
+    expect(row).toMatchObject({ status: "pending", hasApproved: false, pendingFileId: first });
+    expect(row.pendingUrl).toBeTruthy();
+    expect(q.counts.pending).toBeGreaterThanOrEqual(1);
+
+    const audits = vi.spyOn(auditRecorded, "publish");
+    const approved = await review(admin.auth, staffId, first, "approve");
+    expect(approved).toMatchObject({ status: "approved", hasApproved: true, pendingFileId: null });
+    expect(approved.approvedUrl).toBeTruthy();
+
+    const shown = await links(guardianA, [desk.userId]);
+    expect(shown).toHaveLength(1);
+    expect(shown[0]).toMatchObject({ userId: desk.userId, staffId });
+    expect(shown[0]!.url).toBeTruthy();
+    expect(new Date(shown[0]!.expiresAt).getTime()).toBeGreaterThan(Date.now());
+
+    const second = await upload(desk.auth);
+    const mine = await submit(desk.auth, second);
+    expect(mine.status).toBe("pending");
+    expect(mine.approved?.url).toBeTruthy();
+    // Families still get the approved photo, never the waiting one.
+    const still = await links(guardianA, [desk.userId]);
+    expect(still).toHaveLength(1);
+    expect(still[0]!.url).toBe((await links(guardianA, [desk.userId]))[0]!.url);
+
+    // Approving the new one swaps it in and deletes the old file.
+    await review(admin.auth, staffId, second, "approve");
+    expect(await fileExists(admin.auth, first)).toBe(false);
+    expect(await fileExists(admin.auth, second)).toBe(true);
+    first = second;
+
+    const actions = audits.mock.calls.map(([m]) => m.action);
+    expect(actions).toEqual(
+      expect.arrayContaining(["staff_photo.approved", "staff_photo.submitted"]),
+    );
+    for (const [m] of audits.mock.calls.filter(([m]) => m.action.startsWith("staff_photo.")))
+      expect(JSON.stringify(m.changes)).not.toMatch(/fil_/);
+    const approve = audits.mock.calls.find(([m]) => m.action === "staff_photo.approved")![0];
+    expect(approve.changes).toContainEqual(
+      expect.objectContaining({ field: "status", before: "pending", after: "approved" }),
+    );
+    expect(approve.changes).toContainEqual(
+      expect.objectContaining({ field: "selfApproved", after: false }),
+    );
+  });
+
+  it("reject needs a reason and deletes the waiting file; the approved photo stays", async () => {
+    const waiting = await upload(desk.auth);
+    await submit(desk.auth, waiting);
+    expect(await fail(review(admin.auth, staffId, waiting, "reject"))).toMatchObject({
+      code: "invalid_argument",
+      stable: "tenancy_staff_photo_reason_needed",
+    });
+    expect(await fail(review(admin.auth, staffId, waiting, "reject", "no"))).toMatchObject({
+      code: "invalid_argument",
+    });
+    const audits = vi.spyOn(auditRecorded, "publish");
+    const out = await review(admin.auth, staffId, waiting, "reject", "Face not visible");
+    expect(out).toMatchObject({
+      status: "approved",
+      hasApproved: true,
+      rejection: { reason: "Face not visible" },
+    });
+    expect(await fileExists(admin.auth, waiting)).toBe(false);
+    expect(await links(guardianA, [desk.userId])).toHaveLength(1);
+    const rejected = audits.mock.calls.find(([m]) => m.action === "staff_photo.rejected")![0];
+    expect(rejected.reason).toBe("Face not visible");
+    expect(JSON.stringify(rejected)).not.toMatch(/fil_/);
+    const mine = await tenancy.myStaffPhoto(as(desk.auth));
+    expect(mine.rejection?.reason).toBe("Face not visible");
+  });
+
+  it("withdraw removes the waiting photo; the owner can't remove the approved one", async () => {
+    const waiting = await upload(desk.auth);
+    await submit(desk.auth, waiting);
+    const audits = vi.spyOn(auditRecorded, "publish");
+    const mine = await submit(desk.auth, null);
+    expect(mine.pending).toBeNull();
+    expect(mine.status).toBe("approved");
+    expect(await fileExists(admin.auth, waiting)).toBe(false);
+    expect(audits.mock.calls.map(([m]) => m.action)).toContain("staff_photo.withdrawn");
+    // A second withdraw has nothing to do and leaves the approved photo alone.
+    expect((await submit(desk.auth, null)).approved?.url).toBeTruthy();
+  });
+
+  it("an outdated pendingFileId is refused", async () => {
+    const older = await upload(desk.auth);
+    await submit(desk.auth, older);
+    const newer = await upload(desk.auth);
+    await submit(desk.auth, newer);
+    expect(await fileExists(admin.auth, older)).toBe(false);
+    expect(await fail(review(admin.auth, staffId, older, "approve"))).toMatchObject({
+      code: "failed_precondition",
+      stable: "tenancy_staff_photo_changed",
+    });
+    await submit(desk.auth, null);
+  });
+
+  it("a photo still being checked can't be approved", async () => {
+    const scanning = await upload(desk.auth, { state: "scanning" });
+    const mine = await submit(desk.auth, scanning);
+    expect(mine.pending).toMatchObject({ state: "checking", url: null });
+    expect(await fail(review(admin.auth, staffId, scanning, "approve"))).toMatchObject({
+      code: "failed_precondition",
+      stable: "tenancy_staff_photo_still_checking",
+    });
+    await submit(desk.auth, null);
+  });
+
+  it("someone without staff.photos.review gets permission_denied", async () => {
+    const coach = authAs({ tenantID: A.tenantId, grants: [grant("coach", A.rootPath)] });
+    expect((await fail(queue(coach))).code).toBe("permission_denied");
+    expect((await fail(queue(desk.auth))).code).toBe("permission_denied");
+    expect((await fail(review(desk.auth, staffId, first, "approve"))).code).toBe(
+      "permission_denied",
+    );
+    expect(
+      (
+        await fail(
+          tenancy.setStaffPhoto({ idempotencyKey: idem(), staffId, fileId: null }, as(desk.auth)),
+        )
+      ).code,
+    ).toBe("permission_denied");
+  });
+
+  it("links: guardians and athletes' logins have none; at most 200 ids, junk dropped", async () => {
+    const athlete = newPublicId("user");
+    expect(await links(guardianA, [guardianA.userID, athlete, "nonsense", "ath_x"])).toEqual([]);
+    const filler = Array.from({ length: 250 }, () => newPublicId("user"));
+    const early = [...filler.slice(0, 10), desk.userId, ...filler.slice(10)];
+    expect(await links(guardianA, early)).toHaveLength(1);
+    const late = [...filler.slice(0, MAX_LINK_USER_IDS), desk.userId];
+    expect(await links(guardianA, late)).toEqual([]);
+    expect(await links(guardianA, [desk.userId, desk.userId], "1024")).toHaveLength(1);
+  });
+
+  it("adminStaff carries the photo state, never a file id", async () => {
+    const { staff } = await tenancy.adminStaff(as(A.owner));
+    const row = staff.find((s) => s.staff.id === staffId)!;
+    expect(row.officialPhoto).toEqual({ status: "approved", hasApproved: true });
+    expect(row.staff.photoFileId).toBeNull();
+    expect(JSON.stringify(row)).not.toMatch(/fil_/);
+  });
+
+  it("the queue lists waiting photos first and counts what is needed", async () => {
+    const q = await queue(admin.auth, "all");
+    expect(q.mode).toBe("warn");
+    expect(q.counts.staff).toBe(q.counts.approved + q.counts.needed);
+    const pendingFirst = q.rows.findIndex((r) => r.status !== "pending");
+    expect(q.rows.slice(pendingFirst).every((r) => r.status !== "pending")).toBe(true);
+    const needed = await queue(admin.auth);
+    expect(needed.rows.every((r) => !r.hasApproved)).toBe(true);
+    expect(needed.rows.map((r) => r.staffId)).not.toContain(staffId);
+    expect((await fail(queue(admin.auth, "bogus" as never))).code).toBe("invalid_argument");
+  });
+
+  it("a reviewer removes a photo; adds one on a staff member's behalf (approved at once)", async () => {
+    const audits = vi.spyOn(auditRecorded, "publish");
+    const set = (fileId: string | null, who = admin.auth) =>
+      tenancy.setStaffPhoto({ idempotencyKey: idem(), staffId, fileId }, as(who));
+    expect(await set(null)).toEqual({ staffId, photoFileId: null });
+    expect(await links(guardianA, [desk.userId])).toEqual([]);
+    expect(await fileExists(admin.auth, first)).toBe(false);
+    expect(audits.mock.calls.map(([m]) => m.action)).toContain("staff_photo.removed");
+
+    // On their behalf: the reviewer's own upload, approved at once.
+    const theirs = await upload(admin.auth);
+    expect(await set(theirs)).toEqual({ staffId, photoFileId: null });
+    expect(await links(guardianA, [desk.userId])).toHaveLength(1);
+    expect((await tenancy.myStaffPhoto(as(desk.auth))).status).toBe("approved");
+    const added = audits.mock.calls.find(
+      ([m]) => m.action === "staff_photo.approved" && m.target.id === staffId,
+    )![0];
+    expect(added.changes).toContainEqual(
+      expect.objectContaining({ field: "addedByReviewer", after: true }),
+    );
+    expect(JSON.stringify(added)).not.toMatch(/fil_/);
+
+    // Someone else's upload, a wrong purpose or an unready photo are refused.
+    expect(await fail(set(await upload(desk.auth)))).toMatchObject({ code: "not_found" });
+    expect(await fail(set(await upload(admin.auth, { purpose: "profile_photo" })))).toMatchObject({
+      stable: "tenancy_choose_photo_uploaded_as_staff_photo",
+    });
+    expect(await fail(set(await upload(admin.auth, { state: "scanning" })))).toMatchObject({
+      code: "failed_precondition",
+      stable: "tenancy_staff_photo_still_checking",
+    });
+    expect(await links(guardianA, [desk.userId])).toHaveLength(1);
+  });
+});
+
+describe("the self-approval rule", () => {
+  it("allowed (and audited) for the only reviewer; refused once a second one exists", async () => {
+    const S = await academy("sphs");
+    const solo = await member(S, "admin", "Sami Solo");
+    const audits = vi.spyOn(auditRecorded, "publish");
+    const own = await upload(solo.auth);
+    const staffId = (await submit(solo.auth, own)).staffId!;
+    await review(solo.auth, staffId, own, "approve");
+    const approve = audits.mock.calls.find(([m]) => m.action === "staff_photo.approved")![0];
+    expect(approve.changes).toContainEqual(
+      expect.objectContaining({ field: "selfApproved", after: true }),
+    );
+
+    const second = await member(S, "admin", "Sara Second");
+    const next = await upload(solo.auth);
+    await submit(solo.auth, next);
+    expect(await fail(review(solo.auth, staffId, next, "approve"))).toMatchObject({
+      code: "permission_denied",
+      stable: "tenancy_staff_photo_not_own_review",
+    });
+    // Adding one's own photo through the reviewer route follows the same rule.
+    expect(
+      await fail(
+        tenancy.setStaffPhoto(
+          { idempotencyKey: idem(), staffId, fileId: await upload(solo.auth) },
+          as(solo.auth),
+        ),
+      ),
+    ).toMatchObject({ stable: "tenancy_staff_photo_not_own_review" });
+    await review(second.auth, staffId, next, "approve");
+    expect(await links(solo.auth, [solo.userId])).toHaveLength(1);
+  });
+});
+
+describe("leavers, the purge and account erasure", () => {
+  it("revoked: hidden at once; given back: restored; purged on day 30, not day 29", async () => {
+    const L = await member(A, "front_desk", "Lina Leaver");
+    const f = await upload(L.auth);
+    const staffId = (await submit(L.auth, f)).staffId!;
+    await review(admin.auth, staffId, f, "approve");
+    expect(await links(guardianA, [L.userId])).toHaveLength(1);
+
+    await iam.revokeGrant({ id: L.grantId }, as(A.owner));
+    expect(await onStaffPhotoGrantChanged(grantMsg(A, "revoked", L.userId, "front_desk"))).toEqual({
+      left: 1,
+      back: 0,
+    });
+    expect(await links(guardianA, [L.userId])).toEqual([]);
+    const q = await queue(admin.auth, "all");
+    expect(q.rows.map((r) => r.staffId)).not.toContain(staffId);
+
+    // Given again (day 10): back, with no new approval.
+    const again = await iam.createGrant(
+      {
+        idempotencyKey: idem(),
+        subjectUserId: L.userId,
+        role: "front_desk",
+        scopeId: A.rootScopeId,
+      },
+      as(A.owner),
+    );
+    expect(await onStaffPhotoGrantChanged(grantMsg(A, "given", L.userId, "front_desk"))).toEqual({
+      left: 0,
+      back: 1,
+    });
+    expect(await links(guardianA, [L.userId])).toHaveLength(1);
+
+    await iam.revokeGrant({ id: again.id }, as(A.owner));
+    await onStaffPhotoGrantChanged(grantMsg(A, "revoked", L.userId, "front_desk"));
+    const audits = vi.spyOn(auditRecorded, "publish");
+    await sweepStaffPhotoPurge(new Date(Date.now() + 29 * DAY));
+    expect(await rowCount(A, L.userId)).toBe(1);
+    expect(await fileExists(admin.auth, f)).toBe(true);
+    await sweepStaffPhotoPurge(new Date(Date.now() + 30 * DAY + 60_000));
+    expect(await rowCount(A, L.userId)).toBe(0);
+    expect(await fileExists(admin.auth, f)).toBe(false);
+    const removed = audits.mock.calls.find(
+      ([m]) => m.action === "staff_photo.removed" && m.target.id === staffId,
+    )![0];
+    expect(removed.actor).toMatchObject({ role: "system", userId: null });
+    expect(JSON.stringify(removed)).not.toMatch(/fil_/);
+  });
+
+  it("a revoked grant that leaves another staff role changes nothing", async () => {
+    const M = await member(A, "front_desk", "Maya Multi");
+    await iam.createGrant(
+      { idempotencyKey: idem(), subjectUserId: M.userId, role: "finance", scopeId: A.rootScopeId },
+      as(A.owner),
+    );
+    const f = await upload(M.auth);
+    const staffId = (await submit(M.auth, f)).staffId!;
+    await review(admin.auth, staffId, f, "approve");
+    await iam.revokeGrant({ id: M.grantId }, as(A.owner));
+    expect(await onStaffPhotoGrantChanged(grantMsg(A, "revoked", M.userId, "front_desk"))).toEqual({
+      left: 0,
+      back: 0,
+    });
+    expect(await links(guardianA, [M.userId])).toHaveLength(1);
+  });
+
+  it("account erasure removes the person's photos in every academy", async () => {
+    const B = await academy("sphe");
+    const userId = newPublicId("user");
+    const inA = await member(A, "front_desk", "Erin Erased", userId);
+    const inB = await member(B, "front_desk", "Erin Erased", userId);
+    const fa = await upload(inA.auth);
+    const fb = await upload(inB.auth);
+    const sa = (await submit(inA.auth, fa)).staffId!;
+    await submit(inB.auth, fb);
+    await review(admin.auth, sa, fa, "approve");
+    expect(await onStaffPhotoAccountErased({ version: 1, userId })).toEqual({ removed: 2 });
+    expect(await rowCount(A, userId)).toBe(0);
+    expect(await rowCount(B, userId)).toBe(0);
+    expect(await links(guardianA, [userId])).toEqual([]);
+    expect(await fileExists(inA.auth, fa)).toBe(false);
+    expect(await fileExists(inB.auth, fb)).toBe(false);
+  });
+});
+
+describe("block mode through safety's vetting gate", () => {
+  it("warn lets a coach without a photo on a team; block refuses until it is approved", async () => {
+    const C = await academy("sphb");
+    const own = { authData: C.owner };
+    const s = await tenancy.adminStructure(own);
+    const branch = await tenancy.upsertBranch(
+      {
+        idempotencyKey: idem(),
+        organizationScopeId: s.organizations[0]!.organization.scopeId,
+        regionId: s.regions[0]!.id,
+        name: "Downtown",
+        address: "Al Wasl Rd",
+        city: "Dubai",
+        sports: ["football"],
+        capacity: 120,
+        facilities: [],
+      },
+      own,
+    );
+    const season = await tenancy.createSeason(
+      {
+        idempotencyKey: idem(),
+        name: "2026/27",
+        startsOn: "2026-09-01",
+        endsOn: "2027-06-30",
+        ageCutoff: "2026-12-31",
+      },
+      own,
+    );
+    const coachUser = newPublicId("user");
+    const { staffId } = await tenancy.saveStaff(
+      { userId: coachUser, name: "Omar Coach", title: "Coach", email: "omar@example.test" },
+      own,
+    );
+    await clearStaff([staffId], own);
+    const team = (name: string) => ({
+      idempotencyKey: idem(),
+      branchScopeId: branch.scopeId,
+      seasonId: season.id,
+      name,
+      sportKey: "football",
+      ageGroup: "U10",
+      level: "development",
+      capacity: 18,
+      coaches: [{ staffId, role: "head_coach" as const }],
+    });
+    expect((await tenancy.upsertTeam(team("U10 Warn"), own)).id).toMatch(/^tea_/);
+
+    await settings.putValue(
+      {
+        idempotencyKey: idem(),
+        scope: "tenant",
+        key: "staff.officialPhoto.missing",
+        value: "block",
+      },
+      own,
+    );
+    const refused = await fail(tenancy.upsertTeam(team("U10 Block"), own));
+    expect(refused).toMatchObject({ code: "failed_precondition", stable: "staff_not_cleared" });
+    expect(refused.message).toContain("official photo");
+
+    const coach = authAs({
+      tenantID: C.tenantId,
+      userID: coachUser,
+      grants: [grant("coach", C.rootPath)],
+    });
+    const f = await upload(coach);
+    await submit(coach, f);
+    await review(C.owner, staffId, f, "approve");
+    expect((await tenancy.upsertTeam(team("U10 Block"), own)).id).toMatch(/^tea_/);
+    expect((await queue(C.owner, "all")).mode).toBe("block");
+  });
+});

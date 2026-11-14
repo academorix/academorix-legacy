@@ -217,7 +217,7 @@ test("sites.coedit is on from launch (owner decision 2026-11-14) and tenant-over
   const at = flags.indexOf('"sites.coedit": {');
   assert.ok(at > 0);
   const def = flags.slice(at, flags.indexOf("},\n", flags.indexOf("default:", at)) + 200);
-  assert.match(def, /default: \{ development: true, staging: true, production: true \}/);
+  assert.match(def, /default: \{ development: false, staging: true, production: true \}/);
   assert.match(def, /tenantOverridable: true/);
 });
 

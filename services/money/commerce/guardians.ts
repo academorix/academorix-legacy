@@ -1,25 +1,45 @@
+import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { people } from "~encore/clients";
 
+import { withCode } from "../../lib/errors";
+
 /*
  * Billing day 1 (review H1 / M1 / L4, re-review M): who may pay for a child's booking. People
- * decides; an unreadable answer is "no" (a payer is never guessed).
+ * decides. A definite answer from people is the answer; people unreachable is `unavailable`
+ * (final review 4): never a guessed "yes", and never a "not this child's guardian" the desk
+ * would act on.
  */
 
-async function payerFacts(
-  tenantId: string,
-  userId: string,
-  athleteId: string,
-): Promise<{ guardian: boolean; self: boolean }> {
+type PayerFacts = { guardian: boolean; self: boolean };
+
+/** People's error codes that are an answer about the request, not an outage. */
+const DEFINITE = new Set([
+  "invalid_argument",
+  "not_found",
+  "permission_denied",
+  "failed_precondition",
+]);
+
+/** Test seam: the payer facts through `call` (people's `payerAllowed` in production). */
+export async function payerFactsFrom(call: () => Promise<PayerFacts>): Promise<PayerFacts> {
   try {
-    return await people.payerAllowed({ tenantId, userId, athleteId });
+    return await call();
   } catch (e) {
-    warn("payer check unreadable; payer refused", {
-      error: e instanceof Error ? e.message : "unknown",
-    });
-    return { guardian: false, self: false };
+    const code = e instanceof APIError ? String(e.code) : null;
+    if (code && DEFINITE.has(code)) return { guardian: false, self: false };
+    warn("payer check unavailable", { error: e instanceof Error ? e.message : "unknown" });
+    throw withCode(
+      APIError.unavailable(
+        "We couldn't check who pays for this child just now; try again in a moment",
+      ),
+      "commerce_payer_check_unavailable",
+    );
   }
 }
+
+const payerFacts = (tenantId: string, userId: string, athleteId: string) =>
+  payerFactsFrom(() => people.payerAllowed({ tenantId, userId, athleteId }));
 
 /**
  * May `userId` be NAMED the payer for `athleteId` (a desk booking, a trial)? Only a guardian of the

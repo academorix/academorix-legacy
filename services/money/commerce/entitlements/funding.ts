@@ -1250,7 +1250,8 @@ export const releaseFunding = api(
 export async function expireHolds(tenantId: string, now = new Date()): Promise<number> {
   // Review M5: a hold kept for a present / late mark (its `payment_pending` raised) waits for the
   // payment or a corrected mark; the sweeper doesn't look at it again while that exception is
-  // open. Once staff resolve it (re-review L3), the next sweep expires the hold as usual.
+  // open. Once staff resolve it (re-review L3), the next sweep ends the hold as an attended
+  // session with the invoice still owed (final review 1, `expireHold`).
   const due = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
     em.execute<
       {
@@ -1303,7 +1304,7 @@ export async function expireHold(
   seenHoldEnd: Date,
   /** The pending register mark's revision as seen (review M5): a corrected mark is a new look. */
   seenMarkRevision: number | null = null,
-  /** Re-review L3: staff resolved the hold's `payment_pending`: a new look, and the hold expires. */
+  /** Re-review L3: staff resolved the hold's `payment_pending`: a new look (see below). */
   seenPendingResolved = false,
 ): Promise<boolean> {
   return writeOp(
@@ -1325,17 +1326,31 @@ export async function expireHold(
       // and the invoice stay; staff see `payment_pending` and take the payment at the desk (the
       // payment confirms the booking and applies the mark). A mark corrected to absent / excused
       // lets the next sweep expire the hold as usual.
-      // Re-review L3: once staff resolved that exception, the hold expires as usual.
       const [pp] = await tx.em.execute<{ status: string }[]>(
         `SELECT status FROM entitlement_exceptions WHERE tenant_id = ${T} AND exception_key = ?`,
         [entitlementExceptionKeys.paymentPending(r.booking_id)],
       );
       const staffResolved = pp?.status === "resolved";
-      if (
-        !staffResolved &&
-        waitsForPayment(r) &&
-        (r.pending_mark === "present" || r.pending_mark === "late")
-      ) {
+      const attended = r.pending_mark === "present" || r.pending_mark === "late";
+      // Final review 1: staff kept it and the child attended — the fee is still owed. The hold
+      // ends as an attended session (`consumed`, the register mark applied), the invoice stays
+      // open and collectable (online or at the desk, under the usual reminders and grace), no
+      // "place released" notice goes out and no second payment_pending is raised. A later
+      // payment settles that same live invoice (`confirmPaidPaygBooking` finds no held row, so
+      // nothing is confirmed or charged twice).
+      if (staffResolved && attended && waitsForPayment(r)) {
+        await tx.em.execute(
+          `UPDATE booking_fundings SET status = 'consumed', hold_expires_at = NULL,
+                  attendance_event_id = pending_attendance_event_id,
+                  attendance_revision = pending_revision, applied_txn_id = NULL,
+                  pending_mark = NULL, pending_attendance_event_id = NULL,
+                  pending_revision = NULL, updated_at = ?
+            WHERE tenant_id = ${T} AND id = ?`,
+          [tx.now.toISOString(), r.id],
+        );
+        return true;
+      }
+      if (!staffResolved && attended && waitsForPayment(r)) {
         await raisePaymentPending(
           tx,
           {

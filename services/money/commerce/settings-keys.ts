@@ -31,6 +31,13 @@ export type SettingsInput = Partial<Omit<Settings, "dunning">> & {
   dunning?: Partial<Settings["dunning"]>;
 };
 
+/** `commerce.dunning.graceDays` range: 0–60 days (the Registry refuses anything else). */
+export const MAX_GRACE_DAYS = 60;
+
+/** An old suspension day as a grace value: whole days, clamped to 0–60 (final review 3). */
+export const graceFromSuspendAfter = (days: number): number =>
+  Math.max(0, Math.min(MAX_GRACE_DAYS, Math.trunc(days)));
+
 /** `importLegacyOverrides` rows for the fields present in `patch` (academy scope). */
 export function settingsRows(
   tenantId: string,
@@ -55,8 +62,10 @@ export function settingsRows(
     // one grace setting (unless the same patch names it).
     const { suspendAfterDays, ...policy } = patch.dunning;
     put(SETTING_KEYS.dunning, policy);
+    // Final review 3: capped at 60, so a former row above the range never makes the import
+    // throw (which would lock GET and PATCH /commerce/admin/settings).
     if (patch.graceDays === undefined && Number.isInteger(suspendAfterDays))
-      put(SETTING_KEYS.graceDays, suspendAfterDays);
+      put(SETTING_KEYS.graceDays, graceFromSuspendAfter(suspendAfterDays!));
   }
   if (patch.graceDays !== undefined) put(SETTING_KEYS.graceDays, patch.graceDays);
   if (patch.prorateFirstPeriod !== undefined) put(SETTING_KEYS.prorate, patch.prorateFirstPeriod);

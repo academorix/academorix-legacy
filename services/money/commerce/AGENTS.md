@@ -35,10 +35,21 @@
   (`guardians.ts` `mayPayFor`, people `payerAllowed`); or — only with desk pay as you go
   (`paygCollect`) — a named guardian (`isPayingGuardian`). Anything else is `permission_denied`.
   A waitlist offer joined by staff holds without a payer; the family pays when it accepts.
-  Tests booking as `world.family` link their athletes first (`test-family.ts`).
+  Tests booking as `world.family` link their athletes first (`linkFamily` / `linkedAthletes` in
+  `academy/people/testing.ts`).
 - An online PAYG hold that ends while the register shows the child present or late keeps the seat
-  and the invoice; only `payment_pending` is raised and the sweeper leaves it until the payment or
-  a corrected mark (review M5).
+  and the invoice; only `payment_pending` is raised and the sweeper leaves it while that exception
+  is open, until the payment or a corrected mark (review M5).
+- Staff resolve that `payment_pending` (keep): the child attended, so the fee is still owed
+  (final review 1). The next sweep ends the hold as an attended session (`consumed`, the mark
+  applied); the invoice is NOT voided and stays collectable online or at the desk under the usual
+  reminders and grace; no "place released" notice or `session-booking-release` goes out and no
+  second `payment_pending` is raised. A later payment settles that same live invoice once
+  (`confirmPaidPaygBooking` finds no held row). A mark corrected to absent / excused instead lets
+  the hold expire and the invoice be voided as before.
+- People unreachable during a payer check answers `unavailable`
+  (`commerce_payer_check_unavailable`), never a guessed yes and never "not the guardian"; only a
+  definite answer from people is a refusal (final review 4, `guardians.ts`).
 - Lock order for a PAYG charge (review B1): the invoice lock (`lockPaygInvoice` / `lockInvoice`),
   then the athlete's unit lock, then the funding row — the order a payment takes them in
   (`applyPayment` → `settleDependents` → `confirmPaidPaygBooking`). `voidExternalOrder` re-reads

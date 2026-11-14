@@ -3,7 +3,7 @@ import { settings } from "~encore/clients";
 
 import { getOrm } from "./orm";
 import { dropTenantValues, TENANT_PREFIXES } from "./settings-read";
-import { SETTING_KEYS, settingsRows, type Settings } from "./settings-keys";
+import { graceFromSuspendAfter, SETTING_KEYS, settingsRows, type Settings } from "./settings-keys";
 
 /*
  * Moves an academy's former `commerce_settings` row into the Settings Service (spec 049 task 9).
@@ -36,8 +36,9 @@ export async function moveSuspendAfterDays(tenantId: string): Promise<number> {
   if (!policy || policy.rowVersion === 0 || (grace && grace.rowVersion > 0)) return 0;
   const days = (policy.value as { suspendAfterDays?: unknown } | null)?.suspendAfterDays;
   if (typeof days !== "number" || !Number.isInteger(days) || days < 0) return 0;
+  const value = graceFromSuspendAfter(days);
   await settings.importLegacyOverrides({
-    rows: [{ layer: "tenant", tenantId, key: SETTING_KEYS.graceDays, value: Math.min(days, 60) }],
+    rows: [{ layer: "tenant", tenantId, key: SETTING_KEYS.graceDays, value }],
     actor: "system:commerce-grace-move",
   });
   dropTenantValues(tenantId);

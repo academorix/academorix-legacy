@@ -90,6 +90,7 @@ import { registryRows } from "./numbering";
 import { methodBlocker } from "./refund-cancel-rules";
 import { refundCancelPolicyAt, salesPolicyAt } from "./tax-policy";
 import { dropCachedSettings, loadSettings, nextNumber, type Settings } from "./settings";
+import { MAX_GRACE_DAYS } from "./settings-keys";
 import { moveTenantSettings } from "./settings-move";
 import {
   DISPUTE_FILE_MIMES,
@@ -2222,7 +2223,9 @@ export const updateCommerceSettings = api(
           // 0–60 range never locks the rest of the form.
           if (
             patch.graceDays !== undefined &&
-            (!Number.isInteger(patch.graceDays) || patch.graceDays < 0 || patch.graceDays > 60)
+            (!Number.isInteger(patch.graceDays) ||
+              patch.graceDays < 0 ||
+              patch.graceDays > MAX_GRACE_DAYS)
           )
             throw coded.invalidArgument(
               "commerce_grace_days_0_60",

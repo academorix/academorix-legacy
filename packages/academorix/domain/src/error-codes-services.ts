@@ -163,6 +163,7 @@ export const SERVICE_ERROR_CODES = [
   "commerce_pause_ends_before_it_starts",
   "commerce_pay_as_you_go_needs_family",
   "commerce_pay_links_not_allowed_now",
+  "commerce_payer_check_unavailable",
   "commerce_payer_must_be_caller",
   "commerce_payer_not_family",
   "commerce_payg_collect_desk_or_arrival",

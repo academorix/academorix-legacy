@@ -77,14 +77,16 @@ describe("people migrations", () => {
 
 /*
  * Migration 18 over EXISTING athletes. The test database is built by applying every migration to
- * an empty schema, so this puts the schema back to the migration-17 state inside one transaction
- * (drops the column, index and function of 18, reinstalls 17's trigger function), runs the real
- * file `18_athlete_facts_published.up.sql` over the athletes the other tests created, asserts,
- * and rolls everything back. It proves: with 17's trigger installed first the backfill must not
- * raise any facts_seq, every row ends with facts_published_seq = facts_seq, and nothing is owed.
- * It does not prove: the real migration runner's connection handling (the file's own
- * `set_config('app.bypass_rls', ..., false)` is session level there), nor a table with millions
- * of rows. The ACCESS EXCLUSIVE lock on `athletes` is held for the few milliseconds of the test.
+ * an empty schema, and the test role does not own `athletes` (so it cannot put the real table back
+ * to the migration-17 state). So the test copies the athletes the other tests created into a TEMP
+ * table, drops the column 18 adds, installs migration 17's trigger function on it, and runs the
+ * real file `18_athlete_facts_published.up.sql` over that copy with only the object names swapped
+ * (`athletes` -> the temp table, the two functions and the index -> temp-schema names). It proves:
+ * with 17's trigger installed, the file's backfill raises no facts_seq, every existing row ends
+ * with facts_published_seq = facts_seq, and the owing-tenants function finds nothing. It does not
+ * prove: the real table's RLS policies and owner (the file's `set_config('app.bypass_rls', ...)`
+ * is exercised but the temp table has no policy), the migration runner's connection handling, nor
+ * a very large table.
  */
 describe("migration 18 over existing athletes", () => {
   it("leaves every existing athlete published, none owed, and no seq raised", async () => {
@@ -94,46 +96,51 @@ describe("migration 18 over existing athletes", () => {
     const file = readFileSync(
       join(__dirname, "migrations", "18_athlete_facts_published.up.sql"),
       "utf8",
-    );
+    )
+      .replaceAll("athletes_facts_seq_bump", "pg_temp.probe_bump")
+      .replaceAll("athletes_owing_facts_tenants", "pg_temp.probe_owing")
+      .replaceAll("athletes_facts_owed_idx", "probe_owed_idx")
+      .replace(/\bathletes\b/g, "mig_probe");
     const rollback = new Error("rollback");
     let seen:
       | { before: Map<string, string>; after: Map<string, string>; behind: number; owed: number }
       | undefined;
     await withGlobal(await getOrm(), async (em) => {
-      const conn = em.getConnection();
+      const conn = em;
       await conn.execute(`SELECT set_config('app.bypass_rls', 'on', true)`);
+      await conn.execute(`
+        CREATE TEMP TABLE mig_probe AS SELECT * FROM athletes;
+        ALTER TABLE mig_probe DROP COLUMN facts_published_seq;
+        CREATE FUNCTION pg_temp.probe_bump() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          IF NEW.facts_seq IS NOT DISTINCT FROM OLD.facts_seq THEN
+            NEW.facts_seq := OLD.facts_seq + 1;
+          END IF;
+          RETURN NEW;
+        END $$;
+        CREATE TRIGGER probe_bump BEFORE UPDATE ON mig_probe
+          FOR EACH ROW EXECUTE FUNCTION pg_temp.probe_bump();`);
       const snap = async () =>
         new Map(
           (
-            (await conn.execute(`SELECT id, facts_seq::text AS s FROM athletes`)) as {
+            (await conn.execute(`SELECT id, facts_seq::text AS s FROM mig_probe`)) as {
               id: string;
               s: string;
             }[]
           ).map((r) => [r.id, r.s]),
         );
       const before = await snap();
-      await conn.execute(`
-        DROP FUNCTION athletes_owing_facts_tenants(integer);
-        DROP INDEX athletes_facts_owed_idx;
-        ALTER TABLE athletes DROP COLUMN facts_published_seq;
-        CREATE OR REPLACE FUNCTION athletes_facts_seq_bump() RETURNS trigger LANGUAGE plpgsql AS $$
-        BEGIN
-          IF NEW.facts_seq IS NOT DISTINCT FROM OLD.facts_seq THEN
-            NEW.facts_seq := OLD.facts_seq + 1;
-          END IF;
-          RETURN NEW;
-        END $$;`);
       await conn.execute(file);
       const after = await snap();
       const behind = (
         (await conn.execute(
-          `SELECT count(*)::int AS n FROM athletes WHERE facts_published_seq <> facts_seq`,
+          `SELECT count(*)::int AS n FROM mig_probe WHERE facts_published_seq <> facts_seq`,
         )) as { n: number }[]
       )[0]!.n;
       const owed = (
-        (await conn.execute(
-          `SELECT count(*)::int AS n FROM athletes_owing_facts_tenants(1000)`,
-        )) as { n: number }[]
+        (await conn.execute(`SELECT count(*)::int AS n FROM pg_temp.probe_owing(1000)`)) as {
+          n: number;
+        }[]
       )[0]!.n;
       seen = { before, after, behind, owed };
       throw rollback;
@@ -144,5 +151,41 @@ describe("migration 18 over existing athletes", () => {
     expect(seen!.after).toEqual(seen!.before);
     expect(seen!.behind).toBe(0);
     expect(seen!.owed).toBe(0);
+  });
+
+  it("would have left every athlete owed with the trigger function left as it was (the bug)", async () => {
+    // The same copy and backfill WITHOUT replacing the trigger function first: every row's seq
+    // is raised and every athlete ends up owed. This is what the file's ordering prevents.
+    const rollback = new Error("rollback");
+    let owedCount = -1;
+    let rows = -1;
+    await withGlobal(await getOrm(), async (em) => {
+      const conn = em;
+      await conn.execute(`SELECT set_config('app.bypass_rls', 'on', true)`);
+      await conn.execute(`
+        CREATE TEMP TABLE mig_probe AS SELECT * FROM athletes;
+        ALTER TABLE mig_probe DROP COLUMN facts_published_seq;
+        ALTER TABLE mig_probe ADD COLUMN facts_published_seq bigint NOT NULL DEFAULT 0;
+        CREATE FUNCTION pg_temp.probe_bump() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          IF NEW.facts_seq IS NOT DISTINCT FROM OLD.facts_seq THEN
+            NEW.facts_seq := OLD.facts_seq + 1;
+          END IF;
+          RETURN NEW;
+        END $$;
+        CREATE TRIGGER probe_bump BEFORE UPDATE ON mig_probe
+          FOR EACH ROW EXECUTE FUNCTION pg_temp.probe_bump();
+        UPDATE mig_probe SET facts_published_seq = facts_seq;`);
+      const r = (await conn.execute(
+        `SELECT count(*)::int AS total, count(*) FILTER (WHERE facts_seq > facts_published_seq)::int AS owed FROM mig_probe`,
+      )) as { total: number; owed: number }[];
+      rows = r[0]!.total;
+      owedCount = r[0]!.owed;
+      throw rollback;
+    }).catch((e) => {
+      if (e !== rollback) throw e;
+    });
+    expect(rows).toBeGreaterThanOrEqual(1);
+    expect(owedCount).toBe(rows);
   });
 });

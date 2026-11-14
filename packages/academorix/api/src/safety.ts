@@ -401,8 +401,10 @@ export interface EmergencyBroadcastView extends EmergencyBroadcast {
   notCancelled: readonly SessionNotCancelled[];
   /** On a send / Send again answer: false when the rest couldn't be queued ("Send to the rest"). */
   restQueued?: boolean;
-  /** Sessions still to cancel (the step couldn't run yet): offer "Cancel the sessions". */
+  /** Cancel step has no result yet: offer "Cancel the sessions", disabled while cancelRunning. */
   cancelPending: boolean;
+  /** The cancel step has no result yet and another run still holds its five-minute lease. */
+  cancelRunning: boolean;
 }
 
 /**

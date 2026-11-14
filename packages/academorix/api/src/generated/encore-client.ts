@@ -11307,11 +11307,15 @@ export namespace safety {
         notCancelled: SessionNotCancelledWire[]
 
         /**
-         * The sender asked to cancel the sessions, the alert went out, and the step hasn't run yet (no
-         * path with the authority to run it has seen the delivery): the console offers "Cancel the
-         * sessions" (it runs on Send again).
+         * The sender asked to cancel the sessions, the alert went out, and the step has no result yet.
+         * The console offers "Cancel the sessions" (it runs on Send again), disabled while cancelRunning.
          */
         cancelPending: boolean
+
+        /**
+         * The cancel step has no result yet and another run still holds its five-minute lease.
+         */
+        cancelRunning: boolean
 
         /**
          * On a send / Send again answer only: false when recipients are left and the job that hands
@@ -12311,8 +12315,9 @@ export namespace safety {
          * `GET /safety/athletes/:athleteId/name` — the display name a safety screen shows (concern,
          * incident) when it was opened for one child and not from a session: first name, last initial,
          * team. For the child's coaches (a coach of one of the child's teams, at any time: "Concerned"
-         * and an incident report are open to them whenever), the DSL rota, or the child's guardians;
-         * anyone else, another academy and an unknown id get the same not_found. The team is the
+         * and an incident report are open to them whenever), owners, admins and any other role with
+         * attendance.take on one of the child's teams, the DSL rota, or the child's guardians.
+         * Anyone else, another academy and an unknown id get the same not_found. The team is the
          * caller's own team with the child where there is one, else the child's first team by name.
          * Safety read (it works while an academy is suspended, where people's profile does not).
          */

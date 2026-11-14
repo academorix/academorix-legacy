@@ -1,4 +1,4 @@
-import { PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
+import { PLAN_STATUS_FIELD, READ_ONLY_REASON, storageAllowance } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { files, tenancy } from "~encore/clients";
@@ -26,10 +26,14 @@ const INT_MAX = 2_147_483_647;
 beforeAll(async () => {
   w = await opsWorld("rofil");
   B = await opsWorld("rofilb");
-  // Starter keeps 10 GB; fill it to exactly 100 % with kept (clean) files.
+  // Fill Starter's storage allowance (from the price book, never a typed number) to exactly
+  // 100 % with kept (clean) files; a file's size is a 32-bit column, hence the chunks.
   await tenancy.setAcademyPlan({ plan: "starter", status: "active" }, { authData: w.owner });
-  const allowance = 10 * 1024 ** 3;
-  await keep([...Array<number>(5).fill(INT_MAX), allowance - 5 * INT_MAX]);
+  const allowance = storageAllowance("starter");
+  if (allowance === null) throw new Error("Starter should have a storage allowance");
+  const full = Math.floor(allowance / INT_MAX);
+  const rest = allowance - full * INT_MAX;
+  await keep([...Array<number>(full).fill(INT_MAX), ...(rest > 0 ? [rest] : [])]);
 });
 
 /** Kept (clean) files of these sizes in w's academy: storage used without real bytes. */

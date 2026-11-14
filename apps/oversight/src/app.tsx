@@ -50,6 +50,15 @@ const ReportsScreen = lazy(async () => ({
 const MinisterReportScreen = lazy(async () => ({
   default: (await import("./screens/minister-report")).MinisterReportScreen,
 }));
+const RequestsScreen = lazy(async () => ({
+  default: (await import("./screens/requests")).RequestsScreen,
+}));
+const RequestScreen = lazy(async () => ({
+  default: (await import("./screens/request")).RequestScreen,
+}));
+const RequestViewScreen = lazy(async () => ({
+  default: (await import("./screens/request-view")).RequestViewScreen,
+}));
 const MapScreen = lazy(async () => ({ default: (await import("./screens/map")).MapScreen }));
 const OverviewScreen = lazy(async () => ({
   default: (await import("./screens/overview")).OverviewScreen,
@@ -198,6 +207,26 @@ const router = createBrowserRouter([
             path: "/reports/minister",
             element: (
               <Section section="reports">{(s) => <MinisterReportScreen session={s} />}</Section>
+            ),
+          },
+          {
+            path: "/requests",
+            element: <Section section="requests">{(s) => <RequestsScreen session={s} />}</Section>,
+          },
+          {
+            path: "/requests/new",
+            element: (
+              <Section section="requests">{(s) => <RequestsScreen asking session={s} />}</Section>
+            ),
+          },
+          {
+            path: "/requests/:requestId",
+            element: <Section section="requests">{(s) => <RequestScreen session={s} />}</Section>,
+          },
+          {
+            path: "/requests/:requestId/view",
+            element: (
+              <Section section="requests">{(s) => <RequestViewScreen session={s} />}</Section>
             ),
           },
           { path: "*", element: <NotInBetaScreen /> },

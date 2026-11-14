@@ -11,7 +11,15 @@ import { useSearchParams } from "react-router";
 export const DRAWER_PARAM = "drawer";
 export const MAX_DRAWERS = 3;
 
-const KINDS: readonly EntityKind[] = ["academy", "area", "office", "alert", "inspection", "case"];
+const KINDS: readonly EntityKind[] = [
+  "academy",
+  "area",
+  "office",
+  "alert",
+  "inspection",
+  "case",
+  "request",
+];
 
 export function parseDrawers(values: readonly string[]): EntityRef[] {
   return values

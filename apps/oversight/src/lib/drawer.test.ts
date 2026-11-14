@@ -16,6 +16,12 @@ test("a case opens by the number the authority gave it", () => {
   assert.deepEqual(parseDrawers(["case:XX-2026-027"]), [{ kind: "case", id: "XX-2026-027" }]);
 });
 
+test("a request opens by the number the authority gave it", () => {
+  assert.deepEqual(parseDrawers(["request:XX-2026-0113"]), [
+    { kind: "request", id: "XX-2026-0113" },
+  ]);
+});
+
 test("an unknown kind or a malformed part is dropped, and at most three are kept", () => {
   assert.deepEqual(parseDrawers(["child:1", "academy:", "nonsense", "office:off_a"]), [
     { kind: "office", id: "off_a" },

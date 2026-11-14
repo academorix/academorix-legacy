@@ -43,7 +43,6 @@ import { PlanInspectionSheet } from "@/components/plan-inspection-sheet";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
-import { isBuilt } from "@/lib/nav";
 import { useTextRef } from "@/lib/text-ref";
 
 /*
@@ -129,10 +128,9 @@ function Head({
           <div className="flex flex-wrap gap-2">
             {page.can.requestRecords ? (
               <Button
-                isDisabled={!isBuilt("/requests")}
                 size="sm"
                 variant="secondary"
-                onPress={() => void navigate(`/requests?academy=${page.academy.id}`)}
+                onPress={() => void navigate(`/requests/new?academy=${page.academy.id}`)}
               >
                 {t("oversight.academy.requestRecords")}
               </Button>
@@ -143,9 +141,6 @@ function Head({
               </Button>
             ) : null}
           </div>
-          {page.can.requestRecords && !isBuilt("/requests") ? (
-            <p className="text-xs text-muted">{t("oversight.academy.requestsLater")}</p>
-          ) : null}
         </div>
       </div>
     </header>

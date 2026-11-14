@@ -124,6 +124,7 @@ export function CountedText({
   description,
   errorMessage,
   rows = 5,
+  isRequired = true,
 }: {
   label: string;
   value: string;
@@ -134,12 +135,13 @@ export function CountedText({
   description?: ReactNode;
   errorMessage?: ReactNode;
   rows?: number;
+  isRequired?: boolean;
 }) {
   return (
     <TextField
       fullWidth
-      isRequired
       className="w-full"
+      isRequired={isRequired}
       isInvalid={Boolean(errorMessage)}
       value={value}
       onChange={onChange}

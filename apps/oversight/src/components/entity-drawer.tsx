@@ -7,6 +7,7 @@ import type {
   InspectionEntity,
   MapAcademyRow,
   PlaceEntity,
+  RequestEntity,
 } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
 import { useEntity } from "@academorix/oversight-api/react";
@@ -46,12 +47,14 @@ import {
   useLicenceLine,
   VisitChip,
 } from "@/components/kit";
+import { RequestStatusChip, useRequestWords } from "@/components/request-kit";
 import { useDrawers } from "@/lib/drawer";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useAlertText, useNames } from "@/lib/names";
 import { useTextRef } from "@/lib/text-ref";
 import { isBuilt } from "@/lib/nav";
+import { RequestFacts, RequestPeople } from "@/screens/request";
 
 /*
  * Entity drawers (design direction: press anything, get its drawer). The stack is in the
@@ -506,6 +509,30 @@ function CaseBody({ e }: { e: CaseEntity }) {
   );
 }
 
+/** A named record request: where it stands. The record itself is never in a drawer. */
+function RequestBody({ e }: { e: RequestEntity }) {
+  const { t } = useI18n();
+  const words = useRequestWords();
+  return (
+    <>
+      <Section title={t("oversight.drawer.request.summary")}>
+        <div className="flex flex-wrap items-center gap-2">
+          <RequestStatusChip status={e.status} />
+          <span className="text-sm">{words.kind(e.recordKind)}</span>
+        </div>
+        <RequestFacts r={e} />
+      </Section>
+      <Section title={t("oversight.request.reason")}>
+        <p className="rounded-md bg-surface-secondary px-3 py-2 text-sm whitespace-pre-wrap">
+          {words.reason(e)}
+        </p>
+        <RequestPeople r={e} />
+        <p className="text-xs text-muted">{t("oversight.drawer.request.note")}</p>
+      </Section>
+    </>
+  );
+}
+
 function useTitle() {
   const { t, text } = useI18n();
   const words = useAlertText();
@@ -526,8 +553,9 @@ function useTitle() {
         return { title: text(e.academy.name), kicker: t("oversight.drawer.inspection.label") };
       case "case":
         return { title: e.id, kicker: t("oversight.drawer.case.label") };
+      case "request":
+        return { title: e.id, kicker: t("oversight.drawer.request.label") };
       default:
-        // A kind whose drawer arrives with its own section.
         return { title: t("oversight.drawer.notFound.title"), kicker: "" };
     }
   };
@@ -558,6 +586,8 @@ function Body({ e }: { e: EntityView }) {
       return <InspectionBody e={e} />;
     case "case":
       return <CaseBody e={e} />;
+    case "request":
+      return <RequestBody e={e} />;
     default:
       return <Missing />;
   }
@@ -586,7 +616,9 @@ function Layer({ depth }: { depth: number }) {
       ? `/academies/${data.academy.id}`
       : data?.kind === "case" && data.can.openPage
         ? `/cases/${encodeURIComponent(data.id)}`
-        : null;
+        : data?.kind === "request" && data.can.openPage
+          ? `/requests/${encodeURIComponent(data.id)}`
+          : null;
 
   return (
     <Root
@@ -637,7 +669,11 @@ function Layer({ depth }: { depth: number }) {
                   <Sheet.Heading className="type-section-title truncate text-xl">
                     {head ? (
                       // A case's title is its number: Latin, so it keeps its own direction.
-                      <bdi dir={data?.kind === "case" ? "ltr" : undefined}>{head.title}</bdi>
+                      <bdi
+                        dir={data?.kind === "case" || data?.kind === "request" ? "ltr" : undefined}
+                      >
+                        {head.title}
+                      </bdi>
                     ) : (
                       t("oversight.drawer.loading")
                     )}

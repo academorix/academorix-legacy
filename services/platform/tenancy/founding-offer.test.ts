@@ -375,7 +375,8 @@ describe("the 12-month lock (finding 1)", () => {
     await subscribe(S, "business", "month");
     expect(billing.calls("price")[0]).toMatchObject({
       plan: "business",
-      amountMinor: ACADEMY_PLANS.business.monthlyPriceMinor,
+      // The price book in force today (version 4 from 2026-11-15: AED 1,099; 799 before).
+      amountMinor: quotedPeriodMinor(priceQuote(null, new Date()), "business", "month"),
     });
     billing.restore();
     const L = await academy("ofl", null);

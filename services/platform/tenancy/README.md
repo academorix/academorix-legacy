@@ -41,7 +41,7 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `billingPortal`             | POST   | `/tenancy/billing/portal`                  | yes      | `settings.billing.manage`; Stripe-hosted portal link (card, receipts, cancel); read-only exempt |
 | `buyAiTopUp`                | POST   | `/tenancy/billing/ai-top-up`               | yes      | `settings.billing.manage` + a paid plan; one-time Checkout for an AI top-up pack (row 20.32) in the billing currency; granted on `checkout.session.completed` (once per session, `ai_credit_top_ups`); idempotent; audited `ai_credits.purchased`. On sale: the answer packs, or — with `billing.packs.sidekick` and `ai.credits.tokenPriced` on — the Sidekick packs of 500 / 2,000 / 10,000 credits (AED 49 / 169 / 699, SAR the same, USD 13 / 46 / 189) |
 | `aiTopUpBalance` / `consumeAiTopUp` | POST | `/internal/tenancy/ai-top-up/*`      | no       | the AI gate: purchased credits left; spend one, oldest-expiring first. With `tokenPriced: true` (the gate with `ai.credits.tokenPriced` on) old answer packs convert once at 2.5 credits per answer left (migration 42). Without it only answer packs never converted are read or spent: converted and Sidekick packs (credits) wait untouched if token pricing is switched off again |
-| `buyVideoTopUp`             | POST   | `/tenancy/billing/video-top-up`            | yes      | owner decision 2026-11-12: `settings.billing.manage` + a paid plan + `billing.packs.video` on; one-time Checkout for 1 / 5 / 20 Video Analytics videos (AED 29 / 119 / 399, SAR the same, USD 8 / 32 / 109), valid 12 months; granted on `checkout.session.completed` kind `video_top_up` (`video_top_ups`); idempotent; audited `video_allowance.purchased` |
+| `buyVideoTopUp`             | POST   | `/tenancy/billing/video-top-up`            | yes      | owner decision 2026-11-12: `settings.billing.manage` + a paid plan + `billing.packs.video` on; one-time Checkout for one pack of 10 footage hours = 5 two-hour videos (`video_10h`, AED 269, SAR the same, USD 76; owner decision D5, 2026-11-15), valid 12 months; granted on `checkout.session.completed` kind `video_top_up` (`video_top_ups`); idempotent; audited `video_allowance.purchased` |
 | `videoTopUpBalanceOf` / `spendVideoTopUp` / `refundVideoTopUp` | POST | `/internal/tenancy/video-top-up/*` | no | the video pool (ai): videos left; spend for one job, oldest first, recorded per job (`video_top_up_spends`); give a failed / cancelled job's videos back once |
 | `stripeBillingWebhook`      | POST (raw) | `/webhooks/stripe/billing`             | **public** | `StripeBillingWebhookSecret`; `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed` → dunning → plan status |
 | `planLimits`                | POST   | `/internal/tenancy/plan-limits`            | internal | the caller's plan id + status (people / iam enforce the limits)                                      |
@@ -228,7 +228,12 @@ first use with `tax_behavior: exclusive` (prices are before VAT; Stripe Tax adds
 `_vatex` suffix means a price made earlier without a tax behaviour is never reused), from the regional price books (`@academorix/domain` `price-books.ts`, row 20.17): the
 academy's billing country (its sign-up country, never the visitor's IP) picks the book and currency;
 the quote is pinned on `tenant_subscriptions` (migration 15) so later price-book versions never
-reprice it (grandfathering), and `GET /tenancy/plan` returns it as `pricing`. Dunning → plan status via `planStatusForSubscription`: active / trialing → active, past_due keeps
+reprice it (grandfathering), and `GET /tenancy/plan` returns it as `pricing`. Owner decisions D1–D29
+(2026-11-15, price book version 4): a live subscription keeps its pin for the plan it is on (a Business
+academy subscribed before then keeps AED 799); a move to another plan, or a new subscription, is priced
+on the version in force and re-pins after the change succeeds (`quoteForPlanChange`). A new
+subscription without a trial is anchored on the 1st, 00:00 UTC, prorated (D19,
+`subscription_data[billing_cycle_anchor]`). Dunning → plan status via `planStatusForSubscription`: active / trialing → active, past_due keeps
 working (`billingStatus` on `GET /tenancy/plan`, console banner), unpaid / canceled → read_only. An
 older webhook event never overwrites a newer state (`provider_event_at`). Local / test: a fake
 provider (checkout completes at once); elsewhere without `StripeSecretKey` billing reports

@@ -278,9 +278,9 @@ describe("custom domains: endpoints", () => {
 });
 
 describe("custom domains: plan entitlement (row 20.40)", () => {
-  it("a plan without customDomains is refused with the upgrade prompt; Business can add", async () => {
+  it("a plan without customDomains is refused with the upgrade prompt; Pro can add (D1–D29)", async () => {
     const C = await academy("dp");
-    await tenancy.setAcademyPlan({ plan: "pro", status: "trialing" }, C.owner);
+    await tenancy.setAcademyPlan({ plan: "starter", status: "active" }, C.owner);
     const host = `portal-${testSlug("dp")}.example.com`;
     const err = await tenancy
       .addCustomDomain({ idempotencyKey: idem(), hostname: host }, C.owner)
@@ -294,7 +294,7 @@ describe("custom domains: plan entitlement (row 20.40)", () => {
       { field: "code", message: "plan_feature_not_included" },
     ]);
 
-    await tenancy.setAcademyPlan({ plan: "business", status: "active" }, C.owner);
+    await tenancy.setAcademyPlan({ plan: "pro", status: "active" }, C.owner);
     const d = await tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host }, C.owner);
     expect(d.status).toBe("pending");
   });

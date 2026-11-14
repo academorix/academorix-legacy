@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 
-import type { AcademyPlanId, BillingInterval } from "@academorix/domain";
+import {
+  VIDEO_MINUTES_PER_UNIT,
+  type AcademyPlanId,
+  type BillingInterval,
+} from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
@@ -86,6 +90,11 @@ export interface BillingProvider {
     priceBook: string;
     billingCountry: string | null;
     trialEnd: Date | null;
+    /**
+     * D19: the 1st of a month, 00:00 UTC, the subscription renews on; the first period is
+     * prorated up to it. Not sent while a trial runs on (Stripe anchors a trial at its end).
+     */
+    billingCycleAnchor?: Date | null;
     successUrl: string;
     cancelUrl: string;
     idempotencyKey: string;
@@ -311,6 +320,12 @@ export function checkoutSessionForm(p: CheckoutInput): Record<string, string | n
     "subscription_data[trial_end]": p.trialEnd
       ? Math.floor(p.trialEnd.getTime() / 1000)
       : undefined,
+    "subscription_data[billing_cycle_anchor]":
+      p.billingCycleAnchor && !p.trialEnd
+        ? Math.floor(p.billingCycleAnchor.getTime() / 1000)
+        : undefined,
+    "subscription_data[proration_behavior]":
+      p.billingCycleAnchor && !p.trialEnd ? "create_prorations" : undefined,
     "metadata[tenant_id]": p.tenantId,
   };
 }
@@ -320,9 +335,11 @@ export function topUpSessionForm(
   p: TopUpCheckoutInput,
 ): Record<string, string | number | undefined> {
   const kind = p.kind ?? "ai_top_up";
+  // A video pack is sold in footage hours (D5); `credits` is its size in 2-hour videos.
+  const hours = (p.credits * VIDEO_MINUTES_PER_UNIT) / 60;
   const name =
     kind === "video_top_up"
-      ? `Academorix Video Analytics · ${p.credits} ${p.credits === 1 ? "video" : "videos"}`
+      ? `Academorix Video Analytics · ${hours} footage ${hours === 1 ? "hour" : "hours"}`
       : `Academorix AI credits · ${p.credits}`;
   return {
     mode: "payment",

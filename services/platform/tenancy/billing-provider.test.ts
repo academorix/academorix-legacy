@@ -46,6 +46,21 @@ describe("checkoutSessionForm", () => {
     expect(f["metadata[tenant_id]"]).toBe(base.tenantId);
   });
 
+  it("anchors a subscription without a trial on the 1st, 00:00 UTC, prorated (D19)", () => {
+    const anchor = new Date("2026-12-01T00:00:00Z");
+    const f = checkoutSessionForm({ ...base, trialEnd: null, billingCycleAnchor: anchor });
+    expect(f["subscription_data[billing_cycle_anchor]"]).toBe(anchor.getTime() / 1000);
+    expect(f["subscription_data[proration_behavior]"]).toBe("create_prorations");
+    // A running trial keeps Stripe's own anchor (its end).
+    const t = checkoutSessionForm({
+      ...base,
+      trialEnd: new Date("2026-11-20T00:00:00Z"),
+      billingCycleAnchor: anchor,
+    });
+    expect(t["subscription_data[billing_cycle_anchor]"]).toBeUndefined();
+    expect(t["subscription_data[proration_behavior]"]).toBeUndefined();
+  });
+
   it("stamps price_book and billing_country on the Subscription for Radar", () => {
     const f = checkoutSessionForm({ ...base, trialEnd: null });
     expect(f["subscription_data[metadata][price_book]"]).toBe("low");

@@ -93,7 +93,7 @@ const packs = async (A: Academy) =>
 const resets = resetDay(aiCreditResetsAt());
 const USED_UP = `This academy's Video Analytics videos for this month are used up. They reset on ${resets}; an owner can add videos in Settings → AI.`;
 
-async function buyVideos(A: Academy, pack = "video_5") {
+async function buyVideos(A: Academy, pack = "video_10h") {
   await tenantFlag(A.tenantId, "billing.packs.video", true);
   await tenancy.subscribeAcademyPlan(
     { idempotencyKey: idem(), plan: "starter", interval: "month", ...urls },
@@ -127,7 +127,7 @@ describe("ai.video.allowance off (the default)", () => {
     );
     await expect(
       tenancy.buyVideoTopUp(
-        { idempotencyKey: idem(), pack: "video_1", ...urls },
+        { idempotencyKey: idem(), pack: "video_10h", ...urls },
         { authData: F.owner },
       ),
     ).rejects.toMatchObject({ code: "failed_precondition" });
@@ -161,12 +161,12 @@ describe("videos a month per plan", () => {
     });
   });
 
-  it("a trial has 1, Pro 2, Business 6, Enterprise 20", async () => {
+  it("a trial has 1, Pro 2, Business 4, Enterprise 12 (D5: 2 / 4 / 8 / 24 footage hours)", async () => {
     const cases: [Plan, "active" | "trialing", number][] = [
       ["pro", "trialing", 1],
       ["pro", "active", 2],
-      ["business", "active", 6],
-      ["enterprise", "active", 20],
+      ["business", "active", 4],
+      ["enterprise", "active", 12],
     ];
     for (const [plan, status, want] of cases) {
       const A = await academy(`avap${plan.slice(0, 3)}${status.slice(0, 1)}`, { plan, status });
@@ -183,20 +183,22 @@ describe("videos a month per plan", () => {
     const O = await academy("avao", { plan: "enterprise" });
     await tenantFlag(E.tenantId, "ai.video.contractAllowance", 35);
     expect((await meters(E.owner)).video?.allowance).toBe(35);
-    expect((await meters(O.owner)).video?.allowance).toBe(20);
+    expect((await meters(O.owner)).video?.allowance).toBe(12);
     // A figure below the plan's never lowers it.
     await tenantFlag(O.tenantId, "ai.video.contractAllowance", 5);
-    expect((await meters(O.owner)).video?.allowance).toBe(20);
+    expect((await meters(O.owner)).video?.allowance).toBe(12);
   });
 
   it("footage over 120 minutes counts ceil(minutes / 120) videos", async () => {
-    const B = await academy("avab", { plan: "business" });
+    const B = await academy("avab", { plan: "enterprise" });
     expect((await reserve(B.coach, job(), 120)).videos).toBe(1);
     expect((await reserve(B.coach, job(), 121)).videos).toBe(2);
     expect((await reserve(B.coach, job(), 241)).videos).toBe(3);
-    expect((await meters(B.owner)).video).toMatchObject({ used: 6, remaining: 0 });
-    // A job too big for what is left is refused whole.
-    await expect(reserve(B.coach, job(), 30)).rejects.toMatchObject({ code: "resource_exhausted" });
+    expect((await meters(B.owner)).video).toMatchObject({ used: 6, remaining: 6 });
+    // A job too big for what is left (721 minutes = 7 videos) is refused whole.
+    await expect(reserve(B.coach, job(), 721)).rejects.toMatchObject({
+      code: "resource_exhausted",
+    });
   });
 
   it("refuses a bad job id or length", async () => {
@@ -292,7 +294,7 @@ describe("reserve, settle, release", () => {
 describe("packs after the plan, the academy cap first", () => {
   it("past the plan, packs pay oldest first; a failed job gives pack videos back to the pack", async () => {
     const K = await academy("avak");
-    const bought = await buyVideos(K, "video_5");
+    const bought = await buyVideos(K, "video_10h");
     expect(bought).toMatchObject({ granted: true, videoTopUps: { remaining: 5 } });
     await reserve(K.coach, job()); // the plan's 1
     const ref = job();
@@ -312,16 +314,18 @@ describe("packs after the plan, the academy cap first", () => {
 
   it("a long job splits between the plan and the packs", async () => {
     const Q = await academy("avaq", { plan: "pro" });
-    await buyVideos(Q, "video_1");
+    await buyVideos(Q, "video_10h");
     // After subscribing to Starter (1 a month): 2 videos = 1 from the plan + 1 from the pack.
     expect(await reserve(Q.coach, job(), 180)).toMatchObject({ planVideos: 1, topUpVideos: 1 });
+    expect(await packs(Q)).toBe(4);
+    expect(await reserve(Q.coach, job(), 480)).toMatchObject({ planVideos: 0, topUpVideos: 4 });
     expect(await packs(Q)).toBe(0);
     await expect(reserve(Q.coach, job())).rejects.toMatchObject({ code: "resource_exhausted" });
   });
 
   it("the academy's own cap stops before the packs, which never lift it", async () => {
     const C = await academy("avac");
-    await buyVideos(C, "video_5");
+    await buyVideos(C, "video_10h");
     await settings.putValue(
       {
         idempotencyKey: idem(),
@@ -345,7 +349,7 @@ describe("packs after the plan, the academy cap first", () => {
 describe("a reservation nobody settles or releases (the video service lost the job)", () => {
   it("is given back as failed after the TTL, pack videos included; settled and fresh jobs stay", async () => {
     const X = await academy("avax");
-    await buyVideos(X, "video_5");
+    await buyVideos(X, "video_10h");
     const done = job();
     await reserve(X.coach, done); // the plan's 1
     await settle(X.coach, done);
@@ -379,12 +383,13 @@ describe("a reservation nobody settles or releases (the video service lost the j
 
 describe("alerts for this pool on its own", () => {
   it("80% and 100% of the videos are sent once each, as video alerts, never as credit alerts", async () => {
-    const A = await academy("avaa", { plan: "business" });
-    for (let i = 0; i < 5; i += 1) await reserve(A.coach, job()); // 5 of 6 = 83%
+    const A = await academy("avaa", { plan: "enterprise" });
+    for (let i = 0; i < 10; i += 1) await reserve(A.coach, job()); // 10 of 12 = 83%
     const alerts = async () =>
       withTenant(await getOrm(), { tenantID: A.tenantId }, (em) => em.find(AiCreditAlertRow, {}));
     expect((await alerts()).map((r) => [r.pool, r.threshold])).toEqual([["video", 80]]);
-    await reserve(A.coach, job()); // 6 of 6
+    await reserve(A.coach, job());
+    await reserve(A.coach, job()); // 12 of 12
     const all = (await alerts()).map((r) => [r.pool, r.threshold]).sort();
     expect(all).toEqual([
       ["video", 100],

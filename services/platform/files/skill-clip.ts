@@ -1,4 +1,4 @@
-import { SKILL_CLIP_MAX_BYTES, storageAllowance, VIDEO_UPLOAD_MIMES } from "@academorix/domain";
+import { SKILL_CLIP_MAX_BYTES, storageRefusalBytes, VIDEO_UPLOAD_MIMES } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
@@ -77,7 +77,7 @@ export const requestSkillClipUpload = api(
         );
       const name = (req.name ?? "").trim().slice(0, 200) || "skills clip";
       const storage = videoStorage();
-      const allowance = storageAllowance((await tenancy.planLimits()).plan);
+      const allowance = storageRefusalBytes((await tenancy.planLimits()).plan);
       const id = newPublicId("file");
       const objectKey = `${fromPublicId("tenant", a.tenantID)}/skills/${fromPublicId("file", id)}`;
       const f = await withTenant(await getOrm(), a, async (em) => {

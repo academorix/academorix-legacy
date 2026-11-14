@@ -12,7 +12,8 @@
  *
  * CI's selection, over-selecting rather than missing:
  *   1. any change to a foundation every test stands on runs the FULL suite: services/lib/**,
- *      services/scripts/** (the test runner, the shard packing and its weights), the app's top-level
+ *      services/scripts/** (the test runner, the shard packing and its weights), the auth handler
+ *      (services/platform/identity/auth.ts: the one Gateway in front of every service), the app's top-level
  *      files (encore.app, package.json, tsconfig.json, vite.config.ts …), a workspace package the
  *      backend depends on (directly or through another package), the lockfile and root manifests,
  *      backend.yml, the CI actions, and this file;
@@ -56,7 +57,6 @@
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadWeights } from "../../services/scripts/test-shards.ts";
 import { changedFiles, isNote, isOddPath, writeGithubOutputs } from "./changed-files.mjs";
 
 /** The full suite's shard count (backend.yml's matrix when the whole suite runs). */
@@ -71,6 +71,11 @@ export const SHARD_TARGET_MS = 5 * 60_000;
 export const MAX_CALL_HOPS = 2;
 /** Run when backend code changed but no test reached it: `encore test` still builds the whole app. */
 export const SMOKE_TEST = "lib/errors.test.ts";
+/**
+ * The app's single authHandler and Gateway: every authenticated endpoint of every service runs behind
+ * it, without importing it or calling it through ~encore/clients, so no graph reaches its tests.
+ */
+export const AUTH_HANDLER = "services/platform/identity/auth.ts";
 /** Never selected: it runs on its own (backend.yml "encore test (seed)", SEED_COVERAGE=1). */
 export const SEPARATE = new Set(["lib/seed/coverage.test.ts"]);
 
@@ -81,7 +86,11 @@ export const SEPARATE = new Set(["lib/seed/coverage.test.ts"]);
  */
 export const ALWAYS = [
   "care/safety/consent-text.test.ts",
+  "care/safety/video-consent-text.test.ts",
   "insights/assistant/help-corpus.test.ts",
+  // Pins services/encore.app (CORS). Both it and services/lib are foundations (full suite), so this
+  // entry only keeps the test with every other selection.
+  "lib/env-config.test.ts",
   "lib/error-codes-coverage.test.ts",
   "lib/error-codes-platform.test.ts",
   "lib/provider-mode.test.ts",
@@ -94,17 +103,24 @@ export const ALWAYS = [
   "platform/iam/catalog-coverage.test.ts",
   "platform/support/ops-jobs.test.ts",
   "platform/tenancy/domain-connect.test.ts",
+  // Scans every service's sources for tenant-erasure receipts.
+  "platform/tenancy/erasure-services.test.ts",
   "platform/tenancy/review-run-memory.test.ts",
   "platform/tenancy/review-run.test.ts",
 ];
 
 /**
- * Tests that read files outside services/ at run time (not by import), and the repository paths they
- * read: a change under one of these prefixes runs the test even when nothing under services/ changed.
+ * Tests that read files outside services/ at run time (or import a tree outside it whose own imports
+ * the scan does not follow), and the repository paths they read: a change under one of these prefixes
+ * runs the test even when nothing under services/ changed.
  */
 export const READS = {
   "care/safety/consent-text.test.ts": ["packages/figentra/i18n/locales/"],
+  "care/safety/video-consent-text.test.ts": ["packages/figentra/i18n/locales/"],
   "insights/assistant/help-corpus.test.ts": ["packages/figentra/i18n/locales/"],
+  // It imports the marketing pages, whose own imports (facts, copy …) the scan of services/ never
+  // follows: any change under the folder runs it.
+  "insights/assistant/public-help-corpus.test.ts": ["apps/web/lib/marketing/"],
   "lib/error-codes-platform.test.ts": ["packages/figentra/i18n/locales/"],
   "lib/provider-mode.test.ts": ["tests/e2e/preview/support/"],
   "platform/config/catalog-coverage.test.ts": ["apps/", "packages/"],
@@ -458,6 +474,7 @@ export function foundationReason(path, backendPackages) {
     return `${path} (the test selection itself)`;
   if (path.startsWith("services/lib/")) return `${path} (shared backend code)`;
   if (path.startsWith("services/scripts/")) return `${path} (test runner / shard packing)`;
+  if (path === AUTH_HANDLER) return `${path} (the auth handler every authenticated request passes)`;
   if (path.startsWith("services/") && !path.slice("services/".length).includes("/")) {
     // Generated or descriptive files at the app root never change a test outcome.
     if (["services/endpoints.json", "services/figentra.yaml"].includes(path)) return null;
@@ -662,7 +679,10 @@ export function shardPlan(selection, weights) {
 // ---------------------------------------------------------------------------------------------
 // CLI
 
-function main() {
+async function main() {
+  // Loaded here, not at the top: the pre-push hook imports this module for planEncoreTests only, and
+  // importing a .ts file needs Node 22.18+ (type stripping without a flag). CI runs Node 24.
+  const { loadWeights } = await import("../../services/scripts/test-shards.ts");
   const argv = process.argv.slice(2);
   const opt = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
   const repo = opt("--repo") ?? join(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -719,4 +739,4 @@ function main() {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

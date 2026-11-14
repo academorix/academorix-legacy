@@ -17,9 +17,11 @@ import { fileURLToPath } from "node:url";
 import { changedFiles, isOddPath, verifyScope, writeGithubOutputs } from "./changed-files.mjs";
 import {
   ALWAYS,
+  AUTH_HANDLER,
   backendPackageDirs,
   clientCalls,
   endpointsDeclared,
+  foundationReason,
   FULL_SHARDS,
   MAX_CALL_HOPS,
   OWN_SERVICE_READERS,
@@ -470,6 +472,62 @@ test("a migration runs the files reaching its database by name from another serv
       "insights/feed/people-read.test.ts",
     ),
   );
+});
+
+test("the auth handler is a foundation: a change to it runs the full suite (M2)", () => {
+  assert.equal(AUTH_HANDLER, "services/platform/identity/auth.ts");
+  // The real file: a rename must move the constant with it.
+  assert.ok(
+    /\bnew\s+Gateway\s*\(/.test(readFileSync(join(here, "../..", AUTH_HANDLER), "utf8")),
+    "AUTH_HANDLER no longer declares the Gateway",
+  );
+  const s = selectEncoreTests([AUTH_HANDLER], repo2);
+  assert.equal(s.mode, "full");
+  assert.match(s.reason, /platform\/identity\/auth\.ts \(the auth handler/);
+  assert.deepEqual(shardPlan(s, {}), { shards: FULL_SHARDS, minutes: 0 });
+  // Only that file: its test and its neighbours stay a normal selection.
+  assert.equal(foundationReason("services/platform/identity/auth.test.ts", []), null);
+  assert.equal(foundationReason("services/platform/identity/sessions.ts", []), null);
+  assert.equal(foundationReason("services/platform/identity/auth.md", []), null);
+});
+
+test("a change under the marketing pages runs the public help corpus test", () => {
+  const d = fixtureRepo();
+  const t = "insights/assistant/public-help-corpus.test.ts";
+  mkdirSync(join(d, "services/insights/assistant"), { recursive: true });
+  writeFileSync(
+    join(d, "services", t),
+    'import { AI_PAGES } from "../../../apps/web/lib/marketing/content/docs/ai";\n',
+  );
+  const r = scanRepo(d);
+  // A file the test imports, and one only its imports reach (the scan stops at services/).
+  for (const path of [
+    "apps/web/lib/marketing/content/docs/ai.ts",
+    "apps/web/lib/marketing/facts.ts",
+  ]) {
+    const s = selectEncoreTests([path], r);
+    assert.equal(s.mode, "affected", path);
+    assert.deepEqual(s.files, [t], path);
+  }
+  assert.equal(selectEncoreTests(["apps/web/lib/other.ts"], r).mode, "none");
+});
+
+test("the three repository readers of the launch branch are listed where their data is", () => {
+  for (const t of [
+    "care/safety/video-consent-text.test.ts",
+    "lib/env-config.test.ts",
+    "platform/tenancy/erasure-services.test.ts",
+  ])
+    assert.ok(ALWAYS.includes(t), t);
+  assert.deepEqual(READS["care/safety/video-consent-text.test.ts"], [
+    "packages/figentra/i18n/locales/",
+  ]);
+});
+
+test("importing the selection needs no TypeScript loader (the pre-push hook on Node before 22.18)", () => {
+  const source = readFileSync(join(here, "encore-affected.mjs"), "utf8");
+  assert.doesNotMatch(source, /^\s*import\s[^;]*?from\s*["'][^"']+\.ts["']/ms);
+  assert.match(source, /await import\("\.\.\/\.\.\/services\/scripts\/test-shards\.ts"\)/);
 });
 
 test("every test in this repository that reads the file system beyond its folder is listed", () => {

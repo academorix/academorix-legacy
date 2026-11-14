@@ -5,7 +5,7 @@
   "type": "module",
   "description": "The Academorix Encore.ts application: tenancy, identity, iam and audit services over Postgres (MikroORM, RLS ENABLE + FORCE).",
   "scripts": {
-    "dev": "encore run",
+    "dev": "encore run --browser=never",
     "test": "node scripts/test.mjs",
     "typecheck": "encore gen wrappers && tsc --noEmit",
     "gen:client": "node scripts/gen-client.mjs",

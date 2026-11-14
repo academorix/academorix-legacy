@@ -170,12 +170,12 @@ Places and aggregates, never a person (design canvas, board CcGisRules):
 
 | Method | Route | Level | Who | Write | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `getMapAcademies({ scope?, sport?, reportsThrough? })` | `GET /oversight/map/academies` | A, B, C | `map` section | no | one cluster per smallest area (academies, athletes as `Count`, band mix, licence states, alerts, inspections due, open findings, corrective actions overdue, open cases), the same grouped by office for a wide view, branch pins, today's inspections |
+| `getMapAcademies({ scope?, sport?, reportsThrough? })` | `GET /oversight/map/academies` | A, B, C | `map` section | no | one cluster per smallest area (academies, athletes as `Count`, band mix, licence states with `needsAttention` (expiring + lapsed + paused or suspended, added up by the server), alerts, inspections due, open findings, corrective actions overdue, open cases), the same grouped by office for a wide view, branch pins, today's inspections |
 | `listMapAreaAcademies({ areaId, sport?, reportsThrough?, cursor?, limit? })` | `GET /oversight/map/areas/:areaId/academies` | A, B | `map` section | no | `Page<MapAcademyRow>`, lowest band first; rows carry `canOpen` and `canPlanInspection` |
 | `getHeatmap({ metric, showAs?, month?, sport?, scope? })` | `GET /oversight/map/heat` | C (A for `children`) | `map` section | no | cells with outline, `state` (`value`, `suppressed`, `secondary`, `noBase`), value and legend bin only when shown, and the parts behind a participation cell as `Count`; or rows by area |
-| `getCoverage({ sport, minutes, scope? })` | `GET /oversight/map/coverage` | A | `map` section | no | licensed venues, the outline within the drive time of each, children within and outside (estimates), the places outside ranked by children, the saved licence plan, `canPlan` |
+| `getCoverage({ sport, minutes, scope? })` | `GET /oversight/map/coverage` | A | `map` section | no | licensed venues, the outline within the drive time of each, children within and outside (estimates), the places outside ranked by children, the sport's saved licence plan (one plan per sport), `canPlan` |
 | `getCoverageArea({ sport, minutes, gapIds })` | `POST /oversight/map/coverage/area` | A, C | `map` section | no | what the chosen places hold together; athletes as `Count` |
-| `saveLicencePlan({ sport, gapIds })` | `PUT /oversight/map/coverage/plan` | B | `can.planLicences` | yes | the authority's own plan; nothing is sent to an academy; audited |
+| `saveLicencePlan({ sport, gapIds })` | `POST /oversight/map/coverage/plans/:sport/places` | B | `can.planLicences` | yes | adds the places to that sport's plan (a place already in it stays once; a replay adds nothing) and answers the sport's whole plan; the authority's own plan; nothing is sent to an academy; audited. Taking a place out of a plan is not a call yet |
 
 `metric`: `participation` (athletes per 1,000 children, cells or areas), `children` (the estimate,
 cells), `incidents` (per 1,000 athletes, areas, a month behind), `safeguarding` (concern alerts,

@@ -57,6 +57,11 @@ export interface MapAreaCluster {
     lapsed: number;
     pausedOrSuspended: number;
     applicants: number;
+    /**
+     * How many of them need attention (expiring, lapsed, paused or suspended): the licence
+     * layer's number. The server adds it up, so a screen never decides which states count.
+     */
+    needsAttention: number;
   };
   /** Work in this area, for the layers that show it. */
   alerts: number;
@@ -274,7 +279,10 @@ export interface CoverageView {
   gaps: readonly CoverageGap[];
   /** How many more places are outside than `gaps` lists, and their children. */
   more: { places: number; children: number };
-  /** The licence plan as saved: who saved it last and when. `null` when nothing is saved. */
+  /**
+   * The sport's licence plan as saved (each sport has its own): the places of it in this view,
+   * who saved it last and when. `null` when nothing is saved for the sport.
+   */
   plan: {
     gapIds: readonly string[];
     children: number;
@@ -310,7 +318,10 @@ export interface MapApi {
     minutes: CoverageMinutes;
     gapIds: readonly string[];
   }): Promise<CoverageAreaView>;
-  /** Saves the places chosen for new licences. The plan is the authority's own: nothing is sent to an academy. */
+  /**
+   * Adds the places chosen to the sport's licence plan (a place already in it stays once) and
+   * answers the sport's whole plan. The plan is the authority's own: nothing is sent to an academy.
+   */
   saveLicencePlan(
     input: { sport: SportKey; gapIds: readonly string[] } & Idempotent,
   ): Promise<{ gapIds: readonly string[] }>;

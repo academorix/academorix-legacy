@@ -1,5 +1,6 @@
 import type { OversightCalls } from "../contracts/api";
 import { ApiError, type ApiErrorCode } from "../core/errors";
+import type { SportKey } from "../contracts/common";
 import type { OversightSection } from "../contracts/session";
 import { DEFAULT_OFFICIAL, type LeafSlot } from "./base";
 import type { StoredCaseStep } from "./cases-data";
@@ -37,8 +38,11 @@ export interface FixtureState {
   authorityId: string;
   /** The signed-in sample official's id, or `null` when nobody is signed in. */
   officialId: string | null;
-  /** The places chosen for new licences (coverage analysis), with who saved them and when. */
-  licencePlan: { gapIds: string[]; savedBy: string; savedAt: string } | null;
+  /**
+   * The places chosen for new licences (coverage analysis), sport by sport, with who saved each
+   * plan last and when. A sport with nothing saved has no entry.
+   */
+  licencePlans: Partial<Record<SportKey, { gapIds: string[]; savedBy: string; savedAt: string }>>;
   /** Visits planned in the demo (inspections domain). They join the sample world's visits. */
   plannedInspections: StoredInspection[];
   /** Steps issued in the demo, by case serial (cases domain). Appended, never edited. */
@@ -64,7 +68,7 @@ const freshState = (authorityId?: string): FixtureState => ({
   authorityId:
     WORLDS.find((w) => w.authority.id === authorityId)?.authority.id ?? WORLDS[0]!.authority.id,
   officialId: null,
-  licencePlan: null,
+  licencePlans: {},
   plannedInspections: [],
   caseSteps: {},
   safeguardingLeadAsks: {},
@@ -101,8 +105,20 @@ export class FixtureRuntime {
   private load(): FixtureState {
     try {
       const raw = this.storage?.getItem(this.key);
-      const parsed = raw ? (JSON.parse(raw) as Partial<FixtureState>) : null;
-      if (parsed?.v === 1) return { ...freshState(this.options.authorityId), ...parsed };
+      const parsed = raw
+        ? (JSON.parse(raw) as Partial<FixtureState> & { licencePlan?: unknown })
+        : null;
+      if (parsed?.v === 1) {
+        // Before plans were kept per sport, one plan was stored with no sport: it cannot be
+        // given to a sport now, so it is left behind.
+        const { licencePlan: _legacy, ...stored } = parsed;
+        const plans = stored.licencePlans;
+        return {
+          ...freshState(this.options.authorityId),
+          ...stored,
+          licencePlans: plans && typeof plans === "object" && !Array.isArray(plans) ? plans : {},
+        };
+      }
     } catch {
       /* unreadable or blocked storage: start fresh */
     }

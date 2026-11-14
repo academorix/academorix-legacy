@@ -61,7 +61,7 @@ function shareOver(total: number, weights: readonly number[]): number[] {
   const exact = weights.map((w) => (total * w) / sum);
   const out = exact.map(Math.floor);
   let left = total - out.reduce((a, b) => a + b, 0);
-  for (const [, i] of exact.map((e, i) => [e - out[i]!, i] as const).sort((x, y) => y[0] - x[0])) {
+  for (const [, i] of exact.map((e, k) => [e - out[k]!, k] as const).sort((x, y) => y[0] - x[0])) {
     if (left <= 0) break;
     out[i]! += 1;
     left -= 1;
@@ -75,7 +75,7 @@ export function filtered(
 ): Record<LeafSlot, { academies: number; athletes: number }> {
   const sport = query.sport ? SPORTS[query.sport] : null;
   const route = query.reportsThrough ? THROUGH[query.reportsThrough] / ALL_ACADEMIES : 1;
-  const academies = shareOver(
+  const academyParts = shareOver(
     Math.round((sport ? sport.academies : ALL_ACADEMIES) * route),
     LEAVES.map((l) => LEAF_CLUSTERS[l].academies),
   );
@@ -84,7 +84,7 @@ export function filtered(
     LEAVES.map((l) => LEAF_CLUSTERS[l].athletes),
   );
   return Object.fromEntries(
-    LEAVES.map((l, i) => [l, { academies: academies[i]!, athletes: athletes[i]! }]),
+    LEAVES.map((l, i) => [l, { academies: academyParts[i]!, athletes: athletes[i]! }]),
   ) as Record<LeafSlot, { academies: number; athletes: number }>;
 }
 
@@ -135,6 +135,13 @@ function academies(
       const k = part[l].academies / cluster.academies;
       const scale = (n: number) => (isFiltered ? Math.round(n * k) : n);
       const named = world.academies.filter((a) => a.leaf === l && matches(a, query));
+      const licences = {
+        licensed: scale(f.licensed - f.expiringIn30Days),
+        expiring: scale(f.expiringIn30Days),
+        lapsed: scale(f.lapsed),
+        pausedOrSuspended: scale(f.pausedOrSuspended),
+        applicants: scale(f.applicants),
+      };
       return {
         areaId: world.areaOf[l].id,
         centre: world.areaOf[l].centre,
@@ -148,11 +155,8 @@ function academies(
         },
         notOnMap: named.filter((a) => !onMap(a)).length,
         licences: {
-          licensed: scale(f.licensed - f.expiringIn30Days),
-          expiring: scale(f.expiringIn30Days),
-          lapsed: scale(f.lapsed),
-          pausedOrSuspended: scale(f.pausedOrSuspended),
-          applicants: scale(f.applicants),
+          ...licences,
+          needsAttention: licences.expiring + licences.lapsed + licences.pausedOrSuspended,
         },
         alerts: scale(f.alerts.serious + f.alerts.warning + f.alerts.info),
         inspectionsDue: scale(visits.thisMonth - visits.done),
@@ -628,7 +632,7 @@ function coverage(
   minutes: CoverageMinutes,
 ): CoverageView {
   const { world, official } = caller;
-  const plan = rt.state.licencePlan;
+  const plan = rt.state.licencePlans[sport];
   const view = leaves.reduce((n, l) => n + LEAF_CLUSTERS[l].athletes, 0) / ALL_ATHLETES;
   const whole = leaves.length === LEAVES.length;
   const gaps: CoverageGap[] = GAPS.map((g, i) => ({ g, i }))
@@ -769,16 +773,24 @@ export function mapFixture(rt: FixtureRuntime): MapApi {
         };
       }),
 
-    saveLicencePlan: ({ gapIds, idempotencyKey }) =>
+    saveLicencePlan: ({ sport, gapIds, idempotencyKey }) =>
       rt.write("saveLicencePlan", idempotencyKey, () => {
         const caller = rt.caller("map");
         if (!caller.official.can.planLicences)
           throw new ApiError("permission_denied", "Your role cannot change the licence plan.");
-        const ids = gapsIn(caller, gapIds).map(gapId);
-        rt.state.licencePlan = ids.length
-          ? { gapIds: ids, savedBy: caller.official.id, savedAt: caller.world.now }
-          : null;
-        return { gapIds: ids };
+        checkSport(sport);
+        const before = rt.state.licencePlans[sport]?.gapIds ?? [];
+        const added = gapsIn(caller, gapIds)
+          .map(gapId)
+          .filter((id) => !before.includes(id));
+        // Adding nothing new leaves the plan, and who saved it last, as they were.
+        if (added.length)
+          rt.state.licencePlans[sport] = {
+            gapIds: [...before, ...added],
+            savedBy: caller.official.id,
+            savedAt: caller.world.now,
+          };
+        return { gapIds: [...before, ...added] };
       }),
   };
 }

@@ -455,6 +455,15 @@ for (const adapter of ADAPTERS) {
         expect(all.total).toBe(214);
         expect(all.matching).toBe(214);
         expect(all.areas.reduce((n, a) => n + a.academies, 0)).toBe(214);
+        // The licence layer's number is the server's sum, never the screen's.
+        for (const a of [
+          ...all.areas,
+          ...(await t.api.getMapAcademies({ sport: "swimming" })).areas,
+        ])
+          expect(a.licences.needsAttention).toBe(
+            a.licences.expiring + a.licences.lapsed + a.licences.pausedOrSuspended,
+          );
+        expect(all.areas.some((a) => a.licences.needsAttention > 0)).toBe(true);
         const areaIds = all.areas.map((a) => a.areaId);
         expect(all.branches.every((b) => areaIds.includes(b.areaId))).toBe(true);
         // A filter keeps a part, never more, and the parts add up to what matches.
@@ -639,14 +648,54 @@ for (const adapter of ADAPTERS) {
         expect(saved.plan?.children).toBe(27_900);
         expect(saved.gaps.filter((g) => g.inPlan).map((g) => g.id)).toEqual(chosen);
         expect(saved.plan?.savedBy.id).toBe((await t.api.getSession()).official.id);
-        // A replay of the same key changes nothing, even after the plan was cleared.
-        await t.api.saveLicencePlan({ sport: "swimming", gapIds: [], idempotencyKey: key() });
-        expect((await t.api.getCoverage({ sport: "swimming", minutes: 20 })).plan).toBeNull();
-        await t.api.saveLicencePlan({ sport: "swimming", gapIds: chosen, idempotencyKey });
-        expect((await t.api.getCoverage({ sport: "swimming", minutes: 20 })).plan).toBeNull();
+        // A replay of the same key adds nothing and answers what the first call did.
+        const replay = await t.api.saveLicencePlan({
+          sport: "swimming",
+          gapIds: chosen,
+          idempotencyKey,
+        });
+        expect(replay.gapIds).toEqual(chosen);
+        // Saving adds to the sport's plan: a place already in it stays once, nothing is replaced.
+        const fourth = twenty.gaps[3]!.id;
+        const grown = await t.api.saveLicencePlan({
+          sport: "swimming",
+          gapIds: [chosen[0]!, fourth],
+          idempotencyKey: key(),
+        });
+        expect(grown.gapIds).toEqual([...chosen, fourth]);
+        const after = await t.api.getCoverage({ sport: "swimming", minutes: 20 });
+        expect(after.plan?.gapIds).toEqual([...chosen, fourth]);
+        expect(after.plan?.children).toBe(27_900 + twenty.gaps[3]!.children);
+        // Adding nothing leaves the plan as it was.
+        const none = await t.api.saveLicencePlan({
+          sport: "swimming",
+          gapIds: [],
+          idempotencyKey: key(),
+        });
+        expect(none.gapIds).toEqual([...chosen, fourth]);
+        // Each sport has its own plan: another sport's coverage shows none of this one.
+        const tennis = await t.api.getCoverage({ sport: "tennis", minutes: 20 });
+        expect(tennis.plan).toBeNull();
+        expect(tennis.gaps.some((g) => g.inPlan)).toBe(false);
+        const fifth = twenty.gaps[4]!.id;
+        await t.api.saveLicencePlan({ sport: "tennis", gapIds: [fifth], idempotencyKey: key() });
+        expect((await t.api.getCoverage({ sport: "tennis", minutes: 20 })).plan?.gapIds).toEqual([
+          fifth,
+        ]);
+        expect((await t.api.getCoverage({ sport: "swimming", minutes: 20 })).plan?.gapIds).toEqual([
+          ...chosen,
+          fourth,
+        ]);
         await expect(
           t.api.saveLicencePlan({ sport: "swimming", gapIds: ["gap_none"], idempotencyKey: key() }),
         ).rejects.toSatisfy((e) => isApiError(e, "not_found"));
+        await expect(
+          t.api.saveLicencePlan({
+            sport: "chess" as never,
+            gapIds: chosen,
+            idempotencyKey: key(),
+          }),
+        ).rejects.toSatisfy((e) => isApiError(e, "invalid_argument"));
       });
 
       it("lets only a role with the capability change the licence plan, and only inside reach", async () => {
@@ -3655,15 +3704,24 @@ describe("switches and the HTTP stub", () => {
       reason: "The approval arrived and was verified on site.",
       idempotencyKey: key(),
     });
-    // A state saved before these domains existed loads with nothing planned and no step.
+    // A state saved before these domains existed loads with nothing planned and no step. Its
+    // one licence plan, saved before plans were kept per sport, belongs to no sport and is left.
     const older = new Map([
-      ["academorix.oversight.demo.v1", JSON.stringify({ v: 1, officialId: "ofc_licensing" })],
+      [
+        "academorix.oversight.demo.v1",
+        JSON.stringify({
+          v: 1,
+          officialId: "ofc_licensing",
+          licencePlan: { gapIds: ["gap_1"], savedBy: "ofc_licensing", savedAt: "2026-11-13" },
+        }),
+      ],
     ]);
     const old = createFixtureOversightApi({
       latencyMs: 0,
       storage: { ...storage, getItem: (k: string) => older.get(k) ?? null },
     });
     expect((await old.listCases()).summary.open).toBe(14);
+    expect((await old.getCoverage({ sport: "swimming", minutes: 20 })).plan).toBeNull();
     expect(
       (await old.listInspections({ from: "2026-11-01", to: "2026-11-30" })).summary.total,
     ).toBe(23);

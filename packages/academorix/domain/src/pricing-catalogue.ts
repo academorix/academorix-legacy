@@ -1358,6 +1358,39 @@ const yearMonths = (a: AddOnDefinition): number =>
   a.billing === "year" ? 12 : ANNUAL_MONTHS_CHARGED;
 
 /**
+ * Stripe's anchor configuration for a new subscription (D19, M3): renew on the 1st, 00:00:00 UTC.
+ * Stripe works the timestamp out when the subscription is created, so a Checkout that completes
+ * after the month turns never carries a stale anchor. Stripe's Checkout can't combine it with a
+ * trial ("Checkout doesn't support combining a trial with the billing cycle anchor",
+ * docs.stripe.com/billing/subscriptions/billing-cycle, read 2026-11-14): a checkout during a trial
+ * keeps the trial-end anchor.
+ */
+export const BILLING_CYCLE_ANCHOR_CONFIG = {
+  day_of_month: 1,
+  hour: 0,
+  minute: 0,
+  second: 0,
+} as const;
+
+/**
+ * An organization add-on seat (extra academy / branch) per month in `currency`, from the
+ * catalogue (AED, SAR, USD; QAR uses the AED digits as the price books do). Null when the plan
+ * does not sell it, or the currency has no authored add-on price yet (quoted by sales).
+ */
+export function seatMonthlyMinor(
+  plan: AcademyPlanId,
+  kind: "academy" | "branch",
+  currency: string,
+): number | null {
+  const on = ADD_ONS[kind === "academy" ? "extra_academy" : "extra_branch"].perPlan[plan];
+  if (on.kind !== "price") return null;
+  const c = currency.toUpperCase() === "QAR" ? "AED" : currency.toUpperCase();
+  return (CATALOGUE_CURRENCIES as readonly string[]).includes(c)
+    ? on.amount[c as CatalogueCurrency]
+    : null;
+}
+
+/**
  * The anchor of a new subscription's billing cycle (D19): 00:00 UTC on the 1st of the next month.
  * The first period is prorated up to it.
  */

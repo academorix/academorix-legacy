@@ -71,7 +71,24 @@ export interface PriceBookVersion {
   effectiveFrom: string;
   /** book → currency → monthly prices. The first currency of a book is its fallback. */
   books: Readonly<Record<PriceBookId, Readonly<Record<string, PlanPriceList>>>>;
+  /**
+   * Per-month prices on yearly billing that the owner set by hand, where they differ from the
+   * "ten months for twelve, rounded down" rule (book → currency → plan, minor units).
+   */
+  yearlyPerMonth?: Readonly<Partial<Record<PriceBookId, Readonly<Record<string, PlanPriceList>>>>>;
+  /**
+   * Currencies of this version that may not quote yet (prices derived, waiting for the owner):
+   * those markets keep quoting the latest earlier version that has the currency.
+   */
+  unconfirmed?: Readonly<Partial<Record<PriceBookId, readonly string[]>>>;
 }
+
+/**
+ * The owner has confirmed the version-4 QAR, KWD, BHD and OMR prices (derived by the version-2
+ * rule, not priced by the D1–D29 pack). Until then Qatar, Kuwait, Bahrain and Oman keep quoting
+ * version 3 for every checkout, plan view and the pricing page. Set to true once confirmed.
+ */
+export const GULF_V4_CONFIRMED = false;
 
 /**
  * The 2026-10-03 AED list (versions 1–3), written out so a later change to `ACADEMY_PLANS` can
@@ -170,6 +187,9 @@ export const PRICE_BOOK_VERSIONS: readonly PriceBookVersion[] = [
     version: 4,
     effectiveFrom: "2026-11-15",
     books: { high: gulfV4, low: lowV3 },
+    // The pack's table (§2.5): Starter yearly is USD 59 a month (the rule would give 58).
+    yearlyPerMonth: { high: { USD: { starter: 5_900 } } },
+    unconfirmed: { high: GULF_V4_CONFIRMED ? [] : ["QAR", "KWD", "BHD", "OMR"] },
   },
 ];
 
@@ -202,6 +222,28 @@ export function priceBookForCountry(country: string | null | undefined): PriceBo
  * The quote for a billing country at `at`. `pinned` (the subscription's stored quote) wins while
  * its version still exists — that is grandfathering.
  */
+/** Whether `version` may quote `currency` on `book` (authored and not waiting for the owner). */
+function quotable(v: PriceBookVersion, book: PriceBookId, currency: string): boolean {
+  return !!v.books[book]?.[currency] && !v.unconfirmed?.[book]?.includes(currency);
+}
+
+/**
+ * The version a quote in `currency` on `book` uses at `at`: the latest version in force that may
+ * quote it (an unconfirmed currency falls back to the version before). Null when none has it.
+ */
+export function quotableVersionAt(
+  at: Date,
+  book: PriceBookId,
+  currency: string,
+): PriceBookVersion | null {
+  const day = at.toISOString().slice(0, 10);
+  return (
+    [...PRICE_BOOK_VERSIONS]
+      .reverse()
+      .find((v) => v.effectiveFrom <= day && quotable(v, book, currency)) ?? null
+  );
+}
+
 export function priceQuote(
   billingCountry: string | null | undefined,
   at: Date,
@@ -222,7 +264,9 @@ export function priceQuote(
   const local = code ? (MARKET_CURRENCY[code] ?? FOREIGN_CURRENCY) : null;
   const currencies = Object.keys(v.books[book]);
   const currency = local && currencies.includes(local) ? local : currencies[0]!;
-  return { book, version: v.version, currency };
+  // GULF_V4_CONFIRMED: an unconfirmed currency quotes the latest earlier version that has it.
+  const version = quotableVersionAt(at, book, currency)?.version ?? v.version;
+  return { book, version, currency };
 }
 
 /** The monthly price of `plan` on a quote, in minor units; null when the book has none for it. */
@@ -242,6 +286,10 @@ export function quotedPeriodMinor(
 ): number | null {
   const monthly = quotedMonthlyMinor(q, plan);
   if (monthly === null || interval === "month") return monthly;
+  const set = PRICE_BOOK_VERSIONS.find((x) => x.version === q.version)?.yearlyPerMonth?.[q.book]?.[
+    q.currency
+  ]?.[plan];
+  if (set !== undefined) return set * 12;
   const unit = 10 ** currencyExponent(q.currency);
   const perMonth = Math.floor((monthly * ANNUAL_MONTHS_CHARGED) / 12);
   return Math.floor(perMonth / unit) * unit * 12;
@@ -293,8 +341,8 @@ export function quoteForPlanChange(
   at: Date,
 ): PriceQuote {
   if (currentPlan === target) return pinned;
-  const inForce = priceBookVersionAt(at);
-  if (inForce.version <= pinned.version) return pinned;
+  const inForce = quotableVersionAt(at, pinned.book, pinned.currency);
+  if (!inForce || inForce.version <= pinned.version) return pinned;
   const next: PriceQuote = {
     book: pinned.book,
     version: inForce.version,

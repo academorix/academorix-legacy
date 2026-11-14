@@ -137,6 +137,22 @@ export const VIDEO_PACKS: Readonly<Record<VideoPackId, VideoPack>> = {
   },
 };
 
+/**
+ * The retired video packs (never on sale; the flag was off), kept so a paid Checkout for one that
+ * reaches the webhook late is granted the same footage: videos of 2 hours each.
+ */
+export const RETIRED_VIDEO_PACK_VIDEOS: Readonly<Record<string, number>> = {
+  video_1: 1,
+  video_5: 5,
+  video_20: 20,
+};
+
+/** Videos a paid video pack grants: a current pack, or a retired one (webhook only); else null. */
+export function videoPackGrant(pack: string): number | null {
+  if (isVideoPack(pack)) return VIDEO_PACKS[pack].videos;
+  return RETIRED_VIDEO_PACK_VIDEOS[pack] ?? null;
+}
+
 export function isVideoPack(v: unknown): v is VideoPackId {
   return typeof v === "string" && (VIDEO_PACK_IDS as readonly string[]).includes(v);
 }

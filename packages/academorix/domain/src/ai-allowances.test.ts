@@ -18,6 +18,7 @@ import {
   SIDEKICK_PACKS,
   VIDEO_PACK_IDS,
   VIDEO_PACKS,
+  videoPackGrant,
   videoPackPriceMinor,
 } from "./ai-top-ups";
 import { CREDIT_CAP_SETTING, organizationCreditPool } from "./organization-billing";
@@ -137,5 +138,35 @@ describe("organization pools", () => {
     expect(organizationCreditPool("business", "ai", { tokenPriced: true })).toBe(2_000);
     expect(organizationCreditPool("business", "ai")).toBe(2_000);
     expect(organizationCreditPool(null, "video")).toBeNull();
+  });
+});
+
+describe("allowances follow the pinned price-book version (M5)", () => {
+  it("a subscription pinned before version 4 keeps 3,000 / 10,000 credits and 6 / 20 videos", () => {
+    expect(aiTokenCreditAllowance("business", "active", 3)).toBe(3_000);
+    expect(aiTokenCreditAllowance("enterprise", "active", 1)).toBe(10_000);
+    expect(videoAnalysisAllowance("business", "active", 3)).toBe(6);
+    expect(videoAnalysisAllowance("enterprise", "active", 2)).toBe(20);
+    expect(organizationCreditPool("business", "video", { pinnedVersion: 3 })).toBe(6);
+    expect(organizationCreditPool("business", "ai", { tokenPriced: true, pinnedVersion: 3 })).toBe(
+      3_000,
+    );
+  });
+
+  it("version 4, no pin (new subscriber, trial, no live subscription) get the new figures", () => {
+    expect(aiTokenCreditAllowance("business", "active", 4)).toBe(2_000);
+    expect(aiTokenCreditAllowance("business", "active", null)).toBe(2_000);
+    expect(videoAnalysisAllowance("enterprise", "active", 4)).toBe(12);
+    expect(videoAnalysisAllowance("enterprise", "active")).toBe(12);
+    // The trial's own figures hold whatever the pin.
+    expect(aiTokenCreditAllowance("pro", "trialing", 3)).toBe(300);
+  });
+
+  it("a retired video pack still grants its footage when paid (L3)", () => {
+    expect(videoPackGrant("video_10h")).toBe(5);
+    expect(videoPackGrant("video_1")).toBe(1);
+    expect(videoPackGrant("video_5")).toBe(5);
+    expect(videoPackGrant("video_20")).toBe(20);
+    expect(videoPackGrant("video_2")).toBeNull();
   });
 });

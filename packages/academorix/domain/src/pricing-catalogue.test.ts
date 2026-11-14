@@ -19,8 +19,10 @@ import {
   TRIAL_CATALOGUE,
   athleteCrossover,
   athleteTolerance,
+  BILLING_CYCLE_ANCHOR_CONFIG,
   billingCycleAnchor,
   cappedMonth,
+  seatMonthlyMinor,
   catalogueLookupKey,
   catalogueProblems,
   includedAddOns,
@@ -205,12 +207,12 @@ describe("plans (§3.1, D1, D2, D3, D23, D24)", () => {
           PLAN_CATALOGUE[plan].monthly[currency],
         );
     expect(priceQuote("AE", at)).toEqual({ book: "high", version: 4, currency: "AED" });
-    // USD yearly follows D20 (10 months for 12, rounded down to the dollar): 58 / 105 / 257.
+    // USD yearly follows the pack's table: 59 / 105 / 257 (Starter set by hand; the rule gives 58).
     expect(
       (["starter", "pro", "business"] as const).map(
         (p) => quotedPeriodMinor({ book: "high", version: 4, currency: "USD" }, p, "year")! / 12,
       ),
-    ).toEqual([5_800, 10_500, 25_700]);
+    ).toEqual([5_900, 10_500, 25_700]);
   });
 });
 
@@ -679,5 +681,20 @@ describe("the founding offer is unchanged (Pro at 249 for 12 months), now also i
     expect(
       offeredPeriodMinor(offer, "business", "month", { book: "high", currency: "AED" }),
     ).toBeNull();
+  });
+});
+
+describe("fix round (review 2026-11-14)", () => {
+  it("organization seats are priced in the academy's currency, not AED digits (L4)", () => {
+    expect(seatMonthlyMinor("pro", "academy", "AED")).toBe(34_900);
+    expect(seatMonthlyMinor("pro", "academy", "usd")).toBe(9_800);
+    expect(seatMonthlyMinor("business", "branch", "USD")).toBe(2_300);
+    expect(seatMonthlyMinor("business", "branch", "QAR")).toBe(7_900);
+    expect(seatMonthlyMinor("pro", "branch", "KWD")).toBeNull();
+    expect(seatMonthlyMinor("starter", "academy", "AED")).toBeNull();
+  });
+
+  it("anchors renewals on the 1st at 00:00:00 UTC through Stripe's anchor config (M3)", () => {
+    expect(BILLING_CYCLE_ANCHOR_CONFIG).toEqual({ day_of_month: 1, hour: 0, minute: 0, second: 0 });
   });
 });

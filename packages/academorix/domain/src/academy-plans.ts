@@ -368,6 +368,34 @@ export const AI_TOKEN_CREDITS_PER_MONTH: Readonly<Record<AcademyPlanId, number |
   enterprise: 6_000,
 };
 
+/**
+ * The first price-book version whose allowances these tables are (M5, 2026-11-15). A
+ * subscription pinned to an earlier version keeps that version's allowances (below) until it
+ * changes plan (the change re-pins it) or the D1 job moves it; new subscriptions, trials and
+ * academies without a live subscription get these.
+ */
+export const ALLOWANCES_FROM_VERSION = 4;
+
+/** Sidekick credits per month on price-book versions 1–3 (owner decision 2026-11-12). */
+export const AI_TOKEN_CREDITS_BEFORE_V4: Readonly<Record<AcademyPlanId, number>> = {
+  starter: 500,
+  pro: 1_000,
+  business: 3_000,
+  enterprise: 10_000,
+};
+
+/** Video Analytics videos per month on price-book versions 1–3 (owner decision 2026-11-12). */
+export const VIDEO_ANALYSES_BEFORE_V4: Readonly<Record<AcademyPlanId, number>> = {
+  starter: 1,
+  pro: 2,
+  business: 6,
+  enterprise: 20,
+};
+
+/** True when a pinned price-book version predates these allowances (null = none pinned). */
+const beforeV4 = (version: number | null | undefined): boolean =>
+  typeof version === "number" && version < ALLOWANCES_FROM_VERSION;
+
 /** Sidekick credits per month during the 15-day trial. */
 export const AI_TRIAL_TOKEN_CREDITS = 300;
 
@@ -424,15 +452,25 @@ export function withContractAllowance(
 export function aiTokenCreditAllowance(
   plan: string | null,
   status: string | null = null,
+  pinnedVersion: number | null = null,
 ): number | null {
   if (status === "trialing") return AI_TRIAL_TOKEN_CREDITS;
-  return AI_TOKEN_CREDITS_PER_MONTH[isAcademyPlanId(plan) ? plan : TRIAL_PLAN];
+  const id = isAcademyPlanId(plan) ? plan : TRIAL_PLAN;
+  return beforeV4(pinnedVersion) ? AI_TOKEN_CREDITS_BEFORE_V4[id] : AI_TOKEN_CREDITS_PER_MONTH[id];
 }
 
-/** A plan's Video Analytics videos a month (a trial: the trial's; unknown / no plan: Pro's). */
-export function videoAnalysisAllowance(plan: string | null, status: string | null = null): number {
+/**
+ * A plan's Video Analytics videos a month (a trial: the trial's; unknown / no plan: Pro's). A
+ * live subscription pinned before version 4 keeps that version's figure (M5).
+ */
+export function videoAnalysisAllowance(
+  plan: string | null,
+  status: string | null = null,
+  pinnedVersion: number | null = null,
+): number {
   if (status === "trialing") return VIDEO_TRIAL_ANALYSES;
-  return VIDEO_ANALYSES_PER_MONTH[isAcademyPlanId(plan) ? plan : TRIAL_PLAN];
+  const id = isAcademyPlanId(plan) ? plan : TRIAL_PLAN;
+  return beforeV4(pinnedVersion) ? VIDEO_ANALYSES_BEFORE_V4[id] : VIDEO_ANALYSES_PER_MONTH[id];
 }
 
 /** The plan whose entitlements apply: an unknown id or no plan record gets the trial's (Pro). */

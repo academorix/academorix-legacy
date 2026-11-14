@@ -18,9 +18,9 @@
 import {
   ACADEMY_PLANS,
   ANNUAL_MONTHS_CHARGED,
-  AI_TOKEN_CREDITS_PER_MONTH,
+  aiTokenCreditAllowance,
   isAcademyPlanId,
-  VIDEO_ANALYSES_PER_MONTH,
+  videoAnalysisAllowance,
   type AcademyPlanId,
   type BillingInterval,
 } from "./academy-plans";
@@ -249,13 +249,16 @@ export const CREDIT_CAP_SETTING: Readonly<Record<UsageCreditChannel, string>> = 
 export function organizationCreditPool(
   plan: string | null,
   channel: UsageCreditChannel,
-  opts: { tokenPriced?: boolean } = {},
+  opts: { tokenPriced?: boolean; pinnedVersion?: number | null } = {},
 ): number | null {
   if (!isAcademyPlanId(plan)) return null;
   const def = ACADEMY_PLANS[plan];
-  if (channel === "video") return VIDEO_ANALYSES_PER_MONTH[plan];
+  // M5: a live subscription pinned before price-book version 4 keeps that version's allowances.
+  if (channel === "video") return videoAnalysisAllowance(plan, "active", opts.pinnedVersion);
   if (channel === "ai")
-    return opts.tokenPriced ? AI_TOKEN_CREDITS_PER_MONTH[plan] : def.aiCreditsPerMonth;
+    return opts.tokenPriced
+      ? aiTokenCreditAllowance(plan, "active", opts.pinnedVersion)
+      : def.aiCreditsPerMonth;
   return def.managedMessagesPerMonth;
 }
 

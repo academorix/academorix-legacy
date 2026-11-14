@@ -10,7 +10,9 @@ import {
   resolveChargeBook,
   priceBookForCountry,
   priceBookVersionAt,
+  GULF_V4_CONFIRMED,
   priceQuote,
+  quotableVersionAt,
   quoteForPlanChange,
   quotedMonthlyMinor,
   quotedPeriodMinor,
@@ -183,5 +185,34 @@ describe("version 4: the owner's D1–D29 list from 2026-11-15", () => {
     expect(quoteForPlanChange(pin, "pro", "business", now)).toEqual(pin);
     // A currency the new version lacks keeps the pin.
     expect(quoteForPlanChange(v(3, "XYZ"), "pro", "business", at)).toEqual(v(3, "XYZ"));
+  });
+});
+
+describe("unconfirmed Gulf version-4 prices (M1) and the Starter USD year (L1)", () => {
+  const at = new Date("2026-11-16T00:00:00Z");
+
+  it("keeps Qatar, Kuwait, Bahrain and Oman on version 3 until the owner confirms", () => {
+    expect(GULF_V4_CONFIRMED).toBe(false);
+    for (const [country, currency] of [
+      ["QA", "QAR"],
+      ["KW", "KWD"],
+      ["BH", "BHD"],
+      ["OM", "OMR"],
+    ] as const) {
+      expect(priceQuote(country, at)).toEqual({ book: "high", version: 3, currency });
+      expect(quotableVersionAt(at, "high", currency)?.version).toBe(3);
+    }
+    expect(priceQuote("AE", at).version).toBe(4);
+    expect(priceQuote("SA", at).version).toBe(4);
+    // A plan change in an unconfirmed currency stays on version 3 too.
+    const pin = { book: "high" as const, version: 3, currency: "KWD" };
+    expect(quoteForPlanChange(pin, "pro", "business", at)).toEqual(pin);
+  });
+
+  it("charges Starter yearly in USD at 59 a month, as the pack's table says", () => {
+    const q = { book: "high" as const, version: 4, currency: "USD" };
+    expect(quotedPeriodMinor(q, "starter", "year")).toBe(5_900 * 12);
+    expect(quotedPeriodMinor(q, "pro", "year")).toBe(10_500 * 12);
+    expect(quotedPeriodMinor({ ...q, currency: "AED" }, "starter", "year")).toBe(20_700 * 12);
   });
 });

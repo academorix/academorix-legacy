@@ -267,17 +267,15 @@ describe("typed validation of text flags", () => {
       "x-claude-1",
     ])
       expect(a.test(bad), bad).toBe(false);
+    // Bedrock runs GLM-5 only (services/platform/ai/bedrock-policy.ts).
     const b = new RegExp(BEDROCK_MODEL_ID);
-    for (const ok of [
+    expect(b.test("zai.glm-5")).toBe(true);
+    for (const bad of [
       "eu.anthropic.claude-sonnet-5-5",
       "anthropic.claude-3-haiku-20240307-v1:0",
-      "us.anthropic.claude-haiku-5-5",
-    ])
-      expect(b.test(ok), ok).toBe(true);
-    for (const bad of [
       "claude-sonnet-5-5",
-      "eu.amazon.titan-text",
-      "xx.anthropic.claude-sonnet-5-5",
+      "zai.glm-5.1",
+      "xx.zai.glm-5",
     ])
       expect(b.test(bad), bad).toBe(false);
   });
@@ -289,9 +287,18 @@ describe("typed validation of text flags", () => {
     expect(await refusal("ai.anthropic.model", "")).toMatch(
       /config_flag_value_invalid\/enter a value/,
     );
-    expect(await refusal("ai.bedrock.model", "claude-sonnet-5-5")).toMatch(
+    expect(await refusal("ai.bedrock.model", "eu.anthropic.claude-sonnet-5-5")).toMatch(
       /config_flag_value_invalid/,
     );
+    expect(await refusal("ai.bedrock.region", "us-east-1")).toMatch(/config_flag_value_invalid/);
+    expect(await refusal("ai.provider.default", "openai")).toMatch(/config_flag_value_invalid/);
+    expect(await refusal("ai.provider.byCapability", '{"assistant.web":"openai"}')).toMatch(
+      /config_flag_value_invalid/,
+    );
+    expect(await refusal("ai.capabilities.off", "Studio, coach")).toMatch(
+      /config_flag_value_invalid/,
+    );
+    expect(await refusal("video.analysis.runner", "gpu")).toMatch(/config_flag_value_invalid/);
     expect(await refusal("ai.anthropic.model", " claude-sonnet-5-5")).toMatch(
       /config_flag_value_invalid\/remove the spaces/,
     );
@@ -325,9 +332,15 @@ describe("typed validation of text flags", () => {
   it("good values are stored (and removed again); an empty small model means unset", async () => {
     for (const [key, value] of [
       ["ai.anthropic.model", "claude-opus-5-5"],
-      ["ai.bedrock.model", "eu.anthropic.claude-opus-5-5"],
+      ["ai.bedrock.model", "zai.glm-5"],
+      ["ai.bedrock.model", ""],
+      ["ai.bedrock.region", "eu-north-1"],
+      ["ai.provider.default", "bedrock"],
+      ["ai.provider.byCapability", '{"assistant.web":"anthropic","coach.brief":"bedrock"}'],
+      ["ai.capabilities.off", "studio,assistant.web"],
+      ["video.analysis.runner", "batch"],
       ["ai.anthropic.smallModel", ""],
-      ["ai.bedrock.smallModel", "eu.anthropic.claude-haiku-5-5"],
+      ["ai.bedrock.smallModel", "zai.glm-5"],
       ["ai.agent.turnTokenCap", "120000"],
       ["ai.webSearch.allowedDomains", "theifab.com, fifa.com"],
       ["ai.webSearch.allowedDomains", ""],

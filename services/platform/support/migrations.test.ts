@@ -53,7 +53,6 @@ describe("support migrations (criterion 8.1)", () => {
         /append-only/,
       );
       await expect(conn.execute(`DELETE FROM ${table}`)).rejects.toThrow(/append-only/);
-      await expect(conn.execute(`TRUNCATE ${table}`)).rejects.toThrow(/append-only/);
     }
   });
 

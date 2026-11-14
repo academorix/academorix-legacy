@@ -3,6 +3,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import {
   SITE_LIVE_KINDS,
   emptySite,
+  isSiteImageKey,
   isSiteV2,
   sitePublishProblems,
   siteSafetyProblems,
@@ -13,6 +14,7 @@ import {
   type SiteLiveData,
   type SiteLiveItem,
   type SiteLiveKind,
+  type SiteLivePhoto,
   type SiteLiveSection,
   type SiteSectionV2,
 } from "@academorix/domain";
@@ -29,6 +31,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits, siteDataCache } from "./cache";
 import { getOrm } from "./orm";
 import { inTenant, me, rootOf, type Caller } from "./shared";
+import { coachesLive } from "./site-coaches";
 import { purgeSiteCache } from "./site-purge";
 import { tid } from "./tenant-sql";
 
@@ -147,9 +150,9 @@ const liveSections = (doc: SiteDocumentV2) =>
   );
 
 /**
- * Every chosen record must be one the caller may read in its owning service (teams and branches
- * in tenancy, trials in scheduling, plans in commerce), and fees need commerce's say-so. The
- * calls carry the caller's auth: the owners decide, never marketing.
+ * Every chosen record must be one the caller may read in its owning service (teams, branches and
+ * staff in tenancy, trials in scheduling, plans in commerce), and fees need commerce's say-so.
+ * The calls carry the caller's auth: the owners decide, never marketing.
  */
 export async function recheckChoices(doc: SiteDocumentV2): Promise<void> {
   const sections = liveSections(doc);
@@ -163,19 +166,21 @@ export async function recheckChoices(doc: SiteDocumentV2): Promise<void> {
   const structural = refs(["programmes", "schedule", "branches"]);
   const trials = refs(["trials"]);
   const plans = refs(["fees"]);
+  const staff = refs(["coaches"]);
   const wantsFees =
     plans.length > 0 || sections.some((x) => x.s.kind === "programmes" && x.s.showFee);
-  const [t, sch, com] = await Promise.all([
+  const [t, sch, com, stf] = await Promise.all([
     structural.length ? tenancy.siteChoicesAllowed({ refs: structural }) : { allowed: [] },
     trials.length ? scheduling.siteChoicesAllowed({ refs: trials }) : { allowed: [] },
     wantsFees ? commerce.siteChoicesAllowed({ refs: plans }) : { allowed: [], fees: true },
+    staff.length ? tenancy.siteStaffChoicesAllowed({ refs: staff }) : { allowed: [] },
   ]);
   if (!com.fees)
     throw coded.permissionDenied(
       "marketing_only_pricing_or_finance_staff_show_fees",
       "Only staff who price plans or run finance can show fees",
     );
-  const ok = new Set([...t.allowed, ...sch.allowed, ...com.allowed]);
+  const ok = new Set([...t.allowed, ...sch.allowed, ...com.allowed, ...stf.allowed]);
   for (const x of sections)
     for (const [k, c] of (x.s.items as SiteChoice[]).entries())
       if (!ok.has(c.ref))
@@ -554,10 +559,47 @@ const words = (c: SiteChoice) => ({
   address: c.address ?? null,
 });
 
+/** The live sections a visitor can see: hidden pages and hidden sections stay behind. */
+const shownLiveSections = (doc: SiteDocumentV2) =>
+  doc.pages
+    .filter((p) => !p.hidden)
+    .flatMap((p) =>
+      p.sections.filter(
+        (s): s is SiteSectionV2 & { items: SiteChoice[] } =>
+          !s.hidden &&
+          (SITE_LIVE_KINDS as readonly string[]).includes(s.kind) &&
+          Array.isArray((s as { items?: unknown }).items),
+      ),
+    );
+
+const SPORT_KEY = /^[a-z_]{2,30}$/;
+const sportKeys = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((k): k is string => typeof k === "string" && SPORT_KEY.test(k)) : [];
+
+/** A coach's photo as the public may see it, or null (pure). */
+const photoOf = (p: unknown): SiteLivePhoto | null => {
+  if (!p || typeof p !== "object") return null;
+  const { key, width, height } = p as SiteLivePhoto;
+  return isSiteImageKey(key) &&
+    Number.isInteger(width) &&
+    width > 0 &&
+    Number.isInteger(height) &&
+    height > 0
+    ? { key, width, height }
+    : null;
+};
+
 /**
- * The live payload of a published v2 document (exported for tests). Only records still chosen and
- * still eligible in their owning service (active, at least six places, not private, trial still to
- * come, plan active) appear; the order is the academy's.
+ * The live payload of a published v2 document (exported for tests). Only sections a visitor can
+ * see, and only records still chosen and still eligible in their owning service (active, at least
+ * six places, not private, trial still to come, plan active, a coach who said yes) appear; the
+ * order is the academy's.
+ *
+ * Programmes, timetable and trials carry their programme's sport keys and the public key of its
+ * branch (content contract §1): the same key that branch's item has in this site's branches
+ * sections, so the site can filter by it; null when the academy did not choose that branch for
+ * the site (or chose it but it is archived) or the programme sits under no branch. Keys are
+ * HMACs of the ref under the published version's salt: stable for one published version.
  */
 export async function liveData(
   tenantId: string,
@@ -565,7 +607,7 @@ export async function liveData(
   salt: string,
   timeZone: string,
 ): Promise<SiteLiveData> {
-  const sections = liveSections(doc).map((x) => x.s);
+  const sections = shownLiveSections(doc);
   const refsOf = (kinds: SiteLiveKind[]) => [
     ...new Set(
       sections
@@ -574,15 +616,14 @@ export async function liveData(
     ),
   ];
   const teamRefs = refsOf(["programmes", "schedule"]);
-  const [teams, weeks, trials, branches] = await Promise.all([
+  const trialRefs = refsOf(["trials"]);
+  const branchRefs = refsOf(["branches"]);
+  const [teams, weeks, trials, branches, trialTeams] = await Promise.all([
     teamRefs.length ? tenancy.siteTeams({ tenantId, refs: teamRefs }) : { teams: [] },
     teamRefs.length ? scheduling.siteWeeklySlots({ tenantId, teamRefs }) : { teams: [] },
-    refsOf(["trials"]).length
-      ? scheduling.siteTrials({ tenantId, refs: refsOf(["trials"]) })
-      : { trials: [] },
-    refsOf(["branches"]).length
-      ? tenancy.siteBranches({ tenantId, refs: refsOf(["branches"]) })
-      : { branches: [] },
+    trialRefs.length ? scheduling.siteTrials({ tenantId, refs: trialRefs }) : { trials: [] },
+    branchRefs.length ? tenancy.siteBranches({ tenantId, refs: branchRefs }) : { branches: [] },
+    trialRefs.length ? scheduling.siteTrialTeams({ tenantId, refs: trialRefs }) : { trials: [] },
   ]);
   const showsFee = sections.some((s) => s.kind === "programmes" && s.showFee);
   const planRefs = [
@@ -591,17 +632,56 @@ export async function liveData(
       ...(showsFee ? teams.teams.flatMap((t) => t.fee?.planRef ?? []) : []),
     ]),
   ];
-  const plans = planRefs.length
-    ? (await commerce.sitePlans({ tenantId, refs: planRefs })).plans
-    : [];
+  const trialTeam = new Map(trialTeams.trials.map((t) => [t.ref, t.teamRef]));
+  // Facts for the programmes shown and the programmes of the trials shown.
+  const placeRefs = [
+    ...new Set([
+      ...teams.teams.map((t) => t.ref),
+      ...trials.trials.flatMap((t) => trialTeam.get(t.ref) ?? []),
+    ]),
+  ];
+  const coachSections = sections.filter((s) => s.kind === "coaches");
+  const [plans, places, coaches] = await Promise.all([
+    planRefs.length
+      ? commerce.sitePlans({ tenantId, refs: planRefs }).then((r) => r.plans)
+      : Promise.resolve([]),
+    placeRefs.length
+      ? tenancy.siteTeamPlaces({ tenantId, refs: placeRefs }).then((r) => r.teams)
+      : Promise.resolve([]),
+    Promise.all(coachSections.map((s) => coachesLive(tenantId, s.items, salt))),
+  ]);
   const team = new Map(teams.teams.map((t) => [t.ref, t]));
   const week = new Map(weeks.teams.map((w) => [w.teamRef, w.slots]));
   const trial = new Map(trials.trials.map((t) => [t.ref, t]));
   const branch = new Map(branches.branches.map((b) => [b.ref, b]));
   const plan = new Map(plans.map((p) => [p.ref, p]));
+  const place = new Map(places.map((p) => [p.ref, p]));
+  const coachesOf = new Map(coachSections.map((s, i) => [s.id, coaches[i] ?? []]));
   const key = (ref: string) => publicKey(salt, ref);
+  /** Only a branch on the site's own branches list gets a key; any other is null. */
+  const branchKey = (ref: string | null | undefined) => (ref && branch.has(ref) ? key(ref) : null);
+  const where = (teamRef: string | undefined) => {
+    const p = teamRef ? place.get(teamRef) : undefined;
+    return { sports: sportKeys(p?.sports), branch: branchKey(p?.branchRef) };
+  };
 
   const out: SiteLiveSection[] = sections.map((s) => {
+    if (s.kind === "coaches")
+      return {
+        sectionId: s.id,
+        kind: "coaches",
+        // The coach's facts come from site-coaches.ts (their own yes decides); the words are the
+        // academy's. Nothing else of the item is trusted to leave.
+        items: (coachesOf.get(s.id) ?? []).map((c): SiteLiveItem => ({
+          key: c.key,
+          label: c.label,
+          description: c.description,
+          place: null,
+          address: null,
+          sports: sportKeys(c.sports),
+          photo: photoOf(c.photo),
+        })),
+      };
     const items: SiteLiveItem[] = s.items.flatMap((c): SiteLiveItem[] => {
       switch (s.kind) {
         case "programmes": {
@@ -623,16 +703,19 @@ export async function liveData(
                   ? { amountMinor: p.amountMinor, currency: p.currency, cadence: p.cadence }
                   : null,
               availability: t.availability,
+              ...where(c.ref),
             },
           ];
         }
         case "schedule": {
           if (!team.has(c.ref)) return [];
-          return [{ key: key(c.ref), ...words(c), slots: week.get(c.ref) ?? [] }];
+          return [{ key: key(c.ref), ...words(c), slots: week.get(c.ref) ?? [], ...where(c.ref) }];
         }
         case "trials": {
           const t = trial.get(c.ref);
           if (!t) return [];
+          const teamRef = trialTeam.get(c.ref);
+          const p = teamRef ? place.get(teamRef) : undefined;
           return [
             {
               key: key(c.ref),
@@ -640,6 +723,10 @@ export async function liveData(
               startsAt: wallTime(t.startsAt, timeZone),
               endsAt: wallTime(t.endsAt, timeZone),
               bookable: t.bookable,
+              ...where(teamRef),
+              // Only when the trial's programme has them.
+              ...(p?.minAge != null ? { minAge: p.minAge } : {}),
+              ...(p?.maxAge != null ? { maxAge: p.maxAge } : {}),
             },
           ];
         }

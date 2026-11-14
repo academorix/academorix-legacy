@@ -426,13 +426,15 @@ export async function choosableDraft(doc: SiteDocumentV2, as: AuthData): Promise
   const structural = refs(["programmes", "schedule", "branches"]);
   const trials = refs(["trials"]);
   const plans = refs(["fees"]);
+  const staff = refs(["coaches"]);
   const opts = { authData: as };
-  const [t, sch, com] = await Promise.all([
+  const [t, sch, com, stf] = await Promise.all([
     structural.length ? tenancy.siteChoicesAllowed({ refs: structural }, opts) : { allowed: [] },
     trials.length ? scheduling.siteChoicesAllowed({ refs: trials }, opts) : { allowed: [] },
     commerce.siteChoicesAllowed({ refs: plans }, opts),
+    staff.length ? tenancy.siteStaffChoicesAllowed({ refs: staff }, opts) : { allowed: [] },
   ]);
-  const ok = new Set([...t.allowed, ...sch.allowed, ...com.allowed]);
+  const ok = new Set([...t.allowed, ...sch.allowed, ...com.allowed, ...stf.allowed]);
   return {
     ...doc,
     pages: doc.pages.map((p) => ({

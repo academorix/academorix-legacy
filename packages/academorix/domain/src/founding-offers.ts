@@ -69,6 +69,8 @@ export const FOUNDING_OFFERS = {
       { book: "high", currency: "KWD", monthlyPriceMinor: 21_000 }, // list 38 → 21.073 → 21
       { book: "high", currency: "BHD", monthlyPriceMinor: 26_000 }, // list 46 → 25.51 → 26
       { book: "high", currency: "OMR", monthlyPriceMinor: 26_000 }, // list 47 → 26.065 → 26
+      // Price-book version 4 adds USD to the Gulf book (D12): the same rule on its Pro list.
+      { book: "high", currency: "USD", monthlyPriceMinor: 7_000 }, // list 126 → 69.87 → 70
       { book: "low", currency: "USD", monthlyPriceMinor: 2_500 }, // list 45 → 24.955 → 25
       { book: "low", currency: "EGP", monthlyPriceMinor: 124_900 }, // list 2,249 → 1,247.2 → 1,249
     ],

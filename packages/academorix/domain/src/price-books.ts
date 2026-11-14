@@ -12,13 +12,7 @@
  * so an unauthored market is charged the current AED list rather than nothing.
  */
 
-import {
-  ACADEMY_PLANS,
-  ACADEMY_PLAN_IDS,
-  ANNUAL_MONTHS_CHARGED,
-  type AcademyPlanId,
-  type BillingInterval,
-} from "./academy-plans";
+import { ANNUAL_MONTHS_CHARGED, type AcademyPlanId, type BillingInterval } from "./academy-plans";
 import { currencyExponent } from "./billing";
 
 export type PriceBookId = "high" | "low";
@@ -65,6 +59,9 @@ export const MARKET_CURRENCY: Readonly<Record<string, string>> = {
   PK: "USD",
 };
 
+/** What a billing country outside `MARKET_CURRENCY` is billed in, where its book authors it. */
+export const FOREIGN_CURRENCY = "USD";
+
 /** Monthly price per plan, in the currency's minor units. */
 export type PlanPriceList = Readonly<Partial<Record<AcademyPlanId, number>>>;
 
@@ -76,15 +73,23 @@ export interface PriceBookVersion {
   books: Readonly<Record<PriceBookId, Readonly<Record<string, PlanPriceList>>>>;
 }
 
-const aedList: PlanPriceList = Object.fromEntries(
-  ACADEMY_PLAN_IDS.map((id) => [id, ACADEMY_PLANS[id].monthlyPriceMinor]),
-);
+/**
+ * The 2026-10-03 AED list (versions 1–3), written out so a later change to `ACADEMY_PLANS` can
+ * never reprice a published version (grandfathering).
+ */
+const aedList: PlanPriceList = {
+  starter: 24_900,
+  pro: 44_900,
+  business: 79_900,
+  enterprise: 250_000,
+};
 
 /**
  * Every version, oldest first. Never edit a published version — add a new one with a later
- * `effectiveFrom` (existing subscriptions keep theirs). Version 1 is the 2026-10-03 list: AED from
- * `ACADEMY_PLANS`, SAR on the same numbers (as the pricing page already shows). Versions 1 and 2
- * leave the `low` book unauthored (low markets bill on `high` there); version 3 authors it.
+ * `effectiveFrom` (existing subscriptions keep theirs). Version 1 is the 2026-10-03 list: AED,
+ * SAR on the same numbers (as the pricing page already shows). Versions 1 and 2 leave the `low`
+ * book unauthored (low markets bill on `high` there); version 3 authors it; version 4 is the
+ * 2026-11-15 list (owner decisions D1, D2, D11, D12).
  */
 const gulfV2: Readonly<Record<string, PlanPriceList>> = {
   AED: aedList,
@@ -94,6 +99,48 @@ const gulfV2: Readonly<Record<string, PlanPriceList>> = {
   BHD: { starter: 25_000, pro: 46_000, business: 82_000, enterprise: 260_000 },
   OMR: { starter: 26_000, pro: 47_000, business: 84_000, enterprise: 260_000 },
 };
+
+/** The low book as version 3 authored it (unchanged in version 4: D1–D29 do not price it). */
+const lowV3: Readonly<Record<string, PlanPriceList>> = {
+  USD: { starter: 2_500, pro: 4_500, business: 7_900, enterprise: 24_900 },
+  EGP: { starter: 124_900, pro: 224_900, business: 399_900, enterprise: 1_249_900 },
+};
+
+/**
+ * The 2026-11-15 AED list (D1 Business 1,099, D2 Enterprise from 3,299; Starter and Pro
+ * unchanged). SAR and QAR use the same digits (D11; QAR kept on the AED digits as in version 2).
+ */
+const aedV4: PlanPriceList = {
+  starter: 24_900,
+  pro: 44_900,
+  business: 109_900,
+  enterprise: 329_900,
+};
+
+/**
+ * The Gulf book of version 4. USD (D12, rule R10: AED ÷ 3.6725 × 1.0298, up to the dollar) is
+ * listed last, so AED stays the book's fallback. KWD / BHD / OMR: Starter and Pro keep version
+ * 2's points; Business and Enterprise are derived by version 2's own rule (AED → USD at the peg,
+ * then KWD 0.307, BHD 0.376, OMR 0.3845, nearest whole unit; Enterprise to the nearest 10) —
+ * the pack does not price these currencies, so the owner confirms them (report, 2026-11-15).
+ */
+const gulfV4: Readonly<Record<string, PlanPriceList>> = {
+  AED: aedV4,
+  SAR: aedV4,
+  QAR: aedV4,
+  KWD: { starter: 21_000, pro: 38_000, business: 92_000, enterprise: 280_000 },
+  BHD: { starter: 25_000, pro: 46_000, business: 113_000, enterprise: 340_000 },
+  OMR: { starter: 26_000, pro: 47_000, business: 115_000, enterprise: 350_000 },
+  USD: { starter: 7_000, pro: 12_600, business: 30_900, enterprise: 92_600 },
+};
+
+/**
+ * How long a subscription pinned to an older version keeps its price after version 4 raised it
+ * (D1: current Business academies stay on AED 799 for 12 months). Moving them at the first
+ * renewal after this date is an operator job (not built: the Stripe subscription keeps its price
+ * until then, which is what the pin already does).
+ */
+export const GRANDFATHERED_UNTIL = "2027-11-15";
 
 export const PRICE_BOOK_VERSIONS: readonly PriceBookVersion[] = [
   {
@@ -116,13 +163,13 @@ export const PRICE_BOOK_VERSIONS: readonly PriceBookVersion[] = [
     // without its own currency (MA, TN, DZ, IQ, PK); Egypt bills in EGP. Enterprise is "from".
     version: 3,
     effectiveFrom: "2026-10-18",
-    books: {
-      high: gulfV2,
-      low: {
-        USD: { starter: 2_500, pro: 4_500, business: 7_900, enterprise: 24_900 },
-        EGP: { starter: 124_900, pro: 224_900, business: 399_900, enterprise: 1_249_900 },
-      },
-    },
+    books: { high: gulfV2, low: lowV3 },
+  },
+  {
+    // Owner decisions D1–D29, accepted 2026-11-15 (pricing-final.md §2.5, §9).
+    version: 4,
+    effectiveFrom: "2026-11-15",
+    books: { high: gulfV4, low: lowV3 },
   },
 ];
 
@@ -168,7 +215,11 @@ export function priceQuote(
   const v = priceBookVersionAt(at);
   const market = priceBookForCountry(billingCountry);
   const book = Object.keys(v.books[market]).length ? market : DEFAULT_PRICE_BOOK;
-  const local = MARKET_CURRENCY[(billingCountry ?? "").toUpperCase()];
+  // A country outside the listed markets is billed in USD where the book authors it (D12; the
+  // pricing page already says "elsewhere in USD"), else the book's first currency. No country
+  // at all stays on the book's first currency (AED), as before.
+  const code = (billingCountry ?? "").trim().toUpperCase();
+  const local = code ? (MARKET_CURRENCY[code] ?? FOREIGN_CURRENCY) : null;
   const currencies = Object.keys(v.books[book]);
   const currency = local && currencies.includes(local) ? local : currencies[0]!;
   return { book, version: v.version, currency };
@@ -225,4 +276,29 @@ export function quoteOnBook(book: PriceBookId, from: PriceQuote): PriceQuote | n
   );
   const currency = currencies.includes(from.currency) ? from.currency : currencies[0];
   return currency ? { book, version: from.version, currency } : null;
+}
+
+/**
+ * The quote a checkout or plan change for `target` is priced on (D1, R9). A live subscription
+ * keeps its pinned version for the plan it is on (grandfathering: a Business academy subscribed
+ * before version 4 keeps AED 799, also when it moves between monthly and yearly). Choosing any
+ * other plan, or subscribing again with no live subscription (`currentPlan` null), is priced on
+ * the version in force at `at`, in the pinned book and currency, so an old pin never buys a plan
+ * at a price that no longer exists. Falls back to the pin when the new version lacks that price.
+ */
+export function quoteForPlanChange(
+  pinned: PriceQuote,
+  currentPlan: AcademyPlanId | null,
+  target: AcademyPlanId,
+  at: Date,
+): PriceQuote {
+  if (currentPlan === target) return pinned;
+  const inForce = priceBookVersionAt(at);
+  if (inForce.version <= pinned.version) return pinned;
+  const next: PriceQuote = {
+    book: pinned.book,
+    version: inForce.version,
+    currency: pinned.currency,
+  };
+  return quotedMonthlyMinor(next, target) === null ? pinned : next;
 }

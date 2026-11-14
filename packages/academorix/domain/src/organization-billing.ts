@@ -102,7 +102,7 @@ export function addOnPeriodPriceMinor(
   interval: BillingInterval,
 ): number | null {
   const monthly = ACADEMY_PLANS[plan].organization.addOnMonthlyMinor?.[kind];
-  if (monthly === undefined) return null;
+  if (monthly === undefined || monthly === null) return null;
   return interval === "month" ? monthly : monthly * ANNUAL_MONTHS_CHARGED;
 }
 

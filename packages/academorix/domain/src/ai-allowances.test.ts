@@ -29,29 +29,29 @@ import { CREDIT_CAP_SETTING, organizationCreditPool } from "./organization-billi
  */
 
 describe("Sidekick credits a month per plan", () => {
-  it("are the owner's numbers: trial 300, Starter 500, Pro 1,000, Business 3,000, Enterprise 10,000", () => {
+  it("are the owner's numbers (D3): trial 300, Starter 500, Pro 1,000, Business 2,000, Enterprise 6,000", () => {
     expect(aiTokenCreditAllowance("starter", "trialing")).toBe(300);
     expect(aiTokenCreditAllowance("pro", "trialing")).toBe(300);
     expect(aiTokenCreditAllowance("starter", "active")).toBe(500);
     expect(aiTokenCreditAllowance("pro", "active")).toBe(1_000);
-    expect(aiTokenCreditAllowance("business", "active")).toBe(3_000);
-    expect(aiTokenCreditAllowance("enterprise", "active")).toBe(10_000);
+    expect(aiTokenCreditAllowance("business", "active")).toBe(2_000);
+    expect(aiTokenCreditAllowance("enterprise", "active")).toBe(6_000);
   });
 
   it("a read-only academy keeps its plan's figure; an unknown or missing plan gets Pro's, never unlimited", () => {
-    expect(aiTokenCreditAllowance("business", "read_only")).toBe(3_000);
+    expect(aiTokenCreditAllowance("business", "read_only")).toBe(2_000);
     expect(aiTokenCreditAllowance(null)).toBe(1_000);
     expect(aiTokenCreditAllowance("nope")).toBe(1_000);
   });
 });
 
 describe("Video Analytics videos a month per plan", () => {
-  it("are the owner's numbers: trial 1, Starter 1, Pro 2, Business 6, Enterprise 20", () => {
+  it("are the owner's footage hours (D5) in 2-hour videos: trial 2 h, Starter 2, Pro 4, Business 8, Enterprise 24", () => {
     expect(videoAnalysisAllowance("pro", "trialing")).toBe(1);
     expect(videoAnalysisAllowance("starter", "active")).toBe(1);
     expect(videoAnalysisAllowance("pro", "active")).toBe(2);
-    expect(videoAnalysisAllowance("business", "active")).toBe(6);
-    expect(videoAnalysisAllowance("enterprise", "active")).toBe(20);
+    expect(videoAnalysisAllowance("business", "active")).toBe(4);
+    expect(videoAnalysisAllowance("enterprise", "active")).toBe(12);
     expect(videoAnalysisAllowance(null)).toBe(2);
   });
 
@@ -89,23 +89,18 @@ describe("packs", () => {
       4_900, 16_900, 69_900,
     ]);
     expect(SIDEKICK_PACK_IDS.map((id) => aiCreditPackPriceMinor(id, "USD"))).toEqual([
-      1_300, 4_600, 18_900,
+      1_400, 4_800, 19_700,
     ]);
     expect(aiCreditPackPriceMinor("sidekick_500", "EGP")).toBeNull();
   });
 
-  it("Video packs: 1 / 5 / 20 videos at AED 29 / 119 / 399, SAR the same, USD 8 / 32 / 109", () => {
-    expect(VIDEO_PACK_IDS.map((id) => VIDEO_PACKS[id].videos)).toEqual([1, 5, 20]);
-    expect(VIDEO_PACK_IDS.map((id) => videoPackPriceMinor(id, "AED"))).toEqual([
-      2_900, 11_900, 39_900,
-    ]);
-    expect(VIDEO_PACK_IDS.map((id) => videoPackPriceMinor(id, "SAR"))).toEqual([
-      2_900, 11_900, 39_900,
-    ]);
-    expect(VIDEO_PACK_IDS.map((id) => videoPackPriceMinor(id, "usd"))).toEqual([
-      800, 3_200, 10_900,
-    ]);
-    expect(videoPackPriceMinor("video_1", "EUR")).toBeNull();
+  it("one Video pack (D5): 10 footage hours (5 videos) at AED 269, SAR the same, USD 76", () => {
+    expect(VIDEO_PACK_IDS).toEqual(["video_10h"]);
+    expect(VIDEO_PACKS.video_10h).toMatchObject({ footageHours: 10, videos: 5 });
+    expect(videoPackPriceMinor("video_10h", "AED")).toBe(26_900);
+    expect(videoPackPriceMinor("video_10h", "SAR")).toBe(26_900);
+    expect(videoPackPriceMinor("video_10h", "usd")).toBe(7_600);
+    expect(videoPackPriceMinor("video_10h", "EUR")).toBeNull();
   });
 
   it("every price is a positive integer in minor units", () => {
@@ -118,9 +113,9 @@ describe("packs", () => {
     expect(isSidekickPack("ai_500")).toBe(false);
     expect(isAiCreditPack("ai_500")).toBe(true);
     expect(isAiCreditPack("sidekick_500")).toBe(true);
-    expect(isAiCreditPack("video_5")).toBe(false);
-    expect(isVideoPack("video_5")).toBe(true);
-    expect(isVideoPack("video_2")).toBe(false);
+    expect(isAiCreditPack("video_10h")).toBe(false);
+    expect(isVideoPack("video_10h")).toBe(true);
+    expect(isVideoPack("video_5")).toBe(false);
     expect(aiCreditPackSize("ai_100")).toBe(100);
     expect(aiCreditPackSize("sidekick_10000")).toBe(10_000);
   });
@@ -139,7 +134,7 @@ describe("organization pools", () => {
     expect(CREDIT_CAP_SETTING.video).toBe("billing.credits.video.academyCap");
     for (const plan of ACADEMY_PLAN_IDS)
       expect(organizationCreditPool(plan, "video")).toBe(videoAnalysisAllowance(plan, "active"));
-    expect(organizationCreditPool("business", "ai", { tokenPriced: true })).toBe(3_000);
+    expect(organizationCreditPool("business", "ai", { tokenPriced: true })).toBe(2_000);
     expect(organizationCreditPool("business", "ai")).toBe(2_000);
     expect(organizationCreditPool(null, "video")).toBeNull();
   });

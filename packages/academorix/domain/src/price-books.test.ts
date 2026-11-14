@@ -11,6 +11,8 @@ import {
   priceBookForCountry,
   priceBookVersionAt,
   priceQuote,
+  quoteForPlanChange,
+  quotedMonthlyMinor,
   quotedPeriodMinor,
 } from "./price-books";
 
@@ -123,5 +125,63 @@ describe("charge book (a VPN gains nothing)", () => {
 
   it("lists the low-book countries for the Radar value list", () => {
     expect(LOW_TIER_COUNTRIES).toEqual(["EG", "MA", "TN", "DZ", "IQ", "PK"]);
+  });
+});
+
+describe("version 4: the owner's D1–D29 list from 2026-11-15", () => {
+  const at = new Date("2026-11-15T00:00:00Z");
+  const v = (version: number, currency: string, book: "high" | "low" = "high") => ({
+    book,
+    version,
+    currency,
+  });
+
+  it("raises Business to 1,099 and Enterprise to from 3,299; Starter and Pro unchanged", () => {
+    expect(priceBookVersionAt(at).version).toBe(4);
+    expect(priceBookVersionAt(new Date("2026-11-14T23:59:59Z")).version).toBe(3);
+    const list = (q: ReturnType<typeof v>) =>
+      (["starter", "pro", "business", "enterprise"] as const).map((p) => quotedMonthlyMinor(q, p));
+    expect(list(v(4, "AED"))).toEqual([24_900, 44_900, 109_900, 329_900]);
+    expect(list(v(4, "SAR"))).toEqual([24_900, 44_900, 109_900, 329_900]); // D11
+    expect(list(v(4, "QAR"))).toEqual([24_900, 44_900, 109_900, 329_900]);
+    expect(list(v(4, "USD"))).toEqual([7_000, 12_600, 30_900, 92_600]); // D12
+    expect(list(v(4, "KWD"))).toEqual([21_000, 38_000, 92_000, 280_000]);
+    expect(list(v(4, "BHD"))).toEqual([25_000, 46_000, 113_000, 340_000]);
+    expect(list(v(4, "OMR"))).toEqual([26_000, 47_000, 115_000, 350_000]);
+    // The low book is not priced by D1–D29: unchanged from version 3.
+    expect(list(v(4, "USD", "low"))).toEqual(list(v(3, "USD", "low")));
+    expect(list(v(4, "EGP", "low"))).toEqual(list(v(3, "EGP", "low")));
+  });
+
+  it("never reprices a published version (grandfathering): versions 1–3 keep Business at 799", () => {
+    for (const version of [1, 2, 3])
+      expect(quotedMonthlyMinor(v(version, "AED"), "business")).toBe(79_900);
+    expect(quotedMonthlyMinor(v(3, "AED"), "enterprise")).toBe(250_000);
+    expect(quotedPeriodMinor(v(4, "AED"), "business", "year")).toBe(91_500 * 12);
+  });
+
+  it("bills a country outside the listed markets in USD from version 4; no country stays AED", () => {
+    expect(priceQuote("FR", at)).toEqual(v(4, "USD"));
+    expect(priceQuote("GB", now)).toEqual(v(1, "AED")); // version 1 has no USD on the Gulf book
+    expect(priceQuote(null, at)).toEqual(v(4, "AED"));
+    expect(priceQuote("", at)).toEqual(v(4, "AED"));
+    expect(priceQuote("AE", at)).toEqual(v(4, "AED"));
+    expect(priceQuote("EG", at)).toEqual(v(4, "EGP", "low"));
+  });
+
+  it("keeps a live subscription's pinned price for its plan, prices any other plan on version 4", () => {
+    const pin = v(3, "AED");
+    // A Business academy subscribed before 2026-11-15 keeps AED 799 (also moving month ↔ year).
+    expect(quoteForPlanChange(pin, "business", "business", at)).toEqual(pin);
+    // A Pro academy moving up to Business pays the new Business price.
+    const up = quoteForPlanChange(pin, "pro", "business", at);
+    expect(up).toEqual(v(4, "AED"));
+    expect(quotedMonthlyMinor(up, "business")).toBe(109_900);
+    // No live subscription (a new or returning academy): the version in force.
+    expect(quoteForPlanChange(pin, null, "business", at)).toEqual(v(4, "AED"));
+    // Before version 4 is in force nothing moves.
+    expect(quoteForPlanChange(pin, "pro", "business", now)).toEqual(pin);
+    // A currency the new version lacks keeps the pin.
+    expect(quoteForPlanChange(v(3, "XYZ"), "pro", "business", at)).toEqual(v(3, "XYZ"));
   });
 });

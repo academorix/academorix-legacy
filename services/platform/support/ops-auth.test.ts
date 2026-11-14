@@ -590,6 +590,33 @@ describe("ops auth hardening (support)", () => {
     ).toContain("trail");
   });
 
+  it("the flags history shows who has which preview (user layer) only to platform_config", async () => {
+    await support.setUserFlag(
+      {
+        userId: W.coach.userID,
+        idempotencyKey: idem(),
+        key: "earlyAccess",
+        value: true,
+        reason: "Preview for one coach",
+      },
+      { authData: W.operator },
+    );
+    const withCfg = await support.operatorChangeHistory(
+      { source: "flags", key: "earlyAccess" },
+      { authData: W.operator },
+    );
+    expect(
+      withCfg.entries.some((e) => e.layer === "user" && e.subjectUserId === W.coach.userID),
+    ).toBe(true);
+    const plain = await operatorWithCapabilities(["support"]);
+    const without = await support.operatorChangeHistory(
+      { source: "flags", key: "earlyAccess" },
+      { authData: plain },
+    );
+    expect(without.entries.some((e) => e.layer === "user")).toBe(false);
+    expect(JSON.stringify(without)).not.toContain(W.coach.userID);
+  });
+
   it("every operator write is in the trail, filterable by key, academy and actor", async () => {
     const as = { authData: W.operator };
     await support.changeTenantPlan(

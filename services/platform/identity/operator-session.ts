@@ -3,7 +3,7 @@ import { warn } from "encore.dev/log";
 import { settings } from "~encore/clients";
 
 import type { OperatorSessionInfo } from "../../lib/auth-data";
-import { operatorSessionMarks } from "./cache";
+import { operatorSessionLocks, operatorSessionMarks } from "./cache";
 import { db } from "./db";
 import {
   boundedInt,
@@ -22,9 +22,10 @@ import {
  *            Service that can't answer, reads as the last known policy, else the defaults — so
  *            the policy can never be switched off.
  *   marks    per session, in the cluster cache: `seenAt` (the last request made while unlocked,
- *            rewritten at most every 15 s) and `lockedAt` (set by POST
+ *            rewritten at most every 15 s) and, under its own key, `lockedAt` (set by POST
  *            /identity/me/operator-session/lock when the Ops app's own idle timer fires, so a
- *            tab that keeps polling doesn't keep itself alive).
+ *            tab that keeps polling doesn't keep itself alive). A cache that can't be read
+ *            reads as locked.
  *   factor   whether the account still HAS a second factor (60 s in-process): an operator who
  *            turns two-step off and removes their passkeys loses operator authority on this
  *            session within that minute, not at the next sign-in.
@@ -100,24 +101,29 @@ const ms = (v: Date | string | null | undefined): number | null => {
 
 async function marksOf(
   sessionId: string,
+  now: number,
 ): Promise<{ seenAt: number | null; lockedAt: number | null }> {
   try {
-    const m = await operatorSessionMarks.get({ session: sessionId });
-    return { seenAt: m?.seenAt ?? null, lockedAt: m?.lockedAt ?? null };
-  } catch {
-    // The cache is down: nothing vouches for recent activity, so only the factor time counts.
-    return { seenAt: null, lockedAt: null };
+    const [seen, lock] = await Promise.all([
+      operatorSessionMarks.get({ session: sessionId }),
+      operatorSessionLocks.get({ session: sessionId }),
+    ]);
+    return { seenAt: seen?.seenAt ?? null, lockedAt: lock?.lockedAt ?? null };
+  } catch (e) {
+    // The cache can't say whether this session was locked or is in use: read it as locked (fail
+    // closed). A second factor proved later cannot lift it either, until the cache answers again.
+    warn("operator session marks unreadable; the session reads as locked", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return { seenAt: null, lockedAt: now };
   }
 }
 
-async function writeMarks(
-  sessionId: string,
-  m: { seenAt: number | null; lockedAt: number | null },
-): Promise<void> {
+async function writeSeen(sessionId: string, seenAt: number): Promise<void> {
   try {
-    await operatorSessionMarks.set({ session: sessionId }, m);
+    await operatorSessionMarks.set({ session: sessionId }, { seenAt });
   } catch (e) {
-    warn("operator session marks not written", {
+    warn("operator session activity mark not written", {
       error: e instanceof Error ? e.message : String(e),
     });
   }
@@ -157,27 +163,31 @@ export async function operatorSessionInfo(
     idleMinutes: values.idleMinutes,
   });
   if (!s.sessionId || createdAt === null) return info("expired");
-  const marks = await marksOf(s.sessionId);
+  const marks = await marksOf(s.sessionId, now);
   const state = operatorSessionState({ createdAt, secondFactorAt, ...marks }, policy, now);
   if (state !== "active") return info(state);
-  // Unlocked by a newer factor: drop the lock mark; and note the use (at most every 15 s).
-  if (marks.lockedAt !== null || marks.seenAt === null || now - marks.seenAt > SEEN_WRITE_EVERY_MS)
-    await writeMarks(s.sessionId, { seenAt: now, lockedAt: null });
+  // Note the use (at most every 15 s). Only the activity mark is written: a lock is its own key,
+  // so a lock set meanwhile is never overwritten, and an unlocking factor needs no write.
+  if (marks.seenAt === null || now - marks.seenAt > SEEN_WRITE_EVERY_MS)
+    await writeSeen(s.sessionId, now);
   return info("active");
 }
 
 /** Lock a session's operator authority now (the Ops app's idle timer, or "Lock" in its menu). */
 export async function lockOperatorSession(sessionId: string, now = Date.now()): Promise<void> {
-  const marks = await marksOf(sessionId);
   // Must reach the cache: a lock that silently didn't happen would be worse than an error.
-  await operatorSessionMarks.set({ session: sessionId }, { seenAt: marks.seenAt, lockedAt: now });
+  await operatorSessionLocks.set({ session: sessionId }, { lockedAt: now });
 }
 
 /** Test seam: forget a session's marks and the in-process caches. */
 export async function forgetOperatorSession(sessionId?: string): Promise<void> {
   policyCache = null;
   factorCache.clear();
-  if (sessionId) await operatorSessionMarks.delete({ session: sessionId }).catch(() => undefined);
+  if (sessionId)
+    await Promise.all([
+      operatorSessionMarks.delete({ session: sessionId }).catch(() => undefined),
+      operatorSessionLocks.delete({ session: sessionId }).catch(() => undefined),
+    ]);
 }
 
 const factorCache = new Map<string, { at: number; enrolled: boolean }>();

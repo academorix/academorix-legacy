@@ -24,6 +24,14 @@ test("each kind of text flag gets its own hint", () => {
     key: "ops.flags.format.domains",
     values: { max: 20 },
   });
+  assert.deepEqual(flagFormatHint({ kind: "list", example: "studio,coach", max: 50 }), {
+    key: "ops.flags.format.list",
+    values: { example: "studio,coach", max: 50 },
+  });
+  assert.equal(
+    flagFormatHint({ kind: "json-map", example: '{"a":"b"}', max: 50 })?.key,
+    "ops.flags.format.json",
+  );
   assert.equal(flagFormatHint(undefined), null);
 });
 

@@ -17,7 +17,7 @@ contact-support tickets) and the support chat identity (Chatwoot HMAC or Interco
 | `grantActivity`                              | GET    | `/support/grants/:id/activity`     | grantor (+ owners); special routes redacted w/o reveal   |
 | `supportSession`                             | GET    | `/support/session`                 | anyone: Operator Flag + Acting-For Marker (banner)       |
 | `operatorTenants` / `operatorGrants`         | GET    | `/support/operator/*`              | Operator Flag (else `not_found`)                         |
-| `enterGrant`                                 | POST   | `/support/grants/:id/enter`        | operator with `support` capability                       |
+| `enterGrant`                                 | POST   | `/support/grants/:id/enter`        | operator with `support` capability and a fresh second factor |
 | `exitSession`                                | PUT    | `/support/sessions/:id/exit`       | the session's operator, or the session itself            |
 | `help`                                       | GET    | `/support/help?route=&locale=`     | member                                                   |
 | `createTicket`                               | POST   | `/support/tickets`                 | member (mailbox notified, member copied)                 |
@@ -35,6 +35,19 @@ contact-support tickets) and the support chat identity (Chatwoot HMAC or Interco
 | `resetOperatorFactor`                        | PUT    | `/support/operator/roster/:userId/reset-factor` | `roster`: clears another roster member's two-step + passkeys (never self, never a non-operator), reason required, operator trail |
 | `operatorAiSpend` / `operatorAiFeedback`     | GET    | `/support/operator/ai/spend`, `/support/operator/ai/feedback` | Operator Flag + second factor (else `not_found` / `permission_denied`): AI credits + provider cost per academy per month (`ai.aiOperatorSpend`), AI feedback counts per capability / model / price version (`assistant.operatorFeedback`); counts and money only (`ai-operator.ts`, ADR 0038) |
 | `expirySweep`                                | POST   | `/internal/support/expiry-sweep`   | cron `support-grant-expiry`, every 5 minutes             |
+
+## Operator capabilities, step-up and history
+
+Roster capabilities are separate and none implies another: `support`, `platform_config`,
+`billing`, `releases`, `roster`, `verification_review` (what each carries: `authority.ts`).
+Migration 7 gave every operator who held `support` both `platform_config` and `billing` (one
+`operator_roster_changes` row each, `changed_by` NULL), so nobody lost access silently; they keep
+them until a roster holder removes them on the Operators screen. Sensitive writes also need a
+second factor proved in the last 10 minutes (`operator_step_up_required`: confirm, then send the
+same request with the same Idempotency-Key) and a typed reason. The operator trail and the
+platform change tables are append-only (migration 8 adds the refusal triggers); `GET
+/support/operator/change-history?source=flags|settings|platform|trail` reads them (`trail` needs
+`roster`; user-layer flag rows need `platform_config`).
 
 ## How a session is enforced
 

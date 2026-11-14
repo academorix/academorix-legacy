@@ -53,7 +53,10 @@ describe("platform-scope setting writes (operators)", () => {
       { authData },
     );
   const reset = (authData: A, key = KEY, reason: string | undefined = OPERATOR_REASON) =>
-    settings.resetValue({ idempotencyKey: idem(), scope: "platform", key, reason }, { authData });
+    settings.resetValueWithReason(
+      { idempotencyKey: idem(), scope: "platform", key, reason },
+      { authData },
+    );
 
   beforeAll(async () => {
     installTestDefinitions();

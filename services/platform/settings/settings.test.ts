@@ -81,7 +81,7 @@ afterAll(async () => {
   // platform values are global: leave the floor where the other tests expect it
   for (const key of ["security.password.minLength"])
     await code(
-      settings.resetValue(
+      settings.resetValueWithReason(
         { idempotencyKey: idem(), scope: "platform", key, reason: OPERATOR_REASON },
         { authData: asOperator(A.owner) },
       ),
@@ -347,7 +347,7 @@ describe("platform scope and stricter-only clamps", () => {
     await put(op, "platform", "security.password.minLength", 11);
     const e = await entry(A.owner, "security.password.minLength");
     expect(e).toMatchObject({ value: 11, source: "platform", clamped: true, overridden: true });
-    await settings.resetValue(
+    await settings.resetValueWithReason(
       {
         idempotencyKey: idem(),
         scope: "platform",

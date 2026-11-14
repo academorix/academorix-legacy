@@ -1,17 +1,19 @@
 import { randomBytes } from "node:crypto";
 
 import { fromPublicId } from "@academorix/db";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { identity, support } from "~encore/clients";
 
 import { operatorFactorPresent, operatorFactorSatisfied } from "../../lib/support-access";
 import { idem, testSlug } from "../../lib/testing";
 import { resolveAuth } from "./auth";
 import { getAuth } from "./better-auth";
+import { operatorSessionMarks } from "./cache";
 import { db } from "./db";
 import { forgetSupportCaches } from "./impersonation";
 import {
   forgetOperatorSession,
+  lockOperatorSession,
   operatorSessionInfo,
   operatorSessionPolicy,
   operatorSessionPolicyForTest,
@@ -172,6 +174,49 @@ describe("operator session policy (authHandler)", () => {
     await db.exec`UPDATE "user" SET "twoFactorEnabled" = true WHERE id = ${op.uuid}`;
     await fresh();
     expect(operatorFactorSatisfied(await auth())).toBe(true);
+  });
+
+  it("an unlocking factor never erases a lock; the activity write cannot clobber one", async () => {
+    await forgetOperatorSession(op.sessionId);
+    const t0 = Date.now();
+    const session = (factorAt: number) => ({
+      sessionId: op.sessionId,
+      createdAt: new Date(t0 - 10 * 60_000),
+      secondFactorAt: new Date(factorAt),
+    });
+    expect((await operatorSessionInfo(session(t0 - 5 * 60_000), t0)).state).toBe("active");
+    await lockOperatorSession(op.sessionId, t0 + 1_000);
+    expect((await operatorSessionInfo(session(t0 - 5 * 60_000), t0 + 2_000)).state).toBe("idle");
+    // A factor after the lock unlocks (and, 20 s on, the activity mark is rewritten) …
+    expect((await operatorSessionInfo(session(t0 + 3_000), t0 + 20_000)).state).toBe("active");
+    // … without writing the lock away: the session that proved only the older factor stays locked.
+    expect((await operatorSessionInfo(session(t0 - 5 * 60_000), t0 + 21_000)).state).toBe("idle");
+    // A lock set after the activity mark is the newest word.
+    await lockOperatorSession(op.sessionId, t0 + 22_000);
+    expect((await operatorSessionInfo(session(t0 + 3_000), t0 + 23_000)).state).toBe("idle");
+    await forgetOperatorSession(op.sessionId);
+  });
+
+  it("a cache that cannot be read locks the operator session (fail closed)", async () => {
+    await forgetOperatorSession(op.sessionId);
+    const now = Date.now();
+    const input = {
+      sessionId: op.sessionId,
+      createdAt: new Date(now - 10 * 60_000),
+      secondFactorAt: new Date(now - 1_000),
+    };
+    expect((await operatorSessionInfo(input, now)).state).toBe("active");
+    const get = vi.spyOn(operatorSessionMarks, "get").mockRejectedValue(new Error("cache down"));
+    try {
+      const info = await operatorSessionInfo(input, now);
+      expect(info.state).toBe("idle");
+      expect(info.idleMinutes).toBe(30);
+    } finally {
+      get.mockRestore();
+    }
+    // The cache answers again: the same facts are active.
+    expect((await operatorSessionInfo(input, now)).state).toBe("active");
+    await forgetOperatorSession(op.sessionId);
   });
 
   it("a session with no id or no row has no operator authority", async () => {

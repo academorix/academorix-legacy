@@ -38,14 +38,27 @@ export const previewPhoneCodes = new StructKeyspace<
 });
 
 /**
- * The operator session policy's per-session marks (operator-session.ts): when the session last
- * made a request while unlocked, and when the Ops app locked it. Kept a little longer than the
- * longest operator session (24 h); a lost entry locks the session (fail closed).
+ * The operator session policy's per-session activity mark (operator-session.ts): when the session
+ * last made a request while unlocked. Kept a little longer than the longest operator session
+ * (24 h); a lost entry leaves only the factor and creation times, so the session locks.
  */
 export const operatorSessionMarks = new StructKeyspace<
   { session: string },
-  { seenAt: number | null; lockedAt: number | null }
+  { seenAt: number | null }
 >(cluster, {
   keyPattern: "identity/operator-session/:session",
   defaultExpiry: expireInHours(26),
 });
+
+/**
+ * When the Ops app locked the session (POST /identity/me/operator-session/lock). Its own key, so
+ * the activity mark above can never overwrite a lock set at the same moment. Only a lock writes
+ * it; a later second factor supersedes it (operator-session-rule.ts), nothing clears it.
+ */
+export const operatorSessionLocks = new StructKeyspace<{ session: string }, { lockedAt: number }>(
+  cluster,
+  {
+    keyPattern: "identity/operator-session-lock/:session",
+    defaultExpiry: expireInHours(26),
+  },
+);

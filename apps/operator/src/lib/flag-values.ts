@@ -10,14 +10,18 @@ export type FlagFormatLike =
   | { kind: "pattern"; example: string; allowEmpty?: boolean }
   | { kind: "integer"; min: number; max: number }
   | { kind: "enum"; values: readonly string[] }
-  | { kind: "domains"; max: number };
+  | { kind: "domains"; max: number }
+  | { kind: "list"; example: string; max: number }
+  | { kind: "json-map"; example: string; max: number };
 
 export type FlagHintKey =
   | "ops.flags.format.id"
   | "ops.flags.format.idOrEmpty"
   | "ops.flags.format.integer"
   | "ops.flags.format.enum"
-  | "ops.flags.format.domains";
+  | "ops.flags.format.domains"
+  | "ops.flags.format.list"
+  | "ops.flags.format.json";
 
 /** The hint under the value field of a text flag that is really a value. */
 export function flagFormatHint(
@@ -36,6 +40,16 @@ export function flagFormatHint(
       return { key: "ops.flags.format.enum", values: { list: format.values.join(", ") } };
     case "domains":
       return { key: "ops.flags.format.domains", values: { max: format.max } };
+    case "list":
+      return {
+        key: "ops.flags.format.list",
+        values: { example: format.example, max: format.max },
+      };
+    case "json-map":
+      return {
+        key: "ops.flags.format.json",
+        values: { example: format.example, max: format.max },
+      };
   }
 }
 

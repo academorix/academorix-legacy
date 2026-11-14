@@ -1,9 +1,10 @@
 import { ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
 import { newPublicId, withGlobal } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
-import { info } from "encore.dev/log";
+import { error as logError, info } from "encore.dev/log";
 import { commerce, identity, tenancy } from "~encore/clients";
 
+import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
@@ -466,6 +467,26 @@ export const resolveCountryReview = api(
     }),
 );
 
+/**
+ * The operator trail row of a session start / end, written AFTER the academy's audit record: the
+ * audit row is the record a session exists for, so a trail failure is logged, never thrown (it
+ * must not leave a session active without its `support_session.*` audit row).
+ */
+async function trailSession(
+  a: Pick<AuthData, "userID" | "displayName">,
+  tenantId: string | null,
+  action: string,
+  body: string,
+): Promise<void> {
+  await logOperatorAction(a, tenantId, action, body).catch((e: unknown) =>
+    logError("support: session change not in the operator trail", {
+      action,
+      operator: a.userID,
+      error: e instanceof Error ? e.name : "unknown",
+    }),
+  );
+}
+
 interface EnterRequest {
   id: string;
   idempotencyKey: Header<"Idempotency-Key">;
@@ -533,14 +554,6 @@ export const enterGrant = api(
             sessionId,
             at: now,
           });
-          // The operator trail: every session start, academy or account grant (ids only — the
-          // member's name stays in the grant and the academy's audit log).
-          await logOperatorAction(
-            a,
-            g.scope === "academy" ? g.tenantId : null,
-            "support_session.entered",
-            `Entered ${g.scope} grant ${g.id} (session ${sessionId})`,
-          );
           const target = auditTarget(g);
           if (target)
             await recordAudit(a, target.tenantId, {
@@ -553,6 +566,14 @@ export const enterGrant = api(
                 parent: { type: "support_grant", id: g.id },
               },
             });
+          // The operator trail: every session start, academy or account grant (ids only — the
+          // member's name stays in the grant and the academy's audit log). After the audit row.
+          await trailSession(
+            a,
+            g.scope === "academy" ? g.tenantId : null,
+            "support_session.entered",
+            `Entered ${g.scope} grant ${g.id} (session ${sessionId})`,
+          );
           return {
             sessionId,
             token,
@@ -589,12 +610,6 @@ export const exitSession = api(
         ),
       );
       await identity.endImpersonation({ impersonationIds: [req.id] });
-      await logOperatorAction(
-        { userID: s.operatorUserId as string, displayName: s.operatorName },
-        (s.tenantId as string | null) ?? null,
-        "support_session.ended",
-        `Left session ${req.id} (grant ${s.grantId as string})`,
-      );
       if (s.tenantId && s.rootPath)
         await recordAudit(a, s.tenantId as string, {
           action: "support_session.ended",
@@ -607,6 +622,13 @@ export const exitSession = api(
           },
           changes: [{ field: "status", before: "active", after: "ended", class: "public" }],
         });
+      // The operator trail after the audit row (a trail failure is logged, never thrown).
+      await trailSession(
+        { userID: s.operatorUserId as string, displayName: s.operatorName },
+        (s.tenantId as string | null) ?? null,
+        "support_session.ended",
+        `Left session ${req.id} (grant ${s.grantId as string})`,
+      );
       return { ended: true };
     }),
 );

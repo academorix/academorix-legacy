@@ -129,14 +129,45 @@ interface ResetValueRequest {
   scope: Query<"scope">;
   key: Query<"key">;
   expectedVersion?: Query<number, "expectedVersion">;
-  /** As for PUT: required for an operator write. */
-  reason?: Query<"reason">;
 }
 
-/** "Reset to inherited": remove the value stored at `scope` (a secret: clear it). Audited. */
+/**
+ * "Reset to inherited": remove the value stored at `scope` (a secret: clear it). Audited. Carries
+ * no free text: an operator write (platform scope / operator-only key) needs a reason, and a
+ * reason never travels in a query string (URLs reach access logs), so it goes through
+ * `resetValueWithReason` below.
+ */
 export const resetValue = api(
   { expose: true, auth: true, method: "DELETE", path: "/settings/values" },
   async (req: ResetValueRequest): Promise<EffectiveEntryWire> =>
+    guard(async () =>
+      writeValue(caller(), {
+        scope: req.scope,
+        key: req.key,
+        expectedVersion: req.expectedVersion,
+        idempotencyKey: req.idempotencyKey,
+        reset: true,
+      }),
+    ),
+);
+
+interface ResetValueWithReasonRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  scope: string;
+  key: string;
+  expectedVersion?: number;
+  /** As for PUT: required for an operator write (10–500 characters), kept in the history. */
+  reason?: string;
+}
+
+/**
+ * The same reset, with the operator's free-text `reason` in the request body (Encore sends the
+ * query string only for a DELETE). An operator write also needs the roster's `platform_config`
+ * and a fresh second factor, exactly as `PUT /settings/values`.
+ */
+export const resetValueWithReason = api(
+  { expose: true, auth: true, method: "POST", path: "/settings/values/reset", sensitive: true },
+  async (req: ResetValueWithReasonRequest): Promise<EffectiveEntryWire> =>
     guard(async () =>
       writeValue(caller(), {
         scope: req.scope,

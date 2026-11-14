@@ -353,20 +353,25 @@ export const operatorChangeHistory = api(
       let raw: Raw[] = [];
       if (source === "flags" || source === "platform") {
         const r = await config.configHistory({ source, key, tenantId, actorId, limit });
-        raw = r.entries.map((e) => ({
-          id: e.id,
-          source,
-          action: null,
-          key: e.key,
-          layer: e.layer,
-          tenantId: e.layer === "tenant" ? e.subject : null,
-          subjectUserId: e.layer === "user" ? e.subject : null,
-          actorId: e.actorId,
-          before: e.before,
-          after: e.after,
-          reason: e.reason,
-          at: e.at,
-        }));
+        // A user-layer row says which account has which preview: only `platform_config` may see
+        // that (the same rule as `GET /support/operator/users/:userId/flags`).
+        const mayReadUsers = caps.includes("platform_config");
+        raw = r.entries
+          .filter((e) => mayReadUsers || e.layer !== "user")
+          .map((e) => ({
+            id: e.id,
+            source,
+            action: null,
+            key: e.key,
+            layer: e.layer,
+            tenantId: e.layer === "tenant" ? e.subject : null,
+            subjectUserId: e.layer === "user" ? e.subject : null,
+            actorId: e.actorId,
+            before: e.before,
+            after: e.after,
+            reason: e.reason,
+            at: e.at,
+          }));
       } else if (source === "settings") {
         // Platform values belong to no academy: an academy filter matches nothing.
         const r = tenantId

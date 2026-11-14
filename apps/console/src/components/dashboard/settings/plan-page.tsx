@@ -227,8 +227,9 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
           ))}
         </RadioGroup>
       ) : null}
-      {paid && !live && view.status !== "trialing" ? (
-        // D19: a new subscription renews on the 1st; the first charge is prorated up to it.
+      {paid && !live ? (
+        // D19: a new subscription renews on the 1st, the first charge prorated up to it; Stripe's
+        // Checkout can't anchor a trial, so a trial converts and renews from the day it ends.
         <p className="type-small mb-3 text-muted">{t("console.plan.page.firstCharge")}</p>
       ) : null}
       <ul className="grid gap-3" data-testid="plan-choices">

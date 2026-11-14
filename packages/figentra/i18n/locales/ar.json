@@ -8842,7 +8842,7 @@
   "console.plan.page.of": "{used} من {limit}",
   "console.plan.page.perMonth": "{price} / شهرياً",
   "console.plan.page.perYear": "{price} / سنويًا",
-  "console.plan.page.firstCharge": "تغطي دفعتك الأولى الأيام المتبقية حتى اليوم الأول من الشهر التالي، وبعد ذلك يُحصَّل السعر كاملاً في اليوم الأول من كل شهر.",
+  "console.plan.page.firstCharge": "تبدأ الخطط في اليوم الأول من الشهر: تغطي دفعتك الأولى الأيام المتبقية حتى ذلك اليوم. وبعد تجربة مجانية، تبدأ الفوترة يوم انتهاء التجربة وتتجدد شهرياً من ذلك اليوم.",
   "console.plan.page.priceHeld": "يبقى سعرك {price} ما دمت على خطة {plan}.",
   "console.plan.page.plan": "الخطة",
   "console.plan.page.readOnlyBody": "كل بياناتك محفوظة وكل الصفحات تفتح، لكن التعديلات متوقفة حتى تختار خطة.",

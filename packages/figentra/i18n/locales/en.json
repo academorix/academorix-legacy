@@ -8842,7 +8842,7 @@
   "console.plan.page.of": "{used} of {limit}",
   "console.plan.page.perMonth": "{price} / month",
   "console.plan.page.perYear": "{price} / year",
-  "console.plan.page.firstCharge": "Your first charge covers the days until the 1st of next month. After that the full price is charged on the 1st of each month.",
+  "console.plan.page.firstCharge": "Plans start on the 1st of the month: your first charge covers the days until then. After a free trial, billing starts the day the trial ends and renews monthly from that day.",
   "console.plan.page.priceHeld": "Your price stays {price} while you stay on {plan}.",
   "console.plan.page.plan": "Plan",
   "console.plan.page.readOnlyBody": "Everything is still here and every page still opens, but changes are paused until you choose a plan.",

@@ -944,8 +944,9 @@ export async function emailFor(
         invoiceNumber: String(d.number ?? d.invoiceId ?? ""),
         athleteName: str(d.athleteName) ?? FAMILY[locale],
         amount: money(d, digits),
-        // Billing day 1 (item 10): an overdue reminder's date is its "Pay by" day.
-        dueOn: day(d.payBy ?? d.dueOn, locale, digits),
+        // Billing day 1 (item 10, review L3): the due date before it is overdue ("due soon",
+        // "due today"); the "Pay by" day (due + grace) only once it is overdue — as the push says.
+        dueOn: day(d.phase === "overdue" && d.payBy ? d.payBy : d.dueOn, locale, digits),
         // The app's pay screen (`/pay/inv_…`, a universal link on the site), not the inbox link.
         payUrl:
           hostedPayUrl ??

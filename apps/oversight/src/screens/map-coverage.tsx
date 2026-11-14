@@ -10,7 +10,7 @@ import { Segment } from "@heroui-pro/react/segment";
 import { Button, Checkbox } from "@heroui/react";
 import { useState } from "react";
 
-import { DataTable } from "@/components/data-table";
+import { type Column, DataTable } from "@/components/data-table";
 import { EntityLink } from "@/components/entity-link";
 import { AsOfLine, CountValue, InitialsTile, Panel, QueryState, Stat } from "@/components/kit";
 import { KpiTile, KpiTiles } from "@/components/kpi";
@@ -114,10 +114,74 @@ function Chosen({
   );
 }
 
+/** The columns of the table of places outside; the first ticks a place in or out of the choice. */
+function useGapColumns() {
+  const { t, text } = useI18n();
+  const { n } = useFmt();
+  const names = useNames();
+  return (chosen: readonly string[], toggle: (id: string) => void): Column<CoverageGap>[] => [
+    {
+      id: "place",
+      header: t("oversight.coverage.col.place"),
+      cell: (g) => (
+        <Checkbox
+          className="flex-row items-center gap-2"
+          isSelected={chosen.includes(g.id)}
+          onChange={() => toggle(g.id)}
+        >
+          <Checkbox.Control>
+            <Checkbox.Indicator />
+          </Checkbox.Control>
+          <Checkbox.Content>
+            {n(g.rank)} · {text(g.name)}
+          </Checkbox.Content>
+        </Checkbox>
+      ),
+    },
+    {
+      id: "area",
+      header: t("oversight.heat.col.area"),
+      cell: (g) => (
+        <EntityLink entity={{ kind: "area", id: g.areaId }}>{names.area(g.areaId)}</EntityLink>
+      ),
+    },
+    {
+      id: "children",
+      header: t("oversight.heat.cell.children"),
+      align: "end",
+      cell: (g) => n(g.children),
+    },
+    {
+      id: "nearest",
+      header: t("oversight.coverage.col.nearest"),
+      align: "end",
+      cell: (g) => t("oversight.coverage.minutes.value", { minutes: g.nearestMinutes }),
+    },
+    {
+      id: "known",
+      header: t("oversight.coverage.col.known"),
+      align: "end",
+      cell: (g) => n(g.knownFacilities),
+    },
+    {
+      id: "applications",
+      header: t("oversight.coverage.col.applications"),
+      align: "end",
+      cell: (g) => n(g.applications),
+    },
+    {
+      id: "plan",
+      header: t("oversight.coverage.col.plan"),
+      cell: (g) => (g.inPlan ? t("oversight.coverage.inPlan") : ""),
+    },
+  ];
+}
+
 export function CoverageView({ session }: { session: OversightSession }) {
   const { t, td, text, inSentence } = useI18n();
   const { n, pct, date } = useFmt();
   const names = useNames();
+  const gapColumns = useGapColumns();
   const [sport, setSport] = useState<SportKey>("swimming");
   const [minutes, setMinutes] = useState<CoverageMinutes>(20);
   const [scope, setScope] = useState(ALL);
@@ -173,6 +237,8 @@ export function CoverageView({ session }: { session: OversightSession }) {
               id: `venue:${v.id}`,
               at: v.at,
               kind: "venue" as const,
+              // A venue opens nothing: it is a mark with a name, not a button.
+              pressable: false,
               label: t("oversight.coverage.venue", {
                 sport: sportName,
                 area: names.area(v.areaId),
@@ -297,65 +363,7 @@ export function CoverageView({ session }: { session: OversightSession }) {
                 {data.gaps.length ? (
                   <DataTable<CoverageGap>
                     caption={t("oversight.coverage.gaps.title")}
-                    columns={[
-                      {
-                        id: "place",
-                        header: t("oversight.coverage.col.place"),
-                        cell: (g) => (
-                          <Checkbox
-                            className="flex-row items-center gap-2"
-                            isSelected={live.includes(g.id)}
-                            onChange={() => toggle(g.id)}
-                          >
-                            <Checkbox.Control>
-                              <Checkbox.Indicator />
-                            </Checkbox.Control>
-                            <Checkbox.Content>
-                              {n(g.rank)} · {text(g.name)}
-                            </Checkbox.Content>
-                          </Checkbox>
-                        ),
-                      },
-                      {
-                        id: "area",
-                        header: t("oversight.heat.col.area"),
-                        cell: (g) => (
-                          <EntityLink entity={{ kind: "area", id: g.areaId }}>
-                            {names.area(g.areaId)}
-                          </EntityLink>
-                        ),
-                      },
-                      {
-                        id: "children",
-                        header: t("oversight.heat.cell.children"),
-                        align: "end",
-                        cell: (g) => n(g.children),
-                      },
-                      {
-                        id: "nearest",
-                        header: t("oversight.coverage.col.nearest"),
-                        align: "end",
-                        cell: (g) =>
-                          t("oversight.coverage.minutes.value", { minutes: g.nearestMinutes }),
-                      },
-                      {
-                        id: "known",
-                        header: t("oversight.coverage.col.known"),
-                        align: "end",
-                        cell: (g) => n(g.knownFacilities),
-                      },
-                      {
-                        id: "applications",
-                        header: t("oversight.coverage.col.applications"),
-                        align: "end",
-                        cell: (g) => n(g.applications),
-                      },
-                      {
-                        id: "plan",
-                        header: t("oversight.coverage.col.plan"),
-                        cell: (g) => (g.inPlan ? t("oversight.coverage.inPlan") : ""),
-                      },
-                    ]}
+                    columns={gapColumns(live, toggle)}
                     getRowId={(g) => g.id}
                     minWidth={720}
                     rows={data.gaps}

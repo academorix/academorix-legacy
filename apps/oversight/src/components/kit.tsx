@@ -266,9 +266,9 @@ export function PillarLine({ pillar: p, widest }: { pillar: PillarScore; widest:
       <span className="flex min-w-0 flex-wrap items-center gap-x-2 leading-tight">
         <span className="min-w-0">{name}</span>
         {p.gateFailed ? (
-          <span className="rounded-sm bg-danger px-1.5 text-xs font-semibold text-danger-foreground">
-            {t("oversight.pillar.gateFailed")}
-          </span>
+          <Chip color="danger" size="sm" variant="primary">
+            <Chip.Label>{t("oversight.pillar.gateFailed")}</Chip.Label>
+          </Chip>
         ) : null}
       </span>
       <span

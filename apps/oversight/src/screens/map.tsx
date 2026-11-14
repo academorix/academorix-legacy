@@ -58,7 +58,8 @@ function layerCount(area: MapAreaCluster, layer: Layer): number {
     case "band":
       return area.academies;
     case "licence":
-      return area.licences.expiring + area.licences.lapsed + area.licences.pausedOrSuspended;
+      // The server says how many need attention; the screen never adds states up itself.
+      return area.licences.needsAttention;
     case "inspections":
       return area.inspectionsDue;
     case "findings":
@@ -208,6 +209,15 @@ function AcademiesView({ session }: { session: OversightSession }) {
         at: a.centre,
         count: layerCount(a, layer),
         bands: layer === "band" ? a.bands : undefined,
+        // The band layer's ring is read as academies and their mix; every other layer says
+        // what its own number counts.
+        label:
+          layer === "band"
+            ? undefined
+            : t(`oversight.map.ring.${layer}`, {
+                name: names.area(a.areaId),
+                count: layerCount(a, layer),
+              }),
       }))
       .filter((c) => c.count > 0),
     pins: [
@@ -335,10 +345,11 @@ function AcademiesView({ session }: { session: OversightSession }) {
                         .sort((a, b) => layerCount(b, layer) - layerCount(a, layer))
                         .map((a) => (
                           <li key={a.areaId}>
-                            <button
-                              className="flex w-full items-center justify-between gap-3 rounded-sm py-2.5 text-start outline-offset-2 hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
-                              type="button"
-                              onClick={() => setAreaId(a.areaId)}
+                            <Button
+                              fullWidth
+                              className="h-auto justify-between gap-3 rounded-sm px-0 py-2.5 text-start font-normal whitespace-normal"
+                              variant="ghost"
+                              onPress={() => setAreaId(a.areaId)}
                             >
                               <span className="min-w-0">
                                 <span className="block font-semibold">{names.area(a.areaId)}</span>
@@ -350,7 +361,7 @@ function AcademiesView({ session }: { session: OversightSession }) {
                               <span className="text-xl font-semibold">
                                 {n(layerCount(a, layer))}
                               </span>
-                            </button>
+                            </Button>
                           </li>
                         ))}
                     </ul>

@@ -11,6 +11,9 @@ export function useFmt() {
   return useMemo(
     () => ({
       n: (value: number) => format.number(value),
+      /** A rate per thousand, always with one decimal: 23 → "23.0". */
+      per: (value: number) =>
+        format.number(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
       /** A whole percentage: 92 → "92%". One decimal is kept when the figure has one. */
       pct: (value: number) =>
         format.percent(value / 100, { maximumFractionDigits: Number.isInteger(value) ? 0 : 1 }),

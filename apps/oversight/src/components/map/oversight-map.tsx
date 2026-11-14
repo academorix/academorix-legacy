@@ -14,6 +14,8 @@ import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { MAP_ATTRIBUTION, MAP_STYLES } from "@/lib/map-config";
 
+import { heatStrength } from "./heat-scale";
+
 /*
  * OversightMap: the one map of the product, on HeroUI Pro Map (MapLibre). Lazy-load it
  * (`LazyOversightMap` in ./index) so MapLibre stays out of every page chunk until a map shows.
@@ -28,8 +30,15 @@ export interface MapCluster {
   id: string;
   name: string;
   at: LngLat;
-  /** The number in the ring. */
+  /** The number behind the ring: its size against the others, and its text unless `text` is given. */
   count: number;
+  /** What the ring prints when it is not the whole number (a rate with its decimal). */
+  text?: string;
+  /**
+   * The ring's accessible name, from the screen: only the screen knows what its layer counts.
+   * Without one the ring is read as academies and their band mix.
+   */
+  label?: string;
   /** The band mix around it. Absent on a layer whose ring would say nothing. */
   bands?: BandMix;
 }
@@ -45,6 +54,8 @@ export interface MapPin {
   /** A number inside a gap's mark (its rank). */
   rank?: number;
   selected?: boolean;
+  /** False for a mark that opens nothing: it is drawn as an image with its label, not a button. */
+  pressable?: boolean;
 }
 
 export interface MapShape {
@@ -138,20 +149,40 @@ function FitView({
 }
 
 /**
- * A theme token as a colour MapLibre can paint. The tokens are `oklch()`, which the map's
- * renderer does not read, so the browser resolves each one on a one-pixel canvas.
+ * Red, green and blue of each token's resolved value, so a colour is worked out once per theme.
+ * (`Map` in this file is the map component, so the collection is named in full.)
  */
-function tokenColour(token: string, alpha: number): string {
+const RESOLVED = new globalThis.Map<string, readonly [number, number, number] | null>();
+
+/**
+ * A theme token as red, green and blue. The tokens are `oklch()`, which the map's renderer does
+ * not read, so the browser resolves each one on a one-pixel canvas. The answer is kept by token
+ * and by the value the token has now: the other theme gives another value, so another entry.
+ */
+function resolveToken(token: string): readonly [number, number, number] | null {
   const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
-  const canvas = document.createElement("canvas");
-  canvas.width = 1;
-  canvas.height = 1;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx || !value) return `rgba(128,128,128,${alpha})`;
-  ctx.fillStyle = value;
-  ctx.fillRect(0, 0, 1, 1);
-  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-  return `rgba(${r},${g},${b},${alpha})`;
+  if (!value) return null;
+  const key = `${token}=${value}`;
+  if (!RESOLVED.has(key)) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (ctx) {
+      ctx.fillStyle = value;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+      RESOLVED.set(key, [r!, g!, b!]);
+    } else RESOLVED.set(key, null);
+  }
+  return RESOLVED.get(key) ?? null;
+}
+
+/** A theme token as a colour MapLibre can paint; a token that is not set falls back to `--muted`. */
+function tokenColour(token: string, alpha: number): string {
+  const rgb = resolveToken(token) ?? resolveToken("--muted");
+  // No token can be resolved at all (no 2D canvas): draw nothing rather than an invented colour.
+  return rgb ? `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})` : "transparent";
 }
 
 /** The fill of each level: one data colour, stronger with the level. Data colours are not a brand's. */
@@ -166,9 +197,8 @@ function shapePaint(level: MapShape["level"], levels: number) {
       line: tokenColour("--brand-mark", 0.5),
       dashed: false,
     };
-  const strength = 0.16 + (0.72 * level) / Math.max(1, levels - 1);
   return {
-    fill: tokenColour("--brand-mark", strength),
+    fill: tokenColour("--brand-mark", heatStrength(level, levels)),
     line: tokenColour("--foreground", 0.35),
     dashed: false,
   };
@@ -190,16 +220,23 @@ function Shapes({
 
   useEffect(() => {
     if (!map || !isLoaded) return;
+    // One paint per level, not per shape: a grid has many cells and few levels.
+    const paints = new globalThis.Map<MapShape["level"], ReturnType<typeof shapePaint>>();
+    const paintOf = (level: MapShape["level"]) => {
+      if (!paints.has(level)) paints.set(level, shapePaint(level, levels));
+      return paints.get(level)!;
+    };
+    const selectedLine = tokenColour("--foreground", 1);
     const data: GeoJSON.FeatureCollection<GeoJSON.Polygon> = {
       type: "FeatureCollection",
       features: shapes.map((s) => {
-        const paint = shapePaint(s.level, levels);
+        const paint = paintOf(s.level);
         return {
           type: "Feature",
           properties: {
             id: s.id,
             fill: paint.fill,
-            line: s.selected ? tokenColour("--foreground", 1) : paint.line,
+            line: s.selected ? selectedLine : paint.line,
             width: s.selected ? 3 : 1,
             dashed: paint.dashed && !s.selected,
           },
@@ -232,7 +269,7 @@ function Shapes({
         paint: { "line-color": ["get", "line"], "line-width": 1.5, "line-dasharray": [2, 2] },
       });
     }
-    // `mode` is a dependency: the tokens resolve to other colours in the other theme.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `mode` is not read here, but the tokens resolve to other colours in the other theme, so the shapes are painted again when it changes
   }, [map, isLoaded, id, shapes, levels, mode]);
 
   useEffect(() => {
@@ -300,9 +337,11 @@ function Cluster({
     <span
       className={clsx(
         "grid place-items-center rounded-full shadow-md ring-2 ring-surface",
+        // A height and a least width: a whole number sits in a circle, a rate widens it to a pill.
         wall
-          ? { l: "size-20", m: "size-16", s: "size-12" }[size]
-          : { l: "size-14", m: "size-11", s: "size-9" }[size],
+          ? { l: "h-20 min-w-20", m: "h-16 min-w-16", s: "h-12 min-w-12" }[size]
+          : { l: "h-14 min-w-14", m: "h-11 min-w-11", s: "h-9 min-w-9" }[size],
+        c.text && "px-1.5",
         !c.bands && "bg-muted",
         selected && "outline-2 outline-offset-2 outline-mark",
       )}
@@ -312,11 +351,19 @@ function Cluster({
         className={clsx(
           "grid place-items-center rounded-full bg-foreground font-bold text-background",
           wall
-            ? { l: "size-14 text-2xl", m: "size-11 text-xl", s: "size-9 text-lg" }[size]
-            : { l: "size-10 text-base", m: "size-8 text-sm", s: "size-6 text-xs" }[size],
+            ? {
+                l: "h-14 min-w-14 text-2xl",
+                m: "h-11 min-w-11 text-xl",
+                s: "h-9 min-w-9 text-lg",
+              }[size]
+            : { l: "h-10 min-w-10 text-base", m: "h-8 min-w-8 text-sm", s: "h-6 min-w-6 text-xs" }[
+                size
+              ],
+          c.text && "px-1.5",
         )}
+        dir="ltr"
       >
-        {n(c.count)}
+        {c.text ?? n(c.count)}
       </b>
     </span>
   );
@@ -330,7 +377,7 @@ function Cluster({
       {c.name}
     </span>
   );
-  const label = t("oversight.map.cluster", { name: c.name, count: c.count, mix });
+  const label = c.label ?? t("oversight.map.cluster", { name: c.name, count: c.count, mix });
   return (
     <span className="flex items-center gap-2">
       {onPress ? (
@@ -499,7 +546,11 @@ export function OversightMap({
               <Pin
                 pin={p}
                 wall={wall}
-                onPress={onSelect && !wall ? () => onSelect("pin", p.id) : undefined}
+                onPress={
+                  onSelect && !wall && p.pressable !== false
+                    ? () => onSelect("pin", p.id)
+                    : undefined
+                }
               />
             </Map.MarkerContent>
             <Map.MarkerTooltip>{p.label}</Map.MarkerTooltip>

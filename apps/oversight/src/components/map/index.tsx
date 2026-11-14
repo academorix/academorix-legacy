@@ -6,6 +6,7 @@ import { useT } from "@/lib/i18n";
 import type { MapCluster, MapPin, MapShape, OversightMapProps } from "./oversight-map";
 
 export type { MapCluster, MapPin, MapShape, OversightMapProps };
+export { heatStrength } from "./heat-scale";
 
 const MapChunk = lazy(async () => ({ default: (await import("./oversight-map")).OversightMap }));
 

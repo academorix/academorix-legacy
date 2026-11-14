@@ -7920,9 +7920,8 @@ export namespace scheduling {
         cancelledAt: string | null
         cancelReason: string | null
         /**
-         * Billing day 1 (item 12): the booking is waiting for its payment (online pay as you go, held,
-         * not yet confirmed) — the invoice to pay and when the hold ends; null otherwise. Set on booking
-         * lists (`GET /events/:id/bookings`); absent on other answers.
+         * Online PAYG payment still owed: a held place or an attended session kept by staff.
+         * Set on booking lists (`GET /events/:id/bookings`); absent on other answers.
          */
         waitingForPayment?: BookingPaymentDueWire | null
     }
@@ -8034,9 +8033,14 @@ export namespace scheduling {
 
         currency: string
         /**
-         * The hold ends then: unpaid, the booking is cancelled and the seat goes back.
+         * Hold expiry, or the invoice due date when `attended` is true (no seat release).
          */
         payBy: string
+
+        /**
+         * Staff kept an attended session whose invoice is still owed; absent for a held place.
+         */
+        attended?: boolean
     }
 
     export interface BookingSettingsRequest {
@@ -8688,9 +8692,8 @@ export namespace scheduling {
         cancelledAt: string | null
         cancelReason: string | null
         /**
-         * Billing day 1 (item 12): the booking is waiting for its payment (online pay as you go, held,
-         * not yet confirmed) — the invoice to pay and when the hold ends; null otherwise. Set on booking
-         * lists (`GET /events/:id/bookings`); absent on other answers.
+         * Online PAYG payment still owed: a held place or an attended session kept by staff.
+         * Set on booking lists (`GET /events/:id/bookings`); absent on other answers.
          */
         waitingForPayment?: BookingPaymentDueWire | null
     }

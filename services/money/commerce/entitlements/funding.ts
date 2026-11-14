@@ -45,7 +45,7 @@ import { holds } from "../shared";
 import { ensureWalkInPayer } from "../walk-in";
 import { systemActor, tenantRoot, userActor, writeOp, type Tx } from "../op";
 import { getOrm } from "../orm";
-import { DiscountRow } from "../entities";
+import { DiscountRow, InvoiceRow } from "../entities";
 import { discountDomain, redemptionCount } from "../orders";
 import { knownTenants } from "../outbox";
 import { loadSettings } from "../settings";
@@ -199,15 +199,17 @@ export interface FundingQuote {
   familyPrice: FamilyPriceWire | null;
 }
 
-/** D4: what an online pay-as-you-go booking waits for before it is confirmed. */
+/** The payment owed for an online pay-as-you-go booking. */
 export interface FundingPaymentDueWire {
   /** inv_… — paid through the ordinary invoice payment flow (wallet and / or card). */
   invoiceId: string;
   /** The invoice total (VAT included), integer minor units. */
   amountMinor: number;
   currency: string;
-  /** When the hold ends: unpaid by then, the booking is released. */
+  /** Hold expiry, or the invoice due date when `attended` is true (no seat release). */
   payBy: string;
+  /** Staff kept an attended session; its hold ended but its invoice is still owed. */
+  attended?: boolean;
 }
 
 export interface FundingWire {
@@ -1404,8 +1406,8 @@ export async function expireHold(
 }
 
 /**
- * Item 12: which of these bookings (sbk_…) are waiting for their payment (online pay as you go,
- * still held) and what they wait for — the "waiting for payment" state of booking lists.
+ * Item 12 / C-08: online PAYG bookings still held for payment, or attended sessions kept by
+ * staff whose invoice is still owed. The optional `attended` flag distinguishes the latter.
  */
 export const bookingsAwaitingPayment = api(
   {
@@ -1426,11 +1428,36 @@ export const bookingsAwaitingPayment = api(
       if (!ids.length) return { waiting: [] };
       return withTenant(await getOrm(), a, async (em) => {
         const rows = await em.execute<FundingRow[]>(
-          `${FUNDING_SELECT} AND f.status = 'held' AND f.source = 'payg' AND f.booking_id = ANY(?::uuid[])`,
+          `${FUNDING_SELECT} AND f.source = 'payg' AND f.booking_id = ANY(?::uuid[])
+             AND (f.status = 'held' OR (f.status = 'consumed' AND EXISTS (
+               SELECT 1 FROM entitlement_exceptions e
+                WHERE e.tenant_id = f.tenant_id
+                  AND e.exception_key = 'payment_pending:' || f.booking_id::text
+                  AND e.status = 'resolved' AND e.resolution = 'keep'
+                  AND e.resolved_by IS NOT NULL)))`,
           [`{${ids.join(",")}}`],
         );
         const out: (FundingPaymentDueWire & { bookingId: string })[] = [];
         for (const r of rows) {
+          if (r.status === "consumed") {
+            if (!waitsForPayment(r)) continue;
+            const due = await paygInvoiceDue({ em }, r.booking_id);
+            if (!due) continue;
+            const invoice = await em.findOne(
+              InvoiceRow,
+              { id: due.invoiceId as never },
+              { filters: { scope: false } },
+            );
+            if (!invoice || !["issued", "overdue", "partially_paid"].includes(invoice.status))
+              continue;
+            out.push({
+              ...due,
+              bookingId: toPublicId("sessionBooking", r.booking_id),
+              payBy: iso(invoice.dueOn)!,
+              attended: true,
+            });
+            continue;
+          }
           const due = await paymentDueOf({ em }, r);
           if (due) out.push({ ...due, bookingId: toPublicId("sessionBooking", r.booking_id) });
         }

@@ -741,14 +741,15 @@ export interface SessionBooking {
   bookedAt: string;
   cancelledAt: string | null;
   cancelReason: string | null;
-  /** Item 12: on booking lists, the payment this booking still waits for (online PAYG), or null. */
+  /** Online PAYG payment still owed: a held place or an attended session kept by staff. */
   waitingForPayment?: BookingPaymentDue | null;
 }
 
 /**
  * Owner decision D4 (2026-11-14): an online pay-as-you-go booking is paid BEFORE it is confirmed.
  * Open the ordinary invoice payment sheet for `invoiceId`; unpaid by `payBy` (or a failed payment)
- * releases the seat.
+ * releases the seat. If `attended` is true, staff kept the attended session: the invoice remains
+ * owed, `payBy` is its due date, and there is no hold or seat release.
  */
 export interface BookingPaymentDue {
   invoiceId: string;
@@ -756,6 +757,8 @@ export interface BookingPaymentDue {
   amountMinor: number;
   currency: string;
   payBy: string;
+  /** Staff kept an attended session whose invoice is still owed; absent for a held place. */
+  attended?: boolean;
 }
 
 /** `POST /events/:id/bookings`: the booking and the payment it waits for (D4), if any. */

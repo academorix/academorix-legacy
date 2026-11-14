@@ -3,7 +3,7 @@ import { isApiError } from "@academorix/api";
 import { useFileUpload, useMyStaffPhoto, useSubmitMyStaffPhoto } from "@academorix/api/react";
 import { avatarRoleForAny, type Id } from "@academorix/domain";
 import { Button, Spinner } from "heroui-native";
-import { Camera, ImagePlus, SearchX, Send, Undo2 } from "lucide-react-native";
+import { Camera, ImagePlus, SearchX, Send } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Linking, Text, View } from "react-native";
 
@@ -13,6 +13,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
+import { MorphConfirmButton } from "@/components/ui/morph-confirm-button";
 import { OfflineBanner } from "@/components/ui/offline-banner";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -347,22 +348,17 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
           </Button>
         </View>
         {v.canWithdraw && !picked ? (
-          <Button
-            variant="ghost"
+          // Asks first (ui.md "Confirming"): the panel says what withdrawing does.
+          <MorphConfirmButton
             testID="officialPhoto.withdraw"
-            accessibilityLabel={t("mobile.staffPhoto.withdraw")}
+            direction="top"
             isDisabled={disabled || !online}
-            onPress={() => void withdraw()}
-          >
-            {busy === "withdraw" ? (
-              <Spinner size="sm" />
-            ) : (
-              <Icon as={Undo2} size={16} mirror color="danger" />
-            )}
-            <Button.Label className="font-body-semibold text-danger">
-              {t("mobile.staffPhoto.withdraw")}
-            </Button.Label>
-          </Button>
+            label={t("mobile.staffPhoto.withdraw")}
+            prompt={t("mobile.staffPhoto.withdrawPrompt")}
+            confirmLabel={t("mobile.staffPhoto.withdraw")}
+            keepLabel={t("mobile.ui.reason.keep")}
+            onConfirm={() => void withdraw()}
+          />
         ) : null}
       </View>
     </Screen>

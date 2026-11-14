@@ -263,7 +263,43 @@ export function guardianViews(b: Bundle, athleteId: string): GuardianViewWire[] 
   }));
 }
 
-export function consentSummary(b: Bundle, athleteId: string): ConsentSummaryWire {
+/**
+ * The athlete's own view of their guardians (`self`): active links only, and only who they are
+ * to the athlete — name, relationship, primary. Contact details, consents and their log,
+ * communication preferences, payer and link status are the family's and staff's, not the
+ * athlete's; the wire keeps its shape, so those fields are empty.
+ */
+export function selfGuardianViews(b: Bundle, athleteId: string): GuardianViewWire[] {
+  return guardianViews(b, athleteId)
+    .filter((g) => g.linkStatus === "active")
+    .map((g) => ({
+      athleteId: g.athleteId,
+      userId: g.userId,
+      relationship: g.relationship,
+      isPrimary: g.isPrimary,
+      order: g.order,
+      consents: {},
+      consentLog: {},
+      custodyNote: null,
+      canPickUp: false,
+      communication: { channels: [], language: "" },
+      user: {
+        id: g.user.id,
+        firstName: g.user.firstName,
+        lastName: g.user.lastName,
+        phone: null,
+        email: "",
+      },
+      isPayer: false,
+      linkStatus: "active",
+    }));
+}
+
+export function consentSummary(
+  b: Bundle,
+  athleteId: string,
+  opts: { withoutWho?: boolean } = {},
+): ConsentSummaryWire {
   const raw = b.links.filter((l) => l.athleteId === athleteId);
   const eff = effectiveConsents(raw.map(linkDomain));
   const nameOf = (by: string | null) => {
@@ -279,7 +315,9 @@ export function consentSummary(b: Bundle, athleteId: string): ConsentSummaryWire
   };
   const out: ConsentSummaryWire = {};
   for (const k of CONSENT_KINDS)
-    out[k] = { granted: eff[k].granted, by: eff[k].by, at: eff[k].at, byName: nameOf(eff[k].by) };
+    out[k] = opts.withoutWho
+      ? { granted: eff[k].granted, by: null, at: null, byName: null }
+      : { granted: eff[k].granted, by: eff[k].by, at: eff[k].at, byName: nameOf(eff[k].by) };
   return out;
 }
 
@@ -467,7 +505,11 @@ export function transferView(
   };
 }
 
-export function timelineOf(b: Bundle, athleteId: string): TimelineEntryWire[] {
+export function timelineOf(
+  b: Bundle,
+  athleteId: string,
+  opts: { hideStatusReasons?: boolean } = {},
+): TimelineEntryWire[] {
   const teamName = (id: string) => b.teams.get(id)?.name ?? "Unknown team";
   return buildCareerTimeline({
     enrollments: b.enrollments
@@ -502,7 +544,8 @@ export function timelineOf(b: Bundle, athleteId: string): TimelineEntryWire[] {
       .map((s) => ({
         to: s.toStatus as AthleteStatus,
         action: s.action as AthleteStatusAction,
-        reason: s.reason,
+        // A status change's reason is staff's (PII table); the athlete's own login never reads it.
+        reason: opts.hideStatusReasons ? "" : s.reason,
         at: s.at.toISOString(),
       })),
     awards: [],

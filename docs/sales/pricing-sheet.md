@@ -1,6 +1,6 @@
 # Academorix pricing — one page
 
-Prices from 2026-11-15 (owner decisions D1–D29). Source: price book version 4 (`price-books.ts`)
+Prices from 2026-11-15 (owner decisions D1–D29; Gulf currencies confirmed 2026-11-14). Source: price book version 4 (`price-books.ts`)
 and `ACADEMY_PLANS` in `@academorix/domain`, and the pricing page. VAT is not currently charged:
 Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees
 where applicable. SAR uses the AED digits.
@@ -25,10 +25,10 @@ where applicable. SAR uses the AED digits.
 | Support | Email | Email & chat | Priority | Dedicated |
 | Minimum term | monthly | monthly | monthly | 12 months |
 
-- Qatar, Kuwait, Bahrain and Oman are still quoted on the previous list (QAR 799, KWD 67, BHD 82,
-  OMR 84 for Business; Enterprise from QAR 2,500, KWD 210, BHD 260, OMR 260) until the owner
-  confirms their new prices. Countries outside the Gulf and the lower-price markets are billed in
-  USD.
+- Qatar, Kuwait, Bahrain and Oman (confirmed by the owner, 2026-11-14): Business QAR 1,099,
+  KWD 92, BHD 113, OMR 115; Enterprise from QAR 3,299, KWD 280, BHD 340, OMR 350; Starter and Pro
+  unchanged (QAR 249 / 449, KWD 21 / 38, BHD 25 / 46, OMR 26 / 47). Countries outside the Gulf and
+  the lower-price markets are billed in USD.
 - A Business academy that subscribed before 15 November 2026 keeps AED 799 a month **while it stays
   on Business**; choosing another plan, or subscribing again after cancelling, is today's price.
 - On a paid plan nothing stops when an academy passes its plan's athletes; extra athletes are not

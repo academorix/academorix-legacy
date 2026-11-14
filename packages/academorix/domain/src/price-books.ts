@@ -85,10 +85,10 @@ export interface PriceBookVersion {
 
 /**
  * The owner has confirmed the version-4 QAR, KWD, BHD and OMR prices (derived by the version-2
- * rule, not priced by the D1–D29 pack). Until then Qatar, Kuwait, Bahrain and Oman keep quoting
- * version 3 for every checkout, plan view and the pricing page. Set to true once confirmed.
+ * rule, not priced by the D1–D29 pack): yes, 2026-11-14. Qatar, Kuwait, Bahrain and Oman quote
+ * version 4 like the UAE and Saudi Arabia. While false, those markets kept quoting version 3.
  */
-export const GULF_V4_CONFIRMED = false;
+export const GULF_V4_CONFIRMED = true;
 
 /**
  * The 2026-10-03 AED list (versions 1–3), written out so a later change to `ACADEMY_PLANS` can
@@ -139,7 +139,7 @@ const aedV4: PlanPriceList = {
  * listed last, so AED stays the book's fallback. KWD / BHD / OMR: Starter and Pro keep version
  * 2's points; Business and Enterprise are derived by version 2's own rule (AED → USD at the peg,
  * then KWD 0.307, BHD 0.376, OMR 0.3845, nearest whole unit; Enterprise to the nearest 10) —
- * the pack does not price these currencies, so the owner confirms them (report, 2026-11-15).
+ * the pack does not price these currencies; the owner confirmed them on 2026-11-14.
  */
 const gulfV4: Readonly<Record<string, PlanPriceList>> = {
   AED: aedV4,

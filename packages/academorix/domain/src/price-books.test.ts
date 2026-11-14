@@ -188,25 +188,33 @@ describe("version 4: the owner's D1–D29 list from 2026-11-15", () => {
   });
 });
 
-describe("unconfirmed Gulf version-4 prices (M1) and the Starter USD year (L1)", () => {
+describe("confirmed Gulf version-4 prices (owner, 2026-11-14) and the Starter USD year (L1)", () => {
   const at = new Date("2026-11-16T00:00:00Z");
 
-  it("keeps Qatar, Kuwait, Bahrain and Oman on version 3 until the owner confirms", () => {
-    expect(GULF_V4_CONFIRMED).toBe(false);
+  it("quotes Qatar, Kuwait, Bahrain and Oman on version 4: KWD 92 / BHD 113 / OMR 115 for Business", () => {
+    expect(GULF_V4_CONFIRMED).toBe(true);
     for (const [country, currency] of [
       ["QA", "QAR"],
       ["KW", "KWD"],
       ["BH", "BHD"],
       ["OM", "OMR"],
     ] as const) {
-      expect(priceQuote(country, at)).toEqual({ book: "high", version: 3, currency });
-      expect(quotableVersionAt(at, "high", currency)?.version).toBe(3);
+      expect(priceQuote(country, at)).toEqual({ book: "high", version: 4, currency });
+      expect(quotableVersionAt(at, "high", currency)?.version).toBe(4);
     }
-    expect(priceQuote("AE", at).version).toBe(4);
-    expect(priceQuote("SA", at).version).toBe(4);
-    // A plan change in an unconfirmed currency stays on version 3 too.
+    const list = (currency: string) =>
+      (["business", "enterprise"] as const).map((p) =>
+        quotedMonthlyMinor({ book: "high", version: 4, currency }, p),
+      );
+    expect(list("QAR")).toEqual([109_900, 329_900]);
+    expect(list("KWD")).toEqual([92_000, 280_000]);
+    expect(list("BHD")).toEqual([113_000, 340_000]);
+    expect(list("OMR")).toEqual([115_000, 350_000]);
+    // A plan change in those currencies is priced on version 4 too.
     const pin = { book: "high" as const, version: 3, currency: "KWD" };
-    expect(quoteForPlanChange(pin, "pro", "business", at)).toEqual(pin);
+    expect(quoteForPlanChange(pin, "pro", "business", at)).toEqual({ ...pin, version: 4 });
+    // Before 2026-11-15 they still quote version 3.
+    expect(priceQuote("KW", new Date("2026-11-14T12:00:00Z")).version).toBe(3);
   });
 
   it("charges Starter yearly in USD at 59 a month, as the pack's table says", () => {

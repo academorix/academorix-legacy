@@ -47,8 +47,9 @@ const BOOK_CURRENCIES = ["AED", "SAR", "QAR", "KWD", "BHD", "OMR"] as const;
 const BUILT_AT = new Date();
 
 /**
- * The version a currency is quoted on when the page is built: the one checkouts use (M1: QAR, KWD,
- * BHD and OMR stay on version 3 until the owner confirms their version-4 prices).
+ * The version a currency is quoted on when the page is built: the one checkouts use (a currency
+ * the owner hasn't confirmed yet stays on the version before; QAR, KWD, BHD and OMR were confirmed
+ * on 2026-11-14, `GULF_V4_CONFIRMED`).
  */
 const versionFor = (currency: string): number | null =>
   quotableVersionAt(BUILT_AT, "high", currency)?.version ?? null;

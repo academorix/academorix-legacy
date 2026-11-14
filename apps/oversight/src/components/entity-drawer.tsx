@@ -11,12 +11,10 @@ import type {
 } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
 import { useEntity } from "@academorix/oversight-api/react";
-import { ArrowLeft, Xmark } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
-import { Sheet } from "@heroui-pro/react/sheet";
 import { Button } from "@heroui/react";
 import type { ReactNode } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 
 import {
   CaseStepChip,
@@ -27,6 +25,7 @@ import {
   OfficialLine,
   useCaseWords,
 } from "@/components/case-kit";
+import { OverlaySheet } from "@/components/overlay";
 import { PublicRegisterLink } from "@/components/public-register-link";
 import { EntityLink } from "@/components/entity-link";
 import {
@@ -59,13 +58,12 @@ import { RequestFacts, RequestPeople } from "@/screens/request";
 
 /*
  * Entity drawers (design direction: press anything, get its drawer). The stack is in the
- * address (`lib/drawer.ts`), up to three deep, on the HeroUI Pro Sheet: the first is a Sheet, each
- * next one a nested Sheet inside it, so the one below recedes and Escape closes the top only.
+ * address (`lib/drawer.ts`), up to three deep, each layer an `OverlaySheet` stacked on the one
+ * before: one scrim for the stack (over a map too), the layer underneath steps back and goes
+ * inert, and Escape, the close button and the scrim close the top layer only.
  * Each layer asks the server for its entity; one outside the official's reach or role is
  * `not_found` and shows as a plain state.
  */
-
-const WIDTH = 760;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -599,20 +597,16 @@ function Body({ e }: { e: EntityView }) {
   }
 }
 
-/** One layer of the stack, and the layer above it nested inside. */
+/** One layer of the stack, and the layer above it stacked on it. */
 function Layer({ depth }: { depth: number }) {
-  const { t, dir } = useI18n();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { stack, closeFrom } = useDrawers();
-  const overMap = useLocation().pathname.startsWith("/map");
   const ref: EntityRef | undefined = stack[depth];
   const entity = useEntity(ref ?? null);
   const titleOf = useTitle();
   if (!ref) return null;
 
-  const Root = depth === 0 ? Sheet : Sheet.NestedRoot;
-  // Layers above this one: it recedes behind them, dimmed and out of reach, peeking out a little.
-  const above = stack.length - 1 - depth;
   const head = entity.data ? titleOf(entity.data) : null;
   const missing = entity.isError && isApiError(entity.error, "not_found");
   const data = entity.data;
@@ -625,100 +619,43 @@ function Layer({ depth }: { depth: number }) {
         : data?.kind === "request" && data.can.openPage
           ? `/requests/${encodeURIComponent(data.id)}`
           : null;
+  // Escape, the close button, the scrim and Back all close one level: this one.
+  const close = () => closeFrom(depth);
 
   return (
-    <Root
-      isDetached
-      isOpen
-      placement={dir === "rtl" ? "left" : "right"}
-      onOpenChange={(open: boolean) => {
-        if (!open) closeFrom(depth);
-      }}
+    <OverlaySheet
+      above={stack.length - 1 - depth}
+      footer={
+        page && isBuilt(page) ? (
+          <Button size="sm" variant="primary" onPress={() => void navigate(page)}>
+            {t("oversight.drawer.openPage")}
+          </Button>
+        ) : undefined
+      }
+      heading={
+        head && (data?.kind === "case" || data?.kind === "request") ? (
+          // A case's title is its number: Latin, so it keeps its own direction.
+          <bdi dir="ltr">{head.title}</bdi>
+        ) : undefined
+      }
+      kicker={head?.kicker ?? ""}
+      level={depth}
+      stacked={<Layer depth={depth + 1} />}
+      title={head?.title ?? t("oversight.drawer.loading")}
+      width="standard"
+      onBack={depth > 0 ? close : undefined}
+      onClose={close}
     >
-      {/* Each layer paints over the one below it, whatever order their portals mounted in. */}
-      <Sheet.Backdrop
-        style={{ zIndex: 1000 + depth }}
-        // Over a map the page is not dimmed, so the map stays readable beside the drawer.
-        variant={depth === 0 && !overMap ? "opaque" : "transparent"}
-      >
-        <Sheet.Content
-          className="h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] transition-[margin] duration-300"
-          style={{
-            width: `min(${WIDTH}px, calc(100vw - ${24 * (depth + 1)}px - 1rem))`,
-            marginInlineEnd: above > 0 ? `${28 * above}px` : undefined,
-          }}
-        >
-          <Sheet.Dialog
-            aria-label={head?.title ?? t("oversight.drawer.loading")}
-            className={
-              above > 0
-                ? "pointer-events-none flex h-full flex-col opacity-70 shadow-overlay brightness-90"
-                : "flex h-full flex-col shadow-overlay"
-            }
-            inert={above > 0 || undefined}
-          >
-            <Sheet.Header className="flex flex-row items-start justify-between gap-3 border-b border-separator p-4">
-              <div className="flex min-w-0 items-start gap-2">
-                {depth > 0 ? (
-                  <Button
-                    isIconOnly
-                    aria-label={t("oversight.drawer.back")}
-                    size="sm"
-                    variant="ghost"
-                    onPress={() => closeFrom(depth)}
-                  >
-                    <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-                  </Button>
-                ) : null}
-                <div className="min-w-0">
-                  <p className="text-xs text-muted">{head?.kicker ?? ""}</p>
-                  <Sheet.Heading className="type-section-title truncate text-xl">
-                    {head ? (
-                      // A case's title is its number: Latin, so it keeps its own direction.
-                      <bdi
-                        dir={data?.kind === "case" || data?.kind === "request" ? "ltr" : undefined}
-                      >
-                        {head.title}
-                      </bdi>
-                    ) : (
-                      t("oversight.drawer.loading")
-                    )}
-                  </Sheet.Heading>
-                </div>
-              </div>
-              <Button
-                isIconOnly
-                aria-label={t("oversight.drawer.close")}
-                size="sm"
-                variant="ghost"
-                onPress={() => closeFrom(0)}
-              >
-                <Xmark aria-hidden className="size-4" />
-              </Button>
-            </Sheet.Header>
-            <Sheet.Body className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
-              {entity.data ? (
-                <Body e={entity.data} />
-              ) : missing ? (
-                <Missing />
-              ) : entity.isError ? (
-                <LoadError onRetry={() => void entity.refetch()} />
-              ) : (
-                <Loading rows={6} />
-              )}
-            </Sheet.Body>
-            {page && isBuilt(page) ? (
-              <Sheet.Footer className="border-t border-separator p-4">
-                <Button size="sm" variant="primary" onPress={() => void navigate(page)}>
-                  {t("oversight.drawer.openPage")}
-                </Button>
-              </Sheet.Footer>
-            ) : null}
-            <Layer depth={depth + 1} />
-          </Sheet.Dialog>
-        </Sheet.Content>
-      </Sheet.Backdrop>
-    </Root>
+      {entity.data ? (
+        <Body e={entity.data} />
+      ) : missing ? (
+        <Missing />
+      ) : entity.isError ? (
+        <LoadError onRetry={() => void entity.refetch()} />
+      ) : (
+        <Loading rows={6} />
+      )}
+    </OverlaySheet>
   );
 }
 

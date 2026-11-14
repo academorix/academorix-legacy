@@ -8842,6 +8842,7 @@
   "console.plan.page.of": "{used} из {limit}",
   "console.plan.page.perMonth": "{price} / месяц",
   "console.plan.page.perYear": "{price} / год",
+  "console.plan.page.priceHeld": "Ваша цена остаётся {price}, пока вы на тарифе {plan}.",
   "console.plan.page.plan": "План",
   "console.plan.page.readOnlyBody": "Все данные на месте и все страницы открываются, но изменения приостановлены, пока вы не выберете план.",
   "console.plan.page.select": "Выбрать {plan}",

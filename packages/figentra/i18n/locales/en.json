@@ -8842,6 +8842,7 @@
   "console.plan.page.of": "{used} of {limit}",
   "console.plan.page.perMonth": "{price} / month",
   "console.plan.page.perYear": "{price} / year",
+  "console.plan.page.priceHeld": "Your price stays {price} while you stay on {plan}.",
   "console.plan.page.plan": "Plan",
   "console.plan.page.readOnlyBody": "Everything is still here and every page still opens, but changes are paused until you choose a plan.",
   "console.plan.page.select": "Choose {plan}",

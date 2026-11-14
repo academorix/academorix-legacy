@@ -33,6 +33,32 @@ export type PlanPrice =
   | { source: "offer"; amountMinor: number; currency: string; lockedUntil: string | null }
   | { source: "list"; amountMinor: number; currency: string };
 
+/**
+ * One row of the plan view's `prices` (H1): what the server charges for a plan and interval now,
+ * the same quote `subscribeAcademyPlan` uses. `held` marks a grandfathered price the academy keeps
+ * while it stays on that plan.
+ */
+export interface ServerPlanPrice {
+  plan: string;
+  interval: PriceInterval;
+  amountMinor: number | null;
+  currency: string;
+  held: boolean;
+}
+
+/**
+ * The server's list charge for `plan` billed every `interval` (feed it to `planPrice` as the list
+ * price), or null when the view doesn't price it. Screens never work a price out of the price
+ * book themselves: a plan change is charged on the version in force, a running plan on its pin.
+ */
+export function serverListPrice(
+  prices: readonly ServerPlanPrice[] | null | undefined,
+  plan: string,
+  interval: PriceInterval,
+): ServerPlanPrice | null {
+  return prices?.find((p) => p.plan === plan && p.interval === interval) ?? null;
+}
+
 const wholeMinor = (n: unknown): n is number =>
   typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
 

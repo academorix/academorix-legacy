@@ -3,7 +3,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { heldUntilLabel, offerPricesPlan, planPrice } from "../src/lib/plan-price.ts";
+import {
+  heldUntilLabel,
+  offerPricesPlan,
+  planPrice,
+  serverListPrice,
+} from "../src/lib/plan-price.ts";
 
 // Server-shaped offer (GET /tenancy/plan): every amount is the server's, nothing computed here.
 const offer = {
@@ -122,4 +127,36 @@ test("heldUntilLabel formats by locale and refuses junk", () => {
   assert.equal(heldUntilLabel(null, "en"), null);
   assert.equal(heldUntilLabel("", "en"), null);
   assert.equal(heldUntilLabel("not a date", "en"), null);
+});
+
+// H1 (pricing review 2026-11-14): Settings → Plan shows the server's charge per plan (`prices`),
+// so a version-3 Pro academy choosing Business sees today's AED 1,099, not its pinned 799.
+const prices = [
+  { plan: "pro", interval: "month", amountMinor: 44_900, currency: "AED", held: false },
+  { plan: "business", interval: "month", amountMinor: 109_900, currency: "AED", held: false },
+  { plan: "business", interval: "year", amountMinor: 1_098_000, currency: "AED", held: false },
+];
+
+test("the list price is the server's charge for that plan and interval", () => {
+  const b = serverListPrice(prices, "business", "month");
+  assert.deepEqual(planPrice(null, "business", "month", b?.amountMinor, b?.currency ?? ""), {
+    source: "list",
+    amountMinor: 109_900,
+    currency: "AED",
+  });
+  assert.equal(serverListPrice(prices, "business", "year")?.amountMinor, 1_098_000);
+  assert.equal(serverListPrice(prices, "starter", "month"), null);
+  assert.equal(serverListPrice(undefined, "pro", "month"), null);
+});
+
+test("a grandfathered plan carries held, and an applying offer still wins", () => {
+  const kept = [
+    { plan: "business", interval: "month", amountMinor: 79_900, currency: "AED", held: true },
+  ];
+  assert.equal(serverListPrice(kept, "business", "month")?.held, true);
+  const p = serverListPrice(prices, "pro", "month");
+  assert.equal(
+    planPrice(offer, "pro", "month", p?.amountMinor, p?.currency ?? "")?.source,
+    "offer",
+  );
 });

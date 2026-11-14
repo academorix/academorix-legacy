@@ -44,6 +44,17 @@ describe("checkoutSessionForm", () => {
     expect(f["subscription_data[trial_end]"]).toBeUndefined();
   });
 
+  it("charges the price book's own amount: Stripe Adaptive Pricing is off per session", () => {
+    expect(checkoutSessionForm({ ...base, trialEnd: null })["adaptive_pricing[enabled]"]).toBe(
+      "false",
+    );
+    expect(
+      checkoutSessionForm({ ...base, trialEnd: new Date("2026-12-01T00:00:00Z") })[
+        "adaptive_pricing[enabled]"
+      ],
+    ).toBe("false");
+  });
+
   it("leaves payment methods to Stripe so Apple Pay / Google Pay can show", () => {
     const f = checkoutSessionForm({ ...base, trialEnd: null });
     expect(Object.keys(f).some((k) => k.startsWith("payment_method_types"))).toBe(false);
@@ -122,6 +133,8 @@ describe("priceForm", () => {
     });
     expect(f["line_items[0][price_data][tax_behavior]"]).toBe("exclusive");
     expect(taxFields(f)).toEqual([]);
+    // A pack is charged in the academy's own currency, never converted.
+    expect(f["adaptive_pricing[enabled]"]).toBe("false");
     expect(taxFields(priceForm(p))).toEqual([]);
     expect(
       taxFields(

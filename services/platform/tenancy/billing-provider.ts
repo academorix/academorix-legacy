@@ -98,11 +98,11 @@ export interface BillingProvider {
      * D19 / M3: renew on the 1st of the month, 00:00:00 UTC (Stripe's
      * `billing_cycle_anchor_config`, worked out when the subscription is created, so a session
      * completed after the month turns never carries a stale anchor); the first period is
-     * prorated up to it. Not sent with a trial: Stripe's Checkout "doesn't support combining a
-     * trial with the billing cycle anchor" (docs.stripe.com/billing/subscriptions/billing-cycle,
-     * read 2026-11-14), so a checkout during a trial still renews from the trial end. Moving those
-     * subscriptions to the 1st after the trial needs a subscription update — VERIFY IN SANDBOX,
-     * not built.
+     * prorated up to it (sandbox, 2026-11-14: accepted; AED 249 quoted AED 141.10 from 14 Nov to
+     * 1 Dec). Not sent with a trial: Checkout refuses both ("You may only specify one of these
+     * parameters: billing_cycle_anchor, trial_end", sandbox 2026-11-14), so an academy that
+     * converts from a trial is billed monthly from the day its trial ends. Aligning those to the
+     * 1st with a subscription schedule is after launch (decision, 2026-11-14).
      */
     anchorOnFirst?: boolean;
     successUrl: string;
@@ -324,6 +324,10 @@ export function checkoutSessionForm(p: CheckoutInput): Record<string, string | n
     "customer_update[address]": "auto",
     "customer_update[name]": "auto",
     "tax_id_collection[enabled]": "true",
+    // The academy pays its own price book's amount, never a converted one: Adaptive Pricing is
+    // off per session, whatever the Dashboard setting (it would otherwise show a foreign card a
+    // converted local price, also on cross-border subscriptions).
+    "adaptive_pricing[enabled]": "false",
     "subscription_data[metadata][tenant_id]": p.tenantId,
     "subscription_data[metadata][plan]": p.plan,
     "subscription_data[metadata][interval]": p.interval,
@@ -373,6 +377,8 @@ export function topUpSessionForm(
     // The pack price is a net price like the plans; no tax is added (no automatic tax, no tax
     // rate: Figentra is not VAT-registered, owner 2026-11-14), so the academy pays this amount.
     "line_items[0][price_data][tax_behavior]": "exclusive",
+    // A pack is charged in the academy's own currency, never converted (Adaptive Pricing off).
+    "adaptive_pricing[enabled]": "false",
     "line_items[0][price_data][product_data][name]": name,
     "line_items[0][price_data][product_data][metadata][pack]": p.pack,
     success_url: p.successUrl,

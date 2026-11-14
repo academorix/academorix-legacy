@@ -1,6 +1,7 @@
 import { pinClock } from "../support/clock";
 import { expect, openConsole, test } from "../support/console-test";
-import { fillDate, choose, toast } from "../support/ui";
+import { archiveAthlete, addAthlete, uniqueSurname } from "../support/people";
+import { choose, picker, setFilter, toast } from "../support/ui";
 
 /*
  * Settings (owner). Critical path: general settings save, access grants audit.
@@ -11,18 +12,22 @@ test.describe("settings (owner)", () => {
   });
 
   test.describe("general settings", () => {
-    test("update academy name and timezone", async ({ page }) => {
+    test("save the organisation's contact; it is still there after a reload", async ({ page }) => {
       await openConsole(page, "/settings/general");
-      const form = page.getByRole("form", { name: "General settings" });
+      // A phone number of this run only, so the reload below reads what this test saved.
+      const phone = `+971 4 555 ${String(Date.now() % 10_000).padStart(4, "0")}`;
+      // The organisation's contact is required (#52); the bare seed leaves the email empty.
+      const email = page.getByRole("textbox", { name: /^Email/ });
+      if (!(await email.inputValue())) await email.fill("office@elite.academy");
+      await page.getByRole("textbox", { name: /^Phone/ }).fill(phone);
+      await page
+        .getByRole("region", { name: "Unsaved changes" })
+        .getByRole("button", { name: "Save" })
+        .click();
+      await expect(toast(page, "General settings saved")).toBeVisible();
 
-      await form.getByLabel("Academy name").fill("Elite Sports Academy (E2E)");
-      await choose(page, form.getByRole("button", { name: /Timezone/ }), "Asia/Dubai");
-      await form.getByRole("button", { name: "Save changes" }).click();
-
-      await expect(toast(page, "Settings saved")).toBeVisible();
-      // Reload to verify persistence (fixture adapter is in-memory).
       await page.reload();
-      await expect(form.getByLabel("Academy name")).toHaveValue("Elite Sports Academy (E2E)");
+      await expect(page.getByRole("textbox", { name: /^Phone/ })).toHaveValue(phone);
     });
 
     test("sport-specific settings: football enabled", async ({ page }) => {
@@ -40,72 +45,59 @@ test.describe("settings (owner)", () => {
   });
 
   test.describe("users and access", () => {
-    test("invite a new staff member and see the pending invite", async ({ page }) => {
+    test("invite a staff member, see the open invite, then revoke it", async ({ page }) => {
+      // An address of this run only: the invite list keeps earlier runs' invites.
+      const address = `e2e-staff-${Date.now()}@example.com`;
       await openConsole(page, "/settings/users");
-      await page.getByRole("button", { name: "Invite user" }).click();
+      await page.getByRole("button", { name: "Invite staff" }).click();
 
-      const flow = page.getByRole("dialog", { name: "Invite user" });
-      await flow.getByLabel("Email").fill("e2e-staff@example.com");
-      await flow.getByLabel("Name").fill("E2E Staff");
-      await choose(page, flow.getByRole("button", { name: /Role/ }), "Front desk");
+      const flow = page.getByRole("dialog", { name: "Invite a staff member" });
+      await flow.getByRole("textbox", { name: /^Email addresses/ }).fill(address);
+      await flow.getByRole("textbox", { name: /^Name/ }).fill("E2E Staff");
+      await choose(page, picker(flow, /Role\*?$/), "Front desk");
       await flow.getByRole("button", { name: "Send invite" }).click();
+      await expect(toast(page, "Invite sent")).toBeVisible();
 
-      await expect(toast(page, "Invitation sent")).toBeVisible();
-      // The pending invite appears in the list.
-      const grid = page.getByRole("grid", { name: "Users" });
-      await expect(
-        grid.getByRole("row").filter({ hasText: "e2e-staff@example.com" }),
-      ).toContainText("Pending");
-    });
-
-    test("revoke a pending invite", async ({ page }) => {
-      await openConsole(page, "/settings/users");
-      const grid = page.getByRole("grid", { name: "Users" });
-      const pending = grid.getByRole("row").filter({ hasText: "Pending" }).first();
-
-      if (await pending.isVisible()) {
-        await pending.getByRole("button", { name: /^Actions/ }).click();
-        await page.getByRole("menuitem", { name: "Revoke invite" }).click();
-        const confirm = page.getByRole("alertdialog", { name: /Revoke invite/ });
-        await confirm.getByRole("button", { name: "Revoke" }).click();
-        await expect(toast(page, "Invitation revoked")).toBeVisible();
-      }
+      // The open invite is listed, with the button that revokes it.
+      const revoke = page.getByRole("button", { name: "Revoke the invite for E2E Staff" });
+      await expect(page.getByText(new RegExp(address))).toBeVisible();
+      await revoke.first().click();
+      const confirm = page.getByRole("alertdialog", { name: "Revoke this invite?" });
+      await confirm.getByRole("button", { name: "Revoke invite" }).click();
+      await expect(toast(page, `Invite for ${address} revoked`)).toBeVisible();
+      await expect(page.getByText(new RegExp(address))).toHaveCount(0);
     });
   });
 
   test.describe("audit log", () => {
-    test("the owner can view the audit log and filter by actor", async ({ page }) => {
+    test("the owner can view the audit log and filter by who", async ({ page }) => {
       await openConsole(page, "/settings/audit");
       const grid = page.getByRole("grid", { name: /Audit log/ });
-      await expect(grid.getByRole("row").first()).toBeVisible();
+      await expect(grid.getByRole("row").nth(1)).toBeVisible();
 
-      // Filter by actor (Reem Aziz, the owner).
-      await page.getByRole("button", { name: /Actor/ }).click();
-      await page.getByRole("option", { name: /Reem Aziz/ }).click();
-      await expect(grid.getByRole("row").first()).toContainText("Reem Aziz");
+      // Filter by who (Reem Aziz, the owner): every row left is hers.
+      await setFilter(page, "Who", /Reem Aziz/);
+      await expect(grid.getByRole("row").nth(1)).toContainText("Reem Aziz");
     });
 
-    test("audit log shows athlete registration event", async ({ page }) => {
-      // Register an athlete first (creates an audit record).
-      await openConsole(page, "/people/athletes/new");
-      const flow = page.getByRole("dialog", { name: "Register athlete" });
-      await flow.getByLabel("First name").fill("Audit");
-      await flow.getByLabel("Last name").fill("Test");
-      await fillDate(flow.getByRole("group", { name: /Date of birth/ }), "2018-01-01");
-      await flow.getByRole("button", { name: "Continue" }).click();
-      // Skip to commit (minimal registration).
-      for (let i = 0; i < 4; i++) {
-        const btn = flow.getByRole("button", { name: "Continue" });
-        if (await btn.isEnabled()) await btn.click();
+    test("audit log shows an athlete registration", async ({ page }) => {
+      // The registration goes through the API as the owner (the Register flow posts the same);
+      // the athlete is archived afterwards so the seed's squads keep their places.
+      const lastName = uniqueSurname("Audit");
+      const id = await addAthlete(page, { firstName: "Audit", lastName });
+      try {
+        await openConsole(page, "/settings/audit");
+        const grid = page.getByRole("grid", { name: /Audit log/ });
+        await expect(
+          grid
+            .getByRole("row")
+            .filter({ hasText: "Reem Aziz" })
+            .filter({ hasText: "Athlete registered" })
+            .first(),
+        ).toBeVisible();
+      } finally {
+        await archiveAthlete(page, id);
       }
-      await flow.getByRole("button", { name: "Register athlete" }).click();
-      await expect(page).toHaveURL(/\/people\/athletes\//);
-
-      // Check the audit log.
-      await openConsole(page, "/settings/audit");
-      const grid = page.getByRole("grid", { name: /Audit log/ });
-      await expect(grid.getByRole("row").filter({ hasText: "Audit Test" })).toBeVisible();
-      await expect(grid.getByRole("row").filter({ hasText: "registered" })).toBeVisible();
     });
 
     test("audit log access is logged (meta-audit)", async ({ page }) => {

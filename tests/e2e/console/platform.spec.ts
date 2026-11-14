@@ -142,11 +142,10 @@ test.describe("console platform (owner) — spec 051", () => {
     await page.keyboard.press("Escape");
     await expect(palette(page)).toBeHidden();
 
-    await page
-      .getByRole("complementary", { name: "Console navigation" })
-      .getByRole("link", { name: "Teams" })
-      .first()
-      .click();
+    // The sidebar is a tree: "Teams" is a section that expands, and its first child is the page.
+    const nav = page.getByRole("complementary", { name: "Console navigation" });
+    await nav.getByRole("button", { name: "Teams", exact: true }).click();
+    await nav.getByRole("row", { name: "Teams", exact: true }).last().click();
     await expect(page).toHaveURL(/\/teams$/);
 
     await openPalette(page);
@@ -166,7 +165,7 @@ test.describe("console platform (owner) — spec 051", () => {
     await pressQuestionMark(page);
     const sheet = page.getByTestId("shortcuts-sheet");
     await expect(sheet).toBeVisible();
-    await expect(sheet.getByText("Open the command center")).toBeVisible();
+    await expect(sheet.getByText("Open the command centre")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
 
@@ -180,14 +179,15 @@ test.describe("console platform (owner) — spec 051", () => {
     // A shared ResourceTable list (the athletes list is a server-paged grid of 25 with neither).
     await openConsole(page, "/people/staff");
     await expect(page.getByRole("heading", { name: "Staff", level: 1 })).toBeVisible();
-    const pageSize = page.getByRole("button", { name: /Rows per page/ }).first();
+    // The "About Rows per page" help button also matches the label: take the picker.
+    const pageSize = picker(page, /Rows per page$/).first();
     await pick(page, pageSize, "50 / page");
-    await expect(pageSize).toContainText("50 / page");
+    await expect(pageSize).toHaveAccessibleName(/^50 \/ page/);
 
     await page.reload();
-    await expect(pageSize).toContainText("50 / page");
+    await expect(pageSize).toHaveAccessibleName(/^50 \/ page/);
     await pick(page, pageSize, "20 / page");
-    await expect(pageSize).toContainText("20 / page");
+    await expect(pageSize).toHaveAccessibleName(/^20 \/ page/);
 
     const density = page.getByRole("button", { name: /^Switch density to / });
     await expect(density).toHaveAttribute("aria-pressed", "false");

@@ -85,11 +85,11 @@ const ENGINE: AiSceneKey[] = [
 function Engine({ scene, t }: SceneProps) {
   const E = L.engine;
   const lanes = [
-    "lane.sessions",
-    "lane.attendance",
-    "lane.assessments",
-    "lane.billing",
-    "lane.typed",
+    "lane-sessions",
+    "lane-attendance",
+    "lane-assessments",
+    "lane-billing",
+    "lane-typed",
   ];
   const w = E.window;
   return (
@@ -109,7 +109,7 @@ function Engine({ scene, t }: SceneProps) {
           {t(k)}
         </On>
       ))}
-      {["lane.safeguarding", "lane.medical"].map((k, i) => (
+      {["lane-safeguarding", "lane-medical"].map((k, i) => (
         <On
           key={k}
           className="aj-label aj-dim"
@@ -170,7 +170,7 @@ function Engine({ scene, t }: SceneProps) {
         scene={scene}
         style={at(E.gate.x - 0.15, 0.13)}
       >
-        {["sw.platform", "sw.academy", "sw.feature"].map((k, i) => (
+        {["sw-platform", "sw-academy", "sw-feature"].map((k, i) => (
           <span key={k} className="aj-chip" style={nth(i)}>
             <i aria-hidden="true" className="aj-dot" />
             {t(k)}
@@ -197,7 +197,7 @@ function Engine({ scene, t }: SceneProps) {
         {t("limits")}
       </On>
 
-      {["check.health", "check.ratings", "check.language"].map((k, i) => (
+      {["check-health", "check-ratings", "check-language"].map((k, i) => (
         <On
           key={k}
           className="aj-label aj-center"
@@ -222,19 +222,19 @@ function Engine({ scene, t }: SceneProps) {
       <On className="aj-card aj-draft" on={["engine-out"]} scene={scene} style={box(E.card)}>
         <div className="aj-card-head">
           <Mark />
-          <strong>{t("card.title")}</strong>
-          <span className="aj-muted">{t("card.meta")}</span>
+          <strong>{t("card-title")}</strong>
+          <span className="aj-muted">{t("card-meta")}</span>
         </div>
-        <p>{t("card.l1")}</p>
-        <p>{t("card.l2")}</p>
-        <p>{t("card.l3")}</p>
+        <p>{t("card-l1")}</p>
+        <p>{t("card-l2")}</p>
+        <p>{t("card-l3")}</p>
         <p className="aj-draft-label">
           <Mark className="aj-mark-sm" />
-          {t("card.label")}
+          {t("card-label")}
         </p>
         <div className="aj-actions">
-          <span className="aj-btn">{t("card.edit")}</span>
-          <span className="aj-btn aj-btn-primary">{t("card.use")}</span>
+          <span className="aj-btn">{t("card-edit")}</span>
+          <span className="aj-btn aj-btn-primary">{t("card-use")}</span>
         </div>
       </On>
     </>
@@ -257,40 +257,40 @@ function Assistant({ scene, t }: SceneProps) {
     <On className="aj-card aj-panel" on={ASSISTANT} scene={scene} style={box(L.assistant.panel)}>
       <div className="aj-card-head">
         <Mark />
-        <strong>{t("sk.name")}</strong>
-        <span className="aj-muted">{t("sk.hello")}</span>
+        <strong>{t("sk-name")}</strong>
+        <span className="aj-muted">{t("sk-hello")}</span>
       </div>
       <div className="aj-swap" data-alt={blocks ? "" : undefined}>
         <div className="aj-swap-a">
           <section className="aj-block" data-focus={focus("assistant-brief")}>
-            <h4>{t("sk.today")}</h4>
+            <h4>{t("sk-today")}</h4>
             <ul>
-              <li>{t("sk.s1")}</li>
-              <li>{t("sk.s2")}</li>
-              <li>{t("sk.s3")}</li>
-              <li>{t("sk.s4")}</li>
+              <li>{t("sk-s1")}</li>
+              <li>{t("sk-s2")}</li>
+              <li>{t("sk-s3")}</li>
+              <li>{t("sk-s4")}</li>
             </ul>
           </section>
           <section className="aj-block" data-focus={focus("assistant-attention")}>
-            <h4>{t("sk.needs")}</h4>
+            <h4>{t("sk-needs")}</h4>
             <ul>
-              <li>{t("sk.n1")}</li>
-              <li>{t("sk.n2")}</li>
+              <li>{t("sk-n1")}</li>
+              <li>{t("sk-n2")}</li>
             </ul>
           </section>
           <section className="aj-block" data-focus={focus("assistant-prepared")}>
-            <h4>{t("sk.p-title")}</h4>
+            <h4>{t("sk-p-title")}</h4>
             <p className="aj-draft-label">
               <Mark className="aj-mark-sm" />
-              {t("sk.p-label")}
+              {t("sk-p-label")}
             </p>
             <div className="aj-actions">
-              <span className="aj-btn">{t("sk.p-edit")}</span>
+              <span className="aj-btn">{t("sk-p-edit")}</span>
               <span className="aj-btn aj-btn-primary aj-press">
-                <span>{t("sk.p-send")}</span>
+                <span>{t("sk-p-send")}</span>
                 <span>
                   <CircleCheck aria-hidden="true" />
-                  {t("sk.sent")}
+                  {t("sk-sent")}
                 </span>
               </span>
             </div>
@@ -298,12 +298,12 @@ function Assistant({ scene, t }: SceneProps) {
         </div>
         <div className="aj-swap-b">
           <p className="aj-bubble">
-            {t("sk.q")} <span className="aj-mention">{t("sk.mention")}</span>
+            {t("sk-q")} <span className="aj-mention">{t("sk-mention")}</span>
           </p>
           <section className="aj-block" data-focus="">
             <p className="aj-kpi">
-              <strong>{t("sk.kpi")}</strong>
-              <span className="aj-muted">{t("sk.kpi-label")}</span>
+              <strong>{t("sk-kpi")}</strong>
+              <span className="aj-muted">{t("sk-kpi-label")}</span>
             </p>
             <div className="aj-weeks">
               {[0.92, 0.84, 0.88, 0.8].map((v, i) => (
@@ -311,12 +311,12 @@ function Assistant({ scene, t }: SceneProps) {
               ))}
             </div>
           </section>
-          <p className="aj-muted aj-small">{t("sk.pick")}</p>
+          <p className="aj-muted aj-small">{t("sk-pick")}</p>
           <div className="aj-actions aj-start">
-            <span className="aj-btn aj-btn-on">{t("sk.c1")}</span>
-            <span className="aj-btn">{t("sk.c2")}</span>
+            <span className="aj-btn aj-btn-on">{t("sk-c1")}</span>
+            <span className="aj-btn">{t("sk-c2")}</span>
           </div>
-          <p className="aj-composer">{t("sk.ask")}</p>
+          <p className="aj-composer">{t("sk-ask")}</p>
         </div>
       </div>
     </On>
@@ -327,7 +327,7 @@ function Assistant({ scene, t }: SceneProps) {
 
 function Agents({ scene, t }: SceneProps) {
   const A = L.agents;
-  const rows = ["ag.r1", "ag.r2", "ag.r3", "ag.r4", "ag.r5"];
+  const rows = ["ag-r1", "ag-r2", "ag-r3", "ag-r4", "ag-r5"];
   return (
     <>
       <On
@@ -337,7 +337,7 @@ function Agents({ scene, t }: SceneProps) {
         style={at(A.spineX, 0.1)}
       >
         <Mark />
-        {t("ag.title")}
+        {t("ag-title")}
       </On>
       {rows.map((k, i) => (
         <On
@@ -358,11 +358,11 @@ function Agents({ scene, t }: SceneProps) {
         </On>
       ))}
       <On className="aj-btn aj-stop" on={["agents-steps"]} scene={scene} style={at(0.78, 0.84)}>
-        {t("ag.stop")}
+        {t("ag-stop")}
       </On>
 
       <On className="aj-label" on={["agents-schedule"]} scene={scene} style={at(0.08, 0.1)}>
-        {t("ag.tz")}
+        {t("ag-tz")}
       </On>
       <On
         className="aj-label aj-center"
@@ -371,7 +371,7 @@ function Agents({ scene, t }: SceneProps) {
         style={at(A.at(8) - 0.13, A.axisY - 0.4)}
       >
         <strong dir="ltr">08:00</strong>
-        <span>{t("ag.brief")}</span>
+        <span>{t("ag-brief")}</span>
       </On>
       <On
         className="aj-label aj-center"
@@ -380,7 +380,7 @@ function Agents({ scene, t }: SceneProps) {
         style={at(A.at(19) - 0.13, A.axisY - 0.31)}
       >
         <strong dir="ltr">19:00</strong>
-        <span>{t("ag.family")}</span>
+        <span>{t("ag-family")}</span>
       </On>
       {[0, 12, 24].map((h) => (
         <On
@@ -395,27 +395,27 @@ function Agents({ scene, t }: SceneProps) {
       ))}
       <On className="aj-chip aj-push" on={["agents-schedule"]} scene={scene} style={at(0.08, 0.84)}>
         <Mark />
-        {t("ag.push")}
+        {t("ag-push")}
       </On>
 
       <On className="aj-card aj-approve" on={["agents-decision"]} scene={scene} style={box(A.card)}>
-        <span className="aj-muted aj-small">{t("ag.wait")}</span>
-        <strong>{t("ag.ask")}</strong>
+        <span className="aj-muted aj-small">{t("ag-wait")}</span>
+        <strong>{t("ag-ask")}</strong>
         <div className="aj-actions">
-          <span className="aj-btn">{t("ag.not")}</span>
+          <span className="aj-btn">{t("ag-not")}</span>
           <span className="aj-btn aj-btn-primary aj-press">
-            <span>{t("ag.approve")}</span>
+            <span>{t("ag-approve")}</span>
             <span>
               <CircleCheck aria-hidden="true" />
-              {t("ag.sent")}
+              {t("ag-sent")}
             </span>
           </span>
         </div>
       </On>
       <On className="aj-never-list" on={["agents-decision"]} scene={scene} style={at(0.08, 0.5)}>
-        <strong>{t("ag.never")}</strong>
+        <strong>{t("ag-never")}</strong>
         <ul>
-          {["ag.n1", "ag.n2", "ag.n3", "ag.n4"].map((k, i) => (
+          {["ag-n1", "ag-n2", "ag-n3", "ag-n4"].map((k, i) => (
             <li key={k} style={nth(i)}>
               <Lock aria-hidden="true" />
               {t(k)}
@@ -424,8 +424,8 @@ function Agents({ scene, t }: SceneProps) {
         </ul>
       </On>
       <On className="aj-log" on={["agents-decision"]} scene={scene} style={at(0.11, 0.75)}>
-        <span>{t("ag.log1")}</span>
-        <span>{t("ag.log2")}</span>
+        <span>{t("ag-log1")}</span>
+        <span>{t("ag-log2")}</span>
       </On>
     </>
   );
@@ -437,11 +437,11 @@ const FRAME: AiSceneKey[] = ["vision-detect", "vision-metrics", "vision-highligh
 
 /** Player boxes on the frame, in % of the photo (who is visible where in `img-008`). */
 const PLAYERS = [
-  { k: "vis.b1", x: 37.5, y: 5, w: 29, h: 95, team: "bibs" },
-  { k: "vis.b2", x: 0.5, y: 9, w: 14, h: 90, team: "navy" },
-  { k: "vis.b3", x: 24, y: 25, w: 16, h: 60, team: "bibs" },
-  { k: "vis.b4", x: 58, y: 27, w: 16.5, h: 57, team: "bibs" },
-  { k: "vis.b5", x: 76, y: 15, w: 23.5, h: 85, team: "navy" },
+  { k: "vis-b1", x: 37.5, y: 5, w: 29, h: 95, team: "bibs" },
+  { k: "vis-b2", x: 0.5, y: 9, w: 14, h: 90, team: "navy" },
+  { k: "vis-b3", x: 24, y: 25, w: 16, h: 60, team: "bibs" },
+  { k: "vis-b4", x: 58, y: 27, w: 16.5, h: 57, team: "bibs" },
+  { k: "vis-b5", x: 76, y: 15, w: 23.5, h: 85, team: "navy" },
 ] as const;
 
 function Vision({ scene, t, photoSrc, onPhoto }: SceneProps) {
@@ -507,7 +507,7 @@ function Vision({ scene, t, photoSrc, onPhoto }: SceneProps) {
               height: `${p.h}%`,
             }}
           >
-            <b>{highlights && i === 0 ? t("vis.kept") : t(p.k)}</b>
+            <b>{highlights && i === 0 ? t("vis-kept") : t(p.k)}</b>
           </span>
         ))}
         {TRACKS.map((pts, ti) =>
@@ -533,16 +533,16 @@ function Vision({ scene, t, photoSrc, onPhoto }: SceneProps) {
           data-shown={scene === "vision-detect" ? "" : undefined}
           style={{ insetInlineStart: "60%", top: "88%", width: "14.5%", height: "11.5%" }}
         >
-          <b>{t("vis.ball")}</b>
+          <b>{t("vis-ball")}</b>
         </span>
         <span
           className="aj-chip aj-onframe"
           data-shown={scene === "vision-detect" ? "" : undefined}
         >
-          {t("vis.noface")}
+          {t("vis-noface")}
         </span>
         <span className="aj-chip aj-onframe" data-shown={highlights ? "" : undefined}>
-          {t("vis.blurred")}
+          {t("vis-blurred")}
         </span>
       </On>
       <On
@@ -551,7 +551,7 @@ function Vision({ scene, t, photoSrc, onPhoto }: SceneProps) {
         scene={scene}
         style={at(0.04, V.timelineY + 0.03)}
       >
-        {t("vis.timeline")}
+        {t("vis-timeline")}
       </On>
       <On
         className="aj-playhead"
@@ -568,16 +568,16 @@ function Vision({ scene, t, photoSrc, onPhoto }: SceneProps) {
       </On>
       <On className="aj-metrics" on={["vision-metrics"]} scene={scene} style={at(0.04, 0.79)}>
         {[
-          ["vis.m1", "0.92"],
-          ["vis.m2", "0.88"],
-          ["vis.m3", "0.74"],
+          ["vis-m1", "0.92"],
+          ["vis-m2", "0.88"],
+          ["vis-m3", "0.74"],
         ].map(([k, c]) => (
           <span key={k} className="aj-chip">
             {t(k!)}
             <em dir="ltr">{c}</em>
           </span>
         ))}
-        <span className="aj-chip aj-wait">{t("vis.waiting")}</span>
+        <span className="aj-chip aj-wait">{t("vis-waiting")}</span>
       </On>
       <On
         className="aj-label"
@@ -585,7 +585,7 @@ function Vision({ scene, t, photoSrc, onPhoto }: SceneProps) {
         scene={scene}
         style={at(0.04, V.timelineY + 0.03)}
       >
-        {t("vis.clips")}
+        {t("vis-clips")}
       </On>
       <On
         className="aj-label"
@@ -593,13 +593,13 @@ function Vision({ scene, t, photoSrc, onPhoto }: SceneProps) {
         scene={scene}
         style={at(0.04, V.timelineY + 0.1)}
       >
-        {t("vis.approve")}
+        {t("vis-approve")}
       </On>
 
       <On className="aj-label" on={["vision-suggest"]} scene={scene} style={at(0.08, 0.12)}>
-        {t("vis.speed")}
+        {t("vis-speed")}
       </On>
-      {["vis.s1", "vis.s2", "vis.s3"].map((k, i) => (
+      {["vis-s1", "vis-s2", "vis-s3"].map((k, i) => (
         <On
           key={k}
           className="aj-label aj-row-label"
@@ -616,22 +616,22 @@ function Vision({ scene, t, photoSrc, onPhoto }: SceneProps) {
         scene={scene}
         style={box({ x0: 0.08, y0: 0.56, x1: 0.92, y1: 0.9 })}
       >
-        <span className="aj-muted aj-small">{t("vis.sug-title")}</span>
+        <span className="aj-muted aj-small">{t("vis-sug-title")}</span>
         <p className="aj-change">
-          <span>{t("vis.pace")}</span>
+          <span>{t("vis-pace")}</span>
           <strong dir="ltr">71</strong>
           {/* rtl-physical: the arrow points the way the reader reads */}
           <ArrowRight aria-hidden="true" className="rtl:-scale-x-100" />
           <strong dir="ltr">73</strong>
         </p>
-        <span className="aj-muted aj-small">{t("vis.src")}</span>
+        <span className="aj-muted aj-small">{t("vis-src")}</span>
         <div className="aj-actions">
-          <span className="aj-chip aj-wait">{t("vis.sug-wait")}</span>
+          <span className="aj-chip aj-wait">{t("vis-sug-wait")}</span>
           <span className="aj-btn aj-btn-primary aj-press">
-            <span>{t("vis.sug-approve")}</span>
+            <span>{t("vis-sug-approve")}</span>
             <span>
               <CircleCheck aria-hidden="true" />
-              {t("vis.sug-done")}
+              {t("vis-sug-done")}
             </span>
           </span>
         </div>
@@ -652,9 +652,9 @@ function Controls({ scene, t }: SceneProps) {
         scene={scene}
         style={at(0.08, 0.12)}
       >
-        {t("ct.title")}
+        {t("ct-title")}
       </On>
-      {["ct.p1", "ct.p2", "ct.p3", "ct.p4"].map((k, i) => (
+      {["ct-p1", "ct-p2", "ct-p3", "ct-p4"].map((k, i) => (
         <On
           key={k}
           className={cn("aj-label aj-row-label", i === 1 && "aj-strong-label")}
@@ -671,7 +671,7 @@ function Controls({ scene, t }: SceneProps) {
         scene={scene}
         style={at(0.08, C.meterY - 0.075)}
       >
-        {t("ct.meter")}
+        {t("ct-meter")}
       </On>
       <On
         className="aj-marker"
@@ -679,10 +679,10 @@ function Controls({ scene, t }: SceneProps) {
         scene={scene}
         style={at(0.08 + 0.84 * 0.8, C.meterY - 0.035)}
       >
-        <span>{t("ct.alert")}</span>
+        <span>{t("ct-alert")}</span>
       </On>
 
-      {["ct.s0", "ct.s1", "ct.s2", "ct.s3", "ct.s4", "ct.s5", "ct.s6"].map((k, i) => {
+      {["ct-s0", "ct-s1", "ct-s2", "ct-s3", "ct-s4", "ct-s5", "ct-s6"].map((k, i) => {
         const off = i === 4;
         return (
           <On
@@ -696,7 +696,7 @@ function Controls({ scene, t }: SceneProps) {
             <span className="aj-switch" data-on={off ? undefined : ""}>
               <i />
             </span>
-            <span className="aj-muted aj-small">{off ? t("ct.off") : t("ct.on")}</span>
+            <span className="aj-muted aj-small">{off ? t("ct-off") : t("ct-on")}</span>
           </On>
         );
       })}
@@ -707,10 +707,10 @@ function Controls({ scene, t }: SceneProps) {
         scene={scene}
         style={{ ...at(0.06, 0.08), insetInlineEnd: "6%" }}
       >
-        <span className="aj-label aj-static">{t("ct.may")}</span>
+        <span className="aj-label aj-static">{t("ct-may")}</span>
         <span className="aj-seg">
-          <span>{t("ct.ro")}</span>
-          <span data-on="">{t("ct.af")}</span>
+          <span>{t("ct-ro")}</span>
+          <span data-on="">{t("ct-af")}</span>
         </span>
       </On>
       <On
@@ -719,9 +719,9 @@ function Controls({ scene, t }: SceneProps) {
         scene={scene}
         style={at(0.06, 0.33)}
       >
-        {t("ct.log")}
+        {t("ct-log")}
       </On>
-      {["ct.l1", "ct.l2", "ct.l3", "ct.l4", "ct.l5"].map((k, i) => (
+      {["ct-l1", "ct-l2", "ct-l3", "ct-l4", "ct-l5"].map((k, i) => (
         <On
           key={k}
           className="aj-label aj-log-line"
@@ -752,11 +752,11 @@ function Safety({ scene, t }: SceneProps) {
         scene={scene}
         style={at(S.store.x0, S.store.y0 - 0.09)}
       >
-        {t("sf.store")}
+        {t("sf-store")}
       </On>
       <On className="aj-away" on={["safety-where"]} scene={scene} style={box(S.away)}>
-        <strong>{t("sf.away")}</strong>
-        <span className="aj-muted aj-small">{t("sf.exception")}</span>
+        <strong>{t("sf-away")}</strong>
+        <span className="aj-muted aj-small">{t("sf-exception")}</span>
       </On>
       <On
         className="aj-label"
@@ -764,7 +764,7 @@ function Safety({ scene, t }: SceneProps) {
         scene={scene}
         style={at(S.away.x0, S.away.y1 + 0.03)}
       >
-        {t("sf.training")}
+        {t("sf-training")}
       </On>
       <On
         className="aj-label"
@@ -772,7 +772,7 @@ function Safety({ scene, t }: SceneProps) {
         scene={scene}
         style={at(S.store.x1 + 0.03, S.outY - 0.06)}
       >
-        {t("sf.out")}
+        {t("sf-out")}
       </On>
       <On
         className="aj-label"
@@ -780,10 +780,10 @@ function Safety({ scene, t }: SceneProps) {
         scene={scene}
         style={at(S.store.x1 + 0.03, S.backY + 0.025)}
       >
-        {t("sf.back")}
+        {t("sf-back")}
       </On>
 
-      {["sf.n1", "sf.n2", "sf.n3", "sf.n4", "sf.n5"].map((k, i) => (
+      {["sf-n1", "sf-n2", "sf-n3", "sf-n4", "sf-n5"].map((k, i) => (
         <On
           key={k}
           className="aj-label aj-dim"
@@ -803,11 +803,11 @@ function Safety({ scene, t }: SceneProps) {
           style={{ ...at(0.71, y - 0.026), ...nth(i) }}
         >
           <Lock aria-hidden="true" />
-          {t("sf.never")}
+          {t("sf-never")}
         </On>
       ))}
 
-      {["sf.k1", "sf.k2", "sf.k3", "sf.k4"].map((k, i) => (
+      {["sf-k1", "sf-k2", "sf-k3", "sf-k4"].map((k, i) => (
         <On
           key={k}
           className="aj-label"

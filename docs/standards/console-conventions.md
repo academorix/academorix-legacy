@@ -2,6 +2,10 @@
 
 Reference moved out of the retired TASKS mission log (2026-10-15). Open work lives in `/REMAINING-TASKS.md`.
 
+The UI rules themselves live in `docs/standards/ui.md` (its rules index is the list of everything). This file
+names the console code that implements them and holds the detailed RTL rules that ui.md 5g.9 points to. Where
+this file and ui.md differ, ui.md wins.
+
 ## Console app — `apps/console` (owner: agent-dashboard, 2026-09-28)
 
 The academy console left Next: `apps/console` (`@academorix/console`) is a Vite 7 + React Router 7 (data mode) + Refine 5 SPA, HeroUI v3 + Pro, Tailwind v4 (`@tailwindcss/vite`), fonts via @fontsource, installable PWA (`vite-plugin-pwa`, network-first shell, no API caching), `wrangler.jsonc` ready (assets `dist`, SPA fallback; not deployed). Dev: `pnpm --filter @academorix/console dev` → :3200. `apps/web` is landing-only (dashboard routes, components and `lib/console-session.tsx` removed).
@@ -11,24 +15,19 @@ The academy console left Next: `apps/console` (`@academorix/console`) is a Vite 
 
 ### Console overlays (`components/dashboard/drawer/`) — Medusa pattern on HeroUI Pro Sheet
 
-| Size   | Width  | Use                                             |
-| ------ | ------ | ----------------------------------------------- |
-| `sm`   | 400    | one-or-two-field edits, filters (age rule)      |
-| `md`   | 560    | standard create / edit — default                |
-| `lg`   | 760    | record detail with sections (branch)            |
-| `xl`   | 1040   | a drawer holding a sub-table (a branch's teams) |
-| `full` | screen | focus flows (stepped creates)                   |
-
-≥ 900px right placement; below, bottom sheet with snap points [0.6, 1] and a handle.
+The rules (which overlay to use, widths, anatomy, stacking, unsaved changes, keys, right to left, phones, the
+scrim) live in `docs/standards/ui.md`: 5g.5 "Overlays and layering" and 5e "Overlays". This section only names the code. The
+widths in code (`drawer/sizes.ts`) still carry the old `sm` 440 until the revamp renames them narrow 560,
+standard 760, wide 1040 and full; below 900px the sheet's 60 % snap point stays only for short read-only sheets.
 
 - **RouteFocusSheet** — full-screen, route-bound: multi-step creates (`/seasons/new`, `/structure/branches/new`, `/athletes/new`).
 - **RouteDrawer** — route-bound drawer: record detail and edit forms (`/structure/branches/:id`, `…/edit`, `/seasons/:id/windows/:windowId`). Overlays are **child routes** rendered through the parent page's `<Outlet/>`, so refresh/share rebuilds page + overlay; closing plays the exit animation then navigates to `prev` (default `..`, `replace`). A route overlay inside another (branch → edit) nests automatically.
-- **StackedDrawer / StackedFocusSheet** + **StackedOverlayProvider** — layers over the current overlay by id (`useStackedOverlay().setIsOpen(id, true)`); host recedes (Sheet.NestedRoot + dimmed); max depth 3; parent state untouched ("Add guardian" inside "Register athlete").
+- **StackedDrawer / StackedFocusSheet** + **StackedOverlayProvider** — layers over the current overlay by id (`useStackedOverlay().setIsOpen(id, true)`); host recedes (Sheet.NestedRoot + dimmed); depth per ui.md 5g.5 (three layers, two visible); parent state untouched ("Add guardian" inside "Register athlete").
 - **OverlaySheet** — the primitive, for page-local drawers (ResourceForm md, ResourceDetail lg, academy switcher sm).
 - **ResourceDrawer** — anatomy: header (title, subtitle, meta chips, close) / scrolling body / sticky footer (secondaries + ONE primary; `access` → `useCan`; no handler → gated "Available in M#").
 - **OverlayForm / RouteOverlayForm** — dirty guard: ×, Cancel, Esc, backdrop, drag ask "Discard unsaved changes?"; route forms add `useBlocker`; `useRouteOverlay().handleSuccess(path?)` closes without asking.
 - **Sequencing** — every layer holds `transition-gate` during enter/exit; stacked opens and prompts await `whenOverlaysIdle()` (fixes the Modal-while-Drawer-closing bug). Focus returns to the opener.
-- ConfirmDialog (AlertDialog) only for confirmations (discard, season transitions, rollover). No Modal forms remain.
+- ConfirmDialog (AlertDialog) only for confirmations; when to confirm and how: ui.md section 5 "Confirming (one rule)". No Modal forms remain.
 
 ### CreateFlow (`components/dashboard/flows/`)
 
@@ -45,7 +44,7 @@ One `<CreateFlow flow data onSubmit mode>` for every create; definitions are cod
 
 ### Console page layouts (`components/dashboard/layout/`) — agent-console-ux, 2026-09-28
 
-Every page picks ONE frame. `import { PageShell, DateNav, ViewSwitcher, FiltersPopover, usePersistentFlag } from "@/components/dashboard/layout"`.
+Every page picks ONE frame (the rule and the widths: ui.md 5g.2 "Page widths"). `import { PageShell, DateNav, ViewSwitcher, FiltersPopover, usePersistentFlag } from "@/components/dashboard/layout"`.
 
 | Variant    | For                                | Frame                                                                                                                                                                                                                                                    |
 | ---------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -70,7 +69,7 @@ Every page picks ONE frame. `import { PageShell, DateNav, ViewSwitcher, FiltersP
 - **Focus** (canvas, ≥ 900px): collapses the primary sidebar to its icon rail; remembered per page (`pageId`, default = the nav item id) in localStorage. The rail's open state is remembered the same way.
 - The shell reads the frame from `useShellChrome()` (`layout/shell-layout.tsx`); a custom full-screen page can call `useShellChrome("canvas", focus)` directly. Unmigrated pages keep the old `max-w-7xl` frame.
 - Route drawers still render through RoutePage's `<Outlet/>` — no change for overlays.
-- **Floating drawers:** every right placement (RouteDrawer, OverlaySheet, StackedDrawer, RouteFocusSheet) is a detached Pro Sheet — 8px inset, `--radius`×2 corners, one place (`drawer/overlay-sheet.tsx`). Bottom sheets (< 900px) unchanged.
+- **Floating drawers:** every right placement (RouteDrawer, OverlaySheet, StackedDrawer, RouteFocusSheet) is a detached Pro Sheet, 8px inset, one place (`drawer/overlay-sheet.tsx`); its corner is the surface role (ui.md 5e "Radius roles"). Phone sheets: ui.md 5g.5.
 - **Maps:** `LazyVenueMap` (`components/dashboard/map/`) — HeroUI Pro Map (MapLibre 6, own lazy chunk + bundled worker via `?worker&url`), CARTO keyless styles, pins `{ id, name, location, count?, detail? }`, `onSelect`. Used by Schedule → Map (venues, per-venue session list, click → session drawer) and Structure (list ↔ map, pin → branch drawer). Facilities should reuse it.
 - [x] Migrated: Schedule + Coach Studio board → canvas; every `ResourcePageHeader` table page → list (sticky title row); Structure → list; Season detail → document. Settings keep their own 720px shell. Trials kanban doesn't exist yet → canvas when built.
 - [x] Schedule session drawer: docked on the canvas ≥ 900px (no backdrop, grid stays live), bottom sheet below. `?view=resources|map|…` deep-links a view.
@@ -78,7 +77,7 @@ Every page picks ONE frame. `import { PageShell, DateNav, ViewSwitcher, FiltersP
 
 ### Console conventions — pickers, segments, tabs (agent-console-audit, 2026-09-29)
 
-**Pickers (`components/dashboard/pickers/`).** Every dropdown renders `SelectField`: a **select-style trigger** (a button — nothing to type over; 2026-10-04, replacing the type-in ComboBox). ≤ 7 options → HeroUI v3 **`Select`** (type-ahead jumps); > 7 options, any `EntityCombobox` and async searches → HeroUI v3 **`Autocomplete`**: the same trigger, with a search field at the top of the popover filtering the list. Both keep `↑/↓` `Enter` `Esc`, grouped sections with headers, a description line per option, empty + loading states, optional clear, single or multiple (the list stays open; removable chips under the field). React Aria keys can't be `""`, so options with an empty id ("None", "All") are mapped internally. E2E: `picker(scope, /Label$/)` + `choose` / `pickMany` in `tests/e2e/support/ui.ts` (the trigger's name is "<value> <label>").
+**Pickers (`components/dashboard/pickers/`).** Every dropdown renders `SelectField`. Which control a list gets (segment, radio cards, plain list, search, multiple, custom value) and every state of the picker are ui.md section 5 "Choosing a value: one picker, chosen by case"; this section only names the code. React Aria keys can't be `""`, so options with an empty id ("None", "All") are mapped internally. E2E: `picker(scope, /Label$/)` + `choose` / `pickMany` in `tests/e2e/support/ui.ts` (the trigger's name is "<value> <label>").
 
 | Component        | For                                                                                                                                                                                                                                                                                                                                                          |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -86,14 +85,14 @@ Every page picks ONE frame. `import { PageShell, DateNav, ViewSwitcher, FiltersP
 | `ScopeCombobox`  | a scope node — grouped by level with the tenant's own level words (Branches / Squads), trail as the description; `allow`, `showSingle`, `multiple`. `ScopePicker` / `ScopeField` (flows, forms) delegate to it. `HeaderScopeCombobox` is the header's "All branches" switcher (full ≥ 1024px, icon + short label 640–1023px, top of the nav sheet on phones) |
 | `EnumCombobox`   | a fixed list (status, category, role, period); `allLabel` adds the "All …" option (id `all`)                                                                                                                                                                                                                                                                 |
 
-- **Rule:** an entity or **> 7 options → search in the popover** (Entity / Enum, automatic); **≤ 5 mutually exclusive _view_ options → `ViewSegment`**; everything else → `EnumCombobox`. **No raw `Select`, `NativeSelect` or `<select>`.**
+- **Rule:** ui.md section 5 "Choosing a value". **No raw `Select`, `NativeSelect` or `<select>`.**
 - `@academorix/forms/web` renders `select` / `multiselect` as a ComboBox by default and takes `select` / `multiselect` / `scope` slots; the console's `Field` passes `EnumCombobox` / `ScopeField`, so every `defineForm` and CreateFlow field is a ComboBox.
 - **Check:** `pnpm --filter @academorix/console check:pickers` (also the tail of `lint`) fails on a raw `<select>`, a `Select` import from `@heroui/react`, or `NativeSelect` anywhere in `apps/console/src` or `packages/figentra/forms/src/web` outside `pickers/`.
-- Menus stay menus: a Dropdown of _actions_ (row actions, bulk bar, column visibility, the account menu with language / digits / theme / sign out) is not a picker. RadioGroups stay for form decisions that need an explanation per choice (registration decision, "this / following / all" series edits).
+- Menus stay menus and radio cards stay for choices that need a sentence each: ui.md section 5 "Choosing a value".
 
-**Segment vs Tabs.**
+**Segment vs Tabs.** The rule (and the two to four options of a segment) is ui.md 5e "Tabs or segments"; below are the components.
 
-- **`ViewSegment`** (`layout/view-segment.tsx`, HeroUI Pro `Segment`): switches the _view or filter of the same content in place_, 2–5 short options — Unread / All, Day / Week / Month / Resources / List / Map, List / Map, Queue / Closed, Active / Archived, Upcoming / Results, weeks 4 / 6 / 8, monthly / annual. Optional URL sync (`param="view"`). `PageShell`'s `ViewSwitcher` is a ViewSegment. Items are radios (`getByRole("radio")` in tests).
+- **`ViewSegment`** (`layout/view-segment.tsx`, HeroUI Pro `Segment`): switches the _view or filter of the same content in place_ (options: ui.md 5e) — Unread / All, Day / Week / Month / Resources / List / Map, List / Map, Queue / Closed, Active / Archived, Upcoming / Results, weeks 4 / 6 / 8, monthly / annual. Optional URL sync (`param="view"`). `PageShell`'s `ViewSwitcher` is a ViewSegment. Items are radios (`getByRole("radio")` in tests).
 - **`PageTabs`** (`layout/page-tabs.tsx`, HeroUI `Tabs`): switches between _different panels / sections_ of a record or page — athlete profile, Expenses / Recurring / Vendors, Payroll runs / profiles, Wallet balances / activity. URL-synced (`?tab=`) by default; `value` + `onChange` for a page that syncs the URL itself; the tab list scrolls sideways on phones; `<PageTabs.Panel id>` children or `content` per tab. `useUrlView(param, ids, fallback)` keeps the last choice while a child route drops the param (a drawer's own query).
 
 **Pickers inventory (before → after).** 12 raw HeroUI `Select` sites, 2 native `<select>`, 1 custom listbox (header scope switcher), 3 forms-adapter controls (select, multiselect checkbox group, scope fallback) and 1 scope checkbox tree — all now ComboBoxes. Call sites: 159 coded `select` / `multiselect` / `scope` form fields (136 · 13 · 10) through the adapter, 19 `FilterSelect`, 6 `PickSelect`, 1 `PickOne`, 31 Studio `SelectInput`, 2 `ScopePicker`.
@@ -133,6 +132,8 @@ Every page picks ONE frame. `import { PageShell, DateNav, ViewSwitcher, FiltersP
 
 
 ## RTL rules (agent-rtl, 2026-09-29)
+
+ui.md 5g.9 states the rule in short and points here for the detail.
 
 Every surface ships in Arabic (landing `/ar`, console via `@academorix/i18n`, mobile via `I18nManager`). Nothing is LTR-only.
 

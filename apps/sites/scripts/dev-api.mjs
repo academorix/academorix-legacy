@@ -36,6 +36,7 @@ const ELITE_DOC = {
     links: [
       { label: t("Programmes", "البرامج", "Программы"), href: "/programmes" },
       { label: t("Timetable", "الجدول", "Расписание"), href: "/timetable" },
+      { label: t("Camps", "المخيّمات", "Лагеря"), href: "/camps" },
       { label: t("Coaches", "المدربون", "Тренеры"), href: "/coaches" },
       { label: t("About", "من نحن", "О нас"), href: "/about" },
       { label: t("Contact", "تواصل معنا", "Контакты"), href: "/contact" },
@@ -201,6 +202,54 @@ const ELITE_DOC = {
                 "Картой в приложении Academorix, помесячно или за четверть.",
               ),
             },
+            {
+              question: t(
+                "What happens if my child misses a session?",
+                "ماذا يحدث إذا تغيّب طفلي عن حصة؟",
+                "Что если ребёнок пропустит занятие?",
+              ),
+              answer: t(
+                "Tell the coach in the app before the session. You can make up a missed session in another group of the same level within four weeks, when it has a free place.",
+                "أبلغ المدرب عبر التطبيق قبل الحصة. يمكنك تعويض الحصة الفائتة في مجموعة أخرى من المستوى نفسه خلال أربعة أسابيع إذا كان فيها مكان شاغر.",
+                "Предупредите тренера в приложении до начала занятия. Пропущенное занятие можно отработать в другой группе того же уровня в течение четырёх недель, если там есть свободное место.",
+              ),
+            },
+            {
+              question: t(
+                "Do you train outdoors in the summer?",
+                "هل تتدرّبون في الهواء الطلق صيفاً؟",
+                "Тренируетесь ли вы на улице летом?",
+              ),
+              answer: t(
+                "From June to September outdoor sessions move indoors or start after sunset. Coaches call a water break every fifteen minutes all year.",
+                "من يونيو إلى سبتمبر تنتقل الحصص الخارجية إلى الداخل أو تبدأ بعد غروب الشمس. ويمنح المدربون استراحة للشرب كل خمس عشرة دقيقة طوال العام.",
+                "С июня по сентябрь уличные занятия переходят в помещение или начинаются после заката. Перерыв на воду каждые пятнадцать минут круглый год.",
+              ),
+            },
+            {
+              question: t(
+                "Can my child move to another group?",
+                "هل يمكن لطفلي الانتقال إلى مجموعة أخرى؟",
+                "Можно ли перейти в другую группу?",
+              ),
+              answer: t(
+                "Yes. Coaches review every player at the end of each term and suggest a move when a child is ready for the next level.",
+                "نعم. يراجع المدربون مستوى كل لاعب في نهاية كل فصل ويقترحون الانتقال عندما يصبح الطفل مستعداً للمستوى التالي.",
+                "Да. В конце каждой четверти тренеры оценивают каждого игрока и предлагают переход, когда ребёнок готов к следующему уровню.",
+              ),
+            },
+            {
+              question: t(
+                "Is there a discount for brothers and sisters?",
+                "هل يوجد خصم للإخوة؟",
+                "Есть ли скидка для братьев и сестёр?",
+              ),
+              answer: t(
+                "The second and every further child from one family pays 10% less on monthly and term fees.",
+                "يحصل الطفل الثاني وكل طفل بعده من العائلة نفسها على خصم 10% على الرسوم الشهرية والفصلية.",
+                "Второй и каждый следующий ребёнок из одной семьи платит на 10% меньше за месяц и за четверть.",
+              ),
+            },
           ],
         },
         {
@@ -290,6 +339,229 @@ const ELITE_DOC = {
       ],
     },
     {
+      // A second landing page: a centred brand hero, numbers, features on the ink band, dated
+      // camps with prices, questions and a plain call to action.
+      id: "camps",
+      path: "/camps",
+      title: t("Camps", "المخيّمات", "Лагеря"),
+      sections: [
+        {
+          id: "cmh",
+          kind: "hero",
+          eyebrow: t(
+            "Winter and spring breaks",
+            "عطلتا الشتاء والربيع",
+            "Зимние и весенние каникулы",
+          ),
+          title: t("Holiday camps", "مخيّمات العطلات", "Каникулярные лагеря"),
+          subtitle: t(
+            "Full mornings of sport for ages 5 to 14 while school is out. Lunch, water and a rest in the shade included.",
+            "صباحات كاملة من الرياضة للأعمار من 5 إلى 14 خلال العطلة المدرسية، تشمل الغداء والماء واستراحة في الظل.",
+            "Полные утра спорта для детей 5–14 лет на школьных каникулах. Обед, вода и отдых в тени включены.",
+          ),
+          background: "brand",
+          layout: "center",
+          cta: {
+            label: t("Book a camp week", "احجز أسبوعاً في المخيّم", "Записаться в лагерь"),
+            href: "/trial",
+          },
+        },
+        {
+          id: "cmn",
+          kind: "numbers",
+          items: [
+            {
+              value: t("8:00–13:00", "8:00–13:00", "8:00–13:00"),
+              label: t("Every camp day", "كل يوم في المخيّم", "Каждый день лагеря"),
+            },
+            {
+              value: t("1:8", "1:8", "1:8"),
+              label: t("Coach to children", "مدرب لكل ثمانية أطفال", "Тренер на восьмерых детей"),
+            },
+            {
+              value: t("5–14", "5–14", "5–14"),
+              label: t("Ages", "الأعمار", "Возраст"),
+            },
+          ],
+        },
+        {
+          id: "cmf",
+          kind: "features",
+          tone: "dark",
+          title: t("A camp day", "يوم في المخيّم", "День в лагере"),
+          intro: t(
+            "Every day mixes two sports, a game and a calm hour indoors.",
+            "يجمع كل يوم بين رياضتين ولعبة وساعة هادئة في الداخل.",
+            "Каждый день: два вида спорта, игра и спокойный час в помещении.",
+          ),
+          items: [
+            {
+              title: t("Morning warm-up", "الإحماء الصباحي", "Утренняя разминка"),
+              body: t(
+                "Arrival from 7:45, then a coach-led warm-up for every group at 8:00.",
+                "الوصول من 7:45، ثم إحماء بقيادة المدرب لكل مجموعة عند 8:00.",
+                "Приход с 7:45, в 8:00 разминка с тренером для каждой группы.",
+              ),
+            },
+            {
+              title: t("Two sports a day", "رياضتان كل يوم", "Два вида спорта в день"),
+              body: t(
+                "Football, swimming, tennis or karate in turn, so every child tries something new.",
+                "كرة القدم أو السباحة أو التنس أو الكاراتيه بالتناوب، ليجرّب كل طفل شيئاً جديداً.",
+                "Футбол, плавание, теннис или карате по очереди, чтобы каждый попробовал новое.",
+              ),
+            },
+            {
+              title: t("Lunch and rest", "الغداء والراحة", "Обед и отдых"),
+              body: t(
+                "A hot lunch at 11:30 and a quiet hour of games and reading in the hall.",
+                "غداء ساخن عند 11:30 وساعة هادئة من الألعاب والقراءة في الصالة.",
+                "Горячий обед в 11:30 и спокойный час игр и чтения в зале.",
+              ),
+            },
+            {
+              title: t("Safe pick-up", "استلام آمن", "Безопасный выход"),
+              body: t(
+                "Children leave only with the adults their family has named in the app.",
+                "لا يغادر الأطفال إلا مع البالغين الذين سمّتهم عائلاتهم في التطبيق.",
+                "Детей отдают только взрослым, которых семья указала в приложении.",
+              ),
+            },
+          ],
+        },
+        {
+          id: "cme",
+          kind: "events",
+          title: t("Camp dates", "مواعيد المخيّمات", "Даты лагерей"),
+          items: [
+            {
+              type: "camp",
+              title: t(
+                "Winter camp, week one",
+                "مخيّم الشتاء، الأسبوع الأول",
+                "Зимний лагерь, первая неделя",
+              ),
+              description: t(
+                "Five mornings of football, swimming and tennis for ages 5 to 14.",
+                "خمسة صباحات من كرة القدم والسباحة والتنس للأعمار من 5 إلى 14.",
+                "Пять утр футбола, плавания и тенниса для детей 5–14 лет.",
+              ),
+              startsAt: "2026-12-14T08:00",
+              endsAt: "2026-12-18T13:00",
+              venue: t("Al Barsha branch", "فرع البرشاء", "Филиал Аль-Барша"),
+              address: t(
+                "Street 12, Al Barsha, Dubai",
+                "شارع 12، البرشاء، دبي",
+                "Улица 12, Аль-Барша, Дубай",
+              ),
+              price: { amountMinor: 95000, currency: "AED" },
+              bookingUrl: "/trial",
+            },
+            {
+              type: "camp",
+              title: t(
+                "Winter camp, week two",
+                "مخيّم الشتاء، الأسبوع الثاني",
+                "Зимний лагерь, вторая неделя",
+              ),
+              description: t(
+                "The same mornings at the pool and the sports hall in Jumeirah.",
+                "الصباحات نفسها في المسبح والصالة الرياضية في جميرا.",
+                "Те же утра в бассейне и спортзале в Джумейре.",
+              ),
+              startsAt: "2026-12-21T08:00",
+              endsAt: "2026-12-25T13:00",
+              venue: t("Jumeirah branch", "فرع جميرا", "Филиал Джумейра"),
+              address: t(
+                "Beach Road, Jumeirah 2, Dubai",
+                "شارع الشاطئ، جميرا 2، دبي",
+                "Бич-роуд, Джумейра 2, Дубай",
+              ),
+              price: { amountMinor: 95000, currency: "AED" },
+              bookingUrl: "/trial",
+            },
+            {
+              type: "camp",
+              title: t(
+                "Spring camp: competition preparation in tennis and swimming for the older age groups",
+                "مخيّم الربيع: الاستعداد للمنافسات في التنس والسباحة للفئات العمرية الأكبر",
+                "Весенний лагерь: соревновательная подготовка по теннису и плаванию для старших возрастных групп",
+              ),
+              startsAt: "2027-03-22T08:00",
+              endsAt: "2027-03-26T13:00",
+              venue: t("Mirdif courts", "ملاعب مردف", "Корты Мирдиф"),
+              address: t(
+                "Algeria Street, Mirdif, Dubai",
+                "شارع الجزائر، مردف، دبي",
+                "Улица Алжир, Мирдиф, Дубай",
+              ),
+              price: { amountMinor: 110000, currency: "AED" },
+              bookingUrl: "/trial",
+            },
+          ],
+        },
+        {
+          id: "cmq",
+          kind: "faq",
+          title: t("About the camps", "عن المخيّمات", "О лагерях"),
+          items: [
+            {
+              question: t(
+                "Does my child need to be a member?",
+                "هل يجب أن يكون طفلي مشتركاً في الأكاديمية؟",
+                "Нужно ли заниматься в академии?",
+              ),
+              answer: t(
+                "No. Camps are open to every child aged 5 to 14, members or not.",
+                "لا. المخيّمات مفتوحة لكل طفل من 5 إلى 14 سنة، مشتركاً كان أم لا.",
+                "Нет. Лагеря открыты для всех детей 5–14 лет.",
+              ),
+            },
+            {
+              question: t(
+                "Can I book single days?",
+                "هل يمكنني حجز أيام منفردة؟",
+                "Можно ли записаться на отдельные дни?",
+              ),
+              answer: t(
+                "Yes, when places are left after the weekly bookings. Ask us for the day rate.",
+                "نعم، عندما تتبقى أماكن بعد الحجوزات الأسبوعية. اسألنا عن سعر اليوم الواحد.",
+                "Да, если после записи на неделю остаются места. Уточните у нас цену одного дня.",
+              ),
+            },
+            {
+              question: t("What should my child bring?", "ماذا يحضر طفلي؟", "Что взять с собой?"),
+              answer: t(
+                "Sports clothes, a swimsuit and towel, a cap, sun cream and a refillable water bottle.",
+                "ملابس رياضية وملابس سباحة ومنشفة وقبعة وواقي شمس وقارورة ماء قابلة لإعادة التعبئة.",
+                "Спортивную форму, купальник и полотенце, кепку, солнцезащитный крем и бутылку для воды.",
+              ),
+            },
+          ],
+        },
+        {
+          id: "cmc",
+          kind: "cta",
+          tone: "plain",
+          title: t(
+            "Places go quickly in December",
+            "تنفد الأماكن بسرعة في ديسمبر",
+            "В декабре места быстро заканчиваются",
+          ),
+          body: t(
+            "Book the week now and add a brother or sister later.",
+            "احجز الأسبوع الآن وأضف أخاً أو أختاً لاحقاً.",
+            "Забронируйте неделю сейчас, брата или сестру можно добавить позже.",
+          ),
+          link: {
+            label: t("Book a camp week", "احجز أسبوعاً في المخيّم", "Записаться в лагерь"),
+            href: "/trial",
+          },
+          secondary: { label: t("Ask a question", "اطرح سؤالاً", "Задать вопрос"), href: "/contact" },
+        },
+      ],
+    },
+    {
       id: "coaches",
       path: "/coaches",
       title: t("Coaches", "المدربون", "Тренеры"),
@@ -334,17 +606,20 @@ const ELITE_DOC = {
           kind: "text",
           title: t("Our story", "قصتنا", "Наша история"),
           body: t(
-            "We started with one pitch and twenty players in 2014.\n\nToday three branches across Dubai coach football, swimming, tennis and karate for children aged 4 to 16.",
-            "بدأنا بملعب واحد وعشرين لاعباً عام 2014.\n\nاليوم ثلاثة فروع في دبي تدرّب كرة القدم والسباحة والتنس والكاراتيه للأطفال من 4 إلى 16 سنة.",
-            "Мы начали с одного поля и двадцати игроков в 2014 году.\n\nСегодня три филиала в Дубае.",
+            "We started with one pitch and twenty players in 2014.\n\nToday three branches across Dubai coach football, swimming, tennis and karate for children aged 4 to 16.\n\nWe keep groups small, train coaches every term and tell families plainly how their child is doing. Many of our first players now help coach the youngest groups.",
+            "بدأنا بملعب واحد وعشرين لاعباً عام 2014.\n\nاليوم ثلاثة فروع في دبي تدرّب كرة القدم والسباحة والتنس والكاراتيه للأطفال من 4 إلى 16 سنة.\n\nنحافظ على مجموعات صغيرة وندرّب مدربينا كل فصل ونخبر العائلات بوضوح عن تقدّم أطفالهم. ويساعد كثير من لاعبينا الأوائل اليوم في تدريب أصغر المجموعات.",
+            "Мы начали с одного поля и двадцати игроков в 2014 году.\n\nСегодня три филиала в Дубае учат футболу, плаванию, теннису и карате детей от 4 до 16 лет.\n\nМы держим группы небольшими, каждую четверть обучаем тренеров и честно рассказываем семьям об успехах ребёнка. Многие наши первые игроки теперь помогают тренировать самых младших.",
           ),
         },
         {
           id: "anum",
           kind: "numbers",
           items: [
-            { value: t("2014"), label: t("Founded", "تأسست", "Основана") },
-            { value: t("300+"), label: t("Players each week", "لاعب أسبوعياً", "Игроков в неделю") },
+            { value: t("2014", "2014", "2014"), label: t("Founded", "تأسست", "Основана") },
+            {
+              value: t("300+", "300+", "300+"),
+              label: t("Players each week", "لاعب أسبوعياً", "Игроков в неделю"),
+            },
           ],
         },
         {
@@ -353,7 +628,7 @@ const ELITE_DOC = {
           title: t("Events", "الفعاليات", "События"),
           items: [
             {
-              type: "tournament",
+              type: "session",
               title: t("Winter cup", "كأس الشتاء", "Зимний кубок"),
               description: t(
                 "A friendly tournament for all under-10 groups.",
@@ -411,6 +686,64 @@ const ELITE_DOC = {
             "This website sets no cookies and runs no advertising or tracking scripts.\n\nWhen you book a trial or register, your details go to the academy through Academorix and are stored in the United Arab Emirates.",
             "لا يضع هذا الموقع ملفات تعريف ارتباط ولا يشغّل إعلانات أو أدوات تتبّع.\n\nعند حجز تجربة أو التسجيل، تصل بياناتك إلى الأكاديمية عبر Academorix وتُحفظ في الإمارات العربية المتحدة.",
             "Сайт не использует cookie и не запускает рекламу или трекеры.\n\nДанные хранятся в ОАЭ.",
+          ),
+        },
+      ],
+    },
+    {
+      // A second document: five titled parts, so the page reads as one document with contents.
+      id: "terms",
+      path: "/terms",
+      title: t("Terms", "الشروط", "Условия"),
+      sections: [
+        {
+          id: "tm1",
+          kind: "text",
+          title: t("Terms of membership", "شروط العضوية", "Условия членства"),
+          body: t(
+            "These terms apply to every group, camp and trial session at Elite Sports Academy. By registering a child you agree to them on the child's behalf.\n\nThey were last changed on 1 September 2026.",
+            "تسري هذه الشروط على كل مجموعة ومخيّم وحصة تجريبية في أكاديمية إيليت الرياضية. بتسجيل طفلك فإنك توافق عليها نيابةً عنه.\n\nآخر تعديل لها كان في 1 سبتمبر 2026.",
+            "Эти условия действуют для всех групп, лагерей и пробных занятий Elite Sports Academy. Записывая ребёнка, вы принимаете их от его имени.\n\nПоследнее изменение: 1 сентября 2026 года.",
+          ),
+        },
+        {
+          id: "tm2",
+          kind: "text",
+          title: t("Fees and payment", "الرسوم والدفع", "Стоимость и оплата"),
+          body: t(
+            "Monthly fees are taken on the first day of each month; term fees before the first session of the term. Prices include VAT.\n\nIf a payment fails we tell you in the app and keep the place for seven days.",
+            "تُحصَّل الرسوم الشهرية في اليوم الأول من كل شهر، ورسوم الفصل قبل أول حصة فيه. الأسعار شاملة ضريبة القيمة المضافة.\n\nإذا تعذّر الدفع نبلغك في التطبيق ونحتفظ بالمكان لمدة سبعة أيام.",
+            "Ежемесячная оплата списывается первого числа каждого месяца, оплата за четверть — до первого занятия. Цены включают НДС.\n\nЕсли платёж не прошёл, мы сообщим в приложении и сохраним место на семь дней.",
+          ),
+        },
+        {
+          id: "tm3",
+          kind: "text",
+          title: t("Missed sessions and refunds", "الحصص الفائتة والاسترداد", "Пропуски и возвраты"),
+          body: t(
+            "A missed session can be made up within four weeks in a group of the same level that has a free place. Sessions we cancel are made up or refunded.\n\nYou can leave at the end of any month with fourteen days' notice in the app.",
+            "يمكن تعويض الحصة الفائتة خلال أربعة أسابيع في مجموعة من المستوى نفسه فيها مكان شاغر. أما الحصص التي نلغيها فنعوّضها أو نردّ رسومها.\n\nيمكنك المغادرة في نهاية أي شهر بإشعار قبل أربعة عشر يوماً عبر التطبيق.",
+            "Пропущенное занятие можно отработать в течение четырёх недель в группе того же уровня, где есть свободное место. Отменённые нами занятия мы переносим или возвращаем за них деньги.\n\nВыйти можно в конце любого месяца, предупредив за четырнадцать дней в приложении.",
+          ),
+        },
+        {
+          id: "tm4",
+          kind: "text",
+          title: t("Photos and filming", "الصور والتصوير", "Фото и видео"),
+          body: t(
+            "We only take photos of a child whose family has said yes in the app, and we never name a child in a caption. You can change your answer at any time.",
+            "لا نلتقط صوراً إلا للطفل الذي وافقت عائلته على ذلك في التطبيق، ولا نذكر اسم أي طفل في تعليق. يمكنك تغيير موافقتك في أي وقت.",
+            "Мы фотографируем ребёнка, только если семья разрешила это в приложении, и никогда не подписываем фото именем ребёнка. Ответ можно изменить в любой момент.",
+          ),
+        },
+        {
+          id: "tm5",
+          kind: "text",
+          title: t("Changes to these terms", "التغييرات على هذه الشروط", "Изменения условий"),
+          body: t(
+            "We tell families in the app at least thirty days before a change takes effect.",
+            "نبلغ العائلات في التطبيق قبل ثلاثين يوماً على الأقل من سريان أي تغيير.",
+            "Мы сообщаем семьям в приложении не позднее чем за тридцать дней до вступления изменений в силу.",
           ),
         },
       ],
@@ -499,6 +832,56 @@ const PROGRAMMES = [
     [slot(4, "16:00", "17:00")],
     fee(55000),
     null,
+  ),
+  prog(
+    "p7",
+    t(
+      "U14 Football Development League",
+      "دوري تطوير كرة القدم تحت 14",
+      "Футбольная лига развития до 14 лет",
+    ),
+    12,
+    14,
+    [slot(2, "18:30", "20:00"), slot(4, "18:30", "20:00"), slot(6, "11:00", "12:30")],
+    fee(75000),
+    "few",
+    t(
+      "Three sessions a week and a match every other Saturday against academies across Dubai. Players are picked after a trial.",
+      "ثلاث حصص في الأسبوع ومباراة كل أسبوعين يوم السبت مع أكاديميات من مختلف أنحاء دبي. يُختار اللاعبون بعد حصة تجريبية.",
+      "Три тренировки в неделю и матч раз в две недели по субботам с академиями со всего Дубая. Игроков отбирают после пробного занятия.",
+    ),
+  ),
+  prog(
+    "p8",
+    t(
+      "Teen Tennis Performance Squad",
+      "فريق التنس التنافسي للمراهقين",
+      "Соревновательная теннисная группа для подростков",
+    ),
+    13,
+    16,
+    [slot(1, "18:00", "19:30"), slot(5, "17:00", "18:30")],
+    fee(210000, "termly"),
+    "open",
+    t(
+      "Match play, serve technique and fitness for players who already rally with confidence.",
+      "لعب المباريات وتقنية الإرسال واللياقة للاعبين الذين يتبادلون الكرة بثقة.",
+      "Игровая практика, техника подачи и физподготовка для тех, кто уже уверенно держит розыгрыш.",
+    ),
+  ),
+  prog(
+    "p9",
+    t("Little Splashers", "صغار السباحة", "Малыши в воде"),
+    3,
+    4,
+    [slot(6, "08:30", "09:00")],
+    fee(38000),
+    "open",
+    t(
+      "Thirty minutes of water play with a parent in the teaching pool.",
+      "ثلاثون دقيقة من اللعب في الماء برفقة أحد الوالدين في مسبح التعليم.",
+      "Полчаса игр в воде вместе с родителем в учебном бассейне.",
+    ),
   ),
 ];
 const ELITE_DATA = {
@@ -640,27 +1023,62 @@ const ELITE_DATA = {
   ],
 };
 
+const DUNES_NUMBERS = [
+  { value: t("1:6", "1:6"), label: t("Coach to swimmers", "مدرب لكل ستة سبّاحين") },
+  { value: t("2", "2"), label: t("Sports", "رياضتان") },
+  { value: t("25 m", "25 م"), label: t("Indoor pool", "مسبح داخلي") },
+  { value: t("9", "9"), label: t("Years coaching", "سنوات من التدريب") },
+];
 const DUNES_DOC = {
   ...ELITE_DOC,
   defaultLocale: "ar",
   locales: ["ar", "en"],
   design: { preset: "clean", mode: "light" },
   announcement: null,
-  pages: ELITE_DOC.pages.map((p) => ({
-    ...p,
-    sections: p.sections.map((s) =>
-      p.id === "home" && s.kind === "hero"
-        ? {
-            ...s,
-            title: t("Swim and tennis for every age", "سباحة وتنس لكل الأعمار"),
-            eyebrow: t("Abu Dhabi", "أبوظبي"),
-          }
-        : // Dunes keeps its fees to itself: the cards say "Ask us about fees".
-          s.kind === "programmes"
-          ? { ...s, showFee: false }
-          : s,
+  header: {
+    ...ELITE_DOC.header,
+    links: ELITE_DOC.header.links.filter((l) => l.href !== "/camps"),
+  },
+  footer: {
+    ...ELITE_DOC.footer,
+    tagline: t(
+      "Swimming and tennis for ages 4 to 15 in Abu Dhabi.",
+      "السباحة والتنس للأعمار من 4 إلى 15 في أبوظبي.",
     ),
-  })),
+  },
+  pages: ELITE_DOC.pages
+    .filter((p) => p.id !== "camps")
+    .map((p) => ({
+      ...p,
+      sections: p.sections.map((s) =>
+        p.id === "home" && s.kind === "hero"
+          ? {
+              ...s,
+              title: t("Swim and tennis for every age", "سباحة وتنس لكل الأعمار"),
+              eyebrow: t("Abu Dhabi", "أبوظبي"),
+              subtitle: t(
+                "Coached swimming and tennis on Saadiyat, after school and on Saturday mornings.",
+                "حصص سباحة وتنس بإشراف مدربين في السعديات، بعد المدرسة وصباح السبت.",
+              ),
+            }
+          : p.id === "home" && s.kind === "numbers"
+            ? { ...s, items: DUNES_NUMBERS }
+            : // Dunes keeps its fees to itself: the cards say "Ask us about fees".
+              s.kind === "programmes"
+              ? { ...s, showFee: false }
+              : // Its only event is over: the section shows its quiet state.
+                s.kind === "events"
+                ? {
+                    ...s,
+                    items: s.items.map((e) => ({
+                      ...e,
+                      startsAt: "2026-10-10T09:00",
+                      endsAt: "2026-10-10T12:00",
+                    })),
+                  }
+                : s,
+      ),
+    })),
   seo: { title: t("Dunes Swim and Tennis", "الكثبان للسباحة والتنس") },
 };
 
@@ -698,6 +1116,20 @@ const DUNES_PROGRAMMES = [
     [slot(6, "09:00", "10:00")],
     null,
     "full",
+  ),
+  prog(
+    "d4",
+    t("Teen tennis", "التنس للمراهقين", "Теннис для подростков"),
+    11,
+    15,
+    [slot(0, "17:00", "18:30"), slot(3, "18:00", "19:30")],
+    null,
+    "open",
+    t(
+      "Rallies, serves and friendly matches for players who know the basics.",
+      "تبادل الكرات والإرسال ومباريات ودية للاعبين الذين يعرفون الأساسيات.",
+      "Розыгрыши, подача и товарищеские матчи для тех, кто знает основы.",
+    ),
   ),
 ];
 const DUNES_PLACE = {

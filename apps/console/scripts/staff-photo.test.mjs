@@ -16,23 +16,35 @@ import { fileURLToPath } from "node:url";
 import {
   canApprove,
   canRemove,
+  CHECKING_POLL_MAX,
   ownPhotoView,
   PHOTO_STATUS_LIFECYCLE,
   photoNeeded,
   photoToSend,
+  photoUsable,
+  pollAgain,
+  QUEUE_EMPTY_KEY,
   QUEUE_FILTERS,
   queueCount,
+  scanOutlastedPolling,
   staffAvatarShowsPhoto,
   staffPhotoFailure,
+  staffPhotoFailureAction,
   staffPhotoQueried,
   stillChecking,
   verifiedMarkSize,
 } from "../src/lib/staff-photo.ts";
 
 const src = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
-const en = JSON.parse(
-  readFileSync(new URL("../../../packages/figentra/i18n/locales/en.json", import.meta.url), "utf8"),
-);
+const locale = (l) =>
+  JSON.parse(
+    readFileSync(
+      new URL(`../../../packages/figentra/i18n/locales/${l}.json`, import.meta.url),
+      "utf8",
+    ),
+  );
+const catalogs = { en: locale("en"), ar: locale("ar"), ru: locale("ru") };
+const en = catalogs.en;
 
 describe("StaffAvatar: photo or character", () => {
   test("only a staff role with a login asks for a photo; families and athletes never do", () => {
@@ -77,7 +89,14 @@ describe("StaffAvatar: photo or character", () => {
     assert.equal(verifiedMarkSize("sm:size-20 size-8"), "sm", "the unprefixed size counts");
   });
 
-  test("the component falls back to RoleAvatar, names the photo and marks it", () => {
+  test("a raw photo falls back once its link failed to load, and a fresh link is tried", () => {
+    assert.equal(photoUsable("https://x/a", null), true);
+    assert.equal(photoUsable("https://x/a", "https://x/a"), false, "failed: the character");
+    assert.equal(photoUsable("https://x/b", "https://x/a"), true, "a renewed link");
+    assert.equal(photoUsable(null, null), false);
+  });
+
+  test("source guard: staff-avatar.tsx reads useStaffPhoto, keeps RoleAvatar, onError, verifiedA11y and the mark", () => {
     const s = src("components/dashboard/staff-avatar.tsx");
     assert.match(s, /useStaffPhoto\(/);
     assert.match(s, /return <RoleAvatar \{\.\.\.rest\} shape=\{shape\} \/>/);
@@ -98,7 +117,7 @@ describe("where StaffAvatar is used", () => {
     "components/dashboard/shell.tsx",
     "components/platform/account-drawer.tsx",
   ];
-  test("every staff place draws StaffAvatar with the person's login", () => {
+  test("source guard: staff places render <StaffAvatar userId=…>, not a bare RoleAvatar", () => {
     for (const p of staffPlaces) {
       const s = src(p);
       assert.match(s, /<StaffAvatar\b/, p);
@@ -107,7 +126,7 @@ describe("where StaffAvatar is used", () => {
     }
   });
 
-  test("Staff 360 shows the approved official photo with the mark, never the legacy file", () => {
+  test('source guard: staff-profile.tsx reads useStaffPhoto(…, "1024") and no photoFileId', () => {
     const s = src("components/dashboard/staff/staff-profile.tsx");
     assert.match(s, /useStaffPhoto\(row\?\.staff\.userId \?\? null, "1024"\)/);
     assert.match(s, /photoVerified=\{!!photo\.data\}/);
@@ -115,7 +134,7 @@ describe("where StaffAvatar is used", () => {
     assert.match(src("components/dashboard/people/person-360.tsx"), /VerifiedPhotoMark/);
   });
 
-  test("family and athlete views never get a staff photo", () => {
+  test("source guard: family, athlete and studio files never mention StaffAvatar or useStaffPhoto", () => {
     const family = [
       "components/dashboard/families/families-view.tsx",
       "components/dashboard/athletes-view.tsx",
@@ -132,7 +151,13 @@ describe("where StaffAvatar is used", () => {
       assert.doesNotMatch(readFileSync(f, "utf8"), /StaffAvatar|useStaffPhoto/, f);
   });
 
-  test("staff lists add a Photo needed chip beside the avatar, not a badge on it", () => {
+  test("Photo needed is flagged only for a known record without an approved photo", () => {
+    assert.equal(photoNeeded(undefined), false, "unknown is not flagged");
+    assert.equal(photoNeeded({ hasApproved: false }), true);
+    assert.equal(photoNeeded({ hasApproved: true }), false);
+  });
+
+  test("source guard: staff lists call photoNeeded and render the Photo needed AttentionChip", () => {
     for (const p of [
       "components/dashboard/staff-view.tsx",
       "components/dashboard/staff/staff-profile.tsx",
@@ -141,9 +166,6 @@ describe("where StaffAvatar is used", () => {
       assert.match(s, /photoNeeded\(r(?:ow)?\.officialPhoto\)/, p);
       assert.match(s, /<AttentionChip label=\{t\("staffPhoto\.needed"\)\} status="warning" \/>/, p);
     }
-    assert.equal(photoNeeded(undefined), false, "unknown is not flagged");
-    assert.equal(photoNeeded({ hasApproved: false }), true);
-    assert.equal(photoNeeded({ hasApproved: true }), false);
   });
 });
 
@@ -161,6 +183,13 @@ describe("review queue actions", () => {
     assert.equal(queueCount(counts, "needed"), 4);
     assert.equal(queueCount(counts, "pending"), 2);
     assert.equal(queueCount(undefined, "approved"), null);
+  });
+
+  test("each filter has its own empty text, and every one is translated", () => {
+    assert.deepEqual(Object.keys(QUEUE_EMPTY_KEY), [...QUEUE_FILTERS]);
+    assert.equal(new Set(Object.values(QUEUE_EMPTY_KEY)).size, QUEUE_FILTERS.length);
+    for (const key of Object.values(QUEUE_EMPTY_KEY))
+      for (const [l, c] of Object.entries(catalogs)) assert.ok(c[key]?.trim(), `${l}: ${key}`);
   });
 
   test("approve needs a checked waiting photo; reject and remove follow what exists", () => {
@@ -191,7 +220,25 @@ describe("review queue actions", () => {
     assert.equal(photoToSend(null, null, now), null);
   });
 
-  test("the queue panel approves, rejects with a checked reason, removes and adds", () => {
+  test("a scan that outlasts the dropzone's polling is noticed on the second hand-over", () => {
+    const scanning = { id: "fil_1", status: "scanning" };
+    assert.equal(scanOutlastedPolling(scanning, null), false, "first hand-over: still polling");
+    assert.equal(scanOutlastedPolling(scanning, "fil_1"), true, "polling ended, still scanning");
+    assert.equal(scanOutlastedPolling({ id: "fil_1", status: "pending" }, "fil_1"), true);
+    assert.equal(scanOutlastedPolling({ id: "fil_1", status: "clean" }, "fil_1"), false);
+    assert.equal(scanOutlastedPolling({ id: "fil_2", status: "scanning" }, "fil_1"), false);
+    assert.equal(scanOutlastedPolling(null, "fil_1"), false);
+  });
+
+  test("re-reading while a photo is checked stops after 30 polls, like the phone", () => {
+    assert.equal(CHECKING_POLL_MAX, 30);
+    assert.equal(pollAgain(0), true);
+    assert.equal(pollAgain(29), true);
+    assert.equal(pollAgain(30), false);
+    assert.equal(pollAgain(2, 2), false);
+  });
+
+  test("source guard: staff-photos-panel.tsx review, reject, remove and add calls", () => {
     const s = src("components/dashboard/settings/staff-photos-panel.tsx");
     assert.match(s, /decision: "approve", pendingFileId: row\.pendingFileId/);
     assert.match(s, /decision: "reject"/);
@@ -204,7 +251,7 @@ describe("review queue actions", () => {
     assert.match(s, /role="group"/, "each row names its person for the buttons inside");
   });
 
-  test("the warn / block setting is saved through the settings service", () => {
+  test("source guard: staff-photos-panel.tsx saves staff.officialPhoto.missing with its version", () => {
     const s = src("components/dashboard/settings/staff-photos-panel.tsx");
     assert.match(s, /"staff\.officialPhoto\.missing"/);
     assert.match(s, /useSaveSetting\(\)/);
@@ -213,7 +260,7 @@ describe("review queue actions", () => {
     assert.match(s, /console\.staffPhoto\.queue\.mode\.help/);
   });
 
-  test("Users and access shows the Photos tab only to reviewers, with the waiting count", () => {
+  test('source guard: users-access-page.tsx gates the Photos tab on useCan("staff.photos.review")', () => {
     const s = src("components/dashboard/settings/users-access-page.tsx");
     assert.match(s, /useCan\("staff\.photos\.review", null\)/);
     assert.match(s, /console\.staffPhoto\.queue\.tabCount/);
@@ -234,10 +281,37 @@ describe("error codes", () => {
     assert.equal(staffPhotoFailure(null), "other");
   });
 
-  test("a newer photo reloads the queue; still checking offers a retry; all are toasted", () => {
+  test("a newer photo reloads the queue; still checking offers a retry when there is one", () => {
+    const changed = err("tenancy_staff_photo_changed");
+    const checking = err("tenancy_staff_photo_still_checking");
+    assert.deepEqual(staffPhotoFailureAction(changed, true), { reload: true, offerRetry: false });
+    assert.deepEqual(staffPhotoFailureAction(checking, true), { reload: false, offerRetry: true });
+    assert.deepEqual(staffPhotoFailureAction(checking, false), {
+      reload: false,
+      offerRetry: false,
+    });
+    assert.deepEqual(staffPhotoFailureAction(err("tenancy_staff_photo_not_own_review"), true), {
+      reload: false,
+      offerRetry: false,
+    });
+  });
+
+  test("every staff photo error code has copy in en, ar and ru", () => {
+    for (const code of [
+      "tenancy_staff_photo_changed",
+      "tenancy_staff_photo_still_checking",
+      "tenancy_staff_photo_not_own_review",
+      "tenancy_choose_photo_uploaded_as_staff_photo",
+      "tenancy_no_staff_role_in_this_academy",
+    ])
+      for (const [l, c] of Object.entries(catalogs))
+        assert.ok(c[`error.code.${code}`]?.trim(), `${l}: error.code.${code}`);
+  });
+
+  test("source guard: both panels toast refusals with notify.apiError and use the failure action", () => {
     const s = src("components/dashboard/settings/staff-photos-panel.tsx");
-    assert.match(s, /if \(kind === "changed"\) void refetch\(\);/);
-    assert.match(s, /kind === "stillChecking" && retry/);
+    assert.match(s, /staffPhotoFailureAction\(e, !!retry\)/);
+    assert.match(s, /if \(reload\) void refetch\(\);/);
     assert.match(s, /notify\.apiError\(/);
     const own = src("components/dashboard/staff/official-photo-panel.tsx");
     assert.match(own, /notify\.apiError\(e\)/);
@@ -277,15 +351,21 @@ describe("My profile › Official photo", () => {
     assert.equal(rejected.blockNotice, true);
   });
 
-  test("the panel uploads as staff_official_photo, withdraws and is mounted on My profile", () => {
+  test("source guard: official-photo-panel.tsx purpose, press-again withdraw, eligible check, mounted", () => {
     const s = src("components/dashboard/staff/official-photo-panel.tsx");
     assert.match(s, /purpose="staff_official_photo"/);
     assert.match(s, /submit\.mutate\(\{ fileId: null \}/, "withdraw");
+    assert.match(
+      s,
+      /<ConfirmPressButton\b[\s\S]*?onConfirm=\{withdraw\}/,
+      "withdraw presses twice",
+    );
+    assert.match(s, /useCheckingPoll\(/, "capped poll");
     assert.match(s, /if \(!m\.eligible \|\| !view\) return null;/, "staff roles only");
     assert.match(src("components/dashboard/my-profile-view.tsx"), /<OfficialPhotoPanel\b/);
   });
 
-  test("status chips carry a word and an icon for every status", () => {
+  test("every photo status maps to a lifecycle chip", () => {
     assert.deepEqual(Object.keys(PHOTO_STATUS_LIFECYCLE).sort(), [
       "approved",
       "missing",
@@ -296,7 +376,7 @@ describe("My profile › Official photo", () => {
 });
 
 describe("the old admin-set photo is retired", () => {
-  test("no console file uses files.staffPhoto.* or uploads a staff profile_photo", () => {
+  test("source guard: no console file names files.staffPhoto.* or a staff profile_photo", () => {
     for (const f of walk(fileURLToPath(new URL("../src/", import.meta.url)))) {
       const s = readFileSync(f, "utf8");
       assert.doesNotMatch(s, /files\.staffPhoto\./, f);
@@ -308,7 +388,7 @@ describe("the old admin-set photo is retired", () => {
     for (const k of Object.keys(en)) assert.ok(!k.startsWith("files.staffPhoto."), k);
   });
 
-  test("every staff photo key the console uses exists", () => {
+  test("source guard: every staff photo key the console names exists in en, ar and ru", () => {
     const files = [
       "components/dashboard/staff-avatar.tsx",
       "components/dashboard/staff/staff-photo.tsx",
@@ -319,9 +399,10 @@ describe("the old admin-set photo is retired", () => {
     ];
     for (const p of files)
       for (const m of src(p).matchAll(
-        /"((?:console\.)?staffPhoto\.[\w.]+|setting\.(?:staff|option\.staffPhoto)\.[\w.]+)"/g,
+        /"((?:console\.)?staffPhoto\.[\w.]+|setting\.(?:staff|option\.staffPhoto)\.[\w.]+|error\.code\.tenancy_[\w]+)"/g,
       ))
-        assert.ok(m[1] in en, `${p}: missing key ${m[1]}`);
+        for (const [l, c] of Object.entries(catalogs))
+          assert.ok(c[m[1]]?.trim(), `${p}: ${l} is missing ${m[1]}`);
   });
 });
 
